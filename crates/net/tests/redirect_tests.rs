@@ -336,3 +336,25 @@ mod tls_redirect_tests {
         megi_net::hsts::clear();
     }
 }
+
+/// WHATWG Fetch §4.5 "HTTP-redirect fetch": on 303 the method becomes GET only
+/// when it is neither GET nor HEAD (#2360). A HEAD must stay HEAD on both hops.
+#[test]
+fn redirect_303_preserves_head_method() {
+    let (port, server) = spawn_sequence(vec![
+        b"HTTP/1.1 303 See Other\r\nLocation: /final\r\nContent-Length: 0\r\n\r\n".to_vec(),
+        b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n".to_vec(),
+    ]);
+    let url = Url::parse(&format!("http://127.0.0.1:{port}/start")).expect("url");
+    let response =
+        megi_net::fetch_with_method(&url, &options(), "HEAD", &[], None).expect("HEAD via 303");
+    assert_eq!(response.status, 200);
+    let requests = server.join().expect("server");
+    assert_eq!(requests.len(), 2, "redirect must perform two hops");
+    for request in &requests {
+        assert!(
+            request.starts_with("HEAD "),
+            "a 303 must not rewrite HEAD to GET: {request:?}"
+        );
+    }
+}
