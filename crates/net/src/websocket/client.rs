@@ -125,13 +125,16 @@ impl WebSocketClient {
                 )));
             }
         };
+        // WHATWG URL §3.6 / RFC 6455 §4.1: brackets belong to host *serialization*
+        // (and therefore the `Host` header), not to the hostname passed to DNS or SNI.
         let host = url.host();
+        let dns_host = url.host_for_dns();
         let port = url
             .port_or_default()
             .unwrap_or(if secure { 443 } else { 80 });
-        let addresses: Vec<SocketAddr> = (host, port)
+        let addresses: Vec<SocketAddr> = (dns_host, port)
             .to_socket_addrs()
-            .map_err(|error| FetchError::Dns(format!("{host}: {error}")))?
+            .map_err(|error| FetchError::Dns(format!("{dns_host}: {error}")))?
             .collect();
         let mut stream = None;
         let mut last_error = None;
@@ -163,13 +166,15 @@ impl WebSocketClient {
             {
                 // `wss://`: TLS with SNI, certificate validation against webpki-roots (or the
                 // caller's injected config), exactly like the HTTP client. Never downgrade.
+                // RFC 6066 §3: SNI carries a hostname — an IPv6 literal must be unbracketed
+                // (`ServerName` then represents it as an IP address and omits SNI).
                 let config = match &options.tls_config {
                     Some(config) => Arc::clone(config),
                     None => default_wss_config()?,
                 };
-                let server_name = rustls::pki_types::ServerName::try_from(host.to_owned())
+                let server_name = rustls::pki_types::ServerName::try_from(dns_host.to_owned())
                     .map_err(|error| {
-                        FetchError::Tls(format!("invalid server name `{host}`: {error}"))
+                        FetchError::Tls(format!("invalid server name `{dns_host}`: {error}"))
                     })?
                     .to_owned();
                 let mut connection =
