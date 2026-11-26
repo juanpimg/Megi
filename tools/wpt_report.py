@@ -23,10 +23,12 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 try:
     from tools.vendor_wpt import NOT_ADOPTED_DEBT
 except ImportError:  # executed directly as tools/wpt_report.py
     from vendor_wpt import NOT_ADOPTED_DEBT
+from tools.wpt_gate import load_report as load_gate_report  # noqa: E402
 
 STATUS_DIR = Path("docs/status")
 RESULT_RE = re.compile(r"^  \[(PASS|FAIL|TIMEOUT|NOTRUN|harness_error)\] (.+)$")
@@ -118,6 +120,10 @@ def load_report(path: Path) -> dict:
     need(isinstance(counts.get("pass"), int) and not isinstance(counts.get("pass"), bool),
          "counts.pass (an int)")
     need(isinstance(run_info.get("dirs"), list), "run_info.dirs (a list)")
+    # Shape alone is not truth: validate the same canonical keys and recalculate
+    # counts/total from results before this report can feed progress, badges or WP
+    # generation. wpt_gate.load_report() is the single source of that invariant.
+    load_gate_report(path)
     return data
 
 

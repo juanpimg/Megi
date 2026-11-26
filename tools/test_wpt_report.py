@@ -74,6 +74,52 @@ class WptReportCheckTests(unittest.TestCase):
             self.assertEqual(rc, 0, stderr)
             self.assertIn("up to date", stdout)
 
+    def test_load_report_rejects_inflated_counts_and_total(self) -> None:
+        """A well-shaped report whose numbers contradict its results must not be published (#2448)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "wpt.json"
+            forged = copy.deepcopy(REPORT)
+            forged["counts"]["pass"] = 42
+            forged["total"] = 42
+            path.write_text(json.dumps(forged), encoding="utf-8")
+            with self.assertRaises(ValueError) as caught:
+                wpt_report.load_report(path)
+            message = str(caught.exception)
+            self.assertTrue("counts" in message or "total" in message, message)
+
+    def test_load_report_rejects_forged_canonical_key(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "wpt.json"
+            forged = copy.deepcopy(REPORT)
+            forged["results"] = [{
+                "key": "0" * 64,
+                "test": "tests/wpt/css/css-syntax/anb-parsing.html",
+                "subtest": "odd",
+                "status": "PASS",
+            }]
+            forged["counts"]["pass"] = 1
+            forged["total"] = 1
+            path.write_text(json.dumps(forged), encoding="utf-8")
+            with self.assertRaises(ValueError) as caught:
+                wpt_report.load_report(path)
+            self.assertIn("key does not match", str(caught.exception))
+
+    def test_load_report_accepts_consistent_report(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "wpt.json"
+            valid = copy.deepcopy(REPORT)
+            test = "tests/wpt/css/css-syntax/anb-parsing.html"
+            subtest = "odd"
+            valid["results"] = [{
+                "key": wpt_report.sha256_text(f"{test}\0{subtest}"),
+                "test": test, "subtest": subtest, "status": "PASS",
+            }]
+            valid["counts"]["pass"] = 1
+            valid["total"] = 1
+            valid["run_info"]["adopted_subtests"] = 1
+            path.write_text(json.dumps(valid), encoding="utf-8")
+            self.assertEqual(wpt_report.load_report(path)["total"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()
