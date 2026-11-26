@@ -50,16 +50,25 @@ def baseline(allow: list[dict] | None = None, passed: int = 2, total: int = 2) -
     }
 
 
-def entry(status: str = "FAIL") -> dict:
+def entry(status: str = "FAIL", reason: str = "investigated failure",
+          issue: str = "#2290", spec: str = "https://www.w3.org/TR/css-syntax-3/") -> dict:
     return {
         "key": key(),
         "test": TEST,
         "subtest": NAME,
         "status": status,
-        "reason": "",
-        "issue": "",
-        "spec": "",
+        "reason": reason,
+        "issue": issue,
+        "spec": spec,
     }
+
+
+def unreviewed(**overrides) -> dict:
+    """A freshly rebaselined entry: no reason, issue or spec was reviewed."""
+    base = entry()
+    base.update(reason="", issue="", spec="")
+    base.update(overrides)
+    return base
 
 
 class WptGateTest(unittest.TestCase):
@@ -160,7 +169,8 @@ class WptGateTest(unittest.TestCase):
                     wpt_gate.load_baseline(path)
             self.assertIn("baseline passed/total must be integers", str(caught.exception))
 
-    def test_rebaseline_writes_toml_that_gate_accepts(self) -> None:
+    def test_rebaseline_entries_are_not_accepted_before_review(self) -> None:
+        """A --rebaseline entry with empty reason/issue/spec must never be called clean (#2445)."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             baseline_path = root / "baseline.json"
@@ -171,7 +181,46 @@ class WptGateTest(unittest.TestCase):
             allowed = wpt_gate.load_allowlist(allowlist_path)
             self.assertEqual(saved["passed"], 1)
             self.assertEqual(len(allowed), 1)
-            self.assertIsNone(wpt_gate.check_gate(current, saved, allowed))
+            error = wpt_gate.check_gate(current, saved, allowed)
+            self.assertIsNotNone(error)
+            self.assertIn("review", error)
+            # Once a human fills in the evidence, the same failure is a reviewed exception.
+            reviewed = allowlist_path.read_text(encoding="utf-8")
+            reviewed = reviewed.replace('reason = ""', 'reason = "investigated failure"')
+            reviewed = reviewed.replace('issue = ""', 'issue = "#2290"')
+            reviewed = reviewed.replace('spec = ""', 'spec = "https://www.w3.org/TR/css-syntax-3/"')
+            allowlist_path.write_text(reviewed, encoding="utf-8")
+            baseline_doc = json.loads(baseline_path.read_text(encoding="utf-8"))
+            baseline_doc["allowlist"][0].update(reason="investigated failure", issue="#2290",
+                                                spec="https://www.w3.org/TR/css-syntax-3/")
+            baseline_path.write_text(json.dumps(baseline_doc), encoding="utf-8")
+            self.assertIsNone(
+                wpt_gate.check_gate(
+                    current, wpt_gate.load_baseline(baseline_path),
+                    wpt_gate.load_allowlist(allowlist_path),
+                )
+            )
+
+    def test_unreviewed_allowlist_entry_is_rejected(self) -> None:
+        current = report({NAME: "FAIL"})
+        saved = baseline(allow=[unreviewed()])
+        allowed = [unreviewed()]
+        error = wpt_gate.check_gate(current, saved, allowed)
+        self.assertIsNotNone(error)
+        self.assertIn("review", error)
+
+    def test_partially_reviewed_allowlist_entry_is_rejected(self) -> None:
+        current = report({NAME: "FAIL"})
+        allowed = [unreviewed(issue="")]
+        error = wpt_gate.check_gate(current, baseline(allow=[entry()]), allowed)
+        self.assertIsNotNone(error)
+        self.assertIn("issue", error)
+
+    def test_unreviewed_baseline_entry_is_rejected(self) -> None:
+        current = report({NAME: "FAIL"})
+        error = wpt_gate.check_gate(current, baseline(allow=[unreviewed()]), [entry()])
+        self.assertIsNotNone(error)
+        self.assertIn("review", error)
 
     def test_repository_gate_is_green(self) -> None:
         current = wpt_gate.load_report(ROOT / "docs/status/wpt.json")

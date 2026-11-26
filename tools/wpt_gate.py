@@ -36,6 +36,14 @@ def canonical_key(test: str, subtest: str) -> str:
     return hashlib.sha256(f"{test}\0{subtest}".encode("utf-8")).hexdigest()
 
 
+def _unreviewed_field(entry: dict) -> str | None:
+    """Return the first evidence field a human has not filled in, if any."""
+    for field in ("reason", "issue", "spec"):
+        if not isinstance(entry.get(field), str) or not entry[field].strip():
+            return field
+    return None
+
+
 def _load_json(path: Path) -> object:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
@@ -139,6 +147,16 @@ def check_gate(report: dict, baseline: dict, allowlist: list[dict]) -> str | Non
         for field in ("key", "test", "subtest"):
             if WILDCARD.search(entry[field]):
                 return f"wildcard in allowlist {field}: {entry[field]!r}"
+    # A --rebaseline entry is a proposal, not a verdict: without reason, issue and
+    # spec it must never be printed as "allowlist clean" (spec v2 §2).
+    for label, candidates in (("allowlist", allowlist), ("baseline", baseline["allowlist"])):
+        for entry in candidates:
+            missing = _unreviewed_field(entry)
+            if missing:
+                return (
+                    f"unreviewed {label} entry {entry.get('key')!r}: empty {missing}; "
+                    "fill reason/issue/spec before the gate can accept it"
+                )
     baseline_keys = {entry.get("key") for entry in baseline["allowlist"]}
     if len(allowlist) > len(baseline["allowlist"]):
         return "allowlist grew beyond the baseline"
@@ -163,7 +181,11 @@ def check_gate(report: dict, baseline: dict, allowlist: list[dict]) -> str | Non
 
 
 def rebaseline(report: dict, baseline_path: Path, allowlist_path: Path) -> None:
-    """Write the current epoch as baseline; new failures enter the allowlist with empty reasons."""
+    """Write the current epoch as baseline; new failures enter the allowlist as unreviewed proposals.
+
+    check_gate() rejects every entry without reason, issue and spec, so a rebaseline is
+    never accepted as a clean gate until a human fills in the evidence.
+    """
     failures = [
         {"key": canonical_key(str(r["test"]), str(r["subtest"])),
          "test": r["test"], "subtest": r["subtest"], "status": r["status"]}
