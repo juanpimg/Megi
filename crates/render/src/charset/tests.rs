@@ -231,4 +231,15 @@ mod charset_prescan_tests {
         let bytes = b"<metadata charset=utf-8><meta charset=windows-1252>";
         assert_eq!(charset_from_meta(bytes).as_deref(), Some("windows-1252"));
     }
+
+    #[test]
+    fn compact_content_type_charset_is_preserved() {
+        // WHATWG HTML §13.2.3.2: the charset parameter of a Content-Type meta
+        // declaration needs no whitespace after the semicolon.
+        let bytes = b"<meta http-equiv=Content-Type content=\"text/html;charset=windows-1252\">caf\xE9";
+        assert_eq!(charset_from_meta(bytes).as_deref(), Some("windows-1252"));
+        let decoded = decode_html(bytes, "text/html").expect("decodable");
+        assert_eq!(decoded.charset, "windows-1252");
+        assert!(decoded.text.contains("caf\u{E9}"));
+    }
 }
