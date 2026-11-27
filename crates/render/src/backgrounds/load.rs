@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use megi_core::{Document, NodeId};
 use megi_css::ComputedStyle;
+use megi_net::csp::ContentSecurityPolicy;
 use megi_net::{ResourceLoader, Scheme, Url};
 
 use crate::svg_assets;
@@ -28,7 +29,7 @@ pub fn load_backgrounds(
 ) -> LoadedBackgrounds {
     let empty = megi_css::PseudoStyles::new();
     load_backgrounds_with_pseudos(
-        document, styles, &empty, base_url, loader, no_network, limits, warnings,
+        document, styles, &empty, base_url, loader, no_network, None, limits, warnings,
     )
 }
 
@@ -41,6 +42,7 @@ pub fn load_backgrounds_with_pseudos(
     base_url: &Url,
     loader: &mut ResourceLoader,
     no_network: bool,
+    csp: Option<&ContentSecurityPolicy>,
     limits: BackgroundLimits,
     warnings: &mut Vec<String>,
 ) -> LoadedBackgrounds {
@@ -99,6 +101,17 @@ pub fn load_backgrounds_with_pseudos(
             result.failed += 1;
             result.warnings.push(format!(
                 "skipping background image {url} (--no-network is set)"
+            ));
+            continue;
+        }
+        // CSP Level 3 §6.7.2.3: `img-src` governs `background-image`,
+        // `list-style-image` and `mask-image` as well as `<img>` (#2372).
+        if let Some(policy) = csp
+            && !policy.allows_image(&url, base_url)
+        {
+            result.failed += 1;
+            result.warnings.push(format!(
+                "skipping background image {url}: blocked by Content-Security-Policy"
             ));
             continue;
         }

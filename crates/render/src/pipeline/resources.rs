@@ -221,6 +221,7 @@ pub(crate) fn run_resource_stage<'a>(
         &base_url,
         &mut loader,
         options.no_network,
+        csp.as_ref(),
         backgrounds::BackgroundLimits {
             max_backgrounds: options.max_backgrounds,
             max_background_bytes: options.max_background_bytes,
