@@ -122,10 +122,22 @@ pub(crate) fn render_svg_document(
     let display_items = display_list.items.len();
     let hit_region_count = hit_regions.len();
 
+    // ADR-007: this path must respect the same physical raster boundary as the HTML
+    // pipeline. Layout, the stored display list and hit regions stay in CSS pixels;
+    // only a scaled copy of the list and the pixmap dimensions change.
+    let raster_scale = megi_display::RasterScale::new(options.raster_scale);
+    let (raster_width, raster_height) = options.viewport.raster_dimensions(raster_scale)?;
+    let scaled_list;
+    let raster_list: &megi_display::DisplayList = if raster_scale.is_identity() {
+        &display_list
+    } else {
+        scaled_list = raster_scale.apply(&display_list);
+        &scaled_list
+    };
     let pixmap = megi_raster::rasterize_display_list_with_font_database(
-        &display_list,
-        options.viewport.width,
-        options.viewport.height,
+        raster_list,
+        raster_width,
+        raster_height,
         megi_paint::RenderConfig::default(),
         measurer.database(),
     );
