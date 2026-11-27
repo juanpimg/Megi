@@ -10,7 +10,7 @@ use super::chunked::{ConnReader, stream_chunked_body};
 use super::core::fetch_once;
 use super::redirect::{is_redirect, resolve_redirect_target};
 use super::request::lock_jar;
-use super::response::{content_length, read_body};
+use super::response::{content_length, read_body, transfer_codings};
 use super::*;
 
 /// Buffered fallback streaming fetch: the response is fetched normally (redirects,
@@ -180,6 +180,57 @@ fn stream_response_body(
     options: &FetchOptions,
     on_data: &mut dyn FnMut(&[u8]) -> Result<(), FetchError>,
 ) -> Result<(Vec<u8>, Headers), FetchError> {
+    let (chunked, codings) = transfer_codings(headers)?;
+    if !codings.is_empty() {
+        // RFC 9112 §6.3: dechunk first, then undo the earlier codings in reverse.
+        // A stacked coding chain needs the full-body decoder (like the Brotli path),
+        // so buffer the framed octets under the same caps before delivery.
+        let mut framed = Vec::new();
+        let mut feed = |chunk: &[u8]| -> Result<(), FetchError> {
+            if framed.len().saturating_add(chunk.len()) > options.max_response_bytes {
+                return Err(FetchError::ResponseTooLarge);
+            }
+            framed.extend_from_slice(chunk);
+            Ok(())
+        };
+        let trailers = if chunked {
+            stream_chunked_body(
+                reader,
+                options.max_response_bytes,
+                options.max_header_bytes,
+                &mut feed,
+            )?
+            .1
+        } else if let Some(length) = content_length(headers)? {
+            if length > options.max_response_bytes {
+                return Err(FetchError::ResponseTooLarge);
+            }
+            stream_fixed_body(reader, length, &mut feed)?.1
+        } else {
+            stream_until_eof(reader, options.max_response_bytes, &mut feed)?.1
+        };
+        let limits = CompressionLimits::new(
+            options.compression_limits.max_output,
+            options.compression_limits.max_ratio,
+        );
+        let mut decoded = crate::compression::decode_transfer_codings(&codings, framed, limits)?;
+        // `Content-Encoding` may be stacked after the transfer codings (RFC 9110 §8.4).
+        if options.accept_encoding != AcceptEncoding::Identity
+            && let Some(value) = header_value(headers, "content-encoding")
+        {
+            let encoding = ContentEncoding::parse(value)?;
+            if encoding != ContentEncoding::Identity {
+                decoded = crate::compression::decode_body(encoding, &decoded, limits)?;
+            }
+        }
+        if decoded.len() > options.max_response_bytes {
+            return Err(FetchError::ResponseTooLarge);
+        }
+        if !decoded.is_empty() {
+            on_data(&decoded)?;
+        }
+        return Ok((Vec::new(), trailers));
+    }
     let encoding = if options.accept_encoding == AcceptEncoding::Identity {
         None
     } else {
@@ -194,11 +245,6 @@ fn stream_response_body(
     if let Some(encoding) = encoding {
         return stream_encoded_body(reader, headers, options, encoding, on_data);
     }
-    let chunked = header_value(headers, "transfer-encoding").is_some_and(|value| {
-        value
-            .split(',')
-            .any(|token| token.trim().eq_ignore_ascii_case("chunked"))
-    });
     if chunked {
         return stream_chunked_body(
             reader,

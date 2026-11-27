@@ -171,6 +171,21 @@ pub fn decode_body(
     }
 }
 
+/// Undoes transfer codings applied before the final `chunked` in reverse order
+/// (RFC 9110 §8.4). Kept here, free of HTTP types, so it does not join the
+/// request/streaming call cycle. The caller enforces `max_response_bytes`.
+pub(crate) fn decode_transfer_codings(
+    codings: &[ContentEncoding],
+    body: Vec<u8>,
+    limits: CompressionLimits,
+) -> Result<Vec<u8>, FetchError> {
+    let mut body = body;
+    for &coding in codings.iter().rev() {
+        body = decode_body(coding, &body, limits)?;
+    }
+    Ok(body)
+}
+
 mod codec;
 
 pub use codec::{decode_brotli, decode_deflate, decode_gzip};
