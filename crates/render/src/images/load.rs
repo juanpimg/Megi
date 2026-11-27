@@ -10,7 +10,7 @@ use megi_net::{ResourceLoader, Scheme, Url};
 
 use crate::svg_assets;
 
-use super::sources::collect_responsive_image_sources;
+use super::sources::collect_responsive_image_sources_with_limit;
 use super::types::{ImageLimits, LoadedImages};
 
 /// Loads, decodes and measures every `<img>` of the document with default media context.
@@ -74,12 +74,18 @@ pub fn load_images_with_context(
         Arc<megi_image::RgbaImage>,
     );
     let mut cache: HashMap<u64, CachedImageEntry> = HashMap::new();
-    let sources = collect_responsive_image_sources(document, media, limits.device_pixel_ratio);
-    if sources.len() > limits.max_images {
-        result.capped = sources.len() - limits.max_images;
+    let collected = collect_responsive_image_sources_with_limit(
+        document,
+        media,
+        limits.device_pixel_ratio,
+        limits.max_images,
+    );
+    let sources = collected.sources;
+    if collected.discarded > 0 {
+        result.capped = collected.discarded;
         warnings.push(format!(
             "page references {} images; loading only the first {} (cap)",
-            sources.len(),
+            collected.discarded + sources.len(),
             limits.max_images
         ));
     }
