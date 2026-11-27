@@ -46,7 +46,7 @@ fn publisher_sig_changes_when_widget_states_change() {
     // aria-live region must reach the platform adapter. The publisher gate uses
     // this signature, so every state carried by SnapshotNode must be mixed in.
     let base = node(1, "checkbox", "Accept");
-    let base_sig = snapshot_signature(&[base.clone()], NodeId::from_index(1));
+    let base_sig = snapshot_signature(std::slice::from_ref(&base), NodeId::from_index(1));
     let focused = NodeId::from_index(1);
 
     let mut checked = base.clone();

@@ -69,22 +69,6 @@ pub fn request_sandbox_read_path(request: &IpcRenderRequest) -> Option<PathBuf> 
     path.is_file().then_some(path)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn network_policy_fails_closed_when_variable_is_missing_or_unrecognized() {
-        // #2390: a security boundary must deny by default. Only the explicit "1"
-        // token grants network; "false", empty and a missing launcher variable deny.
-        assert!(allow_network_from_env(Some("1")));
-        assert!(!allow_network_from_env(Some("0")));
-        assert!(!allow_network_from_env(Some("false")));
-        assert!(!allow_network_from_env(Some("")));
-        assert!(!allow_network_from_env(None));
-    }
-}
-
 fn percent_decode(value: &str) -> String {
     let bytes = value.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
@@ -105,4 +89,20 @@ fn percent_decode(value: &str) -> String {
         }
     }
     String::from_utf8_lossy(&out).into_owned()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn network_policy_fails_closed_when_variable_is_missing_or_unrecognized() {
+        // #2390: a security boundary must deny by default. Only the explicit "1"
+        // token grants network; "false", empty and a missing launcher variable deny.
+        assert!(allow_network_from_env(Some("1")));
+        assert!(!allow_network_from_env(Some("0")));
+        assert!(!allow_network_from_env(Some("false")));
+        assert!(!allow_network_from_env(Some("")));
+        assert!(!allow_network_from_env(None));
+    }
 }
