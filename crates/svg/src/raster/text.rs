@@ -3,6 +3,10 @@
 use super::*;
 use crate::text::{TextAnchor, TextSpec};
 
+/// Bounded stroke radius: a hostile `stroke-width` must not turn one glyph into
+/// an unbounded dilation loop (SVG 1.1 §20.2; per-glyph anti-DoS cap).
+const MAX_TEXT_STROKE_RADIUS: f32 = 16.0;
+
 /// Draws a `<text>` element: per-glyph advance positioning (no shaping/kerning),
 /// `text-anchor`, `letter-spacing`, font size/weight/style and fill/stroke.
 pub(crate) type TextPathSegment = (f32, (f32, f32), (f32, f32));
@@ -231,8 +235,14 @@ pub(crate) fn draw_text(
             viewport,
         )
     {
-        let radius = ((spec.stroke_width * scale) * 0.5).round().clamp(1.0, 8.0) as i32;
-        canvas.dilate_coverage(radius);
+        // SVG 1.1 §20.2: stroke is the expanded glyph contour, not a dilated
+        // version of the already-filled coverage. Composite fill first, then
+        // replace the coverage with the contour ring for the stroke (#2371).
+        let radius = ((spec.stroke_width * scale) * 0.5)
+            .round()
+            .clamp(1.0, MAX_TEXT_STROKE_RADIUS) as i32;
+        let contour = canvas.stroke_coverage(radius);
+        canvas.coverage = contour;
         canvas.composite_paint(&stroked, spec.stroke_opacity * spec.opacity, &context)?;
     }
     Ok(())
