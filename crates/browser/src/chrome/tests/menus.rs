@@ -84,6 +84,40 @@ fn history_menu_layout_hit_and_draw() {
 }
 
 #[test]
+fn save_as_and_downloads_panels_pack_0rgb_not_rrggbbff() {
+    // #2382: both panels composite into the 0RGB window framebuffer. The panel
+    // background (0x20, 0x24, 0x2E) must stay in the low 24 bits.
+    let mut save_as = buffer(640, 400);
+    draw_save_as_dialog(&mut save_as, 640, 400, 1.0, "file.txt", "png");
+    assert!(
+        save_as.contains(&0x0020_242Eu32),
+        "Save-as panel must pack 0RGB (0x0020242E)"
+    );
+    assert!(
+        !save_as.contains(&0x2024_2EFFu32),
+        "Save-as panel must not pack RRGGBBFF (0x20242EFF)"
+    );
+
+    let mut downloads = buffer(640, 400);
+    draw_downloads_panel(
+        &mut downloads,
+        640,
+        400,
+        1.0,
+        &["file.txt".to_string()],
+        0,
+    );
+    assert!(
+        downloads.contains(&0x0020_242Eu32),
+        "Downloads panel must pack 0RGB (0x0020242E)"
+    );
+    assert!(
+        !downloads.contains(&0x2024_2EFFu32),
+        "Downloads panel must not pack RRGGBBFF (0x20242EFF)"
+    );
+}
+
+#[test]
 fn navigation_buttons_layout_hit_and_disabled_state() {
     let buttons = navigation_buttons(640.0);
     assert_eq!(buttons.back.width, NAV_BUTTON_SIZE);

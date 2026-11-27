@@ -182,10 +182,10 @@ fn draw_native_widget_inner(
         for column in 0..patch_width {
             let color = pixmap.pixels[source_start + column as usize];
             if color.a == 255 {
-                dest[dest_start + column as usize] = u32::from(color.r) << 24
-                    | u32::from(color.g) << 16
-                    | u32::from(color.b) << 8
-                    | 0xFF;
+                // #2382: softbuffer PIXEL_FORMAT is "0RGB" (convert.rs:11,36);
+                // packing RRGGBBFF shifted every channel and set a stray high byte.
+                dest[dest_start + column as usize] =
+                    crate::convert::rgba_to_0rgb(color.r, color.g, color.b);
             }
         }
     }

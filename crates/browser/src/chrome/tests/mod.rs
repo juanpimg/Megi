@@ -111,6 +111,36 @@ fn native_widget_overlay_only_touches_its_patch_region() {
 }
 
 #[test]
+fn native_widget_overlay_packs_0rgb_not_rrggbbff() {
+    // #2382: the window framebuffer is 0RGB (byte 0 must stay zero). A widget
+    // painted with an exact RGB must land in the low 24 bits, not in the high byte.
+    let (width, height) = (200u32, 200u32);
+    let mut dest = vec![0u32; (width * height) as usize];
+    let visual = crate::forms::WidgetVisual {
+        background: [0x12, 0x34, 0x56],
+        border: [0x12, 0x34, 0x56],
+        focus_ring: false,
+    };
+    super::draw_native_widget(
+        &mut dest,
+        width,
+        height,
+        1.0,
+        0,
+        crate::links::CssRect::new(10.0, 10.0, 40.0, 20.0),
+        visual,
+    );
+    assert!(
+        dest.contains(&0x0012_3456u32),
+        "widget pixels must be packed as 0RGB (0x00123456)"
+    );
+    assert!(
+        !dest.contains(&0x1234_56FFu32),
+        "widget must not pack RRGGBBFF (0x123456FF)"
+    );
+}
+
+#[test]
 fn native_widget_content_overlay_renders_text_and_caret_inside_local_patch() {
     let (width, height) = (400u32, 300u32);
     let mut blank = vec![0xDEAD_BEEFu32; (width * height) as usize];
