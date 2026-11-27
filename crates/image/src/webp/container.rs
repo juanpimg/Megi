@@ -163,15 +163,46 @@ pub(crate) fn unfilter_alpha_horizontal(alpha: &mut [u8], width: usize) {
 }
 
 /// Applies an uncompressed `ALPH` alpha plane to a decoded lossy image.
-pub(crate) fn apply_alpha_plane(image: &mut RgbaImage, payload: &[u8]) -> Result<(), ImageError> {
+pub(crate) fn apply_alpha_plane(
+    image: &mut RgbaImage,
+    payload: &[u8],
+    limits: &PngLimits,
+) -> Result<(), ImageError> {
     let (&header, data) = payload.split_first().ok_or(ImageError::Truncated {
         context: "WebP ALPH header",
     })?;
     let compression = header & 0x03;
     let filtering = (header >> 2) & 0x03;
+    if compression == 1 {
+        // WebP Container Spec §"Alpha": method 1 stores a VP8L image stream with
+        // *implicit* dimensions; the alpha is its green channel. Rebuild the
+        // 5-byte VP8L header from the frame dimensions and reuse the lossless
+        // decoder (#2368). Filtering bits apply to the raw form only.
+        let width = u64::from(image.width.saturating_sub(1));
+        let height = u64::from(image.height.saturating_sub(1));
+        let packed = width | (height << 14) | (1 << 28);
+        let mut bitstream = Vec::with_capacity(5 + data.len());
+        bitstream.push(VP8L_SIGNATURE);
+        bitstream.extend_from_slice(&(packed as u32).to_le_bytes());
+        bitstream.extend_from_slice(data);
+        let alpha_image = decode_vp8l_payload(&bitstream, limits)?;
+        if alpha_image.width != image.width || alpha_image.height != image.height {
+            return Err(ImageError::InvalidData {
+                reason: "WebP ALPH VP8L dimensions do not match the frame",
+            });
+        }
+        for (destination, source) in image
+            .data
+            .chunks_exact_mut(4)
+            .zip(alpha_image.data.chunks_exact(4))
+        {
+            destination[3] = source[1];
+        }
+        return Ok(());
+    }
     if compression != 0 {
         return Err(ImageError::UnsupportedFeature {
-            feature: "WebP ALPH compression (VP8L lossless)",
+            feature: "WebP ALPH compression method",
         });
     }
     let pixel_count = (image.width as usize).saturating_mul(image.height as usize);
@@ -242,7 +273,7 @@ pub(crate) fn decode_webp(bytes: &[u8], limits: &PngLimits) -> Result<RgbaImage,
             });
         }
         if let Ok(alph) = find_chunk(bytes, b"ALPH") {
-            apply_alpha_plane(&mut image, alph)?;
+            apply_alpha_plane(&mut image, alph, limits)?;
         } else if header.alpha && find_vp8l_chunk(bytes).is_err() {
             // VP8L carries alpha in its own bitstream; a separate ALPH chunk is
             // required for VP8 lossy when the alpha flag is set.

@@ -76,7 +76,7 @@ pub(crate) fn decode_webp_frames(
             });
         }
         if let Some((_, alph)) = sub.iter().find(|(cid, _)| *cid == b"ALPH") {
-            apply_alpha_plane(&mut frame_img, alph)?;
+            apply_alpha_plane(&mut frame_img, alph, limits)?;
         }
 
         composite_frame(
