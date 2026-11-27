@@ -117,6 +117,15 @@ fn enforcement_mode(
     }
 }
 
+/// #2391: a missing ruleset is not "best effort" — it is no Landlock at all. Failing
+/// here keeps the renderer's reported mode honest (`unsupported` in the parent) and
+/// prevents evidence gates from reading an empty sandbox as a partial one.
+fn ruleset_or_error<T>(chosen: Option<T>) -> Result<T, SandboxError> {
+    chosen.ok_or_else(|| {
+        SandboxError::new("no Landlock ruleset could be built: renderer has no sandbox")
+    })
+}
+
 /// Applies the ruleset to the calling process, and to all its threads when the kernel
 /// supports Landlock ABI V8's `TSYNC` flag.
 pub(super) fn apply(
@@ -148,9 +157,8 @@ pub(super) fn apply(
             break;
         }
     }
-    let Some((ruleset, all_threads)) = chosen else {
-        return Ok(SandboxMode::BestEffort);
-    };
+    // #2391: never claim `BestEffort` when `restrict_self` will not be called.
+    let (ruleset, all_threads) = ruleset_or_error(chosen)?;
     let status = ruleset
         .restrict_self()
         .map_err(cause("landlock restrict_self"))?;
@@ -182,6 +190,19 @@ mod tests {
         assert!(AccessFs::from_all(ABI::V9).contains(AccessFs::ResolveUnix));
         assert!(!AccessFs::from_all(ABI::V8).contains(AccessFs::ResolveUnix));
         let _ = resolve_unix_right_supported();
+    }
+
+    #[test]
+    fn no_ruleset_never_reports_best_effort() {
+        // #2391: `BestEffort` means *some* restriction was installed. When no ABI
+        // combination yields a ruleset, `restrict_self` is never called, so the
+        // renderer has no Landlock at all and must not publish that token.
+        let missing = ruleset_or_error(None::<u8>).unwrap_err();
+        assert!(
+            !missing.message().contains("best-effort"),
+            "no ruleset must not be labelled best-effort"
+        );
+        assert_eq!(ruleset_or_error(Some(7u8)), Ok(7));
     }
 
     #[test]
