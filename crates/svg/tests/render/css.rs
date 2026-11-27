@@ -20,6 +20,24 @@ fn test_css_style_class_id_and_inline_cascade() {
 }
 
 #[test]
+fn test_selector_list_uses_matching_selector_specificity() {
+    // Selectors L4 §4.1 / CSS Cascading 4 §6.4: a `rect` without the `#hero`
+    // id must get the specificity of the selector that actually matched it,
+    // so the later `rect` rule wins (#2362).
+    let image = render_at(
+        &svg_doc(
+            10.0,
+            10.0,
+            "<style>#hero, rect { fill: #ff0000 } rect { fill: #0000ff }</style>\
+             <rect width='10' height='10'/>",
+        ),
+        10,
+        10,
+    );
+    assert_eq!(pixel(&image, 5, 5), [0, 0, 255, 255]);
+}
+
+#[test]
 fn test_css_descendant_selector_overrides_presentation_attribute() {
     let image = render_at(
         &svg_doc(
