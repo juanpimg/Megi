@@ -8,7 +8,7 @@
 pub use crate::a11y_at_bus::{AtBus, AtChangeLog};
 use accesskit::{Action, Node, NodeId, Role, Toggled, TreeInfo, TreeUpdate};
 
-use crate::a11y::SnapshotNode;
+use crate::a11y::{LivePoliteness, SnapshotNode};
 use megi_webview::core::NodeId as DomNodeId;
 
 /// Maps a Megi semantic role string (from `a11y::role`) to an AccessKit role.
@@ -223,6 +223,34 @@ pub fn snapshot_signature(snapshot: &[SnapshotNode], focused: DomNodeId) -> u64 
             u8::from(node.hidden),
             u8::from(node.focusable),
         ]);
+        // #2385: widget states change what a screen reader announces, so they must
+        // change the gate used by `publish_accessibility_tree` (ADR-002 §1). Tags keep
+        // the tri-state booleans and optional strings domain-separated.
+        let tri = |value: Option<bool>| match value {
+            None => 0,
+            Some(false) => 1,
+            Some(true) => 2,
+        };
+        mix(&[1, tri(node.checked)]);
+        mix(&[2, tri(node.pressed)]);
+        mix(&[3, tri(node.expanded)]);
+        mix(&[4, node.level.unwrap_or(0)]);
+        if let Some(value) = &node.value {
+            mix(&[5]);
+            mix(&(value.len() as u64).to_be_bytes());
+            mix(value.as_bytes());
+        } else {
+            mix(&[6]);
+        }
+        mix(&[match node.live {
+            Some(LivePoliteness::Off) => 7,
+            Some(LivePoliteness::Polite) => 8,
+            Some(LivePoliteness::Assertive) => 9,
+            None => 10,
+        }]);
+        mix(&[11]);
+        mix(&(node.description.len() as u64).to_be_bytes());
+        mix(node.description.as_bytes());
     }
     mix(focused.get().to_be_bytes().as_slice());
     hash
@@ -305,186 +333,5 @@ mod tests {
 }
 
 #[cfg(test)]
-mod publisher_tests {
-    use super::*;
-    use crate::a11y::SnapshotNode;
-    use megi_webview::core::NodeId;
-
-    fn node(id: usize, role: &str, name: &str) -> SnapshotNode {
-        SnapshotNode {
-            id: NodeId::from_index(id),
-            parent: None,
-            role: role.to_owned(),
-            name: name.to_owned(),
-            disabled: false,
-            hidden: false,
-            focusable: false,
-            checked: None,
-            pressed: None,
-            expanded: None,
-            level: None,
-            value: None,
-            live: None,
-            description: String::new(),
-        }
-    }
-
-    #[test]
-    fn signature_changes_with_name_disabled_and_focus() {
-        let a = snapshot_signature(&[node(1, "button", "Go")], NodeId::from_index(1));
-        let renamed = snapshot_signature(&[node(1, "button", "Stop")], NodeId::from_index(1));
-        assert_ne!(a, renamed, "name must affect the signature");
-
-        let mut disabled = node(1, "button", "Go");
-        disabled.disabled = true;
-        let disabled_sig = snapshot_signature(&[disabled], NodeId::from_index(1));
-        assert_ne!(a, disabled_sig, "disabled must affect the signature");
-
-        let refocused = snapshot_signature(&[node(1, "button", "Go")], NodeId::from_index(2));
-        assert_ne!(a, refocused, "focused node must affect the signature");
-    }
-
-    #[test]
-    fn publisher_skips_identical_snapshots() {
-        let mut publisher = AccessibilityPublisher::new();
-        let snapshot = [node(1, "button", "Go")];
-        let signature = snapshot_signature(&snapshot, NodeId::from_index(1));
-        assert!(
-            publisher.should_publish(signature),
-            "first update is published"
-        );
-        assert!(
-            !publisher.should_publish(signature),
-            "identical snapshot must not be re-published"
-        );
-        assert_eq!(publisher.publications(), 1);
-    }
-
-    #[test]
-    fn publisher_republishes_after_invalidation() {
-        let mut publisher = AccessibilityPublisher::new();
-        let signature = snapshot_signature(&[node(1, "button", "Go")], NodeId::from_index(1));
-        assert!(publisher.should_publish(signature));
-        publisher.invalidate();
-        assert!(
-            publisher.should_publish(signature),
-            "invalidate forces a full-tree republish (AT re-activation)"
-        );
-        assert_eq!(publisher.publications(), 2);
-    }
-}
-
-#[test]
-fn validator_rejects_dangling_children_and_duplicate_ids() {
-    let root = DomNodeId::from_index(1);
-    let child = DomNodeId::from_index(2);
-    let mut node_root = Node::new(Role::Document);
-    node_root.set_children([accesskit_id(child)]);
-    let node_child = Node::new(Role::Button);
-    let mut update = TreeUpdate {
-        nodes: vec![
-            (accesskit_id(root), node_root),
-            (accesskit_id(child), node_child),
-        ],
-        tree: Some(TreeInfo::new(accesskit_id(root))),
-        focus: accesskit_id(root),
-        tree_id: accesskit::TreeId::ROOT,
-    };
-    assert!(validate_tree_update(&update).is_ok());
-
-    update.nodes[0].1.set_children([NodeId(999)]);
-    assert!(
-        validate_tree_update(&update).is_err(),
-        "dangling child must be rejected"
-    );
-
-    update.nodes[0].1.set_children([accesskit_id(child)]);
-    update.nodes[1].0 = accesskit_id(root);
-    assert!(
-        validate_tree_update(&update).is_err(),
-        "duplicate ids must be rejected"
-    );
-}
-
-#[test]
-fn build_tree_update_focus_falls_back_to_root_for_unfocused_snapshot() {
-    let root = DomNodeId::from_index(1);
-    let absent_focus = DomNodeId::from_index(99);
-    // With no nodes the root itself is absent; use a real snapshot instead.
-    let node = crate::a11y::SnapshotNode {
-        id: root,
-        parent: None,
-        role: "document".to_owned(),
-        name: String::new(),
-        disabled: false,
-        hidden: false,
-        focusable: false,
-        checked: None,
-        pressed: None,
-        expanded: None,
-        level: None,
-        value: None,
-        live: None,
-        description: String::new(),
-    };
-    let update = build_tree_update(std::slice::from_ref(&node), absent_focus);
-    assert_eq!(
-        update.focus,
-        accesskit_id(root),
-        "focus must point into the tree"
-    );
-    assert!(validate_tree_update(&update).is_ok());
-}
-
-#[test]
-fn an_accesskit_consumer_walks_the_published_tree_and_reads_widget_states() {
-    // A real AT walks the tree through accesskit_consumer, not our own validator. Feed it
-    // the exact TreeUpdate we publish and verify role, label, toggled state and actions.
-    use accesskit_consumer::{FilterResult, Tree};
-    let root = DomNodeId::from_index(1);
-    let node =
-        |id: usize, role: &str, name: &str, checked: Option<bool>, parent: Option<DomNodeId>| {
-            SnapshotNode {
-                id: DomNodeId::from_index(id),
-                parent,
-                role: role.to_owned(),
-                name: name.to_owned(),
-                disabled: false,
-                hidden: false,
-                focusable: true,
-                checked,
-                pressed: None,
-                expanded: None,
-                level: None,
-                value: None,
-                live: None,
-                description: String::new(),
-            }
-        };
-    let snapshot = [
-        node(1, "document", "", None, None),
-        node(2, "checkbox", "Remember", Some(true), Some(root)),
-        node(3, "button", "Save", None, Some(root)),
-    ];
-    let update = build_tree_update(&snapshot, root);
-    let tree = Tree::new(update, true);
-    let tree_root = tree.state().root();
-    let children: Vec<_> = tree_root.children().collect();
-    assert_eq!(children.len(), 2, "consumer must see both exposed widgets");
-
-    let checkbox = children
-        .iter()
-        .find(|n| n.role() == accesskit::Role::CheckBox)
-        .expect("checkbox exposed to AT");
-    assert_eq!(checkbox.label().as_deref(), Some("Remember"));
-    assert_eq!(checkbox.toggled(), Some(accesskit::Toggled::True));
-    let include = |_n: &accesskit_consumer::NodeRef<'_>| FilterResult::Include;
-    assert!(checkbox.supports_action(accesskit::Action::Click, &include));
-
-    let button = children
-        .iter()
-        .find(|n| n.role() == accesskit::Role::Button)
-        .expect("button exposed to AT");
-    assert_eq!(button.label().as_deref(), Some("Save"));
-    assert!(button.supports_action(accesskit::Action::Click, &include));
-}
+#[path = "a11y_backend/publisher_tests.rs"]
+mod publisher_tests;
