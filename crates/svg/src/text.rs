@@ -79,12 +79,35 @@ pub(crate) struct TextSpec {
 }
 
 impl TextSpec {
-    /// Approximation of the local text box used by gradients (`x, y, width, height`).
+    /// Local text box used by gradients (`x, y, width, height`).
+    ///
+    /// SVG 1.1 §20.4: use the shaped run's real advance rather than `0.6em` per
+    /// character, so gradient `objectBoundingBox` follows the painted ink.
     pub(crate) fn local_bbox(&self) -> (f32, f32, f32, f32) {
+        let mut width = (self.text.chars().count() as f32) * self.font_size * 0.6;
+        if let Some(database) = bundled_database() {
+            let names = families(&self.font_family);
+            let family_refs: Vec<&str> = names.iter().map(String::as_str).collect();
+            let style = if self.italic {
+                megi_fonts::FontStyle::Italic
+            } else {
+                megi_fonts::FontStyle::Normal
+            };
+            if let Ok(shaped) = database.shape(
+                &family_refs,
+                self.font_weight,
+                style,
+                self.font_size,
+                &self.text,
+            ) {
+                let spacing = self.letter_spacing * self.text.chars().count() as f32;
+                width = shaped.width + spacing;
+            }
+        }
         (
             self.x,
             self.y - self.font_size,
-            (self.text.chars().count() as f32) * self.font_size * 0.6,
+            width,
             self.font_size * 1.2,
         )
     }

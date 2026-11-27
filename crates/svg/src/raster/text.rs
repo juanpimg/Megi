@@ -99,15 +99,27 @@ pub(crate) fn draw_text(
         megi_fonts::FontStyle::Normal
     };
     let spacing = spec.letter_spacing * scale;
-    let char_count = spec.text.chars().count().max(1) as f32;
-    let measured = database
-        .measure_text(&family_refs, spec.font_weight, style, size, &spec.text)
-        .unwrap_or(0.0);
-    let total = measured + spacing * (char_count - 1.0).max(0.0);
+    // SVG 1.1 §20.4: `text-anchor` must use the advance of the painted glyph run.
+    // Measuring with a separate unshaped estimate drifts from the mask advances
+    // used below (font fallback/scale differences), shifting CJK and mixed runs.
+    // Rasterize once, accumulate the exact same advances for placement and anchoring.
+    let mut masks: Vec<(char, megi_fonts::GlyphMask)> = Vec::new();
+    let mut natural = 0.0f32;
+    for character in spec.text.chars() {
+        let Ok(mask) =
+            database.rasterize_char(&family_refs, spec.font_weight, style, size, character)
+        else {
+            continue;
+        };
+        natural += mask.advance + spacing;
+        if spec.text_path.is_none() {
+            masks.push((character, mask));
+        }
+    }
     let anchor_shift = match spec.anchor {
         TextAnchor::Start => 0.0,
-        TextAnchor::Middle => total * 0.5,
-        TextAnchor::End => total,
+        TextAnchor::Middle => natural * 0.5,
+        TextAnchor::End => natural,
     };
     canvas.clear_coverage();
     if let Some(text_path) = &spec.text_path {
@@ -122,14 +134,6 @@ pub(crate) fn draw_text(
             } else {
                 text_path.start_offset
             };
-            let mut natural = 0.0f32;
-            for character in spec.text.chars() {
-                if let Ok(mask) =
-                    database.rasterize_char(&family_refs, spec.font_weight, style, size, character)
-                {
-                    natural += mask.advance + spacing;
-                }
-            }
             let length_scale = spec
                 .text_length
                 .filter(|target| *target > 0.0 && natural > 0.0)
@@ -189,15 +193,10 @@ pub(crate) fn draw_text(
     } else {
         let (start_x, baseline_y) = matrix.apply(spec.x + spec.dx, spec.y + spec.dy);
         let mut pen_x = start_x - anchor_shift;
-        for character in spec.text.chars() {
+        for (_character, mask) in masks {
             if !pen_x.is_finite() {
                 break;
             }
-            let Ok(mask) =
-                database.rasterize_char(&family_refs, spec.font_weight, style, size, character)
-            else {
-                continue;
-            };
             canvas.add_mask(pen_x + mask.left, baseline_y + mask.top, &mask);
             pen_x += mask.advance + spacing;
         }
@@ -238,3 +237,4 @@ pub(crate) fn draw_text(
     }
     Ok(())
 }
+

@@ -158,6 +158,34 @@ fn text_anchor_start_middle_and_end() {
 }
 
 #[test]
+fn text_anchor_uses_the_same_advances_as_painting() {
+    // SVG 1.1 §20.4: `text-anchor` aligns by the advance of the painted glyph
+    // string. Long proportional runs expose the gap between a separate measure
+    // and the mask advances actually used by the painter (#2364).
+    let text = |anchor: &str| {
+        svg_doc(
+            160.0,
+            40.0,
+            &format!("<text x='80' y='30' font-size='20' text-anchor='{anchor}' fill='#000000'>MMMMMMMM</text>"),
+        )
+    };
+    let middle = render(&text("middle"), 160, 40);
+    let end = render(&text("end"), 160, 40);
+    let middle_box = opaque_bbox(&middle).expect("middle glyphs");
+    let end_box = opaque_bbox(&end).expect("end glyphs");
+    let middle_center = (middle_box.0 + middle_box.2) / 2;
+    assert!(
+        middle_center.abs_diff(80) <= 4,
+        "middle centre {middle_center} vs 80 ({middle_box:?})"
+    );
+    assert!(
+        end_box.2 <= 81,
+        "end run must finish at x=80, got {:?}",
+        end_box
+    );
+}
+
+#[test]
 fn text_font_size_changes_metrics() {
     let small = render(
         &svg_doc(80.0, 60.0, "<text x='5' y='40' font-size='10'>H</text>"),
