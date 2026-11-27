@@ -93,11 +93,26 @@ impl SimpleSelector {
     }
 }
 
-/// A selector: compounds separated by descendant combinators.
+/// How a compound relates to the compound on its left (Selectors L4 §4.2).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Combinator {
+    Descendant,
+    Child,
+}
+
+/// One compound plus the combinator that connects it to the preceding compound.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct SelectorPart {
+    pub compound: SimpleSelector,
+    /// Relation to the previous (left) compound; unused on the first part.
+    pub combinator: Combinator,
+}
+
+/// A selector: compounds separated by descendant or child combinators.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Selector {
     /// Compounds from left (outer) to right (subject).
-    pub parts: Vec<SimpleSelector>,
+    pub parts: Vec<SelectorPart>,
 }
 
 impl Selector {
@@ -105,7 +120,7 @@ impl Selector {
     pub fn specificity(&self) -> u32 {
         let (mut ids, mut classes, mut tags) = (0, 0, 0);
         for part in &self.parts {
-            let (i, c, t) = part.specificity();
+            let (i, c, t) = part.compound.specificity();
             ids += i;
             classes += c;
             tags += t;
@@ -114,24 +129,48 @@ impl Selector {
     }
 
     /// True when the selector matches `element`, walking its ancestor chain.
+    ///
+    /// `anchors[j]` marks the ancestor indices where `parts[j]` can sit while the
+    /// suffix still matches. A child combinator only admits the immediate parent;
+    /// a descendant combinator admits any ancestor. Working outwards with a set of
+    /// anchors also handles mixed `a b > c` selectors without greedy choices.
     pub fn matches(&self, element: &XmlElement, ancestors: &[&XmlElement]) -> bool {
         let Some(subject) = self.parts.last() else {
             return false;
         };
-        if !subject.matches(element) {
+        if !subject.compound.matches(element) {
             return false;
         }
-        let mut ancestor_index = ancestors.len();
-        for part in self.parts.iter().rev().skip(1) {
-            loop {
-                if ancestor_index == 0 {
-                    return false;
+        // Index `ancestors.len()` represents the subject element itself.
+        let mut anchors = vec![false; ancestors.len() + 1];
+        anchors[ancestors.len()] = true;
+        for index in (0..self.parts.len() - 1).rev() {
+            let relation = self.parts[index + 1].combinator;
+            let compound = &self.parts[index].compound;
+            let mut next = vec![false; ancestors.len() + 1];
+            for (anchor, &reachable) in anchors.iter().enumerate() {
+                if !reachable {
+                    continue;
                 }
-                ancestor_index -= 1;
-                if part.matches(ancestors[ancestor_index]) {
-                    break;
+                match relation {
+                    Combinator::Child => {
+                        if anchor > 0 && compound.matches(ancestors[anchor - 1]) {
+                            next[anchor - 1] = true;
+                        }
+                    }
+                    Combinator::Descendant => {
+                        for candidate in 0..anchor {
+                            if compound.matches(ancestors[candidate]) {
+                                next[candidate] = true;
+                            }
+                        }
+                    }
                 }
             }
+            if !next.iter().any(|&reachable| reachable) {
+                return false;
+            }
+            anchors = next;
         }
         true
     }
