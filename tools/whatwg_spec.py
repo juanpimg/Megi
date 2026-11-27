@@ -6,23 +6,25 @@ Fetches, caches, indexes, and extracts formal algorithm sections and error table
 from the official WHATWG HTML Living Standard (https://html.spec.whatwg.org/multipage/),
 WHATWG DOM Standard (https://dom.spec.whatwg.org/), and W3C CSS Syntax Module Level 3
 (https://drafts.csswg.org/css-syntax-3/).
+
+HTML extraction subcommands (toc, section, errors) need python3-lxml; fetch,
+entities and --help work without it. Cached specs are validated by size and by
+a SHA-256 sidecar (`<file>.sha256`).
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
 import urllib.request
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import TYPE_CHECKING, Dict, List, Optional, Tuple
 
-try:
-    import lxml.html
-except ImportError:
-    print("Missing dependency: lxml. Install with: pip install lxml", file=sys.stderr)
-    sys.exit(1)
+if TYPE_CHECKING:  # lxml is optional at import time; see _lxml_html().
+    from lxml.html import HtmlElement
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CACHE_DIR = REPO_ROOT / ".cache" / "specs"
@@ -51,6 +53,50 @@ import time
 MAX_SPEC_BYTES = 50 * 1024 * 1024  # 50 MiB cap
 DEFAULT_CACHE_TTL_SECONDS = 7 * 24 * 3600  # 7 days
 
+
+def _lxml_html():
+    """Import lxml only for subcommands that parse HTML (#2454).
+
+    ``--help``, ``fetch`` and ``entities`` must work on a clean system where
+    only python3-pil/python3-lxml may or may not be installed.
+    """
+    try:
+        import lxml.html as lxml_html
+    except ImportError as exc:
+        raise RuntimeError(
+            "lxml is required for HTML extraction; install python3-lxml or run `pip install lxml`"
+        ) from exc
+    return lxml_html
+
+
+def _sidecar(target: Path) -> Path:
+    return target.with_name(f"{target.name}.sha256")
+
+
+def _digest(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _cache_is_current(target: Path, ttl_seconds: int) -> bool:
+    """A cached spec is reusable only with a matching size, TTL and SHA-256."""
+    sidecar = _sidecar(target)
+    if not target.is_file() or not sidecar.is_file():
+        return False
+    try:
+        expected = sidecar.read_text(encoding="ascii").strip()
+        size = target.stat().st_size
+        mtime = target.stat().st_mtime
+    except (OSError, UnicodeDecodeError):
+        return False
+    if not re.fullmatch(r"[0-9a-f]{64}", expected):
+        return False
+    if not 0 < size <= MAX_SPEC_BYTES:
+        return False
+    if ttl_seconds > 0 and time.time() - mtime >= ttl_seconds:
+        return False
+    return _digest(target) == expected
+
+
 def ensure_cached(
     filename: str,
     force: bool = False,
@@ -61,16 +107,16 @@ def ensure_cached(
         raise ValueError(f"Unknown spec target '{filename}'. Known targets: {known}")
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     target = CACHE_DIR / filename
-    if target.exists() and target.stat().st_size > 0 and not force:
-        age = time.time() - target.stat().st_mtime
-        if ttl_seconds <= 0 or age < ttl_seconds:
-            return target
+    # #2454: size alone cannot detect a same-size corrupted cache entry.
+    if not force and _cache_is_current(target, ttl_seconds):
+        return target
     url = SPEC_URLS[filename]
     req = urllib.request.Request(
         url,
         headers={"User-Agent": "MegiBrowserEngine-SpecTool/0.1 (+https://github.com/juanpimg/Megi)"},
     )
     tmp_path: Optional[Path] = None
+    sidecar_tmp: Optional[Path] = None
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:
             status = getattr(resp, "status", 200)
@@ -99,12 +145,30 @@ def ensure_cached(
             tf.write(data)
             tf.flush()
         os.replace(tmp_path, target)
+        # The digest is written atomically next to the payload: a crash can
+        # leave an old/missing sidecar, which simply triggers a re-download.
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="ascii",
+            dir=CACHE_DIR,
+            prefix=f".{filename}.sha256.",
+            suffix=".tmp",
+            delete=False,
+        ) as tf:
+            sidecar_tmp = Path(tf.name)
+            tf.write(hashlib.sha256(data).hexdigest() + "\n")
+            tf.flush()
+        os.replace(sidecar_tmp, _sidecar(target))
     finally:
         if tmp_path is not None:
             tmp_path.unlink(missing_ok=True)
-    # Revalidate the cached file before returning it.
-    if not target.exists() or target.stat().st_size == 0 or target.stat().st_size > MAX_SPEC_BYTES:
+        if sidecar_tmp is not None:
+            sidecar_tmp.unlink(missing_ok=True)
+    # Revalidate the cached file and its digest before returning it.
+    if not target.is_file() or not 0 < target.stat().st_size <= MAX_SPEC_BYTES:
         raise ValueError(f"Cached spec {target} failed size validation")
+    if not _cache_is_current(target, ttl_seconds=0):
+        raise ValueError(f"Cached spec {target} failed SHA-256 validation")
     return target
 
 
@@ -117,10 +181,10 @@ def cmd_fetch(args: argparse.Namespace) -> int:
     return 0
 
 
-def parse_headings(html_path: Path) -> List[Tuple[str, str, str, lxml.html.HtmlElement]]:
+def parse_headings(html_path: Path) -> List[Tuple[str, str, str, "HtmlElement"]]:
     """Returns list of (secno, anchor_id, title_text, heading_element)."""
     raw = html_path.read_text(encoding="utf-8", errors="replace")
-    doc = lxml.html.fromstring(raw)
+    doc = _lxml_html().fromstring(raw)
     results = []
     for h in doc.xpath("//h2 | //h3 | //h4 | //h5 | //h6"):
         anchor_id = h.get("id") or ""
@@ -153,7 +217,7 @@ def cmd_toc(args: argparse.Namespace) -> int:
     return 0
 
 
-def extract_section_text(heading_el: lxml.html.HtmlElement) -> str:
+def extract_section_text(heading_el: "HtmlElement") -> str:
     tag_level = int(heading_el.tag[1])
     lines = []
     header_text = " ".join(heading_el.text_content().split()).rstrip("¶").strip()
@@ -194,7 +258,7 @@ def cmd_section(args: argparse.Namespace) -> int:
     headings = parse_headings(path)
     query = args.query.strip().lstrip("#").lower()
 
-    matched: Optional[lxml.html.HtmlElement] = None
+    matched: Optional["HtmlElement"] = None
     # 1. Exact match on secno or anchor_id
     for secno, anchor_id, title, h in headings:
         if secno.lower() == query or anchor_id.lower() == query:
@@ -218,7 +282,7 @@ def cmd_section(args: argparse.Namespace) -> int:
 def cmd_errors(args: argparse.Namespace) -> int:
     path = ensure_cached("parsing.html")
     raw = path.read_text(encoding="utf-8", errors="replace")
-    doc = lxml.html.fromstring(raw)
+    doc = _lxml_html().fromstring(raw)
     codes = []
     for dt in doc.xpath('//dfn[starts-with(@id, "parse-error-")]'):
         code = dt.text_content().strip()
@@ -298,7 +362,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         return args.func(args)
-    except ValueError as exc:
+    except (ValueError, RuntimeError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
