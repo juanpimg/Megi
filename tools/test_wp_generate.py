@@ -114,6 +114,55 @@ class GeneratorTests(unittest.TestCase):
     def test_wpt_no_artifact_yields_no_wp(self) -> None:
         self.assertEqual(self._generate("wpt"), [])
 
+    def _colliding_report(self) -> dict:
+        """Two failures whose canonical keys share a 12-char prefix but differ afterwards."""
+        prefix = "a" * 12
+        return {
+            "results": [
+                {"key": prefix + "1" * 52, "test": "tests/wpt/a.html",
+                 "subtest": "shared", "status": "FAIL"},
+                {"key": prefix + "2" * 52, "test": "tests/wpt/b.html",
+                 "subtest": "shared", "status": "FAIL"},
+            ],
+        }
+
+    def test_wpt_keys_are_not_truncated_to_twelve_chars(self) -> None:
+        """Distinct WPT failures sharing a key prefix must produce two work packages (#2451)."""
+        report = self._colliding_report()
+        self._write("docs/status/wpt.json", "{}")  # presence gate; loader is stubbed below
+        with mock.patch.object(wp_generate, "load_wpt_report", return_value=report):
+            wps = self._generate("wpt")
+        self.assertEqual(len(wps), 2, [wp.id for wp in wps])
+        self.assertEqual(len({wp.id for wp in wps}), 2)
+        for wp, result in zip(wps, report["results"]):
+            self.assertTrue(wp.id.startswith("WP-WPT-" + result["key"][:60]), wp.id)
+
+    def test_js262_keys_are_not_truncated_to_twelve_chars(self) -> None:
+        report = self._colliding_report()
+        self._write("docs/status/test262.json", "{}")
+        with mock.patch.object(wp_generate, "load_test262_report", return_value=report):
+            wps = self._generate("js262")
+        self.assertEqual(len(wps), 2, [wp.id for wp in wps])
+        self.assertEqual(len({wp.id for wp in wps}), 2)
+        for wp, result in zip(wps, report["results"]):
+            self.assertTrue(wp.id.startswith("WP-JS-" + result["key"][:60]), wp.id)
+
+    def test_real_slug_collision_is_reported_instead_of_silently_dropped(self) -> None:
+        """A genuine 60-hex slug collision must surface as a diagnostic (#2451)."""
+        prefix = "b" * 60
+        report = {"results": [
+            {"key": prefix + "1" * 4, "test": "tests/wpt/a.html",
+             "subtest": "shared", "status": "FAIL"},
+            {"key": prefix + "2" * 4, "test": "tests/wpt/b.html",
+             "subtest": "shared", "status": "FAIL"},
+        ]}
+        self._write("docs/status/wpt.json", "{}")
+        issues: list[str] = []
+        with mock.patch.object(wp_generate, "load_wpt_report", return_value=report):
+            wps = wp_generate.generate_wpt(self.root, issues)
+        self.assertEqual(len(wps), 1)
+        self.assertTrue(any("slug collision" in message for message in issues), issues)
+
     def test_wpt_duplicate_failures_are_deduped_by_id(self) -> None:
         failure = {"test": "html/syntax.html", "subtest": "comment",
                    "expected": "PASS", "actual": "FAIL"}

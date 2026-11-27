@@ -120,15 +120,17 @@ def _safe_wp(issues: list[str] | None, **fields) -> WorkPackage | None:
         return None
 
 
-def _dedup_by_id(wps: list[WorkPackage]) -> list[WorkPackage]:
-    """Keep the first WP per ID; stable so dry-run output is reproducible."""
-    seen: set[str] = set()
-    unique: list[WorkPackage] = []
+def _dedup_by_id(wps: list[WorkPackage], issues: list[str] | None = None) -> list[WorkPackage]:
+    """Keep the first WP per ID; report genuine slug collisions, not exact duplicates."""
+    seen: dict[str, WorkPackage] = {}
     for wp in wps:
-        if wp.id not in seen:
-            seen.add(wp.id)
-            unique.append(wp)
-    return unique
+        previous = seen.get(wp.id)
+        if previous is not None:
+            if previous.file != wp.file or previous.actual != wp.actual:
+                _note(issues, f"slug collision for {wp.id}: distinct failures share one ID")
+            continue
+        seen[wp.id] = wp
+    return list(seen.values())
 
 
 def generate_wpt(root: Path, issues: list[str] | None = None) -> list[WorkPackage]:
@@ -164,18 +166,20 @@ def generate_wpt(root: Path, issues: list[str] | None = None) -> list[WorkPackag
                     continue
                 key = str(result["key"])
                 subtest = str(result["subtest"])
+                # The full canonical key distinguishes failures that share a short
+                # prefix; slug() keeps its first 60 hex chars (240 bits of entropy).
                 wp = _safe_wp(
-                    issues, source="wpt", key=f"{key[:12]}-{subtest}",
+                    issues, source="wpt", key=f"{key}-{subtest}",
                     file=str(result["test"]), expected="PASS",
-                    actual=f"{status} — {subtest} (key {key[:12]})",
+                    actual=f"{status} — {subtest} (key {key})",
                     spec="spec v2 §2 — WPT allowlist = 0",
-                    acceptance=f"{subtest} (key {key[:12]}) pasa sin allowlist",
+                    acceptance=f"{subtest} (key {key}) pasa sin allowlist",
                     verify_cmd=WPT_GATE_VERIFY, metric="wpt_passed",
                     milestone="M0", impact=5, frequency=4,
                 )
                 if wp is not None:
                     out.append(wp)
-    return _dedup_by_id(out)
+    return _dedup_by_id(out, issues)
 
 
 def generate_js262(root: Path, issues: list[str] | None = None) -> list[WorkPackage]:
@@ -213,17 +217,17 @@ def generate_js262(root: Path, issues: list[str] | None = None) -> list[WorkPack
                 subtest = str(result["subtest"])
                 wp = _safe_wp(
                     issues,
-                    source="js262", key=f"{key[:12]}-{subtest}",
+                    source="js262", key=f"{key}-{subtest}",
                     file=str(result["test"]), expected="PASS",
-                    actual=f"{status} — {subtest} (key {key[:12]})",
+                    actual=f"{status} — {subtest} (key {key})",
                     spec="spec v2 §2 — Test262 allowlist = 0 (declared subset)",
-                    acceptance=f"{subtest} (key {key[:12]}) pasa en el subconjunto declarado",
+                    acceptance=f"{subtest} (key {key}) pasa en el subconjunto declarado",
                     verify_cmd=TEST262_GATE_VERIFY, metric="js262_passed",
                     milestone="M9", impact=4, frequency=3,
                 )
                 if wp is not None:
                     out.append(wp)
-    return _dedup_by_id(out)
+    return _dedup_by_id(out, issues)
 
 
 def generate_site(root: Path, issues: list[str] | None = None) -> list[WorkPackage]:
