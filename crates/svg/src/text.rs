@@ -104,12 +104,7 @@ impl TextSpec {
                 width = shaped.width + spacing;
             }
         }
-        (
-            self.x,
-            self.y - self.font_size,
-            width,
-            self.font_size * 1.2,
-        )
+        (self.x, self.y - self.font_size, width, self.font_size * 1.2)
     }
 }
 

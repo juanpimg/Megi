@@ -166,7 +166,9 @@ fn text_anchor_uses_the_same_advances_as_painting() {
         svg_doc(
             160.0,
             40.0,
-            &format!("<text x='80' y='30' font-size='20' text-anchor='{anchor}' fill='#000000'>MMMMMMMM</text>"),
+            &format!(
+                "<text x='80' y='30' font-size='20' text-anchor='{anchor}' fill='#000000'>MMMMMMMM</text>"
+            ),
         )
     };
     let middle = render(&text("middle"), 160, 40);

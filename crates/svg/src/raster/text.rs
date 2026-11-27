@@ -247,4 +247,3 @@ pub(crate) fn draw_text(
     }
     Ok(())
 }
-

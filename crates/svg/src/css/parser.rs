@@ -1,6 +1,7 @@
 use super::{
     Combinator, Declaration, MAX_DECLARATIONS_PER_RULE, MAX_RULES, MAX_SELECTOR_PARTS,
-    MAX_SELECTORS_PER_RULE, MAX_STYLESHEET_BYTES, Selector, SelectorPart, SimpleSelector, StyleRule,
+    MAX_SELECTORS_PER_RULE, MAX_STYLESHEET_BYTES, Selector, SelectorPart, SimpleSelector,
+    StyleRule,
 };
 
 /// Parses a stylesheet into rules, skipping unsupported/invalid constructs.
@@ -105,9 +106,8 @@ fn parse_selector(raw: &str) -> Option<Selector> {
     let mut pending = Combinator::Descendant;
     let mut start = 0usize;
     for index in 0..=bytes.len() {
-        let separator = index == bytes.len()
-            || bytes[index].is_ascii_whitespace()
-            || bytes[index] == b'>';
+        let separator =
+            index == bytes.len() || bytes[index].is_ascii_whitespace() || bytes[index] == b'>';
         if !separator {
             continue;
         }

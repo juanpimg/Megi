@@ -106,11 +106,12 @@ fn text_clipped_background_is_omitted_when_budget_is_exhausted() {
     let red_rects = list
         .items
         .iter()
-        .filter(|item| matches!(item, DisplayItem::SolidColor { color, .. } if *color == Color::RED))
+        .filter(
+            |item| matches!(item, DisplayItem::SolidColor { color, .. } if *color == Color::RED),
+        )
         .count();
     assert_eq!(
-        red_rects,
-        32,
+        red_rects, 32,
         "backgrounds without a glyph mask must be skipped, not painted opaque"
     );
 }

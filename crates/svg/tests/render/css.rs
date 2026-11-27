@@ -80,7 +80,11 @@ fn test_child_combinator_does_not_match_grandchildren() {
         10,
         10,
     );
-    assert_eq!(pixel(&direct, 5, 5), [255, 0, 0, 255], "direct child matches");
+    assert_eq!(
+        pixel(&direct, 5, 5),
+        [255, 0, 0, 255],
+        "direct child matches"
+    );
 }
 
 #[test]

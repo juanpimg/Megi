@@ -79,7 +79,14 @@ fn scaled_jpeg_gif_and_webp_match_post_subsampling() {
                 .data
                 .chunks_exact(4)
                 .zip(nearest.data.chunks_exact(4))
-                .map(|(a, b)| a[..3].iter().zip(&b[..3]).map(|(x, y)| x.abs_diff(*y)).max().unwrap_or(0))
+                .map(|(a, b)| {
+                    a[..3]
+                        .iter()
+                        .zip(&b[..3])
+                        .map(|(x, y)| x.abs_diff(*y))
+                        .max()
+                        .unwrap_or(0)
+                })
                 .max()
                 .unwrap_or(0);
             assert!(max_diff <= 100, "unexpected chroma drift {max_diff}");

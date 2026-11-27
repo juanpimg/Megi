@@ -171,7 +171,9 @@ mod tests {
         let prefix = "a{color:red}/*";
         let padding = "x".repeat(MAX_STYLE_TEXT_BYTES - prefix.len() - 3);
         let style_text = format!("{prefix}{padding}*/🦀");
-        let html = format!("<html><head><style>{style_text}</style></head><body><svg></svg></body></html>");
+        let html = format!(
+            "<html><head><style>{style_text}</style></head><body><svg></svg></body></html>"
+        );
         let document = megi_html::parse_document(&html, false);
         let svg_ids = document.get_elements_by_tag_name("svg");
         let inherited = resolve(&document, &svg_ids, None);

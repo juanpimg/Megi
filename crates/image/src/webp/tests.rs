@@ -11,8 +11,7 @@ mod alpha_tests {
     fn compressed_alpha_uses_vp8l_green_channel() {
         // WebP Container Spec §"Alpha": compression method 1 stores an implicit
         // dimension VP8L stream and the alpha lives in its green channel (#2368).
-        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("tests/fixtures/webp/v8l_alpha.webp");
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/webp/v8l_alpha.webp");
         let bytes = std::fs::read(path).expect("VP8L fixture");
         let vp8l = find_chunk(&bytes, b"VP8L").expect("VP8L chunk");
         let expected = decode(&bytes).expect("VP8L decode");
