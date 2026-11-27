@@ -43,6 +43,17 @@ esté completa con `python3 tools/check_parity_inventory.py`.
 Las capturas usadas para estas mediciones están bajo `/tmp/opencode/compare-out/`
 (temporales, no versionadas); la herramienta y su metodología sí están versionadas.
 
+> **Pendiente de remedir (#2447):** las cifras publicadas y la baseline se
+> obtuvieron con la métrica anterior (`convert("L")`, luminancia), que
+> subestimaba cambios en un solo canal. Desde la corrección de
+> `tools/visual_parity.py`, el criterio es `max(|ΔR|,|ΔG|,|ΔB|) > 16`, como
+> describe esta metodología. Al no estar versionadas las parejas PNG, la baseline
+> no puede recalcularse de forma verificable: estos números se conservan como
+> registro histórico y **no son comparables** con una medición nueva. Para
+> republicarlos hace falta regenerar ambas capturas y ejecutar
+> `python3 tools/visual_parity_report.py DIR --json ... --markdown ...` con el
+> par Megi/Chrome del mismo commit.
+
 ## Resultados (1024×768, % de píxeles cambiados / diferencia media RGB)
 
 | Sitio | Línea base | Tras `system-ui` + pistas legacy | Con `--system-fonts` |

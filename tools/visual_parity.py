@@ -34,8 +34,13 @@ def compare_images(first: Path, second: Path, threshold: int = 16) -> dict:
         raise ValueError(f"image sizes differ: {a.size} vs {b.size}")
 
     diff = ImageChops.difference(a, b)
-    mask = diff.convert("L").point(lambda value: 255 if value > threshold else 0)
-    changed = sum(1 for pixel in mask.getdata() if pixel)
+    # #2447: the documented metric is max per-channel absolute difference.
+    # ``convert("L")`` would apply luminance weights (~0.299/0.587/0.114) and
+    # hide large channel-only changes (e.g. +50 in blue looks like ~6).
+    red, green, blue = diff.split()
+    largest = ImageChops.lighter(ImageChops.lighter(red, green), blue)
+    mask = largest.point(lambda value: 255 if value > threshold else 0)
+    changed = mask.histogram()[255]
     stat = ImageStat.Stat(diff)
     total = a.width * a.height
     return {
