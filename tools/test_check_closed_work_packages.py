@@ -47,6 +47,32 @@ class ValidateTests(unittest.TestCase):
         problems = checker.validate(GOOD, lambda commit: False)
         self.assertEqual(problems, ["WP-DEPTH-a: commit abc1234 is not an ancestor of HEAD"])
 
+    def test_malformed_commit_is_reported(self) -> None:
+        # #2453: a non-hex/truncated stamp must not bypass ancestry validation.
+        for commit in ("no-es-un-sha", "abc123", "ABC1234", "abc1234\n"):
+            with self.subTest(commit=commit):
+                problems = checker.validate(
+                    {"WP-X-a": {"id": "WP-X-a", "metric": "m", "commit": commit}},
+                    lambda value: True,
+                )
+                self.assertTrue(
+                    any("invalid commit" in problem for problem in problems),
+                    f"malformed commit {commit!r} was accepted: {problems}",
+                )
+
+    def test_malformed_commit_is_never_checked_as_ancestor(self) -> None:
+        calls: list[str] = []
+
+        def record(commit: str) -> bool:
+            calls.append(commit)
+            return True
+
+        checker.validate(
+            {"WP-X-a": {"id": "WP-X-a", "metric": "m", "commit": "no-es-un-sha"}},
+            record,
+        )
+        self.assertEqual(calls, [])
+
 
 class CliTests(unittest.TestCase):
     def test_cli_accepts_the_real_registry(self) -> None:
