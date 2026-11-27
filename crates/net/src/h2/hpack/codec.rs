@@ -39,7 +39,13 @@ fn decode_integer(input: &[u8], pos: &mut usize, prefix: u8) -> Result<usize, Fe
     }
 }
 
-/// Reads an HPACK string (Huffman flag + length prefix) into a `String`.
+/// Reads an HPACK string (Huffman flag + length prefix) into an owned `String`.
+///
+/// RFC 7541 §5.2: an HPACK string is an octet sequence, not necessarily UTF-8, and
+/// RFC 9113 §8.2.1 allows obs-text (`%x80-FF`) in field values. Map each octet to its
+/// U+0000..U+00FF code point — the same lossless representation `parse_head` uses for
+/// HTTP/1.1 — instead of rejecting a legal value and tearing down the connection.
+/// Field *names* are still required to be lowercase ASCII by the caller.
 fn decode_string(input: &[u8], pos: &mut usize) -> Result<String, FetchError> {
     let Some(&first) = input.get(*pos) else {
         return Err(h2_error("truncated HPACK string"));
@@ -57,7 +63,7 @@ fn decode_string(input: &[u8], pos: &mut usize) -> Result<String, FetchError> {
     } else {
         raw.to_vec()
     };
-    String::from_utf8(bytes).map_err(|_| h2_error("HPACK header string is not valid UTF-8"))
+    Ok(bytes.iter().map(|&byte| byte as char).collect())
 }
 
 /// Encodes an integer with a `prefix`-bit prefix (used by the minimal encoder).
@@ -160,12 +166,12 @@ impl Decoder {
                 self.table_size = 0;
                 break;
             };
-            self.table_size -= name.len() + value.len() + ENTRY_OVERHEAD;
+            self.table_size -= name.len() + value.chars().count() + ENTRY_OVERHEAD;
         }
     }
 
     fn insert(&mut self, name: String, value: String) {
-        let size = name.len() + value.len() + ENTRY_OVERHEAD;
+        let size = name.len() + value.chars().count() + ENTRY_OVERHEAD;
         if size > self.max_table_size {
             self.dynamic.clear();
             self.table_size = 0;
@@ -286,6 +292,8 @@ fn push_header(
     name: String,
     value: String,
 ) -> Result<(), FetchError> {
+    // `len()` counts UTF-8 bytes held in memory, which is a conservative bound for
+    // the octet-based header-list size (Latin-1 mapping can expand high bytes).
     *decoded_size = decoded_size.saturating_add(name.len() + value.len() + ENTRY_OVERHEAD);
     if *decoded_size > limit {
         return Err(h2_error(
