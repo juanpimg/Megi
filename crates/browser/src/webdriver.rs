@@ -233,12 +233,12 @@ fn serve_connection(mut stream: TcpStream, addr: SocketAddr, state: &SharedBiDi)
             ws::send_http(&mut stream, 200, body.to_string().as_bytes());
         }
         "/session" => {
-            ws::try_upgrade_websocket(&mut stream, &head, |payload| {
+            ws::try_upgrade_websocket(&mut stream, &head, addr, |payload| {
                 dispatch_messages(payload, addr, state)
             });
         }
         _ if path.starts_with("/session/") => {
-            ws::try_upgrade_websocket(&mut stream, &head, |payload| {
+            ws::try_upgrade_websocket(&mut stream, &head, addr, |payload| {
                 dispatch_messages(payload, addr, state)
             });
         }

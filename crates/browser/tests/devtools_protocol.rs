@@ -335,3 +335,60 @@ fn devtools_performance_exports_real_render_timings() {
         event["name"] == "Layout" && event["ph"] == "X" && event["args"]["dur"].is_u64()
     }));
 }
+
+fn upgrade_with_origin(addr: SocketAddr, origin: Option<&str>) -> String {
+    let origin = match origin {
+        Some(origin) => format!("Origin: {origin}\r\n"),
+        None => String::new(),
+    };
+    format!(
+        "GET /devtools/page/page-1 HTTP/1.1\r\n\
+         Host: 127.0.0.1:{}\r\n\
+         {origin}Upgrade: websocket\r\n\
+         Connection: Upgrade\r\n\
+         Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\
+         Sec-WebSocket-Version: 13\r\n\r\n",
+        addr.port()
+    )
+}
+
+/// spec v2 §2 "0 fugas cross-site": browsers do not apply CORS to WebSockets, so any
+/// open page could otherwise drive the loopback DevTools endpoint (#2387).
+#[test]
+fn devtools_websocket_rejects_foreign_origin() {
+    let endpoint = spawn(
+        0,
+        DebugTarget {
+            title: "Origin guard".to_owned(),
+            url: "about:blank".to_owned(),
+        },
+    )
+    .expect("start endpoint");
+    let mut stream = TcpStream::connect(endpoint.addr).expect("connect");
+    stream
+        .set_read_timeout(Some(Duration::from_secs(5)))
+        .expect("timeout");
+    stream
+        .write_all(upgrade_with_origin(endpoint.addr, Some("https://evil.test")).as_bytes())
+        .expect("send upgrade");
+    let head = read_head(&mut stream);
+    assert!(
+        head.starts_with("HTTP/1.1 403"),
+        "foreign Origin must be rejected with 403: {head}"
+    );
+
+    // The endpoint's own loopback origin must still work for local tooling.
+    let mut local = TcpStream::connect(endpoint.addr).expect("connect local");
+    local
+        .set_read_timeout(Some(Duration::from_secs(5)))
+        .expect("timeout");
+    let local_origin = format!("http://127.0.0.1:{}", endpoint.addr.port());
+    local
+        .write_all(upgrade_with_origin(endpoint.addr, Some(&local_origin)).as_bytes())
+        .expect("send local upgrade");
+    let head = read_head(&mut local);
+    assert!(
+        head.starts_with("HTTP/1.1 101"),
+        "matching loopback Origin must be allowed: {head}"
+    );
+}

@@ -138,7 +138,9 @@ fn serve_connection(stream: TcpStream, addr: SocketAddr, target: &DebugTarget, p
             list_json(addr, target).to_string().as_bytes(),
         ),
         _ if path.starts_with("/devtools/page/") => {
-            ws::try_upgrade_websocket(&mut stream, &head, |payload| rpc_messages(payload, page));
+            ws::try_upgrade_websocket(&mut stream, &head, addr, |payload| {
+                rpc_messages(payload, page)
+            });
         }
         _ => ws::send_http(&mut stream, 404, b"not found"),
     }

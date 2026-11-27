@@ -1,7 +1,7 @@
 //! Shared loopback HTTP + RFC 6455 WebSocket transport for DevTools and WebDriver BiDi.
 
 use std::io::{self, Read, Write};
-use std::net::TcpStream;
+use std::net::{SocketAddr, TcpStream};
 use std::time::Duration;
 
 use megi_webview::net::websocket::{Frame, Opcode, accept_value, decode_frame, encode_frame};
@@ -58,11 +58,36 @@ pub(crate) fn header<'a>(head: &'a str, name: &str) -> Option<&'a str> {
     })
 }
 
+/// Accepts a WebSocket `Origin` only when it is the endpoint's own loopback origin
+/// (spec v2 §2 "0 fugas cross-site"; RFC 6455 §4.1). Browsers do not apply CORS to
+/// WebSockets, so without this check any open page could drive the DevTools/BiDi
+/// endpoint after DNS rebinding. Clients that send no `Origin` (CLI automation,
+/// raw protocol clients) remain accepted.
+pub(crate) fn origin_allowed(head: &str, addr: SocketAddr) -> bool {
+    let Some(origin) = header(head, "origin") else {
+        return true;
+    };
+    let origin = origin.trim().trim_end_matches('/');
+    let (scheme, rest) = origin.split_once("://").unwrap_or(("", ""));
+    if !matches!(scheme, "http" | "https") {
+        return false;
+    }
+    let (host, port) = match rest.rsplit_once(':') {
+        Some((host, port)) => (host, port),
+        None => (rest, if scheme == "https" { "443" } else { "80" }),
+    };
+    if !matches!(host, "127.0.0.1" | "localhost") {
+        return false;
+    }
+    port.parse::<u16>().is_ok_and(|port| port == addr.port())
+}
+
 /// Writes an HTTP JSON response and closes the connection.
 pub(crate) fn send_http(stream: &mut TcpStream, code: u16, body: &[u8]) {
     let reason = match code {
         200 => "OK",
         400 => "Bad Request",
+        403 => "Forbidden",
         404 => "Not Found",
         405 => "Method Not Allowed",
         _ => "Internal Server Error",
@@ -90,8 +115,12 @@ pub(crate) fn send_frame(stream: &mut TcpStream, opcode: Opcode, payload: &[u8])
 
 /// Validates RFC 6455 §4.2.2 WebSocket upgrade headers, sends `101 Switching Protocols`,
 /// and dispatches each incoming text frame through `on_text`.
-pub(crate) fn try_upgrade_websocket<F>(stream: &mut TcpStream, head: &str, mut on_text: F)
-where
+pub(crate) fn try_upgrade_websocket<F>(
+    stream: &mut TcpStream,
+    head: &str,
+    addr: SocketAddr,
+    mut on_text: F,
+) where
     F: FnMut(&[u8]) -> Vec<String>,
 {
     let key = header(head, "sec-websocket-key");
@@ -109,6 +138,10 @@ where
     };
     if !upgrade_ok || !connection_ok || !version_ok {
         send_http(stream, 400, b"invalid WebSocket upgrade");
+        return;
+    }
+    if !origin_allowed(head, addr) {
+        send_http(stream, 403, b"forbidden WebSocket Origin");
         return;
     }
     let accept = format!(
