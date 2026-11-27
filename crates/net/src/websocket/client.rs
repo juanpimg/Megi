@@ -208,10 +208,21 @@ impl WebSocketClient {
         } else {
             format!("{host}:{port}")
         };
+        // RFC 6455 §4.1: a browser client MUST include `Origin` in the upgrade so the
+        // server can apply origin-based authorization (#2359). Validate it exactly like
+        // the HTTP fetch path so a caller cannot inject extra header lines.
+        let origin_header = match options.origin.as_deref() {
+            Some(origin) => {
+                crate::http::headers::validate_request_header("Origin", origin)?;
+                format!("Origin: {origin}\r\n")
+            }
+            None => String::new(),
+        };
         let target = url.request_target();
         let request = format!(
             "GET {target} HTTP/1.1\r\nHost: {host_header}\r\nUpgrade: websocket\r\n\
-             Connection: Upgrade\r\nSec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n"
+             Connection: Upgrade\r\nSec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\
+             {origin_header}\r\n"
         );
         stream
             .write_all(request.as_bytes())

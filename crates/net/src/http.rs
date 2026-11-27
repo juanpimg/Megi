@@ -343,7 +343,7 @@ impl Response {
 
 mod chunked;
 mod core;
-mod headers;
+pub(crate) mod headers;
 mod pool;
 mod preflight;
 mod redirect;
