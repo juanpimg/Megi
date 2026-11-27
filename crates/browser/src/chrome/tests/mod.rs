@@ -141,6 +141,54 @@ fn native_widget_overlay_packs_0rgb_not_rrggbbff() {
 }
 
 #[test]
+fn native_widget_overlay_uses_resolved_chrome_band_height() {
+    // #2383: the compact band is 38 CSS px, not the legacy 78. The widget patch
+    // must be placed at the same physical rows as the page text below the band.
+    let (width, height) = (200u32, 300u32);
+    let visual = crate::forms::WidgetVisual {
+        background: [0x12, 0x34, 0x56],
+        border: [0x12, 0x34, 0x56],
+        focus_ring: false,
+    };
+    let rect = crate::links::CssRect::new(10.0, 10.0, 40.0, 20.0);
+    let first_row = |chrome_px: u32| {
+        let mut dest = vec![0u32; (width * height) as usize];
+        super::draw_native_widget_with_content_with_offset(
+            &mut dest,
+            width,
+            height,
+            1.0,
+            0,
+            rect,
+            visual,
+            super::NativeWidgetContent {
+                kind: crate::forms::FormControlKind::Checkbox,
+                text: "",
+                checked: false,
+                caret: None,
+                disabled: false,
+            },
+            0,
+            chrome_px,
+        );
+        (0..height)
+            .find(|row| {
+                dest[(row * width) as usize..((row + 1) * width) as usize]
+                    .iter()
+                    .any(|p| *p != 0)
+            })
+            .expect("a widget patch must be painted")
+    };
+    let normal = first_row(78);
+    let compact = first_row(38);
+    assert_eq!(
+        normal - compact,
+        40,
+        "compact band must move the widget up by 40 CSS px ({normal}, {compact})"
+    );
+}
+
+#[test]
 fn native_widget_content_overlay_renders_text_and_caret_inside_local_patch() {
     let (width, height) = (400u32, 300u32);
     let mut blank = vec![0xDEAD_BEEFu32; (width * height) as usize];

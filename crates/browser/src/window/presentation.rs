@@ -335,6 +335,8 @@ impl WindowApp {
                 &self.find_rects,
                 self.find.current(),
                 rail_px,
+                // #2383: the page blit starts below the resolved chrome band.
+                chrome_px,
             );
         }
         // Browser chrome is an overlay in CSS coordinates over the page frame.
@@ -458,6 +460,8 @@ impl WindowApp {
                     disabled: widget.disabled,
                 },
                 rail_px,
+                // #2383: use the real band height (normal 78 / compact 38).
+                chrome_px,
             );
         }
         if let Some(dialog) = &self.save_dialog {

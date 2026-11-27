@@ -75,13 +75,15 @@ pub fn overlay_highlights_dest(
         rects,
         current,
         0,
+        0,
     )
 }
 
 /// Like [`overlay_highlights_dest`], but maps page X into the columns to the
-/// right of `dest_x_offset`, matching `present_region_with_insets` when the rail
-/// reserves a left-hand strip.
-#[allow(clippy::too_many_arguments)] // same blit geometry as present_region_with_insets
+/// right of `dest_x_offset` and page Y below `dest_y_offset`, matching
+/// `present_region_with_insets_scaled`: the rail owns the left columns and the
+/// chrome band owns the top physical rows (#2383).
+#[allow(clippy::too_many_arguments)] // same blit geometry as present_region_with_insets_scaled
 pub fn overlay_highlights_dest_with_offset(
     dest: &mut [u32],
     dest_width: u32,
@@ -92,12 +94,14 @@ pub fn overlay_highlights_dest_with_offset(
     rects: &[CssRect],
     current: usize,
     dest_x_offset: u32,
+    dest_y_offset: u32,
 ) -> usize {
     if dest_width == 0
         || dest_height == 0
         || css_width == 0
         || css_viewport_height == 0
         || dest_x_offset >= dest_width
+        || dest_y_offset >= dest_height
     {
         return 0;
     }
@@ -125,13 +129,17 @@ pub fn overlay_highlights_dest_with_offset(
             continue;
         }
         let page_width = dest_width - dest_x_offset;
+        // #2383: only the rows below the chrome band belong to the page, so the
+        // CSS→physical row scale must use that height, not the whole framebuffer.
+        let page_height = dest_height - dest_y_offset;
         let scale_x = page_width as f32 / css_width as f32;
-        let scale_y = dest_height as f32 / css_viewport_height as f32;
+        let scale_y = page_height as f32 / css_viewport_height as f32;
         let dest_x0 = dest_x_offset.saturating_add((css_x0 * scale_x) as u32);
-        let dest_y0 = (css_y0 * scale_y) as u32;
+        let dest_y0 = dest_y_offset.saturating_add((css_y0 * scale_y) as u32);
         let dest_x1 =
             dest_x_offset.saturating_add(((rect.x + rect.width).max(0.0) * scale_x) as u32);
-        let dest_y1 = ((rect.y + rect.height - scroll).max(0.0) * scale_y) as u32;
+        let dest_y1 = dest_y_offset
+            .saturating_add(((rect.y + rect.height - scroll).max(0.0) * scale_y) as u32);
         let x0 = dest_x0.min(dest_width.saturating_sub(1));
         let y0 = dest_y0.min(dest_height.saturating_sub(1));
         let x1 = dest_x1.min(dest_width);
