@@ -16,9 +16,11 @@ pub fn run_ipc_worker() -> Result<(), IpcError> {
     // M3#4: restrict this process before any untrusted IPC frame is read. The parent only
     // prepares the scratch cwd; the child decides its own mode, so no unsafe pre_exec is used.
     let scratch = std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
-    let allow_network = std::env::var("MEGI_SANDBOX_ALLOW_NETWORK")
-        .map(|value| value != "0")
-        .unwrap_or(true);
+    // #2390: deny by default. The launcher's explicit "1" is the only grant; a
+    // missing variable must never give a sandboxed renderer full network access.
+    let allow_network = super::sandbox::allow_network_from_env(
+        std::env::var("MEGI_SANDBOX_ALLOW_NETWORK").ok().as_deref(),
+    );
     super::sandbox::enforce_worker_sandbox(&scratch, allow_network);
     let stdin = std::io::stdin();
     let stdout = std::io::stdout();
