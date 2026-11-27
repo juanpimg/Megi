@@ -66,6 +66,7 @@ impl WindowApp {
             surface: None,
             proxy,
             render_options,
+            favicons: crate::favicon::FaviconCache::new(),
             metrics: window_metrics_zoomed(width, height, 1.0, zoom),
             scale_factor: 1.0,
             scroll: restored_scroll,

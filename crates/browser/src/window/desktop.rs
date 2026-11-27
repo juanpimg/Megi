@@ -222,6 +222,8 @@ pub(super) struct WindowApp {
     pub(super) proxy: EventLoopProxy<UserEvent>,
     /// Base render options for this session (cookie jar, CORS origin, scripting, ...).
     pub(super) render_options: megi_webview::render::RenderOptions,
+    /// Real tab favicons decoded from applied frames, keyed by origin (#2384).
+    pub(super) favicons: crate::favicon::FaviconCache,
     pub(super) metrics: WindowMetrics,
     pub(super) scale_factor: f64,
     pub(super) scroll: ScrollState,

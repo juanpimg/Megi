@@ -25,6 +25,8 @@ mod downloads;
 #[cfg(feature = "window")]
 mod events;
 #[cfg(feature = "window")]
+mod favicons;
+#[cfg(feature = "window")]
 mod form_controls;
 #[cfg(feature = "window")]
 mod frontend;

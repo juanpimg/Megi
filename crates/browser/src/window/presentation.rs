@@ -340,10 +340,9 @@ impl WindowApp {
             );
         }
         // Browser chrome is an overlay in CSS coordinates over the page frame.
-        let favicons: Vec<Option<crate::favicon::Favicon>> = chrome_titles
-            .iter()
-            .map(|title| Some(crate::favicon::Favicon::fallback(title)))
-            .collect();
+        // #2384: decoded frame favicons in visible-tab order; fallback dots only
+        // for origins without a cached icon.
+        let favicons = super::favicons::tab_favicons(&self.favicons, &self.tabs);
         let ime_preedit = if chrome_address.is_editing() {
             self.ime.preedit()
         } else {

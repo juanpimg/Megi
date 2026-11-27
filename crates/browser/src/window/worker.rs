@@ -345,7 +345,24 @@ impl WindowApp {
                     // during this render (location.*, history.*).
                     let script_location_actions = frame.location_actions.clone();
                     let script_history_actions = frame.history_actions.clone();
+                    // Capture the URL before `take_frame_document` ends the `store` borrow.
+                    let frame_document_url = frame.document_url.clone();
                     self.document = self.store.take_frame_document();
+                    // #2384: decode the applied page's real favicon once and cache it
+                    // by origin, so tab strip/rail/sidebar stop drawing only fallback dots.
+                    let favicon_url = if frame_document_url.starts_with("data:") {
+                        self.input.clone()
+                    } else {
+                        frame_document_url
+                    };
+                    if let Some(document) = self.document.as_deref() {
+                        super::favicons::cache_frame_favicon(
+                            &mut self.favicons,
+                            document,
+                            &favicon_url,
+                            &self.render_options,
+                        );
+                    }
                     self.live_forms.on_frame_applied();
                     self.apply_script_navigation(script_location_actions, script_history_actions);
                 }
