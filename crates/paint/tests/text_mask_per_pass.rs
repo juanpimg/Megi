@@ -87,6 +87,35 @@ fn count_text_mask_groups(list: &DisplayList) -> usize {
 }
 
 #[test]
+fn text_clipped_background_is_omitted_when_budget_is_exhausted() {
+    // CSS Backgrounds 3 §5.6: a `background-clip: text` layer must be clipped
+    // to the glyphs. If no collector slot is available, painting the opaque
+    // rectangle would publish content that the mask was supposed to hide (#2361).
+    let mut document = Document::new();
+    let html = document.create_element(Namespace::Html, "html", vec![]);
+    document.append_child(document.root(), html);
+    let node = document.create_element(Namespace::Html, "div", vec![]);
+    document.append_child(html, node);
+    let tree = clip_text_stress_tree(node);
+    let list = build_display_list_with_images_and_backgrounds(
+        &tree,
+        VIEWPORT,
+        &ImageStore::new(),
+        &BackgroundImages::new(),
+    );
+    let red_rects = list
+        .items
+        .iter()
+        .filter(|item| matches!(item, DisplayItem::SolidColor { color, .. } if *color == Color::RED))
+        .count();
+    assert_eq!(
+        red_rects,
+        32,
+        "backgrounds without a glyph mask must be skipped, not painted opaque"
+    );
+}
+
+#[test]
 fn test_text_mask_collector_budget_is_per_pass() {
     let mut document = Document::new();
     let html = document.create_element(Namespace::Html, "html", vec![]);

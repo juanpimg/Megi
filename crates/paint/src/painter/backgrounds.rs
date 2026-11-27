@@ -130,10 +130,8 @@ pub(super) fn paint_background_border(
     // `background-clip: text`: the background color/images are composited through
     // the glyph mask of the box's text descendants, scoped strictly to the
     // layers whose `background-clip` is `text` (#446).
-    let text_mask_runs = if !background_is_propagated
-        && background_clips_to_text(style)
-        && resources.claim_text_mask_collector()
-    {
+    let clips_to_text = !background_is_propagated && background_clips_to_text(style);
+    let text_mask_runs = if clips_to_text && resources.claim_text_mask_collector() {
         // Bound the number of collecting boxes per pass (#658): once the cap is
         // reached, skip collection so a hostile tree cannot turn one render into
         // O(N * subtree). The budget belongs to this pass alone (#2296).
@@ -175,7 +173,13 @@ pub(super) fn paint_background_border(
         .background_layers
         .last()
         .is_some_and(|layer| layer.clip == megi_css::BackgroundClip::Text);
-    if !background_is_propagated && style.background_color.a > 0 {
+    // Without a collector slot the glyph mask cannot be built. CSS Backgrounds 3
+    // §5.6 requires the layer to be clipped to text; omit it instead of painting
+    // an opaque rectangle when the anti-DoS budget is exhausted (#2361).
+    if !background_is_propagated
+        && style.background_color.a > 0
+        && !(color_clips_to_text && text_mask_runs.is_none())
+    {
         // CSS Backgrounds 3 §2.5: the colour is clipped like the bottom-most
         // layer. Synthetic styles that only fill the legacy scalar fields keep
         // the border box so existing golden fixtures stay byte-identical.
@@ -236,6 +240,9 @@ pub(super) fn paint_background_border(
                     continue;
                 }
                 let layer_clips_to_text = layer.clip == megi_css::BackgroundClip::Text;
+                if layer_clips_to_text && text_mask_runs.is_none() {
+                    continue;
+                }
                 if layer_clips_to_text && !text_mask_active {
                     if let Some(runs) = text_mask_runs.as_ref() {
                         push_text_mask_group(
@@ -317,6 +324,7 @@ pub(super) fn paint_background_border(
         } else if let Some(url) = style.background_image.as_deref()
             && let Some(image) = resources.backgrounds.get(url)
             && !image.is_empty()
+            && !(clips_to_text && text_mask_runs.is_none())
         {
             if text_mask_active {
                 pop_text_mask_group(list, resources);
