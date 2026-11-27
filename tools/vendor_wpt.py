@@ -136,6 +136,18 @@ def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def declared_subtest_count(relative: str) -> int | None:
+    """Return the explicitly verified subtest count, or None when the file is unmapped.
+
+    The denominator of the honest WPT report must never be guessed: an unmapped
+    fixture has no recorded count and therefore cannot be adopted (spec v2 §2).
+    """
+    for mapping in (SEED_COUNTS, CANVAS_SUBSET_COUNTS, WEBGL_SUBSET_COUNTS):
+        if relative in mapping:
+            return mapping[relative]
+    return None
+
+
 def _read_json(path: Path) -> object:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
@@ -170,7 +182,17 @@ def declared_files(root: Path) -> list[Path]:
         return []
     return sorted(
         path.relative_to(base) for path in base.rglob("*")
-        if path.is_file() and path.name not in CONTROL_FILES
+        if path.is_file() and not path.is_symlink() and path.name not in CONTROL_FILES
+    )
+
+
+def symlinked_files(root: Path) -> list[Path]:
+    """Any symlink under tests/wpt/ is forbidden, declared or not (no out-of-tree fixtures)."""
+    base = root / WPT_DIR
+    if not base.is_dir():
+        return []
+    return sorted(
+        path.relative_to(base) for path in base.rglob("*") if path.is_symlink()
     )
 
 
@@ -237,6 +259,9 @@ def check_manifest(root: Path) -> list[str]:
         if entry["kind"] == "skip":
             continue
         actual = root / WPT_DIR / path
+        if actual.is_symlink():
+            errors.append(f"{path}: symlink is not a vendored fixture")
+            continue
         if not actual.is_file():
             errors.append(f"{path}: declared file is missing")
             continue
@@ -247,6 +272,8 @@ def check_manifest(root: Path) -> list[str]:
             errors.append(f"{path}: byte count mismatch (manifest {entry['bytes']}, actual {len(data)})")
         used_bytes[entry["dir"]] = used_bytes.get(entry["dir"], 0) + len(data)
 
+    for path in symlinked_files(root):
+        errors.append(f"{path}: symlink under tests/wpt/ is not an allowed fixture")
     present = {str(path) for path in declared_files(root)}
     for path in sorted(present - by_path.keys()):
         errors.append(f"{path}: file under tests/wpt/ is not declared in {MANIFEST_FILE}")
@@ -301,6 +328,8 @@ def vendor(source: Path, commit: str, dirs: list[str], root: Path) -> None:
         # Only direct children of each --dirs entry are fixtures: recursive imports would put
         # nested WPT support directories under a manifest `dir` that does not match their path.
         for path in sorted(source_dir.iterdir()):
+            if path.is_symlink():
+                raise ValueError(f"symlink in source is not a vendored fixture: {path}")
             if not path.is_file():
                 continue
             relative = path.relative_to(source).as_posix()
@@ -314,6 +343,8 @@ def vendor(source: Path, commit: str, dirs: list[str], root: Path) -> None:
             documentation = path.name == "README.md"
             data = path.read_bytes()
             target = base / relative
+            if target.is_symlink():
+                raise ValueError(f"refusing to overwrite symlink target: {target}")
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(data)
             entries.append(
@@ -337,6 +368,8 @@ def vendor(source: Path, commit: str, dirs: list[str], root: Path) -> None:
                 }
             )
     for relative in sorted(base.rglob("README.md")):
+        if relative.is_symlink():
+            raise ValueError(f"symlink in vendored tree is not a fixture: {relative}")
         path = relative.relative_to(base).as_posix()
         if any(entry["path"] == path for entry in entries):
             continue
@@ -417,30 +450,36 @@ def import_files(
         if path.is_absolute() or ".." in path.parts:
             raise ValueError(f"unsafe --files entry: {relative!r}")
         origin = source / relative
+        if origin.is_symlink():
+            raise ValueError(f"symlink in source is not a vendored fixture: {origin}")
         if not origin.is_file():
             raise ValueError(f"missing source file: {origin}")
-        data = origin.read_bytes()
-        target = base / relative
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(data)
-        count = (
-            SEED_COUNTS.get(relative)
-            or CANVAS_SUBSET_COUNTS.get(relative)
-            or WEBGL_SUBSET_COUNTS.get(relative, 1)
-        )
+        count = declared_subtest_count(relative)
         support_reason = SUPPORT_PATHS.get(relative)
         skip_reason = SKIP_PATHS.get(relative)
         documentation = path.name == "README.md"
+        kind = (
+            "skip" if skip_reason or documentation
+            else "support" if support_reason
+            else "testharness"
+        )
+        if kind == "testharness" and count is None:
+            raise ValueError(
+                f"{relative}: no declared subtest_count_expected; add the verified count "
+                "to SEED_COUNTS/CANVAS_SUBSET_COUNTS/WEBGL_SUBSET_COUNTS before importing"
+            )
+        data = origin.read_bytes()
+        target = base / relative
+        if target.is_symlink():
+            raise ValueError(f"refusing to overwrite symlink target: {target}")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
         by_path[relative] = {
             "path": relative,
             "sha256": sha256_bytes(data),
             "bytes": len(data),
             "license": license_name,
-            "kind": (
-                "skip" if skip_reason or documentation
-                else "support" if support_reason
-                else "testharness"
-            ),
+            "kind": kind,
             "skip_reason": (
                 skip_reason or ("documentation (not a WPT fixture)" if documentation
                                 else support_reason or "")

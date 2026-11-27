@@ -142,6 +142,26 @@ class VendorWptTest(unittest.TestCase):
         errors = vendor_wpt.check_manifest(self.root)
         self.assertTrue(any("css/css-syntax/extra.html" in error for error in errors), errors)
 
+    def test_symlink_under_wpt_tree_is_rejected(self) -> None:
+        """A link to an out-of-tree file must never be accepted as a vendored fixture (#2452)."""
+        outside = self.root / "outside.html"
+        outside.write_bytes(b"<html>outside</html>\n")
+        link = self.wpt / "css/css-syntax/linked.html"
+        link.symlink_to(outside)
+        paths = [str(path) for path in vendor_wpt.declared_files(self.root)]
+        self.assertNotIn("css/css-syntax/linked.html", paths, paths)
+        errors = vendor_wpt.check_manifest(self.root)
+        self.assertTrue(any("symlink" in error and "linked.html" in error for error in errors), errors)
+
+    def test_declared_fixture_replaced_by_symlink_is_rejected(self) -> None:
+        relative = FIXTURES[0]
+        outside = self.root / "outside.html"
+        outside.write_bytes((self.wpt / relative).read_bytes())
+        (self.wpt / relative).unlink()
+        (self.wpt / relative).symlink_to(outside)
+        errors = vendor_wpt.check_manifest(self.root)
+        self.assertTrue(any("symlink" in error and relative in error for error in errors), errors)
+
     def test_sha_mismatch_is_reported(self) -> None:
         target = self.wpt / FIXTURES[0]
         target.write_bytes(target.read_bytes() + b"<!-- drift -->\n")
@@ -203,7 +223,8 @@ class VendorWptTest(unittest.TestCase):
         source = self.root / "wpt-source"
         source.mkdir()
         (source / "LICENSE").write_text("BSD 3-Clause\n", encoding="utf-8")
-        fixture = source / "2dcontext/rect/2d.fillRect.basic.html"
+        canvas_path = "2dcontext/drawing-rectangles-to-the-canvas/2d.fillRect.basic.html"
+        fixture = source / canvas_path
         fixture.parent.mkdir(parents=True)
         fixture.write_bytes(b"<title>canvas</title>\n")
         subprocess.run(["git", "init", "-q", str(source)], check=True)
@@ -214,8 +235,7 @@ class VendorWptTest(unittest.TestCase):
             check=True,
         )
         subprocess_run = vendor_wpt.import_files(
-            source, PIN, ["2dcontext/rect/2d.fillRect.basic.html"], self.root,
-            verify_commit=False,
+            source, PIN, [canvas_path], self.root, verify_commit=False,
         )
         self.assertEqual(subprocess_run, [])
         entries = vendor_wpt.load_manifest(self.root)
@@ -223,11 +243,62 @@ class VendorWptTest(unittest.TestCase):
         self.assertEqual(len(new), 1)
         self.assertEqual(new[0]["kind"], "testharness")
         self.assertEqual(new[0]["subtest_count_expected"], 1)
-        self.assertEqual(
-            (self.wpt / "2dcontext/rect/2d.fillRect.basic.html").read_bytes(),
-            fixture.read_bytes(),
-        )
+        self.assertEqual((self.wpt / canvas_path).read_bytes(), fixture.read_bytes())
         self.assertEqual(vendor_wpt.check_manifest(self.root), [])
+
+    def _git_source(self, name: str, files: dict[str, bytes]) -> Path:
+        source = self.root / name
+        source.mkdir()
+        (source / "LICENSE").write_text("BSD 3-Clause\n", encoding="utf-8")
+        for relative, data in files.items():
+            target = source / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+        subprocess.run(["git", "init", "-q", str(source)], check=True)
+        subprocess.run(["git", "-C", str(source), "add", "."], check=True)
+        subprocess.run(
+            ["git", "-C", str(source), "-c", "user.email=test@example.invalid",
+             "-c", "user.name=Test", "commit", "-qm", "fixtures"],
+            check=True,
+        )
+        return source
+
+    def test_import_refuses_fixture_without_a_declared_subtest_count(self) -> None:
+        """An unmapped webgl file must not inherit an invented count of 1 (#2452)."""
+        relative = "webgl/not-in-the-count-map.html"
+        source = self._git_source("wpt-source-unmapped", {relative: b"<title>unmapped</title>\n"})
+        with self.assertRaises(ValueError) as caught:
+            vendor_wpt.import_files(source, PIN, [relative], self.root, verify_commit=False)
+        message = str(caught.exception)
+        self.assertIn("subtest_count_expected", message)
+        self.assertIn(relative, message)
+        self.assertFalse((self.wpt / relative).exists())
+
+    def test_import_refuses_symlink_source(self) -> None:
+        source = self._git_source("wpt-source-linked", {"webgl/bufferSubData.html": b"real\n"})
+        outside = self.root / "outside.html"
+        outside.write_bytes(b"<title>outside</title>\n")
+        link = source / "webgl/linked.html"
+        link.symlink_to(outside)
+        with self.assertRaises(ValueError) as caught:
+            vendor_wpt.import_files(
+                source, PIN, ["webgl/linked.html"], self.root, verify_commit=False,
+            )
+        self.assertIn("symlink", str(caught.exception))
+
+    def test_import_refuses_symlink_target(self) -> None:
+        source = self._git_source("wpt-source-target", {"webgl/bufferSubData.html": b"real\n"})
+        outside = self.root / "outside.html"
+        outside.write_bytes(b"<title>outside</title>\n")
+        target = self.wpt / "webgl/bufferSubData.html"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.symlink_to(outside)
+        with self.assertRaises(ValueError) as caught:
+            vendor_wpt.import_files(
+                source, PIN, ["webgl/bufferSubData.html"], self.root, verify_commit=False,
+            )
+        self.assertIn("symlink", str(caught.exception))
+        self.assertEqual(outside.read_bytes(), b"<title>outside</title>\n")
 
     def test_import_files_records_webgl_fixture_and_support(self) -> None:
         """M6#4: the WebGL conformance case and its helper are adopted verbatim."""
