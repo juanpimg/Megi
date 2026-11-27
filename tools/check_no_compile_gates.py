@@ -16,57 +16,31 @@ from pathlib import Path
 
 PY = sys.executable
 BASELINE = "tests/fixtures/visual-parity/baseline.json"
-TEST_MODULES = (
-    "tools.test_visual_parity",
-    "tools.test_visual_parity_report",
-    "tools.test_check_parity_baseline",
-    "tools.test_check_parity_schema",
-    "tools.test_check_parity_docs",
-    "tools.test_check_parity_ledger",
-    "tools.test_check_parity_inventory",
-    "tools.test_check_deslop_doc",
-    "tools.test_check_real_site_snapshots",
-    "tools.test_check_doc_tool_refs",
-    "tools.test_test_inspector",
-    "tools.test_whatwg_spec",
-    "tools.test_check_tool_test_coverage",
-    "tools.test_check_real_site_manifest",
-    "tools.test_check_status_json",
-    "tools.test_check_work_packages",
-    "tools.test_check_python_syntax",
-    "tools.test_check_progress_consistency",
-    "tools.test_check_wp_board",
-    "tools.test_check_wpt_artifacts",
-    "tools.test_check_real_site_report",
-    "tools.test_check_conformance_freshness",
-    "tools.test_check_deslop_allowlist",
-    "tools.test_check_agent_index_refs",
-    "tools.test_check_workflow_scripts",
-    "tools.test_check_status_badges",
-    "tools.test_check_doc_images",
-    "tools.test_check_coverage_json",
-    "tools.test_check_real_site_html",
-    "tools.test_check_closed_work_packages",
-    "tools.test_check_toolchain_config",
-    "tools.test_check_workflow_metadata",
-    "tools.test_check_coverage_svg",
-    "tools.test_check_progress_svg",
-    "tools.test_check_conformance_badges",
-    "tools.test_check_coverage_html_areas",
-    "tools.test_check_fuzz_manifest",
-    "tools.test_check_fixture_links",
-    "tools.test_check_test262_artifacts",
-    "tools.test_check_milestone_index",
-    "tools.test_check_wp_schema_docs",
-    "tools.test_check_wp_generators",
-    "tools.test_check_wpt_manifest_files",
-    "tools.test_check_changelog_version",
-    "tools.test_check_wpt_report_md",
-    "tools.test_check_real_site_md5",
-    "tools.test_check_wp_generator_functions",
-    "tools.test_check_agents_constraints",
-    "tools.test_check_window_ui",
-)
+REPO_ROOT = Path(__file__).resolve().parent.parent
+# #2446: derive the test list from the filesystem so a new pure-Python test
+# cannot silently escape the aggregate gate. Every exclusion must have a reason.
+EXCLUDED_TEST_MODULES = {
+    "test_check_no_compile_gates": "its CLI test re-runs every gate (recursion)",
+    "test_inspector": "CLI tool with argparse subcommands, not a unittest module",
+}
+NON_GATE_TOOLS = {
+    "check_no_compile_gates": "the runner itself; wiring it as a gate would recurse",
+}
+
+
+def discover_test_modules(root: Path) -> tuple[str, ...]:
+    """Return every tools/test_*.py unittest module except documented exclusions."""
+    tools = root / "tools"
+    if not tools.is_dir():
+        return ()
+    return tuple(
+        f"tools.{path.stem}"
+        for path in sorted(tools.glob("test_*.py"))
+        if path.stem not in EXCLUDED_TEST_MODULES
+    )
+
+
+TEST_MODULES = discover_test_modules(REPO_ROOT)
 GATES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("check_arch", (PY, "tools/check_arch.py")),
     ("check_docs_links", (PY, "tools/check_docs_links.py")),
@@ -121,6 +95,12 @@ GATES: tuple[tuple[str, tuple[str, ...]], ...] = (
     # fabricating either side is forbidden. Until then this named gate runs the
     # synthetic contract tests of the checker itself.
     ("window_ui", (PY, "-m", "unittest", "tools.test_check_window_ui")),
+    ("fixture_hashes", (PY, "tools/check_fixture_hashes.py")),
+    # check_milestone needs a criterion selector and check_sbom needs a
+    # generated SBOM directory that is not versioned: their unit tests exercise
+    # the checker itself without compiling or fabricating artifacts.
+    ("milestone", (PY, "-m", "unittest", "tools.test_check_milestone")),
+    ("sbom", (PY, "-m", "unittest", "tools.test_check_sbom")),
     ("python_tests", (PY, "-m", "unittest", *TEST_MODULES)),
 )
 
