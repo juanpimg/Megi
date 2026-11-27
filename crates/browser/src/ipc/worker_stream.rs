@@ -76,7 +76,8 @@ where
             find_query: request.find_query.clone(),
             host_events: Vec::new(),
             host_dom_events: Vec::new(),
-            form_post: None,
+            // #2392: the POST body is part of the main document request, not host state.
+            form_post: request.form_post.clone(),
         };
         let options = request.options.to_render_options();
         let render_result = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -134,6 +135,17 @@ where
                         .collect(),
                     document_html: crate::download::serialize_document(&frame.document),
                     error: None,
+                    // #2392: script navigations only exist inside the child realm.
+                    location_actions: frame
+                        .location_actions
+                        .iter()
+                        .map(super::IpcLocationAction::from)
+                        .collect(),
+                    history_actions: frame
+                        .history_actions
+                        .iter()
+                        .map(super::IpcHistoryAction::from)
+                        .collect(),
                     sandbox_mode: super::sandbox::reported_sandbox_mode().to_owned(),
                 }
             }
@@ -155,6 +167,8 @@ where
                 find_rects: Vec::new(),
                 document_html: String::new(),
                 error: Some(error),
+                location_actions: Vec::new(),
+                history_actions: Vec::new(),
                 sandbox_mode: super::sandbox::reported_sandbox_mode().to_owned(),
             },
         };

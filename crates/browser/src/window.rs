@@ -33,6 +33,8 @@ mod input;
 #[cfg(feature = "window")]
 mod keyboard;
 #[cfg(feature = "window")]
+mod navigation_actions;
+#[cfg(feature = "window")]
 mod presentation;
 /// Pure rail geometry and state helpers, usable without a windowing backend.
 pub use settings::rail_state;

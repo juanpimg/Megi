@@ -99,14 +99,7 @@ fn save_as_and_downloads_panels_pack_0rgb_not_rrggbbff() {
     );
 
     let mut downloads = buffer(640, 400);
-    draw_downloads_panel(
-        &mut downloads,
-        640,
-        400,
-        1.0,
-        &["file.txt".to_string()],
-        0,
-    );
+    draw_downloads_panel(&mut downloads, 640, 400, 1.0, &["file.txt".to_string()], 0);
     assert!(
         downloads.contains(&0x0020_242Eu32),
         "Downloads panel must pack 0RGB (0x0020242E)"

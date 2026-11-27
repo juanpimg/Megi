@@ -52,6 +52,8 @@ impl WindowApp {
             base_override: request.base_override.clone(),
             scripting: request.scripting,
             find_query: request.find_query.clone(),
+            // #2392: preserve the form POST body across the process boundary.
+            form_post: request.form_post.clone(),
             options,
         };
         let pool = self.process_pool.get_or_insert_with(|| {
@@ -220,111 +222,6 @@ impl WindowApp {
         if let Some(url) = self.nav.forward().cloned() {
             self.apply_history_navigation(&url, previous.as_ref());
         }
-    }
-
-    /// Applies a back/forward navigation.
-    ///
-    /// When the target differs from the current document only by its fragment, the page is not
-    /// reloaded: the current DOM snapshot is re-rendered with `hashchange` and `popstate`
-    /// dispatched on `window` so SPA routers can react (#1503). Any other navigation falls back
-    /// to a full render.
-    /// Applies `location.*` / History API requests queued by page scripts in the
-    /// last render (#1828). Same-document state changes only rewrite the URL;
-    /// actual navigations reuse the existing link/back/forward paths.
-    fn apply_script_navigation(
-        &mut self,
-        location_actions: Vec<megi_webview::render::LocationAction>,
-        history_actions: Vec<megi_webview::render::HistoryAction>,
-    ) {
-        use megi_webview::render::{HistoryAction, LocationAction};
-        for action in location_actions {
-            let is_replace = matches!(action, LocationAction::Replace(_));
-            match action {
-                LocationAction::Assign(url) | LocationAction::Replace(url) => {
-                    if let Ok(target) = megi_webview::net::Url::parse(&url) {
-                        if is_replace && self.nav.replace_current(target.clone()) {
-                            self.input = target.as_str();
-                        } else {
-                            self.navigate_to(target);
-                        }
-                    }
-                }
-                LocationAction::Reload => self.reload(),
-            }
-        }
-        for action in history_actions {
-            match action {
-                HistoryAction::Back => self.go_back(),
-                HistoryAction::Forward => self.go_forward(),
-                HistoryAction::Go(0) => self.reload(),
-                HistoryAction::Go(delta) => {
-                    for _ in 0..delta.abs() {
-                        if delta < 0 {
-                            self.go_back();
-                        } else {
-                            self.go_forward();
-                        }
-                    }
-                }
-                // pushState/replaceState only change the URL/state for a
-                // same-document navigation; the shell has no state store yet.
-                HistoryAction::Push { url: Some(url), .. } => {
-                    if let Ok(target) = megi_webview::net::Url::parse(&url) {
-                        self.navigate_to(target);
-                    }
-                }
-                HistoryAction::Replace { url: Some(url), .. } => {
-                    if let Ok(target) = megi_webview::net::Url::parse(&url)
-                        && self.nav.replace_current(target.clone())
-                    {
-                        self.input = target.as_str();
-                    }
-                }
-                HistoryAction::Push { .. } | HistoryAction::Replace { .. } => {}
-            }
-        }
-    }
-
-    pub(super) fn apply_history_navigation(
-        &mut self,
-        url: &megi_webview::net::Url,
-        previous: Option<&megi_webview::net::Url>,
-    ) {
-        let same_document = previous.is_some_and(|current| current.cache_key() == url.cache_key());
-        let fragment_changed = previous.and_then(|current| current.fragment()) != url.fragment();
-        if same_document
-            && fragment_changed
-            && self.document.is_some()
-            && self.render_pool.is_some()
-        {
-            let snapshot =
-                crate::forms::snapshot_data_url(self.document.as_ref().expect("document present"));
-            // Resolve relative resources against the target URL (same document as `previous`).
-            let base = Some(url.as_str());
-            let events: Vec<&str> = if url.fragment().is_some() {
-                vec!["hashchange", "popstate"]
-            } else {
-                vec!["popstate"]
-            };
-            let request = self
-                .store
-                .begin_history_event_request(
-                    &snapshot,
-                    self.page_viewport_width(),
-                    self.metrics.css_height,
-                    base.as_deref(),
-                    &events,
-                )
-                .with_raster_scale(self.raster_scale());
-            self.send_render(request);
-            self.input = url.as_str();
-            self.update_title();
-            if let Some(window) = &self.window {
-                window.request_redraw();
-            }
-            return;
-        }
-        self.start_navigation(url);
     }
 
     /// Reloads the current page (keeps scroll position and history).

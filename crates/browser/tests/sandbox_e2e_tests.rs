@@ -267,6 +267,7 @@ fn smoke_real_renderer_reports_enforced_mode() {
         base_override: None,
         scripting: false,
         find_query: None,
+        form_post: None,
         options: Default::default(),
     };
     assert!(!request_sandbox_allows_network(&request));

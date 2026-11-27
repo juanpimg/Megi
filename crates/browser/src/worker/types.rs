@@ -35,6 +35,20 @@ pub struct RenderRequest {
     pub form_post: Option<(String, Vec<u8>)>,
 }
 
+/// #1503/#2392: a same-document (fragment) history step can be handled by patching the
+/// cached DOM and dispatching `hashchange`/`popstate` in **either** renderer backend.
+/// The in-process worker pool and the `--ipc-render` process pool both support it.
+#[cfg(feature = "window")]
+pub(crate) fn can_patch_same_document(
+    worker_pool: bool,
+    process_render: bool,
+    has_document: bool,
+    same_document: bool,
+    fragment_changed: bool,
+) -> bool {
+    has_document && same_document && fragment_changed && (worker_pool || process_render)
+}
+
 impl RenderRequest {
     /// Sets the raster scale (the browser window derives it from winit's
     /// `scale_factor`). CSS viewport geometry and hit regions stay untouched.

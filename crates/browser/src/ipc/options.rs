@@ -368,6 +368,7 @@ mod tests {
             base_override: None,
             scripting: false,
             find_query: None,
+            form_post: None,
             options: IpcRenderOptions::from_render_options(&source),
         };
         let mut input = Vec::new();
@@ -408,6 +409,7 @@ mod tests {
             base_override: None,
             scripting: false,
             find_query: None,
+            form_post: None,
             options: IpcRenderOptions::from_render_options(&source),
         };
         let mut input = Vec::new();

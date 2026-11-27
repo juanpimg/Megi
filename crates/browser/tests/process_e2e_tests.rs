@@ -2,7 +2,8 @@
 //! Spawns the actual `megi --megi-ipc-worker` child and drives it over the framed IPC.
 
 use megi_browser::ipc::{
-    IpcRenderRequest, IpcRenderResponse, ProcessRenderPool, ProcessRenderer, Validated,
+    IpcLocationAction, IpcRenderRequest, IpcRenderResponse, ProcessRenderPool, ProcessRenderer,
+    Validated,
 };
 
 fn request(generation: u64, url: &str) -> IpcRenderRequest {
@@ -14,6 +15,7 @@ fn request(generation: u64, url: &str) -> IpcRenderRequest {
         base_override: None,
         scripting: false,
         find_query: None,
+        form_post: None,
         options: Default::default(),
     }
 }
@@ -52,6 +54,27 @@ fn real_child_renders_multiple_sites_and_recovers_after_kill() {
     );
 }
 
+#[test]
+fn real_child_reports_script_navigation_over_ipc() {
+    // #2392: a `location.href=` assignment made by the child's realm must reach the
+    // parent as a wire action; before this fix the field did not exist on the response.
+    let executable = std::path::Path::new(env!("CARGO_BIN_EXE_megi"));
+    let mut renderer = ProcessRenderer::spawn_with_executable(executable).expect("spawn renderer");
+    let mut req = request(
+        1,
+        "data:text/html,<script>location.href='https://example.test/next'</script>",
+    );
+    req.scripting = true;
+    let response = renderer.render(req).expect("render");
+    assert!(
+        response.location_actions.iter().any(
+            |action| matches!(action, IpcLocationAction::Assign(url) if url == "https://example.test/next")
+        ),
+        "script navigation must cross the IPC boundary: {:?}",
+        response.location_actions
+    );
+}
+
 /// Polls the pool's non-blocking `drain()` until `count` successful responses arrive.
 fn wait_for_responses(pool: &mut ProcessRenderPool, count: usize) -> Vec<IpcRenderResponse> {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
@@ -79,6 +102,7 @@ fn tab(generation: u64, base: &str, title: &str) -> IpcRenderRequest {
         base_override: Some(base.to_owned()),
         scripting: false,
         find_query: None,
+        form_post: None,
         options: Default::default(),
     }
 }

@@ -433,6 +433,7 @@ pub fn render_png_in_process_with_options(
         base_override: None,
         scripting: true,
         find_query: None,
+        form_post: None,
         options: IpcRenderOptions::from_render_options(options),
     };
     let allow_network = super::process_pool::request_sandbox_allows_network(&request);

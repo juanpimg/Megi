@@ -106,6 +106,8 @@ fn renderer_cannot_return_cookies_over_ipc() {
         find_rects: Vec::new(),
         document_html: String::new(),
         error: None,
+        location_actions: Vec::new(),
+        history_actions: Vec::new(),
         sandbox_mode: String::new(),
     };
     let wire = serde_json::to_value(&response).expect("serialize response");
