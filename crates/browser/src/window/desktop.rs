@@ -332,6 +332,8 @@ pub(super) struct WindowApp {
     pub(super) multi_anchor: Option<(u32, usize)>,
     /// Form control under the mouse (native hover visual).
     pub(super) hover_form: Option<usize>,
+    /// Whether the pointer is over a clickable dark-shell row/toggle (#2393).
+    pub(super) shell_hover: bool,
     /// Per-origin zoom memory (persisted in the session when enabled).
     pub(super) site_zooms: Vec<(String, f64)>,
     /// Reader-mode data URL for the current `about:reader` view.

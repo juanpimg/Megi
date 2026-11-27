@@ -63,7 +63,11 @@ impl WindowApp {
             _ => None,
         };
         self.hover_form = crate::forms::control_at(&self.forms, x, y);
-        let changed = link != self.hover_url;
+        // #2393: the dark sidebar is painted beyond the narrow rail; treat its
+        // clickable rows/toggle as hover targets instead of page content.
+        let shell_hover = super::shell_input::app_shell_action(self, css_x, css_y).is_some();
+        let changed = link != self.hover_url || shell_hover != self.shell_hover;
+        self.shell_hover = shell_hover;
         self.hover_url = link;
         let menu_x = (physical_x / self.metrics.scale) as f32;
         let menu_y = (physical_y / self.metrics.scale) as f32;
@@ -79,11 +83,13 @@ impl WindowApp {
         }
         if changed {
             if let Some(window) = &self.window {
-                window.set_cursor(if self.hover_url.is_some() || self.hover_form.is_some() {
-                    winit::window::CursorIcon::Pointer
-                } else {
-                    winit::window::CursorIcon::Default
-                });
+                window.set_cursor(
+                    if self.hover_url.is_some() || self.hover_form.is_some() || self.shell_hover {
+                        winit::window::CursorIcon::Pointer
+                    } else {
+                        winit::window::CursorIcon::Default
+                    },
+                );
             }
             self.request_repaint();
         }
@@ -119,6 +125,19 @@ impl WindowApp {
             return;
         }
         if self.modifiers.control_key() && self.open_hovered_link_in_new_tab() {
+            return;
+        }
+        // #2393: resolve the painted shell before the narrow rail/chrome/page
+        // hit-tests, otherwise sidebar rows fall through to page coordinates.
+        self.sync_rail_labels();
+        if let Some(action) = super::shell_input::app_shell_action(self, menu_x, menu_y) {
+            use super::shell_input::ShellClickAction;
+            match action {
+                ShellClickAction::ToggleSidebar => self.toggle_rail(),
+                ShellClickAction::ActivateTab(index) => self.activate_tab(index),
+                ShellClickAction::NewTab => self.open_new_tab(),
+            }
+            self.request_repaint();
             return;
         }
         self.click_at_cursor();

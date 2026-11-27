@@ -44,6 +44,8 @@ pub use settings::rail_state;
 mod save_as;
 mod settings;
 #[cfg(feature = "window")]
+mod shell_input;
+#[cfg(feature = "window")]
 #[cfg(feature = "window")]
 mod shortcuts;
 #[cfg(all(test, feature = "window"))]
