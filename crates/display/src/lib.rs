@@ -155,6 +155,10 @@ pub enum DisplayItem {
         advance: f32,
         /// Distance from `rect.y` to the glyph baseline, in px.
         baseline: f32,
+        /// CSS `letter-spacing` in px, applied after every character/pair (CSS Text 3 §3).
+        letter_spacing: f32,
+        /// CSS `word-spacing` in px, added after whitespace characters.
+        word_spacing: f32,
     },
     /// A thin solid rectangle for a text decoration line (underline,
     /// overline or line-through), painted with antialiased edges.

@@ -1,5 +1,13 @@
 use super::*;
 
+/// Resolves a CSS spacing length to a bounded pixel offset (CSS Text 3 §3).
+fn spacing_px(length: megi_css::Length) -> f32 {
+    match length {
+        megi_css::Length::Px(px) if px.is_finite() => px.clamp(-256.0, 256.0),
+        _ => 0.0,
+    }
+}
+
 /// Emits the `text-shadow` layers for one text run (CSS Text Decoration 3 §3).
 ///
 /// Shadows are painted last-first so the first authored shadow ends up on top,
@@ -63,6 +71,8 @@ pub(super) fn paint_text_run(
         return;
     }
 
+    let letter_spacing = spacing_px(style.map_or(megi_css::Length::ZERO, |s| s.letter_spacing));
+    let word_spacing = spacing_px(style.map_or(megi_css::Length::ZERO, |s| s.word_spacing));
     let char_count = text.chars().count();
     let measured_width = layout_box.dimensions.content.width;
     let advance = if char_count > 0 && measured_width > 0.0 {
@@ -110,6 +120,8 @@ pub(super) fn paint_text_run(
                 font_italic,
                 advance: font_size,
                 baseline,
+                letter_spacing,
+                word_spacing,
             });
         }
         return;
@@ -153,6 +165,8 @@ pub(super) fn paint_text_run(
                 font_italic,
                 advance: col_width / chunk.len() as f32,
                 baseline: layout_box.baseline,
+                letter_spacing,
+                word_spacing,
             });
         }
         return;
@@ -184,6 +198,8 @@ pub(super) fn paint_text_run(
         font_italic,
         advance,
         baseline: layout_box.baseline,
+        letter_spacing,
+        word_spacing,
     });
 }
 /// Defensive ceiling for the size that reaches shaping and the glyph rasterizer (#672).
@@ -350,6 +366,8 @@ pub(super) fn paint_marker(
                 ),
                 advance: font_size * 0.5,
                 baseline: font_size * 0.8,
+                letter_spacing: 0.0,
+                word_spacing: 0.0,
             });
         }
         kind => {

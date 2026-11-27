@@ -104,6 +104,8 @@ impl RasterScale {
                 font_italic,
                 advance,
                 baseline,
+                letter_spacing,
+                word_spacing,
             } => DisplayItem::Text {
                 text: text.clone(),
                 rect: self.rect(*rect),
@@ -114,6 +116,8 @@ impl RasterScale {
                 font_italic: *font_italic,
                 advance: self.length(*advance),
                 baseline: self.length(*baseline),
+                letter_spacing: self.length(*letter_spacing),
+                word_spacing: self.length(*word_spacing),
             },
             DisplayItem::TextDecoration { rect, color } => DisplayItem::TextDecoration {
                 rect: self.rect(*rect),

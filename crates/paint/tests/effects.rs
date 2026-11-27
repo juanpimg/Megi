@@ -303,6 +303,8 @@ fn test_text_shadow_is_painted_under_the_glyphs() {
         font_italic: false,
         advance: 20.0,
         baseline: 30.0,
+        letter_spacing: 0.0,
+        word_spacing: 0.0,
     };
     let list = DisplayList {
         items: vec![

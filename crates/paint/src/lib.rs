@@ -231,6 +231,8 @@ mod tests {
             font_italic: false,
             advance: 20.0,
             baseline: 14.0,
+            letter_spacing: 0.0,
+            word_spacing: 0.0,
         });
 
         let pixmap = rasterize_display_list(&dl, 100, 100);

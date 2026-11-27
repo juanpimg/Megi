@@ -24,6 +24,8 @@ fn sample_list() -> DisplayList {
                 font_italic: false,
                 advance: 12.0,
                 baseline: 14.0,
+                letter_spacing: 3.0,
+                word_spacing: 1.5,
             },
             DisplayItem::RoundedRect {
                 rect: Rect::new(1.0, 2.0, 20.0, 20.0),
@@ -77,6 +79,8 @@ fn dpr_raster_scale_scales_rects_text_radii_shadows_and_nested_groups() {
         font_size,
         advance,
         baseline,
+        letter_spacing,
+        word_spacing,
         text,
         ..
     } = &scaled.items[0]
@@ -87,6 +91,8 @@ fn dpr_raster_scale_scales_rects_text_radii_shadows_and_nested_groups() {
     assert_eq!(*font_size, 32.0);
     assert_eq!(*advance, 24.0);
     assert_eq!(*baseline, 28.0);
+    assert_eq!(*letter_spacing, 6.0);
+    assert_eq!(*word_spacing, 3.0);
     assert_eq!(text, "Hi");
 
     let DisplayItem::RoundedRect { rect, radii, .. } = &scaled.items[1] else {

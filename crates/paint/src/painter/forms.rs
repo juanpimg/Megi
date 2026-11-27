@@ -82,6 +82,8 @@ fn paint_select(
             }),
             advance: text_rect.width / char_count as f32,
             baseline: (rect.height + 0.7 * font_size) * 0.5,
+            letter_spacing: 0.0,
+            word_spacing: 0.0,
         });
         resources.record(text_rect, layout_box.node_id(), HitKind::Text);
     }
