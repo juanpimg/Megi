@@ -16,14 +16,13 @@ import sys
 import tomllib
 from pathlib import Path
 
-GATE_PATHS = (
-    "crates/html",
-    "crates/css",
-    "crates/render",
-    "crates/test_harness",
-    "tests/html5lib-tests",
-    "tests/wpt",
-)
+try:  # #2444: one shared list with the authoritative gate evidence check
+    from tools.update_coverage import GATE_RELEVANT_PATHS
+except ModuleNotFoundError:  # direct invocation: tools/ is sys.path[0]
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from update_coverage import GATE_RELEVANT_PATHS
+
+GATE_PATHS = GATE_RELEVANT_PATHS
 
 
 def _git(root: Path, args: list[str], run=subprocess.run):
