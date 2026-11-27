@@ -63,8 +63,10 @@ pub(super) fn resolve(
                 continue;
             };
             let remaining = MAX_STYLE_TEXT_BYTES.saturating_sub(author_css.len());
-            author_css.push_str(&text[..text.len().min(remaining)]);
-            if author_css.len() >= MAX_STYLE_TEXT_BYTES {
+            let chunk = truncate_utf8(text, remaining);
+            let truncated = chunk.len() < text.len();
+            author_css.push_str(chunk);
+            if truncated || author_css.len() >= MAX_STYLE_TEXT_BYTES {
                 break;
             }
         }
@@ -142,6 +144,39 @@ fn style_declares_color(style: &str) -> bool {
         }
     }
     false
+}
+
+/// Truncates to a byte budget at a UTF-8 character boundary (Rust `str` invariant).
+fn truncate_utf8(text: &str, budget: usize) -> &str {
+    if text.len() <= budget {
+        return text;
+    }
+    let end = text
+        .char_indices()
+        .take_while(|(index, ch)| index + ch.len_utf8() <= budget)
+        .map(|(index, ch)| index + ch.len_utf8())
+        .last()
+        .unwrap_or(0);
+    &text[..end]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn truncated_inline_style_never_cuts_a_utf8_codepoint() {
+        // The byte budget can end inside a multibyte character; a raw byte slice
+        // would panic on a hostile document instead of degrading non-fatally.
+        let prefix = "a{color:red}/*";
+        let padding = "x".repeat(MAX_STYLE_TEXT_BYTES - prefix.len() - 3);
+        let style_text = format!("{prefix}{padding}*/🦀");
+        let html = format!("<html><head><style>{style_text}</style></head><body><svg></svg></body></html>");
+        let document = megi_html::parse_document(&html, false);
+        let svg_ids = document.get_elements_by_tag_name("svg");
+        let inherited = resolve(&document, &svg_ids, None);
+        assert!(inherited.is_empty() || inherited.len() == svg_ids.len());
+    }
 }
 
 /// Formats a CSS color as a hex presentation-attribute value understood by `megi_svg`.
