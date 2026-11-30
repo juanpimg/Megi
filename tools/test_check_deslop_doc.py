@@ -95,7 +95,17 @@ class CliTests(unittest.TestCase):
     def test_cli_accepts_real_files(self) -> None:
         result = subprocess.run([sys.executable, str(MODULE_PATH)], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("matches allowlist (214 entries)", result.stdout)
+        # The count must track the real allowlist instead of a hardcoded number:
+        # every legitimately fixed finding shrinks it, and a stale constant here
+        # would turn that into a red gate for the wrong reason.
+        expected = len(
+            [
+                line
+                for line in checker.DEFAULT_ALLOW.read_text(encoding="utf-8").splitlines()
+                if line.strip() and not line.lstrip().startswith("#")
+            ]
+        )
+        self.assertIn(f"matches allowlist ({expected} entries)", result.stdout)
 
     def test_cli_reports_unreadable_allowlist(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

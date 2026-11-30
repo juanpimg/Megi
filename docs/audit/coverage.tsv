@@ -1,6 +1,6 @@
 path	lines	category	phase	auditor	date	status	findings	notes
 .cargo/config.toml	19	manifest	F3	lead	2026-11-25	covered	CARGO-FORK-DEFAULT	read full config; huacnlee fork defaults with rustup proxy fallback
-.deslop-please.allow	216	fixture	F1	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	allowlist refreshed after nav/visited audit
+.deslop-please.allow	211	fixture	F1	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	allowlist refreshed after nav/visited audit
 .github/CODEOWNERS	31	ci	F3	waveF3	2026-11-17	covered	#1391-#1403,#1478-#1487	
 .github/ISSUE_TEMPLATE/bug_report.yml	59	ci	F3	waveF3	2026-11-17	covered	#1391-#1403,#1478-#1487	
 .github/ISSUE_TEMPLATE/feature_request.yml	48	ci	F3	waveF3	2026-11-17	covered	#1391-#1403,#1478-#1487	
@@ -76,9 +76,9 @@ crates/browser/src/chrome/icons.rs	255	src	F2	jp	2026-11-26	covered	#2290
 crates/browser/src/chrome/menus.rs	447	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/browser/src/chrome/native_widget_overlay.rs	203	src	F2	jp	2026-11-25	covered	#2290	Phase 1b rail wiring: read modified sections
 crates/browser/src/chrome/native_widgets.rs	240	src	F2	jquery-fix	2026-11-21	covered	#upstream	re-read
-crates/browser/src/chrome/navigation.rs	150	src	F2	lead	2026-11-26	covered	HERO-CTA-WIKI-HEADER-MERGE	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
+crates/browser/src/chrome/navigation.rs	80	src	F2	lead	2026-11-26	covered	HERO-CTA-WIKI-HEADER-MERGE	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
 crates/browser/src/chrome/rail.rs	431	src	F2	lead	2026-11-26	covered	HERO-CTA-WIKI-HEADER-MERGE	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
-crates/browser/src/chrome/shell.rs	371	src	F2	lead	2026-11-26	covered	DARK-SHELL-REMOTE-GATES	read full 453-line dark shell paint module; integrated chrome.rs draw_chrome branches
+crates/browser/src/chrome/shell.rs	439	src	F2	lead	2026-11-26	covered	DARK-SHELL-REMOTE-GATES	read full 453-line dark shell paint module; integrated chrome.rs draw_chrome branches
 crates/browser/src/chrome/status_bar.rs	37	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/browser/src/chrome/tab_strip.rs	438	src	F2	lead	2026-11-26	covered	HERO-CTA-WIKI-HEADER-MERGE	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
 crates/browser/src/chrome/tests/address_bar.rs	191	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -192,29 +192,33 @@ crates/browser/src/webdriver.rs	316	src	F2	m7-webdriver-bidi	2026-11-25	covered	
 crates/browser/src/webdriver/browsing_context.rs	168	src	F2	m7-webdriver-bidi	2026-11-25	covered	M7/WebDriverBiDi	
 crates/browser/src/webdriver/input.rs	179	src	F2	m7-webdriver-bidi	2026-11-25	covered	M7/WebDriverBiDi	
 crates/browser/src/webdriver/script.rs	106	src	F2	m7-webdriver-bidi	2026-11-25	covered	M7/WebDriverBiDi	
-crates/browser/src/window.rs	235	src	F2	lead	2026-11-26	covered	HERO-CTA-WIKI-HEADER-MERGE	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
+crates/browser/src/window.rs	233	src	F2	lead	2026-11-26	covered	HERO-CTA-WIKI-HEADER-MERGE	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
 crates/browser/src/window/accessibility.rs	293	src	F2	juanpimg	2026-11-20	covered	upstream #a11y winit adapter	read before marking; merged from main
-crates/browser/src/window/desktop.rs	374	src	F2	jp	2026-11-25	covered	#2290	Phase 1b rail wiring: read modified sections
-crates/browser/src/window/downloads.rs	136	src	F2	jquery-fix	2026-11-21	covered	#upstream	re-read
+crates/browser/src/window/commands/downloads.rs	63	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
+crates/browser/src/window/commands/mod.rs	414	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
+crates/browser/src/window/commands/save_as.rs	271	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
+crates/browser/src/window/desktop.rs	63	src	F2	jp	2026-11-25	covered	#2290	Phase 1b rail wiring: read modified sections
 crates/browser/src/window/events.rs	431	src	F2	lead	2026-11-26	covered	HERO-CTA-WIKI-HEADER-MERGE	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
-crates/browser/src/window/favicons.rs	71	src	F2	issue-batch	2026-11-30	covered	#2384,#2385,#2392	
-crates/browser/src/window/form_controls.rs	447	src	F2	lead	2026-11-25	covered	UI-PHASE3-SETTINGS-MERGE	Re-read form-patch settings toggle path
+crates/browser/src/window/frame/apply.rs	167	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
+crates/browser/src/window/frame/favicons.rs	75	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
+crates/browser/src/window/frame/mod.rs	376	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
 crates/browser/src/window/frontend.rs	269	src	F2	lead	2026-11-26	covered	HERO-CTA-WIKI-HEADER-MERGE	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
-crates/browser/src/window/input.rs	461	src	F2	jp	2026-11-25	covered	#2290	Re-read after Fase 1b compile fixes
-crates/browser/src/window/keyboard.rs	499	src	F2	juanpimg	2026-11-24	covered	#1722	IME composing flag lifecycle + KeyboardInput guard
-crates/browser/src/window/navigation_actions.rs	116	src	F2	issue-batch	2026-11-30	covered	#2384,#2385,#2392	
-crates/browser/src/window/presentation.rs	495	src	F2	chrome-occlusion-fix	2026-11-26	covered	F7-CHROME-OVERLAY/#1012,M2#5	Read full diff: chrome band reserved instead of occluding page; portable bidi stability invariants
-crates/browser/src/window/save_as.rs	308	src	F2	juanpimg	2026-11-20	covered	N/A	visual Save-as dialog from main commit d7af9f8
+crates/browser/src/window/host.rs	154	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
+crates/browser/src/window/interaction/form_controls.rs	431	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
+crates/browser/src/window/interaction/input.rs	441	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
+crates/browser/src/window/interaction/keyboard.rs	499	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
+crates/browser/src/window/interaction/mod.rs	9	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
+crates/browser/src/window/interaction/shell_input.rs	80	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
+crates/browser/src/window/pipeline.rs	395	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
 crates/browser/src/window/settings/chrome_mode.rs	157	src	F2	lead	2026-11-26	covered	HERO-CTA-WIKI-HEADER-MERGE	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
 crates/browser/src/window/settings/mod.rs	46	src	F2	lead	2026-11-25	covered	UI-PHASE3-SETTINGS-MERGE	read during profiler integration after settings module split
 crates/browser/src/window/settings/rail_state.rs	117	src	F2	lead	2026-11-25	covered	UI-PHASE3-SETTINGS-MERGE	read during profiler integration after settings module split
-crates/browser/src/window/shell_input.rs	80	src	F2	lead	2026-11-27	covered	ENGINE-IFRAME-SCALE	read during engine iframe/WebGL scale merge review
 crates/browser/src/window/shortcuts.rs	250	src	F2	jp	2026-11-25	covered	#2290	Phase 0 centralised shell shortcut registry; parity tests
+crates/browser/src/window/state.rs	347	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
 crates/browser/src/window/tests/chrome_mode.rs	128	src	F2	lead	2026-11-26	covered	HERO-CTA-WIKI-HEADER-MERGE	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
-crates/browser/src/window/tests/mod.rs	486	src	F2	integration	2026-11-25	covered	#2295	read after rebase
+crates/browser/src/window/tests/mod.rs	484	src	F2	integration	2026-11-25	covered	#2295	read after rebase
 crates/browser/src/window/tests/rail.rs	138	src	F2	lead	2026-11-26	covered	HERO-CTA-WIKI-HEADER-MERGE	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
-crates/browser/src/window/ui.rs	456	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/browser/src/window/worker.rs	413	src	F2	juanpimg	2026-11-26	covered	PR-2313-DPR	re-read after DPR raster-scale forwarding and rustfmt
+crates/browser/src/window/types.rs	138	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
 crates/browser/src/worker.rs	53	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
 crates/browser/src/worker/pool.rs	475	src	F2	juanpimg	2026-11-20	covered	N/A	new file from main merge (SBOM/release + worker pool)
 crates/browser/src/worker/render.rs	419	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
@@ -1529,7 +1533,7 @@ docs/AVIF-STRATEGY.md	32	docs	F3	esm-merge	2026-11-24	covered	#upstream	re-read
 docs/BROTLI-STRATEGY.md	32	docs	F3	juanpimg	2026-11-20	covered	#2032 ADR-003	upstream architecture doc, read before marking
 docs/CANVAS-OPS-BOUNDARY.md	61	docs	F3	arch-agent	2026-11-25	covered	ADR-006	ADR note read before marking
 docs/CONTRIBUTOR-ONBOARDING.md	6	docs	F3	wave-max-mod	2026-11-19	covered	#modular-docs	documentation aligned
-docs/DESLOP-AUDIT.md	76	docs	F3	opencode-agent	2026-11-26	covered	#audit	re-read after adding doc checker
+docs/DESLOP-AUDIT.md	82	docs	F3	lead	2026-12-01	covered	DESLOP-WINDOW-CYCLES	re-read after the window layering gate fix; entry inventory 209
 docs/DPR-RASTER-BOUNDARY.md	79	docs	F3	juanpimg	2026-11-26	covered	PR-2313-DPR	read full file; DPR raster boundary integration
 docs/FUZZING.md	330	docs	F3	jp	2026-11-25	covered	#2290	documentation aligned
 docs/GAPS.md	25	docs	F3	wave-max-mod	2026-11-19	covered	#modular-docs	documentation aligned
@@ -2568,7 +2572,7 @@ tools/test_check_coverage_html_areas.py	86	tool	F3	lead	2026-11-26	covered	DARK-
 tools/test_check_coverage_json.py	109	tool	F3	jp	2026-11-27	covered	#2320/#auditoría	read line by line: strict integer validation for artifact counters
 tools/test_check_coverage_svg.py	78	tool	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE-3	read during remote gate integration
 tools/test_check_deslop_allowlist.py	66	tool	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE	read during remote gate tools merge
-tools/test_check_deslop_doc.py	112	tool	F3	opencode-agent	2026-11-26	covered	#audit	read line by line: unit tests for deslop doc checker
+tools/test_check_deslop_doc.py	122	tool	F3	lead	2026-12-01	covered	DESLOP-WINDOW-CYCLES	re-read: CLI test derives the entry count from the allowlist
 tools/test_check_doc_images.py	82	tool	F3	opencode-agent	2026-11-26	covered	#audit	read line by line: documentation image gate extension
 tools/test_check_doc_tool_refs.py	110	tool	F3	lead	2026-11-26	covered	REMOTE-GATES-44	re-read in full after remote merge; ledger/gate reconciliation
 tools/test_check_docs_links.py	93	tool	F3	jp	2026-11-25	covered	#2290	

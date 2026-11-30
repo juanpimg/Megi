@@ -42,11 +42,17 @@ El primer escaneo completo sobre `origin/main` produjo **219 hallazgos**:
 ### Delta verificado (2026-11-26)
 
 Sin compilar: `git show a868fb56:.deslop-please.allow` versus el archivo actual.
-El allowlist pasó de **219 a 214 entradas**: se eliminaron 8 (entre ellas los
+El allowlist pasó de **219 a 209 entradas**: se eliminaron 13 y se añadieron 3.
+De las 13 eliminadas, 8 son del delta original del 2026-11-26 (entre ellas los
 `field-leak` de `Tokenizer::allow_cdata`, `ActiveBody::total_sent` y
 `Host::frame_node_next_handle`, arreglados moviendo la responsabilidad a métodos
-del tipo) y se añadieron 3 por módulos nuevos (`events::inline`, `rasterizer::mask`,
-`cascade::chunk4`, y la versión actualizada de los ciclos de eventos/raster).
+del tipo) y 5 del refactor de capas de `window`/`chrome` (el `module-cycle` de 11
+módulos de `window`, el de 2 de `chrome`, y 4 filas de `megi_raster` que ya estaban
+resueltas en la base). Las 3 añadidas son módulos nuevos (`events::inline`,
+`rasterizer::mask`, `cascade::chunk4`, y la versión actualizada de los ciclos de
+eventos/raster). Inventario actual por regla (lo comprueba
+`python3 tools/check_deslop_doc.py`): `field-leak` 111, `module-cycle` 52,
+`tangle` 16, `shallow-module` 15, `wide-directory` 15, `long-file` 0.
 `deslop-please` no estuvo disponible en el entorno de medición, así que este delta
 es de inventario del allowlist, no un rescan SCIP; para confirmarlo instala el
 binario con `cargo binstall` y ejecuta el gate de arriba. Las cifras de este
