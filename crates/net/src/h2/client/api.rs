@@ -1,6 +1,5 @@
 //! Public request helpers (buffered/streaming/multiplexed) and the h2c upgrade.
 
-
 use super::*;
 
 /// Splits an encoded header block into HEADERS + CONTINUATION frames honouring the peer
@@ -264,7 +263,8 @@ pub fn h2c_request<S: Read + Write>(
          HTTP2-Settings: {}\r\n",
         base64_url_nopad(&settings.payload)
     );
-    let mut framed_bytes = 0usize;    for (name, value) in extra_headers {
+    let mut framed_bytes = 0usize;
+    for (name, value) in extra_headers {
         let lower = name.to_ascii_lowercase();
         if matches!(
             lower.as_str(),
@@ -285,14 +285,16 @@ pub fn h2c_request<S: Read + Write>(
                 "invalid value for request header `{name}`"
             )));
         }
-        framed_bytes = framed_bytes.saturating_add(name.len() + value.len() + 4);        head.push_str(name);
+        framed_bytes = framed_bytes.saturating_add(name.len() + value.len() + 4);
+        head.push_str(name);
         head.push_str(": ");
         head.push_str(value);
         head.push_str("\r\n");
     }
     if framed_bytes > limits.max_header_block {
         return Err(FetchError::HeadersTooLarge);
-    }    head.push_str("\r\n");
+    }
+    head.push_str("\r\n");
     stream.write_all(head.as_bytes()).map_err(map_io)?;
     stream.flush().map_err(map_io)?;
 

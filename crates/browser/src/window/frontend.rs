@@ -118,7 +118,6 @@ impl WindowApp {
             render_pending: false,
             overflow_menu: None,
             hover_url: None,
-            shell_hover: false,
             context_menu: None,
             clipboard: String::new(),
             #[cfg(feature = "a11y")]

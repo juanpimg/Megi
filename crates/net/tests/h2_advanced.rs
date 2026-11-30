@@ -472,7 +472,6 @@ fn h2c_request_rejects_crlf_injection_before_writing_any_bytes() {
         "no bytes of the injected head may reach the wire: {wire:?}"
     );
 }
-
 #[test]
 fn enable_push_setting_matches_the_limits() {
     let authority = spawn_server(|stream| {

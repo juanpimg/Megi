@@ -78,8 +78,6 @@ pub use tab_strip::{
     OverflowHit, OverflowLayout, OverflowMenu, TabHit, TabRect, TabStripLayout, layout_tabs,
     overflow_menu_hit, overflow_menu_layout, tab_strip_hit, truncate_title,
 };
-#[cfg(test)]
-pub(crate) use tokens::sidebar_history_top;
 pub use tokens::{HEIGHT_COMPACT, Palette, Radius, STATE, ShellPalette, Spacing, StatePalette};
 pub use tokens::{
     RAIL_CSS, SIDEBAR_MAX, ShellHit, ShellLayout, ShellView, WINDOW_MARGIN, layout_shell,

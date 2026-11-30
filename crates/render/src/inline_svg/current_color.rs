@@ -156,28 +156,6 @@ fn style_declares_color(style: &str) -> bool {
     false
 }
 
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn truncated_inline_style_never_cuts_a_utf8_codepoint() {
-        // The byte budget can end inside a multibyte character; a raw byte slice
-        // would panic on a hostile document instead of degrading non-fatally.
-        let prefix = "a{color:red}/*";
-        let padding = "x".repeat(MAX_STYLE_TEXT_BYTES - prefix.len() - 3);
-        let style_text = format!("{prefix}{padding}*/🦀");
-        let html = format!(
-            "<html><head><style>{style_text}</style></head><body><svg></svg></body></html>"
-        );
-        let document = megi_html::parse_document(&html, false);
-        let svg_ids = document.get_elements_by_tag_name("svg");
-        let inherited = resolve(&document, &svg_ids, None);
-        assert!(inherited.is_empty() || inherited.len() == svg_ids.len());
-    }
-}
-
 /// Formats a CSS color as a hex presentation-attribute value understood by `megi_svg`.
 fn format_color(color: megi_css::Color) -> String {
     if color.a == 255 {
@@ -228,5 +206,20 @@ mod tests {
         let text = "color: red; /* é */";
         assert_eq!(bounded_style_text(text, text.len()), text);
         assert_eq!(bounded_style_text(text, text.len() + 1), text);
+    }
+    #[test]
+    fn truncated_inline_style_never_cuts_a_utf8_codepoint() {
+        // The byte budget can end inside a multibyte character; a raw byte slice
+        // would panic on a hostile document instead of degrading non-fatally.
+        let prefix = "a{color:red}/*";
+        let padding = "x".repeat(MAX_STYLE_TEXT_BYTES - prefix.len() - 3);
+        let style_text = format!("{prefix}{padding}*/🦀");
+        let html = format!(
+            "<html><head><style>{style_text}</style></head><body><svg></svg></body></html>"
+        );
+        let document = megi_html::parse_document(&html, false);
+        let svg_ids = document.get_elements_by_tag_name("svg");
+        let inherited = resolve(&document, &svg_ids, None);
+        assert!(inherited.is_empty() || inherited.len() == svg_ids.len());
     }
 }

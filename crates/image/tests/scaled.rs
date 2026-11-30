@@ -77,8 +77,10 @@ fn scaled_jpeg_gif_and_webp_match_post_subsampling() {
             assert_eq!(scaled.height, nearest.height);
             let max_diff = scaled
                 .data
-                .chunks_exact(4)
-                .zip(nearest.data.chunks_exact(4))
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .zip(nearest.data.as_chunks::<4>().0)
                 .map(|(a, b)| {
                     a[..3]
                         .iter()
