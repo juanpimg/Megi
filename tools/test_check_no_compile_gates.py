@@ -35,7 +35,8 @@ class GateDefinitionTests(unittest.TestCase):
                 "wpt_artifacts", "real_site_report", "conformance_freshness",
                 "deslop_allowlist", "agent_index_refs", "workflow_scripts",
                 "status_badges", "doc_images", "coverage_json", "real_site_html", "closed_work_packages", "toolchain_config", "workflow_metadata", "coverage_svg", "progress_svg", "conformance_badges", "coverage_html_areas", "fuzz_manifest", "fixture_links", "test262_artifacts", "milestone_index", "wp_schema_docs", "wp_generators", "wpt_manifest_files", "changelog_version", "wpt_report_md", "real_site_md5", "wp_generator_functions", "agents_constraints", "window_ui",
-                "fixture_hashes", "milestone", "sbom", "python_tests",
+                "fixture_hashes", "milestone", "sbom", "production_allowlists",
+                "production_dashboard", "python_tests",
             },
         )
 
