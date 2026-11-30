@@ -114,9 +114,133 @@ pub fn discover_scripts(
 /// even though ECMA-262 allows them as function-expression names in sloppy code (#1969).
 /// Rename only the binding name of such function expressions; jQuery UI relies on this.
 fn sanitize_reserved_function_names(source: &str) -> String {
-    source
-        .replace("function using(", "function __megi_using(")
-        .replace("function let(", "function __megi_let(")
+    let bytes = source.as_bytes();
+    let len = bytes.len();
+    let mut out = String::with_capacity(len);
+    let mut index = 0;
+    while index < len {
+        match bytes[index] {
+            quote @ (b'"' | b'\'') => index = copy_quoted(source, index, quote, &mut out),
+            b'`' => index = copy_template(source, index, &mut out),
+            b'/' if bytes.get(index + 1) == Some(&b'/') => {
+                let start = index;
+                index += 2;
+                while index < len && bytes[index] != b'\n' {
+                    index += 1;
+                }
+                out.push_str(&source[start..index]);
+            }
+            b'/' if bytes.get(index + 1) == Some(&b'*') => {
+                let start = index;
+                index += 2;
+                while index + 1 < len && !(bytes[index] == b'*' && bytes[index + 1] == b'/') {
+                    index += 1;
+                }
+                index = (index + 2).min(len);
+                out.push_str(&source[start..index]);
+            }
+            _ => {
+                if keyword_at(source, index, "function")
+                    && let Some((name_start, name_end, paren)) =
+                        reserved_function_call(source, index + "function".len())
+                {
+                    out.push_str(&source[index..name_start]);
+                    out.push_str("__megi_");
+                    out.push_str(&source[name_start..name_end]);
+                    out.push_str(&source[name_end..paren]);
+                    out.push('(');
+                    index = paren + 1;
+                    continue;
+                }
+                let character = source[index..].chars().next().unwrap_or_default();
+                out.push(character);
+                index += character.len_utf8();
+            }
+        }
+    }
+    out
+}
+
+/// True when `word` starts at `index` and is not part of a larger identifier.
+fn keyword_at(source: &str, index: usize, word: &str) -> bool {
+    let bytes = source.as_bytes();
+    if !source[index..].starts_with(word) {
+        return false;
+    }
+    let before_ok = index == 0 || !is_identifier_continue(bytes[index - 1]);
+    let after = index + word.len();
+    let after_ok = bytes
+        .get(after)
+        .is_none_or(|byte| !is_identifier_continue(*byte));
+    before_ok && after_ok
+}
+
+fn is_identifier_continue(byte: u8) -> bool {
+    byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'$'
+}
+
+/// Matches `function <name> (` where `<name>` is a contextual reserved word.
+/// Returns `(name_start, name_end, paren_index)`.
+fn reserved_function_call(source: &str, mut index: usize) -> Option<(usize, usize, usize)> {
+    let bytes = source.as_bytes();
+    while index < bytes.len() && bytes[index].is_ascii_whitespace() {
+        index += 1;
+    }
+    let name_start = index;
+    while index < bytes.len() && is_identifier_continue(bytes[index]) {
+        index += 1;
+    }
+    if !matches!(&source[name_start..index], "using" | "let") {
+        return None;
+    }
+    let name_end = index;
+    while index < bytes.len() && bytes[index].is_ascii_whitespace() {
+        index += 1;
+    }
+    (bytes.get(index) == Some(&b'(')).then_some((name_start, name_end, index))
+}
+
+fn copy_quoted(source: &str, start: usize, quote: u8, out: &mut String) -> usize {
+    let mut index = start;
+    let quote = quote as char;
+    out.push(quote);
+    index += 1;
+    while index < source.len() {
+        let character = source[index..].chars().next().unwrap_or_default();
+        if character == '\\' {
+            let end = (index + 2).min(source.len());
+            out.push_str(&source[index..end]);
+            index = end;
+            continue;
+        }
+        out.push(character);
+        index += character.len_utf8();
+        if character == quote {
+            break;
+        }
+    }
+    index
+}
+
+fn copy_template(source: &str, start: usize, out: &mut String) -> usize {
+    let mut index = start;
+    out.push('`');
+    index += 1;
+    while index < source.len() {
+        let character = source[index..].chars().next().unwrap_or_default();
+        if character == '\\' {
+            let end = (index + 2).min(source.len());
+            out.push_str(&source[index..end]);
+            index = end;
+            continue;
+        }
+        out.push(character);
+        index += character.len_utf8();
+        if character == '`' {
+            break;
+        }
+    }
+    index
 }
 
 pub fn load_scripts(
@@ -327,5 +451,47 @@ mod tests {
         assert!(fixed.contains("function __megi_using(t)"));
         assert!(fixed.contains("function __megi_let(t)"));
         assert!(fixed.contains("using: function"));
+    }
+
+    // #2380: the rewrite must not touch strings, templates or comments.
+    #[test]
+    fn sanitizer_leaves_string_contents_untouched() {
+        let source =
+            r#"var a = "function using("; var b = 'function let('; var c = `function using(`;"#;
+        assert_eq!(sanitize_reserved_function_names(source), source);
+    }
+
+    #[test]
+    fn sanitizer_leaves_comments_untouched() {
+        let source = "// function using(\n/* function let( */\nvar x = 1;";
+        assert_eq!(sanitize_reserved_function_names(source), source);
+    }
+
+    #[test]
+    fn sanitizer_only_rewrites_function_expressions() {
+        let source = "var f = function using (a) { return a; };";
+        let fixed = sanitize_reserved_function_names(source);
+        assert!(fixed.contains("function __megi_using (a)"));
+    }
+
+    // Non-ASCII text inside strings/comments must survive byte-for-byte.
+    #[test]
+    fn sanitizer_preserves_utf8_text() {
+        let source = "var s = \"ñandú función using(\"; var f = function let(){ return 'á'; };";
+        let fixed = sanitize_reserved_function_names(source);
+        assert!(fixed.contains("ñandú función using("));
+        assert!(fixed.contains("function __megi_let"));
+        assert!(fixed.contains("'á'"));
+    }
+
+    #[test]
+    fn sanitizer_ignores_unrelated_identifiers() {
+        for source in [
+            "function factory() {}",
+            "var comfortable = 1;",
+            "myfunction using(1);",
+        ] {
+            assert_eq!(sanitize_reserved_function_names(source), source);
+        }
     }
 }
