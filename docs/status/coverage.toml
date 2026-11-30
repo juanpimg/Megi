@@ -332,7 +332,7 @@ area = "F5"
 name = "h2c upgrade con fallback h1"
 source = "crates/net"
 state = "done"
-evidence = "test:crates/net/tests/h2_advanced.rs::h2c_upgrade_succeeds_and_uses_stream_one"
+evidence = "test:crates/net/tests/h2_h2c_tests.rs::h2c_upgrade_succeeds_and_uses_stream_one"
 
 [[capability]]
 id = "F5-COOKIES"
