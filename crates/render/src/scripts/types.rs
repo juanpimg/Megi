@@ -119,7 +119,7 @@ pub struct ScriptingLimits {
     pub max_virtual_time_ms: u64,
     /// Opt-in wall-clock window (milliseconds) to settle open WebSockets before the
     /// render finishes. `0` (the deterministic default) never sleeps; the real-site
-    /// profile uses [`REAL_SITE_WEBSOCKET_SETTLE_MS`] (#2376).
+    /// profile uses `REAL_SITE_WEBSOCKET_SETTLE_MS` (crate-private, #2376).
     pub websocket_settle_ms: u64,
 }
 

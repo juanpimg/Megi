@@ -191,8 +191,9 @@
 //!   (`input`/`change`/`submit`) reach script through `HostDomEvent`, but there is no
 //!   native form submission/navigation and no constraint-validation UI.
 //! - **Iframes**: real out-of-process browsing contexts are not created; documents are
-//!   rendered inline with [`MAX_FRAME_DEPTH`] levels and at most
-//!   [`MAX_FRAMES_PER_PAGE`] frames per page. Cross-origin frames are isolated by origin.
+//!   rendered inline with [`frames::MAX_FRAME_DEPTH`] levels and at most
+//!   [`frames::MAX_FRAMES_PER_PAGE`] frames per page. Cross-origin frames are isolated by
+//!   origin.
 //! - **Images**: `srcset`/`sizes` selection and `object-fit` (fill/contain/cover/none/
 //!   scale-down) are implemented; `object-position`, density descriptors and SVG
 //!   backgrounds have the limits documented above.
