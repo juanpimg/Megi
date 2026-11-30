@@ -24,6 +24,16 @@ from progress_stats import (
 FONT = "DejaVu Sans, Verdana, sans-serif"
 
 
+def snapshot_provenance(stats: dict) -> tuple[str, str]:
+    """Commit/date of the measurements, which is what the cache can prove.
+
+    With ``--no-count`` the test count comes from ``tests_commit`` while HEAD has
+    moved; printing HEAD would attribute cached numbers to a tree that was never
+    measured and ``check_progress_consistency`` rejects it.
+    """
+    return stats.get("tests_commit", stats["head"]), stats.get("tests_date", stats["date"])
+
+
 def render_markdown(data: dict) -> str:
     stats, gate, phases = data["stats"], data["gate"], data["phases"]
     coverage = data.get("coverage")
@@ -45,8 +55,9 @@ def render_markdown(data: dict) -> str:
         f"hitos cerrados **{closed}/{total_milestones}** · "
         f"criterios verificados **{met}/{total_criteria}** (**{overall}%**)"
     )
+    snapshot_commit, snapshot_date = snapshot_provenance(stats)
     lines.append(
-        f"**Snapshot** — commit `{stats['head']}` ({stats['date']}) · "
+        f"**Snapshot** — commit `{snapshot_commit}` ({snapshot_date}) · "
         f"{headline} · **{comma(stats['tests'])}** tests · "
         f"conformance **{gate['status']}** · **{stats['crates']}** crates · "
         f"**{comma(stats['rust_lines'])}** lines of Rust\n"
@@ -103,7 +114,8 @@ def render_markdown(data: dict) -> str:
     lines.append("## Repository statistics (measured)\n")
     lines.append("| Metric | Value |")
     lines.append("|---|---|")
-    lines.append(f"| Commit | `{stats['head']}` ({stats['date']}) |")
+    snapshot_commit, snapshot_date = snapshot_provenance(stats)
+    lines.append(f"| Commit | `{snapshot_commit}` ({snapshot_date}) |")
     lines.append(f"| Crates in the workspace | {stats['crates']} |")
     lines.append(f"| Lines of Rust (tracked `.rs`) | {stats['rust_lines']} |")
     lines.append(f"| Tests (`cargo test --workspace -- --list`) | {stats['tests']} |")
@@ -184,6 +196,7 @@ def render_markdown(data: dict) -> str:
 
 def render_progress_svg(data: dict) -> str:
     stats, gate, phases = data["stats"], data["gate"], data["phases"]
+    snapshot_commit, snapshot_date = snapshot_provenance(stats)
     overall = overall_percent(phases)
     closed, total_milestones = milestone_counts(phases)
     met, total_criteria = overall_counts(phases)
@@ -200,7 +213,7 @@ def render_progress_svg(data: dict) -> str:
     parts.append(f"<title id='title'>Megi Browser Engine — hitos M0–M12</title>")
     parts.append(
         f"<desc id='desc'>{overall}% acceptance criteria verified; "
-        f"{closed}/{total_milestones} milestones closed; commit {xml_escape(stats['head'])}; "
+        f"{closed}/{total_milestones} milestones closed; commit {xml_escape(snapshot_commit)}; "
         f"{stats['crates']} crates; {stats['tests']} tests; conformance {gate['status']}</desc>"
     )
     parts.append(f'<rect width="{width}" height="{height}" fill="#ffffff"/>')
@@ -267,7 +280,7 @@ def render_progress_svg(data: dict) -> str:
     )
     parts.append(
         f'<text x="28" y="{footer_y + 24}" font-family="{FONT}" font-size="12" fill="#57606a">'
-        f'commit {xml_escape(stats["head"])} ({xml_escape(stats["date"])}) · '
+        f'commit {xml_escape(snapshot_commit)} ({xml_escape(snapshot_date)}) · '
         f'{stats["crates"]} crates · {comma(stats["tests"])} tests · '
         f'conformance {xml_escape(gate["status"])} · '
         f'{comma(stats["rust_lines"])} lines of Rust</text>'

@@ -14,6 +14,8 @@ from unittest import mock
 
 from tools import progress_stats, update_progress, wpt_report
 
+import progress_render  # tools/ is on sys.path after update_progress is imported
+
 
 def report(counts: dict, total: int, dirs: list[str]) -> dict:
     return {
@@ -251,6 +253,19 @@ class ProgressStatsNullRunInfoTest(unittest.TestCase):
             fields["headline"],
             "WPT ab2ef95 — 3/3 subtests pasados (dirs: 1)",
         )
+
+
+class SnapshotProvenanceTest(unittest.TestCase):
+    def test_prefers_the_commit_that_measured_the_cache(self) -> None:
+        stats = {"head": "head123", "date": "2026-12-01",
+                 "tests_commit": "abc1234", "tests_date": "2026-11-30"}
+        self.assertEqual(progress_render.snapshot_provenance(stats),
+                         ("abc1234", "2026-11-30"))
+
+    def test_falls_back_to_head_without_a_measurement_stamp(self) -> None:
+        stats = {"head": "head123", "date": "2026-12-01"}
+        self.assertEqual(progress_render.snapshot_provenance(stats),
+                         ("head123", "2026-12-01"))
 
 
 if __name__ == "__main__":
