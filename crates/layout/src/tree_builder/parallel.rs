@@ -227,7 +227,7 @@ fn build_wide_or_seq(
             layout_box.establishes_stacking_context = style.opacity.is_nan()
                 || style.opacity < 1.0
                 || (style.position != Position::Static && style.z_index.is_some());
-            if !matches!(style.overflow, Overflow::Visible) {
+            if style.clips() {
                 *has_overflow_clip = true;
             }
             return Some(layout_box);
@@ -284,7 +284,7 @@ fn build_wide_or_seq(
             layout_box.establishes_stacking_context = style.opacity.is_nan()
                 || style.opacity < 1.0
                 || (style.position != Position::Static && style.z_index.is_some());
-            if !matches!(style.overflow, Overflow::Visible) {
+            if style.clips() {
                 *has_overflow_clip = true;
             }
             return Some(layout_box);
