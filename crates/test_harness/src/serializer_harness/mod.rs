@@ -25,8 +25,8 @@ mod serialize;
 
 use optional::{
     RCDATA_ELEMENTS, VOID_ELEMENTS, html_escape, html_escape_attr, inject_meta_charset,
-    is_boolean_attribute,
-    needs_legacy_quotes, omit_optional_tags, split_characters_token, strip_whitespace,
+    is_boolean_attribute, needs_legacy_quotes, omit_optional_tags, split_characters_token,
+    strip_whitespace,
 };
 use serialize::serialize_tokens;
 
