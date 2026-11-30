@@ -316,6 +316,45 @@ class UmbrellaCheckTests(unittest.TestCase):
         self.assertNotRegex(CI.read_text(encoding="utf-8"), r'"success"\] && \[ "\$result" != "skipped"')
 
 
+class DependencyGateTests(unittest.TestCase):
+    def test_deny_config_fails_closed(self):
+        # #2400: duplicates, wildcards, yanked crates and unmaintained packages
+        # must be errors, not warnings, and every duplicate exception must be
+        # pinned to one exact old version.
+        import shutil
+        import tempfile
+
+        deny = (ROOT / "deny.toml").read_text(encoding="utf-8")
+        self.assertIn('multiple-versions = "deny"', deny)
+        self.assertIn('wildcards = "deny"', deny)
+        self.assertIn('yanked = "deny"', deny)
+        self.assertIn('unmaintained = "all"', deny)
+        skip_block = deny[deny.index("skip = [") : deny.index("skip-tree")]
+        for line in skip_block.splitlines():
+            if "version" in line:
+                self.assertRegex(line, r'version\s*=\s*"=[0-9]')
+
+        # Negative case: without the pinned skips, the real dependency graph must
+        # make the ban gate fail. Skipped when cargo-deny is not installed.
+        binary = shutil.which("cargo-deny")
+        if binary is None:
+            self.skipTest("cargo-deny is not installed")
+        import re
+
+        stripped = re.sub(r"skip = \[.*?\n\]", "skip = []", deny, flags=re.S)
+        with tempfile.TemporaryDirectory() as tmp:
+            config = Path(tmp) / "deny.toml"
+            config.write_text(stripped, encoding="utf-8")
+            result = subprocess.run(
+                [binary, "--config", str(config), "check", "bans"],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+            )
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("duplicate", (result.stdout + result.stderr).lower())
+
+
 class PinnedPythonDepsTests(unittest.TestCase):
     def test_docs_job_installs_python_deps_with_hashes(self):
         # #2399: unpinned `pip install lxml pillow` lets an upstream release change
