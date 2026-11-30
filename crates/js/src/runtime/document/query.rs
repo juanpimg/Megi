@@ -290,11 +290,8 @@ pub(crate) fn document_cookie_get(
     let cookie_str = if let Some(getter) = getter {
         getter(&url)
     } else {
-        fallback
-            .iter()
-            .map(|(name, value)| format!("{name}={value}"))
-            .collect::<Vec<_>>()
-            .join("; ")
+        let now = with_context_host(context, |host| host.now_ms()).unwrap_or(0);
+        cookie_header(&fallback, now, &url)
     };
     Ok(JsValue::from(js_string!(cookie_str)))
 }
@@ -324,45 +321,13 @@ pub(crate) fn document_cookie_set(
         return Ok(JsValue::undefined());
     }
     let _ = with_context_host(context, |host| {
-        let mut segments = value.split(';');
-        let pair = segments.next().unwrap_or("").trim();
-        let (name, val) = match pair.split_once('=') {
-            Some((n, v)) => (n.trim(), v.trim()),
-            None => (pair, ""),
-        };
-        if name.is_empty() {
-            return;
-        }
-        let mut is_http_only = false;
-        let mut delete = false;
-        for attr in segments {
-            let trimmed = attr.trim();
-            if trimmed.eq_ignore_ascii_case("httponly") {
-                is_http_only = true;
-            } else if let Some((k, v)) = trimmed.split_once('=')
-                && k.trim().eq_ignore_ascii_case("max-age")
-                && let Ok(secs) = v.trim().parse::<i64>()
-                && secs <= 0
-            {
-                delete = true;
-            }
-        }
-        if is_http_only {
-            return;
-        }
-        if delete {
-            host.cookies_fallback
-                .retain(|(existing, _)| existing != name);
-        } else if let Some((_, existing_val)) = host
-            .cookies_fallback
-            .iter_mut()
-            .find(|(existing, _)| existing == name)
-        {
-            *existing_val = val.to_owned();
+        let now = host.now_ms();
+        let url = if url.is_empty() {
+            host.url.clone()
         } else {
-            host.cookies_fallback
-                .push((name.to_owned(), val.to_owned()));
-        }
+            url
+        };
+        set_cookie(&mut host.cookies_fallback, now, &url, &value);
     });
     Ok(JsValue::undefined())
 }

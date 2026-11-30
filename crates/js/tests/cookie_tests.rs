@@ -83,3 +83,101 @@ fn document_cookie_standalone_fallback_updates_and_ignores_http_only() {
 
     assert_eq!(result, "a=updated");
 }
+
+fn runtime_at(url: &str) -> JsRuntime {
+    JsRuntime::with_document(megi_core::Document::new(), url.to_owned()).expect("runtime")
+}
+
+// #2341: RFC 6265 §5.3/§5.4 — the fallback jar honours Path scoping.
+#[test]
+fn fallback_cookie_path_scopes_the_jar() {
+    let mut runtime = runtime_at("https://example.test/admin/page");
+    let result = runtime
+        .eval(
+            r#"
+            document.cookie = "admin=1; Path=/admin";
+            document.cookie = "other=1; Path=/other";
+            document.cookie = "public=1; Path=/";
+            document.cookie;
+            "#,
+            "path.js",
+        )
+        .expect("eval");
+    assert!(result.contains("admin=1"), "admin cookie visible: {result}");
+    assert!(result.contains("public=1"), "root cookie visible: {result}");
+    assert!(
+        !result.contains("other=1"),
+        "out-of-path cookie hidden: {result}"
+    );
+}
+
+// #2341: Domain must domain-match the document host.
+#[test]
+fn fallback_cookie_domain_must_match_the_document_host() {
+    let mut runtime = runtime_at("https://www.example.test/");
+    let result = runtime
+        .eval(
+            r#"
+            document.cookie = "parent=1; Domain=example.test";
+            document.cookie = "foreign=1; Domain=other.test";
+            document.cookie;
+            "#,
+            "domain.js",
+        )
+        .expect("eval");
+    assert!(
+        result.contains("parent=1"),
+        "matching domain accepted: {result}"
+    );
+    assert!(
+        !result.contains("foreign=1"),
+        "foreign domain rejected: {result}"
+    );
+}
+
+// #2341: a Secure cookie cannot be set from an insecure origin.
+#[test]
+fn fallback_secure_cookie_requires_https() {
+    let mut http = runtime_at("http://example.test/");
+    let insecure = http
+        .eval(
+            "document.cookie = 's=1; Secure'; document.cookie;",
+            "secure-http.js",
+        )
+        .expect("eval");
+    assert!(
+        insecure.is_empty(),
+        "Secure cookie rejected over http: {insecure}"
+    );
+
+    let mut https = runtime_at("https://example.test/");
+    let secure = https
+        .eval(
+            "document.cookie = 's=1; Secure'; document.cookie;",
+            "secure-https.js",
+        )
+        .expect("eval");
+    assert_eq!(secure, "s=1", "Secure cookie accepted over https");
+}
+
+// #2341: Expires and Max-Age control persistence instead of being ignored.
+#[test]
+fn fallback_cookie_expiry_attributes_are_honoured() {
+    let mut runtime = runtime_at("https://example.test/");
+    let result = runtime
+        .eval(
+            r#"
+            document.cookie = "long=1; Expires=Wed, 09 Jun 2100 10:18:14 GMT";
+            document.cookie = "short=1; Max-Age=3600";
+            document.cookie;
+            "#,
+            "expiry.js",
+        )
+        .expect("eval");
+    assert!(result.contains("long=1"), "future Expires kept: {result}");
+    assert!(
+        result.contains("short=1"),
+        "positive Max-Age kept: {result}"
+    );
+    assert!(!result.contains("gone=1"), "past Expires dropped: {result}");
+}

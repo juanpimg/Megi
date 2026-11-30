@@ -73,7 +73,7 @@ pub(crate) struct Host {
     pub storage_provider: Option<StorageProvider>,
     /// Optional host cookie jar provider and per-realm fallback store for `document.cookie`.
     pub cookie_provider: Option<CookieProvider>,
-    pub cookies_fallback: Vec<(String, String)>,
+    pub cookies_fallback: Vec<FallbackCookie>,
     /// MutationObserver registrations and per-observer pending records.
     pub observers: Vec<ObserverRegistration>,
     /// Observed target `NodeId` -> `(observer_index_in_observers, target_options)` index (#1134).
@@ -186,4 +186,23 @@ pub(crate) struct Host {
     pub(crate) console_bytes: usize,
     /// Hard cap on live WebSocket transports for this realm (#2311).
     pub max_websockets: usize,
+}
+
+/// One cookie in the fallback jar used when no [`CookieProvider`] is installed.
+///
+/// Models the RFC 6265 §5.3 attributes that affect scoping/expiry; `HttpOnly` cookies
+/// cannot be created through `document.cookie` and are never stored here.
+#[derive(Clone, Debug, PartialEq)]
+pub struct FallbackCookie {
+    pub name: String,
+    pub value: String,
+    pub path: String,
+    pub domain: Option<String>,
+    pub secure: bool,
+    pub http_only: bool,
+    pub same_site: Option<String>,
+    /// Absolute expiry in the host clock (ms); `None` makes it a session cookie.
+    pub expires_at_ms: Option<u64>,
+    /// Creation time (ms) used as the ordering tiebreak (RFC 6265 §5.4).
+    pub created_ms: u64,
 }
