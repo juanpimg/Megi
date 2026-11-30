@@ -472,3 +472,22 @@ fn draining_max_pending_timers_scales_subquadratically() {
         "4096 due timers took {t_4096:?} (512 took {t_512:?})"
     );
 }
+
+// #2336: WHATWG HTML §8.1.7.3 — string handlers are compiled as function bodies and
+// other non-callable handlers produce a timer id that never fires (no TypeError).
+#[test]
+fn timeout_accepts_string_code_and_ignores_non_callable_handlers() {
+    let mut runtime = runtime();
+    let base = runtime.advance(Duration::ZERO).expect("pin the clock");
+    runtime
+        .eval(
+            "var fired = 0;
+             setTimeout('fired += 1', 0);
+             setTimeout(123, 0);
+             setTimeout(function () { fired += 10; }, 0);",
+            "handlers.js",
+        )
+        .expect("register timers");
+    assert_eq!(runtime.run_until(base + 10).expect("drain timers"), 3);
+    assert_eq!(runtime.eval("fired", "handlers.js").expect("fired"), "11");
+}

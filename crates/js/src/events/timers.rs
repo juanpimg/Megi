@@ -19,11 +19,23 @@ pub(crate) fn schedule_timer(
     repeat: bool,
     animation: bool,
 ) -> JsResult<JsValue> {
-    let callback = args
-        .first()
-        .cloned()
-        .filter(|value| value.as_object().is_some())
-        .ok_or_else(|| js_error("timer callback must be a function"))?;
+    // WHATWG HTML §8.1.7.3: a string handler is compiled as a function body; other
+    // non-callable values give a timer id that never fires (#2336).
+    let callback = match args.first() {
+        Some(value) if value.as_callable().is_some() => Some(value.clone()),
+        Some(value) if value.as_string().is_some() => {
+            let code = value
+                .as_string()
+                .map(|code| code.to_std_string_escaped())
+                .unwrap_or_default();
+            let source = format!("(function() {{\n{code}\n}})");
+            let function = context
+                .eval(boa_engine::Source::from_bytes(&source))
+                .map_err(|error| js_error(error.to_string()))?;
+            Some(function)
+        }
+        _ => None,
+    };
     let delay = if animation {
         // `requestAnimationFrame` is queued on the host scheduler with a fixed 16 ms
         // frame budget so render's deterministic event loop can pump it.
@@ -53,7 +65,12 @@ pub(crate) fn schedule_timer(
         });
         id
     };
-    array_put(context, "__megi_timer_callbacks", id, callback)?;
+    array_put(
+        context,
+        "__megi_timer_callbacks",
+        id,
+        callback.unwrap_or(JsValue::undefined()),
+    )?;
     if args.len() > 2 {
         let args_array = JsArray::from_iter([], context);
         for argument in args.iter().skip(2) {
