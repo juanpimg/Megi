@@ -256,21 +256,17 @@ class DirectInvocationTests(unittest.TestCase):
         result = subprocess.run(
             # Select only the last class: running the whole file here would
             # recurse into this test itself.
-            [sys.executable, str(Path(__file__).resolve()), "TestOversizedTestFiles", "-v"],
+            [sys.executable, str(Path(__file__).resolve()), "CiRunsAgentsGates", "-v"],
             capture_output=True,
             text=True,
         )
         output = result.stdout + result.stderr
         self.assertEqual(result.returncode, 0, output)
         self.assertIn(
-            "TestOversizedTestFiles.test_scan_includes_tests_directory_for_size",
+            "CiRunsAgentsGates.test_ci_runs_no_default_check_and_deslop",
             output,
             f"direct invocation skipped the last test class: {output}",
         )
-
-
-if __name__ == "__main__":
-    unittest.main()
 
 
 class CiRunsAgentsGates(unittest.TestCase):
@@ -281,3 +277,7 @@ class CiRunsAgentsGates(unittest.TestCase):
         workflow = Path(".github/workflows/ci.yml").read_text(encoding="utf-8")
         self.assertIn("cargo check --workspace --no-default-features --locked", workflow)
         self.assertIn("deslop-please --allow .deslop-please.allow", workflow)
+
+
+if __name__ == "__main__":
+    unittest.main()

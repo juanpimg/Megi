@@ -43,6 +43,7 @@ def discover_test_modules(root: Path) -> tuple[str, ...]:
 TEST_MODULES = discover_test_modules(REPO_ROOT)
 GATES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("check_arch", (PY, "tools/check_arch.py")),
+    ("main_guard", (PY, "tools/check_main_guard.py")),
     ("check_docs_links", (PY, "tools/check_docs_links.py")),
     ("audit_coverage", (PY, "tools/audit_coverage.py", "--check", "--strict")),
     ("update_coverage", (PY, "tools/update_coverage.py", "--check")),
@@ -58,6 +59,7 @@ GATES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("real_site_manifest", (PY, "tools/check_real_site_manifest.py")),
     ("status_json", (PY, "tools/check_status_json.py")),
     ("work_packages", (PY, "tools/check_work_packages.py")),
+    ("depth_inventory", (PY, "tools/depth_inventory.py", "--check")),
     ("python_syntax", (PY, "tools/check_python_syntax.py")),
     ("progress_consistency", (PY, "tools/check_progress_consistency.py")),
     ("wp_board", (PY, "tools/check_wp_board.py")),

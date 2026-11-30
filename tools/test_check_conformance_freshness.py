@@ -85,10 +85,6 @@ class CliTests(unittest.TestCase):
         self.assertIn("STALE", result.stdout)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class CiInvokesFreshnessCheck(unittest.TestCase):
     def test_docs_job_runs_the_strict_freshness_check(self) -> None:
         # #2398: `update_progress.py --check --no-gate` alone cannot catch a
@@ -97,3 +93,7 @@ class CiInvokesFreshnessCheck(unittest.TestCase):
 
         workflow = Path(".github/workflows/ci.yml").read_text(encoding="utf-8")
         self.assertIn("check_conformance_freshness.py --strict", workflow)
+
+
+if __name__ == "__main__":
+    unittest.main()
