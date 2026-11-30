@@ -31,7 +31,7 @@ pub(crate) fn determine_doctype_quirks_mode(
         {
             return QuirksMode::Quirks;
         }
-        if system_id.is_none()
+        if system_id.is_none_or(str::is_empty)
             && (pub_lower.starts_with("-//w3c//dtd html 4.01 frameset//")
                 || pub_lower.starts_with("-//w3c//dtd html 4.01 transitional//"))
         {
@@ -44,7 +44,7 @@ pub(crate) fn determine_doctype_quirks_mode(
         {
             return QuirksMode::LimitedQuirks;
         }
-        if system_id.is_some()
+        if system_id.is_some_and(|system| !system.is_empty())
             && (pub_lower.starts_with("-//w3c//dtd html 4.01 frameset//")
                 || pub_lower.starts_with("-//w3c//dtd html 4.01 transitional//"))
         {
@@ -150,5 +150,31 @@ pub fn is_special_category(ns: Namespace, local_name: &str) -> bool {
         ),
         Namespace::Svg => matches!(local_name, "foreignObject" | "desc" | "title"),
         _ => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // #2319 / WHATWG HTML §13.2.6.4.1: an empty system identifier counts as missing
+    // for the legacy HTML 4.01 doctypes.
+    #[test]
+    fn empty_system_id_is_quirks_for_legacy_doctypes() {
+        for public in [
+            "-//W3C//DTD HTML 4.01 Transitional//EN",
+            "-//W3C//DTD HTML 4.01 Frameset//EN",
+        ] {
+            assert_eq!(
+                determine_doctype_quirks_mode(false, Some("html"), Some(public), Some("")),
+                QuirksMode::Quirks,
+                "{public} with an empty system id"
+            );
+            assert_eq!(
+                determine_doctype_quirks_mode(false, Some("html"), Some(public), Some("x")),
+                QuirksMode::LimitedQuirks,
+                "{public} with a real system id"
+            );
+        }
     }
 }
