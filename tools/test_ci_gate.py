@@ -131,6 +131,12 @@ class ToolsTestListTests(unittest.TestCase):
         registered = registered_ci_test_modules()
         self.assertEqual(sorted(registered), discovered)
 
+    def test_docs_job_runs_the_compile_free_gate_runner(self):
+        # The aggregate runner must stay blocking in CI: running the test
+        # modules alone leaves the check_* tools that lack a real-tree test
+        # unprotected.
+        self.assertIn("tools/check_no_compile_gates.py --ci", CI.read_text(encoding="utf-8"))
+
     def test_ci_test_module_list_has_no_duplicates(self):
         # A duplicated entry hides a missing one: the set comparison in
         # test_every_tools_test_module_is_registered_in_ci would still pass
