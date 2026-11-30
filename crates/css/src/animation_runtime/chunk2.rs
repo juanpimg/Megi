@@ -33,10 +33,7 @@ pub(crate) fn base_animatable(property: &str, base: &ComputedStyle) -> Option<An
         "font-size" => AnimatableValue::Length(Length::Px(base.font_size)),
         "letter-spacing" => AnimatableValue::Length(base.letter_spacing),
         "word-spacing" => AnimatableValue::Length(base.word_spacing),
-        "transform" => AnimatableValue::Transform(
-            base.transform
-                .unwrap_or(crate::transform::Transform::IDENTITY),
-        ),
+        "transform" => AnimatableValue::Transform(base.transform_matrix()),
         _ => return None,
     })
 }
@@ -170,9 +167,7 @@ pub(crate) fn write_property(style: &mut ComputedStyle, property: &str, value: A
         ("font-size", AnimatableValue::Length(Length::Px(px))) => style.font_size = px.max(1.0),
         ("letter-spacing", AnimatableValue::Length(length)) => style.letter_spacing = length,
         ("word-spacing", AnimatableValue::Length(length)) => style.word_spacing = length,
-        ("transform", AnimatableValue::Transform(matrix)) => {
-            style.transform = (matrix != crate::transform::Transform::IDENTITY).then_some(matrix)
-        }
+        ("transform", AnimatableValue::Transform(matrix)) => style.set_transform_matrix(matrix),
         _ => {}
     }
 }

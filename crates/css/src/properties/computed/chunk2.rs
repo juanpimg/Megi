@@ -373,4 +373,15 @@ impl ComputedStyle {
     pub fn establishes_bfc(&self) -> bool {
         self.overflow_x.establishes_bfc() || self.overflow_y.establishes_bfc()
     }
+
+    /// The used 2D transform matrix (identity when `transform` is `none`).
+    pub fn transform_matrix(&self) -> crate::transform::Transform {
+        self.transform
+            .unwrap_or(crate::transform::Transform::IDENTITY)
+    }
+
+    /// Stores a 2D matrix, normalizing the identity back to `none`.
+    pub fn set_transform_matrix(&mut self, matrix: crate::transform::Transform) {
+        self.transform = (matrix != crate::transform::Transform::IDENTITY).then_some(matrix);
+    }
 }
