@@ -9,6 +9,20 @@
 name: bench
 
 on:
+  # #2401: performance-sensitive PRs must run the regression check before merge,
+  # not wait for Monday's cron.
+  pull_request:
+    paths:
+      - "crates/bench/**"
+      - "crates/layout/**"
+      - "crates/paint/**"
+      - "crates/raster/**"
+      - "crates/render/**"
+      - "crates/browser/**"
+      - "tools/bench.sh"
+      - "tools/bench_compare.py"
+      - "docs/status/bench-baseline.json"
+      - ".github/workflows/bench.yml"
   schedule:
     - cron: "41 4 * * 1" # Mondays, after the toolchain-drift job
   workflow_dispatch:

@@ -316,6 +316,17 @@ class UmbrellaCheckTests(unittest.TestCase):
         self.assertNotRegex(CI.read_text(encoding="utf-8"), r'"success"\] && \[ "\$result" != "skipped"')
 
 
+class PerformanceGatesRunOnPullRequests(unittest.TestCase):
+    def test_coverage_and_bench_are_pr_checks(self):
+        # #2401: a PR that drops coverage or regresses a benchmark must not be
+        # able to merge on a green `check` while the gate only runs on Monday.
+        for name in ("coverage.yml", "bench.yml"):
+            text = (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
+            self.assertRegex(text, r"(?m)^on:\s*$")
+            self.assertIn("  pull_request:", text)
+            self.assertIn("    paths:", text)
+
+
 class DependencyGateTests(unittest.TestCase):
     def test_deny_config_fails_closed(self):
         # #2400: duplicates, wildcards, yanked crates and unmaintained packages

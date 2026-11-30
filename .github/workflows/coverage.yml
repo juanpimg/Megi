@@ -11,6 +11,16 @@
 name: coverage
 
 on:
+  # #2401: run on coverage-sensitive PRs too, so the floor can block a merge
+  # instead of being discovered by Monday's cron.
+  pull_request:
+    paths:
+      - "crates/**"
+      - "tests/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "tools/coverage_report.py"
+      - ".github/workflows/coverage.yml"
   schedule:
     - cron: "17 3 * * 1" # Mondays
   workflow_dispatch:
