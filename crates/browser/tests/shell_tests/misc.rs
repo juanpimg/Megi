@@ -166,12 +166,28 @@ fn headless_active_tab_selects_the_requested_tab() {
         "megi --screenshot with --active-tab must succeed"
     );
     let bytes = std::fs::read(&out).expect("png written");
-    // Decode the tiny PNG and sample a pixel: the second (blue) tab must have been rendered.
+    // Decode the tiny PNG and require the blue (second) tab to dominate it. A single
+    // pixel probe sampled the background only while glyph ink was undersized; with
+    // CSS-sized text it can land on a glyph, so compare the whole 40x20 canvas.
     let image = megi_webview::image::decode(&bytes).expect("decode screenshot");
-    let pixel = image.pixel(20, 10).expect("pixel");
+    let (width, height) = image.dimensions();
+    let mut blue = 0usize;
+    for y in 0..height {
+        for x in 0..width {
+            if let Some(pixel) = image.pixel(x, y)
+                && pixel[2] > 180
+                && pixel[0] < 40
+                && pixel[1] < 40
+                && pixel[3] == 255
+            {
+                blue += 1;
+            }
+        }
+    }
+    let total = width as usize * height as usize;
     assert!(
-        pixel[2] > 180 && pixel[0] < 40 && pixel[1] < 40 && pixel[3] == 255,
-        "--active-tab 1 must render the blue tab: {pixel:?}"
+        blue > total / 2,
+        "--active-tab 1 must render the blue tab: {blue} of {total} pixels are blue"
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
