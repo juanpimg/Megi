@@ -21,6 +21,7 @@ from tools.test262_gate import load_report as load_test262_report  # noqa: E402
 
 SOURCES = ("wpt", "js262", "site", "fuzz", "audit", "depth", "user")
 QUEUE = Path("docs/work-packages/queue")
+STATE = Path("docs/work-packages/state.json")
 USER_LABELS = {"crash", "broken_site", "broken-site"}
 # Spec §4.3 calls Test262 packages WP-JS-<key>; other sources use their own name.
 ID_PREFIXES = {"js262": "JS"}
@@ -238,7 +239,10 @@ def generate_site(root: Path, issues: list[str] | None = None) -> list[WorkPacka
         if str(site.get("result", "")).upper() == "PASS":
             continue
         sid = str(site.get("id", "unknown"))
-        actual = _text(site.get("warnings")) or str(site.get("result", "DEGRADADO"))
+        actual = (
+            _text(site.get("warnings"))
+            or str(site.get("error") or site.get("result", "DEGRADADO"))
+        )
         wp = _safe_wp(
             issues,
             source="site", key=sid,
@@ -402,6 +406,53 @@ def generate(source: str, dry_run: bool = True, root: Path | None = None) -> lis
     return _run_source(source, dry_run=dry_run, root=root)
 
 
+def _load_state(root: Path) -> dict:
+    path = root / STATE
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"in_progress": [], "review": [], "done": []}
+    if not isinstance(data, dict):
+        return {"in_progress": [], "review": [], "done": []}
+    return {
+        "in_progress": [str(item) for item in data.get("in_progress", []) if isinstance(item, str)],
+        "review": [str(item) for item in data.get("review", []) if isinstance(item, str)],
+        "done": [str(item) for item in data.get("done", []) if isinstance(item, str)],
+    }
+
+
+def _save_state(root: Path, state: dict) -> None:
+    path = root / STATE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps(state, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+
+
+def _wp_body(wp: WorkPackage) -> str:
+    # JSON basic strings are valid TOML basic strings and escape newlines,
+    # quotes and backslashes (site warnings contain real newlines).
+    return "".join(
+        f"{key} = {value if isinstance(value, int) else json.dumps(str(value), ensure_ascii=False)}\n"
+        for key, value in vars(wp).items()
+    )
+
+
+def _reopen_done(root: Path, ids: set[str], state: dict, dry_run: bool) -> list[str]:
+    """A closed WP whose artifact still reports a gap is open again, not hidden."""
+    done = set(state.get("done", []))
+    reopening = sorted(ids & done)
+    for wid in reopening:
+        if dry_run:
+            print(f"  reopen {wid} (done but the artifact still reports a gap)")
+            continue
+        state["done"] = [item for item in state.get("done", []) if item != wid]
+        print(f"  reopened {wid} (artifact still reports a gap)")
+    if reopening and not dry_run:
+        _save_state(root, state)
+    return reopening
+
+
 def _run_source(source: str, dry_run: bool, root: Path | None,
                 errors: list[str] | None = None) -> list[WorkPackage]:
     if source not in SOURCES:
@@ -417,20 +468,21 @@ def _run_source(source: str, dry_run: bool, root: Path | None,
     for message in source_errors:
         sink.append(f"{source}: {message}")
         print(f"{source}: ERROR {message}")
+    state = _load_state(root)
+    _reopen_done(root, {wp.id for wp in wps}, state, dry_run)
     if not dry_run:
         queue = root / QUEUE
         queue.mkdir(parents=True, exist_ok=True)
+        owned = set(state.get("in_progress", [])) | set(state.get("review", []))
         for wp in wps:
             destination = queue / f"{wp.id}.toml"
+            body = _wp_body(wp)
             if destination.exists():
-                continue
-            fields = vars(wp).copy()
-            # JSON basic strings are valid TOML basic strings and escape newlines,
-            # quotes and backslashes (site warnings contain real newlines).
-            body = "".join(
-                f"{key} = {value if isinstance(value, int) else json.dumps(str(value), ensure_ascii=False)}\n"
-                for key, value in fields.items()
-            )
+                if wp.id in owned:
+                    continue
+                if destination.read_text(encoding="utf-8") == body:
+                    continue
+                print(f"  updated {wp.id} (artifact changed)")
             destination.write_text(body, encoding="utf-8")
     return wps
 

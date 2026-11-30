@@ -52,6 +52,8 @@ Los generadores sólo leen artefactos reales; si faltan, devuelven cero WPs. Cad
 
 El campo `profile` se deriva del `verify_cmd`: `cargo`/WPT/Test262/fuzz son `heavy`; Python/docs/git son `light`. Así una máquina con poco disco puede trabajar sólo con WPs ligeros.
 
+Un WP generado no es inmutable: `wp_generate.py` reescribe su TOML cuando el artefacto cambia y reabre (lo saca de `done` en `state.json`) el que vuelve a fallar. Nunca toca los WPs `in_progress`/`review`, que pertenecen a un agente.
+
 ## Comandos exactos
 
 ```bash

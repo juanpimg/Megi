@@ -1,0 +1,13 @@
+id = "WP-SITE-rust"
+source = "site"
+file = "tests/fixtures/real-sites/rust.html"
+expected = "PASS sin warnings degradantes"
+actual = "performance budget: total 9255 > 3s; performance budget: styles_pre_script 603 ms > 200ms; performance budget: images 571 ms > 500ms"
+spec = "spec v2 §2 — 100/100 sitios PASS, sin console_errors"
+acceptance = "rust-lang.org sin errores de consola y < 2,5 s"
+verify_cmd = "cargo run --release -p megi-render -- tests/fixtures/real-sites/rust.html --json"
+metric = "sites_passed"
+milestone = "M9"
+impact = 5
+frequency = 5
+profile = "heavy"
