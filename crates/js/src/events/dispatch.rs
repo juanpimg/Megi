@@ -193,16 +193,11 @@ pub(crate) fn deliver(
     event: &JsObject,
 ) -> JsResult<()> {
     let current_target = target_js_value(context, target)?;
-    let _ = event.set(
-        js_string!("currentTarget"),
-        current_target.clone(),
-        false,
-        context,
-    );
-    let _ = event.set(
-        js_string!("eventPhase"),
+    set_event_field(event, "currentTarget", current_target.clone(), context);
+    set_event_field(
+        event,
+        "eventPhase",
         JsValue::from(phase_number(phase)),
-        false,
         context,
     );
     let at_target = phase == PropPhase::Target;
@@ -418,7 +413,7 @@ pub(crate) fn dispatch_built_event(
             "event object is not an object".to_string(),
         ));
     };
-    let _ = event_object.set(js_string!("target"), target_js.clone(), false, context);
+    set_event_field(&event_object, "target", target_js.clone(), context);
     let path = propagation_path(context, target, bubbles)
         .map_err(|error| CrateJsError::Runtime(error.to_string()))?;
     // Stack the dispatch state so a nested dispatch cannot clobber the outer one (#648).
@@ -451,17 +446,17 @@ pub(crate) fn dispatch_built_event(
             break;
         }
     }
-    let _ = event_object.set(js_string!("currentTarget"), JsValue::null(), false, context);
-    let _ = event_object.set(js_string!("eventPhase"), JsValue::from(0.0), false, context);
+    set_event_field(&event_object, "currentTarget", JsValue::null(), context);
+    set_event_field(&event_object, "eventPhase", JsValue::from(0.0), context);
     let prevented = host_ref(context)
         .map_err(|error| CrateJsError::Runtime(error.to_string()))?
         .dispatch
         .map(|dispatch| dispatch.prevent_default)
         .unwrap_or(false);
-    let _ = event_object.set(
-        js_string!("defaultPrevented"),
+    set_event_field(
+        &event_object,
+        "defaultPrevented",
         JsValue::from(prevented),
-        false,
         context,
     );
     Ok(!prevented)

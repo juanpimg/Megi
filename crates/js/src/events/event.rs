@@ -36,6 +36,93 @@ pub(crate) fn node_id_of(context: &Context, handle: u32) -> JsResult<NodeId> {
 // Event objects
 // ---------------------------------------------------------------------------
 
+/// Hidden storage key for an Event IDL attribute.
+pub(crate) fn event_field_name(field: &str) -> String {
+    format!("__megi_ev_{field}")
+}
+
+pub(crate) fn set_event_field(
+    object: &JsObject,
+    field: &str,
+    value: JsValue,
+    context: &mut Context,
+) {
+    let _ = object.set(js_string!(event_field_name(field)), value, false, context);
+}
+
+pub(crate) fn event_field(
+    object: &JsObject,
+    field: &str,
+    context: &mut Context,
+) -> Option<JsValue> {
+    prop(object, &event_field_name(field), context).ok()
+}
+
+macro_rules! event_getter {
+    ($name:ident, $field:literal) => {
+        pub(crate) fn $name(
+            this: &JsValue,
+            _args: &[JsValue],
+            context: &mut Context,
+        ) -> JsResult<JsValue> {
+            let Some(object) = this.as_object() else {
+                return Ok(JsValue::undefined());
+            };
+            Ok(event_field(&object, $field, context).unwrap_or(JsValue::undefined()))
+        }
+    };
+}
+
+event_getter!(event_get_type, "type");
+event_getter!(event_get_bubbles, "bubbles");
+event_getter!(event_get_cancelable, "cancelable");
+event_getter!(event_get_detail, "detail");
+event_getter!(event_get_target, "target");
+event_getter!(event_get_current_target, "currentTarget");
+event_getter!(event_get_default_prevented, "defaultPrevented");
+event_getter!(event_get_event_phase, "eventPhase");
+event_getter!(event_get_time_stamp, "timeStamp");
+
+/// Installs the read-only IDL attribute accessors (DOM §2.2) on a new event object.
+pub(crate) fn install_event_fields(context: &mut Context, object: &JsObject) {
+    let initial = [
+        ("type", JsValue::from(js_string!(""))),
+        ("bubbles", JsValue::from(false)),
+        ("cancelable", JsValue::from(false)),
+        ("detail", JsValue::undefined()),
+        ("target", JsValue::null()),
+        ("currentTarget", JsValue::null()),
+        ("defaultPrevented", JsValue::from(false)),
+        ("eventPhase", JsValue::from(0.0)),
+        ("timeStamp", JsValue::from(event_time_stamp(context))),
+    ];
+    for (field, value) in initial {
+        if event_field(object, field, context).is_none() {
+            set_event_field(object, field, value, context);
+        }
+    }
+    let getters: [(&str, NativeFn); 9] = [
+        ("type", event_get_type),
+        ("bubbles", event_get_bubbles),
+        ("cancelable", event_get_cancelable),
+        ("detail", event_get_detail),
+        ("target", event_get_target),
+        ("currentTarget", event_get_current_target),
+        ("defaultPrevented", event_get_default_prevented),
+        ("eventPhase", event_get_event_phase),
+        ("timeStamp", event_get_time_stamp),
+    ];
+    for (name, getter) in getters {
+        let get = accessor_fn(context, getter);
+        let descriptor = PropertyDescriptor::builder()
+            .get(get)
+            .enumerable(true)
+            .configurable(true)
+            .build();
+        let _ = object.define_property_or_throw(js_string!(name), descriptor, context);
+    }
+}
+
 pub(crate) fn build_event(
     context: &mut Context,
     event_type: &str,
@@ -49,18 +136,34 @@ pub(crate) fn build_event(
     let timestamp = event_time_stamp(context);
     let mut init = ObjectInitializer::new(context);
     init.property(js_string!("__megi_event"), true, Attribute::all())
-        .property(js_string!("type"), js_string!(event_type), Attribute::all())
-        .property(js_string!("bubbles"), bubbles, Attribute::all())
-        .property(js_string!("cancelable"), cancelable, Attribute::all())
-        .property(js_string!("detail"), detail, Attribute::all())
-        .property(js_string!("target"), JsValue::null(), Attribute::all())
         .property(
-            js_string!("currentTarget"),
+            js_string!("__megi_ev_type"),
+            js_string!(event_type),
+            Attribute::all(),
+        )
+        .property(js_string!("__megi_ev_bubbles"), bubbles, Attribute::all())
+        .property(
+            js_string!("__megi_ev_cancelable"),
+            cancelable,
+            Attribute::all(),
+        )
+        .property(js_string!("__megi_ev_detail"), detail, Attribute::all())
+        .property(
+            js_string!("__megi_ev_target"),
             JsValue::null(),
             Attribute::all(),
         )
-        .property(js_string!("defaultPrevented"), false, Attribute::all())
-        .property(js_string!("eventPhase"), 0.0, Attribute::all())
+        .property(
+            js_string!("__megi_ev_currentTarget"),
+            JsValue::null(),
+            Attribute::all(),
+        )
+        .property(
+            js_string!("__megi_ev_defaultPrevented"),
+            false,
+            Attribute::all(),
+        )
+        .property(js_string!("__megi_ev_eventPhase"), 0.0, Attribute::all())
         .function(
             native(event_prevent_default),
             js_string!("preventDefault"),
@@ -78,12 +181,13 @@ pub(crate) fn build_event(
         )
         .function(native(event_init_event), js_string!("initEvent"), 3)
         .property(
-            js_string!("timeStamp"),
+            js_string!("__megi_ev_timeStamp"),
             JsValue::from(timestamp),
             Attribute::all(),
         );
     let _ = (prevent, stop, stop_immediate);
     let object = init.build();
+    install_event_fields(context, &object);
     set_event_prototype(context, &object, "Event");
     JsValue::from(object)
 }
@@ -102,14 +206,19 @@ pub(crate) fn init_event_object(
     let stop = accessor_fn(context, event_stop_propagation);
     let stop_immediate = accessor_fn(context, event_stop_immediate);
     let _ = object.set(js_string!("__megi_event"), true, false, context);
-    let _ = object.set(js_string!("type"), js_string!(event_type), false, context);
-    let _ = object.set(js_string!("bubbles"), bubbles, false, context);
-    let _ = object.set(js_string!("cancelable"), cancelable, false, context);
-    let _ = object.set(js_string!("detail"), detail, false, context);
-    let _ = object.set(js_string!("target"), JsValue::null(), false, context);
-    let _ = object.set(js_string!("currentTarget"), JsValue::null(), false, context);
-    let _ = object.set(js_string!("defaultPrevented"), false, false, context);
-    let _ = object.set(js_string!("eventPhase"), 0.0, false, context);
+    set_event_field(
+        object,
+        "type",
+        JsValue::from(js_string!(event_type)),
+        context,
+    );
+    set_event_field(object, "bubbles", JsValue::from(bubbles), context);
+    set_event_field(object, "cancelable", JsValue::from(cancelable), context);
+    set_event_field(object, "detail", detail, context);
+    set_event_field(object, "target", JsValue::null(), context);
+    set_event_field(object, "currentTarget", JsValue::null(), context);
+    set_event_field(object, "defaultPrevented", JsValue::from(false), context);
+    set_event_field(object, "eventPhase", JsValue::from(0.0), context);
     let _ = object.set(
         js_string!("preventDefault"),
         JsValue::from(prevent),
@@ -134,12 +243,13 @@ pub(crate) fn init_event_object(
         false,
         context,
     );
-    let _ = object.set(
-        js_string!("timeStamp"),
+    set_event_field(
+        object,
+        "timeStamp",
         JsValue::from(event_time_stamp(context)),
-        false,
         context,
     );
+    install_event_fields(context, object);
 }
 
 /// DOM §2.2: `timeStamp` is the high-resolution time since the time origin, in ms.
@@ -368,13 +478,18 @@ pub(crate) fn event_init_event(
     let cancelable = args.get(2).map(|value| value.to_boolean()).unwrap_or(false);
     // DOM §2.2 `initEvent`: reset the type/flags and the dispatch state; a fresh
     // timeStamp is not part of the algorithm, so the original one is kept.
-    let _ = object.set(js_string!("type"), js_string!(event_type), false, context);
-    let _ = object.set(js_string!("bubbles"), bubbles, false, context);
-    let _ = object.set(js_string!("cancelable"), cancelable, false, context);
-    let _ = object.set(js_string!("target"), JsValue::null(), false, context);
-    let _ = object.set(js_string!("currentTarget"), JsValue::null(), false, context);
-    let _ = object.set(js_string!("defaultPrevented"), false, false, context);
-    let _ = object.set(js_string!("eventPhase"), 0.0, false, context);
+    set_event_field(
+        &object,
+        "type",
+        JsValue::from(js_string!(event_type)),
+        context,
+    );
+    set_event_field(&object, "bubbles", JsValue::from(bubbles), context);
+    set_event_field(&object, "cancelable", JsValue::from(cancelable), context);
+    set_event_field(&object, "target", JsValue::null(), context);
+    set_event_field(&object, "currentTarget", JsValue::null(), context);
+    set_event_field(&object, "defaultPrevented", JsValue::from(false), context);
+    set_event_field(&object, "eventPhase", JsValue::from(0.0), context);
     Ok(JsValue::undefined())
 }
 
@@ -400,7 +515,7 @@ pub(crate) fn event_prevent_default(
     // #1952: reflect the canceled flag on the event object itself so callers can
     // observe it via `defaultPrevented` even outside an active dispatch (the
     // dispatch path also derives it from `dispatch.prevent_default` on completion).
-    let _ = object.set(js_string!("defaultPrevented"), true, false, context);
+    set_event_field(&object, "defaultPrevented", JsValue::from(true), context);
     if let Some(dispatch) = &mut host_cell(context)?.dispatch {
         dispatch.prevent_default = true;
     }

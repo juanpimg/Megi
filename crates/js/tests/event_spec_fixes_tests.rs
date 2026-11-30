@@ -473,3 +473,24 @@ fn event_exposes_time_stamp_and_init_event() {
         .expect("eval");
     assert_eq!(out, "y,true,true,true,number", "initEvent/timeStamp: {out}");
 }
+
+// #2334: DOM §2.2 — Event IDL attributes are read-only; script assignment is ignored.
+#[test]
+fn event_idl_attributes_are_read_only() {
+    let mut runtime = JsRuntime::new().expect("runtime");
+    let out = runtime
+        .eval(
+            "var e = new Event('x');
+             e.type = 'fake'; e.bubbles = true; e.cancelable = true;
+             e.target = 'fake'; e.currentTarget = 'fake';
+             e.defaultPrevented = true; e.eventPhase = 2;
+             String([e.type, e.bubbles, e.cancelable, String(e.target),
+                     String(e.currentTarget), e.defaultPrevented, e.eventPhase].join(','));",
+            "readonly.js",
+        )
+        .expect("eval");
+    assert_eq!(
+        out, "x,false,false,null,null,false,0",
+        "read-only attributes: {out}"
+    );
+}

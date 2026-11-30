@@ -301,7 +301,7 @@ pub(crate) fn dispatch_event(
         .and_then(|value| value.as_boolean())
         .unwrap_or(false);
     // `dispatchEvent` is a method on the target wrapper itself, so `this` is the target.
-    let _ = event.set(js_string!("target"), this.clone(), false, context);
+    set_event_field(&event, "target", this.clone(), context);
     let path = propagation_path(context, target, bubbles)?;
     // Stack the dispatch state so a nested dispatch cannot clobber the outer one (#648).
     let previous_dispatch = host_cell(context)?.dispatch.take();
@@ -331,13 +331,13 @@ pub(crate) fn dispatch_event(
             .unwrap_or(false))
     })();
     // These fields must be cleared even when a listener throws or exhausts a budget.
-    let _ = event.set(js_string!("currentTarget"), JsValue::null(), false, context);
-    let _ = event.set(js_string!("eventPhase"), JsValue::from(0.0), false, context);
+    set_event_field(&event, "currentTarget", JsValue::null(), context);
+    set_event_field(&event, "eventPhase", JsValue::from(0.0), context);
     let prevented = dispatch_result?;
-    let _ = event.set(
-        js_string!("defaultPrevented"),
+    set_event_field(
+        &event,
+        "defaultPrevented",
         JsValue::from(prevented),
-        false,
         context,
     );
     Ok(JsValue::from(!prevented))
