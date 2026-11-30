@@ -207,6 +207,11 @@ jobs:
           tools.test_visual_parity
           tools.test_visual_parity_report
           tools.test_whatwg_spec
+      # The aggregate runner is not only a low-disk local convenience: block
+      # every compile-free gate here too. --ci keeps the audit ledger non-strict
+      # (drift is normal on a PR) and skips the duplicate test run.
+      - name: Compile-free gates (blocking)
+        run: python3 tools/check_no_compile_gates.py --ci
 
   quality:
     name: Quality gate (fmt, clippy, tests, docs)

@@ -77,6 +77,7 @@ class ValidateTests(unittest.TestCase):
         self.root = Path(self.tmp.name)
         (self.root / "docs/status").mkdir(parents=True)
         (self.root / "docs/work-packages").mkdir(parents=True)
+        (self.root / "docs/work-packages/queue").mkdir()
         self.write_progress(MANIFEST)
 
     def write_progress(self, manifest: dict) -> None:
@@ -90,18 +91,61 @@ class ValidateTests(unittest.TestCase):
     def write_inventory(self, body: str) -> None:
         (self.root / "docs/work-packages/depth-inventory.toml").write_text(body, encoding="utf-8")
 
-    def test_matching_artifact_passes(self) -> None:
+    def write_queue(self, ids: list[str]) -> None:
+        for wid in ids:
+            (self.root / f"docs/work-packages/queue/{wid}.toml").write_text(
+                f'id = "{wid}"\n', encoding="utf-8"
+            )
+
+    def write_state(self, active: list[str]) -> None:
+        (self.root / "docs/work-packages/state.json").write_text(
+            json.dumps({"in_progress": active, "review": [], "done": []}), encoding="utf-8"
+        )
+
+    def test_matching_artifact_and_queue_pass(self) -> None:
         self.write_inventory(checker.expected_inventory(self.root))
+        self.write_queue(sorted(checker.expected_ids(self.root)))
         self.assertEqual(checker.validate(self.root), [])
 
     def test_stale_artifact_is_reported(self) -> None:
         self.write_inventory(checker.expected_inventory(self.root) + "\n[[entry]]\nid = \"old\"\n")
+        self.write_queue(sorted(checker.expected_ids(self.root)))
         problems = checker.validate(self.root)
         self.assertEqual(len(problems), 1)
         self.assertIn("is stale", problems[0])
 
     def test_missing_artifact_is_reported(self) -> None:
         self.assertTrue(checker.validate(self.root)[0].startswith("cannot read"))
+
+    def test_missing_queued_wp_is_reported(self) -> None:
+        self.write_inventory(checker.expected_inventory(self.root))
+        self.write_queue(["WP-DEPTH-m5-01"])
+        problems = checker.validate(self.root)
+        self.assertEqual(len(problems), 2)
+        self.assertTrue(all("missing queued work package" in p for p in problems))
+
+    def test_stale_queued_wp_is_reported(self) -> None:
+        self.write_inventory(checker.expected_inventory(self.root))
+        self.write_queue(sorted(checker.expected_ids(self.root)) + ["WP-DEPTH-m0-99"])
+        problems = checker.validate(self.root)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("WP-DEPTH-m0-99", problems[0])
+        self.assertIn("no longer pending", problems[0])
+
+    def test_owned_stale_wp_is_not_reported_nor_pruned(self) -> None:
+        self.write_inventory(checker.expected_inventory(self.root))
+        self.write_queue(sorted(checker.expected_ids(self.root)) + ["WP-DEPTH-m0-99"])
+        self.write_state(["WP-DEPTH-m0-99"])
+        self.assertEqual(checker.validate(self.root), [])
+        self.assertEqual(checker.prune(self.root), [])
+        self.assertTrue((self.root / "docs/work-packages/queue/WP-DEPTH-m0-99.toml").is_file())
+
+    def test_prune_removes_only_stale_depth_wps(self) -> None:
+        self.write_inventory(checker.expected_inventory(self.root))
+        self.write_queue(sorted(checker.expected_ids(self.root)) + ["WP-DEPTH-m0-99", "WP-SITE-example"])
+        removed = checker.prune(self.root)
+        self.assertEqual(removed, ["docs/work-packages/queue/WP-DEPTH-m0-99.toml"])
+        self.assertTrue((self.root / "docs/work-packages/queue/WP-SITE-example.toml").is_file())
 
     def test_unknown_pending_milestone_is_ignored(self) -> None:
         self.write_progress({"phase": [{"id": "", "pending": ["x"]}]})
@@ -113,6 +157,7 @@ class CliTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "docs/status").mkdir(parents=True)
+            (root / "docs/work-packages/queue").mkdir(parents=True)
             (root / "docs/status/progress.toml").write_text(
                 '[[phase]]\nid = "M5"\npending = ["Sandbox"]\n', encoding="utf-8"
             )
@@ -121,6 +166,9 @@ class CliTests(unittest.TestCase):
                 capture_output=True, text=True,
             )
             self.assertEqual(write.returncode, 0, write.stderr)
+            (root / "docs/work-packages/queue/WP-DEPTH-m5-01.toml").write_text(
+                'id = "WP-DEPTH-m5-01"\n', encoding="utf-8"
+            )
             check = subprocess.run(
                 [sys.executable, str(MODULE_PATH), "--root", str(root), "--check"],
                 capture_output=True, text=True,
@@ -132,7 +180,7 @@ class CliTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "docs/status").mkdir(parents=True)
-            (root / "docs/work-packages").mkdir(parents=True)
+            (root / "docs/work-packages/queue").mkdir(parents=True)
             (root / "docs/status/progress.toml").write_text(
                 '[[phase]]\nid = "M5"\npending = ["Sandbox"]\n', encoding="utf-8"
             )
@@ -150,13 +198,8 @@ class CliTests(unittest.TestCase):
         result = subprocess.run(
             [sys.executable, str(MODULE_PATH), "--check"], capture_output=True, text=True
         )
-        # The real artifact may be stale until the generator is run; the gate
-        # exists to catch exactly that, so only the exit contract is asserted.
-        self.assertIn(result.returncode, (0, 1), result.stderr)
-        if result.returncode == 0:
-            self.assertIn("depth inventory OK", result.stdout)
-        else:
-            self.assertIn("DEPTH INVENTORY:", result.stderr)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("depth inventory OK", result.stdout)
 
 
 if __name__ == "__main__":

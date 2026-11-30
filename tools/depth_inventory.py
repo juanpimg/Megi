@@ -5,14 +5,16 @@
 When it is edited by hand it drifts: a criterion is closed with evidence in
 ``docs/status/progress.toml`` and its work package stays queued, sending an
 agent back to finished work. This tool derives the inventory from the only
-source of truth — each milestone's ``pending`` list — and the ``--check`` mode
-keeps the artifact honest in CI.
+source of truth — each milestone's ``pending`` list — prunes queued depth WPs
+that no longer match, and the ``--check`` mode keeps both honest in CI.
+WPs owned by an agent (``in_progress``/``review`` in ``state.json``) are never
+pruned.
 
 Python only. No cargo, no Rust build.
 
 Usage:
-    python3 tools/depth_inventory.py --check   # gate: artifact matches progress.toml
-    python3 tools/depth_inventory.py --write   # rewrite the artifact
+    python3 tools/depth_inventory.py --check   # gate: artifact and queue match progress.toml
+    python3 tools/depth_inventory.py --write   # rewrite the artifact and prune stale WPs
 """
 from __future__ import annotations
 
@@ -25,6 +27,8 @@ from pathlib import Path
 
 INVENTORY = Path("docs/work-packages/depth-inventory.toml")
 PROGRESS = Path("docs/status/progress.toml")
+QUEUE = Path("docs/work-packages/queue")
+STATE = Path("docs/work-packages/state.json")
 DEFAULT_ROOT = Path(__file__).resolve().parent.parent
 HEADER = (
     "# Inventario de deuda de profundidad (spec v2 §4.3, fuente: docs/status/progress.toml).\n"
@@ -93,10 +97,42 @@ def expected_inventory(root: Path) -> str:
     return render(build_entries(manifest))
 
 
+def expected_ids(root: Path) -> set[str]:
+    """Return the work-package ids implied by the current pending criteria."""
+    path = root / PROGRESS
+    with path.open("rb") as handle:
+        manifest = tomllib.load(handle)
+    return {f"WP-DEPTH-{entry['id']}" for entry in build_entries(manifest)}
+
+
+def protected_ids(root: Path) -> set[str]:
+    """Return the WPs a running agent owns; never prune those."""
+    path = root / STATE
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return set()
+    protected: set[str] = set()
+    for key in ("in_progress", "review"):
+        values = data.get(key, [])
+        if isinstance(values, list):
+            protected.update(str(value) for value in values)
+    return protected
+
+
+def depth_queue(root: Path) -> dict[str, Path]:
+    """Return the depth work-package files currently in the queue."""
+    folder = root / QUEUE
+    if not folder.is_dir():
+        return {}
+    return {path.stem: path for path in folder.glob("WP-DEPTH-*.toml")}
+
+
 def validate(root: Path) -> list[str]:
-    """Return a problem when the artifact differs from the generated text."""
+    """Return problems with the inventory text or the queued depth WPs."""
     try:
         expected = expected_inventory(root)
+        expected_wps = expected_ids(root)
     except (OSError, tomllib.TOMLDecodeError, ValueError) as error:
         return [f"cannot read {PROGRESS}: {error}"]
     path = root / INVENTORY
@@ -104,11 +140,37 @@ def validate(root: Path) -> list[str]:
         actual = path.read_text(encoding="utf-8")
     except OSError as error:
         return [f"cannot read {INVENTORY}: {error}"]
-    if actual == expected:
-        return []
-    return [
-        f"{INVENTORY} is stale: regenerate with python3 tools/depth_inventory.py --write"
-    ]
+    problems: list[str] = []
+    if actual != expected:
+        problems.append(
+            f"{INVENTORY} is stale: regenerate with python3 tools/depth_inventory.py --write"
+        )
+    present = set(depth_queue(root))
+    protected = protected_ids(root)
+    for wid in sorted(expected_wps - present):
+        problems.append(
+            f"missing queued work package {wid}: run python3 tools/wp_generate.py depth"
+        )
+    for wid in sorted(present - expected_wps - protected):
+        problems.append(
+            f"stale queued work package {wid}: its criterion is no longer pending"
+        )
+    return problems
+
+
+def prune(root: Path) -> list[str]:
+    """Delete queued depth WPs whose criterion is closed (never an owned WP)."""
+    keep = expected_ids(root) | protected_ids(root)
+    removed: list[str] = []
+    for wid, path in sorted(depth_queue(root).items()):
+        if wid in keep:
+            continue
+        path.unlink()
+        try:
+            removed.append(str(path.relative_to(root)))
+        except ValueError:
+            removed.append(str(path))
+    return removed
 
 
 def main(argv: list[str]) -> int:
@@ -129,6 +191,10 @@ def main(argv: list[str]) -> int:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(body, encoding="utf-8")
         print(f"wrote {INVENTORY}")
+        removed = prune(root)
+        for relative in removed:
+            print(f"pruned {relative}")
+        print(f"pruned {len(removed)} stale work package(s)")
         return 0
     problems = validate(root)
     for problem in problems:
