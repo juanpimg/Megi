@@ -266,14 +266,21 @@ pub(super) fn resolve_flexible_lengths(
     if free > 0.0 {
         let grow_sum: f32 = line.iter().map(|index| items[*index].flex_grow).sum();
         if grow_sum > 0.0 {
-            // CSS Flexbox 1 §4.5: satisfy automatic minimum sizes before
-            // distributing the remaining positive free space, so a short word
-            // ("Web", "CSS", "Theme") keeps its min-content width.
-            let auto_min_sum: f32 = line.iter().map(|&index| items[index].auto_min_main).sum();
-            let distributable = (free - auto_min_sum).max(0.0);
-            for index in line {
-                let item = &mut items[*index];
-                let base = item.used_main.max(item.auto_min_main);
+            // CSS Flexbox 1 §4.5/§9.7 step 12: raise items that are below their
+            // automatic minimum first, discounting only those *deficits* from the
+            // free space. Items already at or above their minimum must not lose
+            // their share of the remaining space (#2349).
+            let mut deficits = Vec::with_capacity(line.len());
+            let mut deficit_sum = 0.0_f32;
+            for &index in line {
+                let deficit = (items[index].auto_min_main - items[index].used_main).max(0.0);
+                deficits.push(deficit);
+                deficit_sum += deficit;
+            }
+            let distributable = (free - deficit_sum).max(0.0);
+            for (position, &index) in line.iter().enumerate() {
+                let item = &mut items[index];
+                let base = item.used_main + deficits[position];
                 item.used_main = clamp_main_with_auto_min(
                     &item.style,
                     base + distributable * item.flex_grow / grow_sum,

@@ -38,6 +38,16 @@ pub(super) fn resolve_automatic_minimums(
             )
             .0
             .max(0.0);
+            // CSS Flexbox 1 §4.5: the content-based minimum size is the smaller of
+            // the specified size suggestion (a definite `width`) and the content
+            // size suggestion (min-content), so a wide item does not inflate its
+            // own automatic minimum (#2349).
+            let specified = crate::calc::length_optional(
+                items[index].style.width,
+                items[index].style.calc_lengths.width,
+                Some(container_main),
+            );
+            let min_content = specified.map_or(min_content, |size| min_content.min(size.max(0.0)));
             let others: f32 = line
                 .iter()
                 .filter(|&&other| other != index)
