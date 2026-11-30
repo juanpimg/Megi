@@ -6,6 +6,7 @@ import argparse
 import datetime as dt
 import os
 import platform
+import re
 import subprocess
 import sys
 import tomllib
@@ -64,6 +65,15 @@ def verify_cmd(scenario: Scenario) -> str:
     return COMMAND_TEMPLATE.format(binary=scenario.binary, test_name=scenario.test_name)
 
 
+def _code_only(source: str) -> str:
+    """Blank Rust comments and string/char literals so prose cannot prove a test exists."""
+    try:
+        from tools.update_coverage import _strip_rust_comments_and_strings
+    except ModuleNotFoundError:  # direct invocation: tools/ is sys.path[0]
+        from update_coverage import _strip_rust_comments_and_strings
+    return _strip_rust_comments_and_strings(source)
+
+
 def verify_scenarios() -> str | None:
     """Return an error string if the matrix would cite a non-existing test."""
     if len(SCENARIOS) != 12 or len({s.id for s in SCENARIOS}) != 12:
@@ -74,7 +84,14 @@ def verify_scenarios() -> str | None:
         suite = SUITES / f"{scenario.binary}.rs"
         if not suite.is_file():
             return f"missing test suite: {suite}"
-        if f"fn {scenario.test_name}(" not in suite.read_text(encoding="utf-8"):
+        code = _code_only(suite.read_text(encoding="utf-8"))
+        pattern = re.compile(
+            r"#\[(?:tokio::)?test\]\s*(?:#\[[^\]]*\]\s*)*"
+            + r"fn\s+"
+            + re.escape(scenario.test_name)
+            + r"\s*\("
+        )
+        if not pattern.search(code):
             return f"invented test: {scenario.binary}::{scenario.test_name}"
     return None
 
@@ -249,6 +266,22 @@ def cmd_check(path: Path) -> int:
                     problems.append(f"{system}/{sid}: unsupported needs reason and no local runner")
             else:
                 problems.append(f"{system}/{sid}: bad status {slot.get('status')!r}")
+    for system in SYSTEMS:
+        info = data.get("os", {}).get(system, {})
+        slots = info.get("slots", [])
+        declared = info.get("status")
+        if info.get("slot_count") != len(slots):
+            problems.append(
+                f"{system}: slot_count {info.get('slot_count')!r} != {len(slots)} slots"
+            )
+        if system == current:
+            expected = "pass" if slots and all(s.get("status") == "pass" for s in slots) else "fail"
+        else:
+            expected = "unsupported"
+        if declared != expected:
+            problems.append(
+                f"{system}: aggregate status {declared!r} inconsistent with slots (expected {expected!r})"
+            )
     if any(ids_by_os.get(system) != ids_by_os.get("linux") for system in SYSTEMS[1:]):
         problems.append("slot ids differ between OS sections")
     if problems:

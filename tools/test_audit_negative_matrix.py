@@ -71,6 +71,46 @@ class NegativeMatrixContract(unittest.TestCase):
                 self.assertEqual(slot["binary"], match.group("binary"))
                 self.assertEqual(slot["test_name"], match.group("test"))
 
+    def test_scenario_named_only_in_a_comment_is_rejected(self) -> None:
+        # #2449: a comment or string mentioning the name must not prove a test exists.
+        with tempfile.TemporaryDirectory() as tmp:
+            suite = Path(tmp) / "ipc_semantic_tests.rs"
+            suite.write_text(
+                "// fn httponly_never_seeded_to_renderer() {}\n"
+                'const NOTE: &str = "fn httponly_never_seeded_to_renderer()";\n',
+                encoding="utf-8",
+            )
+            saved = self.matrix.SUITES
+            self.matrix.SUITES = Path(tmp)
+            try:
+                error = self.matrix.verify_scenarios()
+            finally:
+                self.matrix.SUITES = saved
+        self.assertIsNotNone(error)
+        self.assertIn("invented test", error)
+
+    def test_check_rejects_inconsistent_aggregate_status(self) -> None:
+        # #2449: `status = "pass"` with unsupported slots must not pass the gate.
+        text = MATRIX.read_text(encoding="utf-8")
+        broken = text.replace(
+            "[os.macos]\nstatus = \"unsupported\"",
+            "[os.macos]\nstatus = \"pass\"",
+            1,
+        )
+        self.assertNotEqual(broken, text)
+        with tempfile.NamedTemporaryFile("w", suffix=".toml", delete=False) as handle:
+            handle.write(broken)
+            path = Path(handle.name)
+        try:
+            result = subprocess.run(
+                [sys.executable, "tools/audit_negative_matrix.py", "--check", "--path", str(path)],
+                cwd=ROOT, capture_output=True, text=True,
+            )
+        finally:
+            path.unlink(missing_ok=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("aggregate status", result.stdout + result.stderr)
+
     def test_current_os_passes_with_evidence_others_unsupported(self) -> None:
         current = self.matrix.current_os()
         self.assertEqual(current, "linux")
