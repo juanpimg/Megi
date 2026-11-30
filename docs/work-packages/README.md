@@ -18,7 +18,7 @@
 | `tools/test_check_milestone.py` | ✅ implementado | tests del verificador de hitos |
 | `.github/workflows/wp-refill.yml` | ✅ implementado | recompletado diario de la cola |
 | `docs/work-packages/SCHEMA.md` | ✅ implementado | campos, perfiles y ciclo del agente |
-| `tools/depth_inventory.py` | ✅ implementado | genera el inventario desde `docs/status/progress.toml`; `--check` lo mantiene fresco |
+| `tools/depth_inventory.py` | ✅ implementado | genera el inventario desde `docs/status/progress.toml`, poda WPs de criterios cerrados (salvo los `in_progress`/`review`) y `--check` mantiene ambos frescos |
 | `docs/work-packages/depth-inventory.toml` | ✅ generado | inventario real de criterios pendientes (no se edita a mano) |
 | `docs/work-packages/queue/` | ✅ generado | WPs validados, uno por archivo TOML |
 | `docs/work-packages/BOARD.md` | ✅ generado | columnas queued/in_progress/review/done |
