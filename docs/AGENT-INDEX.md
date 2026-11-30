@@ -24,7 +24,7 @@
 - Cobertura 76/76 **autorreferencial** — `docs/status/coverage.json`.
 - Paridad visual vs Chrome: 0,92 % example, 4,88 % Wikipedia, 10,78 % rust, 17,39 % HN — `docs/VISUAL-PARITY.md`.
 - 34 targets de fuzz y 176 semillas, **sin ejecuciones publicadas**; sandbox `enforced` sólo en Linux.
-- 57 gates Python en verde (`python3 tools/check_no_compile_gates.py`; CI ejecuta
+- 58 gates Python en verde (`python3 tools/check_no_compile_gates.py`; CI ejecuta
   el mismo conjunto con `--ci`, sin duplicar tests y con el ledger no estricto): la lista de
   tests se deriva de todos los módulos `test_*.py` de `tools/` (salvo el propio
   runner y el CLI `test_inspector`) y cubre todos los chequeos `check_*.py`
