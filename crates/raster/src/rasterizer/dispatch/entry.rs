@@ -217,8 +217,7 @@ pub(crate) fn paint_items(
                 letter_spacing,
                 word_spacing,
             } => {
-                let rendered = draw_text_cached_with_spacing(
-                    pixmap,
+                let rendered = pixmap.draw_text_cached_with_spacing(
                     cache,
                     font_database,
                     text,

@@ -16,6 +16,6 @@ mod borders;
 mod buffer;
 mod clip;
 mod image;
-mod text;
+pub(crate) mod text;
 
 pub(crate) use buffer::*;

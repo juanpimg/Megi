@@ -70,8 +70,7 @@ pub(crate) fn paint_text_shadow(
         rect.height,
     );
     let opaque = Color::new(255, 255, 255, 255);
-    if !draw_text_cached(
-        &mut buffer,
+    if !buffer.draw_text_cached(
         cache,
         font_database,
         text,
@@ -161,8 +160,7 @@ pub(crate) fn paint_text_mask_group(
             run.rect.width,
             run.rect.height,
         );
-        let rendered = draw_text_cached(
-            &mut mask,
+        let rendered = mask.draw_text_cached(
             cache,
             font_database,
             &run.text,

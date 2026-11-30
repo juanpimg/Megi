@@ -54,9 +54,9 @@ pub(crate) struct TextCache {
     pub(crate) stats: RasterStats,
 }
 
-mod cache;
+pub(crate) mod cache;
 mod effects;
 
 pub use cache::bundled_font_database;
-pub(crate) use cache::{draw_text_cached, draw_text_cached_with_spacing, get_glyph_bitmap};
+pub(crate) use cache::get_glyph_bitmap;
 pub(crate) use effects::*;
