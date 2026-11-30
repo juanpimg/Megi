@@ -151,33 +151,8 @@ pub(crate) fn layout_flex_children(
     let reference = container_main.unwrap_or(container_width);
 
     // 2. Group items into lines.
-    let mut lines: Vec<Vec<usize>> = Vec::new();
-    let mut current: Vec<usize> = Vec::new();
-    let mut current_main = 0.0_f32;
-    let outer_mains: Vec<f32> = items.iter().map(|item| item.outer_main(row)).collect();
-    for (index, item_outer) in outer_mains.iter().enumerate() {
-        let item_outer = *item_outer;
-        let needed = if current.is_empty() {
-            item_outer
-        } else {
-            current_main + main_gap + item_outer
-        };
-        if wrap_enabled
-            && let Some(limit) = container_main
-            && !current.is_empty()
-            && needed > limit + 0.001
-        {
-            lines.push(std::mem::take(&mut current));
-            current_main = item_outer;
-        } else {
-            current_main = needed;
-        }
-        current.push(index);
-        items[index].line = lines.len();
-    }
-    if !current.is_empty() {
-        lines.push(current);
-    }
+    let lines =
+        super::lines::group_into_lines(&mut items, container_main, main_gap, wrap_enabled, row);
 
     // 2b. Automatic minimum size (CSS Flexbox 1 §4.5).
     minimum::resolve_automatic_minimums(
@@ -248,39 +223,12 @@ pub(crate) fn layout_flex_children(
             }
             if align == AlignSelf::Stretch {
                 let edges_cross = items[*index].edges_cross(row);
-                let mut target = (cross_size - edges_cross).max(0.0);
-                // Apply min/max on the cross axis.
-                if row {
-                    if let Some(min) = crate::calc::length_optional(
-                        items[*index].style.min_height,
-                        items[*index].style.calc_lengths.min_height,
-                        Some(cross_size),
-                    ) {
-                        target = target.max(min);
-                    }
-                    if let Some(max) = crate::calc::length_optional(
-                        items[*index].style.max_height,
-                        items[*index].style.calc_lengths.max_height,
-                        Some(cross_size),
-                    ) {
-                        target = target.min(max.max(0.0));
-                    }
-                } else {
-                    if let Some(min) = crate::calc::length_optional(
-                        items[*index].style.min_width,
-                        items[*index].style.calc_lengths.min_width,
-                        Some(cross_size),
-                    ) {
-                        target = target.max(min);
-                    }
-                    if let Some(max) = crate::calc::length_optional(
-                        items[*index].style.max_width,
-                        items[*index].style.calc_lengths.max_width,
-                        Some(cross_size),
-                    ) {
-                        target = target.min(max.max(0.0));
-                    }
-                }
+                let target = super::lines::clamp_cross(
+                    &items[*index].style,
+                    (cross_size - edges_cross).max(0.0),
+                    cross_size,
+                    row,
+                );
                 items[*index].used_cross = target;
                 set_cross(items[*index].child, row, target);
             }
@@ -323,8 +271,7 @@ pub(crate) fn layout_flex_children(
 
     // Pre-compute total height for column-reverse with auto height.
     let total_column_height = if !row && reverse && content.height <= 0.0 {
-        items.iter().map(|i| i.outer_main(row)).sum::<f32>()
-            + main_gap * (items.len().saturating_sub(1) as f32)
+        super::lines::column_reverse_total(&items, main_gap)
     } else {
         content.height
     };
