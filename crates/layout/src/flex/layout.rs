@@ -19,7 +19,8 @@ pub(crate) fn layout_flex_children(
     let direction = style.flex_direction;
     let row = is_row(direction);
     let reverse = is_reverse(direction);
-    let wrap_enabled = style.flex_wrap == FlexWrap::Wrap;
+    let wrap_reverse = style.flex_wrap == FlexWrap::WrapReverse;
+    let wrap_enabled = matches!(style.flex_wrap, FlexWrap::Wrap | FlexWrap::WrapReverse);
     let content = layout_box.dimensions.content;
     let container_width = content.width.max(0.0);
     let container_main = if row {
@@ -291,6 +292,15 @@ pub(crate) fn layout_flex_children(
                 items[index].cross_offset = (max_baseline - baseline).max(0.0);
             }
         }
+        if wrap_reverse {
+            // CSS Flexbox 1 §6.1: cross-start and cross-end are swapped, so each
+            // item's cross offset is mirrored inside its line.
+            for index in line {
+                let outer = items[*index].outer_cross(row);
+                items[*index].cross_offset =
+                    (cross_size - items[*index].cross_offset - outer).max(0.0);
+            }
+        }
         // Justify: used main length after flexible lengths.
         let used_main: f32 = line
             .iter()
@@ -319,14 +329,33 @@ pub(crate) fn layout_flex_children(
         content.height
     };
 
+    // Cross extent used to mirror the line stack for `wrap-reverse`; with an
+    // indefinite cross size the container shrinks to the lines themselves.
+    let total_cross =
+        line_offsets.last().copied().unwrap_or(0.0) + line_cross.last().copied().unwrap_or(0.0);
+    let container_cross = if row {
+        definite_height.unwrap_or(content.height)
+    } else {
+        content.width
+    };
+    let cross_extent = if container_cross > 0.0 {
+        container_cross.max(total_cross)
+    } else {
+        total_cross
+    };
     // 6. Position and translate every item's subtree.
     for (line_index, line) in lines.iter().enumerate() {
         for index in line {
             let item = &mut items[*index];
-            let cross_origin = if row {
-                content.y + line_offsets[line_index]
+            let line_cross_start = if wrap_reverse {
+                cross_extent - line_offsets[line_index] - line_cross[line_index]
             } else {
-                content.x + line_offsets[line_index]
+                line_offsets[line_index]
+            };
+            let cross_origin = if row {
+                content.y + line_cross_start
+            } else {
+                content.x + line_cross_start
             };
             let (margin_main, margin_cross) = if row {
                 let main_origin = if reverse {

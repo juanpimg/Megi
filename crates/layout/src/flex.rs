@@ -13,8 +13,9 @@
 //! * `align-items`/`align-self`: `stretch` (default), `flex-start`, `flex-end`,
 //!   `center`, `baseline` (exact for row containers with line boxes; column
 //!   containers treat `baseline` as `flex-start`).
-//! * `flex-wrap`: `nowrap` (one line, items shrink) and `wrap` (extra lines when
-//!   the main size is definite; `wrap-reverse` behaves like `wrap`).
+//! * `flex-wrap`: `nowrap` (one line, items shrink), `wrap` (extra lines when
+//!   the main size is definite) and `wrap-reverse` (same lines, stacked from
+//!   the cross-end with per-line cross alignment mirrored).
 //! * `row-gap`/`column-gap`/`gap`.
 //! * `flex-grow`, `flex-shrink`, `flex-basis` (`auto`/`0`/length/%) and the
 //!   `flex` shorthand, plus `min-width`/`max-width`/`min-height`/`max-height`
@@ -26,7 +27,7 @@
 //!
 //! ## Out of scope (documented)
 //!
-//! * `order`, `align-content`, `flex-flow`, reversed line order.
+//! * `order`, `align-content`, `flex-flow`.
 //! * Absolutely/fixed positioned children of a flex container are skipped.
 //! * Content-based intrinsic sizing: `flex-basis: auto` uses the item's definite
 //!   `width`/`height` and otherwise falls back to `0` (no max-content measure).

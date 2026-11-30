@@ -7,7 +7,7 @@
 //! (stretch/flex-start/flex-end/center/baseline), `row-gap`/`column-gap`/`gap`
 //! and `flex-grow`/`flex-shrink`/`flex-basis` plus the `flex` shorthand.
 //!
-//! Out of scope (documented): `order`, `flex-flow` shorthand, `wrap-reverse`,
+//! Out of scope (documented): `order`, `flex-flow` shorthand,
 //! `align-content`, grid and intrinsic min/max-content sizing.
 
 use crate::properties::{Length, find_declaration};
@@ -27,7 +27,7 @@ pub enum FlexDirection {
     ColumnReverse,
 }
 
-/// `flex-wrap` (initial `nowrap`; `wrap-reverse` is treated as `wrap`).
+/// `flex-wrap` (initial `nowrap`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum FlexWrap {
     /// Single line, items are shrunk to fit.
@@ -35,6 +35,8 @@ pub enum FlexWrap {
     NoWrap,
     /// Multiple lines when items overflow the main axis.
     Wrap,
+    /// Multiple lines, stacked from the cross-end (CSS Flexbox 1 §6.1).
+    WrapReverse,
 }
 
 /// `justify-content` (initial `flex-start`).
@@ -142,12 +144,10 @@ pub(crate) fn compute_flex(
         };
     }
     if let Some(value) = find_declaration(entries, "flex-wrap") {
-        flex.wrap = if value.raw_value.trim().eq_ignore_ascii_case("wrap")
-            || value.raw_value.trim().eq_ignore_ascii_case("wrap-reverse")
-        {
-            FlexWrap::Wrap
-        } else {
-            FlexWrap::NoWrap
+        flex.wrap = match value.raw_value.trim().to_ascii_lowercase().as_str() {
+            "wrap" => FlexWrap::Wrap,
+            "wrap-reverse" => FlexWrap::WrapReverse,
+            _ => FlexWrap::NoWrap,
         };
     }
     if let Some(value) = find_declaration(entries, "justify-content") {

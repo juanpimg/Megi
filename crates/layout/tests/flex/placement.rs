@@ -243,3 +243,51 @@ fn test_reverse_directions_mirror_placement() {
     assert_eq!(case.item(0).dimensions.content.x, 250.0);
     assert_eq!(case.item(1).dimensions.content.x, 200.0);
 }
+
+// #2345: CSS Flexbox 1 §6.1 — wrap-reverse wraps exactly like wrap and stacks
+// the lines from the cross-end, so the first line sits at the bottom.
+#[test]
+fn test_wrap_reverse_wraps_and_stacks_lines_from_the_cross_end() {
+    let case = layout_case(
+        {
+            let mut style = flex_container_style(Length::Px(120.0), Length::Px(100.0));
+            style.flex_wrap = FlexWrap::WrapReverse;
+            style
+        },
+        vec![
+            item_style(Length::Px(50.0), Length::Px(20.0)),
+            item_style(Length::Px(50.0), Length::Px(20.0)),
+            item_style(Length::Px(50.0), Length::Px(20.0)),
+        ],
+    );
+    // First two items share line 0; the third wraps to line 1.
+    assert_eq!(case.item(0).dimensions.content.y, 80.0);
+    assert_eq!(case.item(1).dimensions.content.y, 80.0);
+    assert_eq!(
+        case.item(2).dimensions.content.y,
+        60.0,
+        "third item must wrap to the line above: {:?}",
+        case.item(2).dimensions.content
+    );
+}
+
+// wrap-reverse also mirrors align-items:flex-start inside each line.
+#[test]
+fn test_wrap_reverse_mirrors_cross_alignment() {
+    let case = layout_case(
+        {
+            let mut style = flex_container_style(Length::Px(120.0), Length::Px(100.0));
+            style.flex_wrap = FlexWrap::WrapReverse;
+            style.align_items = AlignItems::FlexStart;
+            style
+        },
+        vec![
+            item_style(Length::Px(50.0), Length::Px(20.0)),
+            item_style(Length::Px(50.0), Length::Px(20.0)),
+            item_style(Length::Px(50.0), Length::Px(20.0)),
+        ],
+    );
+    // Lines are reversed, and cross-start is the bottom of each 20px line.
+    assert_eq!(case.item(0).dimensions.content.y, 80.0);
+    assert_eq!(case.item(2).dimensions.content.y, 60.0);
+}
