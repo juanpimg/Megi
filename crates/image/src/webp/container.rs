@@ -193,8 +193,10 @@ pub(crate) fn apply_alpha_plane(
         }
         for (destination, source) in image
             .data
-            .chunks_exact_mut(4)
-            .zip(alpha_image.data.chunks_exact(4))
+            .as_chunks_mut::<4>()
+            .0
+            .iter_mut()
+            .zip(alpha_image.data.as_chunks::<4>().0)
         {
             destination[3] = source[1];
         }
