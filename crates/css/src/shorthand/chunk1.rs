@@ -86,6 +86,8 @@ pub(crate) fn expand_properties(declaration: &Declaration) -> Option<Vec<(String
         "list-style" => Some(expand_list_style(value).unwrap_or_default()),
         // CSS Overflow 3 §3: `overflow: <x> <y>?` expands to two independent axes (#2327).
         "overflow" => Some(expand_overflow(value)),
+        // CSS Cascading 4 §7.4: `all` resets every modelled longhand (#2323).
+        "all" => Some(crate::shorthand::expand_all(value)),
         _ => None,
     }
 }

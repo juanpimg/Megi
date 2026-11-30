@@ -24,6 +24,7 @@ use crate::properties::{
 use crate::rule::Declaration;
 
 mod chunk1;
+mod wide;
 #[allow(unused_imports)]
 pub(crate) use chunk1::BorderParts;
 #[allow(unused_imports)]
@@ -58,6 +59,8 @@ pub(crate) use chunk1::is_css_wide_keyword;
 pub(crate) use chunk1::is_image_component;
 #[allow(unused_imports)]
 pub(crate) use chunk1::parse_border_parts;
+#[allow(unused_imports)]
+pub(crate) use wide::{ALL_PROPERTIES, expand_all};
 mod chunk2;
 #[allow(unused_imports)]
 pub(crate) use chunk2::expand_animation;

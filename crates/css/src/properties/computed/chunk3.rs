@@ -36,6 +36,8 @@ impl ComputedStyle {
                 .map(|(name, declaration)| (name.as_str(), *declaration))
                 .collect()
         };
+        let mut wide_overrides = super::wide::WideOverrides::default();
+        let entries = super::wide::filter(entries, &mut wide_overrides);
         let root_font_size = root_style.map_or(16.0, |r| r.font_size);
         let parent_font_size = parent.map_or(16.0, |p| p.font_size);
 
@@ -321,16 +323,8 @@ impl ComputedStyle {
         let z_index = find_declaration(&entries, "z-index")
             .and_then(|d| d.raw_value.trim().parse::<i32>().ok());
 
-        // CSS Overflow 3 §3: the `overflow` shorthand is expanded pre-cascade into
-        // independent `overflow-x`/`overflow-y` longhands (#2327). `overflow` mirrors the
-        // inline axis for consumers that have not been migrated to the per-axis fields.
-        let overflow_x = find_declaration(&entries, "overflow-x")
-            .and_then(|d| Overflow::parse(d.raw_value.trim()))
-            .unwrap_or(Overflow::Visible);
-        let overflow_y = find_declaration(&entries, "overflow-y")
-            .and_then(|d| Overflow::parse(d.raw_value.trim()))
-            .unwrap_or(Overflow::Visible);
-        let overflow = overflow_x;
+        // CSS Overflow 3 §3 (#2327): independent axes; `overflow` mirrors the inline one.
+        let (overflow_x, overflow_y, overflow) = super::wide::overflow_axes(&entries);
 
         // #1670: `NaN.clamp(0,1)` stays NaN, which would poison paint/alpha blending. Reject
         // all non-finite values before clamping.
@@ -495,6 +489,9 @@ impl ComputedStyle {
             backdrop_color: None,
             style_fingerprint: StyleFingerprint::default(),
         };
+        // CSS Cascading 4 §7.3: force `initial` on inherited properties and copy
+        // explicit `inherit` values for non-inherited ones (#2323).
+        super::wide::apply(&mut style, parent, &wide_overrides);
         style.style_fingerprint = StyleFingerprint::new(style.compute_fingerprint());
         style
     }

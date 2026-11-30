@@ -9,6 +9,7 @@ use super::parse::*;
 use super::values::*;
 
 mod chunk1;
+mod wide;
 #[allow(unused_imports)]
 pub use chunk1::ComputedStyle;
 #[allow(unused_imports)]
