@@ -360,3 +360,30 @@ fn test_opacity_and_fixed_produce_stacking_context() {
     );
     assert_eq!(fixed_box.position, Position::Fixed);
 }
+
+// #2348: CSS 2.2 §10.3.7 — with left, width and right all specified the equation
+// is over-constrained: LTR ignores `right`, RTL ignores `left`.
+#[test]
+fn test_absolutely_positioned_over_constraint_follows_direction() {
+    for (direction, expected_x) in [
+        (megi_css::Direction::Ltr, 10.0),
+        (megi_css::Direction::Rtl, 730.0),
+    ] {
+        let (mut doc, mut styles, _html, body) = setup_document();
+        let absolute = make_div(&mut doc, body);
+        let mut abs_style = make_block_style(Length::Px(50.0), Length::Px(20.0));
+        abs_style.position = Position::Absolute;
+        abs_style.direction = direction;
+        abs_style.left = Length::Px(10.0);
+        abs_style.right = Length::Px(20.0);
+        styles.insert(absolute, abs_style);
+
+        let tree = layout_doc(&doc, &styles);
+        let abs_box = &tree.children[0].children[0];
+        assert_close(
+            abs_box.dimensions.content.x,
+            expected_x,
+            "over-constrained x",
+        );
+    }
+}

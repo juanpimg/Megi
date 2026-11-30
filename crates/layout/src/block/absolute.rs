@@ -4,7 +4,7 @@ use super::*;
 use crate::box_tree::LayoutBox;
 use crate::inline::TextMeasurer;
 use megi_core::geometry::Rect;
-use megi_css::{BoxSizing, Length};
+use megi_css::{BoxSizing, Direction, Length};
 
 /// Lays out one absolutely (or fixed) positioned box (CSS 2.2 §9.6, §10.3.7, §10.6.4).
 pub(crate) fn layout_absolutely_positioned(
@@ -179,7 +179,25 @@ pub(crate) fn layout_absolutely_positioned(
         _ => (margin_left, margin_right),
     };
 
+    // CSS 2.2 §10.3.7: `left`, `width` and `right` with non-auto margins are
+    // over-constrained. LTR ignores `right`; RTL ignores `left` (same invariant as
+    // the normal flow, #1845/#2348).
+    let rtl_over_constrained = child.style.as_ref().is_some_and(|style| {
+        style.direction == Direction::Rtl
+            && left.is_some()
+            && right.is_some()
+            && !margin_left_auto
+            && !margin_right_auto
+    });
     let content_x = match (left, right) {
+        (Some(_), Some(right)) if rtl_over_constrained => {
+            cb.x + cb.width
+                - right
+                - used_margin_right
+                - border_right
+                - padding_right
+                - content_width
+        }
         (Some(left), _) => cb.x + left + used_margin_left + border_left + padding_left,
         (None, Some(right)) => {
             cb.x + cb.width
