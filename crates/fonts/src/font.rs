@@ -298,6 +298,25 @@ impl Font {
         Ok(glyphs)
     }
 
+    /// `ab_glyph` scale that makes one em exactly `size_px` (CSS Fonts 4 §5.1:
+    /// `font-size` is the em size).
+    ///
+    /// `ab_glyph` converts font units to pixels with
+    /// `factor = PxScale / Font::height_unscaled()` (`ascent - descent`), i.e. its
+    /// scale is the font-box height, not the em. Multiplying by
+    /// `height_unscaled / units_per_em` cancels that so `units_per_em` units map to
+    /// `size_px` pixels. A face whose box height is absent or non-positive keeps
+    /// the raw size, which is the documented identity when `height == upem`.
+    fn ab_em_scale(&self, font: &AbFontRef<'_>, size_px: f32) -> f32 {
+        let height = font.height_unscaled();
+        let upem = f32::from(self.units_per_em.max(1));
+        if height.is_finite() && height > 0.0 {
+            size_px * height / upem
+        } else {
+            size_px
+        }
+    }
+
     /// Rasterizes `glyph_id` at `size_px` into an 8-bit alpha coverage mask.
     ///
     /// `glyph_id` is `u32`; an id wider than `u16` returns
@@ -322,10 +341,15 @@ impl Font {
             });
         }
         let font = self.ab_font()?;
-        let scaled = font.as_scaled(size_px);
+        // ab_glyph PxScale is font-box height, not em: scale by height_unscaled/units_per_em
+        // so 1em == size_px (CSS Fonts 4 §5.1). Passing size_px raw rasterized every
+        // outline at `size_px * upem / height_unscaled` em (~0.73-0.88x) while layout
+        // still advanced by the correct em-based advance: small ink, visible letter gaps.
+        let scale = self.ab_em_scale(&font, size_px);
+        let scaled = font.as_scaled(scale);
         let ab_id = AbGlyphId(glyph_id);
         let advance = scaled.h_advance(ab_id);
-        let ab_glyph = ab_id.with_scale(size_px);
+        let ab_glyph = ab_id.with_scale(scale);
         let Some(outlined) = font.outline_glyph(ab_glyph) else {
             return Ok(GlyphMask {
                 width: 0,
