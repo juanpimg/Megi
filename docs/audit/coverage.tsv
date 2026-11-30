@@ -2517,7 +2517,7 @@ tools/check_parity_docs.py	105	tool	F3	opencode-agent	2026-11-26	covered	#parity
 tools/check_parity_inventory.py	76	tool	F3	opencode-agent	2026-11-26	covered	#parity	read line by line: artifact inventory checker
 tools/check_parity_ledger.py	98	tool	F3	opencode-agent	2026-11-26	covered	#parity	re-read after adding two artifacts
 tools/check_parity_schema.py	100	tool	F3	opencode-agent	2026-11-26	covered	#parity	read line by line: baseline schema and manifest validator
-tools/check_progress_consistency.py	131	tool	F3	opencode-agent	2026-11-26	covered	#audit	read line by line: progress consistency gate extension
+tools/check_progress_consistency.py	170	tool	F3	opencode-agent	2026-12-01	covered	#1318	guard real-site evidence claims
 tools/check_progress_svg.py	62	tool	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE-3	read during remote gate integration
 tools/check_python_syntax.py	47	tool	F3	opencode-agent	2026-11-26	covered	#audit	read line by line: python syntax gate extension
 tools/check_real_site_html.py	69	tool	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE-2	read full file after remote merge; compile-free gate registered in check_no_compile_gates.py
@@ -2585,7 +2585,7 @@ tools/test_check_parity_docs.py	110	tool	F3	opencode-agent	2026-11-26	covered	#p
 tools/test_check_parity_inventory.py	94	tool	F3	opencode-agent	2026-11-26	covered	#parity	read line by line: unit tests for inventory checker
 tools/test_check_parity_ledger.py	93	tool	F3	opencode-agent	2026-11-26	covered	#parity	re-read after updating expected count
 tools/test_check_parity_schema.py	120	tool	F3	opencode-agent	2026-11-26	covered	#parity	read line by line: unit tests for schema validator
-tools/test_check_progress_consistency.py	119	tool	F3	opencode-agent	2026-11-26	covered	#audit	read line by line: progress consistency gate extension
+tools/test_check_progress_consistency.py	170	tool	F3	opencode-agent	2026-12-01	covered	#1318	guard real-site evidence claims
 tools/test_check_progress_svg.py	85	tool	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE-3	read during remote gate integration
 tools/test_check_python_syntax.py	64	tool	F3	opencode-agent	2026-11-26	covered	#audit	read line by line: python syntax gate extension
 tools/test_check_real_site_html.py	99	tool	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE-2	read full unit tests for the new remote gate checker
