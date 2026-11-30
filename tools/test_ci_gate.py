@@ -316,5 +316,18 @@ class UmbrellaCheckTests(unittest.TestCase):
         self.assertNotRegex(CI.read_text(encoding="utf-8"), r'"success"\] && \[ "\$result" != "skipped"')
 
 
+class PinnedPythonDepsTests(unittest.TestCase):
+    def test_docs_job_installs_python_deps_with_hashes(self):
+        # #2399: unpinned `pip install lxml pillow` lets an upstream release change
+        # the code that runs in the gate without any reviewed diff.
+        text = CI.read_text(encoding="utf-8")
+        self.assertNotRegex(text, r"pip install lxml pillow\b")
+        self.assertIn("--require-hashes -r .github/requirements-docs.txt", text)
+        requirements = (ROOT / ".github" / "requirements-docs.txt").read_text(encoding="utf-8")
+        self.assertRegex(requirements, r"(?m)^lxml==\d")
+        self.assertRegex(requirements, r"(?m)^pillow==\d")
+        self.assertGreaterEqual(requirements.count("--hash=sha256:"), 4)
+
+
 if __name__ == "__main__":
     unittest.main()
