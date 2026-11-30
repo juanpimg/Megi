@@ -170,3 +170,40 @@ fn get_put_image_data_round_trips() {
         "out of bounds rejected"
     );
 }
+
+// #2342: strokeText must outline with the stroke colour, not fill glyph boxes.
+#[test]
+fn stroke_text_uses_stroke_style_and_keeps_the_current_path() {
+    let mut surface = CanvasSurface::new(32, 16).expect("surface");
+    surface.fill_style = Rgba {
+        r: 255,
+        g: 0,
+        b: 0,
+        a: 255,
+    };
+    surface.stroke_style = Rgba {
+        r: 0,
+        g: 0,
+        b: 255,
+        a: 255,
+    };
+    surface.stroke_text(0.0, 8.0, "AB");
+    assert!(
+        surface
+            .pixels
+            .chunks(4)
+            .any(|pixel| pixel == [0, 0, 255, 255]),
+        "glyph outlines must use stroke_style"
+    );
+    assert!(
+        surface
+            .pixels
+            .chunks(4)
+            .all(|pixel| pixel != [255, 0, 0, 255]),
+        "strokeText must not fill with fill_style"
+    );
+    assert!(
+        surface.subpaths.is_empty(),
+        "strokeText must not leave path segments behind"
+    );
+}

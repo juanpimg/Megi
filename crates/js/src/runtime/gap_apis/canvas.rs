@@ -58,7 +58,7 @@ pub(crate) fn canvas_get_context(
         ("arc", canvas_arc as NativeFn),
         ("fill", canvas_fill as NativeFn),
         ("fillText", canvas_fill_text as NativeFn),
-        ("strokeText", canvas_fill_text as NativeFn),
+        ("strokeText", canvas_stroke_text as NativeFn),
         ("measureText", canvas_measure_text as NativeFn),
         ("getImageData", canvas_get_image_data as NativeFn),
         ("putImageData", canvas_put_image_data as NativeFn),
@@ -151,6 +151,24 @@ pub(crate) fn canvas_fill_text(
         .map(|s| s.to_std_string_escaped())
         .unwrap_or_default();
     canvas_ops::with_surface(context, node, |s| s.fill_text(x, y, &text));
+    Ok(JsValue::undefined())
+}
+
+pub(crate) fn canvas_stroke_text(
+    this: &JsValue,
+    args: &[JsValue],
+    context: &mut Context,
+) -> JsResult<JsValue> {
+    let node = canvas_context_node(this, context)?;
+    let x = canvas_number(args, 1, context)?;
+    let y = canvas_number(args, 2, context)?;
+    let text = args
+        .first()
+        .map(|value| value.to_string(context))
+        .transpose()?
+        .map(|s| s.to_std_string_escaped())
+        .unwrap_or_default();
+    canvas_ops::with_surface(context, node, |s| s.stroke_text(x, y, &text));
     Ok(JsValue::undefined())
 }
 

@@ -216,6 +216,29 @@ impl CanvasSurface {
         }
     }
 
+    /// Strokes a deterministic glyph-box outline of `text` (#2342).
+    ///
+    /// The glyph boxes are added to a temporary path so `strokeText` never disturbs
+    /// the path the script is building, and the stroke uses `stroke_style`/
+    /// `stroke_gradient` (not the fill colour).
+    pub fn stroke_text(&mut self, x: f64, y: f64, text: &str) {
+        let saved = std::mem::take(&mut self.subpaths);
+        for (index, _) in text.chars().enumerate() {
+            let left = x + index as f64 * 8.0;
+            self.subpaths.push(Subpath {
+                points: vec![
+                    (left, y - 8.0),
+                    (left + 6.0, y - 8.0),
+                    (left + 6.0, y),
+                    (left, y),
+                ],
+                closed: true,
+            });
+        }
+        self.stroke_path();
+        self.subpaths = saved;
+    }
+
     /// Approximate text width: 8 px per code point (#1961).
     pub fn measure_text(text: &str) -> f64 {
         text.chars().count() as f64 * 8.0
