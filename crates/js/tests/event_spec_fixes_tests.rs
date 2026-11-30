@@ -457,3 +457,19 @@ fn non_callable_listeners_throw_a_type_error() {
         .expect("eval");
     assert_eq!(out, "TypeError", "non-callable listener must throw");
 }
+
+// #2333: DOM §2.2 — `Event.timeStamp` and `initEvent()`.
+#[test]
+fn event_exposes_time_stamp_and_init_event() {
+    let mut runtime = JsRuntime::new().expect("runtime");
+    let out = runtime
+        .eval(
+            "var e = new Event('x');
+             var kind = typeof e.timeStamp;
+             e.initEvent('y', true, true);
+             String([e.type, e.bubbles, e.cancelable, e.target === null, kind].join(','));",
+            "init-event.js",
+        )
+        .expect("eval");
+    assert_eq!(out, "y,true,true,true,number", "initEvent/timeStamp: {out}");
+}

@@ -46,6 +46,7 @@ pub(crate) fn build_event(
     let prevent = accessor_fn(context, event_prevent_default);
     let stop = accessor_fn(context, event_stop_propagation);
     let stop_immediate = accessor_fn(context, event_stop_immediate);
+    let timestamp = event_time_stamp(context);
     let mut init = ObjectInitializer::new(context);
     init.property(js_string!("__megi_event"), true, Attribute::all())
         .property(js_string!("type"), js_string!(event_type), Attribute::all())
@@ -74,6 +75,12 @@ pub(crate) fn build_event(
             native(event_stop_immediate),
             js_string!("stopImmediatePropagation"),
             0,
+        )
+        .function(native(event_init_event), js_string!("initEvent"), 3)
+        .property(
+            js_string!("timeStamp"),
+            JsValue::from(timestamp),
+            Attribute::all(),
         );
     let _ = (prevent, stop, stop_immediate);
     let object = init.build();
@@ -121,6 +128,23 @@ pub(crate) fn init_event_object(
         false,
         context,
     );
+    let _ = object.set(
+        js_string!("initEvent"),
+        JsValue::from(accessor_fn(context, event_init_event)),
+        false,
+        context,
+    );
+    let _ = object.set(
+        js_string!("timeStamp"),
+        JsValue::from(event_time_stamp(context)),
+        false,
+        context,
+    );
+}
+
+/// DOM §2.2: `timeStamp` is the high-resolution time since the time origin, in ms.
+fn event_time_stamp(context: &Context) -> f64 {
+    host_ref(context).map_or(0.0, |host| host.now_ms() as f64)
 }
 
 /// DOM §2.2: `Event` and derived constructors require a `type` argument;
@@ -329,6 +353,29 @@ pub(crate) fn check_event(this: &JsValue, context: &mut Context) -> JsResult<JsO
     } else {
         Err(js_error("receiver is not an Event"))
     }
+}
+
+pub(crate) fn event_init_event(
+    this: &JsValue,
+    args: &[JsValue],
+    context: &mut Context,
+) -> JsResult<JsValue> {
+    let Some(object) = this.as_object() else {
+        return Err(js_error("receiver is not an Event"));
+    };
+    let event_type = arg_string(args, 0, context)?;
+    let bubbles = args.get(1).map(|value| value.to_boolean()).unwrap_or(false);
+    let cancelable = args.get(2).map(|value| value.to_boolean()).unwrap_or(false);
+    // DOM §2.2 `initEvent`: reset the type/flags and the dispatch state; a fresh
+    // timeStamp is not part of the algorithm, so the original one is kept.
+    let _ = object.set(js_string!("type"), js_string!(event_type), false, context);
+    let _ = object.set(js_string!("bubbles"), bubbles, false, context);
+    let _ = object.set(js_string!("cancelable"), cancelable, false, context);
+    let _ = object.set(js_string!("target"), JsValue::null(), false, context);
+    let _ = object.set(js_string!("currentTarget"), JsValue::null(), false, context);
+    let _ = object.set(js_string!("defaultPrevented"), false, false, context);
+    let _ = object.set(js_string!("eventPhase"), 0.0, false, context);
+    Ok(JsValue::undefined())
 }
 
 pub(crate) fn event_prevent_default(
