@@ -296,9 +296,8 @@ pub(crate) fn parse_font_sources(
 
 /// Parses the prelude of an `@import` at-rule into an [`crate::rule::ImportRule`].
 ///
-/// Accepted forms: `@import "<url>" [media-list];` and `@import url("<url>") [media-list];`
-/// (also unquoted `url(<url>)`). `layer()`/`supports()` conditions are not supported yet and
-/// make the import invalid.
+/// Accepted forms: `@import "<url>" [layer[(<name>)]]? [supports(<condition>)]? [media-list];`
+/// and the `url("<url>")` spelling (CSS Cascading 4 §6.4).
 pub(crate) fn parse_import_rule(at: &AtRule) -> Option<crate::rule::ImportRule> {
     let mut url = None;
     let mut rest_start = at.prelude.len();
@@ -311,9 +310,47 @@ pub(crate) fn parse_import_rule(at: &AtRule) -> Option<crate::rule::ImportRule> 
         break;
     }
     let url = url?;
-    let media_text = serialize_component_values(&at.prelude[rest_start..]);
+    let mut layer = None;
+    let mut supports = None;
+    let mut media_components = Vec::new();
+    for component in &at.prelude[rest_start..] {
+        match component {
+            ComponentValue::Function(function) if function.name.eq_ignore_ascii_case("layer") => {
+                let name = serialize_component_values(&function.values);
+                let path = name
+                    .split('.')
+                    .map(str::trim)
+                    .filter(|segment| !segment.is_empty())
+                    .map(|segment| segment.to_ascii_lowercase())
+                    .collect();
+                layer = Some(path);
+            }
+            ComponentValue::Function(function)
+                if function.name.eq_ignore_ascii_case("supports") =>
+            {
+                // `@supports` conditions are parenthesized blocks; rebuild the block
+                // so the normal condition evaluator can consume it.
+                supports = Some(vec![ComponentValue::Block(SimpleBlock {
+                    associated_token: CssToken::LeftParen,
+                    values: function.values.clone(),
+                })]);
+            }
+            ComponentValue::PreservedToken(CssToken::Ident(name))
+                if name.eq_ignore_ascii_case("layer") =>
+            {
+                layer = Some(Vec::new());
+            }
+            _ => media_components.push(component.clone()),
+        }
+    }
+    let media_text = serialize_component_values(&media_components);
     let media = crate::media::parse_media_query_list(&media_text);
-    Some(crate::rule::ImportRule { url, media })
+    Some(crate::rule::ImportRule {
+        url,
+        layer,
+        supports,
+        media,
+    })
 }
 
 /// Extracts the URL of an `@import` prelude component.

@@ -110,6 +110,12 @@ impl FontFaceRule {
 pub struct ImportRule {
     /// Imported stylesheet URL exactly as authored (may be relative).
     pub url: String,
+    /// Cascade layer the imported sheet joins (`layer` / `layer(<name>)`, CSS
+    /// Cascading 4 §6.4.3). `Some(vec![])` is the anonymous `layer` keyword.
+    pub layer: Option<Vec<String>>,
+    /// `supports(<condition>)` gating the import (CSS Cascading 4 §6.4.4), kept as the
+    /// condition's component values so it is evaluated with the normal `@supports` parser.
+    pub supports: Option<Vec<ComponentValue>>,
     /// Media query list gating the imported sheet; empty means "all media".
     pub media: crate::media::MediaQueryList,
 }

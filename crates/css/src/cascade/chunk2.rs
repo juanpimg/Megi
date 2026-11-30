@@ -91,7 +91,18 @@ impl StyleCollection {
     /// conditions against the declarations this engine parses; other at-rules
     /// (`@import`, `@font-face`, ...) are still ignored.
     pub fn add_stylesheet(&mut self, stylesheet: &Stylesheet, origin: Origin) {
-        self.add_rules(&stylesheet.rules, origin, &[], UNLAYERED_LAYER);
+        self.add_stylesheet_in_layer(stylesheet, origin, &[], UNLAYERED_LAYER);
+    }
+
+    /// Adds a stylesheet into an explicit cascade layer (used by `@import ... layer()`).
+    fn add_stylesheet_in_layer(
+        &mut self,
+        stylesheet: &Stylesheet,
+        origin: Origin,
+        layer_path: &[String],
+        layer_rank: u32,
+    ) {
+        self.add_rules(&stylesheet.rules, origin, layer_path, layer_rank);
         for rule in &stylesheet.keyframes {
             match self
                 .keyframes
@@ -475,7 +486,26 @@ impl StyleCollection {
         if !crate::media::evaluate(&import.media, &self.media) {
             return false;
         }
-        self.add_stylesheet(stylesheet, origin);
+        // CSS Cascading 4 §6.4.4: a false `supports()` condition drops the import.
+        if let Some(condition) = &import.supports
+            && !supports::condition(condition)
+        {
+            return false;
+        }
+        let (layer_path, layer_rank) = match &import.layer {
+            Some(path) if path.is_empty() => {
+                // Anonymous layer: one unique path per `@import ... layer`.
+                let path = vec![format!("<anonymous-import-{}>", self.layers.len())];
+                let rank = self.register_layer(path.clone());
+                (path, rank)
+            }
+            Some(path) => {
+                let rank = self.register_layer(path.clone());
+                (path.clone(), rank)
+            }
+            None => (Vec::new(), UNLAYERED_LAYER),
+        };
+        self.add_stylesheet_in_layer(stylesheet, origin, &layer_path, layer_rank);
         true
     }
 }

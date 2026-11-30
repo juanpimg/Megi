@@ -369,12 +369,16 @@ pub(crate) mod tests_part4 {
 
         let screen_import = ImportRule {
             url: "a.css".to_string(),
+            layer: None,
+            supports: None,
             media: parse_media_query_list("screen and (min-width: 700px)"),
         };
         assert!(collection.add_import_stylesheet(&screen_import, &imported, Origin::Author));
 
         let print_import = ImportRule {
             url: "b.css".to_string(),
+            layer: None,
+            supports: None,
             media: parse_media_query_list("print"),
         };
         assert!(!collection.add_import_stylesheet(&print_import, &imported, Origin::Author));
