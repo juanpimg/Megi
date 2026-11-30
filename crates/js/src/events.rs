@@ -96,3 +96,8 @@ mod dispatch_state_guard_tests {
         assert!(DispatchStateGuard::new(&context, None).is_err());
     }
 }
+
+// Read-only Event IDL attribute helpers (kept at the end so the architecture
+// baseline line numbers for the legacy host test stay stable).
+mod event_fields;
+pub(crate) use event_fields::*;
