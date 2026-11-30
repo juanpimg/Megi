@@ -225,6 +225,7 @@ mod observers;
 pub(crate) mod service_worker;
 pub use service_worker::SwNavigationResponse;
 mod tla;
+pub(crate) mod wasm;
 mod workers;
 
 // Re-export every binding item so all intra-runtime paths and the public

@@ -111,6 +111,7 @@ svg_viewbox.html
 sw_offline.html
 text_transform.html
 visited_links.html
+wasm_min.html
 webfont-corrupt.html
 webfont-fallback.html
 webfont-multisource.html

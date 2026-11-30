@@ -327,6 +327,61 @@ pub(crate) fn install_globals(context: &mut Context) -> Result<(), JsError> {
     };
     SwOps::install(context, ops);
     crate::runtime::service_worker::install_main(context).map_err(JsError::Internal)?;
+    crate::runtime::wasm::WasmOps::install(
+        context,
+        crate::runtime::wasm::WasmOps {
+            validate: |ctx, bytes| {
+                host_ref(ctx)
+                    .map(|h| h.wasm.validate(bytes))
+                    .unwrap_or(false)
+            },
+            compile: |ctx, bytes| with_context_host(ctx, |h| h.wasm.compile(bytes)).expect("host"),
+            module_exports: |ctx, id| {
+                host_ref(ctx)
+                    .map(|h| h.wasm.module_exports(id))
+                    .expect("host")
+            },
+            module_imports: |ctx, id| {
+                host_ref(ctx)
+                    .map(|h| h.wasm.module_imports(id))
+                    .expect("host")
+            },
+            create_memory: |ctx, lim| {
+                with_context_host(ctx, |h| h.wasm.create_memory(lim)).expect("host")
+            },
+            memory_bytes: |ctx, id| {
+                host_ref(ctx)
+                    .map(|h| h.wasm.memory_bytes(id))
+                    .expect("host")
+            },
+            replace_memory: |ctx, id, bytes| {
+                with_context_host(ctx, |h| h.wasm.replace_memory_bytes(id, bytes)).expect("host")
+            },
+            grow_memory: |ctx, id, delta| {
+                with_context_host(ctx, |h| h.wasm.grow_memory(id, delta)).expect("host")
+            },
+            instantiate: |ctx, id, imps| {
+                with_context_host(ctx, |h| h.wasm.instantiate(id, imps)).expect("host")
+            },
+            exports_summary: |ctx, id| {
+                host_ref(ctx)
+                    .map(|h| h.wasm.exports_summary(id))
+                    .expect("host")
+            },
+            export_func_target: |ctx, id, name| {
+                host_ref(ctx)
+                    .map(|h| h.wasm.export_func_target(id, name))
+                    .expect("host")
+            },
+            take_call_state: |ctx, id| {
+                with_context_host(ctx, |h| h.wasm.take_call_state(id)).expect("host")
+            },
+            restore_call_state: |ctx, st| {
+                let _ = with_context_host(ctx, |h| h.wasm.restore_call_state(st));
+            },
+        },
+    );
+    crate::runtime::wasm::install_js(context).map_err(JsError::Internal)?;
     crate::xhr::install_xhr(context)?;
     crate::websocket::install(context).map_err(|error| JsError::Internal(error.to_string()))?;
     let registry = ObjectInitializer::new(context)
