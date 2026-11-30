@@ -4,7 +4,7 @@
 
 ![Tests](docs/status/badge-tests.svg) ![Conformance](docs/status/badge-conformance.svg) ![Crates](docs/status/badge-crates.svg) ![unsafe](docs/status/badge-unsafe.svg) ![WPT](docs/status/badge-wpt.svg) ![Test262](docs/status/badge-test262.svg)
 
-**Snapshot** — commit `80a1ef94` (2026-11-30) · hitos cerrados **7/13** · criterios verificados **49/64** (**76%**) · **3,811** tests · conformance **PASS** · **18** crates · **284,574** lines of Rust
+**Snapshot** — commit `9df9879e` (2026-11-30) · hitos cerrados **8/13** · criterios verificados **50/64** (**78%**) · **3,817** tests · conformance **PASS** · **18** crates · **287,249** lines of Rust
 
 > Generated from `docs/status/progress.toml` plus measured repository data (git HEAD/date, `cargo test --workspace -- --list`, `test_harness --summary`, crate list and `#![forbid(unsafe_code)]` scan). Each bar counts acceptance criteria with cited evidence; no phase estimate is involved.
 
@@ -24,12 +24,12 @@
 | **M5** | Plataforma nativa | `█████████████░░░░░░░` 4/6 | 66% |
 | **M6** | Gráficos y media | `█████████████░░░░░░░` 4/6 | 66% |
 | **M7** | Herramientas de desarrollador | `████████████████████` 5/5 | 100% |
-| **M8** | Motor ofensivo | `████████████████░░░░` 4/5 | 80% |
+| **M8** | Motor ofensivo | `████████████████████` 5/5 | 100% |
 | **M9** | Producción | `████████████░░░░░░░░` 3/5 | 60% |
 | **M10** | Plataforma extendida | `░░░░░░░░░░░░░░░░░░░░` 0/5 | 0% |
 | **M11** | Integración nativa | `░░░░░░░░░░░░░░░░░░░░` 0/3 | 0% |
 | **M12** | Cobertura media/legal | `████████████████████` 2/2 | 100% |
-| | **Roadmap** | `███████████████░░░░░` 49/64 | **76%** |
+| | **Roadmap** | `███████████████░░░░░` 50/64 | **78%** |
 
 ## Detalle de criterios por hito
 
@@ -123,7 +123,7 @@
 - Perfilador usable — `crates/browser/src/devtools/performance.rs` exporta `Performance.getMetrics` (13 fases en µs) y `Performance.getTrace` (eventos `ph="X"` apilables como flamegraph) desde los `RenderTimings` reales del render adjunto (`RenderStats.timings` → `DevToolsPage.timings`); `crates/browser/tests/devtools_protocol.rs::devtools_performance_exports_real_render_timings` compara el total exportado con `output.stats.timings.total.as_micros()` y exige el evento `Layout` con `dur`; `cargo test -p megi-browser --test devtools_protocol` 4 passed; límites: un único target, sin grabación interactiva ni símbolos JS
 - WebDriver BiDi — `crates/browser/src/webdriver.rs` y `webdriver/{browsing_context,script,input}.rs` sobre transporte RFC 6455 compartido (`devtools/ws.rs`) y flag `--webdriver-bidi-port`: soporta `GET /status`, `session.{status,new,end,subscribe,unsubscribe}`, `browsingContext.{create,getTree,navigate,reload,captureScreenshot,close}` (con `render_url` real, evento `browsingContext.load` y PNG real en base64), `script.{evaluate,callFunction}` (Boa sobre el DOM real del contexto) e `input.{performActions,releaseActions}` (puntero sobre formularios/enlaces reales y teclado sobre `TextEdit` + DOM); `cargo test -p megi-browser --test webdriver_bidi --test devtools_protocol` (1+4 passed, EXIT=0); `python3 tools/check_milestone.py M7 5` PASS; límites: loopback HTTP/WebSocket sin navegador multi-proceso por contexto ni eventos de consola/red BiDi adicionales
 
-### M8 — Motor ofensivo (80%)
+### M8 — Motor ofensivo (100%)
 
 **Verificado**
 
@@ -131,10 +131,7 @@
 - Web Workers cooperativos — `crates/js/src/`
 - JIT o migración de motor decidida por datos — decisión (a) «contribuir/actualizar Boa mientras sirva» publicada en `docs/adr/2026-11-24-js-jit-decision.md:1-73` (commit `9dd4eb22`, derivada de spec v2 §4.2 en `docs/superpowers/specs/2026-11-24-megi-ambition-design.md:88` y barra M8 en `docs/superpowers/plans/2026-11-24-megi-ambition-master-plan.md:97`); datos reales de `crates/bench/src/benches/js_hot.rs`: `js/hot-engine` 5,229 ms frente a `js/hot-bindings` 9,458 ms (Δ 4,229 ms, 1,809×, 0,211 µs por `getAttribute`), corpus real 0,136 ms, publicados en `docs/status/bench-baseline.json` (`addenda.js-r37`) y `docs/PERFORMANCE.md:420`; comando canónico `cargo +1.99.1 run --release -p megi-bench -- --filter js --iterations 5 --warmup 1 --json` ×7 pasadas a HEAD `76d3be52` con load 1 min 2,33-5,64; `cargo +1.99.1 test --release -p megi-bench js_hot` 6 passed/0 failed; `python3 tools/check_milestone.py M8 3` y `python3 tools/check_milestone.py M8 --match 'JIT o migración'` PASS; límites explícitos en el ADR: sin JIT propio, sin migración a rquickjs, sin Test262 local, sin SLA; M8#2 y M8#3 siguen pending
 - Paralelismo real de estilo/layout/paint/raster con perfil explícito y benchmarks publicados — commit `80a1ef94` (`#![forbid(unsafe_code)]`, `std::thread::scope`, 0 deps nuevas): estilo paralelo en `crates/css/src/cascade/chunk4/parallel.rs`, build de cajas y BFC en `crates/layout/src/{tree_builder,block}/parallel.rs`, display list determinista en `crates/paint/src/painter/parallel.rs`, rasterizado por bandas y blur multicanal en `crates/raster/src/rasterizer/dispatch/parallel.rs`, `ExecutionProfile::{Deterministic,Performance}` en `crates/render/src/pipeline/options.rs`, y suite `crates/bench/src/benches/parallel.rs`; datos reales (`docs/status/bench-baseline.json` `addenda.parallel-r38`, `docs/PERFORMANCE.md` §16, 5 pasadas limpias `--filter parallel --iterations 5 --warmup 1 --json`, load 1 min 4,59-4,80): `parallel/style-10k` 17,908 → 9,846 ms (1,82×), `parallel/layout-1mb` 58,443 → 35,214 ms (1,66×), `parallel/paint-dl-1mb` 14,889 → 9,747 ms (1,53×), `parallel/raster-1600x1200` 187,392 → 37,363 ms (5,02×), `parallel/pipeline-1mb` 152,562 → 96,630 ms (1,58×); tests `parallel_style_tests` (2), `parallel_layout_tests` (2), `parallel_paint_tests` (2), `parallel_raster_tests` (2), `parallel_render_tests` (2) y `megi-bench --release parallel` (1) PASS; límites: tope `DEFAULT_MAX_PARALLEL_WORKERS = 8`, fallback secuencial para `fixed`/absolutos que escapan/`transform` en layout y efectos espaciales entre bandas (salvo blur separable) en raster
-
-**Pendiente**
-
-- HTTP/3/QUIC — sin implementación
+- HTTP/3/QUIC — implementado en Rust puro (`#![forbid(unsafe_code)]`, 0 deps nuevas) en commit `9df9879e`: codecs RFC 9000/9001/9114/9204 y RFC 7838 `Alt-Svc` en `crates/net/src/h3/{varint,qpack,frame,quic_frame,quic_packet,quic_session,quic_client,server,client}.rs`, transporte UDP `rustls::quic` con ALPN `h3`, multiplexado de streams cliente e integración opt-in `FetchOptions::enable_http3` + fallback transparente HTTP/2 / HTTP/1.1 en `crates/net/src/http.rs` y `crates/net/src/http/core.rs`; verificación en `crates/net/tests/h3_tests.rs` (6 passed/0 failed: loopback QUIC v1 GET/POST, multiplexación de 3 streams, cert no fiable/topes, `fetch` directo sobre UDP sin listener TCP, fallback UDP->TLS/H1) y `cargo test -p megi-net` (EXIT=0); límites explícitos: ruta única UDP sin migración/0-RTT/server push y QPACK estático/literal (`max_table_capacity = 0`)
 
 ### M9 — Producción (60%)
 
@@ -184,10 +181,10 @@
 
 | Metric | Value |
 |---|---|
-| Commit | `80a1ef94` (2026-11-30) |
+| Commit | `9df9879e` (2026-11-30) |
 | Crates in the workspace | 18 |
-| Lines of Rust (tracked `.rs`) | 284574 |
-| Tests (`cargo test --workspace -- --list`) | 3811 |
+| Lines of Rust (tracked `.rs`) | 287249 |
+| Tests (`cargo test --workspace -- --list`) | 3817 |
 | Crates with `#![forbid(unsafe_code)]` | 18 / 18 |
 | Conformance gate | **PASS** |
 
