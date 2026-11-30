@@ -146,3 +146,19 @@ fn leaf_root_respects_max_output_bytes() {
         assert!(out.len() <= 128 + "<!-- output truncated -->".len());
     }
 }
+
+// #2318 / WHATWG HTML §13.3: the doctype serializes as `<!DOCTYPE name>`; public and
+// system identifiers are not part of the HTML serialization.
+#[test]
+fn legacy_doctype_serializes_without_public_or_system_ids() {
+    let out = roundtrip(
+        "<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \
+         \"http://www.w3.org/TR/html4/loose.dtd\"><p>x</p>",
+    );
+    assert!(
+        out.starts_with("<!DOCTYPE html>"),
+        "doctype must serialize as its name only: {out}"
+    );
+    assert!(!out.contains("PUBLIC"), "no PUBLIC id: {out}");
+    assert!(!out.contains("SYSTEM"), "no SYSTEM id: {out}");
+}
