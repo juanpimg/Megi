@@ -7,15 +7,49 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
+  verify-ci:
+    name: Require a green CI umbrella for the tagged commit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      checks: read
+    steps:
+      # #2394: a tag must not publish artifacts for a commit that is red in the
+      # required `check` umbrella. Publishing depends on the CI result instead of
+      # re-implementing (and drifting from) the gate list here.
+      - name: Look up the CI umbrella check for this SHA
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          runs=$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" \
+            --jq '[.check_runs[] | select(.name == "CI umbrella (all gates)")] | sort_by(.started_at) | last')
+          if [ "$runs" = "null" ] || [ -z "$runs" ]; then
+            echo "::error::no CI umbrella run found for $SHA; tag a commit that passed CI" >&2
+            exit 1
+          fi
+          status=$(printf '%s' "$runs" | jq -r '.status')
+          conclusion=$(printf '%s' "$runs" | jq -r '.conclusion')
+          html=$(printf '%s' "$runs" | jq -r '.html_url')
+          echo "CI umbrella: status=$status conclusion=$conclusion url=$html"
+          if [ "$status" != "completed" ] || [ "$conclusion" != "success" ]; then
+            echo "::error::CI umbrella for $SHA is $status/$conclusion ($html)" >&2
+            exit 1
+          fi
+
   build:
     name: Build (${{ matrix.target }})
+    needs: verify-ci
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
@@ -61,26 +95,60 @@ jobs:
           set -euo pipefail
           DIST="dist/megi-${{ github.ref_name }}-${{ matrix.target }}"
           mkdir -p "$DIST"
+          # #2395: every shipped binary must exist; a partial `cargo build` or a
+          # renamed binary has to fail here, not publish a signed empty release.
           for bin in megi render test_harness bench; do
-            if [ -f "target/${{ matrix.target }}/release/$bin" ]; then
-              cp "target/${{ matrix.target }}/release/$bin" "$DIST/"
+            src="target/${{ matrix.target }}/release/$bin"
+            if [ ! -f "$src" ]; then
+              echo "::error::missing release binary: $src" >&2
+              exit 1
+            fi
+            cp "$src" "$DIST/"
+          done
+          for f in LICENSE README.md CHANGELOG.md; do
+            matches=( "$f"* )
+            if [ ! -e "${matches[0]}" ]; then
+              echo "::error::missing required distribution file: $f" >&2
+              exit 1
             fi
           done
-          cp LICENSE* README.md CHANGELOG.md "$DIST/" 2>/dev/null || true
-          tar -C dist -czf "megi-${{ github.ref_name }}-${{ matrix.target }}.tar.gz" "$(basename "$DIST")"
+          cp LICENSE* README.md CHANGELOG.md "$DIST/"
+          ARCHIVE="megi-${{ github.ref_name }}-${{ matrix.target }}.tar.gz"
+          tar -C dist -czf "$ARCHIVE" "$(basename "$DIST")"
+          # #2395: validate the archive content itself before checksums/signing.
+          for bin in megi render test_harness bench; do
+            if ! tar -tzf "$ARCHIVE" | grep -qx "$(basename "$DIST")/$bin"; then
+              echo "::error::$ARCHIVE is missing $bin" >&2
+              exit 1
+            fi
+          done
       - name: Package artifacts (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
           $dist = "dist/megi-${{ github.ref_name }}-${{ matrix.target }}"
           New-Item -ItemType Directory -Force -Path $dist | Out-Null
+          # #2395: every shipped binary must exist.
           foreach ($bin in @("megi","render","test_harness","bench")) {
             $p = "target/${{ matrix.target }}/release/$bin.exe"
-            if (Test-Path $p) { Copy-Item $p "$dist/" }
+            if (-not (Test-Path $p)) { throw "missing release binary: $p" }
+            Copy-Item $p "$dist/"
           }
-          foreach ($f in @("README.md","CHANGELOG.md")) { if (Test-Path $f) { Copy-Item $f "$dist/" } }
-          Get-ChildItem -Path . -Filter "LICENSE*" | ForEach-Object { Copy-Item $_.FullName "$dist/" }
-          Compress-Archive -Path "$dist/*" -DestinationPath "megi-${{ github.ref_name }}-${{ matrix.target }}.zip"
+          foreach ($f in @("README.md","CHANGELOG.md")) {
+            if (-not (Test-Path $f)) { throw "missing required distribution file: $f" }
+            Copy-Item $f "$dist/"
+          }
+          $licenses = Get-ChildItem -Path . -Filter "LICENSE*"
+          if (-not $licenses) { throw "missing required distribution file: LICENSE" }
+          $licenses | ForEach-Object { Copy-Item $_.FullName "$dist/" }
+          $archive = "megi-${{ github.ref_name }}-${{ matrix.target }}.zip"
+          Compress-Archive -Path "$dist/*" -DestinationPath $archive
+          # #2395: validate archive content before checksums/signing.
+          $entries = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $archive)).Entries.Name
+          foreach ($bin in @("megi","render","test_harness","bench")) {
+            if (-not ($entries -contains "$($bin).exe")) { throw "$archive is missing $bin.exe" }
+          }
       - name: Generate checksums (Unix)
         if: runner.os != 'Windows'
         shell: bash
@@ -104,6 +172,7 @@ jobs:
 
   sbom:
     name: Generate SBOM
+    needs: verify-ci
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -198,9 +267,13 @@ jobs:
   publish:
     name: Publish GitHub Release
     runs-on: ubuntu-24.04
-    needs: [build, sbom, verify]
+    needs: [verify-ci, build, sbom, verify]
     if: startsWith(github.ref, 'refs/tags/')
     timeout-minutes: 15
+    # #2403: only the publishing job needs contents: write; build/sbom/verify run
+    # untrusted dependency code and must stay read-only.
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
