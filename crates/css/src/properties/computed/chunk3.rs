@@ -489,12 +489,9 @@ impl ComputedStyle {
             backdrop_color: None,
             style_fingerprint: StyleFingerprint::default(),
         };
-        // CSS Cascading 4 §7.3: force `initial` on inherited properties and copy
-        // explicit `inherit` values for non-inherited ones (#2323).
-        let initial_style = Self::initial();
         super::wide::apply(
             &mut style,
-            parent.unwrap_or(&initial_style),
+            parent.unwrap_or(&Self::initial()),
             &wide_overrides,
         );
         style.style_fingerprint = StyleFingerprint::new(style.compute_fingerprint());
