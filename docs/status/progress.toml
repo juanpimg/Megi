@@ -34,7 +34,7 @@ next_up = [
 # ---------------------------------------------------------------------------------------
 [stats]
 tests = 3885
-tests_commit = "4023f60a"
+tests_commit = "d74791ae"
 tests_date = "2026-11-30"
 crates = 18
 rust_lines = 291973
@@ -42,7 +42,7 @@ unsafe_forbidden_crates = 18
 
 [gate]
 status = "PASS"
-verified_commit = "4023f60a"
+verified_commit = "d74791ae"
 tokenizer = "7050 / 7050"
 tree = "3904 / 3904"
 serializer = "230 / 230"
