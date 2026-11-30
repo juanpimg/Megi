@@ -101,6 +101,8 @@ GATES: tuple[tuple[str, tuple[str, ...]], ...] = (
     # the checker itself without compiling or fabricating artifacts.
     ("milestone", (PY, "-m", "unittest", "tools.test_check_milestone")),
     ("sbom", (PY, "-m", "unittest", "tools.test_check_sbom")),
+    ("production_allowlists", (PY, "tools/production_gate.py", "--check-allowlists")),
+    ("production_dashboard", (PY, "tools/production_gate.py", "--check-dashboard")),
     ("python_tests", (PY, "-m", "unittest", *TEST_MODULES)),
 )
 
