@@ -110,6 +110,12 @@ impl ComputedStyle {
         // independent of the background layer list. It lives on each layer so
         // `ComputedStyle`'s literal (chunk3.rs) stays unchanged.
         let mask_image = super::super::mask::compute_mask_image(entries);
+        let mask_gradient = super::super::mask::compute_mask_gradient(
+            entries,
+            font_size,
+            root_font_size,
+            current_color,
+        );
         let mut layers = Vec::with_capacity(layers_count);
         let mut gradient_count = 0usize;
         for index in 0..layers_count {
@@ -140,6 +146,7 @@ impl ComputedStyle {
                 clip: clips[index],
                 attachment: attachments[index],
                 mask_image: mask_image.clone(),
+                mask_gradient: mask_gradient.clone(),
             });
         }
         (layers, explicit)

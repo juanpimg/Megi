@@ -357,6 +357,8 @@ pub struct BackgroundLayer {
     /// literal in `computed/chunk3.rs` stays untouched. CSS Masking 1 §6.1
     /// currently supports one image layer, stored on every layer for lookup.
     pub mask_image: Option<String>,
+    /// Parsed `mask-image` gradient (CSS Masking 1 §6.1), applied as an alpha mask.
+    pub mask_gradient: Option<std::sync::Arc<Gradient>>,
 }
 
 impl Default for BackgroundLayer {
@@ -371,6 +373,7 @@ impl Default for BackgroundLayer {
             clip: BackgroundClip::BorderBox,
             attachment: BackgroundAttachment::Scroll,
             mask_image: None,
+            mask_gradient: None,
         }
     }
 }

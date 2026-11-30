@@ -1,5 +1,34 @@
 use super::*;
 
+/// Rasterizes a `mask-image` gradient into an RGBA alpha mask (#2332).
+///
+/// The mask image is sized to the box's border box (capped to keep one mask from
+/// allocating an unbounded pixmap); gradient alpha is what `mask-mode: alpha` masks with.
+fn gradient_mask_bitmap(
+    border: Rect,
+    gradient: &std::sync::Arc<megi_css::Gradient>,
+) -> Option<megi_display::MaskImage> {
+    let width = border.width.ceil().clamp(1.0, 4096.0) as u32;
+    let height = border.height.ceil().clamp(1.0, 4096.0) as u32;
+    let mut list = DisplayList::new();
+    list.items.push(DisplayItem::Gradient {
+        rect: Rect::new(0.0, 0.0, width as f32, height as f32),
+        gradient: std::sync::Arc::clone(gradient),
+    });
+    let config = megi_raster::RenderConfig {
+        transparent: true,
+        ..megi_raster::RenderConfig::default()
+    };
+    let pixmap = crate::rasterize_display_list_with_config(&list, width, height, config);
+    let mut data = Vec::with_capacity((width as usize).saturating_mul(height as usize) * 4);
+    for pixel in pixmap.pixels {
+        data.extend_from_slice(&[pixel.r, pixel.g, pixel.b, pixel.a]);
+    }
+    megi_image::RgbaImage::new(width, height, data)
+        .ok()
+        .map(std::sync::Arc::new)
+}
+
 /// Builds the four computed border sides of a box (CSS order: top, right,
 /// bottom, left), zeroing the width of `none`/`hidden` sides (CSS 2.2 §8.5.3).
 fn border_sides(
@@ -119,13 +148,20 @@ pub(super) fn paint_background_border(
     let mask_bitmap = if background_is_propagated {
         None
     } else {
-        style
-            .background_layers
-            .first()
-            .and_then(|layer| layer.mask_image.as_deref())
-            .and_then(|url| resources.backgrounds.get(url))
-            .filter(|image| !image.is_empty())
-            .map(std::sync::Arc::clone)
+        style.background_layers.first().and_then(|layer| {
+            if let Some(url) = layer.mask_image.as_deref() {
+                resources
+                    .backgrounds
+                    .get(url)
+                    .filter(|image| !image.is_empty())
+                    .map(std::sync::Arc::clone)
+            } else {
+                layer
+                    .mask_gradient
+                    .as_ref()
+                    .and_then(|gradient| gradient_mask_bitmap(border_box, gradient))
+            }
+        })
     };
     // `background-clip: text`: the background color/images are composited through
     // the glyph mask of the box's text descendants, scoped strictly to the
