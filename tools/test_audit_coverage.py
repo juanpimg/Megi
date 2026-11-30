@@ -229,6 +229,34 @@ class CheckTests(unittest.TestCase):
         rows = [row("crates/a/src/lib.rs", status="pending")]
         self.assertEqual(self._check(rows), 1)
 
+    def test_rejects_exempt_on_readable_source(self) -> None:
+        # #2443: `exempt` cannot be used to skip reading a source file.
+        rows = [row("crates/a/src/lib.rs", status="exempt")]
+        self.assertEqual(self._check(rows), 1)
+
+    def test_generate_requeues_exempt_rows_whose_category_became_readable(self) -> None:
+        # #2443: a generated/binary row reclassified as source must go back to
+        # pending instead of keeping its previous exemption.
+        audit_coverage.write_ledger(
+            [row("crates/a/src/lib.rs", category="generated", phase="-",
+                 status="exempt", auditor="", date="")]
+        )
+        self.assertEqual(audit_coverage.cmd_generate(argparse.Namespace()), 0)
+        generated = audit_coverage.read_ledger()
+        self.assertEqual(generated[0]["category"], "src")
+        self.assertEqual(generated[0]["status"], "pending")
+        self.assertEqual(generated[0]["auditor"], "")
+
+    def test_mark_refuses_exempt_on_readable_source(self) -> None:
+        # #2443: --mark exempt must not bypass the reading requirement.
+        audit_coverage.write_ledger([row("crates/a/src/lib.rs")])
+        args = argparse.Namespace(
+            path="crates/a/src/lib.rs", status="exempt", auditor="x",
+            date="2026-11-30", findings="", notes="",
+        )
+        self.assertEqual(audit_coverage.cmd_mark(args), 2)
+        self.assertEqual(audit_coverage.read_ledger()[0]["status"], "covered")
+
     def test_rejects_pending_exempt_rows(self) -> None:
         self._scope = [("tests/fixtures/x.png", "binary", "-")]
         self._counts = {"tests/fixtures/x.png": 0}

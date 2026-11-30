@@ -216,6 +216,13 @@ def cmd_generate(_args: argparse.Namespace) -> int:
         elif old["status"] == "pending" and category in NOT_READ_CATEGORIES:
             # A category can change when files are added to a directory.
             old = initial_row(category)
+        elif category not in NOT_READ_CATEGORIES and (
+            old["category"] != category or old["status"] == "exempt"
+        ):
+            # #2443: a readable file must never inherit an `exempt` stamp from a
+            # previous binary/generated classification, and a category change
+            # invalidates the old review. It goes back to the pending queue.
+            old = initial_row(category)
         rows.append(
             {
                 "path": path,
@@ -243,6 +250,19 @@ def cmd_mark(args: argparse.Namespace) -> int:
         return 2
     touched = 0
     skipped = 0
+    if args.status == "exempt":
+        readable = [
+            row["path"]
+            for row in rows
+            if row["path"].startswith(args.path) and row["category"] not in NOT_READ_CATEGORIES
+        ]
+        if readable:
+            print(
+                f"refusing to mark readable files exempt (#2443): {readable[0]}"
+                f"{'' if len(readable) == 1 else f' (+{len(readable) - 1} more)'}",
+                file=sys.stderr,
+            )
+            return 2
     for row in rows:
         if not row["path"].startswith(args.path):
             continue
@@ -331,6 +351,10 @@ def cmd_check(args: argparse.Namespace) -> int:
             problems.append(f"{path}: unknown status {row['status']!r}")
         elif row["status"] == "covered" and (not row["auditor"] or not row["date"]):
             problems.append(f"{path}: covered without auditor/date")
+        elif row["status"] == "exempt" and category not in NOT_READ_CATEGORIES:
+            # #2443: `exempt` is a property of the category (binary/vendored/
+            # generated), never a way to skip reading a source or tool file.
+            problems.append(f"{path}: exempt is only valid for never-read categories")
         elif row["status"] == "pending":
             # #1759: a file nobody has read is work for the audit. The ledger
             # must reach zero pending rows before the gate can pass, regardless
