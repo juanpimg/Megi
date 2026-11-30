@@ -1,6 +1,5 @@
 //! Public request helpers (buffered/streaming/multiplexed) and the h2c upgrade.
 
-use crate::http::validate_request_headers;
 
 use super::*;
 
@@ -190,6 +189,37 @@ pub fn request_many<S: Read + Write>(
     get_many(stream, requests, limits)
 }
 
+/// Validates one caller header of the HTTP/1.1 upgrade head (RFC 9110 §5.1/§5.5).
+/// Kept local to `h2` rather than importing `crate::http::headers`: `http` already
+/// depends on `h2`, so importing it back would close a module cycle.
+fn valid_upgrade_header(name: &str, value: &str) -> bool {
+    let name_ok = !name.is_empty()
+        && name.bytes().all(|byte| {
+            byte.is_ascii_alphanumeric()
+                || matches!(
+                    byte,
+                    b'!' | b'#'
+                        | b'$'
+                        | b'%'
+                        | b'&'
+                        | b'\''
+                        | b'*'
+                        | b'+'
+                        | b'-'
+                        | b'.'
+                        | b'^'
+                        | b'_'
+                        | b'`'
+                        | b'|'
+                        | b'~'
+                )
+        });
+    name_ok
+        && !value
+            .bytes()
+            .any(|byte| byte == 0x7f || (byte < 0x20 && byte != b'\t'))
+}
+
 /// Opt-in cleartext HTTP/2 upgrade (`Upgrade: h2c`, RFC 7540 §3.2).
 ///
 /// Sends an HTTP/1.1 `GET` with `Upgrade: h2c` and `HTTP2-Settings` (the same
@@ -234,8 +264,7 @@ pub fn h2c_request<S: Read + Write>(
          HTTP2-Settings: {}\r\n",
         base64_url_nopad(&settings.payload)
     );
-    let mut emitted = Vec::with_capacity(extra_headers.len());
-    for (name, value) in extra_headers {
+    let mut framed_bytes = 0usize;    for (name, value) in extra_headers {
         let lower = name.to_ascii_lowercase();
         if matches!(
             lower.as_str(),
@@ -248,16 +277,22 @@ pub fn h2c_request<S: Read + Write>(
         ) {
             continue;
         }
-        emitted.push((name.clone(), value.clone()));
-        head.push_str(name);
+        // RFC 9110 §5.1/§5.5: field names/values cannot contain CR, LF or NUL. The
+        // upgrade head is HTTP/1.1 framing, so caller headers need the same validation
+        // as `fetch_once` and the pooled path before a single byte is written (#2358).
+        if !valid_upgrade_header(name, value) {
+            return Err(FetchError::InvalidRequestHeader(format!(
+                "invalid value for request header `{name}`"
+            )));
+        }
+        framed_bytes = framed_bytes.saturating_add(name.len() + value.len() + 4);        head.push_str(name);
         head.push_str(": ");
         head.push_str(value);
         head.push_str("\r\n");
     }
-    // RFC 9110 §5.1/§5.3: the upgrade head is framed by hand, so validate exactly the
-    // headers emitted here (and their total size) before any byte reaches the socket (#2358).
-    validate_request_headers(&emitted, limits.max_header_block)?;
-    head.push_str("\r\n");
+    if framed_bytes > limits.max_header_block {
+        return Err(FetchError::HeadersTooLarge);
+    }    head.push_str("\r\n");
     stream.write_all(head.as_bytes()).map_err(map_io)?;
     stream.flush().map_err(map_io)?;
 

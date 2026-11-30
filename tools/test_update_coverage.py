@@ -560,6 +560,7 @@ class GateFreshnessTests(unittest.TestCase):
         for rel_path in (
             "crates/html/src/lib.rs",
             "crates/css/src/lib.rs",
+            "crates/render/src/lib.rs",
             "crates/test_harness/src/lib.rs",
             "tests/html5lib-tests/tree.dat",
             "tests/wpt/css/syntax.html",
@@ -581,6 +582,17 @@ class GateFreshnessTests(unittest.TestCase):
                     ok,
                     f"gate evidence must reject verified_commit predating {rel_path}: {reason}",
                 )
+
+    def test_gate_paths_are_shared_with_freshness_checker(self) -> None:
+        # #2444: both §6 checks must use the same list; otherwise a render
+        # change can keep coverage evidence fresh while freshness reports STALE.
+        from tools import check_conformance_freshness
+
+        self.assertEqual(
+            check_conformance_freshness.GATE_PATHS,
+            update_coverage.GATE_RELEVANT_PATHS,
+        )
+        self.assertIn("crates/render/", update_coverage.GATE_RELEVANT_PATHS)
 
     def test_gate_accepts_head_commit(self) -> None:
         (self.root / "crates/html/src/lib.rs").write_text("// html v2\n", encoding="utf-8")

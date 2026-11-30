@@ -111,6 +111,11 @@ informa (sin compilar) si el sello está obsoleto frente a cambios en
 
 ## 7. Dependencias, métricas y entrega
 - Diseño de specs vivas (WHATWG/W3C/RFC); prohíbido inventar algoritmos.
+- Dependencias Python de herramientas (ninguna compila Rust): `python3-pil` para
+  `tools/visual_parity*.py` y `python3-lxml` sólo para los subcomandos HTML de
+  `tools/whatwg_spec.py` (`toc`, `section`, `errors`); `fetch` y `entities` y
+  `--help` funcionan sin lxml. El caché de specs se valida por tamaño **y**
+  SHA-256 (`<archivo>.sha256`).
 - Nueva dependencia externa: solo transporte/cripto/ventana/tipografía de bajo
   nivel, previa lectura de `docs/ARCHITECTURE.md` §3.1 y aprobación.
 - Si cambia el inventario de archivos: `tools/audit_coverage.py --generate` y

@@ -57,6 +57,27 @@ class CompareTests(unittest.TestCase):
         self.assertEqual(visual_parity.compare_images(self.a, self.b, 16)["changed_pixels"], 0)
         self.assertEqual(visual_parity.compare_images(self.a, self.b, 4)["changed_pixels"], 16)
 
+    def test_blue_only_difference_uses_max_per_channel(self) -> None:
+        from PIL import Image
+
+        # #2447: luminance weights blue at ~0.114, so a +50 blue delta used to
+        # look like ~6 and disappear under --threshold 16.
+        Image.new("RGB", (4, 4), (10, 10, 10)).save(self.a)
+        Image.new("RGB", (4, 4), (10, 10, 60)).save(self.b)
+        report = visual_parity.compare_images(self.a, self.b, 16)
+        self.assertEqual(report["changed_pixels"], 16)
+        self.assertEqual(report["changed_pct"], 100.0)
+        self.assertEqual(report["diff_bbox"], (0, 0, 4, 4))
+
+    def test_threshold_boundary_uses_max_channel_not_luminance(self) -> None:
+        from PIL import Image
+
+        Image.new("RGB", (2, 2), (0, 0, 0)).save(self.a)
+        Image.new("RGB", (2, 2), (0, 0, 16)).save(self.b)
+        self.assertEqual(visual_parity.compare_images(self.a, self.b, 16)["changed_pixels"], 0)
+        Image.new("RGB", (2, 2), (0, 0, 17)).save(self.b)
+        self.assertEqual(visual_parity.compare_images(self.a, self.b, 16)["changed_pixels"], 4)
+
     def test_size_mismatch_is_a_typed_error(self) -> None:
         from PIL import Image
 

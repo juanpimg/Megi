@@ -55,6 +55,10 @@ ISSUE_BASE = "https://github.com/juanpimg/Megi/issues/"
 GATE_RELEVANT_PATHS = (
     "crates/html/",
     "crates/css/",
+    # #2444: render changes invalidate the conformance stamp just like html/css.
+    # This tuple is the single source of truth, also imported by
+    # tools/check_conformance_freshness.py so §6's two checks cannot disagree.
+    "crates/render/",
     "crates/test_harness/",
     "tests/html5lib-tests/",
     "tests/wpt/",

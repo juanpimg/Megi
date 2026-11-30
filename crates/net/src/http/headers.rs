@@ -39,7 +39,7 @@ const FORBIDDEN_REQUEST_HEADERS: &[&str] = &["host"];
 /// other control byte except HTAB. Both checks are required before the header is framed:
 /// a CR/LF in either field would start a new header line, and a duplicate `Host` or
 /// `Content-Length` would change how the peer interprets the request.
-pub(super) fn validate_request_header(name: &str, value: &str) -> Result<(), FetchError> {
+pub(crate) fn validate_request_header(name: &str, value: &str) -> Result<(), FetchError> {
     if name.is_empty() || !name.bytes().all(is_token_byte) {
         return Err(FetchError::InvalidRequestHeader(
             "invalid request header name".to_owned(),

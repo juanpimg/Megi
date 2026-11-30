@@ -167,3 +167,93 @@ mod write_timeout_tests {
         );
     }
 }
+
+#[cfg(test)]
+mod transfer_coding_tests {
+    use std::io::Write;
+    use std::net::{Shutdown, TcpListener};
+    use std::thread::JoinHandle;
+    use std::time::Duration;
+
+    use crate::compression::testing::gzip_stored;
+    use crate::error::FetchError;
+    use crate::http::{FetchOptions, fetch, fetch_streaming};
+    use crate::url::Url;
+
+    fn chunked(bytes: &[u8]) -> Vec<u8> {
+        let mut out = format!("{:X}\r\n", bytes.len()).into_bytes();
+        out.extend_from_slice(bytes);
+        out.extend_from_slice(b"\r\n0\r\n\r\n");
+        out
+    }
+
+    fn serve(response: Vec<u8>) -> (u16, JoinHandle<()>) {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+        let port = listener.local_addr().expect("addr").port();
+        let handle = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().expect("accept");
+            stream.write_all(&response).expect("response");
+            stream.flush().expect("flush");
+            stream.shutdown(Shutdown::Write).expect("shutdown");
+        });
+        (port, handle)
+    }
+
+    fn options() -> FetchOptions {
+        FetchOptions {
+            connect_timeout: Duration::from_secs(2),
+            read_timeout: Duration::from_secs(2),
+            ..FetchOptions::default()
+        }
+    }
+
+    /// RFC 9112 §6.3 / RFC 9110 §8.4: transfer codings before the final `chunked`
+    /// must be decoded by the recipient (#2356).
+    #[test]
+    fn gzip_before_chunked_is_decoded_by_buffered_fetch() {
+        let encoded = gzip_stored(b"transfer codings are decoded");
+        let mut response = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: gzip, chunked\r\n\r\n".to_vec();
+        response.extend(chunked(&encoded));
+        let (port, server) = serve(response);
+        let url = Url::parse(&format!("http://127.0.0.1:{port}/")).expect("url");
+        let result = fetch(&url, &options()).expect("fetch");
+        assert_eq!(result.body, b"transfer codings are decoded");
+        server.join().expect("server");
+    }
+
+    #[test]
+    fn gzip_before_chunked_is_decoded_by_streaming_fetch() {
+        let encoded = gzip_stored(b"streamed transfer codings");
+        let mut response = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: gzip, chunked\r\n\r\n".to_vec();
+        response.extend(chunked(&encoded));
+        let (port, server) = serve(response);
+        let url = Url::parse(&format!("http://127.0.0.1:{port}/")).expect("url");
+        let mut delivered = Vec::new();
+        let result = fetch_streaming(&url, &options(), &mut |chunk| {
+            delivered.extend_from_slice(chunk);
+            Ok(())
+        })
+        .expect("streaming fetch");
+        assert_eq!(result.status, 200);
+        assert_eq!(delivered, b"streamed transfer codings");
+        assert!(
+            result.body.is_empty(),
+            "streamed body must not also be buffered"
+        );
+        server.join().expect("server");
+    }
+
+    #[test]
+    fn unknown_transfer_coding_is_a_typed_error() {
+        let response =
+            b"HTTP/1.1 200 OK\r\nTransfer-Encoding: frobnicate, chunked\r\n\r\n0\r\n\r\n".to_vec();
+        let (port, server) = serve(response);
+        let url = Url::parse(&format!("http://127.0.0.1:{port}/")).expect("url");
+        let error = fetch(&url, &options()).expect_err("unknown transfer coding must fail");
+        assert!(
+            matches!(error, FetchError::ContentEncoding(_)),
+            "expected ContentEncoding, got {error:?}"
+        );
+        server.join().expect("server");
+    }
+}

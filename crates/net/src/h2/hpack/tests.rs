@@ -139,3 +139,24 @@ fn rejects_invalid_input() {
     assert!(decoder.decode(&[0x40, 0x01, b'A']).is_err()); // uppercase name
     assert!(decoder.decode(&[0x00, 0x05]).is_err()); // truncated name
 }
+
+/// RFC 7541 §5.2: HPACK strings are octet sequences and RFC 9113 §8.2.1 permits
+/// obs-text (%x80-FF) in field values — a non-UTF-8 value must not be a COMPRESSION_ERROR.
+#[test]
+fn decodes_obs_text_field_values_without_a_compression_error() {
+    // Literal without indexing, new name "x-test", value 0xE9 0xF1 (Latin-1 "éñ").
+    let block = [
+        0x00, 0x06, b'x', b'-', b't', b'e', b's', b't', 0x02, 0xE9, 0xF1,
+    ];
+    let headers = Decoder::default()
+        .decode(&block)
+        .expect("obs-text in a field value is legal");
+    assert_eq!(headers, vec![("x-test".to_owned(), "éñ".to_owned())]);
+
+    // Names stay ASCII-only: the validity check is applied after decoding.
+    let mut decoder = Decoder::default();
+    assert!(
+        decoder.decode(&[0x00, 0x02, 0xE9, b'x', 0x00]).is_err(),
+        "a non-ASCII field name must still be rejected"
+    );
+}

@@ -1,12 +1,19 @@
 #!/usr/bin/env python3
 """Tests for the architecture linter (Task 0.1 RED fixture)."""
 
+import subprocess
+import sys
 import unittest
+from pathlib import Path
 
 try:
     from tools import check_arch
-except ImportError:  # RED: the module is implemented in Task 0.2
-    check_arch = None
+except ImportError:  # direct invocation: tools/ is sys.path[0], the repo root is not
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    try:
+        from tools import check_arch
+    except ImportError:  # RED: the module is implemented in Task 0.2
+        check_arch = None
 
 
 class TestCheckArchPredicates(unittest.TestCase):
@@ -202,10 +209,6 @@ class TestAliasedCrateImports(unittest.TestCase):
         )
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class TestOversizedTestFiles(unittest.TestCase):
     """#2253: AGENTS.md §4 caps every .rs file, including crates/*/tests/."""
 
@@ -235,3 +238,27 @@ class TestOversizedTestFiles(unittest.TestCase):
             any("crates/dummy/tests/big.rs" in v and "lines (max" in v for v in violations),
             f"oversized test file not reported: {violations}",
         )
+
+
+class DirectInvocationTests(unittest.TestCase):
+    """#2450: running the file directly must discover every test class."""
+
+    def test_direct_run_includes_the_last_test_class(self) -> None:
+        result = subprocess.run(
+            # Select only the last class: running the whole file here would
+            # recurse into this test itself.
+            [sys.executable, str(Path(__file__).resolve()), "TestOversizedTestFiles", "-v"],
+            capture_output=True,
+            text=True,
+        )
+        output = result.stdout + result.stderr
+        self.assertEqual(result.returncode, 0, output)
+        self.assertIn(
+            "TestOversizedTestFiles.test_scan_includes_tests_directory_for_size",
+            output,
+            f"direct invocation skipped the last test class: {output}",
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

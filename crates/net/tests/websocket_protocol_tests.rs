@@ -299,3 +299,30 @@ fn websocket_send_honors_write_timeout_independently() {
         "write timeout took {elapsed:?} instead of ~50ms"
     );
 }
+
+/// RFC 6455 §4.1: a browser client MUST include `Origin` in the upgrade request so
+/// the server can apply origin-based authorization (#2359).
+#[test]
+fn ws_upgrade_emits_origin_from_fetch_options() {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+    let port = listener.local_addr().expect("addr").port();
+    let server = std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().expect("accept");
+        let request = read_request_head(&mut stream);
+        let response = handshake_101(&request);
+        let _ = stream.write_all(response.as_bytes());
+        let _ = stream.flush();
+        request
+    });
+    let url = parse_ws_url(&format!("ws://127.0.0.1:{port}/")).expect("url");
+    let opts = FetchOptions {
+        origin: Some("https://app.example".to_owned()),
+        ..FetchOptions::default()
+    };
+    let _client = WebSocketClient::connect(&url, &opts).expect("connect");
+    let request = server.join().expect("server");
+    assert!(
+        request.contains("Origin: https://app.example\r\n"),
+        "upgrade must carry the caller's serialized Origin: {request:?}"
+    );
+}

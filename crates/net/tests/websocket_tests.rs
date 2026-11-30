@@ -444,3 +444,46 @@ fn websocket_wrapper_recv_bytes_returns_binary() {
 // #1858: RFC 6455 §8.1 fragmented UTF-8 (code point split across frames).
 #[path = "websocket_tests/fragmented_utf8.rs"]
 mod fragmented_utf8;
+
+/// WHATWG URL §3.6: brackets are part of host *serialization*, not the hostname used
+/// for DNS or TLS SNI (RFC 6455 §4.1/§4.2, RFC 6066 §3). The `Host` header keeps them.
+#[test]
+fn ws_ipv6_loopback_strips_brackets_for_dns_but_not_for_host_header() {
+    let listener = TcpListener::bind("[::1]:0").expect("bind IPv6 loopback");
+    let port = listener.local_addr().expect("addr").port();
+    let server = std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().expect("accept");
+        let request = read_head(&mut stream);
+        assert!(
+            request.contains(&format!("Host: [::1]:{port}\r\n")),
+            "Host header must keep IPv6 brackets: {request:?}"
+        );
+        let key = request
+            .lines()
+            .find_map(|line| {
+                line.split_once(':')
+                    .filter(|(name, _)| name.eq_ignore_ascii_case("Sec-WebSocket-Key"))
+                    .map(|(_, value)| value.trim().to_owned())
+            })
+            .expect("client key");
+        let response = format!(
+            "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {}\r\n\r\n",
+            accept_value(&key)
+        );
+        stream
+            .write_all(response.as_bytes())
+            .expect("handshake response");
+        assert_eq!(read_frame(&mut stream), b"ping");
+        stream
+            .write_all(&[0x81, 0x04, b'p', b'o', b'n', b'g'])
+            .expect("pong frame");
+        let _ = stream.flush();
+    });
+    let url = megi_net::websocket::parse_ws_url(&format!("ws://[::1]:{port}/")).expect("ws url");
+    let mut client =
+        megi_net::websocket::WebSocketClient::connect(&url, &megi_net::FetchOptions::default())
+            .expect("IPv6 loopback WebSocket must connect");
+    client.send_text("ping").expect("send");
+    assert_eq!(client.recv().expect("recv").payload, b"pong");
+    server.join().expect("server");
+}

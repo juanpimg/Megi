@@ -433,6 +433,46 @@ fn h2c_requires_opt_in() {
     drop(listener);
 }
 
+/// RFC 9110 §5.1/§5.5: field values cannot contain CR/LF/NUL. The h2c upgrade must
+/// validate caller headers before framing them, like `fetch_once` and the pooled path (#2358).
+#[test]
+fn h2c_request_rejects_crlf_injection_before_writing_any_bytes() {
+    let (listener, authority) = listener();
+    let server = std::thread::spawn(move || {
+        let mut stream = accept(&listener);
+        stream
+            .set_read_timeout(Some(Duration::from_millis(200)))
+            .expect("timeout");
+        let mut wire = Vec::new();
+        let mut buffer = [0u8; 1024];
+        loop {
+            match stream.read(&mut buffer) {
+                Ok(0) | Err(_) => break,
+                Ok(count) => wire.extend_from_slice(&buffer[..count]),
+            }
+        }
+        wire
+    });
+    let mut stream = TcpStream::connect(&authority).expect("connect");
+    let limits = Limits {
+        allow_h2c: true,
+        ..Limits::default()
+    };
+    let headers = vec![("X-Test".to_owned(), "safe\r\nInjected: yes".to_owned())];
+    let error = h2c_request(&mut stream, &authority, "/", &headers, &limits)
+        .expect_err("CRLF injection must be rejected before the upgrade head is framed");
+    assert!(
+        matches!(error, FetchError::InvalidRequestHeader(_)),
+        "expected InvalidRequestHeader, got {error:?}"
+    );
+    drop(stream);
+    let wire = server.join().expect("server");
+    assert!(
+        wire.is_empty(),
+        "no bytes of the injected head may reach the wire: {wire:?}"
+    );
+}
+
 #[test]
 fn enable_push_setting_matches_the_limits() {
     let authority = spawn_server(|stream| {

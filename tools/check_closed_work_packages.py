@@ -38,7 +38,13 @@ def validate(data: dict, ancestor_check=None) -> list[str]:
             problems.append(f"{table_id}: duplicate id")
         seen.add(identifier)
         commit = str(entry.get("commit", ""))
-        if commit and HEX.match(commit) and ancestor_check is not None:
+        # #2453: validate the stamp *before* using it. A malformed value must
+        # fail the gate instead of silently skipping `git merge-base`.
+        if commit and not HEX.fullmatch(commit):
+            problems.append(
+                f"{table_id}: invalid commit {commit!r}: expected 7-40 lowercase hex characters"
+            )
+        elif commit and ancestor_check is not None:
             if not ancestor_check(commit):
                 problems.append(f"{table_id}: commit {commit} is not an ancestor of HEAD")
     return problems

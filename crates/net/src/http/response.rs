@@ -1,6 +1,8 @@
 //! Response parsing: status line, headers, `Content-Length`, body reading and decoding.
 
-use crate::compression::{AcceptEncoding, CompressionLimits, ContentEncoding, decode_body};
+use crate::compression::{
+    AcceptEncoding, CompressionLimits, ContentEncoding, decode_body, decode_transfer_codings,
+};
 use crate::error::FetchError;
 
 use super::chunked::ConnReader;
@@ -162,6 +164,64 @@ pub(super) fn content_length(headers: &Headers) -> Result<Option<usize>, FetchEr
     Ok(Some(length))
 }
 
+fn header_value<'a>(headers: &'a Headers, name: &str) -> Option<&'a str> {
+    headers
+        .iter()
+        .find(|(header_name, _)| header_name.eq_ignore_ascii_case(name))
+        .map(|(_, value)| value.as_str())
+}
+
+/// Parses the `Transfer-Encoding` list into `(chunked, earlier_codings)`.
+///
+/// RFC 9112 §6.1 requires `chunked` to be the final coding; RFC 9110 §8.4 applies
+/// the codings in order, so the recipient decodes the earlier ones in reverse (#2356).
+pub(super) fn transfer_codings(
+    headers: &Headers,
+) -> Result<(bool, Vec<ContentEncoding>), FetchError> {
+    let Some(value) = header_value(headers, "transfer-encoding") else {
+        return Ok((false, Vec::new()));
+    };
+    let mut codings = Vec::new();
+    let mut chunked = false;
+    for token in value.split(',') {
+        let token = token.trim();
+        if token.is_empty() {
+            continue;
+        }
+        if token.eq_ignore_ascii_case("chunked") {
+            if chunked {
+                return Err(FetchError::InvalidResponse(
+                    "duplicate chunked transfer coding".to_owned(),
+                ));
+            }
+            chunked = true;
+            continue;
+        }
+        if chunked {
+            return Err(FetchError::InvalidResponse(
+                "chunked must be the final transfer coding".to_owned(),
+            ));
+        }
+        let coding = if token.eq_ignore_ascii_case("gzip") || token.eq_ignore_ascii_case("x-gzip") {
+            ContentEncoding::Gzip
+        } else if token.eq_ignore_ascii_case("deflate") {
+            ContentEncoding::Deflate
+        } else if token.eq_ignore_ascii_case("br") {
+            ContentEncoding::Brotli
+        } else if token.eq_ignore_ascii_case("identity") {
+            ContentEncoding::Identity
+        } else {
+            return Err(FetchError::ContentEncoding(format!(
+                "unsupported transfer coding `{token}`"
+            )));
+        };
+        if coding != ContentEncoding::Identity {
+            codings.push(coding);
+        }
+    }
+    Ok((chunked, codings))
+}
+
 pub(super) fn read_body(
     reader: &mut ConnReader,
     status: u16,
@@ -171,28 +231,27 @@ pub(super) fn read_body(
     if (100..200).contains(&status) || status == 204 || status == 304 {
         return Ok((Vec::new(), Vec::new()));
     }
-    let header = |name: &str| {
-        headers
-            .iter()
-            .find(|(header_name, _)| header_name.eq_ignore_ascii_case(name))
-            .map(|(_, value)| value.as_str())
-    };
-    let chunked = header("transfer-encoding").is_some_and(|value| {
-        value
-            .split(',')
-            .any(|token| token.trim().eq_ignore_ascii_case("chunked"))
-    });
-    if chunked {
-        return reader.read_chunked(options.max_response_bytes, options.max_header_bytes);
-    }
-    if let Some(length) = content_length(headers)? {
+    let (chunked, codings) = transfer_codings(headers)?;
+    let (body, trailers) = if chunked {
+        reader.read_chunked(options.max_response_bytes, options.max_header_bytes)?
+    } else if let Some(length) = content_length(headers)? {
         if length > options.max_response_bytes {
             return Err(FetchError::ResponseTooLarge);
         }
-        return Ok((reader.read_exact_body(length)?, Vec::new()));
+        (reader.read_exact_body(length)?, Vec::new())
+    } else {
+        (
+            reader.read_to_end_capped(options.max_response_bytes)?,
+            Vec::new(),
+        )
+    };
+    let limits = CompressionLimits::new(
+        options.compression_limits.max_output,
+        options.compression_limits.max_ratio,
+    );
+    let body = decode_transfer_codings(&codings, body, limits)?;
+    if body.len() > options.max_response_bytes {
+        return Err(FetchError::ResponseTooLarge);
     }
-    Ok((
-        reader.read_to_end_capped(options.max_response_bytes)?,
-        Vec::new(),
-    ))
+    Ok((body, trailers))
 }
