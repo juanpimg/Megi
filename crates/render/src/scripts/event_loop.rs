@@ -178,8 +178,10 @@ pub(crate) fn run_event_loop(
         }
         if runtime.pending_timers() == 0 {
             if runtime.has_websockets() {
-                for _ in 0..100 {
-                    std::thread::sleep(std::time::Duration::from_millis(5));
+                // #2376: deterministic profile — pump a bounded number of times without
+                // wall-clock sleeps. Real socket delivery happens on the transport's own
+                // thread and is observed by later renders/ticks.
+                for _ in 0..8 {
                     runtime.poll_websockets();
                     drain_microtasks(runtime, warnings);
                     if !runtime.has_websockets() {
@@ -220,6 +222,50 @@ pub(crate) fn run_event_loop(
 #[cfg(all(test, feature = "js"))]
 mod tests {
     use super::*;
+
+    struct IdleTransport;
+
+    impl megi_js::host::WebSocketTransport for IdleTransport {
+        fn send(&mut self, _text: &str) -> Result<(), megi_js::JsError> {
+            Ok(())
+        }
+        fn poll(&mut self) -> Vec<megi_js::host::WebSocketEvent> {
+            Vec::new()
+        }
+        fn close(&mut self) {}
+    }
+
+    // #2376: an open WebSocket must not turn the deterministic loop into wall-clock
+    // sleeping (it used to block up to 500 ms per drain).
+    #[test]
+    fn open_websockets_do_not_sleep_on_the_wall_clock() {
+        let doc = megi_html::parse_document("<!doctype html><html><body></body></html>", false);
+        let mut runtime = megi_js::JsRuntime::with_document(doc, "https://app.example/t".into())
+            .expect("runtime");
+        runtime.set_websocket_provider(std::sync::Arc::new(|_url| {
+            Ok(Box::new(IdleTransport) as Box<dyn megi_js::host::WebSocketTransport>)
+        }));
+        runtime
+            .eval(
+                "var ws = new WebSocket('wss://app.example/socket');",
+                "ws.js",
+            )
+            .expect("open socket");
+        assert!(runtime.has_websockets(), "socket must be open");
+        let limits = ScriptingLimits::default();
+        let mut state = EventLoopState {
+            virtual_time_ms: VIRTUAL_EPOCH_MS,
+            ..EventLoopState::default()
+        };
+        let mut warnings = Vec::new();
+        let started = std::time::Instant::now();
+        run_event_loop(&mut runtime, &limits, &mut state, &mut warnings);
+        assert!(
+            started.elapsed() < std::time::Duration::from_millis(250),
+            "event loop slept on an open socket: {:?}",
+            started.elapsed()
+        );
+    }
 
     /// #1826: a self-`postMessage` handler that re-posts must consume the `max_tasks`
     /// budget. Without counting `run_frame_tasks` deliveries, the loop spins delivering
