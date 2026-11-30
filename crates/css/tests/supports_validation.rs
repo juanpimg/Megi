@@ -29,7 +29,7 @@ fn probe(condition: &str) -> bool {
 
 #[test]
 fn invalid_length_values_are_unsupported() {
-    assert!(probe("(width: bananas)") == false);
+    assert!(!probe("(width: bananas)"));
     assert!(probe("not (width: bananas)"));
     assert!(probe("(width: 10px)"));
 }
@@ -51,7 +51,7 @@ fn invalid_numeric_values_are_false() {
 #[test]
 fn valid_keyword_values_are_kept() {
     assert!(probe("(display: grid)"));
-    assert!(probe("(display: bananas)") == false);
+    assert!(!probe("(display: bananas)"));
     assert!(probe("(white-space: nowrap)"));
     assert!(probe("(font-family: SomeFont)"));
 }

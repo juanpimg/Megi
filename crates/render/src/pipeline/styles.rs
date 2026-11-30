@@ -286,7 +286,13 @@ pub(crate) fn finalize_resolved_styles(
     }
 
     if let Some(from_styles) = transition_from {
-        megi_css::cascade::apply_transitions_to_styles(doc, from_styles, styles, time_ms as f32);
+        megi_css::cascade::apply_transitions_to_styles(
+            doc,
+            from_styles,
+            styles,
+            collection,
+            time_ms as f32,
+        );
     }
     megi_css::cascade::apply_animations_to_styles(doc, styles, collection, time_ms as f32);
     megi_css::apply_animations_to_pseudo_styles(pseudo_styles, collection, time_ms as f32);
