@@ -328,7 +328,13 @@ pub fn h2c_request<S: Read + Write>(
         return Ok(None);
     }
     let request = H2Request::get("http", authority, target, extra_headers);
-    let mut results = request_many(stream, &[request], limits)?;
+    let mut session = Session::new(stream, vec![request], limits, None);
+    session.run_h2c_upgraded()?;
+    let mut results: Vec<Result<H2Response, FetchError>> = session
+        .results
+        .into_iter()
+        .map(|result| result.expect("all upgrade requests resolved"))
+        .collect();
     match results.pop() {
         Some(result) => result.map(Some),
         None => Err(h2_error("h2c upgrade produced no response")),

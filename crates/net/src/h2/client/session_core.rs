@@ -100,6 +100,80 @@ impl<'a, S: Read + Write> Session<'a, S> {
         Ok(())
     }
 
+    /// Drives an h2c-upgraded connection (RFC 7540 §3.2).
+    ///
+    /// The HTTP/1.1 request that triggered the `101` *is* stream 1 and is already
+    /// half-closed (local), so only the preface + SETTINGS are sent; opening stream 1
+    /// again with a fresh HEADERS would be a PROTOCOL_ERROR (#2354).
+    pub(super) fn run_h2c_upgraded(&mut self) -> Result<(), FetchError> {
+        if self.requests.is_empty() {
+            return Ok(());
+        }
+        let max_streams = u32::try_from(self.limits.max_concurrent_streams).unwrap_or(u32::MAX);
+        let initial_window = self.limits.initial_window_size.min(0x7fff_ffff);
+        self.stream.write_all(CONNECTION_PREFACE).map_err(map_io)?;
+        self.stream.flush().map_err(map_io)?;
+        send_frame(
+            self.stream,
+            &Frame::settings(&[
+                (
+                    settings::ENABLE_PUSH,
+                    if self.limits.enable_server_push { 1 } else { 0 },
+                ),
+                (settings::MAX_CONCURRENT_STREAMS, max_streams),
+                (settings::INITIAL_WINDOW_SIZE, initial_window),
+                (
+                    settings::MAX_FRAME_SIZE,
+                    self.limits.max_frame_size.max(DEFAULT_MAX_FRAME_SIZE),
+                ),
+                (settings::HEADER_TABLE_SIZE, 4096),
+                (
+                    settings::MAX_HEADER_LIST_SIZE,
+                    u32::try_from(self.limits.max_header_list_size).unwrap_or(u32::MAX),
+                ),
+            ]),
+        )?;
+        // Stream 1 was the HTTP/1.1 GET: adopt it as half-closed(local), no body,
+        // and start new streams at 3.
+        self.remaining.clear();
+        self.next_stream_id = 3;
+        self.opened_stream_ids.insert(1);
+        self.stream_weights.insert(1, 1);
+        self.streams.insert(
+            1,
+            OpenStream {
+                request_index: 0,
+                status: None,
+                headers: Vec::new(),
+                body: Vec::new(),
+                receive_window: i64::from(self.limits.initial_window_size),
+                send_window: self.peer_initial_window,
+                got_headers: false,
+                pending_body: None,
+                awaiting_continue: false,
+                trailers: Vec::new(),
+                request_trailers: Vec::new(),
+            },
+        );
+        loop {
+            if self.all_done() {
+                for stream_id in self.pushed_streams.keys().copied().collect::<Vec<_>>() {
+                    self.discard_pushed(stream_id);
+                }
+                break;
+            }
+            let Some(frame) =
+                FrameReader::new(&mut *self.stream, self.limits.max_frame_size).read_frame()?
+            else {
+                return Err(h2_error(
+                    "connection closed before all HTTP/2 responses completed",
+                ));
+            };
+            self.handle_frame(frame)?;
+        }
+        Ok(())
+    }
+
     pub(super) fn all_done(&self) -> bool {
         self.remaining.is_empty() && self.streams.is_empty()
     }
