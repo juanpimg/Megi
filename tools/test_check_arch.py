@@ -143,21 +143,30 @@ class TestCheckArchPredicates(unittest.TestCase):
         # DAG makes the gate enforce a crate that no longer exists.
         self.assertNotIn("shell", check_arch.allowed_edges())
 
-    def test_dev_sh_all_includes_coverage_and_audit_gates(self):
-        # #2205: `dev.sh all` must run the same coverage and audit checks as `dev.sh lint`.
+    def test_dev_sh_all_matches_agents_section_6(self):
+        # #2404: `dev.sh all` must run the literal §6 list (with --locked and
+        # --strict), not a weaker subset that still prints "All checks passed!".
         from pathlib import Path
 
         text = Path("tools/dev.sh").read_text(encoding="utf-8")
-        lint_section = text[text.index("    lint)") : text.index("    doc)")]
-        all_section = text[text.index("    all)") : text.index("    -h|--help)")]
         for required in (
-            "update_progress.py --check --no-gate --no-count",
+            "cargo fmt --all -- --check",
+            "cargo clippy --workspace --all-targets --locked -- -D warnings",
+            "cargo check --workspace --all-targets --locked",
+            "cargo check --workspace --no-default-features --locked",
+            "cargo test --workspace --locked",
+            "cargo test -p megi-webview --no-default-features --locked",
+            "cargo run --release -p megi-test-harness -- --summary",
+            "check_arch.py",
+            "check_docs_links.py",
+            "update_progress.py --check",
             "update_coverage.py --check",
-            "audit_coverage.py --check",
+            "audit_coverage.py --check --strict",
         ):
             with self.subTest(gate=required):
-                self.assertIn(required, lint_section)
-                self.assertIn(required, all_section)
+                self.assertIn(required, text)
+        self.assertNotIn("--no-gate", text)
+        self.assertNotIn("audit_coverage.py --check\n", text)
 
 
 class TestAliasedCrateImports(unittest.TestCase):
@@ -262,3 +271,13 @@ class DirectInvocationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CiRunsAgentsGates(unittest.TestCase):
+    def test_ci_runs_no_default_check_and_deslop(self) -> None:
+        # #2396/#2397: the §6 no-default check and the §8 deslop gate are blocking steps.
+        from pathlib import Path
+
+        workflow = Path(".github/workflows/ci.yml").read_text(encoding="utf-8")
+        self.assertIn("cargo check --workspace --no-default-features --locked", workflow)
+        self.assertIn("deslop-please --allow .deslop-please.allow", workflow)

@@ -102,6 +102,10 @@ jobs:
         run: python3 tools/update_progress.py --check --no-gate
       - name: Coverage freshness (capability manifest + artifacts)
         run: python3 tools/update_coverage.py --check
+      # #2398: `update_progress.py --check` runs with --no-gate here, so the
+      # conformance stamp itself needs an explicit freshness check.
+      - name: Conformance stamp freshness
+        run: python3 tools/check_conformance_freshness.py --strict
       # The audit ledger is the durable record of the line-by-line review: it must
       # know every tracked file and fail when one changes without being re-read
       # (docs/audit/README.md).
@@ -220,6 +224,18 @@ jobs:
         run: cargo fmt --all -- --check
       - name: Clippy (deny warnings)
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      # #2396: AGENTS §6 lists both workspace checks explicitly.
+      - name: Workspace checks (default and no-default features)
+        run: |
+          cargo check --workspace --all-targets --locked
+          cargo check --workspace --no-default-features --locked
+      # #2397: the deslop-please gate from AGENTS §8 must block CI too.
+      - name: Architecture smell gate (deslop-please)
+        run: |
+          if ! command -v deslop-please >/dev/null 2>&1; then
+            cargo install deslop-please --locked
+          fi
+          deslop-please --allow .deslop-please.allow
       # Enforces the crate DAG, forbidden ownership patterns and file-size caps
       # from docs/superpowers/specs/2026-11-18-megi-modular-architecture-design.md.
       - name: Architecture DAG and file-size check

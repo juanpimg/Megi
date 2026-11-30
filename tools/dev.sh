@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# Local mirror of the AGENTS.md §6 verification list.
+#
+# `all` must mean exactly what §6 says: every command, with its exit code
+# surfaced. Use `check_no_compile_gates.py` when the disk is tight (#2404).
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -9,50 +13,51 @@ if [ "$#" -gt 1 ]; then
     exit 1
 fi
 
+run() {
+    echo "==> $*"
+    "$@"
+    echo "    exit=$?"
+}
+
+static_gates() {
+    run cargo fmt --all -- --check
+    run cargo clippy --workspace --all-targets --locked -- -D warnings
+    run python3 tools/check_arch.py
+    run python3 tools/check_docs_links.py
+    run python3 tools/update_progress.py --check
+    run python3 tools/update_coverage.py --check
+    run python3 tools/audit_coverage.py --check --strict
+    run python3 tools/check_no_compile_gates.py
+}
+
 cmd="${1:-all}"
 
 case "$cmd" in
     check)
-        cargo check --workspace --all-targets
+        run cargo check --workspace --all-targets --locked
+        run cargo check --workspace --no-default-features --locked
         ;;
     test)
-        cargo test --workspace
+        run cargo test --workspace --locked
+        run cargo test -p megi-webview --no-default-features --locked
         ;;
     lint)
-        cargo fmt --all -- --check
-        cargo clippy --workspace --all-targets -- -D warnings
-        python3 tools/check_docs_links.py
-        python3 tools/check_arch.py
-        cargo check -p megi-webview --no-default-features
-        cargo test -p megi-webview --no-default-features
-        python3 tools/update_progress.py --check --no-gate --no-count
-        python3 tools/update_coverage.py --check
-        python3 tools/audit_coverage.py --check
+        static_gates
         ;;
     doc)
-        cargo doc --workspace --no-deps
+        run cargo doc --workspace --no-deps --locked
         ;;
     report)
-        cargo run -p megi-test-harness -- --summary
+        run cargo run -p megi-test-harness -- --summary
         ;;
     all)
-        echo "==> [1/5] Checking formatting..."
-        cargo fmt --all -- --check
-        echo "==> [2/5] Running clippy across workspace..."
-        cargo clippy --workspace --all-targets -- -D warnings
-        python3 tools/check_docs_links.py
-        python3 tools/check_arch.py
-        cargo check -p megi-webview --no-default-features
-        cargo test -p megi-webview --no-default-features
-        python3 tools/update_progress.py --check --no-gate --no-count
-        python3 tools/update_coverage.py --check
-        python3 tools/audit_coverage.py --check
-        echo "==> [3/5] Running closed-loop workspace tests..."
-        cargo test --workspace
-        echo "==> [4/5] Building workspace documentation..."
-        cargo doc --workspace --no-deps
-        echo "==> [5/5] Running conformance gate (test_harness --summary)..."
-        cargo run -p megi-test-harness -- --summary
+        static_gates
+        run cargo check --workspace --all-targets --locked
+        run cargo check --workspace --no-default-features --locked
+        run cargo test --workspace --locked
+        run cargo test -p megi-webview --no-default-features --locked
+        run cargo test --workspace --doc --locked
+        run cargo run --release -p megi-test-harness -- --summary
         echo "==> All checks passed!"
         ;;
     -h|--help)
