@@ -52,11 +52,15 @@ impl Document {
         if !self.can_have_children(parent_id) {
             return Err(DomError::CannotHaveChildren(parent_id));
         }
-        // #1728 / DOM §4.2.3: "If referenceChild is node, then set referenceChild to node's
-        // next sibling". Inserting a node before itself is a successful no-op, not an error.
-        if reference == Some(new_child_id) {
-            return Ok(new_child_id);
-        }
+        // #1728/#2316 / DOM §4.2.3: "If referenceChild is node, then set referenceChild
+        // to node's next sibling", then continue with the normal insertion. For a node
+        // that is already in place this is a no-op; for the last child of another parent
+        // the new reference is `None`, so the node is moved here.
+        let reference = if reference == Some(new_child_id) {
+            self.node(new_child_id).next_sibling
+        } else {
+            reference
+        };
         let inserted = match reference {
             Some(reference_id) => {
                 if self.slot_of(reference_id).is_none() {

@@ -99,10 +99,8 @@ pub(crate) fn node_insert_before(
         Some(value) if !value.is_null_or_undefined() => Some(argument_node(args, 1, context)?),
         _ => None,
     };
-    if reference == Some(new_node) {
-        // DOM spec: inserting a node before itself is a no-op.
-        return wrap_node(context, new_node);
-    }
+    // DOM pre-insert handles `insertBefore(node, node)` itself (the reference becomes
+    // the node's next sibling), including moving a last child from another parent.
     let inserted = with_context_host(context, |host| {
         host.document
             .insert_node(parent, new_node, reference)

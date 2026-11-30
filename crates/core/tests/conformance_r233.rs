@@ -136,3 +136,40 @@ fn compare_document_position_is_linear_on_deep_branches() {
         "descendant must be CONTAINS | PRECEDING of its ancestor"
     );
 }
+
+// #2316 / WHATWG DOM §4.2.3 pre-insert: when `child` is the node itself, the
+// reference becomes the node's next sibling and insertion continues.
+#[test]
+fn insert_before_self_keeps_position_and_moves_last_child() {
+    let mut document = Document::new();
+    let root = document.root();
+    let parent = document.create_element(Namespace::Html, "ul", vec![]);
+    document.append_child(root, parent);
+    let a = document.create_element(Namespace::Html, "li", vec![]);
+    let b = document.create_element(Namespace::Html, "li", vec![]);
+    document.append_child(parent, a);
+    document.append_child(parent, b);
+
+    // Already before its next sibling: order is unchanged.
+    document
+        .insert_before_child(parent, a, Some(a))
+        .expect("self insert on a first child");
+    let mut children = Vec::new();
+    let mut next = document.node(parent).first_child;
+    while let Some(current) = next {
+        children.push(current);
+        next = document.node(current).next_sibling;
+    }
+    assert_eq!(children, vec![a, b]);
+
+    // A last child of another parent becomes an append (next sibling is None).
+    let other = document.create_element(Namespace::Html, "div", vec![]);
+    document.append_child(root, other);
+    let x = document.create_element(Namespace::Html, "span", vec![]);
+    document.append_child(other, x);
+    document
+        .insert_before_child(parent, x, Some(x))
+        .expect("moving a last child before itself appends");
+    assert_eq!(document.node(x).parent, Some(parent));
+    assert_eq!(document.node(parent).last_child, Some(x));
+}
