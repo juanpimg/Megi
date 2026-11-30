@@ -150,6 +150,10 @@ pub fn collect_frames_with_context(
         // pipeline scales the frame's display-item rect via `RasterScale::apply`.
         child_options.raster_scale = 1.0;
         child_options.encode_png = false;
+        // ADR-007: `width`/`height` above are CSS px and `FrameRender::size` stays CSS.
+        // Rasterize the child at 1:1 so its buffer matches those dimensions; the
+        // frame bitmap is resampled when blitted into the parent's padding box.
+        child_options.raster_scale = 1.0;
         child_options.host_events = Vec::new();
         child_options.host_dom_events = Vec::new();
         child_options.form_post = None;

@@ -187,6 +187,42 @@ pub(crate) fn draw_text_cached(
     font_italic: bool,
     baseline: f32,
 ) -> bool {
+    draw_text_cached_with_spacing(
+        pixmap,
+        cache,
+        database,
+        text,
+        rect,
+        color,
+        font_size,
+        font_family,
+        font_weight,
+        font_italic,
+        baseline,
+        0.0,
+        0.0,
+    )
+}
+
+/// Draws a shaped run with CSS `letter-spacing` / `word-spacing` applied to the
+/// pen between glyphs (CSS Text 3 §2/§3). Zero spacing keeps every existing
+/// display list byte-identical.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn draw_text_cached_with_spacing(
+    pixmap: &mut Pixmap,
+    cache: &mut TextCache,
+    database: &FontDatabase,
+    text: &str,
+    rect: Rect,
+    color: Color,
+    font_size: f32,
+    font_family: &str,
+    font_weight: u16,
+    font_italic: bool,
+    baseline: f32,
+    letter_spacing: f32,
+    word_spacing: f32,
+) -> bool {
     if color.a == 0 || text.is_empty() {
         return true;
     }
@@ -225,12 +261,28 @@ pub(crate) fn draw_text_cached(
 
     for glyph in &run.glyphs {
         let advance = glyph.x_advance;
+        // CSS Text 3 §2/§3: spacing is inserted between characters; `word-spacing`
+        // only after whitespace. HarfBuzz clusters are byte offsets into `text`.
+        let spacing = if letter_spacing.is_finite() {
+            letter_spacing
+        } else {
+            0.0
+        } + if word_spacing.is_finite()
+            && text
+                .as_bytes()
+                .get(glyph.cluster as usize)
+                .is_some_and(u8::is_ascii_whitespace)
+        {
+            word_spacing
+        } else {
+            0.0
+        };
         let Some(face_index) = face_indices.get(glyph.font).copied().flatten() else {
-            pen_x += advance;
+            pen_x += advance + spacing;
             continue;
         };
         let Ok(glyph_id) = u16::try_from(glyph.glyph_id) else {
-            pen_x += advance;
+            pen_x += advance + spacing;
             continue;
         };
         // Device origin of the glyph mask. `fonts` documents the mask top-left
@@ -253,7 +305,7 @@ pub(crate) fn draw_text_cached(
         if drawn {
             cache.stats.glyphs_drawn += 1;
         }
-        pen_x += advance;
+        pen_x += advance + spacing;
     }
     true
 }

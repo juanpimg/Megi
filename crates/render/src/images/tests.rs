@@ -4,6 +4,38 @@ use super::*;
 use megi_net::{FetchOptions, ResourceLoader};
 
 #[cfg(test)]
+#[cfg(test)]
+mod cap_tests {
+    use super::*;
+
+    #[test]
+    fn configurable_max_images_replaces_the_hardcoded_collection_cap() {
+        // `RenderOptions::max_images` is the configurable budget: refs beyond it
+        // must be counted as capped, never silently dropped by a separate literal.
+        const COUNT: usize = 1100;
+        const PNG: &str = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAGUlEQVR42mP4z8DwH4SRIJoAlA8kIBhDAABiGiPd9wZR1QAAAABJRU5ErkJggg==";
+        let mut html = String::from("<body>");
+        for _ in 0..COUNT {
+            html.push_str("<img src=\"");
+            html.push_str(PNG);
+            html.push_str("\">");
+        }
+        html.push_str("</body>");
+        let document = megi_html::parse_document(&html, false);
+        let base = megi_net::Url::parse("file:///tmp/page.html").expect("base URL");
+        let mut loader = ResourceLoader::with_options(FetchOptions::default());
+        let limits = ImageLimits {
+            max_images: 1200,
+            ..ImageLimits::default()
+        };
+        let mut warnings = Vec::new();
+        let loaded = load_images(&document, &base, &mut loader, false, limits, &mut warnings);
+        assert_eq!(loaded.loaded, COUNT, "all images fit the configured budget");
+        assert_eq!(loaded.capped, 0, "no reference was silently discarded");
+    }
+}
+
+#[cfg(test)]
 mod dedup_tests {
     use super::*;
 

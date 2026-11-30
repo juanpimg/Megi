@@ -204,6 +204,29 @@ fn direct_svg_navigation_renders_the_image() {
     assert!(!output.png.is_empty());
 }
 
+#[test]
+fn direct_svg_navigation_honors_raster_scale() {
+    // ADR-007: direct SVG navigation must use the same physical raster boundary
+    // as the HTML pipeline, while layout/display-list geometry stays in CSS px.
+    let url = file_url(&fixture_dir().join("assets/svg_red_circle.svg"));
+    let css = render_url(&url, &options()).expect("scale 1 SVG");
+    let scaled_options = RenderOptions {
+        raster_scale: 2.0,
+        ..options()
+    };
+    let hidpi = render_url(&url, &scaled_options).expect("scale 2 SVG");
+    assert_eq!((css.pixmap.width, css.pixmap.height), (800, 600));
+    assert_eq!((hidpi.pixmap.width, hidpi.pixmap.height), (1600, 1200));
+    assert_eq!(hidpi.display_list, css.display_list);
+    let css_red = count_color(&css.pixmap, RED);
+    let hidpi_red = count_color(&hidpi.pixmap, RED);
+    assert!(css_red > 800, "circle present at scale 1");
+    assert!(
+        hidpi_red > css_red * 3,
+        "scaled SVG must have ~4x the ink, got {hidpi_red} vs {css_red}"
+    );
+}
+
 // ---------------------------------------------------------------------------
 // Loopback HTTP server for Content-Type + sniffing coverage
 // ---------------------------------------------------------------------------

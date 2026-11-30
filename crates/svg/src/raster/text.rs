@@ -3,6 +3,10 @@
 use super::*;
 use crate::text::{TextAnchor, TextSpec};
 
+/// Bounded stroke radius: a hostile `stroke-width` must not turn one glyph into
+/// an unbounded dilation loop (SVG 1.1 §20.2; per-glyph anti-DoS cap).
+const MAX_TEXT_STROKE_RADIUS: f32 = 16.0;
+
 /// Draws a `<text>` element: per-glyph advance positioning (no shaping/kerning),
 /// `text-anchor`, `letter-spacing`, font size/weight/style and fill/stroke.
 pub(crate) type TextPathSegment = (f32, (f32, f32), (f32, f32));
@@ -99,15 +103,27 @@ pub(crate) fn draw_text(
         megi_fonts::FontStyle::Normal
     };
     let spacing = spec.letter_spacing * scale;
-    let char_count = spec.text.chars().count().max(1) as f32;
-    let measured = database
-        .measure_text(&family_refs, spec.font_weight, style, size, &spec.text)
-        .unwrap_or(0.0);
-    let total = measured + spacing * (char_count - 1.0).max(0.0);
+    // SVG 1.1 §20.4: `text-anchor` must use the advance of the painted glyph run.
+    // Measuring with a separate unshaped estimate drifts from the mask advances
+    // used below (font fallback/scale differences), shifting CJK and mixed runs.
+    // Rasterize once, accumulate the exact same advances for placement and anchoring.
+    let mut masks: Vec<(char, megi_fonts::GlyphMask)> = Vec::new();
+    let mut natural = 0.0f32;
+    for character in spec.text.chars() {
+        let Ok(mask) =
+            database.rasterize_char(&family_refs, spec.font_weight, style, size, character)
+        else {
+            continue;
+        };
+        natural += mask.advance + spacing;
+        if spec.text_path.is_none() {
+            masks.push((character, mask));
+        }
+    }
     let anchor_shift = match spec.anchor {
         TextAnchor::Start => 0.0,
-        TextAnchor::Middle => total * 0.5,
-        TextAnchor::End => total,
+        TextAnchor::Middle => natural * 0.5,
+        TextAnchor::End => natural,
     };
     canvas.clear_coverage();
     if let Some(text_path) = &spec.text_path {
@@ -122,14 +138,6 @@ pub(crate) fn draw_text(
             } else {
                 text_path.start_offset
             };
-            let mut natural = 0.0f32;
-            for character in spec.text.chars() {
-                if let Ok(mask) =
-                    database.rasterize_char(&family_refs, spec.font_weight, style, size, character)
-                {
-                    natural += mask.advance + spacing;
-                }
-            }
             let length_scale = spec
                 .text_length
                 .filter(|target| *target > 0.0 && natural > 0.0)
@@ -189,15 +197,10 @@ pub(crate) fn draw_text(
     } else {
         let (start_x, baseline_y) = matrix.apply(spec.x + spec.dx, spec.y + spec.dy);
         let mut pen_x = start_x - anchor_shift;
-        for character in spec.text.chars() {
+        for (_character, mask) in masks {
             if !pen_x.is_finite() {
                 break;
             }
-            let Ok(mask) =
-                database.rasterize_char(&family_refs, spec.font_weight, style, size, character)
-            else {
-                continue;
-            };
             canvas.add_mask(pen_x + mask.left, baseline_y + mask.top, &mask);
             pen_x += mask.advance + spacing;
         }
@@ -232,8 +235,14 @@ pub(crate) fn draw_text(
             viewport,
         )
     {
-        let radius = ((spec.stroke_width * scale) * 0.5).round().clamp(1.0, 8.0) as i32;
-        canvas.dilate_coverage(radius);
+        // SVG 1.1 §20.2: stroke is the expanded glyph contour, not a dilated
+        // version of the already-filled coverage. Composite fill first, then
+        // replace the coverage with the contour ring for the stroke (#2371).
+        let radius = ((spec.stroke_width * scale) * 0.5)
+            .round()
+            .clamp(1.0, MAX_TEXT_STROKE_RADIUS) as i32;
+        let contour = canvas.stroke_coverage(radius);
+        canvas.coverage = contour;
         canvas.composite_paint(&stroked, spec.stroke_opacity * spec.opacity, &context)?;
     }
     Ok(())

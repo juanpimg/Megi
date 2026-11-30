@@ -58,7 +58,7 @@
 //!
 //! * **CSS inside the SVG**: `<style>` blocks (`type="text/css"`, including
 //!   `<![CDATA[…]]>`) with type/class/id compound selectors, descendant
-//!   combinators and selector lists, applied with simple specificity (inline
+//!   descendant/child combinators and selector lists, applied with simple specificity (inline
 //!   style > id > class > type > presentation attribute) and source order.
 //!   Supported properties: `fill`, `stroke`, `fill-opacity`, `stroke-opacity`,
 //!   `stroke-width`, `stroke-linecap`, `stroke-linejoin`,

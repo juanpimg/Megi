@@ -97,6 +97,8 @@ pub(super) fn paint_input(
         // Fallback advance only; shaped runs use the font's real metrics.
         advance: font_size * 0.5,
         baseline: (rect.height + 0.7 * font_size) * 0.5,
+        letter_spacing: 0.0,
+        word_spacing: 0.0,
     });
     pop_clip_item(list, resources);
     resources.record(rect, layout_box.node_id(), HitKind::Text);

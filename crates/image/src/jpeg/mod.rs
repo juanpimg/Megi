@@ -15,8 +15,8 @@
 //! - restart intervals (`DRI` + `RSTn` markers, DC predictor reset);
 //! - grayscale (`1` component) and `YCbCr` (3 components); Adobe `APP14` transform `0`
 //!   (RGB) is honoured, `CMYK`/`YCCK` are rejected with a clear error;
-//! - nearest-neighbour chroma upsampling (4:4:4 is exact; 4:2:2/4:2:0 are documented as
-//!   blocky chroma — acceptable for photographs at the engine's current fidelity);
+//! - fancy 3:1 weighted chroma upsampling for 4:2:2/4:2:0 (ITU-T T.81, libjpeg parity);
+//!   4:4:4 is exact;
 //! - EXIF `APP1`/JFIF `APP0` are skipped by the JPEG decoder itself; **EXIF orientation**
 //!   (`IFD0` tag `0x0112`) is parsed by [`crate::exif`] and applied by [`crate::decode`]
 //!   after decoding (all eight orientations).

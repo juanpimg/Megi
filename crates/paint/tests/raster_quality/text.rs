@@ -14,6 +14,8 @@ fn test_text_cache_shapes_and_rasterizes_each_glyph_once() {
             font_italic: false,
             advance: 10.0,
             baseline: 14.0,
+            letter_spacing: 0.0,
+            word_spacing: 0.0,
         });
     }
 
@@ -60,6 +62,8 @@ fn test_offscreen_text_is_culled() {
         font_italic: false,
         advance: 10.0,
         baseline: 14.0,
+        letter_spacing: 0.0,
+        word_spacing: 0.0,
     });
     let (pixmap, stats) = rasterize_display_list_with_font_database_and_stats(
         &display_list,
@@ -90,6 +94,8 @@ fn test_glyph_masks_are_placed_on_the_baseline_not_top_aligned() {
             font_italic: false,
             advance: 0.0,
             baseline,
+            letter_spacing: 0.0,
+            word_spacing: 0.0,
         }],
     };
     let pixmap = rasterize_display_list_with_font_database(

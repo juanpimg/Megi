@@ -331,32 +331,47 @@ impl Canvas {
         }
     }
 
-    /// Dilates the coverage buffer by `radius` pixels (approximate text stroke).
-    pub(crate) fn dilate_coverage(&mut self, radius: i32) {
+    /// Coverage of a stroke contour: the morphological dilation of the glyph
+    /// coverage by a disc of `radius` pixels, minus the glyph itself.
+    ///
+    /// SVG 1.1 §20.2: a stroke is the glyph outline expanded by half the stroke
+    /// width. A square (Chebyshev) kernel produced visible square corners; a
+    /// Euclidean disc keeps the contour round. The result is disjoint from the
+    /// fill so fill and stroke can be composited separately (#2371).
+    pub(crate) fn stroke_coverage(&self, radius: i32) -> Vec<f32> {
+        let mut stroke = vec![0.0f32; self.coverage.len()];
         if radius <= 0 || self.width == 0 || self.height == 0 {
-            return;
+            return stroke;
         }
-        let source = self.coverage.clone();
-        for y in 0..self.height {
-            for x in 0..self.width {
-                let index = y * self.width + x;
-                if source[index] >= 1.0 {
+        let squared = i64::from(radius) * i64::from(radius);
+        for (index, &alpha) in self.coverage.iter().enumerate() {
+            if alpha <= 0.0 {
+                continue;
+            }
+            let x = (index % self.width) as i64;
+            let y = (index / self.width) as i64;
+            for dy in -radius..=radius {
+                let target_y = y + i64::from(dy);
+                if target_y < 0 || target_y >= self.height as i64 {
                     continue;
                 }
-                let mut best = source[index];
-                for dy in -radius..=radius {
-                    for dx in -radius..=radius {
-                        let sx = (x as i64).saturating_add(i64::from(dx));
-                        let sy = (y as i64).saturating_add(i64::from(dy));
-                        if sx < 0 || sy < 0 || sx >= self.width as i64 || sy >= self.height as i64 {
-                            continue;
-                        }
-                        best = best.max(source[sy as usize * self.width + sx as usize]);
+                for dx in -radius..=radius {
+                    let target_x = x + i64::from(dx);
+                    if target_x < 0
+                        || target_x >= self.width as i64
+                        || i64::from(dx) * i64::from(dx) + i64::from(dy) * i64::from(dy) > squared
+                    {
+                        continue;
                     }
+                    let target = target_y as usize * self.width + target_x as usize;
+                    stroke[target] = stroke[target].max(alpha);
                 }
-                self.coverage[index] = best;
             }
         }
+        for (target, source) in stroke.iter_mut().zip(&self.coverage) {
+            *target = (*target - *source).max(0.0);
+        }
+        stroke
     }
 
     /// Composites a gradient: evaluates the gradient at each covered pixel centre

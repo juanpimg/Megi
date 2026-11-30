@@ -84,9 +84,15 @@ pub(crate) fn normalize_charset_label(label: &str) -> Result<String, RenderError
 /// around `=` is accepted (`charset = "utf-8"`); only an exact `charset` parameter counts,
 /// so strings such as `xcharset=utf-8` do not match.
 pub fn charset_from_content_type(content_type: &str) -> Option<String> {
-    // Parse parameters properly (RFC 9110 §5.6): split on ';', trim OWS around
-    // name '=' value, handle quoted values.
-    for part in content_type.split(';').skip(1) {
+    charset_from_parameters(content_type, true)
+}
+
+/// Parses `charset` out of a semicolon-separated parameter list (RFC 9110 §5.6).
+///
+/// A `Content-Type` value starts with a media type that must be skipped; a bare
+/// `content` attribute value has no media type, so every segment is a parameter.
+fn charset_from_parameters(value: &str, skip_media_type: bool) -> Option<String> {
+    for part in value.split(';').skip(usize::from(skip_media_type)) {
         let part = part.trim();
         let Some((name, value)) = part.split_once('=') else {
             continue;
@@ -175,9 +181,12 @@ fn charset_from_css_declaration(bytes: &[u8]) -> Option<String> {
     Some(String::from_utf8_lossy(label).into_owned())
 }
 
-fn find_charset_attribute(tag: &str) -> Option<usize> {
+/// Finds an attribute name in a lowercased `<meta>` tag. WHATWG HTML §13.1.2.3
+/// requires whitespace before an attribute name, so names buried inside another
+/// attribute's value do not count.
+fn find_attribute(tag: &str, name: &str) -> Option<usize> {
     let mut from = 0;
-    while let Some(pos) = tag[from..].find("charset") {
+    while let Some(pos) = tag[from..].find(name) {
         let index = from + pos;
         // WHATWG HTML §13.2.3.2: a `;` parameter delimiter also introduces `charset`,
         // including the compact `text/html;charset=...` form (#2378).
@@ -190,6 +199,23 @@ fn find_charset_attribute(tag: &str) -> Option<usize> {
         from = index + 1;
     }
     None
+}
+
+/// Reads an attribute value from a lowercased tag, accepting quoted and unquoted values.
+fn attribute_value<'tag>(tag: &'tag str, name: &str) -> Option<&'tag str> {
+    let index = find_attribute(tag, name)?;
+    let rest = tag[index + name.len()..].trim_start();
+    let rest = rest.strip_prefix('=')?.trim_start();
+    if let Some(quote @ ('"' | '\'')) = rest.chars().next() {
+        let rest = &rest[quote.len_utf8()..];
+        let end = rest.find(quote)?;
+        Some(&rest[..end])
+    } else {
+        let end = rest
+            .find(|ch: char| ch.is_ascii_whitespace() || ch == '>')
+            .unwrap_or(rest.len());
+        Some(&rest[..end])
+    }
 }
 
 /// Prescans the first 1024 bytes for `<meta charset>` / `<meta http-equiv>` charset.
@@ -227,23 +253,31 @@ fn charset_from_meta(bytes: &[u8]) -> Option<String> {
         };
         let tag_end = meta_start + i;
         let tag = &haystack[meta_start..=tag_end];
-        if let Some(charset_pos) = find_charset_attribute(tag) {
+        let mut declared = None;
+        if let Some(charset_pos) = find_attribute(tag, "charset") {
             let rest = &tag[charset_pos + "charset".len()..];
             let rest = rest.trim_start();
-            // A `charset` substring without `=` (e.g. content="charset ...") is not a
-            // declaration: try the next `<meta>` rather than aborting the whole scan.
-            let Some(rest) = rest.strip_prefix('=') else {
-                search_start = tag_end + 1;
-                continue;
-            };
-            let rest = rest.trim_start_matches([' ', '"', '\'']);
-            let label: String = rest
-                .chars()
-                .take_while(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_' | '.'))
-                .collect();
-            if !label.is_empty() {
-                return Some(label);
+            // A `charset` substring without `=` is not a declaration.
+            if let Some(rest) = rest.strip_prefix('=') {
+                let rest = rest.trim_start_matches([' ', '"', '\'']);
+                let label: String = rest
+                    .chars()
+                    .take_while(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_' | '.'))
+                    .collect();
+                if !label.is_empty() {
+                    declared = Some(label);
+                }
             }
+        }
+        if declared.is_none()
+            && let Some(content) = attribute_value(tag, "content")
+        {
+            // WHATWG HTML §13.2.3.2: for `http-equiv=Content-Type`, the charset is a
+            // parameter of `content`; the semicolon needs no following whitespace.
+            declared = charset_from_parameters(content, false);
+        }
+        if let Some(label) = declared {
+            return Some(label);
         }
         search_start = tag_end + 1;
     }

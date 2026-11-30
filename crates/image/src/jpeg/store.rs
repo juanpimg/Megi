@@ -47,7 +47,58 @@ pub(crate) fn store_block(
     }
 }
 
-/// Converts component planes to RGB(A) with nearest-neighbour chroma upsampling.
+/// Position of a full-resolution sample inside one subsampled component sample.
+fn sub_position(coordinate: usize, sample: usize, max: usize) -> (usize, usize) {
+    if sample == 0 || max == 0 {
+        return (0, 0);
+    }
+    let scaled = coordinate.saturating_mul(sample);
+    (scaled / max, scaled % max)
+}
+
+/// Upsamples a component plane at luma coordinate `(x, y)`.
+///
+/// ITU-T T.81 4:2:0/4:2:2 streams carry fewer chroma samples; libjpeg's "fancy"
+/// upsampling weights neighbouring samples 3:1, removing the visible 16x16
+/// staircases of nearest-neighbour replication (#2366). 4:4:4 is unchanged.
+fn fancy_sample(plane: &FrameComponent, x: u32, y: u32, max_h: usize, max_v: usize) -> u8 {
+    let (column, fractional_x) = sub_position(x as usize, plane.h as usize, max_h);
+    let (row, fractional_y) = sub_position(y as usize, plane.v as usize, max_v);
+    let at = |col: usize, line: usize| -> f32 {
+        let col = col.min(plane.plane_width.saturating_sub(1));
+        let line = line.min(plane.plane_height.saturating_sub(1));
+        f32::from(plane.plane[line * plane.plane_width + col])
+    };
+    let horizontal = |line: usize| -> f32 {
+        let left = at(column, line);
+        if fractional_x == 0 {
+            left
+        } else {
+            let right = at(column + 1, line);
+            let weight = if max_h == 2 {
+                0.25
+            } else {
+                fractional_x as f32 / max_h.max(1) as f32
+            };
+            left * (1.0 - weight) + right * weight
+        }
+    };
+    if fractional_y == 0 {
+        return horizontal(row).round().clamp(0.0, 255.0) as u8;
+    }
+    let top = horizontal(row);
+    let bottom = horizontal(row + 1);
+    let weight = if max_v == 2 {
+        0.25
+    } else {
+        fractional_y as f32 / max_v.max(1) as f32
+    };
+    (top * (1.0 - weight) + bottom * weight)
+        .round()
+        .clamp(0.0, 255.0) as u8
+}
+
+/// Converts component planes to RGB(A) with fancy chroma upsampling.
 pub(crate) fn render_components(
     width: u32,
     height: u32,
@@ -85,12 +136,12 @@ pub(crate) fn render_components(
             let b;
             if let (Some(cb), Some(cr)) = (cb_plane, cr_plane) {
                 let yy = f32::from(sample(y_plane, x, y));
-                let cc_b = f32::from(sample(cb, x, y)) - 128.0;
-                let cc_r = f32::from(sample(cr, x, y)) - 128.0;
+                let cc_b = f32::from(fancy_sample(cb, x, y, max_h, max_v)) - 128.0;
+                let cc_r = f32::from(fancy_sample(cr, x, y, max_h, max_v)) - 128.0;
                 if srgb_direct {
                     r = sample(y_plane, x, y);
-                    g = sample(cb, x, y);
-                    b = sample(cr, x, y);
+                    g = fancy_sample(cb, x, y, max_h, max_v);
+                    b = fancy_sample(cr, x, y, max_h, max_v);
                 } else {
                     r = (yy + 1.402 * cc_r).round().clamp(0.0, 255.0) as u8;
                     g = (yy - 0.344_136 * cc_b - 0.714_136 * cc_r)

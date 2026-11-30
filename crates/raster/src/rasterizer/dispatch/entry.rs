@@ -214,8 +214,10 @@ pub(crate) fn paint_items(
                 font_italic,
                 advance,
                 baseline,
+                letter_spacing,
+                word_spacing,
             } => {
-                let rendered = draw_text_cached(
+                let rendered = draw_text_cached_with_spacing(
                     pixmap,
                     cache,
                     font_database,
@@ -227,6 +229,8 @@ pub(crate) fn paint_items(
                     *font_weight,
                     *font_italic,
                     *baseline,
+                    *letter_spacing,
+                    *word_spacing,
                 );
                 if !rendered {
                     pixmap.draw_text_run_fallback(

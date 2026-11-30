@@ -2,6 +2,54 @@
 use super::*;
 
 #[cfg(test)]
+mod chroma_upsampling_tests {
+    use super::*;
+
+    fn plane(id: u8, h: u32, v: u32, width: usize, values: &[u8]) -> FrameComponent {
+        FrameComponent {
+            id,
+            h,
+            v,
+            quant: 0,
+            dc_table: 0,
+            ac_table: 0,
+            plane: values.to_vec(),
+            plane_width: width,
+            plane_height: values.len() / width,
+            blocks_x: 0,
+            blocks_y: 0,
+            coeffs: None,
+            dc_pred: 0,
+        }
+    }
+
+    #[test]
+    fn chroma_is_interpolated_in_420() {
+        // ITU-T T.81 / libjpeg fancy upsampling: a 2x1 chroma edge must produce
+        // intermediate samples instead of two hard 2-pixel steps (#2366).
+        let y = plane(1, 2, 2, 6, &[128; 24]);
+        // Three chroma columns, both rows identical so only horizontal filtering matters.
+        let cb = plane(2, 1, 1, 3, &[110, 170, 140, 110, 170, 140]);
+        let cr = plane(3, 1, 1, 3, &[128; 6]);
+        let image = render_components(6, 4, &[y, cb, cr], 2, 2, None).expect("render");
+        let blue = |x| image.pixel(x, 1).expect("pixel")[2];
+        assert!((90..=100).contains(&blue(0)), "left sample: {}", blue(0));
+        assert!(
+            (115..=130).contains(&blue(1)),
+            "interpolated chroma at x=1: {}",
+            blue(1)
+        );
+        assert!((198..=206).contains(&blue(2)), "full sample: {}", blue(2));
+        assert!(
+            (185..=195).contains(&blue(3)),
+            "interpolated chroma at x=3: {}",
+            blue(3)
+        );
+        assert!((145..=155).contains(&blue(4)), "last sample: {}", blue(4));
+    }
+}
+
+#[cfg(test)]
 mod dequantize_overflow_tests {
     use super::*;
 

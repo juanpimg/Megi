@@ -1,6 +1,7 @@
 use super::{
-    Declaration, MAX_DECLARATIONS_PER_RULE, MAX_RULES, MAX_SELECTOR_PARTS, MAX_SELECTORS_PER_RULE,
-    MAX_STYLESHEET_BYTES, Selector, SimpleSelector, StyleRule,
+    Combinator, Declaration, MAX_DECLARATIONS_PER_RULE, MAX_RULES, MAX_SELECTOR_PARTS,
+    MAX_SELECTORS_PER_RULE, MAX_STYLESHEET_BYTES, Selector, SelectorPart, SimpleSelector,
+    StyleRule,
 };
 
 /// Parses a stylesheet into rules, skipping unsupported/invalid constructs.
@@ -98,17 +99,36 @@ pub(crate) fn parse_declarations(text: &str) -> Vec<Declaration> {
 }
 
 fn parse_selector(raw: &str) -> Option<Selector> {
+    // Selectors L4 §4.2: whitespace is a descendant combinator, `>` a child
+    // combinator. Keep the relation with each compound instead of flattening both.
+    let bytes = raw.as_bytes();
     let mut parts = Vec::new();
-    // `>` is treated as a descendant combinator (documented approximation).
-    for compound in raw.split(|c: char| c.is_ascii_whitespace() || c == '>') {
-        if compound.is_empty() {
+    let mut pending = Combinator::Descendant;
+    let mut start = 0usize;
+    for index in 0..=bytes.len() {
+        let separator =
+            index == bytes.len() || bytes[index].is_ascii_whitespace() || bytes[index] == b'>';
+        if !separator {
             continue;
         }
-        if parts.len() >= MAX_SELECTOR_PARTS {
-            // Fail closed: reject over-long selectors instead of silently truncating.
-            return None;
+        if index > start {
+            if parts.len() >= MAX_SELECTOR_PARTS {
+                // Fail closed: reject over-long selectors instead of silently truncating.
+                return None;
+            }
+            parts.push(SelectorPart {
+                compound: parse_simple_selector(&raw[start..index])?,
+                combinator: pending,
+            });
+            pending = Combinator::Descendant;
         }
-        parts.push(parse_simple_selector(compound)?);
+        if index < bytes.len() && bytes[index] == b'>' {
+            if pending == Combinator::Child {
+                return None; // `>>` is not a valid combinator.
+            }
+            pending = Combinator::Child;
+        }
+        start = index + 1;
     }
     if parts.is_empty() {
         return None;

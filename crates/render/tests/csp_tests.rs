@@ -235,6 +235,59 @@ fn csp_img_src_blocks_disallowed_images() {
 }
 
 #[test]
+fn csp_img_src_blocks_background_images() {
+    // CSP Level 3 §6.7.2.3: img-src governs CSS background-image too (#2372).
+    let bg_hits = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let hits_clone = std::sync::Arc::clone(&bg_hits);
+    let bg_listener = TcpListener::bind("127.0.0.1:0").expect("bind bg");
+    let bg_port = bg_listener.local_addr().expect("addr").port();
+    let _bg_handle = std::thread::spawn(move || {
+        if let Ok((_stream, _)) = bg_listener.accept() {
+            hits_clone.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        }
+    });
+
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind page");
+    let url = format!("http://{}/page.html", listener.local_addr().expect("addr"));
+    let page = format!(
+        "<html><head><meta http-equiv=\"Content-Security-Policy\" content=\"img-src 'self'\"></head>\
+        <body><div style=\"background-image:url(http://127.0.0.1:{bg_port}/bg.png);width:40px;height:40px\"></div></body></html>"
+    );
+    let handle = std::thread::spawn(move || {
+        let Ok((mut stream, _)) = listener.accept() else {
+            return;
+        };
+        let mut buf = [0u8; 1024];
+        let _ = stream.read(&mut buf);
+        let response = format!(
+            "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+            page.len(),
+            page
+        );
+        let _ = stream.write_all(response.as_bytes());
+        let _ = stream.flush();
+    });
+    let output = render_url(&url, &options()).expect("render");
+    assert_eq!(output.stats.background_images_loaded, 0);
+    assert_eq!(output.stats.background_images_failed, 1);
+    assert_eq!(
+        bg_hits.load(std::sync::atomic::Ordering::SeqCst),
+        0,
+        "blocked img-src must never connect to a third-party image host"
+    );
+    assert!(
+        output
+            .stats
+            .warnings
+            .iter()
+            .any(|w| w.contains("Content-Security-Policy")),
+        "expected CSP background warning: {:?}",
+        output.stats.warnings
+    );
+    handle.join().expect("server");
+}
+
+#[test]
 fn csp_connect_src_and_unsafe_eval_enforced_in_js() {
     let api_hits = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let hits_clone = std::sync::Arc::clone(&api_hits);

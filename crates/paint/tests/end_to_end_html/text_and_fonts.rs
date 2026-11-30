@@ -245,3 +245,59 @@ fn test_inline_block_background_image_paints() {
         "inline-block background not painted: {blue}px (#1884)"
     );
 }
+
+#[test]
+fn letter_spacing_extends_the_painted_glyph_run() {
+    // CSS Text 3 §3: letter-spacing is added between characters. The raster
+    // must advance the pen by it instead of ignoring the property (#2365).
+    let source = |spacing: u32| {
+        format!(
+            "<!doctype html><html><body style=\"margin:0;font-family:sans-serif;font-size:32px\">\
+             <span style=\"letter-spacing:{spacing}px\">iiii</span></body></html>"
+        )
+    };
+    let rightmost_ink = |spacing| {
+        let (pixmap, _) = render(&source(spacing), 400, 80);
+        let mut rightmost = 0;
+        for y in 0..pixmap.height {
+            for x in 0..pixmap.width {
+                if pixmap.pixel(x, y) != megi_css::Color::WHITE {
+                    rightmost = rightmost.max(x);
+                }
+            }
+        }
+        rightmost
+    };
+    let plain = rightmost_ink(0);
+    let spaced = rightmost_ink(16);
+    assert!(
+        spaced >= plain + 40,
+        "4 characters x 16px spacing must widen the inked run: {plain} -> {spaced}"
+    );
+
+    // `word-spacing` applies only to whitespace, once between the two words.
+    let words = |spacing: u32| {
+        format!(
+            "<!doctype html><html><body style=\"margin:0;font-family:sans-serif;font-size:32px\">\
+             <span style=\"word-spacing:{spacing}px\">i i</span></body></html>"
+        )
+    };
+    let rightmost_words = |spacing| {
+        let (pixmap, _) = render(&words(spacing), 400, 80);
+        let mut rightmost = 0;
+        for y in 0..pixmap.height {
+            for x in 0..pixmap.width {
+                if pixmap.pixel(x, y) != megi_css::Color::WHITE {
+                    rightmost = rightmost.max(x);
+                }
+            }
+        }
+        rightmost
+    };
+    let plain_words = rightmost_words(0);
+    let spaced_words = rightmost_words(24);
+    assert!(
+        spaced_words >= plain_words + 20,
+        "one 24px word-space must widen the run: {plain_words} -> {spaced_words}"
+    );
+}
