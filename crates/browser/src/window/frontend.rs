@@ -119,7 +119,8 @@ impl WindowApp {
             overflow_menu: None,
             hover_url: None,
             context_menu: None,
-            clipboard: String::new(),
+            clipboard: crate::platform::OsClipboard::detect(),
+            dialogs: crate::platform::OsDialogs::detect(),
             #[cfg(feature = "a11y")]
             accessibility_adapter: None,
             #[cfg(feature = "a11y")]

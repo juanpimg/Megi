@@ -227,10 +227,16 @@ impl WindowApp {
             }
             MenuAction::CopyLinkAddress => {
                 if let Some(url) = menu.target_link {
-                    self.clipboard = url.clone();
-                    self.notify(format!(
-                        "copied link address to the internal clipboard: {url}"
-                    ));
+                    let msg = match self.write_clipboard(&url) {
+                        crate::platform::ClipboardWriteOutcome::Native(backend) => format!(
+                            "copied link address to {} clipboard: {url}",
+                            backend.label()
+                        ),
+                        crate::platform::ClipboardWriteOutcome::FallbackMemory => {
+                            format!("copied link address to internal clipboard: {url}")
+                        }
+                    };
+                    self.notify(msg);
                 }
             }
             MenuAction::SaveImage => {

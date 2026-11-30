@@ -216,6 +216,7 @@ pub mod links;
 pub mod navigation;
 pub mod pages;
 pub mod pdf;
+pub mod platform;
 pub mod present;
 pub mod reader;
 pub mod refresh;

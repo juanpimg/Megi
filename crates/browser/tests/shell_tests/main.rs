@@ -11,6 +11,7 @@ mod find;
 mod forms;
 mod icons;
 mod misc;
+mod native_platform;
 mod options;
 mod pages;
 mod rail_tests;
