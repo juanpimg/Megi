@@ -168,6 +168,19 @@ pub struct CachedDocument {
     pub body: Vec<u8>,
 }
 
+/// Execution profile controlling single-threaded reproducibility vs multi-core
+/// stage parallelism (`M8`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ExecutionProfile {
+    /// Strict sequential execution across cascade, layout, paint, and raster
+    /// (default for CI/goldens).
+    #[default]
+    Deterministic,
+    /// Multi-threaded execution across independent subtrees and horizontal
+    /// raster bands using `std::thread::scope`. Produces byte-identical output.
+    Performance,
+}
+
 /// Configuration for [`render_url`].
 #[derive(Clone, Debug)]
 pub struct RenderOptions {
@@ -310,6 +323,22 @@ pub struct RenderOptions {
     /// changes within a single render still transition from pre-script styles.
     pub transition_from_styles:
         Option<Arc<std::collections::HashMap<megi_core::NodeId, megi_css::ComputedStyle>>>,
+    /// Execution profile (`Deterministic` default vs opt-in `Performance` parallelism).
+    pub execution_profile: ExecutionProfile,
+    /// Optional explicit worker thread cap when `execution_profile == ExecutionProfile::Performance`.
+    pub parallel_threads: Option<usize>,
+}
+
+impl ExecutionProfile {
+    /// Effective parallel worker count resolved from this profile and `parallel_threads`.
+    pub(crate) fn resolved_threads(self, parallel_threads: Option<usize>) -> usize {
+        match self {
+            Self::Deterministic => 1,
+            Self::Performance => parallel_threads
+                .unwrap_or_else(megi_css::default_parallel_threads)
+                .clamp(1, megi_css::DEFAULT_MAX_PARALLEL_WORKERS),
+        }
+    }
 }
 
 /// Target selector for a structured host-dispatched DOM/UI event (#1504).
@@ -422,6 +451,8 @@ impl Default for RenderOptions {
             device_pixel_ratio: 1.0,
             raster_scale: 1.0,
             transition_from_styles: None,
+            execution_profile: ExecutionProfile::Deterministic,
+            parallel_threads: None,
             host_dom_events: Vec::new(),
         }
     }

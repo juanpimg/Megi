@@ -42,8 +42,39 @@ pub fn build_display_list_with_images_and_backgrounds(
     images: &ImageStore,
     backgrounds: &BackgroundImages,
 ) -> DisplayList {
-    build_display_list_inner(root, viewport, images, backgrounds, None).0
+    build_display_list_inner(root, viewport, images, backgrounds, None, 1).0
 }
+
+/// Parallel variant of [`build_display_list`].
+pub fn build_display_list_parallel(
+    root: &LayoutBox,
+    viewport: Rect,
+    threads: usize,
+) -> DisplayList {
+    let images = ImageStore::new();
+    let backgrounds = BackgroundImages::new();
+    build_display_list_inner(root, viewport, &images, &backgrounds, None, threads).0
+}
+
+/// Parallel variant of [`build_display_list_with_hit_regions`].
+pub fn build_display_list_with_hit_regions_parallel(
+    root: &LayoutBox,
+    viewport: Rect,
+    images: &ImageStore,
+    backgrounds: &BackgroundImages,
+    threads: usize,
+) -> (DisplayList, Vec<HitRegion>) {
+    let collector = RefCell::new(RegionCollector::default());
+    build_display_list_inner(
+        root,
+        viewport,
+        images,
+        backgrounds,
+        Some(&collector),
+        threads,
+    )
+}
+
 /// Variant of [`build_display_list_with_images_and_backgrounds`] that also
 /// returns the [`HitRegion`] list used by the shell for clicks/hover.
 ///
@@ -56,7 +87,7 @@ pub fn build_display_list_with_hit_regions(
     backgrounds: &BackgroundImages,
 ) -> (DisplayList, Vec<HitRegion>) {
     let collector = RefCell::new(RegionCollector::default());
-    build_display_list_inner(root, viewport, images, backgrounds, Some(&collector))
+    build_display_list_inner(root, viewport, images, backgrounds, Some(&collector), 1)
 }
 /// Convenience hit-region variant without decoded images/backgrounds.
 pub fn build_display_list_and_hit_regions(
@@ -66,7 +97,7 @@ pub fn build_display_list_and_hit_regions(
     let images = ImageStore::new();
     let backgrounds = BackgroundImages::new();
     let collector = RefCell::new(RegionCollector::default());
-    build_display_list_inner(root, viewport, &images, &backgrounds, Some(&collector))
+    build_display_list_inner(root, viewport, &images, &backgrounds, Some(&collector), 1)
 }
 fn build_display_list_inner(
     root: &LayoutBox,
@@ -74,6 +105,7 @@ fn build_display_list_inner(
     images: &ImageStore,
     backgrounds: &BackgroundImages,
     regions: Option<&RefCell<RegionCollector>>,
+    parallel_threads: usize,
 ) -> (DisplayList, Vec<HitRegion>) {
     let effects_present = tree_has_effects(root);
     let resources = PaintResources {
@@ -82,6 +114,7 @@ fn build_display_list_inner(
         regions,
         viewport,
         effects_present,
+        parallel_threads: parallel_threads.max(1),
         // Fresh budget per pass: no global static to reset or share (#2296).
         text_mask_collectors: AtomicUsize::new(0),
     };

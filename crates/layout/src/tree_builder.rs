@@ -14,9 +14,11 @@ use crate::box_tree::{BoxType, LayoutBox, anonymous_style_from, is_collapsible_w
 mod box_for_node;
 mod cache;
 mod fixups;
+mod parallel;
 
 use box_for_node::build_box_for_node;
 use cache::{CounterScope, StyleCache};
+pub(crate) use parallel::build_layout_tree_internal_parallel;
 
 /// Builds the layout box tree for the document root element.
 pub fn build_layout_tree(

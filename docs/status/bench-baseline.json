@@ -462,6 +462,131 @@
           "detail": "200 shims × 100 getAttribute calls, no Rust bridge"
         }
       ]
+    },
+    "parallel-r38": {
+      "id": "parallel-r38",
+      "scope": "partial: measured rows only; the top-level rows stay the full-suite baseline",
+      "commit": "80a1ef94",
+      "date": "2026-11-30",
+      "method": "5 consecutive passes; per-row median of the 5 medians",
+      "machine": "12th Gen Intel(R) Core(TM) i7-12700H, 20 threads, rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+      "load_note": "1 min 4.59-4.80, 15 min 4.94-4.95",
+      "artifacts": "target/bench-r38-parallel-run1..5.json (not committed)",
+      "iterations": 5,
+      "warmup": 1,
+      "passes": 5,
+      "rows": [
+        {
+          "name": "parallel/layout-1mb-par",
+          "group": "parallel",
+          "median_ms": 35.214,
+          "median_range_ms": [
+            33.514,
+            40.217
+          ],
+          "p95_samples_ms": 40.483,
+          "detail": "28195 elementos, 8 hilos"
+        },
+        {
+          "name": "parallel/layout-1mb-seq",
+          "group": "parallel",
+          "median_ms": 58.443,
+          "median_range_ms": [
+            57.96,
+            68.336
+          ],
+          "p95_samples_ms": 69.143,
+          "detail": "28195 elementos, 1 hilo"
+        },
+        {
+          "name": "parallel/paint-dl-1mb-par",
+          "group": "parallel",
+          "median_ms": 9.747,
+          "median_range_ms": [
+            9.039,
+            10.615
+          ],
+          "p95_samples_ms": 10.995,
+          "detail": "35202 items, 8 hilos"
+        },
+        {
+          "name": "parallel/paint-dl-1mb-seq",
+          "group": "parallel",
+          "median_ms": 14.889,
+          "median_range_ms": [
+            14.263,
+            17.131
+          ],
+          "p95_samples_ms": 23.297,
+          "detail": "35202 items, 1 hilo"
+        },
+        {
+          "name": "parallel/pipeline-1mb-par",
+          "group": "parallel",
+          "median_ms": 96.63,
+          "median_range_ms": [
+            95.176,
+            102.892
+          ],
+          "p95_samples_ms": 115.661,
+          "detail": "1.00 MiB styles+layout+dl+raster 1280x1024, 8 hilos"
+        },
+        {
+          "name": "parallel/pipeline-1mb-seq",
+          "group": "parallel",
+          "median_ms": 152.562,
+          "median_range_ms": [
+            140.34,
+            167.691
+          ],
+          "p95_samples_ms": 173.314,
+          "detail": "1.00 MiB styles+layout+dl+raster 1280x1024, 1 hilo"
+        },
+        {
+          "name": "parallel/raster-1600x1200-par",
+          "group": "parallel",
+          "median_ms": 37.363,
+          "median_range_ms": [
+            35.775,
+            41.157
+          ],
+          "p95_samples_ms": 42.405,
+          "detail": "961 items → 1600x1200, 8 hilos"
+        },
+        {
+          "name": "parallel/raster-1600x1200-seq",
+          "group": "parallel",
+          "median_ms": 187.392,
+          "median_range_ms": [
+            184.246,
+            203.478
+          ],
+          "p95_samples_ms": 204.949,
+          "detail": "961 items → 1600x1200, 1 hilo"
+        },
+        {
+          "name": "parallel/style-10k-par",
+          "group": "parallel",
+          "median_ms": 9.846,
+          "median_range_ms": [
+            8.87,
+            13.754
+          ],
+          "p95_samples_ms": 14.58,
+          "detail": "10005 elementos, 8 hilos"
+        },
+        {
+          "name": "parallel/style-10k-seq",
+          "group": "parallel",
+          "median_ms": 17.908,
+          "median_range_ms": [
+            16.755,
+            17.962
+          ],
+          "p95_samples_ms": 18.623,
+          "detail": "10005 elementos, 1 hilo"
+        }
+      ]
     }
   }
 }

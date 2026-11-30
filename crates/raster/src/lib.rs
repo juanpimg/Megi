@@ -23,6 +23,8 @@ pub use inflate::inflate_zlib;
 pub use png::{PngRegionEncoder, encode_pixels, encode_png_regions, encode_rgba, filter_scanlines};
 pub use rasterizer::{
     MAX_PIXMAP_PIXELS, Pixmap, RasterStats, RenderConfig, bundled_font_database,
-    rasterize_display_list, rasterize_display_list_with_config,
-    rasterize_display_list_with_font_database, rasterize_display_list_with_font_database_and_stats,
+    default_parallel_threads, rasterize_display_list, rasterize_display_list_parallel,
+    rasterize_display_list_with_config, rasterize_display_list_with_font_database,
+    rasterize_display_list_with_font_database_and_stats,
+    rasterize_display_list_with_font_database_parallel,
 };

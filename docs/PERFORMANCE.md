@@ -468,3 +468,63 @@ en `docs/adr/2026-11-24-js-jit-decision.md`.
 - Verificación de la nueva fila: `cargo +1.99.1 test --release -p megi-bench js_hot`
   → 6 passed, 0 failed, EXIT=0; el test `engine_script_has_no_setup_work`
   impide reintroducir el *setup* dentro del temporizador.
+
+## 16. Paralelismo real de estilo, layout, paint y raster (ronda 38 parcial)
+
+Medición puntual para cerrar el criterio de paralelismo real en M8, **no una
+nueva baseline completa**: la baseline r36 de 81 filas (§3) sigue vigente y
+ninguna herramienta cambia sus umbrales de regresión.
+
+- **Código**: commit `80a1ef94` en `#![forbid(unsafe_code)]` con `std::thread::scope`
+  y `std::thread::available_parallelism` (cero dependencias externas nuevas):
+  - **Estilo (`crates/css/src/cascade/chunk4/parallel.rs`)**: resolución paralela
+    sobre una frontera BFS superficial (`MAX_FRONTIER_DEPTH = 6`) propagando el
+    contexto de cálculo, estado y *scopes* por hilo hasta `DEFAULT_MAX_PARALLEL_WORKERS = 8`
+    (`resolve_document_styles_from_collection_parallel`,
+    `resolve_document_styles_with_media_parallel`).
+  - **Layout (`crates/layout/src/tree_builder/parallel.rs`, `crates/layout/src/block/parallel.rs`)**:
+    construcción paralela del árbol de cajas y layout paralelo de hijos BFC en flujo
+    contiguo (mín. 16 hijos), con `TextMeasurer::worker_measurer()` y ensamblado secuencial de
+    márgenes y desplazamiento `Y` (`layout_document_parallel`,
+    `layout_document_with_measurer_and_pseudos_parallel`).
+  - **Paint (`crates/paint/src/painter/parallel.rs`)**: construcción paralela de
+    sub-`DisplayList` y `HitRegion` en orden determinista del árbol de bloques (`paint_document_parallel`).
+  - **Raster (`crates/raster/src/rasterizer/dispatch/parallel.rs`, `blur/effects.rs`)**:
+    rasterización por bandas horizontales sin locks con `TextCache` por banda y ensamblado
+    byte-idéntico por filas, más blur separable multicanal (`rasterize_display_list_parallel`,
+    `rasterize_display_list_with_font_database_parallel`).
+  - **Perfiles (`crates/render/src/pipeline/options.rs`)**: `ExecutionProfile::Deterministic`
+    (1 hilo por defecto en tests/goldens, `--profile deterministic`) y
+    `ExecutionProfile::Performance` (hasta `DEFAULT_MAX_PARALLEL_WORKERS = 8`,
+    `--profile performance` / `parallel_threads`).
+- **Benchmarks**: `crates/bench/src/benches/parallel.rs` (5 pares sec/par,
+  `group = "parallel"`).
+- **Comando canónico**: `cargo run --release -p megi-bench -- --filter parallel --iterations 5 --warmup 1 --json`
+  (5 pasadas consecutivas sobre árbol limpio).
+- **Ventana**: 2026-11-30, HEAD `80a1ef94`, sin cambios en el árbol (`worktree_dirty = false`),
+  `rustc 1.99.1 (58cf8f9c3 2026-10-13)`, `12th Gen Intel(R) Core(TM) i7-12700H`, 20 hilos lógicos,
+  `iterations = 5`, `warmup = 1`. Load `1 min 4.59–4.80`, `15 min 4.94–4.95`.
+- **Artefactos**: `target/bench-r38-parallel-run1..5.json` (sin commitear),
+  publicados en `docs/status/bench-baseline.json` bajo `addenda.parallel-r38`
+  mediante `python3 tools/update_bench_baseline.py --write/--check`.
+
+| Fila (mediana de 5 medianas) | ms | rango de las 5 pasadas (ms) | p95 muestral (ms) | detalle |
+|---|---:|---:|---:|---|
+| `parallel/style-10k-seq` | **17.908** | 16.755–17.962 | 18.623 | 10005 elementos, 1 hilo |
+| `parallel/style-10k-par` | **9.846** | 8.870–13.754 | 14.580 | 10005 elementos, 8 hilos (**1.82×**) |
+| `parallel/layout-1mb-seq` | **58.443** | 57.960–68.336 | 69.143 | 28195 elementos, 1 hilo |
+| `parallel/layout-1mb-par` | **35.214** | 33.514–40.217 | 40.483 | 28195 elementos, 8 hilos (**1.66×**) |
+| `parallel/paint-dl-1mb-seq` | **14.889** | 14.263–17.131 | 23.297 | 35202 items, 1 hilo |
+| `parallel/paint-dl-1mb-par` | **9.747** | 9.039–10.615 | 10.995 | 35202 items, 8 hilos (**1.53×**) |
+| `parallel/raster-1600x1200-seq` | **187.392** | 184.246–203.478 | 204.949 | 961 items → 1600x1200, 1 hilo |
+| `parallel/raster-1600x1200-par` | **37.363** | 35.775–41.157 | 42.405 | 961 items → 1600x1200, 8 hilos (**5.02×**) |
+| `parallel/pipeline-1mb-seq` | **152.562** | 140.340–167.691 | 173.314 | 1.00 MiB styles+layout+dl+raster 1280x1024, 1 hilo |
+| `parallel/pipeline-1mb-par` | **96.630** | 95.176–102.892 | 115.661 | 1.00 MiB styles+layout+dl+raster 1280x1024, 8 hilos (**1.58×**) |
+
+- `p95 muestral` = percentil 95 sobre las 25 iteraciones medidas (`5 pasadas × 5 iteraciones`).
+- **Límites explícitos**: tope de `DEFAULT_MAX_PARALLEL_WORKERS = 8` trabajadores por fase; en `layout`
+  hacen *fallback* secuencial los subárboles con `position: fixed`, `position: absolute` que escapen del
+  subárbol o CSS `transform`; en `raster` los efectos espaciales entre bandas (sombras con desenfoque,
+  `backdrop-filter`, grupos redondeados o máscaras) mantienen el bucle secuencial de ítems acelerando
+  únicamente el desenfoque separable multicanal; la línea de texto (`inline`) dentro de un bloque se evalúa
+  por bloque y no se divide internamente en paralelo.

@@ -186,6 +186,8 @@ pub(crate) struct Host {
     pub(crate) console_bytes: usize,
     /// Hard cap on live WebSocket transports for this realm (#2311).
     pub max_websockets: usize,
+    /// Pure-Rust W3C WebAssembly Core 1.0 MVP module/instance/memory arena (M4#6).
+    pub(crate) wasm: crate::runtime::wasm::WasmRegistry,
 }
 
 /// One cookie in the fallback jar used when no [`CookieProvider`] is installed.

@@ -6,6 +6,12 @@ use super::*;
 mod document;
 #[allow(unused_imports)]
 pub(crate) use document::resolve_document_styles_from_collection_inner;
+mod parallel;
+#[allow(unused_imports)]
+pub use parallel::{
+    DEFAULT_MAX_PARALLEL_WORKERS, default_parallel_threads,
+    resolve_document_styles_from_collection_parallel, resolve_document_styles_with_media_parallel,
+};
 
 /// Resolves computed styles for all elements in the DOM document.
 ///

@@ -152,7 +152,123 @@ pub(crate) fn style_is_italic(style: &ComputedStyle) -> bool {
     matches!(style.font_style, FontStyle::Italic | FontStyle::Oblique)
 }
 
-impl TextMeasurer for FontTextMeasurer {
+/// Shared text measurement using an immutable font database and caller-supplied cache.
+fn measure_text_with_db(
+    database: &FontDatabase,
+    cache_mutex: &Mutex<MeasurerCache>,
+    text: &str,
+    font_family: &str,
+    font_size: f32,
+    font_weight: u16,
+    font_italic: bool,
+) -> f32 {
+    let mut cache = cache_mutex
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let family_id = cache.ensure_family(font_family);
+    let size_bits = font_size.to_bits();
+    if let Some(entries) = cache.advances.get(text)
+        && let Some(entry) = entries.iter().find(|entry| {
+            entry.family_id == family_id
+                && entry.font_size == size_bits
+                && entry.weight == font_weight
+                && entry.italic == font_italic
+        })
+    {
+        return entry.width;
+    }
+    let families = &cache.families[font_family].1;
+    let family_refs: Vec<&str> = families.iter().map(String::as_str).collect();
+    let (weight, style) = FontTextMeasurer::weight_and_italic(font_weight, font_italic);
+    let width = match database.measure_text(&family_refs, weight, style, font_size, text) {
+        Ok(width) if width.is_finite() && width >= 0.0 => width,
+        _ => DefaultTextMeasurer.measure_text(text, font_family, font_size),
+    };
+    if cache.advance_bytes + text.len() > MAX_ADVANCE_CACHE_BYTES {
+        cache.advances.clear();
+        cache.advance_bytes = 0;
+    }
+    let entry = AdvanceEntry {
+        family_id,
+        font_size: size_bits,
+        weight: font_weight,
+        italic: font_italic,
+        width,
+    };
+    match cache.advances.get_mut(text) {
+        Some(entries) => entries.push(entry),
+        None => {
+            cache.advance_bytes += text.len();
+            cache.advances.insert(text.to_owned(), vec![entry]);
+        }
+    }
+    width
+}
+
+/// Shared font metrics lookup using an immutable font database and caller-supplied cache.
+fn font_metrics_with_db(
+    database: &FontDatabase,
+    cache_mutex: &Mutex<MeasurerCache>,
+    font_family: &str,
+    font_size: f32,
+    computed_line_height: Option<f32>,
+    font_weight: u16,
+    font_italic: bool,
+) -> FontMetrics {
+    let mut cache = cache_mutex
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let size_bits = font_size.to_bits();
+    let line_height_bits = computed_line_height.map(f32::to_bits);
+    if let Some(entries) = cache.metrics.get(font_family)
+        && let Some(entry) = entries.iter().find(|entry| {
+            entry.font_size == size_bits
+                && entry.line_height == line_height_bits
+                && entry.weight == font_weight
+                && entry.italic == font_italic
+        })
+    {
+        return entry.metrics;
+    }
+    cache.ensure_family(font_family);
+    let families = &cache.families[font_family].1;
+    let family_refs: Vec<&str> = families.iter().map(String::as_str).collect();
+    let (weight, style) = FontTextMeasurer::weight_and_italic(font_weight, font_italic);
+    let metrics = match database.metrics(&family_refs, weight, style, font_size) {
+        Ok(metrics) => FontMetrics {
+            font_size,
+            ascent: metrics.ascent,
+            descent: metrics.descent,
+            x_height: metrics.x_height,
+            line_height: computed_line_height.unwrap_or_else(|| metrics.line_height()),
+        },
+        _ => DefaultTextMeasurer.font_metrics(font_family, font_size, computed_line_height),
+    };
+    let entry = MetricsEntry {
+        font_size: size_bits,
+        line_height: line_height_bits,
+        weight: font_weight,
+        italic: font_italic,
+        metrics,
+    };
+    if !cache.metrics.contains_key(font_family) && cache.metrics.len() >= MAX_METRICS_CACHE_ENTRIES
+    {
+        cache.metrics.clear();
+    }
+    let bucket = cache.metrics.entry(font_family.to_owned()).or_default();
+    if bucket.len() >= MAX_METRICS_ENTRIES_PER_FAMILY {
+        bucket.clear();
+    }
+    bucket.push(entry);
+    metrics
+}
+
+struct WorkerFontMeasurer<'a> {
+    database: &'a FontDatabase,
+    cache: Mutex<MeasurerCache>,
+}
+
+impl TextMeasurer for WorkerFontMeasurer<'_> {
     fn measure_text(&self, text: &str, font_family: &str, font_size: f32) -> f32 {
         self.measure_text_styled(text, font_family, font_size, 400, false)
     }
@@ -174,54 +290,15 @@ impl TextMeasurer for FontTextMeasurer {
         font_weight: u16,
         font_italic: bool,
     ) -> f32 {
-        let mut cache = self
-            .cache
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        let family_id = cache.ensure_family(font_family);
-        let size_bits = font_size.to_bits();
-        if let Some(entries) = cache.advances.get(text)
-            && let Some(entry) = entries.iter().find(|entry| {
-                entry.family_id == family_id
-                    && entry.font_size == size_bits
-                    && entry.weight == font_weight
-                    && entry.italic == font_italic
-            })
-        {
-            return entry.width;
-        }
-        let families = &cache.families[font_family].1;
-        let family_refs: Vec<&str> = families.iter().map(String::as_str).collect();
-        let (weight, style) = Self::weight_and_italic(font_weight, font_italic);
-        let width = match self
-            .database
-            .measure_text(&family_refs, weight, style, font_size, text)
-        {
-            Ok(width) if width.is_finite() && width >= 0.0 => width,
-            // Last-resort fallback: deterministic ratio metrics, documented in
-            // `DefaultTextMeasurer`. Never panics and keeps layout running even
-            // with an empty/corrupt font database.
-            _ => DefaultTextMeasurer.measure_text(text, font_family, font_size),
-        };
-        if cache.advance_bytes + text.len() > MAX_ADVANCE_CACHE_BYTES {
-            cache.advances.clear();
-            cache.advance_bytes = 0;
-        }
-        let entry = AdvanceEntry {
-            family_id,
-            font_size: size_bits,
-            weight: font_weight,
-            italic: font_italic,
-            width,
-        };
-        match cache.advances.get_mut(text) {
-            Some(entries) => entries.push(entry),
-            None => {
-                cache.advance_bytes += text.len();
-                cache.advances.insert(text.to_owned(), vec![entry]);
-            }
-        }
-        width
+        measure_text_with_db(
+            self.database,
+            &self.cache,
+            text,
+            font_family,
+            font_size,
+            font_weight,
+            font_italic,
+        )
     }
 
     fn font_metrics_styled(
@@ -232,57 +309,75 @@ impl TextMeasurer for FontTextMeasurer {
         font_weight: u16,
         font_italic: bool,
     ) -> FontMetrics {
-        let mut cache = self
-            .cache
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        let size_bits = font_size.to_bits();
-        let line_height_bits = computed_line_height.map(f32::to_bits);
-        if let Some(entries) = cache.metrics.get(font_family)
-            && let Some(entry) = entries.iter().find(|entry| {
-                entry.font_size == size_bits
-                    && entry.line_height == line_height_bits
-                    && entry.weight == font_weight
-                    && entry.italic == font_italic
-            })
-        {
-            return entry.metrics;
-        }
-        cache.ensure_family(font_family);
-        let families = &cache.families[font_family].1;
-        let family_refs: Vec<&str> = families.iter().map(String::as_str).collect();
-        let (weight, style) = Self::weight_and_italic(font_weight, font_italic);
-        let metrics = match self
-            .database
-            .metrics(&family_refs, weight, style, font_size)
-        {
-            Ok(metrics) => FontMetrics {
-                font_size,
-                ascent: metrics.ascent,
-                descent: metrics.descent,
-                x_height: metrics.x_height,
-                line_height: computed_line_height.unwrap_or_else(|| metrics.line_height()),
-            },
-            _ => DefaultTextMeasurer.font_metrics(font_family, font_size, computed_line_height),
-        };
-        let entry = MetricsEntry {
-            font_size: size_bits,
-            line_height: line_height_bits,
-            weight: font_weight,
-            italic: font_italic,
-            metrics,
-        };
-        if !cache.metrics.contains_key(font_family)
-            && cache.metrics.len() >= MAX_METRICS_CACHE_ENTRIES
-        {
-            cache.metrics.clear();
-        }
-        let bucket = cache.metrics.entry(font_family.to_owned()).or_default();
-        if bucket.len() >= MAX_METRICS_ENTRIES_PER_FAMILY {
-            bucket.clear();
-        }
-        bucket.push(entry);
-        metrics
+        font_metrics_with_db(
+            self.database,
+            &self.cache,
+            font_family,
+            font_size,
+            computed_line_height,
+            font_weight,
+            font_italic,
+        )
+    }
+}
+
+impl TextMeasurer for FontTextMeasurer {
+    fn measure_text(&self, text: &str, font_family: &str, font_size: f32) -> f32 {
+        self.measure_text_styled(text, font_family, font_size, 400, false)
+    }
+
+    fn font_metrics(
+        &self,
+        font_family: &str,
+        font_size: f32,
+        computed_line_height: Option<f32>,
+    ) -> FontMetrics {
+        self.font_metrics_styled(font_family, font_size, computed_line_height, 400, false)
+    }
+
+    fn worker_measurer(&self) -> Option<Box<dyn TextMeasurer + '_>> {
+        Some(Box::new(WorkerFontMeasurer {
+            database: &self.database,
+            cache: Mutex::new(MeasurerCache::default()),
+        }))
+    }
+
+    fn measure_text_styled(
+        &self,
+        text: &str,
+        font_family: &str,
+        font_size: f32,
+        font_weight: u16,
+        font_italic: bool,
+    ) -> f32 {
+        measure_text_with_db(
+            &self.database,
+            &self.cache,
+            text,
+            font_family,
+            font_size,
+            font_weight,
+            font_italic,
+        )
+    }
+
+    fn font_metrics_styled(
+        &self,
+        font_family: &str,
+        font_size: f32,
+        computed_line_height: Option<f32>,
+        font_weight: u16,
+        font_italic: bool,
+    ) -> FontMetrics {
+        font_metrics_with_db(
+            &self.database,
+            &self.cache,
+            font_family,
+            font_size,
+            computed_line_height,
+            font_weight,
+            font_italic,
+        )
     }
 }
 

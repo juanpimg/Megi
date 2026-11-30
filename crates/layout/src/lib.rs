@@ -30,10 +30,10 @@ pub use inline::{
 };
 pub use megi_core::{Dimensions, EdgeSizes, Rect};
 pub use text::FontTextMeasurer;
-use tree_builder::build_layout_tree_internal;
 pub use tree_builder::{
     build_layout_tree, build_layout_tree_with_pseudos, build_layout_tree_with_replaced_sizes,
 };
+use tree_builder::{build_layout_tree_internal, build_layout_tree_internal_parallel};
 
 /// Completely lays out a DOM document against a viewport rectangle.
 ///
@@ -130,6 +130,55 @@ pub fn layout_document_with_measurer_and_replaced_sizes(
         viewport,
         measurer,
         replaced_sizes,
+        1,
+    )
+}
+
+/// Returns the default worker count used for parallel layout passes.
+pub fn default_parallel_threads() -> usize {
+    std::thread::available_parallelism()
+        .map(|count| count.get())
+        .unwrap_or(1)
+        .clamp(1, 8)
+}
+
+/// Lays out a DOM document in parallel using [`DefaultTextMeasurer`].
+pub fn layout_document_parallel(
+    doc: &Document,
+    styles: &HashMap<NodeId, ComputedStyle>,
+    viewport: Rect,
+    threads: usize,
+) -> Option<LayoutBox> {
+    layout_document_with_measurer_and_pseudos_inner(
+        doc,
+        styles,
+        None,
+        viewport,
+        &DefaultTextMeasurer,
+        None,
+        threads,
+    )
+}
+
+/// Full parallel pipeline entry point with pseudo-elements, explicit measurer,
+/// and optional intrinsic replaced sizes.
+pub fn layout_document_with_measurer_and_pseudos_parallel(
+    doc: &Document,
+    styles: &HashMap<NodeId, ComputedStyle>,
+    pseudo_styles: &PseudoStyles,
+    viewport: Rect,
+    measurer: &dyn TextMeasurer,
+    replaced_sizes: Option<&HashMap<NodeId, (f32, f32)>>,
+    threads: usize,
+) -> Option<LayoutBox> {
+    layout_document_with_measurer_and_pseudos_inner(
+        doc,
+        styles,
+        Some(pseudo_styles),
+        viewport,
+        measurer,
+        replaced_sizes,
+        threads,
     )
 }
 
@@ -150,6 +199,7 @@ pub fn layout_document_with_measurer_and_pseudos(
         viewport,
         measurer,
         replaced_sizes,
+        1,
     )
 }
 
@@ -160,9 +210,13 @@ fn layout_document_with_measurer_and_pseudos_inner(
     viewport: Rect,
     measurer: &dyn TextMeasurer,
     replaced_sizes: Option<&HashMap<NodeId, (f32, f32)>>,
+    threads: usize,
 ) -> Option<LayoutBox> {
-    let (mut root_box, has_overflow_clip) =
-        build_layout_tree_internal(doc, styles, pseudo_styles, replaced_sizes)?;
+    let (mut root_box, has_overflow_clip) = if threads > 1 {
+        build_layout_tree_internal_parallel(doc, styles, pseudo_styles, replaced_sizes, threads)?
+    } else {
+        build_layout_tree_internal(doc, styles, pseudo_styles, replaced_sizes)?
+    };
 
     let initial_containing_block = Dimensions {
         content: Rect::new(viewport.x, viewport.y, viewport.width, viewport.height),
@@ -171,7 +225,17 @@ fn layout_document_with_measurer_and_pseudos_inner(
         margin: EdgeSizes::ZERO,
     };
 
-    layout_block_with_viewport(&mut root_box, &initial_containing_block, measurer, viewport);
+    if threads > 1 {
+        block::layout_block_with_viewport_parallel(
+            &mut root_box,
+            &initial_containing_block,
+            measurer,
+            viewport,
+            threads,
+        );
+    } else {
+        layout_block_with_viewport(&mut root_box, &initial_containing_block, measurer, viewport);
+    }
     if has_overflow_clip {
         finalize_layout_metadata(&mut root_box, None, None, true);
     } else {

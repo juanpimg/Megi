@@ -1,0 +1,225 @@
+//! TDD & equivalence tests for parallel box tree construction and BFC layout (M8).
+
+use std::collections::HashMap;
+use std::fmt::Write as _;
+
+use megi_core::{Attribute, Document, Namespace, NodeId};
+use megi_css::{ComputedStyle, MediaContext, PseudoStyles};
+use megi_layout::{
+    FontTextMeasurer, LayoutBox, Rect, layout_document, layout_document_parallel,
+    layout_document_with_measurer_and_pseudos, layout_document_with_measurer_and_pseudos_parallel,
+};
+
+fn attr(name: &str, value: impl Into<String>) -> Attribute {
+    Attribute {
+        namespace: Namespace::None,
+        prefix: None,
+        local_name: name.into(),
+        value: value.into(),
+    }
+}
+
+fn elem(doc: &mut Document, parent: NodeId, tag: &str, attrs: Vec<Attribute>) -> NodeId {
+    let id = doc.create_element(Namespace::Html, tag, attrs);
+    assert!(doc.append_child(parent, id));
+    id
+}
+
+fn elem_text(
+    doc: &mut Document,
+    parent: NodeId,
+    tag: &str,
+    attrs: Vec<Attribute>,
+    text: &str,
+) -> NodeId {
+    let id = elem(doc, parent, tag, attrs);
+    let txt = doc.create_text_node(text);
+    assert!(doc.append_child(id, txt));
+    id
+}
+
+fn build_large_html_doc(
+    section_count: usize,
+    with_edge_cases: bool,
+) -> (Document, HashMap<NodeId, ComputedStyle>, PseudoStyles) {
+    let mut css = String::from(
+        "body { margin: 0; font-family: sans-serif; }\n\
+         #app { width: 760px; margin: 0 auto; }\n\
+         section { padding: 6px; margin-bottom: 10px; border: 1px solid #ccc; }\n\
+         h2::before { content: '#'; }\n\
+         .sticky-hdr { position: sticky; top: 4px; }\n\
+         .flex-row { display: flex; gap: 8px; }\n\
+         .grid-box { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }\n\
+         .clipped { overflow: hidden; height: 40px; }\n\
+         .floated { float: left; width: 60px; height: 20px; }\n\
+         .shifted { transform: translateX(6px); }\n\
+         .abs-host { position: relative; }\n\
+         .abs-child { position: absolute; top: 2px; right: 2px; }\n",
+    );
+    for i in 0..16usize {
+        let _ = writeln!(css, ".c{i} {{ padding-left: {}px; }}", 4 + i);
+    }
+
+    let mut doc = Document::new();
+    let doc_root = doc.root();
+    let html = elem(&mut doc, doc_root, "html", Vec::new());
+    let body = elem(&mut doc, html, "body", Vec::new());
+    let app = elem(&mut doc, body, "div", vec![attr("id", "app")]);
+
+    if with_edge_cases {
+        elem_text(&mut doc, app, "div", vec![attr("class", "floated")], "F");
+        elem_text(&mut doc, app, "div", Vec::new(), "After float");
+        elem_text(
+            &mut doc,
+            app,
+            "div",
+            vec![attr("style", "clear:both")],
+            "Cleared",
+        );
+    }
+
+    for i in 0..section_count {
+        let sec = elem(
+            &mut doc,
+            app,
+            "section",
+            vec![
+                attr("id", format!("s-{i}")),
+                attr("class", format!("c{}", i % 16)),
+            ],
+        );
+        elem_text(
+            &mut doc,
+            sec,
+            "h2",
+            vec![attr("class", "sticky-hdr")],
+            &format!("Section {i}"),
+        );
+        let p = elem(&mut doc, sec, "p", Vec::new());
+        let t1 = doc.create_text_node("Hello ");
+        assert!(doc.append_child(p, t1));
+        elem_text(&mut doc, p, "b", Vec::new(), "world");
+        let t2 = doc.create_text_node(" and ");
+        assert!(doc.append_child(p, t2));
+        elem_text(
+            &mut doc,
+            p,
+            "a",
+            vec![attr("href", format!("/p/{i}"))],
+            &format!("link {i}"),
+        );
+
+        let ul = elem(&mut doc, sec, "ul", Vec::new());
+        elem_text(&mut doc, ul, "li", Vec::new(), "One");
+        elem_text(&mut doc, ul, "li", Vec::new(), "Two");
+
+        let tbl = elem(&mut doc, sec, "table", Vec::new());
+        let tr = elem(&mut doc, tbl, "tr", Vec::new());
+        elem_text(&mut doc, tr, "td", Vec::new(), "r0c0");
+        elem_text(&mut doc, tr, "td", Vec::new(), "r0c1");
+
+        if with_edge_cases && i % 5 == 0 {
+            let flex = elem(&mut doc, sec, "div", vec![attr("class", "flex-row")]);
+            elem_text(&mut doc, flex, "span", Vec::new(), "A");
+            elem_text(&mut doc, flex, "span", Vec::new(), "B");
+
+            let grid = elem(&mut doc, sec, "div", vec![attr("class", "grid-box")]);
+            elem_text(&mut doc, grid, "div", Vec::new(), "G1");
+            elem_text(&mut doc, grid, "div", Vec::new(), "G2");
+
+            let clipped = elem(&mut doc, sec, "div", vec![attr("class", "clipped")]);
+            elem_text(&mut doc, clipped, "p", Vec::new(), "Overflow line");
+
+            let abs_host = elem(&mut doc, sec, "div", vec![attr("class", "abs-host")]);
+            elem_text(
+                &mut doc,
+                abs_host,
+                "span",
+                vec![attr("class", "abs-child")],
+                "X",
+            );
+
+            elem_text(
+                &mut doc,
+                sec,
+                "div",
+                vec![attr("class", "shifted")],
+                "Moved",
+            );
+        }
+    }
+
+    let (styles, pseudos) = megi_css::resolve_document_styles_with_pseudos(
+        &doc,
+        Some(&css),
+        MediaContext::with_viewport(800.0, 600.0),
+    );
+    (doc, styles, pseudos)
+}
+
+fn assert_layout_trees_match(expected: &LayoutBox, actual: &LayoutBox, path: &str) {
+    assert_eq!(
+        expected.children.len(),
+        actual.children.len(),
+        "child count mismatch at {path}"
+    );
+    let eb = expected.dimensions.border_box();
+    let ab = actual.dimensions.border_box();
+    let tol = 1e-4_f32.max(eb.y.abs() * 2e-6).max(eb.height.abs() * 2e-6);
+    assert!(
+        (eb.x - ab.x).abs() <= 1e-4
+            && (eb.y - ab.y).abs() <= tol
+            && (eb.width - ab.width).abs() <= 1e-4
+            && (eb.height - ab.height).abs() <= tol,
+        "geometry mismatch at {path}: expected {eb:?}, got {ab:?} (tol={tol})"
+    );
+    assert_eq!(
+        expected.establishes_stacking_context, actual.establishes_stacking_context,
+        "stacking context mismatch at {path}"
+    );
+    assert_eq!(expected.clip, actual.clip, "clip mismatch at {path}");
+    for (idx, (ec, ac)) in expected
+        .children
+        .iter()
+        .zip(actual.children.iter())
+        .enumerate()
+    {
+        assert_layout_trees_match(ec, ac, &format!("{path}/{idx}"));
+    }
+}
+
+#[test]
+fn parallel_layout_matches_sequential_default_measurer() {
+    let (doc, styles, _) = build_large_html_doc(64, false);
+    let viewport = Rect::new(0.0, 0.0, 800.0, 600.0);
+    let expected = layout_document(&doc, &styles, viewport).expect("seq layout");
+    let baseline_par = layout_document_parallel(&doc, &styles, viewport, 2).expect("par-2 layout");
+    assert_layout_trees_match(&expected, &baseline_par, "root");
+    for threads in [1usize, 4, 8] {
+        let actual =
+            layout_document_parallel(&doc, &styles, viewport, threads).expect("par layout");
+        assert_layout_trees_match(&expected, &actual, "root");
+        if threads > 1 {
+            assert_eq!(
+                baseline_par, actual,
+                "parallel layout must be bit-for-bit identical across worker counts"
+            );
+        }
+    }
+}
+
+#[test]
+fn parallel_layout_matches_sequential_with_font_measurer_and_edge_cases() {
+    let (doc, styles, pseudos) = build_large_html_doc(48, true);
+    let viewport = Rect::new(0.0, 0.0, 800.0, 600.0);
+    let measurer = FontTextMeasurer::bundled().expect("bundled fonts");
+    let expected = layout_document_with_measurer_and_pseudos(
+        &doc, &styles, &pseudos, viewport, &measurer, None,
+    )
+    .expect("seq font layout");
+    let actual = layout_document_with_measurer_and_pseudos_parallel(
+        &doc, &styles, &pseudos, viewport, &measurer, None, 4,
+    )
+    .expect("par font layout");
+    assert_layout_trees_match(&expected, &actual, "root");
+}

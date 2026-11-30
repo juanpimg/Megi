@@ -70,6 +70,8 @@ pub enum FetchError {
     /// state, GOAWAY/RST_STREAM with an error code, or a connection that ended
     /// before the response was complete.
     Http2(String),
+    /// An HTTP/3 or QUIC v1 transport/framing protocol error (RFC 9000/9001/9114/9204).
+    Http3(String),
     /// The request body exceeded the configured cap.
     RequestBodyTooLarge,
     /// Request-body producer / streaming failure (aborts the upload).
@@ -164,6 +166,7 @@ impl fmt::Display for FetchError {
             Self::Timeout => write!(f, "network operation timed out"),
             Self::InvalidResponse(reason) => write!(f, "malformed HTTP response: {reason}"),
             Self::Http2(reason) => write!(f, "HTTP/2 error: {reason}"),
+            Self::Http3(reason) => write!(f, "HTTP/3 error: {reason}"),
             Self::RequestBodyTooLarge => write!(f, "request body too large"),
             Self::RequestBody(reason) => write!(f, "request body failed: {reason}"),
             Self::InvalidRequestHeader(reason) => {

@@ -204,6 +204,8 @@ pub struct FetchOptions {
     /// Optional session-scoped HSTS store (#1529). When `None` (default), the process-global
     /// HSTS store is used.
     pub hsts_store: Option<crate::hsts::SharedHstsStore>,
+    /// Attempt HTTP/3 over QUIC v1 UDP before falling back to HTTPS over TCP (HTTP/2 / HTTP/1.1).
+    pub enable_http3: bool,
 }
 
 impl Default for FetchOptions {
@@ -240,6 +242,7 @@ impl Default for FetchOptions {
             #[cfg(feature = "tls")]
             tls_config: None,
             hsts_store: None,
+            enable_http3: false,
         }
     }
 }

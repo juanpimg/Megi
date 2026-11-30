@@ -13,6 +13,7 @@ mod html;
 mod image;
 mod js_hot;
 mod layout;
+mod parallel;
 mod png;
 
 use backdrop::{
@@ -26,6 +27,7 @@ use html::{register_css, register_html};
 use image::{register_image, register_render_pipeline};
 use js_hot::register_js_hot;
 use layout::{register_feature_e2e, register_layout_and_paint};
+use parallel::register_parallel;
 use png::register_png_rows;
 
 use std::hint::black_box;
@@ -134,6 +136,7 @@ pub fn register(suite: &mut Suite, opts: &Options) {
     register_js_hot(suite, opts.scale);
     register_render_pipeline(suite);
     register_png_rows(suite);
+    register_parallel(suite, opts.scale);
     #[cfg(feature = "fonts")]
     register_fonts(suite, opts.scale);
 }

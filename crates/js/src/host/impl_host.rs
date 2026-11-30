@@ -99,6 +99,7 @@ impl Host {
             cache_store: HashMap::new(),
             sw_script_url: String::new(),
             sw_captured: None,
+            wasm: crate::runtime::wasm::WasmRegistry::new(),
         }
     }
 

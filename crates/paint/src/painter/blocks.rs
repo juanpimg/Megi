@@ -24,6 +24,18 @@ pub(super) fn paint_block_backgrounds(
 ) {
     let mut stack: Vec<BlockTask<'_>> =
         Vec::with_capacity(layout_box.children.len().saturating_mul(2).max(8));
+    if resources.parallel_threads > 1
+        && try_parallel_block_children(
+            layout_box,
+            list,
+            skip,
+            resources,
+            inherited_hidden,
+            alpha_scale,
+        )
+    {
+        return;
+    }
     push_block_children(
         layout_box,
         inherited_hidden,
@@ -31,6 +43,47 @@ pub(super) fn paint_block_backgrounds(
         &mut stack,
         resources.effects_present,
     );
+    run_block_stack(stack, list, skip, resources);
+}
+
+fn try_parallel_block_children(
+    parent: &LayoutBox,
+    list: &mut DisplayList,
+    skip: PaintSkip,
+    resources: &PaintResources<'_>,
+    inherited_hidden: bool,
+    alpha_scale: f32,
+) -> bool {
+    if resources.parallel_threads <= 1
+        || parent.children.len() < super::parallel::MIN_PARALLEL_PAINT_ITEMS
+    {
+        return false;
+    }
+    let in_flow: Vec<&LayoutBox> = parent
+        .children
+        .iter()
+        .filter(|child| phase(child, resources.effects_present) == Phase::InFlow)
+        .collect();
+    if in_flow.len() < super::parallel::MIN_PARALLEL_PAINT_ITEMS {
+        return false;
+    }
+    super::parallel::run_parallel_paint(&in_flow, list, resources, |&child, wl, wr| {
+        let stack = vec![BlockTask::Visit {
+            layout_box: child,
+            inherited_hidden,
+            alpha_scale,
+        }];
+        run_block_stack(stack, wl, skip, wr);
+    });
+    true
+}
+
+fn run_block_stack<'a>(
+    mut stack: Vec<BlockTask<'a>>,
+    list: &mut DisplayList,
+    skip: PaintSkip,
+    resources: &PaintResources<'_>,
+) {
     while let Some(task) = stack.pop() {
         match task {
             BlockTask::PopClip => pop_clip_item(list, resources),
@@ -44,9 +97,6 @@ pub(super) fn paint_block_backgrounds(
                 let alpha = alpha_scale * child.opacity.clamp(0.0, 1.0);
                 // #1713: paint the box's own background/border before pushing the
                 // clip it inherits/generates; CSS 2.2 §11.1.1 excludes it from clipping.
-                // Inline-blocks are inline-level (`is_block()` is false) but still
-                // own a background/border box. The inline pass only visits their
-                // line boxes, so paint it here (#1884: Wikipedia wordmark sprite).
                 if (child.is_block() || matches!(child.box_type, BoxType::InlineBlock(_)))
                     && !hidden
                 {
@@ -63,12 +113,19 @@ pub(super) fn paint_block_backgrounds(
                     push_clip_item(list, resources, rect);
                     stack.push(BlockTask::PopClip);
                 }
-                // `overflow: hidden` + radius clips the descendant subtree.
                 if !hidden && let Some((rect, radii)) = overflow_rounded_clip(child) {
                     push_rounded_group(list, resources, rect, radii);
                     stack.push(BlockTask::PopRoundedGroup);
                 }
-                push_block_children(child, hidden, alpha, &mut stack, resources.effects_present);
+                if !try_parallel_block_children(child, list, skip, resources, hidden, alpha) {
+                    push_block_children(
+                        child,
+                        hidden,
+                        alpha,
+                        &mut stack,
+                        resources.effects_present,
+                    );
+                }
             }
         }
     }
