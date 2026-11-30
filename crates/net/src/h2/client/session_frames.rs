@@ -395,9 +395,26 @@ impl<'a, S: Read + Write> Session<'a, S> {
                 }
                 let (promised, block, priority) = frame.parse_push_promise_with_priority()?;
                 let weight = priority.map_or(16, |(_depends_on, weight, _exclusive)| weight);
-                if promised == 0 || promised % 2 != 0 || promised <= self.last_pushed_stream {
+                // RFC 9113 §8.4.1: PUSH_PROMISE is only valid on a peer-initiated
+                // (client, odd) stream that is still open.
+                let associated = frame.header.stream_id;
+                if associated == 0 || associated % 2 == 0 || !self.streams.contains_key(&associated)
+                {
                     return Err(h2_error(format!(
-                        "invalid promised stream id {promised} in PUSH_PROMISE"
+                        "PUSH_PROMISE on invalid associated stream {associated}"
+                    )));
+                }
+                // RFC 9113 §6.6 / §5.1.1: the promised id must be exactly the next
+                // server-initiated (even) stream id; skipping or reusing one desyncs
+                // the connection.
+                let expected = if self.last_pushed_stream == 0 {
+                    2
+                } else {
+                    self.last_pushed_stream + 2
+                };
+                if promised != expected {
+                    return Err(h2_error(format!(
+                        "invalid promised stream id {promised} in PUSH_PROMISE (expected {expected})"
                     )));
                 }
                 if block.len() > self.limits.max_header_block {

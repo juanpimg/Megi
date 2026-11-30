@@ -394,3 +394,75 @@ fn pushes_are_attached_to_the_first_response_of_a_batch() {
     assert_eq!(first.pushed[0].url, "https://example.com/p.css");
     assert!(second.pushed.is_empty());
 }
+
+#[test]
+fn skipped_promised_stream_id_is_rejected() {
+    // RFC 9113 §6.6: the promised id must be the next server-initiated id.
+    let (port, server) = spawn_server(|mut tcp| {
+        read_preface(&mut tcp);
+        write_frames(&mut tcp, &[Frame::settings(&[])]);
+        let main_stream = wait_request(&mut tcp);
+        let mut frames = vec![Frame::push_promise(
+            main_stream,
+            4,
+            &request_headers("/skip.css"),
+        )];
+        frames.extend(main_response_frames(main_stream, b"main"));
+        write_frames(&mut tcp, &frames);
+        let _ = tcp.shutdown(Shutdown::Write);
+    });
+    let mut stream = connect(port);
+    let limits = Limits {
+        enable_server_push: true,
+        ..Limits::default()
+    };
+    let result = client::get(
+        &mut stream,
+        "https",
+        "example.com",
+        &format!("/page-{port}"),
+        &[],
+        &limits,
+    );
+    server.join().expect("server");
+    assert!(
+        result.is_err(),
+        "skipped promised stream id must be rejected"
+    );
+}
+
+#[test]
+fn push_promise_on_unopened_stream_is_rejected() {
+    // RFC 9113 §8.4.1: PUSH_PROMISE must be on a peer-initiated open stream.
+    let (port, server) = spawn_server(|mut tcp| {
+        read_preface(&mut tcp);
+        write_frames(&mut tcp, &[Frame::settings(&[])]);
+        let main_stream = wait_request(&mut tcp);
+        let mut frames = vec![Frame::push_promise(
+            main_stream + 2,
+            2,
+            &request_headers("/x.css"),
+        )];
+        frames.extend(main_response_frames(main_stream, b"main"));
+        write_frames(&mut tcp, &frames);
+        let _ = tcp.shutdown(Shutdown::Write);
+    });
+    let mut stream = connect(port);
+    let limits = Limits {
+        enable_server_push: true,
+        ..Limits::default()
+    };
+    let result = client::get(
+        &mut stream,
+        "https",
+        "example.com",
+        &format!("/page-{port}"),
+        &[],
+        &limits,
+    );
+    server.join().expect("server");
+    assert!(
+        result.is_err(),
+        "PUSH_PROMISE on an unopened stream must be rejected"
+    );
+}
