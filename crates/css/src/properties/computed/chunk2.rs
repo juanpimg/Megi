@@ -367,4 +367,10 @@ impl ComputedStyle {
     pub fn clips(&self) -> bool {
         self.clips_x() || self.clips_y()
     }
+
+    /// `true` when either overflow axis establishes a block formatting context
+    /// (CSS 2.2 §9.4.1): hidden/scroll/auto, but not `visible` or `clip`.
+    pub fn establishes_bfc(&self) -> bool {
+        self.overflow_x.establishes_bfc() || self.overflow_y.establishes_bfc()
+    }
 }

@@ -26,8 +26,7 @@ pub(super) fn resolve_automatic_minimums(
             let item = &items[index];
             let min_width_auto = matches!(item.style.min_width, Length::Auto)
                 && item.style.calc_lengths.min_width.is_none();
-            let scroll_container =
-                item.style.overflow_x.establishes_bfc() || item.style.overflow_y.establishes_bfc();
+            let scroll_container = item.style.establishes_bfc();
             if !min_width_auto || scroll_container {
                 continue;
             }

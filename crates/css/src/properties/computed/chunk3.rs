@@ -491,7 +491,12 @@ impl ComputedStyle {
         };
         // CSS Cascading 4 §7.3: force `initial` on inherited properties and copy
         // explicit `inherit` values for non-inherited ones (#2323).
-        super::wide::apply(&mut style, parent, &wide_overrides);
+        let initial_style = Self::initial();
+        super::wide::apply(
+            &mut style,
+            parent.unwrap_or(&initial_style),
+            &wide_overrides,
+        );
         style.style_fingerprint = StyleFingerprint::new(style.compute_fingerprint());
         style
     }

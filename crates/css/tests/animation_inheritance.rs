@@ -6,10 +6,6 @@ use megi_css::{
     Color, Origin, StyleCollection, apply_animations_to_styles, resolve_document_styles,
 };
 
-fn rgb(r: u8, g: u8, b: u8) -> Color {
-    Color { r, g, b, a: 255 }
-}
-
 #[test]
 fn animated_inherited_property_is_reinherited_into_descendants() {
     let mut doc = Document::new();

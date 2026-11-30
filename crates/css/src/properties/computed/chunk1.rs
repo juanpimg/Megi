@@ -298,3 +298,114 @@ pub(crate) fn find_declaration<'a>(
         .iter()
         .find_map(|(key, declaration)| (*key == name).then_some(*declaration))
 }
+
+impl super::wide::WideKeywordTarget for ComputedStyle {
+    fn apply_initial(&mut self, property: &str) {
+        let initial = Self::initial();
+        match property {
+            "color" => self.color = initial.color,
+            "font-size" => self.font_size = initial.font_size,
+            "font-weight" => self.font_weight = initial.font_weight,
+            "font-style" => self.font_style = initial.font_style,
+            "font-family" => self.font_family = initial.font_family.clone(),
+            "line-height" => {
+                self.line_height = initial.line_height;
+                self.line_height_factor = initial.line_height_factor;
+            }
+            "text-align" => self.text_align = initial.text_align,
+            "text-overflow" => self.text_overflow = initial.text_overflow,
+            "text-transform" => self.text_transform = initial.text_transform,
+            "white-space" => self.white_space = initial.white_space,
+            "word-spacing" => self.word_spacing = initial.word_spacing,
+            "letter-spacing" => self.letter_spacing = initial.letter_spacing,
+            "visibility" => self.visibility = initial.visibility,
+            "list-style-type" => self.list_style_type = initial.list_style_type,
+            "list-style-image" => self.list_style_image = initial.list_style_image.clone(),
+            "writing-mode" => self.writing_mode = initial.writing_mode,
+            "direction" => self.direction = initial.direction,
+            "unicode-bidi" => self.unicode_bidi = initial.unicode_bidi,
+            "text-shadow" => self.text_shadows = initial.text_shadows.clone(),
+            "column-count" => self.column_count = initial.column_count,
+            "border-collapse" => self.border_collapse = initial.border_collapse,
+            "border-spacing" => self.border_spacing = initial.border_spacing,
+            "caption-side" => self.caption_side = initial.caption_side,
+            "empty-cells" => self.empty_cells = initial.empty_cells,
+            _ => {}
+        }
+    }
+
+    fn apply_inherit(&mut self, parent: &Self, property: &str) {
+        match property {
+            "display" => self.display = parent.display,
+            "position" => self.position = parent.position,
+            "float" => self.float = parent.float,
+            "clear" => self.clear = parent.clear,
+            "box-sizing" => self.box_sizing = parent.box_sizing,
+            "top" => self.top = parent.top,
+            "right" => self.right = parent.right,
+            "bottom" => self.bottom = parent.bottom,
+            "left" => self.left = parent.left,
+            "z-index" => self.z_index = parent.z_index,
+            "overflow-x" => self.overflow_x = parent.overflow_x,
+            "overflow-y" => self.overflow_y = parent.overflow_y,
+            "overflow" => {
+                self.overflow = parent.overflow;
+                self.overflow_x = parent.overflow_x;
+                self.overflow_y = parent.overflow_y;
+            }
+            "width" => self.width = parent.width,
+            "height" => self.height = parent.height,
+            "min-width" => self.min_width = parent.min_width,
+            "max-width" => self.max_width = parent.max_width,
+            "min-height" => self.min_height = parent.min_height,
+            "max-height" => self.max_height = parent.max_height,
+            "margin-top" => self.margin.top = parent.margin.top,
+            "margin-right" => self.margin.right = parent.margin.right,
+            "margin-bottom" => self.margin.bottom = parent.margin.bottom,
+            "margin-left" => self.margin.left = parent.margin.left,
+            "padding-top" => self.padding.top = parent.padding.top,
+            "padding-right" => self.padding.right = parent.padding.right,
+            "padding-bottom" => self.padding.bottom = parent.padding.bottom,
+            "padding-left" => self.padding.left = parent.padding.left,
+            "border-top-width" => self.border_width.top = parent.border_width.top,
+            "border-right-width" => self.border_width.right = parent.border_width.right,
+            "border-bottom-width" => self.border_width.bottom = parent.border_width.bottom,
+            "border-left-width" => self.border_width.left = parent.border_width.left,
+            "border-top-style" => self.border_style.top = parent.border_style.top,
+            "border-right-style" => self.border_style.right = parent.border_style.right,
+            "border-bottom-style" => self.border_style.bottom = parent.border_style.bottom,
+            "border-left-style" => self.border_style.left = parent.border_style.left,
+            "border-top-color" => self.border_color.top = parent.border_color.top,
+            "border-right-color" => self.border_color.right = parent.border_color.right,
+            "border-bottom-color" => self.border_color.bottom = parent.border_color.bottom,
+            "border-left-color" => self.border_color.left = parent.border_color.left,
+            "background-color" => self.background_color = parent.background_color,
+            "opacity" => self.opacity = parent.opacity,
+            "visibility" => self.visibility = parent.visibility,
+            "transform" => self.transform = parent.transform,
+            "transform-origin" => self.transform_origin = parent.transform_origin,
+            "aspect-ratio" => self.aspect_ratio = parent.aspect_ratio,
+            "object-fit" => self.object_fit = parent.object_fit,
+            "object-position" => self.object_position = parent.object_position,
+            "flex-direction" => self.flex_direction = parent.flex_direction,
+            "flex-wrap" => self.flex_wrap = parent.flex_wrap,
+            "flex-grow" => self.flex_grow = parent.flex_grow,
+            "flex-shrink" => self.flex_shrink = parent.flex_shrink,
+            "flex-basis" => self.flex_basis = parent.flex_basis,
+            "justify-content" => self.justify_content = parent.justify_content,
+            "align-items" => self.align_items = parent.align_items,
+            "align-self" => self.align_self = parent.align_self,
+            "row-gap" => self.row_gap = parent.row_gap,
+            "column-gap" => self.column_gap = parent.column_gap,
+            "text-decoration" | "text-decoration-line" => {
+                self.text_decoration = parent.text_decoration
+            }
+            "box-shadow" => self.box_shadows = parent.box_shadows.clone(),
+            "border-radius" => self.border_radius = parent.border_radius,
+            "order" => self.order = parent.order,
+            "table-layout" => self.table_layout = parent.table_layout,
+            "vertical-align" => self.vertical_align = parent.vertical_align,
+            _ => {}
+        }
+    }
+}
