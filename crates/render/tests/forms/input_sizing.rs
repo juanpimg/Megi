@@ -191,6 +191,9 @@ fn select_author_size_is_kept() {
 /// fields stuck at ~160px). Sizing fix: md5 ae3af433ef4781da045fb86a1ed8f128.
 /// Native control text pipeline adds glyphs to the same fixture; restamped
 /// md5 4a53f55a74ebab8442a51eb21517de0f (geometry assertions unchanged).
+/// Em-scale fix (ab_glyph `PxScale` is font-box height, not em) restamped md5
+/// f42390214f87ce58ba19de3af76b9cb3: the control text now paints at its CSS
+/// size; every geometry assertion above is unchanged.
 #[test]
 fn fixture_png_is_byte_identical_to_golden() {
     let out = render_with_viewport(include_str!("fixtures/input_sizing.html"), 800, 260);
