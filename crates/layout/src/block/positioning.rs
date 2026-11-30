@@ -203,6 +203,9 @@ pub(crate) fn apply_transform(layout_box: &mut LayoutBox) {
     // space as the box corners below.
     let border = layout_box.dimensions.border_box();
     let (ox, oy) = origin.resolve(border.width, border.height);
+    // CSS Transforms 1 §3: translate() percentages resolve against the reference
+    // box (width for x, height for y) before the matrix is applied (#2322).
+    let transform = transform.resolve(border.width, border.height);
     let effective = transform.around_origin(border.x + ox, border.y + oy);
     let rect = layout_box.dimensions.content;
     let corners = [

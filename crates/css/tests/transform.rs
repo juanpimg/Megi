@@ -79,8 +79,8 @@ fn transform_validates_units_and_arity() {
     use megi_css::transform::Transform;
     // #1667: typed units and strict arity; garbage suffixes and extra args are invalid.
     assert!(
-        Transform::parse("translate(10%)").is_none(),
-        "percent not supported in 2D subset"
+        Transform::parse("rotate(10%)").is_none(),
+        "percent is not an angle"
     );
     assert!(
         Transform::parse("translate(10qpx)").is_none(),
@@ -107,6 +107,34 @@ fn transform_validates_units_and_arity() {
         (p.0 - q.0).abs() < 1e-5 && (p.1 - q.1).abs() < 1e-5,
         "rad vs deg: {p:?} {q:?}"
     );
+}
+
+// #2322: CSS Transforms 1 §3 resolves translate() percentages against the
+// reference box (width for x, height for y), so the ubiquitous centring idiom
+// `top:50%; left:50%; transform:translate(-50%,-50%)` must work.
+#[test]
+fn translate_percentages_resolve_against_the_reference_box() {
+    use megi_css::transform::Transform;
+    let t = Transform::parse("translate(-50%, -50%)").expect("percent translate must parse");
+    let resolved = t.resolve(200.0, 100.0);
+    let (x, y) = resolved.apply(200.0, 100.0);
+    assert!((x - 100.0).abs() < 1e-4, "x={x}");
+    assert!((y - 50.0).abs() < 1e-4, "y={y}");
+}
+
+#[test]
+fn translate_percentages_compose_with_other_functions() {
+    use megi_css::transform::Transform;
+    // rotate(90deg) translate(100%): the x percentage is rotated into +y.
+    let t = Transform::parse("rotate(90deg) translate(100%, 0)").expect("parse");
+    let (x, y) = t.resolve(40.0, 10.0).apply(0.0, 0.0);
+    assert!(x.abs() < 1e-4, "x={x}");
+    assert!((y - 40.0).abs() < 1e-4, "y={y}");
+    // translate3d keeps the 2D components and ignores z.
+    let t = Transform::parse("translate3d(10%, 20px, 5px)").expect("translate3d");
+    let (x, y) = t.resolve(100.0, 50.0).apply(0.0, 0.0);
+    assert!((x - 10.0).abs() < 1e-4, "x={x}");
+    assert!((y - 20.0).abs() < 1e-4, "y={y}");
 }
 
 // #1933: matrix() is the canonical form emitted by animation libraries.

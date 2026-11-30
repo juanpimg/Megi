@@ -75,3 +75,15 @@ fn default_transform_origin_is_the_box_center() {
     assert!((rect.x - 120.0).abs() < 0.5, "x={}", rect.x);
     assert!((rect.y + 20.0).abs() < 0.5, "y={}", rect.y);
 }
+
+// #2322: the classic centring idiom must move the box by half its own size.
+#[test]
+fn percentage_translate_centres_an_absolutely_positioned_box() {
+    let tree = layout_for_style(
+        "body { margin:0 } div { position:absolute; left:50%; top:50%; width:100px; \
+         height:50px; transform: translate(-50%, -50%); }",
+    );
+    let rect = div_content(&tree);
+    assert!((rect.x - 350.0).abs() < 0.5, "x={}", rect.x);
+    assert!((rect.y - 275.0).abs() < 0.5, "y={}", rect.y);
+}

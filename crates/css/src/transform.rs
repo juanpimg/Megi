@@ -23,6 +23,14 @@ pub struct Transform {
     pub e: f32,
     /// Vertical translation in px.
     pub f: f32,
+    /// Percentage coefficient of `e` against the reference-box width (#2322).
+    ew: f32,
+    /// Percentage coefficient of `e` against the reference-box height (#2322).
+    eh: f32,
+    /// Percentage coefficient of `f` against the reference-box width (#2322).
+    fw: f32,
+    /// Percentage coefficient of `f` against the reference-box height (#2322).
+    fh: f32,
 }
 
 impl Transform {
@@ -34,6 +42,10 @@ impl Transform {
         d: 1.0,
         e: 0.0,
         f: 0.0,
+        ew: 0.0,
+        eh: 0.0,
+        fw: 0.0,
+        fh: 0.0,
     };
 
     /// Parses a `transform` declaration value into a composed 2D matrix.
@@ -54,6 +66,8 @@ impl Transform {
             let (kind, expected) = match name.as_str() {
                 "translate" => (ArgKind::Length, 1..=2),
                 "translatex" | "translatey" => (ArgKind::Length, 1..=1),
+                // CSS Transforms 2/3 emit translate3d; z is accepted but has no 2D effect.
+                "translate3d" => (ArgKind::Length, 3..=3),
                 "scale" => (ArgKind::Number, 1..=2),
                 "scalex" | "scaley" => (ArgKind::Number, 1..=1),
                 "rotate" => (ArgKind::Angle, 1..=1),
@@ -71,44 +85,59 @@ impl Transform {
             let mut values = Vec::with_capacity(tokens.len());
             for (number, unit) in tokens {
                 let value = match kind {
-                    ArgKind::Length if unit.is_empty() || unit == "px" => number,
-                    ArgKind::Number if unit.is_empty() => number,
-                    ArgKind::Angle if unit == "deg" => number,
-                    ArgKind::Angle if unit == "rad" => number.to_degrees(),
-                    ArgKind::Angle if unit == "grad" => number * 0.9,
-                    ArgKind::Angle if unit == "turn" => number * 360.0,
-                    // `%`, unknown units (`qpx`) and wrong unit kinds are invalid in this subset.
+                    // CSS Transforms 1 §3: `<length-percentage>`; percentages resolve
+                    // against the reference box (width for x, height for y, #2322).
+                    ArgKind::Length if unit.is_empty() || unit == "px" => LengthOrPercent {
+                        px: number,
+                        percent: 0.0,
+                    },
+                    ArgKind::Length if unit == "%" => LengthOrPercent {
+                        px: 0.0,
+                        percent: number,
+                    },
+                    ArgKind::Number if unit.is_empty() => LengthOrPercent {
+                        px: number,
+                        percent: 0.0,
+                    },
+                    ArgKind::Angle if unit == "deg" => LengthOrPercent {
+                        px: number,
+                        percent: 0.0,
+                    },
+                    ArgKind::Angle if unit == "rad" => LengthOrPercent {
+                        px: number.to_degrees(),
+                        percent: 0.0,
+                    },
+                    ArgKind::Angle if unit == "grad" => LengthOrPercent {
+                        px: number * 0.9,
+                        percent: 0.0,
+                    },
+                    ArgKind::Angle if unit == "turn" => LengthOrPercent {
+                        px: number * 360.0,
+                        percent: 0.0,
+                    },
+                    // Unknown units (`qpx`) and wrong unit kinds are invalid in this subset.
                     _ => return None,
                 };
-                if !value.is_finite() {
+                if !value.px.is_finite() || !value.percent.is_finite() {
                     return None;
                 }
                 values.push(value);
             }
-            let numbers = values;
+            let numbers: Vec<f32> = values.iter().map(|value| value.px).collect();
             match name.as_str() {
-                "translate" => {
-                    let tx = numbers.first().copied().unwrap_or(0.0);
-                    let ty = numbers.get(1).copied().unwrap_or(0.0);
-                    matrix = matrix.multiply(&Self {
-                        e: tx,
-                        f: ty,
-                        ..Self::IDENTITY
-                    });
+                "translate" | "translate3d" => {
+                    // translate3d(x, y, z): the 2D subset keeps x/y and ignores z.
+                    let tx = values.first().copied().unwrap_or_default();
+                    let ty = values.get(1).copied().unwrap_or_default();
+                    matrix = matrix.multiply(&Self::translation(tx, ty));
                 }
                 "translatex" => {
-                    let tx = numbers[0];
-                    matrix = matrix.multiply(&Self {
-                        e: tx,
-                        ..Self::IDENTITY
-                    });
+                    matrix =
+                        matrix.multiply(&Self::translation(values[0], LengthOrPercent::default()));
                 }
                 "translatey" => {
-                    let ty = numbers[0];
-                    matrix = matrix.multiply(&Self {
-                        f: ty,
-                        ..Self::IDENTITY
-                    });
+                    matrix =
+                        matrix.multiply(&Self::translation(LengthOrPercent::default(), values[0]));
                 }
                 "scale" => {
                     let sx = numbers.first().copied().unwrap_or(1.0);
@@ -154,6 +183,7 @@ impl Transform {
                         d: numbers[3],
                         e: numbers[4],
                         f: numbers[5],
+                        ..Self::IDENTITY
                     });
                 }
                 "skewx" => {
@@ -200,6 +230,34 @@ impl Transform {
         to_origin.multiply(self).multiply(&from_origin)
     }
 
+    /// A pure translation, keeping each axis' percentage attached to the axis
+    /// whose box dimension it resolves against (width for x, height for y).
+    fn translation(x: LengthOrPercent, y: LengthOrPercent) -> Self {
+        Self {
+            e: x.px,
+            ew: x.percent,
+            f: y.px,
+            fh: y.percent,
+            ..Self::IDENTITY
+        }
+    }
+
+    /// Resolves the percentage part of the translation against the reference box
+    /// (CSS Transforms 1 §3: width for x, height for y, #2322).
+    pub fn resolve(&self, width: f32, height: f32) -> Self {
+        let width = if width.is_finite() { width } else { 0.0 };
+        let height = if height.is_finite() { height } else { 0.0 };
+        Self {
+            e: self.e + self.ew * width / 100.0 + self.eh * height / 100.0,
+            f: self.f + self.fw * width / 100.0 + self.fh * height / 100.0,
+            ew: 0.0,
+            eh: 0.0,
+            fw: 0.0,
+            fh: 0.0,
+            ..*self
+        }
+    }
+
     /// Composes `self` with `other` (`self * other`).
     fn multiply(&self, other: &Self) -> Self {
         Self {
@@ -207,8 +265,14 @@ impl Transform {
             b: self.b * other.a + self.d * other.b,
             c: self.a * other.c + self.c * other.d,
             d: self.b * other.c + self.d * other.d,
+            // The linear coefficients are constant, so the percentage part stays
+            // linear in the reference-box dimensions after composition.
             e: self.a * other.e + self.c * other.f + self.e,
             f: self.b * other.e + self.d * other.f + self.f,
+            ew: self.a * other.ew + self.c * other.fw + self.ew,
+            eh: self.a * other.eh + self.c * other.fh + self.eh,
+            fw: self.b * other.ew + self.d * other.fw + self.fw,
+            fh: self.b * other.eh + self.d * other.fh + self.fh,
         }
     }
 
@@ -222,9 +286,11 @@ impl Transform {
 
     /// Whether every component is finite.
     fn is_finite(&self) -> bool {
-        [self.a, self.b, self.c, self.d, self.e, self.f]
-            .iter()
-            .all(|value| value.is_finite())
+        [
+            self.a, self.b, self.c, self.d, self.e, self.f, self.ew, self.eh, self.fw, self.fh,
+        ]
+        .iter()
+        .all(|value| value.is_finite())
     }
 
     /// Serializes to the CSS `matrix(...)` form.
@@ -294,6 +360,13 @@ fn split_functions(value: &str) -> Option<Vec<(&str, String)>> {
         }
     }
     if out.is_empty() { None } else { Some(out) }
+}
+
+/// A `<length-percentage>` transform argument (#2322).
+#[derive(Clone, Copy, Default)]
+struct LengthOrPercent {
+    px: f32,
+    percent: f32,
 }
 
 /// The unit kind a transform function expects for its arguments.

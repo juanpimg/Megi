@@ -281,4 +281,7 @@ pub(crate) fn layout_absolutely_positioned(
     if dy != 0.0 {
         translate_box(child, 0.0, dy);
     }
+    // Out-of-flow boxes took an early return in the shared block path, so their
+    // `transform` (and percentage translation, #2322) must be applied here.
+    apply_transform(child);
 }
