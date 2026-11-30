@@ -36,8 +36,9 @@ pub use megi_raster::inflate_zlib;
 pub use megi_raster::zlib_compress;
 pub use megi_raster::{
     MAX_PIXMAP_PIXELS, Pixmap, RasterStats, RenderConfig, bundled_font_database,
-    rasterize_display_list, rasterize_display_list_with_config,
+    rasterize_display_list, rasterize_display_list_parallel, rasterize_display_list_with_config,
     rasterize_display_list_with_font_database, rasterize_display_list_with_font_database_and_stats,
+    rasterize_display_list_with_font_database_parallel,
 };
 pub use megi_raster::{
     PngRegionEncoder, encode_pixels, encode_png_regions, encode_rgba, filter_scanlines,
@@ -45,8 +46,10 @@ pub use megi_raster::{
 pub use megi_raster::{deflate, inflate, png, rasterizer};
 pub use painter::{
     IMAGE_PLACEHOLDER, MAX_FLOAT_DEPTH, MAX_STACKING_CONTEXT_DEPTH, build_display_list,
-    build_display_list_and_hit_regions, build_display_list_with_hit_regions,
+    build_display_list_and_hit_regions, build_display_list_parallel,
+    build_display_list_with_hit_regions, build_display_list_with_hit_regions_parallel,
     build_display_list_with_images, build_display_list_with_images_and_backgrounds,
+    default_parallel_threads,
 };
 pub use style::{collect_style_text, resolve_embedded_styles};
 

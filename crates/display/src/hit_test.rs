@@ -151,6 +151,16 @@ impl RegionCollector {
         }
     }
 
+    /// Intersection of the whole clip stack, if any clip is active.
+    pub fn active_clip(&self) -> Option<Rect> {
+        self.current_clip()
+    }
+
+    /// Appends pre-clipped regions collected by a worker in order.
+    pub fn extend_regions(&mut self, regions: impl IntoIterator<Item = HitRegion>) {
+        self.regions.extend(regions);
+    }
+
     /// Moves the collected regions out (used by the builder after painting).
     pub fn take_regions(&mut self) -> Vec<HitRegion> {
         std::mem::take(&mut self.regions)

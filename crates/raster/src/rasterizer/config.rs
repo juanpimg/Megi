@@ -55,3 +55,23 @@ pub struct RasterStats {
     /// Shaped glyphs painted (whether the mask was cached or not).
     pub glyphs_drawn: u64,
 }
+
+thread_local! {
+    static PARALLEL_BLUR_THREADS: std::cell::Cell<usize> = const { std::cell::Cell::new(1) };
+}
+
+pub(crate) fn parallel_blur_threads() -> usize {
+    PARALLEL_BLUR_THREADS.with(std::cell::Cell::get)
+}
+
+pub(crate) fn with_parallel_blur<R>(threads: usize, f: impl FnOnce() -> R) -> R {
+    struct Guard(usize);
+    impl Drop for Guard {
+        fn drop(&mut self) {
+            PARALLEL_BLUR_THREADS.with(|cell| cell.set(self.0));
+        }
+    }
+    let prev = PARALLEL_BLUR_THREADS.with(|cell| cell.replace(threads.max(1)));
+    let _guard = Guard(prev);
+    f()
+}

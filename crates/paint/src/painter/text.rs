@@ -408,6 +408,7 @@ mod tests {
             regions: None,
             viewport: Rect::new(0.0, 0.0, 100.0, 100.0),
             effects_present: false,
+            parallel_threads: 1,
             text_mask_collectors: AtomicUsize::new(0),
         };
         let mut list = DisplayList::new();

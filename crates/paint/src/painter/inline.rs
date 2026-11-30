@@ -28,6 +28,20 @@ pub(super) fn paint_inline_content(
     alpha_scale: f32,
 ) {
     let owner = layout_box.node_id();
+    let context_width = layout_box.dimensions.content.width;
+    if try_parallel_inline_children(
+        layout_box,
+        list,
+        skip,
+        resources,
+        inherited_hidden,
+        inherited_decoration,
+        alpha_scale,
+        owner,
+        context_width,
+    ) {
+        return;
+    }
     let mut stack: Vec<InlineTask<'_>> =
         Vec::with_capacity(layout_box.children.len().saturating_mul(2).max(8));
     push_inline_children(
@@ -39,6 +53,76 @@ pub(super) fn paint_inline_content(
         &mut stack,
         resources.effects_present,
     );
+    run_inline_stack(stack, context_width, list, skip, resources);
+}
+
+#[allow(clippy::too_many_arguments)]
+fn try_parallel_inline_children(
+    parent: &LayoutBox,
+    list: &mut DisplayList,
+    skip: PaintSkip,
+    resources: &PaintResources<'_>,
+    inherited_hidden: bool,
+    inherited_decoration: TextDecoration,
+    alpha_scale: f32,
+    owner: Option<megi_core::NodeId>,
+    context_width: f32,
+) -> bool {
+    if resources.parallel_threads <= 1
+        || parent.children.len() < super::parallel::MIN_PARALLEL_PAINT_ITEMS
+    {
+        return false;
+    }
+    let parent_decoration = inherited_decoration
+        | parent
+            .style
+            .as_ref()
+            .map_or(TextDecoration::NONE, |style| style.text_decoration);
+    let mut tasks: Vec<(&LayoutBox, bool, f32, u32, Option<megi_core::NodeId>)> = Vec::new();
+    let mut next_ordinal = 0u32;
+    for child in &parent.children {
+        if phase(child, resources.effects_present) != Phase::InFlow {
+            continue;
+        }
+        let ordinal = if is_list_item(child) {
+            next_ordinal += 1;
+            next_ordinal
+        } else {
+            0
+        };
+        let hidden = effective_hidden(child, inherited_hidden);
+        let alpha = alpha_scale * child.opacity.clamp(0.0, 1.0);
+        tasks.push((child, hidden, alpha, ordinal, child.node_id().or(owner)));
+    }
+    if tasks.len() < super::parallel::MIN_PARALLEL_PAINT_ITEMS {
+        return false;
+    }
+    super::parallel::run_parallel_paint(
+        &tasks,
+        list,
+        resources,
+        |&(child, hidden, alpha, ordinal, child_owner), wl, wr| {
+            let stack = vec![InlineTask::Visit {
+                layout_box: child,
+                inherited_hidden: hidden,
+                inherited_decoration: parent_decoration,
+                alpha,
+                ordinal,
+                owner: child_owner,
+            }];
+            run_inline_stack(stack, context_width, wl, skip, wr);
+        },
+    );
+    true
+}
+
+fn run_inline_stack<'a>(
+    mut stack: Vec<InlineTask<'a>>,
+    context_width: f32,
+    list: &mut DisplayList,
+    skip: PaintSkip,
+    resources: &PaintResources<'_>,
+) {
     while let Some(task) = stack.pop() {
         match task {
             InlineTask::PopClip => pop_clip_item(list, resources),
@@ -91,7 +175,7 @@ pub(super) fn paint_inline_content(
                                 resources,
                                 own_owner,
                                 alpha,
-                                layout_box.dimensions.content.width,
+                                context_width,
                             );
                             // `text-decoration` is empty for the vast majority of
                             // runs; skip the decoration helper entirely (R129).
@@ -136,15 +220,27 @@ pub(super) fn paint_inline_content(
                             push_rounded_group(list, resources, rect, radii);
                             stack.push(InlineTask::PopRoundedGroup);
                         }
-                        push_inline_children(
+                        if !try_parallel_inline_children(
                             child,
+                            list,
+                            skip,
+                            resources,
                             hidden,
                             parent_decoration,
                             alpha,
                             own_owner,
-                            &mut stack,
-                            resources.effects_present,
-                        );
+                            context_width,
+                        ) {
+                            push_inline_children(
+                                child,
+                                hidden,
+                                parent_decoration,
+                                alpha,
+                                own_owner,
+                                &mut stack,
+                                resources.effects_present,
+                            );
+                        }
                     }
                     BoxType::BlockNode(_) | BoxType::AnonymousBlock | BoxType::LineBox => {
                         if is_list_item(child) && !hidden {
@@ -154,15 +250,27 @@ pub(super) fn paint_inline_content(
                             push_rounded_group(list, resources, rect, radii);
                             stack.push(InlineTask::PopRoundedGroup);
                         }
-                        push_inline_children(
+                        if !try_parallel_inline_children(
                             child,
+                            list,
+                            skip,
+                            resources,
                             hidden,
                             parent_decoration,
                             alpha,
                             own_owner,
-                            &mut stack,
-                            resources.effects_present,
-                        );
+                            context_width,
+                        ) {
+                            push_inline_children(
+                                child,
+                                hidden,
+                                parent_decoration,
+                                alpha,
+                                own_owner,
+                                &mut stack,
+                                resources.effects_present,
+                            );
+                        }
                     }
                     // Table internals and inline-block wrappers: backgrounds and
                     // borders are emitted by the block-background pass, but their
@@ -182,15 +290,27 @@ pub(super) fn paint_inline_content(
                             push_rounded_group(list, resources, rect, radii);
                             stack.push(InlineTask::PopRoundedGroup);
                         }
-                        push_inline_children(
+                        if !try_parallel_inline_children(
                             child,
+                            list,
+                            skip,
+                            resources,
                             hidden,
                             parent_decoration,
                             alpha,
                             own_owner,
-                            &mut stack,
-                            resources.effects_present,
-                        );
+                            context_width,
+                        ) {
+                            push_inline_children(
+                                child,
+                                hidden,
+                                parent_decoration,
+                                alpha,
+                                own_owner,
+                                &mut stack,
+                                resources.effects_present,
+                            );
+                        }
                     }
                     _ => {}
                 }

@@ -33,6 +33,7 @@ mod floats;
 mod height;
 mod intrinsic;
 mod margin;
+mod parallel;
 mod positioning;
 mod sizing;
 mod width;

@@ -47,14 +47,15 @@ pub use calc::{
     CalcContext, CalcValue, evaluate as evaluate_calc, with_viewport as with_calc_viewport,
 };
 pub use cascade::{
-    CascadeOriginImportance, CompiledRule, MAX_INLINE_STYLE_BYTES, MatchedDeclaration, Origin,
-    PseudoStyles, StyleCollection, apply_animations_to_pseudo_styles, apply_animations_to_styles,
-    apply_transitions_to_pseudo_styles, apply_transitions_to_styles, parse_inline_declarations,
-    parse_inline_style, resolve_backdrop_color, resolve_cascaded_properties,
-    resolve_document_styles, resolve_document_styles_from_collection,
+    CascadeOriginImportance, CompiledRule, DEFAULT_MAX_PARALLEL_WORKERS, MAX_INLINE_STYLE_BYTES,
+    MatchedDeclaration, Origin, PseudoStyles, StyleCollection, apply_animations_to_pseudo_styles,
+    apply_animations_to_styles, apply_transitions_to_pseudo_styles, apply_transitions_to_styles,
+    default_parallel_threads, parse_inline_declarations, parse_inline_style,
+    resolve_backdrop_color, resolve_cascaded_properties, resolve_document_styles,
+    resolve_document_styles_from_collection, resolve_document_styles_from_collection_parallel,
     resolve_document_styles_with_media, resolve_document_styles_with_media_and_state,
-    resolve_document_styles_with_pseudos, resolve_document_styles_with_viewport,
-    resolve_pseudo_cascaded_properties,
+    resolve_document_styles_with_media_parallel, resolve_document_styles_with_pseudos,
+    resolve_document_styles_with_viewport, resolve_pseudo_cascaded_properties,
 };
 pub use component_value::{ComponentValue, FunctionCall, SimpleBlock};
 pub use flex::{AlignItems, AlignSelf, FlexDirection, FlexWrap, JustifyContent};

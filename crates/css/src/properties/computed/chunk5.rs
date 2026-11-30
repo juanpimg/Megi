@@ -296,4 +296,9 @@ impl ComputedStyle {
             },
         )
     }
+
+    /// Returns `true` when this element establishes a CSS `transform` value.
+    pub fn has_transform(&self) -> bool {
+        self.transform.is_some()
+    }
 }

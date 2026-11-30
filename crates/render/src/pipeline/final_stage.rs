@@ -183,6 +183,9 @@ fn finish_render(
         options.viewport.width as f32,
         options.viewport.height as f32,
     );
+    let threads = options
+        .execution_profile
+        .resolved_threads(options.parallel_threads);
     let (layout_root, cache_layout_hit) = if let Some(cache) = cache {
         cache
             .get_or_compute_layout_with_pseudos(
@@ -195,6 +198,18 @@ fn finish_render(
                 font_digest,
             )
             .ok_or(RenderError::LayoutFailed)?
+    } else if threads > 1 {
+        let root = megi_layout::layout_document_with_measurer_and_pseudos_parallel(
+            &document,
+            &styles,
+            &pseudo_styles,
+            viewport,
+            &measurer,
+            Some(&loaded_images.sizes),
+            threads,
+        )
+        .ok_or(RenderError::LayoutFailed)?;
+        (root, false)
     } else {
         let root = megi_layout::layout_document_with_measurer_and_pseudos(
             &document,
@@ -212,12 +227,22 @@ fn finish_render(
     let paint_start = Instant::now();
     // Additive hit-testing: the painter records `HitRegion`s while emitting the same
     // display-list items, so the rasterized pixels/PNG are byte-identical.
-    let (display_list, hit_regions) = megi_paint::build_display_list_with_hit_regions(
-        &layout_root,
-        viewport,
-        &loaded_images.store,
-        &loaded_backgrounds.images,
-    );
+    let (display_list, hit_regions) = if threads > 1 {
+        megi_paint::build_display_list_with_hit_regions_parallel(
+            &layout_root,
+            viewport,
+            &loaded_images.store,
+            &loaded_backgrounds.images,
+            threads,
+        )
+    } else {
+        megi_paint::build_display_list_with_hit_regions(
+            &layout_root,
+            viewport,
+            &loaded_images.store,
+            &loaded_backgrounds.images,
+        )
+    };
     let display_items = display_list.items.len();
     let paint_time = paint_start.elapsed();
 
@@ -234,13 +259,25 @@ fn finish_render(
         scaled_list = raster_scale.apply(&display_list);
         &scaled_list
     };
-    let pixmap = megi_raster::rasterize_display_list_with_font_database(
-        raster_list,
-        raster_width,
-        raster_height,
-        megi_paint::RenderConfig::default(),
-        measurer.database(),
-    );
+    let pixmap = if threads > 1 {
+        megi_raster::rasterize_display_list_with_font_database_parallel(
+            raster_list,
+            raster_width,
+            raster_height,
+            megi_paint::RenderConfig::default(),
+            measurer.database(),
+            threads,
+        )
+        .0
+    } else {
+        megi_raster::rasterize_display_list_with_font_database(
+            raster_list,
+            raster_width,
+            raster_height,
+            megi_paint::RenderConfig::default(),
+            measurer.database(),
+        )
+    };
     let raster_time = raster_start.elapsed();
     // Encode the deterministic PNG eagerly unless the caller asked to skip it because it
     // will paint overlays on the pixmap and encode once at the end (`--chrome`/`--find`).

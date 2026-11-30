@@ -81,6 +81,11 @@ pub fn rasterize_display_list_with_font_database_and_stats(
 
 mod budget;
 mod entry;
+mod parallel;
 
 pub(crate) use budget::*;
 pub(crate) use entry::*;
+pub use parallel::{
+    DEFAULT_MAX_PARALLEL_WORKERS, default_parallel_threads, rasterize_display_list_parallel,
+    rasterize_display_list_with_font_database_parallel,
+};

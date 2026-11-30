@@ -35,7 +35,7 @@ impl FontMetrics {
 }
 
 /// Abstract contract for measuring text advance and querying typographic metrics.
-pub trait TextMeasurer {
+pub trait TextMeasurer: Sync {
     /// Measures the horizontal advance width of a text string in pixels.
     fn measure_text(&self, text: &str, font_family: &str, font_size: f32) -> f32;
 
@@ -46,6 +46,11 @@ pub trait TextMeasurer {
         font_size: f32,
         computed_line_height: Option<f32>,
     ) -> FontMetrics;
+
+    /// Optional per-worker measurer with its own uncontended cache.
+    fn worker_measurer(&self) -> Option<Box<dyn TextMeasurer + '_>> {
+        None
+    }
 
     /// Weight- and style-aware variant of [`TextMeasurer::measure_text`].
     ///

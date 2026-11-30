@@ -47,20 +47,35 @@ pub(crate) fn blur_rgba(buf: &mut Pixmap, blur: f32) {
             }
         }
         let uniform_alpha = uniform_alpha.then_some(first_alpha.unwrap_or(255));
-        let mut scratch = BLUR_OUTPUT.with(|slot| std::mem::take(&mut *slot.borrow_mut()));
-        scratch.clear();
-        scratch.resize(width * height, 0.0);
-        for plane in planes.iter_mut().take(channels) {
-            for _ in 0..3 {
-                blur_pass_into(plane, &mut scratch, width, height, true, radius);
-                blur_pass_into(&scratch, plane, width, height, false, radius);
+        if parallel_blur_threads() > 1 && width.saturating_mul(height) >= 65_536 && channels >= 3 {
+            std::thread::scope(|scope| {
+                for plane in planes.iter_mut().take(channels) {
+                    scope.spawn(move || {
+                        let mut plane_scratch = vec![0.0_f32; width * height];
+                        for _ in 0..3 {
+                            blur_pass_into(plane, &mut plane_scratch, width, height, true, radius);
+                            blur_pass_into(&plane_scratch, plane, width, height, false, radius);
+                        }
+                    });
+                }
+            });
+        } else {
+            let mut scratch = BLUR_OUTPUT.with(|slot| std::mem::take(&mut *slot.borrow_mut()));
+            scratch.clear();
+            scratch.resize(width * height, 0.0);
+            for plane in planes.iter_mut().take(channels) {
+                for _ in 0..3 {
+                    blur_pass_into(plane, &mut scratch, width, height, true, radius);
+                    blur_pass_into(&scratch, plane, width, height, false, radius);
+                }
             }
+            const MAX_RETAINED_F32S: usize = 1024 * 1024;
+            if scratch.capacity() > MAX_RETAINED_F32S {
+                scratch = Vec::new();
+            }
+            BLUR_OUTPUT.with(|slot| *slot.borrow_mut() = scratch);
         }
         const MAX_RETAINED_F32S: usize = 1024 * 1024;
-        if scratch.capacity() > MAX_RETAINED_F32S {
-            scratch = Vec::new();
-        }
-        BLUR_OUTPUT.with(|slot| *slot.borrow_mut() = scratch);
         for (index, pixel) in buf.pixels.iter_mut().enumerate() {
             pixel.r = planes[0][index].round().clamp(0.0, 255.0) as u8;
             pixel.g = planes[1][index].round().clamp(0.0, 255.0) as u8;

@@ -138,8 +138,7 @@ pub(crate) fn resolve_styles_with_state(
     })
 }
 
-/// Resolves styles with an optional previous-frame style snapshot used as the baseline for
-/// CSS transitions at `time_ms` (#941).
+/// Resolves styles with an optional previous-frame style snapshot and worker budget.
 pub(crate) fn resolve_styles_with_state_and_transitions(
     doc: &Document,
     collection: &megi_css::StyleCollection,
@@ -147,10 +146,11 @@ pub(crate) fn resolve_styles_with_state_and_transitions(
     time_ms: f64,
     viewport: (f32, f32),
     transition_from: Option<&HashMap<NodeId, ComputedStyle>>,
+    threads: usize,
 ) -> (HashMap<NodeId, ComputedStyle>, megi_css::PseudoStyles) {
     megi_css::with_calc_viewport(viewport.0, viewport.1, || {
         megi_css::state::with_state(state, || {
-            resolve_styles_with_collection(doc, collection, time_ms, transition_from)
+            resolve_styles_with_collection_inner(doc, collection, time_ms, transition_from, threads)
         })
     })
 }
@@ -161,13 +161,25 @@ thread_local! {
     static PRE_LAYOUT_RUN_COUNT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
+pub(crate) fn resolve_document_cascade_parallel(
+    doc: &Document,
+    collection: &megi_css::StyleCollection,
+    threads: usize,
+) -> (HashMap<NodeId, ComputedStyle>, megi_css::PseudoStyles) {
+    #[cfg(test)]
+    CASCADE_PASS_COUNT.with(|c| c.set(c.get() + 1));
+    if threads > 1 {
+        megi_css::resolve_document_styles_from_collection_parallel(doc, collection, threads)
+    } else {
+        megi_css::resolve_document_styles_from_collection(doc, collection)
+    }
+}
+
 pub(crate) fn resolve_document_cascade(
     doc: &Document,
     collection: &megi_css::StyleCollection,
 ) -> (HashMap<NodeId, ComputedStyle>, megi_css::PseudoStyles) {
-    #[cfg(test)]
-    CASCADE_PASS_COUNT.with(|c| c.set(c.get() + 1));
-    megi_css::resolve_document_styles_from_collection(doc, collection)
+    resolve_document_cascade_parallel(doc, collection, 1)
 }
 
 #[cfg(feature = "js")]
@@ -298,10 +310,21 @@ fn resolve_styles_with_collection(
     time_ms: f64,
     transition_from: Option<&HashMap<NodeId, ComputedStyle>>,
 ) -> (HashMap<NodeId, ComputedStyle>, megi_css::PseudoStyles) {
+    resolve_styles_with_collection_inner(doc, collection, time_ms, transition_from, 1)
+}
+
+fn resolve_styles_with_collection_inner(
+    doc: &Document,
+    collection: &megi_css::StyleCollection,
+    time_ms: f64,
+    transition_from: Option<&HashMap<NodeId, ComputedStyle>>,
+    threads: usize,
+) -> (HashMap<NodeId, ComputedStyle>, megi_css::PseudoStyles) {
     // One shared selector-matching budget for the whole document: a per-element budget would
     // grow the total cost with the element count (#1413).
     let _pass = megi_css::style_pass_scope();
-    let (mut styles, mut pseudo_styles) = resolve_document_cascade(doc, collection);
+    let (mut styles, mut pseudo_styles) =
+        resolve_document_cascade_parallel(doc, collection, threads);
     finalize_resolved_styles(
         doc,
         collection,

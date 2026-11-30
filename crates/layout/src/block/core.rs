@@ -44,6 +44,23 @@ pub fn layout_block(layout_box: &mut LayoutBox, containing_block: &Dimensions) {
     layout_block_with_measurer(layout_box, containing_block, &DefaultTextMeasurer);
 }
 
+pub(crate) fn swap_layout_depth(new_depth: usize) -> usize {
+    LAYOUT_DEPTH.with(|cell| cell.replace(new_depth))
+}
+
+/// Entry point with an explicit viewport and parallel worker budget.
+pub(crate) fn layout_block_with_viewport_parallel(
+    layout_box: &mut LayoutBox,
+    containing_block: &Dimensions,
+    measurer: &dyn TextMeasurer,
+    viewport: Rect,
+    threads: usize,
+) {
+    super::parallel::with_parallel_threads(threads, || {
+        layout_block_with_viewport(layout_box, containing_block, measurer, viewport);
+    });
+}
+
 /// Performs BFC layout with an explicit [`TextMeasurer`] for inline content.
 ///
 /// The phase 4 pipeline passes a
@@ -274,7 +291,82 @@ pub(crate) fn layout_block_children(
     // anything and the per-child scan is skipped entirely (#691).
     let mut floats_bottom = f32::NEG_INFINITY;
 
-    for (index, child) in layout_box.children.iter_mut().enumerate() {
+    let parallel_workers = super::parallel::active_parallel_threads();
+    let total_children = layout_box.children.len();
+    let mut index = 0usize;
+    while index < total_children {
+        // Fan out contiguous runs of parallel-safe in-flow children once no float excludes them.
+        if parallel_workers > 1 && floats_bottom <= cb.y + flow {
+            let run_start = index;
+            let mut run_end = run_start;
+            while run_end < total_children {
+                let candidate = &layout_box.children[run_end];
+                let pos_kind = candidate
+                    .style
+                    .as_ref()
+                    .map_or(Position::Static, |s| s.position);
+                let clears = candidate
+                    .style
+                    .as_ref()
+                    .is_some_and(|s| s.clear != Clear::None);
+                if matches!(pos_kind, Position::Absolute | Position::Fixed)
+                    || candidate.is_float
+                    || clears
+                    || !super::parallel::is_parallel_safe_subtree(candidate)
+                {
+                    break;
+                }
+                run_end += 1;
+            }
+            if run_end - run_start >= super::parallel::MIN_PARALLEL_BLOCK_CHILDREN {
+                let parent_depth = LAYOUT_DEPTH.with(std::cell::Cell::get);
+                let run_slice = &mut layout_box.children[run_start..run_end];
+                let origin_cb = Rect::new(cb.x, 0.0, cb.width, cb.height);
+                super::parallel::run_parallel_slice(
+                    run_slice,
+                    parallel_workers,
+                    parent_depth,
+                    swap_layout_depth,
+                    measurer,
+                    |child, worker_measurer| {
+                        layout_child_box(
+                            child,
+                            origin_cb,
+                            definite_height,
+                            0.0,
+                            worker_measurer,
+                            pos,
+                        );
+                    },
+                );
+                for child in run_slice {
+                    let child_top_margin = collapsed_top_margin(child, cb.width);
+                    let gap = match previous_bottom_margin {
+                        None => {
+                            if collapses_with_first {
+                                0.0
+                            } else {
+                                child_top_margin
+                            }
+                        }
+                        Some(previous_bottom) => {
+                            collapse_margins(previous_bottom, child_top_margin)
+                        }
+                    };
+                    flow += gap;
+                    let border_top_y = cb.y + flow;
+                    if border_top_y != 0.0 {
+                        translate_box(child, 0.0, border_top_y);
+                    }
+                    flow += child.dimensions.border_box().height;
+                    previous_bottom_margin = Some(collapsed_bottom_margin(child, cb.width));
+                }
+                index = run_end;
+                continue;
+            }
+        }
+
+        let child = &mut layout_box.children[index];
         let position = child
             .style
             .as_ref()
@@ -294,6 +386,7 @@ pub(crate) fn layout_block_children(
                 cb.x + margin_left,
                 cb.y + flow + margin_top,
             ));
+            index += 1;
             continue;
         }
 
@@ -312,6 +405,7 @@ pub(crate) fn layout_block_children(
                     .unwrap_or(0.0)
                     .max(placed.margin_box.y + placed.margin_box.height - cb.y),
             );
+            index += 1;
             continue;
         }
         if child.is_float {
@@ -375,6 +469,7 @@ pub(crate) fn layout_block_children(
         );
         flow += child.dimensions.border_box().height;
         previous_bottom_margin = Some(collapsed_bottom_margin(child, cb.width));
+        index += 1;
     }
 
     result

@@ -134,6 +134,9 @@ pub(crate) fn run_resource_stage<'a>(
                 options.viewport.height as f32,
             ),
             transition_from_styles.as_deref(),
+            options
+                .execution_profile
+                .resolved_threads(options.parallel_threads),
         )
     };
     let styles_time = styles_start.elapsed();

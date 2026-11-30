@@ -94,8 +94,10 @@ use self::{blur::*, config::*, dispatch::*, gradients::*, mask::*, pixmap::*, sh
 pub use blur::filter_solid_color;
 pub use config::{RasterStats, RenderConfig};
 pub use dispatch::{
-    rasterize_display_list, rasterize_display_list_with_config,
+    DEFAULT_MAX_PARALLEL_WORKERS, default_parallel_threads, rasterize_display_list,
+    rasterize_display_list_parallel, rasterize_display_list_with_config,
     rasterize_display_list_with_font_database, rasterize_display_list_with_font_database_and_stats,
+    rasterize_display_list_with_font_database_parallel,
 };
 pub use pixmap::Pixmap;
 pub use text::bundled_font_database;

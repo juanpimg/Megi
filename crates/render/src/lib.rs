@@ -284,8 +284,9 @@ pub use options::{
     DEFAULT_MAX_CSS_BYTES_PER_SHEET, DEFAULT_MAX_DOCUMENT_BYTES, DEFAULT_MAX_IMPORT_DEPTH,
     DEFAULT_MAX_STYLESHEETS, DEFAULT_MAX_TOTAL_BACKGROUND_BYTES, DEFAULT_MAX_TOTAL_CSS_BYTES,
     DEFAULT_MAX_TOTAL_WEB_FONT_BYTES, DEFAULT_MAX_WEB_FONT_BYTES, DEFAULT_MAX_WEB_FONTS,
-    HistoryAction, HostDomEvent, HostEventTarget, HostUiEventKind, LocationAction,
-    MAX_VIEWPORT_AREA, MAX_VIEWPORT_DIMENSION, RenderOptions, ScriptingMode, Viewport,
+    ExecutionProfile, HistoryAction, HostDomEvent, HostEventTarget, HostUiEventKind,
+    LocationAction, MAX_VIEWPORT_AREA, MAX_VIEWPORT_DIMENSION, RenderOptions, ScriptingMode,
+    Viewport,
 };
 pub use output::{RenderOutput, RenderStats, RenderTimings};
 #[cfg(all(feature = "pac", feature = "js"))]

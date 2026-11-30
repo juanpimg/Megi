@@ -104,14 +104,17 @@ mod forms;
 mod hit_regions;
 mod images;
 mod inline;
+mod parallel;
 mod stacking;
 mod text;
 
 // Keep the crate-public entry points at `painter::*` (unchanged public API).
 pub use display_list::{
-    build_display_list, build_display_list_and_hit_regions, build_display_list_with_hit_regions,
+    build_display_list, build_display_list_and_hit_regions, build_display_list_parallel,
+    build_display_list_with_hit_regions, build_display_list_with_hit_regions_parallel,
     build_display_list_with_images, build_display_list_with_images_and_backgrounds,
 };
+pub use parallel::default_parallel_threads;
 
 // Private re-exports: every submodule does `use super::*`, so these names are
 // visible to all siblings without widening the crate's public API.
@@ -169,6 +172,8 @@ struct PaintResources<'a> {
     /// Precomputed once per pass so the hot `phase()` classification can skip
     /// per-box style checks when the whole document has no effects (R141).
     effects_present: bool,
+    /// Worker budget for parallel traversal passes (`1` = sequential).
+    parallel_threads: usize,
     /// `background-clip: text` collector slots claimed by this pass (#2296).
     ///
     /// State lives on the pass-owned resources, never in a process-wide static:

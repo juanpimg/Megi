@@ -10,7 +10,7 @@ pub(super) fn paint_stacking_context(
     inherited_hidden: bool,
     is_root: bool,
     depth: usize,
-    contexts: &HashMap<*const LayoutBox, ContextBuckets<'_>>,
+    contexts: &HashMap<usize, ContextBuckets<'_>>,
 ) {
     let start = list.len();
     let hidden = effective_hidden(layout_box, inherited_hidden);
@@ -64,7 +64,7 @@ pub(super) fn paint_stacking_context(
     // no per-context subtree rescan (#443).
     let empty = ContextBuckets::default();
     let buckets = contexts
-        .get(&(layout_box as *const LayoutBox))
+        .get(&(layout_box as *const LayoutBox as usize))
         .unwrap_or(&empty);
     let mut negative: Vec<&LayoutBox> = buckets.negative.to_vec();
     let mut positive: Vec<&LayoutBox> = buckets.positive.to_vec();
@@ -72,17 +72,24 @@ pub(super) fn paint_stacking_context(
     positive.sort_by_key(|context| context.z_index);
 
     // Step 3: negative z-index contexts.
-    for &context in &negative {
-        paint_stacking_context(
-            context,
-            list,
-            skip,
-            resources,
-            hidden,
-            false,
-            depth + 1,
-            contexts,
-        );
+    if resources.parallel_threads > 1 && negative.len() >= super::parallel::MIN_PARALLEL_PAINT_ITEMS
+    {
+        super::parallel::run_parallel_paint(&negative, list, resources, |&context, wl, wr| {
+            paint_stacking_context(context, wl, skip, wr, hidden, false, depth + 1, contexts);
+        });
+    } else {
+        for &context in &negative {
+            paint_stacking_context(
+                context,
+                list,
+                skip,
+                resources,
+                hidden,
+                false,
+                depth + 1,
+                contexts,
+            );
+        }
     }
 
     // Steps 4-6: in-flow block backgrounds, floats, inline content.
@@ -112,31 +119,46 @@ pub(super) fn paint_stacking_context(
     }
 
     // Step 7: positioned z-index auto/0 and z-index 0 contexts.
-    for &context in &buckets.zero {
-        paint_stacking_context(
-            context,
-            list,
-            skip,
-            resources,
-            hidden,
-            false,
-            depth + 1,
-            contexts,
-        );
+    if resources.parallel_threads > 1
+        && buckets.zero.len() >= super::parallel::MIN_PARALLEL_PAINT_ITEMS
+    {
+        super::parallel::run_parallel_paint(&buckets.zero, list, resources, |&context, wl, wr| {
+            paint_stacking_context(context, wl, skip, wr, hidden, false, depth + 1, contexts);
+        });
+    } else {
+        for &context in &buckets.zero {
+            paint_stacking_context(
+                context,
+                list,
+                skip,
+                resources,
+                hidden,
+                false,
+                depth + 1,
+                contexts,
+            );
+        }
     }
 
     // Step 8: positive z-index contexts.
-    for &context in &positive {
-        paint_stacking_context(
-            context,
-            list,
-            skip,
-            resources,
-            hidden,
-            false,
-            depth + 1,
-            contexts,
-        );
+    if resources.parallel_threads > 1 && positive.len() >= super::parallel::MIN_PARALLEL_PAINT_ITEMS
+    {
+        super::parallel::run_parallel_paint(&positive, list, resources, |&context, wl, wr| {
+            paint_stacking_context(context, wl, skip, wr, hidden, false, depth + 1, contexts);
+        });
+    } else {
+        for &context in &positive {
+            paint_stacking_context(
+                context,
+                list,
+                skip,
+                resources,
+                hidden,
+                false,
+                depth + 1,
+                contexts,
+            );
+        }
     }
 
     if clip.is_some() {
@@ -207,15 +229,12 @@ pub(super) struct ContextBuckets<'a> {
 pub(super) fn index_stacking_contexts<'a>(
     root: &'a LayoutBox,
     effects_present: bool,
-) -> (
-    HashMap<*const LayoutBox, ContextBuckets<'a>>,
-    Vec<&'a LayoutBox>,
-) {
+) -> (HashMap<usize, ContextBuckets<'a>>, Vec<&'a LayoutBox>) {
     let mut contexts = HashMap::new();
     let mut top_layer = Vec::new();
-    let root_ptr = root as *const LayoutBox;
+    let root_ptr = root as *const LayoutBox as usize;
     contexts.insert(root_ptr, ContextBuckets::default());
-    let mut stack: Vec<(&'a LayoutBox, *const LayoutBox, usize)> = root
+    let mut stack: Vec<(&'a LayoutBox, usize, usize)> = root
         .children
         .iter()
         .rev()
@@ -223,7 +242,7 @@ pub(super) fn index_stacking_contexts<'a>(
         .collect();
     while let Some((node, owner, depth)) = stack.pop() {
         let node_phase = phase(node, effects_present);
-        let node_ptr = node as *const LayoutBox;
+        let node_ptr = node as *const LayoutBox as usize;
         if node_phase == Phase::TopLayer {
             top_layer.push(node);
             contexts.entry(node_ptr).or_default();
