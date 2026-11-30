@@ -6,6 +6,8 @@
 //! `white-space: nowrap` (CSS Text 3 §3), and ordinary block containers keep the
 //! F-09 behaviour (no arbitrary word splitting).
 
+mod clip;
+
 use std::collections::HashMap;
 
 use megi_core::{Document, Namespace, NodeId};
