@@ -11,7 +11,7 @@ path	lines	category	phase	auditor	date	status	findings	notes
 .github/labeler.yml	55	ci	F3	waveF3	2026-11-17	covered	#1391-#1403,#1478-#1487	
 .github/requirements-docs.txt	13	ci	F3	issue-batch	2026-11-30	covered	#2399	Pinned lxml/Pillow with SHA-256 hashes for the CI docs gate
 .github/workflows/bench.yml	91	ci	F3	waveF3	2026-11-17	covered	#1391-#1403,#1478-#1487	
-.github/workflows/ci.yml	671	ci	F3	ci-final-fix	2026-11-26	covered	CI-PILLOW	re-read Docs job: install lxml and Pillow for tools visual_parity tests
+.github/workflows/ci.yml	672	ci	F3	ci-final-fix	2026-11-26	covered	CI-PILLOW	re-read Docs job: install lxml and Pillow for tools visual_parity tests
 .github/workflows/coverage.yml	87	ci	F3	waveF3	2026-11-17	covered	#1391-#1403,#1478-#1487	
 .github/workflows/dependabot-auto-merge.yml	27	ci	F3	waveF3	2026-11-17	covered	#1391-#1403,#1478-#1487	
 .github/workflows/docs.yml	53	ci	F3	waveF3	2026-11-17	covered	#1391-#1403,#1478-#1487	
@@ -1641,6 +1641,7 @@ docs/status/coverage.html	0	generated	-			exempt		not read line by line: generat
 docs/status/coverage.json	0	generated	-			exempt		not read line by line: generated
 docs/status/coverage.svg	0	generated	-			exempt		not read line by line: generated
 docs/status/coverage.toml	0	generated	-			exempt		not read line by line: generated
+docs/status/production.html	0	generated	-			exempt		not read line by line: generated
 docs/status/progress.svg	0	generated	-			exempt		not read line by line: generated
 docs/status/progress.toml	0	generated	-			exempt		not read line by line: generated
 docs/status/real-sites.html	0	generated	-			exempt		not read line by line: generated
@@ -2537,7 +2538,7 @@ tools/check_fixture_links.py	50	tool	F3	lead	2026-11-26	covered	DARK-SHELL-REMOT
 tools/check_fuzz_manifest.py	58	tool	F3	lead	2026-11-26	covered	DARK-SHELL-REMOTE-GATES	read full 58-line compile-free gate; validates fuzz manifest
 tools/check_milestone.py	138	tool	F3	jp	2026-11-25	covered	#2290	stable-text match mode for out-of-order closure
 tools/check_milestone_index.py	55	tool	F3	lead	2026-11-26	covered	MILESTONE-WP-GATES-REMOTE	read full file; added by remote merge
-tools/check_no_compile_gates.py	142	tool	F3	lead	2026-11-27	covered	UI-WINDOW-GATE-MERGE	read during final UI gate reconciliation
+tools/check_no_compile_gates.py	144	tool	F3	lead	2026-11-27	covered	UI-WINDOW-GATE-MERGE	read during final UI gate reconciliation
 tools/check_parity_baseline.py	73	tool	F3	opencode-agent	2026-11-26	covered	#parity	read line by line: parity baseline checker
 tools/check_parity_docs.py	105	tool	F3	opencode-agent	2026-11-26	covered	#parity	read line by line: docs/baseline consistency checker
 tools/check_parity_inventory.py	76	tool	F3	opencode-agent	2026-11-26	covered	#parity	read line by line: artifact inventory checker
@@ -2572,6 +2573,7 @@ tools/coverage_report.py	171	tool	F3	jp	2026-11-24	covered	#2290
 tools/dev.sh	71	tool	F3	waveF3	2026-11-17	covered	#1391-#1403	
 tools/megi.sh	72	tool	F3	lead	2026-11-25	covered	#2290 remote docs refresh	Read 72-line shell helper after remote edit
 tools/png_check.py	369	tool	F3	waveF3	2026-11-17	covered	#1391-#1403	
+tools/production_gate.py	413	tool	F3	antigravity	2026-11-30	covered	M9#4	production acceptance gate (10 real artifact bars, --check-allowlists, deterministic dashboard); read in full and verified
 tools/progress_render.py	457	tool	F3	jp	2026-11-25	covered	#2290	re-read after manifest duplicate-wpt fix
 tools/progress_stats.py	322	tool	F3	jp	2026-11-25	covered	#2290	re-read after triage-r40 robustness fix
 tools/real_site_check.py	380	tool	F3	jp	2026-11-25	covered	#2290	
@@ -2602,7 +2604,7 @@ tools/test_check_fixture_links.py	70	tool	F3	lead	2026-11-26	covered	DARK-SHELL-
 tools/test_check_fuzz_manifest.py	78	tool	F3	lead	2026-11-26	covered	DARK-SHELL-REMOTE-GATES	read full 78-line unit tests for fuzz manifest gate
 tools/test_check_milestone.py	260	tool	F3	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	positional and --match regression tests
 tools/test_check_milestone_index.py	75	tool	F3	lead	2026-11-26	covered	MILESTONE-WP-GATES-REMOTE	read full file; added by remote merge
-tools/test_check_no_compile_gates.py	137	tool	F3	lead	2026-11-26	covered	REMOTE-GATES-49	re-read full file after remote agents-constraints gate merge (49 gates); gate count assertion updated to 49/49
+tools/test_check_no_compile_gates.py	138	tool	F3	lead	2026-11-26	covered	REMOTE-GATES-49	re-read full file after remote agents-constraints gate merge (49 gates); gate count assertion updated to 49/49
 tools/test_check_parity_baseline.py	89	tool	F3	opencode-agent	2026-11-26	covered	#parity	read line by line: unit tests for checker
 tools/test_check_parity_docs.py	110	tool	F3	opencode-agent	2026-11-26	covered	#parity	read line by line: unit tests for docs checker
 tools/test_check_parity_inventory.py	94	tool	F3	opencode-agent	2026-11-26	covered	#parity	read line by line: unit tests for inventory checker
@@ -2643,6 +2645,7 @@ tools/test_image_docs.py	59	tool	F3	jquery-fix	2026-11-21	covered	#upstream	re-r
 tools/test_inspector.py	291	tool	F3	waveF3	2026-11-17	covered	#1391-#1403	
 tools/test_perf_measurer_doc.py	61	tool	F3	jquery-fix	2026-11-21	covered	#upstream	re-read
 tools/test_png_check.py	138	tool	F3	waveF3	2026-11-17	covered	#1391-#1403	
+tools/test_production_gate.py	221	tool	F3	antigravity	2026-11-30	covered	M9#4	unit/contract tests for production_gate (5 passed); read in full and verified
 tools/test_real_site_check.py	572	tool	F3	jp	2026-11-25	covered	#2290	
 tools/test_release_workflow.py	99	tool	F3	recon-metrics	2026-11-24	covered	WP-M0-RELEASE-VERIFY-SIGN	static workflow test reviewed
 tools/test_soak_fuzz.py	146	tool	F3	juanpimg	2026-11-20	covered	#1833	soak rotation regression tests
