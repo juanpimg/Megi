@@ -602,7 +602,7 @@ area = "F6"
 name = "Presupuesto JS suficiente para sitios reales"
 source = "issue #1881"
 state = "done"
-evidence = "test:crates/render/src/scripts/types.rs::real_site_budget_exceeds_the_conservative_default_but_respects_hard_caps"
+evidence = "test:crates/render/src/scripts/types_tests.rs::real_site_budget_exceeds_the_conservative_default_but_respects_hard_caps"
 issue = 1881
 
 [[capability]]
