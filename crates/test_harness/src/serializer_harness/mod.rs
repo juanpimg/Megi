@@ -24,7 +24,8 @@ mod optional;
 mod serialize;
 
 use optional::{
-    RCDATA_ELEMENTS, VOID_ELEMENTS, html_escape, inject_meta_charset, is_boolean_attribute,
+    RCDATA_ELEMENTS, VOID_ELEMENTS, html_escape, html_escape_attr, inject_meta_charset,
+    is_boolean_attribute,
     needs_legacy_quotes, omit_optional_tags, split_characters_token, strip_whitespace,
 };
 use serialize::serialize_tokens;
@@ -165,7 +166,7 @@ impl EffectiveOptions {
             minimize_boolean_attributes: fixture.minimize_boolean_attributes.unwrap_or(true),
             use_trailing_solidus: fixture.use_trailing_solidus.unwrap_or(false),
             space_before_trailing_solidus: fixture.space_before_trailing_solidus.unwrap_or(true),
-            escape_lt_in_attrs: fixture.escape_lt_in_attrs.unwrap_or(false),
+            escape_lt_in_attrs: fixture.escape_lt_in_attrs.unwrap_or(true),
             escape_rcdata: fixture.escape_rcdata.unwrap_or(false),
             inject_meta_charset: fixture.inject_meta_charset.unwrap_or(true),
             encoding: fixture.encoding.clone(),

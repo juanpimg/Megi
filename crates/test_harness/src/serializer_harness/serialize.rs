@@ -85,10 +85,7 @@ pub(super) fn serialize_attribute(
     if minimized {
         return;
     }
-    let mut value = html_escape(&attr.value);
-    if options.escape_lt_in_attrs && !attr.value.contains('<') {
-        // html_escape already escapes `<` in this fixture dialect; keep the option explicit.
-    }
+    let mut value = html_escape_attr(&attr.value, options.escape_lt_in_attrs);
     let needs_quotes =
         options.quote_attr_values || value.is_empty() || needs_legacy_quotes(&attr.value);
     if !needs_quotes {
@@ -113,4 +110,34 @@ pub(super) fn serialize_attribute(
     out.push(quote_char);
     out.push_str(&value);
     out.push(quote_char);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn attr(name: &str, value: &str) -> SerializerAttr {
+        SerializerAttr {
+            namespace: None,
+            name: name.to_owned(),
+            value: value.to_owned(),
+        }
+    }
+
+    #[test]
+    fn escape_lt_in_attrs_false_keeps_literal_lt_but_escapes_amp_and_gt() {
+        // #2389: the option must change the output instead of being inert.
+        let mut options = EffectiveOptions::from_fixture(&SerializerFixtureOptions {
+            escape_lt_in_attrs: Some(false),
+            ..Default::default()
+        });
+        let mut out = String::new();
+        serialize_attribute(&mut out, "a", &attr("title", "a<b>c&d"), &options);
+        assert_eq!(out, " title=\"a<b&gt;c&amp;d\"");
+
+        options.escape_lt_in_attrs = true;
+        let mut escaped = String::new();
+        serialize_attribute(&mut escaped, "a", &attr("title", "a<b>c&d"), &options);
+        assert_eq!(escaped, " title=\"a&lt;b&gt;c&amp;d\"");
+    }
 }

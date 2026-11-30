@@ -65,6 +65,18 @@ pub(super) fn is_boolean_attribute(tag_name: &str, attr_name: &str) -> bool {
         .any(|(tag, attrs)| (*tag == tag_name || tag.is_empty()) && attrs.contains(&attr_name))
 }
 
+/// Escapes an attribute value. `escape_lt` mirrors html5lib's
+/// `escape_lt_in_attrs`: when false, `<` is emitted literally while `&` and `>`
+/// are still escaped (#2389).
+pub(super) fn html_escape_attr(value: &str, escape_lt: bool) -> String {
+    let escaped = value.replace('&', "&amp;").replace('>', "&gt;");
+    if escape_lt {
+        escaped.replace('<', "&lt;")
+    } else {
+        escaped
+    }
+}
+
 pub(super) fn html_escape(value: &str) -> String {
     value
         .replace('&', "&amp;")
