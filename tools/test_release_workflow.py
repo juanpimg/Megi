@@ -68,6 +68,32 @@ class ReleaseWorkflowTests(unittest.TestCase):
         self.assertIn("*.sig", publish)
         self.assertIn("*.bundle", publish)
 
+    def test_publish_requires_green_ci_umbrella(self) -> None:
+        # #2394: a release must depend on the required CI umbrella for the tag SHA.
+        order = self.job_order()
+        self.assertIn("verify-ci", order)
+        self.assertLess(order.index("verify-ci"), order.index("build"))
+        self.assertIn("CI umbrella (all gates)", self.job_block("verify-ci"))
+        for job in ("build", "sbom"):
+            self.assertIn("needs: verify-ci", self.job_block(job))
+        self.assertIn("verify-ci", self.job_block("publish"))
+
+    def test_packaging_fails_when_a_binary_is_missing(self) -> None:
+        # #2395: no `if [ -f ... ]` may silently drop a binary from the archive.
+        self.assertIn("missing release binary", self.text)
+        self.assertIn("is missing $bin", self.text)
+        self.assertNotIn("if [ -f \"target/${{ matrix.target }}/release/$bin\" ]", self.text)
+        self.assertNotIn("if (Test-Path $p) { Copy-Item", self.text)
+        # Licenses/README are required, not best-effort.
+        self.assertNotIn("|| true", self.text)
+
+    def test_write_permissions_are_scoped_to_publish(self) -> None:
+        # #2403: build/sbom/verify must not carry contents: write.
+        top = self.text[: self.text.index("jobs:")]
+        self.assertIn("contents: read", top)
+        self.assertNotIn("contents: write", top)
+        self.assertIn("contents: write", self.job_block("publish"))
+
 
 if __name__ == "__main__":
     unittest.main()
