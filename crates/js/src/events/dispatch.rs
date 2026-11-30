@@ -147,8 +147,21 @@ pub(crate) fn call_listener(
             );
         }
     }
+    // DOM §2.7: a callback-interface object is invoked through its `handleEvent`
+    // method with the object itself as `this` (#2335).
+    let (function, this_arg) = if callback.is_callable() {
+        (callback.clone(), current_target.clone())
+    } else {
+        let Some(handler) = callback
+            .get(js_string!("handleEvent"), context)?
+            .as_callable()
+        else {
+            return Ok(());
+        };
+        (handler, JsValue::from(callback.clone()))
+    };
     // No host borrow may survive this call: the callback can re-enter any binding.
-    let result = callback.call(current_target, &[JsValue::from(event.clone())], context);
+    let result = function.call(&this_arg, &[JsValue::from(event.clone())], context);
     if let Some(dispatch) = &mut host_cell(context)?.dispatch {
         dispatch.passive = false;
     }

@@ -424,3 +424,36 @@ fn resolve_url_handles_scheme_relative_urls() {
     let urls = seen.lock().unwrap().clone();
     assert_eq!(urls, vec!["https://evil.test/x".to_string()]);
 }
+
+// #2335: DOM §2.7 EventListener callback interface — an object listener is invoked
+// through `handleEvent`, with the listener object as `this`.
+#[test]
+fn object_listeners_are_invoked_through_handle_event() {
+    let mut runtime = JsRuntime::new().expect("runtime");
+    let out = runtime
+        .eval(
+            "var calls = 0, receiver = null;
+             var listener = { handleEvent: function (e) { calls += 1; receiver = this === listener; } };
+             window.addEventListener('ping', listener);
+             window.dispatchEvent(new Event('ping'));
+             String([calls, receiver].join(','));",
+            "handle-event.js",
+        )
+        .expect("eval");
+    assert_eq!(out, "1,true", "handleEvent listener: {out}");
+}
+
+#[test]
+fn non_callable_listeners_throw_a_type_error() {
+    let mut runtime = JsRuntime::new().expect("runtime");
+    let out = runtime
+        .eval(
+            "var name;
+             try { window.addEventListener('ping', { notHandleEvent: 1 }); }
+             catch (e) { name = e.name; }
+             String(name);",
+            "bad-listener.js",
+        )
+        .expect("eval");
+    assert_eq!(out, "TypeError", "non-callable listener must throw");
+}

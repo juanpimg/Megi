@@ -14,8 +14,24 @@ pub(crate) fn add_listener(
     if listener.is_null_or_undefined() {
         return Ok(JsValue::undefined());
     }
-    if listener.as_object().is_none() {
-        return Err(js_error("listener must be a function"));
+    // DOM §2.7: an EventListener is either a function or an object with a callable
+    // `handleEvent`. Anything else is not a valid callback interface value (#2335).
+    let Some(object) = listener.as_object() else {
+        return Err(js_error(
+            "TypeError: listener must be a function or handleEvent object",
+        ));
+    };
+    if !object.is_callable() {
+        let has_handle_event = object
+            .get(js_string!("handleEvent"), context)
+            .ok()
+            .and_then(|value| value.as_callable())
+            .is_some();
+        if !has_handle_event {
+            return Err(js_error(
+                "TypeError: listener must be a function or an object with handleEvent",
+            ));
+        }
     }
     let callback = listener;
     let mut capture = false;
