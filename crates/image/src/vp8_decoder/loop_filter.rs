@@ -72,12 +72,17 @@ pub(crate) fn loop_filter_frame(
                     horizontal_edge(v_plane, c_stride, x / 2, y / 2 + 4, 1, &limits, false);
                 }
             } else {
-                // Simple filter: only the luma MB edges are filtered in this subset.
+                // RFC 6386 §15: the simple filter also smooths the chroma MB edges
+                // (8x8 blocks), not only luma.
                 if mb_col > 0 {
                     simple_vertical_edge(y_plane, y_stride, x, y, limits.mblim);
+                    simple_vertical_edge_rows(u_plane, c_stride, x / 2, y / 2, limits.mblim, 8);
+                    simple_vertical_edge_rows(v_plane, c_stride, x / 2, y / 2, limits.mblim, 8);
                 }
                 if mb_row > 0 {
                     simple_horizontal_edge(y_plane, y_stride, x, y, limits.mblim);
+                    simple_horizontal_edge_cols(u_plane, c_stride, x / 2, y / 2, limits.mblim, 8);
+                    simple_horizontal_edge_cols(v_plane, c_stride, x / 2, y / 2, limits.mblim, 8);
                 }
             }
         }
@@ -91,7 +96,19 @@ pub(crate) fn simple_vertical_edge(
     y: usize,
     blimit: u8,
 ) {
-    for row in 0..16 {
+    simple_vertical_edge_rows(plane, stride, x, y, blimit, 16);
+}
+
+/// Simple vertical MB-edge filter over `rows` pixels (16 for luma, 8 for chroma).
+pub(crate) fn simple_vertical_edge_rows(
+    plane: &mut [u8],
+    stride: usize,
+    x: usize,
+    y: usize,
+    blimit: u8,
+    rows: usize,
+) {
+    for row in 0..rows {
         let base = plane_offset(stride, x, y + row);
         let get = |offset: isize| -> u8 { plane[(base as isize + offset) as usize] };
         let p1 = get(-2);
@@ -125,7 +142,19 @@ pub(crate) fn simple_horizontal_edge(
     y: usize,
     blimit: u8,
 ) {
-    for column in 0..16 {
+    simple_horizontal_edge_cols(plane, stride, x, y, blimit, 16);
+}
+
+/// Simple horizontal MB-edge filter over `cols` pixels (16 for luma, 8 for chroma).
+pub(crate) fn simple_horizontal_edge_cols(
+    plane: &mut [u8],
+    stride: usize,
+    x: usize,
+    y: usize,
+    blimit: u8,
+    cols: usize,
+) {
+    for column in 0..cols {
         let base = plane_offset(stride, x + column, y);
         let get = |offset: isize| -> u8 { plane[(base as isize + offset) as usize] };
         let p1 = get(-2 * (stride as isize));
@@ -386,5 +415,50 @@ pub(crate) fn horizontal_edge(
             plane[base + s1] = out[3];
         }
         base += 1;
+    }
+}
+
+#[cfg(test)]
+mod simple_filter_chroma_tests {
+    use super::*;
+
+    // #2367 / RFC 6386 §15: the simple filter must smooth chroma MB edges too.
+    // The plane carries the 1-pixel border used by `plane_offset`.
+    #[test]
+    fn chroma_sized_vertical_edge_is_filtered() {
+        let stride = 24;
+        let mut plane = vec![100u8; stride * 25];
+        for row in 0..24 {
+            plane[(row + 1) * stride + 9] = 140;
+        }
+        simple_vertical_edge_rows(&mut plane, stride, 8, 0, 255, 8);
+        assert_ne!(
+            plane[stride + 9],
+            140,
+            "row 0 of the chroma block is filtered"
+        );
+        assert_ne!(plane[8 * stride + 9], 140, "row 7 is filtered");
+        assert_eq!(
+            plane[21 * stride + 9],
+            140,
+            "rows past the 8-pixel chroma block stay untouched"
+        );
+    }
+
+    #[test]
+    fn chroma_sized_horizontal_edge_is_filtered() {
+        let stride = 24;
+        let mut plane = vec![100u8; stride * 25];
+        for column in 0..24 {
+            plane[9 * stride + (column + 1)] = 140;
+        }
+        simple_horizontal_edge_cols(&mut plane, stride, 0, 8, 255, 8);
+        assert_ne!(plane[9 * stride + 1], 140, "column 0 is filtered");
+        assert_ne!(plane[9 * stride + 8], 140, "column 7 is filtered");
+        assert_eq!(
+            plane[9 * stride + 21],
+            140,
+            "columns past the 8-pixel chroma block stay untouched"
+        );
     }
 }
