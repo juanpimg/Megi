@@ -267,6 +267,12 @@ class SnapshotProvenanceTest(unittest.TestCase):
         self.assertEqual(progress_render.snapshot_provenance(stats),
                          ("head123", "2026-12-01"))
 
+    def test_empty_stamp_falls_back_instead_of_printing_nothing(self) -> None:
+        stats = {"head": "head123", "date": "2026-12-01",
+                 "tests_commit": "", "tests_date": ""}
+        self.assertEqual(progress_render.snapshot_provenance(stats),
+                         ("head123", "2026-12-01"))
+
 
 if __name__ == "__main__":
     unittest.main()

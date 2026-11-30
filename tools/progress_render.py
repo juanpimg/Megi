@@ -31,7 +31,9 @@ def snapshot_provenance(stats: dict) -> tuple[str, str]:
     moved; printing HEAD would attribute cached numbers to a tree that was never
     measured and ``check_progress_consistency`` rejects it.
     """
-    return stats.get("tests_commit", stats["head"]), stats.get("tests_date", stats["date"])
+    commit = stats.get("tests_commit") or stats.get("head") or "unknown"
+    date = stats.get("tests_date") or stats.get("date") or "unknown"
+    return commit, date
 
 
 def render_markdown(data: dict) -> str:

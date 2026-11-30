@@ -2548,7 +2548,7 @@ tools/dev.sh	71	tool	F3	waveF3	2026-11-17	covered	#1391-#1403
 tools/megi.sh	72	tool	F3	lead	2026-11-25	covered	#2290 remote docs refresh	Read 72-line shell helper after remote edit
 tools/png_check.py	369	tool	F3	waveF3	2026-11-17	covered	#1391-#1403	
 tools/production_gate.py	413	tool	F3	antigravity	2026-11-30	covered	M9#4	production acceptance gate (10 real artifact bars, --check-allowlists, deterministic dashboard); read in full and verified
-tools/progress_render.py	470	tool	F3	opencode-agent	2026-12-01	covered	#1318 #2441	M9 evidence regression and snapshot provenance
+tools/progress_render.py	472	tool	F3	opencode-agent	2026-12-01	covered	#2441	robust snapshot provenance
 tools/progress_stats.py	322	tool	F3	jp	2026-11-25	covered	#2290	re-read after triage-r40 robustness fix
 tools/real_site_check.py	380	tool	F3	jp	2026-11-25	covered	#2290	
 tools/render_fixture.sh	130	tool	F3	lead	2026-11-25	covered	M6-WEBGL-SOFTWARE	
@@ -2629,7 +2629,7 @@ tools/test_test262_report.py	169	tool	F3	subagent	2026-11-26	covered		read new u
 tools/test_test_inspector.py	37	tool	F3	opencode-agent	2026-11-26	covered	#audit	read line by line: doc tool reference coverage extension
 tools/test_update_bench_baseline.py	125	tool	F3	jp	2026-11-25	covered	#2290	read full file after rebase; evidence verified
 tools/test_update_coverage.py	788	tool	F3	jp	2026-11-25	covered	#2290	re-read after triage-r40 robustness fix
-tools/test_update_progress.py	272	tool	F3	opencode-agent	2026-12-01	covered	#1318 #2441	M9 evidence regression and snapshot provenance
+tools/test_update_progress.py	278	tool	F3	opencode-agent	2026-12-01	covered	#2441	robust snapshot provenance
 tools/test_vendor_wpt.py	336	tool	F3	jp	2026-11-25	covered	#2290	re-read after triage-r40 robustness fix
 tools/test_visual_parity.py	128	tool	F3	opencode-agent	2026-11-26	covered	#parity	read line by line: unit tests for parity tool
 tools/test_visual_parity_report.py	90	tool	F3	opencode-agent	2026-11-26	covered	#parity	read line by line: unit tests for report generator
