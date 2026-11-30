@@ -316,6 +316,19 @@ class UmbrellaCheckTests(unittest.TestCase):
         self.assertNotRegex(CI.read_text(encoding="utf-8"), r'"success"\] && \[ "\$result" != "skipped"')
 
 
+class WpRefillDoesNotPushMain(unittest.TestCase):
+    def test_refill_opens_a_pr_and_updates_one_comment(self):
+        # #2402: the scheduled refresh must not push to the protected branch, and
+        # its status comment must be idempotent.
+        text = (ROOT / ".github" / "workflows" / "wp-refill.yml").read_text(encoding="utf-8")
+        self.assertIn("gh pr create", text)
+        self.assertNotRegex(text, r"(?m)^\s*git push\s*$")
+        self.assertIn("git push --force origin \"$branch\"", text)
+        self.assertIn("--method PATCH", text)
+        self.assertIn("<!-- wp-refill-status -->", text)
+        self.assertIn("persist-credentials: false", text)
+
+
 class PerformanceGatesRunOnPullRequests(unittest.TestCase):
     def test_coverage_and_bench_are_pr_checks(self):
         # #2401: a PR that drops coverage or regresses a benchmark must not be
