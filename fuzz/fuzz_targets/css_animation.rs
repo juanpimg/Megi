@@ -51,7 +51,7 @@ fuzz_target!(|data: &[u8]| {
     let time_ms = (data.first().copied().unwrap_or(0) as f32) * 37.0;
     megi_css::apply_animations_to_styles(&doc, &mut styles, &collection, time_ms);
     let from_styles = styles.clone();
-    megi_css::apply_transitions_to_styles(&doc, &from_styles, &mut styles, time_ms);
+    megi_css::apply_transitions_to_styles(&doc, &from_styles, &mut styles, &collection, time_ms);
 
     let mut pseudo_styles = megi_css::PseudoStyles::new();
     let from_pseudos = pseudo_styles.clone();
