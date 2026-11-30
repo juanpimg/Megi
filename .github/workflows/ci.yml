@@ -176,6 +176,7 @@ jobs:
           tools.test_check_doc_tool_refs
           tools.test_check_fixture_links
           tools.test_check_fuzz_manifest
+          tools.test_check_main_guard
           tools.test_check_no_compile_gates
           tools.test_check_parity_baseline
           tools.test_check_parity_docs
