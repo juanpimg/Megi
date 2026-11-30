@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::box_tree::{BoxType, LayoutBox};
-use megi_css::{ComputedStyle, Display, Float, Length, Overflow, Position};
+use megi_css::{ComputedStyle, Display, Float, Length, Position};
 
 /// Returns `true` when the box's top margin is adjoining with its first in-flow
 /// block-level child's top margin (CSS 2.2 §8.3.1).
@@ -105,7 +105,7 @@ pub(crate) fn establishes_independent_formatting_context(layout_box: &LayoutBox)
             // `overflow` other than `visible` establish a new block formatting context.
             || style.float != Float::None
             || style.position != Position::Static
-            || !matches!(style.overflow, Overflow::Visible)
+            || style.clips()
     })
 }
 /// Returns `true` when a child participates in an IFC as inline-level content.

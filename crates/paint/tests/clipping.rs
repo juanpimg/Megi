@@ -94,6 +94,8 @@ fn render_container(
 
 fn overflow_style(radius_px: f32) -> ComputedStyle {
     let mut style = block_style();
+    style.overflow_x = megi_css::Overflow::Hidden;
+    style.overflow_y = megi_css::Overflow::Hidden;
     style.overflow = megi_css::Overflow::Hidden;
     style.border_radius = uniform_radius(radius_px);
     style.background_color = Color::WHITE;

@@ -27,10 +27,17 @@ pub(super) fn overflow_rounded_clip(
     layout_box: &LayoutBox,
 ) -> Option<(Rect, megi_css::BorderRadii)> {
     let style = layout_box.style.as_ref()?;
-    if !matches!(
-        style.overflow,
-        megi_css::Overflow::Hidden | megi_css::Overflow::Clip
-    ) || style.border_radius.is_zero()
+    // A rounded clip narrows both axes, so it is only valid when both hide/clip;
+    // a per-axis clip keeps its rectangular clip from `LayoutBox::clip` (#2327).
+    let hidden_or_clip = |overflow: megi_css::Overflow| {
+        matches!(
+            overflow,
+            megi_css::Overflow::Hidden | megi_css::Overflow::Clip
+        )
+    };
+    if !hidden_or_clip(style.overflow_x)
+        || !hidden_or_clip(style.overflow_y)
+        || style.border_radius.is_zero()
     {
         return None;
     }

@@ -355,7 +355,7 @@ pub(super) fn build_box_for_node(
                 layout_box.backdrop_color = style.backdrop_color;
                 layout_box.establishes_stacking_context = true;
             }
-            if !matches!(style.overflow, Overflow::Visible) {
+            if style.clips() {
                 *has_overflow_clip = true;
             }
             if matches!(box_type, BoxType::TableCell(_)) {

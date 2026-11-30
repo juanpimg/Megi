@@ -45,6 +45,11 @@ pub struct ComputedStyle {
     pub bottom: Length,
     pub left: Length,
     pub z_index: Option<i32>,
+    /// `overflow-x`: clipping/scroll behaviour of the inline axis (CSS Overflow 3 §3).
+    pub overflow_x: Overflow,
+    /// `overflow-y`: clipping/scroll behaviour of the block axis (CSS Overflow 3 §3).
+    pub overflow_y: Overflow,
+    /// Mirror of `overflow-x` kept for consumers that still read a single value.
     pub overflow: Overflow,
 
     // Dimensions

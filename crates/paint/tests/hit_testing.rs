@@ -310,6 +310,8 @@ fn test_rounded_overflow_clip_clips_child_hit_regions() {
     let mut root = transparent_root(ids[0]);
 
     let mut parent_style = block_style();
+    parent_style.overflow_x = megi_css::Overflow::Hidden;
+    parent_style.overflow_y = megi_css::Overflow::Hidden;
     parent_style.overflow = megi_css::Overflow::Hidden;
     for corner in [
         &mut parent_style.border_radius.top_left,

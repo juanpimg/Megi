@@ -227,6 +227,17 @@ impl Overflow {
             _ => None,
         }
     }
+
+    /// `true` when this axis clips its content (CSS Overflow 3 §3).
+    pub fn clips(self) -> bool {
+        !matches!(self, Self::Visible)
+    }
+
+    /// `true` when this axis establishes a block formatting context on its box
+    /// (CSS 2.2 §9.4.1 / CSS Overflow 3 §3): everything except `visible` and `clip`.
+    pub fn establishes_bfc(self) -> bool {
+        matches!(self, Self::Hidden | Self::Scroll | Self::Auto)
+    }
 }
 
 /// CSS `visibility` property values (CSS 2.2 §11.2).

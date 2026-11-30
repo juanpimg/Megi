@@ -266,6 +266,8 @@ fn test_overflow_hidden_bfc_height_includes_floats_and_clip() {
     styles.insert(float_box, make_float_style(Float::Left, 50.0, 30.0));
     styles.insert(following, make_block_style(Length::Auto, Length::Px(10.0)));
     let mut container_style = make_block_style(Length::Px(200.0), Length::Auto);
+    container_style.overflow_x = Overflow::Hidden;
+    container_style.overflow_y = Overflow::Hidden;
     container_style.overflow = Overflow::Hidden;
     // Recompute so the container's own box keeps its width but gains overflow.
     styles.insert(container, container_style);
@@ -314,9 +316,13 @@ fn test_nested_overflow_clips_intersect() {
     let (mut doc, mut styles, container) = setup_container();
     let inner = make_div(&mut doc, container);
     let mut inner_style = make_block_style(Length::Px(100.0), Length::Px(20.0));
+    inner_style.overflow_x = Overflow::Clip;
+    inner_style.overflow_y = Overflow::Clip;
     inner_style.overflow = Overflow::Clip;
     styles.insert(inner, inner_style);
     let mut outer_style = make_block_style(Length::Px(200.0), Length::Auto);
+    outer_style.overflow_x = Overflow::Hidden;
+    outer_style.overflow_y = Overflow::Hidden;
     outer_style.overflow = Overflow::Hidden;
     styles.insert(container, outer_style);
 
@@ -343,6 +349,8 @@ fn test_overflow_hidden_prevents_margin_collapse_with_children() {
     child_style.margin.top = Length::Px(15.0);
     styles.insert(child, child_style);
     let mut container_style = make_block_style(Length::Px(200.0), Length::Auto);
+    container_style.overflow_x = Overflow::Hidden;
+    container_style.overflow_y = Overflow::Hidden;
     container_style.overflow = Overflow::Hidden;
     styles.insert(container, container_style);
 
@@ -367,6 +375,8 @@ fn test_float_context_isolated_per_formatting_context() {
     let float_box = make_div(&mut doc, inner);
     styles.insert(float_box, make_float_style(Float::Left, 50.0, 30.0));
     let mut inner_style = make_block_style(Length::Px(100.0), Length::Auto);
+    inner_style.overflow_x = Overflow::Hidden;
+    inner_style.overflow_y = Overflow::Hidden;
     inner_style.overflow = Overflow::Hidden;
     styles.insert(inner, inner_style);
     let sibling = make_div(&mut doc, container);

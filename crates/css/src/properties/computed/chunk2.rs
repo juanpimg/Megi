@@ -17,6 +17,8 @@ impl ComputedStyle {
             bottom: Length::Auto,
             left: Length::Auto,
             z_index: None,
+            overflow_x: Overflow::Visible,
+            overflow_y: Overflow::Visible,
             overflow: Overflow::Visible,
 
             width: Length::Auto,
@@ -347,5 +349,22 @@ impl ComputedStyle {
         mix(&mut hash, self.counter_reset.len() as u64);
         mix(&mut hash, self.counter_increment.len() as u64);
         hash
+    }
+}
+
+impl ComputedStyle {
+    /// `true` when the inline axis clips its content (CSS Overflow 3 §3).
+    pub fn clips_x(&self) -> bool {
+        self.overflow_x.clips()
+    }
+
+    /// `true` when the block axis clips its content (CSS Overflow 3 §3).
+    pub fn clips_y(&self) -> bool {
+        self.overflow_y.clips()
+    }
+
+    /// `true` when either axis clips its content.
+    pub fn clips(&self) -> bool {
+        self.clips_x() || self.clips_y()
     }
 }

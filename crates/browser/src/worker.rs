@@ -37,7 +37,7 @@ pub(crate) use crate::links::{LinkRegion, collect_link_regions};
 pub(crate) use crate::scroll;
 pub(crate) use crate::title::document_title;
 
-pub(crate) use megi_webview::css::{Overflow, Position};
+pub(crate) use megi_webview::css::Position;
 pub(crate) use megi_webview::layout::LayoutBox;
 
 mod pool;

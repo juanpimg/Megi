@@ -294,10 +294,7 @@ fn scaled(color: Color, alpha_scale: f32) -> Color {
 /// the clip inherited from ancestors in that case.
 #[inline]
 pub(super) fn own_background_clip(layout_box: &LayoutBox) -> Option<Rect> {
-    let own_clip = layout_box
-        .style
-        .as_ref()
-        .is_some_and(|style| !matches!(style.overflow, megi_css::Overflow::Visible));
+    let own_clip = layout_box.style.as_ref().is_some_and(|style| style.clips());
     if own_clip {
         layout_box.inherited_clip
     } else {

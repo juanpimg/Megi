@@ -54,7 +54,7 @@ pub(crate) fn ellipsize_text(
 ) -> (String, f32) {
     let eligible = container_style.text_overflow == megi_css::TextOverflow::Ellipsis
         && container_style.white_space == WhiteSpace::Nowrap
-        && container_style.overflow != megi_css::Overflow::Visible
+        && container_style.clips()
         && available_width > 0.0
         && width > available_width;
     if !eligible {

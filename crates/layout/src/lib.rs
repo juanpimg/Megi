@@ -19,7 +19,7 @@ pub mod tree_builder;
 use std::collections::HashMap;
 
 use megi_core::{Document, NodeId};
-use megi_css::{ComputedStyle, Overflow, Position, PseudoStyles};
+use megi_css::{ComputedStyle, Position, PseudoStyles};
 
 use block::layout_block_with_viewport;
 pub use block::{layout_block, layout_block_with_measurer};
@@ -202,17 +202,31 @@ fn finalize_layout_metadata(
     };
     let mut effective_clip = base_clip;
     if let Some(style) = node.style.as_ref()
-        && !matches!(style.overflow, Overflow::Visible)
+        && style.clips()
     {
+        // CSS Overflow 3 §3 keeps the axes independent: only the clipping axis is
+        // narrowed, the other keeps an effectively unbounded (but finite) extent so
+        // `Rect::intersect` and paint never see Inf/NaN (#2327).
+        const UNCLIPPED_EXTENT: f32 = 1.0e9;
         let padding_box = node.dimensions.padding_box();
+        let axis = |clips: bool, start: f32, size: f32| {
+            if clips {
+                (start, size)
+            } else {
+                (-UNCLIPPED_EXTENT, 2.0 * UNCLIPPED_EXTENT)
+            }
+        };
+        let (x, width) = axis(style.clips_x(), padding_box.x, padding_box.width);
+        let (y, height) = axis(style.clips_y(), padding_box.y, padding_box.height);
+        let own = Rect::new(x, y, width, height);
         effective_clip = Some(match base_clip {
-            Some(parent_clip) => parent_clip.intersect(padding_box).unwrap_or(Rect::new(
-                padding_box.x.max(parent_clip.x),
-                padding_box.y.max(parent_clip.y),
+            Some(parent_clip) => parent_clip.intersect(own).unwrap_or(Rect::new(
+                own.x.max(parent_clip.x),
+                own.y.max(parent_clip.y),
                 0.0,
                 0.0,
             )),
-            None => padding_box,
+            None => own,
         });
     }
     node.inherited_clip = base_clip;

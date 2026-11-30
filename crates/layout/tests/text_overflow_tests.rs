@@ -56,6 +56,8 @@ fn ellipsis_is_ignored_when_overflow_is_visible() {
     let mut div_style = make_block_style(Length::Px(60.0), Length::Auto);
     div_style.font_size = 16.0;
     div_style.white_space = WhiteSpace::Nowrap;
+    div_style.overflow_x = Overflow::Visible;
+    div_style.overflow_y = Overflow::Visible;
     div_style.overflow = Overflow::Visible;
     div_style.text_overflow = TextOverflow::Ellipsis;
 
@@ -94,6 +96,8 @@ fn ellipsis_width_is_measured_with_the_font_engine() {
     let mut div_style = make_block_style(Length::Px(60.0), Length::Auto);
     div_style.font_size = 16.0;
     div_style.white_space = WhiteSpace::Nowrap;
+    div_style.overflow_x = Overflow::Hidden;
+    div_style.overflow_y = Overflow::Hidden;
     div_style.overflow = Overflow::Hidden;
     div_style.text_overflow = TextOverflow::Ellipsis;
 

@@ -391,6 +391,8 @@ fn text_overflow_ellipsis_truncates_nowrap_text() {
     div_style.font_size = 16.0;
     div_style.font_family = "sans-serif".to_string();
     div_style.white_space = WhiteSpace::Nowrap;
+    div_style.overflow_x = Overflow::Hidden;
+    div_style.overflow_y = Overflow::Hidden;
     div_style.overflow = Overflow::Hidden;
     div_style.text_overflow = TextOverflow::Ellipsis;
 

@@ -181,7 +181,7 @@ pub(super) fn build_pseudo_box(
         || style.opacity < 1.0
         || matches!(style.position, Position::Fixed)
         || (style.position != Position::Static && style.z_index.is_some());
-    if !matches!(style.overflow, Overflow::Visible) {
+    if style.clips() {
         *has_overflow_clip = true;
     }
 

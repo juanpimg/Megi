@@ -161,6 +161,8 @@ fn test_absolute_descendant_is_not_clipped_by_overflow_between_it_and_its_cb() {
     styles.insert(outer, outer_style);
 
     let mut clip_style = make_block_style(Length::Px(50.0), Length::Px(50.0));
+    clip_style.overflow_x = megi_css::Overflow::Hidden;
+    clip_style.overflow_y = megi_css::Overflow::Hidden;
     clip_style.overflow = megi_css::Overflow::Hidden;
     styles.insert(clipper, clip_style);
 

@@ -248,9 +248,7 @@ pub(crate) fn scrollable_content_height(root: &LayoutBox) -> f32 {
         if bottom.is_finite() {
             *max_bottom = max_bottom.max(bottom);
         }
-        let clips_overflow = node
-            .style()
-            .is_some_and(|style| !matches!(style.overflow, Overflow::Visible));
+        let clips_overflow = node.style().is_some_and(|style| style.clips());
         if clips_overflow {
             return;
         }

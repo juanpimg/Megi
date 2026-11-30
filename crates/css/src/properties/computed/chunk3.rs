@@ -321,15 +321,16 @@ impl ComputedStyle {
         let z_index = find_declaration(&entries, "z-index")
             .and_then(|d| d.raw_value.trim().parse::<i32>().ok());
 
-        // `overflow` is a shorthand for `overflow-x`/`overflow-y`; only the block-start
-        // (first) value is stored until layout learns to clip on both axes independently.
-        let overflow = find_declaration(&entries, "overflow")
-            .and_then(|d| {
-                split_components(&d.raw_value)
-                    .first()
-                    .and_then(|component| Overflow::parse(component))
-            })
+        // CSS Overflow 3 §3: the `overflow` shorthand is expanded pre-cascade into
+        // independent `overflow-x`/`overflow-y` longhands (#2327). `overflow` mirrors the
+        // inline axis for consumers that have not been migrated to the per-axis fields.
+        let overflow_x = find_declaration(&entries, "overflow-x")
+            .and_then(|d| Overflow::parse(d.raw_value.trim()))
             .unwrap_or(Overflow::Visible);
+        let overflow_y = find_declaration(&entries, "overflow-y")
+            .and_then(|d| Overflow::parse(d.raw_value.trim()))
+            .unwrap_or(Overflow::Visible);
+        let overflow = overflow_x;
 
         // #1670: `NaN.clamp(0,1)` stays NaN, which would poison paint/alpha blending. Reject
         // all non-finite values before clamping.
@@ -389,6 +390,8 @@ impl ComputedStyle {
             bottom,
             left,
             z_index,
+            overflow_x,
+            overflow_y,
             overflow,
             width,
             height,

@@ -84,8 +84,26 @@ pub(crate) fn expand_properties(declaration: &Declaration) -> Option<Vec<(String
         "animation" => Some(expand_animation(value).unwrap_or_default()),
         "transition" => Some(expand_transition(value).unwrap_or_default()),
         "list-style" => Some(expand_list_style(value).unwrap_or_default()),
+        // CSS Overflow 3 §3: `overflow: <x> <y>?` expands to two independent axes (#2327).
+        "overflow" => Some(expand_overflow(value)),
         _ => None,
     }
+}
+
+/// Expands `overflow: <x> <y>?` into `overflow-x`/`overflow-y` (CSS Overflow 3 §3).
+/// An invalid value drops the whole shorthand, per CSS Syntax 3 §5.4.2.
+fn expand_overflow(value: &str) -> Vec<(String, String)> {
+    let components = split_components(value);
+    let valid = |component: &str| crate::properties::Overflow::parse(component).is_some();
+    let (x, y) = match components.as_slice() {
+        [all] if valid(all) => (all.trim(), all.trim()),
+        [x, y] if valid(x) && valid(y) => (x.trim(), y.trim()),
+        _ => return Vec::new(),
+    };
+    vec![
+        ("overflow-x".to_owned(), x.to_owned()),
+        ("overflow-y".to_owned(), y.to_owned()),
+    ]
 }
 
 /// Returns whether the component is a CSS-wide keyword (`inherit`, `initial`, ...).
