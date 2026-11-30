@@ -4,7 +4,7 @@
 
 ![Tests](docs/status/badge-tests.svg) ![Conformance](docs/status/badge-conformance.svg) ![Crates](docs/status/badge-crates.svg) ![unsafe](docs/status/badge-unsafe.svg) ![WPT](docs/status/badge-wpt.svg) ![Test262](docs/status/badge-test262.svg)
 
-**Snapshot** — commit `ddd06dcd` (2026-11-30) · hitos cerrados **6/13** · criterios verificados **47/64** (**73%**) · **3,792** tests · conformance **PASS** · **18** crates · **278,159** lines of Rust
+**Snapshot** — commit `80a1ef94` (2026-11-30) · hitos cerrados **7/13** · criterios verificados **49/64** (**76%**) · **3,811** tests · conformance **PASS** · **18** crates · **284,574** lines of Rust
 
 > Generated from `docs/status/progress.toml` plus measured repository data (git HEAD/date, `cargo test --workspace -- --list`, `test_harness --summary`, crate list and `#![forbid(unsafe_code)]` scan). Each bar counts acceptance criteria with cited evidence; no phase estimate is involved.
 
@@ -20,16 +20,16 @@
 | **M1** | Interactividad | `████████████████████` 4/4 | 100% |
 | **M2** | Profundidad declarativa | `████████████████████` 5/5 | 100% |
 | **M3** | Frontera de seguridad | `████████████████████` 5/5 | 100% |
-| **M4** | Componentes y persistencia | `████████████████░░░░` 5/6 | 83% |
+| **M4** | Componentes y persistencia | `████████████████████` 6/6 | 100% |
 | **M5** | Plataforma nativa | `█████████████░░░░░░░` 4/6 | 66% |
 | **M6** | Gráficos y media | `█████████████░░░░░░░` 4/6 | 66% |
 | **M7** | Herramientas de desarrollador | `████████████████████` 5/5 | 100% |
-| **M8** | Motor ofensivo | `████████████░░░░░░░░` 3/5 | 60% |
+| **M8** | Motor ofensivo | `████████████████░░░░` 4/5 | 80% |
 | **M9** | Producción | `████████████░░░░░░░░` 3/5 | 60% |
 | **M10** | Plataforma extendida | `░░░░░░░░░░░░░░░░░░░░` 0/5 | 0% |
 | **M11** | Integración nativa | `░░░░░░░░░░░░░░░░░░░░` 0/3 | 0% |
 | **M12** | Cobertura media/legal | `████████████████████` 2/2 | 100% |
-| | **Roadmap** | `██████████████░░░░░░` 47/64 | **73%** |
+| | **Roadmap** | `███████████████░░░░░` 49/64 | **76%** |
 
 ## Detalle de criterios por hito
 
@@ -74,7 +74,7 @@
 - Sandbox enforced con selector por SO — `cargo test -p megi-browser --test sandbox_e2e_tests` (13/13: 12 negativas + 1 humo; 14/14 con el probe inerte); `render_security_matrix()` = `linux: enforced; macos: unsupported; windows: unsupported`; `python3 tools/check_milestone.py M3 4` PASS
 - 0 fugas cross-site y 12 pruebas negativas por SO — `docs/audit/negative-matrix.toml`: linux 12/12 pass, macos/windows 12/12 unsupported; `python3 tools/audit_negative_matrix.py --check` PASS
 
-### M4 — Componentes y persistencia (83%)
+### M4 — Componentes y persistencia (100%)
 
 **Verificado**
 
@@ -83,10 +83,7 @@
 - 100+ subtests WPT de componentes — `docs/status/wpt.md`: 592/592 subtests WPT PASS con allowlist 0; 114 subtests reales de shadow-dom/custom-elements (75 shadow-dom + 39 custom-elements) ejecutados con el runner offline de Boa y shim `testharness`; fixtures adoptados íntegramente `shadow-dom/HTMLSlotElement-interface.html` 18/18, `shadow-dom/Slotable-interface.html` 4/4, `shadow-dom/slots.html` 26/26; implementación WHATWG DOM §4.9.1/§4.9.3 en `crates/js/src/runtime/{node_wrappers.rs,tla/accessors.rs,document/query.rs,globals/features.rs,node_accessors.rs}`; `cargo test -p megi-js` y `cargo test -p megi-test-harness` EXIT=0; `python3 tools/wpt_gate.py --check` PASS y `python3 tools/check_milestone.py M4 3` PASS
 - Service Worker fase 1 en memoria — `crates/js/src/runtime/service_worker/{ops.rs,natives.rs,sw_prelude.js}` y `try_fetch` en `runtime/service_worker.rs`/`network.rs`: register → activate → fetch('/data.txt') servido desde caché sin llamar al provider; cross-origin y `/app` vs `/application` no interceptados (WHATWG SW Appendix A «Match Service Worker Registration»); `Cache.put` agotado lanza `QuotaExceededError` (W3C Cache API §5.4); TDD rojo `cargo test -p megi-js --test service_worker_tests` EXIT=101 (4/6: scope devolvió FROM-SW-CACHE en vez de FROM-NETWORK; quota devolvió ReferenceError), verde EXIT=0 (6/6); relacionados fetch_abort 11/11 + fetch 16/16 + workers 26/26 EXIT=0; `cargo fmt -p megi-js -- --check` y `cargo clippy -p megi-js --all-targets -- -D warnings` EXIT=0; rama rebaseada sobre 5755a816 conservando WebGL; harness `cargo run -p megi-test-harness -- --summary` PASS; gates M4 --match, update_progress --check --no-gate --no-count, update_coverage --check, audit_coverage --check --strict, check_arch, check_docs_links, deslop-please y unittests de tools EXIT=0; límites: fase 1 en memoria, bodies UTF-8, sin versioning completo, cancelación solo pre-abort en fetch (sin AbortSignal en el despacho SW), sin demo offline de documento (M4#6)
 - Demo offline con red cortada — `tests/fixtures/render/sw_offline.html` (846 B, autocontenido) registrado por un SW, proveedor de red cortado, `fetch('/not-cached.html')` verificado como fallido y recarga real servida desde la caché del SW; `crates/js/src/runtime/service_worker.rs`: `SwNavigationResponse` + `try_navigation` sobre `try_fetch`; `crates/render/src/pipeline/options.rs`: `CachedDocument` + `RenderOptions::offline_document`; `crates/render/src/offline_demo.rs` (183 líneas) y flag `--sw-offline` en `crates/render/src/main.rs`; RED `cargo test -p megi-render --test sw_offline_tests sw_offline_renders_after_network_cut` → `error[E0432]: unresolved import megi_render::offline_demo` EXIT=101, verde 1/1 EXIT=0; CLI JSON: mode=sw-offline, png_bytes=32612, cached_bytes=846, provider_calls_after_cut=0, network_cut_verified=true; PNG md5 `0cdbc49a7187cf4a1ff48b635605967f`, idéntico en dos recargas y al render online del fixture; harness PASS; `python3 tools/check_milestone.py M4 5` PASS; límites: SW en memoria, bodies UTF-8, sin versioning completo de caché, demo solo para el documento cacheado (sin subrecursos ni navegación cross-origin)
-
-**Pendiente**
-
-- WASM — sin soporte en el motor
+- WASM — intérprete W3C WebAssembly Core 1.0 MVP 100 % Rust (`#![forbid(unsafe_code)]`, sin nuevas dependencias) en commit `ff0730ce` (`crates/js/src/runtime/wasm.rs` + `wasm/{ops,memory,cursor,decode_ops,decode,numeric,exec_mem,exec,model,registry,bridge}.rs` + `wasm_prelude.js`), expuesto en `install_globals` (`WebAssembly.{CompileError,LinkError,RuntimeError,Module,Instance,Memory,validate,compile,instantiate}`); `cargo test -p megi-js --test wasm_tests` (6 passed, EXIT=0) + `cargo test -p megi-render --test wasm_min_tests` (`tests/fixtures/render/wasm_min.html` registrada en `FIXTURE-INDEX.txt`, 1 passed, EXIT=0); `cargo run --release -p megi-test-harness -- --summary` PASS; `python3 tools/check_milestone.py M4 6` PASS; límites: sin SIMD, threads/atomics, retornos multi-valor, WASI, streaming (`compileStreaming`/`instantiateStreaming`) ni llamadas reentrantes a la misma `WasmInstance` desde callbacks JS importados
 
 ### M5 — Plataforma nativa (66%)
 
@@ -126,18 +123,18 @@
 - Perfilador usable — `crates/browser/src/devtools/performance.rs` exporta `Performance.getMetrics` (13 fases en µs) y `Performance.getTrace` (eventos `ph="X"` apilables como flamegraph) desde los `RenderTimings` reales del render adjunto (`RenderStats.timings` → `DevToolsPage.timings`); `crates/browser/tests/devtools_protocol.rs::devtools_performance_exports_real_render_timings` compara el total exportado con `output.stats.timings.total.as_micros()` y exige el evento `Layout` con `dur`; `cargo test -p megi-browser --test devtools_protocol` 4 passed; límites: un único target, sin grabación interactiva ni símbolos JS
 - WebDriver BiDi — `crates/browser/src/webdriver.rs` y `webdriver/{browsing_context,script,input}.rs` sobre transporte RFC 6455 compartido (`devtools/ws.rs`) y flag `--webdriver-bidi-port`: soporta `GET /status`, `session.{status,new,end,subscribe,unsubscribe}`, `browsingContext.{create,getTree,navigate,reload,captureScreenshot,close}` (con `render_url` real, evento `browsingContext.load` y PNG real en base64), `script.{evaluate,callFunction}` (Boa sobre el DOM real del contexto) e `input.{performActions,releaseActions}` (puntero sobre formularios/enlaces reales y teclado sobre `TextEdit` + DOM); `cargo test -p megi-browser --test webdriver_bidi --test devtools_protocol` (1+4 passed, EXIT=0); `python3 tools/check_milestone.py M7 5` PASS; límites: loopback HTTP/WebSocket sin navegador multi-proceso por contexto ni eventos de consola/red BiDi adicionales
 
-### M8 — Motor ofensivo (60%)
+### M8 — Motor ofensivo (80%)
 
 **Verificado**
 
 - HTTP/2 multiplexado y control de flujo — `crates/net/src/http/`
 - Web Workers cooperativos — `crates/js/src/`
 - JIT o migración de motor decidida por datos — decisión (a) «contribuir/actualizar Boa mientras sirva» publicada en `docs/adr/2026-11-24-js-jit-decision.md:1-73` (commit `9dd4eb22`, derivada de spec v2 §4.2 en `docs/superpowers/specs/2026-11-24-megi-ambition-design.md:88` y barra M8 en `docs/superpowers/plans/2026-11-24-megi-ambition-master-plan.md:97`); datos reales de `crates/bench/src/benches/js_hot.rs`: `js/hot-engine` 5,229 ms frente a `js/hot-bindings` 9,458 ms (Δ 4,229 ms, 1,809×, 0,211 µs por `getAttribute`), corpus real 0,136 ms, publicados en `docs/status/bench-baseline.json` (`addenda.js-r37`) y `docs/PERFORMANCE.md:420`; comando canónico `cargo +1.99.1 run --release -p megi-bench -- --filter js --iterations 5 --warmup 1 --json` ×7 pasadas a HEAD `76d3be52` con load 1 min 2,33-5,64; `cargo +1.99.1 test --release -p megi-bench js_hot` 6 passed/0 failed; `python3 tools/check_milestone.py M8 3` y `python3 tools/check_milestone.py M8 --match 'JIT o migración'` PASS; límites explícitos en el ADR: sin JIT propio, sin migración a rquickjs, sin Test262 local, sin SLA; M8#2 y M8#3 siguen pending
+- Paralelismo real de estilo/layout/paint/raster con perfil explícito y benchmarks publicados — commit `80a1ef94` (`#![forbid(unsafe_code)]`, `std::thread::scope`, 0 deps nuevas): estilo paralelo en `crates/css/src/cascade/chunk4/parallel.rs`, build de cajas y BFC en `crates/layout/src/{tree_builder,block}/parallel.rs`, display list determinista en `crates/paint/src/painter/parallel.rs`, rasterizado por bandas y blur multicanal en `crates/raster/src/rasterizer/dispatch/parallel.rs`, `ExecutionProfile::{Deterministic,Performance}` en `crates/render/src/pipeline/options.rs`, y suite `crates/bench/src/benches/parallel.rs`; datos reales (`docs/status/bench-baseline.json` `addenda.parallel-r38`, `docs/PERFORMANCE.md` §16, 5 pasadas limpias `--filter parallel --iterations 5 --warmup 1 --json`, load 1 min 4,59-4,80): `parallel/style-10k` 17,908 → 9,846 ms (1,82×), `parallel/layout-1mb` 58,443 → 35,214 ms (1,66×), `parallel/paint-dl-1mb` 14,889 → 9,747 ms (1,53×), `parallel/raster-1600x1200` 187,392 → 37,363 ms (5,02×), `parallel/pipeline-1mb` 152,562 → 96,630 ms (1,58×); tests `parallel_style_tests` (2), `parallel_layout_tests` (2), `parallel_paint_tests` (2), `parallel_raster_tests` (2), `parallel_render_tests` (2) y `megi-bench --release parallel` (1) PASS; límites: tope `DEFAULT_MAX_PARALLEL_WORKERS = 8`, fallback secuencial para `fixed`/absolutos que escapan/`transform` en layout y efectos espaciales entre bandas (salvo blur separable) en raster
 
 **Pendiente**
 
 - HTTP/3/QUIC — sin implementación
-- Paralelismo real de estilo/layout/paint — sin benchmarks publicados
 
 ### M9 — Producción (60%)
 
@@ -187,10 +184,10 @@
 
 | Metric | Value |
 |---|---|
-| Commit | `ddd06dcd` (2026-11-30) |
+| Commit | `80a1ef94` (2026-11-30) |
 | Crates in the workspace | 18 |
-| Lines of Rust (tracked `.rs`) | 278159 |
-| Tests (`cargo test --workspace -- --list`) | 3792 |
+| Lines of Rust (tracked `.rs`) | 284574 |
+| Tests (`cargo test --workspace -- --list`) | 3811 |
 | Crates with `#![forbid(unsafe_code)]` | 18 / 18 |
 | Conformance gate | **PASS** |
 
