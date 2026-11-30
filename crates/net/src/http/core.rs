@@ -102,6 +102,111 @@ pub(super) fn fetch_once(
         Some(port) => format!("{}:{port}", url.host()),
         None => url.host().to_owned(),
     };
+    // Request headers shared by HTTP/1.1, HTTP/2, and HTTP/3. Connection-specific headers
+    // (`Host`, `Connection`) are added only on the HTTP/1.1 path; HTTP/2 and HTTP/3 derive
+    // `:authority` from `host_header` and drop connection-specific names (RFC 9113/9114).
+    let mut request_headers: Vec<(String, String)> = Vec::new();
+    request_headers.push(("User-Agent".to_owned(), options.user_agent.clone()));
+    request_headers.push(("Accept".to_owned(), "*/*".to_owned()));
+    if let Some(value) = options.accept_encoding.header_value() {
+        request_headers.push(("Accept-Encoding".to_owned(), value.to_owned()));
+    }
+    if let Some(origin) = options.origin.as_deref() {
+        request_headers.push(("Origin".to_owned(), origin.to_owned()));
+    }
+    let request_site = if options.request_site != RequestSite::SameSite {
+        options.request_site
+    } else if let Some(referrer) = &options.referrer {
+        RequestSite::classify(&referrer.source, url, false)
+    } else {
+        RequestSite::SameSite
+    };
+    if include_cookies
+        && let Some(jar) = &options.cookie_jar
+        && let Some(cookie_header) = lock_jar(jar).header_for_url_with_site(url, request_site)
+    {
+        request_headers.push(("Cookie".to_owned(), cookie_header));
+    }
+    if let Some(range) = &options.range {
+        request_headers.push(("Range".to_owned(), range.header_value()));
+    }
+    if let Some(referrer) = &options.referrer
+        && let Some(referer) = referrer.referer_for(url)
+    {
+        request_headers.push(("Referer".to_owned(), referer));
+    }
+    for (name, value) in extra_headers {
+        request_headers.push((name.to_string(), value.to_string()));
+    }
+    if include_cookies
+        && !request_headers
+            .iter()
+            .any(|(name, _)| name.eq_ignore_ascii_case("authorization"))
+        && let Some(auth) = url_basic_authorization(url)
+    {
+        request_headers.push(("Authorization".to_owned(), auth));
+    }
+
+    #[cfg(feature = "tls")]
+    if url.scheme() == Scheme::Https
+        && options.enable_http3
+        && options.proxy.is_none()
+        && trailers.is_empty()
+        && !matches!(body, Some(RequestBody::Stream(_)))
+    {
+        let req_body = match body.as_ref() {
+            Some(RequestBody::Bytes(bytes)) => bytes.as_slice(),
+            _ => &[],
+        };
+        let h3_limits = crate::h3::H3Limits {
+            connect_timeout: options.connect_timeout.min(Duration::from_millis(500)),
+            read_timeout: options.read_timeout,
+            max_header_bytes: options.max_header_bytes,
+            max_body_bytes: options.max_response_bytes,
+            ..crate::h3::H3Limits::default()
+        };
+        if let Ok(resp) = crate::h3::try_fetch_h3_parts(
+            host,
+            port,
+            &host_header,
+            method,
+            &url.request_target(),
+            &request_headers,
+            req_body,
+            options.tls_config.clone(),
+            &h3_limits,
+        ) {
+            validate_streaming_cors(url, options, &resp.headers, on_data.is_some())?;
+            let decoded_body = if options.accept_encoding
+                == crate::compression::AcceptEncoding::Gzip
+                && !resp.body.is_empty()
+                && let Some((_, enc)) = resp
+                    .headers
+                    .iter()
+                    .find(|(k, _)| k.eq_ignore_ascii_case("content-encoding"))
+            {
+                let coding = crate::compression::ContentEncoding::parse(enc)?;
+                crate::compression::decode_body(coding, &resp.body, options.compression_limits)?
+            } else {
+                resp.body
+            };
+            let mut raw = RawResponse {
+                status: resp.status,
+                reason: String::new(),
+                headers: resp.headers,
+                body: decoded_body,
+                trailers: Vec::new(),
+                pushed: Vec::new(),
+            };
+            if let Some(callback) = on_data.as_deref_mut() {
+                for chunk in raw.body.chunks(16 * 1024) {
+                    callback(chunk)?;
+                }
+                raw.body.clear();
+            }
+            return Ok(raw);
+        }
+    }
 
     // Proxy selection (R205): per scheme, per hop, and PAC failover directives.
     let routes = options.proxy.as_deref().map_or_else(
@@ -140,69 +245,6 @@ pub(super) fn fetch_once(
     let (mut stream, h2_negotiated, absolute_form, proxy_auth_header, proxy_for_407) =
         selected_transport
             .ok_or_else(|| FetchError::ProxyConnect("no proxy routes available".to_owned()))?;
-    let host_header = match url.port() {
-        Some(port) => format!("{}:{port}", url.host()),
-        None => url.host().to_owned(),
-    };
-    // Request headers shared by HTTP/1.1 and HTTP/2. Connection-specific headers
-    // (`Host`, `Connection`) are added only on the HTTP/1.1 path; the HTTP/2 client
-    // derives the `:authority` pseudo-header from `host_header` and drops
-    // connection-specific names (RFC 9113 §8.2.2).
-    let mut request_headers: Vec<(String, String)> = vec![
-        ("User-Agent".to_owned(), options.user_agent.clone()),
-        ("Accept".to_owned(), "*/*".to_owned()),
-    ];
-    if let Some(value) = options.accept_encoding.header_value() {
-        request_headers.push(("Accept-Encoding".to_owned(), value.to_owned()));
-    }
-    if let Some(origin) = options.origin.as_deref() {
-        request_headers.push(("Origin".to_owned(), origin.to_owned()));
-    }
-    // Cookie `SameSite` context: an explicit non-default `request_site` wins; otherwise a
-    // configured referrer source lets us classify subresource requests automatically.
-    let request_site = if options.request_site != RequestSite::SameSite {
-        options.request_site
-    } else if let Some(referrer) = &options.referrer {
-        RequestSite::classify(&referrer.source, url, false)
-    } else {
-        RequestSite::SameSite
-    };
-    if include_cookies
-        && let Some(jar) = &options.cookie_jar
-        && let Some(cookie_header) = lock_jar(jar).header_for_url_with_site(url, request_site)
-    {
-        request_headers.push(("Cookie".to_owned(), cookie_header));
-    }
-    if let Some(range) = &options.range {
-        request_headers.push(("Range".to_owned(), range.header_value()));
-    }
-    if let Some(referrer) = &options.referrer
-        && let Some(referer) = referrer.referer_for(url)
-    {
-        request_headers.push(("Referer".to_owned(), referer));
-    }
-    for (name, value) in extra_headers {
-        request_headers.push((name.to_string(), value.to_string()));
-    }
-    // Fetch standard, "HTTP-network-or-cache fetch": when the request URL carries
-    // `user:password@`, those credentials supply a Basic `Authorization` header. The userinfo
-    // is part of neither the request target nor the `Host` header, so without this the
-    // credentials were parsed, kept in the URL and silently discarded (#310).
-    //
-    // This runs per hop inside `fetch_once`, so a redirect to a URL without credentials never
-    // inherits them; cross-origin hops already drop any `Authorization` in `headers`. A
-    // caller-supplied `Authorization` (e.g. a revalidation header) wins over the URL.
-    // #1860: preflights run with `include_cookies = false` (credential mode "omit"),
-    // so URL userinfo must not be turned into an Authorization header there either.
-    // The userinfo is otherwise a legitimate credential source for real requests (#310).
-    if include_cookies
-        && !request_headers
-            .iter()
-            .any(|(name, _)| name.eq_ignore_ascii_case("authorization"))
-        && let Some(auth) = url_basic_authorization(url)
-    {
-        request_headers.push(("Authorization".to_owned(), auth));
-    }
     if let Some(auth) = proxy_auth_header {
         request_headers.push(("Proxy-Authorization".to_owned(), auth));
     }
