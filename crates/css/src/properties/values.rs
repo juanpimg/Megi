@@ -10,7 +10,7 @@ mod content;
 mod effect;
 mod gradient;
 mod layout;
-mod length;
+pub(crate) mod length;
 mod misc;
 mod text;
 

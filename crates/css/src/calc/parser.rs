@@ -311,17 +311,21 @@ impl Parser<'_> {
                 percent: 0.0,
                 unitless: false,
             },
-            "vw" => Quantity {
-                px: number * self.context.viewport_width / 100.0,
-                percent: 0.0,
-                unitless: false,
-            },
-            "vh" => Quantity {
-                px: number * self.context.viewport_height / 100.0,
-                percent: 0.0,
-                unitless: false,
-            },
-            _ => return None,
+            // #2325: calc() accepts the same unit set as `Length::parse`.
+            _ => {
+                let factor = crate::properties::values::length::unit_factor(
+                    unit.as_str(),
+                    self.context.font_size,
+                    self.context.root_font_size,
+                    self.context.viewport_width,
+                    self.context.viewport_height,
+                )?;
+                Quantity {
+                    px: number * factor,
+                    percent: 0.0,
+                    unitless: false,
+                }
+            }
         };
         Some(value)
     }

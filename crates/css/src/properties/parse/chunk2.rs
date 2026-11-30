@@ -201,9 +201,12 @@ pub(crate) fn looks_like_length(token: &str) -> bool {
         return value.trim().parse::<f32>().is_ok();
     }
     // Longest suffix first: `rem` must be tried before `em`, otherwise "2rem"
-    // matches "em" and the remaining "2r" fails to parse (#1840).
-    const UNITS: [&str; 10] = ["px", "rem", "em", "pt", "pc", "in", "cm", "mm", "vw", "vh"];
-    if let Some(unit) = UNITS.iter().find(|unit| token.ends_with(**unit)) {
+    // matches "em" and the remaining "2r" fails to parse (#1840). The shared table
+    // also covers the full CSS Values 4 unit set (#2325).
+    if let Some(unit) = crate::properties::values::length::LENGTH_UNITS
+        .iter()
+        .find(|unit| token.ends_with(**unit))
+    {
         return token[..token.len() - unit.len()]
             .trim()
             .parse::<f32>()

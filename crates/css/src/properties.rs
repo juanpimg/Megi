@@ -10,7 +10,7 @@ mod calc;
 mod computed;
 mod mask;
 mod parse;
-mod values;
+pub(crate) mod values;
 
 pub use computed::ComputedStyle;
 pub use parse::{MAX_BOX_SHADOWS, MAX_TEXT_SHADOWS};
