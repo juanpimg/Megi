@@ -103,10 +103,22 @@ impl ProcessFrame {
                 .copied()
                 .map(IpcRect::into_rect)
                 .collect(),
-            // #1828: navigation requests are not transported over the IPC
-            // frame path yet; the in-process path consumes them.
-            location_actions: Vec::new(),
-            history_actions: Vec::new(),
+            // #1828/#2392: the child's JS realm records script navigations; the
+            // parent consumes them with the same code path as in-process frames.
+            location_actions: self
+                .response
+                .location_actions
+                .iter()
+                .cloned()
+                .map(Into::into)
+                .collect(),
+            history_actions: self
+                .response
+                .history_actions
+                .iter()
+                .cloned()
+                .map(Into::into)
+                .collect(),
         })
     }
 }
@@ -169,6 +181,7 @@ impl ProcessRenderSession {
             base_override: patch.base_override,
             scripting: true,
             find_query: None,
+            form_post: None,
             options: self.last_options.clone().unwrap_or_default(),
         })
     }
@@ -229,6 +242,8 @@ mod tests {
             find_rects: Vec::new(),
             document_html: String::new(),
             error: Some("render failed".to_owned()),
+            location_actions: Vec::new(),
+            history_actions: Vec::new(),
             sandbox_mode: String::new(),
         };
         let validated = validate_response(err_resp, 4).expect("error frame still validates");

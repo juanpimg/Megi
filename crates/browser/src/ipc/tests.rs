@@ -97,6 +97,8 @@ fn process_frame_restores_dom_from_wire_response() {
         document_html: "<!doctype html><html><body><p id=from-child>patched</p></body></html>"
             .to_owned(),
         error: None,
+        location_actions: Vec::new(),
+        history_actions: Vec::new(),
         sandbox_mode: String::new(),
     };
     let frame = ProcessFrame::from_response(validate_response(response, 2).expect("valid frame"));
@@ -128,6 +130,8 @@ fn failed_response_uses_an_empty_document() {
         find_rects: Vec::new(),
         document_html: String::new(),
         error: Some("boom".to_owned()),
+        location_actions: Vec::new(),
+        history_actions: Vec::new(),
         sandbox_mode: String::new(),
     };
     let frame = ProcessFrame::from_response(validate_response(response, 0).expect("valid frame"));
@@ -237,6 +241,7 @@ fn process_requests_route_to_their_effective_site() {
         base_override: Some("https://real.example/page".to_owned()),
         scripting: true,
         find_query: None,
+        form_post: None,
         options: IpcRenderOptions::default(),
     };
     assert_eq!(
@@ -246,6 +251,7 @@ fn process_requests_route_to_their_effective_site() {
     let direct = IpcRenderRequest {
         base_override: None,
         input: "http://other.test/".to_owned(),
+        form_post: None,
         ..request
     };
     assert_eq!(
@@ -284,6 +290,7 @@ fn worker_stream_serves_requests_from_distinct_sites() {
             base_override: None,
             scripting: false,
             find_query: None,
+            form_post: None,
             options: IpcRenderOptions::default(),
         };
         write_request_frame(&mut input, &request);
@@ -322,6 +329,7 @@ fn worker_stream_detects_a_truncated_request_from_a_dead_peer() {
             base_override: None,
             scripting: false,
             find_query: None,
+            form_post: None,
             options: IpcRenderOptions::default(),
         },
     );
@@ -452,6 +460,7 @@ fn worker_stream_and_process_frame_preserve_many_link_and_form_nodes() {
         base_override: None,
         scripting: false,
         find_query: None,
+        form_post: None,
         options: IpcRenderOptions::default(),
     };
     let mut input = Vec::new();

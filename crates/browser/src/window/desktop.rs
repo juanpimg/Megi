@@ -222,6 +222,8 @@ pub(super) struct WindowApp {
     pub(super) proxy: EventLoopProxy<UserEvent>,
     /// Base render options for this session (cookie jar, CORS origin, scripting, ...).
     pub(super) render_options: megi_webview::render::RenderOptions,
+    /// Real tab favicons decoded from applied frames, keyed by origin (#2384).
+    pub(super) favicons: crate::favicon::FaviconCache,
     pub(super) metrics: WindowMetrics,
     pub(super) scale_factor: f64,
     pub(super) scroll: ScrollState,
@@ -334,6 +336,8 @@ pub(super) struct WindowApp {
     pub(super) multi_anchor: Option<(u32, usize)>,
     /// Form control under the mouse (native hover visual).
     pub(super) hover_form: Option<usize>,
+    /// Whether the pointer is over a clickable dark-shell row/toggle (#2393).
+    pub(super) shell_hover: bool,
     /// Per-origin zoom memory (persisted in the session when enabled).
     pub(super) site_zooms: Vec<(String, f64)>,
     /// Reader-mode data URL for the current `about:reader` view.

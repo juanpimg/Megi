@@ -11,6 +11,7 @@ fn test_req(generation: u64, site: &str) -> IpcRenderRequest {
         base_override: None,
         scripting: false,
         find_query: None,
+        form_post: None,
         options: IpcRenderOptions::default(),
     }
 }

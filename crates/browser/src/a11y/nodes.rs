@@ -173,22 +173,29 @@ pub fn top_modal_dialog(document: &Document, root: NodeId) -> Option<NodeId> {
     best.map(|(_, node)| node)
 }
 
+/// Hiding status contributed by one element's own attributes.
+///
+/// #2386: `aria-hidden` is an enumerated ARIA attribute where "false" means visible,
+/// but `hidden` and `inert` are HTML boolean attributes (WHATWG HTML §6.1): presence
+/// alone means true, so `hidden="false"` / `inert="false"` still hide the subtree.
+fn hides_subtree(document: &Document, node: NodeId) -> bool {
+    let aria_hidden = attribute(document, node, "aria-hidden")
+        .is_some_and(|value| !value.eq_ignore_ascii_case("false"));
+    aria_hidden
+        || attribute(document, node, "hidden").is_some()
+        || attribute(document, node, "inert").is_some()
+        || is_closed_dialog(document, node)
+}
+
 /// Whether the node or one of its ancestors is hidden from assistive tech
 /// (`aria-hidden`, `hidden`, `inert`, or a closed `<dialog>`), so hidden subtrees are excluded as a whole.
 pub fn is_hidden(document: &Document, node: NodeId) -> bool {
-    let direct = ["aria-hidden", "hidden", "inert"].iter().any(|attr| {
-        attribute(document, node, attr).is_some_and(|value| !value.eq_ignore_ascii_case("false"))
-    });
-    if direct || is_closed_dialog(document, node) {
+    if hides_subtree(document, node) {
         return true;
     }
     let mut parent = document.try_node(node).and_then(|node| node.parent);
     while let Some(ancestor) = parent {
-        if ["aria-hidden", "hidden", "inert"].iter().any(|attr| {
-            attribute(document, ancestor, attr)
-                .is_some_and(|value| !value.eq_ignore_ascii_case("false"))
-        }) || is_closed_dialog(document, ancestor)
-        {
+        if hides_subtree(document, ancestor) {
             return true;
         }
         parent = document.try_node(ancestor).and_then(|node| node.parent);

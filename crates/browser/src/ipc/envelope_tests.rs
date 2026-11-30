@@ -22,6 +22,7 @@ fn request(generation: u64) -> IpcRenderRequest {
         base_override: None,
         scripting: false,
         find_query: None,
+        form_post: None,
         options: Default::default(),
     }
 }
@@ -51,6 +52,8 @@ fn wire_response(generation: u64) -> IpcRenderResponse {
         find_rects: Vec::new(),
         document_html: "<!doctype html><html><body></body></html>".to_owned(),
         error: None,
+        location_actions: Vec::new(),
+        history_actions: Vec::new(),
         sandbox_mode: String::new(),
     }
 }

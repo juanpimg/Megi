@@ -33,8 +33,16 @@ pub fn pixmap_to_0rgb(pixmap: &Pixmap) -> Vec<u32> {
     pixmap
         .pixels
         .iter()
-        .map(|pixel| (u32::from(pixel.r) << 16) | (u32::from(pixel.g) << 8) | u32::from(pixel.b))
+        .map(|pixel| rgba_to_0rgb(pixel.r, pixel.g, pixel.b))
         .collect()
+}
+
+/// Packs one opaque RGB triple into the softbuffer `0RGB` word. Overlays that
+/// composite into the window framebuffer must use the same layout as [`pixmap_to_0rgb`]
+/// (#2382): the high byte stays zero, alpha is not stored in the word.
+#[inline]
+pub(crate) fn rgba_to_0rgb(r: u8, g: u8, b: u8) -> u32 {
+    (u32::from(r) << 16) | (u32::from(g) << 8) | u32::from(b)
 }
 
 /// Returns a blank opaque-white framebuffer of `len` pixels.

@@ -33,6 +33,20 @@ pub(super) fn reported_sandbox_mode() -> &'static str {
         .unwrap_or("unsupported")
 }
 
+/// #2390: fail-closed network policy for the sandboxed renderer. Only the exact
+/// token `"1"` grants network rights; a missing launcher variable, `"0"` or any
+/// unrecognized value denies them (the Landlock ruleset handles the denial).
+pub(super) fn allow_network_from_env(value: Option<&str>) -> bool {
+    match value {
+        Some("1") => true,
+        Some("0") | None => false,
+        Some(other) => {
+            eprintln!("unrecognized MEGI_SANDBOX_ALLOW_NETWORK={other:?}: denying network");
+            false
+        }
+    }
+}
+
 /// Network policy decided per slot before the renderer is spawned (M3#4): network is
 /// needed only when the effective document URL uses a network scheme. Data/file documents
 /// get a Landlock network deny. `base_override` wins for patched DOM, as with site keys.
@@ -75,4 +89,20 @@ fn percent_decode(value: &str) -> String {
         }
     }
     String::from_utf8_lossy(&out).into_owned()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn network_policy_fails_closed_when_variable_is_missing_or_unrecognized() {
+        // #2390: a security boundary must deny by default. Only the explicit "1"
+        // token grants network; "false", empty and a missing launcher variable deny.
+        assert!(allow_network_from_env(Some("1")));
+        assert!(!allow_network_from_env(Some("0")));
+        assert!(!allow_network_from_env(Some("false")));
+        assert!(!allow_network_from_env(Some("")));
+        assert!(!allow_network_from_env(None));
+    }
 }

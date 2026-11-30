@@ -263,10 +263,8 @@ pub fn draw_save_as_dialog(
             continue;
         }
         if color.a == 255 {
-            dest[index] = u32::from(color.r) << 24
-                | u32::from(color.g) << 16
-                | u32::from(color.b) << 8
-                | 0xFF;
+            // #2382: window framebuffers are 0RGB, never RRGGBBFF (convert.rs:11,36).
+            dest[index] = crate::convert::rgba_to_0rgb(color.r, color.g, color.b);
         }
     }
 }
@@ -343,10 +341,8 @@ pub fn draw_downloads_panel(
             continue;
         }
         if color.a == 255 {
-            dest[index] = u32::from(color.r) << 24
-                | u32::from(color.g) << 16
-                | u32::from(color.b) << 8
-                | 0xFF;
+            // #2382: window framebuffers are 0RGB, never RRGGBBFF (convert.rs:11,36).
+            dest[index] = crate::convert::rgba_to_0rgb(color.r, color.g, color.b);
         }
     }
 }

@@ -11,6 +11,9 @@ mod cookie_policy;
 #[path = "ipc/envelope_tests.rs"]
 mod envelope_tests;
 mod file_grant;
+#[cfg(test)]
+#[path = "ipc/navigation_tests.rs"]
+mod navigation_tests;
 mod options;
 mod process;
 mod process_pool;
@@ -168,6 +171,83 @@ pub struct IpcRenderRequest {
     pub find_query: Option<String>,
     #[serde(default)]
     pub options: IpcRenderOptions,
+    /// #1538/#2392: `(Content-Type, body)` of a form POST main request. `None` for
+    /// navigations without a body; older peers omit the field entirely.
+    #[serde(default)]
+    pub form_post: Option<(String, Vec<u8>)>,
+}
+
+/// Wire mirror of `megi_webview::render::LocationAction` (#2392). The render crate
+/// stays serde-free; the browser owns the transport representation and conversion.
+#[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum IpcLocationAction {
+    Assign(String),
+    Replace(String),
+    Reload,
+}
+
+impl From<&megi_webview::render::LocationAction> for IpcLocationAction {
+    fn from(action: &megi_webview::render::LocationAction) -> Self {
+        use megi_webview::render::LocationAction as Host;
+        match action {
+            Host::Assign(url) => Self::Assign(url.clone()),
+            Host::Replace(url) => Self::Replace(url.clone()),
+            Host::Reload => Self::Reload,
+        }
+    }
+}
+
+impl From<IpcLocationAction> for megi_webview::render::LocationAction {
+    fn from(action: IpcLocationAction) -> Self {
+        match action {
+            IpcLocationAction::Assign(url) => Self::Assign(url),
+            IpcLocationAction::Replace(url) => Self::Replace(url),
+            IpcLocationAction::Reload => Self::Reload,
+        }
+    }
+}
+
+/// Wire mirror of `megi_webview::render::HistoryAction` (#2392).
+#[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum IpcHistoryAction {
+    Push { state: String, url: Option<String> },
+    Replace { state: String, url: Option<String> },
+    Back,
+    Forward,
+    Go(i64),
+}
+
+impl From<&megi_webview::render::HistoryAction> for IpcHistoryAction {
+    fn from(action: &megi_webview::render::HistoryAction) -> Self {
+        use megi_webview::render::HistoryAction as Host;
+        match action {
+            Host::Push { state, url } => Self::Push {
+                state: state.clone(),
+                url: url.clone(),
+            },
+            Host::Replace { state, url } => Self::Replace {
+                state: state.clone(),
+                url: url.clone(),
+            },
+            Host::Back => Self::Back,
+            Host::Forward => Self::Forward,
+            Host::Go(delta) => Self::Go(*delta),
+        }
+    }
+}
+
+impl From<IpcHistoryAction> for megi_webview::render::HistoryAction {
+    fn from(action: IpcHistoryAction) -> Self {
+        match action {
+            IpcHistoryAction::Push { state, url } => Self::Push { state, url },
+            IpcHistoryAction::Replace { state, url } => Self::Replace { state, url },
+            IpcHistoryAction::Back => Self::Back,
+            IpcHistoryAction::Forward => Self::Forward,
+            IpcHistoryAction::Go(delta) => Self::Go(delta),
+        }
+    }
 }
 
 /// The serializable part of a rendered frame. The parent rebuilds documentation-dependent
@@ -200,6 +280,12 @@ pub struct IpcRenderResponse {
     /// Enforcement level obtained by this renderer before reading IPC (`M3#4`).
     #[serde(default)]
     pub sandbox_mode: String,
+    /// #1828/#2392: script `location.*` requests from the child's JS realm.
+    #[serde(default)]
+    pub location_actions: Vec<IpcLocationAction>,
+    /// #1828/#2392: script History API requests from the child's JS realm.
+    #[serde(default)]
+    pub history_actions: Vec<IpcHistoryAction>,
 }
 
 /// A DOM patch sent from the parent to a renderer process: the full post-mutation DOM as a
@@ -243,6 +329,7 @@ mod tests {
             base_override: None,
             scripting: true,
             find_query: Some("café".to_owned()),
+            form_post: None,
             options: IpcRenderOptions::default(),
         };
         write_message(&mut buffer, &request).expect("write request");
@@ -270,6 +357,8 @@ mod tests {
             find_rects: Vec::new(),
             document_html: "<!DOCTYPE html><html><head></head><body></body></html>".to_owned(),
             error: None,
+            location_actions: Vec::new(),
+            history_actions: Vec::new(),
             sandbox_mode: String::new(),
         };
         write_message(&mut buffer, &response).expect("write response");
@@ -329,6 +418,7 @@ mod tests {
             base_override: None,
             scripting: false,
             find_query: None,
+            form_post: None,
             options: IpcRenderOptions::default(),
         };
         let req2 = IpcRenderRequest {
@@ -339,6 +429,7 @@ mod tests {
             base_override: None,
             scripting: false,
             find_query: None,
+            form_post: None,
             options: IpcRenderOptions::default(),
         };
         let mut input = Vec::new();

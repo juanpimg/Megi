@@ -25,6 +25,7 @@ fn unresponsive_renderer_times_out_below_six_seconds() {
         base_override: None,
         scripting: false,
         find_query: None,
+        form_post: None,
         options: Default::default(),
     };
     pool.send(request).expect("queue request");

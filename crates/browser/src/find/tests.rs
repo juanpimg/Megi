@@ -192,6 +192,48 @@ fn dest_overlay_maps_visible_rects() {
     assert!(untouched.iter().all(|pixel| *pixel == 0x00FF_FFFF));
 }
 #[test]
+fn dest_overlay_accounts_for_chrome_band_offset() {
+    // #2383: the page is blitted `chrome_px` rows below the top. Highlight rows
+    // must shift with it, otherwise the yellow lands above the matching text.
+    let (width, height) = (20u32, 20u32);
+    let rect = CssRect::new(0.0, 1.0, 20.0, 1.0);
+    let first_row = |chrome_px: u32| {
+        let mut dest = vec![0x00FF_FFFFu32; (width * height) as usize];
+        overlay_highlights_dest_with_offset(
+            &mut dest,
+            width,
+            height,
+            20,
+            10,
+            0,
+            &[rect],
+            0,
+            0,
+            chrome_px,
+        );
+        (0..height)
+            .find(|row| {
+                dest[(row * width) as usize..((row + 1) * width) as usize]
+                    .iter()
+                    .any(|pixel| *pixel != 0x00FF_FFFF)
+            })
+            .expect("a highlight must be painted")
+    };
+    let normal = first_row(0);
+    let compact = first_row(4);
+    assert!(
+        compact > normal,
+        "chrome rows must shift the highlight down ({normal} -> {compact})"
+    );
+    // Rows are mapped over the page area `height - chrome_px`, matching present.rs.
+    assert_eq!(
+        normal, 2,
+        "1 CSS row over a 10 CSS-row/10-physical-row page"
+    );
+    assert_eq!(compact, 5, "offset + 1 CSS row over the remaining 16 rows");
+}
+
+#[test]
 fn search_ranges_cover_four_byte_scalars() {
     let document = megi_webview::html::parse_document("<body><p>a😀b</p></body>", false);
     let hits = search(&document, "😀");

@@ -335,13 +335,14 @@ impl WindowApp {
                 &self.find_rects,
                 self.find.current(),
                 rail_px,
+                // #2383: the page blit starts below the resolved chrome band.
+                chrome_px,
             );
         }
         // Browser chrome is an overlay in CSS coordinates over the page frame.
-        let favicons: Vec<Option<crate::favicon::Favicon>> = chrome_titles
-            .iter()
-            .map(|title| Some(crate::favicon::Favicon::fallback(title)))
-            .collect();
+        // #2384: decoded frame favicons in visible-tab order; fallback dots only
+        // for origins without a cached icon.
+        let favicons = super::favicons::tab_favicons(&self.favicons, &self.tabs);
         let ime_preedit = if chrome_address.is_editing() {
             self.ime.preedit()
         } else {
@@ -460,6 +461,8 @@ impl WindowApp {
                     disabled: widget.disabled,
                 },
                 rail_px,
+                // #2383: use the real band height (normal 78 / compact 38).
+                chrome_px,
             );
         }
         if let Some(dialog) = &self.save_dialog {

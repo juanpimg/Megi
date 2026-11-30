@@ -111,6 +111,84 @@ fn native_widget_overlay_only_touches_its_patch_region() {
 }
 
 #[test]
+fn native_widget_overlay_packs_0rgb_not_rrggbbff() {
+    // #2382: the window framebuffer is 0RGB (byte 0 must stay zero). A widget
+    // painted with an exact RGB must land in the low 24 bits, not in the high byte.
+    let (width, height) = (200u32, 200u32);
+    let mut dest = vec![0u32; (width * height) as usize];
+    let visual = crate::forms::WidgetVisual {
+        background: [0x12, 0x34, 0x56],
+        border: [0x12, 0x34, 0x56],
+        focus_ring: false,
+    };
+    super::draw_native_widget(
+        &mut dest,
+        width,
+        height,
+        1.0,
+        0,
+        crate::links::CssRect::new(10.0, 10.0, 40.0, 20.0),
+        visual,
+    );
+    assert!(
+        dest.contains(&0x0012_3456u32),
+        "widget pixels must be packed as 0RGB (0x00123456)"
+    );
+    assert!(
+        !dest.contains(&0x1234_56FFu32),
+        "widget must not pack RRGGBBFF (0x123456FF)"
+    );
+}
+
+#[test]
+fn native_widget_overlay_uses_resolved_chrome_band_height() {
+    // #2383: the compact band is 38 CSS px, not the legacy 78. The widget patch
+    // must be placed at the same physical rows as the page text below the band.
+    let (width, height) = (200u32, 300u32);
+    let visual = crate::forms::WidgetVisual {
+        background: [0x12, 0x34, 0x56],
+        border: [0x12, 0x34, 0x56],
+        focus_ring: false,
+    };
+    let rect = crate::links::CssRect::new(10.0, 10.0, 40.0, 20.0);
+    let first_row = |chrome_px: u32| {
+        let mut dest = vec![0u32; (width * height) as usize];
+        super::draw_native_widget_with_content_with_offset(
+            &mut dest,
+            width,
+            height,
+            1.0,
+            0,
+            rect,
+            visual,
+            super::NativeWidgetContent {
+                kind: crate::forms::FormControlKind::Checkbox,
+                text: "",
+                checked: false,
+                caret: None,
+                disabled: false,
+            },
+            0,
+            chrome_px,
+        );
+        (0..height)
+            .find(|row| {
+                dest[(row * width) as usize..((row + 1) * width) as usize]
+                    .iter()
+                    .any(|p| *p != 0)
+            })
+            .expect("a widget patch must be painted")
+    };
+    let normal = first_row(78);
+    let compact = first_row(38);
+    assert_eq!(
+        normal - compact,
+        40,
+        "compact band must move the widget up by 40 CSS px ({normal}, {compact})"
+    );
+}
+
+#[test]
 fn native_widget_content_overlay_renders_text_and_caret_inside_local_patch() {
     let (width, height) = (400u32, 300u32);
     let mut blank = vec![0xDEAD_BEEFu32; (width * height) as usize];

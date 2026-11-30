@@ -16,9 +16,11 @@ pub fn run_ipc_worker() -> Result<(), IpcError> {
     // M3#4: restrict this process before any untrusted IPC frame is read. The parent only
     // prepares the scratch cwd; the child decides its own mode, so no unsafe pre_exec is used.
     let scratch = std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
-    let allow_network = std::env::var("MEGI_SANDBOX_ALLOW_NETWORK")
-        .map(|value| value != "0")
-        .unwrap_or(true);
+    // #2390: deny by default. The launcher's explicit "1" is the only grant; a
+    // missing variable must never give a sandboxed renderer full network access.
+    let allow_network = super::sandbox::allow_network_from_env(
+        std::env::var("MEGI_SANDBOX_ALLOW_NETWORK").ok().as_deref(),
+    );
     super::sandbox::enforce_worker_sandbox(&scratch, allow_network);
     let stdin = std::io::stdin();
     let stdout = std::io::stdout();
@@ -74,7 +76,8 @@ where
             find_query: request.find_query.clone(),
             host_events: Vec::new(),
             host_dom_events: Vec::new(),
-            form_post: None,
+            // #2392: the POST body is part of the main document request, not host state.
+            form_post: request.form_post.clone(),
         };
         let options = request.options.to_render_options();
         let render_result = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -132,6 +135,17 @@ where
                         .collect(),
                     document_html: crate::download::serialize_document(&frame.document),
                     error: None,
+                    // #2392: script navigations only exist inside the child realm.
+                    location_actions: frame
+                        .location_actions
+                        .iter()
+                        .map(super::IpcLocationAction::from)
+                        .collect(),
+                    history_actions: frame
+                        .history_actions
+                        .iter()
+                        .map(super::IpcHistoryAction::from)
+                        .collect(),
                     sandbox_mode: super::sandbox::reported_sandbox_mode().to_owned(),
                 }
             }
@@ -153,6 +167,8 @@ where
                 find_rects: Vec::new(),
                 document_html: String::new(),
                 error: Some(error),
+                location_actions: Vec::new(),
+                history_actions: Vec::new(),
                 sandbox_mode: super::sandbox::reported_sandbox_mode().to_owned(),
             },
         };

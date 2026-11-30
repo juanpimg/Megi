@@ -25,6 +25,8 @@ mod downloads;
 #[cfg(feature = "window")]
 mod events;
 #[cfg(feature = "window")]
+mod favicons;
+#[cfg(feature = "window")]
 mod form_controls;
 #[cfg(feature = "window")]
 mod frontend;
@@ -32,6 +34,8 @@ mod frontend;
 mod input;
 #[cfg(feature = "window")]
 mod keyboard;
+#[cfg(feature = "window")]
+mod navigation_actions;
 #[cfg(feature = "window")]
 mod presentation;
 #[cfg(feature = "window")]
@@ -41,6 +45,8 @@ pub use settings::rail_state;
 #[cfg(feature = "window")]
 mod save_as;
 mod settings;
+#[cfg(feature = "window")]
+mod shell_input;
 #[cfg(feature = "window")]
 #[cfg(feature = "window")]
 mod shortcuts;

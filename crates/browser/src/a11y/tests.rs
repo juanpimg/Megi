@@ -108,6 +108,49 @@ fn hidden_aria_subtree_is_excluded() {
 }
 
 #[test]
+fn html_boolean_hidden_and_inert_ignore_false_value() {
+    // #2386: WHATWG HTML §6.1 — a boolean attribute is true by presence. Only
+    // `aria-hidden` is an ARIA enumerated attribute whose "false" means visible.
+    let document = doc("<button hidden=\"false\">Hidden</button>\
+         <button inert=\"false\">Inert</button>\
+         <button hidden>HiddenBare</button>\
+         <button aria-hidden=\"false\">Shown</button>");
+    let body = document.body().expect("body");
+    let nodes = collect(&document, body);
+    let names: Vec<_> = nodes.iter().map(|node| node.name.clone()).collect();
+    assert!(
+        !names.iter().any(|n| n == "Hidden"),
+        "hidden=false still hides: {names:?}"
+    );
+    assert!(
+        !names.iter().any(|n| n == "Inert"),
+        "inert=false still hides: {names:?}"
+    );
+    assert!(
+        !names.iter().any(|n| n == "HiddenBare"),
+        "bare hidden hides: {names:?}"
+    );
+    assert!(
+        names.iter().any(|n| n == "Shown"),
+        "aria-hidden=false stays visible: {names:?}"
+    );
+
+    let focus: Vec<_> = focus_order(&document, body)
+        .iter()
+        .map(|node| name(&document, *node))
+        .collect();
+    assert!(
+        !focus.iter().any(|n| n == "Hidden"),
+        "hidden buttons must not be focusable"
+    );
+    assert!(
+        !focus.iter().any(|n| n == "Inert"),
+        "inert buttons must not be focusable"
+    );
+    assert!(focus.iter().any(|n| n == "Shown"));
+}
+
+#[test]
 fn closed_dialog_is_hidden_and_modal_dialog_traps_focus() {
     let document = doc("<button>Outside</button>\
          <dialog><button>Closed</button></dialog>\

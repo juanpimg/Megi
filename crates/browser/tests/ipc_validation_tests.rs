@@ -37,6 +37,8 @@ fn valid_response(generation: u64) -> IpcRenderResponse {
         find_rects: Vec::new(),
         document_html: "<!doctype html><html><body></body></html>".to_owned(),
         error: None,
+        location_actions: Vec::new(),
+        history_actions: Vec::new(),
         sandbox_mode: String::new(),
     }
 }
@@ -93,6 +95,7 @@ fn unknown_field_rejected() {
         base_override: None,
         scripting: false,
         find_query: None,
+        form_post: None,
         options: Default::default(),
     };
     let mut req_json = serde_json::to_value(&req).expect("serialize req");
@@ -128,6 +131,7 @@ fn wire_envelope_roundtrip_and_bad_magic_rejected() {
         base_override: None,
         scripting: true,
         find_query: None,
+        form_post: None,
         options: Default::default(),
     };
     let mut wire = Vec::new();

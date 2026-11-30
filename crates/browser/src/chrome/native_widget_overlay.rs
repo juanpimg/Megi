@@ -37,6 +37,7 @@ pub fn draw_native_widget(
         visual,
         None,
         0,
+        super::band_pixels(false, f64::from(scale), dest_height),
     );
 }
 
@@ -63,6 +64,7 @@ pub fn draw_native_widget_with_offset(
         visual,
         None,
         dest_x_offset,
+        super::band_pixels(false, f64::from(scale), dest_height),
     );
 }
 
@@ -89,11 +91,14 @@ pub fn draw_native_widget_with_content(
         visual,
         Some(content),
         0,
+        super::band_pixels(false, f64::from(scale), dest_height),
     );
 }
 
 /// [`draw_native_widget_with_content`] shifted right by `dest_x_offset` physical
-/// columns for the open rail.
+/// columns for the open rail and down by `chrome_y_px` physical chrome rows.
+/// The caller passes the resolved band height (normal or compact), not the
+/// legacy constant (#2383).
 #[allow(clippy::too_many_arguments)]
 pub fn draw_native_widget_with_content_with_offset(
     dest: &mut [u32],
@@ -105,6 +110,7 @@ pub fn draw_native_widget_with_content_with_offset(
     visual: crate::forms::WidgetVisual,
     content: NativeWidgetContent<'_>,
     dest_x_offset: u32,
+    chrome_y_px: u32,
 ) {
     draw_native_widget_inner(
         dest,
@@ -116,6 +122,7 @@ pub fn draw_native_widget_with_content_with_offset(
         visual,
         Some(content),
         dest_x_offset,
+        chrome_y_px,
     );
 }
 
@@ -130,6 +137,7 @@ fn draw_native_widget_inner(
     visual: crate::forms::WidgetVisual,
     content: Option<NativeWidgetContent<'_>>,
     dest_x_offset: u32,
+    chrome_y_px: u32,
 ) {
     if dest_width == 0 || dest_height == 0 || rect.width <= 0.0 || rect.height <= 0.0 {
         return;
@@ -140,7 +148,10 @@ fn draw_native_widget_inner(
         1.0
     };
     let screen_x = dest_x_offset as f32 + rect.x * scale;
-    let screen_y = (rect.y + CHROME_HEIGHT - scroll_y as f32) * scale;
+    // #2383: the page is blitted starting at `chrome_y_px`, a physical offset
+    // already resolved from the active band height. Multiplying it by `scale`
+    // again (the old `CHROME_HEIGHT` path) misplaced widgets in compact mode.
+    let screen_y = chrome_y_px as f32 + (rect.y - scroll_y as f32) * scale;
     let (patch_w, patch_h) = native_widgets::widget_patch_size(rect, scale, visual.focus_ring);
     let pad = if visual.focus_ring {
         native_widgets::FOCUS_RING_PAD * scale
@@ -182,10 +193,10 @@ fn draw_native_widget_inner(
         for column in 0..patch_width {
             let color = pixmap.pixels[source_start + column as usize];
             if color.a == 255 {
-                dest[dest_start + column as usize] = u32::from(color.r) << 24
-                    | u32::from(color.g) << 16
-                    | u32::from(color.b) << 8
-                    | 0xFF;
+                // #2382: softbuffer PIXEL_FORMAT is "0RGB" (convert.rs:11,36);
+                // packing RRGGBBFF shifted every channel and set a stray high byte.
+                dest[dest_start + column as usize] =
+                    crate::convert::rgba_to_0rgb(color.r, color.g, color.b);
             }
         }
     }
