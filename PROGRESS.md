@@ -4,7 +4,7 @@
 
 ![Tests](docs/status/badge-tests.svg) ![Conformance](docs/status/badge-conformance.svg) ![Crates](docs/status/badge-crates.svg) ![unsafe](docs/status/badge-unsafe.svg) ![WPT](docs/status/badge-wpt.svg) ![Test262](docs/status/badge-test262.svg)
 
-**Snapshot** — commit `5eb666b2` (2026-12-01) · hitos cerrados **8/13** · criterios verificados **52/64** (**81%**) · **3,893** tests · conformance **PASS** · **18** crates · **292,282** lines of Rust
+**Snapshot** — commit `5eb666b2` (2026-12-01) · hitos cerrados **8/13** · criterios verificados **51/64** (**79%**) · **3,893** tests · conformance **PASS** · **18** crates · **292,282** lines of Rust
 
 > Generated from `docs/status/progress.toml` plus measured repository data (git HEAD/date, `cargo test --workspace -- --list`, `test_harness --summary`, crate list and `#![forbid(unsafe_code)]` scan). Each bar counts acceptance criteria with cited evidence; no phase estimate is involved.
 
@@ -25,11 +25,11 @@
 | **M6** | Gráficos y media | `█████████████░░░░░░░` 4/6 | 66% |
 | **M7** | Herramientas de desarrollador | `████████████████████` 5/5 | 100% |
 | **M8** | Motor ofensivo | `████████████████████` 5/5 | 100% |
-| **M9** | Producción | `████████████████░░░░` 4/5 | 80% |
+| **M9** | Producción | `████████████░░░░░░░░` 3/5 | 60% |
 | **M10** | Plataforma extendida | `░░░░░░░░░░░░░░░░░░░░` 0/5 | 0% |
 | **M11** | Integración nativa | `░░░░░░░░░░░░░░░░░░░░` 0/3 | 0% |
 | **M12** | Cobertura media/legal | `████████████████████` 2/2 | 100% |
-| | **Roadmap** | `████████████████░░░░` 52/64 | **81%** |
+| | **Roadmap** | `███████████████░░░░░` 51/64 | **79%** |
 
 ## Detalle de criterios por hito
 
@@ -133,17 +133,17 @@
 - Paralelismo real de estilo/layout/paint/raster con perfil explícito y benchmarks publicados — commit `80a1ef94` (`#![forbid(unsafe_code)]`, `std::thread::scope`, 0 deps nuevas): estilo paralelo en `crates/css/src/cascade/chunk4/parallel.rs`, build de cajas y BFC en `crates/layout/src/{tree_builder,block}/parallel.rs`, display list determinista en `crates/paint/src/painter/parallel.rs`, rasterizado por bandas y blur multicanal en `crates/raster/src/rasterizer/dispatch/parallel.rs`, `ExecutionProfile::{Deterministic,Performance}` en `crates/render/src/pipeline/options.rs`, y suite `crates/bench/src/benches/parallel.rs`; datos reales (`docs/status/bench-baseline.json` `addenda.parallel-r38`, `docs/PERFORMANCE.md` §16, 5 pasadas limpias `--filter parallel --iterations 5 --warmup 1 --json`, load 1 min 4,59-4,80): `parallel/style-10k` 17,908 → 9,846 ms (1,82×), `parallel/layout-1mb` 58,443 → 35,214 ms (1,66×), `parallel/paint-dl-1mb` 14,889 → 9,747 ms (1,53×), `parallel/raster-1600x1200` 187,392 → 37,363 ms (5,02×), `parallel/pipeline-1mb` 152,562 → 96,630 ms (1,58×); tests `parallel_style_tests` (2), `parallel_layout_tests` (2), `parallel_paint_tests` (2), `parallel_raster_tests` (2), `parallel_render_tests` (2) y `megi-bench --release parallel` (1) PASS; límites: tope `DEFAULT_MAX_PARALLEL_WORKERS = 8`, fallback secuencial para `fixed`/absolutos que escapan/`transform` en layout y efectos espaciales entre bandas (salvo blur separable) en raster
 - HTTP/3/QUIC — implementado en Rust puro (`#![forbid(unsafe_code)]`, 0 deps nuevas) en commit `9df9879e`: codecs RFC 9000/9001/9114/9204 y RFC 7838 `Alt-Svc` en `crates/net/src/h3/{varint,qpack,frame,quic_frame,quic_packet,quic_session,quic_client,server,client}.rs`, transporte UDP `rustls::quic` con ALPN `h3`, multiplexado de streams cliente e integración opt-in `FetchOptions::enable_http3` + fallback transparente HTTP/2 / HTTP/1.1 en `crates/net/src/http.rs` y `crates/net/src/http/core.rs`; verificación en `crates/net/tests/h3_tests.rs` (6 passed/0 failed: loopback QUIC v1 GET/POST, multiplexación de 3 streams, cert no fiable/topes, `fetch` directo sobre UDP sin listener TCP, fallback UDP->TLS/H1) y `cargo test -p megi-net` (EXIT=0); límites explícitos: ruta única UDP sin migración/0-RTT/server push y QPACK estático/literal (`max_table_capacity = 0`)
 
-### M9 — Producción (80%)
+### M9 — Producción (60%)
 
 **Verificado**
 
 - Corpus de 4 sitios con snapshots versionados — `tests/fixtures/real-sites/`
-- 100/100 sitios del corpus (4/4) PASS sin warnings — `docs/status/real-sites.json` 2026-11-25: example/rust/wikipedia/hn PASS, 0 warnings
 - Distribución multiplataforma firmada (sólo sha256 en release) — `.github/workflows/release.yml:17-33` matriz ubuntu-24.04/x86_64-unknown-linux-gnu (.tar.gz), macos-latest/aarch64-apple-darwin (.tar.gz), windows-latest/x86_64-pc-windows-msvc (.zip); `:147-190` job `verify` valida sha256 en todas las plataformas y firma con `cosign sign-blob --yes --bundle signatures/$name.bundle --output-signature signatures/$name.sig` (cosign-installer@398d4b0, v3.9.1); `:198-201` `publish.needs=[build, sbom, verify]`, `:220-224` descarga firmas, `:253-262` publica `*.sig`/`*.bundle`; `python3 -m unittest tools.test_release_workflow -v` (Ran 5 OK); `python3 tools/check_milestone.py M9 --match "Distribución multiplataforma firmada"` PASS; commit `104da7f2`
 - Allowlists WPT/Test262 a 0 — informes verificados y arnés de producción agregados en commit `ba5d9c60`: `docs/status/wpt.md` + `docs/status/wpt.json` (epoch WPT `ab2ef95`, `596/596 PASS`, `allowlist = 0` en `tests/wpt/allowlist.toml`, `python3 tools/wpt_gate.py --check` PASS) y `docs/status/test262.md` + `docs/status/test262.json` (manifest `fa824be`, `13/13 PASS`, `allowlist = 0` en `tests/test262/allowlist.toml`, `python3 tools/test262_gate.py --check` PASS), agregados por `tools/production_gate.py` + `docs/status/production.html` (`--check-allowlists` PASS, `--check-dashboard` PASS, `tools.test_production_gate` 5 passed/0 failed); límites explícitos: cubren el subset WPT adoptado (18 fixtures / 596 subtests) y el subset Test262 de expresiones JS (13 casos), no conformidad upstream completa; `tools/production_gate.py --strict` sigue en FAIL (6/10 barras) mientras sigan abiertas `real_sites_100`, `sandbox_3os_enforced`, `media_graphics_e2e` y `external_audit_and_bus_factor`
 
 **Pendiente**
 
+- 100/100 sitios del corpus (4/4) PASS sin warnings — la evidencia citada ya no vale: `docs/status/real-sites.json` (live 2026-11-26) da 2 PASS / 1 DEGRADADO / 1 ERROR (`example` timeout, `rust` 3 avisos de performance); falta una corrida reproducible (snapshot o live) que vuelva a 4/4 PASS y 0 warnings
 - Auditoría externa y bus factor > 1
 
 ### M10 — Plataforma extendida (0%)

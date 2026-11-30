@@ -247,12 +247,13 @@ class ProgressEvidenceCountTests(unittest.TestCase):
         self.assertEqual(progress_stats.milestone_counts([phase]), (0, 1))
 
     def test_published_progress_numbers_are_unchanged(self) -> None:
-        # The manifest's existing 52 criteria all carry citations or gate results;
-        # stricter counting must not make the generated PROGRESS.md stale.
+        # The manifest's 51 criteria all carry citations or gate results; the M9
+        # real-site criterion moved back to pending after its cited artifact
+        # regressed to 2 PASS / 1 DEGRADED / 1 ERROR.
         root = Path(__file__).resolve().parent.parent
         with (root / "docs/status/progress.toml").open("rb") as handle:
             phases = tomllib.load(handle).get("phase", [])
-        self.assertEqual(progress_stats.overall_counts(phases), (52, 64))
+        self.assertEqual(progress_stats.overall_counts(phases), (51, 64))
         self.assertEqual(progress_stats.milestone_counts(phases), (8, 13))
 
 

@@ -198,11 +198,11 @@ id = "M9"
 title = "Producción"
 items = [
   "Corpus de 4 sitios con snapshots versionados — `tests/fixtures/real-sites/`",
-  "100/100 sitios del corpus (4/4) PASS sin warnings — `docs/status/real-sites.json` 2026-11-25: example/rust/wikipedia/hn PASS, 0 warnings",
   "Distribución multiplataforma firmada (sólo sha256 en release) — `.github/workflows/release.yml:17-33` matriz ubuntu-24.04/x86_64-unknown-linux-gnu (.tar.gz), macos-latest/aarch64-apple-darwin (.tar.gz), windows-latest/x86_64-pc-windows-msvc (.zip); `:147-190` job `verify` valida sha256 en todas las plataformas y firma con `cosign sign-blob --yes --bundle signatures/$name.bundle --output-signature signatures/$name.sig` (cosign-installer@398d4b0, v3.9.1); `:198-201` `publish.needs=[build, sbom, verify]`, `:220-224` descarga firmas, `:253-262` publica `*.sig`/`*.bundle`; `python3 -m unittest tools.test_release_workflow -v` (Ran 5 OK); `python3 tools/check_milestone.py M9 --match \"Distribución multiplataforma firmada\"` PASS; commit `104da7f2`",
   "Allowlists WPT/Test262 a 0 — informes verificados y arnés de producción agregados en commit `ba5d9c60`: `docs/status/wpt.md` + `docs/status/wpt.json` (epoch WPT `ab2ef95`, `596/596 PASS`, `allowlist = 0` en `tests/wpt/allowlist.toml`, `python3 tools/wpt_gate.py --check` PASS) y `docs/status/test262.md` + `docs/status/test262.json` (manifest `fa824be`, `13/13 PASS`, `allowlist = 0` en `tests/test262/allowlist.toml`, `python3 tools/test262_gate.py --check` PASS), agregados por `tools/production_gate.py` + `docs/status/production.html` (`--check-allowlists` PASS, `--check-dashboard` PASS, `tools.test_production_gate` 5 passed/0 failed); límites explícitos: cubren el subset WPT adoptado (18 fixtures / 596 subtests) y el subset Test262 de expresiones JS (13 casos), no conformidad upstream completa; `tools/production_gate.py --strict` sigue en FAIL (6/10 barras) mientras sigan abiertas `real_sites_100`, `sandbox_3os_enforced`, `media_graphics_e2e` y `external_audit_and_bus_factor`",
 ]
 pending = [
+  "100/100 sitios del corpus (4/4) PASS sin warnings — la evidencia citada ya no vale: `docs/status/real-sites.json` (live 2026-11-26) da 2 PASS / 1 DEGRADADO / 1 ERROR (`example` timeout, `rust` 3 avisos de performance); falta una corrida reproducible (snapshot o live) que vuelva a 4/4 PASS y 0 warnings",
   "Auditoría externa y bus factor > 1",
 ]
 

@@ -13,11 +13,11 @@
    `docs/images/ui-target.jpg` son la referencia visual obligatoria (UI oscura
    inspirada en Zen Browser).
 
-## Estado real verificado (2026-11-26)
+## Estado real verificado (2026-12-01)
 
 > No es una meta: es lo medible hoy. Leer antes de elegir trabajo.
 
-- **8/13** hitos cerrados · **52/64** criterios verificados (**81 %**) · **3.893** tests · **18** crates (`PROGRESS.md:7`).
+- **8/13** hitos cerrados · **51/64** criterios verificados (**79 %**) · **3.893** tests · **18** crates (`PROGRESS.md:7`).
 - Gate html5lib PASS (7.050 + 3.904 + 230) y CSS 30/30; **WPT 596/596 en 18 fixtures/6 dirs** (106 archivos vendored omitidos, 88 en directorios de deuda; no es conformidad WPT completa) — `docs/status/wpt.md`.
 - **Test262: 13/13 casos del subset local**, no el árbol tc39 — `docs/status/test262.json`.
 - Sitios reales (live): **2 PASS / 1 DEGRADED / 1 ERROR** — `docs/status/real-sites.json`.

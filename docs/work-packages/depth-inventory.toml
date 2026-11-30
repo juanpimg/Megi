@@ -38,6 +38,17 @@ acceptance = "criterio M6 «Audio y vídeo con códecs libres — sin implementa
 
 [[entry]]
 id = "m9-01"
+gap = "100/100 sitios del corpus (4/4) PASS sin warnings — la evidencia citada ya no vale: `docs/status/real-sites.json` (live 2026-11-26) da 2 PASS / 1 DEGRADADO / 1 ERROR (`example` timeout, `rust` 3 avisos de performance); falta una corrida reproducible (snapshot o live) que vuelva a 4/4 PASS y 0 warnings"
+spec = "spec v2 §4.1 / progress.toml M9"
+verify_cmd = "python3 tools/check_milestone.py M9 --match '100/100 sitios del corpus (4/4) PASS sin warnings — la evidencia citada ya no vale: `docs/status/real-sites.json` (live 2026-11-26) da 2 PASS / 1 DEGRADADO / 1 ERROR (`example` timeout, `rust` 3 avisos de performance); falta una corrida reproducible (snapshot o live) que vuelva a 4/4 PASS y 0 warnings'"
+metric = "depth_closed"
+milestone = "M9"
+impact = 3
+frequency = 3
+acceptance = "criterio M9 «100/100 sitios del corpus (4/4) PASS sin warnings — la evidencia citada ya no vale: `docs/status/real-sites.json` (live 2026-11-26) da 2 PASS / 1 DEGRADADO / 1 ERROR (`example` timeout, `rust` 3 avisos de performance); falta una corrida reproducible (snapshot o live) que vuelva a 4/4 PASS y 0 warnings» movido a items con evidencia en progress.toml"
+
+[[entry]]
+id = "m9-02"
 gap = "Auditoría externa y bus factor > 1"
 spec = "spec v2 §4.1 / progress.toml M9"
 verify_cmd = "python3 tools/check_milestone.py M9 --match 'Auditoría externa y bus factor > 1'"
