@@ -343,6 +343,7 @@ pub(crate) const ANIMATABLE_PROPERTIES: &[&str] = &[
     "font-size",
     "letter-spacing",
     "word-spacing",
+    "transform",
 ];
 
 /// Returns `true` when `property` is one of the supported animatable properties.
@@ -418,6 +419,8 @@ pub(crate) enum AnimatableValue {
     Number(f32),
     Length(Length),
     Color(Color),
+    /// 2D transform matrix (CSS Transforms 1 §11 interpolates the components).
+    Transform(crate::transform::Transform),
 }
 
 /// Parses `raw` for `property` (using `base` for `em`/`rem` resolution).
@@ -445,6 +448,15 @@ pub(crate) fn parse_animatable(
                 Length::Px(px) => Some(AnimatableValue::Number(px)),
                 _ => None,
             })
+        }
+        "transform" => {
+            if raw.eq_ignore_ascii_case("none") {
+                Some(AnimatableValue::Transform(
+                    crate::transform::Transform::IDENTITY,
+                ))
+            } else {
+                crate::transform::Transform::parse(raw).map(AnimatableValue::Transform)
+            }
         }
         _ => Length::parse(raw, base.font_size, 16.0).map(AnimatableValue::Length),
     }

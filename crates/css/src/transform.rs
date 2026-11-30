@@ -48,6 +48,19 @@ impl Transform {
         fh: 0.0,
     };
 
+    /// Builds an absolute 2D matrix from its six components (no percentage translation).
+    pub fn from_components(a: f32, b: f32, c: f32, d: f32, e: f32, f: f32) -> Self {
+        Self {
+            a,
+            b,
+            c,
+            d,
+            e,
+            f,
+            ..Self::IDENTITY
+        }
+    }
+
     /// Parses a `transform` declaration value into a composed 2D matrix.
     ///
     /// Returns `None` for `none`, malformed values, or non-finite numbers. Functions compose

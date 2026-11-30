@@ -33,6 +33,10 @@ pub(crate) fn base_animatable(property: &str, base: &ComputedStyle) -> Option<An
         "font-size" => AnimatableValue::Length(Length::Px(base.font_size)),
         "letter-spacing" => AnimatableValue::Length(base.letter_spacing),
         "word-spacing" => AnimatableValue::Length(base.word_spacing),
+        "transform" => AnimatableValue::Transform(
+            base.transform
+                .unwrap_or(crate::transform::Transform::IDENTITY),
+        ),
         _ => return None,
     })
 }
@@ -91,6 +95,19 @@ pub(crate) fn interpolate_animatable(
                 }
             }
         },
+        (AnimatableValue::Transform(a), AnimatableValue::Transform(b)) => {
+            // CSS Transforms 1 §11 interpolates the matrix components (a full
+            // decompose/recompose is equivalent for the translate/scale/rotate subset).
+            let lerp = |start: f32, end: f32| start + (end - start) * eased;
+            AnimatableValue::Transform(crate::transform::Transform::from_components(
+                lerp(a.a, b.a),
+                lerp(a.b, b.b),
+                lerp(a.c, b.c),
+                lerp(a.d, b.d),
+                lerp(a.e, b.e),
+                lerp(a.f, b.f),
+            ))
+        }
         (a, _) => {
             if local < 0.5 {
                 a
@@ -153,6 +170,9 @@ pub(crate) fn write_property(style: &mut ComputedStyle, property: &str, value: A
         ("font-size", AnimatableValue::Length(Length::Px(px))) => style.font_size = px.max(1.0),
         ("letter-spacing", AnimatableValue::Length(length)) => style.letter_spacing = length,
         ("word-spacing", AnimatableValue::Length(length)) => style.word_spacing = length,
+        ("transform", AnimatableValue::Transform(matrix)) => {
+            style.transform = (matrix != crate::transform::Transform::IDENTITY).then_some(matrix)
+        }
         _ => {}
     }
 }
