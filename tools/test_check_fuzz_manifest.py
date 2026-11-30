@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import importlib.util
+import re
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent.parent
 MODULE_PATH = Path(__file__).with_name("check_fuzz_manifest.py")
 _spec = importlib.util.spec_from_file_location("check_fuzz_manifest", MODULE_PATH)
 checker = importlib.util.module_from_spec(_spec)
@@ -72,6 +75,63 @@ class CliTests(unittest.TestCase):
             )
         self.assertEqual(result.returncode, 1)
         self.assertIn("FUZZ MANIFEST:", result.stderr)
+
+
+class FuzzDocCountTests(unittest.TestCase):
+    """#1318/#1322: the prose counts must equal the manifest, corpus and workflow."""
+
+    def setUp(self) -> None:
+        if not (ROOT / ".git").exists():
+            self.skipTest("not a git checkout; tracked seeds cannot be counted")
+
+    def _targets(self) -> int:
+        with (ROOT / "fuzz/Cargo.toml").open("rb") as handle:
+            return len(tomllib.load(handle).get("bin", []))
+
+    def _seeds(self) -> int:
+        result = subprocess.run(
+            ["git", "ls-files", "fuzz/corpus"], cwd=ROOT,
+            capture_output=True, text=True, check=True,
+        )
+        return len([line for line in result.stdout.splitlines() if line])
+
+    def _matrix_counts(self) -> tuple[int, int]:
+        text = (ROOT / ".github/workflows/fuzz-nightly.yml").read_text(encoding="utf-8")
+        asan = text.split("\n  fuzz:", 1)[1].split("\n  fuzz-ubsan:", 1)[0]
+        ubsan = text.split("\n  fuzz-ubsan:", 1)[1]
+        return (
+            len(re.findall(r"^\s+- target:", asan, re.MULTILINE)),
+            len(re.findall(r"^\s+- target:", ubsan, re.MULTILINE)),
+        )
+
+    @staticmethod
+    def _normalized(path: Path) -> str:
+        return re.sub(r"\s+", " ", path.read_text(encoding="utf-8"))
+
+    def test_security_md_quotes_the_real_counts(self) -> None:
+        targets = self._targets()
+        seeds = self._seeds()
+        asan, ubsan = self._matrix_counts()
+        text = self._normalized(ROOT / "SECURITY.md")
+        self.assertIn(f"**{targets} harness targets**", text)
+        self.assertIn(f"({seeds} tracked seeds", text)
+        self.assertIn(
+            f"{targets} targets in the ASan matrix and {ubsan} UBSan smoke entries "
+            f"({asan + ubsan} scheduled runs",
+            text,
+        )
+        self.assertIn(f"10 critical targets for 600 s, {asan - 10} secondary for 300 s", text)
+
+    def test_fuzzing_md_quotes_the_real_counts(self) -> None:
+        targets = self._targets()
+        seeds = self._seeds()
+        asan, ubsan = self._matrix_counts()
+        text = self._normalized(ROOT / "docs/FUZZING.md")
+        self.assertIn(f"{asan + ubsan} scheduled entries over **{targets}**", text)
+        self.assertIn(f"**{targets} harnesses** in the ASan matrix plus **{ubsan}**", text)
+        self.assertIn(f"{seeds} files total", text)
+        self.assertIn(f"{seeds} seed corpus files", text)
+        self.assertIn(f"`fuzz-ubsan`, {ubsan} targets", text)
 
 
 if __name__ == "__main__":
