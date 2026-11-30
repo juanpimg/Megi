@@ -5,14 +5,14 @@
 //! `present` reads it in visible-tab order so the strip, rail and sidebar show
 //! the real icon. Headless paths call `for_page` directly and are unchanged.
 
-use super::*;
+use super::super::*;
 use crate::favicon::{self, Favicon, FaviconCache};
 
 /// Caches the favicon of an applied frame under its origin key (#2384).
 ///
 /// Patched-DOM renders carry a `data:` document URL; callers pass the real page
 /// URL so relative icon links and the fetch scheme check use the actual site.
-pub(super) fn cache_frame_favicon(
+pub(in crate::window) fn cache_frame_favicon(
     cache: &mut FaviconCache,
     document: &megi_webview::core::Document,
     document_url: &str,
@@ -27,7 +27,10 @@ pub(super) fn cache_frame_favicon(
 
 /// Favicons for the visible tabs, in the same order as `workspace_chrome_titles`.
 /// Unknown origins still get the deterministic fallback dot.
-pub(super) fn tab_favicons(cache: &FaviconCache, tabs: &TabsState) -> Vec<Option<Favicon>> {
+pub(in crate::window) fn tab_favicons(
+    cache: &FaviconCache,
+    tabs: &TabsState,
+) -> Vec<Option<Favicon>> {
     tabs.visible_tabs()
         .map(|tab| {
             megi_webview::net::Url::parse(&tab.url)
@@ -41,6 +44,7 @@ pub(super) fn tab_favicons(cache: &FaviconCache, tabs: &TabsState) -> Vec<Option
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::tabs::TabsState;
 
     #[test]
     fn window_uses_real_favicon_from_cache_for_visible_tab() {

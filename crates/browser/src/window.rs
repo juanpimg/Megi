@@ -19,43 +19,41 @@ mod accessibility;
 #[cfg(feature = "window")]
 use settings::chrome_mode;
 #[cfg(feature = "window")]
-mod desktop;
+mod commands;
 #[cfg(feature = "window")]
-mod downloads;
+mod desktop;
 #[cfg(feature = "window")]
 mod events;
 #[cfg(feature = "window")]
-mod favicons;
-#[cfg(feature = "window")]
-mod form_controls;
+mod frame;
 #[cfg(feature = "window")]
 mod frontend;
 #[cfg(feature = "window")]
-mod input;
+mod host;
 #[cfg(feature = "window")]
-mod keyboard;
+mod interaction;
 #[cfg(feature = "window")]
-mod navigation_actions;
-#[cfg(feature = "window")]
-mod presentation;
-#[cfg(feature = "window")]
-mod shell_input;
+mod pipeline;
 /// Pure rail geometry and state helpers, usable without a windowing backend.
 pub use settings::rail_state;
-#[cfg(feature = "window")]
-mod save_as;
 mod settings;
 #[cfg(feature = "window")]
 mod shortcuts;
+#[cfg(feature = "window")]
+mod state;
 #[cfg(all(test, feature = "window"))]
 mod tests;
 #[cfg(feature = "window")]
-mod ui;
-#[cfg(feature = "window")]
-mod worker;
+mod types;
 
 #[cfg(feature = "window")]
 use desktop::*;
+#[cfg(feature = "window")]
+use host::*;
+#[cfg(feature = "window")]
+use state::*;
+#[cfg(feature = "window")]
+use types::*;
 
 /// Startup chrome selection from the CLI (`--rail` and `--compact`).
 ///

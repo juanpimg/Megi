@@ -1,7 +1,12 @@
-//! Worker coordination: render requests, generation-based message draining,
-//! navigation-triggered renders and debounced resize scheduling.
+//! Render pipeline commands: navigation (link, history and page-script driven), render
+//! requests, worker lifecycle and the page-state invalidation they share.
+//!
+//! Sits directly above [`state`]: it schedules renders but never interprets a frame, so
+//! the frame appliers (`worker`, `events`) stay above it.
 
 use super::*;
+
+use super::shortcuts::{ShellAction, toggle_rail};
 
 /// Render options for one window render. The real winit device scale must reach the
 /// renderer so page scripts (`window.devicePixelRatio`) and responsive image selection
@@ -16,10 +21,39 @@ pub(super) fn render_options_for_scale(
 }
 
 impl WindowApp {
-    /// Raster scale taken from winit's device `scale_factor` (**not** page zoom:
-    /// zoom already changes the CSS viewport and is applied by presentation).
-    pub(super) fn raster_scale(&self) -> f32 {
-        crate::scale::sanitize_scale(self.scale_factor) as f32
+    /// Toggles the compact top band (Ctrl+Shift+B) and repaints the shell.
+    pub(super) fn toggle_compact(&mut self) {
+        self.chrome_mode.toggle_compact();
+        self.request_repaint();
+    }
+
+    /// Toggles the rail (Ctrl+B or the rail toggle row) and reflows the page.
+    pub(super) fn toggle_rail(&mut self) {
+        self.sync_rail_labels();
+        let (open, expanded) =
+            toggle_rail(self.rail_open, self.rail_expanded, ShellAction::ToggleRail);
+        self.rail_open = open;
+        self.rail_expanded = expanded;
+        self.rail_hover = false;
+        self.request_render();
+        self.request_repaint();
+    }
+
+    /// Closes find-in-page, clearing the query/highlights and re-rendering without hits.
+    pub(super) fn close_find(&mut self) {
+        if !self.find_editing && self.find.query().is_empty() {
+            return;
+        }
+        self.find_editing = false;
+        self.find.clear();
+        self.find_rects.clear();
+        if self.render_pool.is_some() {
+            self.request_render();
+        }
+        self.update_title();
+        if let Some(window) = &self.window {
+            window.request_redraw();
+        }
     }
 
     /// Builds a render worker using this window's cloned options and event proxy.
@@ -238,165 +272,113 @@ impl WindowApp {
         event_loop.set_control_flow(ControlFlow::WaitUntil(deadline));
     }
 
-    /// Applies all pending worker messages; returns whether the view changed.
-    pub(super) fn drain_worker_messages(&mut self) -> bool {
-        let mut applied = false;
-        let mut messages = Vec::new();
-        if let Some(pool) = &mut self.render_pool {
-            messages.extend(pool.drain_messages());
-        }
-        while let Some(message) = self.process_messages.pop_front() {
-            messages.push(message);
-        }
-        if let Some(pool) = &mut self.process_pool {
-            for (pending_gen, response) in pool.drain_tagged() {
-                match response {
-                    Ok(response) => {
-                        let frame = crate::ipc::ProcessFrame::from_response(response);
-                        match frame.to_render_frame(0) {
-                            Ok(rendered) => {
-                                messages.push(crate::worker::WorkerMessage::Frame(rendered))
-                            }
-                            Err(error) => messages.push(crate::worker::WorkerMessage::Failed {
-                                generation: frame.response.generation,
-                                message: error.to_string(),
-                            }),
-                        }
-                    }
-                    Err(error) => {
-                        if let Some(generation) = pending_gen {
-                            messages.push(crate::worker::WorkerMessage::Failed {
-                                generation,
-                                message: error.to_string(),
-                            });
-                        } else {
-                            self.error = Some(error.to_string());
-                        }
-                    }
-                }
-            }
-        }
-        let mut sync_find = false;
-        let mut rebuild_focus = false;
-        for message in messages {
-            if !self.store.accept(message) {
-                continue; // stale generation
-            }
-            applied = true;
-            match self.store.frame() {
-                Some(frame) => {
-                    rebuild_focus = true;
-                    self.error = None;
-                    self.render_pending = false;
-                    self.content_capped = frame.capped;
-                    self.links = frame.links.clone();
-                    self.doc_title = frame.title.clone();
-                    if !frame.document_url.starts_with("data:") {
-                        let title = frame
-                            .title
-                            .clone()
-                            .unwrap_or_else(|| frame.document_url.clone());
-                        let logical = self.recent_history.record(&title, &frame.document_url);
-                        self.tabs.active_mut().history_log.record(
-                            &title,
-                            &frame.document_url,
-                            logical,
-                        );
-                    }
-                    self.frame_scripts_executed = frame.scripts_executed;
-                    self.frame_timers_pending = frame.script_timers_pending;
-                    self.frame_warnings = frame.warnings;
-                    self.frame_script_errors = frame.script_errors;
-                    self.forms = frame.forms.clone();
-                    self.find_rects = frame.find_rects.clone();
-                    if self.find_editing && !self.find.query().is_empty() {
-                        self.find.set_matches(frame.find_matches.clone());
-                        sync_find = true;
-                    }
-                    // A patched-DOM render has a data: document URL: keep the real page URL
-                    // in history/`input` (only store redirects for normal renders).
-                    let patched_render = frame.document_url.starts_with("data:");
-                    if !patched_render {
-                        self.editor = None;
-                        self.release_button = None;
-                    }
-                    self.scroll.set_content_height(frame.content_height);
-                    // Auto-refresh only when the page ran scripts and left timers pending;
-                    // one-shot: the next frame re-arms it or clears it (no loops otherwise).
-                    if self
-                        .refresh
-                        .should_refresh(frame.scripts_executed, frame.script_timers_pending)
-                    {
-                        self.refresh.schedule(Instant::now());
-                    } else {
-                        self.refresh.clear();
-                    }
-                    // Server redirects: the final URL replaces the requested history entry.
-                    if !patched_render
-                        && let Ok(final_url) = megi_webview::net::Url::parse(&frame.document_url)
-                        && self.nav.current() != Some(&final_url)
-                        && self.nav.replace_current(final_url.clone())
-                    {
-                        self.input = final_url.as_str();
-                    }
-                    // Take unique ownership of the frame's Document (`strong_count == 1`) so live
-                    // form edits mutate in-place via `Arc::make_mut` without cloning the DOM (#2199).
-                    // #1828: consume navigation requests emitted by page scripts
-                    // during this render (location.*, history.*).
-                    let script_location_actions = frame.location_actions.clone();
-                    let script_history_actions = frame.history_actions.clone();
-                    // Capture the URL before `take_frame_document` ends the `store` borrow.
-                    let frame_document_url = frame.document_url.clone();
-                    self.document = self.store.take_frame_document();
-                    // #2384: decode the applied page's real favicon once and cache it
-                    // by origin, so tab strip/rail/sidebar stop drawing only fallback dots.
-                    let favicon_url = if frame_document_url.starts_with("data:") {
-                        self.input.clone()
-                    } else {
-                        frame_document_url
-                    };
-                    if let Some(document) = self.document.as_deref() {
-                        super::favicons::cache_frame_favicon(
-                            &mut self.favicons,
-                            document,
-                            &favicon_url,
-                            &self.render_options,
-                        );
-                    }
-                    self.live_forms.on_frame_applied();
-                    self.apply_script_navigation(script_location_actions, script_history_actions);
-                }
-                None => {
-                    self.render_pending = false;
-                    self.error = self.store.take_error();
-                    // A failed render must not keep auto-refreshing (error loop).
-                    self.refresh.clear();
-                    if let Some(error) = &self.error {
-                        eprintln!("megi: {error}");
-                    }
-                }
-            }
-            if sync_find {
-                sync_find = false;
-                self.scroll_to_current_find();
-            }
-        }
-        if applied {
-            // Rebuild the keyboard focus list for the new DOM, keeping focus when the same
-            // target survived the render. Done here, after the `frame` borrow ended (#1517).
-            if rebuild_focus {
-                self.rebuild_focus_targets();
-            }
+    /// Applies a back/forward navigation.
+    ///
+    /// When the target differs from the current document only by its fragment, the page is not
+    /// reloaded: the current DOM snapshot is re-rendered with `hashchange` and `popstate`
+    /// dispatched on `window` so SPA routers can react (#1503). Any other navigation falls back
+    /// to a full render.
+    pub(super) fn apply_history_navigation(
+        &mut self,
+        url: &megi_webview::net::Url,
+        previous: Option<&megi_webview::net::Url>,
+    ) {
+        let same_document = previous.is_some_and(|current| current.cache_key() == url.cache_key());
+        let fragment_changed = previous.and_then(|current| current.fragment()) != url.fragment();
+        // #2392: process renderers keep a cached DOM too, so they must take the
+        // same-document shortcut instead of reloading and losing hashchange/popstate.
+        if crate::worker::can_patch_same_document(
+            self.render_pool.is_some(),
+            self.use_process_render,
+            self.document.is_some(),
+            same_document,
+            fragment_changed,
+        ) {
+            let snapshot =
+                crate::forms::snapshot_data_url(self.document.as_ref().expect("document present"));
+            // Resolve relative resources against the target URL (same document as `previous`).
+            let base = Some(url.as_str());
+            let events: Vec<&str> = if url.fragment().is_some() {
+                vec!["hashchange", "popstate"]
+            } else {
+                vec!["popstate"]
+            };
+            let request = self
+                .store
+                .begin_history_event_request(
+                    &snapshot,
+                    self.page_viewport_width(),
+                    self.metrics.css_height,
+                    base.as_deref(),
+                    &events,
+                )
+                .with_raster_scale(self.raster_scale());
+            self.send_render(request);
+            self.input = url.as_str();
             self.update_title();
             if let Some(window) = &self.window {
                 window.request_redraw();
             }
-            // Release a pressed button visual state once its frame is on screen.
-            if let Some(form_id) = self.release_button.take() {
-                self.apply_form_patch(Some(form_id), None, None, false);
+            return;
+        }
+        self.start_navigation(url);
+    }
+
+    /// Applies `location.*` / History API requests queued by page scripts in the
+    /// last render (#1828). Same-document state changes only rewrite the URL;
+    /// actual navigations reuse the existing link/back/forward paths.
+    pub(super) fn apply_script_navigation(
+        &mut self,
+        location_actions: Vec<megi_webview::render::LocationAction>,
+        history_actions: Vec<megi_webview::render::HistoryAction>,
+    ) {
+        use megi_webview::render::{HistoryAction, LocationAction};
+        for action in location_actions {
+            let is_replace = matches!(action, LocationAction::Replace(_));
+            match action {
+                LocationAction::Assign(url) | LocationAction::Replace(url) => {
+                    if let Ok(target) = megi_webview::net::Url::parse(&url) {
+                        if is_replace && self.nav.replace_current(target.clone()) {
+                            self.input = target.as_str();
+                        } else {
+                            self.navigate_to(target);
+                        }
+                    }
+                }
+                LocationAction::Reload => self.reload(),
             }
         }
-        applied
+        for action in history_actions {
+            match action {
+                HistoryAction::Back => self.go_back(),
+                HistoryAction::Forward => self.go_forward(),
+                HistoryAction::Go(0) => self.reload(),
+                HistoryAction::Go(delta) => {
+                    for _ in 0..delta.abs() {
+                        if delta < 0 {
+                            self.go_back();
+                        } else {
+                            self.go_forward();
+                        }
+                    }
+                }
+                // pushState/replaceState only change the URL/state for a
+                // same-document navigation; the shell has no state store yet.
+                HistoryAction::Push { url: Some(url), .. } => {
+                    if let Ok(target) = megi_webview::net::Url::parse(&url) {
+                        self.navigate_to(target);
+                    }
+                }
+                HistoryAction::Replace { url: Some(url), .. } => {
+                    if let Ok(target) = megi_webview::net::Url::parse(&url)
+                        && self.nav.replace_current(target.clone())
+                    {
+                        self.input = target.as_str();
+                    }
+                }
+                HistoryAction::Push { .. } | HistoryAction::Replace { .. } => {}
+            }
+        }
     }
 }
 

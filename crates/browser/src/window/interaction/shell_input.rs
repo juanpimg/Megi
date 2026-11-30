@@ -1,13 +1,13 @@
 //! Unified shell input: view construction, hit-testing, focus traversal and
 //! action dispatch shared by pointer and keyboard handling.
 
-use super::*;
+use super::super::*;
 
 impl WindowApp {
     /// Builds the same shell view the painter uses, so hit-testing, focus order
     /// and the hover/focus tint can never disagree about the painted controls.
     fn with_shell_view<R>(&self, f: impl FnOnce(&chrome::ShellView<'_>) -> R) -> R {
-        let labels = super::presentation::workspace_chrome_titles(&self.tabs);
+        let labels = workspace_chrome_titles(&self.tabs);
         let favicons: Vec<_> = labels
             .iter()
             .map(|title| Some(crate::favicon::Favicon::fallback(title)))
@@ -19,7 +19,7 @@ impl WindowApp {
             url: &url,
             can_go_back: self.nav.can_go_back(),
             can_go_forward: self.nav.can_go_forward(),
-            active: super::presentation::workspace_chrome_active(&self.tabs),
+            active: workspace_chrome_active(&self.tabs),
             top_css: self.chrome_mode.state(Instant::now()).band_css,
             sidebar: self.rail_open,
             hover: self.shell_hover,
@@ -29,7 +29,7 @@ impl WindowApp {
     }
 
     /// Hit-tests the unified shell at CSS coordinates.
-    pub(super) fn shell_hit_at(&self, x: f32, y: f32) -> Option<chrome::ShellHit> {
+    pub(in crate::window) fn shell_hit_at(&self, x: f32, y: f32) -> Option<chrome::ShellHit> {
         self.with_shell_view(|view| {
             chrome::shell_hit(
                 self.metrics.css_width as f32,
@@ -44,7 +44,7 @@ impl WindowApp {
 
     /// Tab/Shift+Tab walks `shell_focus_order` when the page has no focusables;
     /// pages with form controls keep their existing DOM focus traversal.
-    pub(super) fn handle_shell_focus_key(&mut self, key: &Key, shift: bool) -> bool {
+    pub(in crate::window) fn handle_shell_focus_key(&mut self, key: &Key, shift: bool) -> bool {
         if !matches!(key, Key::Named(NamedKey::Tab)) || !self.focus_targets.is_empty() {
             return false;
         }
@@ -63,7 +63,7 @@ impl WindowApp {
     }
 
     /// Dispatches a shell hit using the same actions the legacy chrome offered.
-    pub(super) fn activate_shell_hit(&mut self, hit: chrome::ShellHit) {
+    pub(in crate::window) fn activate_shell_hit(&mut self, hit: chrome::ShellHit) {
         self.shell_focus = Some(hit);
         match hit {
             chrome::ShellHit::ToggleSidebar => self.rail_open = !self.rail_open,

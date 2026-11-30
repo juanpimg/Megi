@@ -1,47 +1,10 @@
-//! Visual Save-as dialog (F7-SAVE-AS / #988): editable name, PNG/HTML export.
-
-use super::*;
-
-/// State of the visual Save-as dialog (F7-SAVE-AS / #988).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct SaveDialogState {
-    /// Editable file name (without the directory); sanitized on confirmation.
-    pub name: String,
-    /// `true` for an HTML snapshot, `false` for the rendered PNG.
-    pub html: bool,
-}
-
-impl SaveDialogState {
-    /// Switches between PNG and HTML export and rewrites the filename extension so the
-    /// saved file always matches the selected format.
-    fn toggle_format(&mut self) {
-        self.html = !self.html;
-        let base = match self.name.rfind('.') {
-            Some(index)
-                if index > 0
-                    && self.name[index + 1..]
-                        .chars()
-                        .all(|ch| ch.is_ascii_alphanumeric()) =>
-            {
-                &self.name[..index]
-            }
-            _ => &self.name,
-        };
-        let extension = if self.html { "html" } else { "png" };
-        self.name = format!("{base}.{extension}");
-    }
-
-    /// Human-readable format label for the dialog.
-    pub(super) fn format_label(&self) -> &'static str {
-        if self.html { "HTML" } else { "PNG" }
-    }
-}
+use super::super::*;
 
 impl WindowApp {
     /// Opens a native OS Save-as dialog when available, falling back cleanly to the
     /// visual in-window Save-as dialog (F7-SAVE-AS / M5#5) in headless/CI or when
     /// no desktop helper exists.
-    pub(super) fn open_save_dialog(&mut self, html: bool) {
+    pub(in crate::window) fn open_save_dialog(&mut self, html: bool) {
         let host = self
             .nav
             .current()
@@ -90,7 +53,7 @@ impl WindowApp {
     }
 
     /// Handles a key while the Save-as dialog is open; returns `true` when consumed.
-    pub(super) fn handle_save_dialog_key(
+    pub(in crate::window) fn handle_save_dialog_key(
         &mut self,
         key: &Key,
         ctrl: bool,
@@ -198,7 +161,7 @@ impl WindowApp {
 impl WindowApp {
     /// Fetches and saves the page's CSS/JS/font/image subresources as a bounded batch
     /// (F7-SAVE-AS / #988), tracking every job in the bounded download manager.
-    pub(super) fn save_page_resources(&mut self) {
+    pub(in crate::window) fn save_page_resources(&mut self) {
         let urls = {
             let Some(document) = self.document.as_deref() else {
                 self.notify("no page to save yet".to_string());
@@ -279,7 +242,7 @@ impl WindowApp {
 
 #[cfg(test)]
 mod save_as_tests {
-    use super::*;
+    use super::super::*;
 
     #[test]
     fn toggling_format_updates_the_filename_extension() {

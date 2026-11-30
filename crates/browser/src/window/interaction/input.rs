@@ -1,31 +1,11 @@
 //! Input handling: pointer coordinates, hover state, clicks, chrome hit-testing
 //! and IME composition routing.
 
-use super::*;
+use super::super::*;
 
 impl WindowApp {
-    pub(super) fn page_coordinates(&self, physical_x: f64, physical_y: f64) -> (f32, f32) {
-        let chrome_px =
-            f64::from(self.chrome_mode.state(Instant::now()).band_css) * self.metrics.scale;
-        physical_to_page(
-            // The rail occupies the leftmost physical columns; page hit-testing
-            // must use the same shifted window as `present_region_with_insets`.
-            physical_x
-                - rail_state::physical_offset_for(
-                    self.metrics.scale,
-                    self.rail_open,
-                    self.rail_expanded,
-                ),
-            (physical_y - chrome_px).max(0.0),
-            // The effective scale includes page zoom: `present_region` maps CSS pixels
-            // with device_scale * zoom, so hit-testing must use the same factor.
-            self.metrics.scale,
-            self.scroll.offset(),
-        )
-    }
-
     /// Updates the bottom status-bar hover URL and the context-menu hover selection.
-    pub(super) fn update_hover(&mut self, physical_x: f64, physical_y: f64) {
+    pub(in crate::window) fn update_hover(&mut self, physical_x: f64, physical_y: f64) {
         self.sync_rail_labels();
         let rail_hover = match self.rail_view() {
             Some(view) => {
@@ -100,7 +80,7 @@ impl WindowApp {
     }
 
     /// Left click: context menu/overflow first, then Ctrl+click (new tab) or normal navigation.
-    pub(super) fn left_click(&mut self) {
+    pub(in crate::window) fn left_click(&mut self) {
         let Some((physical_x, physical_y)) = self.cursor else {
             return;
         };
@@ -135,12 +115,12 @@ impl WindowApp {
     }
 
     /// Middle click: open the link under the cursor in a new tab.
-    pub(super) fn middle_click(&mut self) {
+    pub(in crate::window) fn middle_click(&mut self) {
         let _ = self.open_hovered_link_in_new_tab();
     }
 
     /// Opens the link under the cursor in a new tab (respecting the tab limit).
-    pub(super) fn open_hovered_link_in_new_tab(&mut self) -> bool {
+    pub(in crate::window) fn open_hovered_link_in_new_tab(&mut self) -> bool {
         let Some((physical_x, physical_y)) = self.cursor else {
             return false;
         };
@@ -163,7 +143,7 @@ impl WindowApp {
     }
 
     /// Opens the right-click context menu for the link/image under the cursor.
-    pub(super) fn open_context_menu(&mut self) {
+    pub(in crate::window) fn open_context_menu(&mut self) {
         let Some((physical_x, physical_y)) = self.cursor else {
             return;
         };
@@ -185,7 +165,7 @@ impl WindowApp {
     }
 
     /// Handles a click while the context menu is open (row or click-outside).
-    pub(super) fn handle_context_menu_click(&mut self, x: f32, y: f32) {
+    pub(in crate::window) fn handle_context_menu_click(&mut self, x: f32, y: f32) {
         let Some(mut menu) = self.context_menu.clone() else {
             return;
         };
@@ -205,7 +185,7 @@ impl WindowApp {
     }
 
     /// Executes the selected context-menu action and closes the menu.
-    pub(super) fn execute_selected_menu_action(&mut self) {
+    pub(in crate::window) fn execute_selected_menu_action(&mut self) {
         let Some(menu) = self.context_menu.take() else {
             return;
         };
@@ -260,7 +240,7 @@ impl WindowApp {
     }
 
     /// Fetches an image resource on demand and saves it as a download.
-    pub(super) fn save_image_resource(&mut self, url: &megi_webview::net::Url) {
+    pub(in crate::window) fn save_image_resource(&mut self, url: &megi_webview::net::Url) {
         // #1829: reuse the session's cookies/Origin so authenticated images are saved
         // instead of the anonymous login page, and avoid a cold HTTP session.
         let document_url = self.nav.current().cloned();
@@ -289,7 +269,7 @@ impl WindowApp {
         }
     }
 
-    pub(super) fn click_at_cursor(&mut self) {
+    pub(in crate::window) fn click_at_cursor(&mut self) {
         let Some((physical_x, physical_y)) = self.cursor else {
             return;
         };
@@ -331,11 +311,11 @@ impl WindowApp {
         }
         let (x, y) = self.page_coordinates(physical_x, physical_y);
         if let Some(menu) = &self.overflow_menu {
-            let titles = super::presentation::workspace_chrome_titles(&self.tabs);
+            let titles = workspace_chrome_titles(&self.tabs);
             let strip = chrome::layout_tabs(
                 &titles,
                 self.metrics.css_width as f32,
-                super::presentation::workspace_chrome_active(&self.tabs),
+                workspace_chrome_active(&self.tabs),
             );
             let layout = chrome::overflow_menu_layout(
                 &strip,
@@ -403,7 +383,7 @@ impl WindowApp {
     }
 
     /// Handles clicks inside the chrome band (tab strip or address bar).
-    pub(super) fn chrome_click(&mut self, x: f32, y: f32) {
+    pub(in crate::window) fn chrome_click(&mut self, x: f32, y: f32) {
         if chrome::history_button_hit(self.metrics.css_width as f32, x, y) {
             if self.history_menu.take().is_none() {
                 let rect = chrome::address_bar_rect(self.metrics.css_width as f32);
@@ -426,11 +406,11 @@ impl WindowApp {
             self.open_address_bar();
             return;
         }
-        let titles = super::presentation::workspace_chrome_titles(&self.tabs);
+        let titles = workspace_chrome_titles(&self.tabs);
         let layout = chrome::layout_tabs(
             &titles,
             self.metrics.css_width as f32,
-            super::presentation::workspace_chrome_active(&self.tabs),
+            workspace_chrome_active(&self.tabs),
         );
         match chrome::tab_strip_hit(&layout, x, y) {
             Some(TabHit::Activate(index)) => {

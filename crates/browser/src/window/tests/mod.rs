@@ -10,7 +10,7 @@ mod chrome_mode;
 
 #[cfg(test)]
 mod ime_preedit_status_tests {
-    use super::presentation::document_ime_status;
+    use super::frame::document_ime_status;
 
     #[test]
     fn document_composition_preedit_shows_in_status_bar() {
@@ -402,9 +402,7 @@ mod shortcut_registry_tests {
 fn workspace_visible_tab_helpers_follow_the_active_group() {
     // Phase 3 red test for the window-facing pure helpers; the expected failure is
     // `could not find workspace_chrome_titles in module presentation`.
-    use super::presentation::{
-        workspace_a11y_titles, workspace_chrome_active, workspace_chrome_titles,
-    };
+    use super::frame::{workspace_a11y_titles, workspace_chrome_active, workspace_chrome_titles};
     use crate::tabs::{TabsState, Workspace};
 
     let mut tabs = TabsState::from_urls(vec![

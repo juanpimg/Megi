@@ -1,12 +1,12 @@
 //! Form controls: focus model, DOM patching, select/dropdown choices and form submission.
 
-use super::*;
+use super::super::*;
 
 impl WindowApp {
     /// Handles a winit IME event (#1519): tracks the composition and commits final text into the
     /// focused editor (address bar or form control). Preedit text is kept in `ImeState` so a
     /// future preedit overlay can render it; the composing bytes never reach the DOM until commit.
-    pub(super) fn handle_ime(&mut self, event: Ime) {
+    pub(in crate::window) fn handle_ime(&mut self, event: Ime) {
         match event {
             Ime::Enabled => {
                 self.ime.enable();
@@ -110,7 +110,7 @@ impl WindowApp {
     /// Builds the submission parameters from the rendered controls, fires the host-side submit
     /// (via a patched render with a `submit` event), and navigates to the GET target. POST
     /// navigates to the action URL (the urlencoded body is computed by `form_submission`).
-    pub(super) fn submit_focused_form(&mut self) -> bool {
+    pub(in crate::window) fn submit_focused_form(&mut self) -> bool {
         let Some(control) = self.focused_control().cloned() else {
             return false;
         };
@@ -164,7 +164,7 @@ impl WindowApp {
 
     /// Focuses/clicks a form control: text fields open the editor, checkboxes/radios toggle
     /// `checked`, buttons flash their pressed state. Disabled controls are ignored.
-    pub(super) fn form_click(&mut self, index: usize) {
+    pub(in crate::window) fn form_click(&mut self, index: usize) {
         let Some(control) = self.forms.get(index).cloned() else {
             return;
         };
@@ -220,7 +220,7 @@ impl WindowApp {
     }
 
     /// Applies a Ctrl/Shift/plain click to a `<select multiple>` list box.
-    pub(super) fn multi_select_click(&mut self, control: &FormControl) {
+    pub(in crate::window) fn multi_select_click(&mut self, control: &FormControl) {
         let relative_y = self
             .cursor
             .map(|(x, y)| {
@@ -245,7 +245,11 @@ impl WindowApp {
     }
 
     /// Writes a multi-select selection into the live DOM in-place without full DOM clones (#2199).
-    pub(super) fn apply_multi_select(&mut self, control: &FormControl, selected: &[usize]) {
+    pub(in crate::window) fn apply_multi_select(
+        &mut self,
+        control: &FormControl,
+        selected: &[usize],
+    ) {
         let Some(doc_arc) = self.document.as_mut() else {
             return;
         };
@@ -260,7 +264,7 @@ impl WindowApp {
     }
 
     /// Applies a `<select>` choice into the live DOM in-place without full DOM clones (#2199).
-    pub(super) fn select_option(&mut self, form_id: u32, option_index: usize) {
+    pub(in crate::window) fn select_option(&mut self, form_id: u32, option_index: usize) {
         self.dropdown = None;
         let Some(doc_arc) = self.document.as_mut() else {
             return;
@@ -281,7 +285,7 @@ impl WindowApp {
     /// each is mapped to a form control (by DOM node) or a link. The previously focused target
     /// is preserved when it survived the re-render, so Tab position does not jump back to the
     /// first element after an interaction.
-    pub(super) fn rebuild_focus_targets(&mut self) {
+    pub(in crate::window) fn rebuild_focus_targets(&mut self) {
         let previous = self
             .focus
             .focused()
@@ -302,37 +306,17 @@ impl WindowApp {
     }
 
     /// Position of a form control (by `form_id`) in the keyboard focus list.
-    pub(super) fn focus_index_for_control(&self, form_id: u32) -> Option<usize> {
+    pub(in crate::window) fn focus_index_for_control(&self, form_id: u32) -> Option<usize> {
         self.focus_targets
             .iter()
             .position(|target| *target == FocusTarget::Control(form_id))
-    }
-
-    /// The form control currently focused, if the focus target is one.
-    pub(super) fn focused_control(&self) -> Option<&FormControl> {
-        let target = self.focus.focused()?;
-        let FocusTarget::Control(form_id) = self.focus_targets.get(target)? else {
-            return None;
-        };
-        self.forms
-            .iter()
-            .find(|control| control.form_id == *form_id)
-    }
-
-    /// The link region currently focused, if the focus target is one.
-    pub(super) fn focused_link(&self) -> Option<&LinkRegion> {
-        let target = self.focus.focused()?;
-        let FocusTarget::Link(node) = self.focus_targets.get(target)? else {
-            return None;
-        };
-        self.links.iter().find(|region| region.node == Some(*node))
     }
 
     /// Patches the current DOM snapshot (value/checked/focus/active) and re-renders it as an
     /// inline `data:` document with the original page URL as resource base. When the active frame
     /// executed scripts and `ui_events` is non-empty, replays those DOM/UI events into the live
     /// JS realm (#1504); otherwise keeps scripting disabled as a pure snapshot patch.
-    pub(super) fn apply_form_patch(
+    pub(in crate::window) fn apply_form_patch(
         &mut self,
         form_id: Option<u32>,
         value: Option<&str>,
@@ -342,7 +326,7 @@ impl WindowApp {
         self.apply_form_patch_with_events(form_id, value, checked, active, Vec::new());
     }
 
-    pub(super) fn apply_form_patch_with_events(
+    pub(in crate::window) fn apply_form_patch_with_events(
         &mut self,
         form_id: Option<u32>,
         value: Option<&str>,
@@ -420,7 +404,7 @@ impl WindowApp {
     }
 
     /// Dispatches coalesced JS form UI events once via a serialized DOM snapshot (#2199).
-    pub(super) fn flush_debounced_form_events(&mut self, now: Instant) {
+    pub(in crate::window) fn flush_debounced_form_events(&mut self, now: Instant) {
         if let Some(events) = self.live_forms.flush_if_due(now) {
             self.flush_js_form_events(events);
         }

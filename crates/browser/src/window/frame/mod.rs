@@ -1,13 +1,15 @@
 //! Presentation: framebuffer painting, window title, scroll repaints and error frames.
 
-use super::shortcuts::{ShellAction, toggle_rail};
 use super::*;
+
+mod apply;
+mod favicons;
 
 /// #1724: picks the status-bar text during IME composition. Preedit text composed inside
 /// a document field is otherwise invisible until `Commit`; showing it in the status bar
 /// makes the intermediate text observable. The address bar paints its own inline preedit,
 /// so its composition is not duplicated here. Download progress keeps top priority.
-pub(super) fn document_ime_status<'a>(
+pub(in crate::window) fn document_ime_status<'a>(
     preedit: &'a str,
     address_editing: bool,
     download: Option<&'a str>,
@@ -23,95 +25,8 @@ pub(super) fn document_ime_status<'a>(
 }
 
 impl WindowApp {
-    /// Handles a left click: resolves the link under the cursor and navigates to it.
-    /// Converts a physical cursor position into page CSS coordinates (scroll/zoom aware).
-    pub(super) fn page_viewport_height(&self) -> u32 {
-        self.metrics
-            .css_height
-            .saturating_sub(chrome::CHROME_HEIGHT as u32)
-            .max(1)
-    }
-
-    /// Page width available after the shell sidebar column is reserved.
-    ///
-    /// The dark shell paints a sidebar of `sidebar_width()` CSS pixels, not the
-    /// legacy 168 px rail; the renderer and the blit must agree with it or the
-    /// page is clipped under the sidebar (#UI-TARGET).
-    pub fn page_viewport_width(&self) -> u32 {
-        if self.rail_open {
-            let sidebar = chrome::sidebar_width(self.metrics.css_width as f32).ceil() as u32;
-            self.metrics.css_width.saturating_sub(sidebar).max(1)
-        } else {
-            rail_state::page_viewport_width_for(
-                self.metrics.css_width,
-                self.rail_open,
-                self.rail_expanded,
-            )
-        }
-    }
-
-    /// CSS width of the rail column; zero while closed to preserve legacy pixels.
-    pub fn rail_css_width(&self) -> f32 {
-        rail_state::css_width_for(self.rail_open, self.rail_expanded)
-    }
-
-    pub(super) fn sync_rail_labels(&mut self) {
-        self.rail_labels = workspace_chrome_titles(&self.tabs);
-    }
-
-    /// Rail view used by both hit-testing and painting; `None` while closed.
-    pub fn rail_view(&self) -> Option<chrome::RailView<'_>> {
-        let view = rail_state::view_for(
-            self.rail_open,
-            self.rail_expanded,
-            &self.rail_labels,
-            workspace_chrome_active(&self.tabs),
-            None,
-        )?;
-        if !self.rail_hover {
-            return Some(view);
-        }
-        let layout = chrome::layout_rail(
-            self.metrics.css_width as f32,
-            self.metrics.css_height as f32,
-            self.metrics.scale as f32,
-            &view,
-        );
-        let hover = self.cursor.and_then(|(physical_x, physical_y)| {
-            let scale = self.metrics.scale;
-            chrome::rail_hit(
-                &layout,
-                (physical_x / scale) as f32,
-                (physical_y / scale) as f32,
-            )
-        });
-        let hover = hover.and_then(|hit| match hit {
-            chrome::RailHit::Activate(index) | chrome::RailHit::Close(index) => Some(index),
-            _ => None,
-        });
-        Some(chrome::RailView { hover, ..view })
-    }
-
-    /// Toggles the compact top band (Ctrl+Shift+B) and repaints the shell.
-    pub(super) fn toggle_compact(&mut self) {
-        self.chrome_mode.toggle_compact();
-        self.request_repaint();
-    }
-
-    /// Toggles the rail (Ctrl+B or the rail toggle row) and reflows the page.
-    pub(super) fn toggle_rail(&mut self) {
-        self.sync_rail_labels();
-        let (open, expanded) =
-            toggle_rail(self.rail_open, self.rail_expanded, ShellAction::ToggleRail);
-        self.rail_open = open;
-        self.rail_expanded = expanded;
-        self.rail_hover = false;
-        self.request_render();
-        self.request_repaint();
-    }
-
     /// Scrolls by `delta` CSS pixels and repaints when the offset changed.
-    pub(super) fn scroll_by(&mut self, delta: i64) {
+    pub(in crate::window) fn scroll_by(&mut self, delta: i64) {
         if self.scroll.scroll_by(delta) {
             self.update_title();
             if let Some(window) = &self.window {
@@ -120,7 +35,7 @@ impl WindowApp {
         }
     }
 
-    pub(super) fn scroll_lines(&mut self, lines: i32) {
+    pub(in crate::window) fn scroll_lines(&mut self, lines: i32) {
         if self.scroll.scroll_lines(lines) {
             self.update_title();
             if let Some(window) = &self.window {
@@ -129,44 +44,8 @@ impl WindowApp {
         }
     }
 
-    /// Updates the window title: document `<title>` + short URL, zoom/scroll percentages,
-    /// warning/script-error counters, error text (errors take precedence) and the clipping
-    /// marker.
-    pub(super) fn update_title(&mut self) {
-        let Some(window) = &self.window else {
-            return;
-        };
-        let page = match self.nav.current() {
-            Some(url) => title::page_title(self.doc_title.as_deref(), url),
-            None => match megi_webview::net::Url::parse(&self.input) {
-                Ok(url) => title::page_title(self.doc_title.as_deref(), &url),
-                Err(_) => title::FALLBACK_NAME.to_owned(),
-            },
-        };
-        let status = StatusSummary {
-            zoom: self.zoom,
-            scroll_percent: self.scroll.percent(),
-            warnings: self.frame_warnings,
-            script_errors: self.frame_script_errors,
-        };
-        let title = title::status_title(&page, &status, self.error.as_deref(), self.content_capped);
-        let title = TabsState::indexed_title(
-            self.tabs.visible_active_index(),
-            self.tabs.visible_len(),
-            &title,
-        );
-        window.set_title(&title);
-    }
-
-    /// Repaints the window without changing the title.
-    pub(super) fn request_repaint(&self) {
-        if let Some(window) = &self.window {
-            window.request_redraw();
-        }
-    }
-
     /// Copies the visible region of the current frame into the surface.
-    pub(super) fn present(&mut self) {
+    pub(in crate::window) fn present(&mut self) {
         let Some(window) = self.window.clone() else {
             return;
         };
@@ -342,7 +221,7 @@ impl WindowApp {
         // Browser chrome is an overlay in CSS coordinates over the page frame.
         // #2384: decoded frame favicons in visible-tab order; fallback dots only
         // for origins without a cached icon.
-        let favicons = super::favicons::tab_favicons(&self.favicons, &self.tabs);
+        let favicons = favicons::tab_favicons(&self.favicons, &self.tabs);
         let ime_preedit = if chrome_address.is_editing() {
             self.ime.preedit()
         } else {
@@ -482,7 +361,7 @@ impl WindowApp {
 
     /// Records a presentation failure and reflects it in the title without re-entering
     /// presentation (#1459).
-    pub(super) fn set_present_error(&mut self, message: String) {
+    pub(in crate::window) fn set_present_error(&mut self, message: String) {
         if self.error.as_deref() == Some(message.as_str()) {
             self.update_title();
             return;
@@ -492,4 +371,6 @@ impl WindowApp {
     }
 }
 
-pub(super) use super::{workspace_a11y_titles, workspace_chrome_active, workspace_chrome_titles};
+pub(in crate::window) use super::{
+    workspace_a11y_titles, workspace_chrome_active, workspace_chrome_titles,
+};

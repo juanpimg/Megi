@@ -1,13 +1,13 @@
 //! Keyboard input: address/find/dropdown/zoom/form key handling and the pure
 //! helpers that build host-side DOM UI events from winit input (#1504).
 
-use super::*;
+use super::super::*;
 
 impl WindowApp {
     /// Handles typing/Tab/Escape while an element is focused; returns `true` when the key was
     /// consumed. Tab walks the unified focus list (form controls and `<a href>` links, #1517);
     /// Enter/Space activates a focused link.
-    pub(super) fn handle_form_key(
+    pub(in crate::window) fn handle_form_key(
         &mut self,
         key: &Key,
         ctrl_pressed: bool,
@@ -291,7 +291,7 @@ impl WindowApp {
     }
 
     /// Handles keystrokes while the address bar is edited; returns whether consumed.
-    pub(super) fn handle_address_key(
+    pub(in crate::window) fn handle_address_key(
         &mut self,
         key: &Key,
         ctrl: bool,
@@ -395,7 +395,7 @@ impl WindowApp {
     }
 
     /// Handles keys while the `<select>` dropdown is open; returns whether consumed.
-    pub(super) fn handle_dropdown_key(&mut self, key: &Key) -> bool {
+    pub(in crate::window) fn handle_dropdown_key(&mut self, key: &Key) -> bool {
         let Some(dropdown) = self.dropdown.as_mut() else {
             return false;
         };
@@ -429,7 +429,7 @@ impl WindowApp {
     }
 
     /// Handles keys while the find prompt is open; returns `true` when consumed.
-    pub(super) fn handle_find_key(
+    pub(in crate::window) fn handle_find_key(
         &mut self,
         key: &Key,
         shift: bool,
@@ -476,7 +476,7 @@ impl WindowApp {
     }
 
     /// Handles the zoom shortcuts; returns `true` when the key was consumed.
-    pub(super) fn handle_zoom_key(&mut self, key: &Key) -> bool {
+    pub(in crate::window) fn handle_zoom_key(&mut self, key: &Key) -> bool {
         let Key::Character(text) = key else {
             return false;
         };
