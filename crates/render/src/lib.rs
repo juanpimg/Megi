@@ -181,12 +181,24 @@
 //!   counted against `RenderOptions::max_stylesheets` / the CSS byte budget. Cascade order
 //!   follows CSS: an importing sheet behaves like its own position with its imports
 //!   inserted before its rules (`@import` only at the top of a sheet, as parsed by `css`).
-//!   Not supported yet: `@import ... layer(...)`, `supports(...)` and `@import` inside
-//!   `@media` (the parser only accepts top-of-sheet imports).
+//!   `@import ... layer(...)` and `supports(...)` gate the import and register its cascade
+//!   layer before the rules are added; `@import` inside `@media` is still not accepted
+//!   (the parser only accepts top-of-sheet imports).
 //! - **Media queries**: `<link media>`/`<style media>` and `@import ... <media>` are
 //!   evaluated against the real viewport (`screen` + width/height/orientation). Features
 //!   the CSS engine does not model (`resolution`, `prefers-*`, `hover`, ...) never match.
-//! - No forms, no iframes, no web fonts, no `srcset`.
+//! - **Forms**: form controls are laid out and painted, and DOM events
+//!   (`input`/`change`/`submit`) reach script through `HostDomEvent`, but there is no
+//!   native form submission/navigation and no constraint-validation UI.
+//! - **Iframes**: real out-of-process browsing contexts are not created; documents are
+//!   rendered inline with [`MAX_FRAME_DEPTH`] levels and at most
+//!   [`MAX_FRAMES_PER_PAGE`] frames per page. Cross-origin frames are isolated by origin.
+//! - **Images**: `srcset`/`sizes` selection and `object-fit` (fill/contain/cover/none/
+//!   scale-down) are implemented; `object-position`, density descriptors and SVG
+//!   backgrounds have the limits documented above.
+//! - **Web fonts** are supported (see the `@font-face` section); only WOFF1/WOFF2/TTF/OTF
+//!   `src` formats are decoded, and `unicode-range` faces are registered but not yet
+//!   selected per glyph.
 //! - Cookies: one jar per render (or one shared jar per shell session), no cross-process
 //!   persistence, `SameSite` ignored and no Public Suffix List (`megi_net::cookies` subset).
 //!   CORS is the `net` subset (no preflight cache/`Expose-Headers`); subresource denials are
