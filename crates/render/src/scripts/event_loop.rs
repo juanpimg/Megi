@@ -178,15 +178,21 @@ pub(crate) fn run_event_loop(
         }
         if runtime.pending_timers() == 0 {
             if runtime.has_websockets() {
-                // #2376: deterministic profile — pump a bounded number of times without
-                // wall-clock sleeps. Real socket delivery happens on the transport's own
-                // thread and is observed by later renders/ticks.
-                for _ in 0..8 {
+                // #2376: never sleep in the deterministic profile (settle = 0); the
+                // real-site profile opts into a bounded wall-clock window so real sockets
+                // can deliver open/message events during the render.
+                let deadline = std::time::Instant::now()
+                    + std::time::Duration::from_millis(limits.websocket_settle_ms);
+                loop {
                     runtime.poll_websockets();
                     drain_microtasks(runtime, warnings);
-                    if !runtime.has_websockets() {
+                    if !runtime.has_websockets()
+                        || limits.websocket_settle_ms == 0
+                        || std::time::Instant::now() >= deadline
+                    {
                         break;
                     }
+                    std::thread::sleep(std::time::Duration::from_millis(5));
                 }
             }
             return;

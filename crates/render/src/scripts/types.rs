@@ -43,6 +43,10 @@ pub const HARD_MAX_VIRTUAL_TIME_MS: u64 = 10_000;
 pub const REAL_SITE_MAX_TOTAL_LOOP_ITERATIONS: u64 = 10_000_000;
 pub const REAL_SITE_MAX_TASKS: usize = 50_000;
 pub const REAL_SITE_MAX_VIRTUAL_TIME_MS: u64 = 5_000;
+/// Real wall-clock settle time for open WebSockets in the real-site profile (#2376).
+pub const REAL_SITE_WEBSOCKET_SETTLE_MS: u64 = 500;
+/// Hard cap for the opt-in WebSocket settle window (milliseconds).
+pub const HARD_MAX_WEBSOCKET_SETTLE_MS: u64 = 2_000;
 
 /// Virtual clock step used between timer batches (milliseconds).
 pub const VIRTUAL_TIME_STEP_MS: u64 = 1;
@@ -113,6 +117,10 @@ pub struct ScriptingLimits {
     /// Maximum virtual time the event loop may advance (milliseconds). Timers whose delay
     /// would need more virtual time are left pending and the run is marked limited.
     pub max_virtual_time_ms: u64,
+    /// Opt-in wall-clock window (milliseconds) to settle open WebSockets before the
+    /// render finishes. `0` (the deterministic default) never sleeps; the real-site
+    /// profile uses [`REAL_SITE_WEBSOCKET_SETTLE_MS`] (#2376).
+    pub websocket_settle_ms: u64,
 }
 
 impl ScriptingLimits {
@@ -122,6 +130,7 @@ impl ScriptingLimits {
             total_loop_iterations: REAL_SITE_MAX_TOTAL_LOOP_ITERATIONS,
             max_tasks: REAL_SITE_MAX_TASKS,
             max_virtual_time_ms: REAL_SITE_MAX_VIRTUAL_TIME_MS,
+            websocket_settle_ms: REAL_SITE_WEBSOCKET_SETTLE_MS,
             ..Self::default()
         }
     }
@@ -134,6 +143,7 @@ impl ScriptingLimits {
         self.max_tasks = self.max_tasks.min(HARD_MAX_TASKS);
         self.max_virtual_time_ms = self.max_virtual_time_ms.min(HARD_MAX_VIRTUAL_TIME_MS);
         self.max_websockets = self.max_websockets.min(HARD_MAX_WEBSOCKETS);
+        self.websocket_settle_ms = self.websocket_settle_ms.min(HARD_MAX_WEBSOCKET_SETTLE_MS);
         self
     }
 }
@@ -153,6 +163,7 @@ impl Default for ScriptingLimits {
             total_loop_iterations: DEFAULT_MAX_TOTAL_LOOP_ITERATIONS,
             max_tasks: DEFAULT_MAX_TASKS,
             max_virtual_time_ms: DEFAULT_MAX_VIRTUAL_TIME_MS,
+            websocket_settle_ms: 0,
         }
     }
 }
@@ -476,6 +487,9 @@ mod real_site_budget_tests {
         assert!(real.total_loop_iterations <= HARD_MAX_TOTAL_LOOP_ITERATIONS);
         assert!(real.max_tasks <= HARD_MAX_TASKS);
         assert!(real.max_virtual_time_ms <= HARD_MAX_VIRTUAL_TIME_MS);
+        // #2376: only the real-site profile opts into a WebSocket settle window.
+        assert_eq!(real.websocket_settle_ms, REAL_SITE_WEBSOCKET_SETTLE_MS);
+        assert_eq!(conservative.websocket_settle_ms, 0);
     }
 
     #[test]
@@ -493,5 +507,10 @@ mod real_site_budget_tests {
         );
         assert_eq!(clamped.max_tasks, HARD_MAX_TASKS);
         assert_eq!(clamped.max_virtual_time_ms, HARD_MAX_VIRTUAL_TIME_MS);
+        hostile.websocket_settle_ms = u64::MAX;
+        assert_eq!(
+            hostile.clamped().websocket_settle_ms,
+            HARD_MAX_WEBSOCKET_SETTLE_MS
+        );
     }
 }

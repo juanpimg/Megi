@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread::JoinHandle;
 
 use megi_net::websocket;
-use megi_render::{RenderOptions, ScriptingMode, Viewport, render_url};
+use megi_render::{RenderOptions, ScriptingLimits, ScriptingMode, Viewport, render_url};
 
 /// #1653(a): a peer that never terminates the handshake header must not grow the
 /// buffer without limit. Mirrors the 64 KiB cap used by the net auth tests.
@@ -210,6 +210,11 @@ fn page_script_exchanges_messages_over_real_websocket() {
     let page = TempFixture::new("ws-e2e", &html).expect("write fixture");
     let options = RenderOptions {
         viewport: Viewport::new(400, 300).expect("viewport"),
+        // Real loopback sockets need an explicit settle window (#2376).
+        scripting_limits: ScriptingLimits {
+            websocket_settle_ms: 500,
+            ..ScriptingLimits::default()
+        },
         ..RenderOptions::default()
     };
     let output = render_url(&page.url(), &options).expect("render");
@@ -268,6 +273,10 @@ fn websocket_enforces_csp_connect_src() {
     let options = RenderOptions {
         viewport: Viewport::new(320, 200).expect("viewport"),
         scripting: ScriptingMode::Enabled,
+        scripting_limits: ScriptingLimits {
+            websocket_settle_ms: 500,
+            ..ScriptingLimits::default()
+        },
         ..RenderOptions::default()
     };
     let blocked_out = render_url(&blocked_url, &options).expect("render blocked");
@@ -455,6 +464,10 @@ fn ws_bridge_ping_sends_single_pong_and_preserves_mixed_case_scheme_url() {
     let page = TempFixture::new("ws-mixed", &html).expect("write fixture");
     let options = RenderOptions {
         viewport: Viewport::new(320, 200).expect("viewport"),
+        scripting_limits: ScriptingLimits {
+            websocket_settle_ms: 500,
+            ..ScriptingLimits::default()
+        },
         ..RenderOptions::default()
     };
     let out = render_url(&page.url(), &options).expect("render");
