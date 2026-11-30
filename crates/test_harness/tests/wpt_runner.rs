@@ -199,6 +199,26 @@ fn wpt_gate_reports_component_failures() {
 }
 
 #[test]
+fn wpt_gate_fails_when_a_suite_cannot_run() {
+    // #2388: a declared suite whose fixture is missing must fail the gate instead of
+    // printing SKIP and leaving the denominator empty.
+    let root = std::env::temp_dir().join(format!("megi-wpt-broken-{}", std::process::id()));
+    std::fs::create_dir_all(root.join("tests/wpt/broken")).expect("temp suite");
+    std::fs::write(
+        root.join("tests/wpt/MANIFEST.json"),
+        r#"[{"path":"broken/a.html","dir":"broken","kind":"testharness","subtest_count_expected":1,"sha256":"x","bytes":1,"license":"MIT"}]"#,
+    )
+    .expect("temp manifest");
+    let failures = print_component_suites_at(&root);
+    assert!(
+        failures.iter().any(|f| f.contains("could not run")),
+        "a suite that cannot run must become a gate failure: {failures:?}"
+    );
+    assert!(root.starts_with(std::env::temp_dir()));
+    std::fs::remove_dir_all(&root).expect("cleanup temp suite");
+}
+
+#[test]
 fn wpt_component_runner_rejects_undeclared_directory() {
     let error = run_wpt_dir(workspace_root(), "dom/not-vendored")
         .expect_err("a directory absent from the manifest must not silently pass");
