@@ -163,9 +163,31 @@ pub fn is_simple_header(name: &str) -> bool {
     )
 }
 
+/// Fetch §"CORS-safelisted request-header": a `Content-Type` header is only
+/// safelisted when its MIME type essence is `application/x-www-form-urlencoded`,
+/// `multipart/form-data` or `text/plain` (parameters are ignored) (#2351).
+fn is_safelisted_content_type(value: &str) -> bool {
+    let essence = value.split(';').next().unwrap_or("").trim();
+    essence.eq_ignore_ascii_case("application/x-www-form-urlencoded")
+        || essence.eq_ignore_ascii_case("multipart/form-data")
+        || essence.eq_ignore_ascii_case("text/plain")
+}
+
+/// Returns `true` for a value that keeps the header's name safelisted.
+fn is_simple_header_value(name: &str, value: &str) -> bool {
+    if name.eq_ignore_ascii_case("content-type") {
+        is_safelisted_content_type(value)
+    } else {
+        true
+    }
+}
+
 /// Returns `true` when issuing a request with `method`/`headers` requires a CORS preflight.
 pub fn requires_preflight(method: &str, headers: &[(&str, &str)]) -> bool {
-    !is_simple_method(method) || headers.iter().any(|(name, _)| !is_simple_header(name))
+    !is_simple_method(method)
+        || headers
+            .iter()
+            .any(|(name, value)| !is_simple_header(name) || !is_simple_header_value(name, value))
 }
 
 fn find_header<'a>(headers: &'a Headers, name: &str) -> Option<&'a str> {

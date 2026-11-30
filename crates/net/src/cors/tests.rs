@@ -58,6 +58,36 @@ fn simple_methods_and_headers() {
 }
 
 #[test]
+fn content_type_value_essence_is_safelisted() {
+    // Fetch §"CORS-safelisted request-header": Content-Type is only safelisted when its
+    // MIME type essence is one of the three form types.
+    assert!(requires_preflight(
+        "POST",
+        &[("Content-Type", "application/json")]
+    ));
+    assert!(requires_preflight(
+        "POST",
+        &[("Content-Type", "text/html; charset=utf-8")]
+    ));
+    assert!(!requires_preflight(
+        "POST",
+        &[("Content-Type", "text/plain")]
+    ));
+    assert!(!requires_preflight(
+        "POST",
+        &[("Content-Type", "text/plain;charset=UTF-8")]
+    ));
+    assert!(!requires_preflight(
+        "POST",
+        &[("Content-Type", "multipart/form-data; boundary=x")]
+    ));
+    assert!(!requires_preflight(
+        "POST",
+        &[("Content-Type", "application/x-www-form-urlencoded")]
+    ));
+}
+
+#[test]
 fn preflight_classification() {
     assert!(!requires_preflight("GET", &[]));
     assert!(!requires_preflight(
