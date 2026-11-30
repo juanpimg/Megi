@@ -59,6 +59,7 @@ GATES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("real_site_manifest", (PY, "tools/check_real_site_manifest.py")),
     ("status_json", (PY, "tools/check_status_json.py")),
     ("work_packages", (PY, "tools/check_work_packages.py")),
+    ("depth_inventory", (PY, "tools/depth_inventory.py", "--check")),
     ("python_syntax", (PY, "tools/check_python_syntax.py")),
     ("progress_consistency", (PY, "tools/check_progress_consistency.py")),
     ("wp_board", (PY, "tools/check_wp_board.py")),

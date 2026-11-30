@@ -139,6 +139,7 @@ jobs:
           tools.test_check_wpt_manifest_files
           tools.test_check_wpt_report_md
           tools.test_check_arch
+          tools.test_depth_inventory
           tools.test_soak_fuzz
           tools.test_bench_compare
           tools.test_update_bench_baseline
