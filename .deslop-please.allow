@@ -4,7 +4,6 @@ module-cycle megi_browser::chrome::native_widget_overlay,megi_browser::chrome::n
 module-cycle megi_browser::history,megi_browser::pages,megi_browser::tabs,megi_browser::worker
 module-cycle megi_browser::ipc::cookie_policy,megi_browser::ipc::options
 module-cycle megi_browser::scale,megi_browser::zoom
-module-cycle megi_browser::window::desktop,megi_browser::window::downloads,megi_browser::window::form_controls,megi_browser::window::frontend,megi_browser::window::input,megi_browser::window::presentation,megi_browser::window::save_as,megi_browser::window::ui,megi_browser::window::worker
 module-cycle megi_core::clone,megi_core::mutation,megi_core::query
 module-cycle megi_css::animation,megi_css::calc,megi_css::color,megi_css::custom,megi_css::flex,megi_css::grid,megi_css::media,megi_css::properties,megi_css::rule,megi_css::shorthand,megi_css::transform_origin
 module-cycle megi_css::animation_runtime::chunk1,megi_css::animation_runtime::chunk2
@@ -66,7 +65,6 @@ tangle megi_js::events::computed_style::get_computed_style,megi_js::events::core
 tangle megi_layout::block::absolute::layout_absolutely_positioned,megi_layout::block::core::layout_block_children,megi_layout::block::core::layout_box_contents,megi_layout::block::core::layout_child_box,megi_layout::block::core::layout_out_of_flow_children,megi_layout::block::floats::place_float,megi_layout::block::floats::position_float,megi_layout::block::sizing::layout_atomic_inline,megi_layout::flex::layout::layout_flex_children,megi_layout::flex::layout::layout_item_at,megi_layout::grid::layout_grid_children,megi_layout::grid::position::finish_grid_layout,megi_layout::grid::position::layout_item,megi_layout::inline::ifc::layout_inline_formatting_context_with_measurer_and_pos,megi_layout::inline::tokens::collect_inline_tokens,megi_layout::table::advanced::layout_table_advanced,megi_layout::table::layout_table,megi_layout::table::legacy::layout_absolutely_positioned_table_children,megi_layout::table::legacy::layout_captions,megi_layout::table::legacy::layout_row,megi_layout::table::legacy::layout_table,megi_layout::table::structure::layout_absolutely_positioned_table_children,megi_layout::table::structure::layout_captions
 tangle megi_net::http::FetchOptions,megi_net::http::core::fetch_once,megi_net::http::core::validate_streaming_cors,megi_net::http::request::fetch,megi_net::http::request::fetch_with_headers,megi_net::http::request::fetch_with_method,megi_net::http::request::fetch_with_request_body,megi_net::http::request::fetch_with_request_body_and_trailers,megi_net::http::request::fetch_with_request_body_and_trailers_once,megi_net::http::response::decode_response_body,megi_net::http::response::read_body,megi_net::http::streaming::map_stream_inflate_error,megi_net::http::streaming::read_body_dispatch,megi_net::http::streaming::read_body_or_stream,megi_net::http::streaming::stream_brotli_body,megi_net::http::streaming::stream_encoded_body,megi_net::http::streaming::stream_response_body,megi_net::http::tls::connect_tls,megi_net::http::transport::connect_tcp,megi_net::http::transport::establish_connect_tunnel,megi_net::http::transport::open_proxy_or_direct_transport,megi_net::pac::fetch_script,megi_net::pac::resolve,megi_net::pac::resolve_directives,megi_net::proxy::ProxyConfig
 tangle megi_raster::rasterizer::blur::effects::paint_effect_group,megi_raster::rasterizer::dispatch::budget::paint_opacity_group,megi_raster::rasterizer::dispatch::entry::paint_items,megi_raster::rasterizer::mask::paint_mask_group,megi_raster::rasterizer::shapes::draw::paint_rounded_group,megi_raster::rasterizer::text::effects::paint_text_mask_group
-tangle megi_raster::rasterizer::pixmap::Pixmap,megi_raster::rasterizer::text::cache::draw_text_cached
 tangle megi_render::final_stage::render_parsed_document_inner,megi_render::final_stage::render_pre_scripted_document,megi_render::frames::collect_frames_with_context,megi_render::resources::run_resource_stage,megi_render::url::render_url_with_context
 tangle megi_svg::document::Builder,megi_svg::document::effects::build_clip_paths,megi_svg::document::effects::build_effect_shapes,megi_svg::document::effects::build_masks,megi_svg::document::model::Document,megi_svg::document::paint::build_patterns,megi_svg::document::smil_value::nested_viewport_transform
 tangle megi_svg::raster::canvas::Canvas,megi_svg::raster::shape::draw_shape
@@ -167,9 +165,6 @@ field-leak megi_net::h2::hpack::codec::Decoder::max_header_list_size
 field-leak megi_net::loader::ResourceLoader::allow_file
 field-leak megi_net::loader::ResourceLoader::mixed_content_context
 field-leak megi_net::referrer::ReferrerConfig::source
-field-leak megi_raster::rasterizer::pixmap::Pixmap::height
-field-leak megi_raster::rasterizer::pixmap::Pixmap::pixels
-field-leak megi_raster::rasterizer::pixmap::Pixmap::width
 field-leak megi_raster::rasterizer::text::TextCache::stats
 field-leak megi_svg::document::Style::clip_path
 field-leak megi_svg::document::Style::filter
