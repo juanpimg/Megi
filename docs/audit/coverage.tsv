@@ -9,17 +9,18 @@ path	lines	category	phase	auditor	date	status	findings	notes
 .github/actions/install-system-deps/action.yml	23	ci	F3	waveF3	2026-11-17	covered	#1391-#1403,#1478-#1487	
 .github/dependabot.yml	25	ci	F3	waveF3	2026-11-17	covered	#1391-#1403,#1478-#1487	
 .github/labeler.yml	55	ci	F3	waveF3	2026-11-17	covered	#1391-#1403,#1478-#1487	
-.github/workflows/bench.yml	77	ci	F3	waveF3	2026-11-17	covered	#1391-#1403,#1478-#1487	
-.github/workflows/ci.yml	650	ci	F3	ci-final-fix	2026-11-26	covered	CI-PILLOW	re-read Docs job: install lxml and Pillow for tools visual_parity tests
-.github/workflows/coverage.yml	77	ci	F3	waveF3	2026-11-17	covered	#1391-#1403,#1478-#1487	
+.github/requirements-docs.txt	13	ci	F3	issue-batch	2026-11-30	covered	#2399	Pinned lxml/Pillow with SHA-256 hashes for the CI docs gate
+.github/workflows/bench.yml	91	ci	F3	waveF3	2026-11-17	covered	#1391-#1403,#1478-#1487	
+.github/workflows/ci.yml	671	ci	F3	ci-final-fix	2026-11-26	covered	CI-PILLOW	re-read Docs job: install lxml and Pillow for tools visual_parity tests
+.github/workflows/coverage.yml	87	ci	F3	waveF3	2026-11-17	covered	#1391-#1403,#1478-#1487	
 .github/workflows/dependabot-auto-merge.yml	27	ci	F3	waveF3	2026-11-17	covered	#1391-#1403,#1478-#1487	
-.github/workflows/docs.yml	51	ci	F3	waveF3	2026-11-17	covered	#1391-#1403,#1478-#1487	
+.github/workflows/docs.yml	53	ci	F3	waveF3	2026-11-17	covered	#1391-#1403,#1478-#1487	
 .github/workflows/fuzz-nightly.yml	444	ci	F3	auto-round-03	2026-11-24	covered	M0/M1/F1	
 .github/workflows/fuzz-soak.yml	136	ci	F3	waveF3	2026-11-17	covered	#1391-#1403,#1478-#1487	
 .github/workflows/issue-title-labeler.yml	51	ci	F3	waveF3	2026-11-17	covered	#1391-#1403,#1478-#1487	
 .github/workflows/labeler.yml	18	ci	F3	waveF3	2026-11-17	covered	#1391-#1403,#1478-#1487	
-.github/workflows/release.yml	267	ci	F3	recon-metrics	2026-11-24	covered	WP-M0-RELEASE-VERIFY-SIGN	verify job + keyless cosign signing reviewed
-.github/workflows/wp-refill.yml	50	ci	F3	wp-engine	2026-11-24	covered	#2294	re-read during WP engine implementation
+.github/workflows/release.yml	340	ci	F3	recon-metrics	2026-11-24	covered	WP-M0-RELEASE-VERIFY-SIGN	verify job + keyless cosign signing reviewed
+.github/workflows/wp-refill.yml	85	ci	F3	wp-engine	2026-11-24	covered	#2294	re-read during WP engine implementation
 .gitignore	65	manifest	F3	lead	2026-11-17	covered	#1317,#1320	manifest metadata verified in the F3 pass
 .gitleaks.toml	49	manifest	F3	gitleaks-fix	2026-11-24	covered	CI-GITLEAKS-FP,#1317,#1320	narrow WPT canonical-key allowlist reviewed; exact path and single rule
 AGENTS.md	141	docs	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE	read during remote gate tools merge
@@ -1432,9 +1433,9 @@ crates/test_harness/src/js_executor.rs	189	src	F2	wave-max-mod	2026-11-19	covere
 crates/test_harness/src/lib.rs	349	src	F2	conformance-allowlist	2026-11-25	covered	WP-WPT-ORDER	re-read after parse-error source-order fix and allowlist removal
 crates/test_harness/src/main.rs	40	src	F2	conformance-allowlist	2026-11-25	covered	WP-WPT-ORDER	re-read after parse-error source-order fix and allowlist removal
 crates/test_harness/src/run.rs	485	src	F2	conformance-allowlist	2026-11-25	covered	WP-WPT-ORDER	re-read after parse-error source-order fix and allowlist removal
-crates/test_harness/src/serializer_harness/mod.rs	372	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/test_harness/src/serializer_harness/optional.rs	386	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/test_harness/src/serializer_harness/serialize.rs	116	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/test_harness/src/serializer_harness/mod.rs	373	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/test_harness/src/serializer_harness/optional.rs	398	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/test_harness/src/serializer_harness/serialize.rs	143	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/test_harness/src/test262/manifest.rs	62	src	F2	subagent	2026-11-26	covered		read Rust runner/manifest/summary; TDD RED->GREEN verified
 crates/test_harness/src/test262/mod.rs	15	src	F2	subagent	2026-11-26	covered		read Rust runner/manifest/summary; TDD RED->GREEN verified
 crates/test_harness/src/test262/runner.rs	165	src	F2	subagent	2026-11-26	covered		read Rust runner/manifest/summary; TDD RED->GREEN verified
@@ -1445,7 +1446,7 @@ crates/test_harness/src/wpt/manifest.rs	146	src	F2	wpt-components-scope	2026-11-
 crates/test_harness/src/wpt/mod.rs	15	src	F2	wpt-components-scope	2026-11-25	covered	#M4-WPT	final review after multi-section runner,
 crates/test_harness/src/wpt/runner.rs	256	src	F2	wpt-components-scope	2026-11-25	covered	#M4-WPT	final review after multi-section runner,
 crates/test_harness/src/wpt/shim.rs	34	src	F2	wpt-components-scope	2026-11-25	covered	#M4-WPT	final review after multi-section runner,
-crates/test_harness/src/wpt/summary.rs	59	src	F2	wpt-components-scope	2026-11-25	covered	#M4-WPT	final review after multi-section runner,
+crates/test_harness/src/wpt/summary.rs	71	src	F2	wpt-components-scope	2026-11-25	covered	#M4-WPT	final review after multi-section runner,
 crates/test_harness/src/wpt/testharness_shim.js	244	src	F2	wpt-components-scope	2026-11-25	covered	#M4-WPT	final review after multi-section runner,
 crates/test_harness/tests/closed_loop/common.rs	42	test	F1	conformance-allowlist	2026-11-25	covered	WP-WPT-ORDER	re-read after parse-error source-order fix and allowlist removal
 crates/test_harness/tests/closed_loop/css_serializer.rs	136	test	F1	wpt-expand	2026-11-24	covered	WP-M4-WPT-100	final formatted state, gates green
@@ -1453,11 +1454,11 @@ crates/test_harness/tests/closed_loop/fixtures.rs	117	test	F1	wave-max-mod	2026-
 crates/test_harness/tests/closed_loop/main.rs	25	test	F1	conformance-allowlist	2026-11-25	covered	WP-WPT-ORDER	re-read after parse-error source-order fix and allowlist removal
 crates/test_harness/tests/closed_loop/tokenizer.rs	172	test	F1	conformance-allowlist	2026-11-25	covered	WP-WPT-ORDER	re-read after parse-error source-order fix and allowlist removal
 crates/test_harness/tests/closed_loop/tree.rs	89	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/test_harness/tests/wpt_runner.rs	206	test	F1	wpt-components-scope	2026-11-25	covered	#M4-WPT	final review after multi-section runner,
+crates/test_harness/tests/wpt_runner.rs	226	test	F1	wpt-components-scope	2026-11-25	covered	#M4-WPT	final review after multi-section runner,
 crates/webview/Cargo.toml	29	manifest	F3	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/webview/src/lib.rs	254	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/webview/tests/embed.rs	59	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-deny.toml	43	manifest	F3	lead	2026-11-17	covered	#1317,#1320	manifest metadata verified in the F3 pass
+deny.toml	72	manifest	F3	lead	2026-11-17	covered	#1317,#1320	manifest metadata verified in the F3 pass
 docs/A11Y-LIVE-VERIFICATION.md	54	docs	F3	input-size-fix	2026-11-24	covered	#2247	re-read
 docs/ACCESSIBILITY-STRATEGY.md	33	docs	F3	juanpimg	2026-11-20	covered	upstream fdefa6d/a4bc465 (#1893 WOFF1, #2020 ADR-002); verified in #2021	pre-existing upstream file, re-read before marking
 docs/AGENT-INDEX.md	123	docs	F3	opencode-agent	2026-11-26	covered	#audit	re-read after adding second audit pass
@@ -2447,8 +2448,8 @@ tests/wpt/url/urlsearchparams-sort.any.js	62	fixture	F1	wpt-components-scope	202
 tests/wpt/url/urlsearchparams-stringifier.any.js	123	fixture	F1	wpt-components-scope	2026-11-25	covered	#M4-WPT	element constructor support and skip reasons audited in round 21
 tests/wpt/webgl/bufferSubData.html	26	fixture	F1	lead	2026-11-25	covered	M6-WEBGL-SOFTWARE	
 tests/wpt/webgl/common.js	13	fixture	F1	lead	2026-11-25	covered	M6-WEBGL-SOFTWARE	
-tools/audit_coverage.py	417	tool	F3	jp	2026-11-25	covered	#2290	written and reviewed while building the F0 ledger
-tools/audit_negative_matrix.py	273	tool	F3	lead	2026-11-25	covered	NEG-MATRIX-NOTE-SYNC	Re-read after aligning negative matrix note with closed M3#5
+tools/audit_coverage.py	441	tool	F3	jp	2026-11-25	covered	#2290	written and reviewed while building the F0 ledger
+tools/audit_negative_matrix.py	306	tool	F3	lead	2026-11-25	covered	NEG-MATRIX-NOTE-SYNC	Re-read after aligning negative matrix note with closed M3#5
 tools/audit_recover_issues.py	209	tool	F3	waveF3	2026-11-17	covered	#1391-#1403	written and reviewed while building the F0 ledger
 tools/bench.sh	111	tool	F3	waveF3	2026-11-17	covered	#1391-#1403	
 tools/bench_compare.py	224	tool	F3	jp	2026-11-25	covered	#2290	
@@ -2506,7 +2507,7 @@ tools/check_wpt_artifacts.py	101	tool	F3	jp	2026-11-27	covered	#2320/#auditoría
 tools/check_wpt_manifest_files.py	63	tool	F3	lead	2026-11-26	covered	REMOTE-GATES-44	re-read in full after remote merge; ledger/gate reconciliation
 tools/check_wpt_report_md.py	55	tool	F3	lead	2026-11-26	covered	REMOTE-GATES-46	read full file after WPT report md gate merge; compile-free gate registered
 tools/coverage_report.py	171	tool	F3	jp	2026-11-24	covered	#2290	
-tools/dev.sh	66	tool	F3	waveF3	2026-11-17	covered	#1391-#1403	
+tools/dev.sh	71	tool	F3	waveF3	2026-11-17	covered	#1391-#1403	
 tools/megi.sh	72	tool	F3	lead	2026-11-25	covered	#2290 remote docs refresh	Read 72-line shell helper after remote edit
 tools/png_check.py	369	tool	F3	waveF3	2026-11-17	covered	#1391-#1403	
 tools/progress_render.py	457	tool	F3	jp	2026-11-25	covered	#2290	re-read after manifest duplicate-wpt fix
@@ -2517,16 +2518,16 @@ tools/soak_fuzz.sh	166	tool	F3	soak-fix	2026-11-24	covered	CI-SOAK-IPC-NET-TARGE
 tools/test262_gate.py	208	tool	F3	subagent	2026-11-26	covered		read report/gate/stats projection; stdlib only
 tools/test262_report.py	307	tool	F3	subagent	2026-11-26	covered		read report/gate/stats projection; stdlib only
 tools/test262_stats.py	26	tool	F3	subagent	2026-11-26	covered		read report/gate/stats projection; stdlib only
-tools/test_audit_coverage.py	362	tool	F3	jp	2026-11-25	covered	#2290	re-read after main merge
-tools/test_audit_negative_matrix.py	207	tool	F3	jp	2026-11-24	covered	#2290	Re-read after adding evidence and threat tamper tests
+tools/test_audit_coverage.py	390	tool	F3	jp	2026-11-25	covered	#2290	re-read after main merge
+tools/test_audit_negative_matrix.py	247	tool	F3	jp	2026-11-24	covered	#2290	Re-read after adding evidence and threat tamper tests
 tools/test_bench_compare.py	226	tool	F3	jp	2026-11-25	covered	#2290	bench_compare regression tests from main; reject non-finite/negative flags
 tools/test_check_agent_index_refs.py	83	tool	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE	read during remote gate tools merge
 tools/test_check_agents_constraints.py	83	tool	F3	lead	2026-11-26	covered	REMOTE-GATES-49	read full unit tests for the new agents constraints gate
-tools/test_check_arch.py	264	tool	F3	jp	2026-11-24	covered	#2290	re-read after aliased import tests
+tools/test_check_arch.py	283	tool	F3	jp	2026-11-24	covered	#2290	re-read after aliased import tests
 tools/test_check_changelog_version.py	88	tool	F3	lead	2026-11-26	covered	REMOTE-GATES-45	read full file after changelog gate merge; ledger/gate reconciliation
 tools/test_check_closed_work_packages.py	94	tool	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE-2	read full unit tests for the new remote gate checker
 tools/test_check_conformance_badges.py	73	tool	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE-3	read during remote gate integration
-tools/test_check_conformance_freshness.py	89	tool	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE	read during remote gate tools merge
+tools/test_check_conformance_freshness.py	99	tool	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE	read during remote gate tools merge
 tools/test_check_coverage_html_areas.py	86	tool	F3	lead	2026-11-26	covered	DARK-SHELL-REMOTE-GATES	read full 86-line unit tests for coverage HTML area gate
 tools/test_check_coverage_json.py	109	tool	F3	jp	2026-11-27	covered	#2320/#auditoría	read line by line: strict integer validation for artifact counters
 tools/test_check_coverage_svg.py	78	tool	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE-3	read during remote gate integration
@@ -2570,7 +2571,7 @@ tools/test_check_wp_schema_docs.py	86	tool	F3	lead	2026-11-26	covered	MILESTONE-
 tools/test_check_wpt_artifacts.py	160	tool	F3	jp	2026-11-27	covered	#2320/#auditoría	read line by line: strict integer validation for artifact counters
 tools/test_check_wpt_manifest_files.py	103	tool	F3	lead	2026-11-26	covered	REMOTE-GATES-44	re-read in full after remote merge; ledger/gate reconciliation
 tools/test_check_wpt_report_md.py	85	tool	F3	lead	2026-11-26	covered	REMOTE-GATES-46	read full file after WPT report md gate merge; unittest module registered
-tools/test_ci_gate.py	320	tool	F3	lead	2026-11-27	covered	UI-WINDOW-GATE-MERGE	read during final UI gate reconciliation
+tools/test_ci_gate.py	396	tool	F3	lead	2026-11-27	covered	UI-WINDOW-GATE-MERGE	read during final UI gate reconciliation
 tools/test_docs_consistency.py	34	tool	F3	auto-round-03	2026-11-24	covered	M0/M1/F1	
 tools/test_exif_generators.py	51	tool	F3	jquery-fix	2026-11-21	covered	#upstream	re-read
 tools/test_fuzz_cache.py	47	tool	F3	juanpimg	2026-11-20	covered	#2062,#2055,#2059	new file from main merge
@@ -2581,7 +2582,7 @@ tools/test_inspector.py	291	tool	F3	waveF3	2026-11-17	covered	#1391-#1403
 tools/test_perf_measurer_doc.py	61	tool	F3	jquery-fix	2026-11-21	covered	#upstream	re-read
 tools/test_png_check.py	138	tool	F3	waveF3	2026-11-17	covered	#1391-#1403	
 tools/test_real_site_check.py	572	tool	F3	jp	2026-11-25	covered	#2290	
-tools/test_release_workflow.py	73	tool	F3	recon-metrics	2026-11-24	covered	WP-M0-RELEASE-VERIFY-SIGN	static workflow test reviewed
+tools/test_release_workflow.py	99	tool	F3	recon-metrics	2026-11-24	covered	WP-M0-RELEASE-VERIFY-SIGN	static workflow test reviewed
 tools/test_soak_fuzz.py	146	tool	F3	juanpimg	2026-11-20	covered	#1833	soak rotation regression tests
 tools/test_test262_report.py	169	tool	F3	subagent	2026-11-26	covered		read new unit tests
 tools/test_test_inspector.py	37	tool	F3	opencode-agent	2026-11-26	covered	#audit	read line by line: doc tool reference coverage extension
