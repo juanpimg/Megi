@@ -30,8 +30,8 @@ pub use values::{
 // Crate-internal helpers other modules rely on.
 pub(crate) use computed::find_declaration;
 pub(crate) use parse::{
-    parse_background_shorthand_layers, parse_border_width, split_border_radius_value,
-    split_components, split_top_level_commas,
+    parse_background_shorthand_layers, parse_border_width, parse_box_shadows, parse_text_shadows,
+    split_border_radius_value, split_components, split_top_level_commas,
 };
 
 // Imports used only by the unit tests at the bottom of this file.
