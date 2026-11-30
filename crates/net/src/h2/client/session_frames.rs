@@ -398,7 +398,9 @@ impl<'a, S: Read + Write> Session<'a, S> {
                 // RFC 9113 §8.4.1: PUSH_PROMISE is only valid on a peer-initiated
                 // (client, odd) stream that is still open.
                 let associated = frame.header.stream_id;
-                if associated == 0 || associated % 2 == 0 || !self.streams.contains_key(&associated)
+                if associated == 0
+                    || associated.is_multiple_of(2)
+                    || !self.streams.contains_key(&associated)
                 {
                     return Err(h2_error(format!(
                         "PUSH_PROMISE on invalid associated stream {associated}"
