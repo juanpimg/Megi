@@ -1268,7 +1268,7 @@ crates/render/src/images/tests.rs	177	src	F2	perf-hn-images	2026-11-25	covered	#
 crates/render/src/images/types.rs	84	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/src/inline_svg.rs	304	src	F2	lead	2026-11-26	covered	SVG-EXTERNAL-COLOR	read during external currentColor merge review
 crates/render/src/inline_svg/current_color.rs	225	src	F2	jp	2026-11-27	covered	#2374	UTF-8 boundary fix and unit tests re-read
-crates/render/src/lib.rs	310	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	read after remote UI favicon and audit index merge
+crates/render/src/lib.rs	311	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	read after remote UI favicon and audit index merge
 crates/render/src/main.rs	421	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
 crates/render/src/offline_demo.rs	183	src	F2	lead	2026-11-25	covered	M4#6 offline demo	
 crates/render/src/pipeline/budget.rs	133	src	F2	jquery-fix	2026-11-21	covered	#upstream	re-read
