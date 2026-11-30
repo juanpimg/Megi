@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Declarative Shadow DOM: slot distribution and :host</title>
+<style>
+body { margin: 0; background: rgb(255, 255, 255); font: 16px sans-serif; }
+</style>
+</head>
+<body><my-widget><template shadowroot="open"><style>:host { display: contents; }
+.card { display: flex; height: 32px; background: rgb(0, 128, 0); }
+</style><div class="card"><slot>fallback</slot></div></template><span>LIGHT</span></my-widget></body>
+</html>

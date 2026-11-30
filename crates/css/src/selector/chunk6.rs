@@ -28,6 +28,32 @@ pub(crate) fn parse_selector_argument(argument: &Option<String>) -> Option<Selec
     }
 }
 
+/// Narrows a parsed `:host()` argument to exactly one compound selector.
+///
+/// CSS Scoping Level 1 §3 types the argument as `<compound-selector>`, so `:host(div span)`
+/// (a complex selector) and `:host(a, b)` (a list) are invalid and drop the whole selector,
+/// like any other unsupported pseudo-class argument (audit F13).
+///
+/// The argument text is parsed by [`parse_selector_argument`]; this helper only narrows the
+/// result, so `:host()` keeps the call graph of the other functional pseudo-classes instead of
+/// adding one more parser edge to the module tangle.
+pub(crate) fn single_compound_selector(selectors: SelectorList) -> Option<SelectorList> {
+    let [selector] = selectors.selectors.as_slice() else {
+        return None;
+    };
+    let [(compound, combinator)] = selector.compounds.as_slice() else {
+        return None;
+    };
+    if combinator.is_some() {
+        return None;
+    }
+    Some(SelectorList {
+        selectors: vec![ComplexSelector {
+            compounds: vec![(compound.clone(), None)],
+        }],
+    })
+}
+
 /// Parses the argument of `:has()`: a comma-separated list of relative selectors.
 ///
 /// Each relative selector may start with `>`, `+` or `~` (descendant when omitted), e.g.

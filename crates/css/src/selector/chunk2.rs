@@ -8,7 +8,9 @@ impl PseudoClass {
     ///
     /// `:is()`, `:not()` and `:has()` contribute the specificity of their most specific
     /// argument; `:where()` contributes zero; `::backdrop` (pseudo-element) contributes
-    /// `(0, 0, 1)`; every other pseudo-class contributes `(0, 1, 0)`.
+    /// `(0, 0, 1)`; every other pseudo-class contributes `(0, 1, 0)`. `:host(<compound>)`
+    /// adds the argument's specificity to the pseudo-class's own `(0, 1, 0)`
+    /// (CSS Scoping Level 1 §3).
     pub fn specificity(&self) -> Specificity {
         match self {
             Self::Is(selectors) | Self::Not(selectors) => selectors.max_specificity(),
@@ -18,6 +20,12 @@ impl PseudoClass {
                 .map(|relative| relative.selector.specificity())
                 .max()
                 .unwrap_or(Specificity::ZERO),
+            Self::Host(argument) => {
+                let argument = argument
+                    .as_ref()
+                    .map_or(Specificity::ZERO, |selectors| selectors.max_specificity());
+                Specificity::new(0, 1, 0) + argument
+            }
             Self::Backdrop => Specificity::new(0, 0, 1),
             _ => Specificity::new(0, 1, 0),
         }
@@ -49,6 +57,14 @@ impl PseudoClass {
                 })
             }),
             Self::Lang(range) => matches_language(doc, node_id, range),
+            // CSS Scoping Level 1 §3: `:host` matches the shadow host; the optional
+            // compound argument must match that same element.
+            Self::Host(argument) => {
+                is_shadow_host(doc, node_id)
+                    && argument
+                        .as_ref()
+                        .is_none_or(|selectors| selectors.matches_inner(doc, node_id))
+            }
             Self::Backdrop | Self::Never => false,
             Self::Is(selectors) | Self::Where(selectors) => selectors.matches(doc, node_id),
             Self::Not(selectors) => !selectors.matches(doc, node_id),
@@ -107,6 +123,14 @@ pub(crate) fn same_element_type(doc: &Document, a: NodeId, b: NodeId) -> bool {
         } else {
             a.local_name == b.local_name
         }
+}
+
+/// Returns `true` when `node_id` is an element marked with [`SHADOW_HOST_ATTRIBUTE`], i.e. the
+/// host of a declarative shadow root expanded by the renderer (CSS Scoping Level 1 §3).
+pub(crate) fn is_shadow_host(doc: &Document, node_id: NodeId) -> bool {
+    doc.node(node_id)
+        .as_element()
+        .is_some_and(|element| element.get_attribute(SHADOW_HOST_ATTRIBUTE).is_some())
 }
 
 thread_local! {

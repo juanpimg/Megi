@@ -16,6 +16,14 @@ pub const MAX_MATCH_STEPS: u32 = 200_000;
 /// many elements it has.
 pub const MAX_PASS_MATCH_STEPS: u32 = 50_000_000;
 
+/// Attribute that marks an element as the host of a shadow root.
+///
+/// CSS Scoping Level 1 §3 makes `:host` match the element that hosts the shadow root. This
+/// engine has no separate shadow tree in the DOM, so the renderer marks the host while it
+/// expands a declarative shadow root (`crates/render/src/shadow_dom.rs`) and `:host` matches
+/// that marker. The value is the shadow root's mode (`open`/`closed`).
+pub const SHADOW_HOST_ATTRIBUTE: &str = "data-megi-shadow-host";
+
 /// Maximum nesting depth of functional pseudo-class arguments while parsing: `:is(:is(…))`.
 ///
 /// The selector grammar is recursive (`:is()`/`:where()`/`:not()` arguments are selector
@@ -310,7 +318,10 @@ pub fn parse_an_plus_b(s: &str) -> Option<AnPlusB> {
 /// `:lang(<language-range>)` matches the nearest ancestor-or-self `lang` value, with
 /// case-insensitive hyphen-prefix semantics (Selectors 4 §12.1).
 ///
-/// Not implemented yet: `:nth-col()`, attribute namespaces and the `s`/`i`
+/// `:host` and `:host(<compound-selector>)` match the host of a declarative shadow root
+/// through [`SHADOW_HOST_ATTRIBUTE`] (CSS Scoping Level 1 §3).
+///
+/// Not implemented yet: `::slotted()`, `:nth-col()`, attribute namespaces and the `s`/`i`
 /// case-sensitivity flags of `@namespace`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PseudoClass {
@@ -334,6 +345,11 @@ pub enum PseudoClass {
     Not(SelectorList),
     /// `:has(<relative-selector-list>)`; basic descendant/child/sibling support.
     Has(Vec<RelativeSelector>),
+    /// `:host` / `:host(<compound-selector>)` — the element hosting a shadow root
+    /// (CSS Scoping Level 1 §3). It matches the element carrying
+    /// [`SHADOW_HOST_ATTRIBUTE`]; the optional argument further constrains it with the
+    /// specificity of a compound selector.
+    Host(Option<SelectorList>),
     /// `:focus` — host state or `data-megi-focused`.
     Focus,
     /// `:focus-visible` — focus-visible state or `data-megi-focus-visible`, falling back to `:focus`.

@@ -59,6 +59,8 @@ pub(crate) use chunk1::ParserNestingGuard;
 #[allow(unused_imports)]
 pub use chunk1::PseudoClass;
 #[allow(unused_imports)]
+pub use chunk1::SHADOW_HOST_ATTRIBUTE;
+#[allow(unused_imports)]
 pub use chunk1::StylePassScope;
 #[allow(unused_imports)]
 pub(crate) use chunk1::match_scope;
@@ -154,6 +156,8 @@ pub(crate) use chunk6::parse_attribute_selector;
 pub(crate) use chunk6::parse_relative_selector_list;
 #[allow(unused_imports)]
 pub(crate) use chunk6::parse_selector_argument;
+#[allow(unused_imports)]
+pub(crate) use chunk6::single_compound_selector;
 #[allow(unused_imports)]
 pub(crate) use chunk6::split_case_flag;
 #[allow(unused_imports)]

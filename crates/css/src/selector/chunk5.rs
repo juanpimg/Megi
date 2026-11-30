@@ -277,6 +277,12 @@ pub(crate) fn parse_compound_selector(tokens: &mut SelectorTokens) -> Option<Com
                     "where" => PseudoClass::Where(parse_selector_argument(&argument)?),
                     "not" => PseudoClass::Not(parse_selector_argument(&argument)?),
                     "has" => PseudoClass::Has(parse_relative_selector_list(argument.as_deref()?)?),
+                    // CSS Scoping Level 1 §3: `:host` takes an optional compound selector,
+                    // never a complex one (`:host(div span)` is invalid).
+                    "host" if argument.is_none() => PseudoClass::Host(None),
+                    "host" => PseudoClass::Host(Some(single_compound_selector(
+                        parse_selector_argument(&argument)?,
+                    )?)),
                     "focus" if argument.is_none() => PseudoClass::Focus,
                     "focus-visible" if argument.is_none() => PseudoClass::FocusVisible,
                     "hover" if argument.is_none() => PseudoClass::Hover,
