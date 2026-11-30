@@ -156,6 +156,42 @@ impl WindowApp {
             self.apply_form_patch_with_events(None, None, None, false, ui_events);
             return true;
         }
+        if ctrl_pressed && !alt_pressed && !shift_pressed {
+            if let Key::Character(text) = key
+                && let Some(editor) = self.editor.as_mut()
+            {
+                if text.eq_ignore_ascii_case("c") {
+                    let val = editor.value().to_owned();
+                    if !val.is_empty() {
+                        let _ = self.write_clipboard(&val);
+                    }
+                    return true;
+                } else if text.eq_ignore_ascii_case("x") {
+                    let val = editor.value().to_owned();
+                    if editor.clear() {
+                        let _ = self.write_clipboard(&val);
+                        self.apply_form_patch_with_events(None, Some(""), None, false, Vec::new());
+                    }
+                    return true;
+                } else if text.eq_ignore_ascii_case("v") {
+                    if let Some(pasted) = self.read_clipboard()
+                        && let Some(ed) = self.editor.as_mut()
+                        && ed.insert(&pasted)
+                    {
+                        let value = ed.value().to_owned();
+                        self.apply_form_patch_with_events(
+                            None,
+                            Some(&value),
+                            None,
+                            false,
+                            Vec::new(),
+                        );
+                    }
+                    return true;
+                }
+            }
+            return false;
+        }
         if ctrl_pressed || alt_pressed {
             return false;
         }
@@ -328,11 +364,21 @@ impl WindowApp {
                 if text.eq_ignore_ascii_case("a") {
                     self.address.select_all();
                 } else if text.eq_ignore_ascii_case("c") {
-                    self.address.copy();
+                    if self.address.copy() {
+                        let copied = self.address.clipboard().to_owned();
+                        let _ = self.write_clipboard(&copied);
+                    }
                 } else if text.eq_ignore_ascii_case("x") {
-                    self.address.cut();
+                    if self.address.cut() {
+                        let copied = self.address.clipboard().to_owned();
+                        let _ = self.write_clipboard(&copied);
+                    }
                 } else if text.eq_ignore_ascii_case("v") {
-                    self.address.paste();
+                    if let Some(pasted) = self.read_clipboard() {
+                        self.address.paste_text(&pasted);
+                    } else {
+                        self.address.paste();
+                    }
                 } else {
                     return false;
                 }

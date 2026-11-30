@@ -207,6 +207,16 @@ impl TextEdit {
         true
     }
 
+    /// Clears all text and resets caret to `0`; returns `true` if text changed.
+    pub fn clear(&mut self) -> bool {
+        if self.value.is_empty() {
+            return false;
+        }
+        self.value.clear();
+        self.caret = 0;
+        true
+    }
+
     /// Deletes the character before the caret (no-op at the start).
     pub fn backspace(&mut self) -> bool {
         if self.caret == 0 {

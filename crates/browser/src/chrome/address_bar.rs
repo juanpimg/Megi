@@ -251,6 +251,15 @@ impl AddressBar {
         self.insert(&clipboard)
     }
 
+    /// Pastes external text (e.g. from OS clipboard) and updates the internal clipboard.
+    pub fn paste_text(&mut self, text: &str) -> bool {
+        if text.is_empty() {
+            return false;
+        }
+        self.clipboard = text.to_owned();
+        self.insert(text)
+    }
+
     /// Internal clipboard contents (documented: not the system clipboard).
     pub fn clipboard(&self) -> &str {
         &self.clipboard

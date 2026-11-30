@@ -38,9 +38,9 @@ impl SaveDialogState {
 }
 
 impl WindowApp {
-    /// Opens the visual Save-as dialog (F7-SAVE-AS / #988). `html` selects the HTML
-    /// snapshot exporter; otherwise the rendered PNG is saved. The name is pre-filled
-    /// from the current URL host.
+    /// Opens a native OS Save-as dialog when available, falling back cleanly to the
+    /// visual in-window Save-as dialog (F7-SAVE-AS / M5#5) in headless/CI or when
+    /// no desktop helper exists.
     pub(super) fn open_save_dialog(&mut self, html: bool) {
         let host = self
             .nav
@@ -54,6 +54,37 @@ impl WindowApp {
         };
         let extension = if html { "html" } else { "png" };
         let name = crate::download::sanitize_save_as_name(&base, extension);
+        let dir = crate::download::resolve_download_dir(self.download_dir.as_deref());
+        let req = crate::platform::SaveFileRequest {
+            title: if html {
+                "Save Page As HTML".to_owned()
+            } else {
+                "Save Page As PNG".to_owned()
+            },
+            default_dir: Some(dir),
+            default_name: name.clone(),
+            filters: vec![crate::platform::FileFilter {
+                label: if html { "HTML" } else { "PNG" }.to_owned(),
+                extensions: vec![extension.to_owned()],
+            }],
+        };
+        match self.run_native_save_dialog(&req) {
+            crate::platform::NativeDialogOutcome::Selected(path) => {
+                self.save_to_path(path, html);
+                return;
+            }
+            crate::platform::NativeDialogOutcome::SelectedMany(mut paths) => {
+                if let Some(path) = paths.pop() {
+                    self.save_to_path(path, html);
+                }
+                return;
+            }
+            crate::platform::NativeDialogOutcome::Cancelled => {
+                self.notify("save cancelled".to_string());
+                return;
+            }
+            crate::platform::NativeDialogOutcome::Unavailable => {}
+        }
         self.save_dialog = Some(SaveDialogState { name, html });
         self.request_repaint();
     }
@@ -125,18 +156,22 @@ impl WindowApp {
             if dialog.html { "html" } else { "png" },
         );
         let path = crate::download::next_named_download_path(&dir, &name);
-        let kind = if dialog.html {
+        self.save_to_path(path, dialog.html);
+    }
+
+    fn save_to_path(&mut self, path: std::path::PathBuf, html: bool) {
+        let kind = if html {
             crate::download::DownloadKind::Html
         } else {
             crate::download::DownloadKind::Png
         };
-        let result = if dialog.html {
+        let result = if html {
             let Some(document) = self.document.as_deref() else {
                 self.notify("no page to save yet".to_string());
                 return;
             };
-            let html = crate::download::serialize_document(document);
-            crate::download::write_atomic(&path, html.as_bytes()).map(|bytes| {
+            let html_text = crate::download::serialize_document(document);
+            crate::download::write_atomic(&path, html_text.as_bytes()).map(|bytes| {
                 crate::download::SavedDownload {
                     path: path.clone(),
                     bytes,

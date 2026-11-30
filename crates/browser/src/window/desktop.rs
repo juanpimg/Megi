@@ -315,8 +315,10 @@ pub(super) struct WindowApp {
     pub(super) hover_url: Option<String>,
     /// Open right-click context menu.
     pub(super) context_menu: Option<ContextMenu>,
-    /// Internal text clipboard shared by context-menu copy actions.
-    pub(super) clipboard: String,
+    /// Native OS clipboard bridge with bounded in-process fallback (M5#5).
+    pub(super) clipboard: crate::platform::OsClipboard,
+    /// Native OS file-picker/message dialog dispatcher (M5#5).
+    pub(super) dialogs: crate::platform::OsDialogs,
     /// Platform accessibility adapter (ADR-002): publishes the shell snapshot to AT-SPI/UIA.
     #[cfg(feature = "a11y")]
     pub(super) accessibility_adapter: Option<accesskit_winit::Adapter>,
@@ -349,4 +351,24 @@ pub(super) struct WindowApp {
     pub(super) rail_hover: bool,
     /// Cached tab titles for `RailView`, refreshed before layout and paint.
     pub(super) rail_labels: Vec<String>,
+}
+
+impl WindowApp {
+    /// Writes text to the OS clipboard (or falls back to in-process cache).
+    pub(super) fn write_clipboard(&mut self, text: &str) -> crate::platform::ClipboardWriteOutcome {
+        self.clipboard.write_text(text)
+    }
+
+    /// Reads text from the OS clipboard (or falls back to in-process cache).
+    pub(super) fn read_clipboard(&mut self) -> Option<String> {
+        self.clipboard.read_text()
+    }
+
+    /// Opens a native "Save File" dialog if a desktop helper is active.
+    pub(super) fn run_native_save_dialog(
+        &self,
+        req: &crate::platform::SaveFileRequest,
+    ) -> crate::platform::NativeDialogOutcome {
+        self.dialogs.save_file(req)
+    }
 }
