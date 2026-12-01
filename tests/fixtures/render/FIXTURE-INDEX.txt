@@ -38,6 +38,7 @@ grid_content.html
 grid_dense.html
 grid_rows.html
 grid_span.html
+grid_span_rows_overflow.html
 hero_cta.html
 hn_title_mojibake.html
 hn_votearrow.html
