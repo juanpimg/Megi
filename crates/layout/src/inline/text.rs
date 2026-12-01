@@ -1,5 +1,6 @@
 //! Text measurement, font metrics and text transforms (CSS Text 3 §2).
 use super::*;
+use megi_fonts::TextDecorationMetrics;
 
 /// Typographic font metrics for text measurement and baseline alignment.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -9,6 +10,12 @@ pub struct FontMetrics {
     pub descent: f32,
     pub x_height: f32,
     pub line_height: f32,
+    /// Text-decoration line geometry of the face measurement selected (#2369).
+    ///
+    /// `None` when the measurer has no face tables (e.g. [`DefaultTextMeasurer`]);
+    /// paint then keeps its em-derived fallback geometry. Carried here so the IFC can
+    /// stamp it on every text fragment without a second font lookup.
+    pub text_decoration: Option<TextDecorationMetrics>,
 }
 
 impl FontMetrics {
@@ -30,6 +37,7 @@ impl FontMetrics {
             descent,
             x_height,
             line_height,
+            text_decoration: None,
         }
     }
 }

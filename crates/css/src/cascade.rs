@@ -61,8 +61,9 @@ pub(crate) fn document_element_id(doc: &Document) -> Option<NodeId> {
 pub use crate::media::MediaContext;
 
 mod chunk1;
-#[allow(unused_imports)]
-pub(crate) use chunk1::Candidate;
+mod index;
+#[cfg(test)]
+mod index_tests;
 #[allow(unused_imports)]
 pub use chunk1::CascadeOriginImportance;
 #[allow(unused_imports)]
@@ -80,25 +81,27 @@ pub use chunk1::Origin;
 #[allow(unused_imports)]
 pub use chunk1::PseudoStyles;
 #[allow(unused_imports)]
-pub(crate) use chunk1::RuleIndex;
-#[allow(unused_imports)]
-pub(crate) use chunk1::RuleKey;
-#[allow(unused_imports)]
 pub use chunk1::StyleCollection;
 #[allow(unused_imports)]
 pub use chunk1::UNLAYERED_LAYER;
 #[allow(unused_imports)]
-pub(crate) use chunk1::ancestor_class_mask;
-#[allow(unused_imports)]
-pub(crate) use chunk1::ancestor_classes_mask;
-#[allow(unused_imports)]
 pub(crate) use chunk1::apply_presentational_hints;
-#[allow(unused_imports)]
-pub(crate) use chunk1::class_hash_bit;
 #[allow(unused_imports)]
 pub(crate) use chunk1::presentational_declarations;
 #[allow(unused_imports)]
-pub(crate) use chunk1::selector_key;
+pub(crate) use index::Candidate;
+#[allow(unused_imports)]
+pub(crate) use index::RuleIndex;
+#[allow(unused_imports)]
+pub(crate) use index::RuleKey;
+#[allow(unused_imports)]
+pub(crate) use index::ancestor_class_mask;
+#[allow(unused_imports)]
+pub(crate) use index::ancestor_classes_mask;
+#[allow(unused_imports)]
+pub(crate) use index::class_hash_bit;
+#[allow(unused_imports)]
+pub(crate) use index::selector_key;
 mod chunk2;
 #[allow(unused_imports)]
 pub(crate) use chunk2::compile_style_rule;

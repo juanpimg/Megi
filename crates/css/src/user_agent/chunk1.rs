@@ -18,10 +18,11 @@ center {
 }
 
 
-/* WHATWG HTML §15.2: legacy <center> also centres block-level tables. Megi's block
-   layout centres a box whose width is specified and both margins are `auto`, so the
+/* WHATWG HTML §15.2: legacy <center> also centres block-level tables, including the
+   ones wrapped in a form (`<center><form><table>`, the legacy Google home page).
+   Megi's block layout centres an auto-width box whose both margins are `auto`, so the
    presentational behaviour is expressed as a UA rule rather than a layout special case. */
-center > table {
+center table {
     margin-left: auto;
     margin-right: auto;
 }
@@ -32,8 +33,10 @@ li {
 }
 
 
-/* Hidden elements (§15.3.2) */
-head, link, meta, script, style, template, title {
+/* Hidden elements (§15.3.2). The list is not only element names: §15.3.2 also
+   hides `input[type=hidden i]` (the attributes are ASCII case-insensitive), so a
+   hidden control generates no box and takes no inline space. */
+head, link, meta, script, style, template, title, input[type=hidden i] {
     display: none;
 }
 

@@ -6,7 +6,10 @@
 //! 2. This module deduplicates sources by final URL, fetches them with the shared
 //!    [`megi_net::ResourceLoader`] (so `--no-network` and the HTTP cache apply), decodes WOFF2
 //!    into sfnt bytes with [`megi_fonts::decode_web_font`] and registers each face under its CSS
-//!    `font-family` alias with [`megi_fonts::FontDatabase::load_font_data_family`].
+//!    `font-family` alias with [`megi_fonts::FontDatabase::load_font_data_family`]. Transfers go
+//!    through [`crate::webfonts_fetch`], which batches up to
+//!    [`megi_net::MAX_BATCH_CONCURRENCY`] faces per round trip while the registry keeps walking
+//!    the faces in declaration order: the painted bytes never depend on the transfer schedule.
 //! 3. The resulting database starts from the deterministic bundled faces (optionally plus
 //!    installed system faces in the opt-in Chrome-parity mode) and is used by **both** layout
 //!    (`megi_layout::FontTextMeasurer`) and paint
@@ -15,23 +18,40 @@
 //! ## Limits (fixed, non-fatal warnings)
 //!
 //! - at most **128** font faces attempted per render;
-//! - at most **8 MiB** per decoded source;
+//! - at most **16 MiB** per source (half the page budget);
 //! - at most **32 MiB** of accepted encoded bytes in total;
 //! - `--no-network` skips `http(s)` sources with a warning and falls back to the bundled
 //!   fonts; failed/decode-error faces also become non-fatal warnings.
 
-use std::collections::HashSet;
-
-use megi_css::FontFaceRule;
 use megi_fonts::FontDatabase;
-use megi_net::{ResourceLoader, Scheme, Url};
+use megi_net::{ResourceLoader, Url};
+
+use crate::webfonts_fetch::{Allowance, ByteCaps, Candidate, FaceSources, Fetched};
 
 /// Maximum number of `@font-face` sources attempted per render.
 pub const MAX_WEB_FONTS: usize = 128;
-/// Maximum encoded bytes accepted for a single web font.
-pub const MAX_WEB_FONT_BYTES: usize = 8 * 1024 * 1024;
+/// Maximum encoded bytes accepted for a single web font: half of
+/// [`MAX_WEB_FONT_TOTAL_BYTES`].
+///
+/// The page budget is what bounds memory, so a per-file cap is only about starvation: one
+/// face must never eat the whole budget and leave the faces declared after it unloadable
+/// (#665). Half the budget keeps the 32 MiB page total meaningful while admitting real
+/// faces the old 8 MiB cap discarded — the measured case is `NotoSans-Japanese`
+/// (9,586,480 B, an uncompressed TTF so encoded == decoded) on iana.org.
+///
+/// CSS Fonts 4 §4.3.3 defines the `src` candidate list but no byte budget at all, so both
+/// caps are engine policy; the transport bound
+/// ([`megi_net::http::DEFAULT_MAX_RESPONSE_BYTES`]) must stay at or above this one or the
+/// extra allowance would be dead.
+pub const MAX_WEB_FONT_BYTES: usize = MAX_WEB_FONT_TOTAL_BYTES / 2;
 /// Maximum encoded bytes accepted for all web fonts in one render.
 pub const MAX_WEB_FONT_TOTAL_BYTES: usize = 32 * 1024 * 1024;
+
+// A single face may never exceed the transport's own response cap (the allowance would be
+// unreachable) and never take the whole page budget (the faces declared after it would
+// starve, #665).
+const _: () = assert!(MAX_WEB_FONT_BYTES <= megi_net::http::DEFAULT_MAX_RESPONSE_BYTES);
+const _: () = assert!(MAX_WEB_FONT_BYTES * 2 == MAX_WEB_FONT_TOTAL_BYTES);
 
 /// Defensive caps applied while loading `@font-face` web fonts (#531).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -66,41 +86,10 @@ pub struct LoadedWebFonts {
     pub bytes: usize,
 }
 
-/// A `@font-face` rule paired with the base URL of the stylesheet that declared it.
-pub type LocatedFontFace = (Url, FontFaceRule);
+pub use crate::webfonts_fetch::LocatedFontFace;
 
 /// Collects `@font-face` rules from all author sheets (including `@import`ed ones).
 /// Returns them in cascade order, paired with the base URL used to resolve `src` URLs.
-/// Supported `format()` values; an absent `format()` is accepted (the decoder sniffs).
-fn is_supported_format(format: &str) -> bool {
-    format.is_empty()
-        || format.eq_ignore_ascii_case("woff2")
-        || format.eq_ignore_ascii_case("woff")
-        || format.eq_ignore_ascii_case("truetype")
-        || format.eq_ignore_ascii_case("opentype")
-        || format.eq_ignore_ascii_case("ttf")
-        || format.eq_ignore_ascii_case("otf")
-}
-
-/// Candidate sources for one `@font-face`, in the order they must be tried.
-///
-/// WOFF2 comes first (smallest transfer), then WOFF1, then the remaining supported formats in authored
-/// order. Trying the alternatives matters: a broken or rejected WOFF2 used to kill the whole
-/// face even when a `truetype` fallback was declared right after it (#665).
-fn face_sources(face: &FontFaceRule) -> Vec<&str> {
-    let woff2 = face
-        .sources
-        .iter()
-        .filter(|(_, format)| format.eq_ignore_ascii_case("woff2"))
-        .map(|(url, _)| url.as_str());
-    let rest = face
-        .sources
-        .iter()
-        .filter(|(_, format)| !format.eq_ignore_ascii_case("woff2") && is_supported_format(format))
-        .map(|(url, _)| url.as_str());
-    woff2.chain(rest).collect()
-}
-
 /// Fetches, decodes and registers every usable `@font-face` source using default [`WebFontLimits`].
 pub fn load_webfonts(
     faces: &[LocatedFontFace],
@@ -164,13 +153,17 @@ pub fn load_webfonts_with_system_fonts(
     } else {
         FontDatabase::new_with_bundled_fonts()
     };
-    let mut seen: HashSet<String> = HashSet::new();
+    let mut sources = FaceSources::plan(faces, no_network, csp);
+    let caps = ByteCaps {
+        per_source: limits.max_web_font_bytes,
+        page_total: limits.max_total_web_font_bytes,
+    };
     let mut loaded = 0usize;
     let mut failed = 0usize;
     let mut bytes = 0usize;
     let mut attempts = 0usize;
 
-    'faces: for (index, (base_url, face)) in faces.iter().enumerate() {
+    'faces: for (index, (_, face)) in faces.iter().enumerate() {
         if attempts >= limits.max_web_fonts {
             let remaining = faces.len() - index;
             failed += remaining;
@@ -180,8 +173,7 @@ pub fn load_webfonts_with_system_fonts(
             ));
             break;
         }
-        let candidates = face_sources(face);
-        if candidates.is_empty() {
+        if sources.is_empty(index) {
             failed += 1;
             warnings.push(format!(
                 "skipping @font-face \"{}\": no supported src",
@@ -190,44 +182,14 @@ pub fn load_webfonts_with_system_fonts(
             continue;
         }
         let mut last_warning: Option<String> = None;
-        for source in candidates {
-            let url = match base_url.join(source) {
-                Ok(url) => url,
-                Err(error) => {
-                    last_warning = Some(format!(
-                        "skipping @font-face \"{}\" source {source}: {error}",
-                        face.family
-                    ));
+        for candidate in 0..sources.candidates(index) {
+            match sources.candidate(index, candidate) {
+                Candidate::Duplicate => continue,
+                Candidate::Warning(warning) => {
+                    last_warning = Some(warning.to_owned());
                     continue;
                 }
-            };
-            if let Some((policy, document_url)) = csp
-                && !policy.allows_font(&url, document_url)
-            {
-                last_warning = Some(format!(
-                    "skipping @font-face \"{}\" source {url}: blocked by Content-Security-Policy",
-                    face.family
-                ));
-                continue;
-            }
-            // Two rules may point at the same file for different descriptors (a common
-            // unicode-range / weight split), so the key keeps the descriptor triple (#665).
-            let key = format!(
-                "{}|{}|{}|{}",
-                url.cache_key(),
-                face.family,
-                face.weight,
-                face.style
-            );
-            if !seen.insert(key) {
-                continue;
-            }
-            if no_network && matches!(url.scheme(), Scheme::Http | Scheme::Https) {
-                last_warning = Some(format!(
-                    "skipping web font {url} for \"{}\" (--no-network is set)",
-                    face.family
-                ));
-                continue;
+                Candidate::Fetch => {}
             }
             if attempts >= limits.max_web_fonts {
                 last_warning = Some(format!(
@@ -237,59 +199,43 @@ pub fn load_webfonts_with_system_fonts(
                 break;
             }
             attempts += 1;
-            let resource = match loader.load_checked(&url, true) {
-                Ok(resource) => resource,
-                Err(error) => {
-                    last_warning = Some(format!(
-                        "cannot load web font {url} for \"{}\": {error}",
-                        face.family
-                    ));
+            let allowance = Allowance {
+                attempts_left: limits.max_web_fonts - attempts,
+                bytes_left: limits.max_total_web_font_bytes.saturating_sub(bytes),
+            };
+            let (encoded, sfnt) = match sources.fetch(index, candidate, loader, caps, allowance) {
+                Fetched::Rejected(warning) => {
+                    last_warning = Some(warning);
                     continue;
                 }
+                Fetched::Ready { encoded, sfnt } => (encoded, sfnt),
             };
-            // #2244: a 404 often returns an HTML error page; do not feed it to
-            // the WOFF2 decoder (which would report a misleading "unknown magic").
-            if resource.status >= 400 {
+            // A wave fetches several faces at once, so `bytes_left` inside the
+            // fetch is a snapshot: faces that each fit the remaining budget can
+            // still add up past it. The invariant that matters is the page budget
+            // of the bytes actually registered.
+            if bytes + encoded > limits.max_total_web_font_bytes {
                 last_warning = Some(format!(
-                    "web font {url} for \"{}\" returned HTTP {}",
-                    face.family, resource.status
-                ));
-                continue;
-            }
-            if resource.bytes.len() > limits.max_web_font_bytes {
-                last_warning = Some(format!(
-                    "web font {url} is too large ({} bytes > {})",
-                    resource.bytes.len(),
-                    limits.max_web_font_bytes
-                ));
-                continue;
-            }
-            if bytes + resource.bytes.len() > limits.max_total_web_font_bytes {
-                last_warning = Some(format!(
-                    "web font {url} exceeds the total budget ({} bytes)",
+                    "web font {} exceeds the total budget ({} bytes)",
+                    sources.url(index, candidate),
                     limits.max_total_web_font_bytes
                 ));
                 continue;
             }
-            let sfnt = match megi_fonts::decode_web_font(&resource.bytes) {
-                Ok(sfnt) => sfnt,
-                Err(error) => {
-                    last_warning = Some(format!(
-                        "cannot decode web font {url} for \"{}\": {error}",
-                        face.family
-                    ));
-                    continue;
-                }
-            };
-            match database.load_font_data_family(&face.family, sfnt) {
+            match database.load_font_data_family_with_unicode_ranges(
+                &face.family,
+                sfnt,
+                face.unicode_ranges.clone(),
+            ) {
                 Ok(()) => {
                     loaded += 1;
-                    bytes += resource.bytes.len();
+                    bytes += encoded;
                     continue 'faces;
                 }
                 Err(error) => {
                     last_warning = Some(format!(
-                        "cannot register web font {url} for \"{}\": {error}",
+                        "cannot register web font {} for \"{}\": {error}",
+                        sources.url(index, candidate),
                         face.family
                     ));
                 }
@@ -311,7 +257,7 @@ pub fn load_webfonts_with_system_fonts(
 
 #[cfg(test)]
 mod supported_format_tests {
-    use super::is_supported_format;
+    use crate::webfonts_fetch::is_supported_format;
 
     #[test]
     fn woff1_is_a_supported_src_format() {
@@ -342,6 +288,86 @@ mod supported_format_tests {
             "lib.rs doc comment must match MAX_WEB_FONTS={}",
             super::MAX_WEB_FONTS
         );
+    }
+
+    #[test]
+    fn docs_match_the_web_font_byte_caps() {
+        const MIB: usize = 1024 * 1024;
+        let webfonts_src = include_str!("webfonts.rs");
+        let per_source = format!(
+            "//! - at most **{} MiB** per source (half the page budget);",
+            super::MAX_WEB_FONT_BYTES / MIB
+        );
+        assert!(
+            webfonts_src.contains(&per_source),
+            "webfonts.rs doc comment must match MAX_WEB_FONT_BYTES={}",
+            super::MAX_WEB_FONT_BYTES
+        );
+        let total = format!(
+            "//! - at most **{} MiB** of accepted encoded bytes in total;",
+            super::MAX_WEB_FONT_TOTAL_BYTES / MIB
+        );
+        assert!(
+            webfonts_src.contains(&total),
+            "webfonts.rs doc comment must match MAX_WEB_FONT_TOTAL_BYTES={}",
+            super::MAX_WEB_FONT_TOTAL_BYTES
+        );
+        let lib_src = include_str!("lib.rs");
+        let caps = format!(
+            "{} MiB each,\n//!   {} MiB total;",
+            super::MAX_WEB_FONT_BYTES / MIB,
+            super::MAX_WEB_FONT_TOTAL_BYTES / MIB
+        );
+        assert!(
+            lib_src.contains(&caps),
+            "lib.rs doc comment must match the web-font byte caps ({caps})"
+        );
+    }
+}
+
+#[cfg(test)]
+mod legacy_variations_tests {
+    use crate::webfonts_fetch::face_sources;
+
+    /// The `@font-face` captured verbatim from the stylesheet linked by <https://github.com/>
+    /// (`https://github.githubassets.com/assets/marketing-ad382621f67ac457.css`).
+    const GITHUB_MONA_SANS: &str = r#"@font-face{font-family:Mona Sans;src:url(MonaSansVF-wdth-wght-opsz-7a868ff47c93bd97.woff2)format("woff2 supports variations"),url(MonaSansVF-wdth-wght-opsz-7a868ff47c93bd97.woff2)format("woff2-variations");font-weight:200 900;font-display:swap;font-synthesis:none;font-feature-settings:"liga" 0}"#;
+
+    fn sources(css: &str) -> Vec<String> {
+        let sheet = megi_css::parse_stylesheet(css);
+        face_sources(&sheet.font_faces[0])
+            .into_iter()
+            .map(str::to_string)
+            .collect()
+    }
+
+    #[test]
+    fn github_mona_sans_descriptor_reaches_the_loader() {
+        // CSS Fonts 4 §4.3.1: format("woff2-variations") == format(woff2) tech(variations).
+        assert_eq!(
+            sources(GITHUB_MONA_SANS),
+            vec!["MonaSansVF-wdth-wght-opsz-7a868ff47c93bd97.woff2"]
+        );
+    }
+
+    #[test]
+    fn non_standard_format_strings_stay_rejected() {
+        // "woff2 supports variations" is absent from the §4.3.1 compatibility table, so it
+        // is a parse error for that candidate; Chromium does the same (Blink's
+        // `IsSupportedFontFormat` lists only the four `-variations` spellings).
+        let quoted =
+            r#"@font-face{font-family:F;src:url(f.woff2)format("woff2 supports variations")}"#;
+        assert!(sources(quoted).is_empty());
+        let quoted = r#"@font-face{font-family:F;src:url(f.woff2)format("zebra")}"#;
+        assert!(sources(quoted).is_empty());
+    }
+
+    #[test]
+    fn unquoted_format_keyword_selects_the_format() {
+        // `<font-format>` also accepts bare keywords: `format(woff2)`, and an unknown
+        // keyword is a parse error rather than "no hint" (§4.3.1).
+        let css = "@font-face{font-family:F;src:url(f.woff2)format(woff2),url(g.otf)format(zebra)}";
+        assert_eq!(sources(css), vec!["f.woff2"]);
     }
 }
 

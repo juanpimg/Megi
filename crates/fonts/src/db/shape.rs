@@ -45,10 +45,16 @@ impl FontDatabase {
         // CSS Fonts 4 §3.1: `system-ui` names the platform UI font. An `@font-face`
         // alias still wins; otherwise consult the system DB before the bundled
         // `sans-serif` fallbacks.
-        if self.alias_face(families, weight, style, stretch).is_none()
+        let alias = self.alias_face_with_ranges(families, weight, style, stretch);
+        if alias.is_none()
             && let Some(font) = self.system_ui_font(families, weight, style, stretch)
         {
             return Ok(font);
+        }
+        if let Some((id, unicode_ranges)) = alias {
+            // Keep the rule's `unicode-range` on the face so per-glyph fallback can
+            // skip it outside those codepoints (CSS Fonts 4 §4.5).
+            return self.build_font_with_ranges(id, unicode_ranges);
         }
         if let Some(id) = self.query_face(families, weight, style, stretch) {
             return self.build_font(id);
@@ -138,6 +144,20 @@ impl FontDatabase {
         system.font_by_ref(info)
     }
 
+    /// Decoration line geometry of the resolved face as em ratios (#2369).
+    ///
+    /// Returns `Ok(None)` when the face has no usable `post` underline metrics;
+    /// the painter then keeps its em-derived fallback geometry.
+    pub fn text_decoration_metrics(
+        &self,
+        families: &[&str],
+        weight: u16,
+        style: FontStyle,
+    ) -> Result<Option<crate::TextDecorationMetrics>, FontError> {
+        self.font(families, weight, style, Stretch::Normal)?
+            .text_decoration_metrics()
+    }
+
     /// Metrics of the resolved face at `size_px`.
     pub fn metrics(
         &self,
@@ -186,6 +206,9 @@ impl FontDatabase {
                 }
                 let mut found = None;
                 for (index, face) in faces.iter().enumerate() {
+                    if !chain[index].covers_codepoint(ch) {
+                        continue;
+                    }
                     if let Some(gid) = face.as_ref().and_then(|face| face.glyph_index(ch)) {
                         found = Some((index, gid.0));
                         break;
@@ -263,13 +286,14 @@ impl FontDatabase {
         for (byte_index, ch) in text.char_indices() {
             let font_index = if is_combining_mark(ch)
                 && let Some((current, _, _)) = &segment
+                && chain[*current].covers_codepoint(ch)
                 && chain[*current].has_glyph(ch)
             {
                 *current
             } else {
                 *memo.entry(ch).or_insert_with(|| {
                     for (index, font) in chain.iter().enumerate() {
-                        if font.has_glyph(ch) {
+                        if font.covers_codepoint(ch) && font.has_glyph(ch) {
                             return index;
                         }
                     }
@@ -369,12 +393,16 @@ impl FontDatabase {
     ) -> Result<GlyphMask, FontError> {
         Font::validate_size(size_px)?;
         let primary = self.font(families, weight, style, Stretch::Normal)?;
-        if let Some(glyph_id) = primary.glyph_id(ch) {
+        if primary.covers_codepoint(ch)
+            && let Some(glyph_id) = primary.glyph_id(ch)
+        {
             return primary.rasterize_glyph(size_px, u32::from(glyph_id));
         }
         let chain = self.fallback_chain(families, weight, style, primary);
         for font in &chain {
-            if let Some(glyph_id) = font.glyph_id(ch) {
+            if font.covers_codepoint(ch)
+                && let Some(glyph_id) = font.glyph_id(ch)
+            {
                 return font.rasterize_glyph(size_px, u32::from(glyph_id));
             }
         }

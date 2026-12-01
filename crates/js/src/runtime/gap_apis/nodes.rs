@@ -244,6 +244,8 @@ pub(crate) fn node_normalize(
                 target: node_id,
                 name: None,
                 old_value: None,
+                added: Vec::new(),
+                removed: Vec::new(),
             });
         }
     });

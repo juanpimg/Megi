@@ -66,12 +66,15 @@
 //!
 //! ## Text decorations and list markers (WP-4.9)
 //!
-//! `text-decoration` lines are painted from the computed style using the font
-//! size (no glyph metrics are available in the painter): underline at
-//! baseline + 0.12 em, overline at baseline - 0.8 em and line-through at
-//! baseline - 0.3 em, with a `max(1px, font-size / 14)` thickness. `list-item`
-//! boxes get a marker in front of the content box (fixed offset documented in
-//! `paint_marker`) with `disc`/`circle`/`square`/`decimal` styles.
+//! `text-decoration` lines use the decoration geometry of the face that measured
+//! the run (CSS Text Decoration 3 §2.4–2.7, #2369): the IFC stamps the `post`
+//! underline metrics, the `OS/2` strikeout and the ascender (overline) on every text
+//! fragment as em ratios, and the painter scales them by the used font size. Fonts
+//! without those tables fall back to the previous em-derived geometry (underline at
+//! baseline + 0.12 em, overline at baseline - 0.8 em, line-through at
+//! baseline - 0.3 em, `max(1px, font-size / 14)` thickness). `list-item` boxes get a
+//! marker in front of the content box (fixed offset documented in `paint_marker`)
+//! with `disc`/`circle`/`square`/`decimal` styles.
 //!
 //! ## Canvas and root/`body` background propagation
 //!

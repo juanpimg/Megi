@@ -29,12 +29,14 @@ pub mod container;
 pub mod custom;
 mod flex;
 mod grid;
+mod hash;
 pub mod media;
 pub mod parser;
 pub mod properties;
 pub mod query;
 pub mod rule;
 pub mod selector;
+pub mod serialize;
 pub mod shorthand;
 pub mod state;
 pub mod token;
@@ -89,7 +91,8 @@ pub use rule::{AtRule, Declaration, FontFaceRule, ImportRule, Rule, StyleRule, S
 pub use selector::{
     AnPlusB, AttrOperator, AttributeSelector, Combinator, ComplexSelector, CompoundSelector,
     MAX_MATCH_STEPS, MAX_PASS_MATCH_STEPS, MAX_SELECTOR_NESTING, PseudoClass, PseudoElement,
-    RelativeSelector, SelectorList, Specificity, parse_selectors, style_pass_scope,
+    RelativeSelector, SHADOW_HOST_ATTRIBUTE, SelectorList, Specificity, parse_selectors,
+    style_pass_scope,
 };
 pub use shorthand::expand_declarations;
 pub use state::{StateContext, StateGuard, current as current_state, with_state};

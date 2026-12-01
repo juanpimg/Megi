@@ -4,6 +4,8 @@ use std::collections::HashMap;
 
 use megi_core::NodeId;
 
+use crate::inline_svg::DEFAULT_MAX_INLINE_SVGS;
+
 /// Default maximum number of `<img>` elements loaded per page.
 pub const DEFAULT_MAX_IMAGES: usize = 64;
 /// Default maximum downloaded size of one image (8 MiB).
@@ -18,6 +20,9 @@ pub const DEFAULT_MAX_TOTAL_DECODED_PIXELS: u64 = 64 * 1024 * 1024;
 pub struct ImageLimits {
     /// Maximum number of `<img>` elements fetched.
     pub max_images: usize,
+    /// Maximum number of synthetic inline-SVG replacement `<img>` nodes loaded
+    /// (`RenderOptions::max_inline_svgs`). They do not count against [`Self::max_images`].
+    pub max_inline_svgs: usize,
     /// Maximum downloaded bytes for a single image.
     pub max_image_bytes: usize,
     /// Maximum total downloaded image bytes for the page.
@@ -34,6 +39,7 @@ impl Default for ImageLimits {
     fn default() -> Self {
         Self {
             max_images: DEFAULT_MAX_IMAGES,
+            max_inline_svgs: DEFAULT_MAX_INLINE_SVGS,
             max_image_bytes: DEFAULT_MAX_IMAGE_BYTES,
             max_total_bytes: DEFAULT_MAX_TOTAL_IMAGE_BYTES,
             max_total_decoded_pixels: DEFAULT_MAX_TOTAL_DECODED_PIXELS,
@@ -53,7 +59,8 @@ pub struct LoadedImages {
     pub loaded: usize,
     /// Images that failed (fetch error, too large, unsupported format, ...).
     pub failed: usize,
-    /// `<img>` references discarded solely because the `max_images` cap was reached (#2250).
+    /// Real page `<img>` references discarded solely by the `max_images` cap (#2250).
+    /// Synthetic inline-SVG replacements are never counted here: they have their own budget.
     pub capped: usize,
     /// Downloaded (compressed) image bytes actually accepted.
     pub downloaded_bytes: usize,

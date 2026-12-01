@@ -16,7 +16,7 @@ impl ComputedStyle {
     /// The number of layers is determined by the `background-image` list; other
     /// longhand lists are repeated cyclically (CSS Backgrounds 3 §3.1).
     pub(crate) fn compute_background_layers(
-        entries: &[(&str, &Declaration)],
+        entries: &Declarations<'_>,
         font_size: f32,
         root_font_size: f32,
         current_color: Color,
@@ -158,7 +158,7 @@ impl ComputedStyle {
     /// e.g. `background: #eee`, `background: url(bg.png) no-repeat red`); a missing or
     /// unsupported color component computes to `transparent`.
     pub(crate) fn compute_background_color(
-        entries: &[(&str, &Declaration)],
+        entries: &Declarations<'_>,
         current_color: Color,
     ) -> Color {
         if let Some(decl) = find_declaration(entries, "background-color")
@@ -193,7 +193,7 @@ impl ComputedStyle {
     /// width of zero when the computed style of that side is `none` or `hidden`, which
     /// suppresses the phantom borders previously painted for `border-style: none` elements.
     pub(crate) fn compute_borders(
-        entries: &[(&str, &Declaration)],
+        entries: &Declarations<'_>,
         font_size: f32,
         root_font_size: f32,
         current_color: Color,

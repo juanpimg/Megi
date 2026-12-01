@@ -39,10 +39,12 @@ pub use crate::providers::{
 // Host state and Boa-bridge types (split verbatim from the former monolithic host.rs).
 mod context;
 mod impl_host;
+mod intersection_types;
 mod state;
 mod types;
 
 pub(crate) use context::*;
+pub(crate) use intersection_types::*;
 pub(crate) use state::*;
 pub use types::*;
 
@@ -232,6 +234,8 @@ mod mutation_observer_index_tests {
             target: child,
             name: Some("data-x".to_string()),
             old_value: Some("before".to_string()),
+            added: Vec::new(),
+            removed: Vec::new(),
         });
         assert_eq!(host.observers[0].records.len(), 1);
         assert_eq!(
@@ -262,6 +266,8 @@ mod mutation_observer_index_tests {
             target: child,
             name: Some("data-x".to_string()),
             old_value: Some("after".to_string()),
+            added: Vec::new(),
+            removed: Vec::new(),
         });
         assert_eq!(host.observers[0].records.len(), 2);
         assert_eq!(host.observers[0].records[1].old_value, None);
@@ -313,6 +319,8 @@ mod mutation_observer_index_tests {
             target: b,
             name: None,
             old_value: None,
+            added: Vec::new(),
+            removed: Vec::new(),
         });
         assert!(host.observers[0].records.is_empty());
     }

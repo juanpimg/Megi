@@ -2,7 +2,8 @@
 """Validate docs/status/real_sites.toml without rendering or compiling.
 
 Checks unique site ids, well-formed http(s) URLs, safe snapshot file names and
-positive ``min_items``. Python only.
+positive ``min_items``. ``snapshot`` is optional: a site without one is live-only
+and is measured only by ``tools/real_site_check.py --live``. Python only.
 
 Usage:
     python3 tools/check_real_site_manifest.py [--manifest docs/status/real_sites.toml]
@@ -44,11 +45,12 @@ def validate(manifest: dict) -> list[str]:
         if parsed.scheme not in ("http", "https") or not parsed.netloc:
             problems.append(f"{label}: url must be an absolute http(s) URL ({url!r})")
 
-        snapshot = str(site.get("snapshot", f"{site_id}.html"))
-        if not snapshot or Path(snapshot).name != snapshot or snapshot in (".", ".."):
-            problems.append(f"{label}: unsafe snapshot path {snapshot!r}")
-        elif not snapshot.lower().endswith(".html"):
-            problems.append(f"{label}: snapshot must be an .html file ({snapshot!r})")
+        if "snapshot" in site:
+            snapshot = str(site.get("snapshot", ""))
+            if not snapshot or Path(snapshot).name != snapshot or snapshot in (".", ".."):
+                problems.append(f"{label}: unsafe snapshot path {snapshot!r}")
+            elif not snapshot.lower().endswith(".html"):
+                problems.append(f"{label}: snapshot must be an .html file ({snapshot!r})")
 
         minimum = site.get("min_items", 0)
         if not isinstance(minimum, int) or isinstance(minimum, bool) or minimum <= 0:

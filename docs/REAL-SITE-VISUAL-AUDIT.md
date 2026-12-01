@@ -1,0 +1,245 @@
+# Auditoría visual de los sitios reales (2026-12-01)
+
+El manifiesto [docs/status/real_sites.toml](status/real_sites.toml) pasó de 4 a 26
+sitios y `tools/real_site_check.py` solo responde «cuántas cajas hay». Este
+documento responde la pregunta que ese número no contesta: **¿el render se parece
+a la página, o solo hay cajas?**
+
+Cada veredicto se apoya en números de la display list o del DOM, no en
+impresiones. Los PNG citados están versionados en
+[docs/status/real-sites/](status/real-sites/) y se regeneran con la herramienta.
+
+## Método
+
+Dos pasadas con el mismo binario release, `--width 1024 --height 768 --json`, sin
+`--system-fonts` (ver [defecto 2](#2-el-coste-fijo-de---system-fonts-domina-cualquier-medición)),
+separadas por minutos y sin cambios de código entre ellas:
+
+```bash
+# métricas completas (element_count, imágenes, fuentes, SVG inline, tiempos)
+target/release/render https://doc.rust-lang.org/book/ch01-00-getting-started.html \
+    /var/tmp/sites/rust_book.png --width 1024 --height 768 --json
+
+# veredicto PASS/DEGRADADO y artefactos versionados
+PATH=/home/jp/.cargo/bin:$PATH TMPDIR=/var/tmp CARGO_FORK_AUTO_UPDATE=0 \
+CARGO_BUILD_JOBS=2 nice -n 19 python3 tools/real_site_check.py --live --release
+```
+
+- Los JSON completos por sitio viven en `/var/tmp/sites/<id>.json` (no
+  versionados, son salida intermedia); los PNG sí se versionan.
+- El veredicto PASS/DEGRADADO sale de [docs/status/real-sites.json](status/real-sites.json),
+  generado por la herramienta; la tabla de abajo usa los JSON completos.
+- Un sitio se considera **estructuralmente correcto** si (a) todo el contenido
+  visible del DOM tiene caja con tamaño > 0, (b) no hay solapes entre bloques
+  hermanos, (c) no hay desbordamiento horizontal fuera del viewport y (d) no hay
+  texto invisible sin revelado posterior.
+
+### Advertencia sobre `display_items`
+
+`display_items` cuenta cajas **generadas por layout**, no píxeles pintados. En
+`iana_tld` son 18036 cajas para una página que se ve vacía bajo la cabecera,
+porque el sitio declara `#rzdb-body #ddtable { visibility: hidden }` y la tabla
+solo aparece cuando corre su JS. Es decir: `min_items` detecta «render vacío»,
+no «render invisible». Cualquier umbral nuevo debe leerse con esa cautela.
+
+## Medición de los 26 sitios
+
+`el` = `element_count`, `di` = `display_items`, `img` = `images_loaded/failed`,
+`fnt` = `fonts_loaded/failed`, `iSVG` = `inline_svgs`, `sf` = `scripts_failed`,
+`ce` = `console_errors`, `css` = `css_bytes/1024`, `tot` = `timings_us.total`,
+`w` = número de warnings.
+
+| id | el | di | img | fnt | iSVG | sf | ce | css KB | tot s | w | veredicto |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| example | 11 | 16 | 1/0 | 0/0 | 1 | 0 | 0 | 0 | 1.00 | 0 | PASS |
+| rust | 197 | 241 | 9/0 | 45/0 | 0 | 0 | 0 | 104 | 9.33 | 2 | DEGRADADO |
+| wikipedia | 520 | 442 | 6/0 | 0/0 | 0 | 0 | 0 | 227 | 1.04 | 0 | PASS |
+| hn | 778 | 2728 | 1/0 | 0/0 | 0 | 0 | 0 | 7 | 1.76 | 0 | PASS |
+| kernel_docs | 315 | 1318 | 1/0 | 0/0 | 0 | 0 | 0 | 35 | 0.77 | 0 | PASS |
+| gnu_coreutils | 809 | 581 | 0/0 | 0/0 | 0 | 0 | 0 | 17 | 0.89 | 0 | PASS |
+| commonmark | 11696 | 161147 | 1/0 | 0/0 | 0 | 0 | 0 | 2 | 1.16 | 0 | PASS |
+| rust_book | 109 | 408 | 10/0 | 11/0 | 10 | 2 | 2 | 48 | 0.93 | 5 | DEGRADADO |
+| sqlite_lang | 1401 | 1027 | 136/4 | 0/0 | 139 | 0 | 0 | 7 | 3.18 | 7 | DEGRADADO |
+| npr_text | 71 | 85 | 0/0 | 0/0 | 0 | 0 | 0 | 1 | 0.20 | 0 | PASS |
+| cnn_lite | 223 | 328 | 0/0 | 0/0 | 0 | 0 | 0 | 192 | 0.18 | 0 | PASS |
+| lobsters | 813 | 9759 | 26/0 | 0/0 | 1 | 0 | 0 | 47 | 2.87 | 2 | DEGRADADO |
+| phoronix | 672 | 9021 | 30/0 | 1/0 | 0 | 0 | 0 | 13 | 3.18 | 7 | DEGRADADO |
+| httpbin_forms | 43 | 71 | 0/0 | 0/0 | 0 | 0 | 0 | 0 | 0.55 | 0 | PASS |
+| iana_tld | 27961 | 18036 | 64/1 | 5/1 | 1 | 0 | 1 | 152 | 4.16 | 8 | DEGRADADO |
+| wikipedia_svg | 4673 | 8589 | 21/0 | 0/0 | 0 | 0 | 0 | 238 | 1.99 | 2 | DEGRADADO |
+| archlinux | 330 | 298 | 5/0 | 0/0 | 0 | 0 | 0 | 22 | 1.20 | 2 | DEGRADADO |
+| jim_nielsen | 115 | 63 | 10/0 | 0/0 | 10 | 0 | 0 | 29 | 1.33 | 4 | DEGRADADO |
+| daringfireball | 864 | 2338 | 5/0 | 0/0 | 0 | 0 | 0 | 24 | 2.65 | 3 | DEGRADADO |
+| rust_blog | 1753 | 888 | 6/0 | 45/0 | 0 | 0 | 0 | 102 | 9.99 | 2 | DEGRADADO |
+| pjrc_store | 325 | 477 | 4/0 | 0/0 | 0 | 0 | 0 | 2 | 2.49 | 1 | DEGRADADO |
+| adafruit | 460 | 3575 | 31/0 | 4/0 | 6 | 1 | 1 | 417 | 2.13 | 3 | DEGRADADO |
+| inter_fonts | 3701 | 68283 | 0/0 | 42/2 | 0 | 1 | 0 | 53 | 3.06 | 2 | DEGRADADO |
+| wiby | 26 | 17 | 1/0 | 0/0 | 0 | 0 | 0 | 0 | 0.85 | 0 | PASS |
+| suckless | 514 | 7345 | 2/0 | 0/0 | 0 | 0 | 0 | 1 | 0.86 | 0 | PASS |
+| spacejam | 118 | 32 | 12/0 | 0/0 | 0 | 0 | 0 | 1 | 2.46 | 5 | DEGRADADO |
+
+Reparto: **11 PASS / 15 DEGRADADO / 0 PÁGINA EN BLANCO / 0 ERROR**. El suelo de
+cajas nunca dispara (el mínimo medido es `wiby` con 17 y su umbral es 5): lo que
+degrada son los presupuestos de tiempo y los avisos de recursos, no la estructura.
+
+## Veredicto estructural por sitio
+
+### Correctos
+
+- **spacejam** — el splash de 1996 se reproduce entero (logo SPACEJAM y los 10
+  planetas). 118 elementos frente a 32 cajas no es un fallo: la página son
+  imágenes dentro de `<map>`/`<area>`. Degrada solo por presupuestos de tiempo.
+- **kernel_docs**, **gnu_coreutils**, **commonmark**, **npr_text**, **cnn_lite**,
+  **httpbin_forms**, **wiby**, **suckless** — 0 warnings y `scripts_failed`/
+  `console_errors`/`images_failed` en 0. `commonmark` sostiene 161147 cajas en
+  1,16 s; `npr_text` y `cnn_lite` demuestran que sin CSS no se pierde contenido.
+- **wikipedia** / **hn** / **example** — siguen correctos en esta pasada (los dos
+  primeros estaban DEGRADADO en la línea base versionada: varianza del host, no
+  regresión).
+
+### Defectuosos, con evidencia
+
+- **rust_book** (109 el → 408 cajas): catástrofe visual. Cuatro iconos `<svg>`
+  de mdBook (`viewBox="0 0 448 512"`, pensados a `1em` = 16 px por
+  `general-e96d0476.css:288 .fa-svg svg { width: 1em; height: 1em }`) se pintan a
+  320–640 px y ocupan el viewport; el texto queda fuera de pantalla. Ver
+  [defecto 1](#1-svg-inline-se-convierte-en-img-y-pierde-el-css-por-selector-de-tipo).
+- **iana_tld** (27961 el → 18036 cajas): la tabla de 1511 filas existe en el DOM y
+  en layout, pero está `visibility: hidden` hasta que DataTables la revela; el JS
+  aborta (`timer callback failed`) y la página queda en cabecera + intro + banda
+  vacía `min-height: 450px`. Prueba de que el layout no es el culpable: el
+  `<table id="ddtable">` extraído a `/var/tmp/iana_table_full.html` con las mismas
+  dos hojas se pinta con 16748 cajas y filas visibles.
+- **adafruit** (460 el → 3575 cajas, 417 KB de CSS): el menú móvil se expande
+  encima del contenido, aparecen dos cajas negras y las tarjetas de producto se
+  solapan; `adafruit_shop.min.js` lanza `TypeError: not a callable function` en
+  `getPossibleImpressions` y el DOM queda a medio revelar.
+- **lobsters** (813 el → 9759 cajas): contenido íntegro pero inflado en vertical —
+  3 historias en 768 px (≈210 px por fila frente a ≈60 esperados); `.caches` y
+  los enlaces de dominio/autor se apilan en líneas propias.
+- **sqlite_lang**: los 139 diagramas SVG inline se rasterizan bien, pero la barra
+  superior muestra «PurchaSearch»: el enlace *Purchase* y el formulario *Search*
+  se solapan (cajas inline en `#fmenu`). 4 diagramas se pierden como
+  `data:image/svg+xml`.
+- **archlinux** (330 el → 298 cajas): falta el logo de la cabecera. `navbar.css`
+  declara `--archnavbar-logo: url("archlogo.svg")`; el motor resuelve ese `url()`
+  contra la URL del documento (`https://archlinux.org/archlogo.svg` → **404
+  text/html**, 3616 B) en vez de contra la hoja que la declara (la buena,
+  `https://archlinux.org/static/archlinux_common_style/archlogo.svg` → 200
+  `image/svg+xml`, 10609 B). Además la fecha de la noticia se superpone al titular
+  (`archweb.css:432-436 #news .timestamp { float: right; margin: -1.8em .5em 0 0 }`).
+- **jim_nielsen** (115 el → 63 cajas): el contenido está, pero solo se ven 3-4
+  entradas y la lupa se monta sobre el borde inferior del campo de búsqueda;
+  4 warnings de `virtual-time budget exhausted`.
+- **inter_fonts** (3701 el → 68283 cajas): el titular «The Inter typeface family»
+  desborda sobre las dos columnas de texto y la muestra de glifos se solapa
+  consigo misma; `glyph-inspector.js` no termina (`top-level await`).
+- **daringfireball**: tema oscuro correcto, pero hay una caja gris de 425×48 px
+  donde iba una imagen: el sitio referencia 659 imágenes y el motor corta en 500.
+- **wikipedia_svg**: el texto del artículo se lee; el infobox y el TOC se apiñan y
+  el borde derecho queda cortado en x=1024 («v · t e»).
+- **phoronix**, **pjrc_store**, **rust**, **rust_blog** — sin defecto estructural
+  demostrado; degradan por presupuestos (`fonts` 7461/7732 ms, `images`,
+  `virtual-time`).
+
+## Top-5 defectos (por número de sitios afectados)
+
+### 1. `<svg>` inline se convierte en `<img>` y pierde el CSS por selector de tipo
+
+`crates/render/src/inline_svg.rs:1-31` documenta el diseño: cada `<svg>` de nivel
+superior «se reemplaza por un `<img>` HTML que conserva `class`, `id`, `style`,
+`width`, `height`, `alt`, `role`, `title`, `aria-*` y `data-*`». El problema es lo
+que **no** conserva: al ser un `img`, ninguna regla del autor cuyo selector nombre
+el tipo `svg` vuelve a aplicar — ni `svg { … }`, ni `.fa-svg svg`, ni `svg.icon`.
+El tamaño pasa a ser el intrínseco del recurso (`crates/render/src/svg_assets.rs:11-17`,
+300×150 por defecto; con `viewBox`, las unidades del viewBox como píxeles).
+
+Repro mínimo (release, 1024×768) sobre un `<svg viewBox="0 0 100 50">` con un
+rectángulo rojo:
+
+| variante | tamaño pintado | ¿CSS aplicado? |
+| --- | --- | --- |
+| `svg { width: 1em; height: 1em }` | 100×50 | no |
+| `.fa-svg svg { width: 1em }` (clase entre comillas o sin ellas) | 100×49 | no |
+| `svg { margin-left: 40px }` / `svg { display: block }` / `svg { max-width: 60px }` | ignorado (x0=0) | no |
+| `<svg style="width: 20px; height: 10px">` | 20×10 | sí (estilo en línea) |
+| `<svg width="24" height="12">` | 24×12 | sí (atributo de presentación) |
+| sin CSS | 100×50 | — |
+
+Afectados hoy: 6 sitios con `inline_svgs > 0` (`sqlite_lang` 139, `rust_book` 10,
+`jim_nielsen` 10, `adafruit` 6, `iana_tld` 1, `lobsters` 1). El caso destructivo
+es `rust_book`; en `jim_nielsen` explica la lupa descolocada.
+
+### 2. El coste fijo de `--system-fonts` domina cualquier medición
+
+Con `--system-fonts`, un documento trivial (`data:text/html,<h1>hi</h1>`) pasa de
+18,2 ms a 4096,5 ms, y **todo** el incremento cae en `layout` (1,5 ms → 4049,8 ms)
+con el warning `performance budget: total 4088 > 3s`. No depende de la página
+(`text.npr.org`: `layout` 4091 ms con la opción, 663 ms sin ella).
+
+Causa: `crates/render/src/pipeline/final_stage.rs:177-179` arranca el cronómetro de
+`layout` y acto seguido pide `loaded_webfonts.database.identity_digest()`;
+`crates/fonts/src/db/load.rs:28-50` hashea el nombre PostScript, las familias y
+**todos los bytes** de cada cara (`for byte in data.iter() { mix(...) }`). Con las
+1246 caras del sistema (776 MB en `/usr/share/fonts`) eso es trabajo O(bytes) del
+host entero, cronometrado como si fuera layout de la página. Construir la base solo
+cuesta ~26 ms (`crates/render/src/webfonts.rs:193-196`). Consecuencia práctica:
+cualquier comparación de `total` o `layout` con `--system-fonts` mide el host.
+
+### 3. Topes de imágenes por página (500 / 64)
+
+Los recortes `images` aparecen en 8 sitios y son visibles: `daringfireball` deja
+una caja gris de 425×48 px (659 referencias), `adafruit` cajas negras,
+`wikimedia`/`wikipedia_svg` pierde fondos (`backgrounds 632 > 500`). `iana_tld`
+declara 4816 imágenes y solo se cargan 64 (`page references 4816 images; loading
+only the first 64 (cap)`), lo que en una tabla de 1511 filas deja la mayoría de
+los iconos fuera.
+
+### 4. Fuentes web: una petición por cara, en serie, con tope de 8 MiB
+
+`crates/render/src/webfonts.rs:204` recorre las caras con un `for` y llama a
+`loader.load_checked(&url, true)` (línea 272) **una vez por cara**, esperando cada
+respuesta antes de pedir la siguiente; existe un cargador por lotes sin usar,
+`pub fn load_many_checked(&mut self, requests: &[(&Url, bool, bool)]) -> Vec<Result<Arc<Resource>, LoadError>>`
+en `crates/net/src/loader/core.rs:201`. Con ~190 ms de TTFB por fichero medidos
+desde este host (`curl` a los `woff2` de `blog.rust-lang.org`: `time_appconnect`
+0,034 s, `time_starttransfer` 0,185–0,216 s), 45 caras son 7461 ms en `rust` y
+7732 ms en `rust_blog` — el 80 % del render de esas dos páginas. Además el tope de
+8 MiB por fuente descarta `NotoSans-Japanese` de `iana_tld` (9586480 B), y en
+`inter_fonts` las 42 caras (5,8 MB) cuestan 1929 ms.
+
+### 5. JS incompleto: contenido oculto u hojas de estilo recortadas
+
+12 avisos `virtual-time budget exhausted` en 3 sitios y `TypeError` en 3 más. El
+efecto no es cosmético: `iana_tld` mantiene su tabla en `visibility: hidden` hasta
+que DataTables termina (nunca termina), `adafruit` deja el menú expandido encima
+del contenido, `jim_nielsen` corta la lista en 3 entradas y `spacejam` pierde sus
+temporizadores de 1996. Relacionado: 7 sitios avisan de
+`styles_pre_script > 200 ms` (`daringfireball` 1090 ms, `rust_blog` 658 ms), que es
+coste de cascada del motor, no latencia de red — ver
+[REAL-SITE-STYLE-BUDGET.md](REAL-SITE-STYLE-BUDGET.md).
+
+## Sitios descartados
+
+Se midieron ~60 candidatos; estos no entraron al manifiesto:
+
+- **Solo JS / sin contenido sin scripts**: `100r.co` (2 elementos, 5 cajas: el
+  documento es un loader).
+- **Autenticación o muro**: `tindie.com` y `raspberrypi.com` (403),
+  `store.steampowered.com` (carrito y edad), `shop.rust-lang.org` (DNS NXDOMAIN).
+- **TLS inválido**: `info.cern.ch` (certificado caducado).
+- **Tiempo de espera de red**: `bettermotherfuckingwebsite.com`.
+- **Demasiado degradados para aportar señal**: `olimex.com` (13,0 s / 9 scripts
+  fallidos), `mouser.com` (31 elementos: página anti-bot), `reichelt.de`
+  (8,5 s, 6 fuentes fallidas), `sparkfun.com` (11,4 s, 48 fuentes fallidas),
+  `arduino.cc` (10 scripts, `href is not defined`), `neocities.org` (12,1 s).
+- **Duplicados de categoría ya cubierta**: `mdn_table`/`mdn_grid`,
+  `rfc9110`, `w3_html52`, `postgres_docs`, `python_docs` (docs con tablas ya
+  representadas por `kernel_docs`, `gnu_coreutils` y `commonmark`),
+  `css_tricks`, `smashingmagazine`, `joelonsoftware`, `simonwillison`,
+  `paulgraham`, `brendangregg`, `danluu`, `marginalia`, `legiblenews` (blogs con
+  el mismo perfil que `daringfireball`/`jim_nielsen`).
+
+Los cuatro sitios dudosos que sí entraron (`archlinux`, `sqlite_lang`,
+`rust_book`, `spacejam`) se quedaron a propósito: son los que documentan los
+defectos 1, 3 y 5 con evidencia reproducible.

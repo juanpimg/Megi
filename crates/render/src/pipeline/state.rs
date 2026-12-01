@@ -212,6 +212,9 @@ fn rebuild_timeline_collection(
 ) -> megi_css::StyleCollection {
     let mut collection = megi_css::create_user_agent_style_collection();
     collection.media = media.clone();
+    // The scripted re-cascade only runs when scripting is enabled (script.rs), so the
+    // conditional UA rule from the initial cascade (HTML §15.3.2) applies here too.
+    collection.add_css("noscript { display: none; }", megi_css::Origin::UserAgent);
     let collected = megi_css::with_calc_viewport(
         media.viewport.unwrap_or((1280.0, 720.0)).0,
         media.viewport.unwrap_or((1280.0, 720.0)).1,

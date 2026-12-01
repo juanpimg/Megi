@@ -235,9 +235,10 @@ pub use host::{CookieProvider, SandboxFlags, ViewportInfo};
 pub use import_map::ImportMap;
 #[cfg(feature = "js")]
 pub use providers::{
-    ComputedStyleProvider, CookieGetFn, CookieSetFn, FetchProvider, FrameLoader, HistoryProvider,
-    LayoutProvider, LocationProvider, MediaProvider, ModuleLoader, ModuleResolver, StorageLoadFn,
-    StorageSaveFn, ViewportProvider, WebSocketProvider, WorkerLoader,
+    ComputedStyleProvider, CookieGetFn, CookieSetFn, FetchProvider, FontFaceDescriptor,
+    FontProvider, FrameLoader, HistoryProvider, LayoutProvider, LocationProvider, MediaProvider,
+    ModuleLoader, ModuleResolver, StorageLoadFn, StorageSaveFn, ViewportProvider,
+    WebSocketProvider, WorkerLoader,
 };
 #[cfg(feature = "js")]
 pub use runtime::{Budget, JsRuntime, ModuleAsyncBudget, ModuleAsyncOutcome, SwNavigationResponse};

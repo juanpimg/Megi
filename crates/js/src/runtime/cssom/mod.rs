@@ -1,0 +1,173 @@
+use super::*;
+
+mod adopted;
+mod install;
+mod sheet;
+mod sheet_api;
+mod style_attribute;
+mod style_decl;
+pub(crate) use adopted::*;
+pub(crate) use install::*;
+pub(crate) use style_decl::style_object;
+
+// ---------------------------------------------------------------------------
+// CSSOM: element.classList
+// ---------------------------------------------------------------------------
+
+pub(crate) fn class_list_object(context: &mut Context, handle: u32) -> JsValue {
+    let length = accessor_fn(context, class_length);
+    let mut init = ObjectInitializer::new(context);
+    init.property(
+        js_string!("__megi_node"),
+        f64::from(handle),
+        Attribute::all(),
+    );
+    for (name, length, function) in [
+        (
+            "add",
+            1usize,
+            class_add as fn(&JsValue, &[JsValue], &mut Context) -> JsResult<JsValue>,
+        ),
+        ("remove", 1, class_remove),
+        ("contains", 1, class_contains),
+        ("toggle", 1, class_toggle),
+        ("toString", 0, class_to_string),
+        ("item", 1, class_item),
+    ] {
+        init.function(native(function), js_string!(name), length);
+    }
+    init.accessor(js_string!("length"), Some(length), None, Attribute::all());
+    JsValue::from(init.build())
+}
+
+pub(crate) fn classes_of(this: &JsValue, context: &mut Context) -> JsResult<(NodeId, Vec<String>)> {
+    let node_id = this_node(this, context)?;
+    let classes = with_context_host(context, |host| {
+        host.document
+            .try_node(node_id)
+            .and_then(|node| {
+                node.as_element()
+                    .and_then(|element| element.get_attribute("class"))
+            })
+            .map(|value| value.split_ascii_whitespace().map(str::to_owned).collect())
+            .unwrap_or_default()
+    })
+    .unwrap_or_default();
+    Ok((node_id, classes))
+}
+
+pub(crate) fn write_classes(node_id: NodeId, classes: &[String], context: &mut Context) {
+    with_context_host(context, |host| {
+        if let Some(element) = host
+            .document
+            .try_node_mut(node_id)
+            .and_then(|node| node.as_element_mut())
+        {
+            element.set_attribute(DomAttribute::new("class", classes.join(" ")), true);
+        }
+    });
+}
+
+pub(crate) fn validate_class_token(token: &str) -> JsResult<()> {
+    if token.is_empty() {
+        return Err(syntax_error("The token provided must not be empty."));
+    }
+    if token.chars().any(|ch| ch.is_ascii_whitespace()) {
+        return Err(js_error(
+            "InvalidCharacterError: The token provided contains HTML space characters.",
+        ));
+    }
+    Ok(())
+}
+
+pub(crate) fn class_add(
+    this: &JsValue,
+    args: &[JsValue],
+    context: &mut Context,
+) -> JsResult<JsValue> {
+    let (node_id, mut classes) = classes_of(this, context)?;
+    let mut parsed = Vec::with_capacity(args.len());
+    for index in 0..args.len() {
+        let class = arg_string(args, index, context)?;
+        validate_class_token(&class)?;
+        parsed.push(class);
+    }
+    for class in parsed {
+        if !classes.contains(&class) {
+            classes.push(class);
+        }
+    }
+    write_classes(node_id, &classes, context);
+    Ok(JsValue::undefined())
+}
+
+pub(crate) fn class_remove(
+    this: &JsValue,
+    args: &[JsValue],
+    context: &mut Context,
+) -> JsResult<JsValue> {
+    let (node_id, mut classes) = classes_of(this, context)?;
+    let mut parsed = Vec::with_capacity(args.len());
+    for index in 0..args.len() {
+        let class = arg_string(args, index, context)?;
+        validate_class_token(&class)?;
+        parsed.push(class);
+    }
+    for class in parsed {
+        classes.retain(|existing| *existing != class);
+    }
+    write_classes(node_id, &classes, context);
+    Ok(JsValue::undefined())
+}
+
+pub(crate) fn class_contains(
+    this: &JsValue,
+    args: &[JsValue],
+    context: &mut Context,
+) -> JsResult<JsValue> {
+    let (_, classes) = classes_of(this, context)?;
+    let class = arg_string(args, 0, context)?;
+    Ok(JsValue::from(classes.contains(&class)))
+}
+
+pub(crate) fn class_toggle(
+    this: &JsValue,
+    args: &[JsValue],
+    context: &mut Context,
+) -> JsResult<JsValue> {
+    let (node_id, mut classes) = classes_of(this, context)?;
+    let class = arg_string(args, 0, context)?;
+    validate_class_token(&class)?;
+    let contains = classes.contains(&class);
+    let add = match args.get(1) {
+        Some(force) if !force.is_undefined() => force.to_boolean(),
+        _ => !contains,
+    };
+    if add {
+        if !contains {
+            classes.push(class);
+        }
+    } else {
+        classes.retain(|existing| *existing != class);
+    }
+    write_classes(node_id, &classes, context);
+    Ok(JsValue::from(add))
+}
+
+pub(crate) fn class_to_string(
+    this: &JsValue,
+    _args: &[JsValue],
+    context: &mut Context,
+) -> JsResult<JsValue> {
+    let (_, classes) = classes_of(this, context)?;
+    Ok(JsValue::from(js_string!(classes.join(" "))))
+}
+
+pub(crate) fn class_length(
+    this: &JsValue,
+    _args: &[JsValue],
+    context: &mut Context,
+) -> JsResult<JsValue> {
+    let (_, classes) = classes_of(this, context)?;
+    Ok(JsValue::from(classes.len() as f64))
+}

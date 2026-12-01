@@ -278,6 +278,14 @@ class GeneratorTests(unittest.TestCase):
             data = tomllib.load(handle)
         validate_wp(data)
 
+    def test_site_error_detail_becomes_the_actual_gap(self) -> None:
+        self._write("docs/status/real-sites.json", json.dumps({"results": [
+            {"id": "example", "name": "example.com", "result": "ERROR",
+             "error": "timeout al renderizar", "warnings": [], "issue": 0},
+        ]}))
+        wps = self._generate("site")
+        self.assertEqual(wps[0].actual, "timeout al renderizar")
+
     def test_multiline_values_round_trip_as_valid_toml(self) -> None:
         self._write("docs/status/real-sites.json", json.dumps({"results": [
             {"id": "wikipedia", "name": "wikipedia", "result": "DEGRADADO",
@@ -288,6 +296,94 @@ class GeneratorTests(unittest.TestCase):
         with path.open("rb") as handle:
             data = tomllib.load(handle)
         self.assertIn("at <main>", validate_wp(data).actual)
+
+    def _write_state(self, active: list[str] | None = None,
+                     done: list[str] | None = None) -> None:
+        self._write("docs/work-packages/state.json", json.dumps({
+            "in_progress": active or [], "review": [], "done": done or [],
+        }))
+
+    def _write_closed(self, ids: list[str]) -> None:
+        body = "".join(
+            f'["{wid}"]\nid = "{wid}"\nmetric = "sites_passed"\ncommit = "abc1234"\n\n'
+            for wid in ids
+        )
+        self._write("docs/work-packages/closed.toml", body)
+
+    def _site(self, warnings: list[str]) -> None:
+        self._write("docs/status/real-sites.json", json.dumps({"results": [
+            {"id": "example", "name": "example.com", "result": "DEGRADADO",
+             "warnings": warnings, "issue": 0},
+        ]}))
+
+    def test_existing_wp_is_refreshed_when_the_artifact_changes(self) -> None:
+        self._site(["old warning"])
+        self._generate("site", dry_run=False)
+        self._site(["new warning"])
+        self._generate("site", dry_run=False)
+        text = (self.root / "docs/work-packages/queue/WP-SITE-example.toml").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("new warning", text)
+        self.assertNotIn("old warning", text)
+
+    def test_wp_owned_by_an_agent_is_never_rewritten(self) -> None:
+        self._write(
+            "docs/work-packages/queue/WP-SITE-example.toml", 'id = "WP-SITE-example"\n'
+        )
+        self._write_state(active=["WP-SITE-example"])
+        self._site(["new warning"])
+        self._generate("site", dry_run=False)
+        text = (self.root / "docs/work-packages/queue/WP-SITE-example.toml").read_text(
+            encoding="utf-8"
+        )
+        self.assertEqual(text, 'id = "WP-SITE-example"\n')
+
+    def test_done_wp_is_reopened_when_the_artifact_still_reports_a_gap(self) -> None:
+        self._write_state(done=["WP-SITE-example"])
+        self._write_closed(["WP-SITE-example"])
+        self._site(["still failing"])
+        self._generate("site", dry_run=False)
+        state = json.loads(
+            (self.root / "docs/work-packages/state.json").read_text(encoding="utf-8")
+        )
+        self.assertNotIn("WP-SITE-example", state["done"])
+        closed = (self.root / "docs/work-packages/closed.toml").read_text(encoding="utf-8")
+        self.assertNotIn("WP-SITE-example", closed)
+        self.assertTrue(
+            (self.root / "docs/work-packages/queue/WP-SITE-example.toml").is_file()
+        )
+
+    def test_closed_registry_entry_is_reopened_even_if_state_lost_it(self) -> None:
+        # State and closed.toml can diverge after a manual edit; the artifact is
+        # the authority: a still-failing site must not stay in closed.toml.
+        self._write_state(done=[])
+        self._write_closed(["WP-SITE-example"])
+        self._site(["still failing"])
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            self._generate("site", dry_run=False)
+        closed = (self.root / "docs/work-packages/closed.toml").read_text(encoding="utf-8")
+        self.assertNotIn("WP-SITE-example", closed)
+        self.assertIn("reopened WP-SITE-example", output.getvalue())
+
+    def test_dry_run_reports_a_reopen_without_mutating_state_or_closed(self) -> None:
+        self._write_state(done=["WP-SITE-example"])
+        self._write_closed(["WP-SITE-example"])
+        self._site(["still failing"])
+        before = (self.root / "docs/work-packages/state.json").read_text(encoding="utf-8")
+        closed_before = (self.root / "docs/work-packages/closed.toml").read_text(encoding="utf-8")
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            self._generate("site", dry_run=True)
+        self.assertIn("reopen WP-SITE-example", output.getvalue())
+        self.assertEqual(
+            (self.root / "docs/work-packages/state.json").read_text(encoding="utf-8"), before
+        )
+        self.assertEqual(
+            (self.root / "docs/work-packages/closed.toml").read_text(encoding="utf-8"),
+            closed_before,
+        )
 
     def test_duplicate_ids_are_not_written_twice(self) -> None:
         self._write("docs/work-packages/user-reports.json", json.dumps([

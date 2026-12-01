@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>intersection observer reveal</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #ffffff; color: #111111;
+    font: 16px/20px monospace; }
+  h1, p { margin: 0; padding: 0; }
+  /* Reproduces the github.com hero: stacked full-width blocks followed by a row of
+     300x202 cards, every block carrying inline `style="opacity:0"` until an
+     IntersectionObserver callback reveals it. */
+  #spacer { height: 179px; }
+  #band-a { height: 183px; background: #0b4f6c; color: #ffffff; }
+  #band-b { height: 200px; background: #7a1f3d; color: #ffffff; }
+  #cards { height: 202px; white-space: nowrap; }
+  .card { display: inline-block; width: 300px; height: 202px; background: #1f7a3d;
+    color: #ffffff; vertical-align: top; }
+  /* Placed outside the 1024x768 viewport on purpose: the callback must report it as
+     not intersecting and leave it hidden. */
+  #band-off { position: absolute; left: 1200px; top: 200px; width: 100px; height: 100px;
+    background: #ff00ff; }
+</style>
+</head>
+<body>
+<div id="spacer"></div>
+<section id="band-a" class="reveal" style="opacity:0"><h1>Hero headline</h1></section>
+<section id="band-b" class="reveal" style="opacity:0"><p>Second hero block</p></section>
+<div id="cards">
+  <div class="card reveal" id="card-1" style="opacity:0">card one</div>
+  <div class="card reveal" id="card-2" style="opacity:0">card two</div>
+  <div class="card reveal" id="card-3" style="opacity:0">card three</div>
+</div>
+<div id="band-off" class="reveal" style="opacity:0"></div>
+<script>
+  (function () {
+    var calls = 0;
+    var seen = 0;
+    var observer = new IntersectionObserver(function (entries) {
+      calls += 1;
+      for (var i = 0; i < entries.length; i += 1) {
+        var entry = entries[i];
+        seen += 1;
+        // Same reveal as the GitHub hero polyfill: turn the block opaque once it
+        // intersects the viewport, then stop tracking it.
+        entry.target.style.setProperty('opacity', entry.isIntersecting ? '1' : '0');
+        entry.target.setAttribute('data-ratio', entry.intersectionRatio.toFixed(2));
+        entry.target.setAttribute('data-intersecting', String(entry.isIntersecting));
+        observer.unobserve(entry.target);
+      }
+      document.body.setAttribute('data-io-calls', String(calls));
+      document.body.setAttribute('data-io-seen', String(seen));
+      document.body.setAttribute('data-io-thresholds', observer.thresholds.join(','));
+      document.body.setAttribute('data-io-margin', observer.rootMargin);
+    });
+    var targets = document.querySelectorAll('.reveal');
+    for (var j = 0; j < targets.length; j += 1) {
+      observer.observe(targets[j]);
+    }
+  })();
+</script>
+</body>
+</html>

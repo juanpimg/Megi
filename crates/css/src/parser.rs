@@ -70,6 +70,7 @@ pub(crate) use chunk2::parse_keyframes_rule;
 pub use chunk2::parse_list_of_declarations;
 #[allow(unused_imports)]
 pub use chunk2::parse_stylesheet;
+pub(crate) use chunk2::parse_stylesheet_from_values;
 #[allow(unused_imports)]
 pub(crate) use chunk2::strip_quotes;
 mod chunk3;

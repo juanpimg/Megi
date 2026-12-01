@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::box_tree::LayoutBox;
+use crate::inline::TextMeasurer;
 use megi_core::geometry::Rect;
 use megi_css::calc::CalcValue;
 use megi_css::{BoxSizing, ComputedStyle, Length, Position};
@@ -290,5 +291,29 @@ pub(crate) fn resolve_offset(
         Length::Px(px) => Some(crate::calc::sanitize(px)),
         Length::Percent(pct) => reference.map(|value| crate::calc::sanitize(value * (pct / 100.0))),
         Length::Auto => None,
+    }
+}
+
+/// Lays out absolutely (and fixed) positioned children once the parent height is known.
+pub(crate) fn layout_out_of_flow_children(
+    layout_box: &mut LayoutBox,
+    pos: PositioningContext,
+    static_positions: &[(usize, f32, f32)],
+    measurer: &dyn TextMeasurer,
+) {
+    for &(index, static_x, static_y) in static_positions {
+        let Some(child) = layout_box.children.get_mut(index) else {
+            continue;
+        };
+        let position = child
+            .style
+            .as_ref()
+            .map_or(Position::Static, |style| style.position);
+        let (cb_rect, cb_height) = if position == Position::Fixed {
+            (pos.viewport, Some(pos.viewport.height))
+        } else {
+            (pos.abs_cb, pos.abs_cb_height)
+        };
+        layout_absolutely_positioned(child, cb_rect, cb_height, static_x, static_y, pos, measurer);
     }
 }

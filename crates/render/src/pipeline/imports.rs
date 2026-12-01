@@ -105,6 +105,12 @@ pub(crate) fn stylesheet_signature(document: &Document) -> u64 {
             }
         }
     }
+    for sheet in document.adopted_style_sheets() {
+        mix(&mut hash, b"A");
+        mix(&mut hash, sheet.css_text().as_bytes());
+        mix(&mut hash, sheet.media().as_bytes());
+        mix(&mut hash, &[u8::from(sheet.disabled())]);
+    }
     hash
 }
 
@@ -126,6 +132,12 @@ pub(crate) fn build_author_stylesheet_collection(
 > {
     let mut collection = megi_css::create_user_agent_style_collection();
     collection.media = media.clone();
+    // WHATWG HTML §15.3.2: with scripting enabled the UA sheet hides `<noscript>`
+    // (`display: none`); its contents are raw text (§13.2.6.4.7) and must not paint.
+    // Expressed here because the `megi-css` UA sheet is unconditional.
+    if options.scripting_enabled() {
+        collection.add_css("noscript { display: none; }", megi_css::Origin::UserAgent);
+    }
     let mut font_faces: Vec<webfonts::LocatedFontFace> = Vec::new();
     let mut summary = StyleSummary {
         external_stylesheets: 0,

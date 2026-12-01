@@ -221,17 +221,16 @@ pub(crate) fn install_browser_features(context: &mut Context) -> Result<(), JsEr
             context,
         )
         .map_err(|error| JsError::Internal(error.to_string()))?;
-    for name in ["EventTarget", "HTMLLinkElement"] {
-        let ctor = FunctionObjectBuilder::new(context.realm(), native(element_illegal_constructor))
-            .name(js_string!(name))
-            .length(0)
-            .constructor(true)
-            .build();
-        context
-            .global_object()
-            .set(js_string!(name), JsValue::from(ctor), false, context)
-            .map_err(|error| JsError::Internal(error.to_string()))?;
-    }
+    // Web IDL §3.7.5: `EventTarget` needs a real `prototype` object so bundles can extend it.
+    context
+        .global_object()
+        .set(
+            js_string!("EventTarget"),
+            build_event_target(context),
+            false,
+            context,
+        )
+        .map_err(|error| JsError::Internal(error.to_string()))?;
     let image_ctor = FunctionObjectBuilder::new(context.realm(), native(image_constructor))
         .name(js_string!("Image"))
         .length(0)
@@ -350,6 +349,12 @@ pub(crate) fn install_browser_features(context: &mut Context) -> Result<(), JsEr
             .length(1)
             .constructor(true)
             .build();
+    let intersection_constructor =
+        FunctionObjectBuilder::new(context.realm(), native(intersection_observer_constructor))
+            .name(js_string!("IntersectionObserver"))
+            .length(1)
+            .constructor(true)
+            .build();
     let worker_constructor =
         FunctionObjectBuilder::new(context.realm(), native(worker_constructor))
             .name(js_string!("Worker"))
@@ -370,6 +375,15 @@ pub(crate) fn install_browser_features(context: &mut Context) -> Result<(), JsEr
         .set(
             js_string!("MutationObserver"),
             JsValue::from(constructor),
+            false,
+            context,
+        )
+        .map_err(|error| JsError::Internal(error.to_string()))?;
+    context
+        .global_object()
+        .set(
+            js_string!("IntersectionObserver"),
+            JsValue::from(intersection_constructor),
             false,
             context,
         )
@@ -674,7 +688,13 @@ pub(crate) fn build_document_object(context: &mut Context) -> JsObject {
     let document_head = pick(context, document_head);
     let title_get = pick(context, document_title_get);
     let title_set = pick(context, document_title_set);
+    let adopted_style_sheets_get = pick(context, document_adopted_style_sheets_get);
+    let adopted_style_sheets_set = pick(context, document_adopted_style_sheets_set);
     let url = pick(context, document_url);
+    // HTML §7.1.1.2: libraries read `document.domain` to derive a cookie domain and throw
+    // when it is nullish, which takes down the whole bundle.
+    let domain_get = pick(context, document_domain_get);
+    let domain_set = pick(context, document_domain_set);
     let ready_state = pick(context, document_ready_state);
     let inline_accessors: Vec<(
         &'static str,
@@ -692,6 +712,8 @@ pub(crate) fn build_document_object(context: &mut Context) -> JsObject {
     // WHATWG DOM: `document.nodeType` is 9 (DOCUMENT_NODE). jQuery's setDocument()
     // gates initialization on `9 === a.nodeType`, so omitting it aborts the library (#1880).
     let node_type = pick(context, node_node_type);
+    // DOM §4.4: `document` is a `Node`, so `document.nodeName` is `#document`.
+    let node_name = pick(context, node_node_name);
     // #2245: document.location (alias of window.location) is read by paywall
     // bundles as `document.location.protocol`.
     let document_location = build_location(context).ok();
@@ -715,6 +737,7 @@ pub(crate) fn build_document_object(context: &mut Context) -> JsObject {
             document_write as fn(&JsValue, &[JsValue], &mut Context) -> JsResult<JsValue>,
         ),
         ("writeln", 1, document_writeln),
+        ("contains", 1, node_contains),
         ("getElementById", 1, document_get_element_by_id),
         ("getElementsByTagName", 1, document_get_elements_by_tag_name),
         (
@@ -780,6 +803,13 @@ pub(crate) fn build_document_object(context: &mut Context) -> JsObject {
         Some(title_set),
         Attribute::all(),
     );
+    // CSSOM §3.1: constructed stylesheets adopted by this document.
+    init.accessor(
+        js_string!("adoptedStyleSheets"),
+        Some(adopted_style_sheets_get),
+        Some(adopted_style_sheets_set),
+        Attribute::all(),
+    );
     init.accessor(
         js_string!("activeElement"),
         Some(active_element),
@@ -805,6 +835,12 @@ pub(crate) fn build_document_object(context: &mut Context) -> JsObject {
         None,
         Attribute::all(),
     );
+    init.accessor(
+        js_string!("nodeName"),
+        Some(node_name),
+        None,
+        Attribute::all(),
+    );
     init.property(
         js_string!("implementation"),
         JsValue::from(implementation),
@@ -817,6 +853,12 @@ pub(crate) fn build_document_object(context: &mut Context) -> JsObject {
         Attribute::all(),
     );
     init.accessor(js_string!("URL"), Some(url), None, Attribute::all());
+    init.accessor(
+        js_string!("domain"),
+        Some(domain_get),
+        Some(domain_set),
+        Attribute::all(),
+    );
     init.accessor(
         js_string!("readyState"),
         Some(ready_state),

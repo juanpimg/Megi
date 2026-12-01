@@ -115,6 +115,8 @@ pub(crate) fn document_write(
             target,
             name: None,
             old_value: None,
+            added: Vec::new(),
+            removed: Vec::new(),
         });
     });
     Ok(JsValue::undefined())
@@ -297,6 +299,28 @@ pub(crate) fn custom_elements_define(
             context,
         )
         .map_err(|error| js_error(error.to_string()))?;
+    // WHATWG HTML §4.13.5: `observedAttributes` is got once per definition, by the
+    // `CustomElementRegistry` wrapper that also runs the WebIDL sequence conversion. The
+    // converted list arrives as the fourth argument so the getter is not observed twice.
+    let mut observed = Vec::new();
+    if let Some(list) = args.get(3).and_then(JsValue::as_object) {
+        let length = list
+            .get(js_string!("length"), context)
+            .ok()
+            .and_then(|value| value.as_number())
+            .filter(|length| length.is_finite() && *length > 0.0)
+            .map_or(0, |length| (length as usize).min(1024));
+        for index in 0..length {
+            if let Ok(item) = list.get(js_string!(format!("{index}")), context)
+                && let Some(text) = item.as_string()
+            {
+                observed.push(text.to_std_string_escaped());
+            }
+        }
+    }
+    let _ = with_context_host(context, |host| {
+        host.custom_element_observed.insert(name.clone(), observed);
+    });
     let candidates = with_context_host(context, |host| upgrade_candidates(host, &local_name))
         .unwrap_or_default();
     for node in candidates {
@@ -315,7 +339,13 @@ pub(crate) fn custom_elements_define(
         // WHATWG Custom Elements §4.2: upgrade reactions reuse the connected element.
         let _ = constructor.construct(&[], Some(&constructor), context);
         let _ = with_context_host(context, |host| host.custom_element_upgrade_target.take());
+        // WHATWG HTML §4.13.5 "upgrade an element" step 9: a successful upgrade of a
+        // connected element enqueues `connectedCallback`.
+        crate::runtime::custom_elements::enqueue_connected(context, node);
     }
+    // Invoking the reactions here matches browsers: `customElements.define()` invokes the
+    // queued upgrade reactions synchronously before it returns.
+    crate::runtime::custom_elements::flush_custom_elements(context)?;
     Ok(JsValue::undefined())
 }
 

@@ -276,3 +276,46 @@ fn mutation_observer_remove_attribute_node_records_old_value() {
         "attributes:data-role:initial"
     );
 }
+
+/// WHATWG DOM §4.3: a `childList` record carries the nodes that were added and removed,
+/// so selector watchers (arrive.js, used by Primer) can resolve what changed. Without the
+/// fields the callback throws `TypeError: cannot convert 'null' or 'undefined' to object`
+/// on `record.addedNodes.length` and the site never mounts.
+#[test]
+fn mutation_observer_child_list_record_exposes_added_and_removed_nodes() {
+    let mut runtime = JsRuntime::new().expect("runtime");
+    runtime
+        .eval(
+            "window.__seen = [];
+             var host = document.createElement('div');
+             document.body.appendChild(host);
+             var obs = new MutationObserver(function (records) {
+                 for (var i = 0; i < records.length; i++) {
+                     __seen.push(records[i].addedNodes.length + '/' + records[i].removedNodes.length);
+                 }
+             });
+             obs.observe(host, { childList: true });
+             window.__added = document.createElement('span');
+             window.__added.textContent = 'x';
+             host.appendChild(__added);",
+            "t",
+        )
+        .expect("append");
+    runtime.run_microtasks().expect("microtasks");
+    assert_eq!(runtime.eval("__seen.join(',')", "t").unwrap(), "1/0");
+    assert_eq!(
+        runtime
+            .eval("String(__seen.length).length > 0 && true", "t")
+            .unwrap(),
+        "true"
+    );
+    runtime
+        .eval(
+            "window.__seen = [];
+             host.removeChild(__added);",
+            "t",
+        )
+        .expect("remove");
+    runtime.run_microtasks().expect("microtasks");
+    assert_eq!(runtime.eval("__seen.join(',')", "t").unwrap(), "0/1");
+}

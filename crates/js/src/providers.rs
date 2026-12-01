@@ -74,6 +74,51 @@ pub type StorageLoadFn = Arc<dyn Fn(StorageKind) -> Vec<(String, String)> + Send
 /// Saves the current entries of one Web Storage area (called after writes).
 pub type StorageSaveFn = Arc<dyn Fn(StorageKind, &[(String, String)]) + Send + Sync>;
 
+/// One `@font-face` rule as the engine's style collection resolved it.
+///
+/// Owned data only: the DAG forbids `js` from importing `fonts`/`render`, so the embedder
+/// translates its own font types into this shape before installing a [`FontProvider`].
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct FontFaceDescriptor {
+    /// The `font-family` descriptor, already unquoted.
+    pub family: String,
+    /// The `src` descriptor text as authored (`url(a.woff2) format("woff2")`), so
+    /// `FontFace.source` can echo it back unchanged.
+    pub source: String,
+    /// The `font-weight` descriptor (`"400"` when the rule omits it).
+    pub weight: String,
+    /// The `font-style` descriptor (`"normal"` when the rule omits it).
+    pub style: String,
+    /// The `unicode-range` descriptor as inclusive code point ranges; an empty vector
+    /// means "not restricted", i.e. the CSS default `U+0-10FFFF`.
+    pub unicode_ranges: Vec<(u32, u32)>,
+}
+
+/// Font pipeline facts behind `document.fonts` (CSS Font Loading §3–§4).
+///
+/// Megi's DAG forbids `js` from importing `fonts`/`render`, so the renderer injects this
+/// pair of closures through [`crate::JsRuntime::set_font_provider`]. Both are read-only and
+/// may re-enter JavaScript, so bindings clone them and drop the host borrow first.
+#[derive(Clone)]
+pub struct FontProvider {
+    /// `@font-face` faces declared by the document, in document order (§4.2). They become
+    /// the CSS-connected entries of the document's `FontFaceSet`.
+    pub declared: Arc<dyn Fn() -> Vec<FontFaceDescriptor> + Send + Sync>,
+    /// Whether the engine can resolve `family` right now (system, bundled or already
+    /// decoded). `false` is the honest answer when the engine cannot vouch for it.
+    pub available: Arc<dyn Fn(&str) -> bool + Send + Sync>,
+}
+
+impl Default for FontProvider {
+    /// The honest "no font facts" provider: no declared faces, nothing resolvable.
+    fn default() -> Self {
+        Self {
+            declared: Arc::new(Vec::new),
+            available: Arc::new(|_| false),
+        }
+    }
+}
+
 /// Reads the `document.cookie` header string for a document URL.
 pub type CookieGetFn = Arc<dyn Fn(&str) -> String + Send + Sync>;
 
@@ -106,6 +151,7 @@ pub(crate) struct HostProviders {
     pub(crate) storage_save: Option<StorageSaveFn>,
     pub(crate) cookie_get: Option<CookieGetFn>,
     pub(crate) cookie_set: Option<CookieSetFn>,
+    pub(crate) font: Option<FontProvider>,
 }
 
 /// Installs the provider slot into `context`.

@@ -18,7 +18,8 @@
 | `tools/test_check_milestone.py` | ✅ implementado | tests del verificador de hitos |
 | `.github/workflows/wp-refill.yml` | ✅ implementado | recompletado diario de la cola |
 | `docs/work-packages/SCHEMA.md` | ✅ implementado | campos, perfiles y ciclo del agente |
-| `docs/work-packages/depth-inventory.toml` | ✅ implementado | inventario real de subsets pendientes |
+| `tools/depth_inventory.py` | ✅ implementado | genera el inventario desde `docs/status/progress.toml`, poda WPs de criterios cerrados (salvo los `in_progress`/`review`) y `--check` mantiene ambos frescos |
+| `docs/work-packages/depth-inventory.toml` | ✅ generado | inventario real de criterios pendientes (no se edita a mano) |
 | `docs/work-packages/queue/` | ✅ generado | WPs validados, uno por archivo TOML |
 | `docs/work-packages/BOARD.md` | ✅ generado | columnas queued/in_progress/review/done |
 | `docs/status/work-packages.html` | ✅ generado | dashboard con métricas reales de cierre |
@@ -46,23 +47,27 @@ Los generadores sólo leen artefactos reales; si faltan, devuelven cero WPs. Cad
 | `site` | `docs/status/real-sites.json` | `results[]` (se omiten los sitios `PASS`) |
 | `fuzz` | `fuzz/artifacts/*.json` | `crashes[]` |
 | `audit` | `docs/audit/coverage.tsv` | filas con `status = pending` |
-| `depth` | `docs/work-packages/depth-inventory.toml` | `[[entry]]` con criterios M0–M12 pendientes |
+| `depth` | `docs/work-packages/depth-inventory.toml` (generado por `tools/depth_inventory.py`) | `[[entry]]` con los criterios que siguen en `pending` |
 | `user` | `docs/work-packages/user-reports.json` o issues abiertas con etiqueta `crash`/`broken_site` vía `gh` | cuerpo del reporte |
 
 El campo `profile` se deriva del `verify_cmd`: `cargo`/WPT/Test262/fuzz son `heavy`; Python/docs/git son `light`. Así una máquina con poco disco puede trabajar sólo con WPs ligeros.
 
+Un WP generado no es inmutable: `wp_generate.py` reescribe su TOML cuando el artefacto cambia y reabre (lo saca de `done` en `state.json`) el que vuelve a fallar. Nunca toca los WPs `in_progress`/`review`, que pertenecen a un agente.
+
 ## Comandos exactos
 
 ```bash
+python3 tools/depth_inventory.py --write   # tras cerrar un criterio en progress.toml
+python3 tools/depth_inventory.py --check
 python3 tools/wp_generate.py --all --dry-run
 python3 tools/wp_generate.py wpt
 python3 tools/wp_plan.py --board --profile light
 python3 tools/wp_plan.py --select --profile light
-python3 tools/wp_plan.py --claim WP-DEPTH-m0-01
-python3 tools/wp_plan.py --done WP-DEPTH-m0-01 --metric "criterio M0#4 cubierto"
+python3 tools/wp_plan.py --claim WP-DEPTH-m5-01
+python3 tools/wp_plan.py --done WP-DEPTH-m5-01 --metric "criterio M5 cubierto"
 python3 tools/wp_dashboard.py --write
 python3 tools/wp_dashboard.py --check
-python3 -m unittest tools.test_wp_schema tools.test_wp_generate tools.test_wp_plan tools.test_wp_dashboard tools.test_check_milestone
+python3 -m unittest tools.test_wp_schema tools.test_wp_generate tools.test_wp_plan tools.test_wp_dashboard tools.test_check_milestone tools.test_depth_inventory
 ```
 
 Cuando se combinan acciones en un mismo comando, `--board` y `--select` se evalúan **después** de `--claim`/`--done`: el tablero muestra el WP recién reservado en `in_progress` o el recién cerrado en `done`.

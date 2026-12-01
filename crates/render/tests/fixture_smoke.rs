@@ -30,7 +30,7 @@ fn every_render_html_fixture_renders_without_fatal_error() {
         .collect();
     names.sort();
     // #2436: `>= 25` let fixtures disappear from the smoke suite unnoticed. The
-    // versioned index is the exact no-break promise: 126 HTML fixtures today.
+    // versioned index is the exact no-break promise: 129 HTML fixtures today.
     let expected: Vec<&str> = FIXTURE_INDEX
         .lines()
         .filter(|line| !line.is_empty())

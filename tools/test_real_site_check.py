@@ -64,6 +64,100 @@ class ClassifyTests(unittest.TestCase):
         self.assertEqual(result, "PASS")
 
 
+class OfflineLimitationTests(unittest.TestCase):
+    """A snapshot vendors only the document; missing subresources and host-dependent
+    performance budgets are documented offline limits, not site degradation."""
+
+    STATS = {
+        "display_items": 4,
+        "status": 200,
+        "warnings": [
+            "skipping script file:///s.js: file not found: /s.js",
+            "skipping image file:///logo.png: file not found: /logo.png",
+            "performance budget: total 7253 > 3s",
+            "layout: overlapping boxes",
+        ],
+        "images_failed": 1,
+        "scripts_failed": 1,
+    }
+
+    def test_offline_limits_are_extracted_and_counters_cleaned(self) -> None:
+        cleaned, limitations, budgets = real_site_check.split_offline_limitations(
+            self.STATS
+        )
+        self.assertEqual(len(limitations), 2)
+        self.assertEqual(budgets, ["performance budget: total 7253 > 3s"])
+        self.assertEqual(cleaned["images_failed"], 0)
+        self.assertEqual(cleaned["scripts_failed"], 0)
+        self.assertEqual(cleaned["warnings"], ["layout: overlapping boxes"])
+
+    def test_unrelated_warning_still_degrades(self) -> None:
+        cleaned, _, _ = real_site_check.split_offline_limitations(self.STATS)
+        self.assertEqual(real_site_check.classify(cleaned, snapshot=True), "DEGRADADO")
+
+    def test_clean_snapshot_with_offline_limits_passes(self) -> None:
+        stats = dict(self.STATS, warnings=[
+            "skipping script file:///s.js: file not found: /s.js",
+            "skipping image file:///logo.png: file not found: /logo.png",
+            "performance budget: total 7253 > 3s",
+        ])
+        cleaned, limitations, budgets = real_site_check.split_offline_limitations(stats)
+        self.assertEqual(len(limitations), 2)
+        self.assertEqual(len(budgets), 1)
+        self.assertEqual(real_site_check.classify(cleaned, snapshot=True), "PASS")
+
+    def test_nonlocal_file_url_is_an_offline_limitation(self) -> None:
+        stats = {
+            "display_items": 4,
+            "status": 200,
+            "warnings": [
+                "skipping image file://thumb.wikimedia.org/x.png: file: URLs can only "
+                "name the local host, got `thumb.wikimedia.org`"
+            ],
+            "images_failed": 1,
+        }
+        cleaned, limitations, budgets = real_site_check.split_offline_limitations(stats)
+        self.assertEqual(len(limitations), 1)
+        self.assertEqual(budgets, [])
+        self.assertEqual(cleaned["images_failed"], 0)
+        self.assertEqual(real_site_check.classify(cleaned, snapshot=True), "PASS")
+
+    def test_snapshot_min_items_only_applies_to_the_offline_mode(self) -> None:
+        stats = {"display_items": 4, "status": 200, "warnings": []}
+        site = {"min_items": 5, "snapshot_min_items": 4}
+        self.assertEqual(real_site_check.classify(stats, site, snapshot=True), "PASS")
+        self.assertEqual(real_site_check.classify(stats, site, snapshot=False), "DEGRADADO")
+
+    def test_render_one_snapshot_publishes_limits_and_skips_the_budget(self) -> None:
+        fake = mock.Mock(returncode=0, stdout=json.dumps({
+            "display_items": 4, "status": 200, "images_failed": 1,
+            "warnings": [
+                "skipping image file:///logo.png: file not found: /logo.png",
+                "performance budget: total 5000 > 3s",
+            ],
+        }), stderr="")
+        with tempfile.TemporaryDirectory() as root:
+            with mock.patch.object(real_site_check.subprocess, "run", return_value=fake):
+                result = real_site_check.render_one(
+                    Path(root), {"id": "x", "snapshot": "x.html"}, live=False
+                )
+        self.assertEqual(result["result"], "PASS")
+        self.assertEqual(result["images_failed"], 0)
+        self.assertEqual(len(result["offline_limitations"]), 1)
+        self.assertEqual(len(result["offline_budget_not_enforced"]), 1)
+
+    def test_snapshot_html_documents_the_offline_limit(self) -> None:
+        result = real_site_check._result(
+            {"id": "x"}, "PASS", self.STATS, "", Path("x.png"), "snap"
+        )
+        result["offline_limitations"] = ["skipping image file:///logo.png"]
+        result["offline_budget_not_enforced"] = ["performance budget: total 5000 > 3s"]
+        html = real_site_check.render_html([result], mode="snapshot")
+        self.assertIn("recurso(s) externos omitidos", html)
+        self.assertIn("presupuesto de rendimiento no evaluado", html)
+        self.assertIn("Modo offline", html)
+
+
 class BlankDomGateTests(unittest.TestCase):
     """#2269: JS may run cleanly yet leave an empty post-script DOM (SPA blank)."""
 
@@ -199,6 +293,20 @@ class FailureReasonTests(unittest.TestCase):
                 self.assertTrue(reasons, f"{expected} must fail the command")
                 self.assertTrue(any(expected in reason for reason in reasons), reasons)
 
+    def test_snapshot_min_items_is_used_offline(self) -> None:
+        site = {"id": "x", "name": "x.example", "min_items": 5, "snapshot_min_items": 4}
+        result = {
+            "id": "x", "name": "x.example", "result": "PASS", "display_items": 4,
+            "status": 200, "warnings": [], "images_failed": 0,
+            "scripts_failed": 0, "console_errors": 0,
+        }
+        self.assertEqual(
+            real_site_check.failure_reasons([site], [result], snapshot=True), []
+        )
+        self.assertTrue(
+            real_site_check.failure_reasons([site], [result], snapshot=False)
+        )
+
     def test_clean_pass_site_has_no_failure_reasons(self) -> None:
         site = {"id": "x", "name": "x.example", "min_items": 1}
         result = {
@@ -243,7 +351,7 @@ class RenderCommandTests(unittest.TestCase):
 
 
 class ReleaseFlagTests(unittest.TestCase):
-    """M2-RELEASE-REMEASURE: --release is an additive, opt-in cargo flag."""
+    """M2-RELEASE-REMEASURE: live production timings use release; --debug opts out."""
 
     @staticmethod
     def _expected_command(release: bool) -> list[str]:
@@ -294,6 +402,40 @@ class ReleaseFlagTests(unittest.TestCase):
         command = run.call_args.args[0]
         self.assertEqual(command[:6], ["cargo", "run", "--release", "-q", "-p", "megi-render"])
         self.assertNotIn("--release", command[command.index("--") + 1 :])
+
+    def test_live_defaults_to_release_and_debug_opts_out(self) -> None:
+        fake = mock.Mock(
+            returncode=0,
+            stdout='{"display_items": 5, "warnings": [], "status": 200}',
+            stderr="",
+        )
+        with tempfile.TemporaryDirectory() as root:
+            manifest = Path(root) / "docs/status/real_sites.toml"
+            manifest.parent.mkdir(parents=True, exist_ok=True)
+            manifest.write_text(
+                '[[site]]\nid = "x"\nname = "X"\nurl = "https://example.com"\n',
+                encoding="utf-8",
+            )
+            with mock.patch.object(real_site_check.subprocess, "run", return_value=fake) as run:
+                self.assertEqual(real_site_check.main(["--live", "--root", root]), 0)
+            release_command = run.call_args.args[0]
+            payload = json.loads(
+                (Path(root) / "docs/status/real-sites.json").read_text(encoding="utf-8")
+            )
+            with mock.patch.object(real_site_check.subprocess, "run", return_value=fake) as run:
+                self.assertEqual(
+                    real_site_check.main(["--live", "--debug", "--root", root]), 0
+                )
+            debug_command = run.call_args.args[0]
+        self.assertIn("--release", release_command)
+        self.assertEqual(payload["profile"], "release")
+        self.assertNotIn("--release", debug_command)
+
+    def test_release_and_debug_are_mutually_exclusive(self) -> None:
+        with self.assertRaises(SystemExit) as raised:
+            with contextlib.redirect_stderr(io.StringIO()):
+                real_site_check.main(["--live", "--release", "--debug"])
+        self.assertEqual(raised.exception.code, 2)
 
 
 class RobustnessTests(unittest.TestCase):
@@ -566,6 +708,80 @@ class RefreshHashesTests(unittest.TestCase):
                 with self.assertRaises(SystemExit) as caught:
                     real_site_check.main(["--refresh-hashes", "--root", root])
             self.assertIn("error:", str(caught.exception))
+
+
+class LiveOnlySiteTests(unittest.TestCase):
+    """A site without a vendored snapshot is measured against the network only."""
+
+    @staticmethod
+    def _fake() -> mock.Mock:
+        return mock.Mock(
+            returncode=0,
+            stdout='{"display_items": 5, "warnings": [], "status": 200}',
+            stderr="",
+        )
+
+    def _manifest(self, root: str) -> None:
+        manifest = Path(root) / "docs/status/real_sites.toml"
+        manifest.parent.mkdir(parents=True, exist_ok=True)
+        manifest.write_text(
+            '[[site]]\nid = "snap"\nname = "Snap"\nurl = "https://example.com"\n'
+            'snapshot = "snap.html"\nmin_items = 1\n'
+            '\n[[site]]\nid = "liveonly"\nname = "Live"\nurl = "https://example.org"\n'
+            'min_items = 1\n',
+            encoding="utf-8",
+        )
+
+    def test_snapshot_mode_skips_live_only_sites(self) -> None:
+        with tempfile.TemporaryDirectory() as root:
+            self._manifest(root)
+            with mock.patch.object(
+                real_site_check.subprocess, "run", return_value=self._fake()
+            ) as run:
+                with contextlib.redirect_stderr(io.StringIO()) as errors:
+                    rc = real_site_check.main(["--root", root])
+            payload = json.loads(
+                (Path(root) / "docs/status/real-sites.json").read_text(encoding="utf-8")
+            )
+            html = (Path(root) / "docs/status/real-sites.html").read_text(encoding="utf-8")
+        self.assertEqual(rc, 0)
+        self.assertEqual(run.call_count, 1, "a live-only site must not be rendered offline")
+        self.assertEqual([item["id"] for item in payload["results"]], ["snap"])
+        self.assertEqual(payload["skipped_live_only"], ["liveonly"])
+        self.assertIn("live-only", errors.getvalue())
+        self.assertIn("1 solo se pueden medir contra la red", html)
+
+    def test_live_mode_renders_every_site(self) -> None:
+        with tempfile.TemporaryDirectory() as root:
+            self._manifest(root)
+            with mock.patch.object(
+                real_site_check.subprocess, "run", return_value=self._fake()
+            ) as run:
+                rc = real_site_check.main(["--live", "--root", root])
+            payload = json.loads(
+                (Path(root) / "docs/status/real-sites.json").read_text(encoding="utf-8")
+            )
+        self.assertEqual(rc, 0)
+        self.assertEqual(run.call_count, 2)
+        self.assertNotIn("skipped_live_only", payload)
+
+    def test_render_one_rejects_a_live_only_site_offline(self) -> None:
+        with tempfile.TemporaryDirectory() as root:
+            with self.assertRaises(ValueError):
+                real_site_check.render_one(Path(root), {"id": "x"}, live=False)
+
+    def test_failure_reasons_match_by_id_when_results_are_a_subset(self) -> None:
+        # Positional pairing would compare "snap" against the live-only site's thresholds.
+        sites = [
+            {"id": "liveonly", "name": "Live", "min_items": 50},
+            {"id": "snap", "name": "Snap", "min_items": 1},
+        ]
+        result = {
+            "id": "snap", "name": "Snap", "result": "PASS", "display_items": 5,
+            "status": 200, "warnings": [], "images_failed": 0,
+            "scripts_failed": 0, "console_errors": 0,
+        }
+        self.assertEqual(real_site_check.failure_reasons(sites, [result]), [])
 
 
 if __name__ == "__main__":

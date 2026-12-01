@@ -1,8 +1,15 @@
 #!/usr/bin/env python3
 """Validate the visual-parity baseline against the real-site manifest (Python only).
 
-Checks that every site in ``docs/status/real_sites.toml`` has a metrics entry
-and that each entry follows the schema produced by ``tools/visual_parity.py``.
+Checks that every snapshot-backed site in ``docs/status/real_sites.toml`` has a
+metrics entry and that each entry follows the schema produced by
+``tools/visual_parity.py``.
+
+The baseline is measured from the vendored copies under
+``tests/fixtures/real-sites/`` (see ``docs/VISUAL-PARITY.md``), so only sites
+that declare a ``snapshot`` can have a reproducible entry. Live-only sites
+(no ``snapshot``) are measured against the network and therefore have no
+baseline; the manifest may grow with them without invalidating this file.
 
 Usage:
     python3 tools/check_parity_schema.py
@@ -35,15 +42,21 @@ def validate(baseline: dict, manifest: dict) -> list[str]:
     if not isinstance(baseline, dict):
         return ["baseline must be a JSON object"]
 
-    expected_ids = {str(site.get("id")) for site in manifest.get("site", [])}
-    if not expected_ids:
+    sites = manifest.get("site", [])
+    if not sites:
         problems.append("manifest has no [[site]] entries")
+    # Only snapshot-backed sites can be captured deterministically, so only they
+    # belong in the baseline (live-only sites have no vendored HTML to compare).
+    expected_ids = {str(site.get("id")) for site in sites if "snapshot" in site}
+    all_ids = {str(site.get("id")) for site in sites}
     for site_id in sorted(expected_ids - baseline.keys()):
         problems.append(f"{site_id}: missing from baseline")
 
     for site, metrics in baseline.items():
-        if site not in expected_ids:
+        if site not in all_ids:
             problems.append(f"{site}: not present in the real-site manifest")
+        elif site not in expected_ids:
+            problems.append(f"{site}: not snapshot-backed, so it cannot carry a baseline entry")
         if not isinstance(metrics, dict):
             problems.append(f"{site}: metrics must be an object")
             continue

@@ -150,6 +150,22 @@ fn is_combining_mark(ch: char) -> bool {
     )
 }
 
+/// A face registered under a CSS `@font-face` family alias.
+///
+/// `unicode_ranges` is the parsed `unicode-range` descriptor of the same rule
+/// (CSS Fonts 4 §4.5); an empty slice means the face covers every codepoint.
+#[derive(Clone, Debug)]
+pub(crate) struct AliasFace {
+    pub(crate) id: fontdb::ID,
+    pub(crate) unicode_ranges: Arc<[(u32, u32)]>,
+}
+
+/// The `unicode-range` value for the initial descriptor `U+0-10FFFF`: the face
+/// covers every codepoint (used when the descriptor is absent or invalid).
+pub(crate) fn all_codepoints() -> Arc<[(u32, u32)]> {
+    Arc::from([])
+}
+
 /// A database of system and explicitly loaded font faces.
 ///
 /// # Selection contract
@@ -175,8 +191,9 @@ pub struct FontDatabase {
     fallback_cache: Mutex<FallbackChainMap>,
     order: Vec<fontdb::ID>,
     /// CSS `@font-face` family aliases (lowercased) → faces registered under that name,
-    /// regardless of the families in the font's own `name` table.
-    aliases: HashMap<String, Vec<fontdb::ID>>,
+    /// regardless of the families in the font's own `name` table. Each entry keeps the
+    /// rule's `unicode-range` so selection can filter faces per codepoint.
+    aliases: HashMap<String, Vec<AliasFace>>,
     /// Content-dedup map: `(byte_len, fnv1a_64)` → registered `fontdb::ID` lists (#497).
     loaded_hashes: HashMap<(usize, u64), Vec<Vec<fontdb::ID>>>,
     loaded_bytes: usize,

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>grid rows spanned by every item inside an overflow hidden viewport</title>
+<style>
+  /* Mirrors github.com `.DataMarquee__viewport` / `.DataMarquee__track` /
+     `.DataMarquee__block`: a column-flow grid whose items span two implicit rows,
+     wrapped in a plain block with `overflow: hidden`. */
+  body {
+    margin: 0;
+    background: #ffffff;
+    color: #0b0b0b;
+    font: 16px/1.25 sans-serif;
+  }
+  .viewport {
+    overflow: hidden;
+  }
+  .track {
+    display: grid;
+    grid-auto-flow: column;
+    width: max-content;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .block {
+    display: grid;
+    grid-row: 1 / span 2;
+    border-block: 1px solid #d0d7de;
+    padding: 8px;
+  }
+  .label {
+    align-self: center;
+    font-size: 12px;
+  }
+  .value {
+    align-self: start;
+    font-size: 20px;
+  }
+</style>
+</head>
+<body>
+<section id="section">
+  <div class="viewport" id="viewport">
+    <ul class="track" id="track">
+      <li class="block" id="block-a"><span class="label">HOSTING</span><span class="value">225M+ developers</span></li>
+      <li class="block" id="block-b"><span class="label">CODE</span><span class="value">1B+ pull requests</span></li>
+    </ul>
+  </div>
+</section>
+</body>
+</html>

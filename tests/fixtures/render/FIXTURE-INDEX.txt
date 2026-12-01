@@ -21,6 +21,8 @@ console_messages.html
 container_queries.html
 container_queries_named.html
 css_state.html
+custom_element_hero_reveal.html
+dsd_slot.html
 filter_effects.html
 find.html
 flex_column.html
@@ -37,6 +39,7 @@ grid_content.html
 grid_dense.html
 grid_rows.html
 grid_span.html
+grid_span_rows_overflow.html
 hero_cta.html
 hn_title_mojibake.html
 hn_votearrow.html
@@ -44,6 +47,7 @@ image_formats.html
 image_scaled.html
 image_set.html
 images.html
+intersection_observer_reveal.html
 jpeg_gif.html
 js_console.html
 js_create.html
@@ -90,12 +94,14 @@ rust_nav.html
 script_errors.html
 spa_dom_mutation.html
 sticky_offsets.html
+style_declaration_reveal.html
 svg_background.html
 svg_corrupt.html
 svg_img.html
 svg_inline_block.html
 svg_inline_class.html
 svg_inline_corrupt.html
+svg_inline_css_box.html
 svg_inline_current_color.html
 svg_inline_current_color_class.html
 svg_inline_current_color_nested.html

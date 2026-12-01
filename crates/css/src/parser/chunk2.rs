@@ -77,7 +77,19 @@ pub fn consume_stylesheet_contents(stream: &mut TokenStream) -> Vec<Rule> {
 /// rule are ignored, per CSS Cascading and Inheritance Level 4 §6.4.3. No I/O is performed.
 pub fn parse_stylesheet(input: &str) -> Stylesheet {
     let mut stream = TokenStream::from_input(input);
-    let rules = consume_stylesheet_contents(&mut stream);
+    finish_stylesheet(consume_stylesheet_contents(&mut stream))
+}
+
+/// Parses a stylesheet from component values that were already tokenized.
+///
+/// Used for nested at-rule blocks: their values are already component values, so
+/// serializing them back to text and tokenizing again is pure overhead.
+pub fn parse_stylesheet_from_values(values: &[ComponentValue]) -> Stylesheet {
+    let mut stream = TokenStream::from_component_values(values);
+    finish_stylesheet(consume_stylesheet_contents(&mut stream))
+}
+
+fn finish_stylesheet(rules: Vec<Rule>) -> Stylesheet {
     let mut imports: Vec<crate::rule::ImportRule> = Vec::new();
     let mut font_faces: Vec<crate::rule::FontFaceRule> = Vec::new();
     let mut keyframes: Vec<crate::rule::KeyframesRule> = Vec::new();
@@ -184,7 +196,7 @@ pub(crate) fn parse_keyframe_offsets(selector: &str) -> Option<Vec<f32>> {
 
 /// Parses an `@font-face` at-rule (CSS Fonts 4 §4.1). Missing `font-family`/`src` or a
 /// `src` with no usable URL makes the rule invalid (returns `None`), and unknown
-/// descriptors (`font-display`, `unicode-range`, ...) are ignored.
+/// descriptors (`font-display`, `size-adjust`, ...) are ignored.
 pub(crate) fn parse_font_face_rule(at: &AtRule) -> Option<crate::rule::FontFaceRule> {
     let block = at.block.as_ref()?;
     let text = serialize_component_values(&block.values);
@@ -193,6 +205,7 @@ pub(crate) fn parse_font_face_rule(at: &AtRule) -> Option<crate::rule::FontFaceR
     let mut sources: Vec<(String, String)> = Vec::new();
     let mut weight = String::from("400");
     let mut style = String::from("normal");
+    let mut unicode_ranges: Vec<(u32, u32)> = Vec::new();
     for declaration in declarations {
         let name = declaration.name.to_ascii_lowercase();
         match name.as_str() {
@@ -205,6 +218,12 @@ pub(crate) fn parse_font_face_rule(at: &AtRule) -> Option<crate::rule::FontFaceR
             "src" => sources = parse_font_sources(&declaration.value),
             "font-weight" => weight = normalize_font_weight(declaration.raw_value.trim()),
             "font-style" => style = declaration.raw_value.trim().to_ascii_lowercase(),
+            "unicode-range" => {
+                // CSS Fonts 4 §4.5: an invalid descriptor is ignored as a whole,
+                // leaving the initial range `U+0-10FFFF` (every codepoint).
+                unicode_ranges =
+                    parse_unicode_range_descriptor(&declaration.value).unwrap_or_default();
+            }
             _ => {}
         }
     }
@@ -217,7 +236,40 @@ pub(crate) fn parse_font_face_rule(at: &AtRule) -> Option<crate::rule::FontFaceR
         sources,
         weight,
         style,
+        unicode_ranges,
     })
+}
+
+/// Parses the value of a `unicode-range` descriptor (CSS Fonts 4 §4.5).
+///
+/// The value must be a comma-separated list of `<unicode-range-token>`s. Returns
+/// `None` when the descriptor is invalid: any other component, a trailing or
+/// leading comma, `start > end`, or an interval past `U+10FFFF`.
+fn parse_unicode_range_descriptor(values: &[ComponentValue]) -> Option<Vec<(u32, u32)>> {
+    let mut ranges = Vec::new();
+    let mut expect_range = true;
+    for value in values {
+        match value {
+            ComponentValue::PreservedToken(CssToken::Whitespace) => {}
+            ComponentValue::PreservedToken(CssToken::UnicodeRange { start, end })
+                if expect_range =>
+            {
+                if start > end || *end > 0x10FFFF {
+                    return None;
+                }
+                ranges.push((*start, *end));
+                expect_range = false;
+            }
+            ComponentValue::PreservedToken(CssToken::Comma) if !expect_range => {
+                expect_range = true;
+            }
+            _ => return None,
+        }
+    }
+    if expect_range || ranges.is_empty() {
+        return None;
+    }
+    Some(ranges)
 }
 
 pub(crate) fn strip_quotes(value: &str) -> String {
@@ -256,6 +308,27 @@ pub(crate) fn function_string_argument(
     None
 }
 
+/// Reads the argument of a `format()` function: a `<string>` or a bare `<ident>` keyword.
+///
+/// CSS Fonts 4 §4.3.1: `<font-format> = [ <string> | collection | embedded-opentype |
+/// opentype | svg | truetype | woff | woff2 ]`, so `format(woff2)` and `format("woff2")`
+/// carry the same information. Returning the keyword keeps the render layer able to
+/// distinguish "no hint" (empty) from "unknown format" (parse error for that candidate).
+pub(crate) fn font_format_argument(
+    values: &[crate::component_value::ComponentValue],
+) -> Option<String> {
+    use crate::component_value::ComponentValue;
+    use crate::token::CssToken;
+    for value in values {
+        if let ComponentValue::PreservedToken(token) = value
+            && let CssToken::String(text) | CssToken::Ident(text) = token
+        {
+            return Some(text.clone());
+        }
+    }
+    None
+}
+
 /// Parses the `src` descriptor into `(url, format)` entries in authored order.
 pub(crate) fn parse_font_sources(
     values: &[crate::component_value::ComponentValue],
@@ -272,7 +345,7 @@ pub(crate) fn parse_font_sources(
                 }
             }
             ComponentValue::Function(function) if function.name.eq_ignore_ascii_case("format") => {
-                let format = function_string_argument(&function.values).unwrap_or_default();
+                let format = font_format_argument(&function.values).unwrap_or_default();
                 if let Some(url) = pending_url.take() {
                     sources.push((url, format));
                 }

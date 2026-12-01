@@ -143,7 +143,13 @@ pub(crate) fn install_globals(context: &mut Context) -> Result<(), JsError> {
             },
         },
     );
+    crate::runtime::install_cssom(context)?;
     install_gap_apis(context)?;
+    // CSS Font Loading §4: `document.fonts` is part of the document surface, so it is
+    // installed here — after the gap-API prelude, which builds `Document.prototype` —
+    // and in every scripting configuration (the set is empty when no font provider is
+    // injected, which is a legal state per §3.1).
+    crate::runtime::install_fonts(context)?;
     use crate::runtime::service_worker::{
         CachedResponse, MAX_CACHE_ENTRIES, SwOps, SwRegistration, SwRequest,
     };

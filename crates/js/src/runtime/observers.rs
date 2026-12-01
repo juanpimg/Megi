@@ -2,9 +2,15 @@ use super::*;
 
 // MutationObserver bindings (split verbatim from the former monolithic observers.rs).
 mod delivery;
+mod intersection;
+mod intersection_entry;
+mod intersection_geometry;
 mod registration;
 
 pub(crate) use delivery::*;
+pub(crate) use intersection::*;
+pub(crate) use intersection_entry::*;
+pub(crate) use intersection_geometry::*;
 pub(crate) use registration::*;
 
 #[cfg(test)]

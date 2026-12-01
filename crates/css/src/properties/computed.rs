@@ -4,6 +4,8 @@ use std::collections::HashMap;
 
 use crate::rule::Declaration;
 
+use super::declarations::Declarations;
+
 use super::calc::*;
 use super::parse::*;
 use super::values::*;

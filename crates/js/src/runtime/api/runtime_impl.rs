@@ -157,8 +157,15 @@ impl JsRuntime {
             }
         };
         if result.is_ok() {
+            // WHATWG HTML §8.1.6.3: at the microtask checkpoint, promises that are
+            // still rejected with no handler attached become observable failures
+            // instead of disappearing (ECMA-262 §27.2.1.6.2 tracking).
+            let _ = crate::events::report_unhandled_rejections(&mut self.context);
             let delivered = deliver_mutation_records(&mut self.context);
             delivered?;
+            // IntersectionObserver entries are delivered on the same deterministic
+            // checkpoint, with geometry from the layout provider (W3C IO §3.2).
+            deliver_intersection_entries(&mut self.context)?;
             if let Err(error) = self.run_worker_tasks(64) {
                 self.report_worker_delivery_error(error, "<worker tasks>");
             }

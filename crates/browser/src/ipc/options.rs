@@ -139,6 +139,8 @@ pub struct IpcRenderOptions {
     pub max_total_css_bytes: usize,
     pub max_import_depth: usize,
     pub max_images: usize,
+    /// Inline-SVG replacement budget; independent of `max_images` (#2250).
+    pub max_inline_svgs: usize,
     pub max_image_bytes: usize,
     pub max_total_image_bytes: usize,
     pub max_image_dim: Option<u32>,
@@ -204,6 +206,7 @@ impl IpcRenderOptions {
             max_total_css_bytes: options.max_total_css_bytes,
             max_import_depth: options.max_import_depth,
             max_images: options.max_images,
+            max_inline_svgs: options.max_inline_svgs,
             max_image_bytes: options.max_image_bytes,
             max_total_image_bytes: options.max_total_image_bytes,
             max_image_dim: options.max_image_dim,
@@ -244,6 +247,7 @@ impl IpcRenderOptions {
             max_total_css_bytes: self.max_total_css_bytes,
             max_import_depth: self.max_import_depth,
             max_images: self.max_images,
+            max_inline_svgs: self.max_inline_svgs,
             max_image_bytes: self.max_image_bytes,
             max_total_image_bytes: self.max_total_image_bytes,
             max_image_dim: self.max_image_dim,
@@ -315,6 +319,7 @@ mod tests {
             cookie_jar: Some(shared),
             origin: Some("https://app.example".to_owned()),
             max_images: 7,
+            max_inline_svgs: 5,
             max_document_bytes: 123_456,
             device_pixel_ratio: 2.0,
             ..RenderOptions::default()
@@ -330,6 +335,7 @@ mod tests {
         assert!(restored.cookies);
         assert_eq!(restored.origin.as_deref(), Some("https://app.example"));
         assert_eq!(restored.max_images, 7);
+        assert_eq!(restored.max_inline_svgs, 5);
         assert_eq!(restored.max_document_bytes, 123_456);
         assert_eq!(restored.device_pixel_ratio, 2.0);
         let restored_jar = restored.cookie_jar.expect("cookie jar restored");

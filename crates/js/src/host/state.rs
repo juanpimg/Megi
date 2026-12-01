@@ -76,6 +76,9 @@ pub(crate) struct Host {
     pub cookies_fallback: Vec<FallbackCookie>,
     /// MutationObserver registrations and per-observer pending records.
     pub observers: Vec<ObserverRegistration>,
+    /// IntersectionObserver registrations (W3C IO §3); entries are computed from the
+    /// layout provider at delivery time instead of on layout changes.
+    pub intersection_observers: Vec<IntersectionObserverRegistration>,
     /// Observed target `NodeId` -> `(observer_index_in_observers, target_options)` index (#1134).
     pub observer_index: HashMap<NodeId, Vec<(usize, ObserverTarget)>>,
     /// Currently focused element (best-effort `focus()`/`blur()` bookkeeping).
@@ -188,6 +191,51 @@ pub(crate) struct Host {
     pub max_websockets: usize,
     /// Pure-Rust W3C WebAssembly Core 1.0 MVP module/instance/memory arena (M4#6).
     pub(crate) wasm: crate::runtime::wasm::WasmRegistry,
+    /// `document.domain` relaxation installed by the setter (HTML §7.1.1.2). `None`
+    /// means the origin is untouched and the effective domain is the URL host.
+    pub domain_override: Option<String>,
+    /// Promises rejected while no handler was attached (ECMA-262 §27.2.1.6.2). The
+    /// microtask checkpoint drains this list into `unhandledrejection` reports
+    /// (WHATWG HTML §8.1.6.3); `Handle` removes an entry, so a late `.catch()` is not
+    /// reported.
+    pub(crate) unhandled_rejections:
+        Vec<boa_engine::JsObject<boa_engine::builtins::promise::Promise>>,
+    /// `observedAttributes` of every definition (custom element `attributeChangedCallback`
+    /// filtering, WHATWG HTML §4.13.5 step 5 of "enqueue a custom element callback").
+    pub(crate) custom_element_observed: std::collections::HashMap<String, Vec<String>>,
+    /// The custom element reaction queue (WHATWG HTML §4.13.5 "element queue"). Reactions
+    /// are enqueued by the upgrade algorithm and by the insertion/removal/attribute steps,
+    /// then invoked at the outermost mutation boundary so callbacks never re-enter the DOM
+    /// operations that produced them.
+    pub(crate) custom_element_reactions: std::collections::VecDeque<CustomElementReaction>,
+    /// Nesting depth of [`crate::runtime::node_methods::flush_custom_elements`]: a callback
+    /// that mutates the DOM only enqueues, and the outermost flush drains the queue.
+    pub(crate) custom_element_reaction_depth: usize,
+    /// Set once a reaction is dropped because the queue cap was reached, so a pathological
+    /// page gets a single warning instead of one per dropped reaction.
+    pub(crate) custom_element_queue_warned: bool,
+    /// Sheets adopted into a shadow root (`ShadowRoot.adoptedStyleSheets`, CSSOM §3.1).
+    /// Keyed by the shadow root node so `[SameObject]` identity and length survive a
+    /// round trip; the engine has no shadow cascade, so these never reach the author
+    /// collection (see `crates/js/src/runtime/cssom/adopted.rs`).
+    pub(crate) shadow_adopted_sheets: std::collections::HashMap<NodeId, Vec<boa_engine::JsValue>>,
+}
+
+/// One queued custom element reaction (WHATWG HTML §4.13.5 "custom element reactions").
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) enum CustomElementReaction {
+    /// The element's `connectedCallback`.
+    Connected(megi_core::NodeId),
+    /// The element's `disconnectedCallback`.
+    Disconnected(megi_core::NodeId),
+    /// The element's `attributeChangedCallback(localName, oldValue, newValue)`; `None`
+    /// means the attribute was absent (passed to JS as `null`, per DOM §4.9.1).
+    AttributeChanged {
+        node: megi_core::NodeId,
+        name: String,
+        old: Option<String>,
+        value: Option<String>,
+    },
 }
 
 /// One cookie in the fallback jar used when no [`CookieProvider`] is installed.

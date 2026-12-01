@@ -2,10 +2,12 @@ use super::*;
 
 // DOM document bindings (split verbatim from the former monolithic document.rs).
 mod cookies;
+mod domain;
 mod parse;
 mod query;
 
 pub(crate) use cookies::*;
+pub(crate) use domain::*;
 pub(crate) use parse::*;
 pub(crate) use query::*;
 

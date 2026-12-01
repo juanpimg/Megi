@@ -27,7 +27,7 @@ pub(crate) mod round19_tests {
             .zip(declarations.iter())
             .map(|((name, _), declaration)| (*name, declaration))
             .collect();
-        compute_grid(&entries, 16.0, 16.0)
+        compute_grid(&Declarations::new(entries.iter().copied()), 16.0, 16.0)
     }
 
     #[test]
@@ -114,7 +114,7 @@ pub(crate) mod round22_tests {
             .zip(declarations.iter())
             .map(|((name, _), declaration)| (*name, declaration))
             .collect();
-        compute_grid(&entries, 16.0, 16.0)
+        compute_grid(&Declarations::new(entries.iter().copied()), 16.0, 16.0)
     }
 
     #[test]

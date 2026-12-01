@@ -25,7 +25,9 @@ class ValidateTests(unittest.TestCase):
         self.root = Path(self.tmp.name)
         status = self.root / "docs/status"
         status.mkdir(parents=True)
-        (status / "real_sites.toml").write_text('[[site]]\nid = "example"\n', encoding="utf-8")
+        (status / "real_sites.toml").write_text(
+            '[[site]]\nid = "example"\nsnapshot = "example.html"\n', encoding="utf-8"
+        )
         image = status / "real-sites/example.png"
         image.parent.mkdir()
         image.write_bytes(b"png-bytes")
@@ -95,6 +97,32 @@ class ValidateTests(unittest.TestCase):
         data["results"][0]["png_md5"] = "0" * 32
         self._save(data)
         self.assertTrue(any("png_md5 mismatch" in p for p in checker.validate(self.root)))
+
+    def _add_live_only_site(self) -> None:
+        manifest = self.root / "docs/status/real_sites.toml"
+        manifest.write_text(
+            manifest.read_text(encoding="utf-8")
+            + '\n[[site]]\nid = "liveonly"\nurl = "https://example.org"\n',
+            encoding="utf-8",
+        )
+
+    def test_live_only_site_is_not_required_offline(self) -> None:
+        # A site with no vendored snapshot cannot appear in a snapshot report.
+        self._add_live_only_site()
+        self.assertEqual(checker.validate(self.root), [])
+
+    def test_live_report_must_cover_live_only_sites(self) -> None:
+        self._add_live_only_site()
+        data = self._report()
+        data["mode"] = "live"
+        self._save(data)
+        self.assertIn("liveonly: missing from real-sites.json", checker.validate(self.root))
+
+    def test_expected_ids_follow_the_report_mode(self) -> None:
+        sites = [{"id": "a", "snapshot": "a.html"}, {"id": "b"}]
+        self.assertEqual(checker.expected_ids(sites, "snapshot"), {"a"})
+        self.assertEqual(checker.expected_ids(sites, "live"), {"a", "b"})
+        self.assertEqual(checker.expected_ids(sites, "bogus"), {"a", "b"})
 
     def test_site_missing_from_report_is_reported(self) -> None:
         self._save({"mode": "snapshot", "results": []})

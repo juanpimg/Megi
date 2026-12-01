@@ -110,6 +110,7 @@ mod alignment;
 mod min_auto;
 mod nav_wrap;
 mod placement;
+mod stretch;
 
 #[test]
 fn wiki_header_flex_ignores_float_on_items() {

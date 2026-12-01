@@ -8,8 +8,8 @@ itself (how to report a vulnerability) lives in [`SECURITY.md`](../SECURITY.md).
 
 > **Status**: the harness is wired into CI via
 > [`.github/workflows/fuzz-nightly.yml`](../.github/workflows/fuzz-nightly.yml). The
-> scheduled/dispatch run executes **34 harnesses** in the ASan matrix plus **9** in the
-> UBSan smoke matrix (43 scheduled entries over **34** `[[bin]]` targets in
+> scheduled/dispatch run executes **34 harnesses** in the ASan matrix plus **10** in the
+> UBSan smoke matrix (44 scheduled entries over **34** `[[bin]]` targets in
 > `fuzz/Cargo.toml`; all 34 targets now appear in the ASan matrix, including `charset` (#1647)) under the default libFuzzer **AddressSanitizer** build
 > (10 minutes for 10 critical parsers/decoders and 5 minutes for the remaining 24), and a
 > short **UndefinedBehaviorSanitizer (UBSan)** smoke pass on representative targets. Pull
@@ -59,7 +59,7 @@ fuzz/
 │   └── woff2_decode.rs       # WOFF2/@font-face decode/validation path
 ├── src/lib.rs          # shared helpers (`megi_fuzz`): RIFF/WebP envelope, lossy
 │                       #   char-boundary-safe text, length-prefixed part framing
-└── corpus/<target>/    # versioned seed inputs (small, hand-written where present; 180 files total)
+└── corpus/<target>/    # versioned seed inputs (small, hand-written where present; 199 files total)
 ```
 
 `fuzz/` deliberately has its own empty `[workspace]` table: it must not join the root
@@ -275,7 +275,7 @@ Known non-crashes (do not report): the 3 `xmlViolation` tokenizer failures are d
   the same policy.
 
 Notes:
-- 34 harnesses exist in `fuzz/fuzz_targets/` (34 `[[bin]]` targets) and 195 seed corpus files
+- 34 harnesses exist in `fuzz/fuzz_targets/` (34 `[[bin]]` targets) and 199 seed corpus files
   are tracked under `fuzz/corpus/<target>/` (including the four `ipc_response` seeds for
   generation progression and `u64` saturation, #2418, and 19 new rejection-branch seeds,
   #2426). The scheduled workflow has 34 ASan matrix entries (10 at 600 s, 24 at 300 s) plus

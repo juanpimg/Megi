@@ -261,4 +261,17 @@ impl JsRuntime {
             .expect("JavaScript host installed in context")
             .cookie_provider = Some(provider);
     }
+
+    /// Installs the provider behind `document.fonts` (CSS Font Loading §3–§4).
+    ///
+    /// `declared` reports the document's `@font-face` rules in document order — those become
+    /// the CSS-connected `FontFace`s of the set — and `available` answers whether the engine
+    /// can resolve a family without a swap, which is what `check()` and `FontFace.load()`
+    /// report. Without a provider the set is empty and nothing is resolvable, which is the
+    /// honest answer: `document.fonts.ready` still fulfils.
+    pub fn set_font_provider(&mut self, provider: crate::providers::FontProvider) {
+        let slot = crate::providers::providers_mut(&mut self.context)
+            .expect("provider slot installed while building the realm");
+        slot.font = Some(provider);
+    }
 }

@@ -170,8 +170,10 @@
 //!   sfnt with pure-Rust `woff2` (Apache-2.0). Faces are registered under their CSS family
 //!   alias in a per-render [`megi_fonts::FontDatabase`] (bundled faces + web faces) that is used
 //!   by **both** layout ([`megi_layout::FontTextMeasurer`]) and paint
-//!   ([`megi_raster::rasterize_display_list_with_font_database`]). Caps: 128 fonts, 8 MiB each,
-//!   32 MiB total; failures are non-fatal warnings and `stats.fonts_loaded/failed/bytes`
+//!   ([`megi_raster::rasterize_display_list_with_font_database`]). Caps: 128 fonts, 16 MiB each,
+//!   32 MiB total; faces are fetched in waves of [`megi_net::MAX_BATCH_CONCURRENCY`] and
+//!   registered in declaration order, so the painted bytes do not depend on the transfer
+//!   schedule. Failures are non-fatal warnings and `stats.fonts_loaded/failed/bytes`
 //!   plus `timings.fonts` are reported (`--json` includes them). Opt-in
 //!   [`RenderOptions::system_fonts`] (`--system-fonts`) also loads installed system faces so
 //!   generic families match Chrome (`sans-serif` → Noto Sans); the default stays bundled-only.
@@ -191,14 +193,15 @@
 //!   (`input`/`change`/`submit`) reach script through `HostDomEvent`, but there is no
 //!   native form submission/navigation and no constraint-validation UI.
 //! - **Iframes**: real out-of-process browsing contexts are not created; documents are
-//!   rendered inline with [`MAX_FRAME_DEPTH`] levels and at most
-//!   [`MAX_FRAMES_PER_PAGE`] frames per page. Cross-origin frames are isolated by origin.
+//!   rendered inline with [`frames::MAX_FRAME_DEPTH`] levels and at most
+//!   [`frames::MAX_FRAMES_PER_PAGE`] frames per page. Cross-origin frames are isolated by
+//!   origin.
 //! - **Images**: `srcset`/`sizes` selection and `object-fit` (fill/contain/cover/none/
 //!   scale-down) are implemented; `object-position`, density descriptors and SVG
 //!   backgrounds have the limits documented above.
 //! - **Web fonts** are supported (see the `@font-face` section); only WOFF1/WOFF2/TTF/OTF
-//!   `src` formats are decoded, and `unicode-range` faces are registered but not yet
-//!   selected per glyph.
+//!   `src` formats are decoded, and `unicode-range` subsets are honoured per glyph
+//!   (a face is only used for codepoints inside its range).
 //! - Cookies: one jar per render (or one shared jar per shell session), no cross-process
 //!   persistence, `SameSite` ignored and no Public Suffix List (`megi_net::cookies` subset).
 //!   CORS is the `net` subset (no preflight cache/`Expose-Headers`); subresource denials are
@@ -235,6 +238,7 @@ mod shadow_dom;
 pub mod stylesheets;
 mod svg_assets;
 pub mod webfonts;
+mod webfonts_fetch;
 #[cfg(feature = "js")]
 pub mod ws_bridge;
 

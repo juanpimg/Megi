@@ -138,7 +138,7 @@ impl Default for IconAtlas {
 }
 
 impl IconAtlas {
-    /// Rasterizes all embedded SVGs at [`ICON_SIZE`] pixels each.
+    /// Rasterizes all embedded SVGs at `ICON_SIZE` pixels each.
     pub fn new() -> Self {
         let masks = Icon::ALL
             .iter()

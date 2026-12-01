@@ -1,8 +1,20 @@
 # Real websites checked end-to-end with `render --json`.
 #
 # `snapshot` files are versioned copies under tests/fixtures/real-sites/ and are used by
-# default (deterministic, no network). `url` is used with --live.
-# `min_items` is the minimum display_items expected for a non-degraded render.
+# default (deterministic, no network). `url` is used with --live. A site without
+# `snapshot` is *live-only*: `tools/real_site_check.py` skips it offline (and lists it
+# under `skipped_live_only`), so it is only measured by `--live`.
+# `min_items` is the minimum display_items expected for a non-degraded render. It is a
+# blank/regression detector, not an equality: each new threshold is 30 % of the
+# display_items measured on 2026-12-01 with the release binary at 1024x768 (graceful
+# floor of 5 boxes), so a render that loses most of its boxes fails while a re-layout
+# does not.
+#
+# Caveat: display_items counts layout boxes, not painted pixels. A page that keeps its
+# content `visibility: hidden` until a script reveals it (iana_tld) still yields tens of
+# thousands of boxes while looking blank, so the threshold detects "empty render", not
+# "invisible render". Visual verdicts and their evidence live in
+# docs/REAL-SITE-VISUAL-AUDIT.md.
 
 [[site]]
 id = "example"
@@ -10,6 +22,8 @@ name = "example.com"
 url = "https://example.com"
 snapshot = "example.html"
 min_items = 5
+# El HTML aislado (sin CSS/fuentes) produce 4 cajas; el umbral live sigue en 5.
+snapshot_min_items = 4
 note = "Referencia mínima: debe verse siempre"
 
 [[site]]
@@ -37,3 +51,180 @@ snapshot = "hn.html"
 min_items = 10
 issue = 1011
 note = "Históricamente colapsa a página en blanco (<center>/<table>)"
+
+# --- Documentación y especificaciones (tablas, anclas, listas anidadas) ---
+
+[[site]]
+id = "kernel_docs"
+name = "kernel.org/doc/html/latest"
+url = "https://www.kernel.org/doc/html/latest/"
+min_items = 395
+note = "Docs Sphinx: sidebar, tablas de contenidos y cientos de enlaces; 1318 cajas medidas"
+
+[[site]]
+id = "gnu_coreutils"
+name = "gnu.org/software/coreutils/manual"
+url = "https://www.gnu.org/software/coreutils/manual/html_node/index.html"
+min_items = 174
+note = "Manual texinfo en HTML: índices densos y tablas de nodos; 581 cajas medidas"
+
+[[site]]
+id = "commonmark"
+name = "spec.commonmark.org/0.31.2"
+url = "https://spec.commonmark.org/0.31.2/"
+min_items = 48344
+note = "Spec larga de una sola página con ejemplos renderizados: 161147 cajas, el mayor DOM del manifiesto"
+
+# Ver docs/REAL-SITE-VISUAL-AUDIT.md: los iconos `<svg>` de mdBook se pintan a tamaño
+# de viewBox (448x512 px) porque el reemplazo por `<img>` pierde el selector `svg` del CSS.
+[[site]]
+id = "rust_book"
+name = "doc.rust-lang.org/book"
+url = "https://doc.rust-lang.org/book/ch01-00-getting-started.html"
+min_items = 122
+note = "Libro mdBook: navegación lateral, bloques de código y botón de tema; mide JS de tema y searchindex"
+
+# Diagramas de ferrocarril en SVG inline; 4 se pierden como data:image/svg+xml (tope 64).
+[[site]]
+id = "sqlite_lang"
+name = "sqlite.org/lang_select.html"
+url = "https://www.sqlite.org/lang_select.html"
+min_items = 308
+note = "Documentación con diagramas SVG inline (data:image/svg+xml) y tablas de sintaxis"
+
+# --- Portales de noticias y agregadores ---
+
+[[site]]
+id = "npr_text"
+name = "text.npr.org"
+url = "https://text.npr.org/"
+min_items = 25
+note = "Edición de solo texto sin CSS: prueba que el motor no necesita hojas de estilo"
+
+[[site]]
+id = "cnn_lite"
+name = "lite.cnn.com"
+url = "https://lite.cnn.com/"
+min_items = 98
+note = "Otra edición de solo texto, con listas largas de titulares"
+
+[[site]]
+id = "lobsters"
+name = "lobste.rs"
+url = "https://lobste.rs/"
+min_items = 2927
+note = "Agregador con tablas, votos y avatares; 9759 cajas medidas"
+
+[[site]]
+id = "phoronix"
+name = "phoronix.com"
+url = "https://www.phoronix.com/"
+min_items = 2706
+note = "Portal de noticias con parrilla de artículos, miniaturas y publicidad"
+
+# --- Formularios, tablas y SVG ---
+
+[[site]]
+id = "httpbin_forms"
+name = "httpbin.org/forms/post"
+url = "https://httpbin.org/forms/post"
+min_items = 21
+note = "Formulario POST con fieldset, radio, checkbox y textarea; 0 bytes de CSS"
+
+# `#ddtable` está `visibility: hidden` hasta que DataTables lo revela, así que 18036 cajas
+# no implican contenido pintado: el render visible es cabecera + intro + banda vacía.
+[[site]]
+id = "iana_tld"
+name = "iana.org/domains/root/db"
+url = "https://www.iana.org/domains/root/db"
+min_items = 5410
+note = "Tabla de ~1600 filas con enlaces y fuentes web: 18036 cajas y 27961 elementos"
+
+[[site]]
+id = "wikipedia_svg"
+name = "en.wikipedia.org/wiki/SVG"
+url = "https://en.wikipedia.org/wiki/SVG"
+min_items = 2576
+note = "Artículo con SVG rasterizados, infobox y referencias; mide imágenes y fondos"
+
+# Falta el logo de la cabecera: `url()` dentro de una custom property se resuelve contra
+# la URL del documento y pide /archlogo.svg (404 text/html) en vez del asset del tema.
+[[site]]
+id = "archlinux"
+name = "archlinux.org"
+url = "https://archlinux.org/"
+min_items = 89
+note = "Portal con logo SVG de fondo, barra lateral y noticias; CSS externo"
+
+# --- Blogs personales y corporativos ---
+
+[[site]]
+id = "jim_nielsen"
+name = "blog.jim-nielsen.com"
+url = "https://blog.jim-nielsen.com/"
+min_items = 18
+note = "Blog ligero con JS de mejora progresiva; mide revelado de contenido"
+
+[[site]]
+id = "daringfireball"
+name = "daringfireball.net"
+url = "https://daringfireball.net/"
+min_items = 701
+note = "Blog clásico con CSS heredado (1090 ms solo de estilos) y reglas de marca"
+
+[[site]]
+id = "rust_blog"
+name = "blog.rust-lang.org"
+url = "https://blog.rust-lang.org/"
+min_items = 266
+note = "Blog oficial con fuentes web (45 cargadas) y tarjetas de artículos"
+
+# --- Comercio electrónico simple ---
+
+[[site]]
+id = "pjrc_store"
+name = "pjrc.com/store"
+url = "https://www.pjrc.com/store/"
+min_items = 143
+note = "Tienda en HTML clásico con tablas de productos y formulario de pedido"
+
+# JS de terceros rompe el layout (menú expandido sobre el contenido, cajas negras).
+[[site]]
+id = "adafruit"
+name = "adafruit.com"
+url = "https://www.adafruit.com/"
+min_items = 1072
+note = "Tienda con rejilla de productos y carrito; mide JS de terceros y fuentes web"
+
+# --- Tipografías web ---
+
+[[site]]
+id = "inter_fonts"
+name = "rsms.me/inter"
+url = "https://rsms.me/inter/"
+min_items = 20484
+note = "Especimen tipográfico con fuentes variables y glifos: 42 fuentes cargadas, 68283 cajas"
+
+# --- Minimalistas, oscuros y de texto ---
+
+[[site]]
+id = "wiby"
+name = "wiby.me"
+url = "https://wiby.me/"
+min_items = 5
+note = "Buscador minimalista: 26 elementos y 17 cajas; el umbral detecta cualquier colapso"
+
+[[site]]
+id = "suckless"
+name = "suckless.org"
+url = "https://suckless.org/"
+min_items = 2203
+note = "Sitio oscuro y plano con listas de proyectos largas; 1948 bytes de CSS"
+
+# 118 elementos y 32 cajas es correcto: la página son imágenes dentro de <map>/<area>.
+[[site]]
+id = "spacejam"
+name = "spacejam.com/1996"
+url = "https://www.spacejam.com/1996/"
+min_items = 9
+note = "Caso de época: tablas anidadas, <map>/<area> e imágenes GIF animadas de 1996"

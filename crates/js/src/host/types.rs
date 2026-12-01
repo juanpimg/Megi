@@ -311,6 +311,10 @@ pub(crate) struct MutationRecord {
     pub target: NodeId,
     pub name: Option<String>,
     pub old_value: Option<String>,
+    /// WHATWG DOM §4.3 `addedNodes`: nodes inserted by a `childList` mutation.
+    pub added: Vec<NodeId>,
+    /// WHATWG DOM §4.3 `removedNodes`: nodes removed by a `childList` mutation.
+    pub removed: Vec<NodeId>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

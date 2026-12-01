@@ -7,6 +7,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import subprocess
 import sys
@@ -18,7 +19,7 @@ REQUIRED = ("id", "metric", "commit")
 HEX = re.compile(r"^[0-9a-f]{7,40}$")
 
 
-def validate(data: dict, ancestor_check=None) -> list[str]:
+def validate(data: dict, ancestor_check=None, queued_ids=None) -> list[str]:
     problems: list[str] = []
     tables = {key: value for key, value in data.items() if isinstance(value, dict)}
     if not tables:
@@ -47,6 +48,28 @@ def validate(data: dict, ancestor_check=None) -> list[str]:
         elif commit and ancestor_check is not None:
             if not ancestor_check(commit):
                 problems.append(f"{table_id}: commit {commit} is not an ancestor of HEAD")
+        if queued_ids is not None and table_id in queued_ids:
+            problems.append(
+                f"{table_id}: closed but also queued; the artifact regressed and the "
+                f"WP must be reopened (drop this closed.toml entry)"
+            )
+    return problems
+
+
+def validate_state(state: dict, closed_ids: set[str], queued_ids: set[str]) -> list[str]:
+    """Keep state.json, closed.toml and the queue describing the same packages."""
+    problems: list[str] = []
+    done = {str(item) for item in state.get("done", [])}
+    active = {str(item) for item in state.get("in_progress", [])}
+    active |= {str(item) for item in state.get("review", [])}
+    for wid in sorted(done - closed_ids):
+        problems.append(f"state.json: done WP {wid} has no closed.toml entry")
+    for wid in sorted(closed_ids - done):
+        problems.append(f"closed.toml: {wid} is not in state.json done")
+    for wid in sorted(active - queued_ids):
+        problems.append(f"state.json: {wid} is in_progress/review but not in the queue")
+    for wid in sorted(active & done):
+        problems.append(f"state.json: {wid} is both active and done")
     return problems
 
 
@@ -69,7 +92,17 @@ def main(argv: list[str]) -> int:
         )
         return result.returncode == 0
 
-    problems = validate(data, is_ancestor)
+    queue = root / "docs/work-packages/queue"
+    queued = {path.stem for path in queue.glob("*.toml")} if queue.is_dir() else set()
+    problems = validate(data, is_ancestor, queued)
+    state_path = root / "docs/work-packages/state.json"
+    if state_path.is_file():
+        try:
+            state = json.loads(state_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as error:
+            problems.append(f"state.json: cannot read ({error})")
+        else:
+            problems.extend(validate_state(state, set(data), queued))
     for problem in problems:
         print(f"CLOSED WP: {problem}", file=sys.stderr)
     if problems:

@@ -232,5 +232,7 @@ mod fetch;
 mod helpers;
 mod load;
 
+pub use load::MAX_BATCH_CONCURRENCY;
+
 #[cfg(test)]
 mod tests;

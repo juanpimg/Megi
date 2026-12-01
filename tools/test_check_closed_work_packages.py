@@ -60,6 +60,16 @@ class ValidateTests(unittest.TestCase):
                     f"malformed commit {commit!r} was accepted: {problems}",
                 )
 
+    def test_closed_but_still_queued_is_reported(self) -> None:
+        # A reopened WP must leave closed.toml; otherwise the dashboard counts it
+        # as closed and queued at the same time.
+        problems = checker.validate(GOOD, lambda commit: True, {"WP-DEPTH-a"})
+        self.assertEqual(len(problems), 1)
+        self.assertIn("closed but also queued", problems[0])
+
+    def test_queue_overlap_is_not_checked_when_omitted(self) -> None:
+        self.assertEqual(checker.validate(GOOD, lambda commit: True), [])
+
     def test_malformed_commit_is_never_checked_as_ancestor(self) -> None:
         calls: list[str] = []
 
@@ -72,6 +82,34 @@ class ValidateTests(unittest.TestCase):
             record,
         )
         self.assertEqual(calls, [])
+
+
+class StateConsistencyTests(unittest.TestCase):
+    def test_matching_state_and_registry_pass(self) -> None:
+        state = {"in_progress": ["WP-Q"], "review": [], "done": ["WP-D"]}
+        self.assertEqual(
+            checker.validate_state(state, {"WP-D"}, {"WP-Q"}), []
+        )
+
+    def test_done_without_registry_entry_is_reported(self) -> None:
+        problems = checker.validate_state({"done": ["WP-D"]}, set(), set())
+        self.assertEqual(problems, ["state.json: done WP WP-D has no closed.toml entry"])
+
+    def test_registry_entry_without_done_state_is_reported(self) -> None:
+        problems = checker.validate_state({"done": []}, {"WP-D"}, set())
+        self.assertEqual(problems, ["closed.toml: WP-D is not in state.json done"])
+
+    def test_active_wp_missing_from_the_queue_is_reported(self) -> None:
+        problems = checker.validate_state(
+            {"in_progress": ["WP-Q"], "review": ["WP-R"], "done": []}, set(), {"WP-Q"}
+        )
+        self.assertIn("state.json: WP-R is in_progress/review but not in the queue", problems)
+
+    def test_active_and_done_at_once_is_reported(self) -> None:
+        problems = checker.validate_state(
+            {"in_progress": ["WP-D"], "review": [], "done": ["WP-D"]}, {"WP-D"}, {"WP-D"}
+        )
+        self.assertIn("state.json: WP-D is both active and done", problems)
 
 
 class CliTests(unittest.TestCase):

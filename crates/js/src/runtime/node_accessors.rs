@@ -296,6 +296,8 @@ pub(crate) fn node_inner_html_set(
                     target: node_id,
                     name: None,
                     old_value: None,
+                    added: Vec::new(),
+                    removed: Vec::new(),
                 });
             })
             .map_err(|error| error.to_string())
@@ -344,6 +346,8 @@ pub(crate) fn node_outer_html_set(
                         target: parent,
                         name: None,
                         old_value: None,
+                        added: Vec::new(),
+                        removed: Vec::new(),
                     });
                 }
             })
@@ -388,6 +392,9 @@ pub(crate) fn node_parent_node(
     wrap_optional(context, parent.flatten())
 }
 
+/// DOM §4.4 `Node.ownerDocument`: the node document, or `null` when the node *is* a
+/// document. Pages start most of their work with `this.ownerDocument.getElementById(…)`,
+/// so a missing getter turns every such call into a `TypeError`.
 pub(crate) fn node_first_child(
     this: &JsValue,
     _args: &[JsValue],
@@ -481,3 +488,5 @@ pub(crate) fn node_class_list_get(
     let handle = this_handle(this, context)?;
     Ok(class_list_object(context, handle))
 }
+
+// ---------------------------------------------------------------------------

@@ -1,0 +1,13 @@
+id = "WP-SITE-iana-tld"
+source = "site"
+file = "tests/fixtures/real-sites/iana_tld.html"
+expected = "PASS sin warnings degradantes"
+actual = "timer callback failed: JavaScript error: TypeError: cannot convert 'null' or 'undefined' to object (unknown at :2:25133)\n    at tq (unknown at :2:45243)\n    at set (unknown at :2:48799)\n    at style (; console.warn: jQuery.Deferred exception TypeError: cannot convert 'null' or 'undefined' to object undefined; console.error: Uncaught JavaScript error: TypeError: cannot convert 'null' or 'undefined' to object (unknown at :2:25133)     at tq (unknown at :2:45243)     at set (unknown at :2:48799)     at style ; web font https://www.iana.org/static/fonts/NotoSans-Japanese.fdf96f36f855.ttf is too large (9586480 bytes > 8388608); page references 4816 images; loading only the first 64 (cap); skipping image data:image/svg+xml;base64,PHN2ZyBjb2xvcj0iIzJlN2RjYSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayIgdmlld0JveD0iMCAwIDE2IDE2Ij4; performance budget: total 3811 > 3s; performance budget: styles_pre_script 257 ms > 200ms"
+spec = "spec v2 §2 — 100/100 sitios PASS, sin console_errors"
+acceptance = "iana.org/domains/root/db sin errores de consola y < 2,5 s"
+verify_cmd = "cargo run --release -p megi-render -- tests/fixtures/real-sites/iana_tld.html --json"
+metric = "sites_passed"
+milestone = "M9"
+impact = 5
+frequency = 5
+profile = "heavy"

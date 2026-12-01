@@ -206,8 +206,17 @@ pub(crate) fn render_url_with_context(
         loaded.url.clone(),
         referrer_policy,
     )));
-    let mut parse =
-        megi_html::parse_document_with_options(&decoded.text, false, &options.parse_options);
+    // WHATWG HTML §13.2.6.4.7: with the scripting flag enabled a `<noscript>`
+    // element's contents are raw text, so the `<style>`/`<div>` inside it never
+    // reach the cascade. Google's homepage opens `<body><noscript><style>
+    // table,div,span,p{display:none}</style>`; parsing those children hid every
+    // block and collapsed the page. Feature-less builds never run scripts, so
+    // they keep the non-scripting parse (HTML §13.3).
+    let mut parse = megi_html::parse_document_with_options(
+        &decoded.text,
+        options.scripting_enabled(),
+        &options.parse_options,
+    );
     // #2285: expand declarative shadow roots so their content participates in
     // layout/paint (MDN and other modern sites use <template shadowroot>).
     let _ = crate::shadow_dom::expand_declarative_shadow_roots(&mut parse.document);

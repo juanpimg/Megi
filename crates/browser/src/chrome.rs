@@ -38,7 +38,7 @@ use address_bar_paint::{paint_address_bar, paint_history_button};
 use dropdown::paint_dropdown;
 use menus::paint_context_menu;
 use menus::paint_history_menu;
-use navigation::paint_navigation_buttons;
+use shell::paint_navigation_buttons;
 use status_bar::paint_status_bar;
 use tab_strip::{paint_overflow_menu, paint_tab_strip};
 

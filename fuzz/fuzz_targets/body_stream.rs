@@ -92,7 +92,7 @@ fuzz_target!(|data: &[u8]| {
                 if oversize_expected {
                     expected_rejections += 1;
                 }
-                megi_fuzz::pull_chunk_checked(producer, max)
+                megi_fuzz::pull_chunk_checked(&mut **producer, max)
             }
             megi_net::RequestBody::Bytes(bytes) => Ok(Some(std::mem::take(bytes))),
         };

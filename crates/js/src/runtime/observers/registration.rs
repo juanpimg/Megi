@@ -147,6 +147,30 @@ pub(crate) fn note_mutation(
                 target,
                 name,
                 old_value,
+                added: Vec::new(),
+                removed: Vec::new(),
+            });
+        }
+    });
+}
+
+/// WHATWG DOM §4.3: a `childList` record carries the nodes that were added and removed, so
+/// selector watchers (arrive.js, bundled by Primer) can resolve what actually changed.
+pub(crate) fn note_child_list(
+    target: NodeId,
+    added: &[NodeId],
+    removed: &[NodeId],
+    context: &mut Context,
+) {
+    with_context_host(context, |host| {
+        if !host.observer_index.is_empty() {
+            host.record_mutation(MutationRecord {
+                kind: MutationKind::ChildList,
+                target,
+                name: None,
+                old_value: None,
+                added: added.to_vec(),
+                removed: removed.to_vec(),
             });
         }
     });

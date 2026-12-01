@@ -33,7 +33,9 @@ def registered_ci_test_modules(ci: Path = CI) -> list[str]:
     registered: list[str] = []
     collecting = False
     for raw in ci.read_text(encoding="utf-8").splitlines():
-        line = raw.strip()
+        # The list may be written as a shell continuation (`module \`), so the
+        # trailing backslash is not part of the module name.
+        line = raw.strip().removesuffix("\\").strip()
         if line == "python3 -m unittest":
             collecting = True
             continue
@@ -130,6 +132,12 @@ class ToolsTestListTests(unittest.TestCase):
         self.assertNotEqual(discovered, [], "no tools test modules discovered")
         registered = registered_ci_test_modules()
         self.assertEqual(sorted(registered), discovered)
+
+    def test_docs_job_runs_the_compile_free_gate_runner(self):
+        # The aggregate runner must stay blocking in CI: running the test
+        # modules alone leaves the check_* tools that lack a real-tree test
+        # unprotected.
+        self.assertIn("tools/check_no_compile_gates.py --ci", CI.read_text(encoding="utf-8"))
 
     def test_ci_test_module_list_has_no_duplicates(self):
         # A duplicated entry hides a missing one: the set comparison in

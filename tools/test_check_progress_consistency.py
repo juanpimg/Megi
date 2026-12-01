@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -75,6 +77,55 @@ class ProgressTests(unittest.TestCase):
     def test_broken_snapshot_line_is_reported(self) -> None:
         problems = checker.validate_progress(PROGRESS, "no snapshot here")
         self.assertEqual(problems, ["PROGRESS.md: snapshot line is missing or malformed"])
+
+
+class RealSiteClaimsTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        (self.root / "docs/status").mkdir(parents=True)
+
+    def write_results(self, results: list[dict]) -> None:
+        (self.root / "docs/status/real-sites.json").write_text(
+            json.dumps({"results": results}), encoding="utf-8"
+        )
+
+    @staticmethod
+    def manifest(items: list[str] | None = None,
+                 pending: list[str] | None = None) -> dict:
+        return {"phase": [{
+            "id": "M9",
+            "items": items if items is not None else [
+                "100/100 sitios PASS — `docs/status/real-sites.json`"
+            ],
+            "pending": pending or [],
+        }]}
+
+    def test_all_pass_backs_the_claim(self) -> None:
+        self.write_results([
+            {"id": "a", "result": "PASS", "warnings": []},
+            {"id": "b", "result": "PASS", "warnings": []},
+        ])
+        self.assertEqual(checker.validate_real_site_claims(self.manifest(), self.root), [])
+
+    def test_regressed_site_is_reported_for_a_verified_claim(self) -> None:
+        self.write_results([
+            {"id": "a", "result": "PASS", "warnings": []},
+            {"id": "b", "result": "DEGRADADO", "warnings": ["slow"]},
+        ])
+        problems = checker.validate_real_site_claims(self.manifest(), self.root)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("M9 cites real-sites.json as PASS", problems[0])
+        self.assertIn("1/2 results are not PASS", problems[0])
+
+    def test_pending_criterion_is_not_flagged(self) -> None:
+        self.write_results([{"id": "a", "result": "ERROR", "warnings": []}])
+        manifest = self.manifest(items=[], pending=["sitios — `docs/status/real-sites.json`"])
+        self.assertEqual(checker.validate_real_site_claims(manifest, self.root), [])
+
+    def test_missing_artifact_is_not_a_claim_failure(self) -> None:
+        self.assertEqual(checker.validate_real_site_claims(self.manifest(), self.root), [])
 
 
 class CoverageTests(unittest.TestCase):

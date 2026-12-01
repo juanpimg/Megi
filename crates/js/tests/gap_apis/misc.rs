@@ -224,6 +224,8 @@ fn element_prototype_methods_and_htmlelement() {
 
 /// Analytics (Plausible) and lazy-loading libraries feature-detect these
 /// observers; a missing global aborts their initialization (#1921, #1892).
+/// `IntersectionObserver` is now a real implementation (`intersection_observer_tests`),
+/// `ResizeObserver` is still the deterministic stub of the prelude.
 #[test]
 fn resize_and_intersection_observers_exist() {
     let mut rt = runtime();
@@ -241,7 +243,7 @@ fn resize_and_intersection_observers_exist() {
         "var io = new IntersectionObserver(function(){}); io.observe(document.body); io.unobserve(document.body); io.disconnect(); 'ok'",
         "t",
     )
-    .expect("IntersectionObserver stub must not throw (#1892)");
+    .expect("IntersectionObserver must not throw (#1892)");
 }
 
 /// A batch of standard DOM/browser globals that scripts feature-detect. Missing

@@ -303,6 +303,9 @@ mod generic_serif_tests {
 
 #[cfg(test)]
 mod identity_digest_tests {
+    use super::load::{
+        IDENTITY_FULL_BYTES, IDENTITY_WINDOW_BYTES, IDENTITY_WINDOWS, identity_sample,
+    };
     use super::*;
 
     #[test]
@@ -317,6 +320,47 @@ mod identity_digest_tests {
             a.identity_digest(),
             b.identity_digest(),
             "different faces with the same count must have different digests (#1218)"
+        );
+    }
+
+    /// A host with ~1 200 system faces made `layout` spend 4 096,5 ms of a
+    /// 4 114,7 ms stage hashing every byte of every face. The digest only has to
+    /// identify *which* faces are loaded, so large faces contribute a bounded
+    /// sample: length is mixed by the caller through the offsets, and the windows
+    /// must still reach the first and the last byte.
+    #[test]
+    fn large_faces_contribute_a_bounded_spread_sample() {
+        let mut offsets = Vec::new();
+
+        assert_eq!(
+            identity_sample(IDENTITY_FULL_BYTES, &mut offsets),
+            IDENTITY_FULL_BYTES,
+            "faces at the threshold are still hashed whole"
+        );
+        assert_eq!(offsets.first().copied(), Some(0));
+        assert_eq!(offsets.last().copied(), Some(IDENTITY_FULL_BYTES - 1));
+
+        let large = 8 * 1024 * 1024;
+        let mixed = identity_sample(large, &mut offsets);
+        assert_eq!(
+            mixed,
+            IDENTITY_WINDOWS * IDENTITY_WINDOW_BYTES,
+            "an 8 MiB face must not cost O(bytes)"
+        );
+        assert_eq!(offsets.first().copied(), Some(0), "window starts at byte 0");
+        assert_eq!(
+            offsets.last().copied(),
+            Some(large - 1),
+            "last window ends on the final byte"
+        );
+        assert!(
+            offsets.windows(2).all(|pair| pair[0] < pair[1]),
+            "windows must be ordered and disjoint"
+        );
+        assert_eq!(
+            offsets[IDENTITY_WINDOW_BYTES],
+            (large - IDENTITY_WINDOW_BYTES) / (IDENTITY_WINDOWS - 1),
+            "the second window starts one window-step in, so the spread is even"
         );
     }
 }

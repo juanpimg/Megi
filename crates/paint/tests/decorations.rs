@@ -11,12 +11,21 @@ use megi_paint::{
 };
 
 fn render(source: &str, width: u32, height: u32) -> (Pixmap, DisplayList) {
+    let measurer = megi_layout::FontTextMeasurer::bundled().expect("bundled fonts must load");
+    render_with_measurer(source, width, height, &measurer)
+}
+
+fn render_with_measurer(
+    source: &str,
+    width: u32,
+    height: u32,
+    measurer: &dyn megi_layout::TextMeasurer,
+) -> (Pixmap, DisplayList) {
     let document = megi_html::parse_document(source, false);
     let styles = megi_paint::resolve_embedded_styles(&document);
     let viewport = Rect::new(0.0, 0.0, width as f32, height as f32);
-    let measurer = megi_layout::FontTextMeasurer::bundled().expect("bundled fonts must load");
     let layout_root =
-        megi_layout::layout_document_with_measurer(&document, &styles, viewport, &measurer)
+        megi_layout::layout_document_with_measurer(&document, &styles, viewport, measurer)
             .expect("layout must produce a root box");
     let display_list = build_display_list(&layout_root, viewport);
     let pixmap = rasterize_display_list(&display_list, width, height);
@@ -260,4 +269,153 @@ fn text_decoration_thickness_uses_the_clamped_font_size() {
         thickness <= 1024.0 / 14.0 + 0.01,
         "decoration must use clamped font size: {thickness}"
     );
+}
+
+fn decoration_rects(display_list: &DisplayList) -> Vec<Rect> {
+    display_list
+        .iter()
+        .filter_map(|item| match item {
+            DisplayItem::TextDecoration { rect, .. } => Some(*rect),
+            _ => None,
+        })
+        .collect()
+}
+
+/// #2369: the three decoration lines must use the face tables of the font that
+/// actually paints the run (CSS Text Decoration 3 §2.4-2.7) instead of `font-size`
+/// heuristics. Bundled DejaVu Sans: `post.underlinePosition=-40`,
+/// `post.underlineThickness=90`, `OS/2.yStrikeoutPosition=530`,
+/// `yStrikeoutSize=102`, `hhea.ascender=1901`, em = 2048 units.
+#[test]
+fn text_decoration_lines_follow_the_face_tables() {
+    const SIZE: f32 = 40.0;
+    const UPEM: f32 = 2048.0;
+    let (_, list) = render_with_measurer(
+        "<!doctype html><html><body style=\"margin:0;font-family:sans-serif;font-size:40px\">\
+         <p style=\"margin:0;padding-top:40px;text-decoration:underline overline \
+         line-through\">HH</p></body></html>",
+        400,
+        200,
+        &megi_layout::FontTextMeasurer::bundled().expect("bundled fonts must load"),
+    );
+
+    let (_, text_rect, fragment_baseline) = text_items(&list)
+        .into_iter()
+        .find(|(text, ..)| *text == "HH")
+        .expect("HH text run");
+    let baseline = text_rect.y + fragment_baseline;
+
+    let decorations = decoration_rects(&list);
+    assert_eq!(decorations.len(), 3, "underline + overline + line-through");
+    let centre = |rect: &Rect| rect.y + rect.height / 2.0;
+    let underline = decorations
+        .iter()
+        .copied()
+        .find(|rect| centre(rect) > baseline)
+        .expect("underline below the baseline");
+    let overline = decorations
+        .iter()
+        .copied()
+        .find(|rect| centre(rect) < baseline - SIZE * 0.6)
+        .expect("overline above the glyph ink");
+    let line_through = decorations
+        .iter()
+        .copied()
+        .find(|rect| centre(rect) > baseline - SIZE * 0.6 && centre(rect) < baseline)
+        .expect("line-through between overline and baseline");
+
+    // post: centre = (position - thickness/2) / upem below the baseline.
+    assert!(
+        (centre(&underline) - (baseline + 85.0 / UPEM * SIZE)).abs() < 0.01,
+        "underline centre {} expected {}",
+        centre(&underline),
+        baseline + 85.0 / UPEM * SIZE
+    );
+    assert!(
+        (underline.height - 90.0 / UPEM * SIZE).abs() < 0.01,
+        "underline thickness {}",
+        underline.height
+    );
+    // OS/2 strikeout: centre = (position - size/2) / upem above the baseline.
+    assert!(
+        (centre(&line_through) - (baseline - 479.0 / UPEM * SIZE)).abs() < 0.01,
+        "line-through centre {} expected {}",
+        centre(&line_through),
+        baseline - 479.0 / UPEM * SIZE
+    );
+    assert!(
+        (line_through.height - 102.0 / UPEM * SIZE).abs() < 0.01,
+        "line-through thickness {}",
+        line_through.height
+    );
+    // Overline: ascender above the baseline, underline thickness reused.
+    assert!(
+        (centre(&overline) - (baseline - 1901.0 / UPEM * SIZE)).abs() < 0.01,
+        "overline centre {} expected {}",
+        centre(&overline),
+        baseline - 1901.0 / UPEM * SIZE
+    );
+    assert!(
+        (overline.height - 90.0 / UPEM * SIZE).abs() < 0.01,
+        "overline thickness {}",
+        overline.height
+    );
+}
+
+/// #2369 fallback: a measurer without face tables (the deterministic
+/// `DefaultTextMeasurer`) must keep the pre-existing em-derived geometry exactly.
+#[test]
+fn text_decoration_lines_fall_back_to_em_heuristics_without_face_tables() {
+    const SIZE: f32 = 32.0;
+    let (_, list) = render_with_measurer(
+        "<!doctype html><html><body style=\"margin:0;font-family:sans-serif;font-size:32px\">\
+         <p style=\"margin:0;padding-top:30px;text-decoration:underline overline \
+         line-through\">HH</p></body></html>",
+        400,
+        200,
+        &megi_layout::DefaultTextMeasurer,
+    );
+
+    let (_, text_rect, fragment_baseline) = text_items(&list)
+        .into_iter()
+        .find(|(text, ..)| *text == "HH")
+        .expect("HH text run");
+    let baseline = text_rect.y + fragment_baseline;
+    let decorations = decoration_rects(&list);
+    assert_eq!(decorations.len(), 3, "underline + overline + line-through");
+    let centre = |rect: &Rect| rect.y + rect.height / 2.0;
+    let thickness = SIZE / 14.0;
+
+    let underline = decorations
+        .iter()
+        .copied()
+        .find(|rect| centre(rect) > baseline)
+        .expect("underline below the baseline");
+    let overline = decorations
+        .iter()
+        .copied()
+        .find(|rect| centre(rect) < baseline - SIZE * 0.6)
+        .expect("overline above the glyph ink");
+    let line_through = decorations
+        .iter()
+        .copied()
+        .find(|rect| centre(rect) > baseline - SIZE * 0.6 && centre(rect) < baseline)
+        .expect("line-through between overline and baseline");
+
+    for (name, rect, expected_centre) in [
+        ("underline", underline, baseline + SIZE * 0.12),
+        ("line-through", line_through, baseline - SIZE * 0.3),
+        ("overline", overline, baseline - SIZE * 0.8),
+    ] {
+        assert!(
+            (centre(&rect) - expected_centre).abs() < 0.01,
+            "{name} centre {} expected {expected_centre}",
+            centre(&rect)
+        );
+        assert!(
+            (rect.height - thickness).abs() < 0.01,
+            "{name} thickness {} expected {thickness}",
+            rect.height
+        );
+    }
 }

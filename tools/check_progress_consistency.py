@@ -10,6 +10,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 import tomllib
@@ -99,6 +100,43 @@ def validate_coverage(manifest: dict, report: str) -> list[str]:
     return problems
 
 
+def validate_real_site_claims(manifest: dict, root: Path) -> list[str]:
+    """A verified item that cites real-sites.json as PASS must match its results.
+
+    The M9 criterion regressed from 4/4 PASS to 2 PASS / 1 DEGRADED / 1 ERROR
+    while the manifest kept it in ``items``: the artifact was updated, the claim
+    was not. This keeps a stale citation from being read as current evidence.
+    """
+    path = root / "docs/status/real-sites.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    results = data.get("results", [])
+    if not isinstance(results, list):
+        return []
+    failing = [
+        result for result in results
+        if not (isinstance(result, dict) and result.get("result") == "PASS"
+                and not result.get("warnings"))
+    ]
+    if not failing:
+        return []
+    problems: list[str] = []
+    for phase in manifest.get("phase", []):
+        if not isinstance(phase, dict):
+            continue
+        for item in phase.get("items", []):
+            if not isinstance(item, str):
+                continue
+            if "docs/status/real-sites.json" in item and "PASS" in item:
+                problems.append(
+                    f"progress.toml: {phase.get('id')} cites real-sites.json as PASS "
+                    f"but {len(failing)}/{len(results)} results are not PASS without warnings"
+                )
+    return problems
+
+
 def validate(root: Path) -> list[str]:
     problems: list[str] = []
     try:
@@ -110,6 +148,7 @@ def validate(root: Path) -> list[str]:
         return [f"cannot read status files: {error}"]
     return (
         validate_progress(progress_manifest, progress_report)
+        + validate_real_site_claims(progress_manifest, root)
         + validate_coverage(coverage_manifest, coverage_report)
     )
 

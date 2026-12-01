@@ -11,6 +11,8 @@ pub(crate) struct StyleResolutionScratch {
     pub(crate) style_seen: HashMap<u128, u8, FastBuildHasher>,
     pub(crate) style_keys: HashMap<NodeId, u128, FastBuildHasher>,
     pub(crate) candidates: Vec<Candidate>,
+    /// Candidates that may style `::before`/`::after` on the element being resolved.
+    pub(crate) pseudo_candidates: Vec<Candidate>,
 }
 
 impl StyleResolutionScratch {
@@ -22,6 +24,7 @@ impl StyleResolutionScratch {
             style_seen: HashMap::with_hasher(FastBuildHasher),
             style_keys: HashMap::with_hasher(FastBuildHasher),
             candidates: Vec::new(),
+            pseudo_candidates: Vec::new(),
         }
     }
 }
@@ -166,13 +169,14 @@ pub(crate) fn resolve_single_element(
                 .get(&element)
                 .or_else(|| shared_styles.and_then(|s| s.get(&element)))
         });
+        collection.pseudo_candidate_selectors(doc, node_id, &mut scratch.pseudo_candidates);
         for pseudo in [PseudoElement::Before, PseudoElement::After] {
             let pseudo_cascaded = resolve_pseudo_cascaded_with_candidates(
                 doc,
                 node_id,
                 pseudo,
                 collection,
-                &scratch.candidates,
+                &scratch.pseudo_candidates,
             );
             if pseudo_cascaded.is_empty() {
                 continue;

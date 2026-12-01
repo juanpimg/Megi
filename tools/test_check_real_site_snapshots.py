@@ -6,6 +6,7 @@ import importlib.util
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 
@@ -29,9 +30,24 @@ class ValidateTests(unittest.TestCase):
             [],
         )
 
-    def test_default_snapshot_name_uses_site_id(self) -> None:
+    def test_site_without_snapshot_is_live_only(self) -> None:
+        # Live-only sites have no vendored file: they must not be reported missing.
         self.assertEqual(
             checker.validate({"site": [{"id": "example"}]}, self.fixtures), []
+        )
+
+    def test_counts_split_declared_and_live_only(self) -> None:
+        manifest = {"site": [{"id": "a", "snapshot": "a.html"}, {"id": "b"}, {"id": "c"}]}
+        self.assertEqual(checker.counts(manifest), (1, 2))
+
+    def test_live_only_site_does_not_mask_a_missing_snapshot(self) -> None:
+        problems = checker.validate(
+            {"site": [{"id": "example"}, {"id": "gone", "snapshot": "gone.html"}]},
+            self.fixtures,
+        )
+        self.assertEqual(
+            problems,
+            [f"gone: missing snapshot {(self.fixtures / 'gone.html').as_posix()}"],
         )
 
     def test_missing_snapshot_is_reported(self) -> None:
@@ -65,7 +81,17 @@ class CliTests(unittest.TestCase):
     def test_cli_accepts_the_real_manifest(self) -> None:
         result = subprocess.run([sys.executable, str(MODULE_PATH)], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("snapshots OK (4 sites)", result.stdout)
+        # Counts come from the manifest so the test survives growing the list to 100 sites.
+        manifest = tomllib.loads(
+            (Path(__file__).resolve().parent.parent / "docs/status/real_sites.toml").read_text(
+                encoding="utf-8"
+            )
+        )
+        declared, live_only = checker.counts(manifest)
+        self.assertIn(
+            f"real-site snapshots OK ({declared} snapshots, {live_only} live-only)",
+            result.stdout,
+        )
 
     def test_cli_reports_a_missing_fixture_directory(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

@@ -1,0 +1,13 @@
+id = "WP-SITE-pjrc-store"
+source = "site"
+file = "tests/fixtures/real-sites/pjrc_store.html"
+expected = "PASS sin warnings degradantes"
+actual = "performance budget: images 1273 ms > 500ms"
+spec = "spec v2 §2 — 100/100 sitios PASS, sin console_errors"
+acceptance = "pjrc.com/store sin errores de consola y < 2,5 s"
+verify_cmd = "cargo run --release -p megi-render -- tests/fixtures/real-sites/pjrc_store.html --json"
+metric = "sites_passed"
+milestone = "M9"
+impact = 5
+frequency = 5
+profile = "heavy"

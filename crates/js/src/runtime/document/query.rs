@@ -18,55 +18,15 @@ pub(crate) fn document_create_element(
         host.document
             .create_element(Namespace::Html, name.clone(), Vec::new())
     });
-    let wrapper = match node {
-        Some(node_id) => wrap_node(context, node_id)?,
-        None => return Err(js_error("no active JavaScript host")),
+    let Some(node_id) = node else {
+        return Err(js_error("no active JavaScript host"));
     };
-    // Custom Elements upgrade (#1541): if a constructor is registered for this tag, invoke it
-    // with the new element as `this` so it can attach a shadow root / set up state.
-    let handle =
-        with_context_host(context, |host| host.custom_elements.get(&name).copied()).flatten();
-    if let Some(handle) = handle {
-        let constructor = context
-            .global_object()
-            .get(js_string!(format!("__megi_ce_{handle}")), context)
-            .ok()
-            .and_then(|value| value.as_callable());
-        if let Some(constructor) = constructor {
-            let constructor = constructor.clone();
-            with_context_host(context, |host| {
-                host.custom_element_construction = Some(name.clone());
-            });
-            let upgraded = constructor.construct(&[], Some(&constructor), context);
-            with_context_host(context, |host| {
-                host.custom_element_construction = None;
-            });
-            let mut constructed_node = false;
-            if let Ok(value) = upgraded {
-                constructed_node = value
-                    .get(js_string!("nodeType"), context)
-                    .ok()
-                    .and_then(|node_type| node_type.as_number())
-                    .is_some();
-                if constructed_node {
-                    // WHATWG Custom Elements §4.4.3: the constructed element keeps the
-                    // registered constructor's prototype so `instanceof X` succeeds.
-                    if let Ok(prototype) = constructor.get(js_string!("prototype"), context)
-                        && let Some(prototype) = prototype.as_object()
-                    {
-                        let _ = value.set_prototype(Some(prototype));
-                    }
-                    return Ok(value.into());
-                }
-            }
-            // Legacy plain-function constructors do not call `super()`: run them on
-            // the already-created element wrapper so their setup still applies.
-            if !constructed_node {
-                let _ = constructor.call(&wrapper, &[], context);
-            }
-        }
-    }
-    Ok(wrapper)
+    // WHATWG HTML §4.13.5: a registered local name constructs the element through its
+    // definition. `try_upgrade` owns the whole algorithm (construction through the
+    // incumbent wrapper, the upgraded mark, the queued `connectedCallback`), so the
+    // constructor never runs twice for one node.
+    crate::runtime::custom_elements::try_upgrade(context, node_id);
+    crate::runtime::node_wrappers::wrap_node(context, node_id)
 }
 
 /// DOM §4.5: `document.createElementNS(namespace, qualifiedName)` (#1939).
@@ -130,52 +90,7 @@ pub(crate) fn document_create_element_ns(
             .and_then(|object| object.get(js_string!("is"), context).ok())
             .and_then(|value| value.as_string())
             .map(|text| text.to_std_string_escaped().to_ascii_lowercase());
-        let handle = with_context_host(context, |host| {
-            if let Some(is) = is_name.as_deref() {
-                host.custom_element_extends
-                    .iter()
-                    .find(|(name, extends)| *name == is && *extends == &local_name)
-                    .and_then(|(name, _)| host.custom_elements.get(name).copied())
-            } else {
-                host.custom_elements.get(&local_name).copied()
-            }
-        })
-        .flatten();
-        if let Some(handle) = handle
-            && let Some(constructor) = context
-                .global_object()
-                .get(js_string!(format!("__megi_ce_{handle}")), context)
-                .ok()
-                .and_then(|value| value.as_callable())
-        {
-            let wrapper = wrap_node(context, node_id)?;
-            with_context_host(context, |host| {
-                host.custom_element_upgrade_target = Some(node_id);
-            });
-            let upgraded = constructor.construct(&[], Some(&constructor), context);
-            with_context_host(context, |host| host.custom_element_upgrade_target.take());
-            let mut constructed_node = false;
-            if let Ok(value) = upgraded {
-                constructed_node = value
-                    .get(js_string!("nodeType"), context)
-                    .ok()
-                    .and_then(|node_type| node_type.as_number())
-                    .is_some();
-                if constructed_node {
-                    return Ok(value.into());
-                }
-            }
-            if !constructed_node {
-                let _ = constructor.call(&wrapper, &[], context);
-                if let Ok(prototype) = constructor.get(js_string!("prototype"), context)
-                    && let Some(prototype) = prototype.as_object()
-                    && let Some(object) = wrapper.as_object()
-                {
-                    object.set_prototype(Some(prototype));
-                }
-            }
-            return Ok(wrapper);
-        }
+        crate::runtime::custom_elements::try_upgrade_with(context, node_id, is_name.as_deref());
     }
     wrap_node(context, node_id)
 }

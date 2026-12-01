@@ -10,14 +10,18 @@
 //!    serialized with the HTML serializer plus a repaired `xmlns`/`xmlns:xlink` declaration;
 //! 2. the markup is embedded as a `data:image/svg+xml;base64,…` URL and the node is replaced
 //!    by an HTML `<img>` that keeps `class`, `id`, `style`, `width`, `height`, `alt`,
-//!    `role`, `title`, `aria-*` and `data-*` attributes;
+//!    `role`, `title`, `aria-*` and `data-*` attributes **plus the box the author's CSS gave
+//!    the `svg` element** (`width`/`height`/`min-`/`max-`/margins/`display`/`vertical-align`,
+//!    see [`css_declarations`]), because rules such as `svg { width: 1em }` or
+//!    `.fa-svg svg { … }` stop matching the substitute element;
 //! 3. the regular SVG image pipeline ([`crate::images`]) supplies the intrinsic size
 //!    (`width`/`height`/`viewBox`, 300×150 default), the 16 Mpx raster cap, warnings and the
 //!    `svgs_rendered` stat, exactly like `<img src="*.svg">`.
 //!
 //! ## Defensive limits (non-fatal)
 //!
-//! * at most [`MAX_INLINE_SVGS`] inline SVGs per document;
+//! * at most [`DEFAULT_MAX_INLINE_SVGS`] inline SVGs per document by default (configurable
+//!   with [`crate::RenderOptions::max_inline_svgs`]);
 //! * at most [`MAX_INLINE_SVG_BYTES`] serialized bytes per SVG and
 //!   [`MAX_TOTAL_INLINE_SVG_BYTES`] per document;
 //! * at most [`MAX_INLINE_SVG_DEPTH`] nested nodes per SVG subtree.
@@ -31,22 +35,29 @@
 //!
 //! * CSS selectors that target SVG-internal elements do not reach the rasterized image;
 //!   only the attributes copied to the synthetic `<img>` participate in CSS. The host's
-//!   computed `color` **is** propagated into the root `<svg>` (see [`current_color`]), so
+//!   computed `color` **is** propagated into the root `<svg>` (see [`host_style`]), so
 //!   `fill="currentColor"`/`stroke="currentColor"` paint with the inherited color. The
 //!   resource stage passes its cascade collection here, so colors from `<link>` stylesheets,
 //!   `@import`s and `var(--x)` substitutions are included.
+//! * The author's box is transferred as a **snapshot** of the computed values at replacement
+//!   time: state-dependent rules (`:hover`, `:focus`, `:checked`) do not re-apply to the
+//!   substitute, and `float`, `position`, `transform`, `padding` and borders are not
+//!   transferred at all (see [`css_declarations`]).
 //! * In-SVG CSS/`<style>`, gradients/patterns, filters, `<text>`, animation and external
 //!   references remain unsupported (svg crate limitations); links/`<a>` inside the SVG are
 //!   lost (the synthetic image is not interactive). Rules targeting SVG-internal nodes still
 //!   do not reach the rasterized image; only the host's computed `color` crosses the boundary.
 //! * The rasterized intrinsic size may be fractional; it is rounded up by <1 CSS px.
 
-mod current_color;
+mod css_declarations;
+mod host_style;
 
 use megi_core::{Attribute, Document, Namespace, NodeId};
 
-/// Maximum number of inline SVG elements converted per document.
-pub const MAX_INLINE_SVGS: usize = 256;
+/// Default maximum number of inline SVG elements converted per document
+/// (`RenderOptions::max_inline_svgs`). Independent of the `<img>` budget (`max_images`):
+/// synthetic replacements are an internal detail and must not starve real page images (#2250).
+pub const DEFAULT_MAX_INLINE_SVGS: usize = 256;
 /// Maximum serialized SVG markup accepted for a single inline SVG (1 MiB).
 pub const MAX_INLINE_SVG_BYTES: usize = 1024 * 1024;
 /// Maximum serialized SVG markup accepted per document (8 MiB).
@@ -88,17 +99,18 @@ const COPIED_ATTRIBUTES: [&str; 9] = [
 
 /// Replaces inline `<svg>` elements with synthetic `<img>` data URLs.
 ///
-/// `image_budget` is how many images the loader will actually fetch (`RenderOptions::max_images`),
-/// so replacements beyond it would be serialized and then dropped by the image stage (#670).
-/// The effective cap is `min(MAX_INLINE_SVGS, image_budget)`, and the elements beyond it are
-/// counted as `skipped` with one warning instead of being reported as replaced.
+/// `max_inline_svgs` is the document's inline-SVG replacement budget
+/// (`RenderOptions::max_inline_svgs`). It is **independent** of the image loader's
+/// `max_images` budget: synthetic replacements are internal nodes, not page images, so
+/// they must not consume (and starve) the real-image budget (#2250). The elements beyond
+/// the cap are counted as `skipped` with one warning instead of being reported as replaced.
 ///
 /// `styles` is the pipeline's cascade collection (linked sheets, `@import`s and custom
 /// properties). It feeds the inherited `color`; `None` keeps the standalone UA + `<style>`
 /// fallback for direct callers.
 pub fn replace_inline_svgs(
     document: &mut Document,
-    image_budget: usize,
+    max_inline_svgs: usize,
     styles: Option<&megi_css::StyleCollection>,
 ) -> InlineSvgReport {
     let mut report = InlineSvgReport {
@@ -109,10 +121,11 @@ pub fn replace_inline_svgs(
     };
     let candidates = collect_inline_svgs(document);
     let candidate_count = candidates.len();
-    // Resolve host colors while the original SVG nodes are still in the tree (before
-    // replacement) so the CSS cascade sees their real parents.
-    let inherited_colors = current_color::resolve(document, &candidates, styles);
-    let cap = MAX_INLINE_SVGS.min(image_budget);
+    // Resolve host styles (inherited `color` and the author's box) while the original SVG
+    // nodes are still in the tree, before replacement, so the CSS cascade sees their real
+    // parents and their type/descendant selectors still match.
+    let host_styles = host_style::resolve(document, &candidates, styles);
+    let cap = max_inline_svgs;
     let mut total_bytes = 0usize;
     let mut limit_warned = false;
     for (index, node_id) in candidates.into_iter().enumerate() {
@@ -120,7 +133,7 @@ pub fn replace_inline_svgs(
             report.skipped += 1;
             if !limit_warned {
                 report.warnings.push(format!(
-                    "page has more than {cap} inline <svg> elements that can be loaded (cap); the remaining ones are left untouched"
+                    "page has more than {cap} inline <svg> elements (cap); the remaining ones are left untouched"
                 ));
                 limit_warned = true;
             }
@@ -146,10 +159,11 @@ pub fn replace_inline_svgs(
             ));
             continue;
         }
+        let host = host_styles.get(&node_id);
         let markup = svg_markup(
             document,
             node_id,
-            inherited_colors.get(&node_id).map(String::as_str),
+            host.and_then(|host| host.color.as_deref()),
         );
         if markup.len() > MAX_INLINE_SVG_BYTES {
             report.skipped += 1;
@@ -173,7 +187,12 @@ pub fn replace_inline_svgs(
             "data:image/svg+xml;base64,{}",
             megi_net::base64_encode(markup.as_bytes())
         );
-        let attributes = synthetic_img_attributes(document, node_id, &data_url);
+        let attributes = synthetic_img_attributes(
+            document,
+            node_id,
+            &data_url,
+            host.map(|host| host.declarations.as_str()),
+        );
         let image_id = document.create_element(Namespace::Html, "img", attributes);
         if !document.insert_before(node_id, image_id) {
             document.remove_subtree(image_id);
@@ -278,10 +297,25 @@ fn svg_markup(document: &Document, node_id: NodeId, inherited_color: Option<&str
     markup
 }
 
-/// Attributes of the synthetic `<img>`: `src` plus the relevant presentation/identity ones.
-fn synthetic_img_attributes(document: &Document, svg_id: NodeId, data_url: &str) -> Vec<Attribute> {
+/// Attributes of the synthetic `<img>`: `src`, the relevant presentation/identity ones and
+/// the author's box (`box_declarations`, already formatted as inline declarations).
+fn synthetic_img_attributes(
+    document: &Document,
+    svg_id: NodeId,
+    data_url: &str,
+    box_declarations: Option<&str>,
+) -> Vec<Attribute> {
     let mut attributes = Vec::with_capacity(COPIED_ATTRIBUTES.len() + 4);
     for &name in &COPIED_ATTRIBUTES {
+        if name == "style" {
+            // The author's inline declarations come first and the transferred box after
+            // them: the computed values are the winning ones anyway, and a later duplicate
+            // keeps the winner (CSS Cascade 5 §6.4).
+            if let Some(attribute) = style_attribute(document, svg_id, box_declarations) {
+                attributes.push(attribute);
+            }
+            continue;
+        }
         if let Some(value) = document
             .node(svg_id)
             .as_element()
@@ -301,4 +335,25 @@ fn synthetic_img_attributes(document: &Document, svg_id: NodeId, data_url: &str)
     attributes.push(Attribute::new("src", data_url.to_owned()));
     attributes.push(Attribute::new(INLINE_SVG_MARKER.to_owned(), "1".to_owned()));
     attributes
+}
+
+/// The `style` attribute of the synthetic `<img>`: the SVG's own declarations followed by
+/// the box the cascade computed for it, or `None` when neither exists.
+fn style_attribute(
+    document: &Document,
+    svg_id: NodeId,
+    box_declarations: Option<&str>,
+) -> Option<Attribute> {
+    let author = document
+        .node(svg_id)
+        .as_element()
+        .and_then(|element| element.get_attribute("style"))
+        .unwrap_or("");
+    let declarations = box_declarations.unwrap_or("");
+    match (author.is_empty(), declarations.is_empty()) {
+        (true, true) => None,
+        (false, true) => Some(Attribute::new("style", author.to_owned())),
+        (true, false) => Some(Attribute::new("style", declarations.to_owned())),
+        (false, false) => Some(Attribute::new("style", format!("{author};{declarations}"))),
+    }
 }

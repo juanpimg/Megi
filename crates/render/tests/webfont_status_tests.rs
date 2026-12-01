@@ -31,6 +31,7 @@ fn http_404_webfont_is_rejected_with_status_warning() {
         sources: vec![(url.as_str().to_owned(), String::new())],
         weight: "400".to_owned(),
         style: "normal".to_owned(),
+        unicode_ranges: Vec::new(),
     };
     let mut loader = ResourceLoader::new();
     let mut warnings = Vec::new();

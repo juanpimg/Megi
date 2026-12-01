@@ -47,6 +47,7 @@ if (typeof customElements === 'object' && customElements) {
       if (ceDefinitionRunning) ceBad('An element definition is already running', 'NotSupportedError');
 
       var callbacks;
+      var observed = [];
       ceDefinitionRunning = true;
       try {
         var proto = constructor.prototype;
@@ -62,9 +63,10 @@ if (typeof customElements === 'object' && customElements) {
           ceCallback(proto.attributeChangedCallback)
         ];
         // observedAttributes is read from the constructor, only when
-        // attributeChangedCallback is present (WHATWG Custom Elements §4.2).
+        // attributeChangedCallback is present (WHATWG Custom Elements §4.2). The converted
+        // list is handed to the native side so the getter is observed exactly once.
         if (callbacks[3] !== undefined) {
-          ceObservedAttributes(constructor.observedAttributes);
+          observed = ceObservedAttributes(constructor.observedAttributes);
         }
       } finally {
         ceDefinitionRunning = false;
@@ -72,7 +74,7 @@ if (typeof customElements === 'object' && customElements) {
       // WHATWG Custom Elements §4.2: remember the customized built-in local name.
       var extendsName = options && typeof options.extends === 'string'
         ? options.extends.toLowerCase() : '';
-      nativeCeDefine(name, constructor, extendsName);
+      nativeCeDefine(name, constructor, extendsName, observed);
       ceNames[name] = true;
       ceConstructors.push(constructor);
       var pending = ceWhenDefined[name];

@@ -1,0 +1,13 @@
+id = "WP-SITE-jim-nielsen"
+source = "site"
+file = "tests/fixtures/real-sites/jim_nielsen.html"
+expected = "PASS sin warnings degradantes"
+actual = "virtual-time budget exhausted (5000 ms); dropping 1 pending timer(s); virtual-time budget exhausted (5000 ms); dropping 1 pending timer(s); virtual-time budget exhausted (5000 ms); dropping 1 pending timer(s); virtual-time budget exhausted (5000 ms); dropping 1 pending timer(s)"
+spec = "spec v2 §2 — 100/100 sitios PASS, sin console_errors"
+acceptance = "blog.jim-nielsen.com sin errores de consola y < 2,5 s"
+verify_cmd = "cargo run --release -p megi-render -- tests/fixtures/real-sites/jim_nielsen.html --json"
+metric = "sites_passed"
+milestone = "M9"
+impact = 5
+frequency = 5
+profile = "heavy"

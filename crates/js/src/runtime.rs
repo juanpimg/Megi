@@ -57,9 +57,10 @@ use std::rc::Rc;
 use crate::ModuleOutcome;
 use crate::error::JsError;
 use crate::host::{
-    ConsoleEntry, HistoryAction, Host, LocationAction, MAX_OBSERVERS, MutationKind, MutationRecord,
-    ObserverRegistration, ObserverTarget, SandboxFlags, StorageKind, StorageProvider, host_cell,
-    host_ref,
+    ConsoleEntry, HistoryAction, Host, IntersectionMargin, IntersectionObserverRegistration,
+    IntersectionTarget, LocationAction, MAX_OBSERVER_TARGETS, MAX_OBSERVERS, MarginSide,
+    MutationKind, MutationRecord, ObserverRegistration, ObserverTarget, SandboxFlags, StorageKind,
+    StorageProvider, host_cell, host_ref,
 };
 
 impl From<BoaError> for JsError {
@@ -164,6 +165,19 @@ impl boa_engine::context::HostHooks for CspEvalHooks {
                 .into())
         }
     }
+
+    /// [`HostPromiseRejectionTracker`](https://tc39.es/ecma262/#sec-host-promise-rejection-tracker)
+    /// (ECMA-262 §27.2.1.6.2). The host records the promise so the microtask
+    /// checkpoint can report an `await`/`.then()` rejection nobody observed; without
+    /// this hook a rejected page promise is completely silent (WHATWG HTML §8.1.6.3).
+    fn promise_rejection_tracker(
+        &self,
+        promise: &boa_engine::JsObject<boa_engine::builtins::promise::Promise>,
+        operation: boa_engine::builtins::promise::OperationType,
+        context: &mut Context,
+    ) {
+        crate::events::track_promise_rejection(context, promise, operation);
+    }
 }
 
 /// Embedded JavaScript runtime bound to one DOM document.
@@ -206,8 +220,10 @@ mod a11y;
 mod api;
 pub(crate) mod buffer_source;
 mod cssom;
+mod custom_elements;
 mod document;
 mod dom_utils;
+mod fonts;
 mod frames;
 mod gap_apis;
 mod geometry;
@@ -216,10 +232,13 @@ mod history;
 mod location_storage;
 mod module_eval;
 mod module_parse;
+mod module_scan;
 mod modules;
 mod network;
 mod node_accessors;
+mod node_identity;
 mod node_methods;
+mod node_prototypes;
 mod node_wrappers;
 mod observers;
 pub(crate) mod service_worker;
@@ -232,8 +251,10 @@ mod workers;
 // `runtime::{JsRuntime, Budget, ...}` API keep resolving unchanged.
 pub(crate) use a11y::*;
 pub(crate) use cssom::*;
+pub(crate) use custom_elements::*;
 pub(crate) use document::*;
 pub(crate) use dom_utils::*;
+pub(crate) use fonts::*;
 pub(crate) use frames::*;
 pub(crate) use gap_apis::*;
 pub(crate) use geometry::*;
@@ -245,6 +266,7 @@ pub(crate) use module_parse::*;
 pub(crate) use modules::*;
 pub(crate) use network::*;
 pub(crate) use node_accessors::*;
+pub(crate) use node_identity::*;
 pub(crate) use node_methods::*;
 pub(crate) use node_wrappers::*;
 pub(crate) use observers::*;

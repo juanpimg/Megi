@@ -220,6 +220,12 @@ fn clamp_font_size(font_size: f32) -> f32 {
     }
 }
 /// Emits the decoration lines for one text run (CSS 2.2 §16.3.1).
+///
+/// #2369: `layout_box.text_decoration_metrics` carries the em-relative geometry of
+/// the face that measured this run (CSS Text Decoration 3 §2.4–2.7). Positions are
+/// converted with `y = baseline - position * size` (font y-up) and thicknesses are
+/// scaled by the **clamped** used size, matching the rasterised glyphs (#1865).
+/// Measurers without face tables keep the legacy em-derived geometry exactly.
 pub(super) fn paint_text_decorations(
     layout_box: &LayoutBox,
     decoration: TextDecoration,
@@ -246,22 +252,46 @@ pub(super) fn paint_text_decorations(
     }
     let color = scaled(style.color, alpha_scale);
     let baseline = rect.y + layout_box.baseline;
-    let thickness = (font_size / 14.0).max(1.0);
     let width = rect.width;
+    // Face metrics are em ratios (positive y-up); a missing `post` underline table
+    // means "no usable decoration metrics" and selects the legacy fallback.
+    let face_metrics = layout_box
+        .text_decoration_metrics
+        .filter(|metrics| metrics.underline_thickness > 0.0);
+    let fallback_thickness = (font_size / 14.0).max(1.0);
+    let underline_thickness = face_metrics.map_or(fallback_thickness, |metrics| {
+        (metrics.underline_thickness * font_size).max(1.0)
+    });
 
-    let mut record_line = |y: f32| {
+    let mut record_line = |y: f32, thickness: f32| {
         let line = Rect::new(rect.x, y - thickness / 2.0, width, thickness);
         resources.record(line, owner, HitKind::Decoration);
         list.push(DisplayItem::TextDecoration { rect: line, color });
     };
     if decoration.contains(TextDecoration::UNDERLINE) {
-        record_line(baseline + font_size * 0.12);
+        let y = face_metrics.map_or(baseline + font_size * 0.12, |metrics| {
+            baseline - metrics.underline_position * font_size
+        });
+        record_line(y, underline_thickness);
     }
     if decoration.contains(TextDecoration::OVERLINE) {
-        record_line(baseline - font_size * 0.8);
+        let y = face_metrics.map_or(baseline - font_size * 0.8, |metrics| {
+            baseline - metrics.overline_position * font_size
+        });
+        record_line(y, underline_thickness);
     }
     if decoration.contains(TextDecoration::LINE_THROUGH) {
-        record_line(baseline - font_size * 0.3);
+        let metrics = face_metrics.filter(|metrics| metrics.line_through_thickness > 0.0);
+        let (y, thickness) = metrics.map_or(
+            (baseline - font_size * 0.3, fallback_thickness),
+            |metrics| {
+                (
+                    baseline - metrics.line_through_position * font_size,
+                    (metrics.line_through_thickness * font_size).max(1.0),
+                )
+            },
+        );
+        record_line(y, thickness);
     }
 }
 /// True when the box is a `list-item` (paints a marker).

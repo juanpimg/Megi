@@ -175,7 +175,17 @@ fn global_dispatch_event(
     dispatch_event(&window, args, context)
 }
 
-pub(crate) fn window_methods() -> [(&'static str, usize, NativeFn); 7] {
+/// WHATWG HTML §8.1.3.7.6 (`reportError`): report the exception and return
+/// `undefined`. A browser reports through the `error` event and the developer
+/// console; Megi's deterministic, observable sink is the console capture buffer,
+/// which is what `RenderStats::console_errors` and the harness read. It never
+/// re-throws, because libraries call it from `catch` blocks where a second throw
+/// would replace a recoverable probe failure with a fatal one.
+fn report_error(_this: &JsValue, args: &[JsValue], context: &mut Context) -> JsResult<JsValue> {
+    crate::runtime::record_console(&JsValue::undefined(), args, context, "error")
+}
+
+pub(crate) fn window_methods() -> [(&'static str, usize, NativeFn); 8] {
     [
         ("addEventListener", 2, global_add_listener),
         ("removeEventListener", 2, global_remove_listener),
@@ -184,6 +194,7 @@ pub(crate) fn window_methods() -> [(&'static str, usize, NativeFn); 7] {
         ("matchMedia", 1, match_media),
         ("scrollTo", 2, scroll_to),
         ("scrollBy", 2, scroll_by),
+        ("reportError", 1, report_error),
     ]
 }
 

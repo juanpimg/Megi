@@ -121,90 +121,113 @@ jobs:
         run: python3 tools/check_fixture_hashes.py
       - name: Tools tests (all modules)
         # Run every tools test module explicitly (#1402): a `test_*.py` glob would also
-        # pick up test_inspector.py, which is a CLI, not a test module.
-        run: >-
-          python3 -m unittest
-          tools.test_audit_coverage
-          tools.test_audit_negative_matrix
-          tools.test_update_coverage
-          tools.test_png_check
-          tools.test_real_site_check
-          tools.test_check_agents_constraints
-          tools.test_check_changelog_version
-          tools.test_check_milestone_index
-          tools.test_check_real_site_md5
-          tools.test_check_wp_generator_functions
-          tools.test_check_wp_generators
-          tools.test_check_wp_schema_docs
-          tools.test_check_wpt_manifest_files
-          tools.test_check_wpt_report_md
-          tools.test_check_arch
-          tools.test_soak_fuzz
-          tools.test_bench_compare
-          tools.test_update_bench_baseline
-          tools.test_check_sbom
-          tools.test_ci_gate
-          tools.test_exif_generators
-          tools.test_fuzz_cache
-          tools.test_image_docs
-          tools.test_perf_measurer_doc
-          tools.test_production_gate
-          tools.test_wp_schema
-          tools.test_wp_generate
-          tools.test_wp_plan
-          tools.test_wp_dashboard
-          tools.test_vendor_wpt
-          tools.test_wpt_gate
-          tools.test_wpt_report
-          tools.test_check_docs_links
-          tools.test_update_progress
-          tools.test_check_milestone
-          tools.test_docs_consistency
-          tools.test_fuzz_targets
-          tools.test_gitleaks_config
-          tools.test_release_workflow
-          tools.test_check_agent_index_refs
-          tools.test_check_closed_work_packages
-          tools.test_check_conformance_badges
-          tools.test_check_conformance_freshness
-          tools.test_check_coverage_html_areas
-          tools.test_check_coverage_json
-          tools.test_check_coverage_svg
-          tools.test_check_deslop_allowlist
-          tools.test_check_deslop_doc
-          tools.test_check_doc_images
-          tools.test_check_doc_tool_refs
-          tools.test_check_fixture_links
-          tools.test_check_fuzz_manifest
-          tools.test_check_no_compile_gates
-          tools.test_check_parity_baseline
-          tools.test_check_parity_docs
-          tools.test_check_parity_inventory
-          tools.test_check_parity_ledger
-          tools.test_check_parity_schema
-          tools.test_check_progress_consistency
-          tools.test_check_progress_svg
-          tools.test_check_python_syntax
-          tools.test_check_real_site_html
-          tools.test_check_real_site_manifest
-          tools.test_check_real_site_report
-          tools.test_check_real_site_snapshots
-          tools.test_check_status_badges
-          tools.test_check_status_json
-          tools.test_check_test262_artifacts
-          tools.test_check_tool_test_coverage
-          tools.test_check_toolchain_config
-          tools.test_check_window_ui
-          tools.test_check_work_packages
-          tools.test_check_workflow_metadata
-          tools.test_check_workflow_scripts
-          tools.test_check_wp_board
-          tools.test_check_wpt_artifacts
-          tools.test_test262_report
-          tools.test_test_inspector
-          tools.test_visual_parity
-          tools.test_visual_parity_report
-          tools.test_whatwg_spec
+        # pick up test_inspector.py, which is a CLI, not a test module. The output is
+        # teed so the failure artifact carries the traceback (#2455).
+        shell: bash
+        run: |
+          set -o pipefail
+          python3 -m unittest \
+            tools.test_audit_coverage \
+            tools.test_audit_negative_matrix \
+            tools.test_update_coverage \
+            tools.test_png_check \
+            tools.test_real_site_check \
+            tools.test_check_agents_constraints \
+            tools.test_check_changelog_version \
+            tools.test_check_milestone_index \
+            tools.test_check_real_site_md5 \
+            tools.test_check_wp_generator_functions \
+            tools.test_check_wp_generators \
+            tools.test_check_wp_schema_docs \
+            tools.test_check_wpt_manifest_files \
+            tools.test_check_wpt_report_md \
+            tools.test_check_arch \
+            tools.test_depth_inventory \
+            tools.test_soak_fuzz \
+            tools.test_bench_compare \
+            tools.test_update_bench_baseline \
+            tools.test_check_sbom \
+            tools.test_ci_gate \
+            tools.test_exif_generators \
+            tools.test_fuzz_cache \
+            tools.test_image_docs \
+            tools.test_perf_measurer_doc \
+            tools.test_production_gate \
+            tools.test_wp_schema \
+            tools.test_wp_generate \
+            tools.test_wp_plan \
+            tools.test_wp_dashboard \
+            tools.test_vendor_wpt \
+            tools.test_wpt_gate \
+            tools.test_wpt_report \
+            tools.test_check_docs_links \
+            tools.test_update_progress \
+            tools.test_check_milestone \
+            tools.test_docs_consistency \
+            tools.test_fuzz_targets \
+            tools.test_gitleaks_config \
+            tools.test_release_workflow \
+            tools.test_check_agent_index_refs \
+            tools.test_check_closed_work_packages \
+            tools.test_check_conformance_badges \
+            tools.test_check_conformance_freshness \
+            tools.test_check_coverage_html_areas \
+            tools.test_check_coverage_json \
+            tools.test_check_coverage_svg \
+            tools.test_check_deslop_allowlist \
+            tools.test_check_deslop_doc \
+            tools.test_check_doc_images \
+            tools.test_check_doc_tool_refs \
+            tools.test_check_fixture_links \
+            tools.test_check_fuzz_manifest \
+            tools.test_check_main_guard \
+            tools.test_check_no_compile_gates \
+            tools.test_check_parity_baseline \
+            tools.test_check_parity_docs \
+            tools.test_check_parity_inventory \
+            tools.test_check_parity_ledger \
+            tools.test_check_parity_schema \
+            tools.test_check_progress_consistency \
+            tools.test_check_progress_svg \
+            tools.test_check_python_syntax \
+            tools.test_check_real_site_html \
+            tools.test_check_real_site_manifest \
+            tools.test_check_real_site_report \
+            tools.test_check_real_site_snapshots \
+            tools.test_check_status_badges \
+            tools.test_check_status_json \
+            tools.test_check_test262_artifacts \
+            tools.test_check_tool_test_coverage \
+            tools.test_check_toolchain_config \
+            tools.test_check_window_ui \
+            tools.test_check_work_packages \
+            tools.test_check_workflow_metadata \
+            tools.test_check_workflow_scripts \
+            tools.test_check_wp_board \
+            tools.test_check_wpt_artifacts \
+            tools.test_test262_report \
+            tools.test_test_inspector \
+            tools.test_visual_parity \
+            tools.test_visual_parity_report \
+            tools.test_whatwg_spec \
+            2>&1 | tee tools-test-output.log
+      # A failing tools test is only actionable if the log reaches the agent or
+      # the maintainer; job logs need admin rights that reviewers do not have
+      # (#2455). Upload the captured output instead of re-running blind.
+      - name: Upload tools test output on failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: tools-test-output
+          path: |
+            tools-test-output.log
+          if-no-files-found: ignore
+          retention-days: 7
+      # The aggregate runner is not only a low-disk local convenience: block
+      # every compile-free gate here too. --ci keeps the audit ledger non-strict
+      # (drift is normal on a PR) and skips the duplicate test run.
+      - name: Compile-free gates (blocking)
+        run: python3 tools/check_no_compile_gates.py --ci
 
   quality:
     name: Quality gate (fmt, clippy, tests, docs)

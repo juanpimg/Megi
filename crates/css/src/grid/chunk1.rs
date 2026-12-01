@@ -166,7 +166,7 @@ fn split_grid_template(raw: &str) -> (&str, &str) {
 
 /// Computes the grid values from the cascaded declarations.
 pub(crate) fn compute_grid(
-    entries: &[(&str, &Declaration)],
+    entries: &Declarations<'_>,
     font_size: f32,
     root_font_size: f32,
 ) -> ComputedGrid {
@@ -381,7 +381,7 @@ pub(crate) fn parse_grid_area(raw: &str, grid: &mut ComputedGrid) {
 
 /// Parses `grid-column`/`grid-row` (`<start> / <end>`, end optional).
 pub(crate) fn parse_placement(
-    entries: &[(&str, &Declaration)],
+    entries: &Declarations<'_>,
     property: &str,
     start: &mut GridLine,
     end: &mut GridLine,
