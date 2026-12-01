@@ -84,6 +84,34 @@ class ValidateTests(unittest.TestCase):
         self.assertEqual(calls, [])
 
 
+class StateConsistencyTests(unittest.TestCase):
+    def test_matching_state_and_registry_pass(self) -> None:
+        state = {"in_progress": ["WP-Q"], "review": [], "done": ["WP-D"]}
+        self.assertEqual(
+            checker.validate_state(state, {"WP-D"}, {"WP-Q"}), []
+        )
+
+    def test_done_without_registry_entry_is_reported(self) -> None:
+        problems = checker.validate_state({"done": ["WP-D"]}, set(), set())
+        self.assertEqual(problems, ["state.json: done WP WP-D has no closed.toml entry"])
+
+    def test_registry_entry_without_done_state_is_reported(self) -> None:
+        problems = checker.validate_state({"done": []}, {"WP-D"}, set())
+        self.assertEqual(problems, ["closed.toml: WP-D is not in state.json done"])
+
+    def test_active_wp_missing_from_the_queue_is_reported(self) -> None:
+        problems = checker.validate_state(
+            {"in_progress": ["WP-Q"], "review": ["WP-R"], "done": []}, set(), {"WP-Q"}
+        )
+        self.assertIn("state.json: WP-R is in_progress/review but not in the queue", problems)
+
+    def test_active_and_done_at_once_is_reported(self) -> None:
+        problems = checker.validate_state(
+            {"in_progress": ["WP-D"], "review": [], "done": ["WP-D"]}, {"WP-D"}, {"WP-D"}
+        )
+        self.assertIn("state.json: WP-D is both active and done", problems)
+
+
 class CliTests(unittest.TestCase):
     def test_cli_accepts_the_real_registry(self) -> None:
         result = subprocess.run([sys.executable, str(MODULE_PATH)], capture_output=True, text=True)
