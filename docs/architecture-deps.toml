@@ -41,3 +41,6 @@ edges.svg = ['display', 'fonts', 'image']
 edges.test_harness = ['core', 'css', 'html', 'js']
 # webview may import the crates listed below.
 edges.webview = ['core', 'css', 'display', 'fonts', 'html', 'image', 'layout', 'net', 'paint', 'raster', 'render']
+
+# rune may import the crates listed below (embeddable shell, no engine internals).
+edges.rune = ['webview']

@@ -189,17 +189,16 @@ mod tests {
             "{out}"
         );
         assert!(out.starts_with("a{content:\u{201c}"), "{out}");
-    fn non_ascii_text_before_a_url_does_not_split_a_character() {
-        // U+201C is three bytes and U+00F1 two, so a four-byte probe lands inside U+00F1.
-        // Slicing `&rest[..4]` panicked exactly like this on `www.rust-lang.org`.
-        let css = "a{font-family:\u{201c}\u{f1}\u{201d}}b{background:url(tile.png)}";
-        let out = absolutize_css_urls(css, &base());
-        assert!(
-            out.contains("url(\"https://example.com/static/css/tile.png\")"),
-            "{out}"
-        );
-        assert!(out.contains('\u{201c}'), "{out}");
-    }
-
+        fn non_ascii_text_before_a_url_does_not_split_a_character() {
+            // U+201C is three bytes and U+00F1 two, so a four-byte probe lands inside U+00F1.
+            // Slicing `&rest[..4]` panicked exactly like this on `www.rust-lang.org`.
+            let css = "a{font-family:\u{201c}\u{f1}\u{201d}}b{background:url(tile.png)}";
+            let out = absolutize_css_urls(css, &base());
+            assert!(
+                out.contains("url(\"https://example.com/static/css/tile.png\")"),
+                "{out}"
+            );
+            assert!(out.contains('\u{201c}'), "{out}");
+        }
     }
 }
