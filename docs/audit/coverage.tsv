@@ -368,14 +368,14 @@ crates/css/src/properties/values/layout.rs	252	src	F2	lead	2026-11-26	covered	HE
 crates/css/src/properties/values/length.rs	157	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
 crates/css/src/properties/values/misc.rs	80	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/css/src/properties/values/text.rs	460	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
-crates/css/src/query.rs	370	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/css/src/query.rs	442	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/css/src/rule.rs	165	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
-crates/css/src/selector.rs	164	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/css/src/selector/chunk1.rs	387	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/css/src/selector/chunk2.rs	412	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/css/src/selector.rs	170	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/css/src/selector/chunk1.rs	423	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/css/src/selector/chunk2.rs	418	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/css/src/selector/chunk3.rs	329	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/css/src/selector/chunk4.rs	347	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/css/src/selector/chunk5.rs	398	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/css/src/selector/chunk5.rs	400	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/css/src/selector/chunk6.rs	370	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/css/src/serialize.rs	267	src	F2	lead	2026-12-01	covered	CSS-HOTPATH-INDEX	
 crates/css/src/shorthand.rs	79	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
@@ -765,9 +765,9 @@ crates/js/src/runtime/custom_elements.rs	379	src	F2	lead	2026-12-01	covered	cust
 crates/js/src/runtime/document.rs	149	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
 crates/js/src/runtime/document/cookies.rs	231	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	
 crates/js/src/runtime/document/domain.rs	105	src	F2	lead	2026-12-01	covered	DOM-SURFACE-MODULE-BOOT	read during github.com module boot triage
-crates/js/src/runtime/document/parse.rs	368	src	F2	roadmap-analysis	2026-11-27	covered	#2337	Re-read: getElementsByClassName and querySelectorAll now use node_list (item/forEach/readonly length) instead of plain wrap_list Array
+crates/js/src/runtime/document/parse.rs	388	src	F2	roadmap-analysis	2026-11-27	covered	#2337	Re-read: getElementsByClassName and querySelectorAll now use node_list (item/forEach/readonly length) instead of plain wrap_list Array
 crates/js/src/runtime/document/query.rs	301	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
-crates/js/src/runtime/dom_utils.rs	476	src	F2	jp	2026-11-27	covered	#2338	Re-read: node_list_for_each forwards args[1] as callback thisArg; order, index and non-callable error preserved
+crates/js/src/runtime/dom_utils.rs	499	src	F2	jp	2026-11-27	covered	#2338	Re-read: node_list_for_each forwards args[1] as callback thisArg; order, index and non-callable error preserved
 crates/js/src/runtime/fonts.rs	76	src	F2	opencode-agent	2026-12-01	covered	#audit	document.fonts surface, read line by line
 crates/js/src/runtime/fonts/fonts_api.js	605	src	F2	opencode-agent	2026-12-01	covered	#audit	document.fonts surface, read line by line
 crates/js/src/runtime/fonts/install.rs	126	src	F2	opencode-agent	2026-12-01	covered	#audit	document.fonts surface, read line by line
@@ -790,11 +790,11 @@ crates/js/src/runtime/gap_apis/prelude_b.js	1014	src	F2	wpt-components-scope	202
 crates/js/src/runtime/gap_apis/slots.rs	363	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/src/runtime/gap_apis/webgl.rs	272	src	F2	lead	2026-11-27	covered	ENGINE-WEBGL-USAGE	read during WebGL usage flags integration
 crates/js/src/runtime/gap_apis/webgl_buffers.rs	219	src	F2	opencode-agent	2026-11-25	covered	M6-WEBGL-BUFFERS	Re-read: Array/BufferSource upload, deleteBuffer, vertexAttribPointer, -1 stub
-crates/js/src/runtime/geometry.rs	182	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/js/src/runtime/geometry.rs	269	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/src/runtime/globals.rs	12	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/src/runtime/globals/builders.rs	322	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/src/runtime/globals/event_target.rs	37	src	F2	lead	2026-12-01	covered	DOM-SURFACE-MODULE-BOOT	read during github.com module boot triage
-crates/js/src/runtime/globals/features.rs	884	src	F2	fix-1905	2026-11-19	covered	#1905	re-read after document node handle fix
+crates/js/src/runtime/globals/features.rs	893	src	F2	fix-1905	2026-11-19	covered	#1905	re-read after document node handle fix
 crates/js/src/runtime/globals/install.rs	432	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	Read and verified: Service Workers phase 1 capability-slot implementation
 crates/js/src/runtime/history.rs	299	src	F2	roadmap-analysis	2026-11-27	covered	#2339	Re-read: pushState/replaceState reject cross-origin URLs with SecurityError via is_same_origin_url before provider and state mutation; relative/opaque-base URLs inherit origin
 crates/js/src/runtime/location_storage.rs	382	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -814,7 +814,7 @@ crates/js/src/runtime/node_methods/properties.rs	408	src	F2	roadmap-analysis	202
 crates/js/src/runtime/node_methods/tables.rs	261	src	F2	merge-1994	2026-11-19	covered	#1974,#1910	re-read during merge conflict resolution
 crates/js/src/runtime/node_methods/validation.rs	397	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/src/runtime/node_prototypes.rs	93	src	F2	lead	2026-12-01	covered	DOM-SURFACE-MODULE-BOOT	read during github.com module boot triage
-crates/js/src/runtime/node_wrappers.rs	500	src	F2	wpt-components-scope	2026-11-25	covered	#M4-WPT	final formatted state after shadow DOM support; gates green
+crates/js/src/runtime/node_wrappers.rs	499	src	F2	wpt-components-scope	2026-11-25	covered	#M4-WPT	final formatted state after shadow DOM support; gates green
 crates/js/src/runtime/observers.rs	390	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/src/runtime/observers/delivery.rs	112	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/src/runtime/observers/intersection.rs	334	src	F2	lead	2026-12-01	covered	INTERSECTION-OBSERVER-DELIVERY	
@@ -907,6 +907,7 @@ crates/js/tests/nodecollection_tests.rs	64	test	F1	jp	2026-11-27	covered	#2338	R
 crates/js/tests/reentrancy.rs	34	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/tests/report_error_tests.rs	55	test	F1	lead	2026-12-01	covered	DOM-SURFACE-MODULE-BOOT	read during github.com module boot triage
 crates/js/tests/rust_api_tests.rs	246	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/js/tests/selector_scope_tests.rs	115	test	F1	lead	2026-12-01	covered	getClientRects, defaultView and :scope for jQuery/DataTables	
 crates/js/tests/service_worker_tests.rs	257	test	F1	sw1-close	2026-11-25	covered	M4-SW-PHASE1	Read and verified: WHATWG SW Appendix A scope boundary, W3C Cache API 5.4 typed quota, and six observable phase-1 tests after rebase onto 5755a816
 crates/js/tests/shadow_dom_tests.rs	210	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/tests/slot_tests.rs	53	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -1330,7 +1331,7 @@ crates/render/src/lib.rs	317	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/
 crates/render/src/main.rs	421	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
 crates/render/src/offline_demo.rs	183	src	F2	lead	2026-11-25	covered	M4#6 offline demo	
 crates/render/src/pipeline/budget.rs	133	src	F2	jquery-fix	2026-11-21	covered	#upstream	re-read
-crates/render/src/pipeline/css_urls.rs	179	src	F2	lead	2026-12-01	covered	CSS url base and mask gradient from origin	
+crates/render/src/pipeline/css_urls.rs	193	src	F2	lead	2026-12-01	covered	CSS url base and mask gradient from origin	
 crates/render/src/pipeline/final_stage.rs	401	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
 crates/render/src/pipeline/imports.rs	460	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/src/pipeline/options.rs	498	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
@@ -1435,6 +1436,7 @@ crates/render/tests/inline_svg_css_box_tests.rs	98	test	F1	lead	2026-12-01	cover
 crates/render/tests/inline_svg_tests.rs	459	test	F1	lead	2026-11-26	covered	SVG-EXTERNAL-COLOR	read during external currentColor merge review
 crates/render/tests/intersection_observer_reveal.rs	141	test	F1	lead	2026-12-01	covered	INTERSECTION-OBSERVER-DELIVERY	
 crates/render/tests/jpeg_gif_tests.rs	69	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/render/tests/js_client_rects_tests.rs	92	test	F1	lead	2026-12-01	covered	getClientRects, defaultView and :scope for jQuery/DataTables	
 crates/render/tests/js_corpus_tests.rs	257	test	F1	jp	2026-11-27	covered	#2320	offline corpus with binding/semantic gate reviewed
 crates/render/tests/js_geometry_tests.rs	72	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/tests/js_providers_tests.rs	330	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -2078,7 +2080,7 @@ tests/fixtures/real-sites/example.html	1	fixture	F1	waveF1	2026-11-17	covered	#1
 tests/fixtures/real-sites/hn.html	3	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
 tests/fixtures/real-sites/rust.html	390	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
 tests/fixtures/real-sites/wikipedia.html	680	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
-tests/fixtures/render/FIXTURE-INDEX.txt	136	docs	F3	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	read during engine iframe/WebGL scale merge review
+tests/fixtures/render/FIXTURE-INDEX.txt	137	docs	F3	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	read during engine iframe/WebGL scale merge review
 tests/fixtures/render/OFL-OpenSans.txt	92	docs	F3	waveF1	2026-11-17	covered	#1431-#1439	
 tests/fixtures/render/OpenSans-Regular-latin-corrupt.woff2	0	binary	-			exempt		not read line by line: binary
 tests/fixtures/render/OpenSans-Regular-latin.woff2	0	binary	-			exempt		not read line by line: binary
@@ -2171,6 +2173,7 @@ tests/fixtures/render/image_set.html	20	fixture	F1	waveF1	2026-11-17	covered	#14
 tests/fixtures/render/images.html	18	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
 tests/fixtures/render/intersection_observer_reveal.html	63	fixture	F1	lead	2026-12-01	covered	INTERSECTION-OBSERVER-DELIVERY	
 tests/fixtures/render/jpeg_gif.html	20	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
+tests/fixtures/render/js_client_rects_offset.html	57	fixture	F1	lead	2026-12-01	covered	getClientRects, defaultView and :scope for jQuery/DataTables	
 tests/fixtures/render/js_console.html	17	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
 tests/fixtures/render/js_create.html	21	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
 tests/fixtures/render/js_document_write.html	16	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
