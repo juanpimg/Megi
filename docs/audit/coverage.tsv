@@ -31,7 +31,7 @@ Cargo.toml	80	manifest	F3	lead	2026-11-17	covered	#1317,#1320	manifest metadata 
 LICENSE	12	fixture	F1	lead	2026-11-17	covered		not code: license text
 LICENSE-APACHE	176	fixture	F1	lead	2026-11-17	covered		not code: license text
 LICENSE-MIT	23	fixture	F1	lead	2026-11-17	covered		not code: license text
-PROGRESS.md	248	docs	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	regenerated with tools/update_progress.py after rebase
+PROGRESS.md	248	docs	F3	jp-agent	2026-12-01	covered	#2246/#2247/#2250/#2285	regenerated with tools/update_progress.py after rebase
 README.md	190	docs	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	depth inventory refresh and status numbers
 SECURITY.md	232	docs	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	
 cliff.toml	54	manifest	F3	lead	2026-11-17	covered	#1317,#1320	manifest metadata verified in the F3 pass
@@ -1315,26 +1315,28 @@ crates/render/src/devtools.rs	52	src	F2	devtools-dom-implementer	2026-11-25	cove
 crates/render/src/dom_summary.rs	155	src	F2	opencode-agent	2026-11-24	covered	#2269	read line by line: bounded body-scoped DOM summary
 crates/render/src/error.rs	135	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/src/frames.rs	427	src	F2	lead	2026-11-27	covered	ENGINE-IFRAME-SCALE	re-read after iframe scale fix
-crates/render/src/images.rs	43	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/render/src/images/load.rs	333	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	re-read after warm-pool fix and inline-SVG spacer exemption
+crates/render/src/images.rs	50	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/render/src/images/load.rs	349	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	re-read after warm-pool fix and inline-SVG spacer exemption
+crates/render/src/images/priority.rs	156	src	F2	lead	2026-12-01	covered	image budget spends on the images nearest the viewport	
 crates/render/src/images/selection.rs	327	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/render/src/images/sources.rs	184	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	final formatted state, gates green
+crates/render/src/images/sources.rs	335	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	final formatted state, gates green
 crates/render/src/images/tests.rs	218	src	F2	jp-agent	2026-12-01	covered	#2246/#2247/#2250/#2285	re-read after warm-pool image batch fix (kept dedup audit)
 crates/render/src/images/types.rs	95	src	F2	jp-agent	2026-12-01	covered	#2246/#2247/#2250/#2285	final formatted state, gates green
 crates/render/src/inline_svg.rs	359	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	read during external currentColor merge review
 crates/render/src/inline_svg/css_declarations.rs	270	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	
 crates/render/src/inline_svg/host_style.rs	296	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	
-crates/render/src/lib.rs	314	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	read after remote UI favicon and audit index merge
+crates/render/src/lib.rs	317	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	read after remote UI favicon and audit index merge
 crates/render/src/main.rs	421	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
 crates/render/src/offline_demo.rs	183	src	F2	lead	2026-11-25	covered	M4#6 offline demo	
 crates/render/src/pipeline/budget.rs	133	src	F2	jquery-fix	2026-11-21	covered	#upstream	re-read
-crates/render/src/pipeline/final_stage.rs	399	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
+crates/render/src/pipeline/css_urls.rs	164	src	F2	lead	2026-12-01	covered	CSS url base and mask gradient from origin	
+crates/render/src/pipeline/final_stage.rs	401	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
 crates/render/src/pipeline/imports.rs	460	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	final formatted state, gates green
 crates/render/src/pipeline/options.rs	498	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
 crates/render/src/pipeline/output.rs	237	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	final formatted state, gates green
-crates/render/src/pipeline/resources.rs	282	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	read during external currentColor merge review
+crates/render/src/pipeline/resources.rs	320	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	read during external currentColor merge review
 crates/render/src/pipeline/script.rs	458	src	F2	lead	2026-11-26	covered	HERO-CTA-WIKI-HEADER-MERGE	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
-crates/render/src/pipeline/state.rs	408	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	final formatted state, gates green
+crates/render/src/pipeline/state.rs	415	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	final formatted state, gates green
 crates/render/src/pipeline/state_stylesheet_text.rs	77	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/src/pipeline/styles.rs	495	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	re-read after inline-block/img positioning fixes; golden regenerated
 crates/render/src/pipeline/svg.rs	225	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -1382,6 +1384,7 @@ crates/render/tests/event_loop_tests/common.rs	89	test	F1	wave-max-mod	2026-11-1
 crates/render/tests/event_loop_tests/lifecycle.rs	43	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/tests/event_loop_tests/main.rs	14	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/tests/event_loop_tests/timers.rs	63	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/render/tests/external_css_url_tests.rs	44	test	F1	lead	2026-12-01	covered	CSS url base and mask gradient from origin	
 crates/render/tests/fetch_stream_tests.rs	51	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/tests/fetch_tests.rs	92	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/tests/filter_fixture_tests.rs	117	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -1415,6 +1418,7 @@ crates/render/tests/hn_title_mojibake_tests.rs	115	test	F1	hn-mojibake-fix	2026-
 crates/render/tests/hn_visual_parity_tests.rs	69	test	F1	lead	2026-11-27	covered	ENGINE-IFRAME-SCALE	read during engine iframe/WebGL scale merge review
 crates/render/tests/iframe_tests.rs	490	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/tests/image_formats_tests.rs	61	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/render/tests/image_priority_tests.rs	148	test	F1	lead	2026-12-01	covered	image budget spends on the images nearest the viewport	
 crates/render/tests/image_scaled_tests.rs	77	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/tests/images_tests.rs	469	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/tests/import_map_tests.rs	262	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -1423,7 +1427,7 @@ crates/render/tests/import_media_tests/common.rs	188	test	F1	wave-max-mod	2026-1
 crates/render/tests/import_media_tests/imports.rs	159	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/tests/import_media_tests/main.rs	10	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/tests/import_media_tests/media.rs	87	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/render/tests/import_media_tests/showcase.rs	94	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/render/tests/import_media_tests/showcase.rs	92	test	F1	jp-agent	2026-12-01	covered	#2246/#2247/#2250/#2285	final formatted state, gates green
 crates/render/tests/inline_svg_budget_tests.rs	151	test	F1	jp-agent	2026-12-01	covered	#2332 mask gradients	read during render conformance merge
 crates/render/tests/inline_svg_css_box_tests.rs	98	test	F1	jp-agent	2026-12-01	covered	#2332 mask gradients	
 crates/render/tests/inline_svg_tests.rs	459	test	F1	jp-agent	2026-12-01	covered	#2332 mask gradients	read during external currentColor merge review
@@ -1611,7 +1615,7 @@ docs/ISOLATION-STRATEGY.md	51	docs	F3	auto-round-03	2026-11-24	covered	M0/M1/F1	
 docs/JAVASCRIPT-STRATEGY.md	259	docs	F3	wave-max-mod	2026-11-19	covered	#modular-docs	documentation aligned
 docs/PERFORMANCE.md	530	docs	F3	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	documentation aligned
 docs/REAL-SITE-STYLE-BUDGET.md	351	docs	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	cascade selector vs compute breakdown
-docs/REAL-SITE-VISUAL-AUDIT.md	245	docs	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	text-decoration metrics and real-site visual audit, read line by line
+docs/REAL-SITE-VISUAL-AUDIT.md	318	docs	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	text-decoration metrics and real-site visual audit, read line by line
 docs/RELEASE.md	45	docs	F3	wave-max-mod	2026-11-19	covered	#modular-docs	documentation aligned
 docs/ROADMAP.md	6	docs	F3	wave-max-mod	2026-11-19	covered	#modular-docs	documentation aligned
 docs/SHOWCASE.md	70	docs	F3	wave-max-mod	2026-11-19	covered	#modular-docs	documentation aligned
@@ -2071,7 +2075,7 @@ tests/fixtures/real-sites/example.html	1	fixture	F1	waveF1	2026-11-17	covered	#1
 tests/fixtures/real-sites/hn.html	3	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
 tests/fixtures/real-sites/rust.html	390	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
 tests/fixtures/real-sites/wikipedia.html	680	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
-tests/fixtures/render/FIXTURE-INDEX.txt	133	docs	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	read during engine iframe/WebGL scale merge review
+tests/fixtures/render/FIXTURE-INDEX.txt	134	docs	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	read during engine iframe/WebGL scale merge review
 tests/fixtures/render/OFL-OpenSans.txt	92	docs	F3	waveF1	2026-11-17	covered	#1431-#1439	
 tests/fixtures/render/OpenSans-Regular-latin-corrupt.woff2	0	binary	-			exempt		not read line by line: binary
 tests/fixtures/render/OpenSans-Regular-latin.woff2	0	binary	-			exempt		not read line by line: binary
@@ -2131,6 +2135,9 @@ tests/fixtures/render/container_queries_named.html	32	fixture	F1	waveF1	2026-11-
 tests/fixtures/render/css_state.html	35	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
 tests/fixtures/render/custom_element_hero_reveal.html	110	fixture	F1	jp-agent	2026-12-01	covered	#2332 mask gradients	
 tests/fixtures/render/dsd_slot.html	13	fixture	F1	jp-agent	2026-12-01	covered	#2332 mask gradients	read during integration: minimal MDN-style DSD fixture
+tests/fixtures/render/external_css_url/index.html	5	fixture	F1	lead	2026-12-01	covered	CSS url base and mask gradient from origin	
+tests/fixtures/render/external_css_url/sub/site.css	1	fixture	F1	lead	2026-12-01	covered	CSS url base and mask gradient from origin	
+tests/fixtures/render/external_css_url/sub/tile.svg	1	fixture	F1	lead	2026-12-01	covered	CSS url base and mask gradient from origin	
 tests/fixtures/render/fetch_data.json	1	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
 tests/fixtures/render/filter_effects.html	29	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
 tests/fixtures/render/find.html	11	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
@@ -2154,6 +2161,7 @@ tests/fixtures/render/hn_title_mojibake.html	21	fixture	F1	hn-mojibake-fix	2026-
 tests/fixtures/render/hn_title_mojibake.png	0	binary	-			exempt		not read line by line: binary
 tests/fixtures/render/hn_votearrow.html	14	fixture	F1	nav-glyph-fix	2026-11-26	covered	CSS-VISITED-STATE	read and verified in nav/visited WP
 tests/fixtures/render/image_formats.html	9	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
+tests/fixtures/render/image_priority.html	14	fixture	F1	lead	2026-12-01	covered	image budget spends on the images nearest the viewport	
 tests/fixtures/render/image_scaled.html	10	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
 tests/fixtures/render/image_set.html	20	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
 tests/fixtures/render/images.html	18	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
@@ -2217,7 +2225,7 @@ tests/fixtures/render/showcase/README.md	57	docs	F3	waveF1	2026-11-17	covered	#1
 tests/fixtures/render/showcase/assets/logo.png	0	binary	-			exempt		not read line by line: binary
 tests/fixtures/render/showcase/assets/tile.png	0	binary	-			exempt		not read line by line: binary
 tests/fixtures/render/showcase/css/print-sheet.css	8	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
-tests/fixtures/render/showcase/css/site.css	225	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
+tests/fixtures/render/showcase/css/site.css	225	fixture	F1	jp-agent	2026-12-01	covered	#2246/#2247/#2250/#2285	
 tests/fixtures/render/showcase/css/theme.css	31	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
 tests/fixtures/render/showcase/golden.png	0	binary	-			exempt		not read line by line: binary
 tests/fixtures/render/showcase/index.html	86	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
