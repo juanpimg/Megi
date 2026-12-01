@@ -23,7 +23,12 @@ pub(crate) enum MediaAction {
 /// Mirrors `megi_image::media::can_play_type` (the crates are siblings in the DAG, so the table
 /// is duplicated rather than imported); both must answer identically or the engine would tell
 /// script something different from what the decoder pipeline does. `"probably"` is reserved for
-/// types where every codec has a real decoder: VP8 keyframes, WAVE PCM/float, native FLAC.
+/// types where every codec has a real decoder: VP8 keyframes (with an optional RFC 6381 §3.3
+/// profile suffix), WAVE PCM/float, native FLAC. Any other codec token — `vp9`, `av01.*`,
+/// `avc1.*`, `opus`, `vorbis` — answers `""` (not supported), because WHATWG HTML §4.8.11
+/// defines the media resource as the whole thing the type string names: a WebM whose audio
+/// track is Opus would play silent, so it is not a resource this engine can play. `"maybe"` is
+/// only for `video/webm` with no `codecs` parameter at all.
 pub(crate) fn can_play_type_mime(mime: &str) -> &'static str {
     let trimmed = mime.trim();
     if trimmed.is_empty() {
@@ -46,26 +51,19 @@ pub(crate) fn can_play_type_mime(mime: &str) -> &'static str {
                 return "maybe";
             }
             let mut video = false;
-            let mut silent_audio = false;
             for token in codecs_val
                 .split(',')
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
             {
                 let lower = token.to_ascii_lowercase();
-                match lower.split('.').next().unwrap_or("") {
-                    "vp8" => video = true,
-                    "opus" | "vorbis" => silent_audio = true,
-                    _ => return "",
+                if lower.split('.').next().unwrap_or("") == "vp8" {
+                    video = true;
+                } else {
+                    return "";
                 }
             }
-            // VP8 keyframes decode; an Opus/Vorbis track never becomes PCM, so the resource
-            // would play silently: `"maybe"` is the honest answer, not `"probably"`.
-            match (video, silent_audio) {
-                (true, false) => "probably",
-                (true, true) => "maybe",
-                (false, _) => "",
-            }
+            if video { "probably" } else { "" }
         }
         // No WebM audio track is ever demuxed into samples.
         "audio/webm" => "",

@@ -121,13 +121,20 @@ pub fn detect_media_format(bytes: &[u8]) -> MediaFormat {
 
 /// WHATWG HTML `HTMLMediaElement.canPlayType()` classifier for supported free codecs.
 ///
-/// WHATWG HTML §4.8.2: the return value is a confidence, not a capability report —
-/// `"probably"` claims the resource *will* play, so it is only returned when every codec in
-/// the type string has a real decoder here: VP8 keyframes to pixels, PCM/IEEE-float WAVE and
-/// native FLAC to samples. The Ogg demuxer recovers container timing but has no Opus/Vorbis
-/// PCM decoder and the WebM demuxer ignores audio tracks entirely (§4.8.11 media resources),
-/// so those combinations answer `""` (cannot play) or `"maybe"` (partially: the video track
-/// plays, the audio track stays silent) instead of promising sound that never comes.
+/// WHATWG HTML §4.8.2: the return value is a confidence, not a capability report — `"probably"`
+/// claims the resource *will* play, and §4.8.11 defines a media resource as the whole thing the
+/// type string names, audio track included. The accepted `codecs` values are exactly the codecs
+/// this crate decodes:
+///
+/// - `vp8` and `vp8.<profile>` (RFC 6381 §3.3 profile suffix; the VP8 bitstream decoder does not
+///   inspect the profile digits, so both spellings are the same decode path),
+/// - for the audio-only types below, WAVE PCM/IEEE-float and native FLAC to samples.
+///
+/// Every other codec — `vp9`, `av01.*`, `avc1.*`, `opus`, `vorbis`, … — answers `""` (not
+/// supported), alone or anywhere in a `codecs` list. `"maybe"` is reserved for a `video/webm`
+/// with no `codecs` parameter, where the confidence genuinely cannot be raised. The Ogg demuxer
+/// recovers container timing only and the WebM demuxer ignores audio tracks entirely, so
+/// neither can back a `"probably"`.
 pub fn can_play_type(mime: &str) -> &'static str {
     let trimmed = mime.trim().to_ascii_lowercase();
     let (essence, params) = match trimmed.split_once(';') {
@@ -149,26 +156,20 @@ pub fn can_play_type(mime: &str) -> &'static str {
                 return "maybe";
             }
             let mut video = false;
-            let mut silent_audio = false;
             for token in codecs_val
                 .split(',')
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
             {
-                if token.eq_ignore_ascii_case("vp8") {
+                // RFC 6381 §3.3: `vp8.0` names the same codec with an explicit profile.
+                let base = token.split('.').next().unwrap_or(token);
+                if base.eq_ignore_ascii_case("vp8") {
                     video = true;
-                } else if token.eq_ignore_ascii_case("opus") || token.eq_ignore_ascii_case("vorbis")
-                {
-                    silent_audio = true;
                 } else {
                     return "";
                 }
             }
-            match (video, silent_audio) {
-                (true, false) => "probably",
-                (true, true) => "maybe",
-                (false, _) => "",
-            }
+            if video { "probably" } else { "" }
         }
         // No WebM audio track is ever demuxed into samples.
         "audio/webm" => "",

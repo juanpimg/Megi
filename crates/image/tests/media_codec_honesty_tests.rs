@@ -12,8 +12,9 @@ fn ogg_and_webm_audio_are_not_promised() {
     assert_eq!(can_play_type("application/ogg"), "");
     assert_eq!(can_play_type("audio/webm; codecs=opus"), "");
     assert_eq!(can_play_type("audio/webm"), "");
-    // Video keyframes do decode, but the audio track would stay silent.
-    assert_eq!(can_play_type("video/webm; codecs=\"vp8, opus\""), "maybe");
+    // Video keyframes do decode, but the audio track would stay silent: a resource with an
+    // undecodable audio track is not playable as authored (WHATWG HTML §4.8.11).
+    assert_eq!(can_play_type("video/webm; codecs=\"vp8, opus\""), "");
     // Unchanged: real decoders on both sides.
     assert_eq!(can_play_type("video/webm; codecs=\"vp8\""), "probably");
     assert_eq!(can_play_type("audio/wav"), "probably");
