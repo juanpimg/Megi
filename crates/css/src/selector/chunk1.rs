@@ -419,8 +419,9 @@ pub enum PseudoClass {
     Link,
     /// `:visited` — host history state or `data-megi-visited` (Selectors 4 §3.6.2).
     Visited,
-    /// `:lang(<range>)` — nearest ancestor-or-self `lang`, hyphen-prefix match (#1523).
-    Lang(String),
+    /// `:lang(<range-list>)` — nearest ancestor-or-self `lang` matching any range by
+    /// prefix on a hyphen boundary (Selectors 4 §12.3, RFC 4647 §3.3.1 basic filtering).
+    Lang(Vec<String>),
     /// `::backdrop` — pseudo-element behind a top-layer modal `<dialog>`.
     Backdrop,
     /// Known pseudo-class/pseudo-element whose state this engine cannot observe.

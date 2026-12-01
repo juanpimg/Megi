@@ -151,6 +151,55 @@ fn lang_pseudo_class_matches_inherited_language_and_prefix_ranges() {
 }
 
 #[test]
+fn lang_pseudo_class_accepts_a_range_list() {
+    // Selectors Level 4 §12.3 allows a comma-separated list; before this test the parser
+    // kept only the first range, so `:lang(fr, en)` silently ignored `en`.
+    let mut doc = Document::new();
+    let root = doc.root();
+    let html = append(&mut doc, root, "html", &[("lang", "en-GB")]);
+    let target = append(&mut doc, html, "p", &[]);
+    for (selector, expected) in [
+        (":lang(fr, en)", true),
+        (":lang(fr, \"en\")", true),
+        (":lang(fr, de)", false),
+        (":lang(EN)", true),
+    ] {
+        assert_eq!(
+            parse_selectors(selector).matches(&doc, target),
+            expected,
+            "{selector}"
+        );
+    }
+}
+
+#[test]
+fn link_pseudo_class_only_matches_hyperlinks() {
+    // Selectors Level 4 §3.6.1: `:link` matches hyperlinks. Only `a` and `area` with an
+    // `href` are hyperlinks in HTML (WHATWG HTML §4.5.1, §4.8.13); `link`, `base` and an
+    // SVG `use` carry an `href` too but are not hyperlinks, so matching on the attribute
+    // alone painted page metadata with `a:link` rules.
+    let mut doc = Document::new();
+    let root = doc.root();
+    let html = append(&mut doc, root, "html", &[]);
+    let head = append(&mut doc, html, "head", &[]);
+    let anchor = append(&mut doc, html, "a", &[("href", "/a")]);
+    let area = append(&mut doc, html, "area", &[("href", "/b")]);
+    let no_href = append(&mut doc, html, "a", &[]);
+    let stylesheet_link = append(&mut doc, head, "link", &[("href", "/s.css")]);
+    let base = append(&mut doc, head, "base", &[("href", "/")]);
+    let selector = parse_selectors(":link, :any-link");
+    for (node, expected) in [
+        (anchor, true),
+        (area, true),
+        (no_href, false),
+        (stylesheet_link, false),
+        (base, false),
+    ] {
+        assert_eq!(selector.matches(&doc, node), expected, "{node:?}");
+    }
+}
+
+#[test]
 fn standalone_viewport_units_resolve_in_computed_width() {
     // #1927: a standalone vw/vh length must reach the computed style resolved against
     // the viewport, not fall back to `auto`. The render pipeline wraps style collection

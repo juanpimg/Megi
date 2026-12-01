@@ -148,12 +148,14 @@ pub(crate) use chunk5::DYNAMIC_PSEUDO_CLASSES;
 #[allow(unused_imports)]
 pub(crate) use chunk5::parse_compound_selector;
 #[allow(unused_imports)]
-pub(crate) use chunk5::parse_language_range;
+pub(crate) use chunk5::parse_language_ranges;
 #[allow(unused_imports)]
 pub(crate) use chunk5::tokenize_selector_parts;
 mod chunk6;
 #[allow(unused_imports)]
 pub(crate) use chunk6::is_defined_element;
+#[allow(unused_imports)]
+pub(crate) use chunk6::is_hyperlink;
 #[allow(unused_imports)]
 pub(crate) use chunk6::is_valid_attribute_name;
 #[allow(unused_imports)]

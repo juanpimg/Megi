@@ -58,14 +58,7 @@ impl PseudoClass {
             // a definition, which the document records when `customElements.define()` runs.
             Self::Defined => is_defined_element(doc, node_id),
             Self::Visited => crate::state::is_visited(doc, node_id),
-            // Selectors Level 4 §3.6.1: `:link`/`:any-link` match hyperlinks, i.e. elements
-            // carrying an href (SVG also accepts xlink:href).
-            Self::Link => doc.node(node_id).as_element().is_some_and(|el| {
-                el.attributes.iter().any(|a| {
-                    a.local_name.eq_ignore_ascii_case("href")
-                        || a.local_name.eq_ignore_ascii_case("xlink:href")
-                })
-            }),
+            Self::Link => is_hyperlink(doc, node_id),
             Self::Lang(range) => matches_language(doc, node_id, range),
             // CSS Scoping Level 1 §3: `:host` matches the shadow host; the optional
             // compound argument must match that same element.

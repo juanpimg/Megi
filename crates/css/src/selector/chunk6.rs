@@ -5,18 +5,44 @@ use super::*;
 
 /// Selectors 4 §12.1: the element's language is the `lang` of the nearest ancestor-or-self.
 /// A range matches when it equals the language or is a hyphen-prefix of it, case-insensitively.
-pub(crate) fn matches_language(doc: &Document, node_id: NodeId, range: &str) -> bool {
+pub(crate) fn matches_language(doc: &Document, node_id: NodeId, ranges: &[String]) -> bool {
     let mut current = Some(node_id);
     while let Some(id) = current {
         if let Some(element) = doc.node(id).as_element()
             && let Some(lang) = element.get_attribute("lang")
         {
             let language = lang.trim().to_ascii_lowercase();
-            return language == range || language.starts_with(&format!("{range}-"));
+            return ranges.iter().any(|range| {
+                language == *range
+                    || (language.len() > range.len()
+                        && language.starts_with(range.as_str())
+                        && language.as_bytes().get(range.len()) == Some(&b'-'))
+            });
         }
         current = doc.node(id).parent;
     }
     false
+}
+
+/// Selectors Level 4 §3.6.1: `:link` and `:any-link` match *hyperlinks*, and in HTML only
+/// `a` and `area` with an `href` are hyperlinks (WHATWG HTML §4.5.1 for `a` and §4.8.13 for
+/// `area`); SVG's `a` is one too. A `link`, `base` or SVG `use` element also carries an
+/// `href`, but it is an external-resource or use reference, not a hyperlink, so matching on
+/// the attribute alone made `a:link` style rules apply to page metadata as well.
+pub(crate) fn is_hyperlink(doc: &Document, node_id: NodeId) -> bool {
+    let Some(element) = doc.node(node_id).as_element() else {
+        return false;
+    };
+    let named = match element.namespace {
+        Namespace::Html => matches!(element.local_name.as_str(), "a" | "area"),
+        Namespace::Svg => element.local_name == "a",
+        _ => return false,
+    };
+    named
+        && element
+            .attributes
+            .iter()
+            .any(|attribute| attribute.local_name.eq_ignore_ascii_case("href"))
 }
 
 /// Selectors Level 4 §5.4 with WHATWG HTML §4.13.5: returns whether the element is *defined*.

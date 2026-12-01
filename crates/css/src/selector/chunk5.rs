@@ -301,7 +301,7 @@ pub(crate) fn parse_compound_selector(tokens: &mut SelectorTokens) -> Option<Com
                     "modal" if argument.is_none() => PseudoClass::Modal,
                     // Selectors Level 4 §5.4: `:defined` takes no argument.
                     "defined" if argument.is_none() => PseudoClass::Defined,
-                    "lang" => PseudoClass::Lang(parse_language_range(argument.as_deref()?)?),
+                    "lang" => PseudoClass::Lang(parse_language_ranges(argument.as_deref()?)?),
                     // Legacy CSS2 single-colon syntax for `:before` and `:after`.
                     "before" if argument.is_none() => {
                         if compound.pseudo_element.is_some() {
@@ -377,26 +377,33 @@ pub(crate) fn parse_compound_selector(tokens: &mut SelectorTokens) -> Option<Com
     Some(compound)
 }
 
-/// Parses the argument of `:is()`, `:where()` or `:not()` into a selector list.
-/// Parses the first language range of `:lang(en, fr)`, trimming quotes and normalising case.
-pub(crate) fn parse_language_range(input: &str) -> Option<String> {
-    let first = input.split(',').next()?.trim();
-    let unquoted = first
-        .strip_prefix('"')
-        .and_then(|rest| rest.strip_suffix('"'))
-        .or_else(|| {
-            first
-                .strip_prefix('\'')
-                .and_then(|rest| rest.strip_suffix('\''))
-        })
-        .unwrap_or(first);
-    let range = unquoted.trim().to_ascii_lowercase();
-    if range.is_empty()
-        || !range
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'-')
-    {
-        return None;
+/// Parses the language range list of `:lang(en, "fr-CA")` into its trimmed, lowercased
+/// ranges (Selectors 4 §12.3 allows a comma-separated list; a range is quoted or not).
+pub(crate) fn parse_language_ranges(input: &str) -> Option<Vec<String>> {
+    let mut ranges = Vec::new();
+    for part in input.split(',') {
+        let unquoted = strip_quotes(part.trim());
+        let range = unquoted.trim().to_ascii_lowercase();
+        if range.is_empty()
+            || !range
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'-')
+        {
+            return None;
+        }
+        ranges.push(range);
     }
-    Some(range)
+    (!ranges.is_empty()).then_some(ranges)
+}
+
+/// Removes one layer of matching single or double quotes.
+fn strip_quotes(input: &str) -> &str {
+    [('"', '"'), ('\'', '\'')]
+        .into_iter()
+        .find_map(|(open, close)| {
+            input
+                .strip_prefix(open)
+                .and_then(|rest| rest.strip_suffix(close))
+        })
+        .unwrap_or(input)
 }
