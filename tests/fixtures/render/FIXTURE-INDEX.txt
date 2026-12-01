@@ -26,6 +26,7 @@ dsd_slot.html
 filter_effects.html
 find.html
 flex_column.html
+flex_percentage_items.html
 flex_row.html
 flex_wrap.html
 forms.html
