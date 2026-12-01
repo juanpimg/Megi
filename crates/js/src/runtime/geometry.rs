@@ -113,28 +113,14 @@ pub(crate) fn rect_list(
     Ok(JsValue::from(list))
 }
 
-/// WebIDL `unsigned long` conversion (WebIDL §3.2.4.10 `ToUint32`) for
-/// `DOMRectList.item(unsigned long index)`; out-of-range or non-numeric indices count as `0` and
-/// therefore fall off the end of the list.
-fn unsigned_long_argument(args: &[JsValue], context: &mut Context) -> usize {
-    let Some(argument) = args.first().filter(|value| !value.is_undefined()) else {
-        return 0;
-    };
-    let Ok(number) = argument.to_number(context) else {
-        return 0;
-    };
-    if !number.is_finite() || number <= 0.0 {
-        return 0;
-    }
-    number.trunc() as usize
-}
-
 pub(crate) fn rect_list_item(
     this: &JsValue,
     args: &[JsValue],
     context: &mut Context,
 ) -> JsResult<JsValue> {
-    let index = unsigned_long_argument(args, context);
+    // WebIDL §3.2.4 «ToUint32»: `-1` becomes 4294967295 and `2^32` becomes 0; clamping a
+    // negative index to 0 would silently return the first rectangle instead of `null`.
+    let index = crate::events::webidl_uint32_index(args, context);
     let object = this
         .as_object()
         .ok_or_else(|| js_error("invalid DOMRectList receiver"))?;
