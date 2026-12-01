@@ -17,7 +17,8 @@
 //!
 //! ## Defensive limits (non-fatal)
 //!
-//! * at most [`MAX_INLINE_SVGS`] inline SVGs per document;
+//! * at most [`DEFAULT_MAX_INLINE_SVGS`] inline SVGs per document by default (configurable
+//!   with [`crate::RenderOptions::max_inline_svgs`]);
 //! * at most [`MAX_INLINE_SVG_BYTES`] serialized bytes per SVG and
 //!   [`MAX_TOTAL_INLINE_SVG_BYTES`] per document;
 //! * at most [`MAX_INLINE_SVG_DEPTH`] nested nodes per SVG subtree.
@@ -45,8 +46,10 @@ mod current_color;
 
 use megi_core::{Attribute, Document, Namespace, NodeId};
 
-/// Maximum number of inline SVG elements converted per document.
-pub const MAX_INLINE_SVGS: usize = 256;
+/// Default maximum number of inline SVG elements converted per document
+/// (`RenderOptions::max_inline_svgs`). Independent of the `<img>` budget (`max_images`):
+/// synthetic replacements are an internal detail and must not starve real page images (#2250).
+pub const DEFAULT_MAX_INLINE_SVGS: usize = 256;
 /// Maximum serialized SVG markup accepted for a single inline SVG (1 MiB).
 pub const MAX_INLINE_SVG_BYTES: usize = 1024 * 1024;
 /// Maximum serialized SVG markup accepted per document (8 MiB).
@@ -88,17 +91,18 @@ const COPIED_ATTRIBUTES: [&str; 9] = [
 
 /// Replaces inline `<svg>` elements with synthetic `<img>` data URLs.
 ///
-/// `image_budget` is how many images the loader will actually fetch (`RenderOptions::max_images`),
-/// so replacements beyond it would be serialized and then dropped by the image stage (#670).
-/// The effective cap is `min(MAX_INLINE_SVGS, image_budget)`, and the elements beyond it are
-/// counted as `skipped` with one warning instead of being reported as replaced.
+/// `max_inline_svgs` is the document's inline-SVG replacement budget
+/// (`RenderOptions::max_inline_svgs`). It is **independent** of the image loader's
+/// `max_images` budget: synthetic replacements are internal nodes, not page images, so
+/// they must not consume (and starve) the real-image budget (#2250). The elements beyond
+/// the cap are counted as `skipped` with one warning instead of being reported as replaced.
 ///
 /// `styles` is the pipeline's cascade collection (linked sheets, `@import`s and custom
 /// properties). It feeds the inherited `color`; `None` keeps the standalone UA + `<style>`
 /// fallback for direct callers.
 pub fn replace_inline_svgs(
     document: &mut Document,
-    image_budget: usize,
+    max_inline_svgs: usize,
     styles: Option<&megi_css::StyleCollection>,
 ) -> InlineSvgReport {
     let mut report = InlineSvgReport {
@@ -112,7 +116,7 @@ pub fn replace_inline_svgs(
     // Resolve host colors while the original SVG nodes are still in the tree (before
     // replacement) so the CSS cascade sees their real parents.
     let inherited_colors = current_color::resolve(document, &candidates, styles);
-    let cap = MAX_INLINE_SVGS.min(image_budget);
+    let cap = max_inline_svgs;
     let mut total_bytes = 0usize;
     let mut limit_warned = false;
     for (index, node_id) in candidates.into_iter().enumerate() {
@@ -120,7 +124,7 @@ pub fn replace_inline_svgs(
             report.skipped += 1;
             if !limit_warned {
                 report.warnings.push(format!(
-                    "page has more than {cap} inline <svg> elements that can be loaded (cap); the remaining ones are left untouched"
+                    "page has more than {cap} inline <svg> elements (cap); the remaining ones are left untouched"
                 ));
                 limit_warned = true;
             }

@@ -1,9 +1,13 @@
 //! DOM traversal that resolves the chosen `<img>`/`<picture>` source URLs.
 
-use megi_core::{Document, NodeId};
+use megi_core::{Document, ElementData, NodeId};
 
 use super::selection::{is_supported_image_mime, select_image_candidate};
 use super::types::DEFAULT_MAX_IMAGES;
+use crate::inline_svg::{DEFAULT_MAX_INLINE_SVGS, INLINE_SVG_MARKER};
+
+/// Data-URL prefix of every synthetic inline-SVG replacement image.
+const INLINE_SVG_DATA_PREFIX: &str = "data:image/svg+xml;base64,";
 
 /// Resolves the selected `(url, effective_density)` for an `<img>` element, taking into
 /// account any enclosing `<picture>` container's `<source media/type/srcset/sizes>` children.
@@ -87,27 +91,58 @@ pub fn collect_responsive_image_sources(
     media: &megi_css::MediaContext,
     dpr: f32,
 ) -> Vec<(NodeId, String, f32)> {
-    collect_responsive_image_sources_with_limit(document, media, dpr, DEFAULT_MAX_IMAGES).sources
+    collect_responsive_image_sources_with_limit(
+        document,
+        media,
+        dpr,
+        DEFAULT_MAX_IMAGES,
+        DEFAULT_MAX_INLINE_SVGS,
+    )
+    .sources
 }
 
-/// Sources selected within the budget plus the number of references dropped by it.
+/// Sources selected within their budgets plus the counts of references dropped by them.
 pub struct CollectedImageSources {
+    /// Real page `<img>` sources and synthetic inline-SVG replacement `<img>` sources, merged
+    /// in tree order. Synthetic replacements keep their position so byte/pixel budgets apply
+    /// in document order.
     pub sources: Vec<(NodeId, String, f32)>,
+    /// Real page `<img>` references dropped by the `max_images` budget.
     pub discarded: usize,
+    /// Synthetic inline-SVG replacement images included in `sources`.
+    pub synthetic: usize,
+    /// Synthetic inline-SVG replacement images dropped by the `max_inline_svgs` budget
+    /// (defensive: the inline-SVG pass caps itself to the same value, so the pipeline should
+    /// never reach this; only spoofed marker attributes or direct callers can).
+    pub synthetic_discarded: usize,
+}
+
+/// Whether an `<img>` element is the synthetic replacement for an inline `<svg>`.
+///
+/// Requires both the marker the inline-SVG pass sets and the SVG data-URL shape, so page
+/// authors cannot spoof the marker on a real image to escape the `max_images` budget (#2250).
+fn is_inline_svg_replacement(element: &ElementData, src: &str) -> bool {
+    element.get_attribute(INLINE_SVG_MARKER).is_some() && src.starts_with(INLINE_SVG_DATA_PREFIX)
 }
 
 /// Like [`collect_responsive_image_sources`], but bounded by the caller's configured
-/// `max_images` budget instead of a fixed internal literal (#2379). References beyond
-/// the budget are counted (for `images_capped` telemetry) without being stored.
+/// `max_images` and `max_inline_svgs` budgets instead of fixed internal literals (#2379).
+/// Real `<img>` references beyond `max_images` are counted in `discarded` (for
+/// `images_capped` telemetry) without being stored; synthetic inline-SVG replacements are
+/// counted against `max_inline_svgs` instead, so they never consume the real-image budget
+/// (#2250).
 pub fn collect_responsive_image_sources_with_limit(
     document: &Document,
     media: &megi_css::MediaContext,
     dpr: f32,
     max_images: usize,
+    max_inline_svgs: usize,
 ) -> CollectedImageSources {
     let mut collected = CollectedImageSources {
         sources: Vec::new(),
         discarded: 0,
+        synthetic: 0,
+        synthetic_discarded: 0,
     };
     let mut stack = vec![document.root()];
     while let Some(node_id) = stack.pop() {
@@ -117,7 +152,14 @@ pub fn collect_responsive_image_sources_with_limit(
             && let Some((src, density)) =
                 resolve_element_image_source(document, node_id, media, dpr)
         {
-            if collected.sources.len() < max_images {
+            if is_inline_svg_replacement(element, &src) {
+                if collected.synthetic < max_inline_svgs {
+                    collected.synthetic += 1;
+                    collected.sources.push((node_id, src, density));
+                } else {
+                    collected.synthetic_discarded += 1;
+                }
+            } else if collected.sources.len() - collected.synthetic < max_images {
                 collected.sources.push((node_id, src, density));
             } else {
                 collected.discarded += 1;

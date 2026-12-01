@@ -94,11 +94,11 @@ pub(crate) fn run_resource_stage<'a>(
     let inline_svg_report = if scripts_executed == 0 && !source_mentions_svg {
         inline_svg::InlineSvgReport::default()
     } else {
-        // Only replace as many inline SVGs as the image loader will actually fetch, so a
-        // document cannot pay serialization cost for placeholders (#670).
+        // Inline SVGs have their own budget; synthetic replacements do not consume the real
+        // image budget (`max_images`), so they cannot starve page images (#2250).
         inline_svg::replace_inline_svgs(
             &mut document,
-            options.max_images,
+            options.max_inline_svgs,
             Some(&stylesheet_collection),
         )
     };
@@ -168,6 +168,7 @@ pub(crate) fn run_resource_stage<'a>(
         &media_context,
         ImageLimits {
             max_images: options.max_images,
+            max_inline_svgs: options.max_inline_svgs,
             max_image_bytes: options.max_image_bytes,
             max_total_bytes: options.max_total_image_bytes,
             max_total_decoded_pixels: options.max_total_decoded_pixels,

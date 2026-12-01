@@ -16,6 +16,7 @@ import argparse
 import hashlib
 import html
 import json
+import re
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -65,7 +66,55 @@ def _failure_count(raw: object) -> int:
         return 1
 
 
-def classify(stats: dict, site: dict | None = None) -> str:
+# A snapshot only vendors the document: root-relative CSS/JS/images resolve to
+# file:///... and are reported as skipped. That is a known offline limitation,
+# not a site degradation; the count is published with the result instead.
+MISSING_LOCAL_RESOURCE_RE = re.compile(
+    r"^skipping (script|stylesheet|image|font) file://\S+?: "
+    r"(?:file not found: |file: URLs can only name the local host)"
+)
+PERFORMANCE_BUDGET_RE = re.compile(r"^performance budget: ")
+
+
+def split_offline_limitations(stats: dict) -> tuple[dict, list[str], list[str]]:
+    """Separate documented offline limits from real degradation.
+
+    A snapshot only vendors the document: missing CSS/JS/images and wall-clock
+    performance budgets (which depend on the host and first-run font setup) are
+    reported as explicit offline limitations instead of making every site
+    DEGRADADO. The live run still enforces both.
+    """
+    warnings = stats.get("warnings") or []
+    missing = [
+        warning
+        for warning in warnings
+        if isinstance(warning, str) and MISSING_LOCAL_RESOURCE_RE.match(warning)
+    ]
+    budgets = [
+        warning
+        for warning in warnings
+        if isinstance(warning, str) and PERFORMANCE_BUDGET_RE.match(warning)
+    ]
+    if not missing and not budgets:
+        return stats, [], []
+    cleaned = dict(stats)
+    cleaned["warnings"] = [
+        warning for warning in warnings if warning not in missing and warning not in budgets
+    ]
+    for kind, field in (
+        ("image", "images_failed"),
+        ("script", "scripts_failed"),
+        ("font", "fonts_failed"),
+    ):
+        skipped = sum(
+            1 for warning in missing if warning.startswith(f"skipping {kind} ")
+        )
+        if skipped and field in cleaned:
+            cleaned[field] = max(0, _failure_count(cleaned.get(field)) - skipped)
+    return cleaned, missing, budgets
+
+
+def classify(stats: dict, site: dict | None = None, snapshot: bool = False) -> str:
     """Classify one render result. Blank is a stronger signal than degraded."""
     try:
         items = int(stats.get("display_items", 0) or 0)
@@ -95,9 +144,10 @@ def classify(stats: dict, site: dict | None = None) -> str:
         or _failure_count(stats.get("scripts_failed")) > 0
         or _failure_count(stats.get("console_errors")) > 0
     )
-    if site and "min_items" in site:
+    minimum_key = "snapshot_min_items" if snapshot else "min_items"
+    if site and minimum_key in site:
         try:
-            minimum = int(site["min_items"])
+            minimum = int(site[minimum_key])
         except (TypeError, ValueError):
             # Non-numeric sentinel (e.g. "n/a") must degrade rather than crash (#2202).
             minimum = 0
@@ -161,9 +211,25 @@ def render_one(root: Path, site: dict, live: bool, release: bool = False) -> dic
         message = detail[-1] if detail else "error al renderizar"
         return _result(site, "ERROR", {}, message, png_rel, source)
     stats = _json_from(process.stdout)
-    return _result(
-        site, classify(stats, site), stats, "", png_rel, source, png_md5=png_md5(png_path)
+    snapshot = not live
+    limitations: list[str] = []
+    budgets_not_enforced: list[str] = []
+    if snapshot:
+        stats, limitations, budgets_not_enforced = split_offline_limitations(stats)
+    result = _result(
+        site,
+        classify(stats, site, snapshot=snapshot),
+        stats,
+        "",
+        png_rel,
+        source,
+        png_md5=png_md5(png_path),
     )
+    if limitations:
+        result["offline_limitations"] = limitations
+    if budgets_not_enforced:
+        result["offline_budget_not_enforced"] = budgets_not_enforced
+    return result
 
 
 def _total_time_ms(stats: dict) -> float:
@@ -216,6 +282,18 @@ def render_html(results: list[dict], mode: str = "snapshot", generated_at: str =
         issue = item.get("issue", 0)
         issue_link = f'<a href="{ISSUE_BASE}{issue}">#{issue}</a>' if issue else "—"
         warnings = "<br>".join(html.escape(str(w)) for w in item["warnings"][:4]) or "—"
+        missing = len(item.get("offline_limitations") or [])
+        if missing:
+            warnings += (
+                f"<br><span class='meta'>{missing} recurso(s) externos omitidos "
+                f"(offline)</span>"
+            )
+        budgets = len(item.get("offline_budget_not_enforced") or [])
+        if budgets:
+            warnings += (
+                "<br><span class='meta'>presupuesto de rendimiento no evaluado "
+                "(offline)</span>"
+            )
         note = html.escape(str(item.get("note", "")))
         digest = str(item.get("png_md5") or "")
         md5_label = (
@@ -233,6 +311,13 @@ def render_html(results: list[dict], mode: str = "snapshot", generated_at: str =
             f"{md5_label}</td></tr>"
         )
     summary = " · ".join(f"{key}: {value}" for key, value in counts.items())
+    offline_note = (
+        "<div class=\"note\">Modo offline: los CSS/JS/imágenes no vendorizados y los "
+        "presupuestos de rendimiento no se evalúan; se publican como limitaciones "
+        "offline, no como degradación del sitio.</div>"
+        if mode == "snapshot"
+        else ""
+    )
     return f"""<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><title>Megi — render en webs reales</title>
 <style>
@@ -245,6 +330,7 @@ th{{background:#f6f8fa}} .meta{{color:#57606a;font-size:12px}}
 <p class="meta">Modo: <b>{html.escape(mode)}</b>{' · capturado el ' + html.escape(generated_at) if generated_at else ''} · {summary} ·
 generado por <code>tools/real_site_check.py</code> desde <code>docs/status/real_sites.toml</code>.
 Refrescar con <code>python3 tools/real_site_check.py --live</code> (red) o sin flags (instantáneas).</p>
+{offline_note}
 <div class="note">Esto es una comprobación de render de extremo a extremo, no una métrica de
 conformidad. Una página en blanco (<code>display_items = 0</code>), avisos de imagen/layout o
 errores de consola (<code>console_errors &gt; 0</code>) marcan el sitio como DEGRADADO aunque el
@@ -258,7 +344,9 @@ producidos por <code>render</code>. Para medir cobertura de capacidades, ver
 """
 
 
-def failure_reasons(sites: list[dict], results: list[dict]) -> list[str]:
+def failure_reasons(
+    sites: list[dict], results: list[dict], snapshot: bool = False
+) -> list[str]:
     """Reasons why the check must fail a pipeline (issues #1485 and #2442).
 
     A blank page, a render error, or fewer than the manifest's `min_items` are hard
@@ -288,8 +376,9 @@ def failure_reasons(sites: list[dict], results: list[dict]) -> list[str]:
                 count = _failure_count(item.get(field))
                 if count > 0:
                     reasons.append(f"{name}: DEGRADADO: {label} {count}")
+        minimum_key = "snapshot_min_items" if snapshot else "min_items"
         try:
-            minimum = int(site.get("min_items", 0))
+            minimum = int(site.get(minimum_key, 0))
         except (TypeError, ValueError):
             minimum = 0
         if minimum > 0:
@@ -370,7 +459,7 @@ def main(argv: list[str]) -> int:
     for item in results:
         print(f"{item['result']:>18}  {item['name']}  ({item['display_items']} items)")
     print(f"wrote {json_path.relative_to(root)} and {html_path.relative_to(root)}")
-    failures = failure_reasons(sites, results)
+    failures = failure_reasons(sites, results, snapshot=not live)
     for reason in failures:
         print(f"FAIL: {reason}", file=sys.stderr)
     return 1 if failures else 0

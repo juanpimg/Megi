@@ -80,7 +80,11 @@ pub struct RenderStats {
     pub images_loaded: usize,
     /// Number of `<img>` images that failed (missing, too large, bad format, ...).
     pub images_failed: usize,
-    /// `<img>` references discarded solely by the `max_images` cap (#2250).
+    /// Real page `<img>` references discarded solely by the `max_images` cap (#2250).
+    ///
+    /// Synthetic `<img>` nodes produced by the inline-SVG replacement pass are **not**
+    /// page images: they have their own budget (`RenderOptions::max_inline_svgs`) and are
+    /// never counted here.
     pub images_capped: usize,
     /// Downloaded (encoded) image bytes accepted by the caps.
     pub image_bytes: usize,
@@ -95,7 +99,9 @@ pub struct RenderStats {
     /// Inline `<svg>` elements replaced by synthetic `<img>` data URLs before layout (they
     /// are also counted by [`Self::images_loaded`]/[`Self::svgs_rendered`]).
     pub inline_svgs: usize,
-    /// Inline `<svg>` elements left untouched because a defensive limit fired (#2250).
+    /// Inline `<svg>` elements left untouched because a defensive limit fired (#2250):
+    /// the inline-SVG budget (`RenderOptions::max_inline_svgs`), the per-SVG byte cap, the
+    /// document byte cap, or the depth/node caps. Independent of [`Self::images_capped`].
     pub inline_svgs_capped: usize,
     /// Web fonts successfully fetched, decoded and registered.
     pub fonts_loaded: usize,
