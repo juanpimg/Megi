@@ -110,7 +110,11 @@ impl MediaStore {
                     entry.ended = false;
                 }
                 entry.paused = false;
-                entry.last_clock_ms = Some(now_ms);
+                // WHATWG HTML §4.8.11.8: a redundant `play()` keeps the elapsed time. Only the
+                // paused -> playing transition (or a fresh element) starts the playback clock.
+                if was_paused || entry.last_clock_ms.is_none() {
+                    entry.last_clock_ms = Some(now_ms);
+                }
                 Ok(was_paused)
             }
             MediaCommand::Pause { now_ms } => {
@@ -139,7 +143,12 @@ impl MediaStore {
                 entry.ended =
                     duration > 0.0 && entry.current_time >= duration && !entry.loop_enabled;
                 entry.seeking = false;
-                if !entry.paused {
+                if entry.ended {
+                    // Seeking to the end finishes playback: `ended` and `paused` must agree,
+                    // exactly like the natural end-of-stream path in `advance_entry`.
+                    entry.paused = true;
+                    entry.last_clock_ms = None;
+                } else if !entry.paused {
                     entry.last_clock_ms = Some(now_ms);
                 }
                 Ok(false)
