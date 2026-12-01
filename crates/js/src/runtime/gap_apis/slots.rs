@@ -382,15 +382,20 @@ pub(crate) fn document_normalize(
     Ok(JsValue::undefined())
 }
 
+/// WHATWG DOM §4.9 (`Node.compareDocumentPosition(other)`): the operation has exactly one
+/// required argument and compares the **receiver** node with `other`. `Document` is a node,
+/// so `document.compareDocumentPosition(other)` compares the document node itself with
+/// `other` — it is not a two-node helper. WebIDL §3.7.5 then fixes the operation `length`
+/// at 1.
 pub(crate) fn document_compare_document_position(
     _this: &JsValue,
     args: &[JsValue],
     context: &mut Context,
 ) -> JsResult<JsValue> {
-    let first = argument_node(args, 0, context)?;
-    let second = argument_node(args, 1, context)?;
+    let other = argument_node(args, 0, context)?;
     let bits = with_context_host(context, |host| {
-        host.document.compare_document_position(first, second)
+        host.document
+            .compare_document_position(host.document.root(), other)
     })
     .unwrap_or(0);
     Ok(JsValue::from(bits as f64))

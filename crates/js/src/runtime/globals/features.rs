@@ -789,7 +789,7 @@ pub(crate) fn build_document_object(context: &mut Context) -> JsObject {
         ("normalize", 0, document_normalize),
         (
             "compareDocumentPosition",
-            2,
+            1,
             document_compare_document_position,
         ),
         ("toString", 0, document_url),
