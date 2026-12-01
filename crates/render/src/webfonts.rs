@@ -211,13 +211,14 @@ pub fn load_webfonts_with_system_fonts(
                 continue;
             }
             // Two rules may point at the same file for different descriptors (a common
-            // unicode-range / weight split), so the key keeps the descriptor triple (#665).
+            // unicode-range / weight split), so the key keeps the descriptors (#665).
             let key = format!(
-                "{}|{}|{}|{}",
+                "{}|{}|{}|{}|{:?}",
                 url.cache_key(),
                 face.family,
                 face.weight,
-                face.style
+                face.style,
+                face.unicode_ranges
             );
             if !seen.insert(key) {
                 continue;
@@ -281,7 +282,11 @@ pub fn load_webfonts_with_system_fonts(
                     continue;
                 }
             };
-            match database.load_font_data_family(&face.family, sfnt) {
+            match database.load_font_data_family_with_unicode_ranges(
+                &face.family,
+                sfnt,
+                face.unicode_ranges.clone(),
+            ) {
                 Ok(()) => {
                     loaded += 1;
                     bytes += resource.bytes.len();
