@@ -29,7 +29,7 @@ fn right_click_on_tab_opens_tab_context_menu() {
 fn tab_context_menu_duplicate_tab() {
     let mut rt = rt((1280.0, 800.0));
     rt.frame(1.0 / 60.0);
-    let before = rt.state.tabs.len();
+    let before = rt.state.tab_count();
     let id = rt.state.tab().id;
     let (cx, cy) = rt.find(&format!("tab-{id}")).unwrap();
     rt.secondary_down(cx, cy);
@@ -39,7 +39,7 @@ fn tab_context_menu_duplicate_tab() {
     rt.pointer_down(ix, iy);
     rt.pointer_up(ix, iy);
     rt.frame(1.0 / 60.0);
-    assert_eq!(rt.state.tabs.len(), before + 1, "tab duplicated");
+    assert_eq!(rt.state.tab_count(), before + 1, "tab duplicated");
     assert!(rt.state.tab_context_menu.is_none(), "menu closed");
 }
 
@@ -49,8 +49,8 @@ fn tab_context_menu_close_others_and_fourth_item_close_right() {
     rt.state.new_tab();
     rt.state.new_tab();
     rt.frame(1.0 / 60.0);
-    assert_eq!(rt.state.tabs.len(), 3);
-    let first = rt.state.tabs[0].id;
+    assert_eq!(rt.state.tab_count(), 3);
+    let first = rt.state.tab_at(0).expect("first tab").id;
     rt.state.select_tab(first);
     for _ in 0..3 {
         rt.frame(1.0 / 60.0);
@@ -64,7 +64,7 @@ fn tab_context_menu_close_others_and_fourth_item_close_right() {
     rt.pointer_down(ix, iy);
     rt.pointer_up(ix, iy);
     rt.frame(1.0 / 60.0);
-    assert_eq!(rt.state.tabs.len(), 1, "tabs to the right closed cleanly");
+    assert_eq!(rt.state.tab_count(), 1, "tabs to the right closed cleanly");
     assert_eq!(rt.state.tab().id, first);
 }
 
@@ -74,8 +74,8 @@ fn tab_context_menu_close_others() {
     rt.state.new_tab();
     rt.state.new_tab();
     rt.frame(1.0 / 60.0);
-    assert_eq!(rt.state.tabs.len(), 3);
-    let target = rt.state.tabs[1].id;
+    assert_eq!(rt.state.tab_count(), 3);
+    let target = rt.state.tab_at(1).expect("second tab").id;
     rt.state.select_tab(target);
     for _ in 0..3 {
         rt.frame(1.0 / 60.0);
@@ -88,7 +88,7 @@ fn tab_context_menu_close_others() {
     rt.pointer_down(ix, iy);
     rt.pointer_up(ix, iy);
     rt.frame(1.0 / 60.0);
-    assert_eq!(rt.state.tabs.len(), 1, "only target remains");
+    assert_eq!(rt.state.tab_count(), 1, "only target remains");
     assert_eq!(rt.state.tab().id, target);
 }
 
@@ -99,7 +99,7 @@ fn reopen_last_closed_tab_with_shortcut() {
     rt.state.navigate_blocking("https://example.org/closed");
     rt.frame(1.0 / 60.0);
     let url = rt.state.tab().loaded_url.clone();
-    let count_before_close = rt.state.tabs.len();
+    let count_before_close = rt.state.tab_count();
     rt.key(KeyEvent {
         key: Key::Command('w'),
         mods: Mods {
@@ -108,7 +108,7 @@ fn reopen_last_closed_tab_with_shortcut() {
         },
     });
     rt.frame(1.0 / 60.0);
-    assert_eq!(rt.state.tabs.len(), count_before_close - 1);
+    assert_eq!(rt.state.tab_count(), count_before_close - 1);
 
     rt.key(KeyEvent {
         key: Key::Command('t'),
@@ -119,7 +119,7 @@ fn reopen_last_closed_tab_with_shortcut() {
         },
     });
     rt.frame(1.0 / 60.0);
-    assert_eq!(rt.state.tabs.len(), count_before_close);
+    assert_eq!(rt.state.tab_count(), count_before_close);
     assert_eq!(rt.state.tab().loaded_url, url);
 }
 
@@ -241,7 +241,7 @@ fn escape_restores_edited_url_bar_and_max_tabs_fit_in_strip() {
         rt.state.new_tab();
     }
     rt.frame(1.0 / 60.0);
-    assert_eq!(rt.state.tabs.len(), crate::state::MAX_TABS);
+    assert_eq!(rt.state.tab_count(), crate::state::MAX_TABS);
     assert!(
         rt.find("tab-new").is_some(),
         "new-tab button stays accessible"

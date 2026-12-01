@@ -139,6 +139,26 @@ impl State {
         (x.clamp(0.0, max_x), y.clamp(0.0, max_y))
     }
 
+    /// The shell laid the window out at `root` (`x, y, w, h`): record the box the
+    /// popups must stay inside, and pull any open popup back in if it shrank.
+    pub fn on_window_layout(&mut self, root: [f32; 4]) {
+        self.viewport_w = root[2];
+        self.viewport_h = root[3];
+        self.reclamp_menus();
+    }
+
+    fn reclamp_menus(&mut self) {
+        if let Some((url, x, y)) = self.context_menu.take() {
+            self.open_context_menu(&url, x, y);
+        }
+        if let Some((id, x, y)) = self.tab_context_menu.take() {
+            self.open_tab_context_menu(id, x, y);
+        }
+        if let Some((x, y)) = self.app_menu.take() {
+            self.open_app_menu(x, y);
+        }
+    }
+
     pub fn new_tab(&mut self) {
         if self.tabs.len() >= MAX_TABS {
             return;

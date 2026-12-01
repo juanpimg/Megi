@@ -14,10 +14,8 @@ use megi_webview::{CursorKind, WebView, WebViewOptions};
 use rune::Tx;
 
 use tabs::initial_tab;
-use urls::{display_url, extract_document_title, normalize_url, title_from_url};
-use worker::{
-    NavRequest, NavResult, controls_from_frame, links_from_frame, spawn_worker, start_url,
-};
+use urls::{display_url, normalize_url, title_from_url};
+use worker::{FrameParts, NavRequest, NavResult, spawn_worker, start_url};
 
 pub use input::on_key;
 pub use tabs::{CONTEXT_MENU_H, CONTEXT_MENU_W, MAX_TABS, MENU_4_H, Tab};
@@ -26,13 +24,13 @@ pub use worker::{LinkRegion, NavSender, PAGE_H, PAGE_W};
 
 /// Whole UI state owned by `rune::run` and passed to `view`.
 pub struct State {
-    pub tabs: Vec<Tab>,
+    tabs: Vec<Tab>,
     pub active_tab: usize,
     next_tab_id: u64,
     pub nav: NavSender,
     results: Receiver<NavResult>,
-    pub viewport_w: f32,
-    pub viewport_h: f32,
+    viewport_w: f32,
+    viewport_h: f32,
     pub page_rect: [f32; 4],
     pub hover_link: bool,
     pub hover_cursor: CursorKind,
@@ -83,22 +81,33 @@ impl Default for State {
 }
 
 impl State {
+    /// The tab the user is looking at.
     pub fn tab(&self) -> &Tab {
-        &self.tabs[self.active_tab]
+        self.tab_at(self.active_tab).expect("the active tab exists")
     }
+    /// The tab the user is looking at, for editing.
     pub fn tab_mut(&mut self) -> &mut Tab {
         let i = self.active_tab;
         &mut self.tabs[i]
     }
-    pub fn tabs(&self) -> &[Tab] {
-        &self.tabs
+    /// How many tabs are open.
+    pub fn tab_count(&self) -> usize {
+        self.tabs.len()
+    }
+    /// The tab at `index` in strip order, if a tab is still there.
+    pub fn tab_at(&self, index: usize) -> Option<&Tab> {
+        self.tabs.get(index)
+    }
+    /// Walks the tab strip in strip order, flagging the active tab.
+    pub fn tab_strip(&self) -> impl Iterator<Item = (bool, &Tab)> {
+        let active = self.active_tab;
+        self.tabs
+            .iter()
+            .enumerate()
+            .map(move |(i, tab)| (i == active, tab))
     }
     pub fn can_add_tab(&self) -> bool {
-        self.tabs.len() < MAX_TABS
-    }
-    pub fn set_viewport(&mut self, w: f32, h: f32) {
-        self.viewport_w = w;
-        self.viewport_h = h;
+        self.tab_count() < MAX_TABS
     }
     pub fn toggle_app_menu_right(&mut self) {
         if self.app_menu.is_some() {
@@ -396,21 +405,17 @@ impl State {
         let mut web = WebView::new(opts).expect("engine initialises");
         match web.load(url) {
             Ok(_) => {
-                let frame = web.frame().expect("frame just loaded");
-                let title = extract_document_title(&frame.document)
-                    .unwrap_or_else(|| title_from_url(&frame.url));
-                let links = links_from_frame(frame);
-                let controls = controls_from_frame(&web, frame);
-                let rgba = frame.pixmap.to_rgba_bytes();
-                let (w, h) = (frame.pixmap.width, frame.pixmap.height);
-                let frame_url = frame.url.clone();
+                let parts = web
+                    .with_frame(|frame| FrameParts::read(&web, frame))
+                    .expect("frame just loaded");
+                let title = parts.title.unwrap_or_else(|| title_from_url(&parts.url));
                 let tab = self.tab_mut();
-                tab.set_full_frame(w, h, rgba, true);
-                tab.links = links;
-                tab.controls = controls;
+                tab.set_full_frame(parts.width, parts.height, parts.rgba, true);
+                tab.links = parts.links;
+                tab.controls = parts.controls;
                 tab.web_input_focused = web.has_focused_input();
-                tab.loaded_url = frame_url.clone();
-                tab.url_edit.replace_text(display_url(&frame_url));
+                tab.loaded_url = parts.url.clone();
+                tab.url_edit.replace_text(display_url(&parts.url));
                 tab.title = title;
                 tab.can_back = web.can_back();
                 tab.can_forward = web.can_forward();

@@ -7,10 +7,11 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 
 use megi_webview::net::base64_encode;
-use megi_webview::{ClickOutcome, CursorKind, KeyOutcome, WebEvent, WebView, WebViewOptions};
+use megi_webview::{
+    ClickOutcome, CursorKind, KeyOutcome, WebEvent, WebFrame, WebView, WebViewOptions,
+};
 
 use super::urls::extract_document_title;
-use crate::bridge::frame_to_pixels;
 
 /// Default engine viewport dimensions when a tab opens.
 pub const PAGE_W: u32 = 1120;
@@ -27,8 +28,12 @@ pub(crate) fn start_url() -> String {
     )
 }
 
-/// Cached initial start-page frame pixels and hit regions.
-pub(crate) struct StartPageData {
+/// What the shell keeps from one rendered frame: its identity, its pixels, and
+/// the regions it hit-tests. Owned on purpose: the engine lends the frame only
+/// for the call that renders it, so everything drawn from it is pulled out here.
+pub(crate) struct FrameParts {
+    pub url: String,
+    pub title: Option<String>,
     pub width: u32,
     pub height: u32,
     pub rgba: Vec<u8>,
@@ -36,27 +41,32 @@ pub(crate) struct StartPageData {
     pub controls: Vec<InteractiveRegion>,
 }
 
-/// Renders the built-in start page once and caches its RGBA bytes and interactive regions.
-pub(crate) fn start_page_data() -> &'static StartPageData {
-    static CACHE: OnceLock<StartPageData> = OnceLock::new();
+impl FrameParts {
+    /// Projects the frame `web` is lending inside [`WebView::with_frame`].
+    pub(crate) fn read(web: &WebView, frame: &WebFrame) -> Self {
+        FrameParts {
+            url: frame.url.clone(),
+            title: extract_document_title(&frame.document),
+            width: frame.pixmap.width,
+            height: frame.pixmap.height,
+            rgba: frame.pixmap.to_rgba_bytes(),
+            links: links_from_frame(frame),
+            controls: controls_from_frame(web, frame),
+        }
+    }
+}
+
+/// Renders the built-in start page once and caches its pixels and interactive regions.
+pub(crate) fn start_page_data() -> &'static FrameParts {
+    static CACHE: OnceLock<FrameParts> = OnceLock::new();
     CACHE.get_or_init(|| {
         let mut opts = WebViewOptions::new(PAGE_W, PAGE_H).expect("valid viewport dimensions");
         opts.full_page = true;
         let mut web = WebView::new(opts).expect("engine initialises");
         web.load(&start_url())
             .expect("the built-in start page always renders");
-        let frame = web.frame().expect("frame just loaded");
-        let pixels = frame_to_pixels(frame);
-        let (width, height, rgba) = pixels.to_rgba().expect("the cached start page has pixels");
-        let links = links_from_frame(frame);
-        let controls = controls_from_frame(&web, frame);
-        StartPageData {
-            width,
-            height,
-            rgba,
-            links,
-            controls,
-        }
+        web.with_frame(|frame| FrameParts::read(&web, frame))
+            .expect("frame just loaded")
     })
 }
 
@@ -358,14 +368,15 @@ pub(crate) fn spawn_worker(results: Sender<NavResult>, requests: Receiver<NavReq
                 };
                 result.reset_scroll = reset_scroll;
                 result.web_input_focused = web.has_focused_input();
-                if changed && let Some(f) = web.frame() {
-                    result.url = Some(f.url.clone());
-                    result.title = extract_document_title(&f.document);
-                    result.width = f.pixmap.width;
-                    result.height = f.pixmap.height;
-                    result.rgba = Some(f.pixmap.to_rgba_bytes());
-                    result.links = links_from_frame(f);
-                    result.controls = controls_from_frame(web, f);
+                if changed && let Some(parts) = web.with_frame(|frame| FrameParts::read(web, frame))
+                {
+                    result.url = Some(parts.url);
+                    result.title = parts.title;
+                    result.width = parts.width;
+                    result.height = parts.height;
+                    result.rgba = Some(parts.rgba);
+                    result.links = parts.links;
+                    result.controls = parts.controls;
                 } else if let Some(e) = error {
                     result.error = Some(e);
                 }
@@ -377,4 +388,23 @@ pub(crate) fn spawn_worker(results: Sender<NavResult>, requests: Receiver<NavReq
             }
         })
         .expect("render worker thread spawns");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_loaded_frame_projects_owned_pixels_and_regions() {
+        let opts = WebViewOptions::new(320, 200).expect("viewport");
+        let mut web = WebView::new(opts).expect("engine");
+        web.load("data:text/html,<h1>Hola</h1>").expect("render");
+
+        let parts = web
+            .with_frame(|frame| FrameParts::read(&web, frame))
+            .expect("a loaded frame is projected");
+        assert_eq!((parts.width, parts.height), (320, 200));
+        assert_eq!(parts.rgba.len(), 320 * 200 * 4);
+        assert!(parts.url.starts_with("data:text/html"));
+    }
 }
