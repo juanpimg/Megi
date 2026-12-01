@@ -316,3 +316,55 @@ Se midieron ~60 candidatos; estos no entraron al manifiesto:
 Los cuatro sitios dudosos que sí entraron (`archlinux`, `sqlite_lang`,
 `rust_book`, `spacejam`) se quedaron a propósito: son los que documentan los
 defectos 1, 3 y 5 con evidencia reproducible.
+
+## `github.com`: por qué la hidratación de React deja la página en blanco
+
+`https://github.com/` (1024×768, `--json`, sin `--system-fonts`) mide
+`element_count 713`, `display_items 501`, `console_errors 4` y md5
+`14e9b9294d51e0680afcf6faa36884b4`, con **solo la barra de navegación** pintada.
+En Chromium el mismo documento pinta el árbol completo (1805 elementos, 4731 cajas
+en el commit anterior, cuando las reacciones de elementos personalizados todavía no
+corrían y el HTML SSR llegaba a pintarse).
+
+La página no se «rinde distinto»: el `<react-app>` llama a `hydrateRoot` y React
+**descarta el árbol SSR** y arranca un client render que no llega a pintar. La
+secuencia causal, medida con la página real offline y un envoltorio de
+`window.Error` que captura el `cause` de cada `Error` de React:
+
+1. React 19 (`react-dom-client-35b308126995de85.js`) crea
+   `Error(#423, {cause})` y `Error(#520, {cause})`: «error while hydrating, the
+   entire root switched to client rendering». El `cause` real es
+   `TypeError: cannot convert 'null' or 'undefined' to object`.
+2. El `TypeError` lo lanza `react-core` (`CommitEffect` →
+   `useEffectEvent`) al leer `ReactSharedInternals.H === null`.
+3. `.H` es `null` porque el realm evaluaba **seis copias** del paquete `react`:
+   `react-dom-client` escribía el dispatcher en una copia y `react-core` lo leía
+   en otra. Chromium evalúa el módulo **una vez** (`HID=1`); aquí eran seis.
+
+El origen es la identidad de módulos ES (ECMA-262 §16.2.1.6: un realm tiene
+exactamente un Module Record por URL resuelto):
+
+- el evaluador síncrono creaba su mapa `done` **por llamada**, así que cada
+  `<script type="module">` reevaluaba todas sus dependencias;
+- el cargador nativo de Boa cacheaba los `Module` por `(referente, especificador)`
+  y hacía `cache.clear()` al llenarse, de modo que dos importadores del mismo
+  archivo recibían Module Records distintos.
+
+Arreglado: el mapa de módulos vive en el `Host` del realm (copias 6 → 2) y el
+cargador nativo cachea por URL resuelta. Regresión cubierta por
+`crates/js/tests/module_singleton_tests.rs` y por
+`crates/render/tests/module_identity_tests.rs` con el fixture
+`tests/fixtures/render/module_identity.html` (sin el arreglo, el fixture imprime
+`fail:cannot convert 'null' or 'undefined' to object`, que es el mismo error que ve
+la página real).
+
+**Sigue en blanco, por un segundo defecto distinto**: con el arreglo, el `cause`
+del `#423` pasa a ser `TypeError: not a callable function` en el zod v4 de GitHub
+(`69023-b93972a910da273f.js:4:9669`, dentro de `e$`, al leer `shape`), y el
+contenedor sigue vaciándose. Instrumentos usados y descartados para ese segundo
+defecto: DOM idéntico al de Chrome (`diff` de 11 líneas en 7 723), comentarios y
+marcadores de suspensión conservados, `Object.defineProperty`/`defineProperties`
+conforme a la norma, descriptores `shape` creados siempre con `get` invocable,
+zod 4.1.13 funcionando en aislamiento. Falta localizar la primitiva exacta
+(inline cache de acceso a propiedades frente a mutaciones de prototipo es el
+sospechoso con más evidencia circunstancial, sin prueba todavía).
