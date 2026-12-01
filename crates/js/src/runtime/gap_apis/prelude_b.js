@@ -491,7 +491,15 @@ if (typeof PerformanceObserver !== 'function') {
 if (typeof ResizeObserver !== 'function') {
   globalThis.ResizeObserver = class ResizeObserver {
     constructor(callback) { this._callback = callback; }
-    observe() {}
+    observe(target) {
+      var self = this;
+      setTimeout(function () {
+        if (typeof self._callback === 'function' && target) {
+          var rect = (typeof target.getBoundingClientRect === 'function') ? target.getBoundingClientRect() : { width: 0, height: 0 };
+          self._callback([{ target: target, contentRect: rect, borderBoxSize: [{ inlineSize: rect.width, blockSize: rect.height }], contentBoxSize: [{ inlineSize: rect.width, blockSize: rect.height }] }], self);
+        }
+      }, 0);
+    }
     unobserve() {}
     disconnect() {}
     takeRecords() { return []; }
