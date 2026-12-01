@@ -129,6 +129,33 @@ fn find_first_tab(root: &LayoutBox, wrapper: NodeId) -> NodeId {
 }
 
 #[test]
+fn column_flex_item_cross_size_ignores_cyclic_percentage_width() {
+    // The same cyclic percentage on the cross axis: a column flex container whose
+    // item is not stretched (`align-items: flex-start`), so the item's width is
+    // content-based (CSS Flexbox 1 §9.4 step 4, §9.5).
+    let (mut doc, mut styles, html) = setup();
+    let mut column = flex_container_style(Length::Px(800.0), Length::Px(200.0));
+    column.flex_direction = FlexDirection::Column;
+    column.align_items = AlignItems::FlexStart;
+    let column_id = add_element(&mut doc, html, &mut styles, column);
+    let item = add_element(
+        &mut doc,
+        column_id,
+        &mut styles,
+        item_style(Length::Auto, Length::Auto),
+    );
+    add_percentage_wrapper(&mut doc, item, &mut styles);
+    let root = layout_document(&doc, &styles, Rect::new(0.0, 0.0, 800.0, 600.0))
+        .expect("layout must succeed");
+
+    let item_box = find_box(&root, item).dimensions.content;
+    assert!(
+        (item_box.width - 180.0).abs() < 0.01,
+        "column item must be content-sized on the cross axis (180px), got {item_box:?}"
+    );
+}
+
+#[test]
 fn auto_height_flex_item_ignores_cyclic_percentage_height() {
     // Cross axis of a row container: `height: 100%` against an auto-height item is
     // cyclic too (CSS 2.2 §10.5: a percentage height against an indefinite

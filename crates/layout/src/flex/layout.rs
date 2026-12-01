@@ -1,9 +1,11 @@
 use super::*;
 
+use super::item_pass::{Frame, layout_item_at, set_cross};
+
 use super::helpers::{
     clamp_main, cross_offset, cross_size_is_auto, edges_main, edges_main_with_margin,
-    explicit_cross, first_line_baseline, flex_base_main, is_reverse, is_row, justify_offsets,
-    resolve, resolve_align_self, resolve_edges, resolve_flexible_lengths,
+    flex_base_main, is_reverse, is_row, justify_offsets, resolve, resolve_align_self,
+    resolve_edges, resolve_flexible_lengths,
 };
 
 /// Lays out the children of a flex container.
@@ -170,16 +172,16 @@ pub(crate) fn layout_flex_children(
     }
 
     // 4. First layout pass: main size fixed, cross size measured (or explicit).
+    let frame = Frame {
+        origin_x: content.x,
+        origin_y: content.y,
+        row,
+        definite_height,
+        container_width,
+        container_align,
+    };
     for item in &mut items {
-        layout_item_at(
-            item,
-            content.x,
-            content.y,
-            row,
-            definite_height,
-            container_width,
-            measurer,
-        );
+        layout_item_at(item, frame, measurer);
     }
 
     // 5. Line cross sizes and per-item stretch/cross offsets.
@@ -379,100 +381,4 @@ pub(crate) fn layout_flex_children(
         is_root,
         None,
     );
-}
-
-fn set_cross(child: &mut LayoutBox, row: bool, value: f32) {
-    if row {
-        child.dimensions.content.height = value.max(0.0);
-    } else {
-        child.dimensions.content.width = value.max(0.0);
-    }
-}
-
-/// Lays out one flex item at a provisional origin (the container's content box
-/// origin) with its main size fixed; the cross size is measured from its content.
-fn layout_item_at(
-    item: &mut Item<'_>,
-    origin_x: f32,
-    origin_y: f32,
-    row: bool,
-    definite_height: Option<f32>,
-    container_width: f32,
-    measurer: &dyn TextMeasurer,
-) {
-    let edges = item.edges;
-    let (content_width, content_height) = if row {
-        (item.used_main.max(0.0), 0.0)
-    } else {
-        let cross_edges = edges.margin.left
-            + edges.margin.right
-            + edges.padding.left
-            + edges.padding.right
-            + edges.border.left
-            + edges.border.right;
-        let cross = explicit_cross(
-            &item.style,
-            false,
-            definite_height,
-            container_width,
-            edges_main(&edges, true),
-        )
-        .unwrap_or_else(|| (container_width - cross_edges).max(0.0));
-        (cross.max(0.0), item.used_main.max(0.0))
-    };
-    let child = &mut *item.child;
-    child.dimensions.content.x = origin_x + edges.border.left + edges.padding.left;
-    child.dimensions.content.y = origin_y + edges.border.top + edges.padding.top;
-    child.dimensions.content.width = content_width;
-    child.dimensions.content.height = content_height;
-    child.dimensions.margin = edges.margin;
-    child.dimensions.padding = edges.padding;
-    child.dimensions.border = edges.border;
-    let mut pos = crate::block::PositioningContext::from_containing_block(Rect::new(
-        origin_x,
-        origin_y,
-        content_width,
-        content_height,
-    ));
-    // CSS Flexbox 1 §4.5: the automatic minimum size keeps a flex item at its
-    // min-content width when that fits the line. Arbitrary word breaking is a
-    // last resort for content forced below that minimum (CSS Text 3 §4), so
-    // short labels such as "Web"/"CSS"/"Theme" stay whole. A genuinely long
-    // word that had to be capped by the available space still wraps.
-    pos.wrap_long_words = !matches!(item.style.white_space, WhiteSpace::Nowrap | WhiteSpace::Pre)
-        && item.min_content_main > item.used_main + 0.001;
-    layout_box_contents(child, definite_height, false, measurer, pos);
-    if row {
-        item.used_cross = explicit_cross(
-            &item.style,
-            true,
-            definite_height,
-            container_width,
-            edges_main(&edges, false),
-        )
-        .unwrap_or(child.dimensions.content.height);
-        child.dimensions.content.height = item.used_cross.max(0.0);
-    } else {
-        item.used_cross = child.dimensions.content.width;
-        let auto_column_height = matches!(item.style.flex_basis, Length::Auto)
-            && matches!(item.style.height, Length::Auto)
-            && item.style.calc_lengths.height.is_none()
-            && (definite_height.is_none() || item.flex_grow == 0.0);
-        if auto_column_height {
-            item.used_main = clamp_main(
-                &item.style,
-                child.dimensions.content.height,
-                false,
-                container_width,
-                edges_main(&edges, false),
-            );
-        }
-        // `layout_box_contents` recomputed the item's height from its content; when the
-        // column main size is definite or flexed, it is authoritative.
-        child.dimensions.content.height = item.used_main.max(0.0);
-    }
-    item.baseline_from_margin_top = first_line_baseline(child).map(|baseline| {
-        baseline
-            - (child.dimensions.content.y - edges.padding.top - edges.border.top - edges.margin.top)
-    });
 }
