@@ -458,6 +458,18 @@ impl Default for RenderOptions {
     }
 }
 
+impl RenderOptions {
+    /// Whether the HTML "scripting is enabled" flag (WHATWG HTML §13.3) is on.
+    ///
+    /// Two conditions: the crate must be compiled with the `js` feature (without it no
+    /// script can run) and the caller must not have disabled scripting. The flag drives
+    /// the `<noscript>` raw-text parsing rule (§13.2.6.4.7) and its UA `display:none`,
+    /// so a page whose `<noscript>` carries a `<style>` (Google) is not collapsed.
+    pub fn scripting_enabled(&self) -> bool {
+        cfg!(feature = "js") && self.scripting == ScriptingMode::Enabled
+    }
+}
+
 #[cfg(test)]
 mod doc_limit_tests {
     use super::DEFAULT_MAX_CSS_BYTES_PER_SHEET;
