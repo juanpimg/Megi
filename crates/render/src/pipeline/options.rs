@@ -11,6 +11,7 @@ use crate::images::{
     DEFAULT_MAX_IMAGE_BYTES, DEFAULT_MAX_IMAGES, DEFAULT_MAX_TOTAL_DECODED_PIXELS,
     DEFAULT_MAX_TOTAL_IMAGE_BYTES,
 };
+use crate::inline_svg::DEFAULT_MAX_INLINE_SVGS;
 use crate::{RenderError, RenderStorage, ScriptingLimits, backgrounds, webfonts};
 // Intra-doc links moved out of scope when the pipeline was split into modules.
 #[allow(unused_imports)]
@@ -209,6 +210,15 @@ pub struct RenderOptions {
     pub max_import_depth: usize,
     /// Maximum number of `<img>` elements fetched and decoded.
     pub max_images: usize,
+    /// Maximum number of inline `<svg>` elements replaced by synthetic `<img>` data URLs
+    /// before layout.
+    ///
+    /// Independent of [`Self::max_images`]: the synthetic replacements are an internal
+    /// detail, not page images, and counting them against the image budget silently starved
+    /// real `<img>` elements on pages with many icons (#2250). Inline SVGs beyond this cap
+    /// are left untouched with one warning and counted in
+    /// [`RenderStats::inline_svgs_capped`](crate::RenderStats::inline_svgs_capped).
+    pub max_inline_svgs: usize,
     /// Maximum downloaded size of a single image (bytes).
     pub max_image_bytes: usize,
     /// Maximum total downloaded image bytes for the page.
@@ -422,6 +432,7 @@ impl Default for RenderOptions {
             max_total_css_bytes: DEFAULT_MAX_TOTAL_CSS_BYTES,
             max_import_depth: DEFAULT_MAX_IMPORT_DEPTH,
             max_images: DEFAULT_MAX_IMAGES,
+            max_inline_svgs: DEFAULT_MAX_INLINE_SVGS,
             max_image_bytes: DEFAULT_MAX_IMAGE_BYTES,
             max_total_image_bytes: DEFAULT_MAX_TOTAL_IMAGE_BYTES,
             max_image_dim: None,

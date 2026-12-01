@@ -79,19 +79,28 @@ pub fn load_images_with_context(
         media,
         limits.device_pixel_ratio,
         limits.max_images,
+        limits.max_inline_svgs,
     );
     let sources = collected.sources;
     if collected.discarded > 0 {
         result.capped = collected.discarded;
+        // Count only real page references: synthetic inline-SVG replacements are internal
+        // nodes with their own budget and must not inflate the reported total (#2250).
+        let referenced = collected.discarded + sources.len() - collected.synthetic;
         warnings.push(format!(
-            "page references {} images; loading only the first {} (cap)",
-            collected.discarded + sources.len(),
+            "page references {referenced} images; loading only the first {} (cap)",
             limits.max_images
+        ));
+    }
+    if collected.synthetic_discarded > 0 {
+        warnings.push(format!(
+            "page has more than {} synthetic inline-SVG replacement images (cap); the remaining ones are skipped",
+            limits.max_inline_svgs
         ));
     }
 
     let mut resolved = Vec::new();
-    for (node_id, src, density) in sources.into_iter().take(limits.max_images) {
+    for (node_id, src, density) in sources {
         let url = match base_url.join(&src) {
             Ok(url) => url,
             Err(error) => {

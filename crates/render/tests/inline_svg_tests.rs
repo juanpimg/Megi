@@ -283,16 +283,16 @@ fn inline_svg_limits_are_non_fatal_warnings() {
     std::fs::write(&path, page).expect("write temp page");
     let output = render_url(&fixture_path_from_path(&path), &options()).expect("limits render");
     let _ = std::fs::remove_file(&path);
-    // The effective cap is the tighter of MAX_INLINE_SVGS and the image budget (#670), so
-    // with default options it is DEFAULT_MAX_IMAGES = 64.
+    // #2250: inline SVGs have their own budget, so the default `max_inline_svgs` (256) caps
+    // replacement and not `DEFAULT_MAX_IMAGES` (64) as the old shared-budget coupling did.
     assert_eq!(
-        output.stats.inline_svgs, 64,
-        "replacement cap must match what the image loader will fetch"
+        output.stats.inline_svgs, 256,
+        "the default inline-SVG cap is 256, independent of the image budget"
     );
     // #2250: the discarded inline SVGs are exposed as structured telemetry, not only in
-    // the free-form cap warning. 301 candidates with a 64 cap → at least 237 discarded.
+    // the free-form cap warning. 301 candidates with a 256 cap → at least 45 discarded.
     assert!(
-        output.stats.inline_svgs_capped >= 237,
+        output.stats.inline_svgs_capped >= 45,
         "capped inline SVGs must be reported, got {}",
         output.stats.inline_svgs_capped
     );
@@ -301,7 +301,7 @@ fn inline_svg_limits_are_non_fatal_warnings() {
             .stats
             .warnings
             .iter()
-            .any(|warning| warning.contains("more than 64")),
+            .any(|warning| warning.contains("more than 256")),
         "cap warning: {:?}",
         output.stats.warnings
     );
@@ -356,10 +356,11 @@ fn inline_svg_breadth_bomb_is_skipped_before_serialization() {
     assert!(count_color(&output.pixmap, MAGENTA) > 500);
 }
 
-/// Inline-SVG replacement is bounded by the image loader's budget (#670): replacing more than
-/// the loader will fetch only wastes serialization work and misreports the stats.
+/// #2250: inline-SVG replacement has its own budget (`RenderOptions::max_inline_svgs`). The
+/// loader's `max_images` budget no longer limits it: replacing only as many inline SVGs as
+/// real page images could load was always a proxy, and it silently starved real `<img>` nodes.
 #[test]
-fn inline_svg_replacements_respect_the_image_budget() {
+fn inline_svg_replacements_use_their_own_budget() {
     let mut body = String::new();
     for index in 0..6 {
         body.push_str(&format!(
@@ -367,25 +368,47 @@ fn inline_svg_replacements_respect_the_image_budget() {
         ));
     }
     let source = format!("<!doctype html><html><body>{body}</body></html>");
-    let mut limited = options();
-    limited.max_images = 2;
     let url = format!(
         "data:text/html;base64,{}",
         data_url_base64(source.as_bytes())
     );
 
-    let output = megi_render::render_url(&url, &limited).expect("render");
+    // The image budget must not restrict inline-SVG replacement any more.
+    let mut image_limited = options();
+    image_limited.max_images = 2;
+    let output = megi_render::render_url(&url, &image_limited).expect("render");
     assert_eq!(
-        output.stats.inline_svgs, 2,
-        "only as many inline SVGs as the image budget allows may be replaced"
+        output.stats.inline_svgs, 6,
+        "the image budget must not limit inline-SVG replacement"
     );
+    assert_eq!(
+        output.stats.inline_svgs_capped, 0,
+        "nothing was over the inline-SVG cap: {:?}",
+        output.stats.warnings
+    );
+
+    // The dedicated inline-SVG budget is what caps replacement, and its warning says so.
+    let mut inline_limited = options();
+    inline_limited.max_inline_svgs = 2;
+    let output = megi_render::render_url(&url, &inline_limited).expect("render");
+    assert_eq!(output.stats.inline_svgs, 2);
+    assert_eq!(output.stats.inline_svgs_capped, 4);
     assert!(
         output
             .stats
             .warnings
             .iter()
+            .any(|warning| warning.contains("more than 2 inline <svg>")),
+        "the cap warning must name the inline-SVG limit: {:?}",
+        output.stats.warnings
+    );
+    assert!(
+        !output
+            .stats
+            .warnings
+            .iter()
             .any(|warning| warning.contains("can be loaded")),
-        "the cap warning must name the effective limit: {:?}",
+        "the old image-budget warning must be gone: {:?}",
         output.stats.warnings
     );
 
