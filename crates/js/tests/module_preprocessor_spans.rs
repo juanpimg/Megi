@@ -56,6 +56,18 @@ fn export<'a>(outcome: &'a megi_js::ModuleOutcome, name: &str) -> &'a str {
 }
 
 #[test]
+fn import_meta_url_after_a_template_that_spans_lines() {
+    let mut runtime = runtime_with(&[]);
+    // The template opens on line 1 and closes on line 2; the rest of line 2 belongs to the
+    // same (minified) line as the template's closing backtick.
+    let outcome = evaluate(
+        &mut runtime,
+        "const banner = `hero\nband`;export const meta = import.meta.url;",
+    );
+    assert_eq!(export(&outcome, "meta"), "mem://app.js");
+}
+
+#[test]
 fn minified_static_import_after_a_template_that_spans_lines() {
     let mut runtime = runtime_with(&[(
         "mem://wp-runtime.js",
@@ -78,4 +90,31 @@ fn top_level_export_after_a_template_on_a_long_line() {
     let source = format!("const banner = `hero\nband`;export const value = \"{filler}\";");
     let outcome = evaluate(&mut runtime, &source);
     assert_eq!(export(&outcome, "value").len(), filler.len());
+}
+
+#[test]
+fn import_meta_is_a_meta_property_with_a_url() {
+    let mut runtime = runtime_with(&[]);
+    // `import.meta` alone is legal (MetaProperty, ECMA-262 §13.3.12) and `url` is the only
+    // property the host must supply (WHATWG HTML §8.1.3.1).
+    let outcome = evaluate(
+        &mut runtime,
+        "export const same = import.meta === import.meta;\n\
+         export const url = import.meta.url;\n\
+         export const spaced = import . meta . url;",
+    );
+    assert_eq!(export(&outcome, "same"), "true");
+    assert_eq!(export(&outcome, "url"), "mem://app.js");
+    assert_eq!(export(&outcome, "spaced"), "mem://app.js");
+}
+
+#[test]
+fn import_meta_text_inside_a_string_is_not_rewritten() {
+    let mut runtime = runtime_with(&[]);
+    let outcome = evaluate(
+        &mut runtime,
+        "export const literal = \"import.meta.url\";\nexport const template = `import.meta.url`;",
+    );
+    assert_eq!(export(&outcome, "literal"), "import.meta.url");
+    assert_eq!(export(&outcome, "template"), "import.meta.url");
 }

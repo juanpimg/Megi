@@ -150,8 +150,12 @@ pub(crate) fn eval_module_graph(
         .iter()
         .map(|(exported, local)| format!("{}: ({local})", module_quote(exported)))
         .collect();
+    // `import.meta` lives in the module scope (ECMA-262 §16.2.1.5, WHATWG HTML §8.1.3.1):
+    // one object per module, minted here so every rewritten occurrence is the same value and
+    // `import.meta.url` is the module's own URL.
     let script = format!(
-        "'use strict';\n(function() {{\n{prelude}\n{body}\nreturn {{ {} }};\n}}).call(undefined);",
+        "'use strict';\n(function() {{\nconst __megi_import_meta = {{ url: {} }};\n{prelude}\n{body}\nreturn {{ {} }};\n}}).call(undefined);",
+        module_quote(url),
         return_fields.join(", ")
     );
     apply_budget(context, budget);
