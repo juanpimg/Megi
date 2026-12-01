@@ -18,8 +18,10 @@ fn create_element_ns_exposes_namespace_local_name_and_prefix() {
             "ns.js",
         )
         .expect("eval");
+    // WHATWG DOM §4.9: `tagName` is the HTML-uppercased qualified name, which uppercases
+    // only elements in the HTML namespace — an SVG `<svg>` therefore answers `svg`.
     assert_eq!(
         out,
-        "http://www.w3.org/2000/svg|svg|SVG|svg|circle|null|div"
+        "http://www.w3.org/2000/svg|svg|svg|svg|circle|null|div"
     );
 }

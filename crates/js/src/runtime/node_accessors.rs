@@ -4,6 +4,8 @@ use super::*;
 // Node accessors
 // ---------------------------------------------------------------------------
 
+/// WHATWG DOM §4.9: `tagName` is the element's HTML-uppercased qualified name, which
+/// uppercases only elements in the HTML namespace — a `<foreignObject>` keeps its case.
 pub(crate) fn node_tag_name(
     this: &JsValue,
     _args: &[JsValue],
@@ -11,10 +13,9 @@ pub(crate) fn node_tag_name(
 ) -> JsResult<JsValue> {
     let node_id = this_node(this, context)?;
     let name = with_context_host(context, |host| {
-        host.document.try_node(node_id).and_then(|node| {
-            node.as_element()
-                .map(|element| element.local_name.to_ascii_uppercase())
-        })
+        host.document
+            .try_node(node_id)
+            .and_then(|node| node.as_element().map(megi_core::ElementData::tag_name))
     })
     .flatten()
     .unwrap_or_default();
