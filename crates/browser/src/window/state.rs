@@ -166,8 +166,7 @@ impl WindowApp {
     ) -> crate::platform::NativeDialogOutcome {
         self.dialogs.save_file(req)
     }
-    /// Handles a left click: resolves the link under the cursor and navigates to it.
-    /// Converts a physical cursor position into page CSS coordinates (scroll/zoom aware).
+    /// Height available for the page after the chrome band.
     pub(super) fn page_viewport_height(&self) -> u32 {
         self.metrics
             .css_height
@@ -299,6 +298,7 @@ impl WindowApp {
         self.nav.current_url().unwrap_or_else(|| self.input.clone())
     }
 
+    /// Converts a physical cursor position into page CSS coordinates (scroll/zoom aware).
     pub(super) fn page_coordinates(&self, physical_x: f64, physical_y: f64) -> (f32, f32) {
         let chrome_px =
             f64::from(self.chrome_mode.state(Instant::now()).band_css) * self.metrics.scale;
