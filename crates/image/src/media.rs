@@ -120,6 +120,14 @@ pub fn detect_media_format(bytes: &[u8]) -> MediaFormat {
 }
 
 /// WHATWG HTML `HTMLMediaElement.canPlayType()` classifier for supported free codecs.
+///
+/// WHATWG HTML §4.8.2: the return value is a confidence, not a capability report —
+/// `"probably"` claims the resource *will* play, so it is only returned when every codec in
+/// the type string has a real decoder here: VP8 keyframes to pixels, PCM/IEEE-float WAVE and
+/// native FLAC to samples. The Ogg demuxer recovers container timing but has no Opus/Vorbis
+/// PCM decoder and the WebM demuxer ignores audio tracks entirely (§4.8.11 media resources),
+/// so those combinations answer `""` (cannot play) or `"maybe"` (partially: the video track
+/// plays, the audio track stays silent) instead of promising sound that never comes.
 pub fn can_play_type(mime: &str) -> &'static str {
     let trimmed = mime.trim().to_ascii_lowercase();
     let (essence, params) = match trimmed.split_once(';') {
@@ -135,50 +143,38 @@ pub fn can_play_type(mime: &str) -> &'static str {
                 .then(|| v.trim().trim_matches(['"', '\'']))
         })
         .unwrap_or("");
-    let all_supported_codecs = |allowed: &[&str]| {
-        let mut any = false;
-        for token in codecs_val
-            .split(',')
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-        {
-            any = true;
-            if !allowed.iter().any(|&a| token.eq_ignore_ascii_case(a)) {
-                return false;
-            }
-        }
-        any
-    };
-
     match essence {
         "video/webm" => {
             if codecs_val.is_empty() {
-                "maybe"
-            } else if all_supported_codecs(&["vp8", "opus", "vorbis"]) {
-                "probably"
-            } else {
-                ""
+                return "maybe";
+            }
+            let mut video = false;
+            let mut silent_audio = false;
+            for token in codecs_val
+                .split(',')
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+            {
+                if token.eq_ignore_ascii_case("vp8") {
+                    video = true;
+                } else if token.eq_ignore_ascii_case("opus") || token.eq_ignore_ascii_case("vorbis")
+                {
+                    silent_audio = true;
+                } else {
+                    return "";
+                }
+            }
+            match (video, silent_audio) {
+                (true, false) => "probably",
+                (true, true) => "maybe",
+                (false, _) => "",
             }
         }
-        "audio/webm" => {
-            if codecs_val.is_empty() {
-                "maybe"
-            } else if all_supported_codecs(&["opus", "vorbis"]) {
-                "probably"
-            } else {
-                ""
-            }
-        }
+        // No WebM audio track is ever demuxed into samples.
+        "audio/webm" => "",
         "audio/wav" | "audio/x-wav" | "audio/wave" | "audio/flac" | "audio/x-flac" => "probably",
-        "audio/ogg" | "application/ogg" => {
-            if codecs_val.is_empty() {
-                "maybe"
-            } else if all_supported_codecs(&["opus", "vorbis", "flac"]) {
-                "probably"
-            } else {
-                ""
-            }
-        }
+        // The Ogg demuxer parses OpusHead/Vorbis headers for timing only; it never produces PCM.
+        "audio/ogg" | "application/ogg" => "",
         _ => "",
     }
 }

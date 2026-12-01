@@ -129,16 +129,15 @@ fn flac_crc16(data: &[u8]) -> u16 {
 #[test]
 fn can_play_type_classifies_free_and_unsupported_codecs() {
     assert_eq!(can_play_type("video/webm; codecs=\"vp8\""), "probably");
-    assert_eq!(
-        can_play_type("video/webm; codecs=\"vp8, opus\""),
-        "probably"
-    );
+    // VP8 keyframes decode, but an Opus/Vorbis track never becomes PCM: playable, silently.
+    assert_eq!(can_play_type("video/webm; codecs=\"vp8, opus\""), "maybe");
     assert_eq!(can_play_type("audio/wav"), "probably");
     assert_eq!(can_play_type("audio/flac"), "probably");
-    assert_eq!(can_play_type("audio/ogg; codecs=\"opus\""), "probably");
-    assert_eq!(can_play_type("audio/ogg; codecs=\"vorbis\""), "probably");
+    // No Opus/Vorbis PCM decoder exists (WHATWG HTML §4.8.2: do not promise it).
+    assert_eq!(can_play_type("audio/ogg; codecs=\"opus\""), "");
+    assert_eq!(can_play_type("audio/ogg; codecs=\"vorbis\""), "");
     assert_eq!(can_play_type("video/webm"), "maybe");
-    assert_eq!(can_play_type("audio/ogg"), "maybe");
+    assert_eq!(can_play_type("audio/ogg"), "");
     assert_eq!(can_play_type("video/mp4; codecs=\"avc1.42E01E\""), "");
     assert_eq!(can_play_type("audio/mpeg"), "");
 }
