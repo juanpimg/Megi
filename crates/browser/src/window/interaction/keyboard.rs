@@ -14,6 +14,7 @@ impl WindowApp {
         alt_pressed: bool,
         shift_pressed: bool,
         meta_pressed: bool,
+        repeat_pressed: bool,
     ) -> bool {
         // #1722: during IME composition some backends deliver the composing bytes as
         // `KeyboardInput` *and* as `Ime::Commit`. Inserting both doubles the text
@@ -52,7 +53,7 @@ impl WindowApp {
                 megi_webview::render::HostEventTarget::Window,
                 megi_webview::render::HostEventTarget::FormControl,
             );
-            if let Some(ev) = host_keydown_event(key_target, key, modifiers) {
+            if let Some(ev) = host_keydown_event(key_target, key, modifiers, repeat_pressed) {
                 ui_events.push(ev);
             }
             ui_events.extend(host_focus_events(prev_focus, new_focus));
@@ -86,7 +87,9 @@ impl WindowApp {
                     let target =
                         megi_webview::render::HostEventTarget::FormControl(control.form_id);
                     let mut ui_events = Vec::new();
-                    if let Some(ev) = host_keydown_event(target.clone(), key, modifiers) {
+                    if let Some(ev) =
+                        host_keydown_event(target.clone(), key, modifiers, repeat_pressed)
+                    {
                         ui_events.push(ev);
                     }
                     ui_events.push(megi_webview::render::HostDomEvent {
@@ -109,7 +112,7 @@ impl WindowApp {
                     let target =
                         megi_webview::render::HostEventTarget::FormControl(control.form_id);
                     let mut ui_events = Vec::new();
-                    if let Some(ev) = host_keydown_event(target, key, modifiers) {
+                    if let Some(ev) = host_keydown_event(target, key, modifiers, repeat_pressed) {
                         ui_events.push(ev);
                     }
                     self.apply_form_patch_with_events(
@@ -143,7 +146,7 @@ impl WindowApp {
                 megi_webview::render::HostEventTarget::Window,
                 megi_webview::render::HostEventTarget::FormControl,
             );
-            if let Some(ev) = host_keydown_event(key_target, key, modifiers) {
+            if let Some(ev) = host_keydown_event(key_target, key, modifiers, repeat_pressed) {
                 ui_events.push(ev);
             }
             ui_events.extend(host_focus_events(prev_focus, None));
@@ -205,7 +208,8 @@ impl WindowApp {
                 }
                 let value = editor.value().to_owned();
                 let mut ui_events = Vec::new();
-                if let Some(ev) = host_keydown_event(target.clone(), key, modifiers) {
+                if let Some(ev) = host_keydown_event(target.clone(), key, modifiers, repeat_pressed)
+                {
                     ui_events.push(ev);
                 }
                 ui_events.push(megi_webview::render::HostDomEvent {
@@ -223,7 +227,8 @@ impl WindowApp {
             }
             Key::Named(NamedKey::Backspace) => {
                 let mut ui_events = Vec::new();
-                if let Some(ev) = host_keydown_event(target.clone(), key, modifiers) {
+                if let Some(ev) = host_keydown_event(target.clone(), key, modifiers, repeat_pressed)
+                {
                     ui_events.push(ev);
                 }
                 if editor.backspace() {
@@ -250,7 +255,7 @@ impl WindowApp {
                     self.request_repaint();
                 }
                 if self.frame_scripts_executed > 0
-                    && let Some(ev) = host_keydown_event(target, key, modifiers)
+                    && let Some(ev) = host_keydown_event(target, key, modifiers, repeat_pressed)
                 {
                     self.apply_form_patch_with_events(None, None, None, false, vec![ev]);
                 }
@@ -261,7 +266,7 @@ impl WindowApp {
                     self.request_repaint();
                 }
                 if self.frame_scripts_executed > 0
-                    && let Some(ev) = host_keydown_event(target, key, modifiers)
+                    && let Some(ev) = host_keydown_event(target, key, modifiers, repeat_pressed)
                 {
                     self.apply_form_patch_with_events(None, None, None, false, vec![ev]);
                 }

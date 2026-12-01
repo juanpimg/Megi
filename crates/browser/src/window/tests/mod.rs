@@ -83,6 +83,7 @@ mod ui_event_forwarding_tests {
                 shift: true,
                 ..KeyModifiers::default()
             },
+            false,
         )
         .expect("enter keydown");
         assert_eq!(enter.event_type, "keydown");
@@ -109,6 +110,7 @@ mod ui_event_forwarding_tests {
                 alt: true,
                 ..KeyModifiers::default()
             },
+            false,
         )
         .expect("letter keydown");
         assert_eq!(

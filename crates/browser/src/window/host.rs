@@ -47,6 +47,7 @@ pub(super) fn host_keydown_event(
     target: megi_webview::render::HostEventTarget,
     key: &Key,
     modifiers: KeyModifiers,
+    repeat: bool,
 ) -> Option<megi_webview::render::HostDomEvent> {
     let (dom_key, code) = dom_key_and_code(key)?;
     Some(megi_webview::render::HostDomEvent {
@@ -61,7 +62,7 @@ pub(super) fn host_keydown_event(
             shift_key: modifiers.shift,
             alt_key: modifiers.alt,
             meta_key: modifiers.meta,
-            repeat: false,
+            repeat,
         },
     })
 }
@@ -165,7 +166,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn keydown_event_carries_meta_key() {
+    fn keydown_event_carries_meta_key_and_repeat() {
         let event = host_keydown_event(
             megi_webview::render::HostEventTarget::Window,
             &Key::Character("a".into()),
@@ -173,11 +174,15 @@ mod tests {
                 meta: true,
                 ..KeyModifiers::default()
             },
+            true,
         )
         .expect("keydown event");
         match event.kind {
-            megi_webview::render::HostUiEventKind::Keyboard { meta_key, .. } => {
+            megi_webview::render::HostUiEventKind::Keyboard {
+                meta_key, repeat, ..
+            } => {
                 assert!(meta_key, "Super/Cmd must reach KeyboardEvent.metaKey");
+                assert!(repeat, "auto-repeat must reach KeyboardEvent.repeat");
             }
             _ => panic!("expected a keyboard event"),
         }
