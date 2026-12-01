@@ -339,6 +339,7 @@ pub struct Document {
     arena_id: u64,
     generation_seed: u32,
     adopted_style_sheets: Vec<AdoptedStyleSheet>,
+    defined_custom_elements: std::collections::BTreeSet<String>,
     pub quirks_mode: QuirksMode,
 }
 

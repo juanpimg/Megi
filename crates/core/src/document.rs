@@ -32,6 +32,7 @@ impl Document {
             arena_id,
             generation_seed,
             adopted_style_sheets: Vec::new(),
+            defined_custom_elements: std::collections::BTreeSet::new(),
             quirks_mode: QuirksMode::NoQuirks,
         }
     }
@@ -53,6 +54,30 @@ impl Document {
     pub fn set_adopted_style_sheets(&mut self, sheets: Vec<crate::AdoptedStyleSheet>) {
         self.adopted_style_sheets.clear();
         self.adopted_style_sheets.extend(sheets);
+    }
+
+    /// Records that the custom element named `local_name` now has a definition.
+    ///
+    /// WHATWG HTML §4.13.5: an element is *defined* once a definition for its name
+    /// exists in the document's `CustomElementRegistry`. The registry lives in the JS
+    /// realm, which the style engine never sees, so every successful
+    /// `customElements.define()` mirrors the registered name here; `:defined`
+    /// (Selectors Level 4 §5.4) answers from this set. Re-defining a name is a no-op
+    /// here (the spec rejects duplicate registrations before this point).
+    pub fn define_custom_element(&mut self, local_name: &str) {
+        if !local_name.is_empty() {
+            self.defined_custom_elements.insert(local_name.to_owned());
+        }
+    }
+
+    /// Whether `local_name` has a custom element definition (WHATWG HTML §4.13.5).
+    ///
+    /// Built-in element names are never recorded here: they are always defined, and
+    /// [`crate::Document`] callers combine this answer with the namespace/local-name
+    /// rule of Selectors Level 4 §5.4.
+    #[must_use]
+    pub fn is_custom_element_defined(&self, local_name: &str) -> bool {
+        self.defined_custom_elements.contains(local_name)
     }
 
     /// Returns the root `Document` node's [`NodeId`].
@@ -109,6 +134,11 @@ impl Document {
                 .adopted_style_sheets
                 .iter()
                 .map(crate::AdoptedStyleSheet::estimate_bytes)
+                .sum::<usize>()
+            + self
+                .defined_custom_elements
+                .iter()
+                .map(|name| name.capacity() + std::mem::size_of::<String>())
                 .sum::<usize>();
         for (slot, node) in self.nodes.iter().enumerate() {
             if self.occupied[slot] {
