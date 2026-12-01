@@ -949,9 +949,10 @@ if (typeof ResizeObserver !== 'function') {
     if (typeof Element.prototype.getAnimations !== 'function') Element.prototype.getAnimations = function () { return []; };
   }
   if (typeof document !== 'undefined') {
-    ['forms','links','images','scripts'].forEach(function (p) {
+    var collectionSelectors = { forms: 'form', links: 'a[href]', images: 'img', scripts: 'script', anchors: 'a[name]' };
+    ['forms','links','images','scripts','anchors'].forEach(function (p) {
       if (typeof Object.getOwnPropertyDescriptor(document, p) === 'undefined') {
-        Object.defineProperty(document, p, { get: function () { return this.querySelectorAll(p === 'links' ? 'a[href]' : p); }, configurable: true });
+        Object.defineProperty(document, p, { get: function () { return this.querySelectorAll(collectionSelectors[p]); }, configurable: true });
       }
     });
     if (typeof document.documentURI === 'undefined') Object.defineProperty(document, 'documentURI', { get: function () { return this.URL || location.href; }, configurable: true });
