@@ -49,6 +49,7 @@ impl ComputedStyle {
             background_position: BackgroundPosition::ZERO,
             background_geometry_explicit: false,
             background_layers: Vec::new(),
+            mask_layers: Vec::new(),
             border_radius: BorderRadii::default(),
             box_shadows: Vec::new(),
             text_shadows: Vec::new(),

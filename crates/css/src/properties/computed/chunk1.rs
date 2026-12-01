@@ -114,6 +114,8 @@ pub struct ComputedStyle {
     /// repeat/size/position fields mirror the first layer for compatibility with
     /// the `render` image loader and the Phase 4/5/6 golden fixtures.
     pub background_layers: Vec<BackgroundLayer>,
+    /// Computed `mask-image` layers, top-first (CSS Masking 1 §6.1; initial: empty).
+    pub mask_layers: Vec<MaskLayer>,
     /// Computed `border-radius` for all four corners (initial: zero).
     pub border_radius: BorderRadii,
     /// Computed `box-shadow` layers, top-first (initial: empty).

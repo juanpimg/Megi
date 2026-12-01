@@ -11,6 +11,7 @@ mod effect;
 mod gradient;
 mod layout;
 pub(crate) mod length;
+mod mask;
 mod misc;
 mod text;
 
@@ -31,6 +32,7 @@ pub use layout::{
     TableLayout,
 };
 pub use length::{CalcLengths, Length};
+pub use mask::MaskLayer;
 pub use misc::{AspectRatio, ContainerType, ObjectFit};
 pub use text::{
     Direction, FontStyle, ListStyleType, Overflow, TextAlign, TextDecoration, TextOverflow,

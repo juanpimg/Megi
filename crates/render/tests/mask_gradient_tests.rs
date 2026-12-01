@@ -65,3 +65,23 @@ fn webkit_prefixed_gradient_mask_is_used() {
         "the prefixed mask gradient must hide the transparent end: {right:?}"
     );
 }
+
+#[test]
+fn multiple_gradient_mask_layers_compose_by_source_over() {
+    let output = render_page(
+        "<html><body style='margin:0'>\
+         <div style='width:100px;height:100px;background:#ff0000;\
+         mask-image: linear-gradient(to right, black, transparent),\
+         linear-gradient(to right, transparent, black);'></div>\
+         </body></html>",
+    );
+    let centre = pixel_at(&output, 50, 50);
+    assert!(
+        centre.r > 200,
+        "the red background must stay painted: {centre:?}"
+    );
+    assert!(
+        centre.g < 100,
+        "both layers must add opacity (source-over), got {centre:?}"
+    );
+}

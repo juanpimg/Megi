@@ -16,16 +16,20 @@ fn computed(css: &str) -> megi_css::ComputedStyle {
 #[test]
 fn mask_image_linear_gradient_is_computed() {
     let style = computed("div { mask-image: linear-gradient(to right, transparent, black) }");
-    let layer = style.background_layers.first().expect("one layer");
-    assert!(layer.mask_gradient.is_some(), "gradient mask must compute");
-    assert!(layer.mask_image.is_none());
+    match style.mask_layers.as_slice() {
+        [megi_css::MaskLayer::Gradient(_)] => {}
+        other => panic!("expected one gradient mask layer, got {other:?}"),
+    }
 }
 
 #[test]
 fn webkit_mask_gradient_is_computed() {
     let style = computed("div { -webkit-mask-image: linear-gradient(black, transparent) }");
     assert!(
-        style.background_layers[0].mask_gradient.is_some(),
+        matches!(
+            style.mask_layers.as_slice(),
+            [megi_css::MaskLayer::Gradient(_)]
+        ),
         "prefixed gradient mask must compute"
     );
 }

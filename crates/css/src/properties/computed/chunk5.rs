@@ -20,7 +20,7 @@ impl ComputedStyle {
         font_size: f32,
         root_font_size: f32,
         current_color: Color,
-    ) -> (Vec<BackgroundLayer>, bool) {
+    ) -> (Vec<BackgroundLayer>, bool, Vec<MaskLayer>) {
         let image_decl = find_declaration(entries, "background-image");
         let repeat_decl = find_declaration(entries, "background-repeat");
         let size_decl = find_declaration(entries, "background-size");
@@ -106,11 +106,9 @@ impl ComputedStyle {
             BackgroundAttachment::Scroll,
         );
 
-        // CSS Masking 1 §6.1: a single `mask-image` applies to the whole box,
-        // independent of the background layer list. It lives on each layer so
-        // `ComputedStyle`'s literal (chunk3.rs) stays unchanged.
-        let mask_image = super::super::mask::compute_mask_image(entries);
-        let mask_gradient = super::super::mask::compute_mask_gradient(
+        // CSS Masking 1 §6.1: `mask-image` is a layer list independent of the
+        // background layers, so it is computed once for the whole box.
+        let mask_layers = super::super::mask::compute_mask_layers(
             entries,
             font_size,
             root_font_size,
@@ -145,11 +143,9 @@ impl ComputedStyle {
                 origin: origins[index],
                 clip: clips[index],
                 attachment: attachments[index],
-                mask_image: mask_image.clone(),
-                mask_gradient: mask_gradient.clone(),
             });
         }
-        (layers, explicit)
+        (layers, explicit, mask_layers)
     }
 
     /// Extracts the background color from `background-color` or the `background` shorthand.

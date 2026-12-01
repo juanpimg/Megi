@@ -64,18 +64,16 @@ pub(super) fn push_style_background_references(
             kind: BackgroundKind::ListStyleImage,
         });
     }
-    // CSS Masking 1 §6.1: the mask image is decoded through the same background
-    // image cache; the painter looks it up by the same raw URL string.
-    if let Some(raw_url) = style
-        .background_layers
-        .first()
-        .and_then(|layer| layer.mask_image.as_deref())
-    {
-        references.push(BackgroundReference {
-            node: node_id,
-            raw_url: raw_url.to_owned(),
-            kind: BackgroundKind::MaskImage,
-        });
+    // CSS Masking 1 §6.1: every `url()` layer of the mask is decoded through the
+    // same background image cache; the painter looks each one up by its raw URL.
+    for layer in &style.mask_layers {
+        if let megi_css::MaskLayer::Image(raw_url) = layer {
+            references.push(BackgroundReference {
+                node: node_id,
+                raw_url: raw_url.clone(),
+                kind: BackgroundKind::MaskImage,
+            });
+        }
     }
     if include_content_url && let Some(raw_url) = style.content.image_url() {
         references.push(BackgroundReference {
