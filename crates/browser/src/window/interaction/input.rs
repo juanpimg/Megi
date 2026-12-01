@@ -3,6 +3,18 @@
 
 use super::super::*;
 
+/// Whether the pointer is over something clickable (page link/form or shell control).
+///
+/// Leaving the last clickable target must reset the cursor to `Default`; otherwise
+/// the pointer stays over blank page content after the link/form/shell row is gone.
+fn pointer_over_hoverable(
+    hover_url: Option<&str>,
+    hover_form: Option<usize>,
+    shell_hover: Option<chrome::ShellHit>,
+) -> bool {
+    hover_url.is_some() || hover_form.is_some() || shell_hover.is_some()
+}
+
 impl WindowApp {
     /// Updates the bottom status-bar hover URL and the context-menu hover selection.
     pub(in crate::window) fn update_hover(&mut self, physical_x: f64, physical_y: f64) {
@@ -33,7 +45,8 @@ impl WindowApp {
         let css_x = (physical_x / self.metrics.scale) as f32;
         let css_y = (physical_y / self.metrics.scale) as f32;
         let shell_hover = self.shell_hit_at(css_x, css_y);
-        if shell_hover != self.shell_hover {
+        let shell_changed = shell_hover != self.shell_hover;
+        if shell_changed {
             self.shell_hover = shell_hover;
             self.request_repaint();
         }
@@ -47,8 +60,10 @@ impl WindowApp {
             Ok(Some(url)) => Some(url.as_str()),
             _ => None,
         };
-        self.hover_form = crate::forms::control_at(&self.forms, x, y);
-        let changed = link != self.hover_url;
+        let form_hover = crate::forms::control_at(&self.forms, x, y);
+        let form_changed = form_hover != self.hover_form;
+        self.hover_form = form_hover;
+        let link_changed = link != self.hover_url;
         self.hover_url = link;
         let menu_x = (physical_x / self.metrics.scale) as f32;
         let menu_y = (physical_y / self.metrics.scale) as f32;
@@ -62,18 +77,17 @@ impl WindowApp {
                 menu.selected = index;
             }
         }
-        if changed || shell_hover.is_some() {
+        // Every transition of a hoverable target must also update the cursor, including
+        // the transition to "nothing hovered" (link -> blank page, form -> page text).
+        if link_changed || form_changed || shell_changed {
             if let Some(window) = &self.window {
-                window.set_cursor(
-                    if self.hover_url.is_some()
-                        || self.hover_form.is_some()
-                        || shell_hover.is_some()
-                    {
-                        winit::window::CursorIcon::Pointer
-                    } else {
-                        winit::window::CursorIcon::Default
-                    },
-                );
+                let pointer =
+                    pointer_over_hoverable(self.hover_url.as_deref(), self.hover_form, shell_hover);
+                window.set_cursor(if pointer {
+                    winit::window::CursorIcon::Pointer
+                } else {
+                    winit::window::CursorIcon::Default
+                });
             }
             self.request_repaint();
         }
@@ -437,5 +451,40 @@ impl WindowApp {
             None => self.overflow_menu = None,
         }
         self.request_repaint();
+    }
+}
+
+#[cfg(test)]
+mod cursor_tests {
+    use super::*;
+
+    #[test]
+    fn cursor_falls_back_when_no_target_is_hovered() {
+        assert!(!pointer_over_hoverable(None, None, None));
+    }
+
+    #[test]
+    fn link_form_and_shell_controls_all_keep_the_pointer() {
+        assert!(pointer_over_hoverable(
+            Some("https://example.com"),
+            None,
+            None
+        ));
+        assert!(pointer_over_hoverable(None, Some(3), None));
+        assert!(pointer_over_hoverable(
+            None,
+            None,
+            Some(chrome::ShellHit::NewTab)
+        ));
+    }
+
+    #[test]
+    fn leaving_a_form_control_is_not_hoverable() {
+        // The old condition only repainted when a link changed or a shell hit was
+        // present, so moving from an `<input>` to plain text kept `Pointer`.
+        let link = None;
+        let form = None;
+        let shell = None;
+        assert!(!pointer_over_hoverable(link, form, shell));
     }
 }
