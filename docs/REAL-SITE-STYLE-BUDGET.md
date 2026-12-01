@@ -69,3 +69,17 @@ en la pasada pre-script (antes iba con `threads = 1`):
 El umbral paralelo (512 nodos) es demasiado bajo: para 552 nodos el coste de
 crear hilos no compensa. Se revirtió; el siguiente paso sigue siendo reducir
 parseo/cascada o separar red de motor, no añadir hilos.
+
+## HN: el presupuesto live es un RTT, no el motor
+
+Mismo HTML + `news.css` (7,4 KB) en local, release:
+
+- `styles_pre_script` local: **30–59 ms**.
+- Live (`https://news.ycombinator.com/`), 5 corridas: **206–253 ms**.
+- `fetch` del documento live: 750–806 ms.
+
+El motor está muy por debajo de 200 ms; la hoja tarda ~200 ms porque el
+servidor tarda ~750 ms en servir el documento y la petición CSS paga su propio
+RTT. Ninguna optimización de parseo/cascada mueve ese número. Para cerrar
+`WP-SITE-hn` hace falta caché HTTP persistente/preconexión real o medir el
+trabajo de motor separado de la red; no un cambio en el parser.
