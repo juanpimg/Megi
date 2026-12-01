@@ -35,8 +35,9 @@ pub(crate) fn absolutize_css_urls(text: &str, base: &Url) -> String {
             continue;
         }
         if !previous_is_ident
-            && rest.len() >= 4
-            && rest[..4].eq_ignore_ascii_case("url(")
+            && rest.as_bytes().get(..4).is_some_and(|head| {
+                head.eq_ignore_ascii_case(b"url(")
+            })
             && let Some((end, replacement)) = rewrite_url(text, index, base)
         {
             out.push_str(&replacement);
@@ -160,5 +161,19 @@ mod tests {
             out.contains("url(\"https://example.com/static/css/logo.svg\")"),
             "{out}"
         );
+    }
+
+    #[test]
+    fn non_ascii_text_before_a_url_does_not_split_a_character() {
+        // U+201C is three bytes and U+00F1 two, so byte four lands inside U+00F1.
+        // Slicing `&rest[..4]` panicked exactly like this on `www.rust-lang.org`.
+        // U+201C is three bytes and U+00F1 two, so byte four lands inside U+00F1.
+        let css = "a{font-family:\u{201c}\u{f1}\u{201d}}b{background:url(tile.png)}";
+        let out = absolutize_css_urls(css, &base());
+        assert!(
+            out.contains("url(\"https://example.com/static/css/tile.png\")"),
+            "{out}"
+        );
+        assert!(out.contains('\u{201c}'), "{out}");
     }
 }
