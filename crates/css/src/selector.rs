@@ -59,13 +59,19 @@ pub(crate) use chunk1::ParserNestingGuard;
 #[allow(unused_imports)]
 pub use chunk1::PseudoClass;
 #[allow(unused_imports)]
+pub(crate) use chunk1::SCOPE_ROOT;
+#[allow(unused_imports)]
 pub use chunk1::SHADOW_HOST_ATTRIBUTE;
+#[allow(unused_imports)]
+pub(crate) use chunk1::ScopeRootScope;
 #[allow(unused_imports)]
 pub use chunk1::StylePassScope;
 #[allow(unused_imports)]
 pub(crate) use chunk1::match_scope;
 #[allow(unused_imports)]
 pub use chunk1::parse_an_plus_b;
+#[allow(unused_imports)]
+pub(crate) use chunk1::scope_root;
 #[allow(unused_imports)]
 pub(crate) use chunk1::spend_match_step;
 #[allow(unused_imports)]

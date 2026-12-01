@@ -37,6 +37,40 @@ thread_local! {
     pub(crate) static MATCH_PASS_DEPTH: Cell<u32> = const { Cell::new(0) };
     pub(crate) static MATCH_EXHAUSTED: Cell<bool> = const { Cell::new(false) };
     pub(crate) static PARSER_NESTING: Cell<usize> = const { Cell::new(0) };
+    /// Contextual reference element of `:scope` (Selectors Level 4 §3.5).
+    pub(crate) static SCOPE_ROOT: Cell<Option<NodeId>> = const { Cell::new(None) };
+}
+
+/// Installs the contextual reference element that `:scope` matches (Selectors Level 4 §3.5:
+/// "the `:scope` pseudo-class must match any element that is in the contextual reference
+/// element set").
+///
+/// The scoped DOM query APIs install it for the duration of one query and restore the previous
+/// value on drop, so a nested query issued from a selector callback keeps its own scope. With no
+/// scope installed (stylesheet matching) `:scope` behaves like `:root`, which is what Selectors
+/// Level 4 §3.5 prescribes when the scoping root is the document.
+pub struct ScopeRootScope {
+    previous: Option<NodeId>,
+}
+
+impl ScopeRootScope {
+    /// Makes `root` the contextual reference element until the returned guard is dropped.
+    pub(crate) fn enter(root: Option<NodeId>) -> Self {
+        let previous = SCOPE_ROOT.with(|cell| cell.replace(root));
+        Self { previous }
+    }
+}
+
+impl Drop for ScopeRootScope {
+    fn drop(&mut self) {
+        let previous = self.previous;
+        SCOPE_ROOT.with(|cell| cell.set(previous));
+    }
+}
+
+/// Returns the contextual reference element installed by [`ScopeRootScope`], if any.
+pub(crate) fn scope_root() -> Option<NodeId> {
+    SCOPE_ROOT.with(Cell::get)
 }
 
 /// Tracks the [`MAX_SELECTOR_NESTING`] recursion depth of [`parse_selectors`].
@@ -330,6 +364,8 @@ pub enum PseudoClass {
     OnlyChild,
     Empty,
     Root,
+    /// `:scope` — the contextual reference element (Selectors Level 4 §3.5).
+    Scope,
     NthChild(AnPlusB),
     FirstOfType,
     LastOfType,

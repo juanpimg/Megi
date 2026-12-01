@@ -35,6 +35,12 @@ impl PseudoClass {
         match self {
             // In HTML, the document element is the root node's child.
             Self::Root => doc.node(node_id).parent == Some(doc.root()),
+            // Selectors Level 4 §3.5: `:scope` matches the contextual reference element; with
+            // no scoping root installed (stylesheet matching) it matches like `:root`.
+            Self::Scope => match scope_root() {
+                Some(root) => root == node_id,
+                None => doc.node(node_id).parent == Some(doc.root()),
+            },
             Self::Focus => crate::state::is_focused(doc, node_id),
             Self::FocusVisible => crate::state::is_focus_visible(doc, node_id),
             Self::Hover => crate::state::is_hovered(doc, node_id),

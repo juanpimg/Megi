@@ -4,8 +4,10 @@
 //! [`megi_core::Document::descendants`]. They only read the document; nothing is mutated.
 //!
 //! Tree order follows the DOM definition (pre-order: an element before its children, siblings
-//! left to right). `:scope` is not implemented: selectors are matched against the document as
-//! root, so `:scope` inside a selector invalidates it like any other unsupported pseudo-class.
+//! left to right). `:scope` is supported (Selectors Level 4 §3.5): the document-level queries
+//! scope it to the document element and the `*_from()` queries scope it to the element they
+//! search from, which is what DOM Standard §4.2.5/§4.2.6 prescribe for `ParentNode` queries;
+//! [`matches()`] scopes it to the element under test (§4.2.4).
 //!
 //! The non-fallible helpers ([`query_selector`], [`query_selector_all`], [`matches()`]) mirror
 //! the DOM methods and treat an invalid/unsupported selector as "no match"; use the `try_*`
@@ -14,10 +16,10 @@
 
 use megi_core::{Document, NodeId};
 
-use crate::selector::{SelectorList, parse_selectors};
+use crate::selector::{ScopeRootScope, SelectorList, parse_selectors};
 
 /// Error returned by the fallible query helpers when the selector list does not parse or uses
-/// unsupported syntax (unknown pseudo-class, `:scope`, namespaces, ...).
+/// unsupported syntax (unknown pseudo-class, namespaces, ...).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SelectorParseError {
     selector: String,
@@ -83,6 +85,7 @@ pub fn try_query_selector(
     selector_list: &str,
 ) -> Result<Option<NodeId>, SelectorParseError> {
     let selectors = parse_selector_list(selector_list)?;
+    let _scope = ScopeRootScope::enter(document_scope_root(doc));
     Ok(first_match(doc, &selectors))
 }
 
@@ -92,6 +95,7 @@ pub fn try_query_selector_all(
     selector_list: &str,
 ) -> Result<Vec<NodeId>, SelectorParseError> {
     let selectors = parse_selector_list(selector_list)?;
+    let _scope = ScopeRootScope::enter(document_scope_root(doc));
     Ok(doc
         .descendants(doc.root())
         .filter(|&node| is_element(doc, node) && selectors.matches(doc, node))
@@ -120,6 +124,7 @@ pub fn try_matches_with_state(
     state: &crate::StateContext,
 ) -> Result<bool, SelectorParseError> {
     let selectors = parse_selector_list(selector_list)?;
+    let _scope = ScopeRootScope::enter(Some(node));
     Ok(is_element(doc, node) && crate::state::with_state(*state, || selectors.matches(doc, node)))
 }
 
@@ -130,6 +135,7 @@ pub fn try_matches(
     selector_list: &str,
 ) -> Result<bool, SelectorParseError> {
     let selectors = parse_selector_list(selector_list)?;
+    let _scope = ScopeRootScope::enter(Some(node));
     Ok(is_element(doc, node) && selectors.matches(doc, node))
 }
 
@@ -138,12 +144,20 @@ fn is_element(doc: &Document, node: NodeId) -> bool {
     doc.node(node).as_element().is_some()
 }
 
+/// Contextual reference element of a document-level query: the document element
+/// (DOM Standard §4.2.5: the scoping root of a document query is the document).
+fn document_scope_root(doc: &Document) -> Option<NodeId> {
+    doc.children(doc.root()).find(|&node| is_element(doc, node))
+}
+
 fn first_match(doc: &Document, selectors: &SelectorList) -> Option<NodeId> {
     doc.descendants(doc.root())
         .find(|&node| is_element(doc, node) && selectors.matches(doc, node))
 }
 
 /// Returns the first element matching `selector_list` within the subtree rooted at `root`.
+///
+/// `:scope` refers to `root` (DOM Standard §4.2.5).
 pub fn query_selector_from(doc: &Document, root: NodeId, selector_list: &str) -> Option<NodeId> {
     try_query_selector_from(doc, root, selector_list)
         .ok()
@@ -151,7 +165,7 @@ pub fn query_selector_from(doc: &Document, root: NodeId, selector_list: &str) ->
 }
 
 /// Returns every element matching `selector_list` within the subtree rooted at `root`,
-/// in document (pre-order) order.
+/// in document (pre-order) order. `:scope` refers to `root` (DOM Standard §4.2.6).
 pub fn query_selector_all_from(doc: &Document, root: NodeId, selector_list: &str) -> Vec<NodeId> {
     try_query_selector_all_from(doc, root, selector_list).unwrap_or_default()
 }
@@ -163,6 +177,7 @@ pub fn try_query_selector_from(
     selector_list: &str,
 ) -> Result<Option<NodeId>, SelectorParseError> {
     let selectors = parse_selector_list(selector_list)?;
+    let _scope = ScopeRootScope::enter(Some(root));
     Ok(doc
         .descendants(root)
         .find(|&node| is_element(doc, node) && selectors.matches(doc, node)))
@@ -175,6 +190,7 @@ pub fn try_query_selector_all_from(
     selector_list: &str,
 ) -> Result<Vec<NodeId>, SelectorParseError> {
     let selectors = parse_selector_list(selector_list)?;
+    let _scope = ScopeRootScope::enter(Some(root));
     Ok(doc
         .descendants(root)
         .filter(|&node| is_element(doc, node) && selectors.matches(doc, node))
@@ -357,7 +373,63 @@ mod tests {
         assert_eq!(error.selector(), "p:unknown-pseudo");
         assert!(error.to_string().contains("invalid or unsupported"));
         assert!(try_query_selector_all(&doc, "p:not(").is_err());
-        assert!(try_matches(&doc, main, ":scope > p").is_err());
+        assert!(try_matches(&doc, main, ":scope").expect(":scope is supported"));
+        assert!(!try_matches(&doc, main, ":scope > p").expect(":scope > p"));
+    }
+
+    /// Selectors Level 4 §3.5: `:scope` matches the contextual reference element, and the
+    /// scoped query APIs install the element they search from as that reference.
+    #[test]
+    fn test_scope_matches_the_query_root() {
+        let doc = build_document();
+        let html = query_selector(&doc, "html").expect("html");
+        let main = query_selector(&doc, "#main").expect("#main");
+        let first = query_selector(&doc, ".first").expect(".first");
+
+        // Document-level queries scope `:scope` to the document element.
+        assert_eq!(query_selector(&doc, ":scope"), Some(html));
+        assert_eq!(
+            query_selector_all(&doc, ":scope > body"),
+            query_selector_all(&doc, "html > body")
+        );
+
+        // Element-level queries scope it to the root of the search.
+        assert_eq!(
+            try_query_selector_all_from(&doc, main, ":scope > p").expect(":scope > p"),
+            vec![first, query_selector(&doc, ".second").expect(".second")]
+        );
+        assert_eq!(
+            try_query_selector_all_from(&doc, main, ":scope p").expect(":scope p"),
+            query_selector_all(&doc, "#main p")
+        );
+        // The scoping root itself is not a candidate of its own query.
+        assert!(
+            try_query_selector_all_from(&doc, main, ":scope")
+                .expect(":scope")
+                .is_empty()
+        );
+
+        // `matches()` scopes `:scope` to the element under test: a compound `:scope` matches it,
+        // and a descendant/child combinator steps away from it (`main` is not a `p`).
+        assert!(matches(&doc, main, ":scope"));
+        assert!(!matches(&doc, main, ":scope > p"));
+        // `:scope` is the element under test, so it always matches there (like `el.matches(':scope')`).
+        assert!(matches(&doc, first, ":scope"));
+    }
+
+    /// A nested query issued from a selector-driven loop keeps its own scope: the guard
+    /// restores the previous contextual reference element instead of leaking it.
+    #[test]
+    fn test_scope_does_not_leak_between_queries() {
+        let doc = build_document();
+        let html = query_selector(&doc, "html").expect("html");
+        let main = query_selector(&doc, "#main").expect("#main");
+        let _ = try_query_selector_all_from(&doc, main, ":scope > p").expect("inner");
+        assert_eq!(query_selector(&doc, ":scope"), Some(html));
+        assert_eq!(
+            try_query_selector_all_from(&doc, html, ":scope > body").expect("outer"),
+            query_selector_all(&doc, "html > body")
+        );
     }
 
     #[test]

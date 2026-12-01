@@ -262,6 +262,8 @@ pub(crate) fn parse_compound_selector(tokens: &mut SelectorTokens) -> Option<Com
                     "only-child" if argument.is_none() => PseudoClass::OnlyChild,
                     "empty" if argument.is_none() => PseudoClass::Empty,
                     "root" if argument.is_none() => PseudoClass::Root,
+                    // Selectors Level 4 §3.5: `:scope` takes no argument.
+                    "scope" if argument.is_none() => PseudoClass::Scope,
                     "first-of-type" if argument.is_none() => PseudoClass::FirstOfType,
                     "last-of-type" if argument.is_none() => PseudoClass::LastOfType,
                     "only-of-type" if argument.is_none() => PseudoClass::OnlyOfType,
