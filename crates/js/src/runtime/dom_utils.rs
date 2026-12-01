@@ -191,6 +191,13 @@ pub(crate) fn node_list_for_each(
     Ok(JsValue::undefined())
 }
 
+/// DOM Standard §4.2.4 (`matches`) and §4.2.6 (`closest`) require a `SyntaxError` when the
+/// selector list fails to parse instead of silently matching nothing; the engine reports the
+/// failure through the fallible `query` helpers, so the binding turns it into the exception.
+pub(crate) fn selector_syntax_error(error: &megi_css::query::SelectorParseError) -> BoaError {
+    syntax_error(format!("'{}' is not a valid selector.", error.selector()))
+}
+
 pub(crate) fn node_matches(
     this: &JsValue,
     args: &[JsValue],
@@ -198,11 +205,14 @@ pub(crate) fn node_matches(
 ) -> JsResult<JsValue> {
     let node = this_node(this, context)?;
     let selector = arg_string(args, 0, context)?;
-    let matched = with_context_host(context, |host| {
-        megi_css::query::matches(&host.document, node, &selector)
-    })
-    .unwrap_or(false);
-    Ok(JsValue::from(matched))
+    let result = with_context_host(context, |host| {
+        megi_css::query::try_matches(&host.document, node, &selector)
+    });
+    match result {
+        Some(Ok(matched)) => Ok(JsValue::from(matched)),
+        Some(Err(error)) => Err(selector_syntax_error(&error)),
+        None => Ok(JsValue::from(false)),
+    }
 }
 
 pub(crate) fn node_closest(
@@ -212,6 +222,12 @@ pub(crate) fn node_closest(
 ) -> JsResult<JsValue> {
     let node = this_node(this, context)?;
     let selector = arg_string(args, 0, context)?;
+    // Parse once, up front: `closest()` throws before walking when the list is invalid.
+    if let Some(Err(error)) = with_context_host(context, |host| {
+        megi_css::query::try_matches(&host.document, node, &selector)
+    }) {
+        return Err(selector_syntax_error(&error));
+    }
     let mut current = Some(node);
     while let Some(candidate) = current {
         if with_context_host(context, |host| {
@@ -261,9 +277,13 @@ pub(crate) fn node_query_selector(
     let node = this_node(this, context)?;
     let selector = arg_string(args, 0, context)?;
     let found = with_context_host(context, |host| {
-        megi_css::query::query_selector_from(&host.document, node, &selector)
+        megi_css::query::try_query_selector_from(&host.document, node, &selector)
     });
-    wrap_optional(context, found.flatten())
+    match found {
+        Some(Ok(found)) => wrap_optional(context, found),
+        Some(Err(error)) => Err(selector_syntax_error(&error)),
+        None => wrap_optional(context, None),
+    }
 }
 
 pub(crate) fn node_query_selector_all(
@@ -274,10 +294,13 @@ pub(crate) fn node_query_selector_all(
     let node = this_node(this, context)?;
     let selector = arg_string(args, 0, context)?;
     let nodes = with_context_host(context, |host| {
-        megi_css::query::query_selector_all_from(&host.document, node, &selector)
-    })
-    .unwrap_or_default();
-    wrap_list(context, nodes)
+        megi_css::query::try_query_selector_all_from(&host.document, node, &selector)
+    });
+    match nodes {
+        Some(Ok(nodes)) => wrap_list(context, nodes),
+        Some(Err(error)) => Err(selector_syntax_error(&error)),
+        None => wrap_list(context, Vec::new()),
+    }
 }
 
 pub(crate) fn insert_relative(

@@ -696,6 +696,9 @@ pub(crate) fn build_document_object(context: &mut Context) -> JsObject {
     let domain_get = pick(context, document_domain_get);
     let domain_set = pick(context, document_domain_set);
     let ready_state = pick(context, document_ready_state);
+    // HTML §7.3.3: `document.defaultView` is the realm's WindowProxy. jQuery's offset
+    // getter and countless analytics bundles read `ownerDocument.defaultView`.
+    let default_view = pick(context, document_default_view);
     let inline_accessors: Vec<(
         &'static str,
         boa_engine::object::builtins::JsFunction,
@@ -862,6 +865,12 @@ pub(crate) fn build_document_object(context: &mut Context) -> JsObject {
     init.accessor(
         js_string!("readyState"),
         Some(ready_state),
+        None,
+        Attribute::all(),
+    );
+    init.accessor(
+        js_string!("defaultView"),
+        Some(default_view),
         None,
         Attribute::all(),
     );

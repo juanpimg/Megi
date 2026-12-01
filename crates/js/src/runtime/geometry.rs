@@ -74,6 +74,93 @@ pub(crate) fn rect_from_border(rect: &crate::host::LayoutRect) -> (f64, f64, f64
     )
 }
 
+/// Builds a `DOMRectList` (Geometry Interfaces §2: `length` plus an `item(index)` getter)
+/// over the given viewport-space rectangles.
+///
+/// `DOMRectList` is a readonly Web IDL collection, so both the numeric indices and `length`
+/// are non-writable data properties: a script cannot forge a length that makes a native
+/// `item()` walk off the snapshot (Web IDL §3.7.8 readonly attributes).
+pub(crate) fn rect_list(rects: Vec<(f64, f64, f64, f64)>, context: &mut Context) -> JsValue {
+    let length = rects.len();
+    let objects: Vec<JsValue> = rects
+        .into_iter()
+        .map(|rect| rect_object(rect, context))
+        .collect();
+    let mut init = ObjectInitializer::new(context);
+    for (index, object) in objects.into_iter().enumerate() {
+        init.property(
+            js_string!(index.to_string()),
+            object,
+            Attribute::READONLY | Attribute::ENUMERABLE,
+        );
+    }
+    init.property(
+        js_string!("length"),
+        JsValue::from(length as u64),
+        Attribute::READONLY,
+    );
+    init.function(native(rect_list_item), js_string!("item"), 1);
+    JsValue::from(init.build())
+}
+
+/// WebIDL `unsigned long` conversion (WebIDL §3.2.4.10 `ToUint32`) for
+/// `DOMRectList.item(unsigned long index)`; out-of-range or non-numeric indices count as `0` and
+/// therefore fall off the end of the list.
+fn unsigned_long_argument(args: &[JsValue], context: &mut Context) -> usize {
+    let Some(argument) = args.first().filter(|value| !value.is_undefined()) else {
+        return 0;
+    };
+    let Ok(number) = argument.to_number(context) else {
+        return 0;
+    };
+    if !number.is_finite() || number <= 0.0 {
+        return 0;
+    }
+    number.trunc() as usize
+}
+
+pub(crate) fn rect_list_item(
+    this: &JsValue,
+    args: &[JsValue],
+    context: &mut Context,
+) -> JsResult<JsValue> {
+    let index = unsigned_long_argument(args, context);
+    let object = this
+        .as_object()
+        .ok_or_else(|| js_error("invalid DOMRectList receiver"))?;
+    let value = object
+        .get(js_string!(index.to_string()), context)
+        .map_err(|error| js_error(error.to_string()))?;
+    if value.is_undefined() {
+        Ok(JsValue::null())
+    } else {
+        Ok(value)
+    }
+}
+
+/// CSSOM View §3.3 `Element.getClientRects()`.
+///
+/// "If the element on which it was invoked does not have an associated box return an empty
+/// DOMRectList object"; otherwise one `DOMRect` per box fragment describing its border area.
+/// Megi's layout exposes one border box per node (no fragmentation), so the list holds at
+/// most one rectangle. jQuery's `.fn.offset()` getter reads `getClientRects().length` before
+/// touching `getBoundingClientRect()`, so DataTables 2.x aborted its browser probe without it.
+pub(crate) fn node_get_client_rects(
+    this: &JsValue,
+    _args: &[JsValue],
+    context: &mut Context,
+) -> JsResult<JsValue> {
+    let rect = node_layout_rect(this, context)?;
+    let rects = rect
+        .as_ref()
+        .map(|rect| vec![rect_from_border(rect)])
+        .unwrap_or_default();
+    Ok(rect_list(rects, context))
+}
+
+/// CSSOM View §3.3 `Element.getBoundingClientRect()`: the bounding box of the
+/// `getClientRects()` list, i.e. zeroes when the list is empty and otherwise the smallest
+/// rectangle enclosing every rectangle with a non-zero width or height.
 pub(crate) fn node_get_bounding_client_rect(
     this: &JsValue,
     _args: &[JsValue],

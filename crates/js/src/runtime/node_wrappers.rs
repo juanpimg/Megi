@@ -165,6 +165,8 @@ pub(crate) fn node_wrapper(context: &mut Context, handle: u32) -> JsResult<JsVal
         ("blur", 0, node_blur),
         ("scrollIntoView", 0, node_scroll_into_view),
         ("getBoundingClientRect", 0, node_get_bounding_client_rect),
+        // CSSOM View §3.3: list form of the border-area geometry (jQuery's `.offset()`).
+        ("getClientRects", 0, node_get_client_rects),
         ("checkValidity", 0, node_check_validity),
         ("reportValidity", 0, node_report_validity),
         ("setCustomValidity", 1, node_set_custom_validity),
@@ -483,10 +485,7 @@ pub(crate) fn arg_string(
 }
 
 pub(crate) fn wrap_optional(context: &mut Context, node: Option<NodeId>) -> JsResult<JsValue> {
-    match node {
-        Some(node) => wrap_node(context, node),
-        None => Ok(JsValue::null()),
-    }
+    node.map_or(Ok(JsValue::null()), |node| wrap_node(context, node))
 }
 
 pub(crate) fn wrap_list(context: &mut Context, nodes: Vec<NodeId>) -> JsResult<JsValue> {

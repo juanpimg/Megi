@@ -51,6 +51,7 @@ image_set.html
 images.html
 intersection_observer_reveal.html
 jpeg_gif.html
+js_client_rects_offset.html
 js_console.html
 js_create.html
 js_document_write.html

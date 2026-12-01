@@ -16,6 +16,20 @@ pub(crate) fn document_ready_state(
     Ok(JsValue::from(js_string!(state)))
 }
 
+/// `document.defaultView` (HTML §7.3.3): the `WindowProxy` of the browsing context that
+/// owns this document, i.e. the realm's global object, or `null` without one.
+///
+/// jQuery's `.fn.offset()` getter reads `el.ownerDocument.defaultView.pageYOffset` right
+/// after `getBoundingClientRect()`, so a missing `defaultView` throws on the very next
+/// property access and aborts the same DataTables probe that `getClientRects()` unblocks.
+pub(crate) fn document_default_view(
+    _this: &JsValue,
+    _args: &[JsValue],
+    context: &mut Context,
+) -> JsResult<JsValue> {
+    Ok(JsValue::from(context.global_object()))
+}
+
 /// `document.close()` — no-op kept for script compatibility (parsing is host-driven).
 pub(crate) fn document_close(
     _this: &JsValue,
@@ -165,10 +179,13 @@ pub(crate) fn document_query_selector(
 ) -> JsResult<JsValue> {
     let selector = arg_string(args, 0, context)?;
     let node = with_context_host(context, |host| {
-        megi_css::query::query_selector(&host.document, &selector)
-    })
-    .flatten();
-    wrap_optional(context, node)
+        megi_css::query::try_query_selector(&host.document, &selector)
+    });
+    match node {
+        Some(Ok(node)) => wrap_optional(context, node),
+        Some(Err(error)) => Err(crate::runtime::dom_utils::selector_syntax_error(&error)),
+        None => wrap_optional(context, None),
+    }
 }
 
 pub(crate) fn document_query_selector_all(
@@ -178,10 +195,13 @@ pub(crate) fn document_query_selector_all(
 ) -> JsResult<JsValue> {
     let selector = arg_string(args, 0, context)?;
     let nodes = with_context_host(context, |host| {
-        megi_css::query::query_selector_all(&host.document, &selector)
-    })
-    .unwrap_or_default();
-    node_list(context, nodes)
+        megi_css::query::try_query_selector_all(&host.document, &selector)
+    });
+    match nodes {
+        Some(Ok(nodes)) => node_list(context, nodes),
+        Some(Err(error)) => Err(crate::runtime::dom_utils::selector_syntax_error(&error)),
+        None => node_list(context, Vec::new()),
+    }
 }
 
 pub(crate) fn document_create_document_fragment(

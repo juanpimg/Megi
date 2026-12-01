@@ -1,0 +1,57 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>getClientRects / jQuery offset</title>
+<style>
+  html, body { margin: 0; padding: 0 }
+  #clipped { display: none }
+  #target { position: absolute; top: 30px; left: 20px; width: 120px; height: 40px }
+</style>
+</head>
+<body>
+<div id="target"></div>
+<div id="clipped"></div>
+<div id="out">pending</div>
+<script>
+  // Mirrors what DataTables 2.x does in `_fnBrowserDetect` (dataTables.js:2027):
+  //   Math.round( inner.offset().left ) !== 1
+  // where `inner.offset()` is jQuery 3.x's `offset: function` getter, i.e.
+  //   r.getClientRects().length ? (t = r.getBoundingClientRect(),
+  //     n = r.ownerDocument.defaultView,
+  //     { top: t.top + n.pageYOffset, left: t.left + n.pageXOffset }) : { top: 0, left: 0 }
+  function offset(el) {
+    if (!el) {
+      return undefined;
+    }
+    var rect;
+    var win;
+    if (!el.getClientRects().length) {
+      return { top: 0, left: 0 };
+    }
+    rect = el.getBoundingClientRect();
+    win = el.ownerDocument.defaultView;
+    return {
+      top: rect.top + win.pageYOffset,
+      left: rect.left + win.pageXOffset
+    };
+  }
+
+  var el = document.getElementById('target');
+  var hidden = document.getElementById('clipped');
+  var rects = el.getClientRects();
+  var box = offset(el);
+  var view = document.defaultView;
+  var parts = [
+    'length=' + rects.length,
+    'item=' + Math.round(rects.item(0).width) + 'x' + Math.round(rects.item(0).height),
+    'same=' + (rects[0] === rects.item(0)),
+    'offset=' + Math.round(box.left) + ',' + Math.round(box.top),
+    'view=' + (view === window),
+    'scroll=' + typeof view.pageYOffset + '/' + typeof view.pageXOffset,
+    'empty=' + hidden.getClientRects().length
+  ];
+  document.getElementById('out').textContent = parts.join(' ');
+</script>
+</body>
+</html>
