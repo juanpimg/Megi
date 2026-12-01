@@ -260,22 +260,53 @@ fn node_payload_bytes(node: &Node) -> usize {
     }
 }
 
-/// Author-origin text of a constructed stylesheet adopted by a document.
+/// Snapshot of a constructed stylesheet adopted by a document.
 ///
 /// CSSOM §3.1 keeps adopted sheets outside the node tree; the document stores
-/// the editable text plus the flags that affect the cascade so consumers
-/// (renderer, bindings) do not need to know about each other.
+/// the serialized text plus the flags that affect the cascade so consumers
+/// (renderer, bindings) do not need to know about each other. The snapshot is
+/// immutable once built: a sheet is only ever replaced whole, through
+/// [`Document::set_adopted_style_sheets`], so no caller can leave a document
+/// holding half-updated rules.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct AdoptedStyleSheet {
-    /// Current serialized rules of the constructed sheet.
-    pub css_text: String,
-    /// `media` of the owning `CSSStyleSheet`; empty means "all".
-    pub media: String,
-    /// Disabled sheets are skipped by the cascade.
-    pub disabled: bool,
+    css_text: String,
+    media: String,
+    disabled: bool,
 }
 
 impl AdoptedStyleSheet {
+    /// Builds the snapshot the cascade consumes.
+    ///
+    /// `css_text` is the serialized rule list, `media` the owning sheet's media
+    /// text (empty means "all") and `disabled` whether the cascade skips it.
+    #[must_use]
+    pub fn new(css_text: String, media: String, disabled: bool) -> Self {
+        Self {
+            css_text,
+            media,
+            disabled,
+        }
+    }
+
+    /// Current serialized rules of the constructed sheet.
+    #[must_use]
+    pub fn css_text(&self) -> &str {
+        &self.css_text
+    }
+
+    /// `media` of the owning `CSSStyleSheet`; empty means "all".
+    #[must_use]
+    pub fn media(&self) -> &str {
+        &self.media
+    }
+
+    /// Whether the cascade skips this sheet.
+    #[must_use]
+    pub fn disabled(&self) -> bool {
+        self.disabled
+    }
+
     /// Bytes retained by this sheet's text.
     #[must_use]
     pub fn estimate_bytes(&self) -> usize {

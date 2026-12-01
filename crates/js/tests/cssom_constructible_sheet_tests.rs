@@ -62,12 +62,12 @@ fn constructible_sheet_exposes_rules_and_reaches_the_author_cascade() {
     let document = runtime.take_document();
     let adopted = document.adopted_style_sheets();
     assert_eq!(adopted.len(), 1);
-    assert!(adopted[0].css_text.contains("rgb(1, 2, 3)"));
-    assert!(!adopted[0].disabled);
+    assert!(adopted[0].css_text().contains("rgb(1, 2, 3)"));
+    assert!(!adopted[0].disabled());
 
     let mut collection = megi_css::create_user_agent_style_collection();
     for sheet in adopted {
-        collection.add_css(&sheet.css_text, Origin::Author);
+        collection.add_css(sheet.css_text(), Origin::Author);
     }
     let (styles, _) = resolve_document_styles_from_collection(&document, &collection);
     let styled = styles.get(&body).expect("body computed style");
@@ -174,9 +174,9 @@ fn inserted_rule_media_and_disabled_reach_the_document() {
     {
         let adopted = document.adopted_style_sheets();
         assert_eq!(adopted.len(), 1);
-        assert_eq!(adopted[0].media, "screen and (min-width: 1px)");
-        assert!(adopted[0].disabled);
-        assert!(adopted[0].css_text.contains("rgb(9, 8, 7)"));
+        assert_eq!(adopted[0].media(), "screen and (min-width: 1px)");
+        assert!(adopted[0].disabled());
+        assert!(adopted[0].css_text().contains("rgb(9, 8, 7)"));
     }
 
     // Re-enable the sheet and resolve the author cascade the renderer builds:
@@ -185,15 +185,18 @@ fn inserted_rule_media_and_disabled_reach_the_document() {
         document
             .adopted_style_sheets()
             .iter()
-            .map(|sheet| megi_core::AdoptedStyleSheet {
-                disabled: false,
-                ..sheet.clone()
+            .map(|sheet| {
+                megi_core::AdoptedStyleSheet::new(
+                    sheet.css_text().to_string(),
+                    sheet.media().to_string(),
+                    false,
+                )
             })
             .collect(),
     );
     let mut collection = megi_css::create_user_agent_style_collection();
     for sheet in document.adopted_style_sheets() {
-        collection.add_css(&sheet.css_text, Origin::Author);
+        collection.add_css(sheet.css_text(), Origin::Author);
     }
     let (styles, _) = resolve_document_styles_from_collection(&document, &collection);
     assert_eq!(

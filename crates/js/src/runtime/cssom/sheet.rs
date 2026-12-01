@@ -217,14 +217,14 @@ pub(super) fn sync_document(context: &mut Context) -> JsResult<()> {
             .get(js_string!(index as u32), context)?
             .as_object()
             .ok_or_else(|| js_error("adopted stylesheet entry missing"))?;
-        sheets.push(AdoptedStyleSheet {
-            css_text: rules_text(&entry, context)?,
-            media: entry
+        sheets.push(AdoptedStyleSheet::new(
+            rules_text(&entry, context)?,
+            entry
                 .get(js_string!("media"), context)?
                 .to_string(context)?
                 .to_std_string_escaped(),
-            disabled: entry.get(js_string!("disabled"), context)?.to_boolean(),
-        });
+            entry.get(js_string!("disabled"), context)?.to_boolean(),
+        ));
     }
     with_context_host(context, |host| {
         host.document.set_adopted_style_sheets(sheets);

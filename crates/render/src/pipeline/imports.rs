@@ -107,9 +107,9 @@ pub(crate) fn stylesheet_signature(document: &Document) -> u64 {
     }
     for sheet in document.adopted_style_sheets() {
         mix(&mut hash, b"A");
-        mix(&mut hash, sheet.css_text.as_bytes());
-        mix(&mut hash, sheet.media.as_bytes());
-        mix(&mut hash, &[u8::from(sheet.disabled)]);
+        mix(&mut hash, sheet.css_text().as_bytes());
+        mix(&mut hash, sheet.media().as_bytes());
+        mix(&mut hash, &[u8::from(sheet.disabled())]);
     }
     hash
 }

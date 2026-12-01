@@ -37,14 +37,22 @@ impl Document {
     }
 
     /// Constructed stylesheets adopted by this document (CSSOM §3.1), in cascade order.
+    ///
+    /// The document keeps the adopted list: consumers get an owned snapshot, so
+    /// scripts may re-adopt sheets while a renderer walks the copy it took, and
+    /// no caller can hold a reference into a list the document replaces whole.
     #[must_use]
-    pub fn adopted_style_sheets(&self) -> &[crate::AdoptedStyleSheet] {
-        &self.adopted_style_sheets
+    pub fn adopted_style_sheets(&self) -> Vec<crate::AdoptedStyleSheet> {
+        self.adopted_style_sheets.clone()
     }
 
     /// Replaces the adopted sheets; order is author-origin cascade order.
+    ///
+    /// The list stays the document's: it is refilled in place, so re-adopting
+    /// the same array from script does not churn the document's allocation.
     pub fn set_adopted_style_sheets(&mut self, sheets: Vec<crate::AdoptedStyleSheet>) {
-        self.adopted_style_sheets = sheets;
+        self.adopted_style_sheets.clear();
+        self.adopted_style_sheets.extend(sheets);
     }
 
     /// Returns the root `Document` node's [`NodeId`].

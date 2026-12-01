@@ -266,7 +266,7 @@ pub fn collect_stylesheets(
     // CSSOM §3.1: adopted sheets are author-origin sources appended after the
     // document's own `<style>`/`<link>` sources, in adoption order.
     for sheet in doc.adopted_style_sheets() {
-        if sheet.disabled {
+        if sheet.disabled() {
             continue;
         }
         if collected.sources.len() >= MAX_STYLESHEET_SOURCES {
@@ -277,17 +277,17 @@ pub fn collect_stylesheets(
             }
             break;
         }
-        if !media_matches(&sheet.media, media) {
+        if !media_matches(sheet.media(), media) {
             collected.media_skipped += 1;
             collected.warnings.push(format!(
                 "skipping adopted stylesheet media=\"{}\": media does not match the viewport",
-                sheet.media
+                sheet.media()
             ));
             continue;
         }
         collected.sources.push(CssSource::Inline {
-            text: sheet.css_text.clone(),
-            media: sheet.media.clone(),
+            text: sheet.css_text().to_string(),
+            media: sheet.media().to_string(),
             nonce: None,
         });
     }
@@ -421,16 +421,8 @@ mod unit_tests {
         doc.append_child(head, style);
         doc.append_text(style, "p { color: red }");
         doc.set_adopted_style_sheets(vec![
-            AdoptedStyleSheet {
-                css_text: "body { color: blue }".to_string(),
-                media: String::new(),
-                disabled: false,
-            },
-            AdoptedStyleSheet {
-                css_text: "body { color: black }".to_string(),
-                media: String::new(),
-                disabled: true,
-            },
+            AdoptedStyleSheet::new("body { color: blue }".to_string(), String::new(), false),
+            AdoptedStyleSheet::new("body { color: black }".to_string(), String::new(), true),
         ]);
 
         let base = Url::parse("http://example.test/page.html").expect("url");
