@@ -184,7 +184,7 @@ pub(crate) fn parse_keyframe_offsets(selector: &str) -> Option<Vec<f32>> {
 
 /// Parses an `@font-face` at-rule (CSS Fonts 4 §4.1). Missing `font-family`/`src` or a
 /// `src` with no usable URL makes the rule invalid (returns `None`), and unknown
-/// descriptors (`font-display`, `unicode-range`, ...) are ignored.
+/// descriptors (`font-display`, `size-adjust`, ...) are ignored.
 pub(crate) fn parse_font_face_rule(at: &AtRule) -> Option<crate::rule::FontFaceRule> {
     let block = at.block.as_ref()?;
     let text = serialize_component_values(&block.values);
@@ -193,6 +193,7 @@ pub(crate) fn parse_font_face_rule(at: &AtRule) -> Option<crate::rule::FontFaceR
     let mut sources: Vec<(String, String)> = Vec::new();
     let mut weight = String::from("400");
     let mut style = String::from("normal");
+    let mut unicode_ranges: Vec<(u32, u32)> = Vec::new();
     for declaration in declarations {
         let name = declaration.name.to_ascii_lowercase();
         match name.as_str() {
@@ -205,6 +206,12 @@ pub(crate) fn parse_font_face_rule(at: &AtRule) -> Option<crate::rule::FontFaceR
             "src" => sources = parse_font_sources(&declaration.value),
             "font-weight" => weight = normalize_font_weight(declaration.raw_value.trim()),
             "font-style" => style = declaration.raw_value.trim().to_ascii_lowercase(),
+            "unicode-range" => {
+                // CSS Fonts 4 §4.5: an invalid descriptor is ignored as a whole,
+                // leaving the initial range `U+0-10FFFF` (every codepoint).
+                unicode_ranges =
+                    parse_unicode_range_descriptor(&declaration.value).unwrap_or_default();
+            }
             _ => {}
         }
     }
@@ -217,7 +224,40 @@ pub(crate) fn parse_font_face_rule(at: &AtRule) -> Option<crate::rule::FontFaceR
         sources,
         weight,
         style,
+        unicode_ranges,
     })
+}
+
+/// Parses the value of a `unicode-range` descriptor (CSS Fonts 4 §4.5).
+///
+/// The value must be a comma-separated list of `<unicode-range-token>`s. Returns
+/// `None` when the descriptor is invalid: any other component, a trailing or
+/// leading comma, `start > end`, or an interval past `U+10FFFF`.
+fn parse_unicode_range_descriptor(values: &[ComponentValue]) -> Option<Vec<(u32, u32)>> {
+    let mut ranges = Vec::new();
+    let mut expect_range = true;
+    for value in values {
+        match value {
+            ComponentValue::PreservedToken(CssToken::Whitespace) => {}
+            ComponentValue::PreservedToken(CssToken::UnicodeRange { start, end })
+                if expect_range =>
+            {
+                if start > end || *end > 0x10FFFF {
+                    return None;
+                }
+                ranges.push((*start, *end));
+                expect_range = false;
+            }
+            ComponentValue::PreservedToken(CssToken::Comma) if !expect_range => {
+                expect_range = true;
+            }
+            _ => return None,
+        }
+    }
+    if expect_range || ranges.is_empty() {
+        return None;
+    }
+    Some(ranges)
 }
 
 pub(crate) fn strip_quotes(value: &str) -> String {
