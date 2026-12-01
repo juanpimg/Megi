@@ -67,20 +67,26 @@ pub(crate) fn charge_document_parse(host: &mut Host, bytes: usize, sink: &str) -
     true
 }
 
-/// `document.writeln` is `write` plus a trailing newline (#1620).
+/// WHATWG HTML §6.2.3 (`document.write(...text)`): "Let *s* be the concatenation of all the
+/// arguments." Both `write` and `writeln` are variadic, so every argument contributes;
+/// reading `args[0]` alone silently drops the rest of the call.
+fn document_write_arguments(args: &[JsValue], context: &mut Context) -> JsResult<String> {
+    let mut text = String::new();
+    for index in 0..args.len() {
+        text.push_str(&arg_string(args, index, context)?);
+    }
+    Ok(text)
+}
+
+/// `document.writeln` is `write` plus a trailing newline (HTML §6.2.3, #1620).
 pub(crate) fn document_writeln(
-    this: &JsValue,
+    _this: &JsValue,
     args: &[JsValue],
     context: &mut Context,
 ) -> JsResult<JsValue> {
-    let text = arg_string(args, 0, context)?;
-    let with_newline = format!("{text}\n");
-    let mut new_args = args.to_vec();
-    if new_args.is_empty() {
-        new_args.push(JsValue::undefined());
-    }
-    new_args[0] = JsValue::from(js_string!(with_newline));
-    document_write(this, &new_args, context)
+    let mut text = document_write_arguments(args, context)?;
+    text.push('\n');
+    write_text_into_document(text, context)
 }
 
 pub(crate) fn document_write(
@@ -88,8 +94,13 @@ pub(crate) fn document_write(
     args: &[JsValue],
     context: &mut Context,
 ) -> JsResult<JsValue> {
+    write_text_into_document(document_write_arguments(args, context)?, context)
+}
+
+/// Shared body of `write`/`writeln`: the HTML fragment parser appends `text` to the document
+/// (HTML §6.2.3), charged against the per-call and per-document write budgets.
+fn write_text_into_document(text: String, context: &mut Context) -> JsResult<JsValue> {
     const MAX_DOCUMENT_WRITE_INPUT: usize = 16 * 1024 * 1024;
-    let text = arg_string(args, 0, context)?;
     if text.len() > MAX_DOCUMENT_WRITE_INPUT {
         return Err(js_error(format!(
             "document.write input exceeds the per-call limit of {} bytes",
