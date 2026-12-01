@@ -130,6 +130,35 @@ pub(crate) fn build_author_stylesheet_collection(
     ),
     RenderError,
 > {
+    // Top-level `<link rel=stylesheet>` sources are independent transfers. Warm the
+    // loader's cache in one bounded batch before the declaration-order walk so the
+    // serial `load_stylesheet_text` calls become cache hits; the walk still parses and
+    // adds sheets in document order, so cascade order and failure warnings are unchanged.
+    // Only HTTP(S) sources benefit from the batch, and blocked/`--no-network` sources
+    // must not be fetched here (the per-source path owns their warning).
+    let prefetch: Vec<(&Url, bool, bool)> = collected
+        .sources
+        .iter()
+        .filter_map(|source| match source {
+            stylesheets::CssSource::External {
+                url, crossorigin, ..
+            } if !options.no_network
+                && matches!(
+                    url.scheme(),
+                    megi_net::Scheme::Http | megi_net::Scheme::Https
+                )
+                && csp.is_none_or(|policy| policy.allows_external_style(url, base_url)) =>
+            {
+                Some((url, *crossorigin, true))
+            }
+            _ => None,
+        })
+        .take(options.max_stylesheets)
+        .collect();
+    if prefetch.len() > 1 {
+        let _ = loader.load_many_checked(&prefetch);
+    }
+
     let mut collection = megi_css::create_user_agent_style_collection();
     collection.media = media.clone();
     // WHATWG HTML §15.3.2: with scripting enabled the UA sheet hides `<noscript>`

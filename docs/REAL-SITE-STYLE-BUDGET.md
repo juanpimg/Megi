@@ -356,3 +356,31 @@ de compilación: nunca por encima de `megi_net::http::DEFAULT_MAX_RESPONSE_BYTES
 (16 MiB, el techo real del transporte) y siempre la mitad exacta del presupuesto.
 El coste medido es el del fichero: 9,59 MB de descarga en esa página, con el
 viewport de 1024×768 byte-idéntico porque ningún glifo visible lo usa todavía.
+
+## Hojas de estilo externas: una oleada antes de la cascada (aplicado)
+
+`build_author_stylesheet_collection` recorría los `<link rel=stylesheet>` en orden y
+esperaba cada TTFB antes de pedir el siguiente. Ahora calienta la caché del
+`ResourceLoader` con una única oleada `load_many_checked` (máximo 12) antes del
+recorrido; el recorrido sigue parseando y añadiendo las hojas en orden de
+declaración, así que la cascada, SRI, CSP y los avisos de fallo no cambian.
+
+Test local reproducible (`crates/render/tests/css_batch_tests.rs`): servidor HTTP
+en `127.0.0.1`, cuatro hojas con 120 ms de latencia cada una. La aserción exige
+`styles_pre_script < 240 ms` (la ruta serial costaría ~480 ms más parseo):
+
+```bash
+cargo test -p megi-render --test css_batch_tests
+# 1 passed; styles_pre_script por debajo de dos latencias
+```
+
+Medición live release 1024×768 tras el cambio:
+
+```text
+archlinux.org: styles_pre_script 360 → 300 ms (total 4151 → 2150 ms, varianza de red)
+www.rust-lang.org: styles_pre_script 900 → 672 ms (total y fonts dominados por la CDN)
+```
+
+Sigue por encima del presupuesto de 200 ms: la oleada elimina TTFBs seriales, pero
+no el parseo/cascada ni la latencia de la CDN. No cierra `WP-SITE-archlinux` ni
+`WP-SITE-rust`.
