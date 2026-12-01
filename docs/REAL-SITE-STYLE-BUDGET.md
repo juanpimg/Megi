@@ -125,3 +125,20 @@ manteniendo el orden de la cascada y las advertencias:
 La hoja de 196 KB domina el parseo; repartir las otras tres no compensa el
 coste de hilos y la varianza. Se revirtió: el cuello real es el parser de esa
 hoja, no la falta de paralelismo.
+
+## Parser de la hoja grande tras el parseo directo
+
+Medición por hoja (release, Wikipedia local):
+
+| Hoja | Tokenize | Parse | Reglas |
+|---|---:|---:|---:|
+| 196.828 B | 11,4 ms | 12,0 ms | 445 |
+| 18.768 B | 1,5 ms | 2,0 ms | 176 |
+| 17.448 B | 0,5 ms | 0,8 ms | 121 |
+| 8.595 B | 0,4 ms | 0,6 ms | 65 |
+
+El parseo completo de las cuatro hojas suma **~29 ms**; la hoja de 196 KB
+(tokenize 11,4 + parse 12,0) ya no es el cuello. El resto del coste local es la
+cascada (64–80 ms) más compilación de reglas, y el live añade la descarga.
+Optimizar más el tokenizer solo puede ahorrar unos pocos ms: no mueve el
+presupuesto live de 200 ms.
