@@ -739,9 +739,9 @@ crates/js/src/events/timers.rs	267	src	F2	jp-agent	2026-12-01	covered	#2246 Tree
 crates/js/src/events/window.rs	308	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	final formatted state, gates green
 crates/js/src/host.rs	378	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	Re-read after adding frame-node handle allocation unit tests
 crates/js/src/host/context.rs	46	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/js/src/host/impl_host.rs	381	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	Re-read after adding Host::next_frame_node_handle
+crates/js/src/host/impl_host.rs	382	src	F2	jp-agent	2026-12-01	covered	#2245 user timing	Re-read after adding Host::next_frame_node_handle
 crates/js/src/host/intersection_types.rs	78	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	
-crates/js/src/host/state.rs	258	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	Read and verified: Service Workers phase 1 capability-slot implementation
+crates/js/src/host/state.rs	269	src	F2	jp-agent	2026-12-01	covered	#2245 user timing	Read and verified: Service Workers phase 1 capability-slot implementation
 crates/js/src/host/timer_queue.rs	206	src	F2	textcap-merge	2026-11-23	covered	#upstream	re-read
 crates/js/src/host/types.rs	449	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	final formatted state, gates green
 crates/js/src/import_map.rs	298	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -792,11 +792,12 @@ crates/js/src/runtime/gap_apis/slots.rs	363	src	F2	jp-agent	2026-12-01	covered	#
 crates/js/src/runtime/gap_apis/webgl.rs	272	src	F2	lead	2026-11-27	covered	ENGINE-WEBGL-USAGE	read during WebGL usage flags integration
 crates/js/src/runtime/gap_apis/webgl_buffers.rs	219	src	F2	opencode-agent	2026-11-25	covered	M6-WEBGL-BUFFERS	Re-read: Array/BufferSource upload, deleteBuffer, vertexAttribPointer, -1 stub
 crates/js/src/runtime/geometry.rs	182	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	final formatted state, gates green
-crates/js/src/runtime/globals.rs	12	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	final formatted state, gates green
-crates/js/src/runtime/globals/builders.rs	322	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	final formatted state, gates green
+crates/js/src/runtime/globals.rs	14	src	F2	jp-agent	2026-12-01	covered	#2245 user timing	final formatted state, gates green
+crates/js/src/runtime/globals/builders.rs	288	src	F2	jp-agent	2026-12-01	covered	#2245 user timing	final formatted state, gates green
 crates/js/src/runtime/globals/event_target.rs	37	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	read during github.com module boot triage
 crates/js/src/runtime/globals/features.rs	885	src	F2	jp-agent	2026-12-01	covered	#2246 TreeWalker	re-read after document node handle fix
 crates/js/src/runtime/globals/install.rs	432	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	Read and verified: Service Workers phase 1 capability-slot implementation
+crates/js/src/runtime/globals/performance.rs	222	src	F2	jp-agent	2026-12-01	covered	#2245 user timing	
 crates/js/src/runtime/history.rs	299	src	F2	roadmap-analysis	2026-11-27	covered	#2339	Re-read: pushState/replaceState reject cross-origin URLs with SecurityError via is_same_origin_url before provider and state mutation; relative/opaque-base URLs inherit origin
 crates/js/src/runtime/location_storage.rs	382	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/src/runtime/module_eval.rs	366	src	F2	jp-agent	2026-12-01	covered	#2246 TreeWalker	final formatted state, gates green
@@ -906,6 +907,7 @@ crates/js/tests/module_namespace_minified_tests.rs	57	test	F1	esm-merge	2026-11-
 crates/js/tests/module_preprocessor_spans.rs	120	test	F1	jp-agent	2026-12-01	covered	#2332 mask gradients	read during module lexer review
 crates/js/tests/namespaced_attributes_tests.rs	24	test	F1	roadmap-analysis	2026-11-27	covered	#2317	Re-read: SVG xlink:href visible through getAttribute/hasAttribute/removeAttribute bridge
 crates/js/tests/nodecollection_tests.rs	64	test	F1	jp	2026-11-27	covered	#2338	Re-read: strict-mode callback observes this === ctx and P:0/P:1 tagName/index order
+crates/js/tests/performance_tests.rs	41	test	F1	jp-agent	2026-12-01	covered	#2245 user timing	
 crates/js/tests/reentrancy.rs	34	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/tests/report_error_tests.rs	55	test	F1	jp-agent	2026-12-01	covered	#2332 mask gradients	read during github.com module boot triage
 crates/js/tests/rust_api_tests.rs	246	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
