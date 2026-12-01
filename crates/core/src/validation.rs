@@ -287,7 +287,7 @@ impl Document {
         // fragment (`element.template_contents`), which callers reach explicitly.
         let first = self.try_node(parent_id).and_then(|node| node.first_child);
         ChildrenIter {
-            nodes: crate::iter::collect_siblings(self, first, self.len() + 1).into_iter(),
+            nodes: self.collect_siblings(first, self.len() + 1).into_iter(),
         }
     }
 
@@ -300,7 +300,7 @@ impl Document {
     /// instead of hanging.
     pub fn descendants(&self, node_id: NodeId) -> DescendantsIter {
         DescendantsIter {
-            nodes: crate::iter::collect_descendants(self, node_id).into_iter(),
+            nodes: self.collect_descendants(node_id).into_iter(),
         }
     }
 
