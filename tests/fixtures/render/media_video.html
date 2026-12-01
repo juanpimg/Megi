@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>M6#6 Free-codec Audio and Video</title>
+  <style>
+    body { margin: 12px; background: #ffffff; font-family: sans-serif; }
+    video { display: block; margin-bottom: 10px; border: 1px solid #222; }
+    audio { display: block; }
+  </style>
+</head>
+<body>
+  <video id="v" controls width="160" height="90">
+    <source src="unsupported.mp4" type='video/mp4; codecs="avc1.42E01E"'>
+    <source src="data:video/webm;base64,GkXfo4dCgoR3ZWJtGFOAZ/AVSalmkyrXsYQAD0JARImIQI9AAAAAAAAWVK5rma6X14EBg4EBhoVWX1ZQOOCIsIIAQLqCAEAfQ7Z1teeBAKOwgQAAgHABAJ0BKhAAEAABQCYloAJ0AUAAAP7ni/16pa5Sb/6yv//mV//8yv93YAAA" type='video/webm; codecs="vp8"'>
+  </video>
+  <audio id="a" controls src="data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQgAAAAAAABAAAAAwA=="></audio>
+  <script>
+    var v = document.getElementById('v');
+    var a = document.getElementById('a');
+    if (!(v instanceof HTMLVideoElement) || !(a instanceof HTMLAudioElement)) {
+      throw new Error('unexpected media element prototypes');
+    }
+    if (v.canPlayType('video/webm; codecs="vp8"') !== 'probably' ||
+        a.canPlayType('audio/wav') !== 'probably' ||
+        v.canPlayType('video/mp4') !== '') {
+      throw new Error('unexpected canPlayType result');
+    }
+    v.currentTime = 0.5;
+    console.log('MEDIA_OK ' + v.videoWidth + 'x' + v.videoHeight + ' dur=' + v.duration + ' cur=' + v.currentTime + ' audioDur=' + a.duration);
+  </script>
+</body>
+</html>

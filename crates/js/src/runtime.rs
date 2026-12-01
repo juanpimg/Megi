@@ -211,6 +211,8 @@ mod geometry;
 mod globals;
 mod history;
 mod location_storage;
+pub(crate) mod media;
+pub use media::MediaMetadata;
 mod module_eval;
 mod module_parse;
 mod module_scan;

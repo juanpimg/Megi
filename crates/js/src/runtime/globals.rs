@@ -5,6 +5,7 @@ mod builders;
 mod event_target;
 mod features;
 mod install;
+mod media_ops;
 mod performance;
 
 pub(crate) use builders::*;

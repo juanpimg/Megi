@@ -214,10 +214,16 @@ pub(crate) fn run_due_timers(
         }
         executed += 1;
     }
-    host_cell(context)
-        .map_err(|error| CrateJsError::Runtime(error.to_string()))?
-        .set_clock(deadline_ms);
+    let media_events = {
+        let mut host =
+            host_cell(context).map_err(|error| CrateJsError::Runtime(error.to_string()))?;
+        let now = host.set_clock(deadline_ms);
+        host.media.advance_clock(now)
+    };
     refresh_clock_snapshot(context);
+    for (node, event_type) in media_events {
+        let _ = dispatch_rust_event(context, JsEventTarget::Node(node), event_type, false);
+    }
     Ok(executed)
 }
 

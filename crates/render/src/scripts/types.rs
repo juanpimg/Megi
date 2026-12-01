@@ -306,6 +306,9 @@ pub struct ScriptingHostContext {
     /// Lazy post-script animation/transition event resolver invoked only when listeners exist (#941).
     #[cfg(feature = "js")]
     pub timeline_events_provider: Option<TimelineEventsProvider>,
+    /// Pre-decoded `<video>` / `<audio>` metadata seeded into `JsRuntime` before scripts run (M6#6).
+    #[cfg(feature = "js")]
+    pub media_metadata: std::collections::HashMap<NodeId, megi_js::runtime::MediaMetadata>,
 }
 
 /// Callback that computes deterministic CSS animation and transition events for a document.
@@ -375,6 +378,8 @@ impl ScriptingHostContext {
             animation_time_ms: 0.0,
             #[cfg(feature = "js")]
             timeline_events_provider: None,
+            #[cfg(feature = "js")]
+            media_metadata: std::collections::HashMap::new(),
         }
     }
 
@@ -409,6 +414,8 @@ impl ScriptingHostContext {
             animation_time_ms: 0.0,
             #[cfg(feature = "js")]
             timeline_events_provider: None,
+            #[cfg(feature = "js")]
+            media_metadata: std::collections::HashMap::new(),
         }
     }
 }
@@ -432,6 +439,9 @@ pub struct ScriptExecution {
     #[cfg(feature = "js")]
     pub canvas_surfaces:
         std::collections::HashMap<megi_core::NodeId, megi_js::canvas::CanvasSurface>,
+    /// Final `<video>` / `<audio>` playback positions (`currentTime` seconds) per node (M6#6).
+    #[cfg(feature = "js")]
+    pub media_positions: std::collections::HashMap<megi_core::NodeId, f64>,
     /// Mutated/initialized child `<iframe>` documents captured during scripting (#1544).
     #[cfg(feature = "js")]
     pub frame_documents: Vec<(NodeId, Document, megi_js::SandboxFlags, String)>,

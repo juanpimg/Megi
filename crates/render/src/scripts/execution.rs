@@ -27,6 +27,7 @@ pub fn execute_scripts(
     let mut execution = ScriptExecution {
         document,
         canvas_surfaces: std::collections::HashMap::new(),
+        media_positions: std::collections::HashMap::new(),
         frame_documents: Vec::new(),
         executed: 0,
         failed: 0,
@@ -83,6 +84,9 @@ pub fn execute_scripts(
         import_map_integrity,
         &scripts,
     );
+    for (node, meta) in &host.media_metadata {
+        runtime.seed_media_metadata(*node, meta.clone());
+    }
 
     runtime.set_ready_state("loading");
 

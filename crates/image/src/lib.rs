@@ -98,6 +98,7 @@ pub mod exif;
 pub mod gif;
 pub mod inflate;
 pub mod jpeg;
+pub mod media;
 pub mod png;
 mod scaled;
 pub mod vp8;

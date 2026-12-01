@@ -52,6 +52,9 @@ pub(crate) fn run_resource_stage<'a>(
         transition_from_styles,
         pre_scripted_frames,
         scripts_executed,
+        predecoded_media,
+        #[cfg(feature = "js")]
+        media_positions,
         #[cfg(feature = "js")]
         canvas_surfaces,
     } = script;
@@ -234,6 +237,19 @@ pub(crate) fn run_resource_stage<'a>(
             }
         }
     }
+    #[cfg(not(feature = "js"))]
+    let media_positions = std::collections::HashMap::new();
+    crate::media::composite_media_elements(
+        &document,
+        &predecoded_media,
+        &media_positions,
+        &base_url,
+        &mut loader,
+        options.no_network,
+        csp.as_ref(),
+        &mut loaded_images,
+        &mut warnings,
+    );
 
     // Nested browsing contexts (#1544): render each <iframe>'s document into its own viewport
     // and blit it as a replaced element. Depth/count caps keep self-referential trees bounded.

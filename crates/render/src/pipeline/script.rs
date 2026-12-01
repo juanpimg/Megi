@@ -173,9 +173,20 @@ pub(crate) fn run_script_stage<'a>(
         styles_pre_script = pre_start.elapsed();
     }
 
+    let predecoded_media = crate::media::load_media_elements(
+        &document,
+        &base_url,
+        &mut loader,
+        options.no_network,
+        csp.as_ref(),
+        &mut warnings,
+    );
+
     let scripting_start = Instant::now();
     let mut script_bytes = 0usize;
     let mut scripting_execution: Option<scripts::ScriptExecution> = None;
+    #[cfg(feature = "js")]
+    let mut media_positions: HashMap<NodeId, f64> = HashMap::new();
     // Canvas 2D surfaces painted by scripts (#1545); inserted into the image store after images load.
     // The map is only meaningful with the `js` feature: without scripts there is no canvas.
     #[cfg(feature = "js")]
@@ -321,6 +332,10 @@ pub(crate) fn run_script_stage<'a>(
         host_context.fetch_options = loader.fetch_options().clone();
         host_context.no_network = options.no_network;
         host_context.csp = csp.clone();
+        #[cfg(feature = "js")]
+        {
+            host_context.media_metadata = crate::media::build_media_metadata(&predecoded_media);
+        }
         let mut execution = scripts::execute_scripts(
             document,
             &document_url,
@@ -333,6 +348,7 @@ pub(crate) fn run_script_stage<'a>(
         #[cfg(feature = "js")]
         {
             canvas_surfaces = std::mem::take(&mut execution.canvas_surfaces);
+            media_positions = std::mem::take(&mut execution.media_positions);
         }
         warnings.extend(script_warnings);
         scripting_execution = Some(execution);
@@ -434,6 +450,9 @@ pub(crate) fn run_script_stage<'a>(
                 .or_else(|| pre_script_styles.clone()),
             pre_scripted_frames,
             scripts_executed,
+            predecoded_media,
+            #[cfg(feature = "js")]
+            media_positions,
             #[cfg(feature = "js")]
             canvas_surfaces,
         },

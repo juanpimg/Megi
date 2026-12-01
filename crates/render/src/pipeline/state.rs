@@ -71,6 +71,9 @@ pub(crate) struct ScriptContext {
     pub(crate) transition_from_styles: Option<Arc<HashMap<NodeId, megi_css::ComputedStyle>>>,
     pub(crate) pre_scripted_frames: frames::PreScriptedFrameMap,
     pub(crate) scripts_executed: usize,
+    pub(crate) predecoded_media: crate::media::LoadedMediaMap,
+    #[cfg(feature = "js")]
+    pub(crate) media_positions: HashMap<NodeId, f64>,
     #[cfg(feature = "js")]
     pub(crate) canvas_surfaces: HashMap<NodeId, megi_js::canvas::CanvasSurface>,
 }

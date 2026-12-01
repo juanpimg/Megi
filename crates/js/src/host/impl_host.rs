@@ -103,6 +103,7 @@ impl Host {
             sw_script_url: String::new(),
             sw_captured: None,
             wasm: crate::runtime::wasm::WasmRegistry::new(),
+            media: crate::runtime::media::MediaStore::default(),
             unhandled_rejections: Vec::new(),
             custom_element_observed: std::collections::HashMap::new(),
             custom_element_reactions: std::collections::VecDeque::new(),
