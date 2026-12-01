@@ -210,6 +210,18 @@ pub fn load_webfonts_with_system_fonts(
                 }
                 Fetched::Ready { encoded, sfnt } => (encoded, sfnt),
             };
+            // A wave fetches several faces at once, so `bytes_left` inside the
+            // fetch is a snapshot: faces that each fit the remaining budget can
+            // still add up past it. The invariant that matters is the page budget
+            // of the bytes actually registered.
+            if bytes + encoded > limits.max_total_web_font_bytes {
+                last_warning = Some(format!(
+                    "web font {} exceeds the total budget ({} bytes)",
+                    sources.url(index, candidate),
+                    limits.max_total_web_font_bytes
+                ));
+                continue;
+            }
             match database.load_font_data_family_with_unicode_ranges(
                 &face.family,
                 sfnt,

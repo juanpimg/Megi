@@ -241,3 +241,51 @@ fn a_face_above_the_old_eight_mib_cap_still_loads() {
     assert_eq!(loaded.failed, 0, "warnings: {warnings:?}");
     assert_eq!(loaded.bytes, PADDED_FACE_BYTES);
 }
+
+#[test]
+fn a_wave_never_registers_beyond_the_page_byte_budget() {
+    // Three faces that each fit the per-source cap and the whole page budget on
+    // their own, but not together. A wave fetches them in one batch, so the page
+    // budget has to be enforced on what is registered, not only on the snapshot
+    // of remaining bytes taken when the wave was launched.
+    const FACE_BYTES: usize = 1_200_000;
+    const PAGE_BUDGET: usize = 2_000_000;
+    let mut sfnt = std::fs::read(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../fonts/assets/DejaVuSans.ttf"),
+    )
+    .expect("bundled TTF");
+    sfnt.resize(FACE_BYTES, 0);
+    let server = LatencyServer::start(bodies(3, &sfnt));
+    let faces: Vec<(Url, FontFaceRule)> = (0..3).map(|i| face(i, server.port)).collect();
+    let mut loader = ResourceLoader::new();
+    let mut warnings = Vec::new();
+
+    let loaded = megi_render::webfonts::load_webfonts_with_limits(
+        &faces,
+        &mut loader,
+        false,
+        megi_render::webfonts::WebFontLimits {
+            max_web_fonts: 8,
+            max_web_font_bytes: FACE_BYTES + 1,
+            max_total_web_font_bytes: PAGE_BUDGET,
+        },
+        &mut warnings,
+    );
+
+    assert!(
+        loaded.bytes <= PAGE_BUDGET,
+        "registered {} bytes with a {} byte page budget: {warnings:?}",
+        loaded.bytes,
+        PAGE_BUDGET
+    );
+    assert_eq!(loaded.loaded, 1, "warnings: {warnings:?}");
+    assert_eq!(loaded.failed, 2, "warnings: {warnings:?}");
+    assert!(
+        warnings
+            .iter()
+            .filter(|warning| warning.contains("exceeds the total budget"))
+            .count()
+            >= 2,
+        "every face over the page budget must warn: {warnings:?}"
+    );
+}
