@@ -25,6 +25,21 @@ fn css(index: usize) -> String {
     format!("body{{margin:{index}px;background:#fff}}p{{color:#000}}")
 }
 
+fn page_with_imports() -> String {
+    "<!doctype html><html><head><link rel=\"stylesheet\" href=\"/main.css\"></head>\
+     <body><p>imports</p></body></html>"
+        .to_owned()
+}
+
+fn main_with_imports() -> String {
+    let mut css = String::new();
+    for index in 0..4 {
+        css.push_str(&format!("@import \"/i{index}.css\";"));
+    }
+    css.push_str("p{line-height:1.2}");
+    css
+}
+
 struct Server {
     port: u16,
     stop: Arc<AtomicBool>,
@@ -32,13 +47,12 @@ struct Server {
 }
 
 impl Server {
-    fn start() -> Self {
+    fn start(html: String) -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
         let port = listener.local_addr().expect("addr").port();
         listener.set_nonblocking(true).expect("nonblocking");
         let stop = Arc::new(AtomicBool::new(false));
         let thread_stop = Arc::clone(&stop);
-        let html = page();
         let handle = thread::spawn(move || {
             let mut workers = Vec::new();
             while !thread_stop.load(Ordering::SeqCst) {
@@ -79,8 +93,18 @@ fn answer(mut stream: TcpStream, html: &str) {
     let read = stream.read(&mut request).unwrap_or(0);
     let head = String::from_utf8_lossy(&request[..read]).to_string();
     let path = head.split_whitespace().nth(1).unwrap_or("/");
-    if let Some(index) = path
+    if path == "/main.css" {
+        thread::sleep(LATENCY);
+        let body = main_with_imports();
+        let response = format!(
+            "HTTP/1.1 200 OK\r\nContent-Type: text/css\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+            body.len(),
+            body
+        );
+        let _ = stream.write_all(response.as_bytes());
+    } else if let Some(index) = path
         .strip_prefix("/s")
+        .or_else(|| path.strip_prefix("/i"))
         .and_then(|rest| rest.strip_suffix(".css"))
         .and_then(|index| index.parse::<usize>().ok())
     {
@@ -104,7 +128,7 @@ fn answer(mut stream: TcpStream, html: &str) {
 
 #[test]
 fn four_stylesheets_load_in_one_wave() {
-    let server = Server::start();
+    let server = Server::start(page());
     let url = format!("http://127.0.0.1:{}/index.html", server.port);
     let options = RenderOptions {
         viewport: Viewport::new(800, 600).expect("viewport"),
@@ -124,6 +148,32 @@ fn four_stylesheets_load_in_one_wave() {
     assert!(
         output.stats.timings.styles_pre_script < LATENCY * 2,
         "styles_pre_script {:?} should be one wave, total render {elapsed:?}",
+        output.stats.timings.styles_pre_script
+    );
+}
+
+#[test]
+fn four_direct_imports_load_in_one_wave() {
+    let server = Server::start(page_with_imports());
+    let url = format!("http://127.0.0.1:{}/index.html", server.port);
+    let options = RenderOptions {
+        viewport: Viewport::new(800, 600).expect("viewport"),
+        ..RenderOptions::default()
+    };
+    let started = Instant::now();
+    let output = render_url(&url, &options).expect("render");
+    let elapsed = started.elapsed();
+    assert_eq!(output.stats.external_stylesheets, 1);
+    assert!(
+        output.stats.css_bytes > 0,
+        "warnings: {:?}",
+        output.stats.warnings
+    );
+    // main.css (1 TTFB) followed by four imports in one wave (1 TTFB); the serial
+    // path costs five TTFBs.
+    assert!(
+        output.stats.timings.styles_pre_script < LATENCY * 3,
+        "@import wave took {:?}, total render {elapsed:?}",
         output.stats.timings.styles_pre_script
     );
 }

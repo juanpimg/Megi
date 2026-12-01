@@ -384,3 +384,12 @@ www.rust-lang.org: styles_pre_script 900 → 672 ms (total y fonts dominados por
 Sigue por encima del presupuesto de 200 ms: la oleada elimina TTFBs seriales, pero
 no el parseo/cascada ni la latencia de la CDN. No cierra `WP-SITE-archlinux` ni
 `WP-SITE-rust`.
+
+Los `@import` directos de cada hoja se resuelven y precargan en una segunda
+oleada acotada antes del walk recursivo (`walk_imports`). El test
+`css_batch_tests::four_direct_imports_load_in_one_wave` sirve `main.css` con
+cuatro `@import` y 120 ms por respuesta; exige `styles_pre_script < 360 ms`
+(la ruta serial costaría cinco TTFBs, ~600 ms). En archlinux el único
+`@import` (`navbar.css` → `generic.css`) no puede solaparse con nada más, así
+que la mejora live depende de la varianza de red; el test fija el caso con
+varios imports.
