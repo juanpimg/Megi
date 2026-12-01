@@ -74,6 +74,7 @@ pub(crate) fn node_wrapper(context: &mut Context, handle: u32) -> JsResult<JsVal
         ("insertBefore", 2, node_insert_before),
         ("removeChild", 1, node_remove_child),
         ("replaceChild", 2, node_replace_child),
+        ("replaceWith", 0, node_replace_with),
         ("contains", 1, node_contains),
         ("isSameNode", 1, node_is_same_node),
         ("matches", 1, node_matches),

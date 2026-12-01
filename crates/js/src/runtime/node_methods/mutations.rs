@@ -167,3 +167,50 @@ pub(crate) fn node_replace_child(
     flush_custom_elements(context)?;
     wrap_node(context, old_node)
 }
+
+/// WHATWG DOM §4.2.6 `ChildNode.replaceWith(...nodes)`.
+pub(crate) fn node_replace_with(
+    this: &JsValue,
+    args: &[JsValue],
+    context: &mut Context,
+) -> JsResult<JsValue> {
+    let this_id = this_node(this, context)?;
+    let parent = with_context_host(context, |host| host.document.node(this_id).parent)
+        .ok_or_else(|| js_error("no active JavaScript host"))?
+        .map(|parent| parent);
+    let Some(parent) = parent else {
+        return Ok(JsValue::undefined());
+    };
+    let parent_connected = is_connected(context, parent);
+    // Convert arguments to nodes (strings become text nodes).
+    let mut new_nodes: Vec<NodeId> = Vec::with_capacity(args.len());
+    for arg in args {
+        if let Some(text) = arg.as_string() {
+            let text = text.to_std_string_escaped();
+            if let Some(node) =
+                with_context_host(context, |host| host.document.create_text_node(&text))
+            {
+                new_nodes.push(node);
+            }
+        } else if let Ok(node) = argument_node(std::slice::from_ref(arg), 0, context) {
+            new_nodes.push(node);
+        }
+    }
+    // Insert each new node before `this`.
+    for node in &new_nodes {
+        let _ = with_context_host(context, |host| {
+            host.document.insert_node(parent, *node, Some(this_id)).is_ok()
+        });
+    }
+    // Remove `this`.
+    let _ = with_context_host(context, |host| {
+        host.document.remove_child(parent, this_id).is_ok()
+    });
+    note_child_list(parent, &new_nodes, &[this_id], context);
+    notify_subtree_disconnected(context, this_id, parent_connected);
+    for node in &new_nodes {
+        notify_subtree_connected(context, *node, parent_connected);
+    }
+    flush_custom_elements(context)?;
+    Ok(JsValue::undefined())
+}
