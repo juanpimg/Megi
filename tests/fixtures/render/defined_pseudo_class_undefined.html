@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>:defined — undefined custom element</title>
+<style>
+  body { margin: 0; font: 16px/1 sans-serif; color: rgb(0, 0, 0); }
+  /* Built-in elements are always defined (Selectors 4 §5.4). */
+  div:defined { color: rgb(0, 0, 255); }
+  /* Hide a custom element until its definition arrives (the pattern the spec shows). */
+  my-widget { color: rgb(255, 0, 0); }
+  my-widget:not(:defined) { background-color: rgb(255, 255, 0); }
+  my-widget:defined { color: rgb(0, 128, 0); }
+</style>
+</head>
+<body>
+  <div id="builtin">built-in</div>
+  <my-widget id="widget">widget</my-widget>
+</body>
+</html>

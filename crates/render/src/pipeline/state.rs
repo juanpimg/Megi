@@ -142,6 +142,14 @@ pub(crate) fn style_dom_signature(document: &Document) -> u128 {
             child = document.node(c).prev_sibling;
         }
     }
+    // Selectors Level 4 §5.4: `:defined` reads the document's registered custom element names
+    // (WHATWG HTML §4.13.5), and `customElements.define()` changes no node, so the tree walk
+    // above cannot see it. Mix the (sorted) names in, or a definition made by a script would
+    // keep the pre-script cascade cached.
+    for name in document.defined_custom_element_names() {
+        mix_bytes(&mut h1, &mut h2, b"CE");
+        mix_bytes(&mut h1, &mut h2, name.as_bytes());
+    }
     u128::from(h1) << 64 | u128::from(h2)
 }
 

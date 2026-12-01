@@ -22,6 +22,8 @@ container_queries.html
 container_queries_named.html
 css_state.html
 custom_element_hero_reveal.html
+defined_pseudo_class_defined.html
+defined_pseudo_class_undefined.html
 dsd_slot.html
 filter_effects.html
 find.html
