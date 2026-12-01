@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import subprocess
 import sys
+import tomllib
 import unittest
 from pathlib import Path
 
@@ -55,6 +56,13 @@ class ValidateTests(unittest.TestCase):
         problems = checker.validate({"site": [site(snapshot="page.txt")]})
         self.assertTrue(any("must be an .html file" in p for p in problems))
 
+    def test_site_without_snapshot_is_live_only(self) -> None:
+        # A site with no vendored HTML is measured by --live only; it must not be
+        # forced to declare the f"{id}.html" default nor be rejected.
+        values = site()
+        del values["snapshot"]
+        self.assertEqual(checker.validate({"site": [values]}), [])
+
     def test_invalid_min_items_is_reported(self) -> None:
         problems = checker.validate({"site": [site(min_items=0)]})
         self.assertTrue(any("positive integer" in p for p in problems))
@@ -64,7 +72,13 @@ class CliTests(unittest.TestCase):
     def test_cli_accepts_the_real_manifest(self) -> None:
         result = subprocess.run([sys.executable, str(MODULE_PATH)], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("real-site manifest OK (4 sites)", result.stdout)
+        # The count is read from the manifest so growing it to 100 sites stays green.
+        manifest = tomllib.loads(
+            (Path(__file__).resolve().parent.parent / "docs/status/real_sites.toml").read_text(
+                encoding="utf-8"
+            )
+        )
+        self.assertIn(f"real-site manifest OK ({len(manifest['site'])} sites)", result.stdout)
 
     def test_cli_reports_unreadable_manifest(self) -> None:
         result = subprocess.run(

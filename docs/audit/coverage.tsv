@@ -2578,15 +2578,15 @@ tools/check_parity_baseline.py	73	tool	F3	opencode-agent	2026-11-26	covered	#par
 tools/check_parity_docs.py	105	tool	F3	opencode-agent	2026-11-26	covered	#parity	read line by line: docs/baseline consistency checker
 tools/check_parity_inventory.py	76	tool	F3	opencode-agent	2026-11-26	covered	#parity	read line by line: artifact inventory checker
 tools/check_parity_ledger.py	98	tool	F3	opencode-agent	2026-11-26	covered	#parity	re-read after adding two artifacts
-tools/check_parity_schema.py	100	tool	F3	opencode-agent	2026-11-26	covered	#parity	read line by line: baseline schema and manifest validator
+tools/check_parity_schema.py	113	tool	F3	sites-expand	2026-12-01	covered	REAL-SITES-EXPAND	read line by line: baseline schema and manifest validator
 tools/check_progress_consistency.py	170	tool	F3	opencode-agent	2026-11-26	covered	#audit	read line by line: progress consistency gate extension
 tools/check_progress_svg.py	62	tool	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE-3	read during remote gate integration
 tools/check_python_syntax.py	144	tool	F3	lead	2026-12-01	covered	CI-FSTRING-311	re-read after the interpreter-safe rewrite
 tools/check_real_site_html.py	69	tool	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE-2	read full file after remote merge; compile-free gate registered in check_no_compile_gates.py
-tools/check_real_site_manifest.py	79	tool	F3	opencode-agent	2026-11-26	covered	#audit	read line by line: real-site manifest gate extension
+tools/check_real_site_manifest.py	81	tool	F3	sites-expand	2026-12-01	covered	REAL-SITES-EXPAND	read line by line: real-site manifest gate extension
 tools/check_real_site_md5.py	63	tool	F3	lead	2026-11-26	covered	REMOTE-GATES-47	read full 63-line compile-free gate; validates real-site HTML md5 annotations
-tools/check_real_site_report.py	85	tool	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE	read during remote gate tools merge
-tools/check_real_site_snapshots.py	64	tool	F3	opencode-agent	2026-11-26	covered	#audit	read line by line: real-site snapshot validator
+tools/check_real_site_report.py	100	tool	F3	sites-expand	2026-12-01	covered	REAL-SITES-EXPAND	read during remote gate tools merge
+tools/check_real_site_snapshots.py	78	tool	F3	sites-expand	2026-12-01	covered	REAL-SITES-EXPAND	read line by line: real-site snapshot validator
 tools/check_sbom.py	51	tool	F3	juanpimg	2026-11-20	covered	N/A	new file from main merge (SBOM/release + worker pool)
 tools/check_status_badges.py	66	tool	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE	read during remote gate tools merge
 tools/check_status_json.py	61	tool	F3	opencode-agent	2026-11-26	covered	#audit	read line by line: status JSON gate extension
@@ -2612,7 +2612,7 @@ tools/png_check.py	369	tool	F3	waveF3	2026-11-17	covered	#1391-#1403
 tools/production_gate.py	413	tool	F3	antigravity	2026-11-30	covered	M9#4	production acceptance gate (10 real artifact bars, --check-allowlists, deterministic dashboard); read in full and verified
 tools/progress_render.py	472	tool	F3	jp	2026-11-25	covered	#2290	re-read after manifest duplicate-wpt fix
 tools/progress_stats.py	322	tool	F3	jp	2026-11-25	covered	#2290	re-read after triage-r40 robustness fix
-tools/real_site_check.py	496	tool	F3	jp	2026-11-25	covered	#2290	
+tools/real_site_check.py	548	tool	F3	sites-expand	2026-12-01	covered	REAL-SITES-EXPAND	
 tools/render_fixture.sh	130	tool	F3	lead	2026-11-25	covered	M6-WEBGL-SOFTWARE	
 tools/soak_fuzz.sh	166	tool	F3	soak-fix	2026-11-24	covered	CI-SOAK-IPC-NET-TARGETS	
 tools/test262_gate.py	208	tool	F3	subagent	2026-11-26	covered		read report/gate/stats projection; stdlib only
@@ -2646,15 +2646,15 @@ tools/test_check_parity_baseline.py	89	tool	F3	opencode-agent	2026-11-26	covered
 tools/test_check_parity_docs.py	110	tool	F3	opencode-agent	2026-11-26	covered	#parity	read line by line: unit tests for docs checker
 tools/test_check_parity_inventory.py	94	tool	F3	opencode-agent	2026-11-26	covered	#parity	read line by line: unit tests for inventory checker
 tools/test_check_parity_ledger.py	93	tool	F3	opencode-agent	2026-11-26	covered	#parity	re-read after updating expected count
-tools/test_check_parity_schema.py	120	tool	F3	opencode-agent	2026-11-26	covered	#parity	read line by line: unit tests for schema validator
+tools/test_check_parity_schema.py	155	tool	F3	sites-expand	2026-12-01	covered	REAL-SITES-EXPAND	read line by line: unit tests for schema validator
 tools/test_check_progress_consistency.py	170	tool	F3	opencode-agent	2026-11-26	covered	#audit	read line by line: progress consistency gate extension
 tools/test_check_progress_svg.py	85	tool	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE-3	read during remote gate integration
 tools/test_check_python_syntax.py	100	tool	F3	lead	2026-12-01	covered	CI-FSTRING-311	re-read after wrapping the long assertion
 tools/test_check_real_site_html.py	99	tool	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE-2	read full unit tests for the new remote gate checker
-tools/test_check_real_site_manifest.py	80	tool	F3	opencode-agent	2026-11-26	covered	#audit	read line by line: real-site manifest gate extension
+tools/test_check_real_site_manifest.py	94	tool	F3	sites-expand	2026-12-01	covered	REAL-SITES-EXPAND	read line by line: real-site manifest gate extension
 tools/test_check_real_site_md5.py	78	tool	F3	lead	2026-11-26	covered	REMOTE-GATES-47	read full 78-line unittest module; covers md5/alt/CLI checks
-tools/test_check_real_site_report.py	122	tool	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE	read during remote gate tools merge
-tools/test_check_real_site_snapshots.py	82	tool	F3	opencode-agent	2026-11-26	covered	#audit	read line by line: unit tests for snapshot validator
+tools/test_check_real_site_report.py	150	tool	F3	sites-expand	2026-12-01	covered	REAL-SITES-EXPAND	read during remote gate tools merge
+tools/test_check_real_site_snapshots.py	108	tool	F3	sites-expand	2026-12-01	covered	REAL-SITES-EXPAND	read line by line: unit tests for snapshot validator
 tools/test_check_sbom.py	101	tool	F3	juanpimg	2026-11-20	covered	N/A	new file from main merge (SBOM/release + worker pool)
 tools/test_check_status_badges.py	80	tool	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE	read during remote gate tools merge
 tools/test_check_status_json.py	75	tool	F3	opencode-agent	2026-11-26	covered	#audit	read line by line: status JSON gate extension
@@ -2684,7 +2684,7 @@ tools/test_inspector.py	291	tool	F3	waveF3	2026-11-17	covered	#1391-#1403
 tools/test_perf_measurer_doc.py	61	tool	F3	jquery-fix	2026-11-21	covered	#upstream	re-read
 tools/test_png_check.py	138	tool	F3	waveF3	2026-11-17	covered	#1391-#1403	
 tools/test_production_gate.py	221	tool	F3	antigravity	2026-11-30	covered	M9#4	unit/contract tests for production_gate (5 passed); read in full and verified
-tools/test_real_site_check.py	714	tool	F3	jp	2026-11-25	covered	#2290	
+tools/test_real_site_check.py	788	tool	F3	sites-expand	2026-12-01	covered	REAL-SITES-EXPAND	
 tools/test_release_workflow.py	99	tool	F3	recon-metrics	2026-11-24	covered	WP-M0-RELEASE-VERIFY-SIGN	static workflow test reviewed
 tools/test_soak_fuzz.py	146	tool	F3	juanpimg	2026-11-20	covered	#1833	soak rotation regression tests
 tools/test_test262_report.py	169	tool	F3	subagent	2026-11-26	covered		read new unit tests

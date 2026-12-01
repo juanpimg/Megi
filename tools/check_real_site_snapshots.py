@@ -4,6 +4,10 @@
 Python only: reads TOML with ``tomllib`` and checks the versioned HTML files
 under ``tests/fixtures/real-sites/``. No renderer or cargo invocation.
 
+Only declared snapshots are checked. A site without a ``snapshot`` key is
+live-only (it is rendered from its URL with ``--live``) and has no versioned
+file to verify; the manifest checker still validates every name that is declared.
+
 Usage:
     python3 tools/check_real_site_snapshots.py
         [--manifest docs/status/real_sites.toml]
@@ -21,14 +25,16 @@ DEFAULT_FIXTURES = Path("tests/fixtures/real-sites")
 
 
 def validate(manifest: dict, fixtures: Path) -> list[str]:
-    """Return problems for missing or empty snapshot files."""
+    """Return problems for missing or empty declared snapshot files."""
     problems: list[str] = []
     sites = manifest.get("site", [])
     if not sites:
         return ["manifest has no [[site]] entries"]
     for site in sites:
         site_id = str(site.get("id", "?"))
-        snapshot = str(site.get("snapshot", f"{site_id}.html"))
+        if "snapshot" not in site:
+            continue  # live-only site: nothing vendored to check
+        snapshot = str(site.get("snapshot", ""))
         if not snapshot:
             problems.append(f"{site_id}: empty snapshot name")
             continue
@@ -38,6 +44,13 @@ def validate(manifest: dict, fixtures: Path) -> list[str]:
         elif path.stat().st_size == 0:
             problems.append(f"{site_id}: empty snapshot {path.as_posix()}")
     return problems
+
+
+def counts(manifest: dict) -> tuple[int, int]:
+    """Return (declared snapshots, live-only sites)."""
+    sites = manifest.get("site", [])
+    declared = sum(1 for site in sites if "snapshot" in site)
+    return declared, len(sites) - declared
 
 
 def main(argv: list[str]) -> int:
@@ -56,7 +69,8 @@ def main(argv: list[str]) -> int:
         print(f"SNAPSHOT: {problem}", file=sys.stderr)
     if problems:
         return 1
-    print(f"real-site snapshots OK ({len(manifest['site'])} sites)")
+    declared, live_only = counts(manifest)
+    print(f"real-site snapshots OK ({declared} snapshots, {live_only} live-only)")
     return 0
 
 
