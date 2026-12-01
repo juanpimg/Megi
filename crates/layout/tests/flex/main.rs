@@ -107,6 +107,7 @@ impl Case {
 }
 
 mod alignment;
+mod cyclic_percentage;
 mod min_auto;
 mod nav_wrap;
 mod placement;

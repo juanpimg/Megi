@@ -3,7 +3,9 @@
 use super::*;
 use crate::box_tree::{BoxType, LayoutBox};
 use crate::inline::TextMeasurer;
-use megi_css::{BoxSizing, ComputedStyle, Display, FlexDirection, FlexWrap, Position, WhiteSpace};
+use megi_css::{
+    BoxSizing, ComputedStyle, Display, FlexDirection, FlexWrap, Length, Position, WhiteSpace,
+};
 
 /// Approximate intrinsic content widths: `(preferred minimum, preferred maximum)`.
 ///
@@ -20,6 +22,26 @@ pub(crate) fn intrinsic_content_widths(
     collect_intrinsic_widths(layout_box, cb_width, measurer, &mut minimum, &mut maximum);
     (minimum, maximum)
 }
+/// The `width` a box contributes to an ancestor's intrinsic width, if it has one.
+///
+/// CSS Sizing 3 §5.2.1 (cyclic percentages): a percentage whose containing block
+/// size depends on the size of the box itself behaves as `auto` while intrinsic
+/// sizes are being calculated. [`collect_intrinsic_widths`] measures a whole
+/// subtree against one available width, so no percentage here can have a
+/// definite basis: resolving it anyway reports the ancestor's line width as this
+/// box's contribution. Wikipedia's Vector 2022 tab bar (#1013) is exactly that
+/// shape — a `width: 100%` wrapper inside an auto-sized flex item — and every
+/// item then claimed the whole bar.
+fn intrinsic_width(style: &ComputedStyle) -> Option<f32> {
+    if let Some(calc) = style.calc_lengths.width {
+        return (calc.percent == 0.0).then(|| crate::calc::sanitize(calc.px));
+    }
+    match style.width {
+        Length::Px(px) => Some(crate::calc::sanitize(px)),
+        Length::Percent(_) | Length::Auto => None,
+    }
+}
+
 pub(crate) fn collect_intrinsic_widths(
     layout_box: &LayoutBox,
     cb_width: f32,
@@ -205,7 +227,7 @@ pub(crate) fn collect_intrinsic_widths(
                 // CSS Sizing 3 §3: a definite preferred size gives a definite intrinsic
                 // contribution, so children (even overflowing ones) cannot shrink the box
                 // below its declared width. Clamp it with min/max-width first.
-                if definite_width && let Some(specified) = specified_width(style, cb_width) {
+                if definite_width && let Some(specified) = intrinsic_width(style) {
                     let min =
                         resolve_min_max(style.min_width, style.calc_lengths.min_width, cb_width)
                             .unwrap_or(0.0)
