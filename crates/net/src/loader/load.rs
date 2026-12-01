@@ -3,6 +3,18 @@
 use super::helpers::resource_from_response;
 use super::*;
 
+/// Upper bound on concurrent subresource fetches in one batch.
+///
+/// Browsers use roughly six connections per origin for HTTP/1.1, but a batch of
+/// small images over a CDN benefits from fetching one wave: 6 forced a two-wave
+/// schedule (and an extra TLS handshake) for the nine rust-lang.org SVGs.
+const MAX_BATCH_CONCURRENCY: usize = 12;
+
+/// Number of worker threads for a batch: one per distinct URL, capped for safety.
+fn batch_concurrency(work_len: usize) -> usize {
+    work_len.min(MAX_BATCH_CONCURRENCY)
+}
+
 impl ResourceLoader {
     /// Loads `url`, using the HTTP cache (fresh entry, revalidation or full fetch).
     pub fn load(&mut self, url: &Url) -> Result<Arc<Resource>, LoadError> {
@@ -128,7 +140,8 @@ impl ResourceLoader {
     }
 
     /// Loads multiple URLs, fetching uncached HTTP/HTTPS targets concurrently (bounded to
-    /// 6 worker threads) while preserving cache/push/CORS semantics per request.
+    /// [`MAX_BATCH_CONCURRENCY`] worker threads) while preserving cache/push/CORS semantics
+    /// per request.
     pub fn load_many(
         &mut self,
         requests: &[(&Url, bool)],
@@ -196,7 +209,7 @@ impl ResourceLoader {
 
         let work: Vec<(Url, bool, Vec<usize>)> = pending_indices.into_values().collect();
         let base_options = &self.options;
-        let concurrency = work.len().min(6);
+        let concurrency = batch_concurrency(work.len());
         let chunk_size = work.len().div_ceil(concurrency);
         let fetched: Vec<(
             String,
@@ -275,5 +288,23 @@ impl ResourceLoader {
         }
 
         results.into_iter().map(|r| r.expect("filled")).collect()
+    }
+}
+
+#[cfg(test)]
+mod concurrency_tests {
+    use super::*;
+
+    #[test]
+    fn a_small_image_batch_runs_in_one_wave() {
+        assert_eq!(batch_concurrency(9), 9);
+        assert_eq!(batch_concurrency(12), 12);
+    }
+
+    #[test]
+    fn large_batches_remain_bounded() {
+        assert_eq!(batch_concurrency(0), 0);
+        assert_eq!(batch_concurrency(13), MAX_BATCH_CONCURRENCY);
+        assert_eq!(batch_concurrency(1_000), MAX_BATCH_CONCURRENCY);
     }
 }
