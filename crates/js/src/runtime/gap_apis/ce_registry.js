@@ -11,10 +11,20 @@ if (typeof customElements === 'object' && customElements) {
   var ceDefinitionRunning = false;
   var ceReserved = ['annotation-xml','color-profile','font-face','font-face-src',
     'font-face-uri','font-face-format','font-face-name','missing-glyph'];
+  // WHATWG HTML §4.13.5.1: a «valid custom element name» starts with a lowercase ASCII
+  // letter and contains a hyphen; a name that is not its own ASCII lower case (any uppercase
+  // letter) fails the grammar, so `My-Widget` is a SyntaxError.
+  function ceNameSyntax(name) {
+    return typeof name === 'string' && /^[a-z][a-z0-9._-]*-[a-z0-9._-]*$/.test(name);
+  }
+  // HTML §4.13.5.1 reserved names. The current spec text folds them into «not a valid custom
+  // element name» (SyntaxError); browsers keep the reserved-name table and report
+  // NotSupportedError, which is what the registry exposes here.
+  function ceReservedName(name) {
+    return ceReserved.indexOf(name) >= 0;
+  }
   function ceValidName(name) {
-    if (typeof name !== 'string') return false;
-    if (!/^[a-z][a-z0-9._-]*-[a-z0-9._-]*$/.test(name)) return false;
-    return ceReserved.indexOf(name) < 0;
+    return ceNameSyntax(name) && !ceReservedName(name);
   }
   function ceBad(message, name) { throw new DOMException(message, name); }
   function ceCallback(value) {
@@ -41,7 +51,8 @@ if (typeof customElements === 'object' && customElements) {
     value: function (name, constructor, options) {
       // WHATWG Custom Elements §4.2: IsConstructor, valid name, duplicates, definition flag.
       if (typeof constructor !== 'function') ceBad('The constructor is not callable', 'TypeError');
-      if (!ceValidName(name)) ceBad('The name is not valid', 'SyntaxError');
+      if (!ceNameSyntax(name)) ceBad('The name is not valid', 'SyntaxError');
+      if (ceReservedName(name)) ceBad('The name is a reserved name', 'NotSupportedError');
       if (ceNames[name]) ceBad('The name has already been used', 'NotSupportedError');
       if (ceConstructors.indexOf(constructor) >= 0) ceBad('The constructor has already been used', 'NotSupportedError');
       if (ceDefinitionRunning) ceBad('An element definition is already running', 'NotSupportedError');
