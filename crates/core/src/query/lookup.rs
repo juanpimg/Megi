@@ -99,6 +99,26 @@ impl Document {
             .collect()
     }
 
+    /// Returns all HTML elements whose `name` attribute is exactly `name`, in document
+    /// order (WHATWG HTML §3.1.7 `getElementsByName`).
+    ///
+    /// Only HTML-namespace elements participate and the comparison is case-sensitive, so
+    /// `name="Q"` is not a match for `getElementsByName("q")`. Cost: `O(live nodes)`.
+    pub fn get_elements_by_name(&self, name: &str) -> Vec<NodeId> {
+        self.descendants(self.root)
+            .filter(|&node_id| {
+                self.try_node(node_id).is_some_and(|node| {
+                    node.as_element().is_some_and(|element| {
+                        element.namespace == Namespace::Html
+                            && element
+                                .get_attribute("name")
+                                .is_some_and(|value| value == name)
+                    })
+                })
+            })
+            .collect()
+    }
+
     /// Creates a detached [`NodeKind::Text`] node (DOM `createTextNode`).
     pub fn create_text_node(&mut self, data: &str) -> NodeId {
         self.create_node(NodeKind::Text(data.to_owned()))

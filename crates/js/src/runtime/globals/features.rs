@@ -748,6 +748,7 @@ pub(crate) fn build_document_object(context: &mut Context) -> JsObject {
             1,
             document_get_elements_by_class_name,
         ),
+        ("getElementsByName", 1, document_get_elements_by_name),
         ("querySelector", 1, document_query_selector),
         ("querySelectorAll", 1, document_query_selector_all),
         ("createElement", 1, document_create_element),

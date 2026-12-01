@@ -172,6 +172,20 @@ pub(crate) fn document_get_elements_by_class_name(
     node_list(context, nodes)
 }
 
+/// WHATWG HTML §3.1.7: `document.getElementsByName(elementName)` collects the HTML
+/// elements whose `name` attribute is exactly `elementName`, in tree order. GitHub's
+/// `core-*.js` falls back to it from the `#fragment` lookup that `getElementById` misses.
+pub(crate) fn document_get_elements_by_name(
+    _this: &JsValue,
+    args: &[JsValue],
+    context: &mut Context,
+) -> JsResult<JsValue> {
+    let name = arg_string(args, 0, context)?;
+    let nodes = with_context_host(context, |host| host.document.get_elements_by_name(&name))
+        .unwrap_or_default();
+    node_list(context, nodes)
+}
+
 pub(crate) fn document_query_selector(
     _this: &JsValue,
     args: &[JsValue],
