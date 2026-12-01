@@ -21,9 +21,9 @@ fn showcase_routes() -> HashMap<String, RouteResponse> {
     add("css/theme.css", "css/theme.css", "text/css");
     add("assets/logo.png", "assets/logo.png", "image/png");
     add("assets/tile.png", "assets/tile.png", "image/png");
-    // WP-5.9 CSS backgrounds: the stylesheet declares `../assets/pattern.png` and
-    // `../assets/bullet.png`, which resolve against the document base
-    // (`/showcase/index.html`) to `/assets/...`.
+    // WP-5.9 CSS backgrounds: a `url()` in a stylesheet resolves against the stylesheet's
+    // own URL (CSS Values 4 §4.3), so `site.css` declares `../../assets/pattern.png` and
+    // `../../assets/bullet.png`; from `/showcase/css/site.css` both land on `/assets/...`.
     let shared_assets = fixture_dir().join("assets");
     routes.insert(
         "/assets/pattern.png".to_string(),
