@@ -452,7 +452,7 @@ crates/fonts/src/db/load.rs	403	src	F2	site-repro	2026-11-26	covered	FONTS-GENER
 crates/fonts/src/db/query.rs	475	src	F2	lead+wiki-serif-parity	2026-11-26	covered	HERO-CTA-WIKI-HEADER-MERGE #wiki-serif-parity	Read merge bdda7be8 diff (chrome, CLI, DPR, fonts, flex/CSS, IFC, painting); named-only system serif fallback added
 crates/fonts/src/db/shape.rs	450	src	F2	sansfont-parity+wiki-serif-parity	2026-11-26	covered	#parity #wiki-serif-parity	Re-read: font() system-ui path unchanged; bundled-only non-empty DB serif fallback uses named system faces
 crates/fonts/src/db/tests.rs	322	src	F2	site-repro	2026-11-26	covered	FONTS-GENERIC-PIN	read and verified in fonts WP
-crates/fonts/src/decoration.rs	76	src	F2			pending		
+crates/fonts/src/decoration.rs	76	src	F2	opencode-agent	2026-12-01	covered	#audit	text-decoration metrics and real-site visual audit, read line by line
 crates/fonts/src/error.rs	65	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/fonts/src/font.rs	479	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/fonts/src/lib.rs	89	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -470,7 +470,7 @@ crates/fonts/tests/font_engine/main.rs	12	test	F1	wave-max-mod	2026-11-19	covere
 crates/fonts/tests/font_engine/metrics.rs	77	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/fonts/tests/font_engine/raster.rs	97	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/fonts/tests/font_engine/shaping.rs	355	test	F1	wave2	2026-11-19	covered	#1976 via PR #1983	Re-read unknown-family regression test
-crates/fonts/tests/text_decoration_metrics.rs	69	test	F1			pending		
+crates/fonts/tests/text_decoration_metrics.rs	69	test	F1	opencode-agent	2026-12-01	covered	#audit	text-decoration metrics and real-site visual audit, read line by line
 crates/fonts/tests/web_fonts.rs	221	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/html/Cargo.toml	18	manifest	F3	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/html/src/browser.rs	401	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -1596,7 +1596,7 @@ docs/ISOLATION-STRATEGY.md	51	docs	F3	auto-round-03	2026-11-24	covered	M0/M1/F1	
 docs/JAVASCRIPT-STRATEGY.md	259	docs	F3	wave-max-mod	2026-11-19	covered	#modular-docs	documentation aligned
 docs/PERFORMANCE.md	530	docs	F3	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	documentation aligned
 docs/REAL-SITE-STYLE-BUDGET.md	161	docs	F3	opencode-agent	2026-12-01	covered	#audit	cascade selector vs compute breakdown
-docs/REAL-SITE-VISUAL-AUDIT.md	245	docs	F3			pending		
+docs/REAL-SITE-VISUAL-AUDIT.md	245	docs	F3	opencode-agent	2026-12-01	covered	#audit	text-decoration metrics and real-site visual audit, read line by line
 docs/RELEASE.md	45	docs	F3	wave-max-mod	2026-11-19	covered	#modular-docs	documentation aligned
 docs/ROADMAP.md	6	docs	F3	wave-max-mod	2026-11-19	covered	#modular-docs	documentation aligned
 docs/SHOWCASE.md	70	docs	F3	wave-max-mod	2026-11-19	covered	#modular-docs	documentation aligned
