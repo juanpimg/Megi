@@ -26,6 +26,36 @@ fn options(max_images: usize) -> RenderOptions {
     }
 }
 
+/// Whether `rect` covers any pixel of the `width`x`height` viewport at the origin.
+fn intersects_viewport(rect: megi_display::Rect, width: f32, height: f32) -> bool {
+    rect.x < width && rect.x + rect.width > 0.0 && rect.y < height && rect.y + rect.height > 0.0
+}
+
+/// Counts, in the display list, the images drawn and the placeholders drawn inside the
+/// viewport, plus every placeholder the list still carries (paint culls to the viewport).
+fn drawn(output: &megi_render::RenderOutput, width: f32, height: f32) -> (usize, usize, usize) {
+    let (mut images, mut visible_placeholders, mut placeholders) = (0, 0, 0);
+    for item in &output.display_list.items {
+        match item {
+            megi_display::DisplayItem::Image { rect, .. }
+                if intersects_viewport(*rect, width, height) =>
+            {
+                images += 1;
+            }
+            megi_display::DisplayItem::SolidColor { rect, color }
+                if *color == megi_paint::IMAGE_PLACEHOLDER =>
+            {
+                placeholders += 1;
+                if intersects_viewport(*rect, width, height) {
+                    visible_placeholders += 1;
+                }
+            }
+            _ => {}
+        }
+    }
+    (images, visible_placeholders, placeholders)
+}
+
 fn count_color(pixmap: &megi_paint::Pixmap, color: megi_css::Color) -> usize {
     pixmap
         .pixels
@@ -62,6 +92,20 @@ fn max_images_budget_keeps_the_viewport_image_over_document_order() {
         count_color(&output.pixmap, megi_paint::IMAGE_PLACEHOLDER),
         0,
         "no visible placeholder may remain inside the viewport"
+    );
+    let (visible_images, visible_placeholders, placeholders) = drawn(&output, 800.0, 600.0);
+    assert_eq!(
+        visible_images, 1,
+        "the display list must draw the visible image"
+    );
+    assert_eq!(
+        visible_placeholders, 0,
+        "the display list must not paint a placeholder inside the viewport"
+    );
+    assert_eq!(
+        placeholders, 0,
+        "paint culls everything outside the viewport, so a dropped offscreen image is \
+         invisible by construction; `images_capped` is where the drop is reported"
     );
     assert!(
         output
