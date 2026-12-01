@@ -36,6 +36,75 @@ pub(super) fn normalize_block_children(
     normalized
 }
 
+
+/// CSS 2.2 §9.2.1.1: an inline box that contains block-level children is broken up.
+///
+/// The inline box is split into fragments around every block-level descendant and the
+/// blocks move out, so the surrounding block container can place them as siblings inside
+/// anonymous block boxes (`normalize_block_children`). Without this split the blocks stay
+/// nested inside the inline box and are laid out inside its line box, which paints them
+/// on top of each other (www.google.com writes `<span id="footer"><div>…</div><p>…</p></span>`).
+pub(super) fn split_blocks_out_of_inlines(children: Vec<LayoutBox>) -> Vec<LayoutBox> {
+    let mut out = Vec::with_capacity(children.len());
+    for child in children {
+        out.extend(split_inline_box(child));
+    }
+    out
+}
+
+/// Splits one box into the sequence that replaces it: inline fragments plus the
+/// block-level descendants pulled out of it. Non-inline boxes pass through unchanged.
+fn split_inline_box(mut node: LayoutBox) -> Vec<LayoutBox> {
+    if !matches!(node.box_type, BoxType::InlineNode(_))
+        || !node.children.iter().any(LayoutBox::is_block)
+    {
+        return vec![node];
+    }
+    let inline_type = node.box_type.clone();
+    let inline_style = node.style.clone();
+    let position = node.position;
+    let z_index = node.z_index;
+    let opacity = node.opacity;
+    let clip = node.clip;
+    let inherited_clip = node.inherited_clip;
+    let is_top_layer = node.is_top_layer;
+    let top_layer_order = node.top_layer_order;
+    let backdrop_color = node.backdrop_color;
+    let is_pseudo = node.is_pseudo;
+    let fragment = |children: Vec<LayoutBox>| {
+        let mut boxed = LayoutBox::with_shared_style(inline_type.clone(), inline_style.clone());
+        boxed.children = children;
+        boxed.position = position;
+        boxed.z_index = z_index;
+        boxed.opacity = opacity;
+        boxed.clip = clip;
+        boxed.inherited_clip = inherited_clip;
+        boxed.is_top_layer = is_top_layer;
+        boxed.top_layer_order = top_layer_order;
+        boxed.backdrop_color = backdrop_color;
+        boxed.is_pseudo = is_pseudo;
+        boxed
+    };
+    let mut out = Vec::new();
+    let mut run: Vec<LayoutBox> = Vec::new();
+    for child in std::mem::take(&mut node.children) {
+        for candidate in split_inline_box(child) {
+            if candidate.is_block() {
+                if !run.is_empty() {
+                    out.push(fragment(std::mem::take(&mut run)));
+                }
+                out.push(candidate);
+            } else {
+                run.push(candidate);
+            }
+        }
+    }
+    if !run.is_empty() {
+        out.push(fragment(run));
+    }
+    out
+}
+
 /// Wraps a contiguous run of inline-level children in an anonymous block, unless the
 /// run is made of collapsible whitespace only.
 pub(super) fn flush_inline_run(
