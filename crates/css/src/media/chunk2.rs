@@ -273,6 +273,32 @@ fn serialize_tokens(tokens: &[CssToken]) -> String {
     out
 }
 
+/// Parses a `<resolution>` media feature value into dppx.
+pub(crate) fn parse_resolution_value(tokens: &[CssToken]) -> Option<f32> {
+    if tokens.len() != 1 {
+        return None;
+    }
+    let token = &tokens[0];
+    let (number, unit) = match token {
+        CssToken::Number { value: n, .. } => (*n as f32, ""),
+        CssToken::Dimension {
+            value: n, unit: u, ..
+        } => (*n as f32, u.as_str()),
+        _ => return None,
+    };
+    if !number.is_finite() || number < 0.0 {
+        return None;
+    }
+    let dppx = match unit.to_ascii_lowercase().as_str() {
+        "" | "dppx" => number,
+        "dpi" => number / 96.0,
+        // 96 / 2.54 = 37.795275590551… dppx per dpcm (CSS Values 4 §6.3).
+        "dpcm" => number / 37.795_276,
+        _ => return None,
+    };
+    dppx.is_finite().then_some(dppx)
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
@@ -472,29 +498,4 @@ pub(crate) mod tests {
         assert!(!evaluate_str("not (width <= 769px)", &screen(600.0, 900.0)));
         assert!(evaluate_str("not (width <= 769px)", &ctx));
     }
-}
-
-/// Parses a `<resolution>` media feature value into dppx.
-pub(crate) fn parse_resolution_value(tokens: &[CssToken]) -> Option<f32> {
-    if tokens.len() != 1 {
-        return None;
-    }
-    let token = &tokens[0];
-    let (number, unit) = match token {
-        CssToken::Number { value: n, .. } => (*n as f32, ""),
-        CssToken::Dimension {
-            value: n, unit: u, ..
-        } => (*n as f32, u.as_str()),
-        _ => return None,
-    };
-    if !number.is_finite() || number < 0.0 {
-        return None;
-    }
-    let dppx = match unit.to_ascii_lowercase().as_str() {
-        "" | "dppx" => number,
-        "dpi" => number / 96.0,
-        "dpcm" => number / 37.7952755906,
-        _ => return None,
-    };
-    dppx.is_finite().then_some(dppx)
 }
