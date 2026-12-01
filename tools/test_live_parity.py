@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""Unit tests for tools/live_parity.py (Python only, no browser, no cargo)."""
+from __future__ import annotations
+
+import importlib.util
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from PIL import Image
+
+MODULE_PATH = Path(__file__).with_name("live_parity.py")
+_spec = importlib.util.spec_from_file_location("live_parity", MODULE_PATH)
+live_parity = importlib.util.module_from_spec(_spec)
+sys.modules["live_parity"] = live_parity
+_spec.loader.exec_module(live_parity)
+
+
+def solid(path: Path, color: tuple[int, int, int]) -> None:
+    Image.new("RGB", (live_parity.WIDTH, live_parity.HEIGHT), color).save(path)
+
+
+class TileHeatTests(unittest.TestCase):
+    def test_identical_captures_have_zero_heat(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            solid(root / "a.png", (255, 255, 255))
+            solid(root / "b.png", (255, 255, 255))
+            tiles = live_parity.tile_heat(root / "a.png", root / "b.png")
+            self.assertEqual(len(tiles), live_parity.TILE_COLUMNS * live_parity.TILE_ROWS)
+            self.assertEqual({tile["mean_abs_diff"] for tile in tiles}, {0.0})
+
+    def test_heat_localises_the_changed_region(self) -> None:
+        """A painted rectangle must be reported inside the tile that covers it."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            solid(root / "a.png", (255, 255, 255))
+            changed = Image.new("RGB", (live_parity.WIDTH, live_parity.HEIGHT), (255, 255, 255))
+            changed.paste((0, 0, 0), (0, 0, 128, 128))
+            changed.save(root / "b.png")
+            tiles = live_parity.tile_heat(root / "a.png", root / "b.png")
+            worst = tiles[0]
+            self.assertEqual((worst["x"], worst["y"]), (0, 0))
+            self.assertAlmostEqual(worst["mean_abs_diff"], 255.0, places=3)
+            self.assertEqual(tiles[-1]["mean_abs_diff"], 0.0)
+
+    def test_channel_only_change_is_not_hidden(self) -> None:
+        """The metric is max per channel, like tools/visual_parity.py (#2447)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            solid(root / "a.png", (0, 0, 0))
+            solid(root / "b.png", (0, 0, 40))
+            tiles = live_parity.tile_heat(root / "a.png", root / "b.png")
+            self.assertAlmostEqual(tiles[0]["mean_abs_diff"], 40.0, places=3)
+
+    def test_size_mismatch_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            solid(root / "a.png", (255, 255, 255))
+            Image.new("RGB", (10, 10), (255, 255, 255)).save(root / "b.png")
+            with self.assertRaises(ValueError):
+                live_parity.tile_heat(root / "a.png", root / "b.png")
+
+
+class ManifestTests(unittest.TestCase):
+    def test_manifest_entries_keep_only_sites_with_a_live_url(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            manifest = Path(tmp) / "real_sites.toml"
+            manifest.write_text(
+                '[[site]]\nid = "one"\nurl = "https://one.example/"\n'
+                '[[site]]\nid = "two"\nurl = "https://two.example/"\nsnapshot = "two.html"\n',
+                "utf-8",
+            )
+            entries = live_parity.sites(manifest)
+            self.assertEqual([entry["id"] for entry in entries], ["one", "two"])
+
+    def test_repository_manifest_is_readable(self) -> None:
+        entries = live_parity.sites(live_parity.MANIFEST)
+        self.assertGreaterEqual(len(entries), 4)
+        self.assertTrue(all(str(entry["url"]).startswith("http") for entry in entries))
+
+
+class MarkdownTests(unittest.TestCase):
+    def test_table_orders_worst_site_first(self) -> None:
+        report = {
+            "clean": {
+                "changed_pixels": 1,
+                "changed_pct": 0.5,
+                "mean_abs_diff": 0.2,
+                "worst_tiles": [{"x": 0, "y": 0, "mean_abs_diff": 0.3}],
+            },
+            "noisy": {
+                "changed_pixels": 9,
+                "changed_pct": 42.0,
+                "mean_abs_diff": 13.0,
+                "worst_tiles": [{"x": 896, "y": 128, "mean_abs_diff": 44.5}],
+            },
+        }
+        text = live_parity.markdown(report)
+        lines = [line for line in text.splitlines() if line.startswith("| ") and "id" not in line]
+        self.assertTrue(lines[0].startswith("| noisy |"))
+        self.assertIn("(896, 128)", lines[0])
+        self.assertTrue(lines[1].startswith("| clean |"))
+
+
+if __name__ == "__main__":
+    unittest.main()

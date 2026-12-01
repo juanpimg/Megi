@@ -474,3 +474,65 @@ conforme a la norma, descriptores `shape` creados siempre con `get` invocable,
 zod 4.1.13 funcionando en aislamiento. Falta localizar la primitiva exacta
 (inline cache de acceso a propiedades frente a mutaciones de prototipo es el
 sospechoso con más evidencia circunstancial, sin prueba todavía).
+
+## Paridad live Megi vs Chrome
+
+Medición del **2026-12-02** con `tools/live_parity.py` (ver
+[VISUAL-PARITY.md](VISUAL-PARITY.md#por-qué-las-instantáneas-no-pueden-medir-paridad-real)
+para por qué las instantáneas versionadas no sirven para esto): 26 URLs del
+manifiesto, viewport 1024×768, factor de escala 1, 3 s de tiempo virtual en Chrome,
+binario release de Megi, criterio de píxel cambiado `max(|ΔR|,|ΔG|,|ΔB|) > 16`.
+`di` es `display_items` de Megi y `peor zona` la baldosa 8×6 con mayor diferencia
+media (coordenada de su esquina superior izquierda), útil para saber *dónde*
+divergen antes de abrir el PNG.
+
+| id | % cambiado | diff media | peor zona | di | warnings |
+|---|---:|---:|---|---:|---:|
+| `cnn_lite` | 98.57 | 153.6 | (768,640) 209 | 332 | 0 |
+| `adafruit` | 62.45 | 116.0 | (768,512) 244 | 3401 | 9 |
+| `spacejam` | 29.40 | 21.2 | (512,256) 79 | 32 | 5 |
+| `pjrc_store` | 28.43 | 29.4 | (512,256) 144 | 477 | 1 |
+| `archlinux` | 26.13 | 28.2 | (768,0) 74 | 300 | 1 |
+| `inter_fonts` | 25.38 | 49.6 | (128,640) 136 | 68319 | 2 |
+| `iana_tld` | 24.53 | 12.4 | (0,0) 75 | 233820 | 4 |
+| `phoronix` | 23.74 | 34.0 | (256,0) 152 | 10617 | 5 |
+| `gnu_coreutils` | 21.14 | 11.8 | (128,640) 35 | 581 | 0 |
+| `wikipedia_svg` | 20.82 | 21.2 | (768,256) 74 | 8589 | 1 |
+| `rust_blog` | 18.97 | 33.2 | (128,256) 108 | 883 | 3 |
+| `suckless` | 17.38 | 22.5 | (128,0) 87 | 7345 | 0 |
+| `kernel_docs` | 15.15 | 15.3 | (256,256) 50 | 1323 | 0 |
+| `wikipedia` | 14.55 | 15.4 | (128,384) 53 | 442 | 1 |
+| `hn` | 14.15 | 13.5 | (128,0) 47 | 2744 | 0 |
+| `lobsters` | 12.85 | 9.5 | (128,256) 35 | 9648 | 2 |
+| `sqlite_lang` | 12.75 | 18.0 | (0,0) 73 | 1027 | 3 |
+| `npr_text` | 12.73 | 14.6 | (256,640) 55 | 97 | 0 |
+| `daringfireball` | 12.00 | 9.0 | (128,640) 57 | 2416 | 6 |
+| `example` | 7.77 | 7.0 | (384,384) 37 | 16 | 0 |
+| `wiby` | 7.45 | 6.0 | (0,256) 61 | 19 | 0 |
+| `commonmark` | 7.21 | 7.3 | (256,640) 49 | 161147 | 0 |
+| `httpbin_forms` | 6.24 | 5.2 | (0,256) 31 | 71 | 0 |
+| `rust` | 5.18 | 5.6 | (384,384) 41 | 241 | 1 |
+| `rust_book` | 4.75 | 7.3 | (128,128) 45 | 403 | 2 |
+| `jim_nielsen` | 4.67 | 5.6 | (256,128) 42 | 67 | 4 |
+
+Lectura de la tabla:
+
+- **`cnn_lite` 98,57 %** no es un fallo de layout: Chrome pinta un diálogo de
+  consentimiento de cookies inyectado por JS que Megi no llega a montar, y ese
+  panel oscuro cubre casi todo el viewport. El texto de la página coincide línea a
+  línea hasta que el panel lo tapa. Es una diferencia **funcional** (cadena de
+  scripts/cookies), no de pintado.
+- **`adafruit` 62,45 %** acumula los defectos funcionales ya registrados arriba
+  (`CartModel is not defined`, `NotSupportedError` de media) más 9 warnings: sin
+  el carrito, el layout de la ficha queda a medias.
+- Los sitios donde Megi **sí** compite en pintado puro son los de contenido
+  estático: `jim_nielsen` 4,67 %, `rust_book` 4,75 %, `rust` 5,18 %,
+  `httpbin_forms` 6,24 %, `commonmark` 7,21 %, `wiby` 7,45 %, `example` 7,77 %.
+  El resto (>12 %) mezcla métrica de texto, imágenes que no cargan y scripts.
+- `spacejam` (29,40 % con solo 32 cajas) es el caso más limpio para depurar
+  layout: página pequeña, sin JS moderno, diferencia concentrada en la mitad
+  superior.
+
+Reproducir: `python3 tools/live_parity.py --out /tmp/live-parity --json
+/tmp/live-parity/report.json --markdown /tmp/live-parity/report.md`; cada sitio
+deja `<id>-megi.png`, `<id>-chrome.png` y `<id>-side.png` (lado a lado).

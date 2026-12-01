@@ -101,6 +101,36 @@ pixel a pixel depende de shaping bidi/CJK y del hinting.
    `valign` y los colores `body text/link` de las tablas antiguas.
 6. **Shaping complejo**: bidi/CJK/árabe de la página live.
 
+## Por qué las instantáneas no pueden medir paridad real
+
+Las instantáneas de `tests/fixtures/real-sites/` conservan las rutas absolutas de
+las páginas de origen (`/static/styles/app_*.css`, `/static/images/…`). Bajo
+`file://` esas rutas resuelven fuera del árbol (`file:///static/…`) y fallan, así
+que **ninguno de los dos motores carga el CSS**: la comparación publicada arriba
+mide dos renders *sin estilo*. Eso explica que `rust.html` quede en ~12 % cuando
+la página publicada con su CSS se parece mucho más (5,18 % medido en vivo), y que
+las diferencias se concentren en métricas de párrafo y lista (márgenes por
+defecto del UA stylesheet) en lugar de en el diseño real.
+
+Para no depender de las instantáneas, la medición de paridad se hace ahora sobre
+las URLs vivas con `tools/live_parity.py`: mismo viewport (1024×768, factor de
+escala 1, 3 s de tiempo virtual), captura de Megi con el binario release y de
+Chrome headless, y el mismo criterio de píxel cambiado que
+`tools/visual_parity.py`, más un mapa de calor 8×6 que localiza la región que
+diverge.
+
+```bash
+cargo build --release -p megi-render
+python3 tools/live_parity.py --out /tmp/live-parity \
+    --json /tmp/live-parity/report.json --markdown /tmp/live-parity/report.md
+python3 -m unittest tools.test_live_parity        # tests del propio medidor
+```
+
+Los resultados de la primera pasada live están en
+[`REAL-SITE-VISUAL-AUDIT.md`](REAL-SITE-VISUAL-AUDIT.md#paridad-live-megi-vs-chrome),
+ordenados del sitio que más diverge al que menos, con el PNG lado a lado de cada
+uno en `/tmp/live-parity/<id>-side.png`.
+
 ## Cómo contribuir sin compilar
 
 - Medir con `google-chrome --headless` + `Pillow` y publicar nuevas filas en la
