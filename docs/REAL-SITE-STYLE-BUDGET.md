@@ -233,3 +233,28 @@ Contadores internos del perfil (github local): `candidates_total`
 - Los buckets de atributo y pseudo-elemento no reducen el bucket `slow`
   restante (327 selectores: pseudo-clases solas, `*`, `:root`), que sigue
   evaluándose contra todos los elementos.
+## Cascada: selector vs construcción de estilo
+
+Medición previa de `resolve_single_element` (Wikipedia local, 552 nodos) que
+motivó el índice descrito arriba. El intento que se revirtió fue un **filtro en
+tiempo de resolución** (marcar cada `Candidate` con su pseudo-elemento y saltar
+`::before`/`::after` al resolver elementos): no movió la aguja (25,2–27,9 ms)
+porque el coste estaba repartido entre selectores reales. El cambio que sí mide
+es distinto: separa los buckets **al insertar** y recoge los candidatos de
+pseudo una sola vez por elemento (18,3 → 3,4 ms), por eso ambos registros se
+conservan: el negativo documenta qué no funcionó.
+
+Perfilado de `resolve_single_element` (Wikipedia local, 552 nodos):
+
+| Sub-fase | Tiempo |
+|---|---:|
+| `parse_inline_style` | 0,24 ms |
+| hints presentacionales | 0,15 ms |
+| `candidate_selectors` | 6,2 ms |
+| matching de selectores | **25,3 ms** |
+| `ComputedStyle::compute` | 16,3 ms |
+
+El matching domina. Se probó a marcar cada `Candidate` con su pseudo-elemento y
+saltar los `::before/::after` al resolver elementos normales: **sin cambio
+medible** (25,2–27,9 ms). El coste está repartido entre muchos selectores
+reales, no en reglas de pseudo mal filtradas; se revirtió.

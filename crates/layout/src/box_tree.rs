@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use megi_core::NodeId;
 use megi_css::{ComputedStyle, Float, Position};
+use megi_fonts::TextDecorationMetrics;
 
 use megi_core::geometry::{Dimensions, Rect};
 
@@ -85,6 +86,12 @@ pub struct LayoutBox {
     /// glyphs at `content.y + baseline`. Non-text boxes carry `0.0` unless a
     /// future formatting context defines a meaningful baseline.
     pub baseline: f32,
+    /// Text-decoration line geometry of the face used to lay out this text fragment
+    /// (#2369); `None` for non-text boxes and for measurers without face tables.
+    ///
+    /// Paint scales these em ratios by the used font size instead of guessing the
+    /// underline/overline/line-through geometry from `font-size`.
+    pub text_decoration_metrics: Option<TextDecorationMetrics>,
     /// Used CSS `position` (CSS 2.2 §9.3). Headless render has no scroll container, so
     /// `sticky` boxes stay in their normal-flow slot and are displaced by their
     /// `top/right/bottom/left` offsets exactly like `position: relative`
@@ -172,6 +179,7 @@ impl LayoutBox {
             rowspan: 1,
             intrinsic_size: None,
             baseline: 0.0,
+            text_decoration_metrics: None,
             position: Position::Static,
             z_index: 0,
             opacity: 1.0,

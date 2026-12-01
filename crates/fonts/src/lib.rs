@@ -32,6 +32,10 @@
 //!    font identities in [`ShapedRun::fonts`]; use
 //!    [`FontDatabase::rasterize_char`] / [`FontDatabase::rasterize_glyph`] for the
 //!    actual masks.
+//! 5. Carry the text-decoration line geometry of the resolved face
+//!    ([`FontDatabase::text_decoration_metrics`], [`TextDecorationMetrics`]) to the
+//!    painted text fragments so the painter does not have to guess it from
+//!    `font-size` (#2369).
 //!
 //! # Contract for `paint` (glyph masks)
 //!
@@ -59,6 +63,7 @@
 #![forbid(unsafe_code)]
 
 pub mod db;
+pub mod decoration;
 pub mod error;
 pub mod font;
 pub mod types;
@@ -76,6 +81,7 @@ mod woff1;
 // not supported (documented limitations in [`web`]).
 
 pub use db::FontDatabase;
+pub use decoration::TextDecorationMetrics;
 pub use error::FontError;
 pub use font::Font;
 pub use types::{FontMetrics, FontRefInfo, FontStyle, GlyphMask, ShapedGlyph, ShapedRun};

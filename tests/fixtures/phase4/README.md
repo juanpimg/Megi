@@ -14,10 +14,10 @@ Golden checksums (md5):
 
 | Artifact | md5 |
 |---|---|
-| `basic.rgba` | `6f386caa3e60718edfe85c4e894c739b` |
-| `basic.png` (rendered from the fixture, compressed DEFLATE) | `14ec66a1344e7fbb3cacdf1e4f808973` |
+| `basic.rgba` | `4201866ffba8aa24a95ec3252626ea2c` |
+| `basic.png` (rendered from the fixture, compressed DEFLATE) | `0b61d2cf3939f6fa41b4b050d17d3886` |
 
-`basic.png` is **47 465 bytes** after WP-4.11 compression (it was 1 920 813
+`basic.png` is **47 463 bytes** after WP-4.11 compression (it was 1 920 813
 bytes with the former *stored* DEFLATE writer: a 40.5× reduction). The encoder
 uses adaptive PNG row filters (`None`/`Sub`/`Up`/`Average`/`Paeth`, chosen per
 row by the sum of absolute deviations) plus an in-tree DEFLATE implementation
