@@ -63,6 +63,13 @@ pub(crate) fn window_page_y(
     Ok(JsValue::from(viewport_info(context).scroll_y))
 }
 
+/// CSSOM View §4.2 `matchMedia(query)`: a `MediaQueryList`, which is **not** an array-like.
+///
+/// Its IDL declares `media`, `matches`, the event-handler members and the legacy
+/// `addListener`/`removeListener` methods — no indexed getter, no `iterable<T>` — so
+/// WebIDL §3.7.9 installs nothing and `[...matchMedia(q)]` must throw `TypeError`, as it
+/// does in browsers. `crates/js/tests/arraylike_iteration_tests.rs` pins that absence: do
+/// not add an iterator here, the spread of a `MediaQueryList` is a bug in the page.
 pub(crate) fn match_media(
     _this: &JsValue,
     args: &[JsValue],

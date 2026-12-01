@@ -156,3 +156,28 @@ fn dom_rect_list_iterates_over_rects() {
         "1|1|true|30|40|function|false|true"
     );
 }
+
+/// CSSOM View §4.2: `MediaQueryList` declares neither an indexed getter nor
+/// `iterable<T>`, so WebIDL §3.7.9 gives it no `%Symbol.iterator%` and spread must throw
+/// `TypeError`. This test pins that *absence*: adding an iterator here would be a bug.
+#[test]
+fn media_query_list_is_not_iterable() {
+    let mut runtime = JsRuntime::new().expect("runtime");
+    assert_eq!(
+        eval(
+            &mut runtime,
+            "(function () {
+                 var mql = matchMedia('(min-width: 1px)');
+                 var outcome;
+                 try {
+                     outcome = 'spread:' + [...mql].length;
+                 } catch (e) {
+                     outcome = 'throw:' + e.name;
+                 }
+                 return [typeof mql[Symbol.iterator], outcome, mql.matches,
+                         mql.media].join('|');
+             })()"
+        ),
+        "undefined|throw:TypeError|false|(min-width: 1px)"
+    );
+}
