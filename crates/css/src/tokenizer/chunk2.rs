@@ -279,6 +279,52 @@ impl CssTokenizer {
         }
     }
 
+    /// Consumes a unicode-range token per §4.3.14.
+    ///
+    /// The input is at `U` (already reconsumed). Produces the inclusive
+    /// `(start, end)` codepoint interval, expanding `?` wildcards to `0`/`F`
+    /// digits and defaulting `end` to `start` when the interval suffix is absent.
+    fn consume_unicode_range_token(&mut self) -> CssToken {
+        self.consume(); // 'U' | 'u'
+        self.consume(); // '+'
+        let mut start_digits = String::new();
+        while start_digits.len() < 6 {
+            match self.peek() {
+                Some(ch) if is_hex_digit(ch) => {
+                    start_digits.push(ch);
+                    self.consume();
+                }
+                _ => break,
+            }
+        }
+        let mut wildcards = 0usize;
+        while wildcards + start_digits.len() < 6 && self.peek() == Some('?') {
+            self.consume();
+            wildcards += 1;
+        }
+        let mut end_digits = start_digits.clone();
+        if wildcards > 0 {
+            start_digits.push_str(&"0".repeat(wildcards));
+            end_digits.push_str(&"F".repeat(wildcards));
+        } else if self.peek() == Some('-') && self.peek2().is_some_and(is_hex_digit) {
+            self.consume(); // '-'
+            end_digits.clear();
+            while end_digits.len() < 6 {
+                match self.peek() {
+                    Some(ch) if is_hex_digit(ch) => {
+                        end_digits.push(ch);
+                        self.consume();
+                    }
+                    _ => break,
+                }
+            }
+        }
+        CssToken::UnicodeRange {
+            start: hex_digits(start_digits.as_str()),
+            end: hex_digits(end_digits.as_str()),
+        }
+    }
+
     /// Consumes a token per §4.3.1.
     pub fn next_token(&mut self) -> CssToken {
         self.consume_comments();
@@ -386,6 +432,21 @@ impl CssTokenizer {
                 self.consume_numeric_token()
             }
             c if is_ident_start(c) => {
+                // CSS Syntax 3 §4.3.1: the `U`/`u` branch starts a unicode-range
+                // token when the next two code points would form one. The spec gates
+                // this on the "unicode ranges allowed" flag; Megi keeps the token
+                // always enabled because the stylesheet parser re-tokenizes the
+                // serialized declaration value, which cannot preserve the original
+                // tokenizer mode. `@font-face` is the only consumer.
+                if (c == 'U' || c == 'u')
+                    && self.peek() == Some('+')
+                    && self
+                        .peek2()
+                        .is_some_and(|next| is_hex_digit(next) || next == '?')
+                {
+                    self.reconsume();
+                    return self.consume_unicode_range_token();
+                }
                 self.reconsume();
                 self.consume_ident_like_token()
             }
@@ -406,4 +467,11 @@ impl CssTokenizer {
         }
         tokens
     }
+}
+
+/// Converts up to six validated hex digits to a codepoint offset (never fails).
+fn hex_digits(digits: &str) -> u32 {
+    digits.chars().fold(0u32, |acc, digit| {
+        acc * 16 + digit.to_digit(16).unwrap_or(0)
+    })
 }

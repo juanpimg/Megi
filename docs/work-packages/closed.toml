@@ -38,3 +38,8 @@ id = "WP-SITE-example"
 metric = "sites_passed: example.com PASS en release (total 1203 ms < 3 s, styles_pre_script 7.6 ms, 0 warnings)"
 commit = "eec7ba4e"
 
+["WP-SITE-rust"]
+id = "WP-SITE-rust"
+metric = "sites_passed: rust-lang.org PASS en release (total 2357 ms < 3 s, styles_pre_script < 200 ms, images < 500 ms, 0 warnings)"
+commit = "2875f35c"
+

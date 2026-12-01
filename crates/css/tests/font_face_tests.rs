@@ -84,3 +84,101 @@ fn malformed_font_face_rules_are_ignored() {
     assert_eq!(sheet.font_faces[0].family, "Good");
     assert_eq!(sheet.rules.len(), 1);
 }
+
+#[test]
+fn missing_unicode_range_descriptor_covers_all_codepoints() {
+    let sheet = parse_stylesheet("@font-face { font-family: F; src: url(f.woff2); }");
+    assert_eq!(sheet.font_faces.len(), 1);
+    assert!(sheet.font_faces[0].unicode_ranges.is_empty());
+}
+
+#[test]
+fn parses_unicode_range_descriptor_forms() {
+    // CSS Fonts 4 §4.5: `unicode-range` accepts single codepoints, `U+XXXX-YYYY`
+    // intervals and `?` wildcards, in a case-insensitive comma-separated list.
+    let sheet = parse_stylesheet(
+        r#"
+        @font-face {
+            font-family: "Open Sans";
+            src: url(f.woff2) format("woff2");
+            unicode-range: U+0000-00FF, U+4??, U+26, u+10FFFF;
+        }
+        "#,
+    );
+    assert_eq!(sheet.font_faces.len(), 1);
+    assert_eq!(
+        sheet.font_faces[0].unicode_ranges,
+        vec![
+            (0x0000, 0x00FF),
+            (0x0400, 0x04FF),
+            (0x0026, 0x0026),
+            (0x10FFFF, 0x10FFFF),
+        ]
+    );
+}
+
+#[test]
+fn invalid_unicode_range_descriptor_is_ignored_entirely() {
+    // CSS Fonts 4 §4.5: values outside 0..=10FFFF, inverted intervals and
+    // wildcards wider than the Unicode space invalidate the descriptor; the
+    // face then falls back to the initial `U+0-10FFFF` (every codepoint).
+    for bad in ["U+110000", "U+0-7F, U+110000", "U+10-0", "U+??????"] {
+        let css =
+            format!("@font-face {{ font-family: F; src: url(f.woff2); unicode-range: {bad}; }}");
+        let sheet = parse_stylesheet(&css);
+        assert_eq!(sheet.font_faces.len(), 1, "{bad}");
+        assert!(
+            sheet.font_faces[0].unicode_ranges.is_empty(),
+            "invalid descriptor `{bad}` must be ignored"
+        );
+    }
+}
+
+#[test]
+fn tokenizes_unicode_range_tokens() {
+    use megi_css::token::CssToken;
+    use megi_css::tokenizer::tokenize;
+
+    assert_eq!(
+        tokenize("U+4??"),
+        vec![
+            CssToken::UnicodeRange {
+                start: 0x400,
+                end: 0x4FF
+            },
+            CssToken::Eof,
+        ]
+    );
+    assert_eq!(
+        tokenize("U+0000-00FF"),
+        vec![
+            CssToken::UnicodeRange {
+                start: 0,
+                end: 0xFF
+            },
+            CssToken::Eof,
+        ]
+    );
+    assert_eq!(
+        tokenize("u+26"),
+        vec![
+            CssToken::UnicodeRange {
+                start: 0x26,
+                end: 0x26
+            },
+            CssToken::Eof,
+        ]
+    );
+    // The token serializer round-trips the canonical form so a re-tokenization
+    // of an already parsed declaration keeps the same interval.
+    assert_eq!(
+        tokenize("U+0-7F"),
+        vec![
+            CssToken::UnicodeRange {
+                start: 0,
+                end: 0x7F
+            },
+            CssToken::Eof,
+        ]
+    );
+}

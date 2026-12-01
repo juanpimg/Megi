@@ -198,8 +198,8 @@
 //!   scale-down) are implemented; `object-position`, density descriptors and SVG
 //!   backgrounds have the limits documented above.
 //! - **Web fonts** are supported (see the `@font-face` section); only WOFF1/WOFF2/TTF/OTF
-//!   `src` formats are decoded, and `unicode-range` faces are registered but not yet
-//!   selected per glyph.
+//!   `src` formats are decoded, and `unicode-range` subsets are honoured per glyph
+//!   (a face is only used for codepoints inside its range).
 //! - Cookies: one jar per render (or one shared jar per shell session), no cross-process
 //!   persistence, `SameSite` ignored and no Public Suffix List (`megi_net::cookies` subset).
 //!   CORS is the `net` subset (no preflight cache/`Expose-Headers`); subresource denials are

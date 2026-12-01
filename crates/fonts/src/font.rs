@@ -22,6 +22,12 @@ pub struct Font {
     pub(crate) index: u32,
     pub(crate) info: FontRefInfo,
     pub(crate) units_per_em: u16,
+    /// Inclusive `unicode-range` intervals from the `@font-face` rule that
+    /// registered this face (CSS Fonts 4 §4.5), in authored order.
+    ///
+    /// Empty means the descriptor was absent or invalid, which is the initial
+    /// value `U+0-10FFFF`: the face covers every codepoint.
+    pub(crate) unicode_ranges: Arc<[(u32, u32)]>,
 }
 
 impl std::fmt::Debug for Font {
@@ -63,6 +69,7 @@ impl Font {
         data: Arc<Vec<u8>>,
         index: u32,
         info: FontRefInfo,
+        unicode_ranges: Arc<[(u32, u32)]>,
     ) -> Result<Self, FontError> {
         let units_per_em = TtfFace::parse(&data, index)
             .map_err(|err| FontError::InvalidFont {
@@ -75,7 +82,23 @@ impl Font {
             index,
             info,
             units_per_em,
+            unicode_ranges,
         })
+    }
+
+    /// True when the `unicode-range` descriptor of the registering `@font-face`
+    /// rule covers `ch` (CSS Fonts 4 §4.5).
+    ///
+    /// An absent or invalid descriptor is stored as an empty slice and covers
+    /// every codepoint; only explicit ranges can exclude a character.
+    pub(crate) fn covers_codepoint(&self, ch: char) -> bool {
+        if self.unicode_ranges.is_empty() {
+            return true;
+        }
+        let codepoint = u32::from(ch);
+        self.unicode_ranges
+            .iter()
+            .any(|(start, end)| *start <= codepoint && codepoint <= *end)
     }
 
     /// Face identity (family, weight, style).

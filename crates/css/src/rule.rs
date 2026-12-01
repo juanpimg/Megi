@@ -87,6 +87,12 @@ pub struct FontFaceRule {
     pub weight: String,
     /// Normalized `font-style` ("normal" when absent).
     pub style: String,
+    /// Parsed `unicode-range` descriptor (CSS Fonts 4 §4.5) as inclusive
+    /// `(start, end)` codepoint intervals, in authored order.
+    ///
+    /// An empty vector means the descriptor was absent or invalid, so the face
+    /// covers the initial range `U+0-10FFFF` (every codepoint).
+    pub unicode_ranges: Vec<(u32, u32)>,
 }
 
 impl FontFaceRule {

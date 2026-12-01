@@ -202,6 +202,100 @@ fn system_database_is_optional_and_never_panics() {
 }
 
 #[test]
+fn unicode_range_limits_which_alias_face_is_chosen_per_codepoint() {
+    // CSS Fonts 4 §4.5: each `@font-face` rule may restrict the codepoints its
+    // face covers; the family's other faces (or the next family) must serve the
+    // rest. DejaVu regular covers a-z, DejaVu Bold covers A-Z in this test.
+    let mut db = FontDatabase::new();
+    db.load_font_data(DEJAVU_SANS.to_vec())
+        .expect("baseline regular");
+    db.load_font_data_family_with_unicode_ranges(
+        "Ranged",
+        DEJAVU_SANS.to_vec(),
+        vec![((b'a' as u32), (b'z' as u32))],
+    )
+    .expect("regular subset");
+    db.load_font_data_family_with_unicode_ranges(
+        "Ranged",
+        DEJAVU_SANS_BOLD.to_vec(),
+        vec![((b'A' as u32), (b'Z' as u32))],
+    )
+    .expect("bold subset");
+
+    let run = db
+        .shape(&["Ranged"], 400, FontStyle::Normal, 16.0, "aA")
+        .expect("shape ranged family");
+    assert_eq!(run.glyphs.len(), 2);
+    let regular = run.glyphs[0].font;
+    let bold = run.glyphs[1].font;
+    assert_ne!(regular, bold, "each codepoint must use its own subset face");
+    assert!(
+        run.fonts[regular].post_script_name.contains("DejaVuSans")
+            && !run.fonts[regular].post_script_name.contains("Bold"),
+        "lowercase must use the regular subset, got {:?}",
+        run.fonts[regular].post_script_name
+    );
+    assert!(
+        run.fonts[bold].post_script_name.contains("Bold"),
+        "uppercase must use the bold subset, got {:?}",
+        run.fonts[bold].post_script_name
+    );
+
+    // Measurement follows the same per-codepoint face choice.
+    let both = db
+        .measure_text(&["Ranged"], 400, FontStyle::Normal, 16.0, "aA")
+        .expect("measure");
+    let lower = db
+        .measure_text(&["Ranged"], 400, FontStyle::Normal, 16.0, "a")
+        .expect("measure lower");
+    let upper = db
+        .measure_text(&["Ranged"], 400, FontStyle::Normal, 16.0, "A")
+        .expect("measure upper");
+    assert!(
+        (both - (lower + upper)).abs() < 1e-3,
+        "{both} vs {lower}+{upper}"
+    );
+}
+
+#[test]
+fn codepoint_outside_alias_ranges_falls_back_to_the_next_family() {
+    let mut db = FontDatabase::new();
+    db.load_font_data(DEJAVU_SANS.to_vec())
+        .expect("baseline regular");
+    db.load_font_data_family_with_unicode_ranges(
+        "Ranged",
+        DEJAVU_SANS_BOLD.to_vec(),
+        vec![(0x4E00, 0x9FFF)],
+    )
+    .expect("CJK-only subset");
+    // Greek is outside the alias' range, so the next family must serve it.
+    let run = db
+        .shape(
+            &["Ranged", "DejaVu Sans"],
+            400,
+            FontStyle::Normal,
+            16.0,
+            "α",
+        )
+        .expect("shape with fallback");
+    let glyph = &run.glyphs[0];
+    assert_eq!(run.fonts[glyph.font].family, "DejaVu Sans");
+    assert!(!run.fonts[glyph.font].post_script_name.contains("Bold"));
+}
+
+#[test]
+fn alias_face_without_unicode_range_still_covers_every_codepoint() {
+    let mut db = FontDatabase::new();
+    db.load_font_data_family("Unranged", DEJAVU_SANS_BOLD.to_vec())
+        .expect("alias without unicode-range");
+    let run = db
+        .shape(&["Unranged"], 400, FontStyle::Normal, 16.0, "a")
+        .expect("shape unranged family");
+    assert_eq!(run.glyphs[0].font, 0);
+    assert!(run.fonts[0].post_script_name.contains("Bold"));
+}
+
+#[test]
 fn duplicate_font_bytes_are_deduplicated_and_aliased() {
     let mut db = FontDatabase::new();
     let bytes = DEJAVU_SANS.to_vec();
