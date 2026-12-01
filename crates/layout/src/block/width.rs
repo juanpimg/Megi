@@ -277,11 +277,47 @@ pub(crate) fn shrink_to_fit_content_width(
 ) -> f32 {
     let (preferred_minimum, preferred_maximum) =
         intrinsic_content_widths(layout_box, cb_width, measurer);
+    // `intrinsic_content_widths` adds this box's own margins, borders and paddings to
+    // its contribution, but the shrink-to-fit target is a *content* width
+    // (CSS 2.2 §10.3.5/§10.3.9): callers subtract those edges from the available
+    // space and the box model adds them back around the content box. Leaving them in
+    // counts every edge twice, so archlinux.org's
+    // `#archnavbarlist li { padding: 0 15px }` advanced 30px too far per item and
+    // wrapped "Download" onto a second navbar row (#live-parity).
+    let own_edges = own_horizontal_edges(layout_box, cb_width);
+    let preferred_minimum = (preferred_minimum - own_edges).max(0.0);
+    let preferred_maximum = (preferred_maximum - own_edges).max(0.0);
     // CSS 2.2 §10.3.5: min(max(preferred minimum width, available width), preferred width).
     available
         .max(preferred_minimum)
         .min(preferred_maximum)
         .max(0.0)
+}
+
+/// The horizontal margins, borders and paddings `intrinsic_content_widths` folds
+/// into a box's own contribution.
+fn own_horizontal_edges(layout_box: &LayoutBox, cb_width: f32) -> f32 {
+    let Some(style) = layout_box.style.as_ref() else {
+        return 0.0;
+    };
+    style.border_width.left
+        + style.border_width.right
+        + resolve_length(
+            style.padding.left,
+            style.calc_lengths.padding_left,
+            cb_width,
+        )
+        + resolve_length(
+            style.padding.right,
+            style.calc_lengths.padding_right,
+            cb_width,
+        )
+        + resolve_length(style.margin.left, style.calc_lengths.margin_left, cb_width)
+        + resolve_length(
+            style.margin.right,
+            style.calc_lengths.margin_right,
+            cb_width,
+        )
 }
 
 #[cfg(test)]

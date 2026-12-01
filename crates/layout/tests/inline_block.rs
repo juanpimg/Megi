@@ -141,3 +141,67 @@ fn test_inline_block_vertical_align_top_anchors_to_line_top() {
     let text = &line.children[1];
     assert!(matches!(text.box_type, BoxType::TextNode(_)));
 }
+
+/// CSS 2.2 §10.3.5/§10.3.9: shrink-to-fit returns the *content* width, so the
+/// margin box of an auto-width inline-block is `text + padding + border + margin`
+/// exactly once. `intrinsic_content_widths` reports an edges-inclusive
+/// contribution, so the shrink-to-fit target must remove this box's own edges —
+/// archlinux.org's `#archnavbarlist li { padding: 0 15px }` was laid out 30px
+/// wider per item, wrapping "Download" onto a second row in the navbar
+/// (#live-parity).
+#[test]
+fn test_inline_block_shrink_to_fit_counts_padding_once() {
+    fn margin_width(padding_left: f32, margin_left: f32) -> f32 {
+        let (mut doc, mut styles, p) = setup();
+        let ib = doc.create_element(Namespace::Html, "span", vec![]);
+        doc.append_child(p, ib);
+        doc.append_text(ib, "Hi");
+        let mut ib_style = inline_block_style();
+        ib_style.padding.left = Length::Px(padding_left);
+        ib_style.margin.left = Length::Px(margin_left);
+        styles.insert(ib, ib_style);
+
+        let tree = layout_tree(&doc, &styles);
+        let p_box = &tree.children[0].children[0];
+        let atomic = &p_box.children[0].children[0];
+        atomic.dimensions.margin_box().width
+    }
+
+    let bare = margin_width(0.0, 0.0);
+    assert!(
+        (margin_width(15.0, 0.0) - bare - 15.0).abs() < 0.001,
+        "padding-left must widen the margin box by exactly 15px"
+    );
+    assert!(
+        (margin_width(0.0, 10.0) - bare - 10.0).abs() < 0.001,
+        "margin-left must widen the margin box by exactly 10px"
+    );
+}
+
+/// The same invariant for a float, which also commits through
+/// `calculate_shrink_to_fit_width` (CSS 2.2 §10.3.5).
+#[test]
+fn test_float_shrink_to_fit_counts_padding_once() {
+    fn margin_width(padding_left: f32) -> f32 {
+        let (mut doc, mut styles, p) = setup();
+        let block = doc.create_element(Namespace::Html, "div", vec![]);
+        doc.append_child(p, block);
+        doc.append_text(block, "Hi");
+        let mut style = ComputedStyle::initial();
+        style.display = Display::Block;
+        style.float = megi_css::Float::Left;
+        style.padding.left = Length::Px(padding_left);
+        styles.insert(block, style);
+
+        let tree = layout_tree(&doc, &styles);
+        let p_box = &tree.children[0].children[0];
+        let floated = &p_box.children[0];
+        floated.dimensions.margin_box().width
+    }
+
+    let bare = margin_width(0.0);
+    assert!(
+        (margin_width(15.0) - bare - 15.0).abs() < 0.001,
+        "a float's padding-left must widen its margin box by exactly 15px"
+    );
+}
