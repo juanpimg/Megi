@@ -298,20 +298,26 @@ render https://www.rust-lang.org www.png --width 1024 --height 768 --json
 render https://blog.rust-lang.org blog.png --width 1024 --height 768 --json
 ```
 
-Cinco corridas intercaladas antes/después por sitio (misma ventana de red,
-mediana; el máximo es la primera corrida con la CDN fría):
+Siete corridas intercaladas antes/después por sitio (misma ventana de red,
+mediana de `timings_us.fonts`; el máximo es la corrida con la CDN más fría):
 
-| Sitio | `timings_us.fonts` antes | después | factor | `total` antes | después |
-|---|---:|---:|---:|---:|---:|
-| www.rust-lang.org | 818.914 (máx 6.856.007) | 479.924 (máx 1.714.962) | **1,71×** | 1.284.170 | 929.978 |
-| blog.rust-lang.org | 919.672 (máx 7.517.445) | 465.830 (máx 1.550.771) | **1,97×** | 2.436.993 | 1.821.619 |
+| Sitio | `fonts` antes | después | factor | `total` antes | después | factor |
+|---|---:|---:|---:|---:|---:|---:|
+| www.rust-lang.org | 883.471 (máx 1.532.058) | **532.925** (máx 704.033) | **1,66×** | 1.402.031 | 1.162.006 | 1,21× |
+| blog.rust-lang.org | 868.933 (máx 1.115.312) | **521.950** (máx 733.286) | **1,66×** | 1.837.461 | 1.371.005 | 1,34× |
 
 `fonts_loaded = 45`, `fonts_failed = 0`, `font_bytes = 698.052`,
 `display_items = 241 / 888` y el md5 del PNG
 (`f875271928634a7a160669f27c4a6b64` / `317c922a65782a49db3414ac8fdcf317`) son
-idénticos antes y después: se paga menos tiempo, no se pinta otra cosa. Con la
-CDN fría la ganancia es 4–4,8× porque el TTFB deja de pagarse 45 veces y se paga
-una vez por oleada.
+idénticos antes y después: se paga menos tiempo, no se pinta otra cosa. Además,
+ni una corrida nueva dispara un aviso de `performance budget`, mientras que las
+antiguas seguían avisando (`total 8.371 ms > 3s`, `styles_pre_script 702 ms > 200ms`).
+
+El TTFB deja de pagarse 45 veces y se paga una vez por oleada, así que la
+ganancia crece con lo fría que esté la CDN: en la misma ventana, la primera
+corrida del binario antiguo con la caché del borde vacía costó
+**6.955.955 / 7.291.903 µs** (www/blog) frente a ≤ 1.182.752 µs de todas las
+corridas nuevas.
 
 El suelo que queda son 4 oleadas × ~120 ms: `load_many` abre una conexión (TLS
 completo) por worker, mientras que el bucle secuencial reutilizaba una conexión
