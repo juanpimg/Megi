@@ -101,10 +101,12 @@ fn select_caret_stays_inside_the_border_box() {
 
 /// Golden generado por el propio pipeline (`render` bin) tras el fix del caret.
 /// Sin el fix, el `::after` queda fuera del borde (rect y=85.6 vs borde y=91.7).
-/// md5 golden: `7387aa25d812c7aa29fa6e389fde1f5f`
-/// (el fixture es idéntico al de `origin/main`; el PNG cambió por el caret y,
-/// después, por el fix de escala em: `ab_glyph::PxScale` es la altura de caja
-/// de la fuente, no el em, así que la tinta se pintaba ~0.88x en DejaVu Sans).
+/// md5 golden: `ad28dad9fbdccc8e53213bd6ee2f672c`
+/// (el fixture es idéntico al de `origin/main`; el PNG cambió por el caret,
+/// después por el fix de escala em: `ab_glyph::PxScale` es la altura de caja
+/// de la fuente, no el em, así que la tinta se pintaba ~0.88x en DejaVu Sans,
+/// y ahora por #2369: los subrayados de la nav usan las métricas `post` de
+/// DejaVu, se acercan ~1.3 px a la baseline y adelgazan de 1.14 px a 1 px).
 #[test]
 fn fixture_png_is_byte_identical_to_golden() {
     let out = render_fixture();
