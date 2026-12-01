@@ -3,6 +3,7 @@
 mod arena_core;
 mod arena_mutations;
 mod arena_traversal;
+mod attribute_limits;
 mod document_insert;
 mod fragment_insertion;
 mod template_child_edges;

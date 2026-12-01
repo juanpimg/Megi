@@ -129,7 +129,14 @@ impl Attribute {
 
 /// Payload specific to `NodeKind::Element`.
 pub const MAX_ATTRIBUTES_PER_ELEMENT: usize = 256;
-pub const MAX_ATTRIBUTE_VALUE_BYTES: usize = 64 * 1024;
+/// Maximum bytes kept for one attribute value (2 MiB).
+///
+/// A single attribute can legitimately carry binary data: `data:` URLs for images/fonts,
+/// and the synthetic `<img src="data:image/svg+xml;base64,…">` that replaces an inline
+/// `<svg>`. The inline-SVG pass accepts up to 1 MiB of serialized markup, whose base64
+/// encoding is ~1.33 MiB, so the old 64 KiB cap silently truncated real pages (sqlite.org
+/// ships 50 KiB pikchr diagrams). Values above this bound are still dropped/truncated.
+pub const MAX_ATTRIBUTE_VALUE_BYTES: usize = 2 * 1024 * 1024;
 
 /// Payload specific to `NodeKind::Element`.
 #[derive(Clone, Debug, PartialEq, Eq)]
