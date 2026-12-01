@@ -47,6 +47,67 @@ fn object_fit_rect(
         drawn_height,
     )
 }
+
+/// Rotates an image by a multiple of 90 degrees for CSS `transform: rotate(...)`.
+/// Returns `None` when the transform is not a pure 90/180/270 rotation.
+fn rotated_image(image: &megi_image::RgbaImage, transform: &megi_css::transform::Transform) -> Option<megi_image::RgbaImage> {
+    // Resolve percentages against the image dimensions (treated as the reference box).
+    let t = transform.resolve(image.width as f32, image.height as f32);
+    let (a, b, c, d) = (t.a, t.b, t.c, t.d);
+    // Check for pure rotation: a≈cos, b≈sin, c≈-sin, d≈cos, e≈0, f≈0.
+    let eps = 1e-3;
+    if t.e.abs() > eps || t.f.abs() > eps {
+        return None; // translation present — layout already handled it
+    }
+    // 0 degrees
+    if (a - 1.0).abs() < eps && b.abs() < eps && c.abs() < eps && (d - 1.0).abs() < eps {
+        return None; // identity, no rotation needed
+    }
+    // 180 degrees
+    if (a + 1.0).abs() < eps && b.abs() < eps && c.abs() < eps && (d + 1.0).abs() < eps {
+        let mut out = vec![0u8; image.data.len()];
+        let w = image.width as usize;
+        let h = image.height as usize;
+        for y in 0..h {
+            for x in 0..w {
+                let src = (y * w + x) * 4;
+                let dst = ((h - 1 - y) * w + (w - 1 - x)) * 4;
+                out[dst..dst + 4].copy_from_slice(&image.data[src..src + 4]);
+            }
+        }
+        return megi_image::RgbaImage::new(image.width, image.height, out).ok();
+    }
+    // 90 degrees clockwise: (x,y) -> (h-1-y, x) => new dimensions (h, w)
+    if a.abs() < eps && (b - 1.0).abs() < eps && (c + 1.0).abs() < eps && d.abs() < eps {
+        let (w, h) = (image.width as usize, image.height as usize);
+        let (nw, nh) = (h as u32, w as u32);
+        let mut out = vec![0u8; nw as usize * nh as usize * 4];
+        for y in 0..h {
+            for x in 0..w {
+                let src = (y * w + x) * 4;
+                let dst = (x * h + (h - 1 - y)) * 4;
+                out[dst..dst + 4].copy_from_slice(&image.data[src..src + 4]);
+            }
+        }
+        return megi_image::RgbaImage::new(nw, nh, out).ok();
+    }
+    // 270 degrees clockwise: (x,y) -> (y, w-1-x) => new dimensions (h, w)
+    if a.abs() < eps && (b + 1.0).abs() < eps && (c - 1.0).abs() < eps && d.abs() < eps {
+        let (w, h) = (image.width as usize, image.height as usize);
+        let (nw, nh) = (h as u32, w as u32);
+        let mut out = vec![0u8; nw as usize * nh as usize * 4];
+        for y in 0..h {
+            for x in 0..w {
+                let src = (y * w + x) * 4;
+                let dst = ((w - 1 - x) * h + y) * 4;
+                out[dst..dst + 4].copy_from_slice(&image.data[src..src + 4]);
+            }
+        }
+        return megi_image::RgbaImage::new(nw, nh, out).ok();
+    }
+    None
+}
+
 /// Emits the paint of a replaced element: its decoded image if available,
 /// otherwise a documented gray placeholder box (CSS 2.2 §10.6.2 intrinsic size
 /// is handled by layout; paint only stretches the bitmap to `content`).
@@ -84,6 +145,19 @@ pub(super) fn paint_replaced_element(
     };
     match image_opt {
         Some(image) if !image.is_empty() => {
+            // Apply CSS transform rotation to the image bitmap (#audit: icons using
+            // rotate(180deg) etc. were painted unrotated). Only pure rotations
+            // are handled here; translate/scale are already in the layout AABB.
+            let transform = layout_box
+                .style
+                .as_ref()
+                .and_then(|s| s.transform);
+            let image = if let Some(t) = transform {
+                rotated_image(image, &t).unwrap_or_else(|| (**image).clone())
+            } else {
+                (**image).clone()
+            };
+            let image = std::sync::Arc::new(image);
             let start = list.len();
             let drawn =
                 object_fit_rect(rect, image.width as f32, image.height as f32, fit, position);
@@ -97,13 +171,13 @@ pub(super) fn paint_replaced_element(
             if fit == megi_css::ObjectFit::Fill {
                 list.push(DisplayItem::Image {
                     rect,
-                    image: std::sync::Arc::clone(image),
+                    image: std::sync::Arc::clone(&image),
                 });
             } else {
                 push_clip_item(list, resources, rect);
                 list.push(DisplayItem::Image {
                     rect: drawn,
-                    image: std::sync::Arc::clone(image),
+                    image: std::sync::Arc::clone(&image),
                 });
                 pop_clip_item(list, resources);
             }
