@@ -15,13 +15,22 @@ pub(crate) enum WideKeyword {
 
 /// Parses a declaration value that is a CSS-wide keyword (case-insensitive).
 pub(crate) fn keyword(value: &str) -> Option<WideKeyword> {
-    match value.trim().to_ascii_lowercase().as_str() {
-        "initial" => Some(WideKeyword::Initial),
-        "inherit" => Some(WideKeyword::Inherit),
-        "unset" => Some(WideKeyword::Unset),
-        "revert" | "revert-layer" => Some(WideKeyword::Revert),
-        _ => None,
-    }
+    let value = value.trim();
+    // Every CSS-wide keyword starts with `i`, `u` or `r`: reject the other 99.9% of
+    // declaration values with a single byte test instead of lowercasing into a new `String`
+    // on the hot per-declaration path.
+    let keyword = match value.as_bytes().first()? | 0x20 {
+        b'i' if value.eq_ignore_ascii_case("initial") => WideKeyword::Initial,
+        b'i' if value.eq_ignore_ascii_case("inherit") => WideKeyword::Inherit,
+        b'u' if value.eq_ignore_ascii_case("unset") => WideKeyword::Unset,
+        b'r' if value.eq_ignore_ascii_case("revert")
+            || value.eq_ignore_ascii_case("revert-layer") =>
+        {
+            WideKeyword::Revert
+        }
+        _ => return None,
+    };
+    Some(keyword)
 }
 
 /// Properties this engine computes by inheriting the parent's value.
@@ -126,14 +135,8 @@ pub(crate) fn apply<T: WideKeywordTarget>(style: &mut T, parent: &T, overrides: 
 }
 
 /// Computes the `overflow` axes (CSS Overflow 3 §3). `overflow` mirrors the inline axis.
-pub(crate) fn overflow_axes(entries: &[(&str, &Declaration)]) -> (Overflow, Overflow, Overflow) {
-    // Local lookup so this module does not depend on `chunk1` (avoids adding it to
-    // the computed-style module cycle).
-    let find = |name: &str| {
-        entries
-            .iter()
-            .find_map(|(key, declaration)| (*key == name).then_some(*declaration))
-    };
+pub(crate) fn overflow_axes(entries: &Declarations<'_>) -> (Overflow, Overflow, Overflow) {
+    let find = |name: &str| entries.get(name);
     let overflow_x = find("overflow-x")
         .and_then(|declaration| Overflow::parse(declaration.raw_value.trim()))
         .unwrap_or(Overflow::Visible);
