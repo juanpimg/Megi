@@ -79,9 +79,10 @@ mod ui_event_forwarding_tests {
         let enter = host_keydown_event(
             megi_webview::render::HostEventTarget::FormControl(3),
             &Key::Named(NamedKey::Enter),
-            false,
-            true,
-            false,
+            KeyModifiers {
+                shift: true,
+                ..KeyModifiers::default()
+            },
         )
         .expect("enter keydown");
         assert_eq!(enter.event_type, "keydown");
@@ -103,9 +104,11 @@ mod ui_event_forwarding_tests {
         let letter = host_keydown_event(
             megi_webview::render::HostEventTarget::Focused,
             &Key::Character("a".into()),
-            true,
-            false,
-            true,
+            KeyModifiers {
+                ctrl: true,
+                alt: true,
+                ..KeyModifiers::default()
+            },
         )
         .expect("letter keydown");
         assert_eq!(
