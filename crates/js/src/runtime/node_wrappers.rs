@@ -206,6 +206,16 @@ pub(crate) fn node_wrapper(context: &mut Context, handle: u32) -> JsResult<JsVal
         })
         .flatten()
     });
+    // WHATWG HTML §4.11.3: `content` is the readonly template-contents `DocumentFragment`
+    // of `HTMLTemplateElement` only. The flat table installs it on every wrapper, so any
+    // other element got a getter-only `content`: `meta.content = "…"` threw
+    // `TypeError: cannot set non-writable property: content` inside strict-mode modules
+    // (GitHub's `react-core` writes `n.content = e`), while browsers treat
+    // `div.content = "…"` as an ordinary expando.
+    let is_template_element = element_name.as_deref() == Some("template");
+    if !is_template_element {
+        let _ = wrapper.delete_property_or_throw(js_string!("content"), context);
+    }
     let is_text = node_id
         .and_then(|id| {
             with_context_host(context, |host| {
