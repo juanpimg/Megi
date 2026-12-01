@@ -6,7 +6,8 @@
 //! `background-image` so data URIs behave identically in both properties.
 
 use super::Declarations;
-use super::parse::parse_image_value;
+use super::parse::{parse_gradient_component, parse_image_value};
+use crate::properties::values::Gradient;
 
 /// Returns the raw (unresolved) mask image URL of this style, if any.
 ///
@@ -19,6 +20,28 @@ pub(crate) fn compute_mask_image(entries: &Declarations<'_>) -> Option<String> {
     standard
         .or(prefixed)
         .and_then(|declaration| parse_image_value(&declaration.raw_value))
+}
+
+/// Returns the first `mask-image` gradient, if the value is a gradient.
+///
+/// CSS Masking 1 §6.1 allows `<image>#`; the first layer is used, matching the
+/// single-URL limitation documented above. The prefixed alias is accepted too.
+pub(crate) fn compute_mask_gradient(
+    entries: &Declarations<'_>,
+    font_size: f32,
+    root_font_size: f32,
+    current_color: crate::Color,
+) -> Option<std::sync::Arc<Gradient>> {
+    let declaration = entries
+        .get("mask-image")
+        .or_else(|| entries.get("-webkit-mask-image"))?;
+    let layers = crate::properties::split_top_level_commas(&declaration.raw_value);
+    let first = layers
+        .first()
+        .map(|layer| layer.trim())
+        .filter(|layer| !layer.is_empty())?;
+    parse_gradient_component(first, font_size, root_font_size, current_color)
+        .map(std::sync::Arc::new)
 }
 
 #[cfg(test)]

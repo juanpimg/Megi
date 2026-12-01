@@ -128,6 +128,13 @@ degrada son los presupuestos de tiempo y los avisos de recursos, no la estructur
   `https://archlinux.org/static/archlinux_common_style/archlogo.svg` → 200
   `image/svg+xml`, 10609 B). Además la fecha de la noticia se superpone al titular
   (`archweb.css:432-436 #news .timestamp { float: right; margin: -1.8em .5em 0 0 }`).
+
+  **Actualización (2026-12-01)**: el `url()` relativo ya se resuelve contra la hoja
+  que lo declara (`crates/render/src/pipeline/css_urls.rs`), no contra el documento.
+  Render release de `archlinux.org`: `background_images_loaded=1`,
+  `background_images_failed=0`, sin el aviso de formato desconocido. Regresión en
+  `crates/render/tests/external_css_url_tests.rs` y fixture
+  `tests/fixtures/render/external_css_url/`.
 - **jim_nielsen** (115 el → 63 cajas): el contenido está, pero solo se ven 3-4
   entradas y la lupa se monta sobre el borde inferior del campo de búsqueda;
   4 warnings de `virtual-time budget exhausted`.

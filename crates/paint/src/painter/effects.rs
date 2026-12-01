@@ -191,7 +191,7 @@ pub(super) fn inline_filtered_solid(layout_box: &LayoutBox) -> Option<Color> {
         || style
             .background_layers
             .iter()
-            .any(|layer| layer.mask_image.is_some())
+            .any(|layer| layer.mask_image.is_some() || layer.mask_gradient.is_some())
         || style.background_geometry_explicit
         || !style.box_shadows.is_empty()
         || !style.border_radius.is_zero()
