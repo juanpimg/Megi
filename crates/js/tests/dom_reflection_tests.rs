@@ -121,3 +121,27 @@ fn reflected_setters_run_attribute_changed_callback() {
         "HTML §4.13.5 step 5: reflected setters fire attributeChangedCallback like setAttribute: {out}"
     );
 }
+
+/// WHATWG DOM §4.9: `tagName` and `localName` live on `Element`, so a `Text`, `Comment`,
+/// `DocumentFragment` or `Document` node answers `undefined` — it does not have the
+/// property at all. Answering `""` instead makes feature probes such as
+/// `typeof node.tagName === 'string'` take the element branch on non-elements.
+#[test]
+fn non_element_nodes_do_not_expose_tag_name_or_local_name() {
+    let mut runtime = JsRuntime::new().expect("runtime");
+    let out = eval(
+        &mut runtime,
+        "var text = document.createTextNode('x');
+         var comment = document.createComment('c');
+         var fragment = document.createDocumentFragment();
+         var documentNode = document.documentElement.parentNode;
+         var element = document.createElement('div');
+         [typeof text.tagName, typeof text.localName, typeof comment.tagName,
+          typeof fragment.localName, typeof documentNode.tagName,
+          typeof element.tagName, element.localName].join('|')",
+    );
+    assert_eq!(
+        out, "undefined|undefined|undefined|undefined|undefined|string|div",
+        "DOM §4.9: tagName/localName exist only on Element: {out}"
+    );
+}

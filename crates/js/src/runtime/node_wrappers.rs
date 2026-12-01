@@ -146,6 +146,12 @@ pub(crate) fn node_wrapper(context: &mut Context, handle: u32) -> JsResult<JsVal
     let _ = wrapper.delete_property_or_throw(js_string!("attachShadow"), context);
     if !is_element {
         let _ = wrapper.delete_property_or_throw(js_string!("shadowRoot"), context);
+        // WHATWG DOM §4.9: `tagName` and `localName` are `Element` attributes, so a
+        // Text/Comment/Doctype/Fragment/Document wrapper must not answer them at all
+        // (`typeof textNode.tagName === "undefined"`), not with an empty string.
+        for name in ["tagName", "localName"] {
+            let _ = wrapper.delete_property_or_throw(js_string!(name), context);
+        }
     }
     // CSSOM §3.1: `adoptedStyleSheets` belongs to ShadowRoot (the document exposes
     // its own copy on the `document` object), so element/text wrappers must not
