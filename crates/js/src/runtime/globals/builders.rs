@@ -46,6 +46,57 @@ pub(crate) fn build_navigator(context: &mut Context) -> JsObject {
 
 /// Builds the `crypto` host object.
 pub(crate) fn build_crypto(context: &mut Context) -> JsObject {
+    // Web Crypto §14: `crypto.subtle` is a SubtleCrypto. Full digest/encrypt/etc.
+    // are out of scope; expose a stub whose methods return rejected promises so
+    // bundles that feature-detect or call it keep running.
+    let subtle = {
+        let mut init = ObjectInitializer::new(context);
+        for name in [
+            "digest",
+            "encrypt",
+            "decrypt",
+            "sign",
+            "verify",
+            "generateKey",
+            "deriveKey",
+            "deriveBits",
+            "importKey",
+            "exportKey",
+            "wrapKey",
+            "unwrapKey",
+        ] {
+            let method_name = name;
+            init.function(
+                native(move |_this, _args, context| {
+                    let mut init = ObjectInitializer::new(context);
+                    init.function(
+                        native(|_this, args, context| {
+                            if let Some(cb) = args.get(1).and_then(|v| v.as_callable()) {
+                                let _ = cb.call(
+                                    &JsValue::undefined(),
+                                    &[JsValue::from(js_string!("NotSupportedError"))],
+                                    context,
+                                );
+                            } else if let Some(cb) = args.first().and_then(|v| v.as_callable()) {
+                                let _ = cb.call(
+                                    &JsValue::undefined(),
+                                    &[JsValue::from(js_string!("NotSupportedError"))],
+                                    context,
+                                );
+                            }
+                            Ok(JsValue::undefined())
+                        }),
+                        js_string!("then"),
+                        2,
+                    );
+                    Ok(JsValue::from(init.build()))
+                }),
+                js_string!(method_name),
+                1,
+            );
+        }
+        init.build()
+    };
     let mut init = ObjectInitializer::new(context);
     init.function(
         native(|_this, args, context| {
@@ -99,6 +150,11 @@ pub(crate) fn build_crypto(context: &mut Context) -> JsObject {
         }),
         js_string!("randomUUID"),
         0,
+    );
+    init.property(
+        js_string!("subtle"),
+        JsValue::from(subtle),
+        Attribute::all(),
     );
     init.build()
 }
