@@ -129,8 +129,64 @@ pub(crate) fn node_list(context: &mut Context, nodes: Vec<NodeId>) -> JsResult<J
         false,
         context,
     );
+    let _ = object.set(
+        js_string!("namedItem"),
+        JsValue::from(accessor_fn(context, node_list_named_item)),
+        false,
+        context,
+    );
     Ok(JsValue::from(object.clone()))
 }
+
+/// `namedItem(name)`: first element whose `id` or `name` matches.
+pub(crate) fn node_list_named_item(
+    this: &JsValue,
+    args: &[JsValue],
+    context: &mut Context,
+) -> JsResult<JsValue> {
+    let name = arg_string(args, 0, context)?;
+    let object = this
+        .as_object()
+        .ok_or_else(|| js_error("invalid NodeList receiver"))?;
+    let length = object
+        .get(js_string!("__megi_node_list_length"), context)
+        .ok()
+        .and_then(|value| value.as_number())
+        .unwrap_or(0.0) as usize;
+    for index in 0..length {
+        let value = object
+            .get(js_string!(index.to_string()), context)
+            .map_err(|error| js_error(error.to_string()))?;
+        if let Some(node_obj) = value.as_object() {
+            let mut get_attr = |attr: &str| -> String {
+                let from_attr = node_obj
+                    .get(js_string!("getAttribute"), context)
+                    .ok()
+                    .and_then(|v| v.as_callable())
+                    .and_then(|f| f.call(&JsValue::from(node_obj.clone()), &[JsValue::from(js_string!(attr))], context).ok())
+                    .and_then(|v| v.as_string())
+                    .map(|s| s.to_std_string_escaped())
+                    .unwrap_or_default();
+                if !from_attr.is_empty() {
+                    return from_attr;
+                }
+                node_obj
+                    .get(js_string!(attr), context)
+                    .ok()
+                    .and_then(|v| v.as_string())
+                    .map(|s| s.to_std_string_escaped())
+                    .unwrap_or_default()
+            };
+            let id = get_attr("id");
+            let name_attr = get_attr("name");
+            if id == name || name_attr == name {
+                return Ok(value);
+            }
+        }
+    }
+    Ok(JsValue::null())
+}
+
 
 pub(crate) fn node_list_item(
     this: &JsValue,
