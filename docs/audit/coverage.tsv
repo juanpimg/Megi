@@ -136,7 +136,7 @@ crates/browser/src/ipc/cookie_policy.rs	119	src	F2	issue-2308	2026-11-25	covered
 crates/browser/src/ipc/envelope_tests.rs	177	src	F2	issue-2308	2026-11-25	covered	#2308	re-read during validated envelope wiring
 crates/browser/src/ipc/file_grant.rs	114	src	F2	issue-2308	2026-11-25	covered	#2308	re-read during validated envelope wiring
 crates/browser/src/ipc/navigation_tests.rs	236	src	F2	issue-batch	2026-11-30	covered	#2384,#2385,#2392	
-crates/browser/src/ipc/options.rs	436	src	F2	issue-2308	2026-11-25	covered	#2308	re-read during validated envelope wiring
+crates/browser/src/ipc/options.rs	442	src	F2	issue-2308	2026-11-25	covered	#2308	re-read during validated envelope wiring
 crates/browser/src/ipc/process.rs	454	src	F2	issue-2308	2026-11-25	covered	#2308	re-read during validated envelope wiring
 crates/browser/src/ipc/process_pool.rs	422	src	F2	issue-2308	2026-11-25	covered	#2308	re-read during validated envelope wiring
 crates/browser/src/ipc/process_pool_tests.rs	131	src	F2	issue-2308	2026-11-25	covered	#2308	re-read during validated envelope wiring
@@ -1288,12 +1288,12 @@ crates/render/src/dom_summary.rs	155	src	F2	opencode-agent	2026-11-24	covered	#2
 crates/render/src/error.rs	135	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/src/frames.rs	427	src	F2	lead	2026-11-27	covered	ENGINE-IFRAME-SCALE	re-read after iframe scale fix
 crates/render/src/images.rs	43	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/render/src/images/load.rs	324	src	F2	integrate-hn-images	2026-11-25	covered	#M9-IMAGE,WP-SITE-hn,WP-5.11	re-read after warm-pool fix and inline-SVG spacer exemption
+crates/render/src/images/load.rs	333	src	F2	integrate-hn-images	2026-11-25	covered	#M9-IMAGE,WP-SITE-hn,WP-5.11	re-read after warm-pool fix and inline-SVG spacer exemption
 crates/render/src/images/selection.rs	327	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/render/src/images/sources.rs	142	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/render/src/images/sources.rs	184	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/src/images/tests.rs	177	src	F2	perf-hn-images	2026-11-25	covered	#M9-IMAGE,WP-SITE-hn	re-read after warm-pool image batch fix (kept dedup audit)
-crates/render/src/images/types.rs	84	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/render/src/inline_svg.rs	304	src	F2	lead	2026-11-26	covered	SVG-EXTERNAL-COLOR	read during external currentColor merge review
+crates/render/src/images/types.rs	91	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/render/src/inline_svg.rs	308	src	F2	lead	2026-11-26	covered	SVG-EXTERNAL-COLOR	read during external currentColor merge review
 crates/render/src/inline_svg/current_color.rs	225	src	F2	jp	2026-11-27	covered	#2374	UTF-8 boundary fix and unit tests re-read
 crates/render/src/lib.rs	311	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	read after remote UI favicon and audit index merge
 crates/render/src/main.rs	421	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
@@ -1301,20 +1301,22 @@ crates/render/src/offline_demo.rs	183	src	F2	lead	2026-11-25	covered	M4#6 offlin
 crates/render/src/pipeline/budget.rs	133	src	F2	jquery-fix	2026-11-21	covered	#upstream	re-read
 crates/render/src/pipeline/final_stage.rs	399	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
 crates/render/src/pipeline/imports.rs	460	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/render/src/pipeline/options.rs	487	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
-crates/render/src/pipeline/output.rs	231	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/render/src/pipeline/resources.rs	281	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	read during external currentColor merge review
+crates/render/src/pipeline/options.rs	498	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
+crates/render/src/pipeline/output.rs	237	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/render/src/pipeline/resources.rs	282	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	read during external currentColor merge review
 crates/render/src/pipeline/script.rs	458	src	F2	lead	2026-11-26	covered	HERO-CTA-WIKI-HEADER-MERGE	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
 crates/render/src/pipeline/state.rs	408	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/src/pipeline/state_stylesheet_text.rs	77	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/src/pipeline/styles.rs	495	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	re-read after inline-block/img positioning fixes; golden regenerated
 crates/render/src/pipeline/svg.rs	225	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/src/pipeline/url.rs	394	src	F2	integrate-perf-styles	2026-11-25	covered	WP-SITE-wikipedia,WP-SITE-rust	re-read full file after pooling integration rebase
-crates/render/src/scripts.rs	108	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/render/src/scripts.rs	110	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/src/scripts/classic.rs	497	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	Re-read after doc-comment lint fix
 crates/render/src/scripts/event_loop.rs	311	src	F2	jp-agent	2026-11-30	covered	#2330/#2340/#2367/#2376	final formatted state, gates green
-crates/render/src/scripts/execution.rs	240	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/render/src/scripts/execution.rs	244	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/src/scripts/lifecycle.rs	268	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/render/src/scripts/module_path.rs	498	src	F2	lead	2026-12-01	covered	MODULE-PATH-SVG-BUDGET	read during render conformance merge
+crates/render/src/scripts/module_path_tests.rs	213	src	F2	lead	2026-12-01	covered	MODULE-PATH-SVG-BUDGET	read during render conformance merge
 crates/render/src/scripts/modules.rs	249	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/src/scripts/network.rs	472	src	F2	roadmap-analysis	2026-11-27	covered	#2375	Re-read: install_network_providers now installs the WebSocket provider outside the enable_workers gate; regression test websocket_provider_installed_when_workers_disabled added
 crates/render/src/scripts/providers.rs	295	src	F2	lead	2026-11-26	covered	HERO-CTA-WIKI-HEADER-MERGE	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
@@ -1390,7 +1392,8 @@ crates/render/tests/import_media_tests/imports.rs	159	test	F1	wave-max-mod	2026-
 crates/render/tests/import_media_tests/main.rs	10	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/tests/import_media_tests/media.rs	87	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/tests/import_media_tests/showcase.rs	94	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/render/tests/inline_svg_tests.rs	436	test	F1	lead	2026-11-26	covered	SVG-EXTERNAL-COLOR	read during external currentColor merge review
+crates/render/tests/inline_svg_budget_tests.rs	151	test	F1	lead	2026-12-01	covered	MODULE-PATH-SVG-BUDGET	read during render conformance merge
+crates/render/tests/inline_svg_tests.rs	459	test	F1	lead	2026-11-26	covered	SVG-EXTERNAL-COLOR	read during external currentColor merge review
 crates/render/tests/jpeg_gif_tests.rs	69	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/tests/js_corpus_tests.rs	257	test	F1	jp	2026-11-27	covered	#2320	offline corpus with binding/semantic gate reviewed
 crates/render/tests/js_geometry_tests.rs	72	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -2586,7 +2589,7 @@ tools/png_check.py	369	tool	F3	waveF3	2026-11-17	covered	#1391-#1403
 tools/production_gate.py	413	tool	F3	antigravity	2026-11-30	covered	M9#4	production acceptance gate (10 real artifact bars, --check-allowlists, deterministic dashboard); read in full and verified
 tools/progress_render.py	472	tool	F3	jp	2026-11-25	covered	#2290	re-read after manifest duplicate-wpt fix
 tools/progress_stats.py	322	tool	F3	jp	2026-11-25	covered	#2290	re-read after triage-r40 robustness fix
-tools/real_site_check.py	380	tool	F3	jp	2026-11-25	covered	#2290	
+tools/real_site_check.py	469	tool	F3	jp	2026-11-25	covered	#2290	
 tools/render_fixture.sh	130	tool	F3	lead	2026-11-25	covered	M6-WEBGL-SOFTWARE	
 tools/soak_fuzz.sh	166	tool	F3	soak-fix	2026-11-24	covered	CI-SOAK-IPC-NET-TARGETS	
 tools/test262_gate.py	208	tool	F3	subagent	2026-11-26	covered		read report/gate/stats projection; stdlib only
@@ -2658,7 +2661,7 @@ tools/test_inspector.py	291	tool	F3	waveF3	2026-11-17	covered	#1391-#1403
 tools/test_perf_measurer_doc.py	61	tool	F3	jquery-fix	2026-11-21	covered	#upstream	re-read
 tools/test_png_check.py	138	tool	F3	waveF3	2026-11-17	covered	#1391-#1403	
 tools/test_production_gate.py	221	tool	F3	antigravity	2026-11-30	covered	M9#4	unit/contract tests for production_gate (5 passed); read in full and verified
-tools/test_real_site_check.py	572	tool	F3	jp	2026-11-25	covered	#2290	
+tools/test_real_site_check.py	680	tool	F3	jp	2026-11-25	covered	#2290	
 tools/test_release_workflow.py	99	tool	F3	recon-metrics	2026-11-24	covered	WP-M0-RELEASE-VERIFY-SIGN	static workflow test reviewed
 tools/test_soak_fuzz.py	146	tool	F3	juanpimg	2026-11-20	covered	#1833	soak rotation regression tests
 tools/test_test262_report.py	169	tool	F3	subagent	2026-11-26	covered		read new unit tests
