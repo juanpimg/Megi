@@ -1169,7 +1169,7 @@ crates/css/src/calc/parser.rs	350	src	F2	jp-agent	2026-11-30	covered	#2321-#2381
 crates/css/src/calc/tests.rs	96	src	F2	wave3-css	2026-11-21	covered	#1669,#1739,#1835	re-read
 crates/css/src/cascade.rs	183	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	read during CI tools gate fix
 crates/css/src/cascade/chunk1.rs	196	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	read after presentational-hint changes
-crates/css/src/cascade/chunk1/presentational.rs	347	src	F2	jp-agent	2026-12-01	covered	#2370 bidi/vertical	legacy table cellspacing/cellpadding presentational hints
+crates/css/src/cascade/chunk1/presentational.rs	424	src	F2	jp-agent	2026-12-01	covered	#2370 bidi/vertical	legacy table cellspacing/cellpadding presentational hints
 crates/css/src/cascade/chunk2.rs	467	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	read after presentational-hint changes
 crates/css/src/cascade/chunk2/nesting.rs	127	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	
 crates/css/src/cascade/chunk2/supports.rs	481	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	Read 195-line evaluator; TDD 6 tests green
@@ -1272,7 +1272,7 @@ crates/css/tests/animation_transform.rs	68	test	F1	jp-agent	2026-11-30	covered	#
 crates/css/tests/background_clip_prefixed.rs	69	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/css/tests/border_spacing_panic.rs	29	test	F1	wave3-merge	2026-11-21	covered	#upstream	re-read
 crates/css/tests/calc_lengths.rs	365	test	F1	lead	2026-11-26	covered	REMOTE-CSS-CALC-MERGE	read during CI tools gate fix
-crates/css/tests/cascade_core.rs	489	test	F1	subagent	2026-11-25	covered	presentational-hints	read after presentational-hint changes
+crates/css/tests/cascade_core.rs	467	test	F1	subagent	2026-11-25	covered	presentational-hints	read after presentational-hint changes
 crates/css/tests/cascade_layers.rs	251	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/css/tests/color4/common.rs	17	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/css/tests/color4/main.rs	6	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -1294,6 +1294,7 @@ crates/css/tests/numeric_ranges.rs	189	test	F1	fix-rem	2026-11-20	covered	#1884	
 crates/css/tests/overflow_axes.rs	61	test	F1	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	
 crates/css/tests/parallel_style_tests.rs	160	test	F1	antigravity	2026-11-30	covered		
 crates/css/tests/parser_depth.rs	68	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/css/tests/presentational_valign.rs	46	test	F1	opencode-agent	2026-12-02	covered	visual parity	valign presentational hint
 crates/css/tests/proptest_css.proptest-regressions	0	generated	-			exempt		not read line by line: generated
 crates/css/tests/proptest_css.rs	178	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/css/tests/pseudo_elements.rs	155	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -2579,6 +2580,7 @@ docs/ACCESSIBILITY-STRATEGY.md	33	docs	F3	juanpimg	2026-11-20	covered	upstream f
 docs/AGENT-INDEX.md	125	docs	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	depth inventory refresh and status numbers
 docs/AI-QUICKSTART.md	86	docs	F3	conformance-allowlist	2026-11-25	covered	WP-WPT-ORDER	re-read after parse-error source-order fix and allowlist removal
 docs/ARCHITECTURE.md	237	docs	F3	lead	2026-11-26	covered	MILESTONE-WP-GATES-REMOTE	re-read during remote gate reconciliation
+docs/AUDIT-PLAN.md	402	docs	F3	opencode-agent	2026-12-02	covered	visual parity	valign presentational hint
 docs/AVIF-STRATEGY.md	32	docs	F3	esm-merge	2026-11-24	covered	#upstream	re-read
 docs/BROTLI-STRATEGY.md	32	docs	F3	juanpimg	2026-11-20	covered	#2032 ADR-003	upstream architecture doc, read before marking
 docs/CANVAS-OPS-BOUNDARY.md	61	docs	F3	arch-agent	2026-11-25	covered	ADR-006	ADR note read before marking
@@ -2604,6 +2606,8 @@ docs/adr/2026-11-24-webgl-strategy.md	59	docs	F3	opencode-agent	2026-11-25	cover
 docs/architecture-baseline.json	110	docs	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	documentation aligned
 docs/architecture-deps.toml	46	docs	F3	jquery-fix	2026-11-21	covered	#upstream	re-read
 docs/audit/FINDINGS.md	254	docs	F3	wave-max-mod	2026-11-19	covered	#modular-docs	documentation aligned
+docs/audit/INVENTORY.md	135	docs	F3	opencode-agent	2026-12-02	covered	visual parity	valign presentational hint
+docs/audit/LEDGER.tsv	77	docs	F3	opencode-agent	2026-12-02	covered	visual parity	valign presentational hint
 docs/audit/LINE_BY_LINE-RESULTS.md	170	docs	F3	opencode-agent	2026-11-26	covered	#audit	re-read after adding second audit pass
 docs/audit/README.md	102	docs	F3	wave-max-mod	2026-11-19	covered	#modular-docs	documentation aligned
 docs/audit/coverage.tsv	0	generated	-			exempt		not read line by line: generated

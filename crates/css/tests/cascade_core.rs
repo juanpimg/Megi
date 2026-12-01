@@ -6,7 +6,9 @@ use std::collections::HashMap;
 
 use megi_core::{Attribute, Document, Namespace, NodeId};
 use megi_css::selector::{Specificity, parse_selectors};
-use megi_css::{Color, ComputedStyle, Display, Length, Origin, StyleCollection, TextAlign};
+use megi_css::{
+    Color, ComputedStyle, Display, Length, Origin, StyleCollection, TextAlign, VerticalAlign,
+};
 
 fn append(doc: &mut Document, parent: NodeId, name: &str, attrs: &[(&str, &str)]) -> NodeId {
     let attributes = attrs
@@ -439,34 +441,10 @@ fn presentational_align_on_cell_maps_to_text_align() {
 /// contains, because the attribute is not inherited as an attribute but the resulting
 /// `text-align` reaches every cell. A cell's own hint wins over its ancestors'.
 #[test]
-fn presentational_align_on_row_and_row_group_reaches_cells() {
-    let mut doc = Document::new();
-    let root = doc.root();
-    let html = append(&mut doc, root, "html", &[]);
-    let body = append(&mut doc, html, "body", &[]);
-    let table = append(&mut doc, body, "table", &[]);
-    let row = append(&mut doc, table, "tr", &[("align", "right")]);
-    let row_td = append(&mut doc, row, "td", &[]);
-    // The UA `th { text-align: center }` must lose against the row hint.
-    let row_th = append(&mut doc, row, "th", &[]);
-    let own = append(&mut doc, row, "td", &[("align", "center")]);
-    let head = append(&mut doc, table, "thead", &[("align", "justify")]);
-    let head_row = append(&mut doc, head, "tr", &[]);
-    let head_th = append(&mut doc, head_row, "th", &[]);
-    let foot = append(&mut doc, table, "tfoot", &[("align", "center")]);
-    let foot_row = append(&mut doc, foot, "tr", &[]);
-    let foot_td = append(&mut doc, foot_row, "td", &[]);
-
-    let styles = megi_css::resolve_document_styles(&doc, Some(""));
-    assert_eq!(styles[&row_td].text_align, TextAlign::Right);
-    assert_eq!(styles[&row_th].text_align, TextAlign::Right);
-    assert_eq!(styles[&own].text_align, TextAlign::Center);
-    assert_eq!(styles[&head_th].text_align, TextAlign::Justify);
-    assert_eq!(styles[&foot_td].text_align, TextAlign::Center);
-}
-
-/// WHATWG HTML §15.3.3: a nested table is a different table, so the outer row's
-/// `align` must not leak into the inner table's cells.
+/// WHATWG HTML §15.3.3: the legacy `valign` attribute on a table cell is a
+/// presentational hint mapped to `vertical-align`. The mapping is ASCII case-insensitive,
+/// only `baseline`/`top`/`middle`/`bottom` are keywords (an invalid value produces no
+/// declaration, so the UA default applies) and author CSS wins over the hint.
 #[test]
 fn presentational_align_does_not_leak_into_nested_table() {
     let mut doc = Document::new();

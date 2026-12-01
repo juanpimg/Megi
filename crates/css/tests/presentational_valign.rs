@@ -1,0 +1,46 @@
+use megi_core::{Attribute, Document, Namespace, NodeId};
+use megi_css::{ComputedStyle, Origin, VerticalAlign, resolve_document_styles};
+
+fn append(doc: &mut Document, parent: NodeId, name: &str, attrs: &[(&str, &str)]) -> NodeId {
+    let attributes = attrs
+        .iter()
+        .map(|(key, value)| Attribute::new(*key, *value))
+        .collect();
+    let node = doc.create_element(Namespace::Html, name, attributes);
+    doc.append_child(parent, node);
+    node
+}
+
+/// WHATWG HTML §15.3.3: the legacy `valign` attribute on a table cell is a
+/// presentational hint mapped to `vertical-align`. The mapping is ASCII case-insensitive,
+/// only `baseline`/`top`/`middle`/`bottom` are keywords (an invalid value produces no
+/// declaration, so the UA default applies) and author CSS wins over the hint.
+#[test]
+fn presentational_valign_on_cell_maps_to_vertical_align() {
+    let mut doc = Document::new();
+    let root = doc.root();
+    let html = append(&mut doc, root, "html", &[]);
+    let body = append(&mut doc, html, "body", &[]);
+    let table = append(&mut doc, body, "table", &[]);
+    let row = append(&mut doc, table, "tr", &[]);
+    let top = append(&mut doc, row, "td", &[("valign", "top")]);
+    let upper = append(&mut doc, row, "td", &[("valign", "MIDDLE")]);
+    let bottom = append(&mut doc, row, "th", &[("valign", "bottom")]);
+    let baseline = append(&mut doc, row, "td", &[("valign", "baseline")]);
+    let invalid = append(&mut doc, row, "td", &[("valign", "foo")]);
+    let authored = append(
+        &mut doc,
+        row,
+        "td",
+        &[("valign", "top"), ("class", "authored")],
+    );
+
+    let styles =
+        megi_css::resolve_document_styles(&doc, Some(".authored { vertical-align: bottom; }"));
+    assert_eq!(styles[&top].vertical_align, VerticalAlign::Top);
+    assert_eq!(styles[&upper].vertical_align, VerticalAlign::Middle);
+    assert_eq!(styles[&bottom].vertical_align, VerticalAlign::Bottom);
+    assert_eq!(styles[&baseline].vertical_align, VerticalAlign::Baseline);
+    assert_eq!(styles[&invalid].vertical_align, VerticalAlign::Baseline);
+    assert_eq!(styles[&authored].vertical_align, VerticalAlign::Bottom);
+}

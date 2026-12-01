@@ -1,1 +1,77 @@
 id	crate	file:line	category	severity	description	evidence	status
+CORE-P0-1	html	crates/html/src/tree_builder/fragment.rs	crash	P0	Panic in fragment parser from byte-slice of context element + wipe Document (#1444/#1454)	CORE-PLATFORM-FINDINGS §2	open
+CORE-P0-4	render	crates/render/src/inline_svg/current_color.rs:66	crash	P0	UTF-8 byte slice in inline SVG current_color (#2374)	CORE-PLATFORM-FINDINGS §8	open
+NET-P0-1	net	crates/ (grep 0)	security	P0	COOP/COEP/CORP not implemented anywhere	NETWORK-SECURITY-FINDINGS §10.2	open
+NET-P0-2	net	crates/ (grep 0)	security	P0	Permissions-Policy not implemented	NETWORK-SECURITY-FINDINGS §10.3	open
+CORE-P1-1	core	crates/core/src/query/mutation.rs:57	correctness	P1	insertBefore(node,node) does not relocate (#2316)	CORE-PLATFORM-FINDINGS §1	open
+CORE-P1-2	core	crates/core/src/node.rs:219	correctness	P1	Namespaced attributes invisible to getAttribute/hasAttribute (#2317)	CORE-PLATFORM-FINDINGS §1	open
+CORE-P1-3	core	crates/core/src/query/text.rs:108	correctness	P1	textContent of template exposes inert content (#2320)	CORE-PLATFORM-FINDINGS §1	open
+CORE-P1-4	html	crates/html/src/tree_builder/dispatch.rs:300	correctness	P1	Unclosed script executes at EOF (#2315)	CORE-PLATFORM-FINDINGS §2	open
+CORE-P1-5	html	crates/html/src/tree_builder/quirks.rs:34	correctness	P1	Empty System ID misclassifies quirks mode (#2319)	CORE-PLATFORM-FINDINGS §2	open
+CORE-P1-6	css	crates/css/src/cascade/chunk2.rs:232	correctness	P1	CSS Nesting parsed but never cascaded (#2321)	CORE-PLATFORM-FINDINGS §3	open
+CORE-P1-7	css	crates/css/src/shorthand/chunk1.rs:66	correctness	P1	all: unset and CSS-wide initial/unset not computed (#2323)	CORE-PLATFORM-FINDINGS §3	open
+CORE-P1-8	css	crates/css/src/parser/chunk2.rs:334	correctness	P1	@import layer/supports discarded (#2324)	CORE-PLATFORM-FINDINGS §3	open
+CORE-P1-9	css	crates/css/src/properties/values/length.rs:40	correctness	P1	Missing length units (#2325)	CORE-PLATFORM-FINDINGS §3	open
+CORE-P1-10	css	crates/css/src/parser/chunk2.rs:181	correctness	P1	@font-face unicode-range ignored (#2326)	CORE-PLATFORM-FINDINGS §3	open
+CORE-P1-11	css	crates/css/src/properties/computed/chunk3.rs:326	correctness	P1	overflow-x/y not computed (#2327)	CORE-PLATFORM-FINDINGS §3	open
+CORE-P1-12	css	crates/css/src/media/chunk2.rs:167	correctness	P1	prefers-reduced-motion always false (#2328)	CORE-PLATFORM-FINDINGS §3	open
+CORE-P1-13	css	crates/css/src/cascade/chunk2/supports.rs:174	correctness	P1	@supports accepts invalid values (#2329)	CORE-PLATFORM-FINDINGS §3	open
+CORE-P1-14	css	crates/css/src/animation_runtime/chunk1.rs:317	correctness	P1	transform not animable (#2330)	CORE-PLATFORM-FINDINGS §3	open
+CORE-P1-15	css	crates/css/src/cascade/chunk6.rs:9	correctness	P1	Inherited animations don't re-inherit (#2331)	CORE-PLATFORM-FINDINGS §3	open
+CORE-P1-16	layout	crates/layout/src/flex/layout.rs:24	correctness	P1	flex-wrap: wrap-reverse no-op (#2345)	CORE-PLATFORM-FINDINGS §4	open
+CORE-P1-17	layout	crates/layout/src/tree_builder/box_for_node.rs:215-226	correctness	P1	Nested display:contents phantom box (#2346)	CORE-PLATFORM-FINDINGS §4	open
+CORE-P1-18	layout	crates/layout/src/grid/names.rs:102-115	correctness	P1	Grid named area without suffix won't resolve (#2347)	CORE-PLATFORM-FINDINGS §4	open
+CORE-P1-19	layout	crates/layout/src/block/absolute.rs:163-193	correctness	P1	Over-constrained absolute ignores right in RTL (#2348)	CORE-PLATFORM-FINDINGS §4	open
+CORE-P1-20	layout	crates/layout/src/flex/helpers.rs:266-285	correctness	P1	flex-grow subtracts minima from all items (#2349)	CORE-PLATFORM-FINDINGS §4	open
+CORE-P1-21	paint	crates/paint/src/painter/backgrounds.rs:133-333	correctness	P1	background-clip:text loses mask under budget (#2361)	CORE-PLATFORM-FINDINGS §5	open
+CORE-P1-22	image	crates/image/src/jpeg/store.rs:75-100	correctness	P1	JPEG chroma upsampling nearest-neighbour (#2366)	CORE-PLATFORM-FINDINGS §6	open
+CORE-P1-23	image	crates/image/src/vp8_decoder/loop_filter.rs:74-82	correctness	P1	VP8 loop filter luma only (#2367)	CORE-PLATFORM-FINDINGS §6	open
+CORE-P1-24	image	crates/image/src/webp/mod.rs:27	correctness	P1	WebP ALPH method 1 rejected (#2368)	CORE-PLATFORM-FINDINGS §6	open
+CORE-P1-25	svg	crates/svg/src/css/cascade.rs:14-23	correctness	P1	SVG CSS specificity max of list (#2362)	CORE-PLATFORM-FINDINGS §8	open
+CORE-P1-26	svg	crates/svg/src/css/parser.rs:100-117	correctness	P1	SVG child combinator treated as descendant (#2363)	CORE-PLATFORM-FINDINGS §8	open
+CORE-P1-27	svg	crates/svg/src/raster/text.rs:101-111,190-203	correctness	P1	SVG text-anchor measured without shaping (#2364)	CORE-PLATFORM-FINDINGS §8	open
+CORE-P1-28	svg	crates/svg/src/raster/text.rs:225-238	correctness	P1	SVG text stroke by dilation (#2371)	CORE-PLATFORM-FINDINGS §8	open
+CORE-P1-29	image	crates/image/tests/exif.rs:55-74	test	P1	EXIF orientation oracle circular (#1461)	CORE-PLATFORM-FINDINGS §6	open
+JS-P0-1	js	crates/js (Event impl)	correctness	P1	Event lacks initEvent and timeStamp (#2333)	JS-FINDINGS §4	open
+JS-P0-2	js	crates/js (Event IDL)	correctness	P1	Event IDL attrs writable (#2334)	JS-FINDINGS §4	open
+JS-P0-3	js	crates/js (listeners)	correctness	P1	addEventListener accepts non-callable; no handleEvent (#2335)	JS-FINDINGS §4	open
+JS-P0-4	js	crates/js (timers/rAF)	correctness	P1	Timer/rAF callbacks this===undefined (#2344)	JS-FINDINGS §4	open
+JS-P0-5	js	crates/js/src/runtime/history.rs	security	P1	history pushState no same-origin validation (#2339)	JS-FINDINGS §4	open
+JS-P0-6	js	crates/js (canvas)	correctness	P1	canvas.strokeText bound to fillText (#2342)	JS-FINDINGS §4	open
+JS-P0-7	js	crates/js (webgl)	correctness	P1	bufferData rejects DYNAMIC/STREAM_DRAW (#2343)	JS-FINDINGS §4	open
+JS-P1-1	js	crates/js (dom query)	correctness	P1	getElementsByClassName returns Array not NodeList (#2337)	JS-FINDINGS §4	open
+JS-P1-2	js	crates/js (NodeList)	correctness	P1	NodeList.forEach ignores thisArg (#2338)	JS-FINDINGS §4	open
+JS-P1-3	js	crates/js/src/runtime/document/cookies.rs	correctness	P1	document.cookie fallback ignores attrs (#2341)	JS-FINDINGS §4	open
+JS-P1-4	js	crates/js (DOMException)	correctness	P1	DOMException only Error shim (#2340)	JS-FINDINGS §4	open
+JS-P1-5	js	crates/js (timers)	correctness	P1	Timers non-function handling spec alignment (#2336)	JS-FINDINGS §4	open
+JS-P1-6	js	crates/js (normalize)	correctness	P1	normalize() returns count not undefined	JS-FINDINGS §4	open
+JS-P1-7	js	crates/js (scrollIntoView)	correctness	P1	scrollIntoView tautology	JS-FINDINGS §4	open
+JS-P1-8	js	crates/js/src/runtime/module_eval.rs:251	correctness	P1	Cycle/TLA semantics diverge sync vs async evaluators	JS-FINDINGS §3	open
+NET-P1-1	net	crates/net/src/http/h2/*	correctness	P1	h2c/PUSH_PROMISE bugs verify against HEAD (#2353,#2354,#2358)	NETWORK-SECURITY-FINDINGS §2.2	open
+NET-P1-2	net	crates/net/src/csp.rs	security	P1	CSP only 5 directives	NETWORK-SECURITY-FINDINGS §10.1	open
+NET-P1-3	net	crates/net/src/psl.rs	security	P1	Reduced PSL public-suffix squatting risk	NETWORK-SECURITY-FINDINGS §5	open
+NET-P1-4	net	crates/net/src/proxy.rs	correctness	P1	WebSocket client omits Origin (#2359)	NETWORK-SECURITY-FINDINGS §2.4	open
+NET-P1-5	net	crates/net/src/hsts.rs	security	P1	HSTS no preload list; global store persists	NETWORK-SECURITY-FINDINGS §8	open
+NET-P1-6	sandbox	crates/sandbox/src/lib.rs	security	P1	Sandbox Unsupported on macOS/Windows	NETWORK-SECURITY-FINDINGS §13	open
+F1-IMG-04	image	crates/image (no sandbox dep)	security	P1	Decoders in-process no sandbox	PLATFORM-FINDINGS §4.1	open
+F1-FRM-01	browser	crates/browser/src/forms/model.rs:40	correctness	P1	select renders only first option no dropdown	PLATFORM-FINDINGS §4.4	open
+F2-MED-01	render	crates/render/src/media.rs	correctness	P1	No system audio output	PLATFORM-EXTENDED-FINDINGS §4.1	open
+F2-STO-01	js	crates/ (0 refs)	correctness	P1	IndexedDB entirely absent	PLATFORM-EXTENDED-FINDINGS §4.2	open
+F2-STO-03	js	crates/ (0 refs)	correctness	P1	OPFS absent	PLATFORM-EXTENDED-FINDINGS §4.2	open
+F2-GL-01	js	crates/js/src/canvas/webgl.rs:4	correctness	P1	WebGL no shaders/textures/depth	PLATFORM-EXTENDED-FINDINGS §4.7	open
+F2-GPU-01	js	crates/ (0 refs)	correctness	P1	WebGPU absent	PLATFORM-EXTENDED-FINDINGS §4.8	open
+F2-RTC-01	js	crates/ (0 refs)	correctness	P1	WebRTC absent	PLATFORM-EXTENDED-FINDINGS §4.8	open
+PERF-P1-1	render	crates/render/src/pipeline/budget.rs:47-80	perf	P1	Budget breaches warnings not failures; 11/15 degraded	PERFORMANCE-STABILITY-FINDINGS §2.3	open
+PERF-P1-2	browser	crates/browser/src/pages/about.rs:55-62	correctness	P1	about:memory/perf/crashes unavailable	PERFORMANCE-STABILITY-FINDINGS §3.1	open
+PERF-P1-3	js	(no leak tests)	perf	P1	No long-session leak tests; Boa GC not driven	PERFORMANCE-STABILITY-FINDINGS §3.2	open
+PERF-P1-4	ci	.github/workflows/*	release	P1	MSRV 1.91 declared not exercised	PERFORMANCE-STABILITY-FINDINGS §5.2	open
+PERF-P1-5	ci	.github/workflows/release.yml	release	P1	No SLSA provenance/reproducible builds	PERFORMANCE-STABILITY-FINDINGS §5.2	open
+ARCH-P2-1	js	crates/js/src/runtime/globals/features.rs	architecture	P2	Oversized file 924 LOC	ARCHITECTURE-FINDINGS §3	open
+ARCH-P2-2	layout	crates/layout/src/bidi.rs	architecture	P2	Oversized file 531+ LOC	ARCHITECTURE-FINDINGS §3	open
+ARCH-P2-3	workspace	crates/{js,browser,render,css,net,layout}	architecture	P2	6 crates >20 kLOC	ARCHITECTURE-FINDINGS §4	open
+PERF-P2-1	docs	docs/PERFORMANCE.md:6-19	perf	P2	Baseline on loaded machine	PERFORMANCE-STABILITY-FINDINGS §2.1	open
+NET-P2-1	net	crates/net/src/h2/mod.rs:60-65	perf	P2	MAX_CONCURRENT_STREAMS=8 vs 100	NETWORK-SECURITY-FINDINGS §2.2	open
+NET-P2-2	net	crates/net/src/cache.rs	correctness	P2	Cache missing SWR/partial/Vary/compression keys	NETWORK-SECURITY-FINDINGS §4	open
+F1-IMG-01	image	crates/image/src/lib.rs:46-56	perf	P2	Scaled decode nearest-neighbour aliasing	PLATFORM-FINDINGS §4.1	open
+F1-IMG-02	image	crates/image/src/lib.rs:13	correctness	P2	GIF only first frame	PLATFORM-FINDINGS §4.1	open
+F1-IMG-03	image	crates/image/src/lib.rs:64-65	correctness	P2	No color management	PLATFORM-FINDINGS §4.1	open
