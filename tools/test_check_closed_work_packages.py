@@ -60,6 +60,16 @@ class ValidateTests(unittest.TestCase):
                     f"malformed commit {commit!r} was accepted: {problems}",
                 )
 
+    def test_closed_but_still_queued_is_reported(self) -> None:
+        # A reopened WP must leave closed.toml; otherwise the dashboard counts it
+        # as closed and queued at the same time.
+        problems = checker.validate(GOOD, lambda commit: True, {"WP-DEPTH-a"})
+        self.assertEqual(len(problems), 1)
+        self.assertIn("closed but also queued", problems[0])
+
+    def test_queue_overlap_is_not_checked_when_omitted(self) -> None:
+        self.assertEqual(checker.validate(GOOD, lambda commit: True), [])
+
     def test_malformed_commit_is_never_checked_as_ancestor(self) -> None:
         calls: list[str] = []
 

@@ -18,7 +18,7 @@ REQUIRED = ("id", "metric", "commit")
 HEX = re.compile(r"^[0-9a-f]{7,40}$")
 
 
-def validate(data: dict, ancestor_check=None) -> list[str]:
+def validate(data: dict, ancestor_check=None, queued_ids=None) -> list[str]:
     problems: list[str] = []
     tables = {key: value for key, value in data.items() if isinstance(value, dict)}
     if not tables:
@@ -47,6 +47,11 @@ def validate(data: dict, ancestor_check=None) -> list[str]:
         elif commit and ancestor_check is not None:
             if not ancestor_check(commit):
                 problems.append(f"{table_id}: commit {commit} is not an ancestor of HEAD")
+        if queued_ids is not None and table_id in queued_ids:
+            problems.append(
+                f"{table_id}: closed but also queued; the artifact regressed and the "
+                f"WP must be reopened (drop this closed.toml entry)"
+            )
     return problems
 
 
@@ -69,7 +74,9 @@ def main(argv: list[str]) -> int:
         )
         return result.returncode == 0
 
-    problems = validate(data, is_ancestor)
+    queue = root / "docs/work-packages/queue"
+    queued = {path.stem for path in queue.glob("*.toml")} if queue.is_dir() else set()
+    problems = validate(data, is_ancestor, queued)
     for problem in problems:
         print(f"CLOSED WP: {problem}", file=sys.stderr)
     if problems:

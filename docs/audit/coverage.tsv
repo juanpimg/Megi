@@ -1676,7 +1676,7 @@ docs/superpowers/specs/2026-11-24-megi-ambition-design.md	169	docs	F3	docs-clean
 docs/work-packages/BOARD.md	42	docs	F3	opencode-agent	2026-12-01	covered	#1318 #2441	M9 evidence regression and snapshot provenance
 docs/work-packages/README.md	92	docs	F3	opencode-agent	2026-12-01	covered	#2450	WP refresh and reopen
 docs/work-packages/SCHEMA.md	53	docs	F3	opencode-agent	2026-12-01	covered	#2450	depth inventory refresh and status numbers
-docs/work-packages/closed.toml	45	docs	F3	integrate-perf-styles	2026-11-25	covered	WP-SITE-wikipedia,WP-SITE-rust	re-read full file after pooling integration rebase
+docs/work-packages/closed.toml	40	docs	F3	opencode-agent	2026-12-01	covered	#2450	reopen also clears closed.toml
 docs/work-packages/depth-inventory.toml	148	docs	F3	opencode-agent	2026-12-01	covered	#1318 #2441	M9 evidence regression and snapshot provenance
 docs/work-packages/queue/WP-DEPTH-m10-01.toml	13	docs	F3	opencode-agent	2026-11-30	covered	#2450	depth inventory generator and queue refresh
 docs/work-packages/queue/WP-DEPTH-m10-02.toml	13	docs	F3	opencode-agent	2026-11-30	covered	#2450	depth inventory generator and queue refresh
@@ -2494,7 +2494,7 @@ tools/check_agent_index_refs.py	70	tool	F3	lead	2026-11-26	covered	AGENT-GATES-R
 tools/check_agents_constraints.py	63	tool	F3	lead	2026-11-26	covered	REMOTE-GATES-49	read full file; compile-free gate registered in check_no_compile_gates.py
 tools/check_arch.py	173	tool	F3	jp	2026-11-24	covered	#2290	re-read after aliased import fix
 tools/check_changelog_version.py	60	tool	F3	lead	2026-11-26	covered	REMOTE-GATES-45	read full file after changelog gate merge; ledger/gate reconciliation
-tools/check_closed_work_packages.py	82	tool	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE-2	read full file after remote merge; compile-free gate registered in check_no_compile_gates.py
+tools/check_closed_work_packages.py	89	tool	F3	opencode-agent	2026-12-01	covered	#2450	reopen also clears closed.toml
 tools/check_conformance_badges.py	61	tool	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE-3	read during remote gate integration
 tools/check_conformance_freshness.py	75	tool	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE	read during remote gate tools merge
 tools/check_coverage_html_areas.py	65	tool	F3	lead	2026-11-26	covered	DARK-SHELL-REMOTE-GATES	read full 65-line compile-free gate; validates coverage HTML geometry
@@ -2563,7 +2563,7 @@ tools/test_check_agent_index_refs.py	83	tool	F3	lead	2026-11-26	covered	AGENT-GA
 tools/test_check_agents_constraints.py	83	tool	F3	lead	2026-11-26	covered	REMOTE-GATES-49	read full unit tests for the new agents constraints gate
 tools/test_check_arch.py	283	tool	F3	opencode-agent	2026-11-30	covered	#2450	main-guard fix and gate
 tools/test_check_changelog_version.py	88	tool	F3	lead	2026-11-26	covered	REMOTE-GATES-45	read full file after changelog gate merge; ledger/gate reconciliation
-tools/test_check_closed_work_packages.py	94	tool	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE-2	read full unit tests for the new remote gate checker
+tools/test_check_closed_work_packages.py	104	tool	F3	opencode-agent	2026-12-01	covered	#2450	reopen also clears closed.toml
 tools/test_check_conformance_badges.py	73	tool	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE-3	read during remote gate integration
 tools/test_check_conformance_freshness.py	99	tool	F3	opencode-agent	2026-11-30	covered	#2450	main-guard fix and gate
 tools/test_check_coverage_html_areas.py	86	tool	F3	lead	2026-11-26	covered	DARK-SHELL-REMOTE-GATES	read full 86-line unit tests for coverage HTML area gate
@@ -2635,7 +2635,7 @@ tools/test_visual_parity.py	128	tool	F3	opencode-agent	2026-11-26	covered	#parit
 tools/test_visual_parity_report.py	90	tool	F3	opencode-agent	2026-11-26	covered	#parity	read line by line: unit tests for report generator
 tools/test_whatwg_spec.py	149	tool	F3	opencode-agent	2026-11-26	covered	#audit	read line by line: doc tool reference coverage extension
 tools/test_wp_dashboard.py	95	tool	F3	wp-engine	2026-11-24	covered	#2294	re-read during WP engine implementation
-tools/test_wp_generate.py	506	tool	F3	opencode-agent	2026-12-01	covered	#2450	WP refresh and reopen
+tools/test_wp_generate.py	535	tool	F3	opencode-agent	2026-12-01	covered	#2450	reopen also clears closed.toml
 tools/test_wp_plan.py	218	tool	F3	jp	2026-11-24	covered	#2290	releído: nuevo test de cierre con ID con punto; clave TOML citada
 tools/test_wp_schema.py	102	tool	F3	jp	2026-11-27	covered	#2320/#auditoría	read line by line: strict integer validation for artifact counters
 tools/test_wpt_gate.py	242	tool	F3	jp	2026-11-25	covered	#2290	re-read after adding subtest validation regression test
@@ -2649,7 +2649,7 @@ tools/visual_parity.py	98	tool	F3	opencode-agent	2026-11-26	covered	#parity	read
 tools/visual_parity_report.py	94	tool	F3	opencode-agent	2026-11-26	covered	#parity	read line by line: Markdown/JSON parity report generator
 tools/whatwg_spec.py	371	tool	F3	waveF3	2026-11-17	covered	#1391-#1403	
 tools/wp_dashboard.py	109	tool	F3	wp-engine	2026-11-24	covered	#2294	re-read during WP engine implementation
-tools/wp_generate.py	535	tool	F3	opencode-agent	2026-12-01	covered	#2450	WP refresh and reopen
+tools/wp_generate.py	568	tool	F3	opencode-agent	2026-12-01	covered	#2450	reopen also clears closed.toml
 tools/wp_plan.py	192	tool	F3	jp	2026-11-24	covered	#2290	releído: clave de cabecera TOML citada con json.dumps en finish()
 tools/wp_schema.py	80	tool	F3	jp	2026-11-27	covered	#2320/#auditoría	read line by line: strict integer validation for artifact counters
 tools/wpt_gate.py	242	tool	F3	jp	2026-11-25	covered	#2290	re-read after adding string test/subtest validation
