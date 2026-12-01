@@ -75,7 +75,7 @@ fn getter_that_leaves_its_property_alone_stays_readable() {
 /// The same script passes on every conforming engine; the repro is 12 lines and
 /// needs no zod code.
 #[test]
-#[ignore = "boa_engine 0.22.0 poisons the GetPropertyByName inline cache; see module docs"]
+#[ignore = "boa_engine 0.22.0 pairs the post-getter shape with the stale accessor slot in the GetPropertyByName inline cache; needs an upstream patch, cannot be worked around from the host"]
 fn getter_that_redefines_its_own_property_stays_readable() {
     let mut runtime = runtime();
     let out = runtime
