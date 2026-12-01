@@ -75,6 +75,7 @@ pub(crate) fn rasterize(
     width: u32,
     height: u32,
     limits: &Limits,
+    fonts: Option<&megi_fonts::FontDatabase>,
 ) -> Result<SvgImage, SvgError> {
     let (width_usize, height_usize) = (width as usize, height as usize);
     let pixel_count = width_usize
@@ -122,6 +123,7 @@ pub(crate) fn rasterize(
             document.patterns(),
             viewport,
             &budget,
+            fonts,
         )?;
     }
     Ok(SvgImage {

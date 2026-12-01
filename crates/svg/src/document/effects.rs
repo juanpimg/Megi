@@ -52,6 +52,9 @@ fn build_effect_shapes(
         masks: &no_masks,
         filters: &no_filters,
         limits,
+        // Clip/mask content only contributes shapes: `<text>` children are dropped, so the
+        // font database cannot influence the result.
+        fonts: None,
         selector_checks_used: *checks,
         shapes: Vec::new(),
         texts: Vec::new(),

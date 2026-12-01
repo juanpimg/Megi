@@ -26,6 +26,10 @@ pub fn decode_image_with_svg(bytes: &[u8], size: u32) -> Option<megi_image::Rgba
             height: Some(size),
         };
         let limits = megi_svg::Limits::default();
+        // No page font context exists here (favicons are decoded outside a document), so the
+        // bundled deterministic database is the only sensible choice; it also keeps the
+        // output byte-stable across hosts (#1665). In-page SVGs go through
+        // `svg_assets::render` with the page database instead (#2314).
         return megi_svg::render_svg_with_limits(bytes, &options, &limits)
             .ok()?
             .into_rgba_image()

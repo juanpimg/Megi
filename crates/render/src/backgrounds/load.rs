@@ -17,7 +17,9 @@ use super::types::{BackgroundLimits, LoadedBackgrounds};
 ///
 /// `loader` should be the same cached [`megi_net::ResourceLoader`] used for stylesheets/images so
 /// repeated URLs share the in-memory cache. `no_network` blocks `http(s)` images with a
-/// warning (offline rendering). Warnings are appended to `warnings`.
+/// warning (offline rendering). Warnings are appended to `warnings`. SVG payloads use the
+/// bundled font database; [`load_backgrounds_with_pseudos`] is the entry point that can pass
+/// the page database.
 pub fn load_backgrounds(
     document: &Document,
     styles: &HashMap<NodeId, ComputedStyle>,
@@ -29,11 +31,14 @@ pub fn load_backgrounds(
 ) -> LoadedBackgrounds {
     let empty = megi_css::PseudoStyles::new();
     load_backgrounds_with_pseudos(
-        document, styles, &empty, base_url, loader, no_network, None, limits, warnings,
+        document, styles, &empty, base_url, loader, no_network, None, limits, warnings, None,
     )
 }
 
 /// Loads background/list/content images referenced on elements and `::before`/`::after` pseudo-elements.
+///
+/// `fonts` is the page font database used to rasterize SVG payloads (SVG 1.1 §10.9, #2314);
+/// `None` keeps the bundled deterministic set (#1665).
 #[allow(clippy::too_many_arguments)]
 pub fn load_backgrounds_with_pseudos(
     document: &Document,
@@ -45,6 +50,7 @@ pub fn load_backgrounds_with_pseudos(
     csp: Option<&ContentSecurityPolicy>,
     limits: BackgroundLimits,
     warnings: &mut Vec<String>,
+    fonts: Option<&megi_fonts::FontDatabase>,
 ) -> LoadedBackgrounds {
     let mut result = LoadedBackgrounds {
         images: megi_paint::BackgroundImages::new(),
@@ -202,7 +208,7 @@ pub fn load_backgrounds_with_pseudos(
                 }
             }
         } else if svg_assets::looks_like_svg(&resource.content_type, &resource.bytes) {
-            match svg_assets::render(&resource.bytes) {
+            match svg_assets::render(&resource.bytes, fonts) {
                 Ok(rendered) => {
                     was_svg = true;
                     rendered.raster

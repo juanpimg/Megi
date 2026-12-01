@@ -83,9 +83,12 @@ impl TextSpec {
     ///
     /// SVG 1.1 §20.4: use the shaped run's real advance rather than `0.6em` per
     /// character, so gradient `objectBoundingBox` follows the painted ink.
-    pub(crate) fn local_bbox(&self) -> (f32, f32, f32, f32) {
+    pub(crate) fn local_bbox(
+        &self,
+        fonts: Option<&megi_fonts::FontDatabase>,
+    ) -> (f32, f32, f32, f32) {
         let mut width = (self.text.chars().count() as f32) * self.font_size * 0.6;
-        if let Some(database) = bundled_database() {
+        if let Some(database) = resolve_database(fonts) {
             let names = families(&self.font_family);
             let family_refs: Vec<&str> = names.iter().map(String::as_str).collect();
             let style = if self.italic {
@@ -120,6 +123,21 @@ pub(crate) fn bundled_database() -> Option<&'static megi_fonts::FontDatabase> {
             }
         })
         .as_ref()
+}
+
+/// Resolves the database used for `<text>` metrics and glyph rasterization.
+///
+/// A caller-provided database wins: the embedding renderer passes the page set
+/// (bundled fonts plus `@font-face` and `--system-fonts`) so SVG text obeys
+/// SVG 1.1 §10.9 just like HTML text. Without one the bundled deterministic
+/// DejaVu Sans set keeps the output byte-stable across hosts (#1665).
+pub(crate) fn resolve_database(
+    fonts: Option<&megi_fonts::FontDatabase>,
+) -> Option<&megi_fonts::FontDatabase> {
+    match fonts {
+        Some(database) => Some(database),
+        None => bundled_database(),
+    }
 }
 
 /// Splits a CSS `font-family` value into families (quotes stripped).

@@ -4,7 +4,15 @@ use super::*;
 
 impl Document {
     /// Builds the model from the parsed XML root.
-    pub fn build(root: &XmlElement, limits: &Limits, svg_time: f32) -> Result<Self, SvgError> {
+    ///
+    /// `fonts` is the database used for `<text>` bounding boxes (gradient
+    /// `objectBoundingBox`); `None` falls back to the bundled deterministic set.
+    pub fn build(
+        root: &XmlElement,
+        limits: &Limits,
+        svg_time: f32,
+        fonts: Option<&megi_fonts::FontDatabase>,
+    ) -> Result<Self, SvgError> {
         let animated = apply_smil(root, svg_time)?;
         let root = animated.as_ref().unwrap_or(root);
         let root_name = root.local_name_lower();
@@ -74,6 +82,7 @@ impl Document {
             masks: &masks,
             filters: &filters,
             limits,
+            fonts,
             selector_checks_used: selector_checks,
             shapes: Vec::new(),
             texts: Vec::new(),
@@ -120,6 +129,7 @@ impl Document {
             &gradient_ids,
             &pattern_ids,
             limits,
+            fonts,
             &mut selector_checks,
         )?;
         Ok(Self {

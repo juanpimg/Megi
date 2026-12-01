@@ -61,11 +61,23 @@ pub(crate) fn render_svg_document(
         ),
     );
 
+    // #1665: default to the bundled (deterministic) fonts, exactly like the normal render
+    // path in `webfonts.rs`, so the same SVG produces the same PNG on every host. With
+    // `--system-fonts` the caller opted into host-dependent text, and this path honours it
+    // too: `font-family` inside the SVG must resolve like it does when the same document is
+    // embedded as an `<img>`/background, which also receives the page database (#2314).
+    let font_db = if options.system_fonts {
+        megi_fonts::FontDatabase::new_with_bundled_and_system_fonts()
+    } else {
+        megi_fonts::FontDatabase::new_with_bundled_fonts()
+    };
+    let measurer = megi_layout::FontTextMeasurer::from_database(font_db);
+
     let mut image_store = megi_paint::ImageStore::new();
     let mut image_sizes: HashMap<NodeId, (f32, f32)> = HashMap::new();
     let (mut images_loaded, mut images_failed, mut svgs_rendered) = (0usize, 0usize, 0usize);
     if let Some(node_id) = img_node {
-        match svg_assets::render(&loaded.bytes) {
+        match svg_assets::render(&loaded.bytes, Some(measurer.database())) {
             Ok(rendered) => {
                 let (width, height) = rendered.raster.dimensions();
                 let pixels = u64::from(width).saturating_mul(u64::from(height));
@@ -92,10 +104,6 @@ pub(crate) fn render_svg_document(
         }
     }
 
-    // #1665: use only the bundled (deterministic) fonts, matching the normal render path in
-    // `webfonts.rs`. System fonts vary per host and made the same SVG produce different PNGs.
-    let font_db = megi_fonts::FontDatabase::new_with_bundled_fonts();
-    let measurer = megi_layout::FontTextMeasurer::from_database(font_db);
     let viewport = megi_layout::Rect::new(
         0.0,
         0.0,

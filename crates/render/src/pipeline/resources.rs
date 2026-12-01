@@ -212,6 +212,9 @@ pub(crate) fn run_resource_stage<'a>(
         },
         csp.as_ref(),
         &mut warnings,
+        // SVG images (inline replacements included) render their `<text>` with the same
+        // page database as HTML text: bundled faces plus @font-face webfonts (#2314).
+        Some(measurer.database()),
     );
     // The provisional box tree is only needed to rank; the final layout rebuilds it.
     drop(provisional_layout);
@@ -271,6 +274,7 @@ pub(crate) fn run_resource_stage<'a>(
             max_image_dim: options.max_image_dim,
         },
         &mut warnings,
+        Some(measurer.database()),
     );
     let backgrounds_time = backgrounds_start.elapsed();
 

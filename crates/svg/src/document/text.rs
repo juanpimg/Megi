@@ -140,7 +140,7 @@ impl<'a> Builder<'a> {
             text_length,
             spacing_and_glyphs,
         };
-        spec.bbox = spec.local_bbox();
+        spec.bbox = spec.local_bbox(self.fonts);
         self.texts.push(spec);
         Ok(())
     }
