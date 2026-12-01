@@ -39,10 +39,12 @@ pub use crate::providers::{
 // Host state and Boa-bridge types (split verbatim from the former monolithic host.rs).
 mod context;
 mod impl_host;
+mod intersection_types;
 mod state;
 mod types;
 
 pub(crate) use context::*;
+pub(crate) use intersection_types::*;
 pub(crate) use state::*;
 pub use types::*;
 

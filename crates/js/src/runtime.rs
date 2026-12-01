@@ -57,9 +57,10 @@ use std::rc::Rc;
 use crate::ModuleOutcome;
 use crate::error::JsError;
 use crate::host::{
-    ConsoleEntry, HistoryAction, Host, LocationAction, MAX_OBSERVERS, MutationKind, MutationRecord,
-    ObserverRegistration, ObserverTarget, SandboxFlags, StorageKind, StorageProvider, host_cell,
-    host_ref,
+    ConsoleEntry, HistoryAction, Host, IntersectionMargin, IntersectionObserverRegistration,
+    IntersectionTarget, LocationAction, MAX_OBSERVER_TARGETS, MAX_OBSERVERS, MarginSide,
+    MutationKind, MutationRecord, ObserverRegistration, ObserverTarget, SandboxFlags, StorageKind,
+    StorageProvider, host_cell, host_ref,
 };
 
 impl From<BoaError> for JsError {

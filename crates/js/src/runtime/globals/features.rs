@@ -349,6 +349,12 @@ pub(crate) fn install_browser_features(context: &mut Context) -> Result<(), JsEr
             .length(1)
             .constructor(true)
             .build();
+    let intersection_constructor =
+        FunctionObjectBuilder::new(context.realm(), native(intersection_observer_constructor))
+            .name(js_string!("IntersectionObserver"))
+            .length(1)
+            .constructor(true)
+            .build();
     let worker_constructor =
         FunctionObjectBuilder::new(context.realm(), native(worker_constructor))
             .name(js_string!("Worker"))
@@ -369,6 +375,15 @@ pub(crate) fn install_browser_features(context: &mut Context) -> Result<(), JsEr
         .set(
             js_string!("MutationObserver"),
             JsValue::from(constructor),
+            false,
+            context,
+        )
+        .map_err(|error| JsError::Internal(error.to_string()))?;
+    context
+        .global_object()
+        .set(
+            js_string!("IntersectionObserver"),
+            JsValue::from(intersection_constructor),
             false,
             context,
         )

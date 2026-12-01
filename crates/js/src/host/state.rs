@@ -76,6 +76,9 @@ pub(crate) struct Host {
     pub cookies_fallback: Vec<FallbackCookie>,
     /// MutationObserver registrations and per-observer pending records.
     pub observers: Vec<ObserverRegistration>,
+    /// IntersectionObserver registrations (W3C IO §3); entries are computed from the
+    /// layout provider at delivery time instead of on layout changes.
+    pub intersection_observers: Vec<IntersectionObserverRegistration>,
     /// Observed target `NodeId` -> `(observer_index_in_observers, target_options)` index (#1134).
     pub observer_index: HashMap<NodeId, Vec<(usize, ObserverTarget)>>,
     /// Currently focused element (best-effort `focus()`/`blur()` bookkeeping).

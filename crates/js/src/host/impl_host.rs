@@ -48,6 +48,7 @@ impl Host {
             cookie_provider: None,
             cookies_fallback: Vec::new(),
             observers: Vec::new(),
+            intersection_observers: Vec::new(),
             observer_index: HashMap::new(),
             active_element: None,
             current_script: None,

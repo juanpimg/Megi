@@ -4,39 +4,27 @@ use super::*;
 // Layout geometry provider (round 28)
 // ---------------------------------------------------------------------------
 
-pub(crate) fn node_layout_rect(
-    this: &JsValue,
-    context: &mut Context,
-) -> JsResult<Option<crate::host::LayoutRect>> {
-    let node_id = this_node(this, context)?;
+pub(crate) fn node_rect(context: &mut Context, node_id: NodeId) -> Option<crate::host::LayoutRect> {
     let provider = ctx_or_mirror(
         context,
         |slot| slot.layout.clone(),
         |host| host.layout_provider.clone(),
     );
-    Ok(provider.and_then(|provider| provider(node_id)))
+    provider.and_then(|provider| provider(node_id))
 }
 
-pub(crate) fn rect_from_border(rect: &crate::host::LayoutRect) -> (f64, f64, f64, f64) {
-    let (x, y, width, height) = rect.border_box;
-    (
-        f64::from(x),
-        f64::from(y),
-        f64::from(width),
-        f64::from(height),
-    )
-}
-
-pub(crate) fn node_get_bounding_client_rect(
+pub(crate) fn node_layout_rect(
     this: &JsValue,
-    _args: &[JsValue],
     context: &mut Context,
-) -> JsResult<JsValue> {
-    let rect = node_layout_rect(this, context)?;
-    let (x, y, width, height) = rect
-        .as_ref()
-        .map(rect_from_border)
-        .unwrap_or((0.0, 0.0, 0.0, 0.0));
+) -> JsResult<Option<crate::host::LayoutRect>> {
+    let node_id = this_node(this, context)?;
+    Ok(node_rect(context, node_id))
+}
+
+/// Builds the `DOMRectReadOnly`-shaped `{x, y, width, height, top, right, bottom, left}`
+/// object shared by `getBoundingClientRect()` and the observer-entry rects.
+pub(crate) fn rect_object(rect: (f64, f64, f64, f64), context: &mut Context) -> JsValue {
+    let (x, y, width, height) = rect;
     let mut init = ObjectInitializer::new(context);
     init.property(js_string!("x"), JsValue::from(x), Attribute::all())
         .property(js_string!("y"), JsValue::from(y), Attribute::all())
@@ -58,7 +46,45 @@ pub(crate) fn node_get_bounding_client_rect(
             JsValue::from(y + height),
             Attribute::all(),
         );
-    Ok(JsValue::from(init.build()))
+    JsValue::from(init.build())
+}
+
+/// Viewport size in CSS pixels, from the injected provider (1280x720 fallback).
+pub(crate) fn viewport_size(context: &mut Context) -> (f64, f64) {
+    let provider = ctx_or_mirror(
+        context,
+        |slot| slot.viewport.clone(),
+        |host| host.viewport_provider.clone(),
+    );
+    provider
+        .map(|provider| {
+            let info = provider();
+            (f64::from(info.width), f64::from(info.height))
+        })
+        .unwrap_or((1280.0, 720.0))
+}
+
+pub(crate) fn rect_from_border(rect: &crate::host::LayoutRect) -> (f64, f64, f64, f64) {
+    let (x, y, width, height) = rect.border_box;
+    (
+        f64::from(x),
+        f64::from(y),
+        f64::from(width),
+        f64::from(height),
+    )
+}
+
+pub(crate) fn node_get_bounding_client_rect(
+    this: &JsValue,
+    _args: &[JsValue],
+    context: &mut Context,
+) -> JsResult<JsValue> {
+    let rect = node_layout_rect(this, context)?;
+    let rect = rect
+        .as_ref()
+        .map(rect_from_border)
+        .unwrap_or((0.0, 0.0, 0.0, 0.0));
+    Ok(rect_object(rect, context))
 }
 
 pub(crate) fn layout_metric(
