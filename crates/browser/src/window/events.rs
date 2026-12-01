@@ -298,6 +298,7 @@ impl ApplicationHandler<UserEvent> for WindowApp {
                     alt_pressed,
                     shift_pressed,
                     meta_pressed,
+                    event.repeat,
                 ) {
                     return;
                 }
