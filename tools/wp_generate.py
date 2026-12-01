@@ -22,6 +22,7 @@ from tools.test262_gate import load_report as load_test262_report  # noqa: E402
 SOURCES = ("wpt", "js262", "site", "fuzz", "audit", "depth", "user")
 QUEUE = Path("docs/work-packages/queue")
 STATE = Path("docs/work-packages/state.json")
+CLOSED = Path("docs/work-packages/closed.toml")
 USER_LABELS = {"crash", "broken_site", "broken-site"}
 # Spec §4.3 calls Test262 packages WP-JS-<key>; other sources use their own name.
 ID_PREFIXES = {"js262": "JS"}
@@ -429,6 +430,37 @@ def _save_state(root: Path, state: dict) -> None:
     )
 
 
+def _closed_ids(root: Path) -> set[str]:
+    try:
+        return set(tomllib.loads((root / CLOSED).read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        return set()
+
+
+def _reopen_closed(root: Path, ids: set[str]) -> list[str]:
+    """Drop closed.toml entries for WPs whose artifact regressed again."""
+    path = root / CLOSED
+    try:
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    removed = sorted(key for key in data if key in ids)
+    if not removed:
+        return []
+    for key in removed:
+        del data[key]
+    body = ""
+    for key, fields in data.items():
+        body += f"[{json.dumps(key, ensure_ascii=False)}]\n"
+        body += "".join(
+            f"{field} = {json.dumps(str(value), ensure_ascii=False)}\n"
+            for field, value in fields.items()
+        )
+        body += "\n"
+    path.write_text(body, encoding="utf-8")
+    return removed
+
+
 def _wp_body(wp: WorkPackage) -> str:
     # JSON basic strings are valid TOML basic strings and escape newlines,
     # quotes and backslashes (site warnings contain real newlines).
@@ -441,7 +473,7 @@ def _wp_body(wp: WorkPackage) -> str:
 def _reopen_done(root: Path, ids: set[str], state: dict, dry_run: bool) -> list[str]:
     """A closed WP whose artifact still reports a gap is open again, not hidden."""
     done = set(state.get("done", []))
-    reopening = sorted(ids & done)
+    reopening = sorted(ids & (done | _closed_ids(root)))
     for wid in reopening:
         if dry_run:
             print(f"  reopen {wid} (done but the artifact still reports a gap)")
@@ -450,6 +482,7 @@ def _reopen_done(root: Path, ids: set[str], state: dict, dry_run: bool) -> list[
         print(f"  reopened {wid} (artifact still reports a gap)")
     if reopening and not dry_run:
         _save_state(root, state)
+        _reopen_closed(root, set(reopening))
     return reopening
 
 
