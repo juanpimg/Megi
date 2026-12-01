@@ -190,3 +190,42 @@ fn a_64_reference_cap_keeps_every_visible_image() {
         "the 64-image selection must be deterministic"
     );
 }
+
+#[test]
+fn inline_svg_cap_does_not_spend_the_real_image_budget() {
+    // 300 inline SVGs + two real <img>: the inline-SVG pass keeps its own 256 cap, and
+    // the synthetic replacements must neither trigger the image geometry pass nor count
+    // as `images_capped` (the old shared bound made 258 references look like a real cap).
+    let output = render_url(&fixture_url("many_inline_svgs.html"), &options(256)).expect("render");
+    assert_eq!(output.stats.inline_svgs, 256);
+    assert_eq!(output.stats.inline_svgs_capped, 44);
+    assert_eq!(output.stats.images_loaded, 258, "256 synthetic + 2 real");
+    assert_eq!(
+        output.stats.images_capped, 0,
+        "synthetic inline SVGs must not consume max_images: {:?}",
+        output.stats.warnings
+    );
+    assert_eq!(output.stats.images_failed, 0);
+    assert!(
+        count_color(&output.pixmap, megi_css::Color::BLUE) > 0,
+        "the two real page images must still paint"
+    );
+    assert!(
+        !output
+            .stats
+            .warnings
+            .iter()
+            .any(|warning| warning.contains("page references")),
+        "no real-image cap warning may be emitted: {:?}",
+        output.stats.warnings
+    );
+    assert!(
+        output
+            .stats
+            .warnings
+            .iter()
+            .any(|warning| warning.contains("more than 256 inline <svg>")),
+        "the inline-SVG cap warning must still be reported: {:?}",
+        output.stats.warnings
+    );
+}

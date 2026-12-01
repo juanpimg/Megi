@@ -40,7 +40,7 @@ pub use selection::{
     is_supported_image_mime, parse_srcset, resolve_sizes, sanitize_dpr, select_image_candidate,
 };
 pub use sources::{
-    collect_image_sources, collect_responsive_image_sources,
+    ImageReferenceBound, collect_image_sources, collect_responsive_image_sources,
     collect_responsive_image_sources_for_viewport, image_reference_bound,
     resolve_element_image_source, resolve_img_source,
 };

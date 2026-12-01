@@ -253,6 +253,22 @@ Código: `crates/render/src/images/priority.rs` (`rank`, `laid_out_rects`),
 `image_reference_bound`), `crates/render/src/pipeline/resources.rs` (layout
 provisional) y `crates/render/src/images/load.rs` (aviso
 `page references N images; loading only the M nearest to the viewport (cap)`).
+
+**Separación de presupuestos (2026-12-01)**: `image_reference_bound` devuelve
+`ImageReferenceBound { real, synthetic }`. El layout provisional solo se paga si
+`real > max_images` o `synthetic > max_inline_svgs`; antes el total mezclaba
+ambos y una página con 300 `<svg>` inline más dos `<img>` reales gastaba el
+layout de geometría aunque el pase de inline-SVG ya hubiera recortado las
+sintéticas a 256. El fixture
+`tests/fixtures/render/many_inline_svgs.html` lo fija: `inline_svgs=256`,
+`inline_svgs_capped=44`, `images_loaded=258` (256 sintéticas + 2 reales),
+`images_capped=0`, sin aviso de recorte de imágenes reales. El test unitario
+`real_images_and_inline_svg_replacements_count_against_different_budgets`
+comprueba además que `needs_geometry(256, 256)` es falso con esas cuentas.
+Medición local debug del mismo HTML antes/después: `images` 122,5 → 31,9 ms y
+`total` 1.491,8 → 561,7 ms, con `inline_svgs=256`, `images_loaded=258` e
+`images_capped=0` idénticos; el único cambio es que ya no se construye el árbol
+provisional.
 Tests: `crates/render/tests/image_priority_tests.rs` (mantiene la visible y descarta
 las de `top:2000px`; raster idéntico en dos pasadas; página que cabe en el
 presupuesto carga las 3) y las 5 pruebas unitarias de `priority.rs`.

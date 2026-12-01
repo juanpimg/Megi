@@ -177,18 +177,20 @@ pub(crate) fn run_resource_stage<'a>(
         options.viewport.width as f32,
         options.viewport.height as f32,
     );
-    let provisional_layout = if images::image_reference_bound(&document) > options.max_images {
-        megi_layout::layout_document_with_measurer_and_pseudos(
-            &document,
-            &styles,
-            &pseudo_styles,
-            viewport,
-            &measurer,
-            None,
-        )
-    } else {
-        None
-    };
+    let image_bound = images::image_reference_bound(&document);
+    let provisional_layout =
+        if image_bound.needs_geometry(options.max_images, options.max_inline_svgs) {
+            megi_layout::layout_document_with_measurer_and_pseudos(
+                &document,
+                &styles,
+                &pseudo_styles,
+                viewport,
+                &measurer,
+                None,
+            )
+        } else {
+            None
+        };
     // The canvas blit loop (js feature) mutates this; harmless in a JS-free build.
     #[cfg_attr(not(feature = "js"), allow(unused_mut))]
     let mut loaded_images = images::load_images_with_context(

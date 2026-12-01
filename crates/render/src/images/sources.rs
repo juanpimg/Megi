@@ -141,15 +141,48 @@ fn is_inline_svg_replacement(element: &ElementData, src: &str) -> bool {
     element.get_attribute(INLINE_SVG_MARKER).is_some() && src.starts_with(INLINE_SVG_DATA_PREFIX)
 }
 
-/// Upper bound of the image references a document can load.
+/// Real and synthetic image-reference counts for one document.
+///
+/// Real page `<img>` references spend [`ImageLimits::max_images`](super::ImageLimits);
+/// synthetic replacements for inline `<svg>` spend `max_inline_svgs`. Keeping them apart is
+/// what lets the provisional layout be skipped when only the inline-SVG pass is near its
+/// own cap: the replacement pass already bounded those nodes, and they must not make the
+/// real-image budget look exhausted (#2250).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ImageReferenceBound {
+    /// `<img>` references authored by the page.
+    pub real: usize,
+    /// Synthetic `<img src="data:image/svg+xml;base64,…">` replacements (marker + prefix).
+    pub synthetic: usize,
+}
+
+impl ImageReferenceBound {
+    /// Total `<img>` nodes that can reach the loader.
+    pub const fn total(self) -> usize {
+        self.real + self.synthetic
+    }
+
+    /// Whether a budget is exhausted and the visibility geometry pass is worth paying.
+    ///
+    /// The inline-SVG pass already caps synthetic nodes to `max_inline_svgs`, so a page with
+    /// 300 inline SVGs and two real images has `synthetic == 256`, `real == 2` and needs no
+    /// provisional layout. A synthetic count above its own cap (only reachable through
+    /// spoofed markers or a direct caller) still asks for geometry, because then the wave
+    /// must choose which synthetic replacements to keep.
+    pub const fn needs_geometry(self, max_images: usize, max_inline_svgs: usize) -> bool {
+        self.real > max_images || self.synthetic > max_inline_svgs
+    }
+}
+
+/// Upper bound of the image references a document can load, split by budget owner.
 ///
 /// Counts `<img>` elements that declare `src`/`srcset` or that sit inside a `<picture>`
 /// (their `<source>` supplies the URL). Every reference the resolver can return is declared
 /// in one of those places, so a document whose bound fits the budget cannot lose an image.
 /// Callers use it to skip the geometry pass the ranking needs when nothing is going to be
-/// dropped. Iterative and allocation-free.
-pub fn image_reference_bound(document: &Document) -> usize {
-    let mut count = 0;
+/// dropped. Iterative; allocates only the traversal stack.
+pub fn image_reference_bound(document: &Document) -> ImageReferenceBound {
+    let mut bound = ImageReferenceBound::default();
     let mut stack = vec![document.root()];
     while let Some(node_id) = stack.pop() {
         if let Some(element) = document.node(node_id).as_element()
@@ -162,7 +195,14 @@ pub fn image_reference_bound(document: &Document) -> usize {
                     .and_then(|parent| document.node(parent).as_element())
                     .is_some_and(|parent| parent.local_name.eq_ignore_ascii_case("picture")))
         {
-            count += 1;
+            let synthetic = element
+                .get_attribute("src")
+                .is_some_and(|src| is_inline_svg_replacement(element, src));
+            if synthetic {
+                bound.synthetic += 1;
+            } else {
+                bound.real += 1;
+            }
         }
         // Push children reversed so the stack pops them in document order.
         let children: Vec<NodeId> = document.children(node_id).collect();
@@ -170,7 +210,7 @@ pub fn image_reference_bound(document: &Document) -> usize {
             stack.push(child);
         }
     }
-    count
+    bound
 }
 
 /// Like [`collect_responsive_image_sources`], but bounded by the caller's configured
@@ -332,4 +372,31 @@ pub fn collect_image_sources(document: &Document) -> Vec<(NodeId, String)> {
         .into_iter()
         .map(|(id, src, _)| (id, src))
         .collect()
+}
+
+#[cfg(test)]
+mod reference_bound_tests {
+    use super::*;
+
+    #[test]
+    fn real_images_and_inline_svg_replacements_count_against_different_budgets() {
+        let marker = crate::inline_svg::INLINE_SVG_MARKER;
+        let html = format!(
+            "<body>\
+               <img src=\"a.png\">\
+               <img src=\"data:image/svg+xml;base64,PHN2Zy8+\" {marker}=\"1\">\
+               <img srcset=\"b.png 1x\">\
+               <picture><source srcset=\"c.png\"><img alt=\"\"></picture>\
+             </body>"
+        );
+        let document = megi_html::parse_document(&html, false);
+        let bound = image_reference_bound(&document);
+        assert_eq!(bound.real, 3, "a.png, b.png and the <picture> fallback");
+        assert_eq!(bound.synthetic, 1, "the marked data: SVG replacement");
+        assert_eq!(bound.total(), 4);
+
+        assert!(!bound.needs_geometry(256, 256));
+        assert!(bound.needs_geometry(2, 256), "real budget exhausted");
+        assert!(bound.needs_geometry(256, 0), "synthetic budget exhausted");
+    }
 }
