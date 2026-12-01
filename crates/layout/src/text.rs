@@ -241,6 +241,12 @@ fn font_metrics_with_db(
             descent: metrics.descent,
             x_height: metrics.x_height,
             line_height: computed_line_height.unwrap_or_else(|| metrics.line_height()),
+            // #2369: same face selection as the metrics above; the lookup only runs on
+            // a metrics-cache miss, so the extra face parse is amortised.
+            text_decoration: database
+                .text_decoration_metrics(&family_refs, weight, style)
+                .ok()
+                .flatten(),
         },
         _ => DefaultTextMeasurer.font_metrics(font_family, font_size, computed_line_height),
     };

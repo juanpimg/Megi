@@ -186,6 +186,8 @@ pub(crate) fn try_format_simple_text_line(
     );
     text_box.dimensions.content = Rect::new(ctx.container_x + align_offset, y, width, box_h);
     text_box.baseline = ascent;
+    text_box.text_decoration_metrics =
+        metrics_styled(measurer, styles[style_id as usize].as_ref()).text_decoration;
     let mut line_box = LayoutBox::new(BoxType::LineBox, None);
     line_box.dimensions.content = Rect::new(
         ctx.container_x,
@@ -285,6 +287,8 @@ pub(crate) fn push_text_fragment(
     // Distance from the top of this fragment to the glyph baseline (paint places
     // glyphs at `content.y + baseline`).
     text_box.baseline = a_prime;
+    // #2369: decorate with the same face metrics that measured this run (cached).
+    text_box.text_decoration_metrics = metrics_styled(measurer, style).text_decoration;
 
     *curr_x += width;
     target_list.push(text_box);
