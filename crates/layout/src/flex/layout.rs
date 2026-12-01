@@ -1,7 +1,8 @@
 use super::*;
 
 use super::helpers::{
-    clamp_main, cross_offset, edges_main, edges_main_with_margin, explicit_cross,
+    clamp_main, cross_offset, cross_size_is_auto, edges_main, edges_main_with_margin,
+    explicit_cross,
     first_line_baseline, flex_base_main, is_reverse, is_row, justify_offsets, resolve,
     resolve_align_self, resolve_edges, resolve_flexible_lengths,
 };
@@ -221,7 +222,9 @@ pub(crate) fn layout_flex_children(
                 max_baseline = Some(max_baseline.map_or(baseline, |best| best.max(baseline)));
                 baselines.push((*index, baseline));
             }
-            if align == AlignSelf::Stretch {
+            if align == AlignSelf::Stretch
+                && cross_size_is_auto(&items[*index].style, row, definite_height, container_width)
+            {
                 let edges_cross = items[*index].edges_cross(row);
                 let target = super::lines::clamp_cross(
                     &items[*index].style,

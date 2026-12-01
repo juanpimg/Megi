@@ -193,6 +193,30 @@ pub(super) fn flex_base_main(
     )
 }
 
+/// Whether the item's cross size is `auto`, which is the only case where
+/// `align-self: stretch` may resize it (CSS Flexbox 1 §9.4 step 11, §9.5).
+///
+/// A percentage cross size counts as `auto` while the container's cross size is
+/// indefinite, exactly as [`explicit_cross`] resolves it.
+pub(super) fn cross_size_is_auto(
+    style: &ComputedStyle,
+    row: bool,
+    container_height: Option<f32>,
+    container_width: f32,
+) -> bool {
+    let reference = if row {
+        container_height
+    } else {
+        Some(container_width)
+    };
+    let (value, calc) = if row {
+        (style.height, style.calc_lengths.height)
+    } else {
+        (style.width, style.calc_lengths.width)
+    };
+    crate::calc::length_optional(value, calc, reference).is_none()
+}
+
 /// Resolves the item's cross size where the style provides one.
 pub(super) fn explicit_cross(
     style: &ComputedStyle,
