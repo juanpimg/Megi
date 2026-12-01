@@ -35,8 +35,10 @@ pub(crate) fn absolutize_css_urls(text: &str, base: &Url) -> String {
             continue;
         }
         if !previous_is_ident
-            && rest.len() >= 4
-            && rest[..4].eq_ignore_ascii_case("url(")
+            && rest
+                .as_bytes()
+                .get(..4)
+                .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"url("))
             && let Some((end, replacement)) = rewrite_url(text, index, base)
         {
             out.push_str(&replacement);
@@ -160,5 +162,18 @@ mod tests {
             out.contains("url(\"https://example.com/static/css/logo.svg\")"),
             "{out}"
         );
+    }
+
+    #[test]
+    fn a_unicode_character_before_url_does_not_split_inside_utf8() {
+        // rust-lang.org ships a CSS string with U+201C before a url(); slicing the first
+        // four bytes unconditionally panicked on a non-ASCII char boundary.
+        let css = "a{content:\u{201c}url(rel.svg)\u{201d}}";
+        let out = absolutize_css_urls(css, &base());
+        assert!(
+            out.contains("url(\"https://example.com/static/css/rel.svg\")"),
+            "{out}"
+        );
+        assert!(out.starts_with("a{content:\u{201c}"), "{out}");
     }
 }

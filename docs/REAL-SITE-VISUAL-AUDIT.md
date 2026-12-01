@@ -146,6 +146,13 @@ degrada son los presupuestos de tiempo y los avisos de recursos, no la estructur
   `background_images_failed=0`, sin el aviso de formato desconocido. Regresión en
   `crates/render/tests/external_css_url_tests.rs` y fixture
   `tests/fixtures/render/external_css_url/`.
+
+  **Re-ejecución live (2026-12-01)**: `archlinux.org` ya no emite el aviso de
+  `archlogo.svg`; quedan `total 4151 ms`, `styles_pre_script 360 ms` e
+  `images 552 ms`. La propia re-ejecución de `rust-lang.org` destapó un pánico
+  del rewriter al cortar los primeros cuatro bytes de una cadena UTF-8
+  (`U+201C` antes de `url()`); corregido con `as_bytes().get(..4)` y regresión
+  `a_unicode_character_before_url_does_not_split_inside_utf8`.
 - **jim_nielsen** (115 el → 63 cajas): el contenido está, pero solo se ven 3-4
   entradas y la lupa se monta sobre el borde inferior del campo de búsqueda;
   4 warnings de `virtual-time budget exhausted`.
