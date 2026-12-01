@@ -89,18 +89,27 @@ pub struct DecodedMedia {
 }
 
 impl DecodedMedia {
-    /// Returns the video frame active at `time_secs` (last frame with `pts_secs <= time_secs`).
+    /// Returns the video frame active at `time_secs`: the latest frame whose `pts_secs` is at or
+    /// before `time_secs`, or the earliest frame before the first one.
+    ///
+    /// Matroska stores frames in decode order (RFC 9559 §10: "Frames using references SHOULD be
+    /// stored in coding order … timestamps might not be consecutive"), so `video_frames` is not
+    /// sorted by presentation time and a single forward scan must not stop at the first later
+    /// timestamp: that would return a frame from the future.
     pub fn frame_at(&self, time_secs: f64) -> Option<&VideoFrame> {
         let t = time_secs.max(0.0);
-        let mut selected = self.video_frames.first();
+        let mut selected: Option<&VideoFrame> = None;
         for frame in &self.video_frames {
-            if frame.pts_secs <= t {
+            let closer = selected.is_none_or(|best| frame.pts_secs >= best.pts_secs);
+            if frame.pts_secs <= t && closer {
                 selected = Some(frame);
-            } else {
-                break;
             }
         }
-        selected
+        selected.or_else(|| {
+            self.video_frames
+                .iter()
+                .min_by(|a, b| a.pts_secs.total_cmp(&b.pts_secs))
+        })
     }
 }
 
