@@ -592,6 +592,10 @@ if (typeof ResizeObserver !== 'function') {
   }
   if (typeof NodeList !== 'function') define('NodeList', StubCtor('NodeList'));
 
+
+  
+
+
   // WHATWG DOM §4.7 Range: a minimal, non-throwing implementation so sites that
   // feature-detect or instantiate `Range`/`document.createRange` keep running
   // instead of aborting with `ReferenceError: Range is not defined` (#audit).
@@ -879,6 +883,35 @@ if (typeof ResizeObserver !== 'function') {
     if (typeof document.documentURI === 'undefined') Object.defineProperty(document, 'documentURI', { get: function () { return this.URL || location.href; }, configurable: true });
     if (typeof document.compatMode === 'undefined') Object.defineProperty(document, 'compatMode', { value: 'CSS1Compat', configurable: true });
     if (typeof document.characterSet === 'undefined') Object.defineProperty(document, 'characterSet', { value: 'utf-8', configurable: true });
+    // CSSOM View §4.2: the scrolling element is the root element in no-quirks mode and the
+    // body element in quirks mode. mdBook (`doc.rust-lang.org/book`, M9 corpus) reads
+    // `document.scrollingElement.scrollTop` at load time, so the alias must exist; without
+    // it the whole bundle aborts and the page keeps no sidebar/theme/toolbar behaviour.
+    if (typeof document !== 'undefined' && typeof Object.getOwnPropertyDescriptor(document, 'scrollingElement') === 'undefined') {
+      Object.defineProperty(document, 'scrollingElement', {
+        get: function () { return this.compatMode === 'BackCompat' ? this.body : this.documentElement; },
+        configurable: true
+      });
+    }
+    // CSSOM View §7.3/§7.4: `Element.scroll`/`scrollTo`/`scrollBy` take the same
+    // `(x, y)` / `(options)` forms as the viewport methods. The engine tracks viewport
+    // offsets (`window.scrollTo`, WHATWG HTML §8.1.3.7), so a box that stands for the
+    // viewport forwards to them and every other box is a silent no-op — which is what
+    // the spec asks of a box with nothing to scroll — instead of a TypeError.
+    if (typeof Element !== 'undefined' && Element.prototype) {
+      var forwardViewportScroll = function (self, args, name) {
+        if (typeof window === 'undefined' || typeof window[name] !== 'function') return;
+        var doc = self && self.ownerDocument;
+        if (doc && self !== doc.scrollingElement && self !== doc.documentElement && self !== doc.body) return;
+        window[name].apply(window, args);
+      };
+      ['scroll', 'scrollTo', 'scrollBy'].forEach(function (name) {
+        if (typeof Element.prototype[name] === 'function') return;
+        Element.prototype[name] = function () {
+          forwardViewportScroll(this, Array.prototype.slice.call(arguments), name === 'scroll' ? 'scrollTo' : name);
+        };
+      });
+    }
     if (typeof Object.getOwnPropertyDescriptor(document, 'cookie') === 'undefined') {
       var cookieJar = {};
       Object.defineProperty(document, 'cookie', {

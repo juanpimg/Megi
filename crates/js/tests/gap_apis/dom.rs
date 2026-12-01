@@ -207,3 +207,47 @@ fn no_default_stub_still_compiles() {
         "the default budget must be larger than the conservative SMALL budget"
     );
 }
+
+/// CSSOM View §4.2: `document.scrollingElement` is the document element (no-quirks mode)
+/// or the body element (quirks mode). mdBook's bundle (`doc.rust-lang.org/book`) runs
+/// `document.scrollingElement.scrollTop` at load time, so a missing alias aborts the whole
+/// UI script with `TypeError: cannot convert 'null' or 'undefined' to object` and the page
+/// loses its sidebar/toolbar behaviour.
+#[test]
+fn document_scrolling_element_and_element_scroll_methods() {
+    let mut rt = runtime();
+    assert_eq!(
+        rt.eval(
+            "document.scrollingElement === document.documentElement",
+            "t"
+        )
+        .unwrap(),
+        "true",
+        "scrollingElement must alias the root element in no-quirks mode"
+    );
+    // Reading `.scrollTop` on the alias is the mdBook load-time read.
+    assert_eq!(
+        rt.eval("typeof document.scrollingElement.scrollTop", "t")
+            .unwrap(),
+        "number"
+    );
+    // CSSOM View §7.3: `scrollTo()` with an options dictionary must not throw.
+    assert!(
+        rt.eval(
+            "document.scrollingElement.scrollTo({ top: 0, behavior: 'smooth' }); 1",
+            "t"
+        )
+        .is_ok(),
+        "element scrollTo(options) threw"
+    );
+    assert!(
+        rt.eval("document.scrollingElement.scrollBy(0, 10); 1", "t")
+            .is_ok(),
+        "element scrollBy() threw"
+    );
+    assert!(
+        rt.eval("document.documentElement.scrollTo(0, 0); 1", "t")
+            .is_ok(),
+        "element scrollTo(x, y) threw"
+    );
+}
