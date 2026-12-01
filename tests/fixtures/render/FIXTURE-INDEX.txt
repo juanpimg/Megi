@@ -86,6 +86,7 @@ layout_aspect_ratio.html
 module_chain.html
 module_error.html
 module_external.html
+module_identity.html
 module_inline.html
 module_no_network.html
 module_observers_timers.html

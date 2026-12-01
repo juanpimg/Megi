@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Module identity across top-level module scripts</title>
+</head>
+<body>
+<!-- Mirrors https://github.com/: an SSR tree plus two <script type="module"> elements that
+     share the React-shaped singletons in ./module_identity/ (renderer first, components
+     second). WHATWG HTML §4.12.1 + ECMA-262 §16.2.1.6: both scripts must observe the same
+     Module Record for react_shared.js, so the dispatcher installed by the first script is
+     visible to the second. -->
+<div id="root"><main id="hero">server rendered hero</main></div>
+<div id="result">pending</div>
+<script type="module">
+  import { hydrateRoot } from "./module_identity/react_dom.js";
+
+  const container = document.getElementById("root");
+  const root = hydrateRoot(container);
+  globalThis.__reused = root.existing === container.firstChild;
+</script>
+<script type="module">
+  import { commitEffect } from "./module_identity/react_core.js";
+
+  const result = document.getElementById("result");
+  try {
+    commitEffect({ onCommit: function onCommit() {} });
+    result.textContent =
+      "ok:loads=" + globalThis.__reactLoads + ":reused=" + globalThis.__reused;
+  } catch (error) {
+    result.textContent = "fail:" + error.message;
+  }
+</script>
+</body>
+</html>

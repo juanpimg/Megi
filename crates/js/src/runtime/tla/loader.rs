@@ -22,7 +22,13 @@ pub(crate) fn ensure_trailing_semicolon(source: &str) -> String {
 
 pub(crate) struct MegiModuleLoader {
     pub(crate) base_url: String,
-    pub(crate) cache: RefCell<HashMap<(String, String), Module>>,
+    /// Resolved URL → Module record.
+    ///
+    /// ECMA-262 §16.2.1.6: the module map is keyed by the *resolved* URL, not by
+    /// (referrer, specifier). Two importers of the same file must receive the same Module
+    /// record, otherwise the file is evaluated once per importer and its module-level
+    /// singletons (React's `ReactSharedInternals`, webpack chunk caches) split in two.
+    pub(crate) cache: RefCell<HashMap<String, Module>>,
     pub(crate) max_cache_entries: usize,
 }
 
@@ -40,14 +46,6 @@ impl ModuleLoader for MegiModuleLoader {
             .path()
             .map(|path| path.to_string_lossy().to_string())
             .unwrap_or_else(|| self.base_url.clone());
-        if let Some(module) = self
-            .cache
-            .borrow()
-            .get(&(base.clone(), specifier.clone()))
-            .cloned()
-        {
-            return Ok(module);
-        }
         // Resolve the host from the context Boa hands us. There is no separate
         // loader-side host slot (and no thread-local): every realm resolves its
         // own provider/import-map state from the Context it is loading into.
@@ -66,72 +64,53 @@ impl ModuleLoader for MegiModuleLoader {
                     .and_then(|map| map.resolve_with_base(&specifier, Some(&base))),
             )
         };
-        if let Some(result) = import_map_result {
-            match result {
-                Some(mut target) => {
-                    if !target.contains("://") && !target.starts_with("data:") {
-                        let resolved_target = if let Some(resolver) = &resolver {
-                            resolver(&target, &base).map_err(|error| js_error(error.to_string()))?
-                        } else {
-                            None
-                        };
-                        if let Some(abs) = resolved_target {
-                            target = abs;
-                        }
-                    }
-                    // Load from the import-map target.
-                    let source = if let Some(loader) = &loader {
-                        loader(&target).map_err(|error| js_error(error.to_string()))?
-                    } else {
-                        return Err(js_error(format!("module not found: {target}")));
-                    };
-                    let mut context = context.borrow_mut();
-                    let module = Module::parse(
-                        Source::from_bytes(&ensure_trailing_semicolon(&source))
-                            .with_path(Path::new(&target)),
-                        None,
-                        &mut context,
-                    )?;
-                    {
-                        let mut cache = self.cache.borrow_mut();
-                        if cache.len() >= self.max_cache_entries {
-                            cache.clear();
-                        }
-                        cache.insert((base, specifier), module.clone());
-                    }
-                    return Ok(module);
-                }
+        let url = if let Some(result) = import_map_result {
+            let mut target = match result {
+                Some(target) => target,
                 None => {
                     return Err(js_error(format!(
                         "import map blocked: {specifier} (base {base})"
                     )));
                 }
+            };
+            if !target.contains("://")
+                && !target.starts_with("data:")
+                && let Some(resolver) = &resolver
+                && let Some(abs) =
+                    resolver(&target, &base).map_err(|error| js_error(error.to_string()))?
+            {
+                target = abs;
             }
-        }
-        let resolved = if let Some(resolver) = &resolver {
-            resolver(&specifier, &base).map_err(|error| js_error(error.to_string()))?
+            target
         } else {
-            None
+            let resolved = if let Some(resolver) = &resolver {
+                resolver(&specifier, &base).map_err(|error| js_error(error.to_string()))?
+            } else {
+                None
+            };
+            resolved
+                .ok_or_else(|| js_error(format!("module not found: {specifier} (base {base})")))?
         };
-        let url = resolved
-            .ok_or_else(|| js_error(format!("module not found: {specifier} (base {base})")))?;
+        if let Some(module) = self.cache.borrow().get(&url).cloned() {
+            return Ok(module);
+        }
         let source = if let Some(loader) = &loader {
             loader(&url).map_err(|error| js_error(error.to_string()))?
         } else {
             return Err(js_error(format!("module not found: {url}")));
         };
-        let mut context = context.borrow_mut();
         let module = Module::parse(
             Source::from_bytes(&ensure_trailing_semicolon(&source)).with_path(Path::new(&url)),
             None,
-            &mut context,
+            &mut context.borrow_mut(),
         )?;
         {
             let mut cache = self.cache.borrow_mut();
-            if cache.len() >= self.max_cache_entries {
-                cache.clear();
+            // Never clear: dropping records would split module identity for URLs that were
+            // already handed to Boa. Past the cap new URLs simply evaluate uncached.
+            if cache.len() < self.max_cache_entries {
+                cache.insert(url, module.clone());
             }
-            cache.insert((base, specifier), module.clone());
         }
         Ok(module)
     }

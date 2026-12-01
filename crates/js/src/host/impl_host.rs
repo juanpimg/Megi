@@ -79,6 +79,7 @@ impl Host {
             worker_outbox: None,
             module_resolver: None,
             module_loader: None,
+            module_registry: HashMap::new(),
             import_map: None,
             initial_control_values: HashMap::new(),
             initial_control_checked: HashMap::new(),

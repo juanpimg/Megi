@@ -123,6 +123,13 @@ pub(crate) struct Host {
     /// ES module resolver/loader injected by the host (no I/O in `js`).
     pub module_resolver: Option<ModuleResolver>,
     pub module_loader: Option<ModuleLoader>,
+    /// Resolved URL → namespace of every module already evaluated in this realm.
+    ///
+    /// ECMA-262 §16.2.1.6: a realm has exactly one Module Record per URL, so module-level
+    /// state (React's `ReactSharedInternals`, webpack's chunk registry) must survive across
+    /// `<script type="module">` elements and `import()` calls. Without this map each top-level
+    /// module graph got its own copy of every shared dependency.
+    pub(crate) module_registry: HashMap<String, boa_engine::JsObject>,
     /// Installed import map (resolution happens before the host resolver).
     pub import_map: Option<crate::import_map::ImportMap>,
     /// Pre-mutation `value` attribute (or textarea text) for form controls, used by `form.reset()`.

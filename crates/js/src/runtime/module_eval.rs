@@ -24,10 +24,15 @@ pub(crate) fn eval_module_graph(
     budget: &Budget,
     visiting: &mut HashSet<String>,
     depth: usize,
-    done: &mut HashMap<String, JsObject>,
+    register_self: bool,
 ) -> Result<JsObject, JsError> {
-    if let Some(object) = done.get(url) {
-        return Ok(object.clone());
+    // ECMA-262 §16.2.1.6: the module map lives in the realm, not in one evaluation, so a
+    // dependency imported by two top-level module scripts is evaluated once and both importers
+    // observe the same module-level state (webpack chunk caches, React's `ReactSharedInternals`).
+    if let Ok(host) = host_ref(context)
+        && let Some(object) = host.module_registry.get(url).cloned()
+    {
+        return Ok(object);
     }
     if !visiting.insert(url.to_string()) {
         return Err(JsError::ModuleCycle(url.to_string()));
@@ -39,7 +44,8 @@ pub(crate) fn eval_module_graph(
         return Err(JsError::ModuleDepth(url.to_string()));
     }
     // Cap total module count to prevent memory blowup from wide graphs.
-    if done.len() + visiting.len() > MAX_MODULE_COUNT {
+    let evaluated = host_ref(context).map_or(0, |host| host.module_registry.len());
+    if evaluated + visiting.len() > MAX_MODULE_COUNT {
         visiting.remove(url);
         return Err(JsError::ModuleBudget(url.to_string()));
     }
@@ -55,7 +61,7 @@ pub(crate) fn eval_module_graph(
             budget,
             visiting,
             depth + 1,
-            done,
+            true,
         )?;
         namespaces.push(namespace);
     }
@@ -121,7 +127,7 @@ pub(crate) fn eval_module_graph(
             budget,
             visiting,
             depth + 1,
-            done,
+            true,
         )?;
         context
             .global_object()
@@ -173,7 +179,19 @@ pub(crate) fn eval_module_graph(
         .ok_or_else(|| JsError::Internal("module evaluation returned no namespace".to_string()))?
         .clone();
     visiting.remove(url);
-    done.insert(url.to_string(), object.clone());
+    // The root of a host-initiated evaluation is registered only by callers whose `url`
+    // really identifies a module. Inline `<script type="module">` elements all share the
+    // document URL as their base (WHATWG HTML §4.12.1 gives them no URL), so caching that
+    // root would make the second inline script resolve to the first one's namespace and
+    // never run its own body. Their *dependencies* are realm-global and always cached.
+    // Bounded: past the cap the module still evaluates (correctness) but is not cached, so a
+    // hostile page cannot grow the realm's module map without limit.
+    if register_self
+        && let Ok(mut host) = host_cell(context)
+        && host.module_registry.len() < MAX_MODULE_COUNT
+    {
+        host.module_registry.insert(url.to_string(), object.clone());
+    }
     Ok(object)
 }
 
@@ -252,7 +270,6 @@ impl JsRuntime {
         }
         apply_budget(&mut self.context, budget);
         let mut visiting = HashSet::new();
-        let mut done = HashMap::new();
         let namespace = eval_module_graph(
             &mut self.context,
             base_url,
@@ -260,7 +277,8 @@ impl JsRuntime {
             budget,
             &mut visiting,
             0,
-            &mut done,
+            // Inline scripts share the document URL; see `eval_module_graph`.
+            false,
         )?;
         let mut values = Vec::new();
         let keys = namespace
@@ -318,7 +336,6 @@ pub(crate) fn dynamic_import_native(
         let url = resolve_module(context, &specifier, &base)?;
         let source = load_module(context, &url)?;
         let mut visiting = HashSet::new();
-        let mut done = HashMap::new();
         eval_module_graph(
             context,
             &url,
@@ -326,7 +343,7 @@ pub(crate) fn dynamic_import_native(
             &active_budget,
             &mut visiting,
             0,
-            &mut done,
+            true,
         )
     })();
     if let Err(JsError::Budget(ref message)) = evaluated {
