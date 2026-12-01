@@ -4,17 +4,6 @@ use super::*;
 // Round 27 DOM/JS gap APIs
 // ---------------------------------------------------------------------------
 
-pub(crate) fn node_inner_text_get(
-    this: &JsValue,
-    _args: &[JsValue],
-    context: &mut Context,
-) -> JsResult<JsValue> {
-    let node_id = this_node(this, context)?;
-    let text =
-        with_context_host(context, |host| host.document.text_content(node_id)).unwrap_or_default();
-    Ok(JsValue::from(js_string!(text)))
-}
-
 pub(crate) fn node_dataset_get(
     this: &JsValue,
     _args: &[JsValue],

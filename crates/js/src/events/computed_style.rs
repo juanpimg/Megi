@@ -1,6 +1,51 @@
 use super::*;
 use crate::runtime::{IterationKind, define_iteration_methods};
 
+/// The resolved property list of one element: the engine's computed-style provider when one
+/// is installed, otherwise — with no cascade available in the bare JS runtime — the inline
+/// `style` declarations, which is what `getComputedStyle()` degrades to there.
+///
+/// CSSOM §6.6.1 models a *resolved* declaration, so the provider's list is authoritative and
+/// is not merged with anything. HTML §7.4.2 (`innerText`) reads the same list to answer
+/// «is this box rendered», so both consumers share one definition of «computed style».
+pub(crate) fn computed_pairs_for_node(
+    node_id: NodeId,
+    context: &mut Context,
+) -> Vec<(String, String)> {
+    // Clone the Arc from the immutable provider slot. Providers are `'static +
+    // Send + Sync` closures with no `&mut Context`, so they cannot re-enter
+    // this realm; calling under a short shared borrow is safe and avoids an
+    // O(arena) deep clone of the document on every call.
+    let provider = provider_or_mirror(
+        context,
+        |slot| slot.computed_style.clone(),
+        |host| host.computed_style_provider.clone(),
+    );
+    match provider {
+        Some(provider) => host_ref(context)
+            .map(|host| provider(&host.document, node_id))
+            .unwrap_or_default(),
+        None => {
+            // Fallback reads the inline `style` attribute with its own short borrow.
+            host_ref(context)
+                .map(|host| {
+                    host.document
+                        .try_node(node_id)
+                        .and_then(|node| node.as_element())
+                        .and_then(|element| element.get_attribute("style"))
+                        .map(|style| {
+                            megi_css::parser::parse_list_of_declarations(style)
+                                .into_iter()
+                                .map(|declaration| (declaration.name, declaration.raw_value))
+                                .collect()
+                        })
+                        .unwrap_or_default()
+                })
+                .unwrap_or_default()
+        }
+    }
+}
+
 /// CSSOM §7.2 (`getComputedStyle()`) returns a `CSSStyleDeclaration` (§6.6.1), so the
 /// resolved block is the same array-like as `element.style`: the indexed getter yields the
 /// *property names* and WebIDL §3.7.9 therefore gives it `%Symbol.iterator%` over
@@ -24,33 +69,7 @@ pub(crate) fn get_computed_style(
         })
         .ok_or_else(|| js_error("getComputedStyle expects an element"))?;
     let node_id = node_id_of(context, node)?;
-    // Clone the Arc from the immutable provider slot. Providers are `'static +
-    // Send + Sync` closures with no `&mut Context`, so they cannot re-enter
-    // this realm; calling under a short shared borrow is safe and avoids an
-    // O(arena) deep clone of the document on every getComputedStyle call.
-    let provider = provider_or_mirror(
-        context,
-        |slot| slot.computed_style.clone(),
-        |host| host.computed_style_provider.clone(),
-    );
-    let pairs = match provider {
-        Some(provider) => provider(&host_ref(context)?.document, node_id),
-        None => {
-            // Fallback reads the inline `style` attribute with its own short borrow.
-            host_ref(context)?
-                .document
-                .try_node(node_id)
-                .and_then(|node| node.as_element())
-                .and_then(|element| element.get_attribute("style"))
-                .map(|style| {
-                    megi_css::parser::parse_list_of_declarations(style)
-                        .into_iter()
-                        .map(|declaration| (declaration.name, declaration.raw_value))
-                        .collect()
-                })
-                .unwrap_or_default()
-        }
-    };
+    let pairs = computed_pairs_for_node(node_id, context);
     let getter = accessor_fn(context, computed_get_property);
     let setter = accessor_fn(context, computed_set_property);
     let item = accessor_fn(context, computed_item);

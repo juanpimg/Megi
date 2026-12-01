@@ -5,6 +5,7 @@ mod canvas;
 mod canvas_paths;
 mod canvas_support;
 mod frames;
+mod inner_text;
 mod install;
 mod nodes;
 mod slots;
@@ -13,6 +14,7 @@ mod webgl_buffers;
 
 pub(crate) use canvas::*;
 pub(crate) use frames::*;
+pub(crate) use inner_text::*;
 pub(crate) use install::*;
 pub(crate) use nodes::*;
 pub(crate) use slots::*;

@@ -198,7 +198,7 @@ pub(crate) fn accessor_functions(kind: AccessorKind) -> AccessorPair {
         AccessorKind::Disabled => (node_disabled_get, Some(node_disabled_set)),
         AccessorKind::Selected => (node_selected_get, Some(node_selected_set)),
         AccessorKind::Options => (node_options, None),
-        AccessorKind::InnerText => (node_inner_text_get, Some(node_text_content_set)),
+        AccessorKind::InnerText => (node_inner_text_get, Some(node_inner_text_set)),
         AccessorKind::Dataset => (node_dataset_get, None),
         AccessorKind::Attributes => (node_attributes_get, None),
         AccessorKind::OffsetWidth => (node_offset_width, None),
