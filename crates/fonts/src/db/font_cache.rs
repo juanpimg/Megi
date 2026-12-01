@@ -180,18 +180,22 @@ fn standard_roots() -> Vec<PathBuf> {
         PathBuf::from("/usr/local/share/fonts"),
         PathBuf::from("/etc/fonts/fonts.conf"),
         PathBuf::from("/etc/fonts/local.conf"),
+        PathBuf::from("/etc/fonts/conf.d"),
     ];
     if let Some(home) = std::env::var_os("HOME") {
         let home = PathBuf::from(home);
         roots.push(home.join(".fonts"));
         roots.push(home.join(".local/share/fonts"));
         roots.push(home.join(".config/fontconfig/fonts.conf"));
+        roots.push(home.join(".config/fontconfig/conf.d"));
     }
     if let Some(data) = std::env::var_os("XDG_DATA_HOME") {
         roots.push(PathBuf::from(data).join("fonts"));
     }
     if let Some(config) = std::env::var_os("XDG_CONFIG_HOME") {
-        roots.push(PathBuf::from(config).join("fontconfig/fonts.conf"));
+        let config = PathBuf::from(config);
+        roots.push(config.join("fontconfig/fonts.conf"));
+        roots.push(config.join("fontconfig/conf.d"));
     }
     roots
 }
