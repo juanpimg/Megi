@@ -112,3 +112,16 @@ parsea directamente, sin el round-trip a texto.
 - Tests de equivalencia: `parse_stylesheet_from_values(values)` ==
   `parse_stylesheet(serialize_component_values(values))`.
 - Live sigue por encima de 200 ms porque añade la descarga de 233 KB.
+
+## Parseo paralelo de hojas de nivel superior: neutral
+
+Se precargaron las hojas externas y se parsearon en paralelo (hasta 4 hilos),
+manteniendo el orden de la cascada y las advertencias:
+
+- Wikipedia local: **153–209 ms** (antes 151–165 ms con parseo secuencial).
+- HN local: 30 ms.
+- PNG byte-idéntico.
+
+La hoja de 196 KB domina el parseo; repartir las otras tres no compensa el
+coste de hilos y la varianza. Se revirtió: el cuello real es el parser de esa
+hoja, no la falta de paralelismo.
