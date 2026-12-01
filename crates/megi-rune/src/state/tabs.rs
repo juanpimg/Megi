@@ -1,0 +1,234 @@
+//! Tab collection actions, popup menu clamping, and best-effort OS clipboard copy.
+
+use rune::{Pixels, TextEdit};
+
+use super::State;
+use super::urls::title_from_url;
+use super::worker::{PAGE_H, PAGE_W, start_page_bytes, start_url};
+
+/// Maximum number of concurrent tabs.
+pub const MAX_TABS: usize = 12;
+
+/// Menu dimensions in logical points shared by viewport clamping and hit dismissal.
+pub const CONTEXT_MENU_W: f32 = 200.0;
+pub const CONTEXT_MENU_H: f32 = 88.0;
+pub const MENU_4_H: f32 = 156.0;
+const EDGE_GAP: f32 = 8.0;
+
+/// Single browser tab owning cached rendered pixels, hit links, and address bar state.
+pub struct Tab {
+    pub id: u64,
+    pub title: String,
+    pub page: Pixels,
+    pub page_w: u32,
+    pub page_h: u32,
+    pub links: Vec<super::LinkRegion>,
+    pub url_edit: TextEdit,
+    pub loaded_url: String,
+    pub nav_error: Option<String>,
+    pub loading: bool,
+    pub can_back: bool,
+    pub can_forward: bool,
+    pub generation: u64,
+}
+
+pub(crate) fn initial_tab(id: u64) -> Tab {
+    let (w, h, rgba) = start_page_bytes();
+    let page = Pixels::new();
+    page.set(*w, *h, rgba.clone());
+    Tab {
+        id,
+        title: "Historia de España".to_owned(),
+        page,
+        page_w: *w,
+        page_h: *h,
+        links: Vec::new(),
+        url_edit: TextEdit::new("https://es.wikipedia.org"),
+        loaded_url: start_url(),
+        nav_error: None,
+        loading: false,
+        can_back: false,
+        can_forward: false,
+        generation: 0,
+    }
+}
+
+fn try_write_os_clipboard(text: &str) {
+    #[cfg(not(test))]
+    {
+        use std::io::Write;
+        use std::process::{Command, Stdio};
+        let candidates: &[(&str, &[&str])] = &[
+            ("wl-copy", &[]),
+            ("xclip", &["-selection", "clipboard"]),
+            ("xsel", &["--clipboard", "--input"]),
+            ("pbcopy", &[]),
+        ];
+        for (bin, args) in candidates {
+            if let Ok(mut child) = Command::new(bin)
+                .args(*args)
+                .stdin(Stdio::piped())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn()
+            {
+                if let Some(mut stdin) = child.stdin.take() {
+                    let _ = stdin.write_all(text.as_bytes());
+                }
+                let _ = child.wait();
+                break;
+            }
+        }
+    }
+    #[cfg(test)]
+    let _ = text;
+}
+
+impl State {
+    fn clamp_menu(&self, x: f32, y: f32, height: f32) -> (f32, f32) {
+        let max_x = (self.viewport_w - CONTEXT_MENU_W - EDGE_GAP).max(0.0);
+        let max_y = (self.viewport_h - height - EDGE_GAP).max(0.0);
+        (x.clamp(0.0, max_x), y.clamp(0.0, max_y))
+    }
+
+    pub fn new_tab(&mut self) {
+        if self.tabs.len() >= MAX_TABS {
+            return;
+        }
+        let id = self.next_tab_id;
+        self.next_tab_id += 1;
+        self.tabs.push(initial_tab(id));
+        self.active_tab = self.tabs.len() - 1;
+        self.clear_hover();
+    }
+
+    pub fn new_tab_with_url(&mut self, url: &str) {
+        let before = self.tabs.len();
+        self.new_tab();
+        if self.tabs.len() == before {
+            self.navigate(url);
+            return;
+        }
+        self.navigate(url);
+    }
+
+    pub fn open_context_menu(&mut self, url: &str, x: f32, y: f32) {
+        let (ax, ay) = self.clamp_menu(x, y, CONTEXT_MENU_H);
+        self.context_menu = Some((url.to_owned(), ax, ay));
+    }
+    pub fn close_context_menu(&mut self) {
+        self.context_menu = None;
+    }
+
+    pub fn open_tab_context_menu(&mut self, tab_id: u64, x: f32, y: f32) {
+        let (ax, ay) = self.clamp_menu(x, y, MENU_4_H);
+        self.tab_context_menu = Some((tab_id, ax, ay));
+    }
+    pub fn close_tab_context_menu(&mut self) {
+        self.tab_context_menu = None;
+    }
+
+    pub fn open_app_menu(&mut self, x: f32, y: f32) {
+        let (ax, ay) = self.clamp_menu(x, y, MENU_4_H);
+        self.app_menu = Some((ax, ay));
+    }
+    pub fn close_app_menu(&mut self) {
+        self.app_menu = None;
+    }
+
+    pub fn duplicate_tab(&mut self, id: u64) {
+        let Some(pos) = self.tabs.iter().position(|t| t.id == id) else {
+            return;
+        };
+        let url = self.tabs[pos].loaded_url.clone();
+        let before = self.tabs.len();
+        self.new_tab();
+        if self.tabs.len() == before {
+            self.select_tab(id);
+            return;
+        }
+        self.navigate(&url);
+    }
+
+    pub fn close_other_tabs(&mut self, id: u64) {
+        if !self.tabs.iter().any(|t| t.id == id) {
+            return;
+        }
+        let to_close: Vec<u64> = self
+            .tabs
+            .iter()
+            .map(|t| t.id)
+            .filter(|tid| *tid != id)
+            .collect();
+        for tid in to_close {
+            self.close_tab(tid);
+        }
+        self.select_tab(id);
+    }
+
+    pub fn close_tabs_to_right(&mut self, id: u64) {
+        let Some(pos) = self.tabs.iter().position(|t| t.id == id) else {
+            return;
+        };
+        let to_close: Vec<u64> = self.tabs[pos + 1..].iter().map(|t| t.id).collect();
+        for tid in to_close {
+            self.close_tab(tid);
+        }
+    }
+
+    pub fn reopen_last_closed(&mut self) {
+        let Some(url) = self.last_closed_url.clone() else {
+            return;
+        };
+        let before = self.tabs.len();
+        self.new_tab();
+        if self.tabs.len() == before {
+            return;
+        }
+        self.navigate(&url);
+    }
+
+    pub fn copy_to_clipboard(&mut self, url: &str, now: f64, toast_msg: &str) {
+        self.last_copied_url = Some(url.to_owned());
+        try_write_os_clipboard(url);
+        self.show_toast(toast_msg, now, 2.5);
+    }
+
+    pub fn context_open_in_new_tab(&mut self) {
+        if let Some((url, _, _)) = self.context_menu.take() {
+            self.new_tab_with_url(&url);
+        }
+    }
+
+    pub fn context_copy_url(&mut self, now: f64) {
+        if let Some((url, _, _)) = self.context_menu.take() {
+            let msg = format!("Enlace copiado: {url}");
+            self.copy_to_clipboard(&url, now, &msg);
+        }
+    }
+
+    pub fn close_tab(&mut self, id: u64) {
+        if self.tabs.len() <= 1 {
+            return;
+        }
+        if let Some(pos) = self.tabs.iter().position(|t| t.id == id) {
+            self.last_closed_url = Some(self.tabs[pos].loaded_url.clone());
+            self.tabs.remove(pos);
+            self.nav.close(id);
+            if self.active_tab >= self.tabs.len() {
+                self.active_tab = self.tabs.len() - 1;
+            } else if self.active_tab > pos {
+                self.active_tab -= 1;
+            }
+            self.clear_hover();
+        }
+    }
+
+    pub fn select_tab(&mut self, id: u64) {
+        if let Some(pos) = self.tabs.iter().position(|t| t.id == id) {
+            self.active_tab = pos;
+            self.clear_hover();
+            let _ = (PAGE_W, PAGE_H, title_from_url);
+        }
+    }
+}

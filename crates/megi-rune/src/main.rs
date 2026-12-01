@@ -1,8 +1,8 @@
-//! megi-rune-shell — an Arc-style Rune UI over the Megi web engine.
+//! megi-rune — minimal Rune UI shell over the Megi web engine.
 //!
-//! Run with a display:   cargo run -p shell
-//! Headless snapshot:    cargo run -p shell -- --snap shell.png
-//! Dump element tree:    cargo run -p shell -- --tree
+//! Run with a display:   cargo run -p megi-rune
+//! Headless snapshot:    cargo run -p megi-rune -- --snap shell.png
+//! Dump element tree:    cargo run -p megi-rune -- --tree
 
 #![forbid(unsafe_code)]
 
