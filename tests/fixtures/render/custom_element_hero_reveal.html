@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>custom element hero reveal</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #ffffff; }
+  #hero {
+    display: block;
+    margin: 0;
+    width: 200px;
+    font: 32px/1 monospace;
+    color: #000000;
+  }
+  #hero .line { display: block; white-space: nowrap; }
+</style>
+</head>
+<body>
+<!--
+  The measured shape of github.com's landing hero, reduced to an offline fixture:
+
+  * the server-rendered markup ships `style="opacity:0"` (and `data-paused`) inside a custom
+    element whose definition only arrives later, with the client bundle;
+  * `customElements.define()` upgrades the incumbent element, and everything starts from its
+    `connectedCallback` (WHATWG HTML §4.13.5 "custom element reactions");
+  * the callback awaits `document.fonts.ready`, splits the text into line wrappers using real
+    layout measurement (`getBoundingClientRect`, `offsetWidth`), then runs a `fromTo`
+    opacity 0 -> 1 tween whose `onStart` removes `data-paused`, stepped by
+    `requestAnimationFrame`.
+
+  With no `connectedCallback` the markup stays at `opacity: 0` for ever and no exception is
+  raised anywhere: the page simply never reveals.
+-->
+<react-app-hero data-ssr="true">
+  <h1 id="hero" class="Intro__content" style="opacity:0" data-paused>HERO</h1>
+</react-app-hero>
+<script type="module">
+  // SplitText-shaped split: measure the element, wrap the text in line spans, re-measure.
+  function splitIntoLines(target) {
+    const text = target.textContent;
+    const before = target.getBoundingClientRect();
+    const width = Math.round(target.offsetWidth);
+    target.textContent = '';
+    const line = document.createElement('span');
+    line.className = 'line';
+    line.style.display = 'block';
+    line.textContent = text;
+    target.appendChild(line);
+    const rect = line.getBoundingClientRect();
+    return {
+      lines: [line],
+      width,
+      height: Math.round(before.height),
+      lineHeight: Math.round(rect.height),
+    };
+  }
+
+  // GSAP-shaped tween: one rAF step per frame, `onStart` on the first frame.
+  function fromTo(target, spec) {
+    let started = false;
+    const step = (now) => {
+      if (!started) {
+        started = true;
+        spec.onStart();
+      }
+      const progress = Math.min(1, (now - spec.startTime) / spec.durationMs);
+      target.style.opacity = String(progress);
+      if (progress < 1) {
+        requestAnimationFrame(step);
+      } else {
+        target.style.removeProperty('opacity');
+        target.setAttribute('data-revealed', '1');
+      }
+    };
+    requestAnimationFrame(step);
+  }
+
+  class HeroApp extends HTMLElement {
+    connectedCallback() {
+      this.setAttribute('data-upgraded', '1');
+      this.prepare();
+    }
+
+    async prepare() {
+      await document.fonts.ready;
+      if (!this.isConnected) return;
+      const target = this.querySelector('.Intro__content');
+      if (!target) return;
+      const split = splitIntoLines(target);
+      // `onSplit`: the line wrappers become block boxes and the accessible name is set.
+      for (const line of split.lines) {
+        line.style.display = 'block';
+        line.setAttribute('data-content', line.textContent || '');
+      }
+      target.setAttribute('aria-label', target.textContent || '');
+      // The reveal timeline: opacity 0 -> 1, `onStart` clears `data-paused`.
+      requestAnimationFrame((startTime) => {
+        fromTo(target, {
+          startTime,
+          durationMs: 200,
+          onStart: () => target.removeAttribute('data-paused'),
+        });
+      });
+    }
+  }
+
+  customElements.define('react-app-hero', HeroApp);
+</script>
+</body>
+</html>

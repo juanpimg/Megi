@@ -1,4 +1,5 @@
 use super::*;
+use crate::runtime::node_identity::node_accessor_owner_document;
 
 // ---------------------------------------------------------------------------
 // Node wrappers
@@ -24,7 +25,7 @@ pub(crate) fn node_wrapper(context: &mut Context, handle: u32) -> JsResult<JsVal
     }
     // Accessors: tagName, id, className, textContent, innerHTML, outerHTML, children,
     // parentNode, firstChild, nextSibling, style, classList.
-    let accessors: [(&str, AccessorKind); 62] = [
+    let accessors: [(&str, AccessorKind); 65] = [
         ("nodeType", AccessorKind::NodeType),
         ("nodeName", AccessorKind::NodeName),
         ("tagName", AccessorKind::TagName),
@@ -70,6 +71,7 @@ pub(crate) fn node_wrapper(context: &mut Context, handle: u32) -> JsResult<JsVal
         ("noValidate", AccessorKind::NoValidate),
         ("elements", AccessorKind::Elements),
         ("shadowRoot", AccessorKind::ShadowRoot),
+        ("adoptedStyleSheets", AccessorKind::AdoptedStyleSheets),
         ("open", AccessorKind::DialogOpen),
         ("returnValue", AccessorKind::DialogReturnValue),
         ("contentWindow", AccessorKind::ContentWindow),
@@ -89,6 +91,8 @@ pub(crate) fn node_wrapper(context: &mut Context, handle: u32) -> JsResult<JsVal
         ("width", AccessorKind::CanvasWidth),
         ("height", AccessorKind::CanvasHeight),
         ("slot", AccessorKind::Slot),
+        ("isConnected", AccessorKind::IsConnected),
+        ("ownerDocument", AccessorKind::OwnerDocument),
     ];
     type Prepared<'a> = (
         &'a str,
@@ -212,6 +216,12 @@ pub(crate) fn node_wrapper(context: &mut Context, handle: u32) -> JsResult<JsVal
     if !is_element {
         let _ = wrapper.delete_property_or_throw(js_string!("shadowRoot"), context);
     }
+    // CSSOM §3.1: `adoptedStyleSheets` belongs to ShadowRoot (the document exposes
+    // its own copy on the `document` object), so element/text wrappers must not
+    // inherit it through the shared wrapper table.
+    if !is_shadow_root {
+        let _ = wrapper.delete_property_or_throw(js_string!("adoptedStyleSheets"), context);
+    }
     // WHATWG DOM §4.9: element-only accessors must not leak to text/comment/document
     // wrappers through HTMLElement.prototype. Non-element wrappers inherit Node.prototype.
     // WHATWG HTML §4.11.2: `<slot>` instances inherit from HTMLSlotElement.
@@ -299,6 +309,7 @@ pub(crate) enum AccessorKind {
     NoValidate,
     Elements,
     ShadowRoot,
+    AdoptedStyleSheets,
     DialogOpen,
     DialogReturnValue,
     ContentWindow,
@@ -317,6 +328,8 @@ pub(crate) enum AccessorKind {
     CanvasWidth,
     CanvasHeight,
     Slot,
+    IsConnected,
+    OwnerDocument,
 }
 
 pub(crate) fn accessor_functions(kind: AccessorKind) -> AccessorPair {
@@ -333,6 +346,7 @@ pub(crate) fn accessor_functions(kind: AccessorKind) -> AccessorPair {
         AccessorKind::OuterHtml => (node_outer_html_get, Some(node_outer_html_set)),
         AccessorKind::Children => (node_children, None),
         AccessorKind::ParentNode => (node_parent_node, None),
+        AccessorKind::OwnerDocument => (node_accessor_owner_document, None),
         AccessorKind::FirstChild => (node_first_child, None),
         AccessorKind::LastChild => (node_last_child, None),
         AccessorKind::NextSibling => (node_next_sibling, None),
@@ -364,6 +378,10 @@ pub(crate) fn accessor_functions(kind: AccessorKind) -> AccessorPair {
         AccessorKind::NoValidate => (node_no_validate_get, Some(node_no_validate_set)),
         AccessorKind::Elements => (node_elements_get, None),
         AccessorKind::ShadowRoot => (node_shadow_root_get, None),
+        AccessorKind::AdoptedStyleSheets => (
+            crate::runtime::cssom::shadow_adopted_style_sheets_get,
+            Some(crate::runtime::cssom::shadow_adopted_style_sheets_set),
+        ),
         AccessorKind::DialogOpen => (node_open_get, Some(node_open_set)),
         AccessorKind::DialogReturnValue => (node_dialog_return_value_get, None),
         AccessorKind::ContentWindow => (node_content_window_get, None),
@@ -382,6 +400,7 @@ pub(crate) fn accessor_functions(kind: AccessorKind) -> AccessorPair {
         AccessorKind::CanvasWidth => (node_canvas_width_get, Some(node_canvas_width_set)),
         AccessorKind::CanvasHeight => (node_canvas_height_get, Some(node_canvas_height_set)),
         AccessorKind::Slot => (node_slot_get, Some(node_slot_set)),
+        AccessorKind::IsConnected => (node_accessor_is_connected, None),
     }
 }
 

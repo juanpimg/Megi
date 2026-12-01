@@ -21,6 +21,7 @@ console_messages.html
 container_queries.html
 container_queries_named.html
 css_state.html
+custom_element_hero_reveal.html
 dsd_slot.html
 filter_effects.html
 find.html

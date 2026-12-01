@@ -28,7 +28,7 @@
     "crates/js/src/runtime/tla/loader.rs:33": "self: Rc<Self>,",
     "crates/js/src/runtime/tla/loader.rs:142": "self: Rc<Self>,",
     "crates/js/src/runtime.rs:146": "allow_eval: Rc<std::cell::Cell<bool>>,",
-    "crates/js/src/runtime.rs:179": "allow_eval: Rc<std::cell::Cell<bool>>,",
+    "crates/js/src/runtime.rs:192": "allow_eval: Rc<std::cell::Cell<bool>>,",
     "crates/js/src/host/state.rs:157": "pub frames: Vec<Option<Rc<RefCell<crate::runtime::IframeState>>>>,",
     "crates/js/src/host.rs:58": "Rc::new(RefCell::new(Host::new("
   },

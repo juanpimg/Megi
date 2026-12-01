@@ -1,4 +1,4 @@
-//! `Node.nodeName` and `Node.contains` (WHATWG DOM §4.4).
+//! `Node.nodeName`, `Node.contains` and `Node.isConnected`/`ownerDocument` (WHATWG DOM §4.4).
 //!
 //! Both are read from the node's own shape rather than the wrapper's kind flag, so the
 //! `document` global (a plain object, §4.5) and element wrappers share one implementation.
@@ -74,4 +74,23 @@ pub(crate) fn node_contains(
     })
     .unwrap_or(false);
     Ok(JsValue::from(contained))
+}
+
+pub(crate) fn node_accessor_owner_document(
+    this: &JsValue,
+    _args: &[JsValue],
+    context: &mut Context,
+) -> JsResult<JsValue> {
+    let node_id = this_node(this, context)?;
+    let is_document =
+        with_context_host(context, |host| host.document.root() == node_id).unwrap_or(false);
+    if is_document {
+        return Ok(JsValue::null());
+    }
+    // The realm's `document` object *is* the node document's wrapper, so returning the
+    // global keeps `element.ownerDocument === document` true.
+    context
+        .global_object()
+        .get(js_string!("document"), context)
+        .map_err(|error| js_error(error.to_string()))
 }

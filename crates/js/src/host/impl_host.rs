@@ -102,6 +102,12 @@ impl Host {
             sw_script_url: String::new(),
             sw_captured: None,
             wasm: crate::runtime::wasm::WasmRegistry::new(),
+            unhandled_rejections: Vec::new(),
+            custom_element_observed: std::collections::HashMap::new(),
+            custom_element_reactions: std::collections::VecDeque::new(),
+            custom_element_reaction_depth: 0,
+            custom_element_queue_warned: false,
+            shadow_adopted_sheets: HashMap::new(),
         }
     }
 

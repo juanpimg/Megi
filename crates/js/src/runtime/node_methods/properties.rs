@@ -167,6 +167,7 @@ pub(crate) fn node_set_attribute(
     let node_id = this_node(this, context)?;
     let name = attribute_name(node_id, &arg_string(args, 0, context)?, context);
     let value = arg_string(args, 1, context)?;
+    let observed_value = value.clone();
     let old_value = with_context_host(context, |host| {
         host.document
             .try_node(node_id)
@@ -188,6 +189,8 @@ pub(crate) fn node_set_attribute(
     });
     match result {
         Some(Ok(())) => {
+            let observed_name = name.clone();
+            let observed_old = old_value.clone();
             note_mutation(
                 MutationKind::Attributes,
                 node_id,
@@ -195,6 +198,15 @@ pub(crate) fn node_set_attribute(
                 old_value,
                 context,
             );
+            // WHATWG HTML §4.13.5 step 5: `attributeChangedCallback` reacts to the same
+            // change the MutationObserver record describes.
+            crate::runtime::custom_elements::after_attribute_change(
+                context,
+                node_id,
+                &observed_name,
+                observed_old,
+                Some(observed_value),
+            )?;
             Ok(JsValue::undefined())
         }
         Some(Err(message)) => Err(js_error(message)),
@@ -254,6 +266,8 @@ pub(crate) fn node_remove_attribute(
             invalidate_iframe_state(host, node_id);
         }
     });
+    let observed_name = name.clone();
+    let observed_old = old_value.clone();
     note_mutation(
         MutationKind::Attributes,
         node_id,
@@ -261,6 +275,13 @@ pub(crate) fn node_remove_attribute(
         old_value,
         context,
     );
+    crate::runtime::custom_elements::after_attribute_change(
+        context,
+        node_id,
+        &observed_name,
+        observed_old,
+        None,
+    )?;
     Ok(JsValue::undefined())
 }
 
@@ -330,6 +351,8 @@ pub(crate) fn node_toggle_attribute(
         });
         None
     };
+    let observed_name = name.clone();
+    let observed_old = old_value.clone();
     note_mutation(
         MutationKind::Attributes,
         node_id,
@@ -337,6 +360,13 @@ pub(crate) fn node_toggle_attribute(
         old_value,
         context,
     );
+    crate::runtime::custom_elements::after_attribute_change(
+        context,
+        node_id,
+        &observed_name,
+        observed_old,
+        new_value.clone(),
+    )?;
     Ok(JsValue::from(new_value.is_some()))
 }
 

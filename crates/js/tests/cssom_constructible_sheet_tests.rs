@@ -204,3 +204,43 @@ fn inserted_rule_media_and_disabled_reach_the_document() {
         Color::new(9, 8, 7, 255)
     );
 }
+
+/// CSSOM §3.1 / Constructable Stylesheets: `ShadowRoot.adoptedStyleSheets`
+/// accepts constructed sheets. GitHub's `share` polyfill adopts into a shadow
+/// root, and an absent accessor makes `[...root.adoptedStyleSheets]` spread
+/// `undefined`, aborting the `customElements.define` that installs the styles.
+#[test]
+fn shadow_root_adopts_constructible_sheets() {
+    let (mut runtime, _body) = runtime_with_body();
+    let observed = runtime
+        .eval(
+            r#"(function () {
+                const host = document.createElement("div");
+                document.body.appendChild(host);
+                const root = host.attachShadow({ mode: "open" });
+                const sheet = new CSSStyleSheet();
+                sheet.replaceSync("p { color: rgb(7, 8, 9); }");
+                const empty = Array.isArray(root.adoptedStyleSheets) && root.adoptedStyleSheets.length === 0;
+                root.adoptedStyleSheets = [sheet];
+                const spread = [sheet, ...root.adoptedStyleSheets].length;
+                let foreign = "none";
+                try {
+                    root.adoptedStyleSheets = [{}];
+                } catch (error) {
+                    foreign = error.name;
+                }
+                return [
+                    empty,
+                    root.adoptedStyleSheets.length,
+                    root.adoptedStyleSheets[0] === sheet,
+                    spread,
+                    document.adoptedStyleSheets.length,
+                    foreign,
+                    document.body.adoptedStyleSheets === undefined
+                ].join("|");
+            })()"#,
+            "cssom-shadow-adopted-sheets.js",
+        )
+        .expect("eval shadow root adopted sheets");
+    assert_eq!(observed, "true|1|true|2|0|NotAllowedError|true");
+}

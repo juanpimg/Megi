@@ -392,6 +392,9 @@ pub(crate) fn node_parent_node(
     wrap_optional(context, parent.flatten())
 }
 
+/// DOM §4.4 `Node.ownerDocument`: the node document, or `null` when the node *is* a
+/// document. Pages start most of their work with `this.ownerDocument.getElementById(…)`,
+/// so a missing getter turns every such call into a `TypeError`.
 pub(crate) fn node_first_child(
     this: &JsValue,
     _args: &[JsValue],

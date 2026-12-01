@@ -202,6 +202,107 @@ pub(crate) fn report_uncaught(
     Ok(())
 }
 
+/// Cap on promises remembered as "rejected with no handler yet".
+///
+/// ECMA-262 §27.2.1.6.2 sanctions holding the promise on `reject`, but a page that
+/// rejects in a loop must not grow the host without bound, so the list is truncated.
+const MAX_UNHANDLED_REJECTIONS: usize = 64;
+
+/// [`HostPromiseRejectionTracker`] (ECMA-262 §27.2.1.6.2).
+///
+/// Boa calls this whenever a promise's `[[PromiseIsHandled]]` slot changes: `Reject`
+/// when a rejection is not handled at the time it happens, `Handle` when the first
+/// handler is attached later. The promise is remembered here and turned into an
+/// `unhandledrejection` report at the microtask checkpoint (WHATWG HTML §8.1.6.3), so
+/// an `await` that rejects inside a page's `async` callback is no longer silent.
+pub(crate) fn track_promise_rejection(
+    context: &mut Context,
+    promise: &JsObject<boa_engine::builtins::promise::Promise>,
+    operation: boa_engine::builtins::promise::OperationType,
+) {
+    use boa_engine::builtins::promise::OperationType;
+    let Ok(mut host) = host_cell(context) else {
+        return;
+    };
+    match operation {
+        OperationType::Reject => {
+            if host.unhandled_rejections.len() < MAX_UNHANDLED_REJECTIONS {
+                host.unhandled_rejections.push(promise.clone());
+            }
+        }
+        OperationType::Handle => host.unhandled_rejections.retain(|held| held != promise),
+    }
+}
+
+/// Reports promises still rejected without a handler (WHATWG HTML §8.1.6.3).
+///
+/// Fires `unhandledrejection` on `window` when the page listens for it and, unless the
+/// event is canceled, reports the exception like any other uncaught script error (the
+/// `error` handler plus a `console.error` entry, which the renderer mirrors into
+/// `warning: console.error: ...` on stderr).
+pub(crate) fn report_unhandled_rejections(context: &mut Context) -> Result<(), CrateJsError> {
+    let tracked = {
+        let mut host =
+            host_cell(context).map_err(|error| CrateJsError::Runtime(error.to_string()))?;
+        std::mem::take(&mut host.unhandled_rejections)
+    };
+    if tracked.is_empty() {
+        return Ok(());
+    }
+    let observed = {
+        let host = host_ref(context).map_err(|error| CrateJsError::Runtime(error.to_string()))?;
+        host.listeners
+            .iter()
+            .any(|listener| listener.event_type == "unhandledrejection")
+            || host
+                .inline_handlers
+                .iter()
+                .any(|handler| handler.event_type == "unhandledrejection")
+    };
+    for promise in tracked {
+        let reason = rejection_reason(context, &promise);
+        // HTML §8.1.6.3 step 4: a canceled event means the page took responsibility.
+        let canceled = observed
+            && !dispatch_rust_event(context, JsEventTarget::Window, "unhandledrejection", false)
+                .map_err(|error| CrateJsError::Runtime(error.to_string()))?;
+        if !canceled {
+            report_uncaught(context, &format!("(in promise) {reason}"), "<promise>")?;
+        }
+    }
+    Ok(())
+}
+
+/// Formats a settled promise's rejection reason for the console report.
+///
+/// Boa's `display` never runs page code (it walks the object graph), so this is safe at
+/// a checkpoint; the `stack` property is read opportunistically and dropped if the
+/// reason is a primitive or an error without a stack.
+fn rejection_reason(
+    context: &mut Context,
+    promise: &JsObject<boa_engine::builtins::promise::Promise>,
+) -> String {
+    let Ok(js_promise) =
+        boa_engine::object::builtins::JsPromise::from_object(promise.clone().upcast())
+    else {
+        return "unknown rejection reason".to_string();
+    };
+    let boa_engine::builtins::promise::PromiseState::Rejected(reason) = js_promise.state() else {
+        return "unknown rejection reason".to_string();
+    };
+    let text = reason.display().to_string();
+    let stack = reason
+        .as_object()
+        .and_then(|object| object.get(js_string!("stack"), context).ok())
+        .filter(|value| value.is_string())
+        .map(|value| value.display().to_string().replace("\\n", "\n"))
+        .filter(|value| !text.contains(value.as_str()));
+    match stack {
+        Some(stack) if !stack.is_empty() => format!("{text}\n{stack}"),
+        _ if text.is_empty() => "undefined".to_string(),
+        _ => text,
+    }
+}
+
 // ---------------------------------------------------------------------------
 // getComputedStyle
 // ---------------------------------------------------------------------------

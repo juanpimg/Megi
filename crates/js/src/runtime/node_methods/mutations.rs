@@ -74,6 +74,9 @@ pub(crate) fn node_append_child(
 ) -> JsResult<JsValue> {
     let parent = this_node(this, context)?;
     let child = argument_node(args, 0, context)?;
+    // Measured before the insertion: the custom element reaction is queued only when the
+    // inserted subtree becomes connected (WHATWG HTML §4.13.5 insertion steps).
+    let parent_connected = is_connected(context, parent);
     // DOM insertion expands document fragments (their children are moved, the fragment
     // itself is never attached).
     let appended = with_context_host(context, |host| {
@@ -84,6 +87,8 @@ pub(crate) fn node_append_child(
         return Err(js_error("appendChild failed (hierarchy or unknown node)"));
     }
     note_child_list(parent, &[child], &[], context);
+    notify_subtree_connected(context, child, parent_connected);
+    flush_custom_elements(context)?;
     wrap_node(context, child)
 }
 
@@ -99,6 +104,7 @@ pub(crate) fn node_insert_before(
         Some(value) if !value.is_null_or_undefined() => Some(argument_node(args, 1, context)?),
         _ => None,
     };
+    let parent_connected = is_connected(context, parent);
     // DOM pre-insert handles `insertBefore(node, node)` itself (the reference becomes
     // the node's next sibling), including moving a last child from another parent.
     let inserted = with_context_host(context, |host| {
@@ -111,6 +117,8 @@ pub(crate) fn node_insert_before(
         return Err(js_error("insertBefore failed (hierarchy or unknown node)"));
     }
     note_child_list(parent, &[new_node], &[], context);
+    notify_subtree_connected(context, new_node, parent_connected);
+    flush_custom_elements(context)?;
     wrap_node(context, new_node)
 }
 
@@ -121,6 +129,7 @@ pub(crate) fn node_remove_child(
 ) -> JsResult<JsValue> {
     let parent = this_node(this, context)?;
     let child = argument_node(args, 0, context)?;
+    let was_connected = is_connected(context, parent);
     let removed = with_context_host(context, |host| {
         host.document.remove_child(parent, child).is_ok()
     })
@@ -129,6 +138,8 @@ pub(crate) fn node_remove_child(
         return Err(js_error("removeChild failed (node is not a child)"));
     }
     note_child_list(parent, &[], &[child], context);
+    notify_subtree_disconnected(context, child, was_connected);
+    flush_custom_elements(context)?;
     wrap_node(context, child)
 }
 
@@ -140,6 +151,7 @@ pub(crate) fn node_replace_child(
     let parent = this_node(this, context)?;
     let new_node = argument_node(args, 0, context)?;
     let old_node = argument_node(args, 1, context)?;
+    let was_connected = is_connected(context, parent);
     let replaced = with_context_host(context, |host| {
         host.document
             .replace_node(parent, new_node, old_node)
@@ -150,5 +162,8 @@ pub(crate) fn node_replace_child(
         return Err(js_error("replaceChild failed"));
     }
     note_child_list(parent, &[new_node], &[old_node], context);
+    notify_subtree_disconnected(context, old_node, was_connected);
+    notify_subtree_connected(context, new_node, was_connected);
+    flush_custom_elements(context)?;
     wrap_node(context, old_node)
 }
