@@ -3,6 +3,8 @@
 use megi_core::Document;
 use megi_net::Url;
 
+#[cfg(feature = "js")]
+use super::module_path::needs_native_module_path;
 use super::types::{LoadedScript, ScriptExecution, ScriptingHostContext, ScriptingLimits};
 #[cfg(feature = "js")]
 use super::{VIRTUAL_EPOCH_MS, event_loop, lifecycle, modules, network, providers};
@@ -117,7 +119,9 @@ pub fn execute_scripts(
                 .module_url
                 .clone()
                 .unwrap_or_else(|| document_url.as_str());
-            if script.text.contains("await") || script.text.contains("import(") {
+            // The scanner is a heuristic; a miss only costs one synchronous evaluation, since
+            // `eval_module` below reports `TopLevelAwait`/`DynamicImport` and is retried async.
+            if needs_native_module_path(&script.text) {
                 // Real top-level await and native dynamic `import(expr)`: native Boa modules
                 // (live bindings included). The deterministic host loop drives microtasks/timers
                 // to completion within the page budget.

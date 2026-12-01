@@ -80,6 +80,8 @@ mod execution;
 #[cfg(feature = "js")]
 mod lifecycle;
 #[cfg(feature = "js")]
+mod module_path;
+#[cfg(feature = "js")]
 mod modules;
 #[cfg(feature = "js")]
 mod network;
