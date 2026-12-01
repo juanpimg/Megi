@@ -142,3 +142,20 @@ El parseo completo de las cuatro hojas suma **~29 ms**; la hoja de 196 KB
 cascada (64–80 ms) más compilación de reglas, y el live añade la descarga.
 Optimizar más el tokenizer solo puede ahorrar unos pocos ms: no mueve el
 presupuesto live de 200 ms.
+
+## Cascada: selector vs construcción de estilo
+
+Perfilado de `resolve_single_element` (Wikipedia local, 552 nodos):
+
+| Sub-fase | Tiempo |
+|---|---:|
+| `parse_inline_style` | 0,24 ms |
+| hints presentacionales | 0,15 ms |
+| `candidate_selectors` | 6,2 ms |
+| matching de selectores | **25,3 ms** |
+| `ComputedStyle::compute` | 16,3 ms |
+
+El matching domina. Se probó a marcar cada `Candidate` con su pseudo-elemento y
+saltar los `::before/::after` al resolver elementos normales: **sin cambio
+medible** (25,2–27,9 ms). El coste está repartido entre muchos selectores
+reales, no en reglas de pseudo mal filtradas; se revirtió.
