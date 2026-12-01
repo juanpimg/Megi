@@ -1594,6 +1594,7 @@ docs/ISOLATION-STRATEGY.md	51	docs	F3	auto-round-03	2026-11-24	covered	M0/M1/F1	
 docs/JAVASCRIPT-STRATEGY.md	259	docs	F3	wave-max-mod	2026-11-19	covered	#modular-docs	documentation aligned
 docs/PERFORMANCE.md	530	docs	F3	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	documentation aligned
 docs/REAL-SITE-STYLE-BUDGET.md	127	docs	F3	lead	2026-12-01	covered	STYLE-BUDGET-PARALLEL	read the new neutral-result section during the merge review
+docs/REAL-SITE-VISUAL-AUDIT.md	245	docs	F3	sites-expand	2026-12-01	covered	REAL-SITES-EXPAND	visual audit: per-site verdicts, top-5 defects with root cause, discarded candidates
 docs/RELEASE.md	45	docs	F3	wave-max-mod	2026-11-19	covered	#modular-docs	documentation aligned
 docs/ROADMAP.md	6	docs	F3	wave-max-mod	2026-11-19	covered	#modular-docs	documentation aligned
 docs/SHOWCASE.md	70	docs	F3	wave-max-mod	2026-11-19	covered	#modular-docs	documentation aligned
@@ -1703,10 +1704,32 @@ docs/status/progress.svg	0	generated	-			exempt		not read line by line: generate
 docs/status/progress.toml	0	generated	-			exempt		not read line by line: generated
 docs/status/real-sites.html	0	generated	-			exempt		not read line by line: generated
 docs/status/real-sites.json	0	generated	-			exempt		not read line by line: generated
+docs/status/real-sites/adafruit.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/archlinux.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/cnn_lite.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/commonmark.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/daringfireball.png	0	binary	-			exempt		not read line by line: binary
 docs/status/real-sites/example.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/gnu_coreutils.png	0	binary	-			exempt		not read line by line: binary
 docs/status/real-sites/hn.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/httpbin_forms.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/iana_tld.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/inter_fonts.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/jim_nielsen.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/kernel_docs.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/lobsters.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/npr_text.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/phoronix.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/pjrc_store.png	0	binary	-			exempt		not read line by line: binary
 docs/status/real-sites/rust.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/rust_blog.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/rust_book.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/spacejam.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/sqlite_lang.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/suckless.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/wiby.png	0	binary	-			exempt		not read line by line: binary
 docs/status/real-sites/wikipedia.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/wikipedia_svg.png	0	binary	-			exempt		not read line by line: binary
 docs/status/real_sites.toml	0	generated	-			exempt		not read line by line: generated
 docs/status/test262.json	0	generated	-			exempt		not read line by line: generated
 docs/status/test262.md	0	generated	-			exempt		not read line by line: generated
