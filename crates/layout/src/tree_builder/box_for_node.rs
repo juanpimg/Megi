@@ -431,10 +431,26 @@ pub(super) fn build_box_for_node(
                     } else {
                         None
                     };
+                    // HTML §4.10.5.1: submit/reset/button labels are their `value`;
+                    // the intrinsic width must fit the label or it clips (#2247).
+                    let button_width = element
+                        .map(|el| {
+                            el.get_attribute("type")
+                                .unwrap_or("")
+                                .trim()
+                                .to_ascii_lowercase()
+                        })
+                        .filter(|type_| matches!(type_.as_str(), "submit" | "reset" | "button"))
+                        .and_then(|_| input_control_text(doc, node_id))
+                        .map(|label| {
+                            let characters = label.chars().count().saturating_sub(1);
+                            (characters as f32 * 8.0).max(20.0)
+                        });
                     let select_width = select_content.as_ref().map(|(_, width)| *width);
                     (
                         attribute_width
                             .or(size_width)
+                            .or(button_width)
                             .or(select_width)
                             .unwrap_or(default_width),
                         attribute_height.unwrap_or(default_height),

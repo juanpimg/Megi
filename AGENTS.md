@@ -55,17 +55,20 @@ El índice operativo es `docs/AGENT-INDEX.md`.
 
 ## 3. DAG: quién puede importar a quién
     core → html, css, net, js, image, fonts
-    css + fonts → layout → paint → raster → render → webview → browser; browser → sandbox (hoja; ver docs/architecture-deps.toml)
+    css + fonts → layout → paint → raster → render → webview → browser; browser → sandbox (hoja), ui (ver docs/architecture-deps.toml)
     image + fonts → svg → render
     display (core + fonts) es el contrato de paint y raster.
+    ui (core + css + display + fonts + layout + paint) es el framework de UI del shell (crates/ui).
 Prohibiciones clave:
 - `net` NUNCA importa `js` (PAC usa el trait `PacEvaluator`).
 - `js` NUNCA importa `net`, `layout`, `paint` ni `render` (usa providers).
 - `layout` NUNCA importa `paint`, `display` ni `render`.
 - `paint` NUNCA importa `render`, `webview` ni UI; `raster` es su dependencia de
   rasterización de bajo nivel (spec §2.3: `paint` extrae su rasterizador) y NUNCA importa `layout`.
-- `webview` NUNCA importa winit/softbuffer/UI; `browser` solo importa `webview` y
-  `sandbox` (las dependencias de UI son externas y opcionales, en features).
+- `webview` NUNCA importa winit/softbuffer/UI; `browser` importa `webview`, `sandbox`
+  y `ui` (UI del shell construida sobre el motor propio, no sobre un framework externo).
+- `ui` NUNCA importa `render`, `webview`, `js`, `net` ni `browser` (es consumido
+  por `browser`; reutiliza layout/paint/display del motor).
 - `test_harness`/`bench` son herramientas: nadie del motor depende de ellos.
 
 ## 4. Tamaño y forma de archivos

@@ -5,11 +5,13 @@ mod cookies;
 mod domain;
 mod parse;
 mod query;
+mod walker;
 
 pub(crate) use cookies::*;
 pub(crate) use domain::*;
 pub(crate) use parse::*;
 pub(crate) use query::*;
+pub(crate) use walker::*;
 
 #[cfg(test)]
 mod document_write_budget_tests {

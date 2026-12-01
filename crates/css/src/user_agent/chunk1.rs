@@ -42,11 +42,11 @@ head, link, meta, script, style, template, title, input[type=hidden i] {
 
 
 /* dir attribute (§15.3) */
-[dir="rtl"] {
+[dir="rtl" i] {
     direction: rtl;
 }
 
-[dir="ltr"] {
+[dir="ltr" i] {
     direction: ltr;
 }
 

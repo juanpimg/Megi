@@ -260,6 +260,149 @@ impl Pixmap {
 }
 
 impl Pixmap {
+    /// Draws a run of glyphs rotated 90 degrees clockwise for vertical writing
+    /// modes (`text-orientation: mixed`, CSS Writing Modes 3 §3).
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn draw_rotated_text_cached(
+        &mut self,
+        cache: &mut TextCache,
+        database: &FontDatabase,
+        text: &str,
+        rect: Rect,
+        color: Color,
+        font_size: f32,
+        font_family: &str,
+        font_weight: u16,
+        font_italic: bool,
+        _baseline: f32,
+        letter_spacing: f32,
+        word_spacing: f32,
+    ) -> bool {
+        if color.a == 0 || text.is_empty() || !font_size.is_finite() || font_size <= 0.0 {
+            return true;
+        }
+        let font_size = font_size.min(MAX_RASTERIZED_FONT_SIZE);
+        let Some(clip) = self.clip_pixel_bounds() else {
+            return true;
+        };
+        let Some(run) = cache.shape(
+            database,
+            text,
+            font_family,
+            font_weight,
+            font_italic,
+            font_size,
+        ) else {
+            return false;
+        };
+        cache.stats.text_items += 1;
+        let face_indices: Vec<Option<u32>> = run
+            .fonts
+            .iter()
+            .map(|info| cache.face_index(database, info))
+            .collect();
+        let lut = alpha_lut(color.a);
+        let size_bits = font_size.to_bits();
+        let mut pen_y = rect.y;
+        for glyph in &run.glyphs {
+            let advance = glyph.x_advance.max(1.0);
+            let spacing = if letter_spacing.is_finite() {
+                letter_spacing
+            } else {
+                0.0
+            } + if word_spacing.is_finite()
+                && text
+                    .as_bytes()
+                    .get(glyph.cluster as usize)
+                    .is_some_and(u8::is_ascii_whitespace)
+            {
+                word_spacing
+            } else {
+                0.0
+            };
+            let Some(face_index) = face_indices.get(glyph.font).copied().flatten() else {
+                pen_y += advance + spacing;
+                continue;
+            };
+            let Ok(glyph_id) = u16::try_from(glyph.glyph_id) else {
+                pen_y += advance + spacing;
+                continue;
+            };
+            if let Some(entry) = cache.mask(face_index, glyph_id, size_bits, font_size)
+                && !entry.is_blank()
+            {
+                let mask_height = entry.mask.height as f32;
+                let origin_x = rect.x + ((font_size - mask_height) * 0.5);
+                if origin_x.is_finite() && pen_y.is_finite() {
+                    self.blend_rotated_glyph_mask(
+                        entry,
+                        origin_x.round() as i32,
+                        pen_y.round() as i32,
+                        color,
+                        &lut,
+                        clip,
+                    );
+                    cache.stats.glyphs_drawn += 1;
+                }
+            }
+            pen_y += advance + spacing;
+        }
+        true
+    }
+
+    /// Blends one glyph mask rotated 90 degrees clockwise: destination
+    /// `(x, y)` samples source `(y, height - 1 - x)`.
+    fn blend_rotated_glyph_mask(
+        &mut self,
+        entry: &GlyphMaskEntry,
+        origin_x: i32,
+        origin_y: i32,
+        color: Color,
+        lut: &[u8; 256],
+        clip: (i32, i32, i32, i32),
+    ) {
+        let mask = &entry.mask;
+        let width = mask.width as i32;
+        let height = mask.height as i32;
+        if width == 0 || height == 0 {
+            return;
+        }
+        // Rotated ink bounds inside the rotated mask (90° clockwise).
+        let dx0 = height - entry.y1 as i32;
+        let dx1 = height - entry.y0 as i32;
+        let dy0 = entry.x0 as i32;
+        let dy1 = entry.x1 as i32;
+        let x0 = (origin_x + dx0).max(clip.0).max(0);
+        let y0 = (origin_y + dy0).max(clip.1).max(0);
+        let x1 = (origin_x + dx1).min(clip.2).min(self.width as i32);
+        let y1 = (origin_y + dy1).min(clip.3).min(self.height as i32);
+        if x0 >= x1 || y0 >= y1 {
+            return;
+        }
+        let stride = self.width as usize;
+        let mut source = color;
+        for y in y0..y1 {
+            let dy = (y - origin_y) as usize;
+            let pixel_row = y as usize * stride;
+            for x in x0..x1 {
+                let dx = (x - origin_x) as usize;
+                let source_x = dy;
+                let source_y = (height as usize).saturating_sub(1 + dx);
+                let coverage = mask.data[source_y * width as usize + source_x];
+                if coverage == 0 {
+                    continue;
+                }
+                let alpha = u32::from(lut[coverage as usize]);
+                if alpha == 0 {
+                    continue;
+                }
+                source.a = alpha as u8;
+                self.pixels[pixel_row + x as usize] =
+                    blend_over(self.pixels[pixel_row + x as usize], source);
+            }
+        }
+    }
+
     /// Blends one antialiased glyph mask at `(origin_x, origin_y)` device
     /// pixels, restricted to the mask's ink bounds and the clip intersection.
     pub(crate) fn blend_glyph_mask(

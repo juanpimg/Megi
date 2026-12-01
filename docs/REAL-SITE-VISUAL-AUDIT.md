@@ -121,6 +121,17 @@ degrada son los presupuestos de tiempo y los avisos de recursos, no la estructur
   superior muestra «PurchaSearch»: el enlace *Purchase* y el formulario *Search*
   se solapan (cajas inline en `#fmenu`). 4 diagramas se pierden como
   `data:image/svg+xml`.
+
+  **Actualización (2026-12-01)**: corregido el truncado. El tope global de
+  `megi-core` para un valor de atributo era 64 KiB y cortaba en seco el
+  `src="data:image/svg+xml;base64,…"` sintético (los pikchr de sqlite rondan
+  50 KiB de markup → ~67 KiB en base64). El tope es ahora 2 MiB, suficiente para
+  el máximo de 1 MiB de markup inline más su expansión base64. Render local de
+  `lang_select.html`: `inline_svgs=139`, `svgs_rendered=23`,
+  `images_loaded=139`, `0` avisos `skipping image data:image/svg+xml` (antes
+  `135/22` y 4 avisos). Regresión en
+  `crates/render/tests/inline_svg_tests.rs::large_inline_svg_data_url_is_not_truncated`
+  y en `crates/core/src/unit_tests/arena_traversal.rs::large_data_url_attribute_values_are_kept`.
 - **archlinux** (330 el → 298 cajas): falta el logo de la cabecera. `navbar.css`
   declara `--archnavbar-logo: url("archlogo.svg")`; el motor resuelve ese `url()`
   contra la URL del documento (`https://archlinux.org/archlogo.svg` → **404

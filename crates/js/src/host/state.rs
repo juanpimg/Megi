@@ -226,6 +226,8 @@ pub(crate) struct Host {
     /// round trip; the engine has no shadow cascade, so these never reach the author
     /// collection (see `crates/js/src/runtime/cssom/adopted.rs`).
     pub(crate) shadow_adopted_sheets: std::collections::HashMap<NodeId, Vec<boa_engine::JsValue>>,
+    /// User Timing entries created by `performance.mark`/`measure` (#2245).
+    pub performance_entries: Vec<PerformanceEntry>,
 }
 
 /// One queued custom element reaction (WHATWG HTML §4.13.5 "custom element reactions").
@@ -262,4 +264,13 @@ pub struct FallbackCookie {
     pub expires_at_ms: Option<u64>,
     /// Creation time (ms) used as the ordering tiebreak (RFC 6265 §5.4).
     pub created_ms: u64,
+}
+
+/// One User Timing entry (`performance.mark` or `measure`).
+#[derive(Clone, Debug)]
+pub struct PerformanceEntry {
+    pub name: String,
+    pub entry_type: String,
+    pub start_time: f64,
+    pub duration: f64,
 }

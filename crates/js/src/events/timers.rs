@@ -29,8 +29,9 @@ pub(crate) fn schedule_timer(
                 .map(|code| code.to_std_string_escaped())
                 .unwrap_or_default();
             let source = format!("(function() {{\n{code}\n}})");
+            let normalized = crate::source_preprocess::normalize_script(&source);
             let function = context
-                .eval(boa_engine::Source::from_bytes(&source))
+                .eval(boa_engine::Source::from_bytes(normalized.as_bytes()))
                 .map_err(|error| js_error(error.to_string()))?;
             Some(function)
         }

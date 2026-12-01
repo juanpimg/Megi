@@ -5,8 +5,10 @@ mod builders;
 mod event_target;
 mod features;
 mod install;
+mod performance;
 
 pub(crate) use builders::*;
 pub(crate) use event_target::*;
 pub(crate) use features::*;
 pub(crate) use install::*;
+pub(crate) use performance::*;

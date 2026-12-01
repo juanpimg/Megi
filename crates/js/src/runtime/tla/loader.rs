@@ -16,6 +16,12 @@ pub(crate) fn ensure_trailing_semicolon(source: &str) -> String {
     owned
 }
 
+/// Preprocesses a module source: Boa 0.22 leading-comma normalization (#2246) on top of
+/// the trailing-semicolon guard.
+fn module_source(source: &str) -> String {
+    crate::source_preprocess::normalize_script(&ensure_trailing_semicolon(source)).into_owned()
+}
+
 // ---------------------------------------------------------------------------
 // Native Boa modules for real top-level await + live bindings (round 32)
 // ---------------------------------------------------------------------------
@@ -100,7 +106,7 @@ impl ModuleLoader for MegiModuleLoader {
             return Err(js_error(format!("module not found: {url}")));
         };
         let module = Module::parse(
-            Source::from_bytes(&ensure_trailing_semicolon(&source)).with_path(Path::new(&url)),
+            Source::from_bytes(&module_source(&source)).with_path(Path::new(&url)),
             None,
             &mut context.borrow_mut(),
         )?;
@@ -173,7 +179,7 @@ impl JsRuntime {
     ) -> Result<ModuleAsyncOutcome, JsError> {
         apply_budget(&mut self.context, budget);
         let module = Module::parse(
-            Source::from_bytes(&ensure_trailing_semicolon(source)).with_path(Path::new(base_url)),
+            Source::from_bytes(&module_source(source)).with_path(Path::new(base_url)),
             None,
             &mut self.context,
         )

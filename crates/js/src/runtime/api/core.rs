@@ -138,7 +138,9 @@ impl JsRuntime {
             .set_stack_size_limit(self.budget.stack_size_limit);
 
         let name: String = source_name.chars().take(MAX_SOURCE_NAME).collect();
-        let source = Source::from_bytes(script);
+        // Boa 0.22 rejects a line-leading comma in a declarator list; normalize user code.
+        let normalized = crate::source_preprocess::normalize_script(script);
+        let source = Source::from_bytes(normalized.as_bytes());
         let result = self.context.eval(source);
 
         match result {

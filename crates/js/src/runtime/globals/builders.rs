@@ -44,40 +44,6 @@ pub(crate) fn build_navigator(context: &mut Context) -> JsObject {
     init.build()
 }
 
-/// Builds the `performance` host object.
-pub(crate) fn build_performance(context: &mut Context) -> JsObject {
-    let mut init = ObjectInitializer::new(context);
-    init.function(
-        native(|_this, _args, _context| {
-            let now = with_context_host(_context, |host| host.now_ms()).unwrap_or(0);
-            Ok(JsValue::from(now as f64))
-        }),
-        js_string!("now"),
-        0,
-    );
-    init.property(
-        js_string!("timeOrigin"),
-        JsValue::from(0.0_f64),
-        Attribute::all(),
-    );
-    for name in [
-        "mark",
-        "measure",
-        "getEntries",
-        "getEntriesByName",
-        "getEntriesByType",
-        "clearMarks",
-        "clearMeasures",
-    ] {
-        init.function(
-            native(|_this, _args, _context| Ok(JsValue::undefined())),
-            js_string!(name),
-            0,
-        );
-    }
-    init.build()
-}
-
 /// Builds the `crypto` host object.
 pub(crate) fn build_crypto(context: &mut Context) -> JsObject {
     let mut init = ObjectInitializer::new(context);

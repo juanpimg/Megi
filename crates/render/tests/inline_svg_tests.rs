@@ -457,3 +457,36 @@ fn viewport_area_is_bounded() {
     assert!(Viewport::new(2560, 1440).is_ok());
     assert!(Viewport::new(5120, 2880).is_ok());
 }
+
+#[test]
+fn large_inline_svg_data_url_is_not_truncated() {
+    // sqlite.org replaces each pikchr diagram with a synthetic
+    // `<img src="data:image/svg+xml;base64,…">` whose URL is ~65 KiB. The 64 KiB
+    // per-attribute cap used to cut the base64 payload mid-stream, so the SVG parser saw
+    // malformed XML and the image was skipped. Keep the payload well above that boundary.
+    let pad = "p".repeat(60 * 1024);
+    let page = format!(
+        "<!doctype html><html><head><style>html,body{{margin:0;padding:0;background:#fff}}</style></head>\
+         <body><svg width=\"60\" height=\"20\"><rect width=\"60\" height=\"20\" fill=\"#ff0000\" \
+         data-pad=\"{pad}\"/></svg></body></html>"
+    );
+    let path = std::env::temp_dir().join(format!(
+        "megi-render-inline-svg-large-url-{}.html",
+        std::process::id()
+    ));
+    std::fs::write(&path, page).expect("write temp page");
+    let output = render_url(&fixture_path_from_path(&path), &options()).expect("large SVG render");
+    let _ = std::fs::remove_file(&path);
+    assert_eq!(output.stats.inline_svgs, 1);
+    assert_eq!(output.stats.images_loaded, 1);
+    assert_eq!(
+        output.stats.images_failed, 0,
+        "the synthetic data: URL must decode whole: {:?}",
+        output.stats.warnings
+    );
+    assert!(
+        count_color(&output.pixmap, RED) > 800,
+        "a >64 KiB inline SVG must still paint, got {} red px",
+        count_color(&output.pixmap, RED)
+    );
+}

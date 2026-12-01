@@ -6,7 +6,9 @@
 # bench may import the crates listed below.
 edges.bench = ['core', 'css', 'fonts', 'html', 'image', 'js', 'layout', 'paint', 'render']
 # browser may import the crates listed below.
-edges.browser = ['sandbox', 'webview']
+edges.browser = ['sandbox', 'ui', 'webview']
+# ui may import the crates listed below.
+edges.ui = ['core', 'css', 'display', 'fonts', 'layout', 'paint']
 # core may import the crates listed below.
 edges.core = []
 # css may import the crates listed below.
