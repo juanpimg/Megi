@@ -4,7 +4,7 @@
 
 ![Tests](docs/status/badge-tests.svg) ![Conformance](docs/status/badge-conformance.svg) ![Crates](docs/status/badge-crates.svg) ![unsafe](docs/status/badge-unsafe.svg) ![WPT](docs/status/badge-wpt.svg) ![Test262](docs/status/badge-test262.svg)
 
-**Snapshot** — commit `50842676` (2026-12-01) · hitos cerrados **8/13** · criterios verificados **51/64** (**79%**) · **3,956** tests · conformance **PASS** · **18** crates · **295,265** lines of Rust
+**Snapshot** — commit `50842676` (2026-12-01) · hitos cerrados **8/13** · criterios verificados **51/64** (**79%**) · **3,956** tests · conformance **PASS** · **18** crates · **295,308** lines of Rust
 
 > Generated from `docs/status/progress.toml` plus measured repository data (git HEAD/date, `cargo test --workspace -- --list`, `test_harness --summary`, crate list and `#![forbid(unsafe_code)]` scan). Each bar counts acceptance criteria with cited evidence; no phase estimate is involved.
 
@@ -143,7 +143,7 @@
 
 **Pendiente**
 
-- 100/100 sitios del corpus (4/4) PASS sin warnings — la evidencia citada ya no vale: `docs/status/real-sites.json` (live 2026-11-26) da 2 PASS / 1 DEGRADADO / 1 ERROR (`example` timeout, `rust` 3 avisos de performance); falta una corrida reproducible (snapshot o live) que vuelva a 4/4 PASS y 0 warnings
+- 100/100 sitios del corpus (4/4) PASS sin warnings — corridas frescas 2026-12-01: snapshot 0/4 PASS (los HTML versionados no incluyen CSS/JS/imágenes) y live 0/4 PASS (4 DEGRADADO por performance budget: total 4,1-16,1 s > 3 s, styles_pre_script 364-1.094 ms > 200 ms); falta recuperar 4/4 y hacer autocontenido el corpus snapshot
 - Auditoría externa y bus factor > 1
 
 ### M10 — Plataforma extendida (0%)
@@ -183,7 +183,7 @@
 |---|---|
 | Commit | `50842676` (2026-12-01) |
 | Crates in the workspace | 18 |
-| Lines of Rust (tracked `.rs`) | 295265 |
+| Lines of Rust (tracked `.rs`) | 295308 |
 | Tests (`cargo test --workspace -- --list`) | 3956 |
 | Crates with `#![forbid(unsafe_code)]` | 18 / 18 |
 | Conformance gate | **PASS** |

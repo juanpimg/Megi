@@ -1,6 +1,6 @@
 {
   "mode": "live",
-  "generated_at": "2026-11-26",
+  "generated_at": "2026-12-01",
   "results": [
     {
       "id": "example",
@@ -8,19 +8,22 @@
       "note": "Referencia mínima: debe verse siempre",
       "source": "https://example.com",
       "mode": "live",
-      "result": "ERROR",
-      "display_items": 0,
-      "element_count": 0,
-      "body_text": "",
-      "status": null,
-      "warnings": [],
+      "result": "DEGRADADO",
+      "display_items": 16,
+      "element_count": 11,
+      "body_text": "This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.Learn moreEste dominio está destinado al uso en ejemplos de documentación sin necesidad de permiso. Esto no es un servicio; evitar utilizarlo para realizar pruebas o monitoreos.Данный домен предназнач",
+      "status": 200,
+      "warnings": [
+        "performance budget: total 7253 > 3s"
+      ],
       "console_errors": 0,
       "images_failed": 0,
-      "time_ms": 0.0,
+      "scripts_failed": 0,
+      "time_ms": 8191.9,
       "issue": 0,
-      "error": "timeout al renderizar",
+      "error": "",
       "png": "real-sites/example.png",
-      "png_md5": ""
+      "png_md5": "6f5016ca2cd685a1ae658c77367d64dd"
     },
     {
       "id": "rust",
@@ -29,22 +32,23 @@
       "source": "https://www.rust-lang.org",
       "mode": "live",
       "result": "DEGRADADO",
-      "display_items": 363,
+      "display_items": 241,
       "element_count": 197,
       "body_text": "\n    \n      \n        \n          \n        \n      \n    \n      \n        Install\n        Learn\n        Playground\n        Tools\n        Governance\n        Funding\n        Community\n        Blog\n      \n    \n      \n        \n          Language\n          \n            English (en-US)\n            Español (es)\n            Français (fr)\n            Italiano (it)\n            日本語 (ja)\n            Português (pt-BR)\n            Русский (ru)\n            Türkçe (tr)\n            简体中文 (zh-CN)\n            正體中文 (zh-TW)\n         ",
       "status": 200,
       "warnings": [
-        "performance budget: total 9255 > 3s",
-        "performance budget: styles_pre_script 603 ms > 200ms",
-        "performance budget: images 571 ms > 500ms"
+        "performance budget: total 16081 > 3s",
+        "performance budget: styles_pre_script 697 ms > 200ms",
+        "performance budget: images 1684 ms > 500ms"
       ],
       "console_errors": 0,
       "images_failed": 0,
-      "time_ms": 9265.5,
+      "scripts_failed": 0,
+      "time_ms": 17385.2,
       "issue": 0,
       "error": "",
       "png": "real-sites/rust.png",
-      "png_md5": "2ad8d9e1dfaf20653ca20831333e5fcc"
+      "png_md5": "f875271928634a7a160669f27c4a6b64"
     },
     {
       "id": "wikipedia",
@@ -52,19 +56,23 @@
       "note": "Solapes conocidos en la UI Vector",
       "source": "https://es.wikipedia.org/wiki/Rust",
       "mode": "live",
-      "result": "PASS",
-      "display_items": 440,
-      "element_count": 521,
+      "result": "DEGRADADO",
+      "display_items": 442,
+      "element_count": 520,
       "body_text": "\nIr al contenido\n\n\t\n\t\t\n\t\t\t\n\t\t\t\t\n\n\t\n\t\n\nMenú principal\n\t\n\t\n\n\n\t\t\t\t\n\t\t\n\n\t\n\tMenú principal\n\tmover a la barra lateral\n\tocultar\n\n\n\t\n\n\t\n\t\tNavegación\n\t\n\t\n\t\t\n\t\t\n\t\t\t\n\t\t\tPortadaPortal de la comunidadActualidadCambios recientesPáginas nuevasPágina aleatoriaAyudaNotificar un errorPáginas especiales\n\t\t\n\t\t\n\t\n\n\n\t\n\n\n\t\t\t\t\n\n\t\n\n\n\t\t\n\t\t\t\n\n\t\n\t\n\t\t\n\t\t\n\t\n\n\n\t\t\n\t\t\n\t\t\t\n\n\t\n\nBuscar\n\t\n\t\n\t\t\n\t\t\t\n\t\t\t\t\n\t\t\t\t\t\n\t\t\t\t\t\t\n\t\t\t\t\t\t\n\t\t\t\t\t\n\t\t\t\t\t\n\t\t\t\t\n\t\t\t\tBuscar\n\t\t\t\n\t\t\n\t\n\n\n\t\t\t\n\t\n\t\n\n\t\n\t\t\n\t\t\n\t\t\t\n\t\t\t\n\t\t\n\t\t\n\t\n\n\n\t\n\n\t\n\t\t\n\t\t\n\t\t\t\n\t\t\t\n\t\t\n\t\t\n\t\n\n\n\t\n\t\t\n\n\t\n\t\n\nAparienci",
       "status": 200,
-      "warnings": [],
+      "warnings": [
+        "performance budget: total 6958 > 3s",
+        "performance budget: styles_pre_script 1094 ms > 200ms"
+      ],
       "console_errors": 0,
       "images_failed": 0,
-      "time_ms": 1277.8,
+      "scripts_failed": 0,
+      "time_ms": 7980.6,
       "issue": 1013,
       "error": "",
       "png": "real-sites/wikipedia.png",
-      "png_md5": "9340c5a6b5caf608d6fbf93d3989033c"
+      "png_md5": "10a59a182f00287833626bd0ff882021"
     },
     {
       "id": "hn",
@@ -72,19 +80,23 @@
       "note": "Históricamente colapsa a página en blanco (<center>/<table>)",
       "source": "https://news.ycombinator.com",
       "mode": "live",
-      "result": "PASS",
-      "display_items": 2755,
-      "element_count": 805,
-      "body_text": "Hacker Newsnew | past | comments | ask | show | jobs | submitlogin1.Holy shit holy shit holy shit holy shit: The magnitude of what’s now happening (scottaaronson.blog)1483 points by Kotlopou 14 hours ago  | hide | 1294 comments2.1Password Security Incident (1password.com)1410 points by lxhrstn 15 hours ago  | hide | 601 comments3.Lions' Commentary on Unix: Why It Was Secretly Copied for 20 Years (fosscomics.com)90 points by joonehur 4 hours ago  | hide | 14 comments4.Moat: Your OpenRouter Replacement (comma",
+      "result": "DEGRADADO",
+      "display_items": 2728,
+      "element_count": 778,
+      "body_text": "Hacker Newsnew | past | comments | ask | show | jobs | submitlogin1.Initial Assessment of Anthropic's Findings on Lattice Cryptography (CIRG) (cirg.org)243 points by nwcs 2 hours ago  | 158 comments2.Galactic quasi-polynomial quantum algorithms for integral and module lattices [pdf] (github.com/anthropics)130 points by Skrillor 1 hour ago  | 51 comments3.GPT-6 Astra sabotages AI safety efforts (openai.com)57 points by theahura 36 minutes ago  | 14 comments4.Best Buy will officially sell physical media in st",
       "status": 200,
-      "warnings": [],
+      "warnings": [
+        "performance budget: total 4117 > 3s",
+        "performance budget: styles_pre_script 364 ms > 200ms"
+      ],
       "console_errors": 0,
       "images_failed": 0,
-      "time_ms": 1484.4,
+      "scripts_failed": 0,
+      "time_ms": 5721.5,
       "issue": 1011,
       "error": "",
       "png": "real-sites/hn.png",
-      "png_md5": "7a09b2fc0a0282ca66d996ab0ef403b5"
+      "png_md5": "49bc1ffdb361b0bde759e20f65cb05b5"
     }
   ]
 }

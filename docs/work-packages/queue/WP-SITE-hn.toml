@@ -1,0 +1,13 @@
+id = "WP-SITE-hn"
+source = "site"
+file = "tests/fixtures/real-sites/hn.html"
+expected = "PASS sin warnings degradantes"
+actual = "performance budget: total 4117 > 3s; performance budget: styles_pre_script 364 ms > 200ms"
+spec = "spec v2 §2 — 100/100 sitios PASS, sin console_errors"
+acceptance = "news.ycombinator.com sin errores de consola y < 2,5 s"
+verify_cmd = "cargo run --release -p megi-render -- tests/fixtures/real-sites/hn.html --json"
+metric = "sites_passed"
+milestone = "M9"
+impact = 5
+frequency = 5
+profile = "heavy"
