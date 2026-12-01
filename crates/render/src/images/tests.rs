@@ -42,8 +42,8 @@ mod default_cap_tests {
     /// #2250: dense real pages (github 86 images, clarin 171) exceed the old 64 cap.
     #[test]
     fn default_image_cap_covers_dense_pages_without_dropping_references() {
-        assert!(DEFAULT_MAX_IMAGES >= 256, "cap={DEFAULT_MAX_IMAGES}");
-        assert!(crate::inline_svg::DEFAULT_MAX_INLINE_SVGS > 0);
+        const { assert!(DEFAULT_MAX_IMAGES >= 256) };
+        const { assert!(crate::inline_svg::DEFAULT_MAX_INLINE_SVGS > 0) };
         const COUNT: usize = 200;
         const PNG: &str = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAGUlEQVR42mP4z8DwH4SRIJoAlA8kIBhDAABiGiPd9wZR1QAAAABJRU5ErkJggg==";
         let mut html = String::from("<body>");
