@@ -40,14 +40,15 @@ pub use chunk1::MediaQueryList;
 pub use chunk1::MediaType;
 pub use chunk1::Orientation;
 pub use chunk1::evaluate;
-#[allow(unused_imports)]
-pub(crate) use chunk1::parse_condition;
+
 #[allow(unused_imports)]
 pub(crate) use chunk1::parse_media_query;
 pub use chunk1::parse_media_query_list;
 #[allow(unused_imports)]
 pub(crate) use chunk1::split_top_level_commas;
 mod chunk2;
+#[allow(unused_imports)]
+pub(crate) use chunk2::parse_condition;
 #[allow(unused_imports)]
 pub(crate) use chunk2::parse_condition_group;
 #[allow(unused_imports)]
