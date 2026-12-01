@@ -48,9 +48,36 @@ pub(super) fn identity_sample(len: usize, out: &mut Vec<usize>) -> usize {
     out.len()
 }
 
+/// Mixes a file-backed face's path and cheap metadata into the identity digest.
+///
+/// The path separates two installations with identical face names; `len`/`mtime` detect a
+/// replaced font file without reading its bytes.
+fn mix_file_identity(mix: &mut impl FnMut(u64), path: &std::path::Path) {
+    for byte in path.as_os_str().as_encoded_bytes() {
+        mix(u64::from(*byte));
+    }
+    let Ok(metadata) = std::fs::metadata(path) else {
+        return;
+    };
+    mix(metadata.len());
+    if let Ok(modified) = metadata.modified()
+        && let Ok(age) = modified.duration_since(std::time::UNIX_EPOCH)
+    {
+        mix(age.as_secs());
+        mix(u64::from(age.subsec_nanos()));
+    }
+}
+
 impl FontDatabase {
     /// Deterministic digest of all loaded faces (identities plus sampled face bytes). Used by
     /// the render layout cache to avoid reusing metrics computed with different fonts (#1218).
+    ///
+    /// File-backed faces contribute their path and `(len, mtime)` metadata instead of their
+    /// contents. [`fontdb::Source::with_data`] mmaps a file for every face, so calling it for
+    /// all ~1 200 system faces opened/mapped the whole 776 MB font tree on each digest: the
+    /// trivial-page `layout` stage spent seconds before doing any layout. Font files do not
+    /// change during a browser session; the metadata is enough to tell two loaded sets apart
+    /// (the sampled-byte window remains in place for in-memory faces).
     pub fn identity_digest(&self) -> u64 {
         let mut hash = 0xcbf2_9ce4_8422_2325u64;
         let mut mix = |value: u64| {
@@ -60,30 +87,34 @@ impl FontDatabase {
         let mut offsets = Vec::new();
         mix(self.order.len() as u64);
         for id in &self.order {
-            if let Some(face) = self.db.face(*id) {
-                for byte in face.post_script_name.as_bytes() {
+            let Some(face) = self.db.face(*id) else {
+                continue;
+            };
+            for byte in face.post_script_name.as_bytes() {
+                mix(u64::from(*byte));
+            }
+            for (name, _) in &face.families {
+                for byte in name.as_bytes() {
                     mix(u64::from(*byte));
                 }
-                for (name, _) in &face.families {
-                    for byte in name.as_bytes() {
-                        mix(u64::from(*byte));
-                    }
-                }
-                mix(face.weight.0 as u64);
-                mix((face.style as u8) as u64);
-                mix((face.stretch as u8) as u64);
             }
-            if self.db.face(*id).is_some() {
-                // Borrow the face bytes instead of `face_data`, which copies the whole file
-                // into the cache: digesting ~1 200 system faces that way copied 776 MB and
-                // cost ~1.5 s of a stage that has to stay inside the 3 s page budget.
-                self.db.with_face_data(*id, |data, _index| {
+            mix(face.weight.0 as u64);
+            mix((face.style as u8) as u64);
+            mix((face.stretch as u8) as u64);
+            mix(u64::from(face.index));
+            match &face.source {
+                Source::Binary(data) => {
+                    // Bundled and `@font-face` bytes are already in memory: sampling them
+                    // stays bounded and keeps the #1218 different-faces guarantee.
+                    let data = data.as_ref().as_ref();
                     mix(data.len() as u64);
                     identity_sample(data.len(), &mut offsets);
                     for offset in &offsets {
                         mix(u64::from(data[*offset]));
                     }
-                });
+                }
+                Source::File(path) => mix_file_identity(&mut mix, path),
+                Source::SharedFile(path, _) => mix_file_identity(&mut mix, path),
             }
         }
         hash

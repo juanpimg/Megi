@@ -204,6 +204,24 @@ host entero, cronometrado como si fuera layout de la página. Construir la base 
 cuesta ~26 ms (`crates/render/src/webfonts.rs:193-196`). Consecuencia práctica:
 cualquier comparación de `total` o `layout` con `--system-fonts` mide el host.
 
+**Actualización (2026-12-01)**: corregido. El digest ya no abre ni mapea cada
+fichero de fuente: las caras con `Source::File`/`SharedFile` aportan su ruta y
+`(len, mtime)` (una llamada `stat`, sin leer bytes); solo las caras en memoria
+—bundled y `@font-face`— siguen aportando la muestra de bytes de #1218. Medición
+release con `data:text/html,<h1>hi</h1>`, 800×600, tres ejecuciones en caliente:
+
+```text
+sin --system-fonts: total 35,8 / 36,4 ms · layout 0,4 ms
+con --system-fonts: total 313,7 / 312,5 ms · layout 26,2 / 26,3 ms
+                    fonts 254,7 / 255,7 ms
+```
+
+El `layout` baja de **4096,5 ms a ~26 ms** (×155) y el PNG es byte-idéntico entre
+ejecuciones (`sha256 f2b8e932…`). La primera ejecución en frío sigue pagando el
+escaneo de fontconfig del host (~5,8 s en `fonts`, no en `layout`); eso es coste de
+E/S del sistema operativo, separado del defecto de layout. Regresión en
+`crates/fonts/src/db/tests.rs::file_backed_faces_change_the_digest_without_reading_their_bytes`.
+
 ### 3. Topes de imágenes por página (500 / 64)
 
 Los recortes `images` aparecen en 8 sitios y son visibles: `daringfireball` deja

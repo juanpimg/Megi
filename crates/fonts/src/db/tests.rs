@@ -329,6 +329,30 @@ mod identity_digest_tests {
     /// sample: length is mixed by the caller through the offsets, and the windows
     /// must still reach the first and the last byte.
     #[test]
+    fn file_backed_faces_change_the_digest_without_reading_their_bytes() {
+        // System faces are `Source::File`. The digest uses path + (len, mtime), so
+        // replacing the file at the same path must change the cache key even though the
+        // face metadata (family, PostScript name, weight) stays identical.
+        let dir = std::env::temp_dir().join(format!("megi-font-identity-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        let path = dir.join("face.ttf");
+        std::fs::write(&path, BUNDLED_FONTS[0].1).expect("regular face");
+        let mut db = FontDatabase::new();
+        let ids = db.db.load_font_source(Source::File(path.clone()));
+        assert_eq!(ids.len(), 1, "bundled face must register from disk");
+        db.order.extend(ids);
+        let before = db.identity_digest();
+
+        std::fs::write(&path, BUNDLED_FONTS[1].1).expect("bold face");
+        let after = db.identity_digest();
+        assert_ne!(
+            before, after,
+            "the file-backed identity must follow len/mtime, not only face names"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn large_faces_contribute_a_bounded_spread_sample() {
         let mut offsets = Vec::new();
 
