@@ -38,3 +38,8 @@ id = "WP-SITE-example"
 metric = "sites_passed: example.com PASS en release (total 1203 ms < 3 s, styles_pre_script 7.6 ms, 0 warnings)"
 commit = "eec7ba4ec507e277c1aad4ee14a5ba63649b9e5f"
 
+["WP-DEPTH-m6-01"]
+id = "WP-DEPTH-m6-01"
+metric = "M6 closed 6/6: JPEG XL criterion verified"
+commit = "03f52761"
+
