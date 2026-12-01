@@ -66,6 +66,13 @@ pub(crate) fn node_dataset_get(
     Ok(JsValue::from(init.build()))
 }
 
+/// WHATWG DOM §4.9 (`Attr`): an attribute is a node (`nodeType` 2, ATTRIBUTE_NODE) whose
+/// `localName` is the attribute's name and whose `value` is the current value. Attribute
+/// walkers branch on `nodeType === 2` before reading `nodeValue`, so the constant has to be
+/// present or they take the element path.
+///
+/// The object is a snapshot built from the element's attribute list: `ownerElement` and a
+/// live `value` setter are not modelled.
 pub(crate) fn attribute_item(context: &mut Context, name: &str, value: &str) -> JsResult<JsValue> {
     let mut init = ObjectInitializer::new(context);
     init.property(
@@ -74,7 +81,23 @@ pub(crate) fn attribute_item(context: &mut Context, name: &str, value: &str) -> 
         Attribute::all(),
     );
     init.property(
+        js_string!("localName"),
+        JsValue::from(js_string!(name.to_string())),
+        Attribute::all(),
+    );
+    init.property(js_string!("nodeType"), 2.0, Attribute::all());
+    init.property(
+        js_string!("nodeName"),
+        JsValue::from(js_string!(name.to_string())),
+        Attribute::all(),
+    );
+    init.property(
         js_string!("value"),
+        JsValue::from(js_string!(value.to_string())),
+        Attribute::all(),
+    );
+    init.property(
+        js_string!("nodeValue"),
         JsValue::from(js_string!(value.to_string())),
         Attribute::all(),
     );

@@ -94,3 +94,22 @@ pub(crate) fn node_accessor_owner_document(
         .get(js_string!("document"), context)
         .map_err(|error| js_error(error.to_string()))
 }
+
+/// WHATWG DOM §4.4 `Node.isSameNode(other)`: "true if other is the same node as this".
+///
+/// The argument is a nullable `Node?`, so `null`/omitted answers `false` instead of the
+/// `TypeError` a required node argument raises — frameworks pass the result of a query
+/// straight through. Identity is compared on the wrapper handle: node ids are per-document
+/// arena indices and two documents would alias each other.
+pub(crate) fn node_is_same_node(
+    this: &JsValue,
+    args: &[JsValue],
+    context: &mut Context,
+) -> JsResult<JsValue> {
+    let other = args.first().filter(|value| !value.is_null_or_undefined());
+    let Some(other) = other else {
+        return Ok(JsValue::from(false));
+    };
+    let other_handle = this_handle(other, context)?;
+    Ok(JsValue::from(this_handle(this, context)? == other_handle))
+}

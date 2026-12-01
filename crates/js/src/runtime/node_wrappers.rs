@@ -75,6 +75,7 @@ pub(crate) fn node_wrapper(context: &mut Context, handle: u32) -> JsResult<JsVal
         ("removeChild", 1, node_remove_child),
         ("replaceChild", 2, node_replace_child),
         ("contains", 1, node_contains),
+        ("isSameNode", 1, node_is_same_node),
         ("matches", 1, node_matches),
         ("closest", 1, node_closest),
         ("getElementsByTagName", 1, node_get_elements_by_tag_name),
@@ -151,6 +152,47 @@ pub(crate) fn node_wrapper(context: &mut Context, handle: u32) -> JsResult<JsVal
     // inherit it through the shared wrapper table.
     if !is_shadow_root {
         let _ = wrapper.delete_property_or_throw(js_string!("adoptedStyleSheets"), context);
+    }
+    // WHATWG DOM §4.2.6/§4.2.7: `ParentNode` and `NonDocumentTypeChildNode` are interface
+    // mixins, so the kinds that do not implement them must answer `undefined` instead of
+    // inheriting the flat table (`text.children` and `document.nextElementSibling` are not
+    // part of their interface in a browser).
+    let (implements_parent_node, implements_child_node_siblings) = node_id
+        .and_then(|id| {
+            with_context_host(context, |host| {
+                host.document.try_node(id).map(|node| match node.kind {
+                    // A shadow root is a `DocumentFragment` in this engine, and it does
+                    // implement `ParentNode`.
+                    megi_core::NodeKind::Element(_) | megi_core::NodeKind::DocumentFragment => {
+                        (true, true)
+                    }
+                    // `CharacterData` (Text, Comment, ProcessingInstruction) implements
+                    // `NonDocumentTypeChildNode` only.
+                    megi_core::NodeKind::Text(_)
+                    | megi_core::NodeKind::Comment(_)
+                    | megi_core::NodeKind::ProcessingInstruction { .. } => (false, true),
+                    megi_core::NodeKind::Document | megi_core::NodeKind::Doctype { .. } => {
+                        (false, false)
+                    }
+                })
+            })
+            .flatten()
+        })
+        .unwrap_or((false, false));
+    if !implements_parent_node {
+        for name in [
+            "children",
+            "firstElementChild",
+            "lastElementChild",
+            "childElementCount",
+        ] {
+            let _ = wrapper.delete_property_or_throw(js_string!(name), context);
+        }
+    }
+    if !implements_child_node_siblings {
+        for name in ["nextElementSibling", "previousElementSibling"] {
+            let _ = wrapper.delete_property_or_throw(js_string!(name), context);
+        }
     }
     // WHATWG DOM §4.9: element-only accessors must not leak to text/comment/document
     // wrappers through HTMLElement.prototype. Non-element wrappers inherit Node.prototype.

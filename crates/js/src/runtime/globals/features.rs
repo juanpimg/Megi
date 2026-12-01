@@ -718,6 +718,16 @@ pub(crate) fn build_document_object(context: &mut Context) -> JsObject {
     // being `undefined` aborted the handler with
     // `TypeError: cannot convert 'null' or 'undefined' to object`.
     let first_element_child = pick(context, node_first_element_child);
+    // WHATWG DOM §4.2.6/§4.2.7/§4.4: `Document` includes `ParentNode`, so the rest of the
+    // mixin reads the same element-only collection as `firstElementChild`. Generic tree
+    // walkers start at `document` and read `children`/`childElementCount`/`lastElementChild`;
+    // `parentElement` is `null` because the document's parent is not an element.
+    let parent_node_accessors = [
+        ("children", pick(context, node_children)),
+        ("childElementCount", pick(context, node_child_element_count)),
+        ("lastElementChild", pick(context, node_last_element_child)),
+        ("parentElement", pick(context, node_parent_element)),
+    ];
     // WHATWG DOM: `document.nodeType` is 9 (DOCUMENT_NODE). jQuery's setDocument()
     // gates initialization on `9 === a.nodeType`, so omitting it aborts the library (#1880).
     let node_type = pick(context, node_node_type);
@@ -747,6 +757,10 @@ pub(crate) fn build_document_object(context: &mut Context) -> JsObject {
         ),
         ("writeln", 1, document_writeln),
         ("contains", 1, node_contains),
+        ("isSameNode", 1, node_is_same_node),
+        // WHATWG DOM §4.4: `document` is a `Node`, so it answers `getRootNode()`
+        // (which is the document itself) and the composed walk reaches it.
+        ("getRootNode", 0, node_get_root_node),
         ("getElementById", 1, document_get_element_by_id),
         ("getElementsByTagName", 1, document_get_elements_by_tag_name),
         (
@@ -839,6 +853,9 @@ pub(crate) fn build_document_object(context: &mut Context) -> JsObject {
         None,
         Attribute::all(),
     );
+    for (name, get) in parent_node_accessors {
+        init.accessor(js_string!(name), Some(get), None, Attribute::all());
+    }
     if let Some(document_location) = document_location {
         init.property(
             js_string!("location"),

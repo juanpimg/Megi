@@ -365,18 +365,10 @@ pub(crate) fn node_children(
     _args: &[JsValue],
     context: &mut Context,
 ) -> JsResult<JsValue> {
+    // WHATWG DOM §4.2.6: one shared element-only filter, not a per-accessor copy.
     let node_id = this_node(this, context)?;
-    let children = with_context_host(context, |host| {
-        host.document
-            .children(node_id)
-            .filter(|child| {
-                host.document
-                    .try_node(*child)
-                    .is_some_and(|node| node.as_element().is_some())
-            })
-            .collect::<Vec<_>>()
-    })
-    .unwrap_or_default();
+    let children = with_context_host(context, |host| element_children(&host.document, node_id))
+        .unwrap_or_default();
     node_list(context, children)
 }
 

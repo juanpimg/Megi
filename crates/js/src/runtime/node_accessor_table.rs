@@ -6,12 +6,13 @@ use crate::runtime::node_identity::node_accessor_owner_document;
 // ---------------------------------------------------------------------------
 
 // Accessors: tagName, id, className, textContent, innerHTML, outerHTML, children,
-// parentNode, firstChild, nextSibling, style, classList.
+// parentNode, firstChild, nextSibling, style, classList, and the tree-traversal mixins
+// (`ParentNode` §4.2.6, `NonDocumentTypeChildNode` §4.2.7, `Node.parentElement` §4.4).
 
 /// The getter/setter table every node wrapper installs. The wrapper deletes the
 /// entries its node kind must not expose (WHATWG DOM §4.5 `Element`, §4.9 `ShadowRoot`),
 /// so the table stays one flat list instead of per-interface duplicates.
-pub(crate) const ACCESSORS: [(&str, AccessorKind); 66] = [
+pub(crate) const ACCESSORS: [(&str, AccessorKind); 71] = [
     ("nodeType", AccessorKind::NodeType),
     ("nodeName", AccessorKind::NodeName),
     ("tagName", AccessorKind::TagName),
@@ -26,6 +27,14 @@ pub(crate) const ACCESSORS: [(&str, AccessorKind); 66] = [
     ("outerHTML", AccessorKind::OuterHtml),
     ("children", AccessorKind::Children),
     ("firstElementChild", AccessorKind::FirstElementChild),
+    ("lastElementChild", AccessorKind::LastElementChild),
+    ("childElementCount", AccessorKind::ChildElementCount),
+    ("nextElementSibling", AccessorKind::NextElementSibling),
+    (
+        "previousElementSibling",
+        AccessorKind::PreviousElementSibling,
+    ),
+    ("parentElement", AccessorKind::ParentElement),
     ("parentNode", AccessorKind::ParentNode),
     ("firstChild", AccessorKind::FirstChild),
     ("lastChild", AccessorKind::LastChild),
@@ -96,6 +105,11 @@ pub(crate) enum AccessorKind {
     OuterHtml,
     Children,
     FirstElementChild,
+    LastElementChild,
+    ChildElementCount,
+    NextElementSibling,
+    PreviousElementSibling,
+    ParentElement,
     ParentNode,
     FirstChild,
     LastChild,
@@ -165,6 +179,11 @@ pub(crate) fn accessor_functions(kind: AccessorKind) -> AccessorPair {
         AccessorKind::OuterHtml => (node_outer_html_get, Some(node_outer_html_set)),
         AccessorKind::Children => (node_children, None),
         AccessorKind::FirstElementChild => (node_first_element_child, None),
+        AccessorKind::LastElementChild => (node_last_element_child, None),
+        AccessorKind::ChildElementCount => (node_child_element_count, None),
+        AccessorKind::NextElementSibling => (node_next_element_sibling, None),
+        AccessorKind::PreviousElementSibling => (node_previous_element_sibling, None),
+        AccessorKind::ParentElement => (node_parent_element, None),
         AccessorKind::ParentNode => (node_parent_node, None),
         AccessorKind::OwnerDocument => (node_accessor_owner_document, None),
         AccessorKind::FirstChild => (node_first_child, None),

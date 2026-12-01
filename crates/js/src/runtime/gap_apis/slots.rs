@@ -270,38 +270,72 @@ pub(crate) fn slot_assigned_elements(
     Ok(nodes)
 }
 
+/// WHATWG DOM §4.4 `Node.getRootNode(options)`: the root of the node's tree.
+///
+/// `options.composed` (default `false`) decides how far the walk goes: `false` stops at the
+/// nearest shadow root, `true` keeps ascending through each shadow root's host until it
+/// reaches the document. A node that is not in a tree (detached element, standalone
+/// fragment) is its own root, which the previous implementation got wrong by answering the
+/// document root.
 pub(crate) fn node_get_root_node(
     this: &JsValue,
-    _args: &[JsValue],
+    args: &[JsValue],
     context: &mut Context,
 ) -> JsResult<JsValue> {
     let node_id = this_node(this, context)?;
-    let shadow = with_context_host(context, |host| {
-        // A shadow host's own root is its shadow tree (per DOM §4.6 getRootNode).
-        if let Some(root) = host.shadow_roots.get(&node_id) {
-            return Some(*root);
-        }
-        // Descendants walk up to the shadow root that contains them.
-        let mut current = Some(node_id);
-        let mut found = None;
-        while let Some(id) = current {
-            if host.shadow_hosts.contains_key(&id) {
-                found = Some(id);
-                break;
+    let composed = root_node_composed(args, context)?;
+    let (root_id, document_root) = with_context_host(context, |host| {
+        // DOM §4.6: a shadow host's own root is its shadow tree.
+        let mut current = match host.shadow_roots.get(&node_id) {
+            Some(root) => *root,
+            // Descendants walk up to the shadow root that contains them.
+            None => tree_root(host, node_id),
+        };
+        if composed {
+            // Each step replaces the shadow root with the root of its host's tree, so the
+            // walk only ends when the current root is no longer a shadow root.
+            while let Some(host_id) = host.shadow_hosts.get(&current).copied() {
+                current = tree_root(host, host_id);
             }
-            current = host.document.try_node(id).and_then(|node| node.parent);
         }
-        found
+        (current, host.document.root())
     })
-    .flatten();
-    match shadow {
-        Some(root) => wrap_node(context, root),
-        None => {
-            let root = with_context_host(context, |host| host.document.root())
-                .ok_or_else(|| js_error("no host"))?;
-            wrap_node(context, root)
-        }
+    .ok_or_else(|| js_error("no active JavaScript host"))?;
+    if root_id == document_root {
+        // The realm keeps `document` as a plain host object, never inside the wrapper
+        // cache, so a wrapper here would break the `node.getRootNode() === document`
+        // identity check that scripts use to decide whether a node is connected.
+        return context
+            .global_object()
+            .get(js_string!("document"), context)
+            .map_err(|error| js_error(error.to_string()));
     }
+    wrap_node(context, root_id)
+}
+
+/// The tree root of a node: the shadow root, the document/fragment root, or the node itself
+/// when it is detached (WHATWG DOM §4.4 "root").
+fn tree_root(host: &Host, node_id: NodeId) -> NodeId {
+    let mut current = node_id;
+    for _ in 0..MAX_WALK {
+        let Some(parent) = host.document.try_node(current).and_then(|node| node.parent) else {
+            return current;
+        };
+        current = parent;
+    }
+    current
+}
+
+/// `GetRootNodeOptions.composed` (WHATWG DOM §4.4): absent, non-object and non-boolean
+/// values all mean `false`.
+fn root_node_composed(args: &[JsValue], context: &mut Context) -> JsResult<bool> {
+    let Some(options) = args.first().and_then(|value| value.as_object()) else {
+        return Ok(false);
+    };
+    Ok(options
+        .get(js_string!("composed"), context)
+        .map(|value| value.to_boolean())
+        .unwrap_or(false))
 }
 
 pub(crate) fn node_scroll_into_view(
