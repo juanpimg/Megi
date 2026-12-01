@@ -48,7 +48,23 @@ pub(crate) struct TextPathSpec {
     pub side_right: bool,
 }
 
-/// One parsed `<text>` element (contents flattened; child `<tspan>` positions are ignored).
+/// One positioned `<tspan>` inside a `<text>` run.
+///
+/// `start` is the character offset of the tspan's first character in [`TextSpec::text`];
+/// the coordinate lists hold parsed user units in document order (`x`/`y` are absolute,
+/// `dx`/`dy` are cumulative relative offsets). A list value applies to the glyph at the
+/// same ordinal inside the segment; a missing value leaves the cursor untouched.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct TextSegment {
+    pub start: usize,
+    pub x: Vec<f32>,
+    pub y: Vec<f32>,
+    pub dx: Vec<f32>,
+    pub dy: Vec<f32>,
+}
+
+/// One parsed `<text>` element (contents flattened; `<tspan>` positioning is captured in
+/// [`TextSpec::segments`]).
 #[derive(Clone, Debug)]
 pub(crate) struct TextSpec {
     pub text: String,
@@ -56,6 +72,9 @@ pub(crate) struct TextSpec {
     pub y: f32,
     pub dx: f32,
     pub dy: f32,
+    /// Positioned `<tspan>` children, in document order (empty when none sets
+    /// positioning attributes, which keeps the legacy advance-only renderer).
+    pub segments: Vec<TextSegment>,
     pub anchor: TextAnchor,
     pub font_family: String,
     pub font_size: f32,
