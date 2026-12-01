@@ -36,6 +36,31 @@ pub(crate) struct MediaSnapshot {
     pub error_code: u16,
 }
 
+impl MediaSnapshot {
+    /// The state of an element that has no backing entry: paused at 0 s, full volume, nothing
+    /// loaded. Also the honest answer when the host state is unreachable, so a JS getter
+    /// degrades to "nothing is playing" instead of aborting the call.
+    pub(crate) fn idle(loop_enabled: bool) -> Self {
+        Self {
+            current_src: String::new(),
+            current_time: 0.0,
+            duration: 0.0,
+            paused: true,
+            ended: false,
+            seeking: false,
+            volume: 1.0,
+            muted: false,
+            playback_rate: 1.0,
+            loop_enabled,
+            ready_state: 0,
+            network_state: 0,
+            video_width: 0,
+            video_height: 0,
+            error_code: 0,
+        }
+    }
+}
+
 /// Control mutations dispatched from `HTMLMediaElement` methods and setters.
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum MediaCommand {
@@ -196,23 +221,7 @@ impl MediaStore {
 
     pub(crate) fn snapshot(&self, node: NodeId, has_loop_attr: bool) -> MediaSnapshot {
         let Some(entry) = self.elements.get(&node) else {
-            return MediaSnapshot {
-                current_src: String::new(),
-                current_time: 0.0,
-                duration: 0.0,
-                paused: true,
-                ended: false,
-                seeking: false,
-                volume: 1.0,
-                muted: false,
-                playback_rate: 1.0,
-                loop_enabled: has_loop_attr,
-                ready_state: 0,
-                network_state: 0,
-                video_width: 0,
-                video_height: 0,
-                error_code: 0,
-            };
+            return MediaSnapshot::idle(has_loop_attr);
         };
         let meta = entry.metadata.as_ref();
         MediaSnapshot {

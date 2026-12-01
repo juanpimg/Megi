@@ -5,7 +5,9 @@ use megi_core::NodeId;
 
 use crate::error::JsError;
 use crate::host::{Host, host_cell, host_ref};
-use crate::runtime::media::{MediaAction, MediaCommand, MediaOps, can_play_type_mime, install_js};
+use crate::runtime::media::{
+    MediaAction, MediaCommand, MediaOps, MediaSnapshot, can_play_type_mime, install_js,
+};
 
 fn element_has_loop(host: &Host, node: NodeId) -> bool {
     host.document
@@ -14,17 +16,27 @@ fn element_has_loop(host: &Host, node: NodeId) -> bool {
         .is_some_and(|el| el.attributes.iter().any(|a| a.local_name == "loop"))
 }
 
+/// Reads the media element state for `handle`.
+///
+/// Returns the element's snapshot, or [`MediaSnapshot::idle`] when the handle is not a known
+/// node. A media getter must not abort the JS call because bookkeeping is momentarily missing.
+fn snapshot_media(context: &mut Context, handle: u32) -> MediaSnapshot {
+    let Ok(host) = host_ref(context) else {
+        // Degrade honestly instead of aborting the getter: without host state there is no
+        // element to report on, so answer with the idle snapshot.
+        return MediaSnapshot::idle(false);
+    };
+    let Ok(node) = host.node_for_handle(handle) else {
+        return host.media.snapshot(host.document.root(), false);
+    };
+    host.media.snapshot(node, element_has_loop(&host, node))
+}
+
 pub(super) fn install_media(context: &mut Context) -> Result<(), JsError> {
     MediaOps::install(
         context,
         MediaOps {
-            snapshot: |ctx, handle| {
-                let host = host_ref(ctx).expect("host");
-                let Ok(node) = host.node_for_handle(handle) else {
-                    return host.media.snapshot(host.document.root(), false);
-                };
-                host.media.snapshot(node, element_has_loop(&host, node))
-            },
+            snapshot: snapshot_media,
             mutate: |ctx, handle, action| {
                 let Ok(mut h) = host_cell(ctx) else {
                     return Err("missing host");
@@ -91,4 +103,19 @@ pub(super) fn install_media(context: &mut Context) -> Result<(), JsError> {
         },
     );
     install_js(context).map_err(JsError::Internal)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::snapshot_media;
+    use crate::runtime::media::MediaSnapshot;
+
+    #[test]
+    fn snapshot_without_host_data_degrades_to_the_idle_state() {
+        let mut context = boa_engine::Context::default();
+        let snapshot = snapshot_media(&mut context, 1);
+        assert_eq!(snapshot, MediaSnapshot::idle(false));
+        assert!(snapshot.paused);
+        assert_eq!(snapshot.volume, 1.0);
+    }
 }
