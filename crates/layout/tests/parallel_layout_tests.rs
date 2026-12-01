@@ -208,6 +208,103 @@ fn parallel_layout_matches_sequential_default_measurer() {
     }
 }
 
+/// Builds `html > body` with `flat_siblings` plain rows followed by a
+/// `display: contents` wrapper holding another `display: contents` wrapper and a
+/// single `<p>` leaf. Returns the wrapper ids and the leaf so the test can assert
+/// which nodes generate boxes.
+fn build_nested_contents_doc(
+    flat_siblings: usize,
+) -> (
+    Document,
+    HashMap<NodeId, ComputedStyle>,
+    NodeId,
+    NodeId,
+    NodeId,
+) {
+    let mut doc = Document::new();
+    let doc_root = doc.root();
+    let html = elem(&mut doc, doc_root, "html", Vec::new());
+    let body = elem(&mut doc, html, "body", Vec::new());
+    for i in 0..flat_siblings {
+        elem_text(
+            &mut doc,
+            body,
+            "div",
+            vec![attr("class", "row")],
+            &format!("r{i}"),
+        );
+    }
+    let outer = elem(&mut doc, body, "div", vec![attr("class", "contents")]);
+    let inner = elem(&mut doc, outer, "div", vec![attr("class", "contents")]);
+    let leaf = elem_text(&mut doc, inner, "p", Vec::new(), "leaf");
+    let css = "body { margin: 0; }\n\
+               .row { height: 10px; }\n\
+               .contents { display: contents; }\n";
+    let (styles, _pseudos) = megi_css::resolve_document_styles_with_pseudos(
+        &doc,
+        Some(css),
+        MediaContext::with_viewport(800.0, 600.0),
+    );
+    (doc, styles, outer, inner, leaf)
+}
+
+fn has_box_for(root: &LayoutBox, id: NodeId) -> bool {
+    root.node_id() == Some(id) || root.children.iter().any(|child| has_box_for(child, id))
+}
+
+fn collect_box_types(root: &LayoutBox, out: &mut Vec<String>) {
+    out.push(format!("{:?}", root.box_type));
+    for child in &root.children {
+        collect_box_types(child, out);
+    }
+}
+
+fn assert_contents_hoisted(flat_siblings: usize) {
+    let (doc, styles, outer, inner, leaf) = build_nested_contents_doc(flat_siblings);
+    let viewport = Rect::new(0.0, 0.0, 800.0, 600.0);
+    let expected = layout_document(&doc, &styles, viewport).expect("seq layout");
+    let actual = layout_document_parallel(&doc, &styles, viewport, 4).expect("par layout");
+
+    // CSS Display 3 §2.5: `display: contents` generates no box, at any nesting
+    // level; the leaf <p> is hoisted into <body> and must generate a box.
+    assert!(
+        !has_box_for(&expected, outer),
+        "sequential: outer contents box"
+    );
+    assert!(
+        !has_box_for(&expected, inner),
+        "sequential: inner contents box"
+    );
+    assert!(has_box_for(&expected, leaf), "sequential: leaf <p> box");
+    assert!(!has_box_for(&actual, outer), "parallel: outer contents box");
+    assert!(!has_box_for(&actual, inner), "parallel: inner contents box");
+    assert!(has_box_for(&actual, leaf), "parallel: leaf <p> box");
+
+    let mut expected_types = Vec::new();
+    collect_box_types(&expected, &mut expected_types);
+    let mut actual_types = Vec::new();
+    collect_box_types(&actual, &mut actual_types);
+    assert_eq!(
+        expected_types, actual_types,
+        "parallel box tree must match the sequential box tree"
+    );
+}
+
+#[test]
+fn parallel_builder_hoists_nested_display_contents_across_workers() {
+    // 15 plain rows + one nested `contents` chain: one-level flattening yields
+    // 16 body children, so the parallel worker pool builds the body's children
+    // and the second `contents` level is no longer hoisted.
+    assert_contents_hoisted(15);
+}
+
+#[test]
+fn parallel_builder_hoists_nested_display_contents_in_shallow_wrappers() {
+    // The shallow <html>/<body> descent also flattens `contents` wrappers while
+    // looking for a wide container, so nested wrappers must be hoisted here too.
+    assert_contents_hoisted(0);
+}
+
 #[test]
 fn parallel_layout_matches_sequential_with_font_measurer_and_edge_cases() {
     let (doc, styles, pseudos) = build_large_html_doc(48, true);

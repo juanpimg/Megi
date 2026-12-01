@@ -986,12 +986,13 @@ crates/layout/src/table/legacy.rs	458	src	F2	jp-agent	2026-12-01	covered	#2332 m
 crates/layout/src/table/legacy/columns.rs	142	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	final formatted state, gates green
 crates/layout/src/table/structure.rs	147	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/layout/src/text.rs	455	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	final formatted state, gates green
-crates/layout/src/tree_builder.rs	94	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
-crates/layout/src/tree_builder/box_for_node.rs	477	src	F2	jp-agent	2026-12-01	covered	#2246 TreeWalker	read during native input text pipeline integration
+crates/layout/src/tree_builder.rs	95	src	F2	jp	2026-12-01	covered	#layout	final formatted state, gates green
+crates/layout/src/tree_builder/box_for_node.rs	477	src	F2	jp	2026-12-01	covered	#layout	read during native input text pipeline integration
 crates/layout/src/tree_builder/cache.rs	145	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/layout/src/tree_builder/contents.rs	60	src	F2	jp	2026-12-01	covered	#layout	
 crates/layout/src/tree_builder/element_boxes.rs	223	src	F2	jp-agent	2026-12-01	covered	#2246 TreeWalker	read during native input text pipeline integration
 crates/layout/src/tree_builder/fixups.rs	238	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	final formatted state, gates green
-crates/layout/src/tree_builder/parallel.rs	306	src	F2	antigravity	2026-11-30	covered		
+crates/layout/src/tree_builder/parallel.rs	304	src	F2	jp	2026-12-01	covered	#layout	
 crates/layout/tests/adversarial_harness/box_splitting.rs	244	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/layout/tests/adversarial_harness/common.rs	21	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/layout/tests/adversarial_harness/main.rs	7	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -1044,7 +1045,7 @@ crates/layout/tests/inline_block.rs	143	test	F1	wave-max-mod	2026-11-19	covered	
 crates/layout/tests/overflow/clip.rs	173	test	F1	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	
 crates/layout/tests/overflow/main.rs	177	test	F1	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	read during long-word flex wrapping review
 crates/layout/tests/overflow_axes.rs	76	test	F1	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	
-crates/layout/tests/parallel_layout_tests.rs	225	test	F1	antigravity	2026-11-30	covered		
+crates/layout/tests/parallel_layout_tests.rs	322	test	F1	jp	2026-12-01	covered	#layout	
 crates/layout/tests/positioning.rs	389	test	F1	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
 crates/layout/tests/proptest_layout.rs	287	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/layout/tests/pseudo_elements.rs	183	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
