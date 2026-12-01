@@ -751,6 +751,7 @@ pub(crate) fn build_document_object(context: &mut Context) -> JsObject {
         ("createElementNS", 2, document_create_element_ns),
         ("createTextNode", 1, document_create_text_node),
         ("createComment", 1, document_create_comment),
+        ("createTreeWalker", 1, document_create_tree_walker),
         (
             "createProcessingInstruction",
             2,
