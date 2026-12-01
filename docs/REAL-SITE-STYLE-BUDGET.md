@@ -142,3 +142,87 @@ El parseo completo de las cuatro hojas suma **~29 ms**; la hoja de 196 KB
 cascada (64–80 ms) más compilación de reglas, y el live añade la descarga.
 Optimizar más el tokenizer solo puede ahorrar unos pocos ms: no mueve el
 presupuesto live de 200 ms.
+## Perfil por fases e índice de selectores (aplicado, 2026-12-01)
+
+Se perfiló la etapa completa con instrumentación temporal (timers `Instant`
+gated por `MEGI_PROF`, ya retirada) sobre el snapshot local de Wikipedia y el de
+github (2082 nodos, 2,56 MB de CSS en 19 hojas). No hay `perf` ni
+`cargo-flamegraph` en la máquina (`perf_event_paranoid=2`), así que el reparto
+sale de timers por fase, no de un muestreo.
+
+Reparto de `styles_pre_script` en github local (≈220 ms instrumentado):
+
+| fase | ms | % | dentro de la fase |
+|---|---:|---:|---|
+| `collect_styles` (parseo) | 50 | 23 % | tokenize 20; `Declaration::raw_value` (`serialize_component_values`) 10; reglas/bloques anidados ~20 |
+| `collect_styles` (compilación) | 65 | 30 % | `parse_selectors` 19,6; `expand_declarations` 9; preludio serializado 6,3; inserción en el índice 4; resto (dispatch `@media`/`@supports`, `@layer`, push) ~26 |
+| `resolve_base_styles` | 80 | 36 % | matching de candidatos 47; recolección de candidatos 21; `::before`/`::after` 18; `ComputedStyle::compute` 5,4; claves de caché + `owned_declarations` 1,7 |
+| `finalize` | 4 | 2 % | — |
+
+Wikipedia local (552 nodos, 233 KB): pre-script 24 ms = `collect_styles` 14
+(parseo 4,7 + compilación 6,4) + `resolve_base_styles` 9,5. `@media`/`@supports`
+se evalúan al añadir cada hoja y quedan dentro del "resto" de compilación: no
+hay un contador separado, su coste es el preludio serializado (medido) más el
+matcheo del `MediaContext`, que en estas hojas no destaca.
+
+Cuello real del matching: `candidates_total` era **3 154 461** (≈1 515 selectores
+por elemento y por pasada) para 2 082 nodos. El 45,5 % de esos candidatos venían
+del bucket `slow` (1 434 498), y de los 689 selectores `slow` la mayoría eran
+`[hidden]`/`[data-*]`/`[aria-*]`: 362 selectores de atributo evaluados contra
+*todos* los elementos.
+
+### Cambios aplicados
+
+1. `crates/css/src/cascade/index.rs` (nuevo, extraído de `chunk1.rs` que estaba
+   en el tope de 500 líneas): el índice gana un cuarto bucket, `by_attribute`,
+   con la clave tomada del último atributo del compuesto derecho (Selectors 4
+   §6.1: los nombres de atributo se pliegan a ASCII minúscula en la comparación,
+   así que la clave solo puede producir falsos positivos).
+2. Los selectores cuyo compuesto derecho nombra un pseudo-elemento van a un
+   índice propio (`Buckets` separados para elemento y pseudo-elemento).
+   `CompoundSelector::matches` los rechaza de entrada (Selectors 4 §3.1) y
+   `matches_for_pseudo` los exige, así que la separación es exacta: la pasada de
+   elemento deja de evaluarlos y la de `::before`/`::after` deja de filtrar los
+   de elemento.
+3. `crates/css/src/serialize.rs` (nuevo, extraído de `rule.rs`): un solo buffer
+   con reserva previa en vez de una `String` por bloque/función anidada más
+   `trim().to_string()`; números y escapes se formatean con `write!` en vez de
+   `to_string()`/`format!`; identificadores planos se copian tal cual.
+   De paso corrige un fallo real: `str::trim` recortaba U+00A0, que en CSS es
+   contenido, no whitespace (§3.3). Test de contrato nuevo en
+   `crates/css/tests/serialization.rs`.
+
+### Medición (mismo binario, 5 repeticiones intercaladas A/B)
+
+A = `c44d62d2`, B = cambio; mediana [rango] en ms, `--json` → `timings_us`:
+
+| sitio | `styles_pre_script` A | B | Δ | PNG |
+|---|---|---:|---:|---|
+| github local (1024×4000) | 217,8 [214,7–242,4] | **195,0** [183,0–206,5] | −10,5 % | idéntico `2cfc6c546dd07796c27e3076ead1db07` |
+| wikipedia local | 22,7 [21,3–25,4] | **21,6** [20,8–23,0] | −4,8 % | idéntico `17888e5164585be86d7a917444d4f4e5` |
+| rust-lang local | 9,3 [8,4–9,9] | **8,9** [8,4–10,9] | −4,3 % | idéntico `6ea1330024a0d2db7eb4b7990171c780` |
+| hn local | 4,6 [3,5–5,6] | **3,9** [3,5–5,4] | −15 % | idéntico `a9c805684ea730167c15328bb310c6f3` |
+
+Live (misma tabla, 5 repeticiones): github 635,0 [626,1–777,1] → 599,3
+[575,1–712,4]; wikipedia 131,1 [120,8–178,8] → 158,6 [121,6–318,9] (una corrida
+de 318,9 ms de red arruina la mediana; el motor local dice −1,1 ms). En live el
+PNG de github **no** es comparable byte a byte: la página cambia entre corridas
+con el mismo binario (tres corridas seguidas dan tres md5 distintos).
+
+Contadores internos del perfil (github local): `candidates_total`
+3 154 461 → **584 020** (−81,5 %); bucket `slow` 1 434 498 → 680 814; matching
+47 → 45 ms; pasada de pseudo-elementos 18 → 3,4 ms; `resolve_base_styles`
+110 → 80 ms; preludio serializado 6,3 → 3,4 ms; `raw_value` 10 → 6,5 ms.
+
+### Limitaciones
+
+- El presupuesto de 200 ms **sigue incumplido**: github local queda en 195 ms de
+  motor y en live se le suma la descarga de 2,5 MB de CSS; wikipedia live sigue
+  dominada por RTT (≈110 ms de los 131).
+- `parse_selectors` (19,6 ms) sigue partiendo de texto: `compile_style_rule`
+  serializa el preludio y lo re-tokeniza. Eliminarlo exige un parser de
+  selectores sobre `ComponentValue`, que es un cambio grande, no uno pequeño.
+- `tokenize` (20 ms) es el tokenizador completo de la hoja y no se ha tocado.
+- Los buckets de atributo y pseudo-elemento no reducen el bucket `slow`
+  restante (327 selectores: pseudo-clases solas, `*`, `:root`), que sigue
+  evaluándose contra todos los elementos.
