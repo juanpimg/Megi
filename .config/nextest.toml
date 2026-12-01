@@ -1,0 +1,14 @@
+# cargo-nextest profiles for the Megi workspace.
+# Run: cargo test-fast  (alias) or cargo nextest run --workspace
+# Doctests are not supported by nextest; keep `cargo test --doc --workspace` in the gate.
+
+[profile.default]
+fail-fast = false
+test-threads = "num-cpus"
+retries = 0
+slow-timeout = { period = "120s", terminate-after = 2 }
+
+[profile.ci]
+fail-fast = false
+retries = 2
+slow-timeout = { period = "120s", terminate-after = 3 }

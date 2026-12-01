@@ -160,3 +160,15 @@ Rust.
 - Cita la regla aplicada en el commit cuando sea pertinente (p. ej. `own-borrow-over-clone`).
 - No edites ni borres los directorios de la skill; actualízalos con `git submodule`/clone
   solo en un PR dedicado.
+
+## 10. Build rápido local (nextest + lld)
+
+- `cargo test-fast` (= `cargo nextest run --workspace`, perfil
+  `.config/nextest.toml`) es el runner rápido para el loop local: tests en
+  paralelo, sin doctests. El gate §6 sigue usando `cargo test --workspace`
+  (doctests incluidos) y `cargo test --doc --workspace`.
+- `.cargo/config.toml` enlaza con `ld.lld` (`-fuse-ld=lld`) en Linux x86_64.
+  Si tu linker no tiene lld, borra ese bloque `[target...]` o exporta
+  `RUSTFLAGS=""` para ese comando.
+- No apiles sccache/kache/mbx sobre `huacnlee/cargo`: su caché compartida
+  (`~/.cargo/targets`) ya cubre local + worktrees.

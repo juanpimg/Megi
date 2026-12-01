@@ -16,6 +16,12 @@ enabled = true
 
 [alias]
 test-all = "test --workspace"
+test-fast = "nextest run --workspace"
 test-harness = "test -p megi-test-harness"
 lint = "clippy --workspace --all-targets -- -D warnings"
 doc-check = "doc --workspace --no-deps"
+
+# Local link speedup: lld is present on the dev machine and on the
+# ubuntu-24.04 GitHub runner image. Remove this block if your linker lacks lld.
+[target.x86_64-unknown-linux-gnu]
+rustflags = ["-C", "link-arg=-fuse-ld=lld"]
