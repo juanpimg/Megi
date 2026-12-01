@@ -9,9 +9,9 @@ itself (how to report a vulnerability) lives in [`SECURITY.md`](../SECURITY.md).
 > **Status**: the harness is wired into CI via
 > [`.github/workflows/fuzz-nightly.yml`](../.github/workflows/fuzz-nightly.yml). The
 > scheduled/dispatch run executes **35 harnesses** in the ASan matrix plus **10** in the
-> UBSan smoke matrix (44 scheduled entries over **35** `[[bin]]` targets in
+> UBSan smoke matrix (45 scheduled entries over **35** `[[bin]]` targets in
 > `fuzz/Cargo.toml`; all 35 targets now appear in the ASan matrix, including `charset` (#1647)) under the default libFuzzer **AddressSanitizer** build
-> (10 minutes for 10 critical parsers/decoders and 5 minutes for the remaining 24), and a
+> (10 minutes for 10 critical parsers/decoders and 5 minutes for the remaining 25), and a
 > short **UndefinedBehaviorSanitizer (UBSan)** smoke pass on representative targets. Pull
 > requests and pushes to `main` run a build-only job that compiles every `[[bin]]` fuzz
 > target in `fuzz/Cargo.toml` on the pinned nightly (no libFuzzer run), so a manifest or
@@ -22,7 +22,7 @@ itself (how to report a vulnerability) lives in [`SECURITY.md`](../SECURITY.md).
 ```text
 fuzz/
 ├── Cargo.toml          # standalone workspace (`[workspace]`), NOT part of the root workspace
-├── fuzz_targets/       # 34 libFuzzer harnesses / `[[bin]]` targets
+├── fuzz_targets/       # 35 libFuzzer harnesses / `[[bin]]` targets
 │   ├── body_stream.rs        # RequestBody/BodyProducer streaming contract
 │   ├── charset.rs            # Character-encoding detection/label handling
 │   ├── compression.rs        # HTTP compression/deflate/gzip/brotli-like stream handling
@@ -275,7 +275,7 @@ Known non-crashes (do not report): the 3 `xmlViolation` tokenizer failures are d
   the same policy.
 
 Notes:
-- 35 harnesses exist in `fuzz/fuzz_targets/` (34 `[[bin]]` targets) and 205 seed corpus files
+- 35 harnesses exist in `fuzz/fuzz_targets/` (35 `[[bin]]` targets) and 205 seed corpus files
   are tracked under `fuzz/corpus/<target>/` (including the four `ipc_response` seeds for
   generation progression and `u64` saturation, #2418, and 19 new rejection-branch seeds,
   #2426). The scheduled workflow has 34 ASan matrix entries (10 at 600 s, 24 at 300 s) plus
