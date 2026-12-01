@@ -207,7 +207,9 @@ pub(crate) fn accessor_functions(kind: AccessorKind) -> AccessorPair {
         AccessorKind::ClientHeight => (node_client_height, None),
         AccessorKind::Title => (node_title_get, Some(node_title_set)),
         AccessorKind::Lang => (node_lang_get, Some(node_lang_set)),
-        AccessorKind::Href => (node_href_get, Some(node_href_set)),
+        // `href` on `<a>`/`<area>` is not plain reflection: HTML §2.6.5 makes it the
+        // parsed URL, so the entry dispatches and only non-hyperlinks fall back.
+        AccessorKind::Href => (hyperlink_href_get, Some(hyperlink_href_set)),
         AccessorKind::Src => (node_src_get, Some(node_src_set)),
         AccessorKind::SelectedIndex => (node_selected_index_get, Some(node_selected_index_set)),
         AccessorKind::Validity => (node_validity_get, None),

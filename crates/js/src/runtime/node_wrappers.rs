@@ -231,6 +231,13 @@ pub(crate) fn node_wrapper(context: &mut Context, handle: u32) -> JsResult<JsVal
             })
         })
         .unwrap_or(false);
+    // WHATWG HTML §2.6.5: `<a>` and `<area>` mix in `HTMLHyperlinkElementUtils`, whose
+    // members are projections of the parsed `href` URL. The flat table installs `href`
+    // on every wrapper, so the mixin is added per instance here; SVG's `<a>` is excluded
+    // by the namespace test inside `is_hyperlink`.
+    if node_id.is_some_and(|id| hyperlink::is_hyperlink(context, id)) {
+        hyperlink::install(context, &wrapper)?;
+    }
     let prototype_name = crate::runtime::node_prototypes::interface_prototype_name(
         is_shadow_root,
         element_name.as_deref(),

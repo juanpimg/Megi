@@ -192,12 +192,6 @@ pub(crate) fn node_lang_get(this: &JsValue, _a: &[JsValue], c: &mut Context) -> 
 pub(crate) fn node_lang_set(this: &JsValue, a: &[JsValue], c: &mut Context) -> JsResult<JsValue> {
     string_attribute_set(this, "lang", a, c)
 }
-pub(crate) fn node_href_get(this: &JsValue, _a: &[JsValue], c: &mut Context) -> JsResult<JsValue> {
-    string_attribute_get(this, "href", c)
-}
-pub(crate) fn node_href_set(this: &JsValue, a: &[JsValue], c: &mut Context) -> JsResult<JsValue> {
-    string_attribute_set(this, "href", a, c)
-}
 pub(crate) fn node_src_get(this: &JsValue, _a: &[JsValue], c: &mut Context) -> JsResult<JsValue> {
     string_attribute_get(this, "src", c)
 }
