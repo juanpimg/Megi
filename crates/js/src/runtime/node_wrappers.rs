@@ -113,7 +113,11 @@ pub(crate) fn node_wrapper(context: &mut Context, handle: u32) -> JsResult<JsVal
         ("insertRow", 1, node_table_insert_row),
         ("deleteRow", 1, node_table_delete_row),
         ("createTBody", 0, node_table_create_t_body),
-        ("createTreeWalker", 1, crate::runtime::document::document_create_tree_walker),
+        (
+            "createTreeWalker",
+            1,
+            crate::runtime::document::document_create_tree_walker,
+        ),
         ("insertCell", 1, node_row_insert_cell),
     ] {
         init.function(native(function), js_string!(name), length);
