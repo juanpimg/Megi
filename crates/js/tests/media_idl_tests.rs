@@ -1,5 +1,10 @@
 //! TDD tests for the honest `HTMLMediaElement` surface.
 //!
+//! - WebIDL §3.7.5: every interface prototype object carries `@@toStringTag` with the
+//!   interface identifier, so `Object.prototype.toString.call(video)` is
+//!   `"[object HTMLVideoElement]"` instead of `"[object Object]"`.
+//! - WHATWG HTML §4.8.11: `buffered` reports the ranges the user agent *has* buffered,
+//!   never the whole duration of a resource it has not decoded.
 //! - WHATWG HTML §4.8.11.7 (seeking): `seeking` is true from the seek request until the
 //!   seek completes, and `seeked` fires asynchronously, not inside the same tick.
 
@@ -37,6 +42,102 @@ fn seeded(ready_state: u16) -> JsRuntime {
     *rt.document_mut() = doc;
     rt.seed_media_metadata(vid, metadata(ready_state));
     rt
+}
+
+#[test]
+fn media_interfaces_expose_webidl_to_string_tag() {
+    let mut rt = seeded(4);
+    let text = rt
+        .eval(
+            "
+            var v = document.getElementById('v');
+            var a = document.getElementById('a');
+            var s = v.querySelector('source');
+            var tag = Object.getOwnPropertyDescriptor(HTMLVideoElement.prototype, Symbol.toStringTag);
+            JSON.stringify({
+                video: Object.prototype.toString.call(v),
+                audio: Object.prototype.toString.call(a),
+                source: Object.prototype.toString.call(s),
+                mediaProto: Object.prototype.toString.call(HTMLMediaElement.prototype),
+                videoProto: Object.prototype.toString.call(HTMLVideoElement.prototype),
+                error: Object.prototype.toString.call(new MediaError(1, 'x')),
+                ranges: Object.prototype.toString.call(v.buffered),
+                tag: tag && tag.value,
+                enumerable: tag && tag.enumerable,
+                writable: tag && tag.writable,
+            });
+            ",
+            "media_honesty.js",
+        )
+        .expect("eval toStringTag");
+
+    assert!(
+        text.contains(r#""video":"[object HTMLVideoElement]""#),
+        "{text}"
+    );
+    assert!(
+        text.contains(r#""audio":"[object HTMLAudioElement]""#),
+        "{text}"
+    );
+    assert!(
+        text.contains(r#""source":"[object HTMLSourceElement]""#),
+        "{text}"
+    );
+    assert!(
+        text.contains(r#""mediaProto":"[object HTMLMediaElement]""#),
+        "{text}"
+    );
+    assert!(
+        text.contains(r#""videoProto":"[object HTMLVideoElement]""#),
+        "{text}"
+    );
+    assert!(text.contains(r#""error":"[object MediaError]""#), "{text}");
+    assert!(text.contains(r#""ranges":"[object TimeRanges]""#), "{text}");
+    assert!(text.contains(r#""tag":"HTMLVideoElement""#), "{text}");
+    assert!(text.contains(r#""enumerable":false"#), "{text}");
+    assert!(text.contains(r#""writable":false"#), "{text}");
+}
+
+#[test]
+fn buffered_does_not_claim_undecoded_data() {
+    // HAVE_METADATA: the container header was parsed, nothing has been decoded yet.
+    let mut rt = seeded(1);
+    let text = rt
+        .eval(
+            "
+            var v = document.getElementById('v');
+            JSON.stringify({
+                ready: v.readyState,
+                buffered: v.buffered.length,
+                seekable: v.seekable.length,
+                seekableEnd: v.seekable.length ? v.seekable.end(0) : -1,
+                duration: v.duration,
+            });
+            ",
+            "media_honesty.js",
+        )
+        .expect("eval buffered");
+    assert!(text.contains(r#""ready":1"#), "{text}");
+    assert!(text.contains(r#""buffered":0"#), "{text}");
+    assert!(text.contains(r#""seekable":1"#), "{text}");
+    assert!(text.contains(r#""seekableEnd":4"#), "{text}");
+
+    // HAVE_ENOUGH_DATA: the frames are decoded, so the buffered range is real.
+    let mut rt = seeded(4);
+    let text = rt
+        .eval(
+            "
+            var v = document.getElementById('v');
+            JSON.stringify({
+                buffered: v.buffered.length,
+                end: v.buffered.length ? v.buffered.end(0) : -1,
+            });
+            ",
+            "media_honesty.js",
+        )
+        .expect("eval buffered ready");
+    assert!(text.contains(r#""buffered":1"#), "{text}");
+    assert!(text.contains(r#""end":4"#), "{text}");
 }
 
 #[test]

@@ -218,7 +218,10 @@
   Object.defineProperty(HTMLMediaElement.prototype, 'buffered', {
     get: function () {
       var s = snap(this);
-      return new TimeRanges(s.duration > 0 ? [[0, s.duration]] : []);
+      // WHATWG HTML §4.8.11.6: `buffered` reports the ranges that have actually been received
+      // and decoded. HAVE_METADATA only means the container header was parsed, so announcing
+      // [0, duration] there would claim data the engine never got.
+      return new TimeRanges(s.readyState >= 2 && s.duration > 0 ? [[0, s.duration]] : []);
     },
     enumerable: true,
     configurable: true,
@@ -227,7 +230,8 @@
   Object.defineProperty(HTMLMediaElement.prototype, 'seekable', {
     get: function () {
       var s = snap(this);
-      return new TimeRanges(s.duration > 0 ? [[0, s.duration]] : []);
+      // Seeking only needs a known duration, not decoded frames (WHATWG HTML §4.8.11.6).
+      return new TimeRanges(s.readyState >= 1 && s.duration > 0 ? [[0, s.duration]] : []);
     },
     enumerable: true,
     configurable: true,
@@ -251,6 +255,15 @@
   };
 
   HTMLMediaElement.prototype.play = function () {
+    // WHATWG HTML §4.8.11.8: with less than HAVE_CURRENT_DATA there is nothing to render or
+    // play. The promise rejects with NotSupportedError instead of resolving as if playback had
+    // started, which is what "the engine says it can and then cannot" looked like.
+    if (snap(this).readyState < 2) {
+      return Promise.reject(new DOMException(
+        'The media resource has no decodable data',
+        'NotSupportedError'
+      ));
+    }
     var transitioned = global.__megi_media_play.call(this);
     if (transitioned) {
       fireSimple(this, 'play');
@@ -329,6 +342,26 @@
       configurable: true,
     });
   });
+
+  // WebIDL §3.7.5: interface objects and their prototype objects expose @@toStringTag with the
+  // interface identifier, so `Object.prototype.toString.call(video)` is
+  // "[object HTMLVideoElement]" instead of "[object Object]".
+  function setInterfaceTag(ctor, name) {
+    [ctor, ctor.prototype].forEach(function (target) {
+      Object.defineProperty(target, Symbol.toStringTag, {
+        value: name,
+        writable: false,
+        enumerable: false,
+        configurable: true,
+      });
+    });
+  }
+  setInterfaceTag(MediaError, 'MediaError');
+  setInterfaceTag(TimeRanges, 'TimeRanges');
+  setInterfaceTag(HTMLMediaElement, 'HTMLMediaElement');
+  setInterfaceTag(HTMLVideoElement, 'HTMLVideoElement');
+  setInterfaceTag(HTMLAudioElement, 'HTMLAudioElement');
+  setInterfaceTag(HTMLSourceElement, 'HTMLSourceElement');
 
   global.MediaError = MediaError;
   global.TimeRanges = TimeRanges;
