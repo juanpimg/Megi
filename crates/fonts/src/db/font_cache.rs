@@ -8,17 +8,49 @@
 //!
 //! The cache is deliberately best-effort: a missing directory, an unreadable file, a
 //! corrupt/old format or a changed font tree all fall back to the normal scan. It never
-//! changes which faces exist, only whether their metadata had to be parsed again. The
-//! format is versioned (`MEGIFONT1`) and bounded while reading.
+//! changes which faces exist, only whether their metadata had to be parsed again.
+//!
+//! # On-disk format
+//!
+//! Little endian, no padding, bounded by the `MAX_*` constants below:
+//!
+//! ```text
+//! magic                8 bytes  b"MEGIFNT2"
+//! fingerprint          u64      metadata hash of every root (see `fingerprint`)
+//! root count           u32      <= MAX_ROOTS
+//! roots                root count x string
+//! face count           u32      <= MAX_FACES
+//! faces                face count x face
+//!
+//! face  = path string, face index u32, PostScript name string,
+//!         family count u32 (<= 4096),
+//!         families: family name string + language id u16,
+//!         style u8 (0 Normal, 1 Italic, 2 Oblique), weight u16, stretch u8,
+//!         monospaced u8
+//! ```
+//!
+//! `string` is a `u32` byte length (<= `MAX_STRING_BYTES`) followed by UTF-8. The
+//! `language id` is the Windows language ID (LCID) of the OpenType `name` record the
+//! family name came from (`name` table, platform 3, `languageID`):
+//! <https://learn.microsoft.com/typography/opentype/spec/name#windows-language-ids>.
+//! `fontdb::FaceInfo::families` keeps that tag per name, so it must survive a cache hit;
+//! [`language_ids`] inverts it because fontdb exposes no inverse of its private resolver.
+//!
+//! Version 1 (`MEGIFNT1`) stored bare strings and lost the tag on a cache hit; version 2
+//! adds the `language id`, so the magic changed with the layout: old files are rejected by
+//! the magic check and regenerated instead of decoded with a shifted cursor.
 
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
-use fontdb::{FaceInfo, ID, Language, Source, Stretch, Style, Weight};
+use fontdb::{FaceInfo, ID, Source, Stretch, Style, Weight};
 
-const MAGIC: &[u8; 8] = b"MEGIFNT1";
+mod language_ids;
+
+/// Current index version; bump it (and the layout note above) on any format change.
+const MAGIC: &[u8; 8] = b"MEGIFNT2";
 const MAX_CACHE_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_FACES: u32 = 200_000;
 const MAX_STRING_BYTES: u32 = 1 << 20;
@@ -76,7 +108,9 @@ pub(super) fn load(path: &Path) -> Option<Vec<FaceInfo>> {
         }
         let mut families = Vec::with_capacity(family_count as usize);
         for _ in 0..family_count {
-            families.push((reader.string()?, Language::Unknown));
+            let name = reader.string()?;
+            let language = language_ids::language(reader.u16()?);
+            families.push((name, language));
         }
         let style = match reader.u8()? {
             0 => Style::Normal,
@@ -132,8 +166,9 @@ pub(super) fn store(path: &Path, roots: &[PathBuf], faces: &[FaceInfo]) {
         put_u32(&mut bytes, face.index);
         put_string(&mut bytes, &face.post_script_name);
         put_u32(&mut bytes, face.families.len() as u32);
-        for (family, _) in &face.families {
+        for (family, language) in &face.families {
             put_string(&mut bytes, family);
+            put_u16(&mut bytes, language_ids::code(*language));
         }
         bytes.push(match face.style {
             Style::Normal => 0,
@@ -362,69 +397,4 @@ fn put_string(out: &mut Vec<u8>, value: &str) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use fontdb::Database;
-
-    fn temp_dir(name: &str) -> PathBuf {
-        let dir =
-            std::env::temp_dir().join(format!("megi-font-cache-{}-{name}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).expect("temp dir");
-        dir
-    }
-
-    #[test]
-    fn round_trip_preserves_faces_and_rejects_a_changed_tree() {
-        let dir = temp_dir("roundtrip");
-        let font = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/DejaVuSans.ttf");
-        let font = std::fs::copy(font, dir.join("face.ttf")).expect("copy font");
-        let mut db = Database::new();
-        db.load_fonts_dir(&dir);
-        let faces: Vec<FaceInfo> = db.faces().cloned().collect();
-        assert!(!faces.is_empty());
-        let roots = vec![dir.clone()];
-        let cache = dir.join("cache.idx");
-        store(&cache, &roots, &faces);
-
-        let loaded = load(&cache).expect("cache hit");
-        assert_eq!(loaded.len(), faces.len());
-        for (before, after) in faces.iter().zip(&loaded) {
-            assert_eq!(before.post_script_name, after.post_script_name);
-            let before_names: Vec<&str> = before
-                .families
-                .iter()
-                .map(|(name, _)| name.as_str())
-                .collect();
-            let after_names: Vec<&str> = after
-                .families
-                .iter()
-                .map(|(name, _)| name.as_str())
-                .collect();
-            assert_eq!(before_names, after_names);
-            assert_eq!(before.weight, after.weight);
-            assert_eq!(before.style, after.style);
-            assert_eq!(before.stretch, after.stretch);
-            assert_eq!(before.index, after.index);
-            assert!(matches!(after.source, Source::File(_)));
-        }
-        assert_eq!(loaded[0].id, ID::dummy());
-
-        // A new file changes the directory fingerprint: the next process must rescan.
-        std::fs::copy(dir.join("face.ttf"), dir.join("new.ttf")).expect("copy second font");
-        assert!(load(&cache).is_none(), "the cache must follow the tree");
-        let _ = font;
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn corrupt_or_truncated_cache_is_rejected() {
-        let dir = temp_dir("corrupt");
-        let cache = dir.join("cache.idx");
-        std::fs::write(&cache, b"not a megifont cache").expect("write");
-        assert!(load(&cache).is_none());
-        std::fs::write(&cache, MAGIC).expect("write magic");
-        assert!(load(&cache).is_none());
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-}
+mod tests;
