@@ -2,6 +2,15 @@
 
 use super::*;
 
+/// A face plus the `unicode-range` of the `@font-face` rule that registered it.
+type RangedFace = (fontdb::ID, Arc<[(u32, u32)]>);
+
+/// Scored `@font-face` candidate before the winning rule is picked.
+type ScoredRangedFace = (i32, fontdb::ID, Arc<[(u32, u32)]>);
+
+/// Scored `@font-face` candidate that remembers its authored index (tie-break).
+type IndexedScoredRangedFace = (i32, usize, fontdb::ID, Arc<[(u32, u32)]>);
+
 impl FontDatabase {
     /// Resolves a CSS family list that contains an unsatisfied generic against the
     /// shared system database, using only the **named** fallbacks from
@@ -103,36 +112,90 @@ impl FontDatabase {
         style: FontStyle,
         stretch: Stretch,
     ) -> Option<fontdb::ID> {
+        self.alias_face_with_ranges(families, weight, style, stretch)
+            .map(|(id, _)| id)
+    }
+
+    /// Like [`Self::alias_face`], but also returns the `unicode-range` of the rule
+    /// that registered the chosen face (CSS Fonts 4 §4.5), so callers can build a
+    /// [`Font`] that only covers those codepoints.
+    pub(crate) fn alias_face_with_ranges(
+        &self,
+        families: &[&str],
+        weight: u16,
+        style: FontStyle,
+        stretch: Stretch,
+    ) -> Option<RangedFace> {
         let wanted_style = DbStyle::from(style);
         for family in families {
             let family = unmark_family(family);
-            let Some(ids) = self.aliases.get(&family.to_ascii_lowercase()) else {
+            let Some(entries) = self.aliases.get(&family.to_ascii_lowercase()) else {
                 continue;
             };
-            let mut best: Option<(i32, fontdb::ID)> = None;
-            for id in ids {
-                let Some(face) = self.db.face(*id) else {
+            let mut best: Option<ScoredRangedFace> = None;
+            for entry in entries {
+                let Some(face) = self.db.face(entry.id) else {
                     continue;
                 };
-                let style_penalty = match (face.style, wanted_style) {
-                    (a, b) if a == b => 0u32,
-                    (DbStyle::Italic, DbStyle::Oblique) | (DbStyle::Oblique, DbStyle::Italic) => {
-                        100
-                    }
-                    _ => 1000,
-                };
-                let weight_penalty = i32::from(face.weight.0.abs_diff(weight));
-                let stretch_penalty = if face.stretch == stretch { 0i32 } else { 100 };
-                let score = style_penalty as i32 + weight_penalty + stretch_penalty;
-                if best.is_none_or(|(best_score, _)| score < best_score) {
-                    best = Some((score, *id));
+                let score = face_match_score(face, wanted_style, weight, stretch);
+                if best
+                    .as_ref()
+                    .is_none_or(|(best_score, _, _)| score < *best_score)
+                {
+                    best = Some((score, entry.id, entry.unicode_ranges.clone()));
                 }
             }
-            if let Some((_, id)) = best {
-                return Some(id);
+            if let Some((_, id, unicode_ranges)) = best {
+                return Some((id, unicode_ranges));
             }
         }
         None
+    }
+
+    /// All faces of an `@font-face` alias, best match first. Ties prefer the rule
+    /// defined last, which is the one CSS Fonts 4 §4.5.1 checks first when
+    /// `unicode-range` values overlap.
+    pub(crate) fn alias_faces(
+        &self,
+        family: &str,
+        weight: u16,
+        style: FontStyle,
+        stretch: Stretch,
+    ) -> Vec<RangedFace> {
+        let family = unmark_family(family).to_ascii_lowercase();
+        let Some(entries) = self.aliases.get(&family) else {
+            return Vec::new();
+        };
+        let wanted_style = DbStyle::from(style);
+        let mut scored: Vec<IndexedScoredRangedFace> = entries
+            .iter()
+            .enumerate()
+            .filter_map(|(index, entry)| {
+                let face = self.db.face(entry.id)?;
+                Some((
+                    face_match_score(face, wanted_style, weight, stretch),
+                    index,
+                    entry.id,
+                    entry.unicode_ranges.clone(),
+                ))
+            })
+            .collect();
+        scored.sort_by_key(|(score, index, _, _)| (*score, std::cmp::Reverse(*index)));
+        scored
+            .into_iter()
+            .map(|(_, _, id, unicode_ranges)| (id, unicode_ranges))
+            .collect()
+    }
+
+    /// `unicode-range` of the first alias rule registering `id`; empty when the
+    /// face was not registered through `@font-face` or had no explicit range.
+    pub(crate) fn unicode_ranges_for_face(&self, id: fontdb::ID) -> Arc<[(u32, u32)]> {
+        self.aliases
+            .values()
+            .flatten()
+            .find(|entry| entry.id == id && !entry.unicode_ranges.is_empty())
+            .map(|entry| entry.unicode_ranges.clone())
+            .unwrap_or_else(all_codepoints)
     }
 
     pub(crate) fn resolve_family_name<'a>(&'a self, name: &'a str) -> &'a str {
@@ -282,9 +345,15 @@ impl FontDatabase {
                 .collect();
         candidates.sort_by_key(|(score, _)| *score);
         for (_, id) in candidates {
-            if let Ok(font) = self.build_font(id)
-                && let Some(glyph_id) = font.glyph_id(ch)
-            {
+            let Ok(font) = self.build_font_with_ranges(id, self.unicode_ranges_for_face(id)) else {
+                continue;
+            };
+            // A face registered with an explicit `unicode-range` must not serve
+            // codepoints outside it, even as a last-resort fallback (CSS Fonts 4 §4.5).
+            if !font.covers_codepoint(ch) {
+                continue;
+            }
+            if let Some(glyph_id) = font.glyph_id(ch) {
                 return Some((font, glyph_id));
             }
         }
@@ -313,14 +382,30 @@ impl FontDatabase {
         let mut chain: Vec<Font> = vec![primary];
         // Dedup by the underlying face bytes instead of the PostScript name:
         // distinct subset faces can share a PS name and must not be dropped (#612).
+        // The `unicode-range` is part of the identity: the same file registered for
+        // different subsets must stay as separate candidates.
         let mut seen = std::collections::HashSet::new();
-        seen.insert(std::sync::Arc::as_ptr(&chain[0].data) as usize);
+        seen.insert(chain_face_key(&chain[0]));
 
         for family in families {
-            if let Ok(font) = self.font(&[*family], weight, style, Stretch::Normal)
-                && seen.insert(std::sync::Arc::as_ptr(&font.data) as usize)
-            {
-                chain.push(font);
+            // An `@font-face` family may split one font into several subset faces
+            // (`unicode-range`), so push every face of the alias, not just the one
+            // that wins the descriptor match (CSS Fonts 4 §4.5).
+            let alias_faces = self.alias_faces(family, weight, style, Stretch::Normal);
+            if alias_faces.is_empty() {
+                if let Ok(font) = self.font(&[*family], weight, style, Stretch::Normal)
+                    && seen.insert(chain_face_key(&font))
+                {
+                    chain.push(font);
+                }
+                continue;
+            }
+            for (id, unicode_ranges) in alias_faces {
+                if let Ok(font) = self.build_font_with_ranges(id, unicode_ranges)
+                    && seen.insert(chain_face_key(&font))
+                {
+                    chain.push(font);
+                }
             }
         }
 
@@ -349,10 +434,12 @@ impl FontDatabase {
                 if weight_distance + style_penalty > 1300 {
                     continue;
                 }
-                if let Ok(font) = self.build_font(face.id) {
+                if let Ok(font) =
+                    self.build_font_with_ranges(face.id, self.unicode_ranges_for_face(face.id))
+                {
                     // Dedup by the underlying face bytes instead of the PostScript
                     // name so distinct subset faces sharing a PS name survive (#612).
-                    if seen.insert(std::sync::Arc::as_ptr(&font.data) as usize) {
+                    if seen.insert(chain_face_key(&font)) {
                         chain.push(font);
                         extra += 1;
                     }
@@ -363,4 +450,29 @@ impl FontDatabase {
             .insert(cache_key, Arc::new(chain.clone()));
         chain
     }
+}
+
+/// CSS Fonts 4 §4.5 face-matching score against the requested descriptors.
+fn face_match_score(
+    face: &fontdb::FaceInfo,
+    wanted_style: DbStyle,
+    weight: u16,
+    stretch: Stretch,
+) -> i32 {
+    let style_penalty = match (face.style, wanted_style) {
+        (a, b) if a == b => 0i32,
+        (DbStyle::Italic, DbStyle::Oblique) | (DbStyle::Oblique, DbStyle::Italic) => 100,
+        _ => 1000,
+    };
+    let weight_penalty = i32::from(face.weight.0.abs_diff(weight));
+    let stretch_penalty = if face.stretch == stretch { 0 } else { 100 };
+    style_penalty + weight_penalty + stretch_penalty
+}
+
+/// Identity of a fallback-chain candidate: face bytes plus `unicode-range`.
+fn chain_face_key(font: &Font) -> (usize, usize) {
+    (
+        std::sync::Arc::as_ptr(&font.data) as usize,
+        std::sync::Arc::as_ptr(&font.unicode_ranges) as *const u8 as usize,
+    )
 }

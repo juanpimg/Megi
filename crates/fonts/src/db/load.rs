@@ -234,6 +234,27 @@ impl FontDatabase {
         family_alias: &str,
         bytes_ttf: Vec<u8>,
     ) -> Result<(), FontError> {
+        self.load_font_data_family_with_unicode_ranges(family_alias, bytes_ttf, Vec::new())
+    }
+
+    /// Loads raw sfnt (TTF/OTF) bytes under a CSS family **alias**, restricted to
+    /// the given `unicode-range` intervals (CSS Fonts 4 §4.5).
+    ///
+    /// This is the `@font-face` entry point for the `unicode-range` descriptor: the
+    /// face is only selected for codepoints inside `unicode_ranges`. An empty list
+    /// means the descriptor was absent (or invalid), whose initial value is
+    /// `U+0-10FFFF`: the face covers every codepoint. Invalid intervals
+    /// (`start > end` or `end > U+10FFFF`) are ignored as a whole, matching CSS
+    /// Fonts 4 (`@font-face` declarations with an invalid descriptor are dropped).
+    ///
+    /// Malformed data returns [`FontError::InvalidFont`] and leaves the database
+    /// unchanged.
+    pub fn load_font_data_family_with_unicode_ranges(
+        &mut self,
+        family_alias: &str,
+        bytes_ttf: Vec<u8>,
+        unicode_ranges: Vec<(u32, u32)>,
+    ) -> Result<(), FontError> {
         let alias = family_alias.trim();
         if alias.is_empty() {
             return Err(FontError::InvalidFont {
@@ -246,10 +267,18 @@ impl FontDatabase {
                 reason: "fontdb registered no face for the supplied @font-face data".to_string(),
             });
         }
+        let unicode_ranges: Arc<[(u32, u32)]> = if valid_unicode_ranges(&unicode_ranges) {
+            Arc::from(unicode_ranges)
+        } else {
+            all_codepoints()
+        };
         self.aliases
             .entry(alias.to_ascii_lowercase())
             .or_default()
-            .extend(ids);
+            .extend(ids.into_iter().map(|id| AliasFace {
+                id,
+                unicode_ranges: unicode_ranges.clone(),
+            }));
         self.fallback_cache_lock().clear();
         Ok(())
     }
@@ -351,6 +380,26 @@ impl FontDatabase {
         };
         let index = face.index;
         let data = self.face_data(id)?;
-        Font::new(data, index, info)
+        Font::new(data, index, info, all_codepoints())
     }
+
+    /// Builds a [`Font`] for `id` and attaches the `unicode-range` of the
+    /// `@font-face` rule that registered it (see [`AliasFace`]).
+    pub(crate) fn build_font_with_ranges(
+        &self,
+        id: fontdb::ID,
+        unicode_ranges: Arc<[(u32, u32)]>,
+    ) -> Result<Font, FontError> {
+        let mut font = self.build_font(id)?;
+        font.unicode_ranges = unicode_ranges;
+        Ok(font)
+    }
+}
+
+/// True when every interval is well formed for CSS Fonts 4 §4.5; an empty list is
+/// valid (the descriptor was absent and the initial range covers everything).
+fn valid_unicode_ranges(ranges: &[(u32, u32)]) -> bool {
+    ranges
+        .iter()
+        .all(|(start, end)| start <= end && *end <= 0x10FFFF)
 }
