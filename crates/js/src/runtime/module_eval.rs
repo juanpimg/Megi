@@ -159,7 +159,11 @@ pub(crate) fn eval_module_graph(
         return_fields.join(", ")
     );
     apply_budget(context, budget);
-    let value = { context.eval(Source::from_bytes(&script)) }.map_err(module_error)?;
+    let value = {
+        let normalized = crate::source_preprocess::normalize_script(&script);
+        context.eval(Source::from_bytes(normalized.as_bytes()))
+    }
+    .map_err(module_error)?;
     for index in 0..parsed.imports.len() {
         let _ = context.global_object().set(
             js_string!(format!("__megi_module_{index}")),

@@ -86,9 +86,12 @@ impl ModuleLoader for MegiModuleLoader {
                         return Err(js_error(format!("module not found: {target}")));
                     };
                     let mut context = context.borrow_mut();
+                    let normalized = crate::source_preprocess::normalize_script(
+                        &ensure_trailing_semicolon(&source),
+                    )
+                    .into_owned();
                     let module = Module::parse(
-                        Source::from_bytes(&ensure_trailing_semicolon(&source))
-                            .with_path(Path::new(&target)),
+                        Source::from_bytes(normalized.as_bytes()).with_path(Path::new(&target)),
                         None,
                         &mut context,
                     )?;
@@ -121,8 +124,11 @@ impl ModuleLoader for MegiModuleLoader {
             return Err(js_error(format!("module not found: {url}")));
         };
         let mut context = context.borrow_mut();
+        let normalized =
+            crate::source_preprocess::normalize_script(&ensure_trailing_semicolon(&source))
+                .into_owned();
         let module = Module::parse(
-            Source::from_bytes(&ensure_trailing_semicolon(&source)).with_path(Path::new(&url)),
+            Source::from_bytes(normalized.as_bytes()).with_path(Path::new(&url)),
             None,
             &mut context,
         )?;
@@ -193,8 +199,11 @@ impl JsRuntime {
         timer_budget: ModuleAsyncBudget,
     ) -> Result<ModuleAsyncOutcome, JsError> {
         apply_budget(&mut self.context, budget);
+        let normalized =
+            crate::source_preprocess::normalize_script(&ensure_trailing_semicolon(source))
+                .into_owned();
         let module = Module::parse(
-            Source::from_bytes(&ensure_trailing_semicolon(source)).with_path(Path::new(base_url)),
+            Source::from_bytes(normalized.as_bytes()).with_path(Path::new(base_url)),
             None,
             &mut self.context,
         )

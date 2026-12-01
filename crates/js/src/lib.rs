@@ -218,6 +218,9 @@ pub mod xhr;
 
 pub use error::JsError;
 
+#[cfg(feature = "js")]
+mod source_preprocess;
+
 /// Result of evaluating an ES module graph.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ModuleOutcome {
