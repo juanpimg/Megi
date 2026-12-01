@@ -15,55 +15,16 @@ pub(crate) fn node_inner_text_get(
     Ok(JsValue::from(js_string!(text)))
 }
 
-pub(crate) fn camel_case_attribute(name: &str) -> Option<String> {
-    let suffix = name.strip_prefix("data-")?;
-    let mut out = String::new();
-    let mut chars = suffix.chars().peekable();
-    while let Some(ch) = chars.next() {
-        // DOMStringMap only consumes a dash before an ASCII lowercase letter and
-        // uppercases with ASCII rules; other dashes stay literal (#1451).
-        if ch == '-' && chars.peek().is_some_and(|next| next.is_ascii_lowercase()) {
-            let next = chars.next().expect("peeked lowercase ASCII letter");
-            out.push(next.to_ascii_uppercase());
-        } else {
-            out.push(ch);
-        }
-    }
-    Some(out)
-}
-
 pub(crate) fn node_dataset_get(
     this: &JsValue,
     _args: &[JsValue],
     context: &mut Context,
 ) -> JsResult<JsValue> {
     let node_id = this_node(this, context)?;
-    let entries: Vec<(String, String)> = with_context_host(context, |host| {
-        host.document
-            .try_node(node_id)
-            .and_then(|node| node.as_element())
-            .map(|element| {
-                element
-                    .attributes
-                    .iter()
-                    .filter_map(|attribute| {
-                        camel_case_attribute(&attribute.local_name)
-                            .map(|key| (key, attribute.value.clone()))
-                    })
-                    .collect()
-            })
-            .unwrap_or_default()
-    })
-    .unwrap_or_default();
-    let mut init = ObjectInitializer::new(context);
-    for (key, value) in entries {
-        init.property(
-            js_string!(key),
-            JsValue::from(js_string!(value)),
-            Attribute::all(),
-        );
-    }
-    Ok(JsValue::from(init.build()))
+    let handle = with_context_host(context, |host| host.handle_for(node_id))
+        .ok_or_else(|| js_error("no active JavaScript host"))?;
+    let handle = handle.map_err(|error| js_error(error.to_string()))?;
+    crate::runtime::dataset::dataset_object(handle, context)
 }
 
 /// WHATWG DOM §4.9 (`Attr`): an attribute is a node (`nodeType` 2, ATTRIBUTE_NODE) whose

@@ -202,6 +202,7 @@ mod api;
 pub(crate) mod buffer_source;
 mod cssom;
 mod custom_elements;
+mod dataset;
 mod document;
 mod dom_utils;
 mod fonts;
