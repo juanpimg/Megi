@@ -222,14 +222,16 @@ escaneo de fontconfig del host (~5,8 s en `fonts`, no en `layout`); eso es coste
 E/S del sistema operativo, separado del defecto de layout. Regresión en
 `crates/fonts/src/db/tests.rs::file_backed_faces_change_the_digest_without_reading_their_bytes`.
 
-### 3. Topes de imágenes por página (500 / 64)
+### 3. Topes de imágenes por página (500 / 256)
 
 Los recortes `images` aparecen en 8 sitios y son visibles: `daringfireball` deja
 una caja gris de 425×48 px (659 referencias), `adafruit` cajas negras,
 `wikimedia`/`wikipedia_svg` pierde fondos (`backgrounds 632 > 500`). `iana_tld`
-declara 4816 imágenes y solo se cargan 64 (`page references 4816 images; loading
-only the first 64 (cap)`), lo que en una tabla de 1511 filas deja la mayoría de
-los iconos fuera.
+declara 4816 imágenes; el tope histórico de 64 se elevó a **256** en
+`7d36050e` para no recortar páginas densas (github 86, clarin 171), y el aviso
+ahora dice `loading only the 256 nearest to the viewport (cap)`. La tabla de
+1511 filas sigue oculta por el fallo de DataTables (defecto 5), así que los
+iconos recortados no son visibles.
 
 #### 3bis. El tope elige por visibilidad, no por orden del DOM (2026-12-01)
 
@@ -255,8 +257,18 @@ Tests: `crates/render/tests/image_priority_tests.rs` (mantiene la visible y desc
 las de `top:2000px`; raster idéntico en dos pasadas; página que cabe en el
 presupuesto carga las 3) y las 5 pruebas unitarias de `priority.rs`.
 
+**Reproducción del tope 64 (2026-12-01)**: el fixture
+`tests/fixtures/render/image_priority_64.html` declara 70 referencias: seis rojas
+fuera del viewport primero en el DOM y 64 azules visibles después. Con
+`max_images = 64`, `a_64_reference_cap_keeps_every_visible_image` obtiene
+`images_loaded=64`, `images_capped=6`, cero placeholders visibles y un raster
+byte-idéntico en dos pasadas. Es el caso que el orden de documento fallaba:
+gastaba seis slots en las imágenes de `top:5000px` y dejaba seis huecos visibles.
+
 Medición 1024×768, mismo host, binario release del 2026-12-01 (`before` = `main`
-`0f268c0`, `after` = este cambio), una pasada de cada uno sobre el mismo contenido:
+`0f268c0`, `after` = este cambio), una pasada de cada uno sobre el mismo
+contenido. La columna `imágenes` se midió con el tope 64 vigente entonces; el
+default es 256 desde `7d36050e` y el criterio de ranking no cambió:
 
 | sitio | imágenes | capped | bytes | cajas | md5 antes | md5 después | px placeholder |
 |---|---|---|---|---|---|---|---|

@@ -146,3 +146,47 @@ fn a_page_that_fits_its_budget_loads_every_image_in_document_order() {
         0
     );
 }
+
+#[test]
+fn a_64_reference_cap_keeps_every_visible_image() {
+    // Six offscreen references precede the 64 visible ones. With a 64-reference budget,
+    // document order would spend six slots on the offscreen images and leave six visible
+    // placeholders; the viewport ranking must spend all 64 on the visible grid.
+    let first = render_url(&fixture_url("image_priority_64.html"), &options(64)).expect("render");
+    assert_eq!(
+        first.stats.images_loaded, 64,
+        "the budget pays for 64 images (warnings {:?})",
+        first.stats.warnings
+    );
+    assert_eq!(
+        first.stats.images_capped, 6,
+        "the six offscreen references are the ones dropped (warnings {:?})",
+        first.stats.warnings
+    );
+    assert!(
+        count_color(&first.pixmap, megi_css::Color::BLUE) > 100_000,
+        "all 64 visible 40x40 images must paint, got {} blue px",
+        count_color(&first.pixmap, megi_css::Color::BLUE)
+    );
+    assert_eq!(
+        count_color(&first.pixmap, megi_css::Color::RED),
+        0,
+        "no offscreen red image may consume a budget slot"
+    );
+    assert_eq!(
+        count_color(&first.pixmap, megi_paint::IMAGE_PLACEHOLDER),
+        0,
+        "no visible placeholder may remain inside the viewport"
+    );
+    let (visible_images, visible_placeholders, _) = drawn(&first, 800.0, 600.0);
+    assert_eq!(visible_images, 64);
+    assert_eq!(visible_placeholders, 0);
+
+    let second = render_url(&fixture_url("image_priority_64.html"), &options(64)).expect("render");
+    assert_eq!(first.stats.images_loaded, second.stats.images_loaded);
+    assert_eq!(first.stats.images_capped, second.stats.images_capped);
+    assert_eq!(
+        first.pixmap.pixels, second.pixmap.pixels,
+        "the 64-image selection must be deterministic"
+    );
+}
