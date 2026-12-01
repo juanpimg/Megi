@@ -1,6 +1,584 @@
 path	lines	category	phase	auditor	date	status	findings	notes
-.cargo/config.toml	19	manifest	F3	lead	2026-11-25	covered	CARGO-FORK-DEFAULT	read full config; huacnlee fork defaults with rustup proxy fallback
+.cargo/config.toml	21	manifest	F3	lead	2026-11-25	covered	CARGO-FORK-DEFAULT	read full config; huacnlee fork defaults with rustup proxy fallback
+.claude/skills/rust-skills/.github/workflows/ci.yml	29	fixture	F1	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/AGENTS.md	16	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/CHANGELOG.md	179	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/CLAUDE.md	16	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/CONTRIBUTING.md	67	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/LICENSE	21	fixture	F1	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/README.md	291	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/SKILL.md	423	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/checks/.gitignore	6	manifest	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/checks/Cargo.lock	1632	fixture	F1	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/checks/Cargo.toml	54	manifest	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/checks/README.md	58	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/checks/analyze.py	178	fixture	F1	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/checks/baseline.txt	1	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/checks/check.sh	33	fixture	F1	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/checks/gen.py	91	fixture	F1	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/checks/gen_index.py	182	fixture	F1	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/checks/rust-toolchain.toml	5	manifest	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/checks/src/lib.rs	2	fixture	F1	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/checks/validate.py	58	fixture	F1	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/references/pragmatic-rust-guidelines.md	170	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/anti-empty-catch.md	132	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/anti-over-abstraction.md	126	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/api-avoid-statics.md	50	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/api-builder-must-use.md	151	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/api-builder-pattern.md	215	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/api-common-traits.md	166	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/api-default-impl.md	154	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/api-dont-leak-types.md	66	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/api-extension-trait.md	173	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/api-from-not-into.md	160	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/api-impl-asref.md	150	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/api-impl-fromiterator.md	118	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/api-impl-into.md	181	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/api-impl-rangebounds.md	57	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/api-must-use.md	131	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/api-newtype-safety.md	205	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/api-no-glob-reexports.md	65	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/api-non-exhaustive.md	177	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/api-operator-overload.md	109	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/api-parse-dont-validate.md	186	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/api-sans-io.md	62	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/api-sealed-trait.md	185	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/api-serde-optional.md	187	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/api-types-send.md	64	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/api-typestate.md	205	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/async-async-fn-bounds.md	101	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/async-bounded-channel.md	205	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/async-broadcast-pubsub.md	185	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/async-cancel-safety.md	112	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/async-cancellation-token.md	174	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/async-clone-before-await.md	199	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/async-fn-in-trait.md	142	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/async-future-size.md	59	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/async-join-parallel.md	197	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/async-joinset-structured.md	222	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/async-mpsc-queue.md	192	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/async-no-lock-await.md	169	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/async-oneshot-response.md	191	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/async-select-racing.md	262	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/async-spawn-blocking.md	176	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/async-tokio-fs.md	177	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/async-tokio-runtime.md	199	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/async-try-join.md	228	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/async-watch-latest.md	190	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/async-yield-points.md	61	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/closure-disjoint-capture.md	85	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/closure-fn-trait-bounds.md	92	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/closure-impl-fn-return.md	115	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/closure-move-capture.md	70	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/closure-static-vs-dyn.md	96	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/coll-binaryheap.md	112	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/coll-map-choice.md	109	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/coll-seq-choice.md	85	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/coll-set-membership.md	87	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/conc-atomic-ordering.md	130	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/conc-rayon-par-iter.md	68	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/conc-scoped-threads.md	73	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/conc-thread-local.md	84	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/const-block.md	75	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/const-fn.md	63	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/const-generics.md	90	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/const-vs-static.md	79	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/conv-asmut-mutable.md	67	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/conv-fromstr-parsing.md	82	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/conv-tryfrom-fallible.md	92	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/doc-alias-suggestions.md	56	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/doc-all-public.md	114	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/doc-cargo-metadata.md	147	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/doc-crate-readme.md	75	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/doc-errors-section.md	150	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/doc-examples-section.md	180	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/doc-first-sentence.md	35	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/doc-hidden-setup.md	163	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/doc-intra-links.md	167	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/doc-module-inner.md	117	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/doc-panics-section.md	128	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/doc-question-mark.md	140	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/doc-safety-section.md	132	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/err-anyhow-app.md	188	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/err-context-chain.md	160	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/err-custom-type.md	152	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/err-expect-bugs-only.md	179	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/err-from-impl.md	187	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/err-lowercase-msg.md	140	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/err-no-unwrap-prod.md	143	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/err-question-mark.md	199	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/err-result-over-panic.md	160	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/err-source-chain.md	155	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/err-thiserror-lib.md	171	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/lint-build-warnings.md	43	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/lint-cargo-lints.md	83	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/lint-cargo-metadata.md	138	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/lint-cfg-check.md	88	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/lint-clippy-groups.md	94	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/lint-clippy-nursery-selected.md	75	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/lint-expect-over-allow.md	40	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/lint-missing-docs.md	154	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/lint-pedantic-selective.md	117	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/lint-rustfmt-check.md	155	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/lint-unsafe-doc.md	138	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/lint-workspace-lints.md	188	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/macro-cfg-select.md	83	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/macro-export-crate-path.md	87	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/macro-fragment-specifiers.md	88	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/macro-pin-impl-crate.md	45	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/macro-prefer-functions.md	61	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/macro-private-helpers.md	99	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/macro-proc-error-spans.md	118	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/macro-proc-syn-quote.md	114	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/macro-proc-two-crate.md	144	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/macro-rules-hygiene.md	98	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/mem-allocator-api.md	77	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/mem-arena-allocator.md	173	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/mem-arrayvec.md	144	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/mem-assert-type-size.md	176	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/mem-avoid-format.md	147	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/mem-box-large-variant.md	165	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/mem-boxed-slice.md	140	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/mem-clone-from.md	149	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/mem-compact-string.md	157	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/mem-drop-order.md	152	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/mem-global-allocator.md	49	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/mem-reuse-collections.md	182	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/mem-shrink-to-fit.md	47	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/mem-smaller-integers.md	161	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/mem-smallvec.md	138	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/mem-take-replace.md	121	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/mem-thinvec.md	142	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/mem-with-capacity.md	158	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/mem-write-over-format.md	135	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/mem-zero-copy.md	166	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/name-acronym-word.md	100	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/name-as-free.md	104	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/name-consts-screaming.md	94	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/name-crate-no-rs.md	78	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/name-funcs-snake.md	101	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/name-into-ownership.md	124	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/name-is-has-bool.md	154	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/name-iter-method.md	145	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/name-iter-type-match.md	168	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/name-lifetime-short.md	88	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/name-no-get-prefix.md	194	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/name-to-expensive.md	118	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/name-type-param-single.md	117	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/name-types-camel.md	71	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/name-variants-camel.md	101	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/name-weasel-words.md	55	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/num-cast-try-from.md	95	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/num-float-compare.md	91	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/num-nonzero.md	95	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/num-overflow-explicit.md	87	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/num-saturating-clamp.md	91	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/obs-error-chain.md	92	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/obs-instrument-spans.md	81	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/obs-levels-filter.md	84	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/obs-library-facade.md	73	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/obs-log-overhead.md	49	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/obs-no-sensitive-data.md	87	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/obs-structured-fields.md	72	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/obs-tracing-over-log.md	55	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/opt-bounds-check.md	163	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/opt-cache-friendly.md	194	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/opt-codegen-units.md	142	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/opt-inline-always-rare.md	141	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/opt-inline-never-cold.md	182	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/opt-inline-small.md	163	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/opt-likely-hint.md	188	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/opt-lto-release.md	135	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/opt-pgo-profile.md	190	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/opt-simd-portable.md	160	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/opt-target-cpu.md	159	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/own-arc-shared.md	146	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/own-borrow-over-clone.md	138	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/own-clone-explicit.md	163	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/own-copy-small.md	126	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/own-cow-conditional.md	147	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/own-lifetime-elision.md	155	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/own-move-large.md	144	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/own-mutex-interior.md	106	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/own-rc-single-thread.md	99	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/own-refcell-interior.md	132	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/own-rwlock-readers.md	130	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/own-slice-over-vec.md	144	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/pat-at-bindings.md	99	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/pat-exhaustive-enum.md	89	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/pat-if-let-chains.md	95	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/pat-let-else.md	69	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/pat-matches-macro.md	110	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/perf-ahash.md	79	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/perf-black-box-bench.md	153	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/perf-chain-avoid.md	136	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/perf-collect-into.md	142	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/perf-collect-once.md	123	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/perf-drain-reuse.md	137	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/perf-entry-api.md	135	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/perf-extend-batch.md	161	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/perf-io-buffering.md	99	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/perf-iter-lazy.md	122	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/perf-iter-over-index.md	124	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/perf-profile-first.md	134	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/perf-release-profile.md	158	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/proj-bin-dir.md	142	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/proj-build-rs-minimal.md	70	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/proj-dependency-cooldown.md	62	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/proj-feature-additive.md	74	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/proj-flat-small.md	133	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/proj-lib-main-split.md	160	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/proj-mod-by-feature.md	130	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/proj-mod-rs-dir.md	120	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/proj-msrv-declare.md	70	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/proj-prelude-module.md	155	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/proj-pub-crate-internal.md	140	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/proj-pub-super-parent.md	141	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/proj-pub-use-reexport.md	164	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/proj-workspace-deps.md	100	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/proj-workspace-large.md	162	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/serde-custom-with.md	80	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/serde-default-compat.md	71	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/serde-deny-unknown-fields.md	74	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/serde-enum-representation.md	85	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/serde-flatten.md	86	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/serde-rename-all.md	72	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/serde-skip-empty.md	76	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/serde-try-from-validate.md	114	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/test-arrange-act-assert.md	161	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/test-cfg-test-module.md	151	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/test-criterion-bench.md	172	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/test-descriptive-names.md	143	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/test-doctest-examples.md	168	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/test-fixture-raii.md	176	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/test-integration-dir.md	145	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/test-loom-concurrency.md	102	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/test-mock-traits.md	157	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/test-mockall-mocking.md	171	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/test-no-tautological.md	76	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/test-proptest-properties.md	162	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/test-should-panic.md	130	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/test-snapshot-testing.md	91	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/test-tokio-async.md	153	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/test-use-super.md	127	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/test-utils-feature-gated.md	72	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/trait-associated-type-vs-generic.md	111	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/trait-blanket-impl.md	80	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/trait-coherence-newtype.md	85	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/trait-default-methods.md	117	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/trait-dyn-vs-generic.md	146	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/trait-object-safety.md	112	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/type-deref-coercion.md	91	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/type-display-vs-debug.md	79	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/type-enum-states.md	169	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/type-generic-bounds.md	171	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/type-never-diverge.md	157	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/type-newtype-ids.md	161	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/type-newtype-validated.md	180	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/type-no-stringly.md	175	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/type-numeric-fmt.md	87	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/type-option-nullable.md	137	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/type-phantom-marker.md	190	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/type-repr-transparent.md	153	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/type-result-fallible.md	131	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/unsafe-extern-block.md	76	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/unsafe-maybeuninit.md	71	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/unsafe-minimize-scope.md	78	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/unsafe-miri-ci.md	66	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/unsafe-no-mangle-unsafe.md	65	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/unsafe-safety-comment.md	73	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/unsafe-send-sync-manual.md	101	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.claude/skills/rust-skills/rules/unsafe-sound-abstractions.md	63	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
 .deslop-please.allow	210	fixture	F1	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	allowlist refreshed after nav/visited audit
+.dsh/skills/rust-skills/.github/workflows/ci.yml	29	fixture	F1	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/AGENTS.md	16	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/CHANGELOG.md	179	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/CLAUDE.md	16	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/CONTRIBUTING.md	67	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/LICENSE	21	fixture	F1	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/README.md	291	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/SKILL.md	423	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/checks/.gitignore	6	manifest	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/checks/Cargo.lock	1632	fixture	F1	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/checks/Cargo.toml	54	manifest	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/checks/README.md	58	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/checks/analyze.py	178	fixture	F1	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/checks/baseline.txt	1	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/checks/check.sh	33	fixture	F1	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/checks/gen.py	91	fixture	F1	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/checks/gen_index.py	182	fixture	F1	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/checks/rust-toolchain.toml	5	manifest	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/checks/src/lib.rs	2	fixture	F1	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/checks/validate.py	58	fixture	F1	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/references/pragmatic-rust-guidelines.md	170	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/anti-empty-catch.md	132	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/anti-over-abstraction.md	126	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/api-avoid-statics.md	50	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/api-builder-must-use.md	151	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/api-builder-pattern.md	215	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/api-common-traits.md	166	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/api-default-impl.md	154	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/api-dont-leak-types.md	66	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/api-extension-trait.md	173	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/api-from-not-into.md	160	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/api-impl-asref.md	150	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/api-impl-fromiterator.md	118	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/api-impl-into.md	181	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/api-impl-rangebounds.md	57	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/api-must-use.md	131	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/api-newtype-safety.md	205	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/api-no-glob-reexports.md	65	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/api-non-exhaustive.md	177	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/api-operator-overload.md	109	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/api-parse-dont-validate.md	186	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/api-sans-io.md	62	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/api-sealed-trait.md	185	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/api-serde-optional.md	187	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/api-types-send.md	64	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/api-typestate.md	205	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/async-async-fn-bounds.md	101	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/async-bounded-channel.md	205	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/async-broadcast-pubsub.md	185	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/async-cancel-safety.md	112	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/async-cancellation-token.md	174	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/async-clone-before-await.md	199	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/async-fn-in-trait.md	142	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/async-future-size.md	59	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/async-join-parallel.md	197	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/async-joinset-structured.md	222	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/async-mpsc-queue.md	192	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/async-no-lock-await.md	169	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/async-oneshot-response.md	191	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/async-select-racing.md	262	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/async-spawn-blocking.md	176	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/async-tokio-fs.md	177	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/async-tokio-runtime.md	199	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/async-try-join.md	228	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/async-watch-latest.md	190	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/async-yield-points.md	61	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/closure-disjoint-capture.md	85	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/closure-fn-trait-bounds.md	92	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/closure-impl-fn-return.md	115	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/closure-move-capture.md	70	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/closure-static-vs-dyn.md	96	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/coll-binaryheap.md	112	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/coll-map-choice.md	109	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/coll-seq-choice.md	85	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/coll-set-membership.md	87	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/conc-atomic-ordering.md	130	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/conc-rayon-par-iter.md	68	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/conc-scoped-threads.md	73	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/conc-thread-local.md	84	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/const-block.md	75	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/const-fn.md	63	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/const-generics.md	90	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/const-vs-static.md	79	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/conv-asmut-mutable.md	67	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/conv-fromstr-parsing.md	82	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/conv-tryfrom-fallible.md	92	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/doc-alias-suggestions.md	56	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/doc-all-public.md	114	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/doc-cargo-metadata.md	147	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/doc-crate-readme.md	75	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/doc-errors-section.md	150	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/doc-examples-section.md	180	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/doc-first-sentence.md	35	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/doc-hidden-setup.md	163	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/doc-intra-links.md	167	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/doc-module-inner.md	117	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/doc-panics-section.md	128	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/doc-question-mark.md	140	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/doc-safety-section.md	132	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/err-anyhow-app.md	188	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/err-context-chain.md	160	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/err-custom-type.md	152	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/err-expect-bugs-only.md	179	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/err-from-impl.md	187	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/err-lowercase-msg.md	140	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/err-no-unwrap-prod.md	143	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/err-question-mark.md	199	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/err-result-over-panic.md	160	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/err-source-chain.md	155	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/err-thiserror-lib.md	171	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/lint-build-warnings.md	43	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/lint-cargo-lints.md	83	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/lint-cargo-metadata.md	138	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/lint-cfg-check.md	88	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/lint-clippy-groups.md	94	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/lint-clippy-nursery-selected.md	75	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/lint-expect-over-allow.md	40	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/lint-missing-docs.md	154	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/lint-pedantic-selective.md	117	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/lint-rustfmt-check.md	155	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/lint-unsafe-doc.md	138	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/lint-workspace-lints.md	188	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/macro-cfg-select.md	83	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/macro-export-crate-path.md	87	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/macro-fragment-specifiers.md	88	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/macro-pin-impl-crate.md	45	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/macro-prefer-functions.md	61	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/macro-private-helpers.md	99	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/macro-proc-error-spans.md	118	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/macro-proc-syn-quote.md	114	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/macro-proc-two-crate.md	144	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/macro-rules-hygiene.md	98	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/mem-allocator-api.md	77	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/mem-arena-allocator.md	173	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/mem-arrayvec.md	144	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/mem-assert-type-size.md	176	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/mem-avoid-format.md	147	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/mem-box-large-variant.md	165	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/mem-boxed-slice.md	140	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/mem-clone-from.md	149	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/mem-compact-string.md	157	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/mem-drop-order.md	152	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/mem-global-allocator.md	49	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/mem-reuse-collections.md	182	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/mem-shrink-to-fit.md	47	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/mem-smaller-integers.md	161	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/mem-smallvec.md	138	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/mem-take-replace.md	121	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/mem-thinvec.md	142	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/mem-with-capacity.md	158	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/mem-write-over-format.md	135	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/mem-zero-copy.md	166	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/name-acronym-word.md	100	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/name-as-free.md	104	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/name-consts-screaming.md	94	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/name-crate-no-rs.md	78	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/name-funcs-snake.md	101	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/name-into-ownership.md	124	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/name-is-has-bool.md	154	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/name-iter-method.md	145	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/name-iter-type-match.md	168	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/name-lifetime-short.md	88	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/name-no-get-prefix.md	194	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/name-to-expensive.md	118	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/name-type-param-single.md	117	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/name-types-camel.md	71	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/name-variants-camel.md	101	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/name-weasel-words.md	55	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/num-cast-try-from.md	95	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/num-float-compare.md	91	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/num-nonzero.md	95	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/num-overflow-explicit.md	87	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/num-saturating-clamp.md	91	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/obs-error-chain.md	92	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/obs-instrument-spans.md	81	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/obs-levels-filter.md	84	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/obs-library-facade.md	73	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/obs-log-overhead.md	49	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/obs-no-sensitive-data.md	87	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/obs-structured-fields.md	72	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/obs-tracing-over-log.md	55	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/opt-bounds-check.md	163	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/opt-cache-friendly.md	194	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/opt-codegen-units.md	142	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/opt-inline-always-rare.md	141	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/opt-inline-never-cold.md	182	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/opt-inline-small.md	163	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/opt-likely-hint.md	188	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/opt-lto-release.md	135	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/opt-pgo-profile.md	190	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/opt-simd-portable.md	160	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/opt-target-cpu.md	159	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/own-arc-shared.md	146	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/own-borrow-over-clone.md	138	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/own-clone-explicit.md	163	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/own-copy-small.md	126	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/own-cow-conditional.md	147	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/own-lifetime-elision.md	155	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/own-move-large.md	144	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/own-mutex-interior.md	106	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/own-rc-single-thread.md	99	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/own-refcell-interior.md	132	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/own-rwlock-readers.md	130	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/own-slice-over-vec.md	144	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/pat-at-bindings.md	99	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/pat-exhaustive-enum.md	89	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/pat-if-let-chains.md	95	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/pat-let-else.md	69	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/pat-matches-macro.md	110	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/perf-ahash.md	79	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/perf-black-box-bench.md	153	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/perf-chain-avoid.md	136	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/perf-collect-into.md	142	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/perf-collect-once.md	123	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/perf-drain-reuse.md	137	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/perf-entry-api.md	135	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/perf-extend-batch.md	161	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/perf-io-buffering.md	99	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/perf-iter-lazy.md	122	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/perf-iter-over-index.md	124	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/perf-profile-first.md	134	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/perf-release-profile.md	158	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/proj-bin-dir.md	142	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/proj-build-rs-minimal.md	70	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/proj-dependency-cooldown.md	62	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/proj-feature-additive.md	74	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/proj-flat-small.md	133	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/proj-lib-main-split.md	160	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/proj-mod-by-feature.md	130	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/proj-mod-rs-dir.md	120	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/proj-msrv-declare.md	70	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/proj-prelude-module.md	155	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/proj-pub-crate-internal.md	140	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/proj-pub-super-parent.md	141	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/proj-pub-use-reexport.md	164	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/proj-workspace-deps.md	100	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/proj-workspace-large.md	162	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/serde-custom-with.md	80	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/serde-default-compat.md	71	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/serde-deny-unknown-fields.md	74	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/serde-enum-representation.md	85	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/serde-flatten.md	86	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/serde-rename-all.md	72	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/serde-skip-empty.md	76	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/serde-try-from-validate.md	114	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/test-arrange-act-assert.md	161	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/test-cfg-test-module.md	151	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/test-criterion-bench.md	172	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/test-descriptive-names.md	143	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/test-doctest-examples.md	168	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/test-fixture-raii.md	176	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/test-integration-dir.md	145	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/test-loom-concurrency.md	102	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/test-mock-traits.md	157	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/test-mockall-mocking.md	171	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/test-no-tautological.md	76	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/test-proptest-properties.md	162	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/test-should-panic.md	130	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/test-snapshot-testing.md	91	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/test-tokio-async.md	153	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/test-use-super.md	127	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/test-utils-feature-gated.md	72	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/trait-associated-type-vs-generic.md	111	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/trait-blanket-impl.md	80	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/trait-coherence-newtype.md	85	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/trait-default-methods.md	117	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/trait-dyn-vs-generic.md	146	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/trait-object-safety.md	112	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/type-deref-coercion.md	91	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/type-display-vs-debug.md	79	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/type-enum-states.md	169	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/type-generic-bounds.md	171	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/type-never-diverge.md	157	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/type-newtype-ids.md	161	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/type-newtype-validated.md	180	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/type-no-stringly.md	175	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/type-numeric-fmt.md	87	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/type-option-nullable.md	137	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/type-phantom-marker.md	190	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/type-repr-transparent.md	153	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/type-result-fallible.md	131	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/unsafe-extern-block.md	76	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/unsafe-maybeuninit.md	71	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/unsafe-minimize-scope.md	78	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/unsafe-miri-ci.md	66	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/unsafe-no-mangle-unsafe.md	65	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/unsafe-safety-comment.md	73	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/unsafe-send-sync-manual.md	101	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.dsh/skills/rust-skills/rules/unsafe-sound-abstractions.md	63	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
 .github/CODEOWNERS	31	ci	F3	waveF3	2026-11-17	covered	#1391-#1403,#1478-#1487	
 .github/ISSUE_TEMPLATE/bug_report.yml	59	ci	F3	waveF3	2026-11-17	covered	#1391-#1403,#1478-#1487	
 .github/ISSUE_TEMPLATE/feature_request.yml	48	ci	F3	waveF3	2026-11-17	covered	#1391-#1403,#1478-#1487	
@@ -23,11 +601,300 @@ path	lines	category	phase	auditor	date	status	findings	notes
 .github/workflows/wp-refill.yml	87	ci	F3	wp-engine	2026-11-24	covered	#2294	re-read during WP engine implementation
 .gitignore	65	manifest	F3	lead	2026-11-17	covered	#1317,#1320	manifest metadata verified in the F3 pass
 .gitleaks.toml	49	manifest	F3	gitleaks-fix	2026-11-24	covered	CI-GITLEAKS-FP,#1317,#1320	narrow WPT canonical-key allowlist reviewed; exact path and single rule
-AGENTS.md	144	docs	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE	read during remote gate tools merge
+.opencode/skills/rust-skills/.github/workflows/ci.yml	29	fixture	F1	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/AGENTS.md	16	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/CHANGELOG.md	179	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/CLAUDE.md	16	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/CONTRIBUTING.md	67	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/LICENSE	21	fixture	F1	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/README.md	291	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/SKILL.md	423	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/checks/.gitignore	6	manifest	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/checks/Cargo.lock	1632	fixture	F1	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/checks/Cargo.toml	54	manifest	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/checks/README.md	58	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/checks/analyze.py	178	fixture	F1	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/checks/baseline.txt	1	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/checks/check.sh	33	fixture	F1	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/checks/gen.py	91	fixture	F1	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/checks/gen_index.py	182	fixture	F1	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/checks/rust-toolchain.toml	5	manifest	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/checks/src/lib.rs	2	fixture	F1	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/checks/validate.py	58	fixture	F1	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/references/pragmatic-rust-guidelines.md	170	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/anti-empty-catch.md	132	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/anti-over-abstraction.md	126	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/api-avoid-statics.md	50	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/api-builder-must-use.md	151	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/api-builder-pattern.md	215	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/api-common-traits.md	166	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/api-default-impl.md	154	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/api-dont-leak-types.md	66	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/api-extension-trait.md	173	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/api-from-not-into.md	160	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/api-impl-asref.md	150	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/api-impl-fromiterator.md	118	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/api-impl-into.md	181	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/api-impl-rangebounds.md	57	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/api-must-use.md	131	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/api-newtype-safety.md	205	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/api-no-glob-reexports.md	65	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/api-non-exhaustive.md	177	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/api-operator-overload.md	109	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/api-parse-dont-validate.md	186	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/api-sans-io.md	62	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/api-sealed-trait.md	185	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/api-serde-optional.md	187	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/api-types-send.md	64	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/api-typestate.md	205	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/async-async-fn-bounds.md	101	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/async-bounded-channel.md	205	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/async-broadcast-pubsub.md	185	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/async-cancel-safety.md	112	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/async-cancellation-token.md	174	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/async-clone-before-await.md	199	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/async-fn-in-trait.md	142	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/async-future-size.md	59	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/async-join-parallel.md	197	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/async-joinset-structured.md	222	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/async-mpsc-queue.md	192	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/async-no-lock-await.md	169	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/async-oneshot-response.md	191	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/async-select-racing.md	262	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/async-spawn-blocking.md	176	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/async-tokio-fs.md	177	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/async-tokio-runtime.md	199	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/async-try-join.md	228	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/async-watch-latest.md	190	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/async-yield-points.md	61	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/closure-disjoint-capture.md	85	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/closure-fn-trait-bounds.md	92	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/closure-impl-fn-return.md	115	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/closure-move-capture.md	70	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/closure-static-vs-dyn.md	96	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/coll-binaryheap.md	112	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/coll-map-choice.md	109	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/coll-seq-choice.md	85	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/coll-set-membership.md	87	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/conc-atomic-ordering.md	130	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/conc-rayon-par-iter.md	68	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/conc-scoped-threads.md	73	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/conc-thread-local.md	84	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/const-block.md	75	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/const-fn.md	63	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/const-generics.md	90	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/const-vs-static.md	79	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/conv-asmut-mutable.md	67	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/conv-fromstr-parsing.md	82	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/conv-tryfrom-fallible.md	92	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/doc-alias-suggestions.md	56	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/doc-all-public.md	114	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/doc-cargo-metadata.md	147	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/doc-crate-readme.md	75	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/doc-errors-section.md	150	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/doc-examples-section.md	180	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/doc-first-sentence.md	35	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/doc-hidden-setup.md	163	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/doc-intra-links.md	167	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/doc-module-inner.md	117	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/doc-panics-section.md	128	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/doc-question-mark.md	140	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/doc-safety-section.md	132	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/err-anyhow-app.md	188	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/err-context-chain.md	160	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/err-custom-type.md	152	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/err-expect-bugs-only.md	179	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/err-from-impl.md	187	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/err-lowercase-msg.md	140	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/err-no-unwrap-prod.md	143	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/err-question-mark.md	199	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/err-result-over-panic.md	160	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/err-source-chain.md	155	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/err-thiserror-lib.md	171	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/lint-build-warnings.md	43	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/lint-cargo-lints.md	83	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/lint-cargo-metadata.md	138	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/lint-cfg-check.md	88	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/lint-clippy-groups.md	94	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/lint-clippy-nursery-selected.md	75	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/lint-expect-over-allow.md	40	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/lint-missing-docs.md	154	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/lint-pedantic-selective.md	117	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/lint-rustfmt-check.md	155	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/lint-unsafe-doc.md	138	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/lint-workspace-lints.md	188	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/macro-cfg-select.md	83	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/macro-export-crate-path.md	87	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/macro-fragment-specifiers.md	88	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/macro-pin-impl-crate.md	45	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/macro-prefer-functions.md	61	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/macro-private-helpers.md	99	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/macro-proc-error-spans.md	118	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/macro-proc-syn-quote.md	114	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/macro-proc-two-crate.md	144	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/macro-rules-hygiene.md	98	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/mem-allocator-api.md	77	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/mem-arena-allocator.md	173	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/mem-arrayvec.md	144	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/mem-assert-type-size.md	176	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/mem-avoid-format.md	147	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/mem-box-large-variant.md	165	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/mem-boxed-slice.md	140	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/mem-clone-from.md	149	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/mem-compact-string.md	157	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/mem-drop-order.md	152	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/mem-global-allocator.md	49	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/mem-reuse-collections.md	182	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/mem-shrink-to-fit.md	47	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/mem-smaller-integers.md	161	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/mem-smallvec.md	138	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/mem-take-replace.md	121	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/mem-thinvec.md	142	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/mem-with-capacity.md	158	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/mem-write-over-format.md	135	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/mem-zero-copy.md	166	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/name-acronym-word.md	100	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/name-as-free.md	104	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/name-consts-screaming.md	94	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/name-crate-no-rs.md	78	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/name-funcs-snake.md	101	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/name-into-ownership.md	124	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/name-is-has-bool.md	154	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/name-iter-method.md	145	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/name-iter-type-match.md	168	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/name-lifetime-short.md	88	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/name-no-get-prefix.md	194	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/name-to-expensive.md	118	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/name-type-param-single.md	117	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/name-types-camel.md	71	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/name-variants-camel.md	101	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/name-weasel-words.md	55	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/num-cast-try-from.md	95	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/num-float-compare.md	91	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/num-nonzero.md	95	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/num-overflow-explicit.md	87	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/num-saturating-clamp.md	91	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/obs-error-chain.md	92	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/obs-instrument-spans.md	81	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/obs-levels-filter.md	84	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/obs-library-facade.md	73	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/obs-log-overhead.md	49	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/obs-no-sensitive-data.md	87	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/obs-structured-fields.md	72	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/obs-tracing-over-log.md	55	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/opt-bounds-check.md	163	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/opt-cache-friendly.md	194	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/opt-codegen-units.md	142	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/opt-inline-always-rare.md	141	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/opt-inline-never-cold.md	182	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/opt-inline-small.md	163	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/opt-likely-hint.md	188	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/opt-lto-release.md	135	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/opt-pgo-profile.md	190	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/opt-simd-portable.md	160	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/opt-target-cpu.md	159	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/own-arc-shared.md	146	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/own-borrow-over-clone.md	138	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/own-clone-explicit.md	163	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/own-copy-small.md	126	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/own-cow-conditional.md	147	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/own-lifetime-elision.md	155	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/own-move-large.md	144	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/own-mutex-interior.md	106	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/own-rc-single-thread.md	99	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/own-refcell-interior.md	132	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/own-rwlock-readers.md	130	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/own-slice-over-vec.md	144	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/pat-at-bindings.md	99	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/pat-exhaustive-enum.md	89	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/pat-if-let-chains.md	95	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/pat-let-else.md	69	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/pat-matches-macro.md	110	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/perf-ahash.md	79	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/perf-black-box-bench.md	153	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/perf-chain-avoid.md	136	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/perf-collect-into.md	142	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/perf-collect-once.md	123	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/perf-drain-reuse.md	137	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/perf-entry-api.md	135	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/perf-extend-batch.md	161	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/perf-io-buffering.md	99	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/perf-iter-lazy.md	122	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/perf-iter-over-index.md	124	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/perf-profile-first.md	134	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/perf-release-profile.md	158	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/proj-bin-dir.md	142	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/proj-build-rs-minimal.md	70	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/proj-dependency-cooldown.md	62	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/proj-feature-additive.md	74	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/proj-flat-small.md	133	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/proj-lib-main-split.md	160	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/proj-mod-by-feature.md	130	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/proj-mod-rs-dir.md	120	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/proj-msrv-declare.md	70	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/proj-prelude-module.md	155	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/proj-pub-crate-internal.md	140	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/proj-pub-super-parent.md	141	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/proj-pub-use-reexport.md	164	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/proj-workspace-deps.md	100	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/proj-workspace-large.md	162	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/serde-custom-with.md	80	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/serde-default-compat.md	71	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/serde-deny-unknown-fields.md	74	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/serde-enum-representation.md	85	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/serde-flatten.md	86	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/serde-rename-all.md	72	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/serde-skip-empty.md	76	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/serde-try-from-validate.md	114	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/test-arrange-act-assert.md	161	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/test-cfg-test-module.md	151	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/test-criterion-bench.md	172	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/test-descriptive-names.md	143	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/test-doctest-examples.md	168	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/test-fixture-raii.md	176	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/test-integration-dir.md	145	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/test-loom-concurrency.md	102	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/test-mock-traits.md	157	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/test-mockall-mocking.md	171	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/test-no-tautological.md	76	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/test-proptest-properties.md	162	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/test-should-panic.md	130	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/test-snapshot-testing.md	91	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/test-tokio-async.md	153	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/test-use-super.md	127	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/test-utils-feature-gated.md	72	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/trait-associated-type-vs-generic.md	111	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/trait-blanket-impl.md	80	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/trait-coherence-newtype.md	85	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/trait-default-methods.md	117	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/trait-dyn-vs-generic.md	146	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/trait-object-safety.md	112	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/type-deref-coercion.md	91	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/type-display-vs-debug.md	79	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/type-enum-states.md	169	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/type-generic-bounds.md	171	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/type-never-diverge.md	157	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/type-newtype-ids.md	161	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/type-newtype-validated.md	180	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/type-no-stringly.md	175	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/type-numeric-fmt.md	87	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/type-option-nullable.md	137	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/type-phantom-marker.md	190	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/type-repr-transparent.md	153	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/type-result-fallible.md	131	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/unsafe-extern-block.md	76	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/unsafe-maybeuninit.md	71	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/unsafe-minimize-scope.md	78	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/unsafe-miri-ci.md	66	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/unsafe-no-mangle-unsafe.md	65	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/unsafe-safety-comment.md	73	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/unsafe-send-sync-manual.md	101	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+.opencode/skills/rust-skills/rules/unsafe-sound-abstractions.md	63	docs	F3	lead	2026-12-01	covered	vendored rust-skills documentation	
+AGENTS.md	162	docs	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE	read during remote gate tools merge
 CHANGELOG.md	1774	docs	F3	f3-tools	2026-11-17	covered	#1478-#1487	
 CONTRIBUTING.md	337	docs	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE-2	re-read after origin/main merge; stale line count refreshed
 Cargo.lock	0	generated	-			exempt		not read line by line: generated
-Cargo.toml	80	manifest	F3	lead	2026-11-17	covered	#1317,#1320	manifest metadata verified in the F3 pass
+Cargo.toml	92	manifest	F3	lead	2026-11-17	covered	#1317,#1320	manifest metadata verified in the F3 pass
 LICENSE	12	fixture	F1	lead	2026-11-17	covered		not code: license text
 LICENSE-APACHE	176	fixture	F1	lead	2026-11-17	covered		not code: license text
 LICENSE-MIT	23	fixture	F1	lead	2026-11-17	covered		not code: license text
@@ -266,7 +1133,7 @@ crates/core/src/lib.rs	356	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modul
 crates/core/src/mutation.rs	268	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/core/src/node.rs	357	src	F2	roadmap-analysis	2026-11-27	covered	#2317	Re-read: qualified_name_matches handles prefix:localName; get_attribute/has_attribute/remove_attribute no longer filter Namespace::None
 crates/core/src/query/clone.rs	118	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/core/src/query/lookup.rs	233	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/core/src/query/lookup.rs	253	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/core/src/query/mod.rs	12	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/core/src/query/mutation.rs	402	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
 crates/core/src/query/text.rs	234	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -458,7 +1325,9 @@ crates/fonts/assets/DejaVuSans.ttf	0	binary	-			exempt		not read line by line: b
 crates/fonts/assets/LICENSE-DejaVu.txt	187	docs	F3	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/fonts/examples/report.rs	68	example	F3	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/fonts/src/db.rs	381	src	F2	site-repro	2026-11-26	covered	FONTS-GENERIC-PIN	read and verified in fonts WP
-crates/fonts/src/db/font_cache.rs	430	src	F2	lead	2026-12-01	covered	origin/main batch: persistent system font index	
+crates/fonts/src/db/font_cache.rs	400	src	F2	lead	2026-12-01	covered	origin/main batch: persistent system font index	
+crates/fonts/src/db/font_cache/language_ids.rs	110	src	F2	lead	2026-12-01	covered	persistent font index audited	
+crates/fonts/src/db/font_cache/tests.rs	228	src	F2	lead	2026-12-01	covered	persistent font index audited	
 crates/fonts/src/db/load.rs	497	src	F2	lead	2026-12-01	covered	REAL-SITE-VISUAL-AUDIT defects 1 and 2	read and verified in fonts WP
 crates/fonts/src/db/query.rs	475	src	F2	lead+wiki-serif-parity	2026-11-26	covered	HERO-CTA-WIKI-HEADER-MERGE #wiki-serif-parity	Read merge bdda7be8 diff (chrome, CLI, DPR, fonts, flex/CSS, IFC, painting); named-only system serif fallback added
 crates/fonts/src/db/shape.rs	448	src	F2	sansfont-parity+wiki-serif-parity	2026-11-26	covered	#parity #wiki-serif-parity	Re-read: font() system-ui path unchanged; bundled-only non-empty DB serif fallback uses named system faces
@@ -569,7 +1438,11 @@ crates/image/src/jpeg/progressive.rs	404	src	F2	wave-max-mod	2026-11-19	covered	
 crates/image/src/jpeg/scan.rs	366	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/image/src/jpeg/store.rs	180	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/image/src/jpeg/tests.rs	329	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/image/src/lib.rs	427	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/image/src/lib.rs	428	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/image/src/media.rs	246	src	F2	lead	2026-12-01	covered	M6 media decoders and HTMLMediaElement audited	
+crates/image/src/media/audio.rs	195	src	F2	lead	2026-12-01	covered	M6 media decoders and HTMLMediaElement audited	
+crates/image/src/media/flac.rs	385	src	F2	lead	2026-12-01	covered	M6 media decoders and HTMLMediaElement audited	
+crates/image/src/media/webm.rs	488	src	F2	lead	2026-12-01	covered	M6 media decoders and HTMLMediaElement audited	
 crates/image/src/orientation_tests.rs	62	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/image/src/png/chunks.rs	216	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/image/src/png/context.rs	212	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -714,6 +1587,7 @@ crates/image/tests/fixtures/webp/vp8x_alpha_lossy.rgba	0	binary	-			exempt		not 
 crates/image/tests/fixtures/webp/vp8x_alpha_lossy.webp	0	binary	-			exempt		not read line by line: binary
 crates/image/tests/jpeg_gif.rs	188	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/image/tests/jpeg_scaled.rs	161	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/image/tests/media_tests.rs	494	test	F1	lead	2026-12-01	covered	M6 media decoders and HTMLMediaElement audited	
 crates/image/tests/png_validation.rs	203	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/image/tests/scaled.rs	153	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/image/tests/webp_tests/animated.rs	145	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -741,23 +1615,23 @@ crates/js/src/events/event_fields.rs	95	src	F2	jp-agent	2026-11-30	covered	#2321
 crates/js/src/events/inline.rs	184	src	F2	subagent-2297	2026-11-25	covered	#2297	re-read: added deliver_inline_handler() extracted from dispatch.rs
 crates/js/src/events/install.rs	211	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/src/events/listeners.rs	370	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
-crates/js/src/events/timers.rs	267	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	Re-read: timer/animation callbacks now receive global object as thisArg per WHATWG HTML 8.1.7.4/12.4.4.3
+crates/js/src/events/timers.rs	273	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	Re-read: timer/animation callbacks now receive global object as thisArg per WHATWG HTML 8.1.7.4/12.4.4.3
 crates/js/src/events/window.rs	308	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/src/host.rs	378	src	F2	frame-handle-leak	2026-11-25	covered	#2301	Re-read after adding frame-node handle allocation unit tests
 crates/js/src/host/context.rs	46	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/js/src/host/impl_host.rs	383	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	Re-read after adding Host::next_frame_node_handle
+crates/js/src/host/impl_host.rs	384	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	Re-read after adding Host::next_frame_node_handle
 crates/js/src/host/intersection_types.rs	78	src	F2	lead	2026-12-01	covered	INTERSECTION-OBSERVER-DELIVERY	
-crates/js/src/host/state.rs	276	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	Read and verified: Service Workers phase 1 capability-slot implementation
+crates/js/src/host/state.rs	278	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	Read and verified: Service Workers phase 1 capability-slot implementation
 crates/js/src/host/timer_queue.rs	206	src	F2	textcap-merge	2026-11-23	covered	#upstream	re-read
 crates/js/src/host/types.rs	449	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/src/import_map.rs	298	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/src/import_map/parser.rs	246	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/src/lib.rs	318	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/src/providers.rs	182	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/js/src/runtime.rs	255	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	Read and verified: Service Workers phase 1 capability-slot implementation
+crates/js/src/runtime.rs	261	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	Read and verified: Service Workers phase 1 capability-slot implementation
 crates/js/src/runtime/a11y.rs	423	src	F2	merge-2001	2026-11-20	covered	#a11y	re-read after upstream merge
 crates/js/src/runtime/api.rs	51	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/js/src/runtime/api/core.rs	279	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/js/src/runtime/api/core.rs	293	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/src/runtime/api/runtime_impl.rs	266	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/src/runtime/buffer_source.rs	78	src	F2	textcap-merge	2026-11-23	covered	#upstream	re-read
 crates/js/src/runtime/cssom/adopted.rs	143	src	F2	lead	2026-12-01	covered	CSSOM-GRID-SPAN	read during CSSOM constructible and grid span merge
@@ -771,7 +1645,7 @@ crates/js/src/runtime/custom_elements.rs	379	src	F2	lead	2026-12-01	covered	cust
 crates/js/src/runtime/document.rs	151	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
 crates/js/src/runtime/document/cookies.rs	231	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	
 crates/js/src/runtime/document/domain.rs	105	src	F2	lead	2026-12-01	covered	DOM-SURFACE-MODULE-BOOT	read during github.com module boot triage
-crates/js/src/runtime/document/parse.rs	388	src	F2	roadmap-analysis	2026-11-27	covered	#2337	Re-read: getElementsByClassName and querySelectorAll now use node_list (item/forEach/readonly length) instead of plain wrap_list Array
+crates/js/src/runtime/document/parse.rs	402	src	F2	roadmap-analysis	2026-11-27	covered	#2337	Re-read: getElementsByClassName and querySelectorAll now use node_list (item/forEach/readonly length) instead of plain wrap_list Array
 crates/js/src/runtime/document/query.rs	301	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
 crates/js/src/runtime/document/walker.rs	291	src	F2	lead	2026-12-01	covered	merge of origin/main: TreeWalker traversal and filtering	re-read
 crates/js/src/runtime/dom_utils.rs	499	src	F2	jp	2026-11-27	covered	#2338	Re-read: node_list_for_each forwards args[1] as callback thisArg; order, index and non-callable error preserved
@@ -791,21 +1665,27 @@ crates/js/src/runtime/gap_apis/canvas_support.rs	51	src	F2	arch-agent	2026-11-25
 crates/js/src/runtime/gap_apis/ce_registry.js	120	src	F2	wpt-components-scope	2026-11-25	covered	#M4-WPT	implemented and read while extending shadow-dom/custom-elements WPT support
 crates/js/src/runtime/gap_apis/frames.rs	231	src	F2	frame-handle-leak	2026-11-25	covered	#2301	Re-read after switching frame_element_wrapper to the Host allocator method
 crates/js/src/runtime/gap_apis/install.rs	64	src	F2	lead	2026-11-25	covered	M6-WEBGL-SOFTWARE	final formatted state, gates green
-crates/js/src/runtime/gap_apis/nodes.rs	289	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/js/src/runtime/gap_apis/nodes.rs	320	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/src/runtime/gap_apis/prelude_a.js	432	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/src/runtime/gap_apis/prelude_b.js	1048	src	F2	wpt-components-scope	2026-11-25	covered	#M4-WPT	final formatted state after shadow DOM support; gates green
 crates/js/src/runtime/gap_apis/slots.rs	363	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/src/runtime/gap_apis/webgl.rs	272	src	F2	lead	2026-11-27	covered	ENGINE-WEBGL-USAGE	read during WebGL usage flags integration
 crates/js/src/runtime/gap_apis/webgl_buffers.rs	219	src	F2	opencode-agent	2026-11-25	covered	M6-WEBGL-BUFFERS	Re-read: Array/BufferSource upload, deleteBuffer, vertexAttribPointer, -1 stub
 crates/js/src/runtime/geometry.rs	269	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/js/src/runtime/globals.rs	14	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/js/src/runtime/globals.rs	15	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/src/runtime/globals/builders.rs	288	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/src/runtime/globals/event_target.rs	37	src	F2	lead	2026-12-01	covered	DOM-SURFACE-MODULE-BOOT	read during github.com module boot triage
-crates/js/src/runtime/globals/features.rs	894	src	F2	fix-1905	2026-11-19	covered	#1905	re-read after document node handle fix
-crates/js/src/runtime/globals/install.rs	432	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	Read and verified: Service Workers phase 1 capability-slot implementation
+crates/js/src/runtime/globals/features.rs	907	src	F2	fix-1905	2026-11-19	covered	#1905	re-read after document node handle fix
+crates/js/src/runtime/globals/install.rs	433	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	Read and verified: Service Workers phase 1 capability-slot implementation
+crates/js/src/runtime/globals/media_ops.rs	93	src	F2	lead	2026-12-01	covered	HTMLMediaElement bindings audited	
 crates/js/src/runtime/globals/performance.rs	222	src	F2	lead	2026-12-01	covered	merge of origin/main: performance User Timing entries	re-read
 crates/js/src/runtime/history.rs	299	src	F2	roadmap-analysis	2026-11-27	covered	#2339	Re-read: pushState/replaceState reject cross-origin URLs with SecurityError via is_same_origin_url before provider and state mutation; relative/opaque-base URLs inherit origin
 crates/js/src/runtime/location_storage.rs	382	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/js/src/runtime/media.rs	10	src	F2	lead	2026-12-01	covered	HTMLMediaElement bindings audited	
+crates/js/src/runtime/media/bridge.rs	238	src	F2	lead	2026-12-01	covered	HTMLMediaElement bindings audited	
+crates/js/src/runtime/media/media_prelude.js	333	src	F2	lead	2026-12-01	covered	HTMLMediaElement bindings audited	
+crates/js/src/runtime/media/ops.rs	103	src	F2	lead	2026-12-01	covered	HTMLMediaElement bindings audited	
+crates/js/src/runtime/media/state.rs	270	src	F2	lead	2026-12-01	covered	HTMLMediaElement bindings audited	
 crates/js/src/runtime/module_eval.rs	383	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/src/runtime/module_parse.rs	189	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/src/runtime/module_scan.rs	471	src	F2	lead	2026-12-01	covered	ESM-TEMPLATE-LEXER	read during module lexer review
@@ -813,6 +1693,7 @@ crates/js/src/runtime/module_scan/asi.rs	177	src	F2	lead	2026-12-01	covered	merg
 crates/js/src/runtime/module_scan/comma_break.rs	132	src	F2	lead	2026-12-01	covered	merge of origin/main: leading comma break joining	re-read
 crates/js/src/runtime/modules.rs	334	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/src/runtime/network.rs	257	src	F2	sw-phase1	2026-11-25	covered	M4-SW-PHASE1	Read and verified: Service Workers phase 1 capability-slot implementation
+crates/js/src/runtime/node_accessor_table.rs	225	src	F2	lead	2026-12-01	covered	audited while reading	
 crates/js/src/runtime/node_accessors.rs	492	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/src/runtime/node_identity.rs	96	src	F2	lead	2026-12-01	covered	DOM-SURFACE-MODULE-BOOT	read during github.com module boot triage
 crates/js/src/runtime/node_methods.rs	18	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -824,13 +1705,14 @@ crates/js/src/runtime/node_methods/properties.rs	408	src	F2	roadmap-analysis	202
 crates/js/src/runtime/node_methods/tables.rs	261	src	F2	merge-1994	2026-11-19	covered	#1974,#1910	re-read during merge conflict resolution
 crates/js/src/runtime/node_methods/validation.rs	397	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/src/runtime/node_prototypes.rs	93	src	F2	lead	2026-12-01	covered	DOM-SURFACE-MODULE-BOOT	read during github.com module boot triage
-crates/js/src/runtime/node_wrappers.rs	499	src	F2	wpt-components-scope	2026-11-25	covered	#M4-WPT	final formatted state after shadow DOM support; gates green
+crates/js/src/runtime/node_wrappers.rs	287	src	F2	wpt-components-scope	2026-11-25	covered	#M4-WPT	final formatted state after shadow DOM support; gates green
 crates/js/src/runtime/observers.rs	390	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/src/runtime/observers/delivery.rs	112	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/src/runtime/observers/intersection.rs	334	src	F2	lead	2026-12-01	covered	INTERSECTION-OBSERVER-DELIVERY	
 crates/js/src/runtime/observers/intersection_entry.rs	22	src	F2	lead	2026-12-01	covered	INTERSECTION-OBSERVER-DELIVERY	
 crates/js/src/runtime/observers/intersection_geometry.rs	264	src	F2	lead	2026-12-01	covered	INTERSECTION-OBSERVER-DELIVERY	
 crates/js/src/runtime/observers/registration.rs	177	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/js/src/runtime/parent_node.rs	24	src	F2	lead	2026-12-01	covered	audited while reading	
 crates/js/src/runtime/service_worker.rs	224	src	F2	sw1-close	2026-11-25	covered	M4-SW-PHASE1	Read and verified: WHATWG SW Appendix A scope boundary, W3C Cache API 5.4 typed quota, and six observable phase-1 tests after rebase onto 5755a816
 crates/js/src/runtime/service_worker/natives.rs	213	src	F2	sw-phase1	2026-11-25	covered	M4-SW-PHASE1	Read and verified: Service Workers phase 1 capability-slot implementation
 crates/js/src/runtime/service_worker/ops.rs	218	src	F2	sw-phase1	2026-11-25	covered	M4-SW-PHASE1	Read and verified: Service Workers phase 1 capability-slot implementation
@@ -903,6 +1785,7 @@ crates/js/tests/gap_apis.rs	11	test	F1	fix-1905	2026-11-19	covered	#1905	re-read
 crates/js/tests/gap_apis/dom.rs	209	test	F1	lead	2026-11-27	covered	ENGINE-WEBGL-USAGE	read during WebGL usage flags integration
 crates/js/tests/gap_apis/helpers.rs	10	test	F1	juanpimg	2026-11-24	covered	upstream #2256 test split	Split from existing test module, reviewed
 crates/js/tests/gap_apis/misc.rs	395	test	F1	juanpimg	2026-11-24	covered	upstream #2256 test split	Split from existing test module, reviewed
+crates/js/tests/get_elements_by_name_tests.rs	124	test	F1	lead	2026-12-01	covered	audited while reading	
 crates/js/tests/host_reentrancy_new.rs	210	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/tests/iframe_tests.rs	201	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/tests/import_maps_r187.rs	314	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -913,11 +1796,14 @@ crates/js/tests/intl_tests.rs	88	test	F1	wave-max-mod	2026-11-19	covered	#maxima
 crates/js/tests/jquery_tests.rs	124	test	F1	jquery-fix	2026-11-21	covered	#upstream	re-read
 crates/js/tests/js_tests.rs	371	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/tests/leading_comma_tests.rs	44	test	F1	lead	2026-12-01	covered	merge of origin/main: leading comma parsing tests	re-read
+crates/js/tests/media_tests.rs	202	test	F1	lead	2026-12-01	covered	HTMLMediaElement bindings audited	
 crates/js/tests/module_namespace_minified_tests.rs	57	test	F1	esm-merge	2026-11-24	covered	#upstream	re-read
 crates/js/tests/module_preprocessor_spans.rs	120	test	F1	lead	2026-12-01	covered	ESM-TEMPLATE-LEXER	read during module lexer review
 crates/js/tests/module_singleton_tests.rs	178	test	F1	lead	2026-12-01	covered	one module record per resolved url per realm	
+crates/js/tests/named_node_map_iterator_tests.rs	76	test	F1	lead	2026-12-01	covered	audited while reading	
 crates/js/tests/namespaced_attributes_tests.rs	24	test	F1	roadmap-analysis	2026-11-27	covered	#2317	Re-read: SVG xlink:href visible through getAttribute/hasAttribute/removeAttribute bridge
 crates/js/tests/nodecollection_tests.rs	64	test	F1	jp	2026-11-27	covered	#2338	Re-read: strict-mode callback observes this === ctx and P:0/P:1 tagName/index order
+crates/js/tests/parent_node_tests.rs	66	test	F1	lead	2026-12-01	covered	audited while reading	
 crates/js/tests/performance_tests.rs	41	test	F1	lead	2026-12-01	covered	merge of origin/main: user timing entry tests	re-read
 crates/js/tests/reentrancy.rs	34	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/tests/report_error_tests.rs	55	test	F1	lead	2026-12-01	covered	DOM-SURFACE-MODULE-BOOT	read during github.com module boot triage
@@ -994,12 +1880,12 @@ crates/layout/src/table/legacy/columns.rs	142	src	F2	wave-max-mod	2026-11-19	cov
 crates/layout/src/table/structure.rs	147	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/layout/src/text.rs	455	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
 crates/layout/src/tree_builder.rs	95	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
-crates/layout/src/tree_builder/box_for_node.rs	477	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	read during native input text pipeline integration
+crates/layout/src/tree_builder/box_for_node.rs	437	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	read during native input text pipeline integration
 crates/layout/src/tree_builder/cache.rs	145	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/layout/src/tree_builder/contents.rs	60	src	F2	lead	2026-12-01	covered	origin/main batch: display contents hoisting	
+crates/layout/src/tree_builder/contents.rs	94	src	F2	lead	2026-12-01	covered	origin/main batch: display contents hoisting	
 crates/layout/src/tree_builder/element_boxes.rs	223	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	read during native input text pipeline integration
 crates/layout/src/tree_builder/fixups.rs	238	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/layout/src/tree_builder/parallel.rs	304	src	F2	antigravity	2026-11-30	covered		
+crates/layout/src/tree_builder/parallel.rs	294	src	F2	antigravity	2026-11-30	covered		
 crates/layout/tests/adversarial_harness/box_splitting.rs	244	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/layout/tests/adversarial_harness/common.rs	21	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/layout/tests/adversarial_harness/main.rs	7	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -1053,7 +1939,7 @@ crates/layout/tests/inline_block.rs	143	test	F1	wave-max-mod	2026-11-19	covered	
 crates/layout/tests/overflow/clip.rs	173	test	F1	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	
 crates/layout/tests/overflow/main.rs	177	test	F1	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	read during long-word flex wrapping review
 crates/layout/tests/overflow_axes.rs	76	test	F1	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	
-crates/layout/tests/parallel_layout_tests.rs	322	test	F1	antigravity	2026-11-30	covered		
+crates/layout/tests/parallel_layout_tests.rs	437	test	F1	antigravity	2026-11-30	covered		
 crates/layout/tests/positioning.rs	389	test	F1	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
 crates/layout/tests/proptest_layout.rs	287	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/layout/tests/pseudo_elements.rs	183	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -1070,6 +1956,18 @@ crates/layout/tests/tables/percent.rs	129	test	F1	lead	2026-12-01	covered	LIVE-S
 crates/layout/tests/text_overflow_tests.rs	116	test	F1	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	text-overflow test files from PR 2053 merged into main
 crates/layout/tests/transform.rs	89	test	F1	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
 crates/layout/tests/typography_sticky.rs	349	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/megi-rune/Cargo.toml	17	manifest	F3	lead	2026-12-01	covered	rune shell audited	
+crates/megi-rune/src/bridge.rs	44	src	F2	lead	2026-12-01	covered	rune shell audited	
+crates/megi-rune/src/main.rs	50	src	F2	lead	2026-12-01	covered	rune shell audited	
+crates/megi-rune/src/start.html	84	src	F2	lead	2026-12-01	covered	rune shell audited	
+crates/megi-rune/src/state.rs	392	src	F2	lead	2026-12-01	covered	rune shell audited	
+crates/megi-rune/src/state/tabs.rs	234	src	F2	lead	2026-12-01	covered	rune shell audited	
+crates/megi-rune/src/state/urls.rs	156	src	F2	lead	2026-12-01	covered	rune shell audited	
+crates/megi-rune/src/state/worker.rs	255	src	F2	lead	2026-12-01	covered	rune shell audited	
+crates/megi-rune/src/stress.rs	475	src	F2	lead	2026-12-01	covered	rune shell audited	
+crates/megi-rune/src/stress/menus.rs	249	src	F2	lead	2026-12-01	covered	rune shell audited	
+crates/megi-rune/src/view.rs	470	src	F2	lead	2026-12-01	covered	rune shell audited	
+crates/megi-rune/src/view/menus.rs	170	src	F2	lead	2026-12-01	covered	rune shell audited	
 crates/net/Cargo.toml	34	manifest	F3	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/net/data/public_suffix_list.dat	16610	fixture	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/net/src/auth.rs	250	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -1346,18 +2244,19 @@ crates/render/src/images/types.rs	95	src	F2	wave-max-mod	2026-11-19	covered	#max
 crates/render/src/inline_svg.rs	359	src	F2	lead	2026-11-26	covered	SVG-EXTERNAL-COLOR	read during external currentColor merge review
 crates/render/src/inline_svg/css_declarations.rs	270	src	F2	lead	2026-12-01	covered	REAL-SITE-VISUAL-AUDIT defects 1 and 2	
 crates/render/src/inline_svg/host_style.rs	296	src	F2	lead	2026-12-01	covered	REAL-SITE-VISUAL-AUDIT defects 1 and 2	
-crates/render/src/lib.rs	317	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	read after remote UI favicon and audit index merge
+crates/render/src/lib.rs	318	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	read after remote UI favicon and audit index merge
 crates/render/src/main.rs	421	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
+crates/render/src/media.rs	393	src	F2	lead	2026-12-01	covered	M6 media decoders and HTMLMediaElement audited	
 crates/render/src/offline_demo.rs	183	src	F2	lead	2026-11-25	covered	M4#6 offline demo	
 crates/render/src/pipeline/budget.rs	133	src	F2	jquery-fix	2026-11-21	covered	#upstream	re-read
-crates/render/src/pipeline/css_urls.rs	205	src	F2	lead	2026-12-01	covered	CSS url base and mask gradient from origin	
+crates/render/src/pipeline/css_urls.rs	206	src	F2	lead	2026-12-01	covered	CSS url base and mask gradient from origin	
 crates/render/src/pipeline/final_stage.rs	401	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
 crates/render/src/pipeline/imports.rs	489	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/src/pipeline/options.rs	498	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
 crates/render/src/pipeline/output.rs	237	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/render/src/pipeline/resources.rs	326	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	read during external currentColor merge review
-crates/render/src/pipeline/script.rs	458	src	F2	lead	2026-11-26	covered	HERO-CTA-WIKI-HEADER-MERGE	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
-crates/render/src/pipeline/state.rs	415	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/render/src/pipeline/resources.rs	342	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	read during external currentColor merge review
+crates/render/src/pipeline/script.rs	477	src	F2	lead	2026-11-26	covered	HERO-CTA-WIKI-HEADER-MERGE	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
+crates/render/src/pipeline/state.rs	418	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/src/pipeline/state_stylesheet_text.rs	77	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/src/pipeline/styles.rs	495	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	re-read after inline-block/img positioning fixes; golden regenerated
 crates/render/src/pipeline/svg.rs	233	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -1365,15 +2264,15 @@ crates/render/src/pipeline/url.rs	394	src	F2	integrate-perf-styles	2026-11-25	co
 crates/render/src/scripts.rs	110	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/src/scripts/classic.rs	497	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	Re-read after doc-comment lint fix
 crates/render/src/scripts/event_loop.rs	311	src	F2	jp-agent	2026-11-30	covered	#2330/#2340/#2367/#2376	final formatted state, gates green
-crates/render/src/scripts/execution.rs	244	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/render/src/scripts/lifecycle.rs	268	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/render/src/scripts/execution.rs	248	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/render/src/scripts/lifecycle.rs	269	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/src/scripts/module_path.rs	498	src	F2	lead	2026-12-01	covered	MODULE-PATH-SVG-BUDGET	read during render conformance merge
 crates/render/src/scripts/module_path_tests.rs	213	src	F2	lead	2026-12-01	covered	MODULE-PATH-SVG-BUDGET	read during render conformance merge
 crates/render/src/scripts/modules.rs	249	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/src/scripts/network.rs	472	src	F2	roadmap-analysis	2026-11-27	covered	#2375	Re-read: install_network_providers now installs the WebSocket provider outside the enable_workers gate; regression test websocket_provider_installed_when_workers_disabled added
 crates/render/src/scripts/providers.rs	295	src	F2	lead	2026-11-26	covered	HERO-CTA-WIKI-HEADER-MERGE	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
 crates/render/src/scripts/tests.rs	494	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/render/src/scripts/types.rs	466	src	F2	jp-agent	2026-11-30	covered	#2330/#2340/#2367/#2376	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
+crates/render/src/scripts/types.rs	476	src	F2	jp-agent	2026-11-30	covered	#2330/#2340/#2367/#2376	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
 crates/render/src/scripts/types_tests.rs	45	src	F2	jp-agent	2026-11-30	covered	#2330/#2340/#2367/#2376	
 crates/render/src/shadow_dom.rs	381	src	F2	juanpimg	2026-11-24	covered	#2285	upstream declarative shadow DOM expansion
 crates/render/src/stylesheets.rs	472	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -1463,6 +2362,7 @@ crates/render/tests/js_geometry_tests.rs	72	test	F1	wave-max-mod	2026-11-19	cove
 crates/render/tests/js_providers_tests.rs	330	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/tests/mask_gradient_tests.rs	87	test	F1	lead	2026-12-01	covered	CSS url base and mask gradient from origin	
 crates/render/tests/mask_tests.rs	121	test	F1	lead	2026-11-25	covered	CSS-MASK-IMAGE	Read 75-line end-to-end tests; green
+crates/render/tests/media_render_tests.rs	155	test	F1	lead	2026-12-01	covered	M6 media decoders and HTMLMediaElement audited	
 crates/render/tests/mixed_content_tests.rs	423	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/tests/module_identity_tests.rs	81	test	F1	lead	2026-12-01	covered	one module record per resolved url per realm	
 crates/render/tests/module_preprocessor_render_tests.rs	97	test	F1	lead	2026-12-01	covered	ESM-TEMPLATE-LEXER	read during module lexer review
@@ -1652,7 +2552,7 @@ docs/adr/2026-11-24-drm-eme-decision.md	78	docs	F3	roadmap-analysis	2026-11-25	c
 docs/adr/2026-11-24-js-jit-decision.md	73	docs	F3	lead	2026-11-25	covered	M8-JIT-DECISION	read full file after rebase; evidence verified
 docs/adr/2026-11-24-webgl-strategy.md	59	docs	F3	opencode-agent	2026-11-25	covered	M6-WEBGL-BUFFERS	Re-read: POINTS buffer source documented as deliberate limit
 docs/architecture-baseline.json	110	docs	F3	wave-max-mod	2026-11-19	covered	#modular-docs	documentation aligned
-docs/architecture-deps.toml	43	docs	F3	jquery-fix	2026-11-21	covered	#upstream	re-read
+docs/architecture-deps.toml	46	docs	F3	jquery-fix	2026-11-21	covered	#upstream	re-read
 docs/audit/FINDINGS.md	254	docs	F3	wave-max-mod	2026-11-19	covered	#modular-docs	documentation aligned
 docs/audit/LINE_BY_LINE-RESULTS.md	170	docs	F3	opencode-agent	2026-11-26	covered	#audit	re-read after adding second audit pass
 docs/audit/README.md	102	docs	F3	wave-max-mod	2026-11-19	covered	#modular-docs	documentation aligned
@@ -1803,11 +2703,11 @@ docs/superpowers/plans/2026-11-26-ui-quality-unblock-plan.md	326	docs	F3	lead	20
 docs/superpowers/plans/2026-12-01-ui-framework-plan.md	500	docs	F3	lead	2026-12-01	covered	merge of origin/main: megi-ui implementation plan	re-read
 docs/superpowers/specs/2026-11-24-megi-ambition-design.md	169	docs	F3	docs-cleanup	2026-11-24	covered	#2290	design doc v2 reviewed during roadmap update
 docs/superpowers/specs/2026-12-01-ui-framework-design.md	238	docs	F3	lead	2026-12-01	covered	merge of origin/main: megi-ui framework design	re-read
-docs/work-packages/BOARD.md	53	docs	F3	lead	2026-12-01	covered	M9 site work packages generated by the real-site audit	depth inventory generator and queue refresh
+docs/work-packages/BOARD.md	52	docs	F3	lead	2026-12-01	covered	M9 site work packages generated by the real-site audit	depth inventory generator and queue refresh
 docs/work-packages/README.md	92	docs	F3	opencode-agent	2026-12-01	covered	#2450	depth inventory refresh and status numbers
 docs/work-packages/SCHEMA.md	53	docs	F3	opencode-agent	2026-12-01	covered	#2450	depth inventory refresh and status numbers
 docs/work-packages/closed.toml	40	docs	F3	integrate-perf-styles	2026-11-25	covered	WP-SITE-wikipedia,WP-SITE-rust	re-read full file after pooling integration rebase
-docs/work-packages/depth-inventory.toml	148	docs	F3	opencode-agent	2026-11-30	covered	#2450	depth inventory generator and queue refresh
+docs/work-packages/depth-inventory.toml	148	docs	F3	lead	2026-12-01	covered	depth inventory after M6 closure	depth inventory generator and queue refresh
 docs/work-packages/queue/WP-DEPTH-m10-01.toml	13	docs	F3	lead	2026-12-01	covered	M9 site work packages generated by the real-site audit	depth inventory generator and queue refresh
 docs/work-packages/queue/WP-DEPTH-m10-02.toml	13	docs	F3	lead	2026-12-01	covered	M9 site work packages generated by the real-site audit	depth inventory generator and queue refresh
 docs/work-packages/queue/WP-DEPTH-m10-03.toml	13	docs	F3	lead	2026-12-01	covered	M9 site work packages generated by the real-site audit	depth inventory generator and queue refresh
@@ -1818,7 +2718,6 @@ docs/work-packages/queue/WP-DEPTH-m11-02.toml	13	docs	F3	lead	2026-12-01	covered
 docs/work-packages/queue/WP-DEPTH-m11-03.toml	13	docs	F3	lead	2026-12-01	covered	M9 site work packages generated by the real-site audit	depth inventory generator and queue refresh
 docs/work-packages/queue/WP-DEPTH-m5-01.toml	13	docs	F3	lead	2026-12-01	covered	M9 site work packages generated by the real-site audit	depth inventory generator and queue refresh
 docs/work-packages/queue/WP-DEPTH-m6-01.toml	13	docs	F3	lead	2026-12-01	covered	M9 site work packages generated by the real-site audit	depth inventory generator and queue refresh
-docs/work-packages/queue/WP-DEPTH-m6-02.toml	13	docs	F3	lead	2026-12-01	covered	M9 site work packages generated by the real-site audit	depth inventory generator and queue refresh
 docs/work-packages/queue/WP-DEPTH-m9-01.toml	13	docs	F3	lead	2026-12-01	covered	M9 site work packages generated by the real-site audit	depth inventory generator and queue refresh
 docs/work-packages/queue/WP-DEPTH-m9-02.toml	13	docs	F3	lead	2026-12-01	covered	M9 site work packages generated by the real-site audit	read: generated depth package for M9 external audit criterion
 docs/work-packages/queue/WP-SITE-adafruit.toml	13	docs	F3	lead	2026-12-01	covered	M9 site work packages generated by the real-site audit	
@@ -1837,7 +2736,7 @@ docs/work-packages/queue/WP-SITE-spacejam.toml	13	docs	F3	lead	2026-12-01	covere
 docs/work-packages/queue/WP-SITE-sqlite-lang.toml	13	docs	F3	lead	2026-12-01	covered	M9 site work packages generated by the real-site audit	
 docs/work-packages/queue/WP-SITE-wikipedia-svg.toml	13	docs	F3	lead	2026-12-01	covered	M9 site work packages generated by the real-site audit	
 docs/work-packages/state.json	14	docs	F3	integrate-perf-styles	2026-11-25	covered	WP-SITE-wikipedia,WP-SITE-rust	re-read full file after pooling integration rebase
-fuzz/Cargo.toml	266	fuzz	F1	auto-round-03	2026-11-24	covered	M0/M1/F1	three new fuzz bins reviewed
+fuzz/Cargo.toml	275	fuzz	F1	auto-round-03	2026-11-24	covered	M0/M1/F1	three new fuzz bins reviewed
 fuzz/corpus/body_stream/empty	0	exempt	-			exempt		not read line by line: exempt
 fuzz/corpus/body_stream/max-length	0	exempt	-			exempt		not read line by line: exempt
 fuzz/corpus/body_stream/mode2-oversize	0	exempt	-			exempt		not read line by line: exempt
@@ -1991,6 +2890,12 @@ fuzz/corpus/layout_resolve/calc-vw	0	exempt	-			exempt		not read line by line: e
 fuzz/corpus/layout_resolve/grid	0	exempt	-			exempt		not read line by line: exempt
 fuzz/corpus/layout_tree/basic	0	exempt	-			exempt		not read line by line: exempt
 fuzz/corpus/layout_tree/with-css	0	exempt	-			exempt		not read line by line: exempt
+fuzz/corpus/media_flac/constant16.fac	0	exempt	-			exempt		not read line by line: exempt
+fuzz/corpus/media_flac/fixed_rice16.fac	0	exempt	-			exempt		not read line by line: exempt
+fuzz/corpus/media_flac/lpc2_16.fac	0	exempt	-			exempt		not read line by line: exempt
+fuzz/corpus/media_flac/midside16.fac	0	exempt	-			exempt		not read line by line: exempt
+fuzz/corpus/media_flac/verbatim16.fac	0	exempt	-			exempt		not read line by line: exempt
+fuzz/corpus/media_flac/wasted3_16.fac	0	exempt	-			exempt		not read line by line: exempt
 fuzz/corpus/net_file_url/seed0	0	exempt	-			exempt		not read line by line: exempt
 fuzz/corpus/net_surface/future-date	0	exempt	-			exempt		not read line by line: exempt
 fuzz/corpus/net_surface/http-date	0	exempt	-			exempt		not read line by line: exempt
@@ -2060,6 +2965,7 @@ fuzz/fuzz_targets/js_eval.rs	389	fuzz	F1	waveF1	2026-11-17	covered	#1421-#1429
 fuzz/fuzz_targets/js_module.rs	100	fuzz	F1	waveF1	2026-11-17	covered	#1421-#1429	
 fuzz/fuzz_targets/layout_resolve.rs	48	fuzz	F1	waveF1	2026-11-17	covered	#1421-#1429	
 fuzz/fuzz_targets/layout_tree.rs	24	fuzz	F1	waveF1	2026-11-17	covered	#1421-#1429	
+fuzz/fuzz_targets/media_flac.rs	30	fuzz	F1	lead	2026-12-01	covered	audited while reading	
 fuzz/fuzz_targets/net_file_url.rs	31	fuzz	F1	auto-round-03	2026-11-24	covered	M0/M1/F1	
 fuzz/fuzz_targets/net_surface.rs	64	fuzz	F1	waveF1	2026-11-17	covered	#1421-#1429	
 fuzz/fuzz_targets/net_url.rs	44	fuzz	F1	waveF1	2026-11-17	covered	#1421-#1429	
@@ -2104,7 +3010,7 @@ tests/fixtures/real-sites/example.html	1	fixture	F1	waveF1	2026-11-17	covered	#1
 tests/fixtures/real-sites/hn.html	3	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
 tests/fixtures/real-sites/rust.html	390	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
 tests/fixtures/real-sites/wikipedia.html	680	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
-tests/fixtures/render/FIXTURE-INDEX.txt	137	docs	F3	lead	2026-12-01	covered	media fixture index after M6 media merge	read during engine iframe/WebGL scale merge review
+tests/fixtures/render/FIXTURE-INDEX.txt	140	docs	F3	lead	2026-12-01	covered	media fixture index after M6 media merge	read during engine iframe/WebGL scale merge review
 tests/fixtures/render/OFL-OpenSans.txt	92	docs	F3	waveF1	2026-11-17	covered	#1431-#1439	
 tests/fixtures/render/OpenSans-Regular-latin-corrupt.woff2	0	binary	-			exempt		not read line by line: binary
 tests/fixtures/render/OpenSans-Regular-latin.woff2	0	binary	-			exempt		not read line by line: binary
@@ -2234,6 +3140,7 @@ tests/fixtures/render/js_worker_sum.html	10	fixture	F1	waveF1	2026-11-17	covered
 tests/fixtures/render/layout_aspect_ratio.html	19	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
 tests/fixtures/render/layout_aspect_ratio.png	0	binary	-			exempt		not read line by line: binary
 tests/fixtures/render/many_inline_svgs.html	309	fixture	F1	lead	2026-12-01	covered	origin/main batch: inline SVG cap fixture	
+tests/fixtures/render/media_video.html	33	fixture	F1	lead	2026-12-01	covered	M6 media decoders and HTMLMediaElement audited	
 tests/fixtures/render/module_chain.html	11	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
 tests/fixtures/render/module_error.html	13	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
 tests/fixtures/render/module_external.html	11	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
@@ -2738,7 +3645,7 @@ tools/test_check_docs_links.py	93	tool	F3	jp	2026-11-25	covered	#2290
 tools/test_check_fixture_links.py	70	tool	F3	lead	2026-11-26	covered	DARK-SHELL-REMOTE-GATES	read full 70-line unit tests for fixture link gate
 tools/test_check_fuzz_manifest.py	142	tool	F3	lead	2026-11-26	covered	DARK-SHELL-REMOTE-GATES	read full 78-line unit tests for fuzz manifest gate
 tools/test_check_main_guard.py	114	tool	F3	opencode-agent	2026-11-30	covered	#2450	main-guard fix and gate
-tools/test_check_milestone.py	261	tool	F3	lead	2026-12-01	covered	milestone test after M6 criterion closure	positional and --match regression tests
+tools/test_check_milestone.py	259	tool	F3	lead	2026-12-01	covered	milestone test after M6 criterion closure	positional and --match regression tests
 tools/test_check_milestone_index.py	75	tool	F3	lead	2026-11-26	covered	MILESTONE-WP-GATES-REMOTE	read full file; added by remote merge
 tools/test_check_no_compile_gates.py	154	tool	F3	lead	2026-11-26	covered	REMOTE-GATES-49	re-read full file after remote agents-constraints gate merge (49 gates); gate count assertion updated to 49/49
 tools/test_check_parity_baseline.py	89	tool	F3	opencode-agent	2026-11-26	covered	#parity	read line by line: unit tests for checker
