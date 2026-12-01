@@ -303,6 +303,28 @@ pub(crate) struct Document {
 }
 
 impl Document {
+    /// Painted shapes in document order.
+    pub(crate) fn shapes(&self) -> &[Shape] {
+        &self.shapes
+    }
+
+    /// Resolved gradient definitions.
+    pub(crate) fn gradients(&self) -> &[GradientSpec] {
+        &self.gradients
+    }
+
+    /// Resolved pattern definitions.
+    pub(crate) fn patterns(&self) -> &[PatternSpec] {
+        &self.patterns
+    }
+
+    /// Parsed text elements in document order.
+    pub(crate) fn texts(&self) -> &[TextSpec] {
+        &self.texts
+    }
+}
+
+impl Document {
     /// Returns the root-user-space → device-pixel transform for a viewport.
     pub fn viewport_transform(&self, width: u32, height: u32) -> Transform {
         let (viewport_w, viewport_h) = (width as f32, height as f32);

@@ -51,6 +51,31 @@ impl Style {
         self.filter = None;
     }
 
+    /// Inherited font family requested by the SVG presentation cascade.
+    pub(crate) fn font_family(&self) -> Option<&str> {
+        self.font_family.as_deref()
+    }
+
+    /// Inherited font size, if the cascade set one.
+    pub(crate) fn font_size(&self) -> Option<f32> {
+        self.font_size
+    }
+
+    /// Inherited font weight, if the cascade set one.
+    pub(crate) fn font_weight(&self) -> Option<u16> {
+        self.font_weight
+    }
+
+    /// Inherited font style (`italic`/`oblique`/`normal`), if set.
+    pub(crate) fn font_style(&self) -> Option<&str> {
+        self.font_style.as_deref()
+    }
+
+    /// Inherited letter spacing, if the cascade set one.
+    pub(crate) fn letter_spacing(&self) -> Option<f32> {
+        self.letter_spacing
+    }
+
     /// Resolves `currentColor` paints against the inherited `color` property (#1276).
     pub(crate) fn resolve_current_color(&mut self) {
         if self.fill == Paint::CurrentColor {

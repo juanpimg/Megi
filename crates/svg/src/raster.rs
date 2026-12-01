@@ -98,10 +98,10 @@ pub(crate) fn rasterize(
         ));
     }
     let budget = Cell::new(PatternBudget::default());
-    for shape in &document.shapes {
+    for shape in document.shapes() {
         let context = PaintContext {
-            gradients: &document.gradients,
-            patterns: &document.patterns,
+            gradients: document.gradients(),
+            patterns: document.patterns(),
             shape_transform: shape.transform,
             bbox: shape.bbox,
             viewport,
@@ -114,12 +114,12 @@ pub(crate) fn rasterize(
             draw_shape_with_effects(&mut canvas, shape, &context, document)?;
         }
     }
-    for text in &document.texts {
+    for text in document.texts() {
         draw_text(
             &mut canvas,
             text,
-            &document.gradients,
-            &document.patterns,
+            document.gradients(),
+            document.patterns(),
             viewport,
             &budget,
         )?;
