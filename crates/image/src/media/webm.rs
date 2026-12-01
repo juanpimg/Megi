@@ -404,7 +404,7 @@ fn decode_simple_block_vp8(
     }
     // Matroska §6.2.3: flags bit 0x80 is the only keyframe signal. A VP8 interframe is a
     // delta against a reference we do not keep, so it is skipped, never decoded.
-    let keyframe = (flags & 0x80) != 0 || payload.first().is_some_and(|b| (b & 1) == 0);
+    let keyframe = (flags & 0x80) != 0;
     if keyframe {
         if frames.len() >= max_frames {
             return Err(MediaError::LimitExceeded {
