@@ -1582,7 +1582,7 @@ docs/GETTING-STARTED.md	99	docs	F3	wave-max-mod	2026-11-19	covered	#modular-docs
 docs/ISOLATION-STRATEGY.md	51	docs	F3	auto-round-03	2026-11-24	covered	M0/M1/F1	ADR-004 phased per-site isolation strategy doc from main
 docs/JAVASCRIPT-STRATEGY.md	259	docs	F3	wave-max-mod	2026-11-19	covered	#modular-docs	documentation aligned
 docs/PERFORMANCE.md	530	docs	F3	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	documentation aligned
-docs/REAL-SITE-STYLE-BUDGET.md	57	docs	F3	lead	2026-12-01	covered	WP-SITE-STYLE-BUDGET-MERGE	
+docs/REAL-SITE-STYLE-BUDGET.md	71	docs	F3	lead	2026-12-01	covered	WP-SITE-STYLE-BUDGET-MERGE	
 docs/RELEASE.md	45	docs	F3	wave-max-mod	2026-11-19	covered	#modular-docs	documentation aligned
 docs/ROADMAP.md	6	docs	F3	wave-max-mod	2026-11-19	covered	#modular-docs	documentation aligned
 docs/SHOWCASE.md	70	docs	F3	wave-max-mod	2026-11-19	covered	#modular-docs	documentation aligned
@@ -1722,7 +1722,7 @@ docs/superpowers/specs/2026-11-24-megi-ambition-design.md	169	docs	F3	docs-clean
 docs/work-packages/BOARD.md	43	docs	F3	opencode-agent	2026-11-30	covered	#2450	depth inventory generator and queue refresh
 docs/work-packages/README.md	92	docs	F3	opencode-agent	2026-12-01	covered	#2450	depth inventory refresh and status numbers
 docs/work-packages/SCHEMA.md	53	docs	F3	opencode-agent	2026-12-01	covered	#2450	depth inventory refresh and status numbers
-docs/work-packages/closed.toml	45	docs	F3	integrate-perf-styles	2026-11-25	covered	WP-SITE-wikipedia,WP-SITE-rust	re-read full file after pooling integration rebase
+docs/work-packages/closed.toml	40	docs	F3	integrate-perf-styles	2026-11-25	covered	WP-SITE-wikipedia,WP-SITE-rust	re-read full file after pooling integration rebase
 docs/work-packages/depth-inventory.toml	148	docs	F3	opencode-agent	2026-11-30	covered	#2450	depth inventory generator and queue refresh
 docs/work-packages/queue/WP-DEPTH-m10-01.toml	13	docs	F3	opencode-agent	2026-11-30	covered	#2450	depth inventory generator and queue refresh
 docs/work-packages/queue/WP-DEPTH-m10-02.toml	13	docs	F3	opencode-agent	2026-11-30	covered	#2450	depth inventory generator and queue refresh
@@ -1738,8 +1738,9 @@ docs/work-packages/queue/WP-DEPTH-m6-02.toml	13	docs	F3	opencode-agent	2026-11-3
 docs/work-packages/queue/WP-DEPTH-m9-01.toml	13	docs	F3	opencode-agent	2026-11-30	covered	#2450	depth inventory generator and queue refresh
 docs/work-packages/queue/WP-DEPTH-m9-02.toml	13	docs	F3	lead	2026-12-01	covered	WP-DEPTH-QUEUE	read: generated depth package for M9 external audit criterion
 docs/work-packages/queue/WP-SITE-hn.toml	13	docs	F3	opencode-agent	2026-12-01	covered	#audit	site regression evidence from the 2026-12-01 live run
+docs/work-packages/queue/WP-SITE-rust.toml	13	docs	F3	lead	2026-12-01	covered	GUARDRAIL-IO-CSSOM-DESLOP	read: reopened rust site WP from remote perf commit
 docs/work-packages/queue/WP-SITE-wikipedia.toml	13	docs	F3	opencode-agent	2026-12-01	covered	#audit	site regression evidence from the 2026-12-01 live run
-docs/work-packages/state.json	15	docs	F3	integrate-perf-styles	2026-11-25	covered	WP-SITE-wikipedia,WP-SITE-rust	re-read full file after pooling integration rebase
+docs/work-packages/state.json	14	docs	F3	integrate-perf-styles	2026-11-25	covered	WP-SITE-wikipedia,WP-SITE-rust	re-read full file after pooling integration rebase
 fuzz/Cargo.toml	266	fuzz	F1	auto-round-03	2026-11-24	covered	M0/M1/F1	three new fuzz bins reviewed
 fuzz/corpus/body_stream/empty	0	exempt	-			exempt		not read line by line: exempt
 fuzz/corpus/body_stream/max-length	0	exempt	-			exempt		not read line by line: exempt
