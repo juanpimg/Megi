@@ -59,11 +59,15 @@ pub(crate) fn get_computed_style(
         let _ = names.push(js_string!(name.clone()), context);
     }
     let mut init = ObjectInitializer::new(context);
-    init.property(js_string!("__megi_computed"), true, Attribute::all())
+    // CSSOM §6.6.1: the resolved declaration's enumerated properties are the CSS properties
+    // ("supported property indices … the list of CSS properties"). The engine's bookkeeping
+    // slots and the interface members `length`/`cssText` therefore stay non-enumerable, so
+    // `Object.keys(getComputedStyle(el))` never leaks them to feature-detecting script.
+    init.property(js_string!("__megi_computed"), true, Attribute::READONLY)
         .property(
             js_string!("__megi_computed_names"),
             JsValue::from(names),
-            Attribute::all(),
+            Attribute::READONLY,
         );
     for (name, value) in &pairs {
         init.property(
@@ -75,7 +79,7 @@ pub(crate) fn get_computed_style(
     init.property(
         js_string!("length"),
         f64::from(pairs.len() as u32),
-        Attribute::all(),
+        Attribute::READONLY,
     )
     .function(
         NativeFunction::from_fn_ptr(computed_get_property),
@@ -100,7 +104,7 @@ pub(crate) fn get_computed_style(
     init.property(
         js_string!("cssText"),
         js_string!(css_text),
-        Attribute::all(),
+        Attribute::READONLY,
     );
     for (index, (name, _value)) in pairs.iter().enumerate() {
         init.property(
