@@ -35,9 +35,9 @@ pub(crate) fn absolutize_css_urls(text: &str, base: &Url) -> String {
             continue;
         }
         if !previous_is_ident
-            && rest.as_bytes().get(..4).is_some_and(|head| {
-                head.eq_ignore_ascii_case(b"url(")
-            })
+            && rest
+                .get(..4)
+                .is_some_and(|probe| probe.eq_ignore_ascii_case("url("))
             && let Some((end, replacement)) = rewrite_url(text, index, base)
         {
             out.push_str(&replacement);
@@ -152,6 +152,20 @@ mod tests {
         assert!(out.contains("/* url(rel.svg) */"), "{out}");
         assert!(out.contains("url(https://cdn/x.png)"), "{out}");
         assert!(out.contains("url(data:image/png;base64,AA)"), "{out}");
+    }
+
+    #[test]
+    fn multibyte_characters_do_not_split_the_url_probe() {
+        // U+200F RIGHT-TO-LEFT MARK is three bytes long; probing the next four bytes for
+        // `url(` used to slice through the middle of it and panic with
+        // `end byte index 4 is not a char boundary` (iana.org stylesheet).
+        let css = "a{color:red};;\u{200f}b{background:url(logo.svg)}";
+        let out = absolutize_css_urls(css, &base());
+        assert!(out.contains('\u{200f}'), "{out}");
+        assert!(
+            out.contains("url(\"https://example.com/static/css/logo.svg\")"),
+            "{out}"
+        );
     }
 
     #[test]
