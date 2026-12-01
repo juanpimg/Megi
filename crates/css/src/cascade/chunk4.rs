@@ -45,15 +45,24 @@ pub fn resolve_document_styles_with_viewport(
 /// cached `ComputedStyle`. That leaked a hidden ancestor's inherited `visibility` into
 /// unrelated visible subtrees (e.g. a real-world article page rendering blank).
 ///
-/// Declarations are hashed by name and raw value rather than by pointer. Pointer hashing
-/// was cheaper but only identifies values when the address is stable and unique; hashing
-/// the actual strings is collision-safe and keeps the key independent of allocation layout.
+/// Declarations are identified by *identity* — the rule and the position inside it that the
+/// winner came from — plus the property name, never by pointer; inline `style="..."` winners
+/// also hash their value because they share one synthetic `source_order` (`hash_values`).
+///
+/// Re-hashing every declaration name and raw value cost 1.2 µs per element on flat real-world
+/// DOMs (33.6 ms of 188 ms on `iana.org/domains/root/db`, 28 k elements, 99.3 % cache hits);
+/// the cascade already carries `source_order`/`declaration_order`, which pin a declaration
+/// inside the immutable [`StyleCollection`] for the whole pass, so two elements that won the
+/// same declaration still share one key while a different rule with equal text no longer
+/// aliases it.
+///
 /// Map iteration order is unspecified, so per-declaration 128-bit hashes are XOR-ed together
 /// (order-independent) and mixed again into the parent seed.
 pub(crate) fn style_cache_key(
     parent_key: u128,
-    cascaded: &HashMap<String, &Declaration>,
+    cascaded: &HashMap<&str, MatchedDeclaration<'_>, FastBuildHasher>,
     max_width_from_ua: bool,
+    hash_values: bool,
 ) -> u128 {
     fn mix_u64(state: &mut u128, value: u64) {
         *state ^= u128::from(value.wrapping_mul(0x9e37_79b9_7f4a_7c15));
@@ -74,15 +83,23 @@ pub(crate) fn style_cache_key(
     // Seed with both halves of the parent key independently; never fold them together.
     let mut key = u128::from(parent_key as u64 ^ 0x9e37_79b9_7f4a_7c15u64)
         | (u128::from((parent_key >> 64) as u64 ^ 0xd6e8_feb8_6659_fd93u64) << 64);
-    for (name, declaration) in cascaded {
+    for (name, matched) in cascaded {
         let mut decl_hash = 0xcbf2_9ce4_8422_2325u128;
-        hash_str(&mut decl_hash, name.as_str());
-        hash_str(&mut decl_hash, declaration.raw_value.as_str());
+        // The property name keeps the key honest even if a future cascade step ever inserts a
+        // declaration that does not live at `(source_order, declaration_order)`.
+        hash_str(&mut decl_hash, name);
+        if hash_values {
+            // Inline `style="..."` winners all share the synthetic inline `source_order`, so
+            // the value has to be part of the identity there (`style="color:red"` and
+            // `style="color:blue"` sit at the same position in different blocks).
+            hash_str(&mut decl_hash, matched.declaration.raw_value.as_str());
+        }
+        mix_u64(&mut decl_hash, u64::from(matched.source_order));
+        mix_u64(&mut decl_hash, u64::from(matched.declaration_order));
         key ^= decl_hash.rotate_left(17).wrapping_mul(0x100_0000_01b3);
     }
-    // The cache hashes declaration *values*, so a UA `max-width:100%` and an
-    // author `max-width:100%` would otherwise share a key while carrying
-    // different provenance (#2247).
+    // A UA `max-width:100%` and an author `max-width:100%` carry different provenance, so
+    // the origin-importance flag is part of the key (#2247).
     mix_u64(&mut key, u64::from(max_width_from_ua));
     // Final avalanche so distinct declaration sets cannot cancel by XOR alone.
     let mut out = key ^ (key >> 64);

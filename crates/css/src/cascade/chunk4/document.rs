@@ -13,6 +13,8 @@ pub(crate) struct StyleResolutionScratch {
     pub(crate) candidates: Vec<Candidate>,
     /// Candidates that may style `::before`/`::after` on the element being resolved.
     pub(crate) pseudo_candidates: Vec<Candidate>,
+    /// Parsed `style="..."` attributes, shared between elements that repeat the same text.
+    pub(crate) inline_styles: InlineStyleCache,
 }
 
 impl StyleResolutionScratch {
@@ -25,7 +27,57 @@ impl StyleResolutionScratch {
             style_keys: HashMap::with_hasher(FastBuildHasher),
             candidates: Vec::new(),
             pseudo_candidates: Vec::new(),
+            inline_styles: InlineStyleCache::new(),
         }
+    }
+}
+
+/// Parses every distinct `style="..."` attribute once per pass.
+///
+/// Inline declarations were parsed per element and excluded from the style cache, which cost
+/// 19.2 ms of parsing plus a full `ComputedStyle::compute` for each of 12 354 inline-styled
+/// `<path>`/`<polygon>`/`<text>` elements on `sqlite.org/lang_select.html` (87 ms of pre-script
+/// style time). Real pages repeat a handful of inline styles across thousands of SVG nodes, so
+/// the parsed declaration list is memoised and handed out as an immutable [`Arc`]: the elements
+/// then share one cascade-winning set and hit the style cache like any other element.
+pub(crate) struct InlineStyleCache {
+    /// FNV-1a of the attribute text → `(text, declarations)` pairs for that hash.
+    entries: HashMap<u64, InlineStyleBucket, FastBuildHasher>,
+}
+
+/// Parsed declarations of one distinct `style="..."` attribute, shared by every element that
+/// repeats it.
+type InlineDeclarations = std::sync::Arc<[Declaration]>;
+
+/// Collision bucket of [`InlineStyleCache`]: the attribute text plus its parsed declarations.
+type InlineStyleBucket = Vec<(Box<str>, InlineDeclarations)>;
+
+impl InlineStyleCache {
+    pub(crate) fn new() -> Self {
+        Self {
+            entries: HashMap::with_hasher(FastBuildHasher),
+        }
+    }
+
+    /// Returns the parsed declarations of `text`, parsing the attribute at most once per pass.
+    pub(crate) fn get_or_parse(&mut self, text: &str) -> InlineDeclarations {
+        let mut hash = 0xcbf2_9ce4_8422_2325u64;
+        for byte in text.as_bytes() {
+            hash ^= u64::from(*byte);
+            hash = hash.wrapping_mul(0x100_0000_01b3);
+        }
+        if let Some(bucket) = self.entries.get(&hash)
+            && let Some((_, declarations)) =
+                bucket.iter().find(|(cached, _)| cached.as_ref() == text)
+        {
+            return std::sync::Arc::clone(declarations);
+        }
+        let declarations: InlineDeclarations = parse_inline_style(text).into();
+        self.entries
+            .entry(hash)
+            .or_default()
+            .push((Box::from(text), std::sync::Arc::clone(&declarations)));
+        declarations
     }
 }
 
@@ -58,7 +110,11 @@ pub(crate) fn resolve_single_element(
     let Some(el) = doc.node(node_id).as_element() else {
         return;
     };
-    let inline_decls = el.get_attribute("style").map(parse_inline_style);
+    // Memoised: pages that repeat one inline style across thousands of nodes parse it once.
+    let inline_style = el
+        .get_attribute("style")
+        .map(|text| scratch.inline_styles.get_or_parse(text));
+    let inline_decls = inline_style.as_deref();
     let hints = presentational_declarations(doc, node_id);
 
     collection.candidate_selectors(doc, node_id, &mut scratch.candidates);
@@ -67,7 +123,7 @@ pub(crate) fn resolve_single_element(
         node_id,
         None,
         collection,
-        inline_decls.as_deref(),
+        inline_decls,
         Some(&hints),
         &scratch.candidates,
     );
@@ -89,27 +145,15 @@ pub(crate) fn resolve_single_element(
         &mut best,
     );
     let max_width_from_ua = cascaded_from_ua(&best, "max-width");
-    let cascaded = owned_declarations(best);
 
     let parent_id = doc.node(node_id).parent;
-    let parent_style = parent_id.and_then(|p| {
-        scratch
-            .styles
-            .get(&p)
-            .or_else(|| shared_styles.and_then(|s| s.get(&p)))
-    });
-    let root_style = root_element.and_then(|element| {
-        scratch
-            .styles
-            .get(&element)
-            .or_else(|| shared_styles.and_then(|s| s.get(&element)))
-    });
-    // Inline `style="..."` and presentational-hint declarations live in a
-    // per-element buffer whose memory could be reused by the next element, so
-    // they are excluded from the cache (both are rare); everything else lives
-    // in the immutable StyleCollection, where declaration addresses are stable.
     let is_modal = crate::state::is_modal(doc, node_id);
-    let cacheable = inline_decls.is_none() && hints.is_empty() && !is_modal;
+    // Inline declarations are memoised as immutable `Arc` payloads (`InlineStyleCache`), so
+    // unlike a per-element parse buffer they are stable and shareable for the whole pass:
+    // their *values* still enter the cache key, but they no longer disable caching.
+    // Presentational hints keep the exclusion: they are a per-element buffer.
+    let cacheable = hints.is_empty() && !is_modal;
+    let inline_values_in_key = inline_decls.is_some();
     let parent_key = parent_id
         .and_then(|parent| {
             scratch
@@ -119,11 +163,33 @@ pub(crate) fn resolve_single_element(
                 .or_else(|| shared_keys.and_then(|k| k.get(&parent).copied()))
         })
         .unwrap_or(0x9e37_79b9_7f4a_7c15);
-    let cache_key = style_cache_key(parent_key, &cascaded, max_width_from_ua);
-    if cacheable && let Some(cached) = scratch.style_cache.get(&cache_key) {
-        scratch.styles.insert(node_id, cached.clone());
-        scratch.style_keys.insert(node_id, cache_key);
-    } else {
+    // The key is derived from the cascade winners, so the cache can be consulted *before*
+    // materialising them: a hit never builds the owned declaration map (23.9 ms of 188 ms
+    // on a 28 k-element page) and never allocates a `String` per winning property.
+    let cache_key = cacheable
+        .then(|| style_cache_key(parent_key, &best, max_width_from_ua, inline_values_in_key));
+    let mut cached_hit = false;
+    if let Some(key) = cache_key
+        && let Some(cached) = scratch.style_cache.get(&key).cloned()
+    {
+        cached_hit = true;
+        scratch.styles.insert(node_id, cached);
+        scratch.style_keys.insert(node_id, key);
+    }
+    if !cached_hit {
+        let parent_style = parent_id.and_then(|p| {
+            scratch
+                .styles
+                .get(&p)
+                .or_else(|| shared_styles.and_then(|s| s.get(&p)))
+        });
+        let root_style = root_element.and_then(|element| {
+            scratch
+                .styles
+                .get(&element)
+                .or_else(|| shared_styles.and_then(|s| s.get(&element)))
+        });
+        let cascaded = owned_declarations(best);
         let mut computed =
             crate::properties::ComputedStyle::compute(&cascaded, parent_style, root_style);
         computed.max_width_from_ua = max_width_from_ua;
@@ -136,7 +202,7 @@ pub(crate) fn resolve_single_element(
                 root_style,
             ));
         }
-        if cacheable {
+        if let Some(cache_key) = cache_key {
             // Only repeated declaration sets are cached; unique elements pay a
             // cheap hash/counter instead of a full ComputedStyle clone, and the
             // miss path never clones (the computed value moves into `styles`).
@@ -145,9 +211,6 @@ pub(crate) fn resolve_single_element(
             if *seen >= 2 && scratch.style_cache.len() < 1024 {
                 scratch.style_cache.insert(cache_key, computed.clone());
             }
-        }
-        scratch.styles.insert(node_id, computed);
-        if cacheable {
             scratch.style_keys.insert(node_id, cache_key);
         } else {
             let mut hash = 0xcbf2_9ce4_8422_2325u64;
@@ -159,6 +222,7 @@ pub(crate) fn resolve_single_element(
                 .style_keys
                 .insert(node_id, u128::from(hash) << 64 | u128::from(hash ^ 0xa5a5));
         }
+        scratch.styles.insert(node_id, computed);
     }
 
     if check_pseudos {
