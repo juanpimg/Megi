@@ -154,9 +154,11 @@ def write_findings(ledger: list[dict[str, object]]) -> None:
         for entry in sorted(entries, key=lambda item: int(item["number"])):
             comment = " ".join(str(entry.get("closing_comment", "")).split())[:160]
             comment = comment.replace("|", "\\|")
+            number = entry["number"]
+            title = str(entry["title"]).replace("|", "\\|")
             lines.append(
-                f"| [#{entry['number']}](https://github.com/juanpimg/Megi/issues/{entry['number']}) "
-                f"| {area_of(entry)} | {str(entry['title']).replace('|', '\\|')} | {comment} |"
+                f"| [#{number}](https://github.com/juanpimg/Megi/issues/{number}) "
+                f"| {area_of(entry)} | {title} | {comment} |"
             )
         lines.append("")
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
