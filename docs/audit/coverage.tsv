@@ -31,7 +31,7 @@ Cargo.toml	80	manifest	F3	lead	2026-11-17	covered	#1317,#1320	manifest metadata 
 LICENSE	12	fixture	F1	lead	2026-11-17	covered		not code: license text
 LICENSE-APACHE	176	fixture	F1	lead	2026-11-17	covered		not code: license text
 LICENSE-MIT	23	fixture	F1	lead	2026-11-17	covered		not code: license text
-PROGRESS.md	248	docs	F3	jp-agent	2026-12-01	covered	#2245 user timing	regenerated with tools/update_progress.py after rebase
+PROGRESS.md	248	docs	F3	jp-agent	2026-12-01	covered	#2370 bidi/vertical	regenerated with tools/update_progress.py after rebase
 README.md	190	docs	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	depth inventory refresh and status numbers
 SECURITY.md	232	docs	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	
 cliff.toml	54	manifest	F3	lead	2026-11-17	covered	#1317,#1320	manifest metadata verified in the F3 pass
@@ -166,7 +166,7 @@ crates/browser/src/pages/tests.rs	121	src	F2	wave-max-mod	2026-11-19	covered	#ma
 crates/browser/src/pdf.rs	400	src	F2	feat-pdf-page-css	2026-11-25	covered	M5-PDF-PAGE	Re-read writer, geometry delegation and new @page test
 crates/browser/src/pdf/objects.rs	60	src	F2	feat-pdf-page-css	2026-11-25	covered	M5-PDF-PAGE	Re-read page parser and text writer after @page size/margin change
 crates/browser/src/pdf/page.rs	228	src	F2	feat-pdf-page-css	2026-11-25	covered	M5-PDF-PAGE	Re-read page parser and text writer after @page size/margin change
-crates/browser/src/pdf/text.rs	165	src	F2	feat-pdf-page-css	2026-11-25	covered	M5-PDF-PAGE	Re-read page parser and text writer after @page size/margin change
+crates/browser/src/pdf/text.rs	179	src	F2	jp-agent	2026-12-01	covered	#2370 bidi/vertical	Re-read page parser and text writer after @page size/margin change
 crates/browser/src/platform.rs	17	src	F2	antigravity	2026-11-30	covered	M5#5	native OS platform module exports; read in full and verified
 crates/browser/src/platform/clipboard.rs	297	src	F2	antigravity	2026-11-30	covered	M5#5	pure std OS clipboard bridge with 4 MiB cap and fallback; read in full and verified
 crates/browser/src/platform/dialogs.rs	465	src	F2	antigravity	2026-11-30	covered	M5#5	pure std OS file-picker and message dialog bridge with safe argv/env dispatch; read in full and verified
@@ -299,7 +299,7 @@ crates/css/src/calc/parser.rs	350	src	F2	jp-agent	2026-11-30	covered	#2321-#2381
 crates/css/src/calc/tests.rs	96	src	F2	wave3-css	2026-11-21	covered	#1669,#1739,#1835	re-read
 crates/css/src/cascade.rs	183	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	read during CI tools gate fix
 crates/css/src/cascade/chunk1.rs	196	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	read after presentational-hint changes
-crates/css/src/cascade/chunk1/presentational.rs	186	src	F2	jp	2026-12-01	covered	#2314	legacy table cellspacing/cellpadding presentational hints
+crates/css/src/cascade/chunk1/presentational.rs	250	src	F2	jp-agent	2026-12-01	covered	#2370 bidi/vertical	legacy table cellspacing/cellpadding presentational hints
 crates/css/src/cascade/chunk2.rs	467	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	read after presentational-hint changes
 crates/css/src/cascade/chunk2/nesting.rs	127	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	
 crates/css/src/cascade/chunk2/supports.rs	481	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	Read 195-line evaluator; TDD 6 tests green
@@ -393,7 +393,7 @@ crates/css/src/tokenizer/chunk3.rs	9	src	F2	wave-max-mod	2026-11-19	covered	#max
 crates/css/src/transform.rs	451	src	F2	jp-agent	2026-11-30	covered	#2330/#2340/#2367/#2376	final formatted state, gates green
 crates/css/src/transform_origin.rs	97	src	F2	juanpimg	2026-11-20	covered	#1933,#1934	CSS transform-origin module from PR 2052
 crates/css/src/user_agent.rs	28	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/css/src/user_agent/chunk1.rs	443	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	read during WebGL usage flags integration
+crates/css/src/user_agent/chunk1.rs	443	src	F2	jp-agent	2026-12-01	covered	#2370 bidi/vertical	read during WebGL usage flags integration
 crates/css/src/user_agent/chunk2.rs	269	src	F2	lead	2026-11-26	covered	REMOTE-GATES-46	re-read after min-width assertion change; test verified (1 passed)
 crates/css/tests/animation_inheritance.rs	79	test	F1	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	
 crates/css/tests/animation_transform.rs	68	test	F1	jp-agent	2026-11-30	covered	#2330/#2340/#2367/#2376	
@@ -443,8 +443,8 @@ crates/css/tests/transform.rs	309	test	F1	jp-agent	2026-11-30	covered	#2321-#238
 crates/css/tests/typography_props.rs	120	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/display/Cargo.toml	17	manifest	F3	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/display/src/hit_test.rs	336	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
-crates/display/src/lib.rs	476	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/display/src/scale.rs	345	src	F2	juanpimg	2026-11-26	covered	PR-2313-DPR	read full file; DPR raster boundary integration
+crates/display/src/lib.rs	492	src	F2	jp-agent	2026-12-01	covered	#2370 bidi/vertical	final formatted state, gates green
+crates/display/src/scale.rs	370	src	F2	jp-agent	2026-12-01	covered	#2370 bidi/vertical	read full file; DPR raster boundary integration
 crates/display/src/scale/dpr_raster_scale_tests.rs	247	src	F2	juanpimg	2026-11-26	covered	PR-2313-DPR	read full file; DPR raster boundary integration
 crates/display/src/shadow_bounds_tests.rs	47	src	F2	jp	2026-11-25	covered	#2143,#1716	
 crates/display/tests/contract.rs	16	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -1220,7 +1220,7 @@ crates/paint/src/painter/images.rs	127	src	F2	wave-max-mod	2026-11-25	covered	#2
 crates/paint/src/painter/inline.rs	375	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
 crates/paint/src/painter/parallel.rs	121	src	F2	antigravity	2026-11-30	covered		
 crates/paint/src/painter/stacking.rs	282	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	re-read after inline-block/img positioning fixes; golden regenerated
-crates/paint/src/painter/text.rs	456	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	unit-test resources initializer; re-read after change
+crates/paint/src/painter/text.rs	488	src	F2	jp-agent	2026-12-01	covered	#2370 bidi/vertical	unit-test resources initializer; re-read after change
 crates/paint/src/style.rs	203	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/paint/tests/background_geometry/color_clip.rs	88	test	F1	wave1	2026-11-25	covered	#2296	read at creation; pixel assertions for background-clip colour
 crates/paint/tests/background_geometry/common.rs	149	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -1228,6 +1228,7 @@ crates/paint/tests/background_geometry/layers.rs	204	test	F1	wave-max-mod	2026-1
 crates/paint/tests/background_geometry/main.rs	8	test	F1	wave1	2026-11-25	covered	#2296	re-read after registering colour_clip test module
 crates/paint/tests/background_geometry/tiling.rs	174	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/paint/tests/background_images.rs	388	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/paint/tests/bidi.rs	70	test	F1	jp-agent	2026-12-01	covered	#2370 bidi/vertical	
 crates/paint/tests/box_shadow_clip.rs	140	test	F1	jp-agent	2026-12-01	covered	#2332 mask gradients	read during flex/table layout defect merge
 crates/paint/tests/clipping.rs	488	test	F1	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	re-read after regression test moved to its own file
 crates/paint/tests/color4.rs	115	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -1264,7 +1265,7 @@ crates/paint/tests/robustness.rs	241	test	F1	wave-max-mod	2026-11-19	covered	#ma
 crates/paint/tests/stacking_order.rs	332	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/paint/tests/text_mask_per_pass.rs	168	test	F1	wave-max-mod	2026-11-25	covered	#2296	concurrent per-pass budget regression test; read at creation
 crates/paint/tests/transform.rs	59	test	F1	juanpimg	2026-11-20	covered	#1933,#1934	paint transform tests from PR 2052
-crates/paint/tests/writing_mode.rs	39	test	F1	wm-merge	2026-11-21	covered	#upstream	re-read after main merge
+crates/paint/tests/writing_mode.rs	72	test	F1	jp-agent	2026-12-01	covered	#2370 bidi/vertical	re-read after main merge
 crates/raster/Cargo.toml	16	manifest	F3	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/raster/src/deflate.rs	45	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/raster/src/deflate/lz77.rs	266	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -1284,7 +1285,7 @@ crates/raster/src/rasterizer/blur/filters.rs	283	src	F2	wave-max-mod	2026-11-19	
 crates/raster/src/rasterizer/config.rs	77	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
 crates/raster/src/rasterizer/dispatch.rs	91	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
 crates/raster/src/rasterizer/dispatch/budget.rs	209	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/raster/src/rasterizer/dispatch/entry.rs	348	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/raster/src/rasterizer/dispatch/entry.rs	385	src	F2	jp-agent	2026-12-01	covered	#2370 bidi/vertical	final formatted state, gates green
 crates/raster/src/rasterizer/dispatch/parallel.rs	176	src	F2	antigravity	2026-11-30	covered		
 crates/raster/src/rasterizer/gradients.rs	11	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/raster/src/rasterizer/gradients/color.rs	124	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -1296,7 +1297,7 @@ crates/raster/src/rasterizer/pixmap/borders.rs	317	src	F2	wave-max-mod	2026-11-1
 crates/raster/src/rasterizer/pixmap/buffer.rs	247	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/raster/src/rasterizer/pixmap/clip.rs	157	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/raster/src/rasterizer/pixmap/image.rs	146	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/raster/src/rasterizer/pixmap/text.rs	317	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/raster/src/rasterizer/pixmap/text.rs	460	src	F2	jp-agent	2026-12-01	covered	#2370 bidi/vertical	final formatted state, gates green
 crates/raster/src/rasterizer/shapes.rs	10	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/raster/src/rasterizer/shapes/draw.rs	361	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	final formatted state, gates green
 crates/raster/src/rasterizer/shapes/geometry.rs	317	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green

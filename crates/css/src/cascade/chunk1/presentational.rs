@@ -49,6 +49,16 @@ pub(crate) fn presentational_declarations(doc: &Document, node_id: NodeId) -> Ve
         let css = format!("width: {css_value}");
         declarations.extend(crate::parser::parse_list_of_declarations(&css));
     }
+    // WHATWG HTML §3.2.6.5/§15.3: `dir=auto` (and `<bdi>` without `dir`) take the
+    // direction of the first strong character in their text content. The UA sheet
+    // already maps literal `dir=ltr|rtl`; `auto` needs the rendered text.
+    let dir_attribute = element.get_attribute("dir").map(str::trim);
+    let auto = dir_attribute.is_some_and(|value| value.eq_ignore_ascii_case("auto"))
+        || (element.local_name == "bdi" && dir_attribute.is_none());
+    if auto && let Some(direction) = auto_direction(doc, node_id) {
+        let css = format!("direction: {direction}");
+        declarations.extend(crate::parser::parse_list_of_declarations(&css));
+    }
     // WHATWG HTML §15.2.3: `cellspacing` maps to `border-spacing` on the table box.
     if element.local_name == "table"
         && let Some(value) = element.get_attribute("cellspacing")
@@ -69,6 +79,60 @@ pub(crate) fn presentational_declarations(doc: &Document, node_id: NodeId) -> Ve
         ));
     }
     declarations
+}
+
+/// HTML §3.2.6.5: direction of the first strong character in `node_id`'s content.
+///
+/// Subtrees that set their own `dir`, `<bdi>` elements and non-rendered or foreign
+/// content (script/style/template/textarea/svg/math) do not contribute, matching the
+/// "auto" directionality algorithm.
+fn auto_direction(doc: &Document, node_id: NodeId) -> Option<&'static str> {
+    let mut stack: Vec<NodeId> = doc.children(node_id).collect();
+    stack.reverse();
+    while let Some(id) = stack.pop() {
+        let Some(node) = doc.try_node(id) else {
+            continue;
+        };
+        if let Some(text) = node.as_text() {
+            if let Some(direction) = text.chars().find_map(strong_direction) {
+                return Some(direction);
+            }
+            continue;
+        }
+        let Some(element) = node.as_element() else {
+            continue;
+        };
+        let name = element.local_name.as_str();
+        let skip = element.get_attribute("dir").is_some()
+            || matches!(
+                name,
+                "bdi" | "script" | "style" | "template" | "textarea" | "svg" | "math"
+            );
+        if skip {
+            continue;
+        }
+        let children: Vec<NodeId> = doc.children(id).collect();
+        for child in children.into_iter().rev() {
+            stack.push(child);
+        }
+    }
+    None
+}
+
+/// UAX #9 strong classes `R`/`AL` (RTL) and `L` (LTR); digits and marks are skipped.
+fn strong_direction(ch: char) -> Option<&'static str> {
+    let code = ch as u32;
+    let arabic_digit = matches!(code, 0x0660..=0x0669 | 0x06F0..=0x06F9);
+    if !arabic_digit
+        && ch.is_alphabetic()
+        && matches!(code, 0x0590..=0x08FF | 0xFB1D..=0xFDFF | 0xFE70..=0xFEFF)
+    {
+        return Some("rtl");
+    }
+    if ch.is_alphabetic() {
+        return Some("ltr");
+    }
+    None
 }
 
 /// Accepts the legacy length forms of `width` (a number of pixels or a percentage).

@@ -37,3 +37,36 @@ fn vertical_rl_stacks_glyphs_down_the_column() {
         "glyphs must be stacked vertically (rows {ink_rows:?})"
     );
 }
+
+#[test]
+fn latin_glyphs_rotate_clockwise_in_vertical_flow() {
+    // CSS Writing Modes 3 §3: with `text-orientation: mixed` (the initial value)
+    // Latin glyphs are rotated 90° clockwise instead of being drawn upright.
+    // A narrow upright glyph such as `l` becomes an ink box that is clearly
+    // wider than it is tall once rotated.
+    let pixmap = render(
+        "<!doctype html><html><body style=\"margin:0\">\
+         <div style=\"width:80px;height:200px;background:white;color:black;font-size:64px;\
+         writing-mode:vertical-rl\">l</div></body></html>",
+        100,
+        260,
+    );
+    let mut ink = (u32::MAX, u32::MAX, 0u32, 0u32);
+    for y in 0..260 {
+        for x in 0..100 {
+            if pixmap.pixel(x, y) == Color::BLACK {
+                ink.0 = ink.0.min(x);
+                ink.1 = ink.1.min(y);
+                ink.2 = ink.2.max(x);
+                ink.3 = ink.3.max(y);
+            }
+        }
+    }
+    assert!(ink.2 > ink.0 && ink.3 > ink.1, "no text ink at all");
+    let width = ink.2 - ink.0 + 1;
+    let height = ink.3 - ink.1 + 1;
+    assert!(
+        width > height,
+        "rotated Latin ink must be wider than tall (got {width}x{height})"
+    );
+}

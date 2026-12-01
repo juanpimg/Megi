@@ -44,6 +44,20 @@ fn collect(item: &DisplayItem, depth: u8, out: &mut Vec<PdfTextRun>) {
             baseline_y: rect.y + baseline,
             font_size: *font_size,
         }),
+        // Vertical writing modes emit one rotated glyph per cell (CSS Writing
+        // Modes 3 §3); the PDF text layer keeps them as separate runs.
+        DisplayItem::RotatedText {
+            text,
+            rect,
+            baseline,
+            font_size,
+            ..
+        } => out.push(PdfTextRun {
+            text: text.clone(),
+            x: rect.x,
+            baseline_y: rect.y + baseline,
+            font_size: *font_size,
+        }),
         DisplayItem::EffectGroup { items, .. } if depth < MAX_GROUP_DEPTH => {
             for child in items {
                 collect(child, depth + 1, out);

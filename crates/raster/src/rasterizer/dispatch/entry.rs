@@ -241,6 +241,43 @@ pub(crate) fn paint_items(
                     );
                 }
             }
+            DisplayItem::RotatedText {
+                text,
+                rect,
+                color,
+                font_size,
+                font_family,
+                font_weight,
+                font_italic,
+                advance,
+                baseline,
+                letter_spacing,
+                word_spacing,
+            } => {
+                let rendered = pixmap.draw_rotated_text_cached(
+                    cache,
+                    font_database,
+                    text,
+                    shift(*rect, dx, dy),
+                    *color,
+                    *font_size,
+                    font_family,
+                    *font_weight,
+                    *font_italic,
+                    *baseline,
+                    *letter_spacing,
+                    *word_spacing,
+                );
+                if !rendered {
+                    pixmap.draw_text_run_fallback(
+                        text,
+                        shift(*rect, dx, dy),
+                        *color,
+                        *font_size,
+                        *advance,
+                    );
+                }
+            }
             DisplayItem::TextShadow {
                 text,
                 rect,

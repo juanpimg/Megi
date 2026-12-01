@@ -110,19 +110,38 @@ pub(super) fn paint_text_run(
                 layout_box.dimensions.content.width,
                 font_size,
             );
-            list.push(DisplayItem::Text {
-                text: ch.to_string(),
-                rect,
-                color,
-                font_size,
-                font_family: font_family.clone(),
-                font_weight,
-                font_italic,
-                advance: font_size,
-                baseline,
-                letter_spacing,
-                word_spacing,
-            });
+            let glyph = ch.to_string();
+            if crate::painter::text::is_upright_in_vertical(ch) {
+                list.push(DisplayItem::Text {
+                    text: glyph,
+                    rect,
+                    color,
+                    font_size,
+                    font_family: font_family.clone(),
+                    font_weight,
+                    font_italic,
+                    advance: font_size,
+                    baseline,
+                    letter_spacing,
+                    word_spacing,
+                });
+            } else {
+                // CSS Writing Modes 3 §3: Latin/symbol glyphs are rotated 90° clockwise
+                // in a vertical flow; CJK keeps its upright orientation.
+                list.push(DisplayItem::RotatedText {
+                    text: glyph,
+                    rect,
+                    color,
+                    font_size,
+                    font_family: font_family.clone(),
+                    font_weight,
+                    font_italic,
+                    advance: font_size,
+                    baseline,
+                    letter_spacing,
+                    word_spacing,
+                });
+            }
         }
         return;
     }
@@ -413,6 +432,19 @@ pub(super) fn paint_marker(
             list.push(DisplayItem::Marker { rect, color, kind });
         }
     }
+}
+
+/// `true` for characters that stay upright in `writing-mode: vertical-*`
+/// (CJK ideographs, kana, Hangul, fullwidth forms and whitespace).
+pub(crate) fn is_upright_in_vertical(character: char) -> bool {
+    matches!(
+        character,
+        '\u{2E80}'..='\u{9FFF}'
+            | '\u{AC00}'..='\u{D7AF}'
+            | '\u{F900}'..='\u{FAFF}'
+            | '\u{FE30}'..='\u{FE4F}'
+            | '\u{FF00}'..='\u{FFEF}'
+    ) || character.is_whitespace()
 }
 
 #[cfg(test)]
