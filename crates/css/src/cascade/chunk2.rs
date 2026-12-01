@@ -347,6 +347,24 @@ impl StyleCollection {
         self.index.collect_candidates(doc, node_id, out);
     }
 
+    /// Selects the pseudo-element candidates that may apply to `node_id` into `out`.
+    ///
+    /// Falls back to the element candidate list when the index is stale (the public `rules`
+    /// vector was mutated directly): that list is a superset of the pseudo ones, so the result
+    /// stays correct, just slower.
+    pub(crate) fn pseudo_candidate_selectors(
+        &self,
+        doc: &Document,
+        node_id: NodeId,
+        out: &mut Vec<Candidate>,
+    ) {
+        if self.index.indexed_rules != self.rules.len() || !self.has_pseudo_rules {
+            self.candidate_selectors(doc, node_id, out);
+            return;
+        }
+        self.index.collect_pseudo_candidates(doc, node_id, out);
+    }
+
     /// Parses and adds CSS text to the collection with the given origin.
     pub fn add_css(&mut self, css_text: &str, origin: Origin) {
         let stylesheet = crate::parser::parse_stylesheet(css_text);
