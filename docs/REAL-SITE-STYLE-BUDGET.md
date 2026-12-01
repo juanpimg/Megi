@@ -280,6 +280,13 @@ Las cifras de este apartado son de otra ventana de red que las de
 «Webfonts en oleadas acotadas», y no son intercambiables: aquí se pidió todo
 de golpe y el lote se comportó como secuencial.
 
+> **Nota (2026-12-01)**: este A/B quedó superado por `262d8a9c`, la
+> planificación por oleadas de 12 caras que sí se fusionó y mejoró `fonts` de
+> 818,9 a 479,9 ms en `www.rust-lang.org` y de 919,7 a 465,8 ms en
+> `blog.rust-lang.org`. La conclusión «paralelizar conexiones no sirve» era
+> específica de pedir las 45 a la vez en esta ventana de red, no del lote
+> acotado con reutilización de conexiones inactivas.
+
 
 ## Webfonts en oleadas acotadas (aplicado)
 

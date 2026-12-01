@@ -289,3 +289,32 @@ fn a_wave_never_registers_beyond_the_page_byte_budget() {
         "every face over the page budget must warn: {warnings:?}"
     );
 }
+
+#[test]
+fn forty_five_faces_do_not_pay_forty_five_serial_ttfbs() {
+    // Same shape as www.rust-lang.org / blog.rust-lang.org: 45 faces, ~190 ms TTFB.
+    // The wave schedule must turn 45 serial waits into ~4 waves; the exact wall time
+    // depends on the host, so the assertion is half of the serial lower bound.
+    const FACES: usize = 45;
+    let server = LatencyServer::start(bodies(FACES, &fixture("OpenSans-Regular-latin.woff2")));
+    let faces: Vec<(Url, FontFaceRule)> = (0..FACES).map(|i| face(i, server.port)).collect();
+    let mut loader = ResourceLoader::new();
+    let mut warnings = Vec::new();
+
+    let started = Instant::now();
+    let loaded = megi_render::webfonts::load_webfonts(&faces, &mut loader, false, &mut warnings);
+    let elapsed = started.elapsed();
+
+    assert_eq!(loaded.loaded, FACES, "warnings: {warnings:?}");
+    assert_eq!(loaded.failed, 0, "warnings: {warnings:?}");
+    assert!(
+        server.peak() >= 4 && server.peak() <= megi_net::MAX_BATCH_CONCURRENCY,
+        "one bounded wave schedule, peak in flight {}",
+        server.peak()
+    );
+    assert!(
+        elapsed < LATENCY * (FACES as u32 / 2),
+        "45 serial TTFBs would take {:?}; the wave took {elapsed:?}",
+        LATENCY * FACES as u32
+    );
+}

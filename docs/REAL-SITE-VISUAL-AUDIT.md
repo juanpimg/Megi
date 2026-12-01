@@ -309,7 +309,7 @@ Lectura honesta de la tabla:
   presupuesto no se agota, no hay layout provisional y solo cambia el ruido de
   medida del host.
 
-### 4. Fuentes web: una petición por cara, en serie, con tope de 8 MiB
+### 4. Fuentes web: de una petición por cara en serie a oleadas acotadas
 
 `crates/render/src/webfonts.rs:204` recorre las caras con un `for` y llama a
 `loader.load_checked(&url, true)` (línea 272) **una vez por cara**, esperando cada
@@ -321,6 +321,28 @@ desde este host (`curl` a los `woff2` de `blog.rust-lang.org`: `time_appconnect`
 7732 ms en `rust_blog` — el 80 % del render de esas dos páginas. Además el tope de
 8 MiB por fuente descarta `NotoSans-Japanese` de `iana_tld` (9586480 B), y en
 `inter_fonts` las 42 caras (5,8 MB) cuestan 1929 ms.
+
+**Actualización (2026-12-01)**: corregido en `262d8a9c`. `crates/render/src/webfonts_fetch.rs`
+planifica todos los candidatos `src` y pide **oleadas de hasta 12 caras** por
+`ResourceLoader::load_many_checked`; el registro sigue recorriendo las caras en
+orden de declaración, así que el PNG no depende del orden de llegada. Medición
+del commit (release, 1024×768, mediana de cinco pasadas): `www.rust-lang.org`
+`fonts` 818,9 → 479,9 ms (×1,71) y `blog.rust-lang.org` 919,7 → 465,8 ms
+(×1,97), con `fonts_loaded`/`font_bytes`/md5 idénticos. El tope por fuente pasa
+a 16 MiB (mitad del presupuesto de página de 32 MiB), así que
+`NotoSans-Japanese` ya entra.
+
+La medición local reproducible está en
+`crates/render/tests/webfont_batch_tests.rs`: servidor HTTP en `127.0.0.1` con
+120 ms de latencia por respuesta; 8 caras cargan en una oleada (pico ≥4, menos
+de la mitad de la latencia serial), 45 caras —el caso de rust-lang— terminan en
+menos de la mitad del coste serial, 20 caras nunca superan
+`MAX_BATCH_CONCURRENCY=12`, los fallos avisan en orden de declaración y una cara
+de 9,6 MB ya se registra. `cargo test -p megi-render --test webfont_batch_tests`
+→ **6 passed**. La nota antigua de
+[`REAL-SITE-STYLE-BUDGET.md`](REAL-SITE-STYLE-BUDGET.md) que describe el
+prefetch de 45 URLs como neutral se refiere a otro experimento (pedir todo de
+golpe, 8,62 s); no invalida la planificación por oleadas.
 
 ### 5. JS incompleto: contenido oculto u hojas de estilo recortadas
 

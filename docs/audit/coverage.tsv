@@ -1489,7 +1489,7 @@ crates/render/tests/sw_offline_tests.rs	57	test	F1	lead	2026-11-25	covered	M4#6 
 crates/render/tests/text_overflow_tests.rs	124	test	F1	juanpimg	2026-11-20	covered	#1929	text-overflow test files from PR 2053 merged into main
 crates/render/tests/tla_tests.rs	49	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/tests/wasm_min_tests.rs	70	test	F1	antigravity	2026-11-30	covered		
-crates/render/tests/webfont_batch_tests.rs	291	test	F1	jp-agent	2026-12-01	covered	#2332 mask gradients	
+crates/render/tests/webfont_batch_tests.rs	320	test	F1	jp-agent	2026-12-01	covered	#2332 mask gradients	
 crates/render/tests/webfont_status_tests.rs	51	test	F1	jp-agent	2026-12-01	covered	#2332 mask gradients	Integration test: HTTP 404 webfont body must be rejected with a status warning before WOFF2 decoding
 crates/render/tests/webfont_tests.rs	184	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/tests/webgl_tests.rs	36	test	F1	lead	2026-11-27	covered	ENGINE-IFRAME-SCALE	read during engine iframe/WebGL scale merge review
@@ -1626,8 +1626,8 @@ docs/GETTING-STARTED.md	99	docs	F3	wave-max-mod	2026-11-19	covered	#modular-docs
 docs/ISOLATION-STRATEGY.md	51	docs	F3	auto-round-03	2026-11-24	covered	M0/M1/F1	ADR-004 phased per-site isolation strategy doc from main
 docs/JAVASCRIPT-STRATEGY.md	259	docs	F3	wave-max-mod	2026-11-19	covered	#modular-docs	documentation aligned
 docs/PERFORMANCE.md	530	docs	F3	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	documentation aligned
-docs/REAL-SITE-STYLE-BUDGET.md	351	docs	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	cascade selector vs compute breakdown
-docs/REAL-SITE-VISUAL-AUDIT.md	359	docs	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	text-decoration metrics and real-site visual audit, read line by line
+docs/REAL-SITE-STYLE-BUDGET.md	358	docs	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	cascade selector vs compute breakdown
+docs/REAL-SITE-VISUAL-AUDIT.md	381	docs	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	text-decoration metrics and real-site visual audit, read line by line
 docs/RELEASE.md	45	docs	F3	wave-max-mod	2026-11-19	covered	#modular-docs	documentation aligned
 docs/ROADMAP.md	6	docs	F3	wave-max-mod	2026-11-19	covered	#modular-docs	documentation aligned
 docs/SHOWCASE.md	70	docs	F3	wave-max-mod	2026-11-19	covered	#modular-docs	documentation aligned
