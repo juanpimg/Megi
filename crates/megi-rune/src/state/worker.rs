@@ -274,6 +274,9 @@ impl NavSender {
 pub(crate) fn spawn_worker(results: Sender<NavResult>, requests: Receiver<NavRequest>) {
     thread::Builder::new()
         .name("megi-render".to_owned())
+        // The engine's layout/JS recursion needs more than the 2 MiB default
+        // thread stack (megi-js tests run with 64 MiB for the same reason).
+        .stack_size(64 * 1024 * 1024)
         .spawn(move || {
             let mut views: HashMap<u64, WebView> = HashMap::new();
             while let Ok(req) = requests.recv() {
