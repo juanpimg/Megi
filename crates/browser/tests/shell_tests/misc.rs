@@ -14,7 +14,7 @@ fn headless_reader_mode_is_deterministic_and_clean() {
     let first = temp_path("r221-reader-a.png");
     let second = temp_path("r221-reader-b.png");
     let run = |path: &PathBuf| {
-        std::process::Command::new(env!("CARGO_BIN_EXE_megi"))
+        std::process::Command::new(env!("CARGO_BIN_EXE_megi-native"))
             .arg(&fixture)
             .args(["--reader", "--screenshot"])
             .arg(path)
@@ -147,7 +147,7 @@ fn headless_active_tab_selects_the_requested_tab() {
     let out = dir.join("shot.png");
     let first = "data:text/html,<body style='margin:0;background:rgb(255,0,0)'>first</body>";
     let second = "data:text/html,<body style='margin:0;background:rgb(0,0,255)'>second</body>";
-    let status = std::process::Command::new(env!("CARGO_BIN_EXE_megi"))
+    let status = std::process::Command::new(env!("CARGO_BIN_EXE_megi-native"))
         .arg("--screenshot")
         .arg(&out)
         .arg("--width")

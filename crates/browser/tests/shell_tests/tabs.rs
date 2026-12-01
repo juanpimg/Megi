@@ -21,7 +21,7 @@ fn screenshot_with_tabs_renders_the_active_first_tab() {
     let second = "data:text/html,%3Ch1%3ESecond%20tab%3C%2Fh1%3E";
     let tabs_png = temp_path("tabs-active.png");
     let direct_png = temp_path("tabs-direct.png");
-    let tabs_run = std::process::Command::new(env!("CARGO_BIN_EXE_megi"))
+    let tabs_run = std::process::Command::new(env!("CARGO_BIN_EXE_megi-native"))
         .args([
             first,
             "--tabs",
@@ -36,7 +36,7 @@ fn screenshot_with_tabs_renders_the_active_first_tab() {
         .status()
         .expect("shell binary runs");
     assert!(tabs_run.success());
-    let direct_run = std::process::Command::new(env!("CARGO_BIN_EXE_megi"))
+    let direct_run = std::process::Command::new(env!("CARGO_BIN_EXE_megi-native"))
         .args([
             first,
             "--screenshot",
@@ -175,7 +175,7 @@ fn cli_chrome_flag_is_accepted_for_screenshots() {
     let plain = temp_path("cli-plain.png");
     let chromed = temp_path("cli-chrome.png");
     let run = |args: &[&str], path: &PathBuf| {
-        std::process::Command::new(env!("CARGO_BIN_EXE_megi"))
+        std::process::Command::new(env!("CARGO_BIN_EXE_megi-native"))
             .arg(&fixture)
             .args(args)
             .arg("--screenshot")
@@ -376,7 +376,7 @@ fn ipc_render_renders_the_selected_tab_from_the_process_backend() {
     let process_png = temp_path("tabs-ipc.png");
     let direct_png = temp_path("tabs-ipc-direct.png");
 
-    let process_run = std::process::Command::new(env!("CARGO_BIN_EXE_megi"))
+    let process_run = std::process::Command::new(env!("CARGO_BIN_EXE_megi-native"))
         .args([
             first,
             "--tabs",
@@ -394,7 +394,7 @@ fn ipc_render_renders_the_selected_tab_from_the_process_backend() {
         .status()
         .expect("shell binary runs");
     assert!(process_run.success(), "process render must succeed");
-    let direct_run = std::process::Command::new(env!("CARGO_BIN_EXE_megi"))
+    let direct_run = std::process::Command::new(env!("CARGO_BIN_EXE_megi-native"))
         .args([
             second,
             "--screenshot",
@@ -423,7 +423,7 @@ fn ipc_render_renders_the_selected_tab_from_the_process_backend() {
 fn ipc_render_rejects_flags_that_need_the_in_process_renderer() {
     // The process backend cannot compose chrome/find overlays (they need the parent's
     // display list); it must say so instead of silently returning a different image.
-    let output = std::process::Command::new(env!("CARGO_BIN_EXE_megi"))
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_megi-native"))
         .args([
             "data:text/html,%3Ch1%3Ehi%3C%2Fh1%3E",
             "--screenshot",

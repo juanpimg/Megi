@@ -22,7 +22,7 @@ fn request(generation: u64, url: &str) -> IpcRenderRequest {
 
 #[test]
 fn real_child_renders_multiple_sites_and_recovers_after_kill() {
-    let executable = env!("CARGO_BIN_EXE_megi");
+    let executable = env!("CARGO_BIN_EXE_megi-native");
     let mut renderer = ProcessRenderer::spawn_with_executable(std::path::Path::new(executable))
         .expect("spawn renderer child");
     assert!(renderer.is_alive(), "child must start alive");
@@ -58,7 +58,7 @@ fn real_child_renders_multiple_sites_and_recovers_after_kill() {
 fn real_child_reports_script_navigation_over_ipc() {
     // #2392: a `location.href=` assignment made by the child's realm must reach the
     // parent as a wire action; before this fix the field did not exist on the response.
-    let executable = std::path::Path::new(env!("CARGO_BIN_EXE_megi"));
+    let executable = std::path::Path::new(env!("CARGO_BIN_EXE_megi-native"));
     let mut renderer = ProcessRenderer::spawn_with_executable(executable).expect("spawn renderer");
     let mut req = request(
         1,
@@ -112,7 +112,7 @@ fn real_pool_isolates_distinct_sites_and_recovers_a_killed_child() {
     // F7-ISOLATION E2E: two "tabs" on distinct sites get distinct real OS processes;
     // a same-site tab reuses its process; killing a child is detected and the next
     // render recovers with a fresh process and a real frame.
-    let executable = std::path::Path::new(env!("CARGO_BIN_EXE_megi"));
+    let executable = std::path::Path::new(env!("CARGO_BIN_EXE_megi-native"));
     let mut pool = ProcessRenderPool::with_executable(4, Some(executable.to_path_buf()));
 
     let site_a = "https://site-a.test/";

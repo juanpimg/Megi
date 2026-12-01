@@ -104,7 +104,7 @@ fn render_errors_are_typed() {
 #[test]
 fn cli_binary_renders_headless_without_a_display() {
     let path = temp_path("cli.png");
-    let command = std::process::Command::new(env!("CARGO_BIN_EXE_megi"))
+    let command = std::process::Command::new(env!("CARGO_BIN_EXE_megi-native"))
         .arg(fixture_url())
         .args(["--screenshot", path.to_str().expect("utf-8 path")])
         .args(["--width", "300", "--height", "180", "--title", "CI"])
@@ -123,7 +123,7 @@ fn cli_binary_renders_headless_without_a_display() {
 
 #[test]
 fn cli_help_exits_successfully() {
-    let output = std::process::Command::new(env!("CARGO_BIN_EXE_megi"))
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_megi-native"))
         .arg("--help")
         .output()
         .expect("run megi --help");
@@ -263,7 +263,7 @@ fn window_mode_errors_clearly_without_window_feature() {
         "expected ShellError::Window mentioning window feature, got {err:?}"
     );
 
-    let output = std::process::Command::new(env!("CARGO_BIN_EXE_megi"))
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_megi-native"))
         .args(["data:text/html,<p>hi</p>", "--window"])
         .output()
         .expect("run megi --window");

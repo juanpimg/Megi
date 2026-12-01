@@ -29,7 +29,7 @@ fn headless_chrome_context_menu_is_deterministic() {
     let first = temp_path("r182-menu-a.png");
     let second = temp_path("r182-menu-b.png");
     let run = |path: &PathBuf| {
-        std::process::Command::new(env!("CARGO_BIN_EXE_megi"))
+        std::process::Command::new(env!("CARGO_BIN_EXE_megi-native"))
             .arg(&fixture)
             .args(["--chrome", "--chrome-menu", "--screenshot"])
             .arg(path)
@@ -125,7 +125,7 @@ fn headless_directory_screenshot_cli_writes_a_valid_png() {
     std::fs::create_dir_all(&dir).expect("mkdir");
     std::fs::write(dir.join("report.txt"), "data").expect("write");
     let png = temp_path("dir-cli.png");
-    let status = std::process::Command::new(env!("CARGO_BIN_EXE_megi"))
+    let status = std::process::Command::new(env!("CARGO_BIN_EXE_megi-native"))
         .arg(format!("file://{}", dir.display()))
         .arg("--screenshot")
         .arg(&png)

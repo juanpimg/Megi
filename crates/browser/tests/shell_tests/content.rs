@@ -5,7 +5,7 @@ fn headless_about_history_page_is_deterministic() {
     let first = temp_path("r197-history-a.png");
     let second = temp_path("r197-history-b.png");
     let run = |path: &PathBuf| {
-        std::process::Command::new(env!("CARGO_BIN_EXE_megi"))
+        std::process::Command::new(env!("CARGO_BIN_EXE_megi-native"))
             .arg("about:history")
             .args(["--chrome", "--screenshot"])
             .arg(path)

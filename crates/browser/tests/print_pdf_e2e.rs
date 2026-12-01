@@ -30,7 +30,7 @@ fn pdf_path(stem: &str) -> PathBuf {
 }
 
 fn print_once(path: &Path) -> (String, Vec<u8>) {
-    let output = Command::new(env!("CARGO_BIN_EXE_megi"))
+    let output = Command::new(env!("CARGO_BIN_EXE_megi-native"))
         .arg("data:text/html,<h1>Megi PDF</h1>")
         .args(["--width", "800", "--height", "600", "--print-to-pdf"])
         .arg(path)

@@ -42,7 +42,7 @@ fn screenshot_with_zoom_renders_at_the_zoomed_css_size() {
     let zoom_one = temp_path("zoom1.png");
     let zoom_two = temp_path("zoom2.png");
     let run = |zoom: &str, path: &PathBuf| {
-        std::process::Command::new(env!("CARGO_BIN_EXE_megi"))
+        std::process::Command::new(env!("CARGO_BIN_EXE_megi-native"))
             .arg(&fixture)
             .arg("--screenshot")
             .arg(path)
@@ -141,7 +141,7 @@ fn ipc_render_forwards_time_ms_to_child_process() {
     .expect("write anim fixture");
 
     let pixel_at_25 = |time_ms: &str, out: &PathBuf| -> [u8; 4] {
-        let status = std::process::Command::new(env!("CARGO_BIN_EXE_megi"))
+        let status = std::process::Command::new(env!("CARGO_BIN_EXE_megi-native"))
             .arg(&html_path)
             .arg("--screenshot")
             .arg(out)

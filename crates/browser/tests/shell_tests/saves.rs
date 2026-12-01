@@ -17,7 +17,7 @@ fn cli_save_html_and_png_flags_write_explicit_files() {
     let screenshot = dir.join("shot.png");
     let png = dir.join("saved.png");
     let html = dir.join("saved.html");
-    let status = std::process::Command::new(env!("CARGO_BIN_EXE_megi"))
+    let status = std::process::Command::new(env!("CARGO_BIN_EXE_megi-native"))
         .args([
             "data:text/html,%3Ctitle%3ESave%20Me%3C%2Ftitle%3E%3Ch1%3Ehi%3C%2Fh1%3E",
             "--screenshot",
@@ -50,7 +50,7 @@ fn headless_never_writes_a_session_file() {
     let dir = std::env::temp_dir().join(format!("megi-session-headless-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("mkdir");
-    let status = std::process::Command::new(env!("CARGO_BIN_EXE_megi"))
+    let status = std::process::Command::new(env!("CARGO_BIN_EXE_megi-native"))
         .args([
             "data:text/html,<h1>no session</h1>",
             "--screenshot",
@@ -109,7 +109,7 @@ fn headless_chrome_is_deterministic_and_page_goldens_stay_intact() {
     let fixture =
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/render/basic.html");
     let run = |extra: &[&str], path: &PathBuf| {
-        std::process::Command::new(env!("CARGO_BIN_EXE_megi"))
+        std::process::Command::new(env!("CARGO_BIN_EXE_megi-native"))
             .arg(&fixture)
             .args(extra)
             .arg("--screenshot")

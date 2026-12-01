@@ -257,7 +257,7 @@ fn smoke_real_renderer_reports_enforced_mode() {
         render_security_matrix(),
         "linux: enforced; macos: unsupported; windows: unsupported"
     );
-    let executable = std::path::Path::new(env!("CARGO_BIN_EXE_megi"));
+    let executable = std::path::Path::new(env!("CARGO_BIN_EXE_megi-native"));
     let mut renderer = ProcessRenderer::spawn_with_executable(executable).expect("spawn renderer");
     let request = IpcRenderRequest {
         generation: 1,
