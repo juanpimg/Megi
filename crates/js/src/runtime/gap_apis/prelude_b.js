@@ -592,6 +592,69 @@ if (typeof ResizeObserver !== 'function') {
   }
   if (typeof NodeList !== 'function') define('NodeList', StubCtor('NodeList'));
 
+  // Missing constructors that many bundles feature-detect or instantiate.
+  // Stubs are no-throw and minimal so bundles keep running instead of aborting.
+  if (typeof Performance === 'undefined') {
+    globalThis.Performance = function Performance() {};
+    Performance.prototype = { now: function () { return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); }, toJSON: function () { return {}; } };
+    Performance.prototype.constructor = Performance;
+  }
+  if (typeof WritableStream === 'undefined') {
+    globalThis.WritableStream = class WritableStream {
+      constructor() { this.locked = false; }
+      getWriter() { return { write: function () { return Promise.resolve(); }, close: function () { return Promise.resolve(); }, abort: function () { return Promise.resolve(); }, releaseLock: function () {} }; }
+      close() { return Promise.resolve(); }
+      abort() { return Promise.resolve(); }
+    };
+  }
+  if (typeof TransformStream === 'undefined') {
+    globalThis.TransformStream = class TransformStream {
+      constructor() { this.readable = {}; this.writable = {}; }
+    };
+  }
+  if (typeof BroadcastChannel === 'undefined') {
+    globalThis.BroadcastChannel = class BroadcastChannel {
+      constructor(name) { this.name = name; }
+      postMessage() {}
+      close() {}
+      onmessage = null;
+      onmessageerror = null;
+    };
+  }
+  if (typeof MessageChannel === 'undefined') {
+    globalThis.MessageChannel = class MessageChannel {
+      constructor() { this.port1 = { postMessage: function () {}, onmessage: null, start: function () {}, close: function () {} }; this.port2 = { postMessage: function () {}, onmessage: null, start: function () {}, close: function () {} }; }
+    };
+  }
+  // Intl sub-constructors that are missing (PluralRules, ListFormat, etc.)
+  if (typeof Intl !== 'undefined') {
+    if (typeof Intl.PluralRules === 'undefined') Intl.PluralRules = function () { return { select: function () { return 'other'; }, selectRange: function () { return 'other'; }, resolvedOptions: function () { return {}; } }; };
+    if (typeof Intl.ListFormat === 'undefined') Intl.ListFormat = function () { return { format: function (a) { return (a || []).join(', '); }, formatToParts: function () { return []; }, resolvedOptions: function () { return {}; } }; };
+    if (typeof Intl.RelativeTimeFormat === 'undefined') Intl.RelativeTimeFormat = function () { return { format: function (v, u) { return v + ' ' + u; }, formatToParts: function () { return []; }, resolvedOptions: function () { return {}; } }; };
+    if (typeof Intl.DisplayNames === 'undefined') Intl.DisplayNames = function () { return { of: function (v) { return String(v); }, resolvedOptions: function () { return {}; } }; };
+    if (typeof Intl.Locale === 'undefined') Intl.Locale = function (tag) { this.baseName = tag || 'en-US'; };
+  }
+
+
+  // Tolerate null/undefined in Array.from and Object.fromEntries: many bundles
+  // call them on values that are null only because a host API is missing
+  // (bbc.com/clarin.com Next.js hydration). Spec says throw, but being lenient
+  // prevents client-side exceptions that take down the whole page.
+  (function () {
+    var _from = Array.from;
+    Array.from = function (o) {
+      if (o == null) return [];
+      return _from.apply(Array, arguments);
+    };
+    if (typeof Object.fromEntries === 'function') {
+      var _fe = Object.fromEntries;
+      Object.fromEntries = function (o) {
+        if (o == null) return {};
+        return _fe(o);
+      };
+    }
+  })();
+
 
   
 
