@@ -1430,7 +1430,7 @@ crates/render/tests/hn_title_mojibake_tests.rs	115	test	F1	hn-mojibake-fix	2026-
 crates/render/tests/hn_visual_parity_tests.rs	69	test	F1	lead	2026-11-27	covered	ENGINE-IFRAME-SCALE	read during engine iframe/WebGL scale merge review
 crates/render/tests/iframe_tests.rs	490	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/tests/image_formats_tests.rs	61	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/render/tests/image_priority_tests.rs	192	test	F1	lead	2026-12-01	covered	image budget spends on the images nearest the viewport	
+crates/render/tests/image_priority_tests.rs	231	test	F1	lead	2026-12-01	covered	image budget spends on the images nearest the viewport	
 crates/render/tests/image_scaled_tests.rs	77	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/tests/images_tests.rs	469	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/tests/import_map_tests.rs	262	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -1442,7 +1442,7 @@ crates/render/tests/import_media_tests/media.rs	87	test	F1	wave-max-mod	2026-11-
 crates/render/tests/import_media_tests/showcase.rs	92	test	F1	jp-agent	2026-12-01	covered	#2246 TreeWalker	final formatted state, gates green
 crates/render/tests/inline_svg_budget_tests.rs	151	test	F1	jp-agent	2026-12-01	covered	#2332 mask gradients	read during render conformance merge
 crates/render/tests/inline_svg_css_box_tests.rs	98	test	F1	jp-agent	2026-12-01	covered	#2332 mask gradients	
-crates/render/tests/inline_svg_tests.rs	531	test	F1	jp-agent	2026-12-01	covered	#2332 mask gradients	read during external currentColor merge review
+crates/render/tests/inline_svg_tests.rs	492	test	F1	jp-agent	2026-12-01	covered	#2332 mask gradients	read during external currentColor merge review
 crates/render/tests/intersection_observer_reveal.rs	141	test	F1	jp-agent	2026-12-01	covered	#2332 mask gradients	
 crates/render/tests/jpeg_gif_tests.rs	69	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/tests/js_corpus_tests.rs	257	test	F1	jp	2026-11-27	covered	#2320	offline corpus with binding/semantic gate reviewed
