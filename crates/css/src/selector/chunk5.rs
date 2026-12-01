@@ -299,6 +299,8 @@ pub(crate) fn parse_compound_selector(tokens: &mut SelectorTokens) -> Option<Com
                     "required" if argument.is_none() => PseudoClass::Required,
                     "placeholder-shown" if argument.is_none() => PseudoClass::PlaceholderShown,
                     "modal" if argument.is_none() => PseudoClass::Modal,
+                    // Selectors Level 4 §5.4: `:defined` takes no argument.
+                    "defined" if argument.is_none() => PseudoClass::Defined,
                     "lang" => PseudoClass::Lang(parse_language_range(argument.as_deref()?)?),
                     // Legacy CSS2 single-colon syntax for `:before` and `:after`.
                     "before" if argument.is_none() => {

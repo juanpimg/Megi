@@ -410,6 +410,11 @@ pub enum PseudoClass {
     PlaceholderShown,
     /// `:modal` — `<dialog open>` opened modally into the top layer (`data-megi-modal`).
     Modal,
+    /// `:defined` — a built-in element, or a custom element whose name has a definition
+    /// (Selectors Level 4 §5.4; WHATWG HTML §4.13.5). Defined custom names are carried by
+    /// [`Document::define_custom_element`](megi_core::Document::define_custom_element),
+    /// because the `CustomElementRegistry` itself lives in the JS realm.
+    Defined,
     /// `:link` / `:any-link` — matches an element with an `href` attribute (Selectors 4 §3.6.1).
     Link,
     /// `:visited` — host history state or `data-megi-visited` (Selectors 4 §3.6.2).

@@ -53,6 +53,10 @@ impl PseudoClass {
             Self::Required => crate::state::is_required(doc, node_id),
             Self::PlaceholderShown => crate::state::is_placeholder_shown(doc, node_id),
             Self::Modal => crate::state::is_modal(doc, node_id),
+            // Selectors Level 4 §5.4 with WHATWG HTML §4.13.5: every built-in element is
+            // always defined; an autonomous custom element is defined only once its name has
+            // a definition, which the document records when `customElements.define()` runs.
+            Self::Defined => is_defined_element(doc, node_id),
             Self::Visited => crate::state::is_visited(doc, node_id),
             // Selectors Level 4 §3.6.1: `:link`/`:any-link` match hyperlinks, i.e. elements
             // carrying an href (SVG also accepts xlink:href).

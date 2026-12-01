@@ -19,6 +19,23 @@ pub(crate) fn matches_language(doc: &Document, node_id: NodeId, range: &str) -> 
     false
 }
 
+/// Selectors Level 4 §5.4 with WHATWG HTML §4.13.5: returns whether the element is *defined*.
+///
+/// The host language is HTML, where only an autonomous custom element (an element in the HTML
+/// namespace whose local name contains a hyphen) can be undefined; it becomes defined once its
+/// name has a definition, which [`Document::define_custom_element`](megi_core::Document::define_custom_element)
+/// records when `customElements.define()` succeeds. Built-in HTML elements and foreign
+/// (SVG/MathML) elements have no "undefined" state, so they always match.
+pub(crate) fn is_defined_element(doc: &Document, node_id: NodeId) -> bool {
+    let Some(element) = doc.node(node_id).as_element() else {
+        return false;
+    };
+    if element.namespace != Namespace::Html || !element.local_name.contains('-') {
+        return true;
+    }
+    doc.is_custom_element_defined(&element.local_name)
+}
+
 pub(crate) fn parse_selector_argument(argument: &Option<String>) -> Option<SelectorList> {
     let selectors = parse_selectors(argument.as_deref()?);
     if selectors.selectors.is_empty() {

@@ -153,6 +153,8 @@ pub(crate) use chunk5::parse_language_range;
 pub(crate) use chunk5::tokenize_selector_parts;
 mod chunk6;
 #[allow(unused_imports)]
+pub(crate) use chunk6::is_defined_element;
+#[allow(unused_imports)]
 pub(crate) use chunk6::is_valid_attribute_name;
 #[allow(unused_imports)]
 pub(crate) use chunk6::matches_language;
