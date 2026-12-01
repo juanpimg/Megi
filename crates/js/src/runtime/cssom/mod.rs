@@ -98,13 +98,26 @@ pub(crate) fn write_classes(node_id: NodeId, classes: &[String], context: &mut C
     });
 }
 
-pub(crate) fn validate_class_token(token: &str) -> JsResult<()> {
+/// WHATWG DOM §7.1 (`DOMTokenList`) «validate»:
+///
+/// > If *token* is the empty string, then throw a `SyntaxError` DOMException. If *token*
+/// > contains any ASCII whitespace, then throw an `InvalidCharacterError` DOMException.
+///
+/// Both are `DOMException`s, not plain JS errors that only name the class in their message;
+/// `add`, `remove`, `toggle` and `contains` share this step.
+pub(crate) fn validate_class_token(token: &str, context: &mut Context) -> JsResult<()> {
     if token.is_empty() {
-        return Err(syntax_error("The token provided must not be empty."));
+        return Err(sheet::dom_exception(
+            context,
+            "SyntaxError",
+            "The token provided must not be empty.",
+        ));
     }
     if token.chars().any(|ch| ch.is_ascii_whitespace()) {
-        return Err(js_error(
-            "InvalidCharacterError: The token provided contains HTML space characters.",
+        return Err(sheet::dom_exception(
+            context,
+            "InvalidCharacterError",
+            "The token provided contains HTML space characters.",
         ));
     }
     Ok(())
@@ -119,7 +132,7 @@ pub(crate) fn class_add(
     let mut parsed = Vec::with_capacity(args.len());
     for index in 0..args.len() {
         let class = arg_string(args, index, context)?;
-        validate_class_token(&class)?;
+        validate_class_token(&class, context)?;
         parsed.push(class);
     }
     for class in parsed {
@@ -140,7 +153,7 @@ pub(crate) fn class_remove(
     let mut parsed = Vec::with_capacity(args.len());
     for index in 0..args.len() {
         let class = arg_string(args, index, context)?;
-        validate_class_token(&class)?;
+        validate_class_token(&class, context)?;
         parsed.push(class);
     }
     for class in parsed {
@@ -157,6 +170,7 @@ pub(crate) fn class_contains(
 ) -> JsResult<JsValue> {
     let (_, classes) = classes_of(this, context)?;
     let class = arg_string(args, 0, context)?;
+    validate_class_token(&class, context)?;
     Ok(JsValue::from(classes.contains(&class)))
 }
 
@@ -167,7 +181,7 @@ pub(crate) fn class_toggle(
 ) -> JsResult<JsValue> {
     let (node_id, mut classes) = classes_of(this, context)?;
     let class = arg_string(args, 0, context)?;
-    validate_class_token(&class)?;
+    validate_class_token(&class, context)?;
     let contains = classes.contains(&class);
     let add = match args.get(1) {
         Some(force) if !force.is_undefined() => force.to_boolean(),
