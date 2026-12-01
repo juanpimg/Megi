@@ -1,6 +1,6 @@
 path	lines	category	phase	auditor	date	status	findings	notes
 .cargo/config.toml	19	manifest	F3	lead	2026-11-25	covered	CARGO-FORK-DEFAULT	read full config; huacnlee fork defaults with rustup proxy fallback
-.deslop-please.allow	211	fixture	F1	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	allowlist refreshed after nav/visited audit
+.deslop-please.allow	210	fixture	F1	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	allowlist refreshed after nav/visited audit
 .github/CODEOWNERS	31	ci	F3	waveF3	2026-11-17	covered	#1391-#1403,#1478-#1487	
 .github/ISSUE_TEMPLATE/bug_report.yml	59	ci	F3	waveF3	2026-11-17	covered	#1391-#1403,#1478-#1487	
 .github/ISSUE_TEMPLATE/feature_request.yml	48	ci	F3	waveF3	2026-11-17	covered	#1391-#1403,#1478-#1487	
@@ -446,12 +446,12 @@ crates/fonts/assets/DejaVuSans.ttf	0	binary	-			exempt		not read line by line: b
 crates/fonts/assets/LICENSE-DejaVu.txt	187	docs	F3	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/fonts/examples/report.rs	68	example	F3	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/fonts/src/db.rs	380	src	F2	site-repro	2026-11-26	covered	FONTS-GENERIC-PIN	read and verified in fonts WP
-crates/fonts/src/db/load.rs	405	src	F2	site-repro	2026-11-26	covered	FONTS-GENERIC-PIN	read and verified in fonts WP
-crates/fonts/src/db/query.rs	478	src	F2	lead+wiki-serif-parity	2026-11-26	covered	HERO-CTA-WIKI-HEADER-MERGE #wiki-serif-parity	Read merge bdda7be8 diff (chrome, CLI, DPR, fonts, flex/CSS, IFC, painting); named-only system serif fallback added
+crates/fonts/src/db/load.rs	403	src	F2	site-repro	2026-11-26	covered	FONTS-GENERIC-PIN	read and verified in fonts WP
+crates/fonts/src/db/query.rs	475	src	F2	lead+wiki-serif-parity	2026-11-26	covered	HERO-CTA-WIKI-HEADER-MERGE #wiki-serif-parity	Read merge bdda7be8 diff (chrome, CLI, DPR, fonts, flex/CSS, IFC, painting); named-only system serif fallback added
 crates/fonts/src/db/shape.rs	436	src	F2	sansfont-parity+wiki-serif-parity	2026-11-26	covered	#parity #wiki-serif-parity	Re-read: font() system-ui path unchanged; bundled-only non-empty DB serif fallback uses named system faces
 crates/fonts/src/db/tests.rs	322	src	F2	site-repro	2026-11-26	covered	FONTS-GENERIC-PIN	read and verified in fonts WP
 crates/fonts/src/error.rs	65	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/fonts/src/font.rs	457	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/fonts/src/font.rs	479	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/fonts/src/lib.rs	83	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/fonts/src/types.rs	183	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/fonts/src/web.rs	247	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -1574,7 +1574,7 @@ docs/AVIF-STRATEGY.md	32	docs	F3	esm-merge	2026-11-24	covered	#upstream	re-read
 docs/BROTLI-STRATEGY.md	32	docs	F3	juanpimg	2026-11-20	covered	#2032 ADR-003	upstream architecture doc, read before marking
 docs/CANVAS-OPS-BOUNDARY.md	61	docs	F3	arch-agent	2026-11-25	covered	ADR-006	ADR note read before marking
 docs/CONTRIBUTOR-ONBOARDING.md	6	docs	F3	wave-max-mod	2026-11-19	covered	#modular-docs	documentation aligned
-docs/DESLOP-AUDIT.md	82	docs	F3	lead	2026-12-01	covered	DESLOP-WINDOW-CYCLES	re-read after the window layering gate fix; entry inventory 209
+docs/DESLOP-AUDIT.md	86	docs	F3	lead	2026-12-01	covered	DESLOP-WINDOW-CYCLES	re-read after the window layering gate fix; entry inventory 209
 docs/DPR-RASTER-BOUNDARY.md	79	docs	F3	juanpimg	2026-11-26	covered	PR-2313-DPR	read full file; DPR raster boundary integration
 docs/FUZZING.md	330	docs	F3	jp	2026-11-25	covered	#2290	documentation aligned
 docs/GAPS.md	25	docs	F3	wave-max-mod	2026-11-19	covered	#modular-docs	documentation aligned
@@ -2535,7 +2535,7 @@ tests/wpt/webgl/bufferSubData.html	26	fixture	F1	lead	2026-11-25	covered	M6-WEBG
 tests/wpt/webgl/common.js	13	fixture	F1	lead	2026-11-25	covered	M6-WEBGL-SOFTWARE	
 tools/audit_coverage.py	441	tool	F3	jp	2026-11-25	covered	#2290	written and reviewed while building the F0 ledger
 tools/audit_negative_matrix.py	306	tool	F3	lead	2026-11-25	covered	NEG-MATRIX-NOTE-SYNC	Re-read after aligning negative matrix note with closed M3#5
-tools/audit_recover_issues.py	209	tool	F3	waveF3	2026-11-17	covered	#1391-#1403	written and reviewed while building the F0 ledger
+tools/audit_recover_issues.py	211	tool	F3	waveF3	2026-11-17	covered	#1391-#1403	written and reviewed while building the F0 ledger
 tools/bench.sh	111	tool	F3	waveF3	2026-11-17	covered	#1391-#1403	
 tools/bench_compare.py	224	tool	F3	jp	2026-11-25	covered	#2290	
 tools/capture_real_window.sh	27	tool	F3	lead	2026-11-27	covered	UI-WINDOW-GATE-MERGE	read during final UI gate reconciliation
@@ -2569,7 +2569,7 @@ tools/check_parity_ledger.py	98	tool	F3	opencode-agent	2026-11-26	covered	#parit
 tools/check_parity_schema.py	100	tool	F3	opencode-agent	2026-11-26	covered	#parity	read line by line: baseline schema and manifest validator
 tools/check_progress_consistency.py	170	tool	F3	opencode-agent	2026-11-26	covered	#audit	read line by line: progress consistency gate extension
 tools/check_progress_svg.py	62	tool	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE-3	read during remote gate integration
-tools/check_python_syntax.py	47	tool	F3	opencode-agent	2026-11-26	covered	#audit	read line by line: python syntax gate extension
+tools/check_python_syntax.py	94	tool	F3	opencode-agent	2026-11-26	covered	#audit	read line by line: python syntax gate extension
 tools/check_real_site_html.py	69	tool	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE-2	read full file after remote merge; compile-free gate registered in check_no_compile_gates.py
 tools/check_real_site_manifest.py	79	tool	F3	opencode-agent	2026-11-26	covered	#audit	read line by line: real-site manifest gate extension
 tools/check_real_site_md5.py	63	tool	F3	lead	2026-11-26	covered	REMOTE-GATES-47	read full 63-line compile-free gate; validates real-site HTML md5 annotations
@@ -2637,7 +2637,7 @@ tools/test_check_parity_ledger.py	93	tool	F3	opencode-agent	2026-11-26	covered	#
 tools/test_check_parity_schema.py	120	tool	F3	opencode-agent	2026-11-26	covered	#parity	read line by line: unit tests for schema validator
 tools/test_check_progress_consistency.py	170	tool	F3	opencode-agent	2026-11-26	covered	#audit	read line by line: progress consistency gate extension
 tools/test_check_progress_svg.py	85	tool	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE-3	read during remote gate integration
-tools/test_check_python_syntax.py	64	tool	F3	opencode-agent	2026-11-26	covered	#audit	read line by line: python syntax gate extension
+tools/test_check_python_syntax.py	77	tool	F3	opencode-agent	2026-11-26	covered	#audit	read line by line: python syntax gate extension
 tools/test_check_real_site_html.py	99	tool	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE-2	read full unit tests for the new remote gate checker
 tools/test_check_real_site_manifest.py	80	tool	F3	opencode-agent	2026-11-26	covered	#audit	read line by line: real-site manifest gate extension
 tools/test_check_real_site_md5.py	78	tool	F3	lead	2026-11-26	covered	REMOTE-GATES-47	read full 78-line unittest module; covers md5/alt/CLI checks
