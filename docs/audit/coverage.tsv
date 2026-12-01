@@ -569,7 +569,11 @@ crates/image/src/jpeg/progressive.rs	404	src	F2	wave-max-mod	2026-11-19	covered	
 crates/image/src/jpeg/scan.rs	366	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/image/src/jpeg/store.rs	180	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/image/src/jpeg/tests.rs	329	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/image/src/lib.rs	427	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/image/src/lib.rs	428	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/image/src/media.rs	246	src	F2	antigravity	2026-12-01	covered	M6#6	read full file; M6#6 free-codec audio/video verified
+crates/image/src/media/audio.rs	195	src	F2	antigravity	2026-12-01	covered	M6#6	read full file; M6#6 free-codec audio/video verified
+crates/image/src/media/flac.rs	334	src	F2	antigravity	2026-12-01	covered	M6#6	read full file; M6#6 free-codec audio/video verified
+crates/image/src/media/webm.rs	488	src	F2	antigravity	2026-12-01	covered	M6#6	read full file; M6#6 free-codec audio/video verified
 crates/image/src/orientation_tests.rs	62	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/image/src/png/chunks.rs	216	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/image/src/png/context.rs	212	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -714,6 +718,7 @@ crates/image/tests/fixtures/webp/vp8x_alpha_lossy.rgba	0	binary	-			exempt		not 
 crates/image/tests/fixtures/webp/vp8x_alpha_lossy.webp	0	binary	-			exempt		not read line by line: binary
 crates/image/tests/jpeg_gif.rs	188	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/image/tests/jpeg_scaled.rs	161	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/image/tests/media_tests.rs	318	test	F1	antigravity	2026-12-01	covered	M6#6	read full file; M6#6 free-codec audio/video verified
 crates/image/tests/png_validation.rs	203	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/image/tests/scaled.rs	153	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/image/tests/webp_tests/animated.rs	145	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -741,23 +746,23 @@ crates/js/src/events/event_fields.rs	95	src	F2	jp-agent	2026-11-30	covered	#2321
 crates/js/src/events/inline.rs	184	src	F2	subagent-2297	2026-11-25	covered	#2297	re-read: added deliver_inline_handler() extracted from dispatch.rs
 crates/js/src/events/install.rs	211	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	final formatted state, gates green
 crates/js/src/events/listeners.rs	370	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
-crates/js/src/events/timers.rs	267	src	F2	jp-agent	2026-12-01	covered	#2246 TreeWalker	Re-read: timer/animation callbacks now receive global object as thisArg per WHATWG HTML 8.1.7.4/12.4.4.3
+crates/js/src/events/timers.rs	273	src	F2	jp-agent	2026-12-01	covered	#2246 TreeWalker	Re-read: timer/animation callbacks now receive global object as thisArg per WHATWG HTML 8.1.7.4/12.4.4.3
 crates/js/src/events/window.rs	308	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	final formatted state, gates green
 crates/js/src/host.rs	378	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	Re-read after adding frame-node handle allocation unit tests
 crates/js/src/host/context.rs	46	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/js/src/host/impl_host.rs	382	src	F2	jp-agent	2026-12-01	covered	#2245 user timing	Re-read after adding Host::next_frame_node_handle
+crates/js/src/host/impl_host.rs	383	src	F2	jp-agent	2026-12-01	covered	#2245 user timing	Re-read after adding Host::next_frame_node_handle
 crates/js/src/host/intersection_types.rs	78	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	
-crates/js/src/host/state.rs	269	src	F2	jp-agent	2026-12-01	covered	#2245 user timing	Read and verified: Service Workers phase 1 capability-slot implementation
+crates/js/src/host/state.rs	271	src	F2	jp-agent	2026-12-01	covered	#2245 user timing	Read and verified: Service Workers phase 1 capability-slot implementation
 crates/js/src/host/timer_queue.rs	206	src	F2	textcap-merge	2026-11-23	covered	#upstream	re-read
 crates/js/src/host/types.rs	449	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	final formatted state, gates green
 crates/js/src/import_map.rs	298	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/src/import_map/parser.rs	246	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/src/lib.rs	318	src	F2	jp-agent	2026-12-01	covered	#2246 TreeWalker	final formatted state, gates green
 crates/js/src/providers.rs	182	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	final formatted state, gates green
-crates/js/src/runtime.rs	255	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	Read and verified: Service Workers phase 1 capability-slot implementation
+crates/js/src/runtime.rs	257	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	Read and verified: Service Workers phase 1 capability-slot implementation
 crates/js/src/runtime/a11y.rs	423	src	F2	merge-2001	2026-11-20	covered	#a11y	re-read after upstream merge
 crates/js/src/runtime/api.rs	51	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/js/src/runtime/api/core.rs	279	src	F2	jp-agent	2026-12-01	covered	#2246 TreeWalker	final formatted state, gates green
+crates/js/src/runtime/api/core.rs	293	src	F2	jp-agent	2026-12-01	covered	#2246 TreeWalker	final formatted state, gates green
 crates/js/src/runtime/api/runtime_impl.rs	266	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	final formatted state, gates green
 crates/js/src/runtime/buffer_source.rs	78	src	F2	textcap-merge	2026-11-23	covered	#upstream	re-read
 crates/js/src/runtime/cssom/adopted.rs	143	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	read during CSSOM constructible and grid span merge
@@ -798,14 +803,20 @@ crates/js/src/runtime/gap_apis/slots.rs	363	src	F2	jp-agent	2026-12-01	covered	#
 crates/js/src/runtime/gap_apis/webgl.rs	272	src	F2	lead	2026-11-27	covered	ENGINE-WEBGL-USAGE	read during WebGL usage flags integration
 crates/js/src/runtime/gap_apis/webgl_buffers.rs	219	src	F2	opencode-agent	2026-11-25	covered	M6-WEBGL-BUFFERS	Re-read: Array/BufferSource upload, deleteBuffer, vertexAttribPointer, -1 stub
 crates/js/src/runtime/geometry.rs	182	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	final formatted state, gates green
-crates/js/src/runtime/globals.rs	14	src	F2	jp-agent	2026-12-01	covered	#2245 user timing	final formatted state, gates green
+crates/js/src/runtime/globals.rs	15	src	F2	jp-agent	2026-12-01	covered	#2245 user timing	final formatted state, gates green
 crates/js/src/runtime/globals/builders.rs	288	src	F2	jp-agent	2026-12-01	covered	#2245 user timing	final formatted state, gates green
 crates/js/src/runtime/globals/event_target.rs	37	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	read during github.com module boot triage
 crates/js/src/runtime/globals/features.rs	885	src	F2	jp-agent	2026-12-01	covered	#2246 TreeWalker	re-read after document node handle fix
-crates/js/src/runtime/globals/install.rs	432	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	Read and verified: Service Workers phase 1 capability-slot implementation
+crates/js/src/runtime/globals/install.rs	433	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	Read and verified: Service Workers phase 1 capability-slot implementation
+crates/js/src/runtime/globals/media_ops.rs	93	src	F2	antigravity	2026-12-01	covered	M6#6	read full file; M6#6 free-codec audio/video verified
 crates/js/src/runtime/globals/performance.rs	222	src	F2	jp-agent	2026-12-01	covered	#2245 user timing	
 crates/js/src/runtime/history.rs	299	src	F2	roadmap-analysis	2026-11-27	covered	#2339	Re-read: pushState/replaceState reject cross-origin URLs with SecurityError via is_same_origin_url before provider and state mutation; relative/opaque-base URLs inherit origin
 crates/js/src/runtime/location_storage.rs	382	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/js/src/runtime/media.rs	10	src	F2	antigravity	2026-12-01	covered	M6#6	read full file; M6#6 free-codec audio/video verified
+crates/js/src/runtime/media/bridge.rs	238	src	F2	antigravity	2026-12-01	covered	M6#6	read full file; M6#6 free-codec audio/video verified
+crates/js/src/runtime/media/media_prelude.js	333	src	F2	antigravity	2026-12-01	covered	M6#6	read full file; M6#6 free-codec audio/video verified
+crates/js/src/runtime/media/ops.rs	103	src	F2	antigravity	2026-12-01	covered	M6#6	read full file; M6#6 free-codec audio/video verified
+crates/js/src/runtime/media/state.rs	270	src	F2	antigravity	2026-12-01	covered	M6#6	read full file; M6#6 free-codec audio/video verified
 crates/js/src/runtime/module_eval.rs	366	src	F2	jp-agent	2026-12-01	covered	#2246 TreeWalker	final formatted state, gates green
 crates/js/src/runtime/module_parse.rs	189	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/src/runtime/module_scan.rs	471	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	read during module lexer review
@@ -912,6 +923,7 @@ crates/js/tests/intl_tests.rs	88	test	F1	wave-max-mod	2026-11-19	covered	#maxima
 crates/js/tests/jquery_tests.rs	124	test	F1	jquery-fix	2026-11-21	covered	#upstream	re-read
 crates/js/tests/js_tests.rs	371	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/tests/leading_comma_tests.rs	44	test	F1	jp-agent	2026-12-01	covered	#2246 TreeWalker	
+crates/js/tests/media_tests.rs	202	test	F1	antigravity	2026-12-01	covered	M6#6	read full file; M6#6 free-codec audio/video verified
 crates/js/tests/module_namespace_minified_tests.rs	57	test	F1	esm-merge	2026-11-24	covered	#upstream	re-read
 crates/js/tests/module_preprocessor_spans.rs	120	test	F1	jp-agent	2026-12-01	covered	#2332 mask gradients	read during module lexer review
 crates/js/tests/namespaced_attributes_tests.rs	24	test	F1	roadmap-analysis	2026-11-27	covered	#2317	Re-read: SVG xlink:href visible through getAttribute/hasAttribute/removeAttribute bridge
@@ -1341,8 +1353,9 @@ crates/render/src/images/types.rs	95	src	F2	jp-agent	2026-12-01	covered	#2246 Tr
 crates/render/src/inline_svg.rs	359	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	read during external currentColor merge review
 crates/render/src/inline_svg/css_declarations.rs	270	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	
 crates/render/src/inline_svg/host_style.rs	296	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	
-crates/render/src/lib.rs	317	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	read after remote UI favicon and audit index merge
+crates/render/src/lib.rs	318	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	read after remote UI favicon and audit index merge
 crates/render/src/main.rs	421	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
+crates/render/src/media.rs	393	src	F2	antigravity	2026-12-01	covered	M6#6	read full file; M6#6 free-codec audio/video verified
 crates/render/src/offline_demo.rs	183	src	F2	lead	2026-11-25	covered	M4#6 offline demo	
 crates/render/src/pipeline/budget.rs	133	src	F2	jquery-fix	2026-11-21	covered	#upstream	re-read
 crates/render/src/pipeline/css_urls.rs	179	src	F2	lead	2026-12-01	covered	CSS url base and mask gradient from origin	
@@ -1350,9 +1363,9 @@ crates/render/src/pipeline/final_stage.rs	401	src	F2	jp-agent	2026-11-30	covered
 crates/render/src/pipeline/imports.rs	489	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	final formatted state, gates green
 crates/render/src/pipeline/options.rs	498	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
 crates/render/src/pipeline/output.rs	237	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	final formatted state, gates green
-crates/render/src/pipeline/resources.rs	326	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	read during external currentColor merge review
-crates/render/src/pipeline/script.rs	458	src	F2	lead	2026-11-26	covered	HERO-CTA-WIKI-HEADER-MERGE	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
-crates/render/src/pipeline/state.rs	415	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	final formatted state, gates green
+crates/render/src/pipeline/resources.rs	342	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	read during external currentColor merge review
+crates/render/src/pipeline/script.rs	477	src	F2	lead	2026-11-26	covered	HERO-CTA-WIKI-HEADER-MERGE	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
+crates/render/src/pipeline/state.rs	418	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	final formatted state, gates green
 crates/render/src/pipeline/state_stylesheet_text.rs	77	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/src/pipeline/styles.rs	495	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	re-read after inline-block/img positioning fixes; golden regenerated
 crates/render/src/pipeline/svg.rs	233	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -1360,15 +1373,15 @@ crates/render/src/pipeline/url.rs	394	src	F2	jp-agent	2026-12-01	covered	#2332 m
 crates/render/src/scripts.rs	110	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	final formatted state, gates green
 crates/render/src/scripts/classic.rs	497	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	Re-read after doc-comment lint fix
 crates/render/src/scripts/event_loop.rs	311	src	F2	jp-agent	2026-11-30	covered	#2330/#2340/#2367/#2376	final formatted state, gates green
-crates/render/src/scripts/execution.rs	244	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	final formatted state, gates green
-crates/render/src/scripts/lifecycle.rs	268	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/render/src/scripts/execution.rs	248	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	final formatted state, gates green
+crates/render/src/scripts/lifecycle.rs	269	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/src/scripts/module_path.rs	498	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	read during render conformance merge
 crates/render/src/scripts/module_path_tests.rs	213	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	read during render conformance merge
 crates/render/src/scripts/modules.rs	249	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/src/scripts/network.rs	472	src	F2	roadmap-analysis	2026-11-27	covered	#2375	Re-read: install_network_providers now installs the WebSocket provider outside the enable_workers gate; regression test websocket_provider_installed_when_workers_disabled added
 crates/render/src/scripts/providers.rs	295	src	F2	lead	2026-11-26	covered	HERO-CTA-WIKI-HEADER-MERGE	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
 crates/render/src/scripts/tests.rs	494	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/render/src/scripts/types.rs	466	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
+crates/render/src/scripts/types.rs	476	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
 crates/render/src/scripts/types_tests.rs	45	src	F2	jp-agent	2026-11-30	covered	#2330/#2340/#2367/#2376	
 crates/render/src/shadow_dom.rs	381	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	upstream declarative shadow DOM expansion
 crates/render/src/stylesheets.rs	472	src	F2	jp-agent	2026-12-01	covered	#2332 mask gradients	final formatted state, gates green
@@ -1456,6 +1469,7 @@ crates/render/tests/js_geometry_tests.rs	72	test	F1	wave-max-mod	2026-11-19	cove
 crates/render/tests/js_providers_tests.rs	330	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/tests/mask_gradient_tests.rs	87	test	F1	jp-agent	2026-12-01	covered	#2332 mask gradients	
 crates/render/tests/mask_tests.rs	121	test	F1	lead	2026-11-25	covered	CSS-MASK-IMAGE	Read 75-line end-to-end tests; green
+crates/render/tests/media_render_tests.rs	155	test	F1	antigravity	2026-12-01	covered	M6#6	read full file; M6#6 free-codec audio/video verified
 crates/render/tests/mixed_content_tests.rs	423	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/tests/module_preprocessor_render_tests.rs	97	test	F1	jp-agent	2026-12-01	covered	#2332 mask gradients	read during module lexer review
 crates/render/tests/module_scripts_minified_tests.rs	92	test	F1	opencode-agent	2026-11-24	covered	#2242	E2E render coverage of minified ES namespace import; asserts no scripts_failed/console_errors/warnings and post-script DOM text ns-minified-ok
@@ -1793,11 +1807,11 @@ docs/superpowers/plans/2026-11-24-wpt-harness-plan.md	351	docs	F3	docs-cleanup	2
 docs/superpowers/plans/2026-11-26-line-by-line-audit-plan.md	197	docs	F3	lead	2026-11-26	covered	UI-CARET-TABS-PLAN	read during UI plan integration review
 docs/superpowers/plans/2026-11-26-ui-quality-unblock-plan.md	326	docs	F3	lead	2026-11-26	covered	UI-CARET-TABS-PLAN	read during UI plan integration review
 docs/superpowers/specs/2026-11-24-megi-ambition-design.md	169	docs	F3	docs-cleanup	2026-11-24	covered	#2290	design doc v2 reviewed during roadmap update
-docs/work-packages/BOARD.md	53	docs	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	depth inventory generator and queue refresh
+docs/work-packages/BOARD.md	52	docs	F3	antigravity	2026-12-01	covered	M6#6	read full regenerated BOARD.md after WP-DEPTH-m6-02 prune
 docs/work-packages/README.md	92	docs	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	depth inventory refresh and status numbers
 docs/work-packages/SCHEMA.md	53	docs	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	depth inventory refresh and status numbers
 docs/work-packages/closed.toml	40	docs	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	re-read full file after pooling integration rebase
-docs/work-packages/depth-inventory.toml	148	docs	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	depth inventory generator and queue refresh
+docs/work-packages/depth-inventory.toml	137	docs	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	depth inventory generator and queue refresh
 docs/work-packages/queue/WP-DEPTH-m10-01.toml	13	docs	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	depth inventory generator and queue refresh
 docs/work-packages/queue/WP-DEPTH-m10-02.toml	13	docs	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	depth inventory generator and queue refresh
 docs/work-packages/queue/WP-DEPTH-m10-03.toml	13	docs	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	depth inventory generator and queue refresh
@@ -1808,7 +1822,6 @@ docs/work-packages/queue/WP-DEPTH-m11-02.toml	13	docs	F3	jp-agent	2026-12-01	cov
 docs/work-packages/queue/WP-DEPTH-m11-03.toml	13	docs	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	depth inventory generator and queue refresh
 docs/work-packages/queue/WP-DEPTH-m5-01.toml	13	docs	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	depth inventory generator and queue refresh
 docs/work-packages/queue/WP-DEPTH-m6-01.toml	13	docs	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	depth inventory generator and queue refresh
-docs/work-packages/queue/WP-DEPTH-m6-02.toml	13	docs	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	depth inventory generator and queue refresh
 docs/work-packages/queue/WP-DEPTH-m9-01.toml	13	docs	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	depth inventory generator and queue refresh
 docs/work-packages/queue/WP-DEPTH-m9-02.toml	13	docs	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	read: generated depth package for M9 external audit criterion
 docs/work-packages/queue/WP-SITE-adafruit.toml	13	docs	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	
@@ -2094,7 +2107,7 @@ tests/fixtures/real-sites/example.html	1	fixture	F1	waveF1	2026-11-17	covered	#1
 tests/fixtures/real-sites/hn.html	3	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
 tests/fixtures/real-sites/rust.html	390	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
 tests/fixtures/real-sites/wikipedia.html	680	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
-tests/fixtures/render/FIXTURE-INDEX.txt	134	docs	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	read during engine iframe/WebGL scale merge review
+tests/fixtures/render/FIXTURE-INDEX.txt	137	docs	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	read during engine iframe/WebGL scale merge review
 tests/fixtures/render/OFL-OpenSans.txt	92	docs	F3	waveF1	2026-11-17	covered	#1431-#1439	
 tests/fixtures/render/OpenSans-Regular-latin-corrupt.woff2	0	binary	-			exempt		not read line by line: binary
 tests/fixtures/render/OpenSans-Regular-latin.woff2	0	binary	-			exempt		not read line by line: binary
@@ -2222,6 +2235,7 @@ tests/fixtures/render/js_worker_sum.html	10	fixture	F1	waveF1	2026-11-17	covered
 tests/fixtures/render/layout_aspect_ratio.html	19	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
 tests/fixtures/render/layout_aspect_ratio.png	0	binary	-			exempt		not read line by line: binary
 tests/fixtures/render/many_inline_svgs.html	309	fixture	F1	opencode-agent	2026-12-01	covered	image budget	real vs synthetic image reference bound
+tests/fixtures/render/media_video.html	33	fixture	F1	antigravity	2026-12-01	covered	M6#6	read full file; M6#6 free-codec audio/video verified
 tests/fixtures/render/module_chain.html	11	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
 tests/fixtures/render/module_error.html	13	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
 tests/fixtures/render/module_external.html	11	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
@@ -2722,7 +2736,7 @@ tools/test_check_docs_links.py	93	tool	F3	jp	2026-11-25	covered	#2290
 tools/test_check_fixture_links.py	70	tool	F3	lead	2026-11-26	covered	DARK-SHELL-REMOTE-GATES	read full 70-line unit tests for fixture link gate
 tools/test_check_fuzz_manifest.py	142	tool	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	read full 78-line unit tests for fuzz manifest gate
 tools/test_check_main_guard.py	114	tool	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	main-guard fix and gate
-tools/test_check_milestone.py	261	tool	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	positional and --match regression tests
+tools/test_check_milestone.py	259	tool	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	positional and --match regression tests
 tools/test_check_milestone_index.py	75	tool	F3	lead	2026-11-26	covered	MILESTONE-WP-GATES-REMOTE	read full file; added by remote merge
 tools/test_check_no_compile_gates.py	154	tool	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	re-read full file after remote agents-constraints gate merge (49 gates); gate count assertion updated to 49/49
 tools/test_check_parity_baseline.py	89	tool	F3	opencode-agent	2026-11-26	covered	#parity	read line by line: unit tests for checker
