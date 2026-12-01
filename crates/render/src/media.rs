@@ -182,6 +182,26 @@ pub(crate) fn load_media_elements(
     out
 }
 
+/// Maps a decoded resource onto `HTMLMediaElement.readyState` (WHATWG HTML §4.8.11.6).
+///
+/// `HAVE_ENOUGH_DATA` is only reported when frames or PCM samples really exist. A container
+/// whose header parsed but whose codec has no decoder here (Ogg/Opus, Ogg/Vorbis) stays at
+/// `HAVE_METADATA`, so `buffered` is empty and `play()` rejects instead of pretending.
+#[cfg(feature = "js")]
+fn decoded_ready_state(dec: &DecodedMedia) -> u16 {
+    let has_samples = dec
+        .audio
+        .as_ref()
+        .is_some_and(|audio| !audio.samples.is_empty());
+    if !dec.video_frames.is_empty() || has_samples {
+        4
+    } else if dec.video_codec.is_some() || dec.audio.is_some() {
+        1
+    } else {
+        0
+    }
+}
+
 /// Converts predecoded media entries into metadata structs seeded into `JsRuntime`.
 #[cfg(feature = "js")]
 pub(crate) fn build_media_metadata(
@@ -198,7 +218,7 @@ pub(crate) fn build_media_metadata(
                     duration: dec.duration_secs,
                     video_width: dec.video_width,
                     video_height: dec.video_height,
-                    ready_state: 4,
+                    ready_state: decoded_ready_state(dec),
                     has_audio: dec.audio.is_some(),
                     has_video: dec.video_codec.is_some(),
                 },
@@ -389,5 +409,70 @@ pub(crate) fn composite_media_elements(
             loaded_images.store.insert(node, Arc::new(rgba));
             loaded_images.sizes.insert(node, (w as f32, h as f32));
         }
+    }
+}
+
+#[cfg(all(test, feature = "js"))]
+mod tests {
+    use super::*;
+    use megi_image::media::{AudioCodec, AudioTrack, MediaFormat};
+
+    fn decoded(audio: Option<AudioTrack>) -> DecodedMedia {
+        DecodedMedia {
+            format: MediaFormat::Wav,
+            duration_secs: 0.5,
+            video_codec: None,
+            video_width: 0,
+            video_height: 0,
+            video_frames: Vec::new(),
+            audio,
+        }
+    }
+
+    fn entry(decoded: Option<DecodedMedia>) -> LoadedMediaEntry {
+        LoadedMediaEntry {
+            decoded,
+            poster: None,
+            resolved_url: "https://example.test/clip".to_owned(),
+            is_audio: true,
+        }
+    }
+
+    fn pcm(samples: Vec<f32>) -> AudioTrack {
+        AudioTrack {
+            codec: AudioCodec::Pcm,
+            sample_rate: 8_000,
+            channels: 1,
+            duration_secs: 0.5,
+            samples,
+        }
+    }
+
+    #[test]
+    fn ready_state_only_reports_data_that_was_decoded() {
+        let ids = [
+            NodeId::from_index(0),
+            NodeId::from_index(1),
+            NodeId::from_index(2),
+        ];
+        let mut loaded = LoadedMediaMap::new();
+        loaded.insert(ids[0], entry(Some(decoded(Some(pcm(vec![0.0; 4]))))));
+        // Ogg/Opus: the header parsed, but no Opus decoder exists, so there is no PCM at all.
+        loaded.insert(
+            ids[1],
+            entry(Some(decoded(Some(AudioTrack {
+                codec: AudioCodec::Opus,
+                samples: Vec::new(),
+                ..pcm(Vec::new())
+            })))),
+        );
+        loaded.insert(ids[2], entry(None));
+
+        let metadata = build_media_metadata(&loaded);
+        // WHATWG HTML §4.8.11.6: HAVE_ENOUGH_DATA needs decoded frames or samples.
+        assert_eq!(metadata[&ids[0]].ready_state, 4);
+        assert_eq!(metadata[&ids[1]].ready_state, 1);
+        // Nothing decoded at all: no metadata is seeded, so `readyState` stays 0.
+        assert!(!metadata.contains_key(&ids[2]));
     }
 }
