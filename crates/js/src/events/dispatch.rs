@@ -35,6 +35,10 @@ pub(crate) fn propagation_path(
     }
     // Dispatch on `document`: window is the only capture ancestor; document listeners run
     // at the target (phase 2), then a single bubble leg to window when requested.
+    if let TargetKey::Object(_) = target {
+        // A standalone `EventTarget` has no ancestors: only AT_TARGET listeners run.
+        return Ok(vec![(PropPhase::Target, target)]);
+    }
     if target == TargetKey::Document {
         let mut path = vec![
             (PropPhase::Capture, TargetKey::Window),
@@ -108,6 +112,13 @@ pub(crate) fn target_js_value(context: &mut Context, target: TargetKey) -> JsRes
         TargetKey::Document => global_get(context, "document"),
         TargetKey::Node(handle) => crate::runtime::wrap_handle_public(context, handle)
             .map_err(|error| js_error(error.to_string())),
+        TargetKey::Object(id) => {
+            let targets = global_get(context, "__megi_target_objects")?;
+            targets
+                .as_object()
+                .and_then(|array| array.get(id, context).ok())
+                .ok_or_else(|| js_error("event target object is gone"))
+        }
     }
 }
 
@@ -407,6 +418,11 @@ pub(crate) fn dispatch_built_event(
             .map_err(|error| CrateJsError::Internal(error.to_string()))?,
         TargetKey::Node(handle) => crate::runtime::wrap_handle_public(context, handle)
             .map_err(|error| CrateJsError::Runtime(error.to_string()))?,
+        TargetKey::Object(_) => {
+            return Err(CrateJsError::Internal(
+                "standalone EventTarget cannot be addressed by NodeId".to_string(),
+            ));
+        }
     };
     let Some(event_object) = event.as_object() else {
         return Err(CrateJsError::Internal(

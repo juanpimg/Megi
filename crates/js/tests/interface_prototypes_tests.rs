@@ -84,3 +84,27 @@ fn encoding_constructors_link_their_prototype() {
         "true"
     );
 }
+
+/// ECMA-262 §10.1.13 (GetPrototypeFromConstructor): `new Sub()` where `Sub extends
+/// EventTarget` must yield an object whose `[[Prototype]]` is `Sub.prototype`. The host
+/// constructor read `EventTarget.prototype` unconditionally, so every subclass instance
+/// lost its own methods and minified bundles died in their own constructors
+/// (`this.addToCart.bind(this)` on a bare EventTarget).
+#[test]
+fn a_subclass_instance_inherits_its_own_prototype() {
+    let mut runtime = JsRuntime::new().expect("runtime");
+    assert_eq!(
+        eval(
+            &mut runtime,
+            "globalThis.__cart = class CartModel extends EventTarget { constructor(){ super(); \
+             this.kind = this.fetchKind(); } fetchKind(){ return 'cart'; } }; \
+             String(Object.getPrototypeOf(new globalThis.__cart()) === globalThis.__cart.prototype)"
+        ),
+        "true"
+    );
+    assert_eq!(eval(&mut runtime, "new globalThis.__cart().kind"), "cart");
+    assert_eq!(
+        eval(&mut runtime, "typeof new globalThis.__cart().fetchKind"),
+        "function"
+    );
+}

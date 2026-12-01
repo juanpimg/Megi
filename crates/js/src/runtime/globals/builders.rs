@@ -170,15 +170,11 @@ pub(crate) fn build_crypto(context: &mut Context) -> JsObject {
 pub(crate) fn with_interface_prototype(
     context: &mut Context,
     constructor_name: &str,
+    new_target: &JsValue,
     instance: JsObject,
 ) -> JsValue {
-    let prototype = context
-        .global_object()
-        .get(js_string!(constructor_name), context)
-        .ok()
-        .and_then(|constructor| constructor.as_object())
-        .and_then(|constructor| constructor.get(js_string!("prototype"), context).ok())
-        .and_then(|prototype| prototype.as_object());
+    // ECMA-262 §10.1.13: `new Sub()` inherits `Sub.prototype`, not the base interface's.
+    let prototype = super::event_target::new_target_prototype(new_target, constructor_name, context);
     if let Some(prototype) = prototype {
         let _ = instance.set_prototype(Some(prototype));
     }
@@ -223,12 +219,12 @@ pub(crate) fn build_text_encoder(context: &mut Context) -> JsObject {
 }
 
 pub(crate) fn text_encoder_constructor(
-    _this: &JsValue,
+    this: &JsValue,
     _args: &[JsValue],
     context: &mut Context,
 ) -> JsResult<JsValue> {
     let instance = ObjectInitializer::new(context).build();
-    Ok(with_interface_prototype(context, "TextEncoder", instance))
+    Ok(with_interface_prototype(context, "TextEncoder", this, instance))
 }
 
 pub(crate) fn text_encoder_encoding_get(
@@ -296,12 +292,12 @@ pub(crate) fn build_text_decoder(context: &mut Context) -> JsObject {
 }
 
 pub(crate) fn text_decoder_constructor(
-    _this: &JsValue,
+    this: &JsValue,
     _args: &[JsValue],
     context: &mut Context,
 ) -> JsResult<JsValue> {
     let instance = ObjectInitializer::new(context).build();
-    Ok(with_interface_prototype(context, "TextDecoder", instance))
+    Ok(with_interface_prototype(context, "TextDecoder", this, instance))
 }
 
 pub(crate) fn text_decoder_encoding_get(

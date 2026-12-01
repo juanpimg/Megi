@@ -14,6 +14,11 @@ pub(crate) enum TargetKey {
     Node(u32),
     Window,
     Document,
+    /// A plain `EventTarget` instance (or a subclass of one) outside the node tree.
+    /// `u64` is the instance's realm-local id (`__megi_target_id`), used to reach the
+    /// object back through `__megi_target_objects` (DOM §2.6: every `EventTarget`
+    /// supports listeners, not just nodes and windows).
+    Object(u64),
 }
 
 /// A registered event listener (its callback lives in the JS-side rooted table).

@@ -25,6 +25,13 @@ pub(crate) fn target_key(this: &JsValue, context: &mut Context) -> JsResult<Targ
     {
         return Ok(TargetKey::Node(handle as u32));
     }
+    // `new EventTarget()` (and subclasses of it) lives outside the node tree; its id maps
+    // back to the instance through `__megi_target_objects` (DOM §2.6).
+    if let Ok(id) = prop(&object, "__megi_target_id", context)
+        && let Some(id) = id.as_number()
+    {
+        return Ok(TargetKey::Object(id as u64));
+    }
     Err(js_error("receiver is not an event target"))
 }
 
