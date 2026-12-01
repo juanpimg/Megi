@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="926" viewBox="0 0 900 926" role="img" aria-labelledby="title desc">
 <title id='title'>Megi Browser Engine — hitos M0–M12</title>
-<desc id='desc'>79% acceptance criteria verified; 8/13 milestones closed; commit 6b198f4b; 18 crates; 4087 tests; conformance PASS</desc>
+<desc id='desc'>80% acceptance criteria verified; 8/13 milestones closed; commit 6b198f4b; 18 crates; 4087 tests; conformance PASS</desc>
 <rect width="900" height="926" fill="#ffffff"/>
 <rect x="0.5" y="0.5" width="899" height="925" fill="none" stroke="#d0d7de"/>
 <text x="28" y="46" font-family="DejaVu Sans, Verdana, sans-serif" font-size="26" font-weight="700" fill="#1f2328">Megi Browser Engine — progress</text>
 <text x="28" y="70" font-family="DejaVu Sans, Verdana, sans-serif" font-size="13" fill="#57606a">Hitos M0–M12 — criterios de aceptación verificables hacia un navegador de producción</text>
-<text x="872" y="60" text-anchor="end" font-family="DejaVu Sans, Verdana, sans-serif" font-size="34" font-weight="700" fill="#1f2328">79%</text>
-<text x="872" y="80" text-anchor="end" font-family="DejaVu Sans, Verdana, sans-serif" font-size="12" fill="#57606a">criterios 51/64 · hitos 8/13</text>
+<text x="872" y="60" text-anchor="end" font-family="DejaVu Sans, Verdana, sans-serif" font-size="34" font-weight="700" fill="#1f2328">80%</text>
+<text x="872" y="80" text-anchor="end" font-family="DejaVu Sans, Verdana, sans-serif" font-size="12" fill="#57606a">criterios 53/66 · hitos 8/13</text>
 <rect x="28" y="92" width="844" height="10" rx="5" fill="#d0d7de"/>
-<rect x="28" y="92" width="667" height="10" rx="5" fill="#d29922"/>
+<rect x="28" y="92" width="675" height="10" rx="5" fill="#d29922"/>
 <text x="28" y="132" font-family="DejaVu Sans, Verdana, sans-serif" font-size="13" font-weight="700" fill="#1f2328">M0</text>
 <text x="66" y="132" font-family="DejaVu Sans, Verdana, sans-serif" font-size="13" fill="#1f2328">Verdad y cimiento</text>
 <text x="872" y="132" text-anchor="end" font-family="DejaVu Sans, Verdana, sans-serif" font-size="12" fill="#57606a">7 verificados · 0 pendientes</text>
@@ -47,10 +47,10 @@
 <text x="872" y="429" text-anchor="end" font-family="DejaVu Sans, Verdana, sans-serif" font-size="13" font-weight="700" fill="#d29922">83%</text>
 <text x="28" y="456" font-family="DejaVu Sans, Verdana, sans-serif" font-size="13" font-weight="700" fill="#1f2328">M6</text>
 <text x="66" y="456" font-family="DejaVu Sans, Verdana, sans-serif" font-size="13" fill="#1f2328">Gráficos y media</text>
-<text x="872" y="456" text-anchor="end" font-family="DejaVu Sans, Verdana, sans-serif" font-size="12" fill="#57606a">4 verificados · 2 pendientes</text>
+<text x="872" y="456" text-anchor="end" font-family="DejaVu Sans, Verdana, sans-serif" font-size="12" fill="#57606a">5 verificados · 2 pendientes</text>
 <rect x="28" y="470" width="690" height="16" rx="8" fill="#eaeef2"/>
-<rect x="28" y="470" width="455" height="16" rx="8" fill="#da3633"/>
-<text x="872" y="483" text-anchor="end" font-family="DejaVu Sans, Verdana, sans-serif" font-size="13" font-weight="700" fill="#da3633">66%</text>
+<rect x="28" y="470" width="490" height="16" rx="8" fill="#d29922"/>
+<text x="872" y="483" text-anchor="end" font-family="DejaVu Sans, Verdana, sans-serif" font-size="13" font-weight="700" fill="#d29922">71%</text>
 <text x="28" y="510" font-family="DejaVu Sans, Verdana, sans-serif" font-size="13" font-weight="700" fill="#1f2328">M7</text>
 <text x="66" y="510" font-family="DejaVu Sans, Verdana, sans-serif" font-size="13" fill="#1f2328">Herramientas de desarrollador</text>
 <text x="872" y="510" text-anchor="end" font-family="DejaVu Sans, Verdana, sans-serif" font-size="12" fill="#57606a">5 verificados · 0 pendientes</text>
@@ -65,10 +65,10 @@
 <text x="872" y="591" text-anchor="end" font-family="DejaVu Sans, Verdana, sans-serif" font-size="13" font-weight="700" fill="#2ea043">100%</text>
 <text x="28" y="618" font-family="DejaVu Sans, Verdana, sans-serif" font-size="13" font-weight="700" fill="#1f2328">M9</text>
 <text x="66" y="618" font-family="DejaVu Sans, Verdana, sans-serif" font-size="13" fill="#1f2328">Producción</text>
-<text x="872" y="618" text-anchor="end" font-family="DejaVu Sans, Verdana, sans-serif" font-size="12" fill="#57606a">3 verificados · 2 pendientes</text>
+<text x="872" y="618" text-anchor="end" font-family="DejaVu Sans, Verdana, sans-serif" font-size="12" fill="#57606a">4 verificados · 2 pendientes</text>
 <rect x="28" y="632" width="690" height="16" rx="8" fill="#eaeef2"/>
-<rect x="28" y="632" width="414" height="16" rx="8" fill="#da3633"/>
-<text x="872" y="645" text-anchor="end" font-family="DejaVu Sans, Verdana, sans-serif" font-size="13" font-weight="700" fill="#da3633">60%</text>
+<rect x="28" y="632" width="455" height="16" rx="8" fill="#da3633"/>
+<text x="872" y="645" text-anchor="end" font-family="DejaVu Sans, Verdana, sans-serif" font-size="13" font-weight="700" fill="#da3633">66%</text>
 <text x="28" y="672" font-family="DejaVu Sans, Verdana, sans-serif" font-size="13" font-weight="700" fill="#1f2328">M10</text>
 <text x="66" y="672" font-family="DejaVu Sans, Verdana, sans-serif" font-size="13" fill="#1f2328">Plataforma extendida</text>
 <text x="872" y="672" text-anchor="end" font-family="DejaVu Sans, Verdana, sans-serif" font-size="12" fill="#57606a">0 verificados · 5 pendientes</text>

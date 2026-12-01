@@ -1,0 +1,13 @@
+id = "WP-SITE-sqlite-lang"
+source = "site"
+file = "tests/fixtures/real-sites/sqlite_lang.html"
+expected = "PASS sin warnings degradantes"
+actual = "skipping image data:image/svg+xml;base64,PHN2ZyB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiBzdHlsZT0iZm9udC1zaXplOmluaXRpYWw7IiBjbGFzcz0icGl; skipping image data:image/svg+xml;base64,PHN2ZyB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiBzdHlsZT0iZm9udC1zaXplOmluaXRpYWw7IiBjbGFzcz0icGl; skipping image data:image/svg+xml;base64,PHN2ZyB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiBzdHlsZT0iZm9udC1zaXplOmluaXRpYWw7IiBjbGFzcz0icGl; skipping image data:image/svg+xml;base64,PHN2ZyB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiBzdHlsZT0iZm9udC1zaXplOmluaXRpYWw7IiBjbGFzcz0icGl; performance budget: total 3612 > 3s; performance budget: styles_pre_script 327 ms > 200ms; performance budget: images 770 ms > 500ms"
+spec = "spec v2 §2 — 100/100 sitios PASS, sin console_errors"
+acceptance = "sqlite.org/lang_select.html sin errores de consola y < 2,5 s"
+verify_cmd = "cargo run --release -p megi-render -- tests/fixtures/real-sites/sqlite_lang.html --json"
+metric = "sites_passed"
+milestone = "M9"
+impact = 5
+frequency = 5
+profile = "heavy"
