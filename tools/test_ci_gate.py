@@ -33,7 +33,9 @@ def registered_ci_test_modules(ci: Path = CI) -> list[str]:
     registered: list[str] = []
     collecting = False
     for raw in ci.read_text(encoding="utf-8").splitlines():
-        line = raw.strip()
+        # The list may be written as a shell continuation (`module \`), so the
+        # trailing backslash is not part of the module name.
+        line = raw.strip().removesuffix("\\").strip()
         if line == "python3 -m unittest":
             collecting = True
             continue
