@@ -2,9 +2,8 @@ use super::*;
 
 use super::helpers::{
     clamp_main, cross_offset, cross_size_is_auto, edges_main, edges_main_with_margin,
-    explicit_cross,
-    first_line_baseline, flex_base_main, is_reverse, is_row, justify_offsets, resolve,
-    resolve_align_self, resolve_edges, resolve_flexible_lengths,
+    explicit_cross, first_line_baseline, flex_base_main, is_reverse, is_row, justify_offsets,
+    resolve, resolve_align_self, resolve_edges, resolve_flexible_lengths,
 };
 
 /// Lays out the children of a flex container.

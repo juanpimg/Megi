@@ -36,7 +36,6 @@ pub(super) fn normalize_block_children(
     normalized
 }
 
-
 /// CSS 2.2 §9.2.1.1: an inline box that contains block-level children is broken up.
 ///
 /// The inline box is split into fragments around every block-level descendant and the
