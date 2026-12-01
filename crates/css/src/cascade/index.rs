@@ -252,8 +252,12 @@ impl Buckets {
         // already lowercase hits the bucket directly; otherwise fold it (allocating only
         // for the rarer uppercase-element case) so `<DIV>` still finds a `div` rule.
         let local_name = element.local_name.as_str();
-        let folded = local_name.to_ascii_lowercase();
-        if let Some(rules) = self.by_tag.get(&folded) {
+        if local_name.bytes().any(|byte| byte.is_ascii_uppercase()) {
+            let folded = local_name.to_ascii_lowercase();
+            if let Some(rules) = self.by_tag.get(&folded) {
+                out.extend_from_slice(rules);
+            }
+        } else if let Some(rules) = self.by_tag.get(local_name) {
             out.extend_from_slice(rules);
         }
     }
