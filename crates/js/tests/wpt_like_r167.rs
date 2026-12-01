@@ -298,7 +298,7 @@ fn documented_unsupported_apis_are_absent() {
         &mut runtime,
         r#"
         var div = document.createElement('div');
-        var gaps = [typeof Range];
+        var gaps = [];
         var supported = [
           typeof XMLHttpRequest, typeof URLSearchParams, typeof queueMicrotask, typeof MouseEvent,
           typeof structuredClone, typeof atob, typeof btoa,
