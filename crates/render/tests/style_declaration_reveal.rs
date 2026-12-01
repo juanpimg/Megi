@@ -9,6 +9,8 @@
 //! CSSOM §6.1 (`CSSStyleDeclaration`) and §6.5.1 (camel-cased attribute): a property
 //! write is reflected into the `style` content attribute, which the renderer re-cascades.
 
+#![cfg(feature = "js")]
+
 use std::path::PathBuf;
 
 use megi_core::{Document, NodeId};

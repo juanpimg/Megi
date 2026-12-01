@@ -6,6 +6,8 @@
 //! `TypeError: not a callable function` / `TypeError: cannot convert 'null' or 'undefined'
 //! to object` and the framework never mounts.
 
+#![cfg(feature = "js")]
+
 use megi_js::runtime::JsRuntime;
 
 fn eval(runtime: &mut JsRuntime, source: &str) -> String {

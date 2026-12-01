@@ -11,6 +11,8 @@
 //! §3.2 (the first observation of a target queues an entry even when nothing changed
 //! since `observe()`).
 
+#![cfg(feature = "js")]
+
 use std::path::PathBuf;
 
 use megi_core::{Document, NodeId};

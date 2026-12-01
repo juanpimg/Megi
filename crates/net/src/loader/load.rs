@@ -140,7 +140,7 @@ impl ResourceLoader {
     }
 
     /// Loads multiple URLs, fetching uncached HTTP/HTTPS targets concurrently (bounded to
-    /// [`MAX_BATCH_CONCURRENCY`] worker threads) while preserving cache/push/CORS semantics
+    /// `MAX_BATCH_CONCURRENCY` worker threads) while preserving cache/push/CORS semantics
     /// per request.
     pub fn load_many(
         &mut self,
