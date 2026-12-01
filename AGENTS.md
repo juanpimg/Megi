@@ -142,3 +142,21 @@ informa (sin compilar) si el sello está obsoleto frente a cambios en
 - Con el disco justo, `python3 tools/check_no_compile_gates.py` ejecuta todos
   los gates puros Python (arquitectura, docs, ledger, paridad y tests), sin
   invocar `cargo`.
+
+## 9. Skills obligatorias de Rust (todos los agentes)
+
+El repo incluye la skill `rust-skills` (leonardomso, 268 reglas / 26 categorías) en
+`.opencode/skills/rust-skills`, `.claude/skills/rust-skills`, `.agents/skills/rust-skills`
+y `.dsh/skills/rust-skills`, para que **cualquier agente** (OpenCode, Claude Code,
+Codex, Cursor, Copilot, DeepSeek Harness/dsh, Goose, …) la cargue antes de tocar
+Rust.
+
+- **Obligatorio**: antes de escribir o modificar código Rust (`.rs`, `Cargo.toml`),
+  invoca la skill `rust-skills` y aplica las reglas relevantes (ownership, errores,
+  unsafe, async, testing, estructura, linting). No se considera completo un cambio
+  Rust sin haberla consultado.
+- Las reglas son la referencia de estilo por encima de cualquier otra guía externa;
+  si una regla contradice un patrón del repo, prevalece `AGENTS.md` y se abre issue.
+- Cita la regla aplicada en el commit cuando sea pertinente (p. ej. `own-borrow-over-clone`).
+- No edites ni borres los directorios de la skill; actualízalos con `git submodule`/clone
+  solo en un PR dedicado.
