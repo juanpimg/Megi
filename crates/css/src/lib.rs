@@ -36,6 +36,7 @@ pub mod properties;
 pub mod query;
 pub mod rule;
 pub mod selector;
+pub mod serialize;
 pub mod shorthand;
 pub mod state;
 pub mod token;
