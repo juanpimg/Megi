@@ -376,9 +376,12 @@ mod system_fonts_parity_tests {
     use crate::{RenderOptions, Viewport, render_url};
 
     #[test]
-    fn system_fonts_mode_resolves_generic_sans_serif_to_noto_sans() {
-        // CSS Fonts 4 §3.1: `sans-serif` is the platform default face (Noto Sans
-        // on Linux, like Chrome). The opt-in mode must use it; the default stays bundled.
+    fn system_fonts_mode_resolves_generic_sans_serif_like_chrome() {
+        // CSS Fonts 4 §3.1: `sans-serif` is the platform default family, which Blink on
+        // Linux sets to Arial (`sans_serif_font_family`) and fontconfig resolves to
+        // Liberation Sans; `system-ui` follows the desktop's own choice (Noto Sans here).
+        // Two different platform generics therefore select two different faces, exactly
+        // as they do in Chrome.
         let page = |family: &str| {
             format!("data:text/html,<style>body{{font:32px {family}}}</style><p>Handgloves</p>")
         };
@@ -391,14 +394,19 @@ mod system_fonts_parity_tests {
             ..opts
         };
         let generic = render_url(&page("sans-serif"), &system_opts).expect("system render");
+        let named = render_url(&page("Arial"), &system_opts).expect("Arial render");
         let ui = render_url(&page("system-ui"), &system_opts).expect("system-ui render");
-        // The platform default family is host-specific (Noto Sans on some CI
-        // images, DejaVu Sans elsewhere). The host-independent invariant is
-        // that both platform generics select the same face in opt-in mode.
         assert!(!generic.png.is_empty() && !ui.png.is_empty(), "valid PNGs");
+        // `sans-serif` is defined as the platform default family, so it must rasterize
+        // exactly like that named family.
         assert_eq!(
+            generic.png, named.png,
+            "sans-serif must select the same face as the platform default family"
+        );
+        // And it must NOT be the desktop UI face: Blink's two platform generics differ.
+        assert_ne!(
             generic.png, ui.png,
-            "sans-serif and system-ui must resolve to the same platform default"
+            "sans-serif and system-ui are distinct platform generics"
         );
     }
 }
