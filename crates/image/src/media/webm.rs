@@ -5,6 +5,11 @@ use crate::png::PngLimits;
 
 use super::{AudioTrack, MediaError, MediaLimits};
 
+mod block;
+mod ebml;
+
+use self::ebml::{payload_range, read_float, read_uint, read_vint_id, read_vint_len};
+
 /// Supported video codecs recognized inside WebM containers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum VideoCodec {
@@ -28,96 +33,6 @@ pub(crate) struct WebmTrackInfo {
     pub duration_secs: f64,
     pub frames: Vec<VideoFrame>,
     pub audio: Option<AudioTrack>,
-}
-
-fn read_vint_id(input: &[u8]) -> Result<(u32, usize), MediaError> {
-    let &first = input.first().ok_or(MediaError::Truncated("EBML ID"))?;
-    let len = first.leading_zeros() as usize + 1;
-    if !(1..=4).contains(&len) || input.len() < len {
-        return Err(MediaError::InvalidContainer("invalid EBML element ID"));
-    }
-    let mut id = 0u32;
-    for &b in &input[..len] {
-        id = (id << 8) | u32::from(b);
-    }
-    Ok((id, len))
-}
-
-fn read_vint_len(input: &[u8]) -> Result<(Option<usize>, usize), MediaError> {
-    let &first = input.first().ok_or(MediaError::Truncated("EBML size"))?;
-    let len = first.leading_zeros() as usize + 1;
-    if !(1..=8).contains(&len) || input.len() < len {
-        return Err(MediaError::InvalidContainer("invalid EBML element size"));
-    }
-    let mask = (1u64 << (8 - len)) - 1;
-    let mut val = u64::from(first) & mask;
-    let all_ones = (1u64 << (len * 7)) - 1;
-    for &b in &input[1..len] {
-        val = (val << 8) | u64::from(b);
-    }
-    if val == all_ones {
-        Ok((None, len))
-    } else {
-        let size = usize::try_from(val).map_err(|_| MediaError::LimitExceeded {
-            what: "EBML element size",
-            limit: usize::MAX as u64,
-            actual: val,
-        })?;
-        Ok((Some(size), len))
-    }
-}
-
-fn read_uint(bytes: &[u8]) -> u64 {
-    let mut out = 0u64;
-    for &b in bytes.iter().take(8) {
-        out = (out << 8) | u64::from(b);
-    }
-    out
-}
-
-fn read_float(bytes: &[u8]) -> f64 {
-    match bytes.len() {
-        4 => f64::from(f32::from_be_bytes([bytes[0], bytes[1], bytes[2], bytes[3]])),
-        8 => f64::from_be_bytes(bytes.try_into().unwrap()),
-        _ => 0.0,
-    }
-}
-
-fn read_ebml_signed_vint(input: &[u8]) -> Result<(i64, usize), MediaError> {
-    let &first = input
-        .first()
-        .ok_or(MediaError::Truncated("EBML block track"))?;
-    let len = first.leading_zeros() as usize + 1;
-    if !(1..=8).contains(&len) || input.len() < len {
-        return Err(MediaError::InvalidContainer("invalid EBML block VINT"));
-    }
-    let mask = (1u64 << (8 - len)) - 1;
-    let mut val = u64::from(first) & mask;
-    for &b in &input[1..len] {
-        val = (val << 8) | u64::from(b);
-    }
-    Ok((val as i64, len))
-}
-
-/// Resolves one EBML element's payload inside its parent.
-///
-/// RFC 8794 §2.2 bounds every element by its parent's payload: a declared size past the
-/// available bytes is `Truncated`, never a silently shorter element. An unknown size extends
-/// to the end of the parent.
-fn payload_range(
-    start: usize,
-    size: Option<usize>,
-    len: usize,
-    context: &'static str,
-) -> Result<std::ops::Range<usize>, MediaError> {
-    match size {
-        Some(size) => start
-            .checked_add(size)
-            .filter(|end| *end <= len)
-            .map(|end| start..end)
-            .ok_or(MediaError::Truncated(context)),
-        None => Ok(start..len),
-    }
 }
 
 /// Demuxes an EBML WebM/Matroska container and decodes `V_VP8` video keyframes.
@@ -343,7 +258,7 @@ fn parse_cluster(
             if let Some(block) = block
                 && video_codec == Some(VideoCodec::Vp8)
             {
-                decode_simple_block_vp8(
+                block::decode_block_vp8(
                     block,
                     cluster_ts,
                     timestamp_scale_ns,
@@ -371,57 +286,6 @@ fn extract_block_from_group(mut input: &[u8]) -> Result<Option<&[u8]>, MediaErro
         input = &input[range.end..];
     }
     Ok(None)
-}
-
-#[allow(clippy::too_many_arguments)]
-fn decode_simple_block_vp8(
-    block: &[u8],
-    cluster_ts: u64,
-    timestamp_scale_ns: u64,
-    video_track_num: Option<u64>,
-    png_limits: &PngLimits,
-    max_frames: usize,
-    frames: &mut Vec<VideoFrame>,
-    max_pts_secs: &mut f64,
-) -> Result<(), MediaError> {
-    let (track, hdr_len) = read_ebml_signed_vint(block)?;
-    let rest = block
-        .get(hdr_len..)
-        .ok_or(MediaError::Truncated("WebM Block"))?;
-    if rest.len() < 3 {
-        return Err(MediaError::Truncated("WebM Block header"));
-    }
-    if video_track_num.is_some_and(|want| want != track as u64) {
-        return Ok(());
-    }
-    let rel_ts = i64::from(i16::from_be_bytes([rest[0], rest[1]]));
-    let flags = rest[2];
-    let payload = &rest[3..];
-    let pts_ticks = (cluster_ts as i64).saturating_add(rel_ts).max(0) as f64;
-    let pts_secs = pts_ticks * (timestamp_scale_ns as f64) / 1_000_000_000.0;
-    if pts_secs > *max_pts_secs {
-        *max_pts_secs = pts_secs;
-    }
-    // Matroska §6.2.3: flags bit 0x80 is the only keyframe signal. A VP8 interframe is a
-    // delta against a reference we do not keep, so it is skipped, never decoded.
-    let keyframe = (flags & 0x80) != 0;
-    if keyframe {
-        if frames.len() >= max_frames {
-            return Err(MediaError::LimitExceeded {
-                what: "video frames",
-                limit: max_frames as u64,
-                actual: (frames.len() + 1) as u64,
-            });
-        }
-        let image = crate::vp8_decoder::decode_keyframe(payload, png_limits)
-            .map_err(|_| MediaError::UnsupportedCodec("corrupt or unsupported VP8 keyframe"))?;
-        frames.push(VideoFrame {
-            pts_secs,
-            keyframe: true,
-            image,
-        });
-    }
-    Ok(())
 }
 
 fn push_ebml_elem(out: &mut Vec<u8>, id: &[u8], body: &[u8]) {
