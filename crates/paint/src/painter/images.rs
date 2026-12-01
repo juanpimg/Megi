@@ -50,7 +50,10 @@ fn object_fit_rect(
 
 /// Rotates an image by a multiple of 90 degrees for CSS `transform: rotate(...)`.
 /// Returns `None` when the transform is not a pure 90/180/270 rotation.
-fn rotated_image(image: &megi_image::RgbaImage, transform: &megi_css::transform::Transform) -> Option<megi_image::RgbaImage> {
+fn rotated_image(
+    image: &megi_image::RgbaImage,
+    transform: &megi_css::transform::Transform,
+) -> Option<megi_image::RgbaImage> {
     // Resolve percentages against the image dimensions (treated as the reference box).
     let t = transform.resolve(image.width as f32, image.height as f32);
     let (a, b, c, d) = (t.a, t.b, t.c, t.d);
@@ -148,10 +151,7 @@ pub(super) fn paint_replaced_element(
             // Apply CSS transform rotation to the image bitmap (#audit: icons using
             // rotate(180deg) etc. were painted unrotated). Only pure rotations
             // are handled here; translate/scale are already in the layout AABB.
-            let transform = layout_box
-                .style
-                .as_ref()
-                .and_then(|s| s.transform);
+            let transform = layout_box.style.as_ref().and_then(|s| s.transform);
             let image = if let Some(t) = transform {
                 rotated_image(image, &t).unwrap_or_else(|| (**image).clone())
             } else {

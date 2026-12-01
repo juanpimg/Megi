@@ -636,10 +636,23 @@ pub(crate) fn record_console(
 ) -> JsResult<JsValue> {
     let mut parts = Vec::with_capacity(args.len());
     for argument in args {
-        parts.push(match argument.to_string(context) {
+        let mut text = match argument.to_string(context) {
             Ok(text) => text.to_std_string_escaped(),
             Err(_) => "<unprintable>".to_string(),
-        });
+        };
+        // Append the stack trace when an Error is logged, so site failures can
+        // be traced back to their source (#audit).
+        if let Some(object) = argument.as_object() {
+            if let Ok(stack) = object.get(js_string!("stack"), context) {
+                if let Some(stack_text) = stack.as_string() {
+                    let stack = stack_text.to_std_string_escaped();
+                    if !stack.is_empty() && !text.contains(&stack) {
+                        text = format!("{text}\n{stack}");
+                    }
+                }
+            }
+        }
+        parts.push(text);
     }
     let message = parts.join(" ");
     let level = level.to_string();
