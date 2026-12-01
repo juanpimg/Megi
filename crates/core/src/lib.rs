@@ -260,6 +260,29 @@ fn node_payload_bytes(node: &Node) -> usize {
     }
 }
 
+/// Author-origin text of a constructed stylesheet adopted by a document.
+///
+/// CSSOM §3.1 keeps adopted sheets outside the node tree; the document stores
+/// the editable text plus the flags that affect the cascade so consumers
+/// (renderer, bindings) do not need to know about each other.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct AdoptedStyleSheet {
+    /// Current serialized rules of the constructed sheet.
+    pub css_text: String,
+    /// `media` of the owning `CSSStyleSheet`; empty means "all".
+    pub media: String,
+    /// Disabled sheets are skipped by the cascade.
+    pub disabled: bool,
+}
+
+impl AdoptedStyleSheet {
+    /// Bytes retained by this sheet's text.
+    #[must_use]
+    pub fn estimate_bytes(&self) -> usize {
+        std::mem::size_of::<Self>() + self.css_text.capacity() + self.media.capacity()
+    }
+}
+
 /// Document-Owned Contiguous Arena holding all nodes in a DOM tree.
 ///
 /// The arena stores live nodes contiguously in `nodes` plus per-slot bookkeeping:
@@ -284,6 +307,7 @@ pub struct Document {
     root: NodeId,
     arena_id: u64,
     generation_seed: u32,
+    adopted_style_sheets: Vec<AdoptedStyleSheet>,
     pub quirks_mode: QuirksMode,
 }
 

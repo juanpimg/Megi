@@ -31,8 +31,20 @@ impl Document {
             root: root_id,
             arena_id,
             generation_seed,
+            adopted_style_sheets: Vec::new(),
             quirks_mode: QuirksMode::NoQuirks,
         }
+    }
+
+    /// Constructed stylesheets adopted by this document (CSSOM §3.1), in cascade order.
+    #[must_use]
+    pub fn adopted_style_sheets(&self) -> &[crate::AdoptedStyleSheet] {
+        &self.adopted_style_sheets
+    }
+
+    /// Replaces the adopted sheets; order is author-origin cascade order.
+    pub fn set_adopted_style_sheets(&mut self, sheets: Vec<crate::AdoptedStyleSheet>) {
+        self.adopted_style_sheets = sheets;
     }
 
     /// Returns the root `Document` node's [`NodeId`].
@@ -82,7 +94,14 @@ impl Document {
             + self.nodes.capacity() * std::mem::size_of::<Node>()
             + self.generations.capacity() * std::mem::size_of::<u32>()
             + self.occupied.capacity() * std::mem::size_of::<bool>()
-            + self.free_list.capacity() * std::mem::size_of::<u32>();
+            + self.free_list.capacity() * std::mem::size_of::<u32>()
+            + self.adopted_style_sheets.capacity()
+                * std::mem::size_of::<crate::AdoptedStyleSheet>()
+            + self
+                .adopted_style_sheets
+                .iter()
+                .map(crate::AdoptedStyleSheet::estimate_bytes)
+                .sum::<usize>();
         for (slot, node) in self.nodes.iter().enumerate() {
             if self.occupied[slot] {
                 total += node_payload_bytes(node);

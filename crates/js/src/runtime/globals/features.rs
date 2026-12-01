@@ -673,6 +673,8 @@ pub(crate) fn build_document_object(context: &mut Context) -> JsObject {
     let document_head = pick(context, document_head);
     let title_get = pick(context, document_title_get);
     let title_set = pick(context, document_title_set);
+    let adopted_style_sheets_get = pick(context, document_adopted_style_sheets_get);
+    let adopted_style_sheets_set = pick(context, document_adopted_style_sheets_set);
     let url = pick(context, document_url);
     // HTML §7.1.1.2: libraries read `document.domain` to derive a cookie domain and throw
     // when it is nullish, which takes down the whole bundle.
@@ -784,6 +786,13 @@ pub(crate) fn build_document_object(context: &mut Context) -> JsObject {
         js_string!("title"),
         Some(title_get),
         Some(title_set),
+        Attribute::all(),
+    );
+    // CSSOM §3.1: constructed stylesheets adopted by this document.
+    init.accessor(
+        js_string!("adoptedStyleSheets"),
+        Some(adopted_style_sheets_get),
+        Some(adopted_style_sheets_set),
         Attribute::all(),
     );
     init.accessor(

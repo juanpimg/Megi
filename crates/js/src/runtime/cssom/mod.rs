@@ -1,5 +1,11 @@
 use super::*;
 
+mod adopted;
+mod sheet;
+mod sheet_api;
+pub(crate) use adopted::*;
+pub(crate) use sheet::*;
+
 // ---------------------------------------------------------------------------
 // CSSOM: element.style and element.classList
 // ---------------------------------------------------------------------------

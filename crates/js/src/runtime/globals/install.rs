@@ -143,6 +143,7 @@ pub(crate) fn install_globals(context: &mut Context) -> Result<(), JsError> {
             },
         },
     );
+    crate::runtime::install_cssom(context)?;
     install_gap_apis(context)?;
     use crate::runtime::service_worker::{
         CachedResponse, MAX_CACHE_ENTRIES, SwOps, SwRegistration, SwRequest,

@@ -263,6 +263,34 @@ pub fn collect_stylesheets(
             }
         }
     }
+    // CSSOM §3.1: adopted sheets are author-origin sources appended after the
+    // document's own `<style>`/`<link>` sources, in adoption order.
+    for sheet in doc.adopted_style_sheets() {
+        if sheet.disabled {
+            continue;
+        }
+        if collected.sources.len() >= MAX_STYLESHEET_SOURCES {
+            if !limit_warned {
+                collected.warnings.push(format!(
+                    "stylesheet source limit of {MAX_STYLESHEET_SOURCES} exceeded; later sources ignored"
+                ));
+            }
+            break;
+        }
+        if !media_matches(&sheet.media, media) {
+            collected.media_skipped += 1;
+            collected.warnings.push(format!(
+                "skipping adopted stylesheet media=\"{}\": media does not match the viewport",
+                sheet.media
+            ));
+            continue;
+        }
+        collected.sources.push(CssSource::Inline {
+            text: sheet.css_text.clone(),
+            media: sheet.media.clone(),
+            nonce: None,
+        });
+    }
     collected
 }
 
@@ -378,6 +406,47 @@ mod unit_tests {
         let narrow = collect_stylesheets(&doc, &document_url, &screen(600.0, 800.0));
         assert_eq!(narrow.sources.len(), 0);
         assert_eq!(narrow.media_skipped, 1);
+    }
+
+    #[test]
+    fn adopted_sheets_follow_document_sources_in_adoption_order() {
+        use megi_core::AdoptedStyleSheet;
+
+        let mut doc = Document::new();
+        let html = doc.create_element(Namespace::Html, "html", vec![]);
+        let head = doc.create_element(Namespace::Html, "head", vec![]);
+        let style = doc.create_element(Namespace::Html, "style", vec![]);
+        doc.append_child(doc.root(), html);
+        doc.append_child(html, head);
+        doc.append_child(head, style);
+        doc.append_text(style, "p { color: red }");
+        doc.set_adopted_style_sheets(vec![
+            AdoptedStyleSheet {
+                css_text: "body { color: blue }".to_string(),
+                media: String::new(),
+                disabled: false,
+            },
+            AdoptedStyleSheet {
+                css_text: "body { color: black }".to_string(),
+                media: String::new(),
+                disabled: true,
+            },
+        ]);
+
+        let base = Url::parse("http://example.test/page.html").expect("url");
+        let collected = collect_stylesheets(&doc, &base, &screen(800.0, 600.0));
+        assert_eq!(collected.sources.len(), 2);
+        assert!(matches!(
+            &collected.sources[0],
+            CssSource::Inline { text, .. } if text.contains("red")
+        ));
+        assert!(
+            matches!(
+                &collected.sources[1],
+                CssSource::Inline { text, .. } if text.contains("blue")
+            ),
+            "adopted sheets are author sources after the document's own stylesheets"
+        );
     }
 }
 
