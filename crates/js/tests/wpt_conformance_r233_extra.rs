@@ -192,8 +192,9 @@ fn dataset_reflects_and_deletes() {
       reflected + ':' + el.hasAttribute('data-foo-bar') + ':' + typeof el.dataset.fooBar
     "#,
     );
-    // Documented gap: dataset is a read-only view; writes are not proxied.
-    assert_eq!(value, "null:false:undefined");
+    // WHATWG HTML §3.2.6.6: `dataset` is a live `DOMStringMap` Proxy over the `data-*`
+    // attributes, so the write lands as `data-foo-bar` and `delete` removes it again.
+    assert_eq!(value, "x:false:undefined");
 }
 
 #[test]
