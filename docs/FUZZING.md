@@ -9,9 +9,9 @@ itself (how to report a vulnerability) lives in [`SECURITY.md`](../SECURITY.md).
 > **Status**: the harness is wired into CI via
 > [`.github/workflows/fuzz-nightly.yml`](../.github/workflows/fuzz-nightly.yml). The
 > scheduled/dispatch run executes **35 harnesses** in the ASan matrix plus **10** in the
-> UBSan smoke matrix (45 scheduled entries over **35** `[[bin]]` targets in
+> UBSan smoke matrix (44 scheduled entries over **35** `[[bin]]` targets in
 > `fuzz/Cargo.toml`; all 35 targets now appear in the ASan matrix, including `charset` (#1647)) under the default libFuzzer **AddressSanitizer** build
-> (10 minutes for 10 critical parsers/decoders and 5 minutes for the remaining 25), and a
+> (10 minutes for 10 critical parsers/decoders and 5 minutes for the remaining 24), and a
 > short **UndefinedBehaviorSanitizer (UBSan)** smoke pass on representative targets. Pull
 > requests and pushes to `main` run a build-only job that compiles every `[[bin]]` fuzz
 > target in `fuzz/Cargo.toml` on the pinned nightly (no libFuzzer run), so a manifest or
@@ -22,7 +22,7 @@ itself (how to report a vulnerability) lives in [`SECURITY.md`](../SECURITY.md).
 ```text
 fuzz/
 ├── Cargo.toml          # standalone workspace (`[workspace]`), NOT part of the root workspace
-├── fuzz_targets/       # 35 libFuzzer harnesses / `[[bin]]` targets
+├── fuzz_targets/       # 34 libFuzzer harnesses / `[[bin]]` targets
 │   ├── body_stream.rs        # RequestBody/BodyProducer streaming contract
 │   ├── charset.rs            # Character-encoding detection/label handling
 │   ├── compression.rs        # HTTP compression/deflate/gzip/brotli-like stream handling
@@ -46,7 +46,6 @@ fuzz/
 │   ├── js_module.rs          # ES modules + import maps (resolver/loader, budgeted)
 │   ├── layout_resolve.rs     # Style/layout calc() & constraint resolution paths
 │   ├── layout_tree.rs        # Layout tree construction paths
-│   ├── media_flac.rs         # Native media sniffing + RFC 9639 FLAC/WAV/Ogg decode (capped)
 │   ├── net_file_url.rs       # file:// URL parsing and FileGrantTable containment
 │   ├── net_surface.rs        # URL, header, cookie, range, and HTTP parser surfaces
 │   ├── net_url.rs            # WHATWG URL subset parser + relative resolution
@@ -123,7 +122,6 @@ cargo +nightly fuzz build          # builds every [[bin]] target
 | `cookie_parse` | RFC 6265 cookie parsing and jar storage | Malformed cookie headers under bounded storage. |
 | `css_animation` | `@keyframes`/transition declarations and animation runtime | Untrusted animation declarations and timing inputs. |
 | `svg_path` | SVG path-data grammar through rasterizer entry points | Malformed path strings under bounded raster limits. |
-| `media_flac` | `megi_image::media::detect_media_format` and `decode_media` under a tight and the default `MediaLimits` profile | Native media containers (WebM/EBML, WAV, Ogg) and the hand-written RFC 9639 FLAC decoder reach the engine from `<video>`/`<audio>` sources; the target drives STREAMINFO/frame parsing, Rice residuals, LPC shifts and block/timing paths with arbitrary bytes. |
 
 All targets run on **public** APIs with release-like defaults; they look for panics, aborts
 (stack overflow), ASan/UBSan findings and target timeouts, not for semantic mismatches.
@@ -277,12 +275,11 @@ Known non-crashes (do not report): the 3 `xmlViolation` tokenizer failures are d
   the same policy.
 
 Notes:
-- 35 harnesses exist in `fuzz/fuzz_targets/` (35 `[[bin]]` targets) and 205 seed corpus files
+- 35 harnesses exist in `fuzz/fuzz_targets/` (34 `[[bin]]` targets) and 205 seed corpus files
   are tracked under `fuzz/corpus/<target>/` (including the four `ipc_response` seeds for
-  generation progression and `u64` saturation, #2418, the six FLAC subframe seeds for
-  `media_flac`, and 19 new rejection-branch seeds, #2426). The scheduled workflow has 35
-  ASan matrix entries (10 at 600 s, 25 at 300 s) plus 10 UBSan smoke entries (120 s each,
-  including `text_boundary`, #2425).
+  generation progression and `u64` saturation, #2418, and 19 new rejection-branch seeds,
+  #2426). The scheduled workflow has 34 ASan matrix entries (10 at 600 s, 24 at 300 s) plus
+  10 UBSan smoke entries (120 s each, including `text_boundary`, #2425).
 - Daily 10-minute critical / 5-minute secondary runs are a regression gate, not a coverage
   guarantee. Longer campaigns should run outside CI.
 
@@ -302,8 +299,8 @@ get that:
   and uploads logs plus crash artifacts even on success (#2423). Scheduled soaks
   use a dedicated concurrency group and cannot be cancelled by a dispatch (#2424).
 * **Locally**: `tools/soak_fuzz.sh --hours 24` runs the same rotation on this
-  machine. Useful flags: `--slice-seconds 514` (time per target per rotation, default
-  514 — the 35-target rotation needs ≤ 514 s to fit the 5 h scheduled budget, #1833),
+  machine. Useful flags: `--slice-seconds 529` (time per target per rotation, default
+  529 — the 35-target rotation needs ≤ 529 s to fit the 5 h scheduled budget, #1833),
   `--targets "html_parse css_parse"`, `--out target/soak`. It keeps
   `fuzz/corpus/<target>` between rotations, mirrors any libFuzzer artifact into
   `target/soak/crashes/<target>/`, and exits non-zero if a target run failed.

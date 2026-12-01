@@ -4,7 +4,7 @@
 
 ![Tests](docs/status/badge-tests.svg) ![Conformance](docs/status/badge-conformance.svg) ![Crates](docs/status/badge-crates.svg) ![unsafe](docs/status/badge-unsafe.svg) ![WPT](docs/status/badge-wpt.svg) ![Test262](docs/status/badge-test262.svg)
 
-**Snapshot** — commit `79de1e23` (2026-12-01) · hitos cerrados **8/13** · criterios verificados **52/64** (**81%**) · **4,355** tests · conformance **PASS** · **19** crates · **321,802** lines of Rust
+**Snapshot** — commit `7f4cb870` (2026-12-01) · hitos cerrados **8/13** · criterios verificados **52/64** (**81%**) · **4,209** tests · conformance **PASS** · **19** crates · **317,599** lines of Rust
 
 > Generated from `docs/status/progress.toml` plus measured repository data (git HEAD/date, `cargo test --workspace -- --list`, `test_harness --summary`, crate list and `#![forbid(unsafe_code)]` scan). Each bar counts acceptance criteria with cited evidence; no phase estimate is involved.
 
@@ -68,7 +68,7 @@
 
 **Verificado**
 
-- 31+ targets de fuzz compilados (35 en `fuzz/fuzz_targets/`, incluyendo `ipc_wire`, `ipc_response`, `net_file_url`) — `find fuzz/fuzz_targets -name '*.rs' | wc -l`
+- 31+ targets de fuzz compilados (34 en `fuzz/fuzz_targets/`, incluyendo `ipc_wire`, `ipc_response`, `net_file_url`) — `find fuzz/fuzz_targets -name '*.rs' | wc -l`
 - Cookies SameSite con PSL vendored — `crates/net/src/`
 - F1: sobre IPC versionado (`MEGI` v1) y validación semántica `Validated<IpcRenderResponse>` — `cargo test -p megi-browser --test ipc_validation_tests --test process_e2e_tests`
 - Sandbox enforced con selector por SO — `cargo test -p megi-browser --test sandbox_e2e_tests` (13/13: 12 negativas + 1 humo; 14/14 con el probe inerte); `render_security_matrix()` = `linux: enforced; macos: unsupported; windows: unsupported`; `python3 tools/check_milestone.py M3 4` PASS
@@ -181,10 +181,10 @@
 
 | Metric | Value |
 |---|---|
-| Commit | `79de1e23` (2026-12-01) |
+| Commit | `7f4cb870` (2026-12-01) |
 | Crates in the workspace | 19 |
-| Lines of Rust (tracked `.rs`) | 321802 |
-| Tests (`cargo test --workspace -- --list`) | 4355 |
+| Lines of Rust (tracked `.rs`) | 317599 |
+| Tests (`cargo test --workspace -- --list`) | 4209 |
 | Crates with `#![forbid(unsafe_code)]` | 19 / 19 |
 | Conformance gate | **PASS** |
 

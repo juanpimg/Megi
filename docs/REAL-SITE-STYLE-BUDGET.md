@@ -390,6 +390,6 @@ oleada acotada antes del walk recursivo (`walk_imports`). El test
 `css_batch_tests::four_direct_imports_load_in_one_wave` sirve `main.css` con
 cuatro `@import` y 120 ms por respuesta; exige `styles_pre_script < 360 ms`
 (la ruta serial costaría cinco TTFBs, ~600 ms). En archlinux el único
-`@import` (`navbar.css` → `generic.css`) no puede solaparse con nada más, así
-que la mejora live depende de la varianza de red; el test fija el caso con
-varios imports.
+`@import` (`navbar.css` → `generic.css`) no puede solaparse con nada más; la
+re-ejecución live sí bajó de 300 a **268 ms** (y rust de 672 a **252 ms**,
+aunque su total sigue dominado por las fuentes de la CDN).
