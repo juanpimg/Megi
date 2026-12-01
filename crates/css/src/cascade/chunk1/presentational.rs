@@ -50,6 +50,21 @@ pub(crate) fn presentational_declarations(doc: &Document, node_id: NodeId) -> Ve
         let css = format!("width: {css_value}");
         declarations.extend(crate::parser::parse_list_of_declarations(&css));
     }
+    // WHATWG HTML §15.2.6: `width`/`height` on `<img>` are presentational hints.
+    // Applying them in the cascade keeps the author's `width:100%` / `height:auto`
+    // winning (0-specificity hints sit below author rules); treating an explicit
+    // `height: auto` as "unset" in a post-cascade pass distorted aspect ratios.
+    if element.local_name == "img" {
+        for name in ["width", "height"] {
+            if let Some(value) = element.get_attribute(name)
+                && let Some(pixels) = presentational_pixels(value)
+                && pixels > 0.0
+            {
+                let css = format!("{name}: {}px", pixels.round() as u32);
+                declarations.extend(crate::parser::parse_list_of_declarations(&css));
+            }
+        }
+    }
     // WHATWG HTML §3.2.6.5/§15.3: `dir=auto` (and `<bdi>` without `dir`) take the
     // direction of the first strong character in their text content. The UA sheet
     // already maps literal `dir=ltr|rtl`; `auto` needs the rendered text.
