@@ -24,8 +24,9 @@ pub(crate) fn node_wrapper(context: &mut Context, handle: u32) -> JsResult<JsVal
     }
     // Accessors: tagName, id, className, textContent, innerHTML, outerHTML, children,
     // parentNode, firstChild, nextSibling, style, classList.
-    let accessors: [(&str, AccessorKind); 61] = [
+    let accessors: [(&str, AccessorKind); 62] = [
         ("nodeType", AccessorKind::NodeType),
+        ("nodeName", AccessorKind::NodeName),
         ("tagName", AccessorKind::TagName),
         ("id", AccessorKind::Id),
         ("className", AccessorKind::ClassName),
@@ -141,6 +142,7 @@ pub(crate) fn node_wrapper(context: &mut Context, handle: u32) -> JsResult<JsVal
         ("insertBefore", 2, node_insert_before),
         ("removeChild", 1, node_remove_child),
         ("replaceChild", 2, node_replace_child),
+        ("contains", 1, node_contains),
         ("matches", 1, node_matches),
         ("closest", 1, node_closest),
         ("getElementsByTagName", 1, node_get_elements_by_tag_name),
@@ -213,16 +215,15 @@ pub(crate) fn node_wrapper(context: &mut Context, handle: u32) -> JsResult<JsVal
     // WHATWG DOM §4.9: element-only accessors must not leak to text/comment/document
     // wrappers through HTMLElement.prototype. Non-element wrappers inherit Node.prototype.
     // WHATWG HTML §4.11.2: `<slot>` instances inherit from HTMLSlotElement.
-    let is_slot = node_id
-        .and_then(|id| {
-            with_context_host(context, |host| {
-                host.document
-                    .try_node(id)
-                    .and_then(|node| node.as_element())
-                    .is_some_and(|element| element.local_name == "slot")
-            })
+    let element_name = node_id.and_then(|id| {
+        with_context_host(context, |host| {
+            host.document
+                .try_node(id)
+                .and_then(|node| node.as_element())
+                .map(|element| element.local_name.clone())
         })
-        .unwrap_or(false);
+        .flatten()
+    });
     let is_text = node_id
         .and_then(|id| {
             with_context_host(context, |host| {
@@ -232,24 +233,13 @@ pub(crate) fn node_wrapper(context: &mut Context, handle: u32) -> JsResult<JsVal
             })
         })
         .unwrap_or(false);
-    let prototype_name = if is_shadow_root {
-        "ShadowRoot"
-    } else if is_slot {
-        "HTMLSlotElement"
-    } else if is_element {
-        "HTMLElement"
-    } else if is_text {
-        "Text"
-    } else {
-        "Node"
-    };
-    if let Some(prototype) = context
-        .global_object()
-        .get(js_string!(prototype_name), context)
-        .ok()
-        .and_then(|value| value.as_object())
-        .and_then(|ctor| ctor.get(js_string!("prototype"), context).ok())
-        .and_then(|value| value.as_object())
+    let prototype_name = crate::runtime::node_prototypes::interface_prototype_name(
+        is_shadow_root,
+        element_name.as_deref(),
+        is_text,
+    );
+    if let Some(prototype) =
+        crate::runtime::node_prototypes::resolve_interface_prototype(context, &prototype_name)
     {
         let _ = wrapper.set_prototype(Some(prototype));
     }
@@ -267,6 +257,7 @@ pub(crate) fn node_wrapper(context: &mut Context, handle: u32) -> JsResult<JsVal
 #[derive(Clone, Copy)]
 pub(crate) enum AccessorKind {
     NodeType,
+    NodeName,
     TagName,
     Id,
     ClassName,
@@ -331,6 +322,7 @@ pub(crate) enum AccessorKind {
 pub(crate) fn accessor_functions(kind: AccessorKind) -> AccessorPair {
     match kind {
         AccessorKind::NodeType => (node_node_type, None),
+        AccessorKind::NodeName => (node_node_name, None),
         AccessorKind::TagName => (node_tag_name, None),
         AccessorKind::Id => (node_id_get, Some(node_id_set)),
         AccessorKind::ClassName => (node_class_get, Some(node_class_set)),

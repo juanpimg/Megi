@@ -115,6 +115,8 @@ pub(crate) fn document_write(
             target,
             name: None,
             old_value: None,
+            added: Vec::new(),
+            removed: Vec::new(),
         });
     });
     Ok(JsValue::undefined())

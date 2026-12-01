@@ -31,6 +31,11 @@ pub(crate) fn collect_observer_records(
             MutationKind::CharacterData => "characterData",
         };
         let target = wrap_node(context, record.target)?;
+        // DOM §4.3: `addedNodes` / `removedNodes` are live lists on every record (empty for
+        // non-`childList` mutations). Selector watchers read them synchronously, so they are
+        // built before the record object borrows the context.
+        let added = wrap_list(context, record.added.clone())?;
+        let removed = wrap_list(context, record.removed.clone())?;
         let mut init = ObjectInitializer::new(context);
         init.property(
             js_string!("type"),
@@ -38,6 +43,8 @@ pub(crate) fn collect_observer_records(
             Attribute::READONLY,
         );
         init.property(js_string!("target"), target, Attribute::READONLY);
+        init.property(js_string!("addedNodes"), added, Attribute::READONLY);
+        init.property(js_string!("removedNodes"), removed, Attribute::READONLY);
         if let Some(name) = &record.name {
             init.property(
                 js_string!("attributeName"),

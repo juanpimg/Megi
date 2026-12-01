@@ -338,6 +338,8 @@ pub(crate) fn document_normalize(
                     target: root,
                     name: None,
                     old_value: None,
+                    added: Vec::new(),
+                    removed: Vec::new(),
                 });
             }
         }

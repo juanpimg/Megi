@@ -84,6 +84,7 @@ impl Host {
             idl_values: HashMap::new(),
             idl_checked: HashMap::new(),
             opaque_origin: false,
+            domain_override: None,
             allow_forms: true,
             allow_popups: true,
             frame_depth: 0,

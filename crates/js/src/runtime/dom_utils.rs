@@ -327,11 +327,14 @@ pub(crate) fn insert_relative(
         }
     };
     if let Some(container) = container {
+        // DOM §4.3: `insertAdjacent*` adds exactly one node to `container`.
         host.record_mutation(MutationRecord {
             kind: MutationKind::ChildList,
             target: container,
             name: None,
             old_value: None,
+            added: vec![node],
+            removed: Vec::new(),
         });
     }
     Ok(())

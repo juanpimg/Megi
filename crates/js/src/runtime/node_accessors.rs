@@ -296,6 +296,8 @@ pub(crate) fn node_inner_html_set(
                     target: node_id,
                     name: None,
                     old_value: None,
+                    added: Vec::new(),
+                    removed: Vec::new(),
                 });
             })
             .map_err(|error| error.to_string())
@@ -344,6 +346,8 @@ pub(crate) fn node_outer_html_set(
                         target: parent,
                         name: None,
                         old_value: None,
+                        added: Vec::new(),
+                        removed: Vec::new(),
                     });
                 }
             })
@@ -481,3 +485,5 @@ pub(crate) fn node_class_list_get(
     let handle = this_handle(this, context)?;
     Ok(class_list_object(context, handle))
 }
+
+// ---------------------------------------------------------------------------

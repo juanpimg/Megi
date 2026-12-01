@@ -188,6 +188,9 @@ pub(crate) struct Host {
     pub max_websockets: usize,
     /// Pure-Rust W3C WebAssembly Core 1.0 MVP module/instance/memory arena (M4#6).
     pub(crate) wasm: crate::runtime::wasm::WasmRegistry,
+    /// `document.domain` relaxation installed by the setter (HTML §7.1.1.2). `None`
+    /// means the origin is untouched and the effective domain is the URL host.
+    pub domain_override: Option<String>,
 }
 
 /// One cookie in the fallback jar used when no [`CookieProvider`] is installed.

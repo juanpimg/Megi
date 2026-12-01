@@ -83,7 +83,7 @@ pub(crate) fn node_append_child(
     if !appended {
         return Err(js_error("appendChild failed (hierarchy or unknown node)"));
     }
-    note_mutation(MutationKind::ChildList, parent, None, None, context);
+    note_child_list(parent, &[child], &[], context);
     wrap_node(context, child)
 }
 
@@ -110,7 +110,7 @@ pub(crate) fn node_insert_before(
     if !inserted {
         return Err(js_error("insertBefore failed (hierarchy or unknown node)"));
     }
-    note_mutation(MutationKind::ChildList, parent, None, None, context);
+    note_child_list(parent, &[new_node], &[], context);
     wrap_node(context, new_node)
 }
 
@@ -128,7 +128,7 @@ pub(crate) fn node_remove_child(
     if !removed {
         return Err(js_error("removeChild failed (node is not a child)"));
     }
-    note_mutation(MutationKind::ChildList, parent, None, None, context);
+    note_child_list(parent, &[], &[child], context);
     wrap_node(context, child)
 }
 
@@ -149,6 +149,6 @@ pub(crate) fn node_replace_child(
     if !replaced {
         return Err(js_error("replaceChild failed"));
     }
-    note_mutation(MutationKind::ChildList, parent, None, None, context);
+    note_child_list(parent, &[new_node], &[old_node], context);
     wrap_node(context, old_node)
 }

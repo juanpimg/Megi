@@ -689,12 +689,37 @@ if (typeof IntersectionObserver !== 'function') {
   if (typeof Comment !== 'function') define('Comment', StubCtor('Comment'));
   if (typeof Attr !== 'function') define('Attr', StubCtor('Attr'));
   if (typeof Document !== 'function') define('Document', StubCtor('Document'));
+  // WHATWG DOM §4.4: the `document` object is a Document, so its [[Prototype]] is
+  // `Document.prototype` and `document instanceof Document` holds. The native host
+  // object is built before this prelude defines the interface, so link it here; without
+  // the link libraries take the wrong branch (Primer's popover polyfill calls
+  // `document.prepend(node)` and the bundle dies with "not a callable function").
+  if (typeof Document === 'function' && Document.prototype && typeof document !== 'undefined') {
+    try {
+      if (Object.getPrototypeOf(document) !== Document.prototype) {
+        Object.setPrototypeOf(document, Document.prototype);
+      }
+    } catch (e) {}
+  }
   if (typeof SVGElement !== 'function') define('SVGElement', StubCtor('SVGElement', typeof Element !== 'undefined' ? Element : null));
+  // WHATWG HTML §3.2.6: every element has an interface object. Sites run direct
+  // `instanceof` checks against them (`e instanceof HTMLMetaElement`), so a missing global
+  // is a `ReferenceError` inside a callback, not a harmless false.
   var htmlNames = ['HTMLDivElement','HTMLAnchorElement','HTMLInputElement','HTMLButtonElement',
     'HTMLFormElement','HTMLTableElement','HTMLCanvasElement','HTMLVideoElement','HTMLAudioElement',
     'HTMLScriptElement','HTMLLinkElement','HTMLSpanElement','HTMLImageElement','HTMLUListElement',
     'HTMLOListElement','HTMLLIElement','HTMLSelectElement','HTMLTextAreaElement','HTMLParagraphElement',
-    'HTMLAddressElement','HTMLQuoteElement','HTMLUnknownElement'];
+    'HTMLAddressElement','HTMLQuoteElement','HTMLUnknownElement','HTMLHtmlElement','HTMLHeadElement',
+    'HTMLBodyElement','HTMLMetaElement','HTMLTitleElement','HTMLBaseElement','HTMLStyleElement',
+    'HTMLTemplateElement','HTMLTableRowElement','HTMLTableCellElement','HTMLTableSectionElement',
+    'HTMLTableCaptionElement','HTMLTableColElement','HTMLHeadingElement','HTMLPreElement',
+    'HTMLLabelElement','HTMLFieldSetElement','HTMLLegendElement','HTMLOptionElement',
+    'HTMLOptGroupElement','HTMLDataListElement','HTMLOutputElement','HTMLProgressElement',
+    'HTMLMeterElement','HTMLDetailsElement','HTMLDialogElement','HTMLIFrameElement',
+    'HTMLMediaElement','HTMLSourceElement','HTMLTrackElement','HTMLPictureElement',
+    'HTMLObjectElement','HTMLMapElement','HTMLAreaElement','HTMLModElement','HTMLTimeElement',
+    'HTMLDataElement','HTMLDListElement','HTMLMenuElement','HTMLEmbedElement','HTMLBRElement',
+    'HTMLHRElement','HTMLMainElement','HTMLNavElement'];
   htmlNames.forEach(function (n) {
     if (typeof globalThis[n] !== 'function') define(n, HtmlElementCtor(n, typeof HTMLElement !== 'undefined' ? HTMLElement : Element));
   });
@@ -920,4 +945,86 @@ if (typeof TextDecoderStream !== 'function') {
       this.writable = { getWriter: function () { return writer; } };
     }
   };
+}
+
+// Intl.Segmenter (ECMA-402 §18). Boa 0.22 ships no ICU segmenter, so the constructor is
+// missing and module-scope feature probes like GitHub's
+// `"u" > typeof Intl ? new Intl.Segmenter : 0` throw `TypeError: not a constructor`,
+// which rejects the whole bundle. The fallback is deterministic and locale-independent:
+// graphemes are code points, words are maximal alphanumeric/whitespace/punctuation runs,
+// sentences end at terminal punctuation. It is enough for counters and initials, which is
+// all that sites use it for when ICU is unavailable.
+if (typeof Intl !== 'undefined' && typeof Intl.Segmenter !== 'function') {
+  (function () {
+    function wordPattern() {
+      try {
+        return new RegExp('[\\p{L}\\p{N}_]+|\\s+|[^\\p{L}\\p{N}_\\s]', 'gu');
+      } catch (e) {
+        return /[A-Za-z0-9_]+|\s+|[^A-Za-z0-9_\s]/g;
+      }
+    }
+    function wordLike(segment) {
+      return /^[^\s\p{P}\p{S}]$/u.test(segment.charAt(0)) || /[0-9A-Za-z_]/.test(segment.charAt(0));
+    }
+    function split(input, granularity) {
+      var out = [];
+      var index = 0;
+      if (granularity === 'grapheme') {
+        for (var ch of input) {
+          out.push({ segment: ch, index: index, input: input });
+          index += ch.length;
+        }
+        return out;
+      }
+      var pattern = granularity === 'word' ? wordPattern() : /[^.?!]+[.?!]*\s*|[.?!]+\s*/g;
+      var match;
+      while ((match = pattern.exec(input)) !== null) {
+        if (match[0] === '') {
+          pattern.lastIndex += 1;
+          continue;
+        }
+        var item = { segment: match[0], index: match.index, input: input };
+        if (granularity === 'word') {
+          item.isWordLike = wordLike(match[0]);
+        }
+        out.push(item);
+      }
+      return out;
+    }
+    class Segments {
+      constructor(input, granularity) {
+        this._items = split(String(input), granularity);
+        this._input = String(input);
+      }
+      containing(index) {
+        for (var i = 0; i < this._items.length; i += 1) {
+          var item = this._items[i];
+          if (index >= item.index && index < item.index + item.segment.length) {
+            return item;
+          }
+        }
+        return undefined;
+      }
+      [Symbol.iterator]() {
+        return this._items[Symbol.iterator]();
+      }
+    }
+    Intl.Segmenter = class Segmenter {
+      constructor(locales, options) {
+        var granularity = options && options.granularity !== undefined ? String(options.granularity) : 'grapheme';
+        if (granularity !== 'grapheme' && granularity !== 'word' && granularity !== 'sentence') {
+          throw new RangeError('granularity must be "grapheme", "word" or "sentence"');
+        }
+        this._granularity = granularity;
+        var locale = locales && String(locales).length > 0 ? String(locales).split(',')[0] : 'en';
+        this._locale = locale;
+      }
+      resolvedOptions() {
+        return { locale: this._locale, granularity: this._granularity };
+      }
+      segment(input) {
+        return new Segments(input, this._granularity);
+      }
+    };
+  })();
 }

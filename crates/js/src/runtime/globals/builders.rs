@@ -137,15 +137,41 @@ pub(crate) fn build_crypto(context: &mut Context) -> JsObject {
     init.build()
 }
 
-/// Builds the `TextEncoder` constructor.
-pub(crate) fn build_text_encoder(
+/// Links a host-constructed instance to its interface prototype object.
+///
+/// ECMA-262 §10.2.2 (`[[Construct]]`) gives the new ordinary object the `[[Prototype]]`
+/// read from `newTarget.prototype`, and Web IDL §3.7.5 puts the interface prototype
+/// object (with `decode`, `encode`, ...) on exactly that property. A host constructor
+/// that builds its instance by hand has to perform the link itself; otherwise instance
+/// methods are `undefined` and `new TextDecoder().decode(...)` throws
+/// `TypeError: not a callable function`.
+pub(crate) fn with_interface_prototype(
     context: &mut Context,
-) -> boa_engine::object::builtins::JsFunction {
-    let constructor = FunctionObjectBuilder::new(context.realm(), native(text_encoder_constructor))
-        .name(js_string!("TextEncoder"))
-        .length(0)
-        .constructor(true)
-        .build();
+    constructor_name: &str,
+    instance: JsObject,
+) -> JsValue {
+    let prototype = context
+        .global_object()
+        .get(js_string!(constructor_name), context)
+        .ok()
+        .and_then(|constructor| constructor.as_object())
+        .and_then(|constructor| constructor.get(js_string!("prototype"), context).ok())
+        .and_then(|prototype| prototype.as_object());
+    if let Some(prototype) = prototype {
+        let _ = instance.set_prototype(Some(prototype));
+    }
+    JsValue::from(instance)
+}
+
+/// Builds the `TextEncoder` constructor.
+pub(crate) fn build_text_encoder(context: &mut Context) -> JsObject {
+    // Web IDL §3.7.5: the interface object owns an interface prototype object holding the
+    // instance methods. `ConstructorBuilder` creates it (and the `constructor` back
+    // reference); `FunctionObjectBuilder::constructor(true)` does not (#1877).
+    let mut builder =
+        boa_engine::object::ConstructorBuilder::new(context, native(text_encoder_constructor));
+    builder.name("TextEncoder").length(0).constructor(true);
+    let constructor = builder.build().constructor();
     let proto = constructor
         .get(js_string!("prototype"), context)
         .unwrap_or(JsValue::undefined())
@@ -179,8 +205,8 @@ pub(crate) fn text_encoder_constructor(
     _args: &[JsValue],
     context: &mut Context,
 ) -> JsResult<JsValue> {
-    let mut init = ObjectInitializer::new(context);
-    Ok(JsValue::from(init.build()))
+    let instance = ObjectInitializer::new(context).build();
+    Ok(with_interface_prototype(context, "TextEncoder", instance))
 }
 
 pub(crate) fn text_encoder_encoding_get(
@@ -212,15 +238,13 @@ pub(crate) fn text_encoder_encode(
     Ok(JsValue::from(arr))
 }
 
-/// Builds the `TextDecoder` constructor.
-pub(crate) fn build_text_decoder(
-    context: &mut Context,
-) -> boa_engine::object::builtins::JsFunction {
-    let constructor = FunctionObjectBuilder::new(context.realm(), native(text_decoder_constructor))
-        .name(js_string!("TextDecoder"))
-        .length(0)
-        .constructor(true)
-        .build();
+/// Builds the `TextDecoder` constructor. See `build_text_encoder` for the prototype
+/// requirement (Web IDL §3.7.5).
+pub(crate) fn build_text_decoder(context: &mut Context) -> JsObject {
+    let mut builder =
+        boa_engine::object::ConstructorBuilder::new(context, native(text_decoder_constructor));
+    builder.name("TextDecoder").length(0).constructor(true);
+    let constructor = builder.build().constructor();
     let proto = constructor
         .get(js_string!("prototype"), context)
         .unwrap_or(JsValue::undefined())
@@ -254,8 +278,8 @@ pub(crate) fn text_decoder_constructor(
     _args: &[JsValue],
     context: &mut Context,
 ) -> JsResult<JsValue> {
-    let mut init = ObjectInitializer::new(context);
-    Ok(JsValue::from(init.build()))
+    let instance = ObjectInitializer::new(context).build();
+    Ok(with_interface_prototype(context, "TextDecoder", instance))
 }
 
 pub(crate) fn text_decoder_encoding_get(
