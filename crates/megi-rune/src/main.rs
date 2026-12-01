@@ -6,7 +6,6 @@
 
 #![forbid(unsafe_code)]
 
-mod bridge;
 mod state;
 mod view;
 
@@ -14,7 +13,7 @@ use rune::AppSpec;
 use state::State;
 
 /// Deterministic scene: renders a small inline page through the real engine,
-/// useful for verifying the bridge without depending on the network.
+/// useful for verifying the frame-to-pixels path without the network.
 fn inline_page(s: &mut State) {
     s.navigate_blocking("data:text/html,<h1 style='font:48px sans-serif'>Puente OK</h1>");
 }

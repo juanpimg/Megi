@@ -14,10 +14,8 @@ use megi_webview::{CursorKind, WebView, WebViewOptions};
 use rune::Tx;
 
 use tabs::initial_tab;
-use urls::{display_url, extract_document_title, normalize_url, title_from_url};
-use worker::{
-    NavRequest, NavResult, controls_from_frame, links_from_frame, spawn_worker, start_url,
-};
+use urls::{display_url, normalize_url, title_from_url};
+use worker::{FrameParts, NavRequest, NavResult, spawn_worker, start_url};
 
 pub use input::on_key;
 pub use tabs::{CONTEXT_MENU_H, CONTEXT_MENU_W, MAX_TABS, MENU_4_H, Tab};
@@ -396,21 +394,17 @@ impl State {
         let mut web = WebView::new(opts).expect("engine initialises");
         match web.load(url) {
             Ok(_) => {
-                let frame = web.frame().expect("frame just loaded");
-                let title = extract_document_title(&frame.document)
-                    .unwrap_or_else(|| title_from_url(&frame.url));
-                let links = links_from_frame(frame);
-                let controls = controls_from_frame(&web, frame);
-                let rgba = frame.pixmap.to_rgba_bytes();
-                let (w, h) = (frame.pixmap.width, frame.pixmap.height);
-                let frame_url = frame.url.clone();
+                let parts = web
+                    .with_frame(|frame| FrameParts::read(&web, frame))
+                    .expect("frame just loaded");
+                let title = parts.title.unwrap_or_else(|| title_from_url(&parts.url));
                 let tab = self.tab_mut();
-                tab.set_full_frame(w, h, rgba, true);
-                tab.links = links;
-                tab.controls = controls;
+                tab.set_full_frame(parts.width, parts.height, parts.rgba, true);
+                tab.links = parts.links;
+                tab.controls = parts.controls;
                 tab.web_input_focused = web.has_focused_input();
-                tab.loaded_url = frame_url.clone();
-                tab.url_edit.replace_text(display_url(&frame_url));
+                tab.loaded_url = parts.url.clone();
+                tab.url_edit.replace_text(display_url(&parts.url));
                 tab.title = title;
                 tab.can_back = web.can_back();
                 tab.can_forward = web.can_forward();
