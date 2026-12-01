@@ -23,7 +23,7 @@ body {
   padding: 14px 16px;
   background-color: #101820;
   /* WP-5.9: stretched background bitmap (no repeat/size/position yet). */
-  background-image: url("../assets/pattern.png");
+  background-image: url("../../assets/pattern.png");
   border-bottom: 4px solid #f2aa4c;
 }
 
@@ -126,7 +126,7 @@ table.specs tbody tr:nth-child(even) td {
   height: 86px;
   background-color: #dde6f2;
   /* WP-5.9: second background bitmap (checked pattern) on the stage box. */
-  background-image: url("../assets/pattern.png");
+  background-image: url("../../assets/pattern.png");
   border: 1px solid #9fb0c8;
 }
 
@@ -160,7 +160,7 @@ table.specs tbody tr:nth-child(even) td {
 }
 
 .feature-list li {
-  list-style-image: url("../assets/bullet.png");
+  list-style-image: url("../../assets/bullet.png");
 }
 
 .chips {

@@ -25,20 +25,18 @@ fn showcase_routes() -> HashMap<String, RouteResponse> {
     // `../assets/bullet.png`, which resolve against the document base
     // (`/showcase/index.html`) to `/assets/...`.
     let shared_assets = fixture_dir().join("assets");
-    routes.insert(
-        "/assets/pattern.png".to_string(),
-        RouteResponse::new(
-            "image/png",
-            std::fs::read(shared_assets.join("pattern.png")).expect("pattern asset"),
-        ),
-    );
-    routes.insert(
-        "/assets/bullet.png".to_string(),
-        RouteResponse::new(
-            "image/png",
-            std::fs::read(shared_assets.join("bullet.png")).expect("bullet asset"),
-        ),
-    );
+    // Relative `url()` resolves against the stylesheet URL (CSS Syntax 3 / Fetch), so
+    // `/showcase/css/site.css` + `../assets/pattern.png` is `/showcase/assets/pattern.png`;
+    // keep the document-relative paths too for callers that use the document base.
+    for name in ["pattern.png", "bullet.png"] {
+        let bytes = std::fs::read(shared_assets.join(name)).expect("shared asset");
+        for route in [
+            format!("/assets/{name}"),
+            format!("/showcase/assets/{name}"),
+        ] {
+            routes.insert(route, RouteResponse::new("image/png", bytes.clone()));
+        }
+    }
     routes
 }
 
