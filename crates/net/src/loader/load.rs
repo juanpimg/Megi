@@ -8,7 +8,7 @@ use super::*;
 /// Browsers use roughly six connections per origin for HTTP/1.1, but a batch of
 /// small images over a CDN benefits from fetching one wave: 6 forced a two-wave
 /// schedule (and an extra TLS handshake) for the nine rust-lang.org SVGs.
-const MAX_BATCH_CONCURRENCY: usize = 12;
+pub const MAX_BATCH_CONCURRENCY: usize = 12;
 
 /// Number of worker threads for a batch: one per distinct URL, capped for safety.
 fn batch_concurrency(work_len: usize) -> usize {
