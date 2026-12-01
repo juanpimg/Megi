@@ -216,8 +216,7 @@ fn tab_strip(s: &State) -> El {
         .px(10.0)
         .gap(6.0);
 
-    for (i, tab) in s.tabs().iter().enumerate() {
-        let active = i == s.active_tab;
+    for (active, tab) in s.tab_strip() {
         let id = tab.id;
         let title = if tab.loading {
             format!("⟳ {}", truncate_chars(&tab.title, 18))
@@ -314,7 +313,7 @@ pub fn view(s: &State, _cx: &mut Cx<State>) -> El {
         .h_full()
         .fill(chrome_dark())
         .on_layout(|st: &mut State, r| {
-            st.set_viewport(r[2], r[3]);
+            st.on_window_layout(r);
         })
         .child(toolbar(s))
         .child(if s.tab().loading {

@@ -24,13 +24,13 @@ pub use worker::{LinkRegion, NavSender, PAGE_H, PAGE_W};
 
 /// Whole UI state owned by `rune::run` and passed to `view`.
 pub struct State {
-    pub tabs: Vec<Tab>,
+    tabs: Vec<Tab>,
     pub active_tab: usize,
     next_tab_id: u64,
     pub nav: NavSender,
     results: Receiver<NavResult>,
-    pub viewport_w: f32,
-    pub viewport_h: f32,
+    viewport_w: f32,
+    viewport_h: f32,
     pub page_rect: [f32; 4],
     pub hover_link: bool,
     pub hover_cursor: CursorKind,
@@ -81,22 +81,33 @@ impl Default for State {
 }
 
 impl State {
+    /// The tab the user is looking at.
     pub fn tab(&self) -> &Tab {
-        &self.tabs[self.active_tab]
+        self.tab_at(self.active_tab).expect("the active tab exists")
     }
+    /// The tab the user is looking at, for editing.
     pub fn tab_mut(&mut self) -> &mut Tab {
         let i = self.active_tab;
         &mut self.tabs[i]
     }
-    pub fn tabs(&self) -> &[Tab] {
-        &self.tabs
+    /// How many tabs are open.
+    pub fn tab_count(&self) -> usize {
+        self.tabs.len()
+    }
+    /// The tab at `index` in strip order, if a tab is still there.
+    pub fn tab_at(&self, index: usize) -> Option<&Tab> {
+        self.tabs.get(index)
+    }
+    /// Walks the tab strip in strip order, flagging the active tab.
+    pub fn tab_strip(&self) -> impl Iterator<Item = (bool, &Tab)> {
+        let active = self.active_tab;
+        self.tabs
+            .iter()
+            .enumerate()
+            .map(move |(i, tab)| (i == active, tab))
     }
     pub fn can_add_tab(&self) -> bool {
-        self.tabs.len() < MAX_TABS
-    }
-    pub fn set_viewport(&mut self, w: f32, h: f32) {
-        self.viewport_w = w;
-        self.viewport_h = h;
+        self.tab_count() < MAX_TABS
     }
     pub fn toggle_app_menu_right(&mut self) {
         if self.app_menu.is_some() {

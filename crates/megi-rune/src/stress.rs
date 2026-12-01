@@ -136,9 +136,9 @@ fn creating_and_switching_tabs_never_panics() {
         }
         rt.frame(1.0 / 60.0);
     }
-    assert!(rt.state.tabs.len() <= crate::state::MAX_TABS);
-    assert!(rt.state.active_tab < rt.state.tabs.len());
-    let ids: Vec<u64> = rt.state.tabs.iter().map(|t| t.id).collect();
+    assert!(rt.state.tab_count() <= crate::state::MAX_TABS);
+    assert!(rt.state.active_tab < rt.state.tab_count());
+    let ids: Vec<u64> = rt.state.tab_strip().map(|(_, t)| t.id).collect();
     for id in ids {
         let key = format!("tab-{id}");
         if let Some((x, y)) = rt.find(&key) {
@@ -160,9 +160,9 @@ fn closing_tabs_keeps_at_least_one_and_valid_index() {
         }
         rt.frame(1.0 / 60.0);
     }
-    let count = rt.state.tabs.len();
+    let count = rt.state.tab_count();
     for _ in 0..count + 5 {
-        let id = rt.state.tabs.first().map(|t| t.id);
+        let id = rt.state.tab_at(0).map(|t| t.id);
         if let Some(id) = id {
             let key = format!("tab-close-{id}");
             if let Some((x, y)) = rt.find(&key) {
@@ -171,8 +171,8 @@ fn closing_tabs_keeps_at_least_one_and_valid_index() {
             }
         }
         rt.frame(1.0 / 60.0);
-        assert!(!rt.state.tabs.is_empty());
-        assert!(rt.state.active_tab < rt.state.tabs.len());
+        assert!(rt.state.tab_count() > 0);
+        assert!(rt.state.active_tab < rt.state.tab_count());
     }
 }
 
@@ -186,8 +186,8 @@ fn closing_tabs_with_navigation_in_flight_never_revives_a_closed_view() {
             .navigate(&format!("data:text/html,<h1>tab {i}</h1>"));
         rt.state.close_tab(id);
         rt.frame(1.0 / 60.0);
-        assert!(!rt.state.tabs.is_empty());
-        assert!(rt.state.active_tab < rt.state.tabs.len());
+        assert!(rt.state.tab_count() > 0);
+        assert!(rt.state.active_tab < rt.state.tab_count());
     }
     for _ in 0..30 {
         rt.frame(1.0 / 60.0);
@@ -228,10 +228,12 @@ fn tab_switch_is_non_blocking_and_preserves_each_tabs_url() {
     use std::time::Instant;
     let mut rt = rt((1280.0, 800.0));
     rt.state.new_tab();
-    let first_id = rt.state.tabs[0].id;
-    let second_id = rt.state.tabs[1].id;
-    rt.state.tabs[0].loaded_url = "first://page".to_owned();
-    rt.state.tabs[1].loaded_url = "second://page".to_owned();
+    let first_id = rt.state.tab_at(0).expect("first tab").id;
+    let second_id = rt.state.tab_at(1).expect("second tab").id;
+    rt.state.select_tab(first_id);
+    rt.state.tab_mut().loaded_url = "first://page".to_owned();
+    rt.state.select_tab(second_id);
+    rt.state.tab_mut().loaded_url = "second://page".to_owned();
     let start = Instant::now();
     for _ in 0..50 {
         rt.state.select_tab(first_id);
@@ -239,13 +241,13 @@ fn tab_switch_is_non_blocking_and_preserves_each_tabs_url() {
         rt.frame(1.0 / 240.0);
     }
     assert!(start.elapsed().as_millis() < 2000);
-    assert!(rt.state.tabs.iter().any(|t| t.loaded_url == "first://page"));
-    assert!(
-        rt.state
-            .tabs
-            .iter()
-            .any(|t| t.loaded_url == "second://page")
-    );
+    let urls: Vec<String> = rt
+        .state
+        .tab_strip()
+        .map(|(_, t)| t.loaded_url.clone())
+        .collect();
+    assert!(urls.iter().any(|u| u == "first://page"));
+    assert!(urls.iter().any(|u| u == "second://page"));
 }
 
 #[test]
@@ -285,21 +287,21 @@ fn chord(c: char) -> KeyEvent {
 #[test]
 fn keyboard_shortcuts_control_tabs_navigation_and_focus() {
     let mut rt = rt((1280.0, 800.0));
-    let initial = rt.state.tabs.len();
+    let initial = rt.state.tab_count();
     let press = |rt: &mut Runtime<State>, ev: KeyEvent| {
         rt.key(ev);
         rt.frame(1.0 / 60.0);
     };
 
     press(&mut rt, chord('t'));
-    assert_eq!(rt.state.tabs.len(), initial + 1);
+    assert_eq!(rt.state.tab_count(), initial + 1);
     press(&mut rt, chord('w'));
-    assert_eq!(rt.state.tabs.len(), initial);
+    assert_eq!(rt.state.tab_count(), initial);
 
     for _ in 0..8 {
         press(&mut rt, chord('w'));
     }
-    assert_eq!(rt.state.tabs.len(), 1);
+    assert_eq!(rt.state.tab_count(), 1);
     press(&mut rt, chord('l'));
 
     for ev in [
@@ -446,7 +448,7 @@ fn clicking_link_and_context_menu_and_cmd_click_and_outside_dismiss() {
     rt.pointer_down(cx, cy);
     rt.pointer_up(cx, cy);
     rt.frame(1.0 / 60.0);
-    assert_eq!(rt.state.tabs.len(), 2);
+    assert_eq!(rt.state.tab_count(), 2);
     assert_eq!(rt.state.tab().loaded_url, "https://example.org/go");
 }
 
@@ -457,8 +459,9 @@ fn context_menu_clamps_to_viewport_edges() {
     rt.state
         .open_context_menu("https://example.org/edge", 5000.0, 5000.0);
     let (_, x, y) = rt.state.context_menu.clone().unwrap();
-    assert!(x >= 0.0 && x + CONTEXT_MENU_W <= rt.state.viewport_w);
-    assert!(y >= 0.0 && y + CONTEXT_MENU_H <= rt.state.viewport_h);
+    // `rt` lays out a 1280x800 window; the menu must stay inside that box.
+    assert!(x >= 0.0 && x + CONTEXT_MENU_W <= 1280.0);
+    assert!(y >= 0.0 && y + CONTEXT_MENU_H <= 800.0);
     rt.state
         .open_context_menu("https://example.org/edge", -50.0, -50.0);
     let (_, x, y) = rt.state.context_menu.clone().unwrap();
