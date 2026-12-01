@@ -19,6 +19,7 @@ members = [
     "crates/svg",
     "crates/test_harness",
     "crates/bench",
+    "crates/megi-rune",
 ]
 
 [workspace.package]
@@ -42,6 +43,7 @@ megi-paint = { path = "crates/paint", version = "0.1.0" }
 megi-net = { path = "crates/net", version = "0.1.0" }
 megi-render = { path = "crates/render", version = "0.1.0", default-features = false }
 megi-webview = { path = "crates/webview", version = "0.1.0" }
+rune = { git = "https://github.com/anomalyco/rune", rev = "4918969f04dce020f63b34e024368a86e5e1857d" }
 megi-sandbox = { path = "crates/sandbox", version = "0.1.0" }
 megi-browser = { path = "crates/browser", version = "0.1.0" }
 megi-js = { path = "crates/js", version = "0.1.0" }
@@ -78,3 +80,13 @@ proptest = "1"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
+
+[patch.crates-io]
+wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "4918969f04dce020f63b34e024368a86e5e1857d" }
+naga = { git = "https://github.com/anomalyco/rune", rev = "4918969f04dce020f63b34e024368a86e5e1857d" }
+winit = { git = "https://github.com/anomalyco/rune", rev = "4918969f04dce020f63b34e024368a86e5e1857d" }
+sctk-adwaita = { git = "https://github.com/anomalyco/rune", rev = "4918969f04dce020f63b34e024368a86e5e1857d" }
+parley_engine = { git = "https://github.com/anomalyco/rune", rev = "4918969f04dce020f63b34e024368a86e5e1857d" }
+accesskit_windows = { git = "https://github.com/anomalyco/rune", rev = "4918969f04dce020f63b34e024368a86e5e1857d" }
+accesskit_macos = { git = "https://github.com/anomalyco/rune", rev = "4918969f04dce020f63b34e024368a86e5e1857d" }
+accesskit_atspi_common = { git = "https://github.com/anomalyco/rune", rev = "4918969f04dce020f63b34e024368a86e5e1857d" }

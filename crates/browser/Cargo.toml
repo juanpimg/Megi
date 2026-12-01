@@ -31,7 +31,7 @@ serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 
 [[bin]]
-name = "megi"
+name = "megi-native"
 path = "src/main.rs"
 
 [lints]

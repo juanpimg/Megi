@@ -1,0 +1,17 @@
+[package]
+name = "megi-rune"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Arc-style Rune UI shell for the Megi web engine"
+
+[dependencies]
+rune.workspace = true
+megi-webview.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "megi"
+path = "src/main.rs"

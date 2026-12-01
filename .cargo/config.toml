@@ -1,3 +1,5 @@
+[net]
+git-fetch-with-cli = true
 # Default local build workflow: huacnlee/cargo (drop-in fork).
 # The binary lives at ~/.cargo/bin/cargo; the rustup proxy is kept as
 # ~/.cargo/bin/cargo.rustup. rust-toolchain.toml still selects rustc 1.99.1.
