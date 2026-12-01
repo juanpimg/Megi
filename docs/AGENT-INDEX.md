@@ -20,7 +20,7 @@
 - **8/13** hitos cerrados · **51/64** criterios verificados (**79 %**) · **4.016** tests · **18** crates (`PROGRESS.md:7`).
 - Gate html5lib PASS (7.050 + 3.904 + 230) y CSS 30/30; **WPT 596/596 en 18 fixtures/6 dirs** (106 archivos vendored omitidos, 88 en directorios de deuda; no es conformidad WPT completa) — `docs/status/wpt.md`.
 - **Test262: 13/13 casos del subset local**, no el árbol tc39 — `docs/status/test262.json`.
-- Sitios reales (2026-12-01): **live release 1/4 PASS** (example 1,2-1,6 s; rust/wikipedia/hn aún sobre `performance budget`) y **snapshot 4/4 PASS estructural** (30 recursos externos omitidos y budgets no evaluados offline) — `docs/status/real-sites.json`.
+- Sitios reales (2026-12-01): **live release 2/4 PASS** (example 1,5 s y rust 2,36 s; wikipedia/hn aún sobre `performance budget`) y **snapshot 4/4 PASS estructural** (30 recursos externos omitidos y budgets no evaluados offline) — `docs/status/real-sites.json`.
 - Cobertura 76/76 **autorreferencial** — `docs/status/coverage.json`.
 - Paridad visual vs Chrome: 0,92 % example, 4,88 % Wikipedia, 10,78 % rust, 17,39 % HN — `docs/VISUAL-PARITY.md`.
 - 34 targets de fuzz y 199 semillas, **sin ejecuciones publicadas**; sandbox `enforced` sólo en Linux.

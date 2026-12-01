@@ -4,7 +4,7 @@
 
 ![Tests](docs/status/badge-tests.svg) ![Conformance](docs/status/badge-conformance.svg) ![Crates](docs/status/badge-crates.svg) ![unsafe](docs/status/badge-unsafe.svg) ![WPT](docs/status/badge-wpt.svg) ![Test262](docs/status/badge-test262.svg)
 
-**Snapshot** — commit `75c3e5a3` (2026-12-01) · hitos cerrados **8/13** · criterios verificados **51/64** (**79%**) · **4,016** tests · conformance **PASS** · **18** crates · **299,469** lines of Rust
+**Snapshot** — commit `75c3e5a3` (2026-12-01) · hitos cerrados **8/13** · criterios verificados **51/64** (**79%**) · **4,016** tests · conformance **PASS** · **18** crates · **298,973** lines of Rust
 
 > Generated from `docs/status/progress.toml` plus measured repository data (git HEAD/date, `cargo test --workspace -- --list`, `test_harness --summary`, crate list and `#![forbid(unsafe_code)]` scan). Each bar counts acceptance criteria with cited evidence; no phase estimate is involved.
 
@@ -143,7 +143,7 @@
 
 **Pendiente**
 
-- 100/100 sitios del corpus (4/4) PASS sin warnings — corridas frescas 2026-12-01: snapshot 0/4 PASS (los HTML versionados no incluyen CSS/JS/imágenes) y live 0/4 PASS (4 DEGRADADO por performance budget: total 4,1-16,1 s > 3 s, styles_pre_script 364-1.094 ms > 200 ms); falta recuperar 4/4 y hacer autocontenido el corpus snapshot
+- 100/100 sitios del corpus (4/4) PASS sin warnings — corridas frescas 2026-12-01: snapshot 4/4 PASS estructural (30 recursos externos omitidos y presupuestos no evaluados offline) y live release 2/4 PASS: example 1,5 s y rust 2,36 s; wikipedia styles 257 ms y hn styles 220 ms siguen sobre budget; faltan esos 2 sitios para 4/4
 - Auditoría externa y bus factor > 1
 
 ### M10 — Plataforma extendida (0%)
@@ -183,7 +183,7 @@
 |---|---|
 | Commit | `75c3e5a3` (2026-12-01) |
 | Crates in the workspace | 18 |
-| Lines of Rust (tracked `.rs`) | 299469 |
+| Lines of Rust (tracked `.rs`) | 298973 |
 | Tests (`cargo test --workspace -- --list`) | 4016 |
 | Crates with `#![forbid(unsafe_code)]` | 18 / 18 |
 | Conformance gate | **PASS** |

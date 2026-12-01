@@ -37,12 +37,12 @@ tests = 4016
 tests_commit = "75c3e5a3"
 tests_date = "2026-12-01"
 crates = 18
-rust_lines = 299469
+rust_lines = 298973
 unsafe_forbidden_crates = 18
 
 [gate]
 status = "PASS"
-verified_commit = "ba2734fa"
+verified_commit = "75c3e5a3"
 tokenizer = "7050 / 7050"
 tree = "3904 / 3904"
 serializer = "230 / 230"
@@ -202,7 +202,7 @@ items = [
   "Allowlists WPT/Test262 a 0 — informes verificados y arnés de producción agregados en commit `ba5d9c60`: `docs/status/wpt.md` + `docs/status/wpt.json` (epoch WPT `ab2ef95`, `596/596 PASS`, `allowlist = 0` en `tests/wpt/allowlist.toml`, `python3 tools/wpt_gate.py --check` PASS) y `docs/status/test262.md` + `docs/status/test262.json` (manifest `fa824be`, `13/13 PASS`, `allowlist = 0` en `tests/test262/allowlist.toml`, `python3 tools/test262_gate.py --check` PASS), agregados por `tools/production_gate.py` + `docs/status/production.html` (`--check-allowlists` PASS, `--check-dashboard` PASS, `tools.test_production_gate` 5 passed/0 failed); límites explícitos: cubren el subset WPT adoptado (18 fixtures / 596 subtests) y el subset Test262 de expresiones JS (13 casos), no conformidad upstream completa; `tools/production_gate.py --strict` sigue en FAIL (6/10 barras) mientras sigan abiertas `real_sites_100`, `sandbox_3os_enforced`, `media_graphics_e2e` y `external_audit_and_bus_factor`",
 ]
 pending = [
-  "100/100 sitios del corpus (4/4) PASS sin warnings — corridas frescas 2026-12-01: snapshot 0/4 PASS (los HTML versionados no incluyen CSS/JS/imágenes) y live 0/4 PASS (4 DEGRADADO por performance budget: total 4,1-16,1 s > 3 s, styles_pre_script 364-1.094 ms > 200 ms); falta recuperar 4/4 y hacer autocontenido el corpus snapshot",
+  "100/100 sitios del corpus (4/4) PASS sin warnings — corridas frescas 2026-12-01: snapshot 4/4 PASS estructural (30 recursos externos omitidos y presupuestos no evaluados offline) y live release 2/4 PASS: example 1,5 s y rust 2,36 s; wikipedia styles 257 ms y hn styles 220 ms siguen sobre budget; faltan esos 2 sitios para 4/4",
   "Auditoría externa y bus factor > 1",
 ]
 
