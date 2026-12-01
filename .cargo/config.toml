@@ -16,7 +16,7 @@ enabled = true
 
 [alias]
 test-all = "test --workspace"
-test-fast = "nextest run --workspace"
+test-fast = "nextest run"
 test-harness = "test -p megi-test-harness"
 lint = "clippy --workspace --all-targets -- -D warnings"
 doc-check = "doc --workspace --no-deps"

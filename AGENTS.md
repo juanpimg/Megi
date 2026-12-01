@@ -163,7 +163,7 @@ Rust.
 
 ## 10. Build rápido local (nextest + lld)
 
-- `cargo test-fast` (= `cargo nextest run --workspace`, perfil
+- `cargo test-fast` (= `cargo nextest run`, perfil
   `.config/nextest.toml`) es el runner rápido para el loop local: tests en
   paralelo, sin doctests. El gate §6 sigue usando `cargo test --workspace`
   (doctests incluidos) y `cargo test --doc --workspace`.
