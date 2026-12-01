@@ -712,6 +712,12 @@ pub(crate) fn build_document_object(context: &mut Context) -> JsObject {
     // Sizzle initialization calls `Array.prototype.slice.call(document.childNodes)`;
     // without this accessor the value is undefined and the whole library aborts.
     let child_nodes = pick(context, node_child_nodes);
+    // WHATWG DOM §4.2.6: `Document` includes `ParentNode`, so
+    // `document.firstElementChild` is the root element. github.com's scroll handler
+    // reads `document.firstElementChild.classList` on every scroll event; the value
+    // being `undefined` aborted the handler with
+    // `TypeError: cannot convert 'null' or 'undefined' to object`.
+    let first_element_child = pick(context, node_first_element_child);
     // WHATWG DOM: `document.nodeType` is 9 (DOCUMENT_NODE). jQuery's setDocument()
     // gates initialization on `9 === a.nodeType`, so omitting it aborts the library (#1880).
     let node_type = pick(context, node_node_type);
@@ -824,6 +830,12 @@ pub(crate) fn build_document_object(context: &mut Context) -> JsObject {
     init.accessor(
         js_string!("childNodes"),
         Some(child_nodes),
+        None,
+        Attribute::all(),
+    );
+    init.accessor(
+        js_string!("firstElementChild"),
+        Some(first_element_child),
         None,
         Attribute::all(),
     );
