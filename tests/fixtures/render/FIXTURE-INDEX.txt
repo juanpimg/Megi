@@ -93,6 +93,7 @@ rust_nav.html
 script_errors.html
 spa_dom_mutation.html
 sticky_offsets.html
+style_declaration_reveal.html
 svg_background.html
 svg_corrupt.html
 svg_img.html

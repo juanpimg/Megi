@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>style declaration reveal</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #ffffff; color: #111111;
+    font: 16px/20px monospace; }
+  h1, p { margin: 0; padding: 0; }
+  /* Same shape as the github.com hero: the block starts with inline `opacity:0` and a
+     script flips it through `element.style.opacity`, not through `setAttribute`. */
+  #spacer { height: 180px; }
+  #revealed { height: 400px; background: #0b4f6c; color: #ffffff; }
+  #kept { height: 180px; background: #7a1f3d; color: #ffffff; }
+</style>
+</head>
+<body>
+<div id="spacer"></div>
+<section id="revealed" style="opacity:0"><h1>Hero headline</h1></section>
+<section id="kept" style="opacity:0"><p>Never revealed</p></section>
+<script>
+  (function () {
+    var revealed = document.getElementById('revealed');
+    var kept = document.getElementById('kept');
+    // The GSAP reveal from the github.com landing: a camel-cased property assignment.
+    revealed.style.opacity = '1';
+    // A second write through the same object keeps the first declaration and appends.
+    revealed.style.marginTop = '0px';
+    document.body.setAttribute('data-revealed-style', revealed.getAttribute('style'));
+    document.body.setAttribute('data-revealed-opacity', revealed.style.opacity);
+    document.body.setAttribute('data-kept-style', kept.getAttribute('style'));
+    document.body.setAttribute('data-kept-opacity', kept.style.opacity);
+    document.body.setAttribute('data-kept-length', String(kept.style.length));
+  })();
+</script>
+</body>
+</html>
