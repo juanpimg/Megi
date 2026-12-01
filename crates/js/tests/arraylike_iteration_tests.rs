@@ -65,3 +65,58 @@ fn dom_token_list_iterates_over_class_names() {
         "alpha,beta,gamma|alpha,beta,gamma|3|beta|false|function|function|function"
     );
 }
+
+/// CSSOM §6.6.1: the indexed getter of `CSSStyleDeclaration` yields the *property names*
+/// (a CSS declaration block is an array-like of `property-name`), so `element.style`
+/// spreads to names, never to `[object Object]` and never to the values.
+#[test]
+fn style_declaration_iterates_property_names() {
+    let mut runtime = JsRuntime::new().expect("runtime");
+    assert_eq!(
+        eval(
+            &mut runtime,
+            "(function () {
+                 var el = document.createElement('div');
+                 el.setAttribute('style', 'color: red; margin-top: 4px; opacity: 0.5');
+                 var style = el.style;
+                 try {
+                     var names = [...style];
+                     var mapped = Array.prototype.map.call(style, function (name) {
+                         return name;
+                     });
+                     return [names.join(','), style.length, style[0], style[2],
+                             typeof style[Symbol.iterator], Array.isArray(style),
+                             mapped.join(',')].join('|');
+                 } catch (e) {
+                     return 'throw:' + e.name + ':' + e.message;
+                 }
+             })()"
+        ),
+        "color,margin-top,opacity|3|color|opacity|function|false|color,margin-top,opacity"
+    );
+}
+
+/// CSSOM §6.6.1 via `getComputedStyle()`: the returned declaration block is the same
+/// interface, so iterating it yields the property names of the resolved declaration too.
+#[test]
+fn computed_style_declaration_iterates_property_names() {
+    let mut runtime = JsRuntime::new().expect("runtime");
+    assert_eq!(
+        eval(
+            &mut runtime,
+            "(function () {
+                 var el = document.createElement('div');
+                 el.setAttribute('style', 'color: red; padding-left: 8px');
+                 var computed = getComputedStyle(el);
+                 try {
+                     var names = [...computed];
+                     return [names.join(','), computed.length, computed[0],
+                             typeof computed[Symbol.iterator]].join('|');
+                 } catch (e) {
+                     return 'throw:' + e.name + ':' + e.message;
+                 }
+             })()"
+        ),
+        "color,padding-left|2|color|function"
+    );
+}

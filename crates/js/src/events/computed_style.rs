@@ -1,5 +1,13 @@
 use super::*;
+use crate::runtime::{IterationKind, define_iteration_methods};
 
+/// CSSOM §7.2 (`getComputedStyle()`) returns a `CSSStyleDeclaration` (§6.6.1), so the
+/// resolved block is the same array-like as `element.style`: the indexed getter yields the
+/// *property names* and WebIDL §3.7.9 therefore gives it `%Symbol.iterator%` over
+/// `%Array.prototype.values%` — no `iterable<T>` in the IDL, so no `entries`/`keys`/
+/// `values`/`forEach`. The engine models it as a plain platform object (the names are
+/// copied out of the provider at call time), which keeps the snapshot semantics of
+/// §6.6.1 «computed» declaration blocks.
 pub(crate) fn get_computed_style(
     _this: &JsValue,
     args: &[JsValue],
@@ -94,8 +102,17 @@ pub(crate) fn get_computed_style(
         js_string!(css_text),
         Attribute::all(),
     );
+    for (index, (name, _value)) in pairs.iter().enumerate() {
+        init.property(
+            js_string!(index.to_string()),
+            js_string!(name.clone()),
+            Attribute::all(),
+        );
+    }
     let _ = (getter, setter, item);
-    Ok(JsValue::from(init.build()))
+    let declaration = init.build();
+    define_iteration_methods(&declaration, IterationKind::Indexed, context)?;
+    Ok(JsValue::from(declaration))
 }
 
 pub(crate) fn computed_get_property(

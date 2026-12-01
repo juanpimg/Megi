@@ -449,7 +449,7 @@ pub(crate) fn node_style_get(
     context: &mut Context,
 ) -> JsResult<JsValue> {
     let handle = this_handle(this, context)?;
-    Ok(style_object(context, handle))
+    style_object(context, handle)
 }
 
 pub(crate) fn node_style_set(

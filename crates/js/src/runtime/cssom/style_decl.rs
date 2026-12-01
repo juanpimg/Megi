@@ -17,12 +17,20 @@
 //! Reads parse the attribute again, so `setAttribute('style', …)` is visible through the
 //! same object without any mirror state.
 //!
-//! Known deviations, by design in this pass: enumerating the indexed properties needs
-//! `ownKeys`/`getOwnPropertyDescriptor` (the target's own keys are the members, so
-//! `Object.keys(style)` lists no indices), `delete style.opacity` is a no-op like in
-//! browsers, and property *values* are checked with the declaration parser only — this
-//! engine has no per-property value grammar, so `style.opacity = 'not-a-number'` is stored
-//! verbatim and simply has no effect when the cascade reads it.
+//! CSSOM §6.1 declares `getter CSSOMString item(unsigned long index)`, so the block is an
+//! array-like and WebIDL §3.7.9 gives it `%Symbol.iterator%` = `%Array.prototype.values%`
+//! (defined on the *target*: the proxy forwards symbol keys, and the values iterator then
+//! reads `length` and the indices back through the `get` trap, so the spread yields the
+//! live property *names*). It declares no `iterable<T>`, so `entries`/`keys`/`values`/
+//! `forEach` stay absent, exactly as in a browser.
+//!
+//! Known deviations, by design in this pass: `Object.keys(style)` lists no indices
+//! (enumerating indexed properties needs the `ownKeys`/`getOwnPropertyDescriptor` traps;
+//! `for...in` and `Object.keys` under-report, iteration does not), `delete style.opacity`
+//! is a no-op like in browsers, and property *values* are checked with the declaration
+//! parser only — this engine has no per-property value grammar, so
+//! `style.opacity = 'not-a-number'` is stored verbatim and simply has no effect when the
+//! cascade reads it.
 
 use super::style_attribute::*;
 use super::*;
@@ -30,7 +38,7 @@ use boa_engine::object::builtins::JsProxy;
 use boa_engine::property::PropertyKey;
 
 /// Builds the `CSSStyleDeclaration` exposed as `element.style`.
-pub(crate) fn style_object(context: &mut Context, handle: u32) -> JsValue {
+pub(crate) fn style_object(context: &mut Context, handle: u32) -> JsResult<JsValue> {
     let methods: [(&str, usize, NativeFn); 5] = [
         ("item", 1, style_item),
         ("getPropertyValue", 1, style_get_property_value),
@@ -63,13 +71,14 @@ pub(crate) fn style_object(context: &mut Context, handle: u32) -> JsValue {
         init.function(native(function), js_string!(name), length);
     }
     let target = init.build();
+    define_iteration_methods(&target, IterationKind::Indexed, context)?;
     let fallback = target.clone();
-    JsProxy::builder(target)
+    Ok(JsProxy::builder(target)
         .get(style_proxy_get)
         .set(style_proxy_set)
         .has(style_proxy_has)
         .build(context)
-        .map_or_else(|_| JsValue::from(fallback), JsValue::from)
+        .map_or_else(|_| JsValue::from(fallback), JsValue::from))
 }
 
 /// Resolves the inline-style node from a `style` object receiver.
