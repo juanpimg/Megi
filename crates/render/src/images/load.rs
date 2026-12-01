@@ -10,7 +10,7 @@ use megi_net::{ResourceLoader, Scheme, Url};
 
 use crate::svg_assets;
 
-use super::sources::collect_responsive_image_sources_with_limit;
+use super::sources::collect_responsive_image_sources_for_viewport;
 use super::types::{ImageLimits, LoadedImages};
 
 /// Loads, decodes and measures every `<img>` of the document with default media context.
@@ -30,6 +30,8 @@ pub fn load_images(
         loader,
         no_network,
         &megi_css::MediaContext::default(),
+        None,
+        megi_layout::Rect::ZERO,
         limits,
         None,
         warnings,
@@ -38,6 +40,11 @@ pub fn load_images(
 
 /// Like [`load_images`] but enforces CSP (`img-src`, #1526) and resolves responsive images
 /// (`<picture>` / `srcset` / `sizes`) using `media` and `limits.device_pixel_ratio` (#1543).
+///
+/// `layout` is a provisional box tree used to spend the `max_images` budget on the images
+/// nearest to `viewport` instead of the first ones in document order (see
+/// [`super::priority`]); `None` falls back to document order when the caller has no
+/// geometry. Either way the loaded set is deterministic and bounded by the budgets.
 #[allow(clippy::too_many_arguments)]
 pub fn load_images_with_context(
     document: &Document,
@@ -45,6 +52,8 @@ pub fn load_images_with_context(
     loader: &mut ResourceLoader,
     no_network: bool,
     media: &megi_css::MediaContext,
+    layout: Option<&megi_layout::LayoutBox>,
+    viewport: megi_layout::Rect,
     limits: ImageLimits,
     csp: Option<&megi_net::csp::ContentSecurityPolicy>,
     warnings: &mut Vec<String>,
@@ -74,10 +83,12 @@ pub fn load_images_with_context(
         Arc<megi_image::RgbaImage>,
     );
     let mut cache: HashMap<u64, CachedImageEntry> = HashMap::new();
-    let collected = collect_responsive_image_sources_with_limit(
+    let collected = collect_responsive_image_sources_for_viewport(
         document,
         media,
         limits.device_pixel_ratio,
+        layout,
+        viewport,
         limits.max_images,
         limits.max_inline_svgs,
     );
@@ -87,8 +98,13 @@ pub fn load_images_with_context(
         // Count only real page references: synthetic inline-SVG replacements are internal
         // nodes with their own budget and must not inflate the reported total (#2250).
         let referenced = collected.discarded + sources.len() - collected.synthetic;
+        let rule = if layout.is_some() {
+            "nearest to the viewport"
+        } else {
+            "first in document order"
+        };
         warnings.push(format!(
-            "page references {referenced} images; loading only the first {} (cap)",
+            "page references {referenced} images; loading only the {} {rule} (cap)",
             limits.max_images
         ));
     }

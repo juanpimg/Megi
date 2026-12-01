@@ -402,7 +402,14 @@ pub(crate) struct ResourceStageOutput {
     pub(crate) fonts_time: Duration,
     pub(crate) images_time: Duration,
     pub(crate) backgrounds_time: Duration,
-    pub(crate) loaded_webfonts: webfonts::LoadedWebFonts,
+    /// Web fonts loaded for the page. The font database itself lives in `measurer`, which the
+    /// image stage needs before layout so it can spend the image budget by visibility.
+    pub(crate) fonts_loaded: usize,
+    pub(crate) fonts_failed: usize,
+    pub(crate) font_bytes: usize,
+    /// Text measurer built from the page's font database, reused by the final layout (the
+    /// database is not `Clone`, so it can only be built once per render).
+    pub(crate) measurer: megi_layout::FontTextMeasurer,
     pub(crate) loaded_images: images::LoadedImages,
     pub(crate) loaded_backgrounds: backgrounds::LoadedBackgrounds,
 }

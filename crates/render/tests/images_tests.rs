@@ -326,7 +326,7 @@ fn test_max_images_cap_limits_fetches() {
             .stats
             .warnings
             .iter()
-            .any(|warning| warning.contains("only the first 1")),
+            .any(|warning| warning.contains("loading only the 1 ")),
         "{:?}",
         output.stats.warnings
     );
