@@ -46,6 +46,7 @@ image_formats.html
 image_scaled.html
 image_set.html
 images.html
+intersection_observer_reveal.html
 jpeg_gif.html
 js_console.html
 js_create.html
