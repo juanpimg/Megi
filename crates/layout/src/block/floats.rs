@@ -45,7 +45,14 @@ pub(crate) fn place_float(
 ) -> (PlacedFloat, f32) {
     let side = child.float_side;
     let available = cb.width;
-    calculate_shrink_to_fit_width(child, cb.width, available, measurer);
+    if matches!(child.box_type, crate::box_tree::BoxType::Replaced(_)) {
+        // A replaced float is sized like a block-level replaced box (CSS 2.2 §10.3.4 /
+        // §10.6.2), not by shrink-to-fit: keeping the intrinsic aspect ratio for an
+        // `auto` height matters because the margin box height feeds the exclusion area.
+        layout_block_replaced(child, cb, definite_height, cb.y + flow_offset);
+    } else {
+        calculate_shrink_to_fit_width(child, cb.width, available, measurer);
+    }
     // Styles built by callers (not only the CSS parser) can carry NaN/inf margins; a
     // non-finite margin must not poison the float's position.
     let margin_top = finite_or_zero(child.dimensions.margin.top);
@@ -175,8 +182,12 @@ pub(crate) fn position_float(
         x + margin_left + child.dimensions.border.left + child.dimensions.padding.left;
     child.dimensions.content.y =
         top + margin_top + child.dimensions.border.top + child.dimensions.padding.top;
-    let child_pos = self_positioning_context(child, pos);
-    layout_box_contents(child, definite_height, false, measurer, child_pos);
+    // A replaced float was already sized by `place_float` and has no children to lay
+    // out; running the block algorithm would reset its used height to zero.
+    if !matches!(child.box_type, crate::box_tree::BoxType::Replaced(_)) {
+        let child_pos = self_positioning_context(child, pos);
+        layout_box_contents(child, definite_height, false, measurer, child_pos);
+    }
     let margin_box = Rect::new(
         x,
         top,

@@ -379,3 +379,56 @@ fn ua_max_width_cap_still_caps_block_level_replaced() {
         "UA max-width:100% must cap a block input to the 400px containing block, got {width}"
     );
 }
+
+/// A float is out of flow but it is still a replaced element: its used size must follow
+/// CSS 2.2 §10.3.4/§10.6.2 (intrinsic aspect ratio for an `auto` height) in the
+/// block-level float path too. Before the fix that path ran the block algorithm on the
+/// float, which reset the replaced height to zero.
+#[test]
+fn floated_replaced_box_uses_its_intrinsic_aspect_ratio_height() {
+    let mut doc = Document::new();
+    let html = doc.create_element(Namespace::Html, "html", vec![]);
+    let body = doc.create_element(Namespace::Html, "body", vec![]);
+    let wrapper = doc.create_element(Namespace::Html, "div", vec![]);
+    let img = doc.create_element(Namespace::Html, "img", vec![]);
+    // A block sibling forces the block formatting context path (mixed block/inline
+    // children), where floats are placed by `block::place_float`.
+    let block = doc.create_element(Namespace::Html, "div", vec![]);
+    doc.append_child(doc.root(), html);
+    doc.append_child(html, body);
+    doc.append_child(body, wrapper);
+    doc.append_child(wrapper, img);
+    doc.append_child(wrapper, block);
+
+    let mut styles = HashMap::new();
+    styles.insert(html, make_block_style(Length::Auto));
+    styles.insert(body, make_block_style(Length::Auto));
+    styles.insert(wrapper, make_block_style(Length::Auto));
+    styles.insert(block, make_block_style(Length::Auto));
+    let mut img_style = ComputedStyle::initial();
+    img_style.float = megi_css::Float::Left;
+    img_style.width = Length::Px(50.0);
+    styles.insert(img, img_style);
+    let mut sizes = HashMap::new();
+    sizes.insert(img, (120.0, 80.0));
+
+    let tree = layout_document_with_replaced_sizes(
+        &doc,
+        &styles,
+        Rect::new(0.0, 0.0, 800.0, 600.0),
+        &sizes,
+    )
+    .expect("layout");
+    let replaced = find_replaced_box(&tree, img).expect("floated img is a replaced box");
+    assert!(replaced.is_float, "the box still floats");
+    assert!(
+        (replaced.dimensions.content.width - 50.0).abs() < 0.001,
+        "declared width is kept, got {}",
+        replaced.dimensions.content.width
+    );
+    assert!(
+        (replaced.dimensions.content.height - 33.333).abs() < 0.01,
+        "auto height follows the intrinsic 120:80 ratio, got {}",
+        replaced.dimensions.content.height
+    );
+}
