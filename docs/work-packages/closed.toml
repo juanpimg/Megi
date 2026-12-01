@@ -33,3 +33,8 @@ id = "WP-USER-ui-gate"
 metric = "UI quality block integrated"
 commit = "52b7af64"
 
+["WP-SITE-example"]
+id = "WP-SITE-example"
+metric = "sites_passed: example.com PASS en release (total 1203 ms < 3 s, styles_pre_script 7.6 ms, 0 warnings)"
+commit = "eec7ba4e"
+

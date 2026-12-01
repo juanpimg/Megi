@@ -1557,7 +1557,7 @@ crates/webview/tests/embed.rs	59	test	F1	wave-max-mod	2026-11-19	covered	#maxima
 deny.toml	72	manifest	F3	lead	2026-11-17	covered	#1317,#1320	manifest metadata verified in the F3 pass
 docs/A11Y-LIVE-VERIFICATION.md	54	docs	F3	input-size-fix	2026-11-24	covered	#2247	re-read
 docs/ACCESSIBILITY-STRATEGY.md	33	docs	F3	juanpimg	2026-11-20	covered	upstream fdefa6d/a4bc465 (#1893 WOFF1, #2020 ADR-002); verified in #2021	pre-existing upstream file, re-read before marking
-docs/AGENT-INDEX.md	124	docs	F3	opencode-agent	2026-12-01	covered	#2450	depth inventory refresh and status numbers
+docs/AGENT-INDEX.md	124	docs	F3	opencode-agent	2026-12-01	covered	#audit	release live numbers and test count
 docs/AI-QUICKSTART.md	86	docs	F3	conformance-allowlist	2026-11-25	covered	WP-WPT-ORDER	re-read after parse-error source-order fix and allowlist removal
 docs/ARCHITECTURE.md	237	docs	F3	lead	2026-11-26	covered	MILESTONE-WP-GATES-REMOTE	re-read during remote gate reconciliation
 docs/AVIF-STRATEGY.md	32	docs	F3	esm-merge	2026-11-24	covered	#upstream	re-read
@@ -1711,7 +1711,7 @@ docs/superpowers/specs/2026-11-24-megi-ambition-design.md	169	docs	F3	docs-clean
 docs/work-packages/BOARD.md	43	docs	F3	opencode-agent	2026-11-30	covered	#2450	depth inventory generator and queue refresh
 docs/work-packages/README.md	92	docs	F3	opencode-agent	2026-12-01	covered	#2450	depth inventory refresh and status numbers
 docs/work-packages/SCHEMA.md	53	docs	F3	opencode-agent	2026-12-01	covered	#2450	depth inventory refresh and status numbers
-docs/work-packages/closed.toml	35	docs	F3	integrate-perf-styles	2026-11-25	covered	WP-SITE-wikipedia,WP-SITE-rust	re-read full file after pooling integration rebase
+docs/work-packages/closed.toml	40	docs	F3	integrate-perf-styles	2026-11-25	covered	WP-SITE-wikipedia,WP-SITE-rust	re-read full file after pooling integration rebase
 docs/work-packages/depth-inventory.toml	148	docs	F3	opencode-agent	2026-11-30	covered	#2450	depth inventory generator and queue refresh
 docs/work-packages/queue/WP-DEPTH-m10-01.toml	13	docs	F3	opencode-agent	2026-11-30	covered	#2450	depth inventory generator and queue refresh
 docs/work-packages/queue/WP-DEPTH-m10-02.toml	13	docs	F3	opencode-agent	2026-11-30	covered	#2450	depth inventory generator and queue refresh
@@ -1726,11 +1726,10 @@ docs/work-packages/queue/WP-DEPTH-m6-01.toml	13	docs	F3	opencode-agent	2026-11-3
 docs/work-packages/queue/WP-DEPTH-m6-02.toml	13	docs	F3	opencode-agent	2026-11-30	covered	#2450	depth inventory generator and queue refresh
 docs/work-packages/queue/WP-DEPTH-m9-01.toml	13	docs	F3	opencode-agent	2026-11-30	covered	#2450	depth inventory generator and queue refresh
 docs/work-packages/queue/WP-DEPTH-m9-02.toml	13	docs	F3	lead	2026-12-01	covered	WP-DEPTH-QUEUE	read: generated depth package for M9 external audit criterion
-docs/work-packages/queue/WP-SITE-example.toml	13	docs	F3	wp-engine	2026-11-24	covered	#2294	re-read during WP engine implementation
 docs/work-packages/queue/WP-SITE-hn.toml	13	docs	F3	opencode-agent	2026-12-01	covered	#audit	site regression evidence from the 2026-12-01 live run
 docs/work-packages/queue/WP-SITE-rust.toml	13	docs	F3	lead	2026-12-01	covered	WP-SITE-QUEUE	read: generated site package for the rust performance budget
 docs/work-packages/queue/WP-SITE-wikipedia.toml	13	docs	F3	opencode-agent	2026-12-01	covered	#audit	site regression evidence from the 2026-12-01 live run
-docs/work-packages/state.json	13	docs	F3	integrate-perf-styles	2026-11-25	covered	WP-SITE-wikipedia,WP-SITE-rust	re-read full file after pooling integration rebase
+docs/work-packages/state.json	14	docs	F3	integrate-perf-styles	2026-11-25	covered	WP-SITE-wikipedia,WP-SITE-rust	re-read full file after pooling integration rebase
 fuzz/Cargo.toml	266	fuzz	F1	auto-round-03	2026-11-24	covered	M0/M1/F1	three new fuzz bins reviewed
 fuzz/corpus/body_stream/empty	0	exempt	-			exempt		not read line by line: exempt
 fuzz/corpus/body_stream/max-length	0	exempt	-			exempt		not read line by line: exempt
@@ -2589,7 +2588,7 @@ tools/png_check.py	369	tool	F3	waveF3	2026-11-17	covered	#1391-#1403
 tools/production_gate.py	413	tool	F3	antigravity	2026-11-30	covered	M9#4	production acceptance gate (10 real artifact bars, --check-allowlists, deterministic dashboard); read in full and verified
 tools/progress_render.py	472	tool	F3	jp	2026-11-25	covered	#2290	re-read after manifest duplicate-wpt fix
 tools/progress_stats.py	322	tool	F3	jp	2026-11-25	covered	#2290	re-read after triage-r40 robustness fix
-tools/real_site_check.py	469	tool	F3	jp	2026-11-25	covered	#2290	
+tools/real_site_check.py	496	tool	F3	jp	2026-11-25	covered	#2290	
 tools/render_fixture.sh	130	tool	F3	lead	2026-11-25	covered	M6-WEBGL-SOFTWARE	
 tools/soak_fuzz.sh	166	tool	F3	soak-fix	2026-11-24	covered	CI-SOAK-IPC-NET-TARGETS	
 tools/test262_gate.py	208	tool	F3	subagent	2026-11-26	covered		read report/gate/stats projection; stdlib only
@@ -2661,7 +2660,7 @@ tools/test_inspector.py	291	tool	F3	waveF3	2026-11-17	covered	#1391-#1403
 tools/test_perf_measurer_doc.py	61	tool	F3	jquery-fix	2026-11-21	covered	#upstream	re-read
 tools/test_png_check.py	138	tool	F3	waveF3	2026-11-17	covered	#1391-#1403	
 tools/test_production_gate.py	221	tool	F3	antigravity	2026-11-30	covered	M9#4	unit/contract tests for production_gate (5 passed); read in full and verified
-tools/test_real_site_check.py	680	tool	F3	jp	2026-11-25	covered	#2290	
+tools/test_real_site_check.py	714	tool	F3	jp	2026-11-25	covered	#2290	
 tools/test_release_workflow.py	99	tool	F3	recon-metrics	2026-11-24	covered	WP-M0-RELEASE-VERIFY-SIGN	static workflow test reviewed
 tools/test_soak_fuzz.py	146	tool	F3	juanpimg	2026-11-20	covered	#1833	soak rotation regression tests
 tools/test_test262_report.py	169	tool	F3	subagent	2026-11-26	covered		read new unit tests
