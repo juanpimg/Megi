@@ -1,0 +1,168 @@
+//! Page viewport, scrollbar indicator, status pill, error banner, and toast.
+
+use megi_webview::CursorKind;
+use rune::tok::type_;
+use rune::{Color, El, col, el, oklch, oklcha, row, text};
+
+use super::{accent, hover, muted, panel, truncate_chars};
+use crate::state::State;
+
+fn error_banner(message: &str) -> El {
+    row()
+        .key("error-banner")
+        .role("alert")
+        .w_full()
+        .radius(8.0)
+        .px(12.0)
+        .py(8.0)
+        .gap(10.0)
+        .items_center()
+        .fill(oklch(0.32, 0.11, 25.0))
+        .child(
+            text(truncate_chars(message, 120))
+                .font(type_::LABEL)
+                .color(Color::WHITE)
+                .grow(1.0),
+        )
+        .child(
+            el().key("error-retry")
+                .role("button")
+                .radius(6.0)
+                .px(10.0)
+                .py(4.0)
+                .fill(hover())
+                .on_press(|st: &mut State| st.reload())
+                .child(text("Reintentar").font(type_::LABEL).color(Color::WHITE)),
+        )
+        .child(
+            el().key("error-dismiss")
+                .role("button")
+                .size(22.0, 22.0)
+                .radius(6.0)
+                .center()
+                .hover_fill(hover())
+                .on_press(|st: &mut State| st.dismiss_error())
+                .child(text("×").font(type_::LABEL).color(Color::WHITE)),
+        )
+}
+
+pub(super) fn content_pane(s: &State) -> El {
+    let tab = s.tab();
+    let cursor = match s.hover_cursor {
+        CursorKind::Pointer => rune::Cursor::Pointer,
+        CursorKind::Text => rune::Cursor::Text,
+        CursorKind::Default => {
+            if s.hover_link {
+                rune::Cursor::Pointer
+            } else {
+                rune::Cursor::Default
+            }
+        }
+    };
+    let page = el()
+        .key("page")
+        .focusable(true)
+        .w_full()
+        .grow(1.0)
+        .radius(8.0)
+        .pixels_fit(&tab.page, rune::SurfaceFit::Fit)
+        .cursor(cursor)
+        .min_h(0.0)
+        .on_layout(|st: &mut State, r: [f32; 4]| st.on_page_layout(r))
+        .on_wheel(|st: &mut State, w: rune::WheelEvent, _tx| st.scroll_by(-w.dy))
+        .on_pointer_move_local(|st: &mut State, p: rune::PointerEvent, _tx| {
+            st.update_hover_local(p.x, p.y);
+        })
+        .on_hover_change(|st: &mut State, inside: bool, _tx| {
+            if !inside {
+                st.clear_hover();
+            }
+        })
+        .on_secondary_press_local(|st: &mut State, p: rune::PointerEvent, _tx| {
+            if let Some(url) = st.link_at_local(p.x, p.y) {
+                st.open_context_menu(&url, p.window_x, p.window_y);
+            } else {
+                st.close_context_menu();
+            }
+        })
+        .on_any_press(
+            |st: &mut State, btn, p: rune::PointerEvent, tx: &mut rune::Tx| {
+                if btn == rune::PointerButton::Secondary || st.has_any_menu_open() {
+                    return;
+                }
+                tx.focus("page", false);
+                let new_tab = btn == rune::PointerButton::Middle
+                    || (btn == rune::PointerButton::Primary && tx.mods().primary());
+                st.click_page_local(p.x, p.y, new_tab);
+            },
+        );
+
+    let stage = if let Some((thumb_y, thumb_h)) = s.scrollbar_metrics() {
+        row()
+            .key("page-stage")
+            .w_full()
+            .grow(1.0)
+            .min_h(0.0)
+            .gap(4.0)
+            .child(page)
+            .child(
+                col()
+                    .key("scrollbar")
+                    .w(6.0)
+                    .h_full()
+                    .radius(3.0)
+                    .fill(oklcha(1.0, 0.0, 0.0, 0.06))
+                    .child(el().h(thumb_y))
+                    .child(
+                        el().key("scrollbar-thumb")
+                            .w(6.0)
+                            .h(thumb_h)
+                            .radius(3.0)
+                            .fill(oklcha(1.0, 0.0, 0.0, 0.32)),
+                    ),
+            )
+    } else {
+        page
+    };
+
+    let mut pane = col()
+        .key("content")
+        .grow(1.0)
+        .min_w(0.0)
+        .min_h(0.0)
+        .fill(oklch(0.30, 0.005, 265.0))
+        .padding(8.0)
+        .gap(6.0)
+        .child(stage);
+
+    if let Some(url) = &s.hover_url {
+        pane = pane.child(
+            el().key("status-pill")
+                .role("status")
+                .radius(6.0)
+                .px(10.0)
+                .py(4.0)
+                .fill(panel())
+                .child(
+                    text(truncate_chars(url, 80))
+                        .font(type_::LABEL)
+                        .color(muted()),
+                ),
+        );
+    }
+    if let Some(err) = &s.tab().nav_error {
+        pane = pane.child(error_banner(err));
+    }
+    if let Some((message, _)) = &s.toast {
+        pane = pane.child(
+            el().key("toast")
+                .role("status")
+                .radius(8.0)
+                .px(12.0)
+                .py(8.0)
+                .fill(accent())
+                .child(text(message).font(type_::LABEL).color(Color::WHITE)),
+        );
+    }
+    pane
+}

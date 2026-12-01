@@ -1,5 +1,7 @@
 //! Application state: embedded Megi webview per tab, navigation, shortcuts, and hit-testing.
 
+mod input;
+mod scroll;
 mod tabs;
 mod urls;
 mod worker;
@@ -8,14 +10,16 @@ use std::collections::HashMap;
 use std::sync::mpsc::{Receiver, channel};
 use std::sync::{Arc, Mutex};
 
-use megi_webview::{WebView, WebViewOptions};
-use rune::{Key, KeyEvent, Tx};
+use megi_webview::{CursorKind, WebView, WebViewOptions};
+use rune::Tx;
 
-use crate::bridge::update_pixels;
 use tabs::initial_tab;
 use urls::{display_url, extract_document_title, normalize_url, title_from_url};
-use worker::{NavRequest, NavResult, links_from_frame, spawn_worker, start_url};
+use worker::{
+    NavRequest, NavResult, controls_from_frame, links_from_frame, spawn_worker, start_url,
+};
 
+pub use input::on_key;
 pub use tabs::{CONTEXT_MENU_H, CONTEXT_MENU_W, MAX_TABS, MENU_4_H, Tab};
 pub use urls::{UrlSecurity, resolve_href, url_security};
 pub use worker::{LinkRegion, NavSender, PAGE_H, PAGE_W};
@@ -31,6 +35,7 @@ pub struct State {
     pub viewport_h: f32,
     pub page_rect: [f32; 4],
     pub hover_link: bool,
+    pub hover_cursor: CursorKind,
     pub hover_url: Option<String>,
     hover_link_idx: Option<usize>,
     desired_viewport: Option<(u32, u32)>,
@@ -62,6 +67,7 @@ impl Default for State {
             viewport_h: 800.0,
             page_rect: [0.0; 4],
             hover_link: false,
+            hover_cursor: CursorKind::Default,
             hover_url: None,
             hover_link_idx: None,
             desired_viewport: None,
@@ -84,6 +90,59 @@ impl State {
         let i = self.active_tab;
         &mut self.tabs[i]
     }
+    pub fn tabs(&self) -> &[Tab] {
+        &self.tabs
+    }
+    pub fn can_add_tab(&self) -> bool {
+        self.tabs.len() < MAX_TABS
+    }
+    pub fn set_viewport(&mut self, w: f32, h: f32) {
+        self.viewport_w = w;
+        self.viewport_h = h;
+    }
+    pub fn toggle_app_menu_right(&mut self) {
+        if self.app_menu.is_some() {
+            self.close_app_menu();
+            return;
+        }
+        let x = if self.viewport_w > 0.0 {
+            self.viewport_w - CONTEXT_MENU_W - 20.0
+        } else {
+            1000.0
+        };
+        self.open_app_menu(x, 42.0);
+    }
+    pub fn has_any_menu_open(&self) -> bool {
+        self.context_menu.is_some() || self.tab_context_menu.is_some() || self.app_menu.is_some()
+    }
+    pub fn dismiss_open_menu(&mut self) -> bool {
+        if self.context_menu.is_some() {
+            self.close_context_menu();
+            return true;
+        }
+        if self.tab_context_menu.is_some() {
+            self.close_tab_context_menu();
+            return true;
+        }
+        if self.app_menu.is_some() {
+            self.close_app_menu();
+            return true;
+        }
+        false
+    }
+    pub fn scrollbar_metrics(&self) -> Option<(f32, f32)> {
+        let tab = self.tab();
+        let max_scroll = tab.max_scroll_y();
+        if max_scroll <= 0.0 {
+            return None;
+        }
+        let track_h = (self.page_rect[3] - 16.0).max(80.0);
+        let ratio = (tab.viewport_h as f32 / tab.content_h.max(1) as f32).clamp(0.08, 1.0);
+        let thumb_h = (track_h * ratio).max(28.0);
+        let progress = (tab.scroll_y / max_scroll).clamp(0.0, 1.0);
+        let thumb_y = progress * (track_h - thumb_h);
+        Some((thumb_y, thumb_h))
+    }
 
     pub fn show_toast(&mut self, message: &str, now: f64, seconds: f64) {
         self.toast = Some((message.to_owned(), now + seconds));
@@ -99,11 +158,12 @@ impl State {
 
     pub fn clear_hover(&mut self) {
         self.hover_link = false;
+        self.hover_cursor = CursorKind::Default;
         self.hover_url = None;
         self.hover_link_idx = None;
     }
 
-    fn css_point(&self, local_x: f32, local_y: f32) -> Option<(f32, f32)> {
+    pub(crate) fn css_point(&self, local_x: f32, local_y: f32) -> Option<(f32, f32)> {
         let tab = self.tab();
         let [_, _, nw, nh] = self.page_rect;
         let (sw, sh) = (tab.page_w as f32, tab.page_h as f32);
@@ -113,7 +173,9 @@ impl State {
         let scale = (nw / sw).min(nh / sh);
         let origin_x = (nw - sw * scale) * 0.5;
         let origin_y = (nh - sh * scale) * 0.5;
-        Some(((local_x - origin_x) / scale, (local_y - origin_y) / scale))
+        let css_x = (local_x - origin_x) / scale;
+        let css_y = (local_y - origin_y) / scale + tab.scroll_y;
+        Some((css_x, css_y))
     }
 
     fn hit_link_index(&self, local_x: f32, local_y: f32) -> Option<usize> {
@@ -124,10 +186,32 @@ impl State {
             .rposition(|l| css_x >= l.x && css_x < l.x + l.w && css_y >= l.y && css_y < l.y + l.h)
     }
 
+    fn hit_control_cursor(&self, local_x: f32, local_y: f32) -> CursorKind {
+        let Some((css_x, css_y)) = self.css_point(local_x, local_y) else {
+            return CursorKind::Default;
+        };
+        self.tab()
+            .controls
+            .iter()
+            .rev()
+            .find(|c| css_x >= c.x && css_x < c.x + c.w && css_y >= c.y && css_y < c.y + c.h)
+            .map_or(CursorKind::Default, |c| c.cursor)
+    }
+
     /// Updates cursor/status-pill hover state without reallocating unless the hovered link changes.
     pub fn update_hover_local(&mut self, local_x: f32, local_y: f32) {
+        let control_cursor = self.hit_control_cursor(local_x, local_y);
         let idx = self.hit_link_index(local_x, local_y);
         if idx == self.hover_link_idx {
+            self.hover_cursor = if idx.is_some() {
+                if control_cursor == CursorKind::Text {
+                    CursorKind::Text
+                } else {
+                    CursorKind::Pointer
+                }
+            } else {
+                control_cursor
+            };
             return;
         }
         self.hover_link_idx = idx;
@@ -138,9 +222,18 @@ impl State {
                     resolve_href(&tab.loaded_url, &tab.links[i].href)
                 };
                 self.hover_link = true;
+                self.hover_cursor = if control_cursor == CursorKind::Text {
+                    CursorKind::Text
+                } else {
+                    CursorKind::Pointer
+                };
                 self.hover_url = Some(resolved);
             }
-            None => self.clear_hover(),
+            None => {
+                self.hover_link = false;
+                self.hover_url = None;
+                self.hover_cursor = control_cursor;
+            }
         }
     }
 
@@ -158,10 +251,13 @@ impl State {
         }
         let target_w = (rect[2].round() as u32).clamp(320, 2560);
         let target_h = (rect[3].round() as u32).clamp(200, 1600);
-        let tab = self.tab();
-        let dw = target_w.abs_diff(tab.page_w);
-        let dh = target_h.abs_diff(tab.page_h);
-        if dw >= 24 || dh >= 24 {
+        let tab = self.tab_mut();
+        if tab.viewport_h.abs_diff(target_h) >= 4 {
+            tab.viewport_h = target_h;
+            tab.refresh_slice();
+        }
+        let dw = target_w.abs_diff(tab.content_w);
+        if dw >= 24 {
             self.desired_viewport = Some((target_w, target_h));
         } else {
             self.desired_viewport = None;
@@ -271,16 +367,17 @@ impl State {
             if let Some(err) = &result.error {
                 tab.nav_error = Some(err.clone());
             } else {
+                tab.web_input_focused = result.web_input_focused;
                 if let Some(rgba) = result.rgba {
-                    tab.page.set(result.width, result.height, rgba);
-                    tab.page_w = result.width;
-                    tab.page_h = result.height;
-                    tab.links = result.links.clone();
+                    tab.set_full_frame(result.width, result.height, rgba, result.reset_scroll);
+                    tab.links = result.links;
+                    tab.controls = result.controls;
                 }
                 if let Some(url) = result.url {
+                    let url_changed = tab.loaded_url != url;
                     tab.loaded_url = url.clone();
                     tab.title = result.title.clone().unwrap_or_else(|| title_from_url(&url));
-                    if tab.loading {
+                    if tab.loading || url_changed {
                         tab.url_edit.replace_text(display_url(&url));
                     }
                 }
@@ -294,19 +391,26 @@ impl State {
 
     /// Synchronously applies a navigation on the active tab for tests and snapshots.
     pub fn navigate_blocking(&mut self, url: &str) {
-        let opts = WebViewOptions::new(PAGE_W, PAGE_H).expect("valid viewport dimensions");
+        let mut opts = WebViewOptions::new(PAGE_W, PAGE_H).expect("valid viewport dimensions");
+        opts.full_page = true;
         let mut web = WebView::new(opts).expect("engine initialises");
         match web.load(url) {
-            Ok(frame) => {
+            Ok(_) => {
+                let frame = web.frame().expect("frame just loaded");
                 let title = extract_document_title(&frame.document)
                     .unwrap_or_else(|| title_from_url(&frame.url));
+                let links = links_from_frame(frame);
+                let controls = controls_from_frame(&web, frame);
+                let rgba = frame.pixmap.to_rgba_bytes();
+                let (w, h) = (frame.pixmap.width, frame.pixmap.height);
+                let frame_url = frame.url.clone();
                 let tab = self.tab_mut();
-                update_pixels(&tab.page, frame);
-                tab.page_w = frame.pixmap.width;
-                tab.page_h = frame.pixmap.height;
-                tab.links = links_from_frame(frame);
-                tab.loaded_url = frame.url.clone();
-                tab.url_edit.replace_text(display_url(&frame.url));
+                tab.set_full_frame(w, h, rgba, true);
+                tab.links = links;
+                tab.controls = controls;
+                tab.web_input_focused = web.has_focused_input();
+                tab.loaded_url = frame_url.clone();
+                tab.url_edit.replace_text(display_url(&frame_url));
                 tab.title = title;
                 tab.can_back = web.can_back();
                 tab.can_forward = web.can_forward();
@@ -325,68 +429,4 @@ pub fn poll(s: &mut State, clock: f64, _tx: &mut Tx) -> bool {
     changed |= s.pump_debounced_resize(clock);
     changed |= s.expire_toast(clock);
     changed
-}
-
-/// Browser-style keyboard shortcuts unhandled by the focused control.
-pub fn on_key(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
-    let mods = event.mods;
-    if let Key::Command(c) = &event.key
-        && mods.primary()
-    {
-        match c.to_ascii_lowercase() {
-            't' if !mods.shift => {
-                s.new_tab();
-                return true;
-            }
-            'w' => {
-                let id = s.tab().id;
-                s.close_tab(id);
-                return true;
-            }
-            't' if mods.shift => {
-                s.reopen_last_closed();
-                return true;
-            }
-            'l' => {
-                tx.focus("url-input", true);
-                return true;
-            }
-            'r' => {
-                s.reload();
-                return true;
-            }
-            _ => {}
-        }
-    }
-    match &event.key {
-        Key::Escape if s.context_menu.is_some() => {
-            s.close_context_menu();
-            true
-        }
-        Key::Escape if s.tab_context_menu.is_some() => {
-            s.close_tab_context_menu();
-            true
-        }
-        Key::Escape if s.app_menu.is_some() => {
-            s.close_app_menu();
-            true
-        }
-        Key::Escape => {
-            s.restore_url_bar();
-            true
-        }
-        Key::Left if mods.alt => {
-            s.back();
-            true
-        }
-        Key::Right if mods.alt => {
-            s.forward();
-            true
-        }
-        Key::Function(5) => {
-            s.reload();
-            true
-        }
-        _ => false,
-    }
 }

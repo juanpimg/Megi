@@ -1,11 +1,12 @@
 //! Minimal browser shell view: toolbar + responsive tabs + rendered page + overlays.
 
+mod content;
 mod menus;
 
 use rune::tok::{self, motion, type_};
 use rune::{Color, Cx, El, Key, Shape, col, el, oklch, oklcha, row, text, text_input};
 
-use crate::state::{CONTEXT_MENU_W, MAX_TABS, State, UrlSecurity, url_security};
+use crate::state::{State, UrlSecurity, url_security};
 
 fn chrome() -> Color {
     oklch(0.24, 0.006, 265.0)
@@ -13,23 +14,23 @@ fn chrome() -> Color {
 fn chrome_dark() -> Color {
     oklch(0.20, 0.006, 265.0)
 }
-fn panel() -> Color {
+pub(super) fn panel() -> Color {
     oklch(0.22, 0.006, 265.0)
 }
-fn hover() -> Color {
+pub(super) fn hover() -> Color {
     oklcha(1.0, 0.0, 0.0, 0.07)
 }
-fn muted() -> Color {
+pub(super) fn muted() -> Color {
     oklch(0.68, 0.008, 265.0)
 }
 fn muted_dim() -> Color {
     oklcha(0.68, 0.008, 265.0, 0.35)
 }
-fn accent() -> Color {
+pub(super) fn accent() -> Color {
     oklch(0.62, 0.16, 275.0)
 }
 
-fn truncate_chars(s: &str, max: usize) -> String {
+pub(super) fn truncate_chars(s: &str, max: usize) -> String {
     let mut chars = s.chars();
     let head: String = chars.by_ref().take(max).collect();
     if chars.next().is_some() {
@@ -96,16 +97,7 @@ fn action_share(s: &mut State, now: f64) {
     s.copy_to_clipboard(&url, now, "Compartir: enlace copiado");
 }
 fn action_menu(s: &mut State, _now: f64) {
-    if s.app_menu.is_some() {
-        s.close_app_menu();
-        return;
-    }
-    let x = if s.viewport_w > 0.0 {
-        s.viewport_w - CONTEXT_MENU_W - 20.0
-    } else {
-        1000.0
-    };
-    s.open_app_menu(x, 42.0);
+    s.toggle_app_menu_right();
 }
 
 fn address_bar(s: &State) -> El {
@@ -125,15 +117,23 @@ fn address_bar(s: &State) -> El {
         .child(
             text_input(&s.tab().url_edit, type_::BODY)
                 .key("url-input")
+                .label("Dirección URL")
                 .grow(1.0)
-                .color(muted())
-                .on_input_key(|st: &mut State, ev: &rune::KeyEvent, _tx| match ev.key {
+                .color(Color::WHITE)
+                .on_edit(|st: &mut State| &mut st.tab_mut().url_edit)
+                .on_submit(|st: &mut State, tx| {
+                    st.commit_url_bar();
+                    tx.focus("page", false);
+                })
+                .on_input_key(|st: &mut State, ev: &rune::KeyEvent, tx| match ev.key {
                     Key::Enter => {
                         st.commit_url_bar();
+                        tx.focus("page", false);
                         true
                     }
                     Key::Escape => {
                         st.restore_url_bar();
+                        tx.focus("page", false);
                         true
                     }
                     _ => false,
@@ -216,7 +216,7 @@ fn tab_strip(s: &State) -> El {
         .px(10.0)
         .gap(6.0);
 
-    for (i, tab) in s.tabs.iter().enumerate() {
+    for (i, tab) in s.tabs().iter().enumerate() {
         let active = i == s.active_tab;
         let id = tab.id;
         let title = if tab.loading {
@@ -292,7 +292,7 @@ fn tab_strip(s: &State) -> El {
         );
     }
 
-    let can_add_tab = s.tabs.len() < MAX_TABS;
+    let can_add_tab = s.can_add_tab();
     strip.child(tool_button(
         "tab-new",
         icon(
@@ -305,139 +305,6 @@ fn tab_strip(s: &State) -> El {
     ))
 }
 
-fn error_banner(err: &str) -> El {
-    row()
-        .key("error-banner")
-        .w_full()
-        .radius(8.0)
-        .px(12.0)
-        .py(8.0)
-        .fill(oklcha(0.32, 0.08, 25.0, 0.9))
-        .items_center()
-        .justify_between()
-        .gap(10.0)
-        .child(
-            text(format!("No se pudo cargar: {err}"))
-                .font(type_::LABEL)
-                .color(oklch(0.90, 0.08, 30.0))
-                .truncate(),
-        )
-        .child(
-            row()
-                .gap(6.0)
-                .items_center()
-                .child(
-                    el().key("error-retry")
-                        .role("button")
-                        .px(8.0)
-                        .py(4.0)
-                        .radius(6.0)
-                        .fill(hover())
-                        .on_press(|st: &mut State| st.reload())
-                        .child(text("Reintentar").font(type_::LABEL).color(Color::WHITE)),
-                )
-                .child(
-                    el().key("error-dismiss")
-                        .role("button")
-                        .size(22.0, 22.0)
-                        .radius(6.0)
-                        .center()
-                        .hover_fill(hover())
-                        .on_press(|st: &mut State| st.dismiss_error())
-                        .child(text("×").font(type_::LABEL).color(Color::WHITE)),
-                ),
-        )
-}
-
-fn content_pane(s: &State) -> El {
-    let page = el()
-        .key("page")
-        .w_full()
-        .grow(1.0)
-        .radius(8.0)
-        .pixels_fit(&s.tab().page, rune::SurfaceFit::Fit)
-        .cursor(if s.hover_link {
-            rune::Cursor::Pointer
-        } else {
-            rune::Cursor::Default
-        })
-        .min_h(0.0)
-        .on_layout(|st: &mut State, r: [f32; 4]| st.on_page_layout(r))
-        .on_pointer_move_local(|st: &mut State, p: rune::PointerEvent, _tx| {
-            st.update_hover_local(p.x, p.y);
-        })
-        .on_hover_change(|st: &mut State, inside: bool, _tx| {
-            if !inside {
-                st.clear_hover();
-            }
-        })
-        .on_secondary_press_local(|st: &mut State, p: rune::PointerEvent, _tx| {
-            if let Some(url) = st.link_at_local(p.x, p.y) {
-                st.open_context_menu(&url, p.window_x, p.window_y);
-            } else {
-                st.close_context_menu();
-            }
-        })
-        .on_any_press(
-            |st: &mut State, btn, p: rune::PointerEvent, tx: &mut rune::Tx| {
-                if btn == rune::PointerButton::Secondary {
-                    return;
-                }
-                let new_tab = btn == rune::PointerButton::Middle
-                    || (btn == rune::PointerButton::Primary && tx.mods().primary());
-                if let Some(url) = st.link_at_local(p.x, p.y) {
-                    st.close_context_menu();
-                    if new_tab {
-                        st.new_tab_with_url(&url);
-                    } else {
-                        st.navigate(&url);
-                    }
-                }
-            },
-        );
-
-    let mut pane = col()
-        .key("content")
-        .grow(1.0)
-        .min_w(0.0)
-        .min_h(0.0)
-        .fill(oklch(0.30, 0.005, 265.0))
-        .padding(8.0)
-        .gap(6.0)
-        .child(page);
-
-    if let Some(url) = &s.hover_url {
-        pane = pane.child(
-            el().key("status-pill")
-                .role("status")
-                .radius(6.0)
-                .px(10.0)
-                .py(4.0)
-                .fill(panel())
-                .child(
-                    text(truncate_chars(url, 80))
-                        .font(type_::LABEL)
-                        .color(muted()),
-                ),
-        );
-    }
-    if let Some(err) = &s.tab().nav_error {
-        pane = pane.child(error_banner(err));
-    }
-    if let Some((message, _)) = &s.toast {
-        pane = pane.child(
-            el().key("toast")
-                .role("status")
-                .radius(8.0)
-                .px(12.0)
-                .py(8.0)
-                .fill(accent())
-                .child(text(message).font(type_::LABEL).color(Color::WHITE)),
-        );
-    }
-    pane
-}
-
 pub fn view(s: &State, _cx: &mut Cx<State>) -> El {
     let p = panel();
     let h = hover();
@@ -447,8 +314,7 @@ pub fn view(s: &State, _cx: &mut Cx<State>) -> El {
         .h_full()
         .fill(chrome_dark())
         .on_layout(|st: &mut State, r| {
-            st.viewport_w = r[2];
-            st.viewport_h = r[3];
+            st.set_viewport(r[2], r[3]);
         })
         .child(toolbar(s))
         .child(if s.tab().loading {
@@ -462,7 +328,7 @@ pub fn view(s: &State, _cx: &mut Cx<State>) -> El {
                 .key("body")
                 .grow(1.0)
                 .min_h(0.0)
-                .child(content_pane(s)),
+                .child(content::content_pane(s)),
         )
         .child(menus::context_menu(s, p, h))
         .child(menus::tab_context_menu(s, p, h))

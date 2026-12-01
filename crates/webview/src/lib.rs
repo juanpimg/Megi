@@ -14,13 +14,24 @@
 
 #![forbid(unsafe_code)]
 
+mod interact;
+mod interact_api;
+mod interact_form;
+
 use std::collections::VecDeque;
 use std::fmt;
+use std::sync::{Arc, Mutex};
 
 use megi_core::Document;
 use megi_display::{HitLink, HitRegion};
+use megi_net::CookieJar;
 use megi_raster::Pixmap;
-use megi_render::{RenderError, RenderOptions, Viewport, render_url};
+use megi_render::{
+    HostDomEvent, LocationAction, MAX_VIEWPORT_DIMENSION, RenderError, RenderOptions,
+    RenderStorage, ScriptingMode, Viewport, render_url,
+};
+
+pub use interact::{ClickOutcome, CursorKind, KeyOutcome};
 
 /// Configuration for an embedded WebView.
 #[derive(Clone, Debug)]
@@ -29,6 +40,9 @@ pub struct WebViewOptions {
     pub viewport: Viewport,
     /// Refuse `http:`/`https:` documents and subresources.
     pub no_network: bool,
+    /// Render the full scrollable document height (capped at `MAX_VIEWPORT_DIMENSION`)
+    /// so an embedding shell can scroll smoothly without re-rendering per wheel tick.
+    pub full_page: bool,
 }
 
 impl WebViewOptions {
@@ -38,6 +52,7 @@ impl WebViewOptions {
         Ok(Self {
             viewport,
             no_network: false,
+            full_page: false,
         })
     }
 }
@@ -100,6 +115,8 @@ pub struct WebView {
     index: usize,
     frame: Option<WebFrame>,
     events: VecDeque<WebEvent>,
+    cookie_jar: Arc<Mutex<CookieJar>>,
+    storage: Arc<Mutex<RenderStorage>>,
 }
 
 /// Maximum number of host events retained in [`WebView`] before the oldest
@@ -115,24 +132,77 @@ impl WebView {
             index: 0,
             frame: None,
             events: VecDeque::new(),
+            cookie_jar: Arc::new(Mutex::new(CookieJar::new())),
+            storage: Arc::new(Mutex::new(RenderStorage::default())),
         })
     }
 
     /// Renders a URL into an owned frame without touching navigation history.
-    fn render(&self, url: &str) -> Result<WebFrame, WebError> {
-        let mut options = RenderOptions {
+    pub(crate) fn render_with(
+        &self,
+        url: &str,
+        base_override: Option<&str>,
+        host_dom_events: Vec<HostDomEvent>,
+        form_post: Option<(String, Vec<u8>)>,
+    ) -> Result<(WebFrame, Vec<LocationAction>), WebError> {
+        let mut base_opts = RenderOptions {
             viewport: self.options.viewport,
+            no_network: self.options.no_network,
+            cookie_jar: Some(Arc::clone(&self.cookie_jar)),
+            storage: Some(Arc::clone(&self.storage)),
+            base_override: base_override.map(str::to_owned),
             ..RenderOptions::default()
         };
-        options.no_network = self.options.no_network;
-        let output = render_url(url, &options).map_err(|e| WebError::Load(e.to_string()))?;
-        Ok(WebFrame {
-            url: output.document_url.as_str().to_string(),
+
+        let target_viewport = if self.options.full_page {
+            let mut probe_opts = base_opts.clone();
+            probe_opts.scripting = ScriptingMode::Disabled;
+            probe_opts.encode_png = false;
+            probe_opts.form_post = form_post.clone();
+            let probe = render_url(url, &probe_opts).map_err(|e| WebError::Load(e.to_string()))?;
+            let layout_h = interact::scrollable_content_height(&probe.layout)
+                .max(probe.layout.dimensions.margin_box().height);
+            let target_h = (layout_h.ceil() as u32)
+                .max(self.options.viewport.height)
+                .clamp(1, MAX_VIEWPORT_DIMENSION);
+            Viewport::new(self.options.viewport.width, target_h).map_err(WebError::Render)?
+        } else {
+            self.options.viewport
+        };
+
+        base_opts.viewport = target_viewport;
+        base_opts.host_dom_events = host_dom_events;
+        base_opts.form_post = form_post;
+        let output = render_url(url, &base_opts).map_err(|e| WebError::Load(e.to_string()))?;
+        let display_url = base_override
+            .map(str::to_owned)
+            .unwrap_or_else(|| output.document_url.as_str().to_owned());
+        let frame = WebFrame {
+            url: display_url,
             pixmap: output.pixmap,
             png: output.png,
             hit_regions: output.hit_regions,
             document: output.document,
-        })
+        };
+        Ok((frame, output.location_actions))
+    }
+
+    fn render(&self, url: &str) -> Result<WebFrame, WebError> {
+        let (frame, _) = self.render_with(url, None, Vec::new(), None)?;
+        Ok(frame)
+    }
+
+    pub(crate) fn navigate_with_post(
+        &mut self,
+        url: &str,
+        form_post: Option<(String, Vec<u8>)>,
+    ) -> Result<&WebFrame, WebError> {
+        let (frame, _) = self.render_with(url, None, Vec::new(), form_post)?;
+        self.history.truncate(self.index + 1);
+        self.history.push(url.to_owned());
+        self.index = self.history.len() - 1;
+        self.frame = Some(frame);
+        Ok(self.frame.as_ref().expect("frame just stored"))
     }
 
     /// Renders `url` and makes it the current history entry.

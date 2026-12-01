@@ -1,0 +1,161 @@
+//! Page scroll, pointer click dispatch, and keyboard routing for `megi-rune`.
+
+use rune::{Key, KeyEvent, Mods, Tx};
+
+use super::State;
+
+impl State {
+    /// Scrolls the active tab vertically by `delta` CSS pixels (positive = scroll down).
+    pub fn scroll_by(&mut self, delta: f32) -> bool {
+        let tab = self.tab_mut();
+        let max_y = tab.max_scroll_y();
+        if max_y <= 0.0 || delta == 0.0 {
+            return false;
+        }
+        let next = (tab.scroll_y + delta).clamp(0.0, max_y);
+        if (next - tab.scroll_y).abs() < 0.5 {
+            return false;
+        }
+        tab.scroll_y = next;
+        tab.refresh_slice();
+        self.clear_hover();
+        true
+    }
+
+    /// Scrolls the active tab to an absolute vertical offset in CSS pixels.
+    pub fn scroll_to(&mut self, y: f32) -> bool {
+        let tab = self.tab_mut();
+        let max_y = tab.max_scroll_y();
+        let next = y.clamp(0.0, max_y);
+        if (next - tab.scroll_y).abs() < 0.5 {
+            return false;
+        }
+        tab.scroll_y = next;
+        tab.refresh_slice();
+        self.clear_hover();
+        true
+    }
+
+    /// Scrolls by `pages` viewports (90% of viewport height per page).
+    pub fn scroll_page(&mut self, pages: f32) -> bool {
+        let step = (self.tab().viewport_h as f32 * 0.9).max(48.0);
+        self.scroll_by(step * pages)
+    }
+
+    /// Dispatches a pointer click at local element coordinates `(local_x, local_y)`.
+    pub fn click_page_local(&mut self, local_x: f32, local_y: f32, new_tab: bool) {
+        self.close_context_menu();
+        if new_tab && let Some(url) = self.link_at_local(local_x, local_y) {
+            self.new_tab_with_url(&url);
+            return;
+        }
+        let Some((css_x, css_y)) = self.css_point(local_x, local_y) else {
+            return;
+        };
+        let id = self.tab().id;
+        self.nav.click(id, css_x, css_y);
+    }
+
+    /// Sends UTF-8 text to the currently focused `<input>` or `<textarea>` in the active tab.
+    pub fn type_in_web(&mut self, text: &str) {
+        if text.is_empty() {
+            return;
+        }
+        let id = self.tab().id;
+        self.nav.type_text(id, text);
+    }
+
+    /// Sends a control key (`Backspace`, `Enter`, `Escape`, etc.) to the active tab's WebView.
+    pub fn key_in_web(&mut self, key: &str, code: &str, mods: Mods) {
+        let id = self.tab().id;
+        self.nav.key_down(id, key, code, mods);
+    }
+}
+
+/// Browser-style keyboard shortcuts, web-input typing, and page scroll keys.
+pub fn on_key(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
+    let mods = event.mods;
+    if let Key::Command(c) = &event.key
+        && mods.primary()
+    {
+        match c.to_ascii_lowercase() {
+            't' if !mods.shift => {
+                s.new_tab();
+                return true;
+            }
+            'w' => {
+                let id = s.tab().id;
+                s.close_tab(id);
+                return true;
+            }
+            't' if mods.shift => {
+                s.reopen_last_closed();
+                return true;
+            }
+            'l' => {
+                s.tab_mut().web_input_focused = false;
+                tx.focus("url-input", true);
+                return true;
+            }
+            'r' => {
+                s.reload();
+                return true;
+            }
+            _ => {}
+        }
+    }
+
+    // Route typing and edit keys to a focused web <input>/<textarea>.
+    if s.tab().web_input_focused {
+        match &event.key {
+            Key::Text(t) if !mods.ctrl && !mods.cmd => {
+                s.type_in_web(t);
+                return true;
+            }
+            Key::Backspace => {
+                s.key_in_web("Backspace", "Backspace", mods);
+                return true;
+            }
+            Key::Enter => {
+                s.key_in_web("Enter", "Enter", mods);
+                return true;
+            }
+            Key::Escape => {
+                s.tab_mut().web_input_focused = false;
+                s.key_in_web("Escape", "Escape", mods);
+                return true;
+            }
+            _ => {}
+        }
+    }
+
+    match &event.key {
+        Key::Escape if s.dismiss_open_menu() => true,
+        Key::Escape => {
+            s.restore_url_bar();
+            true
+        }
+        Key::Left if mods.alt => {
+            s.back();
+            true
+        }
+        Key::Right if mods.alt => {
+            s.forward();
+            true
+        }
+        Key::Function(5) => {
+            s.reload();
+            true
+        }
+        Key::Down => s.scroll_by(48.0),
+        Key::Up => s.scroll_by(-48.0),
+        Key::PageDown => s.scroll_page(1.0),
+        Key::PageUp => s.scroll_page(-1.0),
+        Key::Home => s.scroll_to(0.0),
+        Key::End => s.scroll_to(f32::MAX),
+        Key::Text(t) if t == " " && !mods.ctrl && !mods.cmd => {
+            s.scroll_page(if mods.shift { -1.0 } else { 1.0 })
+        }
+        _ => false,
+    }
+}

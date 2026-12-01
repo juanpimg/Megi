@@ -1,5 +1,6 @@
 //! Headless UI stress tests driving `Runtime<State>` against a real Megi `WebView`.
 
+mod interact;
 mod menus;
 
 use rune::{Env, Key, KeyEvent, Mods, Runtime};

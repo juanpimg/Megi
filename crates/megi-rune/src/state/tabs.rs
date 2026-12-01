@@ -1,10 +1,13 @@
 //! Tab collection actions, popup menu clamping, and best-effort OS clipboard copy.
 
+use std::sync::Arc;
+
 use rune::{Pixels, TextEdit};
 
 use super::State;
+use super::scroll::upload_visible_slice;
 use super::urls::title_from_url;
-use super::worker::{PAGE_H, PAGE_W, start_page_bytes, start_url};
+use super::worker::{InteractiveRegion, PAGE_H, PAGE_W, start_page_data, start_url};
 
 /// Maximum number of concurrent tabs.
 pub const MAX_TABS: usize = 12;
@@ -15,14 +18,21 @@ pub const CONTEXT_MENU_H: f32 = 88.0;
 pub const MENU_4_H: f32 = 156.0;
 const EDGE_GAP: f32 = 8.0;
 
-/// Single browser tab owning cached rendered pixels, hit links, and address bar state.
+/// Single browser tab owning cached rendered pixels, hit links, scroll state, and address bar.
 pub struct Tab {
     pub id: u64,
     pub title: String,
     pub page: Pixels,
     pub page_w: u32,
     pub page_h: u32,
+    pub full_rgba: Arc<Vec<u8>>,
+    pub content_w: u32,
+    pub content_h: u32,
+    pub viewport_h: u32,
+    pub scroll_y: f32,
     pub links: Vec<super::LinkRegion>,
+    pub controls: Vec<InteractiveRegion>,
+    pub web_input_focused: bool,
     pub url_edit: TextEdit,
     pub loaded_url: String,
     pub nav_error: Option<String>,
@@ -32,17 +42,53 @@ pub struct Tab {
     pub generation: u64,
 }
 
+impl Tab {
+    pub fn max_scroll_y(&self) -> f32 {
+        self.content_h.saturating_sub(self.viewport_h.max(1)) as f32
+    }
+
+    pub fn refresh_slice(&mut self) {
+        self.scroll_y = self.scroll_y.clamp(0.0, self.max_scroll_y());
+        let (sw, sh) = upload_visible_slice(
+            &self.page,
+            &self.full_rgba,
+            self.content_w,
+            self.content_h,
+            self.viewport_h,
+            self.scroll_y,
+        );
+        self.page_w = sw;
+        self.page_h = sh;
+    }
+
+    pub fn set_full_frame(&mut self, width: u32, height: u32, rgba: Vec<u8>, reset_scroll: bool) {
+        self.content_w = width;
+        self.content_h = height;
+        self.full_rgba = Arc::new(rgba);
+        if reset_scroll {
+            self.scroll_y = 0.0;
+        }
+        self.refresh_slice();
+    }
+}
+
 pub(crate) fn initial_tab(id: u64) -> Tab {
-    let (w, h, rgba) = start_page_bytes();
+    let data = start_page_data();
     let page = Pixels::new();
-    page.set(*w, *h, rgba.clone());
-    Tab {
+    let mut tab = Tab {
         id,
         title: "Historia de España".to_owned(),
         page,
-        page_w: *w,
-        page_h: *h,
-        links: Vec::new(),
+        page_w: data.width,
+        page_h: PAGE_H.min(data.height),
+        full_rgba: Arc::new(data.rgba.clone()),
+        content_w: data.width,
+        content_h: data.height,
+        viewport_h: PAGE_H,
+        scroll_y: 0.0,
+        links: data.links.clone(),
+        controls: data.controls.clone(),
+        web_input_focused: false,
         url_edit: TextEdit::new("https://es.wikipedia.org"),
         loaded_url: start_url(),
         nav_error: None,
@@ -50,7 +96,9 @@ pub(crate) fn initial_tab(id: u64) -> Tab {
         can_back: false,
         can_forward: false,
         generation: 0,
-    }
+    };
+    tab.refresh_slice();
+    tab
 }
 
 fn try_write_os_clipboard(text: &str) {
