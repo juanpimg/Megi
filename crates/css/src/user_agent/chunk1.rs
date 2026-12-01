@@ -32,8 +32,10 @@ li {
 }
 
 
-/* Hidden elements (§15.3.2) */
-head, link, meta, script, style, template, title {
+/* Hidden elements (§15.3.2). The list is not only element names: §15.3.2 also
+   hides `input[type=hidden i]` (the attributes are ASCII case-insensitive), so a
+   hidden control generates no box and takes no inline space. */
+head, link, meta, script, style, template, title, input[type=hidden i] {
     display: none;
 }
 
