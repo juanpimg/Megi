@@ -36,17 +36,18 @@
       "body_text": "\n    \n      \n        \n          \n        \n      \n    \n      \n        Install\n        Learn\n        Playground\n        Tools\n        Governance\n        Funding\n        Community\n        Blog\n      \n    \n      \n        \n          Language\n          \n            English (en-US)\n            Español (es)\n            Français (fr)\n            Italiano (it)\n            日本語 (ja)\n            Português (pt-BR)\n            Русский (ru)\n            Türkçe (tr)\n            简体中文 (zh-CN)\n            正體中文 (zh-TW)\n         ",
       "status": 200,
       "warnings": [
-        "performance budget: total 8803 > 3s",
-        "performance budget: styles_pre_script 591 ms > 200ms"
+        "performance budget: total 7671 > 3s",
+        "performance budget: styles_pre_script 900 ms > 200ms",
+        "performance budget: images 654 ms > 500ms"
       ],
       "console_errors": 0,
       "images_failed": 0,
       "scripts_failed": 0,
-      "time_ms": 8813.9,
+      "time_ms": 7734.5,
       "issue": 0,
       "error": "",
       "png": "real-sites/rust.png",
-      "png_md5": "f875271928634a7a160669f27c4a6b64"
+      "png_md5": "b221b806beca9432d8b8c7318bb40d42"
     },
     {
       "id": "wikipedia",
@@ -386,22 +387,23 @@
       "source": "https://archlinux.org/",
       "mode": "live",
       "result": "DEGRADADO",
-      "display_items": 298,
+      "display_items": 302,
       "element_count": 330,
       "body_text": "\n    \n        \n\tArch Linux\n\t\n\t\t\n\t\t\tHome\n\t\t\tPackages\n\t\t\tForums\n\t\t\tWiki\n\t\t\tGitLab\n\t\t\tSecurity\n\t\t\tAUR\n\t\t\tDownload\n\t\t\n\t\n\n\n    \n    \n        \n            \n        \n        \n        \n            \n                \n                    \n\n\n    A simple, lightweight distribution\n\n    You've reached the website for Arch Linux, a\n    lightweight and flexible Linux® distribution that tries to Keep It\n    Simple.\n\n    Currently we have official packages optimized for the x86-64\n    architecture. We complement our official",
       "status": 200,
       "warnings": [
-        "skipping background image https://archlinux.org/archlogo.svg: unsupported format Unknown (PNG, JPEG, GIF, WebP, AVIF and SVG are decoded)",
-        "performance budget: styles_pre_script 219 ms > 200ms"
+        "performance budget: total 4151 > 3s",
+        "performance budget: styles_pre_script 360 ms > 200ms",
+        "performance budget: images 552 ms > 500ms"
       ],
       "console_errors": 0,
       "images_failed": 0,
       "scripts_failed": 0,
-      "time_ms": 1054.8,
+      "time_ms": 4283.0,
       "issue": 0,
       "error": "",
       "png": "real-sites/archlinux.png",
-      "png_md5": "1a08c643552451fcd419b3d9a5cbe2ef"
+      "png_md5": "13520163a2ba5635459cb63e8ef165b7"
     },
     {
       "id": "jim_nielsen",
