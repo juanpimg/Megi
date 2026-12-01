@@ -39,9 +39,7 @@ impl<'a> Builder<'a> {
         let mut style = parent_style.clone();
         // `clip-path`/`mask`/`filter` are not inherited: descendants only see them through
         // the active-effect stack, so clear any value copied from the parent style.
-        style.clip_path = None;
-        style.mask = None;
-        style.filter = None;
+        style.clear_non_inherited_effects();
         let mut selector_budget = SelectorBudget {
             used: self.selector_checks_used,
             max: self.limits.max_selector_checks,

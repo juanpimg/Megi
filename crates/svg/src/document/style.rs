@@ -43,6 +43,14 @@ impl Default for Style {
 }
 
 impl Style {
+    /// Clears the effect properties that do not inherit (`clip-path`, `mask`, `filter`):
+    /// descendants see them only through the active-effect stack (#2301).
+    pub(crate) fn clear_non_inherited_effects(&mut self) {
+        self.clip_path = None;
+        self.mask = None;
+        self.filter = None;
+    }
+
     /// Resolves `currentColor` paints against the inherited `color` property (#1276).
     pub(crate) fn resolve_current_color(&mut self) {
         if self.fill == Paint::CurrentColor {
