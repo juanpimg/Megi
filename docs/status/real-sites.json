@@ -22,7 +22,7 @@
       "issue": 0,
       "error": "",
       "png": "real-sites/example.png",
-      "png_md5": "3c9559ea28dfedb81eb902db00aac009"
+      "png_md5": "9e2b002561a1860580a7f23268f3e134"
     },
     {
       "id": "rust",
@@ -46,7 +46,7 @@
       "issue": 0,
       "error": "",
       "png": "real-sites/rust.png",
-      "png_md5": "b221b806beca9432d8b8c7318bb40d42"
+      "png_md5": "060600dd631fa3feff6a6ae28f41a08d"
     },
     {
       "id": "wikipedia",
@@ -67,7 +67,7 @@
       "issue": 1013,
       "error": "",
       "png": "real-sites/wikipedia.png",
-      "png_md5": "10a59a182f00287833626bd0ff882021"
+      "png_md5": "7fdb344692b0cbcc39efc3637a922c21"
     },
     {
       "id": "hn",
@@ -88,7 +88,7 @@
       "issue": 1011,
       "error": "",
       "png": "real-sites/hn.png",
-      "png_md5": "8b9340b97e7cae7d761aa390b7306d7a"
+      "png_md5": "d7f559fa0f6473aed36937b7dc60daff"
     },
     {
       "id": "kernel_docs",
@@ -109,7 +109,7 @@
       "issue": 0,
       "error": "",
       "png": "real-sites/kernel_docs.png",
-      "png_md5": "f8f885e8c9b03ec1ec4f60c2ffd65844"
+      "png_md5": "47d082d670a398cc807321f5b1c4103f"
     },
     {
       "id": "gnu_coreutils",
@@ -151,7 +151,7 @@
       "issue": 0,
       "error": "",
       "png": "real-sites/commonmark.png",
-      "png_md5": "948c88124c76ad2c0772edbc26678e81"
+      "png_md5": "11d44eab25453580cb149f80e1edc38a"
     },
     {
       "id": "rust_book",
@@ -178,7 +178,7 @@
       "issue": 0,
       "error": "",
       "png": "real-sites/rust_book.png",
-      "png_md5": "634b892545dbb197c0a96b6b18010405"
+      "png_md5": "ded7d925d179c5b08a8516cfa54e79d4"
     },
     {
       "id": "sqlite_lang",
@@ -207,7 +207,7 @@
       "issue": 0,
       "error": "",
       "png": "real-sites/sqlite_lang.png",
-      "png_md5": "3b0db3c4e6deebb21d82bc68b3b59039"
+      "png_md5": "3c55818ad351e9be85bb4d86670b753a"
     },
     {
       "id": "npr_text",
@@ -228,7 +228,7 @@
       "issue": 0,
       "error": "",
       "png": "real-sites/npr_text.png",
-      "png_md5": "630722feb5896c7b486c320584304af5"
+      "png_md5": "cd0c1b96d2ac99a8c6adc0ab22dc9004"
     },
     {
       "id": "cnn_lite",
@@ -249,7 +249,7 @@
       "issue": 0,
       "error": "",
       "png": "real-sites/cnn_lite.png",
-      "png_md5": "2c6ee1bba58e0e9c8cb1181aeeddac1d"
+      "png_md5": "444ee662ace03e86d3437cd1ca4e6683"
     },
     {
       "id": "lobsters",
@@ -273,7 +273,7 @@
       "issue": 0,
       "error": "",
       "png": "real-sites/lobsters.png",
-      "png_md5": "fb8f3eca94833c2fa42128c7e97cfaee"
+      "png_md5": "02e7b8711b64b61c393709b44871e8af"
     },
     {
       "id": "phoronix",
@@ -302,7 +302,7 @@
       "issue": 0,
       "error": "",
       "png": "real-sites/phoronix.png",
-      "png_md5": "9e958d6b8d44a66b35ebd8d54683c5b9"
+      "png_md5": "ba263a9b127978dd02847141f7ff09e0"
     },
     {
       "id": "httpbin_forms",
@@ -353,7 +353,7 @@
       "issue": 0,
       "error": "",
       "png": "real-sites/iana_tld.png",
-      "png_md5": "73b7363f4b689cf803756e36318214f9"
+      "png_md5": "9ee8e6bf4d705c5c9a14a417fef53c07"
     },
     {
       "id": "wikipedia_svg",
@@ -377,7 +377,7 @@
       "issue": 0,
       "error": "",
       "png": "real-sites/wikipedia_svg.png",
-      "png_md5": "8b049421d08bf2c3e24adb906752d3b8"
+      "png_md5": "fd0ea0cf42d8921a017a0cbab63e14d9"
     },
     {
       "id": "archlinux",
@@ -426,7 +426,7 @@
       "issue": 0,
       "error": "",
       "png": "real-sites/jim_nielsen.png",
-      "png_md5": "4688a2169b290b0e3d3dc08cac08b5f7"
+      "png_md5": "7db17c94c71bde87066bfc5b7571a5d1"
     },
     {
       "id": "daringfireball",
@@ -451,7 +451,7 @@
       "issue": 0,
       "error": "",
       "png": "real-sites/daringfireball.png",
-      "png_md5": "994ede509988a11394cf468486ee9257"
+      "png_md5": "b6350a4979e8c06cc24ccf5c5a9cefce"
     },
     {
       "id": "rust_blog",
@@ -474,7 +474,7 @@
       "issue": 0,
       "error": "",
       "png": "real-sites/rust_blog.png",
-      "png_md5": "317c922a65782a49db3414ac8fdcf317"
+      "png_md5": "248320fe6c3c37b90ed72d36cce77aec"
     },
     {
       "id": "pjrc_store",
@@ -497,7 +497,7 @@
       "issue": 0,
       "error": "",
       "png": "real-sites/pjrc_store.png",
-      "png_md5": "7ce22d2e8c891bf560cee5298051e3e3"
+      "png_md5": "6078ddbe5cff7d6bc5ef5abeb1b4a227"
     },
     {
       "id": "adafruit",
@@ -522,7 +522,7 @@
       "issue": 0,
       "error": "",
       "png": "real-sites/adafruit.png",
-      "png_md5": "aff47ce0b7b55ab1b64b33657c2c6b19"
+      "png_md5": "b748174b82c5159810d7570b137e98f0"
     },
     {
       "id": "inter_fonts",
@@ -547,7 +547,7 @@
       "issue": 0,
       "error": "",
       "png": "real-sites/inter_fonts.png",
-      "png_md5": "a420dd277a76071727d3e621f4f94e67"
+      "png_md5": "28c689773715f703a94946af0b2ca523"
     },
     {
       "id": "wiby",
@@ -568,7 +568,7 @@
       "issue": 0,
       "error": "",
       "png": "real-sites/wiby.png",
-      "png_md5": "a813a7e04f4ba7b75cdb4f160dd9b568"
+      "png_md5": "19781664f3484c611d4d9710df6917a4"
     },
     {
       "id": "suckless",
@@ -589,7 +589,7 @@
       "issue": 0,
       "error": "",
       "png": "real-sites/suckless.png",
-      "png_md5": "1e8d19f3369f6e7394c69113cdb86e63"
+      "png_md5": "00624a6bcbf877389633faf997a85550"
     },
     {
       "id": "spacejam",
@@ -616,7 +616,7 @@
       "issue": 0,
       "error": "",
       "png": "real-sites/spacejam.png",
-      "png_md5": "5ea86ba05f51e24610888e176c347c68"
+      "png_md5": "14beed06d464b2e135b3722da6b9188e"
     }
   ]
 }
