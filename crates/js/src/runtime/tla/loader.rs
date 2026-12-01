@@ -86,12 +86,9 @@ impl ModuleLoader for MegiModuleLoader {
                         return Err(js_error(format!("module not found: {target}")));
                     };
                     let mut context = context.borrow_mut();
-                    let normalized = crate::source_preprocess::normalize_script(
-                        &ensure_trailing_semicolon(&source),
-                    )
-                    .into_owned();
+                    // Boa 0.22 leading-comma normalization (#2246).
                     let module = Module::parse(
-                        Source::from_bytes(normalized.as_bytes()).with_path(Path::new(&target)),
+                        Source::from_bytes(&module_source(&source)).with_path(Path::new(&target)),
                         None,
                         &mut context,
                     )?;
@@ -124,11 +121,8 @@ impl ModuleLoader for MegiModuleLoader {
             return Err(js_error(format!("module not found: {url}")));
         };
         let mut context = context.borrow_mut();
-        let normalized =
-            crate::source_preprocess::normalize_script(&ensure_trailing_semicolon(&source))
-                .into_owned();
         let module = Module::parse(
-            Source::from_bytes(normalized.as_bytes()).with_path(Path::new(&url)),
+            Source::from_bytes(&module_source(&source)).with_path(Path::new(&url)),
             None,
             &mut context,
         )?;
@@ -199,11 +193,8 @@ impl JsRuntime {
         timer_budget: ModuleAsyncBudget,
     ) -> Result<ModuleAsyncOutcome, JsError> {
         apply_budget(&mut self.context, budget);
-        let normalized =
-            crate::source_preprocess::normalize_script(&ensure_trailing_semicolon(source))
-                .into_owned();
         let module = Module::parse(
-            Source::from_bytes(normalized.as_bytes()).with_path(Path::new(base_url)),
+            Source::from_bytes(&module_source(source)).with_path(Path::new(base_url)),
             None,
             &mut self.context,
         )
@@ -284,4 +275,12 @@ impl JsRuntime {
             limited,
         })
     }
+}
+
+/// Applies the trailing-semicolon guard and the Boa leading-comma workaround.
+///
+/// Lives after the API so the documented `Rc<Self>` exception keeps its audited
+/// line numbers (`docs/architecture-baseline.json`).
+fn module_source(source: &str) -> String {
+    crate::source_preprocess::normalize_script(&ensure_trailing_semicolon(source)).into_owned()
 }
