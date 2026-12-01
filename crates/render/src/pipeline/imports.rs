@@ -247,7 +247,7 @@ pub(crate) fn build_author_stylesheet_collection(
                     &mut *walk.warnings,
                     *crossorigin,
                 )?
-                else {
+                .map(|text| super::css_urls::absolutize_css_urls(&text, url)) else {
                     continue;
                 };
                 if !account_css_bytes(walk.css_bytes, text.len(), options) {
@@ -415,7 +415,7 @@ fn walk_imports(
             &mut *walk.warnings,
             use_cors,
         )?
-        else {
+        .map(|text| super::css_urls::absolutize_css_urls(&text, &url)) else {
             continue;
         };
         if !account_css_bytes(walk.css_bytes, text.len(), walk.options) {

@@ -246,6 +246,9 @@ pub mod ws_bridge;
 /// Real-page performance budgets (F4).
 #[path = "pipeline/budget.rs"]
 mod budget;
+/// Absolutizes relative `url(...)` references in an external stylesheet.
+#[path = "pipeline/css_urls.rs"]
+mod css_urls;
 /// Layout/paint/raster and stage orchestration.
 #[path = "pipeline/final_stage.rs"]
 mod final_stage;
