@@ -259,7 +259,7 @@ saltar los `::before/::after` al resolver elementos normales: **sin cambio
 medible** (25,2–27,9 ms). El coste está repartido entre muchos selectores
 reales, no en reglas de pseudo mal filtradas; se revirtió.
 
-## Carga por lotes de fuentes web: sin mejora en este host
+## Intento descartado: volcar las 45 caras de una sola vez
 
 Se cambió `load_webfonts_with_system_fonts` para precargar la primera fuente de
 cada `@font-face` con `load_many_checked` (45 caras en rust-lang.org):
@@ -275,3 +275,71 @@ rust, el paralelismo no reduce el tiempo (el lote se comporta como secuencial).
 El cambio se revirtió: no hay mejora medible y añadía complejidad. La vía real
 para estos 7,5 s es multiplexación HTTP/2 real sobre una conexión o caché
 persistente, no paralelizar conexiones.
+
+Las cifras de este apartado son de otra ventana de red que las de
+«Webfonts en oleadas acotadas», y no son intercambiables: aquí se pidió todo
+de golpe y el lote se comportó como secuencial.
+
+
+## Webfonts en oleadas acotadas (aplicado)
+
+El defecto 4 de [`REAL-SITE-VISUAL-AUDIT.md`](REAL-SITE-VISUAL-AUDIT.md) medía
+`fonts` a **7.461 / 7.732 ms** en `www.rust-lang.org` y `blog.rust-lang.org`
+(45 caras, ~190 ms de TTFB cada una) porque `webfonts.rs` pedía una cara por
+`load_checked`, en serie, mientras `load_many_checked` seguía sin usarse.
+Ahora `crate::webfonts_fetch` planifica los candidatos `src` de toda la página y
+pide **oleadas de hasta `megi_net::MAX_BATCH_CONCURRENCY` (12) caras** por
+`load_many_checked`; el registro sigue recorriendo las caras en orden de
+declaración, así que el PNG no cambia.
+
+```bash
+cargo build --release -p megi-render --locked
+render https://www.rust-lang.org www.png --width 1024 --height 768 --json
+render https://blog.rust-lang.org blog.png --width 1024 --height 768 --json
+```
+
+Cinco corridas intercaladas antes/después por sitio (misma ventana de red,
+mediana; el máximo es la primera corrida con la CDN fría):
+
+| Sitio | `timings_us.fonts` antes | después | factor | `total` antes | después |
+|---|---:|---:|---:|---:|---:|
+| www.rust-lang.org | 818.914 (máx 6.856.007) | 479.924 (máx 1.714.962) | **1,71×** | 1.284.170 | 929.978 |
+| blog.rust-lang.org | 919.672 (máx 7.517.445) | 465.830 (máx 1.550.771) | **1,97×** | 2.436.993 | 1.821.619 |
+
+`fonts_loaded = 45`, `fonts_failed = 0`, `font_bytes = 698.052`,
+`display_items = 241 / 888` y el md5 del PNG
+(`f875271928634a7a160669f27c4a6b64` / `317c922a65782a49db3414ac8fdcf317`) son
+idénticos antes y después: se paga menos tiempo, no se pinta otra cosa. Con la
+CDN fría la ganancia es 4–4,8× porque el TTFB deja de pagarse 45 veces y se paga
+una vez por oleada.
+
+El suelo que queda son 4 oleadas × ~120 ms: `load_many` abre una conexión (TLS
+completo) por worker, mientras que el bucle secuencial reutilizaba una conexión
+caliente (~19 ms por fichero). Bajarlo exige reutilizar el pool en caliente
+dentro de `load_many`, no más hilos.
+
+### Tope por fichero: 8 MiB → 16 MiB (mitad del presupuesto de página)
+
+El tope de 8 MiB descartaba una cara real: en
+`https://www.iana.org/domains/root/db` la advertencia era
+`web font .../NotoSans-Japanese.fdf96f36f855.ttf is too large (9586480 bytes > 8388608)`.
+Ese fichero es un **TTF sin comprimir**, así que codificado == descodificado ==
+**9,59 MB** de memoria del `FontDatabase` (que admite 64 MiB): cabe de sobra en
+el presupuesto de página de 32 MiB (4,9 MB + 9,59 MB = 14,5 MB, 45 %).
+
+| iana.org/domains/root/db | antes | después |
+|---|---:|---:|
+| `fonts_loaded` / `fonts_failed` | 5 / 1 | **6 / 0** |
+| `font_bytes` | 4.909.516 | 14.495.996 |
+| `timings_us.fonts` | 1.686.097 | 3.439.119 |
+| md5 del PNG (1024×768) | `73b7363f…` | `73b7363f…` (idéntico) |
+
+CSS Fonts 4 §4.3.3 define la lista de candidatos `src`, no un presupuesto de
+bytes, así que ambos topes son política del motor. El que protege la memoria es
+el **total de página**; el tope por fichero existe solo para que una cara no
+consuma el presupuesto entero y muera de hambre a las siguientes (#665). Por eso
+queda definido como `MAX_WEB_FONT_TOTAL_BYTES / 2`, con dos aserciones en tiempo
+de compilación: nunca por encima de `megi_net::http::DEFAULT_MAX_RESPONSE_BYTES`
+(16 MiB, el techo real del transporte) y siempre la mitad exacta del presupuesto.
+El coste medido es el del fichero: 9,59 MB de descarga en esa página, con el
+viewport de 1024×768 byte-idéntico porque ningún glifo visible lo usa todavía.
