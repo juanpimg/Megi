@@ -117,6 +117,8 @@ fn address_bar(s: &State) -> El {
         .child(
             text_input(&s.tab().url_edit, type_::BODY)
                 .key("url-input")
+                .single_line()
+                .reveal_caret_on_focus(true)
                 .label("Dirección URL")
                 .grow(1.0)
                 .color(Color::WHITE)

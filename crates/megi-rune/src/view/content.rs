@@ -90,6 +90,13 @@ pub(super) fn content_pane(s: &State) -> El {
                 if btn == rune::PointerButton::Secondary || st.has_any_menu_open() {
                     return;
                 }
+                // `on_any_press` is a window-wide observer: presses on the chrome reach
+                // this handler with page-local coordinates outside the page. Ignore them
+                // so clicking the URL bar keeps its focus.
+                let (w, h) = (st.tab().page_w as f32, st.tab().page_h as f32);
+                if p.x < 0.0 || p.y < 0.0 || p.x >= w || p.y >= h {
+                    return;
+                }
                 tx.focus("page", false);
                 let new_tab = btn == rune::PointerButton::Middle
                     || (btn == rune::PointerButton::Primary && tx.mods().primary());

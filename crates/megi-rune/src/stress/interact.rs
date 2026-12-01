@@ -101,3 +101,18 @@ fn clicking_web_input_focuses_it_and_routes_typing() {
     wait_for_worker(&mut rt, |s| !s.tab().web_input_focused);
     assert!(!rt.state.tab().web_input_focused);
 }
+
+#[test]
+fn clicking_the_address_bar_focuses_it_and_accepts_typing() {
+    let mut rt = rt((1280.0, 800.0));
+    rt.frame(1.0 / 60.0);
+    let (x, y) = rt.find("url-input").expect("url input is laid out");
+    rt.pointer_down(x, y);
+    rt.pointer_up(x, y);
+    rt.frame(2.0 / 60.0);
+    rt.state.tab_mut().url_edit.replace_text("");
+    rt.frame(3.0 / 60.0);
+    rt.key(KeyEvent::from(Key::Text("abc".to_owned())));
+    rt.frame(4.0 / 60.0);
+    assert_eq!(rt.state.tab().url_edit.text, "abc");
+}
