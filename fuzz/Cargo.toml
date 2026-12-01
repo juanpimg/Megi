@@ -260,7 +260,16 @@ test = false
 doc = false
 bench = false
 
+# Round 30: native media containers, FLAC audio (RFC 9639) through decode_media.
+[[bin]]
+name = "media_flac"
+path = "fuzz_targets/media_flac.rs"
+test = false
+doc = false
+bench = false
+
 # Keep symbols + ASan stack traces readable in crash reports (cargo-fuzz enables
 # `-Zsanitizer=address` internally; this only affects the fuzz binaries).
 [profile.release]
 debug = 1
+
