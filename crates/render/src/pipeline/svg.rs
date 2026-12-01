@@ -185,6 +185,7 @@ pub(crate) fn render_svg_document(
             images_loaded,
             images_failed,
             images_capped: 0,
+            images_deferred: 0,
             image_bytes: 0,
             background_images_loaded: 0,
             background_images_failed: 0,

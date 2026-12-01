@@ -181,19 +181,26 @@ pub(crate) fn run_resource_stage<'a>(
         options.viewport.height as f32,
     );
     let image_bound = images::image_reference_bound(&document);
-    let provisional_layout =
-        if image_bound.needs_geometry(options.max_images, options.max_inline_svgs) {
-            megi_layout::layout_document_with_measurer_and_pseudos(
-                &document,
-                &styles,
-                &pseudo_styles,
-                viewport,
-                &measurer,
-                None,
-            )
-        } else {
-            None
-        };
+    // Two reasons to pay for the geometry pass: the `max_images` ranking (only when a budget
+    // is actually exhausted) and the viewport band, which needs the box of every reference to
+    // prove which ones the reader cannot reach. The band is the default, so any page with an
+    // image pays this layout once — it is bounded by the document it was already styling, and
+    // it is measured inside `timings.images` together with the wave it feeds.
+    let banded_references = !options.load_offscreen_images && image_bound.total() > 0;
+    let provisional_layout = if banded_references
+        || image_bound.needs_geometry(options.max_images, options.max_inline_svgs)
+    {
+        megi_layout::layout_document_with_measurer_and_pseudos(
+            &document,
+            &styles,
+            &pseudo_styles,
+            viewport,
+            &measurer,
+            None,
+        )
+    } else {
+        None
+    };
     // The canvas blit loop (js feature) mutates this; harmless in a JS-free build.
     #[cfg_attr(not(feature = "js"), allow(unused_mut))]
     let mut loaded_images = images::load_images_with_context(
@@ -212,6 +219,7 @@ pub(crate) fn run_resource_stage<'a>(
             max_total_decoded_pixels: options.max_total_decoded_pixels,
             max_image_dim: options.max_image_dim,
             device_pixel_ratio: options.device_pixel_ratio,
+            load_offscreen_images: options.load_offscreen_images,
         },
         csp.as_ref(),
         &mut warnings,

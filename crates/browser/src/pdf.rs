@@ -187,6 +187,20 @@ fn write_pdf_with_geometry(
 
 /// Renders `input` once and writes its raster plus text layer to a PDF.
 ///
+/// Render options for the PDF pass: no PNG encode, and every image decoded.
+///
+/// The PDF is one page rasterized from a single window, so nothing on it scrolls: an
+/// image outside the viewport band that the screenshot path defers would print as a gray
+/// placeholder, so this route turns `load_offscreen_images` on.
+fn print_render_options(
+    options: &megi_webview::render::RenderOptions,
+) -> megi_webview::render::RenderOptions {
+    let mut base = options.clone();
+    base.encode_png = false;
+    base.load_offscreen_images = true;
+    base
+}
+
 /// The PNG encode is skipped: the pixmap is the single source for both the
 /// screenshot PNG path and this PDF path, so no pixel data is produced twice.
 pub fn print_pdf_with_options(
@@ -196,8 +210,7 @@ pub fn print_pdf_with_options(
     path: impl AsRef<Path>,
     options: &megi_webview::render::RenderOptions,
 ) -> Result<PdfInfo, ShellError> {
-    let mut base = options.clone();
-    base.encode_png = false;
+    let base = print_render_options(options);
     let output = crate::headless::render_target_with_options(input, width, height, &base)?;
     let runs = text::runs_from_display_list(&output.display_list);
     let (width, height) = (output.pixmap.width, output.pixmap.height);
@@ -230,6 +243,15 @@ pub fn print_pdf(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_pdf_pass_decodes_every_image_reference() {
+        // A printed page has no scroll: deferring a below-the-fold image would print the
+        // gray placeholder instead of the image, so this route opts out of the viewport band.
+        let base = print_render_options(&megi_webview::render::RenderOptions::default());
+        assert!(base.load_offscreen_images);
+        assert!(!base.encode_png, "the pixmap is the source, not a PNG");
+    }
 
     fn find(haystack: &[u8], needle: &[u8]) -> Option<usize> {
         haystack

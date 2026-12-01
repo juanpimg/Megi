@@ -358,6 +358,7 @@ fn finish_render(
             images_loaded: loaded_images.loaded,
             images_failed: loaded_images.failed,
             images_capped: loaded_images.capped,
+            images_deferred: loaded_images.deferred,
             image_bytes: loaded_images.downloaded_bytes,
             background_images_loaded: loaded_backgrounds.loaded,
             background_images_failed: loaded_backgrounds.failed,

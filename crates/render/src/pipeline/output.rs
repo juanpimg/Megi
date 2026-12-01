@@ -86,6 +86,12 @@ pub struct RenderStats {
     /// page images: they have their own budget (`RenderOptions::max_inline_svgs`) and are
     /// never counted here.
     pub images_capped: usize,
+    /// Image references left undecoded because their box is outside the viewport band
+    /// ([`IMAGE_BAND_SCREENS`](crate::images::IMAGE_BAND_SCREENS) screens around the
+    /// viewport), real `<img>` elements and synthetic inline-SVG replacements alike.
+    /// Lazy, like a browser: not a failure and not a cap, and
+    /// [`crate::RenderOptions::load_offscreen_images`] turns the band off.
+    pub images_deferred: usize,
     /// Downloaded (encoded) image bytes accepted by the caps.
     pub image_bytes: usize,
     /// Distinct `background-image`/`list-style-image` URLs loaded and decoded.

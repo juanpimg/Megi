@@ -46,6 +46,7 @@ grid_span_rows_overflow.html
 hero_cta.html
 hn_title_mojibake.html
 hn_votearrow.html
+image_band.html
 image_formats.html
 image_priority.html
 image_priority_64.html

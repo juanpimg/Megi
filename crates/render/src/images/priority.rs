@@ -76,6 +76,52 @@ fn pixels(distance: f32) -> u32 {
     distance.ceil().clamp(0.0, u32::MAX as f32) as u32
 }
 
+/// Width of the band around the viewport in which an `<img>` is decoded, in screens.
+///
+/// A browser decides which lazy images to fetch by their distance from the viewport
+/// (WHATWG HTML §4.8.4.3.6). Implementations pick a scroll margin of roughly one screen so
+/// a flick of the wheel does not expose a placeholder; two screens is the conservative end
+/// of that range, and it is measured on the viewport height, which is the axis the reader
+/// scrolls. Everything past it keeps the documented placeholder and is not fetched.
+pub const IMAGE_BAND_SCREENS: f32 = 2.0;
+
+/// Band width in CSS pixels for `viewport`: [`IMAGE_BAND_SCREENS`] screens on every side.
+pub(crate) fn band_margin(viewport: Rect) -> f32 {
+    IMAGE_BAND_SCREENS * viewport.height
+}
+
+/// Whether `rect` reaches into the band `margin` CSS pixels wide around `viewport`.
+///
+/// This is the same axis geometry [`rank`] uses: a box is inside the band when it is no more
+/// than `margin` away from the viewport on either axis, so the band grows in every direction
+/// like the rectangle WHATWG HTML §4.8.4.3.6 expands. A candidate without a box, or with
+/// non-finite geometry, is always inside — nothing proves it offscreen, and dropping a
+/// reference the geometry pass could not measure would show a placeholder the reader can see.
+pub(crate) fn within_band(rect: Option<Rect>, viewport: Rect, margin: f32) -> bool {
+    let Some(rect) = rect else {
+        return true;
+    };
+    let measurable = [rect.x, rect.y, rect.width, rect.height, margin]
+        .iter()
+        .all(|value| value.is_finite());
+    if !measurable || margin < 0.0 {
+        return true;
+    }
+    let dx = axis_distance(
+        rect.x,
+        rect.x + rect.width,
+        viewport.x - margin,
+        viewport.x + viewport.width + margin,
+    );
+    let dy = axis_distance(
+        rect.y,
+        rect.y + rect.height,
+        viewport.y - margin,
+        viewport.y + viewport.height + margin,
+    );
+    dx == 0.0 && dy == 0.0
+}
+
 /// Collects the content rect of every laid-out box whose node is in `wanted`.
 ///
 /// The walk is iterative and bounded by the box tree the caller already holds; boxes with
@@ -152,5 +198,65 @@ mod tests {
         let inside = rank(0, Some(Rect::new(0.0, 0.0, 10.0, 10.0)), viewport());
         let broken = rank(0, Some(Rect::new(f32::NAN, 0.0, 10.0, 10.0)), viewport());
         assert!(inside < broken, "{inside:?} < {broken:?}");
+    }
+    #[test]
+    fn band_keeps_the_references_a_reader_can_scroll_into() {
+        let margin = band_margin(viewport());
+        assert_eq!(margin, 1200.0, "two 600px screens bound the band");
+        assert!(within_band(
+            Some(Rect::new(0.0, 10.0, 40.0, 40.0)),
+            viewport(),
+            margin
+        ));
+        assert!(
+            within_band(Some(Rect::new(0.0, 700.0, 40.0, 40.0)), viewport(), margin),
+            "one screen below the viewport is one wheel flick away"
+        );
+        assert!(within_band(
+            Some(Rect::new(0.0, -1000.0, 40.0, 40.0)),
+            viewport(),
+            margin
+        ));
+        assert!(
+            !within_band(Some(Rect::new(0.0, 4000.0, 40.0, 40.0)), viewport(), margin),
+            "4000px below a 600px viewport is past the 1200px band"
+        );
+        assert!(!within_band(
+            Some(Rect::new(0.0, -1300.0, 40.0, 40.0)),
+            viewport(),
+            margin
+        ));
+        assert!(
+            within_band(
+                Some(Rect::new(1900.0, 10.0, 40.0, 40.0)),
+                viewport(),
+                margin
+            ),
+            "the band grows horizontally too (WHATWG HTML §4.8.4.3.6)"
+        );
+        assert!(!within_band(
+            Some(Rect::new(2100.0, 10.0, 40.0, 40.0)),
+            viewport(),
+            margin
+        ));
+    }
+
+    #[test]
+    fn unmeasurable_candidates_stay_inside_the_band() {
+        let margin = band_margin(viewport());
+        assert!(
+            within_band(None, viewport(), margin),
+            "no box means nothing proved it offscreen"
+        );
+        assert!(within_band(
+            Some(Rect::new(f32::NAN, 0.0, 1.0, 1.0)),
+            viewport(),
+            margin
+        ));
+        assert!(within_band(
+            Some(Rect::new(0.0, 0.0, f32::INFINITY, 1.0)),
+            viewport(),
+            margin
+        ));
     }
 }

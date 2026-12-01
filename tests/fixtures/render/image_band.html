@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>viewport band for images</title></head>
+<body style="margin:0">
+  <!-- One image on screen, one a screen below it (still inside the band a browser fetches
+       ahead), and one far past the band: only the first two are fetched and decoded. -->
+  <img src="assets/push_blue.png" alt="" width="40" height="40"
+       style="position:absolute;top:16px;left:16px;width:40px;height:40px">
+  <img src="assets/push_blue.png" alt="" width="40" height="40"
+       style="position:absolute;top:700px;left:0;width:40px;height:40px">
+  <img src="assets/push_red.png" alt="" width="40" height="40"
+       style="position:absolute;top:4000px;left:0;width:40px;height:40px">
+</body>
+</html>

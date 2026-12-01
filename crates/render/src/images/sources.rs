@@ -120,6 +120,11 @@ pub struct CollectedImageSources {
     /// (defensive: the inline-SVG pass caps itself to the same value, so the pipeline should
     /// never reach this; only spoofed marker attributes or direct callers can).
     pub synthetic_discarded: usize,
+    /// References left undecoded because their box is outside the viewport band, real page
+    /// `<img>` elements and synthetic inline-SVG replacements alike. Deferring them is not a
+    /// budget drop: they paint nothing (CSS 2.2 §9.9), so they are neither loaded nor
+    /// reported as capped.
+    pub deferred: usize,
 }
 
 /// An `<img>` element that resolves to a loadable source, remembered until the budget
@@ -234,6 +239,7 @@ pub fn collect_responsive_image_sources_with_limit(
         &candidates,
         None,
         Rect::ZERO,
+        None,
         max_images,
         max_inline_svgs,
     )
@@ -244,8 +250,11 @@ pub fn collect_responsive_image_sources_with_limit(
 ///
 /// `layout` is the box tree used to locate each `<img>` (a provisional layout, computed
 /// before any image is fetched); `None` keeps document order, which is what a caller with
-/// no geometry can do. The selection stays deterministic for a given document, layout and
-/// viewport, and never exceeds the budgets.
+/// no geometry can do. `band` is the width, in CSS pixels, of the band around `viewport`
+/// inside which a reference is worth decoding: `Some(margin)` defers everything outside it
+/// to the placeholder, and `None` — or a `layout` of `None`, which has no geometry to judge
+/// with — keeps every reference of the page. The selection stays deterministic for a given
+/// document, layout, viewport and band, and never exceeds the budgets.
 #[allow(clippy::too_many_arguments)]
 pub fn collect_responsive_image_sources_for_viewport(
     document: &Document,
@@ -253,6 +262,7 @@ pub fn collect_responsive_image_sources_for_viewport(
     dpr: f32,
     layout: Option<&megi_layout::LayoutBox>,
     viewport: Rect,
+    band: Option<f32>,
     max_images: usize,
     max_inline_svgs: usize,
 ) -> CollectedImageSources {
@@ -268,6 +278,7 @@ pub fn collect_responsive_image_sources_for_viewport(
         &candidates,
         rects.as_ref(),
         viewport,
+        band,
         max_images,
         max_inline_svgs,
     )
@@ -305,8 +316,10 @@ fn collect_image_candidates(
 /// Keeps the candidates the budgets allow, resolving the URLs of the survivors.
 ///
 /// With `rects` the survivors are the ones nearest to `viewport`; without it they are the
-/// first ones in document order. Both paths agree on the budgets and on what counts as a
-/// discarded reference.
+/// first ones in document order. `band` defers a candidate whose box is outside the band of
+/// that width around `viewport` (WHATWG HTML §4.8.4.3.6): it never spends a budget slot and
+/// its URL is never resolved, so nothing is fetched for an image the reader cannot reach.
+/// Both paths agree on the budgets and on what counts as a discarded reference.
 #[allow(clippy::too_many_arguments)]
 fn select_image_sources(
     document: &Document,
@@ -315,6 +328,7 @@ fn select_image_sources(
     candidates: &[ImageCandidate],
     rects: Option<&HashMap<NodeId, Rect>>,
     viewport: Rect,
+    band: Option<f32>,
     max_images: usize,
     max_inline_svgs: usize,
 ) -> CollectedImageSources {
@@ -335,11 +349,19 @@ fn select_image_sources(
         discarded: 0,
         synthetic: 0,
         synthetic_discarded: 0,
+        deferred: 0,
     };
     let mut real = 0usize;
     let mut synthetic = 0usize;
     for (_, index) in ranked {
         let candidate = &candidates[index];
+        let rect = rects.and_then(|rects| rects.get(&candidate.node).copied());
+        if band.is_some_and(|margin| !priority::within_band(rect, viewport, margin)) {
+            // Deferring is the laziness of a browser, not the budget: the reference costs
+            // nothing and paints nothing, so it is counted apart from `discarded`.
+            collected.deferred += 1;
+            continue;
+        }
         if candidate.synthetic {
             if synthetic == max_inline_svgs {
                 collected.synthetic_discarded += 1;

@@ -37,6 +37,12 @@ pub struct ImageLimits {
     pub max_image_dim: Option<u32>,
     /// Device pixel ratio used when selecting `srcset` / `<picture>` candidates (default `1.0`).
     pub device_pixel_ratio: f32,
+    /// Decode `<img>` references laid out outside the viewport band as well
+    /// (`RenderOptions::load_offscreen_images`).
+    ///
+    /// `false` is the lazy default: only the references that reach the viewport grown by
+    /// [`IMAGE_BAND_SCREENS`](super::priority::IMAGE_BAND_SCREENS) screens are fetched.
+    pub load_offscreen_images: bool,
 }
 
 impl Default for ImageLimits {
@@ -49,6 +55,7 @@ impl Default for ImageLimits {
             max_total_decoded_pixels: DEFAULT_MAX_TOTAL_DECODED_PIXELS,
             max_image_dim: None,
             device_pixel_ratio: 1.0,
+            load_offscreen_images: false,
         }
     }
 }
@@ -66,6 +73,11 @@ pub struct LoadedImages {
     /// Real page `<img>` references discarded solely by the `max_images` cap (#2250).
     /// Synthetic inline-SVG replacements are never counted here: they have their own budget.
     pub capped: usize,
+    /// References left undecoded because they are outside the viewport band
+    /// ([`super::IMAGE_BAND_SCREENS`]), real page `<img>` elements and synthetic inline-SVG
+    /// replacements alike. Deferring is the lazy default, not a cap: these images paint
+    /// nothing and cost no round trip.
+    pub deferred: usize,
     /// Downloaded (compressed) image bytes actually accepted.
     pub downloaded_bytes: usize,
     /// Total decoded pixels (`width * height`) across distinct decoded bitmaps.

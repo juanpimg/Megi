@@ -337,6 +337,23 @@ pub struct RenderOptions {
     pub execution_profile: ExecutionProfile,
     /// Optional explicit worker thread cap when `execution_profile == ExecutionProfile::Performance`.
     pub parallel_threads: Option<usize>,
+    /// Decode `<img>` elements that the reader cannot reach, not just the visible ones.
+    ///
+    /// The default (`false`) is what a browser does with lazy images: only a reference whose
+    /// laid-out box reaches the viewport grown by
+    /// [`IMAGE_BAND_SCREENS`](crate::images::IMAGE_BAND_SCREENS) screens is fetched and
+    /// decoded, and the rest stay as the documented gray placeholder
+    /// (`megi_paint::IMAGE_PLACEHOLDER`), because paint culls them anyway (CSS 2.2 §9.9).
+    /// A single-window raster — the shell's `--screenshot`, every headless render — is
+    /// therefore complete as rendered, and long pages stop paying for images below the fold
+    /// (WHATWG HTML §4.8.4.3.6, "distance from the viewport").
+    ///
+    /// Set it to `true` when the caller rasterizes a document that is not one scrolled
+    /// window and every reference must be decoded: the shell's single-page PDF print
+    /// (`crates/browser/src/pdf.rs`), or a host that pages through the document afterwards.
+    /// A full-page render (`WebViewOptions::full_page`) already passes a document-tall
+    /// viewport, so the band covers every image there either way.
+    pub load_offscreen_images: bool,
 }
 
 impl ExecutionProfile {

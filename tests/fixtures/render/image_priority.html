@@ -2,12 +2,14 @@
 <html lang="en">
 <head><meta charset="utf-8"><title>viewport image priority</title></head>
 <body style="margin:0">
-  <!-- Two images far below the 800x600 viewport, one image inside it: the budget must keep
-       the visible one even though it is the last reference in document order. -->
+  <!-- Two images just below the 800x600 viewport but inside the two-screen band in which an
+       image is worth decoding, one image inside it: the budget must keep the visible one
+       even though it is the last reference in document order. (Farther down they would be
+       deferred outright and never reach the budget at all.) -->
   <img src="assets/push_red.png" alt="" width="40" height="40"
-       style="position:absolute;top:2000px;left:0;width:40px;height:40px">
+       style="position:absolute;top:700px;left:0;width:40px;height:40px">
   <img src="assets/push_red.png" alt="" width="40" height="40"
-       style="position:absolute;top:2100px;left:0;width:40px;height:40px">
+       style="position:absolute;top:800px;left:0;width:40px;height:40px">
   <img src="assets/push_blue.png" alt="" width="40" height="40"
        style="position:absolute;top:16px;left:16px;width:40px;height:40px">
 </body>

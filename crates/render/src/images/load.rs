@@ -73,6 +73,7 @@ pub fn load_images_with_context(
         loaded: 0,
         failed: 0,
         capped: 0,
+        deferred: 0,
         downloaded_bytes: 0,
         decoded_pixels: 0,
         svgs_rendered: 0,
@@ -92,15 +93,26 @@ pub fn load_images_with_context(
         Arc<megi_image::RgbaImage>,
     );
     let mut cache: HashMap<u64, CachedImageEntry> = HashMap::new();
+    // Lazy images, the way a browser fetches them: a reference is worth a round trip only
+    // when its box reaches the band the viewport opens around the reader (WHATWG HTML
+    // §4.8.4.3.6). Everything past it paints nothing (CSS 2.2 §9.9) and keeps the
+    // placeholder, which is where the `--screenshot` budget of a long page is spent today.
+    let band = if limits.load_offscreen_images {
+        None
+    } else {
+        Some(super::priority::band_margin(viewport))
+    };
     let collected = collect_responsive_image_sources_for_viewport(
         document,
         media,
         limits.device_pixel_ratio,
         layout,
         viewport,
+        band,
         limits.max_images,
         limits.max_inline_svgs,
     );
+    result.deferred = collected.deferred;
     let sources = collected.sources;
     if collected.discarded > 0 {
         result.capped = collected.discarded;

@@ -15,6 +15,11 @@
 //! - Defensive caps, configurable through [`crate::RenderOptions`]:
 //!   [`DEFAULT_MAX_IMAGES`] images, [`DEFAULT_MAX_IMAGE_BYTES`] per image and
 //!   [`DEFAULT_MAX_TOTAL_IMAGE_BYTES`] of downloaded image bytes per page.
+//! - Only the references a reader can reach are fetched and decoded: the wave keeps the
+//!   ones whose laid-out box intersects the viewport grown by [`IMAGE_BAND_SCREENS`]
+//!   screens (WHATWG HTML §4.8.4.3.6, CSS 2.2 §9.9), and every other image keeps the
+//!   placeholder box. [`crate::RenderOptions::load_offscreen_images`] turns the band off
+//!   for routes that rasterize a document which is not one scrolled window (PDF print).
 //! - When the image budget has to drop references, it keeps the ones nearest to the
 //!   viewport rather than the first ones in document order (WHATWG HTML §4.8.4.3.6,
 //!   CSS 2.2 §9.9): the placeholders a reader sees are then the ones farthest from the
@@ -36,6 +41,7 @@ mod tests;
 mod types;
 
 pub use load::{load_images, load_images_with_context};
+pub use priority::IMAGE_BAND_SCREENS;
 pub use selection::{
     is_supported_image_mime, parse_srcset, resolve_sizes, sanitize_dpr, select_image_candidate,
 };
