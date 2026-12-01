@@ -35,9 +35,12 @@
 //! * `subgrid`, masonry and `grid-auto-columns`.
 //! * Full CSS Grid placement-conflict resolution: explicitly overlapping items
 //!   are painted in document order and auto-placement only fills free cells.
-//! * Content-based sizing of auto tracks uses single-cell items only (spanning
-//!   items are measured inside the tracks they occupy but do not stretch auto
-//!   rows/columns); percentages against indefinite axes resolve to `0`.
+//! * Content-based sizing of auto **columns** uses single-cell items only
+//!   (spanning items are measured inside the columns they occupy but do not
+//!   stretch auto columns); auto **rows** do take multi-row items into account by
+//!   distributing each item's outer size across the `auto` rows it spans
+//!   (CSS Grid Layout §11.5/§12.5, equal distribution). Percentages against
+//!   indefinite axes resolve to `0`.
 //! * `fr` rows against an indefinite container height fall back to content size.
 //! * Named-line lookup is case-insensitive (the CSS parser lowercases the
 //!   `<grid-line>` idents) and uses the first matching boundary. `auto-fit`

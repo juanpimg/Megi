@@ -124,6 +124,41 @@ pub(super) fn finish_grid_layout(
             .fold(0.0_f32, f32::max);
         heights[*row] = measured.max(*minimum).max(0.0);
     }
+    // CSS Grid Layout §11.5 + §12.5: a multi-row item contributes its outer size to
+    // the `auto` tracks it spans (equal distribution among them). Sizing auto rows
+    // from single-cell items alone leaves every row of a grid that only holds
+    // spanning items at 0 — github.com `.DataMarquee__track` then had height 0 and
+    // its `overflow: hidden` viewport clipped the whole marquee away.
+    let auto_row_indices: Vec<usize> = auto_rows.iter().map(|(row, _)| *row).collect();
+    let mut spanning_rows: Vec<(usize, usize, f32)> = items
+        .iter()
+        .filter(|item| item.placement.row_span > 1)
+        .map(|item| {
+            (
+                item.placement.row_span,
+                item.placement.row,
+                item.content_height + vertical_edges(&item.style, container_width),
+            )
+        })
+        .collect();
+    // §12.5 grows items in increasing span order so shorter spans fix the floor first.
+    spanning_rows.sort_by_key(|(span, _, _)| *span);
+    for (span, row, contribution) in spanning_rows {
+        let growable: Vec<usize> = (row..row + span)
+            .filter(|index| auto_row_indices.binary_search(index).is_ok())
+            .collect();
+        if growable.is_empty() {
+            continue;
+        }
+        let current = span_size(&heights, row_collapsed, row, span, row_gap);
+        let deficit = contribution.max(0.0) - current;
+        if deficit > 0.0 {
+            let share = deficit / growable.len() as f32;
+            for index in growable {
+                heights[index] += share;
+            }
+        }
+    }
     for (index, collapsed) in row_collapsed.iter().enumerate() {
         if *collapsed {
             heights[index] = 0.0;

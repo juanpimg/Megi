@@ -186,3 +186,33 @@ fn test_minmax_percentage_min_row_with_indefinite_height_uses_zero_floor() {
         "minmax(10%, auto) row with 20px item and auto container height must be 20px (got {auto_row_height})"
     );
 }
+
+#[test]
+fn test_spanning_item_grows_the_auto_rows_it_spans() {
+    // CSS Grid Layout §11.5 (distributing a spanning item's size contribution to
+    // the tracks it spans) + §12.5 (equal distribution among `auto` tracks): a
+    // `grid-row: 1 / span 2` item inside a grid with only implicit rows must stretch
+    // those rows. Only single-cell items used to size auto tracks, so every row
+    // stayed at 0 and an `overflow: hidden` ancestor clipped the whole item away
+    // (github.com `DataMarquee__viewport`). Regression fixture:
+    // `tests/fixtures/render/grid_span_rows_overflow.html`.
+    let mut item = item_style(Length::Auto, Length::Px(40.0));
+    item.grid_row_start = GridLine::Line(1);
+    item.grid_row_end = GridLine::Span(2);
+    let mut container = grid_container_style(Length::Px(200.0), Length::Auto);
+    container.grid_auto_flow = megi_css::GridAutoFlow::Column;
+    let case = layout_case(container, vec![item]);
+    let height = find_box(&case.root, case.container)
+        .dimensions
+        .content
+        .height;
+    assert!(
+        (height - 40.0).abs() < 0.5,
+        "two auto rows must grow to the 40px spanning item, got {height}"
+    );
+    let item_height = case.item(0).dimensions.content.height;
+    assert!(
+        (item_height - 40.0).abs() < 0.5,
+        "the spanning item must fill both rows, got {item_height}"
+    );
+}
