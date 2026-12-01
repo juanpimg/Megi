@@ -13,7 +13,8 @@
 //!   `bottom`/percentage offsets against an auto-height positioned ancestor are treated
 //!   as `auto` (the ancestor height is not yet known at that point).
 //! * Floats/positioned boxes nested inside an inline formatting context are ignored by
-//!   the IFC (block-in-inline normalization is still out of scope).
+//!   the IFC; block-level children of an inline box are hoisted out of it by the tree
+//!   builder (CSS 2.2 §9.2.1.1, `tree_builder::fixups::split_blocks_out_of_inlines`).
 //! * `display: flex/grid/table*` are treated as independent formatting contexts for
 //!   margin collapsing purposes.
 //! * Margins of self-collapsing boxes (no border, padding, content or height) are not
@@ -36,6 +37,7 @@ mod margin;
 mod parallel;
 mod positioning;
 mod sizing;
+mod table_center;
 mod width;
 
 // Preserve the existing API surface at `crate::block::*`.

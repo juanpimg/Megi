@@ -1,5 +1,6 @@
 //! Block formatting context core: entry points, child flow and format dispatch.
 
+use super::table_center::center_auto_width_table;
 use super::*;
 use crate::box_tree::{BoxType, LayoutBox};
 use crate::inline::{DefaultTextMeasurer, TextMeasurer};
@@ -204,7 +205,12 @@ pub(crate) fn layout_box_contents(
         BoxType::Table(_) | BoxType::InlineTable(_)
     ) {
         let definite_height = definite_content_height(layout_box, cb_height);
+        // §10.3.3 fills an auto-width box with the containing block before the table
+        // algorithm replaces that width with the used table width, so keep the fill
+        // width to centre the result when both margins are `auto` (`<center><table>`).
+        let fill_width = layout_box.dimensions.content.width;
         crate::table::layout_table(layout_box, cb_height, definite_height, measurer, pos);
+        center_auto_width_table(layout_box, fill_width);
         return;
     }
     // Flex containers arrange their children with the flex algorithm instead of the
@@ -471,29 +477,5 @@ pub(crate) fn layout_block_children(
         previous_bottom_margin = Some(collapsed_bottom_margin(child, cb.width));
         index += 1;
     }
-
     result
-}
-/// Lays out absolutely (and fixed) positioned children once the parent height is known.
-pub(crate) fn layout_out_of_flow_children(
-    layout_box: &mut LayoutBox,
-    pos: PositioningContext,
-    static_positions: &[(usize, f32, f32)],
-    measurer: &dyn TextMeasurer,
-) {
-    for &(index, static_x, static_y) in static_positions {
-        let Some(child) = layout_box.children.get_mut(index) else {
-            continue;
-        };
-        let position = child
-            .style
-            .as_ref()
-            .map_or(Position::Static, |style| style.position);
-        let (cb_rect, cb_height) = if position == Position::Fixed {
-            (pos.viewport, Some(pos.viewport.height))
-        } else {
-            (pos.abs_cb, pos.abs_cb_height)
-        };
-        layout_absolutely_positioned(child, cb_rect, cb_height, static_x, static_y, pos, measurer);
-    }
 }

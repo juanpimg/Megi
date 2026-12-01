@@ -30,11 +30,22 @@ pub(super) fn collect_row_cell_metrics(
         let colspan = usize::from(cell.colspan.max(1))
             .min(MAX_TABLE_COLUMNS.saturating_sub(next_column).max(1));
         let (min_width, max_width) = cell_intrinsic_widths(cell, available_width, measurer);
+        // CSS 2.1 §17.5.2.2: a percentage `width` on a cell that spans one column
+        // reserves that share of the table; spanning cells keep content sizing.
+        let percent = if colspan == 1 {
+            cell.style.as_ref().and_then(|style| match style.width {
+                Length::Percent(percent) => Some((percent / 100.0).clamp(0.0, 1.0)),
+                _ => None,
+            })
+        } else {
+            None
+        };
         cells.push(CellMetrics {
             column: next_column,
             colspan,
             min_width,
             max_width,
+            percent,
         });
         *column_count = (*column_count)
             .max(next_column + colspan)
@@ -47,7 +58,7 @@ pub(super) fn compute_column_widths(
     table: &mut LayoutBox,
     available_width: f32,
     measurer: &dyn TextMeasurer,
-) -> (usize, Vec<(f32, f32)>) {
+) -> (usize, Vec<(f32, f32)>, Vec<Option<f32>>) {
     let mut cells: Vec<CellMetrics> = Vec::with_capacity(8);
     let mut column_count = 0usize;
     // Direct iteration over rows/row-groups: the old `rows_of_mut` helper allocated a
@@ -76,12 +87,17 @@ pub(super) fn compute_column_widths(
         }
     }
     let mut columns: Vec<(f32, f32)> = vec![(0.0, 0.0); column_count.max(1)];
+    let mut percents: Vec<Option<f32>> = vec![None; column_count.max(1)];
     for cell in &cells {
         if cell.colspan != 1 || cell.column >= columns.len() {
             continue;
         }
         columns[cell.column].0 = columns[cell.column].0.max(cell.min_width);
         columns[cell.column].1 = columns[cell.column].1.max(cell.max_width);
+        if let Some(percent) = cell.percent {
+            let slot = &mut percents[cell.column];
+            *slot = Some(slot.map_or(percent, |current: f32| current.max(percent)));
+        }
     }
     // Spanning cells: make the spanned column sum wide enough.
     let spacing_h = table
@@ -122,5 +138,5 @@ pub(super) fn compute_column_widths(
             }
         }
     }
-    (columns.len(), columns)
+    (columns.len(), columns, percents)
 }

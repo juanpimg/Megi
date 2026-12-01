@@ -76,12 +76,21 @@ pub(super) fn layout_table_advanced(
                     *slot = Some(cells.len());
                 }
             }
+            let percent = if colspan == 1 {
+                cell_box.style.as_ref().and_then(|style| match style.width {
+                    Length::Percent(percent) => Some((percent / 100.0).clamp(0.0, 1.0)),
+                    _ => None,
+                })
+            } else {
+                None
+            };
             cells.push(GridCell {
                 flat,
                 row: row_index,
                 column,
                 rowspan,
                 colspan,
+                percent,
                 border_box_height: 0.0,
             });
             column += colspan;

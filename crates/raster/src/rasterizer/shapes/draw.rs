@@ -254,6 +254,20 @@ impl Pixmap {
             }
         }
         blur_mask(&mut mask, width, height, blur);
+        // CSS Backgrounds 3 §7.1: an outer shadow is drawn outside the border edge only;
+        // it is clipped inside the border box (sharp edge, after the blur).
+        if !shadow.inset {
+            let box_corners = resolve_corner_radii(rect, radii);
+            for (local_y, y) in (y0..y1).enumerate() {
+                for (local_x, x) in (x0..x1).enumerate() {
+                    let px = x as f32 + 0.5;
+                    let py = y as f32 + 0.5;
+                    if point_in_rounded_rect(rect, &box_corners, px, py) {
+                        mask[local_y * width + local_x] = 0.0;
+                    }
+                }
+            }
+        }
         for (local_y, y) in (y0..y1).enumerate() {
             for (local_x, x) in (x0..x1).enumerate() {
                 let mut alpha = mask[local_y * width + local_x];

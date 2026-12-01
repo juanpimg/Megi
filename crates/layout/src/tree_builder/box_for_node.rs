@@ -2,7 +2,8 @@ use super::*;
 
 use super::cache::replaced_default_size;
 use super::fixups::{
-    normalize_block_children, row_fixup_children, row_group_fixup_children, table_fixup_children,
+    normalize_block_children, row_fixup_children, row_group_fixup_children,
+    split_blocks_out_of_inlines, table_fixup_children,
 };
 
 #[path = "element_boxes.rs"]
@@ -287,6 +288,10 @@ pub(super) fn build_box_for_node(
             if pseudo_styles.is_some() {
                 counters.pop_deeper_than(depth);
             }
+
+            // CSS 2.2 §9.2.1.1: inline boxes that contain block-level children are split
+            // so the blocks become siblings inside anonymous block boxes.
+            let raw_children = split_blocks_out_of_inlines(raw_children);
 
             let needs_anonymous_style = match box_type {
                 BoxType::BlockNode(_)

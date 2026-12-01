@@ -93,6 +93,9 @@ struct GridCell {
     column: usize,
     rowspan: usize,
     colspan: usize,
+    /// CSS 2.1 §17.5.2.2: a percentage `width` on a single-column cell fixes a
+    /// share of the table instead of a content width.
+    percent: Option<f32>,
     /// Border box height measured while laying out the cell content.
     border_box_height: f32,
 }

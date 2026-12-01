@@ -71,13 +71,23 @@ pub(crate) fn intrinsic_content_height(layout_box: &LayoutBox, is_root: bool) ->
         return 0.0;
     }
 
+    // Out-of-flow children (absolutely/fixed positioned boxes and floats) never
+    // contribute to the parent's automatic height, and they must not hide the in-flow
+    // content either (CSS 2.2 §10.6.3): Wikipedia's Vector 2022 tabs place an absolutely
+    // positioned `::after` underline next to the line box of the label.
+    let in_flow: Vec<&LayoutBox> = layout_box
+        .children
+        .iter()
+        .filter(|child| is_in_flow(child))
+        .collect();
+    if in_flow.is_empty() {
+        return 0.0;
+    }
+
     // Inline formatting context: the content height is the bottom edge of the last line
     // box (CSS 2.2 §10.6.3, last applicable case).
-    if layout_box.children.iter().all(|c| c.is_line_box()) {
-        let last = layout_box
-            .children
-            .last()
-            .expect("non-empty children checked above");
+    if in_flow.iter().all(|child| child.is_line_box()) {
+        let last = in_flow.last().expect("non-empty filtered above");
         return (last.dimensions.content.y + last.dimensions.content.height
             - layout_box.dimensions.content.y)
             .max(0.0);
@@ -95,4 +105,54 @@ pub(crate) fn intrinsic_content_height(layout_box: &LayoutBox, is_root: bool) ->
         height += collapsed_bottom_margin(last, layout_box.dimensions.content.width);
     }
     height.max(0.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{BoxType, ComputedStyle, Position};
+    use megi_core::geometry::Rect;
+
+    fn anonymous(y: f32, height: f32) -> LayoutBox {
+        let style = ComputedStyle::initial();
+        let mut layout_box = LayoutBox::new(BoxType::AnonymousBlock, Some(style));
+        layout_box.dimensions.content = Rect::new(0.0, y, 300.0, height);
+        layout_box
+    }
+
+    fn line_box(y: f32, height: f32) -> LayoutBox {
+        let mut layout_box = LayoutBox::new(BoxType::LineBox, None);
+        layout_box.dimensions.content = Rect::new(0.0, y, 55.0, height);
+        layout_box
+    }
+
+    fn out_of_flow(y: f32) -> LayoutBox {
+        let mut style = ComputedStyle::initial();
+        style.position = Position::Absolute;
+        let mut layout_box = LayoutBox::new(BoxType::AnonymousBlock, Some(style));
+        layout_box.dimensions.content = Rect::new(0.0, y, 55.0, 2.0);
+        layout_box
+    }
+
+    // Regression: Wikipedia's Vector 2022 tabs are `<li>` boxes whose only in-flow child
+    // is a line box plus an absolutely positioned `::after` underline. Measured on
+    // es.wikipedia.org, `li#ca-nstab-main` was 0px tall (CSS 2.2 §10.6.3).
+    #[test]
+    fn out_of_flow_child_does_not_hide_the_line_box() {
+        let mut parent = anonymous(0.0, 0.0);
+        parent.children.push(line_box(0.0, 16.3));
+        parent.children.push(out_of_flow(14.3));
+        let height = intrinsic_content_height(&parent, false);
+        assert!(
+            (height - 16.3).abs() < 0.01,
+            "the line box defines the height; got {height}"
+        );
+    }
+
+    #[test]
+    fn out_of_flow_children_alone_do_not_add_height() {
+        let mut parent = anonymous(0.0, 0.0);
+        parent.children.push(out_of_flow(0.0));
+        assert_eq!(intrinsic_content_height(&parent, false), 0.0);
+    }
 }

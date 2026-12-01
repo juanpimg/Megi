@@ -415,8 +415,13 @@ pub(crate) fn presentational_declarations(doc: &Document, node_id: NodeId) -> Ve
         );
         declarations.extend(crate::parser::parse_list_of_declarations(&css));
     }
-    if element.local_name == "table"
-        && let Some(value) = element.get_attribute("width")
+    // WHATWG HTML §15.3.7: `width` on a table, table cell or column box maps to the
+    // `width` property. Cells matter for the automatic table layout: `<td width="25%">`
+    // reserves a quarter of the table (§17.5.2.2).
+    if matches!(
+        element.local_name.as_str(),
+        "table" | "td" | "th" | "col" | "colgroup"
+    ) && let Some(value) = element.get_attribute("width")
         && let Some(css_value) = presentational_length(value)
     {
         let css = format!("width: {css_value}");
