@@ -2,6 +2,43 @@
 
 use super::*;
 
+/// Parses a `<media-condition>`: `not <group>` or `<group> (('and'|'or') <group>)*`.
+pub(crate) fn parse_condition(
+    parser: &mut MediaParser<'_>,
+    depth: usize,
+) -> Option<MediaCondition> {
+    if depth > MAX_MEDIA_NESTING {
+        return None;
+    }
+    if parser.peek_ident_is("not") {
+        parser.pos += 1;
+        let inner = parse_condition_group(parser, depth)?;
+        return Some(MediaCondition::Not(Box::new(inner)));
+    }
+    let first = parse_condition_group(parser, depth)?;
+    let using_and = parser.peek_ident_is("and");
+    let using_or = parser.peek_ident_is("or");
+    if using_and {
+        let mut condition = first;
+        while parser.peek_ident_is("and") {
+            parser.pos += 1;
+            let right = parse_condition_group(parser, depth)?;
+            condition = MediaCondition::And(Box::new(condition), Box::new(right));
+        }
+        Some(condition)
+    } else if using_or {
+        let mut condition = first;
+        while parser.peek_ident_is("or") {
+            parser.pos += 1;
+            let right = parse_condition_group(parser, depth)?;
+            condition = MediaCondition::Or(Box::new(condition), Box::new(right));
+        }
+        Some(condition)
+    } else {
+        Some(first)
+    }
+}
+
 /// Parses a parenthesized condition group or feature (`(...)`, `((...) and (...))`).
 pub(crate) fn parse_condition_group(
     parser: &mut MediaParser<'_>,

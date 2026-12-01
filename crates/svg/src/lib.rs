@@ -88,7 +88,9 @@
 //!
 //! The parser and rasterizer are dependency-free apart from `image` (PNG export helper)
 //! and the workspace `fonts` crate, used **only** for `<text>` glyph rasterization and
-//! metrics (bundled deterministic DejaVu Sans; fonts' own dependencies are ab_glyph,
+//! metrics (bundled deterministic DejaVu Sans by default; callers can pass the page
+//! database via [`render_svg_with_limits_and_fonts`] so `@font-face` and system fonts
+//! apply; fonts' own dependencies are ab_glyph,
 //! fontdb, rustybuzz and ttf-parser, all permissively licensed). `<text>` uses per-glyph
 //! advance positioning: no kerning/ligatures/complex shaping, no bidi (documented).
 //! `<pattern>` tiles are rendered per repetition with a 10 000-tile cap and a depth limit
@@ -274,6 +276,34 @@ pub fn render_svg_with_limits_and_time(
     limits: &Limits,
     svg_time: f32,
 ) -> Result<SvgImage, SvgError> {
+    render_svg_inner(bytes, options, limits, svg_time, None)
+}
+
+/// Like [`render_svg_with_limits`] but rasterizes `<text>` with `fonts`.
+///
+/// SVG 1.1 §10.9 resolves `font-family` against the fonts available to the
+/// document, so an embedding browser passes the page font database here (the
+/// bundled faces plus `@font-face` webfonts and, when enabled, system fonts).
+/// `None` keeps the bundled deterministic DejaVu Sans set, which is
+/// byte-stable across hosts (#1665).
+pub fn render_svg_with_limits_and_fonts(
+    bytes: &[u8],
+    options: &SvgOptions,
+    limits: &Limits,
+    fonts: Option<&megi_fonts::FontDatabase>,
+) -> Result<SvgImage, SvgError> {
+    render_svg_inner(bytes, options, limits, 0.0, fonts)
+}
+
+/// Shared implementation: parses, builds the model and rasterizes the document,
+/// threading the optional font database down to `<text>` metrics and glyphs.
+fn render_svg_inner(
+    bytes: &[u8],
+    options: &SvgOptions,
+    limits: &Limits,
+    svg_time: f32,
+    fonts: Option<&megi_fonts::FontDatabase>,
+) -> Result<SvgImage, SvgError> {
     if bytes.is_empty() {
         return Err(SvgError::Empty);
     }
@@ -285,9 +315,9 @@ pub fn render_svg_with_limits_and_time(
         )));
     }
     let root = xml::parse_document(bytes, limits)?;
-    let doc = document::Document::build(&root, limits, svg_time)?;
+    let doc = document::Document::build(&root, limits, svg_time, fonts)?;
     let (width, height) = resolve_output_size(&doc, options, limits)?;
-    raster::rasterize(&doc, width, height, limits)
+    raster::rasterize(&doc, width, height, limits, fonts)
 }
 
 /// Returns the intrinsic size of an SVG document in CSS pixels.
@@ -304,7 +334,7 @@ pub fn intrinsic_size_with_limits(bytes: &[u8], limits: &Limits) -> Result<(f32,
         return Err(SvgError::Limit("input too large".to_owned()));
     }
     let root = xml::parse_document(bytes, limits)?;
-    let doc = document::Document::build(&root, limits, 0.0)?;
+    let doc = document::Document::build(&root, limits, 0.0, None)?;
     Ok((doc.width, doc.height))
 }
 

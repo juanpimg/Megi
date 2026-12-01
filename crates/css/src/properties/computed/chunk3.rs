@@ -10,10 +10,9 @@ impl ComputedStyle {
         parent: Option<&ComputedStyle>,
         root_style: Option<&ComputedStyle>,
     ) -> Self {
-        // Custom properties are lazy: documents without `--*`/`var()` (the vast
-        // majority) skip the resolver entirely, borrow the cascaded declarations and share
-        // the parent's `Arc<HashMap>` as-is. This keeps style resolution allocation-free in
-        // the common case.
+        // Custom properties are lazy: documents without `--*`/`var()` skip the resolver
+        // entirely, borrow the cascaded declarations and share the parent's `Arc<HashMap>`
+        // as-is, keeping style resolution allocation-free in the common case.
         let inherited_custom = parent.and_then(|style| style.custom_properties.clone());
         let needs_resolution = crate::custom::needs_resolution(cascaded);
         let mut resolved_declarations: Vec<(String, Declaration)> = Vec::new();
@@ -239,7 +238,7 @@ impl ComputedStyle {
         // Images are not inherited; `none`, gradients and invalid values compute to `None`.
         // The scalar fields mirror the first (top-most) background layer so the
         // existing single-image render loader keeps working unchanged.
-        let (background_layers, background_geometry_explicit) =
+        let (background_layers, background_geometry_explicit, mask_layers) =
             Self::compute_background_layers(&entries, font_size, root_font_size, color);
         let (filter, mix_blend_mode, backdrop_filter) =
             Self::compute_effects(&entries, font_size, root_font_size, color);
@@ -412,6 +411,7 @@ impl ComputedStyle {
             background_position,
             background_geometry_explicit,
             background_layers,
+            mask_layers,
             border_radius,
             box_shadows,
             text_shadows,

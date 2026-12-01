@@ -15,7 +15,9 @@ use super::types::{ImageLimits, LoadedImages};
 
 /// Loads, decodes and measures every `<img>` of the document with default media context.
 ///
-/// Never fails as a whole: individual problems become warnings/placeholders.
+/// Never fails as a whole: individual problems become warnings/placeholders. SVG payloads
+/// are rasterized with the bundled font database; [`load_images_with_context`] is the entry
+/// point that can pass the page database (webfonts plus system fonts).
 pub fn load_images(
     document: &Document,
     base_url: &Url,
@@ -35,6 +37,7 @@ pub fn load_images(
         limits,
         None,
         warnings,
+        None,
     )
 }
 
@@ -45,6 +48,11 @@ pub fn load_images(
 /// nearest to `viewport` instead of the first ones in document order (see
 /// [`super::priority`]); `None` falls back to document order when the caller has no
 /// geometry. Either way the loaded set is deterministic and bounded by the budgets.
+///
+/// `fonts` is the page font database (bundled faces plus `@font-face` webfonts and, when
+/// enabled, system fonts), used to rasterize SVG payloads so their `<text>` resolves
+/// `font-family` like the rest of the document (SVG 1.1 §10.9, #2314). `None` keeps the
+/// bundled deterministic set (#1665).
 #[allow(clippy::too_many_arguments)]
 pub fn load_images_with_context(
     document: &Document,
@@ -57,6 +65,7 @@ pub fn load_images_with_context(
     limits: ImageLimits,
     csp: Option<&megi_net::csp::ContentSecurityPolicy>,
     warnings: &mut Vec<String>,
+    fonts: Option<&megi_fonts::FontDatabase>,
 ) -> LoadedImages {
     let mut result = LoadedImages {
         store: megi_paint::ImageStore::new(),
@@ -302,7 +311,7 @@ pub fn load_images_with_context(
                 }
             }
         } else if svg_assets::looks_like_svg(&resource.content_type, &resource.bytes) {
-            match svg_assets::render(&resource.bytes) {
+            match svg_assets::render(&resource.bytes, fonts) {
                 Ok(rendered) => {
                     let (width, height) = rendered.raster.dimensions();
                     let pixels = u64::from(width).saturating_mul(u64::from(height));

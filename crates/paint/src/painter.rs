@@ -107,6 +107,7 @@ mod forms;
 mod hit_regions;
 mod images;
 mod inline;
+mod masks;
 mod parallel;
 mod stacking;
 mod text;
@@ -133,6 +134,7 @@ use hit_regions::{
     push_mask_group, push_rounded_group, push_text_mask_group,
 };
 use inline::paint_inline_content;
+use masks::mask_bitmap_for_box;
 use stacking::{index_stacking_contexts, paint_stacking_context};
 use text::{is_list_item, paint_marker, paint_text_decorations, paint_text_run};
 

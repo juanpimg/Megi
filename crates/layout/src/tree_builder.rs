@@ -13,6 +13,7 @@ use crate::box_tree::{BoxType, LayoutBox, anonymous_style_from, is_collapsible_w
 
 mod box_for_node;
 mod cache;
+mod contents;
 mod fixups;
 mod parallel;
 

@@ -40,6 +40,29 @@ pub enum JsError {
     TopLevelAwait(String),
 }
 
+impl JsError {
+    /// Maps a Boa error message to a typed error: budget limits, syntax errors and
+    /// everything else as a runtime exception. Lives with the type so the
+    /// classification is not a separate item that knows `JsError` (#2303).
+    pub(crate) fn classify(message: &str) -> Self {
+        let lower = message.to_ascii_lowercase();
+        if lower.contains("loop iteration limit")
+            || lower.contains("runtime limit")
+            || lower.contains("runtimelimiterror")
+            || lower.contains("iteration loops")
+            || lower.contains("stack size")
+            || lower.contains("maximum call stack")
+            || lower.contains("recursion")
+        {
+            return Self::Budget(message.to_string());
+        }
+        if lower.contains("syntaxerror") || lower.contains("syntax error") {
+            return Self::Syntax(message.to_string());
+        }
+        Self::Runtime(message.to_string())
+    }
+}
+
 impl fmt::Display for JsError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {

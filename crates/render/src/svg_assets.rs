@@ -120,7 +120,15 @@ fn render_limits() -> Limits {
 }
 
 /// Parses the intrinsic size and rasterizes the SVG at `ceil(intrinsic)` pixels.
-pub(crate) fn render(bytes: &[u8]) -> Result<RenderedSvg, SvgError> {
+///
+/// `fonts` is the page font database (bundled faces plus `@font-face` webfonts
+/// and, when enabled, system fonts) so `<text>` inside the image obeys SVG 1.1
+/// §10.9 instead of silently using the bundled fallback (#2314). `None` keeps the
+/// bundled deterministic set, which is byte-stable across hosts (#1665).
+pub(crate) fn render(
+    bytes: &[u8],
+    fonts: Option<&megi_fonts::FontDatabase>,
+) -> Result<RenderedSvg, SvgError> {
     let limits = render_limits();
     let intrinsic = megi_svg::intrinsic_size_with_limits(bytes, &limits)?;
     let mut width = intrinsic.0.ceil().max(1.0);
@@ -150,13 +158,14 @@ pub(crate) fn render(bytes: &[u8]) -> Result<RenderedSvg, SvgError> {
             limits.max_pixels
         )));
     }
-    let raster = megi_svg::render_svg_with_limits(
+    let raster = megi_svg::render_svg_with_limits_and_fonts(
         bytes,
         &SvgOptions {
             width: Some(width as u32),
             height: Some(height as u32),
         },
         &limits,
+        fonts,
     )?
     .into_rgba_image()?;
     Ok(RenderedSvg { intrinsic, raster })
@@ -190,7 +199,7 @@ mod huge_viewbox_tests {
     #[test]
     fn huge_viewbox_svg_rasterizes_within_cap() {
         let svg = br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 27600 27600"><rect width="27600" height="27600" fill="red"/></svg>"#;
-        let rendered = render(svg).expect("huge viewBox must not be rejected");
+        let rendered = render(svg, None).expect("huge viewBox must not be rejected");
         assert!(
             rendered.raster.width <= 1024 && rendered.raster.height <= 1024,
             "raster {}x{} too large",

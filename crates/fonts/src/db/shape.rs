@@ -139,9 +139,7 @@ impl FontDatabase {
         if let Ok(font) = self.font_by_ref(info) {
             return Ok(font);
         }
-        static SYSTEM_DB: std::sync::OnceLock<FontDatabase> = std::sync::OnceLock::new();
-        let system = SYSTEM_DB.get_or_init(FontDatabase::from_system);
-        system.font_by_ref(info)
+        system_fallback_db().font_by_ref(info)
     }
 
     /// Decoration line geometry of the resolved face as em ratios (#2369).

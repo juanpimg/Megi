@@ -26,6 +26,7 @@ pub(crate) fn build_patterns(
     gradient_ids: &HashMap<String, u32>,
     pattern_ids: &HashMap<String, u32>,
     limits: &Limits,
+    fonts: Option<&megi_fonts::FontDatabase>,
     checks: &mut usize,
 ) -> Result<Vec<PatternSpec>, SvgError> {
     let mut specs = Vec::new();
@@ -46,6 +47,7 @@ pub(crate) fn build_patterns(
             masks: &no_masks,
             filters: &no_filters,
             limits,
+            fonts,
             selector_checks_used: *checks,
             shapes: Vec::new(),
             texts: Vec::new(),

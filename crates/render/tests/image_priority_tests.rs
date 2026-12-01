@@ -146,3 +146,86 @@ fn a_page_that_fits_its_budget_loads_every_image_in_document_order() {
         0
     );
 }
+
+#[test]
+fn a_64_reference_cap_keeps_every_visible_image() {
+    // Six offscreen references precede the 64 visible ones. With a 64-reference budget,
+    // document order would spend six slots on the offscreen images and leave six visible
+    // placeholders; the viewport ranking must spend all 64 on the visible grid.
+    let first = render_url(&fixture_url("image_priority_64.html"), &options(64)).expect("render");
+    assert_eq!(
+        first.stats.images_loaded, 64,
+        "the budget pays for 64 images (warnings {:?})",
+        first.stats.warnings
+    );
+    assert_eq!(
+        first.stats.images_capped, 6,
+        "the six offscreen references are the ones dropped (warnings {:?})",
+        first.stats.warnings
+    );
+    assert!(
+        count_color(&first.pixmap, megi_css::Color::BLUE) > 100_000,
+        "all 64 visible 40x40 images must paint, got {} blue px",
+        count_color(&first.pixmap, megi_css::Color::BLUE)
+    );
+    assert_eq!(
+        count_color(&first.pixmap, megi_css::Color::RED),
+        0,
+        "no offscreen red image may consume a budget slot"
+    );
+    assert_eq!(
+        count_color(&first.pixmap, megi_paint::IMAGE_PLACEHOLDER),
+        0,
+        "no visible placeholder may remain inside the viewport"
+    );
+    let (visible_images, visible_placeholders, _) = drawn(&first, 800.0, 600.0);
+    assert_eq!(visible_images, 64);
+    assert_eq!(visible_placeholders, 0);
+
+    let second = render_url(&fixture_url("image_priority_64.html"), &options(64)).expect("render");
+    assert_eq!(first.stats.images_loaded, second.stats.images_loaded);
+    assert_eq!(first.stats.images_capped, second.stats.images_capped);
+    assert_eq!(
+        first.pixmap.pixels, second.pixmap.pixels,
+        "the 64-image selection must be deterministic"
+    );
+}
+
+#[test]
+fn inline_svg_cap_does_not_spend_the_real_image_budget() {
+    // 300 inline SVGs + two real <img>: the inline-SVG pass keeps its own 256 cap, and
+    // the synthetic replacements must neither trigger the image geometry pass nor count
+    // as `images_capped` (the old shared bound made 258 references look like a real cap).
+    let output = render_url(&fixture_url("many_inline_svgs.html"), &options(256)).expect("render");
+    assert_eq!(output.stats.inline_svgs, 256);
+    assert_eq!(output.stats.inline_svgs_capped, 44);
+    assert_eq!(output.stats.images_loaded, 258, "256 synthetic + 2 real");
+    assert_eq!(
+        output.stats.images_capped, 0,
+        "synthetic inline SVGs must not consume max_images: {:?}",
+        output.stats.warnings
+    );
+    assert_eq!(output.stats.images_failed, 0);
+    assert!(
+        count_color(&output.pixmap, megi_css::Color::BLUE) > 0,
+        "the two real page images must still paint"
+    );
+    assert!(
+        !output
+            .stats
+            .warnings
+            .iter()
+            .any(|warning| warning.contains("page references")),
+        "no real-image cap warning may be emitted: {:?}",
+        output.stats.warnings
+    );
+    assert!(
+        output
+            .stats
+            .warnings
+            .iter()
+            .any(|warning| warning.contains("more than 256 inline <svg>")),
+        "the inline-SVG cap warning must still be reported: {:?}",
+        output.stats.warnings
+    );
+}

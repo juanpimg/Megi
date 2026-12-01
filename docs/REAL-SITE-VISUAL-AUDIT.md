@@ -146,6 +146,13 @@ degrada son los presupuestos de tiempo y los avisos de recursos, no la estructur
   `background_images_failed=0`, sin el aviso de formato desconocido. Regresión en
   `crates/render/tests/external_css_url_tests.rs` y fixture
   `tests/fixtures/render/external_css_url/`.
+
+  **Re-ejecución live (2026-12-01)**: `archlinux.org` ya no emite el aviso de
+  `archlogo.svg`; quedan `total 4151 ms`, `styles_pre_script 360 ms` e
+  `images 552 ms`. La propia re-ejecución de `rust-lang.org` destapó un pánico
+  del rewriter al cortar los primeros cuatro bytes de una cadena UTF-8
+  (`U+201C` antes de `url()`); corregido con `as_bytes().get(..4)` y regresión
+  `a_unicode_character_before_url_does_not_split_inside_utf8`.
 - **jim_nielsen** (115 el → 63 cajas): el contenido está, pero solo se ven 3-4
   entradas y la lupa se monta sobre el borde inferior del campo de búsqueda;
   4 warnings de `virtual-time budget exhausted`.
@@ -204,14 +211,54 @@ host entero, cronometrado como si fuera layout de la página. Construir la base 
 cuesta ~26 ms (`crates/render/src/webfonts.rs:193-196`). Consecuencia práctica:
 cualquier comparación de `total` o `layout` con `--system-fonts` mide el host.
 
-### 3. Topes de imágenes por página (500 / 64)
+**Actualización (2026-12-01)**: corregido. El digest ya no abre ni mapea cada
+fichero de fuente: las caras con `Source::File`/`SharedFile` aportan su ruta y
+`(len, mtime)` (una llamada `stat`, sin leer bytes); solo las caras en memoria
+—bundled y `@font-face`— siguen aportando la muestra de bytes de #1218. Medición
+release con `data:text/html,<h1>hi</h1>`, 800×600, tres ejecuciones en caliente:
+
+```text
+sin --system-fonts: total 35,8 / 36,4 ms · layout 0,4 ms
+con --system-fonts: total 313,7 / 312,5 ms · layout 26,2 / 26,3 ms
+                    fonts 254,7 / 255,7 ms
+```
+
+El `layout` baja de **4096,5 ms a ~26 ms** (×155) y el PNG es byte-idéntico entre
+ejecuciones (`sha256 f2b8e932…`). Regresión en
+`crates/fonts/src/db/tests.rs::file_backed_faces_change_the_digest_without_reading_their_bytes`.
+
+**Actualización 2 (2026-12-01, índice persistente)**: el escaneo en frío ya no
+lee y parsea 993 MB de fuentes en cada proceso. `crates/fonts/src/db/font_cache.rs`
+guarda los `FaceInfo` en `$XDG_CACHE_HOME/megi/system-fonts.idx` (o
+`$HOME/.cache`; `MEGI_FONT_CACHE` lo sobrescribe) y los revalida con un
+fingerprint de rutas + `(len, mtime)` + directorios/configs de fontconfig. Un
+acierto registra las caras desde el índice; solo los ficheros de las familias
+que la página usa se abren después, para medir texto. Medición release con
+`data:text/html,<h1>hi</h1>` y las 2.920 fuentes del host expulsadas de la page
+cache con `posix_fadvise(DONTNEED)`:
+
+```text
+sin índice:  fonts 14484,4 ms · layout 44,9 ms · total 14617,9 ms
+con índice:  fonts   105,5 ms · layout 42,0 ms · total   178,2 ms
+```
+
+PNG byte-idéntico (`sha256 f2b8e932…`). El precio es que **la primera** ejecución
+tras instalar Megi (o tras cambiar una fuente) construye el índice y paga el
+escaneo completo; las siguientes arrancan en frío sin leer las 2.920 fuentes.
+La invalidación y el round-trip están cubiertos por
+`crates/fonts/src/db/font_cache.rs`, tests `round_trip_preserves_faces_and_rejects_a_changed_tree`
+y `corrupt_or_truncated_cache_is_rejected`.
+
+### 3. Topes de imágenes por página (500 / 256)
 
 Los recortes `images` aparecen en 8 sitios y son visibles: `daringfireball` deja
 una caja gris de 425×48 px (659 referencias), `adafruit` cajas negras,
 `wikimedia`/`wikipedia_svg` pierde fondos (`backgrounds 632 > 500`). `iana_tld`
-declara 4816 imágenes y solo se cargan 64 (`page references 4816 images; loading
-only the first 64 (cap)`), lo que en una tabla de 1511 filas deja la mayoría de
-los iconos fuera.
+declara 4816 imágenes; el tope histórico de 64 se elevó a **256** en
+`7d36050e` para no recortar páginas densas (github 86, clarin 171), y el aviso
+ahora dice `loading only the 256 nearest to the viewport (cap)`. La tabla de
+1511 filas sigue oculta por el fallo de DataTables (defecto 5), así que los
+iconos recortados no son visibles.
 
 #### 3bis. El tope elige por visibilidad, no por orden del DOM (2026-12-01)
 
@@ -233,12 +280,38 @@ Código: `crates/render/src/images/priority.rs` (`rank`, `laid_out_rects`),
 `image_reference_bound`), `crates/render/src/pipeline/resources.rs` (layout
 provisional) y `crates/render/src/images/load.rs` (aviso
 `page references N images; loading only the M nearest to the viewport (cap)`).
+
+**Separación de presupuestos (2026-12-01)**: `image_reference_bound` devuelve
+`ImageReferenceBound { real, synthetic }`. El layout provisional solo se paga si
+`real > max_images` o `synthetic > max_inline_svgs`; antes el total mezclaba
+ambos y una página con 300 `<svg>` inline más dos `<img>` reales gastaba el
+layout de geometría aunque el pase de inline-SVG ya hubiera recortado las
+sintéticas a 256. El fixture
+`tests/fixtures/render/many_inline_svgs.html` lo fija: `inline_svgs=256`,
+`inline_svgs_capped=44`, `images_loaded=258` (256 sintéticas + 2 reales),
+`images_capped=0`, sin aviso de recorte de imágenes reales. El test unitario
+`real_images_and_inline_svg_replacements_count_against_different_budgets`
+comprueba además que `needs_geometry(256, 256)` es falso con esas cuentas.
+Medición local debug del mismo HTML antes/después: `images` 122,5 → 31,9 ms y
+`total` 1.491,8 → 561,7 ms, con `inline_svgs=256`, `images_loaded=258` e
+`images_capped=0` idénticos; el único cambio es que ya no se construye el árbol
+provisional.
 Tests: `crates/render/tests/image_priority_tests.rs` (mantiene la visible y descarta
 las de `top:2000px`; raster idéntico en dos pasadas; página que cabe en el
 presupuesto carga las 3) y las 5 pruebas unitarias de `priority.rs`.
 
+**Reproducción del tope 64 (2026-12-01)**: el fixture
+`tests/fixtures/render/image_priority_64.html` declara 70 referencias: seis rojas
+fuera del viewport primero en el DOM y 64 azules visibles después. Con
+`max_images = 64`, `a_64_reference_cap_keeps_every_visible_image` obtiene
+`images_loaded=64`, `images_capped=6`, cero placeholders visibles y un raster
+byte-idéntico en dos pasadas. Es el caso que el orden de documento fallaba:
+gastaba seis slots en las imágenes de `top:5000px` y dejaba seis huecos visibles.
+
 Medición 1024×768, mismo host, binario release del 2026-12-01 (`before` = `main`
-`0f268c0`, `after` = este cambio), una pasada de cada uno sobre el mismo contenido:
+`0f268c0`, `after` = este cambio), una pasada de cada uno sobre el mismo
+contenido. La columna `imágenes` se midió con el tope 64 vigente entonces; el
+default es 256 desde `7d36050e` y el criterio de ranking no cambió:
 
 | sitio | imágenes | capped | bytes | cajas | md5 antes | md5 después | px placeholder |
 |---|---|---|---|---|---|---|---|
@@ -279,7 +352,7 @@ Lectura honesta de la tabla:
   presupuesto no se agota, no hay layout provisional y solo cambia el ruido de
   medida del host.
 
-### 4. Fuentes web: una petición por cara, en serie, con tope de 8 MiB
+### 4. Fuentes web: de una petición por cara en serie a oleadas acotadas
 
 `crates/render/src/webfonts.rs:204` recorre las caras con un `for` y llama a
 `loader.load_checked(&url, true)` (línea 272) **una vez por cara**, esperando cada
@@ -291,6 +364,28 @@ desde este host (`curl` a los `woff2` de `blog.rust-lang.org`: `time_appconnect`
 7732 ms en `rust_blog` — el 80 % del render de esas dos páginas. Además el tope de
 8 MiB por fuente descarta `NotoSans-Japanese` de `iana_tld` (9586480 B), y en
 `inter_fonts` las 42 caras (5,8 MB) cuestan 1929 ms.
+
+**Actualización (2026-12-01)**: corregido en `262d8a9c`. `crates/render/src/webfonts_fetch.rs`
+planifica todos los candidatos `src` y pide **oleadas de hasta 12 caras** por
+`ResourceLoader::load_many_checked`; el registro sigue recorriendo las caras en
+orden de declaración, así que el PNG no depende del orden de llegada. Medición
+del commit (release, 1024×768, mediana de cinco pasadas): `www.rust-lang.org`
+`fonts` 818,9 → 479,9 ms (×1,71) y `blog.rust-lang.org` 919,7 → 465,8 ms
+(×1,97), con `fonts_loaded`/`font_bytes`/md5 idénticos. El tope por fuente pasa
+a 16 MiB (mitad del presupuesto de página de 32 MiB), así que
+`NotoSans-Japanese` ya entra.
+
+La medición local reproducible está en
+`crates/render/tests/webfont_batch_tests.rs`: servidor HTTP en `127.0.0.1` con
+120 ms de latencia por respuesta; 8 caras cargan en una oleada (pico ≥4, menos
+de la mitad de la latencia serial), 45 caras —el caso de rust-lang— terminan en
+menos de la mitad del coste serial, 20 caras nunca superan
+`MAX_BATCH_CONCURRENCY=12`, los fallos avisan en orden de declaración y una cara
+de 9,6 MB ya se registra. `cargo test -p megi-render --test webfont_batch_tests`
+→ **6 passed**. La nota antigua de
+[`REAL-SITE-STYLE-BUDGET.md`](REAL-SITE-STYLE-BUDGET.md) que describe el
+prefetch de 45 URLs como neutral se refiere a otro experimento (pedir todo de
+golpe, 8,62 s); no invalida la planificación por oleadas.
 
 ### 5. JS incompleto: contenido oculto u hojas de estilo recortadas
 

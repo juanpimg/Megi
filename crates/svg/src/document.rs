@@ -85,6 +85,9 @@ struct Builder<'a> {
     masks: &'a [MaskSpec],
     filters: &'a [FilterSpec],
     limits: &'a Limits,
+    /// Caller-supplied font database for `<text>` metrics (page webfonts plus
+    /// `--system-fonts`); `None` keeps the bundled deterministic set.
+    fonts: Option<&'a megi_fonts::FontDatabase>,
     /// Selector evaluations performed by the in-SVG stylesheet cascade.
     selector_checks_used: usize,
     /// Path segments budget tracker.
@@ -117,7 +120,7 @@ mod tests {
 
     fn build(source: &str) -> Document {
         let root = parse_document(source.as_bytes(), &Limits::default()).expect("xml");
-        Document::build(&root, &Limits::default(), 0.0).expect("document")
+        Document::build(&root, &Limits::default(), 0.0, None).expect("document")
     }
 
     #[test]

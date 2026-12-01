@@ -59,6 +59,7 @@ pub(crate) fn draw_text(
     patterns: &[PatternSpec],
     viewport: Transform,
     budget: &Cell<PatternBudget>,
+    fonts: Option<&megi_fonts::FontDatabase>,
 ) -> Result<(), SvgError> {
     if spec.opacity <= 0.0 || spec.text.is_empty() {
         return Ok(());
@@ -76,7 +77,7 @@ pub(crate) fn draw_text(
     }
     budget_state.glyphs -= cost;
     budget.set(budget_state);
-    let Some(database) = crate::text::bundled_database() else {
+    let Some(database) = crate::text::resolve_database(fonts) else {
         return Ok(());
     };
     let matrix = viewport.then(spec.transform);

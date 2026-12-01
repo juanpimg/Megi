@@ -252,7 +252,7 @@ pub(crate) fn deliver_intersection_entries(context: &mut Context) -> Result<(), 
         let args = [JsValue::from(array), object];
         if let Err(error) = callback.call(&JsValue::undefined(), &args, context) {
             let message = error.to_string();
-            let typed = classify_error(&message);
+            let typed = JsError::classify(&message);
             if matches!(typed, JsError::Budget(_)) {
                 return Err(typed);
             }

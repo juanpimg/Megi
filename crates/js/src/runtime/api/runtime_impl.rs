@@ -151,7 +151,7 @@ impl JsRuntime {
             Err(error) => {
                 let message = error.to_string();
                 let _ = crate::events::report_uncaught(&mut self.context, &message, "<microtask>");
-                let typed = classify_error(&message);
+                let typed = JsError::classify(&message);
                 self.last_error = Some(message);
                 Err(typed)
             }

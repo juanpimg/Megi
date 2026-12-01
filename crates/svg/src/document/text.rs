@@ -74,19 +74,19 @@ impl<'a> Builder<'a> {
                 .or_else(|| element.attribute("text-anchor")),
         );
         let font_family = style
-            .font_family
-            .clone()
+            .font_family()
+            .map(str::to_owned)
             .or_else(|| element.attribute("font-family").map(str::to_owned))
             .unwrap_or_else(|| "sans-serif".to_owned());
         let font_size = style
-            .font_size
+            .font_size()
             .or_else(|| {
                 parse_length(element.attribute("font-size"), 16.0)
                     .filter(|size| size.is_finite() && *size > 0.0)
             })
             .unwrap_or(16.0);
         let font_weight = style
-            .font_weight
+            .font_weight()
             .or_else(|| {
                 match element
                     .attribute("font-weight")
@@ -101,14 +101,13 @@ impl<'a> Builder<'a> {
             })
             .unwrap_or(400);
         let italic = style
-            .font_style
-            .as_deref()
+            .font_style()
             .or_else(|| element.attribute("font-style"))
             .is_some_and(|value| {
                 value.eq_ignore_ascii_case("italic") || value.eq_ignore_ascii_case("oblique")
             });
         let letter_spacing = style
-            .letter_spacing
+            .letter_spacing()
             .or_else(|| parse_length(element.attribute("letter-spacing"), 0.0))
             .unwrap_or(0.0);
         let text_length = parse_length(element.attribute("textLength"), 0.0)
@@ -141,7 +140,7 @@ impl<'a> Builder<'a> {
             text_length,
             spacing_and_glyphs,
         };
-        spec.bbox = spec.local_bbox();
+        spec.bbox = spec.local_bbox(self.fonts);
         self.texts.push(spec);
         Ok(())
     }

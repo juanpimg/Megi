@@ -19,10 +19,7 @@ pub use chunk1::TokenStream;
 pub(crate) use chunk1::closing_byte;
 #[allow(unused_imports)]
 pub use chunk1::consume_at_rule;
-#[allow(unused_imports)]
-pub use chunk1::consume_block_contents;
-#[allow(unused_imports)]
-pub(crate) use chunk1::consume_block_contents_at;
+
 #[allow(unused_imports)]
 pub use chunk1::consume_component_value;
 #[allow(unused_imports)]
@@ -35,8 +32,7 @@ pub use chunk1::consume_function;
 pub(crate) use chunk1::consume_function_at;
 #[allow(unused_imports)]
 pub use chunk1::consume_list_of_component_values;
-#[allow(unused_imports)]
-pub use chunk1::consume_qualified_rule;
+
 #[allow(unused_imports)]
 pub use chunk1::consume_simple_block;
 #[allow(unused_imports)]
@@ -45,9 +41,17 @@ pub(crate) use chunk1::consume_simple_block_at;
 pub(crate) use chunk1::opening_byte;
 #[allow(unused_imports)]
 pub(crate) use chunk1::skip_to_matching;
-mod chunk2;
+mod rules;
 #[allow(unused_imports)]
-pub(crate) use chunk2::consume_qualified_rule_at;
+pub use rules::consume_block_contents;
+#[allow(unused_imports)]
+pub(crate) use rules::consume_block_contents_at;
+#[allow(unused_imports)]
+pub use rules::consume_qualified_rule;
+#[allow(unused_imports)]
+pub(crate) use rules::consume_qualified_rule_at;
+mod chunk2;
+
 #[allow(unused_imports)]
 pub use chunk2::consume_stylesheet_contents;
 #[allow(unused_imports)]
