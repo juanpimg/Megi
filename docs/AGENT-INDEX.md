@@ -17,7 +17,7 @@
 
 > No es una meta: es lo medible hoy. Leer antes de elegir trabajo.
 
-- **8/13** hitos cerrados · **51/64** criterios verificados (**79 %**) · **4.016** tests · **18** crates (`PROGRESS.md:7`).
+- **8/13** hitos cerrados · **51/64** criterios verificados (**79 %**) · **4.038** tests · **18** crates (`PROGRESS.md:7`).
 - Gate html5lib PASS (7.050 + 3.904 + 230) y CSS 30/30; **WPT 596/596 en 18 fixtures/6 dirs** (106 archivos vendored omitidos, 88 en directorios de deuda; no es conformidad WPT completa) — `docs/status/wpt.md`.
 - **Test262: 13/13 casos del subset local**, no el árbol tc39 — `docs/status/test262.json`.
 - Sitios reales (2026-12-01): **live release variable** (example PASS; rust/wikipedia/hn sobre `performance budget` según latencia; motor local 158-212 ms) y **snapshot 4/4 PASS estructural** (30 recursos externos omitidos y budgets no evaluados offline) — `docs/status/real-sites.json`.
