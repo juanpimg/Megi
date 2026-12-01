@@ -18,11 +18,32 @@ pub(crate) fn resolve_length(
     crate::calc::length(len, calc, cb_width)
 }
 
+/// Wraps an already laid out atomic inline-level box into its token.
+pub(crate) fn atomic_token(atomic: crate::block::AtomicInlineLayout) -> InlineToken {
+    let vertical_align = atomic
+        .layout_box
+        .style
+        .as_ref()
+        .map_or(VerticalAlign::Baseline, |style| style.vertical_align);
+    InlineToken::Atomic {
+        layout_box: Box::new(atomic.layout_box),
+        width: atomic.width,
+        height: atomic.height,
+        baseline: atomic.baseline,
+        vertical_align,
+    }
+}
+
 /// Recursively flattens inline boxes into [`InlineToken`]s.
 ///
 /// Atomic inline-level boxes (`inline-block`, replaced elements) are laid out eagerly
 /// at a provisional origin and emitted as [`InlineToken::Atomic`]: the line breaker
 /// treats them as unbreakable units with a known margin box and baseline.
+///
+/// Floats met in the stream are moved into `floats` (source order) and replaced by an
+/// [`InlineToken::Float`] marker: a float nested in an inline formatting context belongs
+/// to that formatting context and must shorten its line boxes (CSS 2.2 §9.5), so it
+/// cannot be treated as an atomic inline box.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn collect_inline_tokens(
     boxes: &mut [LayoutBox],
@@ -34,6 +55,7 @@ pub(crate) fn collect_inline_tokens(
     definite_height: Option<f32>,
     pos: crate::block::PositioningContext,
     out_of_flow: &mut Vec<LayoutBox>,
+    floats: &mut Vec<LayoutBox>,
 ) {
     for child in boxes.iter_mut() {
         // CSS 2.2 §9.6/§10.3.7: an absolutely positioned box with a definite
@@ -54,6 +76,17 @@ pub(crate) fn collect_inline_tokens(
                 child,
                 LayoutBox::new(BoxType::LineBreak, None),
             ));
+            continue;
+        }
+        // A float is out of flow: it belongs to the formatting context of this
+        // container (CSS 2.2 §9.5). Hand it to the breaker and keep only a marker in
+        // the token stream so floats are placed in source order.
+        if child.is_float {
+            floats.push(std::mem::replace(
+                child,
+                LayoutBox::new(BoxType::LineBreak, None),
+            ));
+            tokens.push(InlineToken::Float);
             continue;
         }
         match &child.box_type {
@@ -82,6 +115,7 @@ pub(crate) fn collect_inline_tokens(
                     definite_height,
                     pos,
                     out_of_flow,
+                    floats,
                 );
                 tokens.push(InlineToken::BoxEnd {
                     node_id,
@@ -122,18 +156,7 @@ pub(crate) fn collect_inline_tokens(
                     measurer,
                     pos,
                 );
-                let vertical_align = atomic
-                    .layout_box
-                    .style
-                    .as_ref()
-                    .map_or(VerticalAlign::Baseline, |style| style.vertical_align);
-                tokens.push(InlineToken::Atomic {
-                    layout_box: Box::new(atomic.layout_box),
-                    width: atomic.width,
-                    height: atomic.height,
-                    baseline: atomic.baseline,
-                    vertical_align,
-                });
+                tokens.push(atomic_token(atomic));
             }
             _ => {}
         }

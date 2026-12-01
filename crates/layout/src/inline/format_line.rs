@@ -14,6 +14,7 @@ pub(crate) fn format_line(
         container_x,
         line_y,
         container_width,
+        percentage_width,
         container_style,
         strut_ascent,
         strut_descent,
@@ -151,7 +152,9 @@ pub(crate) fn format_line(
                     max_descent = max_descent.max(d);
                 }
             }
-            InlineToken::HyphenationPoint { .. } | InlineToken::ForcedBreak => {}
+            InlineToken::HyphenationPoint { .. }
+            | InlineToken::ForcedBreak
+            | InlineToken::Float => {}
         }
     }
     // Boxes still open at the end of the line are split across lines; their aligned
@@ -219,13 +222,13 @@ pub(crate) fn format_line(
                 let left_margin = resolve_length(
                     style.margin.left,
                     style.calc_lengths.margin_left,
-                    container_width,
+                    percentage_width,
                 );
                 let left_border = style.border_width.left;
                 let left_padding = resolve_length(
                     style.padding.left,
                     style.calc_lengths.padding_left,
-                    container_width,
+                    percentage_width,
                 );
                 let left_edges = left_margin + left_border + left_padding;
                 let start_x = curr_x;
@@ -268,13 +271,13 @@ pub(crate) fn format_line(
                     let right_padding = resolve_length(
                         frame.style.padding.right,
                         frame.style.calc_lengths.padding_right,
-                        container_width,
+                        percentage_width,
                     );
                     let right_border = frame.style.border_width.right;
                     let right_margin = resolve_length(
                         frame.style.margin.right,
                         frame.style.calc_lengths.margin_right,
-                        container_width,
+                        percentage_width,
                     );
                     let right_edges = right_padding + right_border + right_margin;
 
@@ -282,7 +285,7 @@ pub(crate) fn format_line(
                         resolve_length(
                             frame.style.margin.left,
                             frame.style.calc_lengths.margin_left,
-                            container_width,
+                            percentage_width,
                         )
                     } else {
                         0.0
@@ -296,7 +299,7 @@ pub(crate) fn format_line(
                         resolve_length(
                             frame.style.padding.left,
                             frame.style.calc_lengths.padding_left,
-                            container_width,
+                            percentage_width,
                         )
                     } else {
                         0.0
@@ -454,7 +457,9 @@ pub(crate) fn format_line(
                 target_list.push(*layout_box);
                 curr_x += width;
             }
-            InlineToken::HyphenationPoint { .. } | InlineToken::ForcedBreak => {}
+            InlineToken::HyphenationPoint { .. }
+            | InlineToken::ForcedBreak
+            | InlineToken::Float => {}
         }
     }
 
@@ -463,7 +468,7 @@ pub(crate) fn format_line(
         &mut active_stack,
         &mut line_children,
         curr_x,
-        container_width,
+        percentage_width,
         line_y,
         line_height,
     );

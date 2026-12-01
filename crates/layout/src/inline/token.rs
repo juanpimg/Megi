@@ -58,6 +58,13 @@ pub(crate) enum InlineToken {
     HyphenationPoint { style: u32 },
     /// A forced line break (`\n` in pre/pre-wrap/pre-line or `<br>`).
     ForcedBreak,
+    /// A floated box met in the inline stream (CSS 2.2 §9.5).
+    ///
+    /// The box itself is handed to the line breaker out of band: it is placed out of
+    /// flow at the top of the line being built and never becomes part of a line box.
+    /// The marker keeps the source order so floats are positioned before the content
+    /// that follows them.
+    Float,
     /// An atomic inline-level box: `display: inline-block` or a replaced element
     /// (CSS 2.2 §9.2.1.1, §10.3.9). It participates in the line as a single unit.
     Atomic {

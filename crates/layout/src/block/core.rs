@@ -257,6 +257,14 @@ pub(crate) struct ChildrenLayout {
     /// `(child index, content x, content y)`.
     absolute_static_positions: Vec<(usize, f32, f32)>,
 }
+
+impl ChildrenLayout {
+    /// Records the float extent reported by an inline formatting context.
+    pub(crate) fn set_float_extent(&mut self, extent: Option<f32>) {
+        self.float_extent = extent;
+    }
+}
+
 /// Lays out the in-flow children of a block container and stacks them vertically,
 /// collapsing adjoining vertical margins (CSS 2.2 §8.3.1). Floats are placed out of
 /// flow (CSS 2.2 §9.5) and absolutely positioned children are postponed until the
@@ -274,15 +282,15 @@ pub(crate) fn layout_block_children(
     }
 
     // If children are inline-level, establish an Inline Formatting Context
-    // (CSS 2.2 §9.4.2).
+    // (CSS 2.2 §9.4.2). Floats nested in the inline content belong to this formatting
+    // context and are reported back through `float_extent` (CSS 2.2 §10.6.7).
     if layout_box.children.iter().all(is_inline_level) {
-        crate::inline::layout_inline_formatting_context_with_measurer_and_pos(
+        return crate::inline::layout_inline_formatting_context_with_measurer_and_pos(
             layout_box,
             definite_height,
             measurer,
             pos,
         );
-        return result;
     }
 
     let cb = layout_box.dimensions.content;

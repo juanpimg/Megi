@@ -57,7 +57,7 @@ pub(crate) fn token_advance(
                     container_width,
                 )
         }
-        InlineToken::HyphenationPoint { .. } | InlineToken::ForcedBreak => 0.0,
+        InlineToken::HyphenationPoint { .. } | InlineToken::ForcedBreak | InlineToken::Float => 0.0,
     }
 }
 
@@ -95,7 +95,7 @@ fn trim_trailing_collapsible_spaces(line: &mut Vec<InlineToken>) {
 
 /// Trims leading and trailing collapsible spaces from a line before it is committed
 /// (CSS Text 3 §4.1: collapsible spaces at the start/end of a line are removed).
-fn finalize_line(mut line: Vec<InlineToken>) -> Vec<InlineToken> {
+pub(crate) fn finalize_line(mut line: Vec<InlineToken>) -> Vec<InlineToken> {
     // Drain the leading run once instead of removing from the front one by one: a long
     // run of soft hyphens (or collapsible spaces) is a single zero-width line, and the
     // repeated `remove(0)` was quadratic.
@@ -167,7 +167,7 @@ fn first_visible_token(line: &std::collections::VecDeque<InlineToken>) -> Option
 /// Each chunk is appended to `text_pool` and re-emitted as a `Word` token so the
 /// regular line breaker still owns all width accounting. Unbreakable text
 /// (`white-space: nowrap`/`pre`) and words that already fit are left untouched.
-fn split_long_words(
+pub(crate) fn split_long_words(
     tokens: Vec<InlineToken>,
     text_pool: &mut String,
     styles: &[Arc<ComputedStyle>],
@@ -411,4 +411,81 @@ pub(crate) fn break_into_lines(
     }
 
     lines
+}
+
+/// Breaks `current` at the last soft wrap opportunity whose prefix fits `capacity`
+/// (used by the float-aware line breaker when a float narrows the line).
+///
+/// `container_width` is the formatting context's full content width: it only resolves
+/// percentage margins/padding of inline box edges, which are relative to the containing
+/// block and must not shrink with the line (CSS 2.2 §8.3, §10.3.7).
+///
+/// The returned line is finalized (leading/trailing collapsible spaces removed, a
+/// rendered `-` materialized for a soft-hyphen break) and `current` keeps the remaining
+/// tokens, which continue on the next line. When no opportunity fits, the last
+/// opportunity is used anyway so an over-long word cannot grow the line unboundedly;
+/// `None` means there is no opportunity at all and the caller must keep accumulating.
+pub(crate) fn break_line_to_fit(
+    current: &mut Vec<InlineToken>,
+    text_pool: &mut String,
+    styles: &[Arc<ComputedStyle>],
+    capacity: f32,
+    container_width: f32,
+    measurer: &dyn TextMeasurer,
+) -> Option<Line> {
+    let mut visible_before = false;
+    let mut last: Option<(usize, SoftWrapKind)> = None;
+    let mut last_fitting: Option<(usize, SoftWrapKind)> = None;
+    let mut prefix_width = 0.0_f32;
+    for (index, token) in current.iter().enumerate() {
+        match token {
+            InlineToken::Word { start, end, .. } if end > start => visible_before = true,
+            InlineToken::Atomic { .. } => visible_before = true,
+            InlineToken::Space {
+                allow_wrap: true, ..
+            } if visible_before => {
+                last = Some((index, SoftWrapKind::AtSpace));
+                if prefix_width <= capacity {
+                    last_fitting = Some((index, SoftWrapKind::AtSpace));
+                }
+            }
+            InlineToken::HyphenationPoint { .. } if visible_before => {
+                last = Some((index, SoftWrapKind::AtSoftHyphen));
+                if prefix_width <= capacity {
+                    last_fitting = Some((index, SoftWrapKind::AtSoftHyphen));
+                }
+            }
+            _ => {}
+        }
+        prefix_width += token_advance(token, styles, container_width);
+    }
+
+    let (break_index, kind) = last_fitting.or(last)?;
+    let rest = current.split_off(break_index + 1);
+    let mut line_tokens = std::mem::replace(current, rest);
+    let opportunity = line_tokens.pop()?;
+    match kind {
+        SoftWrapKind::AtSpace => line_tokens.push(opportunity),
+        SoftWrapKind::AtSoftHyphen => {
+            if let InlineToken::HyphenationPoint { style } = opportunity {
+                let start = text_pool.len();
+                text_pool.push('-');
+                let hyphen_style = &styles[style as usize];
+                let width = shaped_width(measurer, &text_pool[start..], hyphen_style);
+                let (ascent, descent) = line_box_extents(&metrics_styled(measurer, hyphen_style));
+                line_tokens.push(InlineToken::Word {
+                    start,
+                    end: text_pool.len(),
+                    width,
+                    style,
+                    ascent,
+                    descent,
+                });
+            }
+        }
+    }
+    Some(Line {
+        tokens: finalize_line(line_tokens),
+        justified: true,
+    })
 }
