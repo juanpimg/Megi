@@ -479,6 +479,15 @@ if (typeof Element !== 'undefined' && Element.prototype) {
 // (`runtime::observers::intersection`) and installed as a real global, so only the
 // resize notifications are still missing; feature-detection and the API surface must
 // still work so analytics/lazy-load scripts run.
+if (typeof PerformanceObserver !== 'function') {
+  globalThis.PerformanceObserver = class PerformanceObserver {
+    constructor(callback) { this.callback = callback; this._entries = []; }
+    observe() {}
+    disconnect() {}
+    takeRecords() { return this._entries.splice(0); }
+    static supportedEntryTypes = ['measure','mark','navigation','resource','paint','longtask'];
+  };
+}
 if (typeof ResizeObserver !== 'function') {
   globalThis.ResizeObserver = class ResizeObserver {
     constructor(callback) { this._callback = callback; }
