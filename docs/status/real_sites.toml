@@ -10,6 +10,8 @@ name = "example.com"
 url = "https://example.com"
 snapshot = "example.html"
 min_items = 5
+# El HTML aislado (sin CSS/fuentes) produce 4 cajas; el umbral live sigue en 5.
+snapshot_min_items = 4
 note = "Referencia mínima: debe verse siempre"
 
 [[site]]
