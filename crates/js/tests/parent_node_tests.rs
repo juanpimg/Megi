@@ -239,3 +239,46 @@ fn get_root_node_honours_the_composed_option() {
     assert!(out.is_ok(), "{:?}", out.err());
     assert_eq!(out.unwrap(), "true|true|true|true|true|true|true");
 }
+// ---------------------------------------------------------------------------
+// Attr (DOM §4.9)
+// ---------------------------------------------------------------------------
+
+/// DOM §4.9: `Attr` is a node (`nodeType` 2) whose `localName` is the attribute's name, and
+/// it keeps reporting `value`. Attribute walkers branch on `nodeType === 2` before reading
+/// `nodeValue`, so an `undefined` there sends them down the element path.
+#[test]
+fn attr_exposes_node_type_local_name_and_value() {
+    let mut runtime = runtime();
+    let out = runtime.eval(
+        "var el = document.createElement('div');
+         el.setAttribute('data-x', 'one');
+         var attr = el.getAttributeNode('data-x');
+         var named = el.attributes[0];
+         [attr.nodeType, attr.localName, attr.value, attr.name,
+          named.nodeType, named.localName].join('|')",
+        "t",
+    );
+    assert!(out.is_ok(), "{:?}", out.err());
+    assert_eq!(out.unwrap(), "2|data-x|one|data-x|2|data-x");
+}
+
+// ---------------------------------------------------------------------------
+// Shape of the mixins (DOM §4.2.6/§4.2.7: who implements what)
+// ---------------------------------------------------------------------------
+
+/// `ParentNode` is not implemented by `Text`/`Comment`, and `Document` is not a
+/// `NonDocumentTypeChildNode`, so those members must stay absent instead of leaking from the
+/// shared node-wrapper table.
+#[test]
+fn mixin_members_do_not_leak_to_interfaces_that_lack_them() {
+    let mut runtime = runtime();
+    let out = runtime.eval(
+        "var text = document.createTextNode('x');
+         [typeof text.children, typeof text.childElementCount,
+          typeof text.lastElementChild, text.nextElementSibling === null,
+          typeof document.createComment('c').children].join('|')",
+        "t",
+    );
+    assert!(out.is_ok(), "{:?}", out.err());
+    assert_eq!(out.unwrap(), "undefined|undefined|undefined|true|undefined");
+}
