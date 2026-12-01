@@ -15,19 +15,6 @@ pub(crate) const MAX_INTERSECTION_TARGETS: usize = MAX_OBSERVER_TARGETS;
 /// Upper bound on `options.threshold` entries read from one array.
 const MAX_THRESHOLDS: u32 = 1024;
 
-/// One computed `IntersectionObserverEntry`, before it becomes a JS object.
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct IntersectionEntry {
-    pub node: NodeId,
-    pub is_intersecting: bool,
-    pub ratio: f64,
-    pub bounding_rect: (f64, f64, f64, f64),
-    pub intersection_rect: (f64, f64, f64, f64),
-    /// `None` when the explicit root is gone (§3.2: rootBounds becomes null).
-    pub root_bounds: Option<(f64, f64, f64, f64)>,
-    pub time: f64,
-}
-
 fn parse_margin_side(token: &str) -> Result<MarginSide, String> {
     let (number, percent) = if let Some(percent) = token.strip_suffix('%') {
         (percent, true)
