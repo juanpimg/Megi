@@ -17,9 +17,10 @@ if (typeof customElements === 'object' && customElements) {
   function ceNameSyntax(name) {
     return typeof name === 'string' && /^[a-z][a-z0-9._-]*-[a-z0-9._-]*$/.test(name);
   }
-  // HTML §4.13.5.1 reserved names. The current spec text folds them into «not a valid custom
-  // element name» (SyntaxError); browsers keep the reserved-name table and report
-  // NotSupportedError, which is what the registry exposes here.
+  // HTML §4.13.4: the eight reserved names are *not* valid custom element names, so
+  // §4.13.5.1's "not a valid custom element name" branch (SyntaxError) covers them.
+  // WPT `custom-elements/CustomElementRegistry.html` pins that class ("must throw with an
+  // invalid name"); `NotSupportedError` is reserved for a name already in the map.
   function ceReservedName(name) {
     return ceReserved.indexOf(name) >= 0;
   }
