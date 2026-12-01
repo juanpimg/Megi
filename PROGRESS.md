@@ -143,7 +143,7 @@
 
 **Pendiente**
 
-- 100/100 sitios del corpus (4/4) PASS sin warnings — corridas frescas 2026-12-01: snapshot 0/4 PASS (los HTML versionados no incluyen CSS/JS/imágenes) y live 0/4 PASS (4 DEGRADADO por performance budget: total 4,1-16,1 s > 3 s, styles_pre_script 364-1.094 ms > 200 ms); falta recuperar 4/4 y hacer autocontenido el corpus snapshot
+- 100/100 sitios del corpus (4/4) PASS sin warnings — corridas frescas 2026-12-01: snapshot 4/4 PASS estructural (30 recursos externos omitidos y presupuestos de rendimiento no evaluados, documentados como límites offline) y live 0/4 PASS (4 DEGRADADO por performance budget: total 4,1-16,1 s > 3 s, styles_pre_script 364-1.094 ms > 200 ms); falta que el live vuelva a 4/4 PASS
 - Auditoría externa y bus factor > 1
 
 ### M10 — Plataforma extendida (0%)
