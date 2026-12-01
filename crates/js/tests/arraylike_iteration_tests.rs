@@ -26,7 +26,10 @@
 
 #![cfg(feature = "js")]
 
+use std::sync::Arc;
+
 use megi_js::JsRuntime;
+use megi_js::host::{LayoutProvider, LayoutRect};
 
 fn eval(runtime: &mut JsRuntime, source: &str) -> String {
     runtime
@@ -118,5 +121,38 @@ fn computed_style_declaration_iterates_property_names() {
              })()"
         ),
         "color,padding-left|2|color|function"
+    );
+}
+
+/// Geometry Interfaces §4: `DOMRectList` has an indexed getter (`item`), so it spreads to
+/// its `DOMRect` objects — the lengths and the boxes come from the same snapshot.
+#[test]
+fn dom_rect_list_iterates_over_rects() {
+    let mut runtime = JsRuntime::new().expect("runtime");
+    let provider: LayoutProvider = Arc::new(|_node| {
+        Some(LayoutRect {
+            border_box: (10.0, 20.0, 30.0, 40.0),
+            content_box: (10.0, 20.0, 30.0, 40.0),
+        })
+    });
+    runtime.set_layout_provider(provider);
+    assert_eq!(
+        eval(
+            &mut runtime,
+            "(function () {
+                 var el = document.createElement('div');
+                 var list = el.getClientRects();
+                 try {
+                     var spread = [...list];
+                     return [spread.length, list.length, spread[0] === list[0],
+                             spread[0].width, spread[0].height,
+                             typeof list[Symbol.iterator], Array.isArray(list),
+                             list.item(0) === list[0]].join('|');
+                 } catch (e) {
+                     return 'throw:' + e.name + ':' + e.message;
+                 }
+             })()"
+        ),
+        "1|1|true|30|40|function|false|true"
     );
 }

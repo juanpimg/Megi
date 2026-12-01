@@ -74,13 +74,21 @@ pub(crate) fn rect_from_border(rect: &crate::host::LayoutRect) -> (f64, f64, f64
     )
 }
 
-/// Builds a `DOMRectList` (Geometry Interfaces §2: `length` plus an `item(index)` getter)
+/// Builds a `DOMRectList` (Geometry Interfaces §4: `length` plus an `item(index)` getter)
 /// over the given viewport-space rectangles.
 ///
 /// `DOMRectList` is a readonly Web IDL collection, so both the numeric indices and `length`
 /// are non-writable data properties: a script cannot forge a length that makes a native
 /// `item()` walk off the snapshot (Web IDL §3.7.8 readonly attributes).
-pub(crate) fn rect_list(rects: Vec<(f64, f64, f64, f64)>, context: &mut Context) -> JsValue {
+///
+/// The IDL also declares `getter DOMRect? item(unsigned long index)`, so WebIDL §3.7.9
+/// installs `%Symbol.iterator%` (= `%Array.prototype.values%`) over those indices:
+/// `[...el.getClientRects()]` is the list of `DOMRect`s, and `Array.isArray` stays `false`.
+/// There is no `iterable<T>` in the IDL, so `entries`/`keys`/`values`/`forEach` stay absent.
+pub(crate) fn rect_list(
+    rects: Vec<(f64, f64, f64, f64)>,
+    context: &mut Context,
+) -> JsResult<JsValue> {
     let length = rects.len();
     let objects: Vec<JsValue> = rects
         .into_iter()
@@ -100,7 +108,9 @@ pub(crate) fn rect_list(rects: Vec<(f64, f64, f64, f64)>, context: &mut Context)
         Attribute::READONLY,
     );
     init.function(native(rect_list_item), js_string!("item"), 1);
-    JsValue::from(init.build())
+    let list = init.build();
+    define_iteration_methods(&list, IterationKind::Indexed, context)?;
+    Ok(JsValue::from(list))
 }
 
 /// WebIDL `unsigned long` conversion (WebIDL §3.2.4.10 `ToUint32`) for
@@ -155,7 +165,7 @@ pub(crate) fn node_get_client_rects(
         .as_ref()
         .map(|rect| vec![rect_from_border(rect)])
         .unwrap_or_default();
-    Ok(rect_list(rects, context))
+    rect_list(rects, context)
 }
 
 /// CSSOM View §3.3 `Element.getBoundingClientRect()`: the bounding box of the
