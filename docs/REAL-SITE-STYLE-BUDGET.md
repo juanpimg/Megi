@@ -384,3 +384,100 @@ www.rust-lang.org: styles_pre_script 900 → 672 ms (total y fonts dominados por
 Sigue por encima del presupuesto de 200 ms: la oleada elimina TTFBs seriales, pero
 no el parseo/cascada ni la latencia de la CDN. No cierra `WP-SITE-archlinux` ni
 `WP-SITE-rust`.
+
+## Perfil por fases de `styles_pre_script` y dos optimizaciones de cascada (2026-12-01)
+
+El `perf` del host no sirve (`perf_event_paranoid=2`), así que el reparto se hizo
+con contadores `AtomicU64` temporales por fase, activados con `MEGI_PROF=1` y
+retirados antes de commitear. Snapshots `file://` de los mismos sitios del gate
+(HTML + hojas descargadas con `curl`, `--system-fonts`, 1024×768), una corrida
+fría por sitio; `element_count` del JSON subestima el trabajo porque
+`dom_summary` solo cuenta descendientes de `<body>`.
+
+### Reparto medido (ms, corrida fría, binario instrumentado)
+
+| sitio | token+parse hojas | selectores+decls | matching (`base_cascaded`) | clave de caché | `owned_declarations` | `compute` | pseudo | elementos resueltos | candidatos |
+|---|---|---|---|---|---|---|---|---|---|
+| `daringfireball.net` | 1,8 | — | 2,0 | 0,7 | 0,5 | 0,6 | 0,4 | 896 | 17 627 |
+| `lobste.rs` | 2,4 | — | 1,4 | 0,1 | 0,2 | 0,5 | 0,4 | 813 | 11 100 |
+| `blog.rust-lang.org` | 4,8 | 1,9 | 2,2 | 1,1 | 0,7 | 0,3 | 0,9 | 1 787 | 21 312 |
+| `sqlite.org/lang_select.html` | 0,4 | — | 4,8 | 3,9 | 2,4 | 21,1 | 7,0 | 15 797 | 63 703 |
+| `iana.org/domains/root/db` | 7,2 | 2,7 | 61,3 | 33,6 | 23,9 | 1,9 | 14,2 | 27 972 | 494 899 |
+| `rsms.me/inter` | 3,4 | — | 8,9 | 3,7 | 2,3 | 8,1 | 2,6 | 3 730 | 78 816 |
+
+Dos formas de derrochar tiempo distintas:
+
+- **`iana.org`** (28 k elementos, 99,3 % de aciertos de caché): el coste está en
+  el trabajo *por elemento* — hashear nombre+valor de cada declaración ganadora
+  (33,6 ms), materializar `owned_declarations` (23,9 ms) aunque el estilo venga
+  de la caché, y las inserciones en los mapas por nodo (~24 ms).
+- **`sqlite.org`**: 12 354 de sus 15 797 elementos son `<path>`/`<polygon>/<text>`
+  de diagramas pikchr con `style="..."` en línea. La cascada parseaba ese
+  atributo por elemento (19,2 ms) y **excluía del caché** cualquier elemento con
+  estilo en línea, así que cada uno pagaba además su `ComputedStyle::compute`
+  completo (21,1 ms).
+
+### Aplicado: clave de caché por identidad + caché de `style="..."`
+
+1. `style_cache_key` identifica la declaración ganadora por *identidad*
+   (`source_order` + `declaration_order` + nombre) en vez de rehashear su
+   `raw_value`; el árbol ya está congelado en el `StyleCollection` durante la
+   pasada. Con la clave calculada desde los ganadores, el acierto de caché se
+   consulta **antes** de `owned_declarations`, así que un acierto ya no asigna un
+   `String` por propiedad ni construye el mapa (23,9 ms → 0,3 ms en `iana.org`).
+2. Los `style="..."` se memoizan por texto en un `InlineStyleCache` que reparte
+   `Arc<[Declaration]>` inmutables: el atributo se parsea una vez por pasada y,
+   al dejar de ser un buffer por elemento, los elementos con estilo en línea
+   pasan por el caché como cualquier otro. Como todos los ganadores en línea
+   comparten un `source_order` sintético, la clave incluye el valor solo en ese
+   caso (`hash_values`), que es lo que impide que `color: red` y `color: blue`
+   compartan estilo cacheado: el test
+   `repeated_inline_styles_share_work_without_aliasing_colors` falla si se quita.
+3. El bucket de tag del índice se lee con el nombre del elemento tal cual cuando
+   ya está en minúsculas, sin `to_ascii_lowercase()` por elemento.
+
+### Antes/después (binarios limpios, 7 corridas alternas, mediana)
+
+`styles_pre_script` en ms; la máquina tenía otros agentes compilando (load
+1,9–5,1 durante la tanda), por eso se alternan los dos binarios y se comparan
+medianas y mínimos del mismo hueco de carga.
+
+| sitio | antes | después | Δ |
+|---|---|---|---|
+| `daringfireball.net` (snapshot) | 7,45 | 6,99 | −6,2 % |
+| `lobste.rs` (snapshot) | 9,18 | 8,47 | −7,7 % |
+| `blog.rust-lang.org` (snapshot) | 14,45 | 13,56 | −6,2 % |
+| `sqlite.org/lang_select.html` | 79,62 | 41,31 | **−48,1 %** |
+| `es.wikipedia.org/wiki/Rust` (snapshot) | 3,64 | 3,20 | −12,1 % |
+| `rsms.me/inter` | 21,26 | 20,50 | −3,6 % |
+| `iana.org/domains/root/db` | 203,16 | 165,67 | **−18,5 %** |
+
+PNG byte-idéntico (md5 iguales con el binario de `main` y con el nuevo) en los
+siete: `df a5dadee5`, `lobsters fde1d816`, `rustblog 6086faa9`,
+`sqlite 60c05a01`, `wiki 09581b90`, `inter 9098cf69`, `iana 0c5c5ae9`.
+
+### Descartado: reservar capacidad de los mapas por nodo
+
+Reservar `styles` y `style_keys` con el alto nivel del arena
+(`doc.allocated()`) evitaba el rehashing: `sqlite.org` 79,6 → 38,2 ms y
+`rsms.me/inter` −13 %, pero **`iana.org` empeoraba 41 ms** (166,4 → 207,3) porque
+el arena cuenta también nodos de texto (decenas de miles en esa página) y solo
+los elementos reciben estilo: la reserva sobraba por un factor grande y el
+`mmap`+page faults de decenas de MB se comía la ganancia. Se revirtió. La
+alternativa (contar elementos vivos antes de la pasada) necesita una API nueva en
+`megi-core`; queda como candidato si `sqlite.org` vuelve a acercarse al
+presupuesto.
+
+### Qué sigue
+
+`iana.org` sigue por encima de 200 ms y su techo ya no está en el trabajo
+repetido: quedan 61 ms de *matching* (494 899 comparaciones, 111 ns cada una) y
+~24 ms de inserciones en los mapas `NodeId → ComputedStyle`. Bajar eso pide o
+menos candidatos por elemento (mejor índice) o cambiar el contrato de salida
+(devolver un `Vec` indexado por slot en vez de dos `HashMap`), que es un cambio de
+API de la cascada, no una optimización local.
+
+Nota de red: en vivo estas páginas siguen dominadas por el `fetch` de las hojas
+(`daringfireball.net` ~430 ms de `curl` en serie para 3 hojas de 25 KB), así que
+el presupuesto de 200 ms en vivo no se cierra solo con motor; los sitios
+mencionados arriba son los que sí están dominados por trabajo de cascada.
