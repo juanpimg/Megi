@@ -217,6 +217,7 @@ mod history;
 mod location_storage;
 mod module_eval;
 mod module_parse;
+mod module_scan;
 mod modules;
 mod network;
 mod node_accessors;
