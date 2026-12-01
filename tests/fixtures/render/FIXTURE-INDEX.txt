@@ -44,6 +44,7 @@ hero_cta.html
 hn_title_mojibake.html
 hn_votearrow.html
 image_formats.html
+image_priority.html
 image_scaled.html
 image_set.html
 images.html
