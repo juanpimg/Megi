@@ -62,6 +62,8 @@ pub use crate::media::MediaContext;
 
 mod chunk1;
 mod index;
+#[cfg(test)]
+mod index_tests;
 #[allow(unused_imports)]
 pub use chunk1::CascadeOriginImportance;
 #[allow(unused_imports)]
