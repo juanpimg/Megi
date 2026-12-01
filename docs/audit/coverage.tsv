@@ -209,7 +209,7 @@ crates/browser/src/window/interaction/input.rs	441	src	F2	deslop-window	2026-11-
 crates/browser/src/window/interaction/keyboard.rs	499	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
 crates/browser/src/window/interaction/mod.rs	9	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
 crates/browser/src/window/interaction/shell_input.rs	80	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
-crates/browser/src/window/pipeline.rs	395	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
+crates/browser/src/window/pipeline.rs	420	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
 crates/browser/src/window/settings/chrome_mode.rs	157	src	F2	lead	2026-11-26	covered	HERO-CTA-WIKI-HEADER-MERGE	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
 crates/browser/src/window/settings/mod.rs	46	src	F2	lead	2026-11-25	covered	UI-PHASE3-SETTINGS-MERGE	read during profiler integration after settings module split
 crates/browser/src/window/settings/rail_state.rs	117	src	F2	lead	2026-11-25	covered	UI-PHASE3-SETTINGS-MERGE	read during profiler integration after settings module split
@@ -2512,7 +2512,7 @@ tools/check_agent_index_refs.py	70	tool	F3	lead	2026-11-26	covered	AGENT-GATES-R
 tools/check_agents_constraints.py	63	tool	F3	lead	2026-11-26	covered	REMOTE-GATES-49	read full file; compile-free gate registered in check_no_compile_gates.py
 tools/check_arch.py	173	tool	F3	jp	2026-11-24	covered	#2290	re-read after aliased import fix
 tools/check_changelog_version.py	60	tool	F3	lead	2026-11-26	covered	REMOTE-GATES-45	read full file after changelog gate merge; ledger/gate reconciliation
-tools/check_closed_work_packages.py	89	tool	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE-2	read full file after remote merge; compile-free gate registered in check_no_compile_gates.py
+tools/check_closed_work_packages.py	115	tool	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE-2	read full file after remote merge; compile-free gate registered in check_no_compile_gates.py
 tools/check_conformance_badges.py	61	tool	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE-3	read during remote gate integration
 tools/check_conformance_freshness.py	75	tool	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE	read during remote gate tools merge
 tools/check_coverage_html_areas.py	65	tool	F3	lead	2026-11-26	covered	DARK-SHELL-REMOTE-GATES	read full 65-line compile-free gate; validates coverage HTML geometry
@@ -2581,7 +2581,7 @@ tools/test_check_agent_index_refs.py	83	tool	F3	lead	2026-11-26	covered	AGENT-GA
 tools/test_check_agents_constraints.py	83	tool	F3	lead	2026-11-26	covered	REMOTE-GATES-49	read full unit tests for the new agents constraints gate
 tools/test_check_arch.py	283	tool	F3	opencode-agent	2026-11-30	covered	#2450	main-guard fix and gate
 tools/test_check_changelog_version.py	88	tool	F3	lead	2026-11-26	covered	REMOTE-GATES-45	read full file after changelog gate merge; ledger/gate reconciliation
-tools/test_check_closed_work_packages.py	104	tool	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE-2	read full unit tests for the new remote gate checker
+tools/test_check_closed_work_packages.py	132	tool	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE-2	read full unit tests for the new remote gate checker
 tools/test_check_conformance_badges.py	73	tool	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE-3	read during remote gate integration
 tools/test_check_conformance_freshness.py	99	tool	F3	opencode-agent	2026-11-30	covered	#2450	main-guard fix and gate
 tools/test_check_coverage_html_areas.py	86	tool	F3	lead	2026-11-26	covered	DARK-SHELL-REMOTE-GATES	read full 86-line unit tests for coverage HTML area gate
