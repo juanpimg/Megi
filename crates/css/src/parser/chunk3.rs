@@ -150,3 +150,39 @@ pub(crate) mod keyframes_tests {
         );
     }
 }
+
+#[cfg(test)]
+mod component_value_parse_tests {
+    use super::*;
+    use crate::rule::{Rule, serialize_component_values};
+
+    #[test]
+    fn nested_block_values_parse_like_their_serialized_text() {
+        let sheet = parse_stylesheet(
+            "@media screen and (min-width: 10px) { a { color: red } b:hover { color: blue } }",
+        );
+        let Rule::At(at) = &sheet.rules[0] else {
+            panic!("expected an at-rule");
+        };
+        let values = &at.block.as_ref().expect("media block").values;
+        let direct = parse_stylesheet_from_values(values);
+        let round_trip = parse_stylesheet(&serialize_component_values(values));
+        assert_eq!(direct, round_trip);
+        assert_eq!(direct.rules.len(), 2);
+    }
+
+    #[test]
+    fn functions_and_nested_blocks_round_trip() {
+        let sheet = parse_stylesheet(
+            "@supports (display: grid) { .a:not(.b, .c) { width: calc(50% - 2px) } }",
+        );
+        let Rule::At(at) = &sheet.rules[0] else {
+            panic!("expected an at-rule");
+        };
+        let values = &at.block.as_ref().expect("supports block").values;
+        assert_eq!(
+            parse_stylesheet_from_values(values),
+            parse_stylesheet(&serialize_component_values(values))
+        );
+    }
+}

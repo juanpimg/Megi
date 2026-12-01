@@ -129,8 +129,7 @@ impl StyleCollection {
                     if crate::media::evaluate(&query_list, &self.media)
                         && let Some(block) = &at_rule.block
                     {
-                        let nested_text = serialize_component_values(&block.values);
-                        let nested = crate::parser::parse_stylesheet(&nested_text);
+                        let nested = crate::parser::parse_stylesheet_from_values(&block.values);
                         self.add_rules(&nested.rules, origin, layer_path, layer_rank);
                     }
                 }
@@ -142,16 +141,14 @@ impl StyleCollection {
                     let Some(block) = &at_rule.block else {
                         continue;
                     };
-                    let nested_text = serialize_component_values(&block.values);
-                    let nested = crate::parser::parse_stylesheet(&nested_text);
+                    let nested = crate::parser::parse_stylesheet_from_values(&block.values);
                     self.add_container_rules(&nested.rules, origin, &query, layer_rank);
                 }
                 Rule::At(at_rule) if at_rule.name.eq_ignore_ascii_case("supports") => {
                     if supports::condition(&at_rule.prelude)
                         && let Some(block) = &at_rule.block
                     {
-                        let nested_text = serialize_component_values(&block.values);
-                        let nested = crate::parser::parse_stylesheet(&nested_text);
+                        let nested = crate::parser::parse_stylesheet_from_values(&block.values);
                         self.add_rules(&nested.rules, origin, layer_path, layer_rank);
                     }
                 }
@@ -177,8 +174,7 @@ impl StyleCollection {
                             };
                             let path = Self::compose_layer_path(layer_path, &name);
                             let rank = self.register_layer(path.clone());
-                            let nested_text = serialize_component_values(&block.values);
-                            let nested = crate::parser::parse_stylesheet(&nested_text);
+                            let nested = crate::parser::parse_stylesheet_from_values(&block.values);
                             self.add_rules(&nested.rules, origin, &path, rank);
                         }
                     }
@@ -241,8 +237,7 @@ impl StyleCollection {
                     if crate::media::evaluate(&query_list, &self.media)
                         && let Some(block) = &at_rule.block
                     {
-                        let nested_text = serialize_component_values(&block.values);
-                        let nested = crate::parser::parse_stylesheet(&nested_text);
+                        let nested = crate::parser::parse_stylesheet_from_values(&block.values);
                         self.add_container_rules(&nested.rules, origin, query, layer_rank);
                     }
                 }

@@ -24,6 +24,17 @@ impl TokenStream {
         Self::new(tokenize(input))
     }
 
+    /// Rebuilds the token stream from already-parsed component values.
+    ///
+    /// Nested at-rule blocks (`@media`, `@supports`, `@layer`, `@container`) used to be
+    /// serialized back to CSS text and re-tokenized before parsing. Flattening the
+    /// component values skips that round trip without changing the rule grammar.
+    pub fn from_component_values(values: &[ComponentValue]) -> Self {
+        let mut tokens = Vec::new();
+        flatten_component_values(values, &mut tokens);
+        Self::new(tokens)
+    }
+
     #[inline]
     pub fn peek(&self) -> &CssToken {
         self.tokens.get(self.pos).unwrap_or(&CssToken::Eof)
@@ -403,4 +414,31 @@ pub fn consume_qualified_rule(
     nested: bool,
 ) -> Option<Rule> {
     consume_qualified_rule_at(stream, stop_token, nested, 0)
+}
+
+fn closing_token(open: &CssToken) -> CssToken {
+    match open {
+        CssToken::LeftBrace => CssToken::RightBrace,
+        CssToken::LeftBracket => CssToken::RightBracket,
+        CssToken::LeftParen => CssToken::RightParen,
+        _ => CssToken::Eof,
+    }
+}
+
+fn flatten_component_values(values: &[ComponentValue], tokens: &mut Vec<CssToken>) {
+    for value in values {
+        match value {
+            ComponentValue::PreservedToken(token) => tokens.push(token.clone()),
+            ComponentValue::Block(block) => {
+                tokens.push(block.associated_token.clone());
+                flatten_component_values(&block.values, tokens);
+                tokens.push(closing_token(&block.associated_token));
+            }
+            ComponentValue::Function(function) => {
+                tokens.push(CssToken::Function(function.name.clone()));
+                flatten_component_values(&function.values, tokens);
+                tokens.push(CssToken::RightParen);
+            }
+        }
+    }
 }

@@ -18,7 +18,7 @@
       "console_errors": 0,
       "images_failed": 0,
       "scripts_failed": 0,
-      "time_ms": 1374.3,
+      "time_ms": 1898.4,
       "issue": 0,
       "error": "",
       "png": "real-sites/example.png",
@@ -36,14 +36,14 @@
       "body_text": "\n    \n      \n        \n          \n        \n      \n    \n      \n        Install\n        Learn\n        Playground\n        Tools\n        Governance\n        Funding\n        Community\n        Blog\n      \n    \n      \n        \n          Language\n          \n            English (en-US)\n            Español (es)\n            Français (fr)\n            Italiano (it)\n            日本語 (ja)\n            Português (pt-BR)\n            Русский (ru)\n            Türkçe (tr)\n            简体中文 (zh-CN)\n            正體中文 (zh-TW)\n         ",
       "status": 200,
       "warnings": [
-        "performance budget: total 10237 > 3s",
-        "performance budget: styles_pre_script 956 ms > 200ms",
-        "performance budget: images 618 ms > 500ms"
+        "performance budget: total 10314 > 3s",
+        "performance budget: styles_pre_script 717 ms > 200ms",
+        "performance budget: images 720 ms > 500ms"
       ],
       "console_errors": 0,
       "images_failed": 0,
       "scripts_failed": 0,
-      "time_ms": 10298.4,
+      "time_ms": 10413.8,
       "issue": 0,
       "error": "",
       "png": "real-sites/rust.png",
@@ -61,12 +61,12 @@
       "body_text": "\nIr al contenido\n\n\t\n\t\t\n\t\t\t\n\t\t\t\t\n\n\t\n\t\n\nMenú principal\n\t\n\t\n\n\n\t\t\t\t\n\t\t\n\n\t\n\tMenú principal\n\tmover a la barra lateral\n\tocultar\n\n\n\t\n\n\t\n\t\tNavegación\n\t\n\t\n\t\t\n\t\t\n\t\t\t\n\t\t\tPortadaPortal de la comunidadActualidadCambios recientesPáginas nuevasPágina aleatoriaAyudaNotificar un errorPáginas especiales\n\t\t\n\t\t\n\t\n\n\n\t\n\n\n\t\t\t\t\n\n\t\n\n\n\t\t\n\t\t\t\n\n\t\n\t\n\t\t\n\t\t\n\t\n\n\n\t\t\n\t\t\n\t\t\t\n\n\t\n\nBuscar\n\t\n\t\n\t\t\n\t\t\t\n\t\t\t\t\n\t\t\t\t\t\n\t\t\t\t\t\t\n\t\t\t\t\t\t\n\t\t\t\t\t\n\t\t\t\t\t\n\t\t\t\t\n\t\t\t\tBuscar\n\t\t\t\n\t\t\n\t\n\n\n\t\t\t\n\t\n\t\n\n\t\n\t\t\n\t\t\n\t\t\t\n\t\t\t\n\t\t\n\t\t\n\t\n\n\n\t\n\n\t\n\t\t\n\t\t\n\t\t\t\n\t\t\t\n\t\t\n\t\t\n\t\n\n\n\t\n\t\t\n\n\t\n\t\n\nAparienci",
       "status": 200,
       "warnings": [
-        "performance budget: styles_pre_script 510 ms > 200ms"
+        "performance budget: styles_pre_script 342 ms > 200ms"
       ],
       "console_errors": 0,
       "images_failed": 0,
       "scripts_failed": 0,
-      "time_ms": 2194.4,
+      "time_ms": 2182.0,
       "issue": 1013,
       "error": "",
       "png": "real-sites/wikipedia.png",
@@ -81,19 +81,19 @@
       "result": "DEGRADADO",
       "display_items": 2728,
       "element_count": 778,
-      "body_text": "Hacker Newsnew | past | comments | ask | show | jobs | submitlogin1.Initial Assessment of Anthropic's Findings on Lattice Cryptography (CIRG) (cirg.org)367 points by nwcs 4 hours ago  | 236 comments2.Best Buy will officially sell physical media in stores again (media4k.pages.dev)223 points by kartik147 4 hours ago  | 148 comments3.Galactic quasi-polynomial quantum algorithms for integral and module lattices [pdf] (github.com/anthropics)189 points by Skrillor 4 hours ago  | 83 comments4.CrowdGPT – A Collabor",
+      "body_text": "Hacker Newsnew | past | comments | ask | show | jobs | submitlogin1.Initial Assessment of Anthropic's Findings on Lattice Cryptography (CIRG) (cirg.org)392 points by nwcs 5 hours ago  | 244 comments2.Galactic quasi-polynomial quantum algorithms for integral and module lattices [pdf] (github.com/anthropics)195 points by Skrillor 5 hours ago  | 95 comments3.Best Buy will officially sell physical media in stores again (media4k.pages.dev)242 points by kartik147 5 hours ago  | 159 comments4.CrowdGPT – A Collabor",
       "status": 200,
       "warnings": [
-        "performance budget: styles_pre_script 235 ms > 200ms"
+        "performance budget: styles_pre_script 215 ms > 200ms"
       ],
       "console_errors": 0,
       "images_failed": 0,
       "scripts_failed": 0,
-      "time_ms": 1925.1,
+      "time_ms": 1926.0,
       "issue": 1011,
       "error": "",
       "png": "real-sites/hn.png",
-      "png_md5": "6a8f46b2cc54686a74c83cbfca6ad3bf"
+      "png_md5": "103484a1384373bc04b42ffa3b93eb94"
     }
   ]
 }

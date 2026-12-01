@@ -99,3 +99,16 @@ El coste está repartido casi a partes iguales entre parseo y compilación; no h
 un único hot spot. Paralelizar solo el parseo de las 4 hojas ahorraría ~10 ms
 (la hoja grande domina), insuficiente para el presupuesto y sin efecto en el
 fallo live. Se retiró la instrumentación.
+
+## Parseo directo de bloques anidados (aplicado)
+
+`add_rules` serializaba cada bloque `@media`/`@supports`/`@layer`/`@container`
+y lo volvía a tokenizar antes de parsearlo. Ahora `TokenStream::from_component_values`
+aplana los `ComponentValue` ya tokenizados y `parse_stylesheet_from_values` los
+parsea directamente, sin el round-trip a texto.
+
+- Wikipedia local (release): `styles_pre_script` **151–165 ms** (antes 158–212 ms).
+- PNG byte-idéntico (`17888e5164585be86d7a917444d4f4e5`).
+- Tests de equivalencia: `parse_stylesheet_from_values(values)` ==
+  `parse_stylesheet(serialize_component_values(values))`.
+- Live sigue por encima de 200 ms porque añade la descarga de 233 KB.

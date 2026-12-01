@@ -77,7 +77,19 @@ pub fn consume_stylesheet_contents(stream: &mut TokenStream) -> Vec<Rule> {
 /// rule are ignored, per CSS Cascading and Inheritance Level 4 §6.4.3. No I/O is performed.
 pub fn parse_stylesheet(input: &str) -> Stylesheet {
     let mut stream = TokenStream::from_input(input);
-    let rules = consume_stylesheet_contents(&mut stream);
+    finish_stylesheet(consume_stylesheet_contents(&mut stream))
+}
+
+/// Parses a stylesheet from component values that were already tokenized.
+///
+/// Used for nested at-rule blocks: their values are already component values, so
+/// serializing them back to text and tokenizing again is pure overhead.
+pub fn parse_stylesheet_from_values(values: &[ComponentValue]) -> Stylesheet {
+    let mut stream = TokenStream::from_component_values(values);
+    finish_stylesheet(consume_stylesheet_contents(&mut stream))
+}
+
+fn finish_stylesheet(rules: Vec<Rule>) -> Stylesheet {
     let mut imports: Vec<crate::rule::ImportRule> = Vec::new();
     let mut font_faces: Vec<crate::rule::FontFaceRule> = Vec::new();
     let mut keyframes: Vec<crate::rule::KeyframesRule> = Vec::new();
