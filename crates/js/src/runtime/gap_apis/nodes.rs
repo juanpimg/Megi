@@ -161,37 +161,8 @@ pub(crate) fn node_attributes_get(
         1,
     );
     let map = init.build();
-    define_indexed_iterator(&map, context)?;
+    define_iteration_methods(&map, IterationKind::Indexed, context)?;
     Ok(JsValue::from(map))
-}
-
-/// Installs the default `%Symbol.iterator%` of an array-like platform object.
-///
-/// WebIDL §3.7.9 (iterable declarations): "If definition has an indexed property
-/// getter, then: Perform DefineMethodProperty(target, %Symbol.iterator%,
-/// %Array.prototype.values%, false)." `%Array.prototype.values%` is generic over
-/// array-likes — it reads `this.length` and the numeric properties — so defining
-/// it by reference (not a wrapper) makes `for...of`, spread and `Array.from`
-/// walk the indexed snapshot, exactly like a browser. Interfaces with an
-/// indexed getter are not Arrays: `Array.isArray` stays `false`.
-fn define_indexed_iterator(object: &boa_engine::JsObject, context: &mut Context) -> JsResult<()> {
-    let values = context
-        .intrinsics()
-        .constructors()
-        .array()
-        .prototype()
-        .get(js_string!("values"), context)
-        .map_err(|error| js_error(error.to_string()))?;
-    let descriptor = PropertyDescriptor::builder()
-        .value(values)
-        .writable(true)
-        .enumerable(false)
-        .configurable(true)
-        .build();
-    object
-        .define_property_or_throw(boa_engine::JsSymbol::iterator(), descriptor, context)
-        .map_err(|error| js_error(error.to_string()))?;
-    Ok(())
 }
 
 pub(crate) fn attributes_handle(this: &JsValue, context: &mut Context) -> JsResult<u32> {

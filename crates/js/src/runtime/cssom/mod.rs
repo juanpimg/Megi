@@ -14,14 +14,29 @@ pub(crate) use style_decl::style_object;
 // CSSOM: element.classList
 // ---------------------------------------------------------------------------
 
-pub(crate) fn class_list_object(context: &mut Context, handle: u32) -> JsValue {
+/// DOM §7.1: `classList` is a `DOMTokenList`, whose IDL declares both an indexed getter
+/// (`item`) and `iterable<DOMString>`, so WebIDL §3.7.9 installs `%Symbol.iterator%` and
+/// the four array iteration members over the class tokens in attribute order.
+///
+/// The indexed snapshot is taken once per `classList` access — `el.classList` is an
+/// attribute getter, so every access re-reads the `class` attribute — and the `length`
+/// accessor stays live, which is why `[...el.classList][0]` and `el.classList[0]` agree.
+pub(crate) fn class_list_object(context: &mut Context, handle: u32) -> JsResult<JsValue> {
     let length = accessor_fn(context, class_length);
+    let classes = classes_for_handle(handle, context);
     let mut init = ObjectInitializer::new(context);
     init.property(
         js_string!("__megi_node"),
         f64::from(handle),
         Attribute::all(),
     );
+    for (index, class) in classes.iter().enumerate() {
+        init.property(
+            js_string!(index.to_string()),
+            js_string!(class.as_str()),
+            Attribute::all(),
+        );
+    }
     for (name, length, function) in [
         (
             "add",
@@ -37,12 +52,23 @@ pub(crate) fn class_list_object(context: &mut Context, handle: u32) -> JsValue {
         init.function(native(function), js_string!(name), length);
     }
     init.accessor(js_string!("length"), Some(length), None, Attribute::all());
-    JsValue::from(init.build())
+    let list = init.build();
+    define_iteration_methods(&list, IterationKind::Valued, context)?;
+    Ok(JsValue::from(list))
 }
 
-pub(crate) fn classes_of(this: &JsValue, context: &mut Context) -> JsResult<(NodeId, Vec<String>)> {
-    let node_id = this_node(this, context)?;
-    let classes = with_context_host(context, |host| {
+/// Class tokens of the element behind `handle`, in attribute order (`""` when the element
+/// is gone, which keeps `classList` reachable across detach/attach cycles).
+fn classes_for_handle(handle: u32, context: &mut Context) -> Vec<String> {
+    let Some(Ok(node_id)) = with_context_host(context, |host| host.node_for_handle(handle)) else {
+        return Vec::new();
+    };
+    classes_of_node(node_id, context)
+}
+
+/// Reads the `class` attribute of `node_id` split on ASCII whitespace (DOM §3.2.4).
+pub(crate) fn classes_of_node(node_id: NodeId, context: &mut Context) -> Vec<String> {
+    with_context_host(context, |host| {
         host.document
             .try_node(node_id)
             .and_then(|node| {
@@ -52,8 +78,12 @@ pub(crate) fn classes_of(this: &JsValue, context: &mut Context) -> JsResult<(Nod
             .map(|value| value.split_ascii_whitespace().map(str::to_owned).collect())
             .unwrap_or_default()
     })
-    .unwrap_or_default();
-    Ok((node_id, classes))
+    .unwrap_or_default()
+}
+
+pub(crate) fn classes_of(this: &JsValue, context: &mut Context) -> JsResult<(NodeId, Vec<String>)> {
+    let node_id = this_node(this, context)?;
+    Ok((node_id, classes_of_node(node_id, context)))
 }
 
 pub(crate) fn write_classes(node_id: NodeId, classes: &[String], context: &mut Context) {

@@ -478,7 +478,7 @@ pub(crate) fn node_class_list_get(
     context: &mut Context,
 ) -> JsResult<JsValue> {
     let handle = this_handle(this, context)?;
-    Ok(class_list_object(context, handle))
+    class_list_object(context, handle)
 }
 
 // ---------------------------------------------------------------------------
