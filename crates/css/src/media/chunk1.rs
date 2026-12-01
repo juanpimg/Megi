@@ -18,6 +18,8 @@ pub enum ColorScheme {
 pub struct MediaContext {
     /// Viewport size in CSS pixels, if known.
     pub viewport: Option<(f32, f32)>,
+    /// Device resolution in dppx (dots per px). Defaults to 1.0.
+    pub resolution: f32,
     /// `true` for the `screen` medium, `false` for `print`.
     pub screen: bool,
     /// Preferred color scheme.
@@ -30,6 +32,7 @@ impl Default for MediaContext {
     fn default() -> Self {
         Self {
             viewport: None,
+            resolution: 1.0,
             screen: true,
             color_scheme: ColorScheme::Light,
             reduced_motion: false,
@@ -42,6 +45,7 @@ impl MediaContext {
     pub fn with_viewport(width: f32, height: f32) -> Self {
         Self {
             viewport: Some((width, height)),
+            resolution: 1.0,
             screen: true,
             color_scheme: ColorScheme::Light,
             reduced_motion: false,
@@ -98,7 +102,11 @@ pub enum MediaFeature {
     Orientation(Orientation),
     PrefersColorScheme(ColorScheme),
     PrefersReducedMotion(bool),
-    /// A valid feature that this engine does not model (`resolution`, `hover`, ...);
+    /// Device resolution in dppx (Media Queries 4 §5.1).
+    Resolution(f32),
+    MinResolution(f32),
+    MaxResolution(f32),
+    /// A valid feature that this engine does not model (`hover`, ...);
     /// always evaluates to `false`.
     Unsupported,
 }
@@ -111,6 +119,9 @@ impl MediaFeature {
         match self {
             Self::PrefersColorScheme(scheme) => return *scheme == context.color_scheme,
             Self::PrefersReducedMotion(value) => return *value == context.reduced_motion,
+            Self::Resolution(value) => return (context.resolution - *value).abs() < 0.01,
+            Self::MinResolution(value) => return context.resolution >= *value,
+            Self::MaxResolution(value) => return context.resolution <= *value,
             Self::Unsupported => return false,
             _ => {}
         }

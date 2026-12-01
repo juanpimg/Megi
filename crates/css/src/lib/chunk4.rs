@@ -298,6 +298,7 @@ pub(crate) mod tests_part3 {
         // The `print` medium can be requested explicitly.
         let print = MediaContext {
             viewport: None,
+            resolution: 1.0,
             screen: false,
             color_scheme: ColorScheme::Light,
             reduced_motion: false,

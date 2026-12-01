@@ -124,7 +124,7 @@ pub(crate) fn parse_feature(parser: &mut MediaParser<'_>) -> Option<MediaConditi
     };
 
     // Range syntax only applies to the `width`/`height` features.
-    if op != RangeOp::Exact && name != "width" && name != "height" {
+    if op != RangeOp::Exact && name != "width" && name != "height" && name != "resolution" {
         return None;
     }
 
@@ -175,6 +175,15 @@ pub(crate) fn parse_feature(parser: &mut MediaParser<'_>) -> Option<MediaConditi
                 _ => return None,
             })
         }
+        "resolution" => match op {
+            RangeOp::Exact => MediaFeature::Resolution(parse_resolution_value(value)?),
+            RangeOp::Min => MediaFeature::MinResolution(parse_resolution_value(value)?),
+            RangeOp::Max => MediaFeature::MaxResolution(parse_resolution_value(value)?),
+            RangeOp::Gt => MediaFeature::MinResolution(parse_resolution_value(value)?),
+            RangeOp::Lt => MediaFeature::MaxResolution(parse_resolution_value(value)?),
+        },
+        "min-resolution" => MediaFeature::MinResolution(parse_resolution_value(value)?),
+        "max-resolution" => MediaFeature::MaxResolution(parse_resolution_value(value)?),
         // Syntactically valid but not modelled: evaluate to false (documented).
         _ => MediaFeature::Unsupported,
     };
@@ -344,6 +353,7 @@ pub(crate) mod tests {
         let screen_ctx = screen(800.0, 600.0);
         let print_ctx = MediaContext {
             viewport: Some((800.0, 600.0)),
+            resolution: 1.0,
             screen: false,
             color_scheme: ColorScheme::Light,
             reduced_motion: false,
@@ -462,4 +472,29 @@ pub(crate) mod tests {
         assert!(!evaluate_str("not (width <= 769px)", &screen(600.0, 900.0)));
         assert!(evaluate_str("not (width <= 769px)", &ctx));
     }
+}
+
+/// Parses a `<resolution>` media feature value into dppx.
+pub(crate) fn parse_resolution_value(tokens: &[CssToken]) -> Option<f32> {
+    if tokens.len() != 1 {
+        return None;
+    }
+    let token = &tokens[0];
+    let (number, unit) = match token {
+        CssToken::Number { value: n, .. } => (*n as f32, ""),
+        CssToken::Dimension {
+            value: n, unit: u, ..
+        } => (*n as f32, u.as_str()),
+        _ => return None,
+    };
+    if !number.is_finite() || number < 0.0 {
+        return None;
+    }
+    let dppx = match unit.to_ascii_lowercase().as_str() {
+        "" | "dppx" => number,
+        "dpi" => number / 96.0,
+        "dpcm" => number / 37.7952755906,
+        _ => return None,
+    };
+    dppx.is_finite().then_some(dppx)
 }

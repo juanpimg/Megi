@@ -333,6 +333,7 @@ pub(crate) mod tests_part4 {
         let screen_context = MediaContext::default();
         let print_context = MediaContext {
             viewport: None,
+            resolution: 1.0,
             screen: false,
             color_scheme: ColorScheme::Light,
             reduced_motion: false,

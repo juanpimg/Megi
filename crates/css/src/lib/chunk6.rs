@@ -37,6 +37,7 @@ pub(crate) mod tests_part5 {
         assert_eq!(narrow.get(&p).expect("style").color, Color::RED);
         let print_context = MediaContext {
             viewport: None,
+            resolution: 1.0,
             screen: false,
             color_scheme: ColorScheme::Light,
             reduced_motion: false,
