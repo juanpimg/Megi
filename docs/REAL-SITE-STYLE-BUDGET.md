@@ -184,6 +184,13 @@ del bucket `slow` (1 434 498), y de los 689 selectores `slow` la mayoría eran
    `matches_for_pseudo` los exige, así que la separación es exacta: la pasada de
    elemento deja de evaluarlos y la de `::before`/`::after` deja de filtrar los
    de elemento.
+   Los tests de equivalencia ya comparaban la cascada indexada contra la
+   fuerza bruta, pero nada aseguraba que el índice *pode* trabajo; los tests
+   contadores de `crates/css/src/cascade/index_tests.rs` fallan con el
+   comportamiento anterior (un elemento sin `data-knob-N` recibía las 40 reglas
+   de atributo como candidatas; la pasada de elemento recibía los selectores
+   `::before`).
+
 3. `crates/css/src/serialize.rs` (nuevo, extraído de `rule.rs`): un solo buffer
    con reserva previa en vez de una `String` por bloque/función anidada más
    `trim().to_string()`; números y escapes se formatean con `write!` en vez de
