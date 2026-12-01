@@ -34,6 +34,17 @@ fn parses_woff2_and_ttf_sources_with_formats() {
 }
 
 #[test]
+fn unquoted_format_keyword_is_recorded_verbatim() {
+    // CSS Fonts 4 §4.3.1: <font-format> = [ <string> | collection | ... | woff2 ], so the
+    // bare-keyword spelling carries the same information as the quoted one.
+    let sheet = parse_stylesheet("@font-face { font-family: F; src: url(f.woff2) format(woff2); }");
+    assert_eq!(
+        sheet.font_faces[0].sources,
+        vec![(String::from("f.woff2"), String::from("woff2"))]
+    );
+}
+
+#[test]
 fn format_is_optional_and_unquoted_url_is_accepted() {
     let sheet =
         parse_stylesheet("@font-face { font-family: Unquoted Family; src: url(font.woff2); }");

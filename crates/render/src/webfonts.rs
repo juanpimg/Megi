@@ -71,15 +71,46 @@ pub type LocatedFontFace = (Url, FontFaceRule);
 
 /// Collects `@font-face` rules from all author sheets (including `@import`ed ones).
 /// Returns them in cascade order, paired with the base URL used to resolve `src` URLs.
-/// Supported `format()` values; an absent `format()` is accepted (the decoder sniffs).
+/// Base format of an authored `format()` value, or `None` when the engine cannot decode it.
+///
+/// CSS Fonts 4 §4.3.1 lists the accepted `<font-format>` keywords and, for compatibility,
+/// the quoted strings that stand for them; the four `-variations` spellings are defined as
+/// `<format> tech(variations)`, so they decode exactly like their base format here because
+/// the sfnt/WOFF2 decoder already accepts variable fonts. Anything else (including the
+/// non-standard `"woff2 supports variations"`) is a parse error for that candidate, which is
+/// how Chromium behaves too (`IsSupportedFontFormat` in `at_rule_descriptor_parser.cc`
+/// enumerates only the four `-variations` spellings).
+fn base_format(format: &str) -> Option<&'static str> {
+    const FORMATS: [(&str, &str); 10] = [
+        ("woff2", "woff2"),
+        ("woff2-variations", "woff2"),
+        ("woff", "woff"),
+        ("woff-variations", "woff"),
+        ("truetype", "truetype"),
+        ("truetype-variations", "truetype"),
+        ("opentype", "opentype"),
+        ("opentype-variations", "opentype"),
+        ("ttf", "truetype"),
+        ("otf", "opentype"),
+    ];
+    // An absent `format()` is not a hint: the decoder sniffs the bytes (§4.3.3).
+    if format.is_empty() {
+        return Some("");
+    }
+    FORMATS
+        .iter()
+        .find(|(name, _)| format.eq_ignore_ascii_case(name))
+        .map(|(_, base)| *base)
+}
+
+/// Whether a `format()` value names a format the engine can decode (or no hint at all).
 fn is_supported_format(format: &str) -> bool {
-    format.is_empty()
-        || format.eq_ignore_ascii_case("woff2")
-        || format.eq_ignore_ascii_case("woff")
-        || format.eq_ignore_ascii_case("truetype")
-        || format.eq_ignore_ascii_case("opentype")
-        || format.eq_ignore_ascii_case("ttf")
-        || format.eq_ignore_ascii_case("otf")
+    base_format(format).is_some()
+}
+
+/// Whether a `format()` value names WOFF2 (including the legacy `woff2-variations` spelling).
+fn base_format_is_woff2(format: &str) -> bool {
+    base_format(format) == Some("woff2")
 }
 
 /// Candidate sources for one `@font-face`, in the order they must be tried.
@@ -91,12 +122,12 @@ fn face_sources(face: &FontFaceRule) -> Vec<&str> {
     let woff2 = face
         .sources
         .iter()
-        .filter(|(_, format)| format.eq_ignore_ascii_case("woff2"))
+        .filter(|(_, format)| base_format_is_woff2(format))
         .map(|(url, _)| url.as_str());
     let rest = face
         .sources
         .iter()
-        .filter(|(_, format)| !format.eq_ignore_ascii_case("woff2") && is_supported_format(format))
+        .filter(|(_, format)| !base_format_is_woff2(format) && is_supported_format(format))
         .map(|(url, _)| url.as_str());
     woff2.chain(rest).collect()
 }
@@ -347,6 +378,52 @@ mod supported_format_tests {
             "lib.rs doc comment must match MAX_WEB_FONTS={}",
             super::MAX_WEB_FONTS
         );
+    }
+}
+
+#[cfg(test)]
+mod legacy_variations_tests {
+    use super::face_sources;
+
+    /// The `@font-face` captured verbatim from the stylesheet linked by <https://github.com/>
+    /// (`https://github.githubassets.com/assets/marketing-ad382621f67ac457.css`).
+    const GITHUB_MONA_SANS: &str = r#"@font-face{font-family:Mona Sans;src:url(MonaSansVF-wdth-wght-opsz-7a868ff47c93bd97.woff2)format("woff2 supports variations"),url(MonaSansVF-wdth-wght-opsz-7a868ff47c93bd97.woff2)format("woff2-variations");font-weight:200 900;font-display:swap;font-synthesis:none;font-feature-settings:"liga" 0}"#;
+
+    fn sources(css: &str) -> Vec<String> {
+        let sheet = megi_css::parse_stylesheet(css);
+        face_sources(&sheet.font_faces[0])
+            .into_iter()
+            .map(str::to_string)
+            .collect()
+    }
+
+    #[test]
+    fn github_mona_sans_descriptor_reaches_the_loader() {
+        // CSS Fonts 4 §4.3.1: format("woff2-variations") == format(woff2) tech(variations).
+        assert_eq!(
+            sources(GITHUB_MONA_SANS),
+            vec!["MonaSansVF-wdth-wght-opsz-7a868ff47c93bd97.woff2"]
+        );
+    }
+
+    #[test]
+    fn non_standard_format_strings_stay_rejected() {
+        // "woff2 supports variations" is absent from the §4.3.1 compatibility table, so it
+        // is a parse error for that candidate; Chromium does the same (Blink's
+        // `IsSupportedFontFormat` lists only the four `-variations` spellings).
+        let quoted =
+            r#"@font-face{font-family:F;src:url(f.woff2)format("woff2 supports variations")}"#;
+        assert!(sources(quoted).is_empty());
+        let quoted = r#"@font-face{font-family:F;src:url(f.woff2)format("zebra")}"#;
+        assert!(sources(quoted).is_empty());
+    }
+
+    #[test]
+    fn unquoted_format_keyword_selects_the_format() {
+        // `<font-format>` also accepts bare keywords: `format(woff2)`, and an unknown
+        // keyword is a parse error rather than "no hint" (§4.3.1).
+        let css = "@font-face{font-family:F;src:url(f.woff2)format(woff2),url(g.otf)format(zebra)}";
+        assert_eq!(sources(css), vec!["f.woff2"]);
     }
 }
 
