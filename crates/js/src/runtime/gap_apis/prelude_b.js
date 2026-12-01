@@ -622,7 +622,10 @@ if (typeof ResizeObserver !== 'function') {
   }
   if (typeof BroadcastChannel === 'undefined') {
     globalThis.BroadcastChannel = class BroadcastChannel {
-      constructor(name) { this.name = name; }
+      constructor(name) { this.name = name; this._listeners = {}; }
+      addEventListener(type, fn) { (this._listeners[type] = this._listeners[type] || []).push(fn); }
+      removeEventListener(type, fn) { if (this._listeners[type]) this._listeners[type] = this._listeners[type].filter(function (f) { return f !== fn; }); }
+      dispatchEvent(e) { var fns = this._listeners[e && e.type] || []; for (var i = 0; i < fns.length; i++) try { fns[i](e); } catch (err) {} return true; }
       postMessage() {}
       close() {}
       onmessage = null;
