@@ -13,6 +13,7 @@ impl WindowApp {
         ctrl_pressed: bool,
         alt_pressed: bool,
         shift_pressed: bool,
+        meta_pressed: bool,
     ) -> bool {
         // #1722: during IME composition some backends deliver the composing bytes as
         // `KeyboardInput` *and* as `Ime::Commit`. Inserting both doubles the text
@@ -22,6 +23,12 @@ impl WindowApp {
         if self.ime.is_composing() {
             return false;
         }
+        let modifiers = KeyModifiers {
+            ctrl: ctrl_pressed,
+            shift: shift_pressed,
+            alt: alt_pressed,
+            meta: meta_pressed,
+        };
         // The unified shell owns Tab when there are no page focusables; the
         // traversal itself lives with the shell's pointer/hit-testing code.
         if self.handle_shell_focus_key(key, shift_pressed) {
@@ -45,9 +52,7 @@ impl WindowApp {
                 megi_webview::render::HostEventTarget::Window,
                 megi_webview::render::HostEventTarget::FormControl,
             );
-            if let Some(ev) =
-                host_keydown_event(key_target, key, ctrl_pressed, shift_pressed, alt_pressed)
-            {
+            if let Some(ev) = host_keydown_event(key_target, key, modifiers) {
                 ui_events.push(ev);
             }
             ui_events.extend(host_focus_events(prev_focus, new_focus));
@@ -81,13 +86,7 @@ impl WindowApp {
                     let target =
                         megi_webview::render::HostEventTarget::FormControl(control.form_id);
                     let mut ui_events = Vec::new();
-                    if let Some(ev) = host_keydown_event(
-                        target.clone(),
-                        key,
-                        ctrl_pressed,
-                        shift_pressed,
-                        alt_pressed,
-                    ) {
+                    if let Some(ev) = host_keydown_event(target.clone(), key, modifiers) {
                         ui_events.push(ev);
                     }
                     ui_events.push(megi_webview::render::HostDomEvent {
@@ -110,9 +109,7 @@ impl WindowApp {
                     let target =
                         megi_webview::render::HostEventTarget::FormControl(control.form_id);
                     let mut ui_events = Vec::new();
-                    if let Some(ev) =
-                        host_keydown_event(target, key, ctrl_pressed, shift_pressed, alt_pressed)
-                    {
+                    if let Some(ev) = host_keydown_event(target, key, modifiers) {
                         ui_events.push(ev);
                     }
                     self.apply_form_patch_with_events(
@@ -146,9 +143,7 @@ impl WindowApp {
                 megi_webview::render::HostEventTarget::Window,
                 megi_webview::render::HostEventTarget::FormControl,
             );
-            if let Some(ev) =
-                host_keydown_event(key_target, key, ctrl_pressed, shift_pressed, alt_pressed)
-            {
+            if let Some(ev) = host_keydown_event(key_target, key, modifiers) {
                 ui_events.push(ev);
             }
             ui_events.extend(host_focus_events(prev_focus, None));
@@ -210,13 +205,7 @@ impl WindowApp {
                 }
                 let value = editor.value().to_owned();
                 let mut ui_events = Vec::new();
-                if let Some(ev) = host_keydown_event(
-                    target.clone(),
-                    key,
-                    ctrl_pressed,
-                    shift_pressed,
-                    alt_pressed,
-                ) {
+                if let Some(ev) = host_keydown_event(target.clone(), key, modifiers) {
                     ui_events.push(ev);
                 }
                 ui_events.push(megi_webview::render::HostDomEvent {
@@ -234,13 +223,7 @@ impl WindowApp {
             }
             Key::Named(NamedKey::Backspace) => {
                 let mut ui_events = Vec::new();
-                if let Some(ev) = host_keydown_event(
-                    target.clone(),
-                    key,
-                    ctrl_pressed,
-                    shift_pressed,
-                    alt_pressed,
-                ) {
+                if let Some(ev) = host_keydown_event(target.clone(), key, modifiers) {
                     ui_events.push(ev);
                 }
                 if editor.backspace() {
@@ -267,8 +250,7 @@ impl WindowApp {
                     self.request_repaint();
                 }
                 if self.frame_scripts_executed > 0
-                    && let Some(ev) =
-                        host_keydown_event(target, key, ctrl_pressed, shift_pressed, alt_pressed)
+                    && let Some(ev) = host_keydown_event(target, key, modifiers)
                 {
                     self.apply_form_patch_with_events(None, None, None, false, vec![ev]);
                 }
@@ -279,8 +261,7 @@ impl WindowApp {
                     self.request_repaint();
                 }
                 if self.frame_scripts_executed > 0
-                    && let Some(ev) =
-                        host_keydown_event(target, key, ctrl_pressed, shift_pressed, alt_pressed)
+                    && let Some(ev) = host_keydown_event(target, key, modifiers)
                 {
                     self.apply_form_patch_with_events(None, None, None, false, vec![ev]);
                 }

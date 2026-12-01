@@ -33,13 +33,20 @@ pub(super) fn host_focus_events(
     events
 }
 
+/// Modifier state carried into a synthetic `keydown` event.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(super) struct KeyModifiers {
+    pub ctrl: bool,
+    pub shift: bool,
+    pub alt: bool,
+    pub meta: bool,
+}
+
 /// Builds a bubbling, cancelable `keydown` [`megi_webview::render::HostDomEvent`] from a `winit` key (#1504).
 pub(super) fn host_keydown_event(
     target: megi_webview::render::HostEventTarget,
     key: &Key,
-    ctrl_key: bool,
-    shift_key: bool,
-    alt_key: bool,
+    modifiers: KeyModifiers,
 ) -> Option<megi_webview::render::HostDomEvent> {
     let (dom_key, code) = dom_key_and_code(key)?;
     Some(megi_webview::render::HostDomEvent {
@@ -50,10 +57,10 @@ pub(super) fn host_keydown_event(
         kind: megi_webview::render::HostUiEventKind::Keyboard {
             key: dom_key,
             code,
-            ctrl_key,
-            shift_key,
-            alt_key,
-            meta_key: false,
+            ctrl_key: modifiers.ctrl,
+            shift_key: modifiers.shift,
+            alt_key: modifiers.alt,
+            meta_key: modifiers.meta,
             repeat: false,
         },
     })
@@ -151,4 +158,28 @@ pub(super) fn build_focus_targets(
             FocusTarget::Link(node) => link_nodes.contains(node),
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keydown_event_carries_meta_key() {
+        let event = host_keydown_event(
+            megi_webview::render::HostEventTarget::Window,
+            &Key::Character("a".into()),
+            KeyModifiers {
+                meta: true,
+                ..KeyModifiers::default()
+            },
+        )
+        .expect("keydown event");
+        match event.kind {
+            megi_webview::render::HostUiEventKind::Keyboard { meta_key, .. } => {
+                assert!(meta_key, "Super/Cmd must reach KeyboardEvent.metaKey");
+            }
+            _ => panic!("expected a keyboard event"),
+        }
+    }
 }

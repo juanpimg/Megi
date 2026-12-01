@@ -180,6 +180,7 @@ impl ApplicationHandler<UserEvent> for WindowApp {
                 let alt_pressed = self.modifiers.alt_key();
                 let ctrl_pressed = self.modifiers.control_key();
                 let shift_pressed = self.modifiers.shift_key();
+                let meta_pressed = self.modifiers.super_key();
                 let shortcuts = Modifiers {
                     ctrl: ctrl_pressed,
                     alt: alt_pressed,
@@ -296,6 +297,7 @@ impl ApplicationHandler<UserEvent> for WindowApp {
                     ctrl_pressed,
                     alt_pressed,
                     shift_pressed,
+                    meta_pressed,
                 ) {
                     return;
                 }
