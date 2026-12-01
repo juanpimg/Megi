@@ -55,3 +55,17 @@ El motor ya está en torno al presupuesto; la corrida live añade la descarga de
 los 233 KB. No hay un hot spot de un solo dígito que explique el fallo: para
 cerrar el WP hace falta una optimización mayor del parseo/cascada o separar la
 medida de red de la de motor. La instrumentación se retiró y no se fusionó.
+
+## Cascada pre-script paralela: neutral a 552 nodos
+
+Se probó a usar `resolve_document_cascade_parallel` con los workers por defecto
+en la pasada pre-script (antes iba con `threads = 1`):
+
+- Secuencial local: 158–212 ms.
+- Paralelo local: 165–229 ms.
+- PNG resultante byte-idéntico (md5 `17888e5164585be86d7a917444d4f4e5`).
+- Live: 510–956 ms, dominado por la descarga de CSS.
+
+El umbral paralelo (512 nodos) es demasiado bajo: para 552 nodos el coste de
+crear hilos no compensa. Se revirtió; el siguiente paso sigue siendo reducir
+parseo/cascada o separar red de motor, no añadir hilos.
