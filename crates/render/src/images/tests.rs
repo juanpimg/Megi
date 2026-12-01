@@ -36,6 +36,47 @@ mod cap_tests {
 }
 
 #[cfg(test)]
+mod default_cap_tests {
+    use super::*;
+
+    /// #2250: dense real pages (github 86 images, clarin 171) exceed the old 64 cap.
+    #[test]
+    fn default_image_cap_covers_dense_pages_without_dropping_references() {
+        assert!(DEFAULT_MAX_IMAGES >= 256, "cap={DEFAULT_MAX_IMAGES}");
+        assert!(crate::inline_svg::DEFAULT_MAX_INLINE_SVGS > 0);
+        const COUNT: usize = 200;
+        const PNG: &str = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAGUlEQVR42mP4z8DwH4SRIJoAlA8kIBhDAABiGiPd9wZR1QAAAABJRU5ErkJggg==";
+        let mut html = String::from("<body>");
+        for _ in 0..COUNT {
+            html.push_str("<img src=\"");
+            html.push_str(PNG);
+            html.push_str("\">");
+        }
+        html.push_str("</body>");
+        let document = megi_html::parse_document(&html, false);
+        let base = megi_net::Url::parse("file:///tmp/page.html").expect("base URL");
+        let mut loader = ResourceLoader::with_options(FetchOptions::default());
+        let mut warnings = Vec::new();
+        let loaded = load_images(
+            &document,
+            &base,
+            &mut loader,
+            false,
+            ImageLimits::default(),
+            &mut warnings,
+        );
+        assert_eq!(
+            loaded.capped, 0,
+            "no real <img> ref may be capped: {warnings:?}"
+        );
+        assert_eq!(
+            loaded.loaded, COUNT,
+            "all 200 images fit the default budget"
+        );
+    }
+}
+
+#[cfg(test)]
 mod dedup_tests {
     use super::*;
 

@@ -7,7 +7,11 @@ use megi_core::NodeId;
 use crate::inline_svg::DEFAULT_MAX_INLINE_SVGS;
 
 /// Default maximum number of `<img>` elements loaded per page.
-pub const DEFAULT_MAX_IMAGES: usize = 64;
+///
+/// #2250: dense real pages (github 86 images, clarin 171) exceeded the old 64 cap
+/// and silently dropped below-the-fold content. The byte and decoded-pixel budgets
+/// still bound total memory, so the count cap can be generous.
+pub const DEFAULT_MAX_IMAGES: usize = 256;
 /// Default maximum downloaded size of one image (8 MiB).
 pub const DEFAULT_MAX_IMAGE_BYTES: usize = 8 * 1024 * 1024;
 /// Default maximum total downloaded image bytes per page (32 MiB).
