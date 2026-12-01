@@ -226,7 +226,13 @@ fn decode_flac_subframe(
     } else {
         0
     };
-    let eff_bps = bps.saturating_sub(wasted).max(1);
+    // RFC 9639 §9.2.2: the wasted-bit count MUST leave at least one bit per sample.
+    if wasted >= bps {
+        return Err(MediaError::InvalidContainer(
+            "FLAC wasted bits exceed bit depth",
+        ));
+    }
+    let eff_bps = bps - wasted;
     if stype == 0 {
         let v = r.read_signed(eff_bps)?;
         out.fill(v << wasted);
@@ -249,7 +255,7 @@ fn decode_flac_subframe(
                 4 => 4 * out[i - 1] - 6 * out[i - 2] + 4 * out[i - 3] - out[i - 4],
                 _ => 0,
             };
-            out[i] += pred;
+            out[i] = flac_bounded_sample(out[i] + pred, eff_bps)?;
         }
         if wasted > 0 {
             for slot in out.iter_mut() {
@@ -262,7 +268,13 @@ fn decode_flac_subframe(
             *slot = r.read_signed(eff_bps)?;
         }
         let prec = (r.read_bits(4)? as u32) + 1;
-        let shift = r.read_signed(5)? as i32;
+        // RFC 9639 §9.2.6, Table 1 and Appendix B.4: a negative prediction right
+        // shift is a forbidden pattern, so the frame is rejected instead of being
+        // decoded with the shift clamped to zero.
+        let shift = r.read_signed(5)?;
+        if !(0..64).contains(&shift) {
+            return Err(MediaError::InvalidContainer("FLAC LPC negative shift"));
+        }
         let mut coeffs = Vec::with_capacity(order);
         for _ in 0..order {
             coeffs.push(r.read_signed(prec)?);
@@ -273,7 +285,7 @@ fn decode_flac_subframe(
             for (j, &c) in coeffs.iter().enumerate() {
                 sum += c * out[i - j - 1];
             }
-            out[i] += sum >> shift.max(0);
+            out[i] = flac_bounded_sample(out[i] + (sum >> shift), eff_bps)?;
         }
         if wasted > 0 {
             for s in out.iter_mut() {
@@ -295,40 +307,79 @@ fn decode_flac_residual(
     out: &mut [i64],
 ) -> Result<(), MediaError> {
     let coding = r.read_bits(2)?;
+    // RFC 9639 §9.2.7, Table 23: coding methods 0b10 and 0b11 are reserved.
+    if coding > 1 {
+        return Err(MediaError::InvalidContainer(
+            "reserved FLAC residual coding method",
+        ));
+    }
     let param_bits = if coding == 0 { 4 } else { 5 };
     let esc_val = (1u64 << param_bits) - 1;
     let p_order = r.read_bits(4)? as usize;
     let n_parts = 1usize << p_order;
+    // RFC 9639 §9.2.7: the block size MUST be evenly divisible by the number of
+    // partitions, and each partition MUST hold more samples than the predictor
+    // order. Checking both here keeps the per-partition counts below from
+    // underflowing and keeps every write inside `out`.
+    let per_part = block_size >> p_order;
+    if !block_size.is_multiple_of(n_parts) || per_part <= order {
+        return Err(MediaError::InvalidContainer(
+            "FLAC residual partition order",
+        ));
+    }
     let mut idx = order;
     for part in 0..n_parts {
-        let count = (block_size >> p_order) - if part == 0 { order } else { 0 };
+        let count = per_part - if part == 0 { order } else { 0 };
         let rice_param = r.read_bits(param_bits)?;
+        let samples = out
+            .get_mut(idx..idx + count)
+            .ok_or(MediaError::InvalidContainer(
+                "FLAC residual partition order",
+            ))?;
+        idx += count;
         if rice_param == esc_val {
             let raw_bits = r.read_bits(5)? as u32;
-            for _ in 0..count {
-                out[idx] = if raw_bits == 0 {
+            for sample in samples.iter_mut() {
+                *sample = if raw_bits == 0 {
                     0
                 } else {
                     r.read_signed(raw_bits)?
                 };
-                idx += 1;
             }
         } else {
-            for _ in 0..count {
+            for sample in samples.iter_mut() {
                 let mut q = 0u64;
                 while r.read_bits(1)? == 0 {
                     q += 1;
                 }
                 let rem = r.read_bits(rice_param as u32)?;
                 let unsigned = (q << rice_param) | rem;
-                out[idx] = if (unsigned & 1) == 0 {
+                // RFC 9639 §9.2.7.3: residual sample values MUST be below 2^31 in
+                // absolute value, so a folded value of 2^32 or more is invalid.
+                if unsigned > (1u64 << 32) - 1 {
+                    return Err(MediaError::InvalidContainer(
+                        "FLAC residual sample out of range",
+                    ));
+                }
+                *sample = if (unsigned & 1) == 0 {
                     (unsigned >> 1) as i64
                 } else {
                     -((unsigned >> 1) as i64) - 1
                 };
-                idx += 1;
             }
         }
     }
     Ok(())
+}
+
+/// Keeps a reconstructed sample inside the subframe bit depth: RFC 9639 §6 lists
+/// "decoded sample values exceed the range offered by the bit depth" as invalid
+/// data. Bounding every stored sample also keeps the fixed/LPC predictor arithmetic
+/// well inside `i64`, so hostile input cannot overflow it.
+fn flac_bounded_sample(value: i64, bps: u32) -> Result<i64, MediaError> {
+    let bound = 1i64 << (bps - 1);
+    if !(-bound..bound).contains(&value) {
+        return Err(MediaError::InvalidContainer("FLAC sample out of range"));
+    }
+    Ok(value)
 }
