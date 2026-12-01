@@ -1,5 +1,19 @@
 use super::super::*;
 
+/// Appends the filename characters allowed in the visual Save-as dialog.
+///
+/// `MAX_SAVE_AS_CHARS` is a cap on the whole name, not on a single keystroke:
+/// holding a key (or an IME commit) must not grow the buffer without bound.
+fn append_save_name(name: &mut String, text: &str) {
+    let used = name.chars().count();
+    let remaining = crate::download::MAX_SAVE_AS_CHARS.saturating_sub(used);
+    name.extend(
+        text.chars()
+            .filter(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '.' | '-' | '_' | ' '))
+            .take(remaining),
+    );
+}
+
 impl WindowApp {
     /// Opens a native OS Save-as dialog when available, falling back cleanly to the
     /// visual in-window Save-as dialog (F7-SAVE-AS / M5#5) in headless/CI or when
@@ -95,14 +109,7 @@ impl WindowApp {
             }
             Key::Character(text) => {
                 if let Some(dialog) = self.save_dialog.as_mut() {
-                    let kept: String = text
-                        .chars()
-                        .filter(|ch| {
-                            ch.is_ascii_alphanumeric() || matches!(ch, '.' | '-' | '_' | ' ')
-                        })
-                        .take(crate::download::MAX_SAVE_AS_CHARS)
-                        .collect();
-                    dialog.name.push_str(&kept);
+                    append_save_name(&mut dialog.name, text);
                 }
                 self.request_repaint();
                 true
@@ -267,5 +274,41 @@ mod save_as_tests {
         };
         dialog.toggle_format();
         assert_eq!(dialog.name, "my-page.html");
+    }
+}
+
+#[cfg(test)]
+mod save_name_tests {
+    use super::*;
+
+    #[test]
+    fn appends_allowed_characters() {
+        let mut name = String::new();
+        append_save_name(&mut name, "page-01_final.png");
+        assert_eq!(name, "page-01_final.png");
+    }
+
+    #[test]
+    fn filters_path_separators_and_control_characters() {
+        let mut name = String::new();
+        append_save_name(&mut name, "../a/b\\c\n.html");
+        assert_eq!(name, "..abc.html");
+    }
+
+    #[test]
+    fn caps_the_whole_name_not_each_keystroke() {
+        let mut name = String::new();
+        append_save_name(&mut name, &"a".repeat(200));
+        assert_eq!(name.chars().count(), crate::download::MAX_SAVE_AS_CHARS);
+        append_save_name(&mut name, "more");
+        assert_eq!(name.chars().count(), crate::download::MAX_SAVE_AS_CHARS);
+    }
+
+    #[test]
+    fn a_near_full_name_accepts_only_the_remaining_characters() {
+        let mut name = "x".repeat(crate::download::MAX_SAVE_AS_CHARS - 2);
+        append_save_name(&mut name, "abcd");
+        assert_eq!(name.chars().count(), crate::download::MAX_SAVE_AS_CHARS);
+        assert!(name.ends_with("ab"));
     }
 }

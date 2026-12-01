@@ -196,7 +196,7 @@ crates/browser/src/window.rs	233	src	F2	lead	2026-11-26	covered	HERO-CTA-WIKI-HE
 crates/browser/src/window/accessibility.rs	293	src	F2	juanpimg	2026-11-20	covered	upstream #a11y winit adapter	read before marking; merged from main
 crates/browser/src/window/commands/downloads.rs	63	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
 crates/browser/src/window/commands/mod.rs	414	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
-crates/browser/src/window/commands/save_as.rs	271	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
+crates/browser/src/window/commands/save_as.rs	314	src	F2	opencode-agent	2026-12-01	covered	#audit	Save-as name capped globally with pure helper and tests
 crates/browser/src/window/desktop.rs	63	src	F2	jp	2026-11-25	covered	#2290	Phase 1b rail wiring: read modified sections
 crates/browser/src/window/events.rs	434	src	F2	lead	2026-11-26	covered	HERO-CTA-WIKI-HEADER-MERGE	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
 crates/browser/src/window/frame/apply.rs	167	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
