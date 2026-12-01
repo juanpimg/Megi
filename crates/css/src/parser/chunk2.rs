@@ -308,6 +308,27 @@ pub(crate) fn function_string_argument(
     None
 }
 
+/// Reads the argument of a `format()` function: a `<string>` or a bare `<ident>` keyword.
+///
+/// CSS Fonts 4 §4.3.1: `<font-format> = [ <string> | collection | embedded-opentype |
+/// opentype | svg | truetype | woff | woff2 ]`, so `format(woff2)` and `format("woff2")`
+/// carry the same information. Returning the keyword keeps the render layer able to
+/// distinguish "no hint" (empty) from "unknown format" (parse error for that candidate).
+pub(crate) fn font_format_argument(
+    values: &[crate::component_value::ComponentValue],
+) -> Option<String> {
+    use crate::component_value::ComponentValue;
+    use crate::token::CssToken;
+    for value in values {
+        if let ComponentValue::PreservedToken(token) = value
+            && let CssToken::String(text) | CssToken::Ident(text) = token
+        {
+            return Some(text.clone());
+        }
+    }
+    None
+}
+
 /// Parses the `src` descriptor into `(url, format)` entries in authored order.
 pub(crate) fn parse_font_sources(
     values: &[crate::component_value::ComponentValue],
@@ -324,7 +345,7 @@ pub(crate) fn parse_font_sources(
                 }
             }
             ComponentValue::Function(function) if function.name.eq_ignore_ascii_case("format") => {
-                let format = function_string_argument(&function.values).unwrap_or_default();
+                let format = font_format_argument(&function.values).unwrap_or_default();
                 if let Some(url) = pending_url.take() {
                     sources.push((url, format));
                 }
