@@ -317,6 +317,10 @@ pub(crate) fn custom_elements_define(
         let handle = host.custom_element_next_handle;
         host.custom_element_next_handle = host.custom_element_next_handle.wrapping_add(1);
         host.custom_elements.insert(name.clone(), handle);
+        // WHATWG HTML §4.13.5: the name now has a definition. The style engine never sees this
+        // registry (the realm owns a clone of the document), so mirror the definition into the
+        // document, which is what `:defined` (Selectors Level 4 §5.4) answers from.
+        host.document.define_custom_element(&name);
         if let Some(extends) = extends_name.as_deref() {
             host.custom_element_extends
                 .insert(name.clone(), extends.to_owned());
