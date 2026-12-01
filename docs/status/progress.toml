@@ -37,12 +37,12 @@ tests = 3956
 tests_commit = "50842676"
 tests_date = "2026-12-01"
 crates = 18
-rust_lines = 295308
+rust_lines = 296285
 unsafe_forbidden_crates = 18
 
 [gate]
 status = "PASS"
-verified_commit = "50842676"
+verified_commit = "27cf951c"
 tokenizer = "7050 / 7050"
 tree = "3904 / 3904"
 serializer = "230 / 230"
