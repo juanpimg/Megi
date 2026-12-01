@@ -159,3 +159,20 @@ El matching domina. Se probó a marcar cada `Candidate` con su pseudo-elemento y
 saltar los `::before/::after` al resolver elementos normales: **sin cambio
 medible** (25,2–27,9 ms). El coste está repartido entre muchos selectores
 reales, no en reglas de pseudo mal filtradas; se revirtió.
+
+## Carga por lotes de fuentes web: sin mejora en este host
+
+Se cambió `load_webfonts_with_system_fonts` para precargar la primera fuente de
+cada `@font-face` con `load_many_checked` (45 caras en rust-lang.org):
+
+```text
+prefetch de 45 URLs: 8,62 s
+fonts_loaded:        45 / 45
+fonts (render):      7,1–7,5 s  (igual que antes)
+```
+
+`load_many_checked` abre conexiones TLS por petición; con 2 vCPU y el CDN de
+rust, el paralelismo no reduce el tiempo (el lote se comporta como secuencial).
+El cambio se revirtió: no hay mejora medible y añadía complejidad. La vía real
+para estos 7,5 s es multiplexación HTTP/2 real sobre una conexión o caché
+persistente, no paralelizar conexiones.
