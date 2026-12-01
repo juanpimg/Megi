@@ -176,8 +176,7 @@ pub(crate) fn node_replace_with(
 ) -> JsResult<JsValue> {
     let this_id = this_node(this, context)?;
     let parent = with_context_host(context, |host| host.document.node(this_id).parent)
-        .ok_or_else(|| js_error("no active JavaScript host"))?
-        .map(|parent| parent);
+        .ok_or_else(|| js_error("no active JavaScript host"))?;
     let Some(parent) = parent else {
         return Ok(JsValue::undefined());
     };

@@ -642,15 +642,14 @@ pub(crate) fn record_console(
         };
         // Append the stack trace when an Error is logged, so site failures can
         // be traced back to their source (#audit).
-        if let Some(object) = argument.as_object() {
-            if let Ok(stack) = object.get(js_string!("stack"), context) {
-                if let Some(stack_text) = stack.as_string() {
-                    let stack = stack_text.to_std_string_escaped();
-                    if !stack.is_empty() && !text.contains(&stack) {
-                        text = format!("{text}\n{stack}");
-                    }
-                }
-            }
+        let stack = argument
+            .as_object()
+            .and_then(|object| object.get(js_string!("stack"), context).ok())
+            .and_then(|stack| stack.as_string())
+            .map(|stack_text| stack_text.to_std_string_escaped())
+            .filter(|stack| !stack.is_empty() && !text.contains(stack));
+        if let Some(stack) = stack {
+            text = format!("{text}\n{stack}");
         }
         parts.push(text);
     }
