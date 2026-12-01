@@ -253,6 +253,9 @@ mod css_urls;
 /// Layout/paint/raster and stage orchestration.
 #[path = "pipeline/final_stage.rs"]
 mod final_stage;
+/// Structured host DOM/UI events carried by `RenderOptions` (#1504).
+#[path = "pipeline/host_events.rs"]
+mod host_events;
 /// Recursive @import loading and cascade ordering.
 #[path = "pipeline/imports.rs"]
 mod imports;
