@@ -471,8 +471,5 @@ fn face_match_score(
 
 /// Identity of a fallback-chain candidate: face bytes plus `unicode-range`.
 fn chain_face_key(font: &Font) -> (usize, usize) {
-    (
-        std::sync::Arc::as_ptr(&font.data) as usize,
-        std::sync::Arc::as_ptr(&font.unicode_ranges) as *const u8 as usize,
-    )
+    font.chain_identity()
 }

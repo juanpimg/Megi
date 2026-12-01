@@ -39,19 +39,23 @@ El primer escaneo completo sobre `origin/main` produjo **219 hallazgos**:
 | `wide-directory` | 15 |
 | `long-file` | 0 |
 
-### Delta verificado (2026-11-26)
+### Delta acumulado verificado (2026-12-01)
 
 Sin compilar: `git show a868fb56:.deslop-please.allow` versus el archivo actual.
-El allowlist pasó de **219 a 209 entradas**: se eliminaron 13 y se añadieron 3.
+El allowlist pasó de **219 a 208 entradas**: se eliminaron 14 y se añadieron 3.
 De las 13 eliminadas, 8 son del delta original del 2026-11-26 (entre ellas los
 `field-leak` de `Tokenizer::allow_cdata`, `ActiveBody::total_sent` y
 `Host::frame_node_next_handle`, arreglados moviendo la responsabilidad a métodos
 del tipo) y 5 del refactor de capas de `window`/`chrome` (el `module-cycle` de 11
 módulos de `window`, el de 2 de `chrome`, y 4 filas de `megi_raster` que ya estaban
-resueltas en la base). Las 3 añadidas son módulos nuevos (`events::inline`,
+resueltas en la base). La decimocuarta eliminada es `field-leak megi_fonts::font::Font::data`
+(2026-12-01): `Font::unicode_ranges` pasó a privado, la base de datos adjunta el
+descriptor con `Font::with_unicode_ranges` y la identidad de cadena de fallback se
+pide con `Font::chain_identity`, así que nadie fuera de `Font` lee esos campos.
+Las 3 añadidas son módulos nuevos (`events::inline`,
 `rasterizer::mask`, `cascade::chunk4`, y la versión actualizada de los ciclos de
-eventos/raster). Inventario actual por regla (lo comprueba
-`python3 tools/check_deslop_doc.py`): `field-leak` 111, `module-cycle` 52,
+eventos/raster). Inventario por regla (lo comprueba
+`python3 tools/check_deslop_doc.py`): `field-leak` 110, `module-cycle` 52,
 `tangle` 16, `shallow-module` 15, `wide-directory` 15, `long-file` 0.
 `deslop-please` no estuvo disponible en el entorno de medición, así que este delta
 es de inventario del allowlist, no un rescan SCIP; para confirmarlo instala el

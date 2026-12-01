@@ -390,9 +390,7 @@ impl FontDatabase {
         id: fontdb::ID,
         unicode_ranges: Arc<[(u32, u32)]>,
     ) -> Result<Font, FontError> {
-        let mut font = self.build_font(id)?;
-        font.unicode_ranges = unicode_ranges;
-        Ok(font)
+        Ok(self.build_font(id)?.with_unicode_ranges(unicode_ranges))
     }
 }
 

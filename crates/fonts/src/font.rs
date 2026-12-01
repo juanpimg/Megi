@@ -27,7 +27,7 @@ pub struct Font {
     ///
     /// Empty means the descriptor was absent or invalid, which is the initial
     /// value `U+0-10FFFF`: the face covers every codepoint.
-    pub(crate) unicode_ranges: Arc<[(u32, u32)]>,
+    unicode_ranges: Arc<[(u32, u32)]>,
 }
 
 impl std::fmt::Debug for Font {
@@ -99,6 +99,28 @@ impl Font {
         self.unicode_ranges
             .iter()
             .any(|(start, end)| *start <= codepoint && codepoint <= *end)
+    }
+
+    /// Attaches the `unicode-range` intervals of the `@font-face` rule that
+    /// registered this face (CSS Fonts 4 §4.5).
+    ///
+    /// Callers building a face through the database use this instead of writing
+    /// the descriptor, so the range set stays private to [`Font`].
+    pub(crate) fn with_unicode_ranges(mut self, ranges: Arc<[(u32, u32)]>) -> Self {
+        self.unicode_ranges = ranges;
+        self
+    }
+
+    /// Identity of this face inside a fallback chain: the font bytes plus the
+    /// `unicode-range` set that selected it.
+    ///
+    /// Two entries with the same key describe the same rendering path, so a
+    /// chain builder can drop the duplicate without comparing whole range lists.
+    pub(crate) fn chain_identity(&self) -> (usize, usize) {
+        (
+            std::sync::Arc::as_ptr(&self.data) as usize,
+            std::sync::Arc::as_ptr(&self.unicode_ranges) as *const u8 as usize,
+        )
     }
 
     /// Face identity (family, weight, style).
