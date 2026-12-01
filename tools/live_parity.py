@@ -13,6 +13,10 @@ Usage:
     python3 tools/live_parity.py --out DIR --site hn --site rust   # a few ids
     python3 tools/live_parity.py --out DIR --json DIR/report.json --markdown DIR/report.md
 
+Megi renders with ``--system-fonts`` by default so both engines resolve the same
+families; ``--bundled-fonts`` measures the hermetic font database instead (the two
+numbers answer different questions and are not comparable).
+
 Requires Pillow (``python3-pil``) and a reference browser (``--chrome``, default
 ``google-chrome-stable``). Both captures use the same 1024x768 viewport, device
 scale factor 1 and a 3 s virtual-time budget. No Rust compilation happens here: it
@@ -97,20 +101,23 @@ def tile_heat(megi: Path, chrome: Path) -> list[dict]:
     return tiles
 
 
-def megi_capture(source: str, destination: Path) -> dict:
+def megi_capture(source: str, destination: Path, system_fonts: bool = True) -> dict:
     """Render ``source`` with Megi's release binary and return its ``--json`` payload."""
     destination.parent.mkdir(parents=True, exist_ok=True)
+    command = [
+        str(RENDER),
+        source,
+        str(destination),
+        "--width",
+        str(WIDTH),
+        "--height",
+        str(HEIGHT),
+        "--json",
+    ]
+    if system_fonts:
+        command.append("--system-fonts")
     process = subprocess.run(
-        [
-            str(RENDER),
-            source,
-            str(destination),
-            "--width",
-            str(WIDTH),
-            "--height",
-            str(HEIGHT),
-            "--json",
-        ],
+        command,
         cwd=ROOT,
         capture_output=True,
         text=True,
@@ -158,13 +165,13 @@ def chrome_capture(source: str, destination: Path, chrome: str) -> None:
         )
 
 
-def measure(site: dict, out: Path, chrome: str, threshold: int) -> dict:
+def measure(site: dict, out: Path, chrome: str, threshold: int, system_fonts: bool = True) -> dict:
     """Capture both engines for one site and return its parity entry."""
     site_id = str(site["id"])
     source = str(site["url"])
     megi_png = out / f"{site_id}-megi.png"
     chrome_png = out / f"{site_id}-chrome.png"
-    payload = megi_capture(source, megi_png)
+    payload = megi_capture(source, megi_png, system_fonts)
     chrome_capture(source, chrome_png, chrome)
     entry = {
         "id": site_id,
@@ -203,6 +210,11 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--site", action="append", help="site id (may be repeated)")
     parser.add_argument("--chrome", default="google-chrome-stable")
     parser.add_argument("--threshold", type=int, default=16)
+    parser.add_argument(
+        "--bundled-fonts",
+        action="store_true",
+        help="render with the hermetic bundled font database instead of system fonts",
+    )
     parser.add_argument("--json", type=Path, help="write the JSON report here")
     parser.add_argument("--markdown", type=Path, help="write the Markdown table here")
     args = parser.parse_args(argv)
@@ -232,7 +244,9 @@ def main(argv: list[str]) -> int:
     for site in selected:
         site_id = str(site["id"])
         try:
-            report[site_id] = measure(site, args.out, args.chrome, args.threshold)
+            report[site_id] = measure(
+                site, args.out, args.chrome, args.threshold, not args.bundled_fonts
+            )
         except (RuntimeError, ValueError, subprocess.TimeoutExpired) as error:
             failures += 1
             print(f"live_parity: {site_id}: {error}", file=sys.stderr)

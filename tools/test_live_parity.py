@@ -63,6 +63,35 @@ class TileHeatTests(unittest.TestCase):
                 live_parity.tile_heat(root / "a.png", root / "b.png")
 
 
+class FontModeTests(unittest.TestCase):
+    """The parity mode must resolve the same families as the reference engine."""
+
+    def test_render_receives_system_fonts_by_default(self) -> None:
+        calls: list[list[str]] = []
+        original_run, original_render = live_parity.subprocess.run, live_parity.RENDER
+        original_isfile = Path.is_file
+
+        def fake_run(command, **_kwargs):
+            calls.append(list(command))
+            Path(command[2]).write_bytes(b"")
+            return type("Process", (), {"returncode": 0, "stdout": "{}", "stderr": ""})()
+
+        live_parity.subprocess.run = fake_run
+        live_parity.RENDER = Path("/nonexistent/render")
+        Path.is_file = lambda self: True  # the fake render writes the PNG itself
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                destination = Path(tmp) / "shot.png"
+                live_parity.megi_capture("https://example.com", destination)
+                live_parity.megi_capture("https://example.com", destination, system_fonts=False)
+        finally:
+            live_parity.subprocess.run, live_parity.RENDER = original_run, original_render
+            Path.is_file = original_isfile
+
+        self.assertIn("--system-fonts", calls[0])
+        self.assertNotIn("--system-fonts", calls[1])
+
+
 class ManifestTests(unittest.TestCase):
     def test_manifest_entries_keep_only_sites_with_a_live_url(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
