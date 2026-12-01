@@ -99,6 +99,27 @@ fn read_ebml_signed_vint(input: &[u8]) -> Result<(i64, usize), MediaError> {
     Ok((val as i64, len))
 }
 
+/// Resolves one EBML element's payload inside its parent.
+///
+/// RFC 8794 §2.2 bounds every element by its parent's payload: a declared size past the
+/// available bytes is `Truncated`, never a silently shorter element. An unknown size extends
+/// to the end of the parent.
+fn payload_range(
+    start: usize,
+    size: Option<usize>,
+    len: usize,
+    context: &'static str,
+) -> Result<std::ops::Range<usize>, MediaError> {
+    match size {
+        Some(size) => start
+            .checked_add(size)
+            .filter(|end| *end <= len)
+            .map(|end| start..end)
+            .ok_or(MediaError::Truncated(context)),
+        None => Ok(start..len),
+    }
+}
+
 /// Demuxes an EBML WebM/Matroska container and decodes `V_VP8` video keyframes.
 pub(crate) fn decode_webm(bytes: &[u8], limits: &MediaLimits) -> Result<WebmTrackInfo, MediaError> {
     let mut pos = 0usize;
@@ -116,13 +137,11 @@ pub(crate) fn decode_webm(bytes: &[u8], limits: &MediaLimits) -> Result<WebmTrac
         let (id, id_len) = read_vint_id(&bytes[pos..])?;
         let (size_opt, sz_len) = read_vint_len(&bytes[pos + id_len..])?;
         let header_end = pos + id_len + sz_len;
-        let payload_end = size_opt
-            .map(|sz| header_end.saturating_add(sz).min(bytes.len()))
-            .unwrap_or(bytes.len());
-        let payload = &bytes[header_end..payload_end];
+        let range = payload_range(header_end, size_opt, bytes.len(), "EBML element")?;
+        let payload = &bytes[range.clone()];
         if id == 0x1A45_DFA3 {
             saw_ebml = true;
-            pos = payload_end;
+            pos = range.end;
             continue;
         }
         if id == 0x1853_8067 {
@@ -132,10 +151,8 @@ pub(crate) fn decode_webm(bytes: &[u8], limits: &MediaLimits) -> Result<WebmTrac
                 let (sid, sid_len) = read_vint_id(seg)?;
                 let (ssz_opt, ssz_len) = read_vint_len(&seg[sid_len..])?;
                 let sh_end = sid_len + ssz_len;
-                let s_end = ssz_opt
-                    .map(|sz| sh_end.saturating_add(sz).min(seg.len()))
-                    .unwrap_or(seg.len());
-                let body = &seg[sh_end..s_end];
+                let range = payload_range(sh_end, ssz_opt, seg.len(), "EBML Segment")?;
+                let body = &seg[range.clone()];
                 match sid {
                     0x1549_A966 => parse_info(body, &mut timestamp_scale_ns, &mut duration_ticks)?,
                     0x1654_AE6B => parse_tracks(
@@ -156,12 +173,12 @@ pub(crate) fn decode_webm(bytes: &[u8], limits: &MediaLimits) -> Result<WebmTrac
                     )?,
                     _ => {}
                 }
-                seg = &seg[s_end..];
+                seg = &seg[range.end..];
             }
-            pos = payload_end;
+            pos = range.end;
             continue;
         }
-        pos = payload_end;
+        pos = range.end;
     }
 
     if !saw_ebml {
@@ -197,10 +214,8 @@ fn parse_info(
     while !input.is_empty() {
         let (id, il) = read_vint_id(input)?;
         let (sz_opt, sl) = read_vint_len(&input[il..])?;
-        let end = sz_opt
-            .map(|s| (il + sl + s).min(input.len()))
-            .unwrap_or(input.len());
-        let data = &input[il + sl..end];
+        let range = payload_range(il + sl, sz_opt, input.len(), "EBML Info")?;
+        let data = &input[range.clone()];
         if id == 0x002A_D7B1 {
             let v = read_uint(data);
             if v > 0 {
@@ -209,7 +224,7 @@ fn parse_info(
         } else if id == 0x4489 {
             *duration_ticks = read_float(data);
         }
-        input = &input[end..];
+        input = &input[range.end..];
     }
     Ok(())
 }
@@ -224,19 +239,17 @@ fn parse_tracks(
     while !input.is_empty() {
         let (id, il) = read_vint_id(input)?;
         let (sz_opt, sl) = read_vint_len(&input[il..])?;
-        let end = sz_opt
-            .map(|s| (il + sl + s).min(input.len()))
-            .unwrap_or(input.len());
+        let range = payload_range(il + sl, sz_opt, input.len(), "EBML Tracks")?;
         if id == 0xAE {
             parse_track_entry(
-                &input[il + sl..end],
+                &input[range.clone()],
                 video_track_num,
                 video_codec,
                 width,
                 height,
             )?;
         }
-        input = &input[end..];
+        input = &input[range.end..];
     }
     Ok(())
 }
@@ -256,10 +269,8 @@ fn parse_track_entry(
     while !input.is_empty() {
         let (id, il) = read_vint_id(input)?;
         let (sz_opt, sl) = read_vint_len(&input[il..])?;
-        let end = sz_opt
-            .map(|s| (il + sl + s).min(input.len()))
-            .unwrap_or(input.len());
-        let data = &input[il + sl..end];
+        let range = payload_range(il + sl, sz_opt, input.len(), "EBML TrackEntry")?;
+        let data = &input[range.clone()];
         match id {
             0xD7 => track_num = read_uint(data),
             0x83 => track_type = read_uint(data),
@@ -267,7 +278,7 @@ fn parse_track_entry(
             0xE0 => parse_video_settings(data, &mut w, &mut h)?,
             _ => {}
         }
-        input = &input[end..];
+        input = &input[range.end..];
     }
     if track_type == 1 && video_track_num.is_none() {
         *video_track_num = Some(track_num);
@@ -289,16 +300,14 @@ fn parse_video_settings(mut input: &[u8], w: &mut u32, h: &mut u32) -> Result<()
     while !input.is_empty() {
         let (id, il) = read_vint_id(input)?;
         let (sz_opt, sl) = read_vint_len(&input[il..])?;
-        let end = sz_opt
-            .map(|s| (il + sl + s).min(input.len()))
-            .unwrap_or(input.len());
-        let data = &input[il + sl..end];
+        let range = payload_range(il + sl, sz_opt, input.len(), "EBML Video")?;
+        let data = &input[range.clone()];
         if id == 0xB0 {
             *w = read_uint(data) as u32;
         } else if id == 0xBA {
             *h = read_uint(data) as u32;
         }
-        input = &input[end..];
+        input = &input[range.end..];
     }
     Ok(())
 }
@@ -321,10 +330,8 @@ fn parse_cluster(
     while !input.is_empty() {
         let (id, il) = read_vint_id(input)?;
         let (sz_opt, sl) = read_vint_len(&input[il..])?;
-        let end = sz_opt
-            .map(|s| (il + sl + s).min(input.len()))
-            .unwrap_or(input.len());
-        let data = &input[il + sl..end];
+        let range = payload_range(il + sl, sz_opt, input.len(), "EBML Cluster")?;
+        let data = &input[range.clone()];
         if id == 0xE7 {
             cluster_ts = read_uint(data);
         } else if id == 0xA3 || id == 0xA0 {
@@ -348,7 +355,7 @@ fn parse_cluster(
                 )?;
             }
         }
-        input = &input[end..];
+        input = &input[range.end..];
     }
     Ok(())
 }
@@ -357,13 +364,11 @@ fn extract_block_from_group(mut input: &[u8]) -> Result<Option<&[u8]>, MediaErro
     while !input.is_empty() {
         let (id, il) = read_vint_id(input)?;
         let (sz_opt, sl) = read_vint_len(&input[il..])?;
-        let end = sz_opt
-            .map(|s| (il + sl + s).min(input.len()))
-            .unwrap_or(input.len());
+        let range = payload_range(il + sl, sz_opt, input.len(), "EBML BlockGroup")?;
         if id == 0xA1 {
-            return Ok(Some(&input[il + sl..end]));
+            return Ok(Some(&input[range.clone()]));
         }
-        input = &input[end..];
+        input = &input[range.end..];
     }
     Ok(None)
 }
@@ -397,6 +402,8 @@ fn decode_simple_block_vp8(
     if pts_secs > *max_pts_secs {
         *max_pts_secs = pts_secs;
     }
+    // Matroska §6.2.3: flags bit 0x80 is the only keyframe signal. A VP8 interframe is a
+    // delta against a reference we do not keep, so it is skipped, never decoded.
     let keyframe = (flags & 0x80) != 0 || payload.first().is_some_and(|b| (b & 1) == 0);
     if keyframe {
         if frames.len() >= max_frames {
