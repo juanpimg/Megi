@@ -128,6 +128,13 @@ degrada son los presupuestos de tiempo y los avisos de recursos, no la estructur
   `https://archlinux.org/static/archlinux_common_style/archlogo.svg` → 200
   `image/svg+xml`, 10609 B). Además la fecha de la noticia se superpone al titular
   (`archweb.css:432-436 #news .timestamp { float: right; margin: -1.8em .5em 0 0 }`).
+
+  **Actualización (2026-12-01)**: el `url()` relativo ya se resuelve contra la hoja
+  que lo declara (`crates/render/src/pipeline/css_urls.rs`), no contra el documento.
+  Render release de `archlinux.org`: `background_images_loaded=1`,
+  `background_images_failed=0`, sin el aviso de formato desconocido. Regresión en
+  `crates/render/tests/external_css_url_tests.rs` y fixture
+  `tests/fixtures/render/external_css_url/`.
 - **jim_nielsen** (115 el → 63 cajas): el contenido está, pero solo se ven 3-4
   entradas y la lupa se monta sobre el borde inferior del campo de búsqueda;
   4 warnings de `virtual-time budget exhausted`.
@@ -194,6 +201,72 @@ una caja gris de 425×48 px (659 referencias), `adafruit` cajas negras,
 declara 4816 imágenes y solo se cargan 64 (`page references 4816 images; loading
 only the first 64 (cap)`), lo que en una tabla de 1511 filas deja la mayoría de
 los iconos fuera.
+
+#### 3bis. El tope elige por visibilidad, no por orden del DOM (2026-12-01)
+
+El recorte ya no corta por orden de aparición. Cuando `image_reference_bound(&document)
+> max_images`, el pipeline hace **un único layout provisional** (sin tamaños de
+imagen: `replaced_sizes: None`) y ordena los candidatos por la distancia entre su
+caja y el viewport —primero los que lo intersectan, luego los más cercanos— con el
+índice en el documento como desempate final. Es el criterio con el que un navegador
+decide qué `loading="lazy"` baja ([WHATWG HTML §4.8.4.3.6](https://html.spec.whatwg.org/multipage/images.html#distance-from-the-viewport),
+distancia desde el viewport) sobre la geometría de [CSS 2.2 §9.9](https://www.w3.org/TR/CSS22/visudet.html#containing-block-details).
+La clave de orden termina en el índice del documento, así que el conjunto cargado es
+**determinista** para un documento y un viewport dados, y sigue acotado por
+`max_images` / `max_inline_svgs` (recuento de peticiones) y por
+`max_total_image_bytes` / `max_total_decoded_pixels` (memoria); ningún presupuesto
+sube.
+
+Código: `crates/render/src/images/priority.rs` (`rank`, `laid_out_rects`),
+`crates/render/src/images/sources.rs` (`collect_responsive_image_sources_for_viewport`,
+`image_reference_bound`), `crates/render/src/pipeline/resources.rs` (layout
+provisional) y `crates/render/src/images/load.rs` (aviso
+`page references N images; loading only the M nearest to the viewport (cap)`).
+Tests: `crates/render/tests/image_priority_tests.rs` (mantiene la visible y descarta
+las de `top:2000px`; raster idéntico en dos pasadas; página que cabe en el
+presupuesto carga las 3) y las 5 pruebas unitarias de `priority.rs`.
+
+Medición 1024×768, mismo host, binario release del 2026-12-01 (`before` = `main`
+`0f268c0`, `after` = este cambio), una pasada de cada uno sobre el mismo contenido:
+
+| sitio | imágenes | capped | bytes | cajas | md5 antes | md5 después | px placeholder |
+|---|---|---|---|---|---|---|---|
+| `daringfireball` | 5 | 0 | 600970 | 2338 | `994ede509988a11394cf468486ee9257` | idéntico | 20400 |
+| `iana_tld` | 64 | 4752 | 37384 | 18036 | `73b7363f4b689cf803756e36318214f9` | idéntico | 11 |
+| `adafruit` | 31 | 0 | 1298762 | 3566 | varía por petición | varía por petición | 54–70 |
+| `wikipedia` (Main Page) | 23 | 0 | 306548 | 1900 | `beb4db38d2687aba93e9df60bacafb58` | idéntico | 15 |
+| `wikimedia` | 16 | 0 | 191231 | 80 | `13e10d7ddb0c7fcc4095c3e21616ae35` | idéntico | 0 |
+
+Lectura honesta de la tabla:
+
+- **En los tres sitios exigidos el tope no ocultaba nada visible a 1024×768.** Con
+  el criterio nuevo el PNG sale byte a byte idéntico (md5 igual) porque en `iana_tld`
+  los 64 iconos más cercanos al viewport *son* los 64 primeros del DOM (tabla en
+  orden) y porque el resto de la tabla no se pinta. La ganancia se prueba con el
+  fixture, no con estos PNG; lo que sí se prueba aquí es que no hay regresión visual
+  y que ningún presupuesto cambió.
+- `adafruit` cambia de md5 entre **dos pasadas del mismo binario** (rotador de
+  producto: `images_loaded` y `element_count` también bailan), así que su fila no
+  atribuye nada a este cambio.
+- La caja gris de 425×48 px de `daringfireball` **no es un recorte de imágenes**: la
+  página declara 5 `<img>` y carga 5 (`images_capped=0`); la caja está en
+  (374, 409) y su ancho es el 66 % del contenedor de
+  `<input name="q" type="text" style="margin-right: 8px; width: 66%;">`. Es un
+  control de formulario pintado por la ruta de *replaced elements*
+  (`crates/paint/src/painter/images.rs` emite `DisplayItem::SolidColor` con
+  `IMAGE_PLACEHOLDER` cuando no encuentra bitmap). El defecto 3 estaba mal
+  atribuido en esa fila; el arreglo real es del pintor, no del tope.
+- `iana_tld` sí gasta el presupuesto (4752 referencias descartadas) pero sus iconos
+  recortados **no son visibles**: la tabla queda `visibility: hidden` porque
+  DataTables lanza (defecto 5). Cargar los 4816 costaría ≈2,9 MB y ≈10 s
+  (2,2 ms de rasterizado SVG por icono medidos), así que subir `DEFAULT_MAX_IMAGES`
+  «a ojo» sería pagar latencia por píxeles que nadie ve; el tope de recuento es una
+  cota de peticiones/CPU, no de memoria.
+- Coste del criterio: el layout provisional solo se paga cuando el tope muerde. En
+  `iana_tld` `timings_us.images` pasa de 151930 a 642658 (+490 ms de un render de
+  ≈5 s, 27961 elementos); en `daringfireball`, `wikipedia` y `wikimedia` el
+  presupuesto no se agota, no hay layout provisional y solo cambia el ruido de
+  medida del host.
 
 ### 4. Fuentes web: una petición por cara, en serie, con tope de 8 MiB
 

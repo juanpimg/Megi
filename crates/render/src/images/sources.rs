@@ -1,7 +1,11 @@
 //! DOM traversal that resolves the chosen `<img>`/`<picture>` source URLs.
 
-use megi_core::{Document, ElementData, NodeId};
+use std::collections::HashMap;
 
+use megi_core::{Document, ElementData, NodeId};
+use megi_layout::Rect;
+
+use super::priority;
 use super::selection::{is_supported_image_mime, select_image_candidate};
 use super::types::DEFAULT_MAX_IMAGES;
 use crate::inline_svg::{DEFAULT_MAX_INLINE_SVGS, INLINE_SVG_MARKER};
@@ -103,9 +107,10 @@ pub fn collect_responsive_image_sources(
 
 /// Sources selected within their budgets plus the counts of references dropped by them.
 pub struct CollectedImageSources {
-    /// Real page `<img>` sources and synthetic inline-SVG replacement `<img>` sources, merged
-    /// in tree order. Synthetic replacements keep their position so byte/pixel budgets apply
-    /// in document order.
+    /// Real page `<img>` sources and synthetic inline-SVG replacement `<img>` sources, in
+    /// the order they must be loaded: nearest to the viewport first when the caller supplied
+    /// a layout, document order otherwise. Byte and decoded-pixel budgets are consumed in
+    /// this order, so an exhausted budget also costs the images farthest from the reader.
     pub sources: Vec<(NodeId, String, f32)>,
     /// Real page `<img>` references dropped by the `max_images` budget.
     pub discarded: usize,
@@ -117,12 +122,55 @@ pub struct CollectedImageSources {
     pub synthetic_discarded: usize,
 }
 
+/// An `<img>` element that resolves to a loadable source, remembered until the budget
+/// decides whether it is kept. The URL is deliberately not stored: resolving it again for
+/// the handful of kept candidates costs less than keeping every URL of an image-heavy page.
+struct ImageCandidate {
+    node: NodeId,
+    /// Position in document order; the final tie-break of the visibility ranking.
+    doc_index: u32,
+    /// Synthetic inline-SVG replacement: charged to `max_inline_svgs`, not `max_images`.
+    synthetic: bool,
+}
+
 /// Whether an `<img>` element is the synthetic replacement for an inline `<svg>`.
 ///
 /// Requires both the marker the inline-SVG pass sets and the SVG data-URL shape, so page
 /// authors cannot spoof the marker on a real image to escape the `max_images` budget (#2250).
 fn is_inline_svg_replacement(element: &ElementData, src: &str) -> bool {
     element.get_attribute(INLINE_SVG_MARKER).is_some() && src.starts_with(INLINE_SVG_DATA_PREFIX)
+}
+
+/// Upper bound of the image references a document can load.
+///
+/// Counts `<img>` elements that declare `src`/`srcset` or that sit inside a `<picture>`
+/// (their `<source>` supplies the URL). Every reference the resolver can return is declared
+/// in one of those places, so a document whose bound fits the budget cannot lose an image.
+/// Callers use it to skip the geometry pass the ranking needs when nothing is going to be
+/// dropped. Iterative and allocation-free.
+pub fn image_reference_bound(document: &Document) -> usize {
+    let mut count = 0;
+    let mut stack = vec![document.root()];
+    while let Some(node_id) = stack.pop() {
+        if let Some(element) = document.node(node_id).as_element()
+            && element.local_name.eq_ignore_ascii_case("img")
+            && (element.get_attribute("src").is_some()
+                || element.get_attribute("srcset").is_some()
+                || document
+                    .node(node_id)
+                    .parent
+                    .and_then(|parent| document.node(parent).as_element())
+                    .is_some_and(|parent| parent.local_name.eq_ignore_ascii_case("picture")))
+        {
+            count += 1;
+        }
+        // Push children reversed so the stack pops them in document order.
+        let children: Vec<NodeId> = document.children(node_id).collect();
+        for child in children.into_iter().rev() {
+            stack.push(child);
+        }
+    }
+    count
 }
 
 /// Like [`collect_responsive_image_sources`], but bounded by the caller's configured
@@ -138,37 +186,140 @@ pub fn collect_responsive_image_sources_with_limit(
     max_images: usize,
     max_inline_svgs: usize,
 ) -> CollectedImageSources {
+    let candidates = collect_image_candidates(document, media, dpr);
+    select_image_sources(
+        document,
+        media,
+        dpr,
+        &candidates,
+        None,
+        Rect::ZERO,
+        max_images,
+        max_inline_svgs,
+    )
+}
+
+/// Like [`collect_responsive_image_sources_with_limit`], but spends the budget on the
+/// images nearest to the reader instead of the ones closest to the top of the document.
+///
+/// `layout` is the box tree used to locate each `<img>` (a provisional layout, computed
+/// before any image is fetched); `None` keeps document order, which is what a caller with
+/// no geometry can do. The selection stays deterministic for a given document, layout and
+/// viewport, and never exceeds the budgets.
+#[allow(clippy::too_many_arguments)]
+pub fn collect_responsive_image_sources_for_viewport(
+    document: &Document,
+    media: &megi_css::MediaContext,
+    dpr: f32,
+    layout: Option<&megi_layout::LayoutBox>,
+    viewport: Rect,
+    max_images: usize,
+    max_inline_svgs: usize,
+) -> CollectedImageSources {
+    let candidates = collect_image_candidates(document, media, dpr);
+    let rects = layout.map(|root| {
+        let wanted = candidates.iter().map(|candidate| candidate.node).collect();
+        priority::laid_out_rects(root, &wanted)
+    });
+    select_image_sources(
+        document,
+        media,
+        dpr,
+        &candidates,
+        rects.as_ref(),
+        viewport,
+        max_images,
+        max_inline_svgs,
+    )
+}
+
+/// Walks the document in tree order and remembers every `<img>` that resolves to a source.
+fn collect_image_candidates(
+    document: &Document,
+    media: &megi_css::MediaContext,
+    dpr: f32,
+) -> Vec<ImageCandidate> {
+    let mut candidates = Vec::new();
+    let mut stack = vec![document.root()];
+    while let Some(node_id) = stack.pop() {
+        let node = document.node(node_id);
+        if let Some(element) = node.as_element()
+            && element.local_name.eq_ignore_ascii_case("img")
+            && let Some((src, _)) = resolve_element_image_source(document, node_id, media, dpr)
+        {
+            candidates.push(ImageCandidate {
+                node: node_id,
+                doc_index: candidates.len() as u32,
+                synthetic: is_inline_svg_replacement(element, &src),
+            });
+        }
+        // Push children reversed so the stack pops them in document order.
+        let children: Vec<NodeId> = document.children(node_id).collect();
+        for child in children.into_iter().rev() {
+            stack.push(child);
+        }
+    }
+    candidates
+}
+
+/// Keeps the candidates the budgets allow, resolving the URLs of the survivors.
+///
+/// With `rects` the survivors are the ones nearest to `viewport`; without it they are the
+/// first ones in document order. Both paths agree on the budgets and on what counts as a
+/// discarded reference.
+#[allow(clippy::too_many_arguments)]
+fn select_image_sources(
+    document: &Document,
+    media: &megi_css::MediaContext,
+    dpr: f32,
+    candidates: &[ImageCandidate],
+    rects: Option<&HashMap<NodeId, Rect>>,
+    viewport: Rect,
+    max_images: usize,
+    max_inline_svgs: usize,
+) -> CollectedImageSources {
+    let mut ranked: Vec<(priority::RankKey, usize)> = candidates
+        .iter()
+        .enumerate()
+        .map(|(index, candidate)| {
+            let rect = rects.and_then(|rects| rects.get(&candidate.node).copied());
+            (priority::rank(candidate.doc_index, rect, viewport), index)
+        })
+        .collect();
+    // `RankKey` ends in the document index, so no two entries compare equal and the
+    // unstable sort is still a deterministic total order.
+    ranked.sort_unstable_by_key(|(key, _)| *key);
+
     let mut collected = CollectedImageSources {
         sources: Vec::new(),
         discarded: 0,
         synthetic: 0,
         synthetic_discarded: 0,
     };
-    let mut stack = vec![document.root()];
-    while let Some(node_id) = stack.pop() {
-        let node = document.node(node_id);
-        if let Some(element) = node.as_element()
-            && element.local_name.eq_ignore_ascii_case("img")
-            && let Some((src, density)) =
-                resolve_element_image_source(document, node_id, media, dpr)
-        {
-            if is_inline_svg_replacement(element, &src) {
-                if collected.synthetic < max_inline_svgs {
-                    collected.synthetic += 1;
-                    collected.sources.push((node_id, src, density));
-                } else {
-                    collected.synthetic_discarded += 1;
-                }
-            } else if collected.sources.len() - collected.synthetic < max_images {
-                collected.sources.push((node_id, src, density));
-            } else {
-                collected.discarded += 1;
+    let mut real = 0usize;
+    let mut synthetic = 0usize;
+    for (_, index) in ranked {
+        let candidate = &candidates[index];
+        if candidate.synthetic {
+            if synthetic == max_inline_svgs {
+                collected.synthetic_discarded += 1;
+                continue;
             }
+            synthetic += 1;
+        } else {
+            if real == max_images {
+                collected.discarded += 1;
+                continue;
+            }
+            real += 1;
         }
-        // Push children reversed so the stack pops them in document order.
-        let children: Vec<NodeId> = document.children(node_id).collect();
-        for child in children.into_iter().rev() {
-            stack.push(child);
+        if let Some((src, density)) =
+            resolve_element_image_source(document, candidate.node, media, dpr)
+        {
+            if candidate.synthetic {
+                collected.synthetic += 1;
+            }
+            collected.sources.push((candidate.node, src, density));
         }
     }
     collected

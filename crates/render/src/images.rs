@@ -15,6 +15,11 @@
 //! - Defensive caps, configurable through [`crate::RenderOptions`]:
 //!   [`DEFAULT_MAX_IMAGES`] images, [`DEFAULT_MAX_IMAGE_BYTES`] per image and
 //!   [`DEFAULT_MAX_TOTAL_IMAGE_BYTES`] of downloaded image bytes per page.
+//! - When the image budget has to drop references, it keeps the ones nearest to the
+//!   viewport rather than the first ones in document order (WHATWG HTML §4.8.4.3.6,
+//!   CSS 2.2 §9.9): the placeholders a reader sees are then the ones farthest from the
+//!   reader's eye, and the loaded set stays deterministic for a given document and
+//!   viewport.
 //! - Remote images require network access: under `--no-network`, `http(s)`
 //!   images are skipped with a warning (offline tests use `file:`/`data:`).
 //!
@@ -23,6 +28,7 @@
 //! (`layout_document_with_measurer_and_replaced_sizes`), respectively.
 
 mod load;
+mod priority;
 mod selection;
 mod sources;
 #[cfg(test)]
@@ -34,8 +40,9 @@ pub use selection::{
     is_supported_image_mime, parse_srcset, resolve_sizes, sanitize_dpr, select_image_candidate,
 };
 pub use sources::{
-    collect_image_sources, collect_responsive_image_sources, resolve_element_image_source,
-    resolve_img_source,
+    collect_image_sources, collect_responsive_image_sources,
+    collect_responsive_image_sources_for_viewport, image_reference_bound,
+    resolve_element_image_source, resolve_img_source,
 };
 pub use types::{
     DEFAULT_MAX_IMAGE_BYTES, DEFAULT_MAX_IMAGES, DEFAULT_MAX_TOTAL_DECODED_PIXELS,

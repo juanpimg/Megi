@@ -167,7 +167,10 @@ fn finish_render(
         fonts_time,
         images_time,
         backgrounds_time,
-        loaded_webfonts,
+        fonts_loaded,
+        fonts_failed,
+        font_bytes,
+        measurer,
         loaded_images,
         loaded_backgrounds,
     } = resources;
@@ -175,8 +178,7 @@ fn finish_render(
     let layout_start = Instant::now();
     // Mix font identities (not just the count) so a caller-shared cache cannot reuse
     // metrics computed with a different font file (#1218).
-    let font_digest = loaded_webfonts.database.identity_digest();
-    let measurer = megi_layout::FontTextMeasurer::from_database(loaded_webfonts.database);
+    let font_digest = measurer.database().identity_digest();
     let viewport = megi_layout::Rect::new(
         0.0,
         0.0,
@@ -363,9 +365,9 @@ fn finish_render(
             svgs_rendered: loaded_images.svgs_rendered + loaded_backgrounds.svgs_rendered,
             inline_svgs: inline_svg_report.replaced,
             inline_svgs_capped: inline_svg_report.skipped,
-            fonts_loaded: loaded_webfonts.loaded,
-            fonts_failed: loaded_webfonts.failed,
-            font_bytes: loaded_webfonts.bytes,
+            fonts_loaded,
+            fonts_failed,
+            font_bytes,
             scripts_executed,
             scripts_failed,
             script_bytes,

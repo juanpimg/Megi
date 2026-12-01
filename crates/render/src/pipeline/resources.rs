@@ -156,8 +156,39 @@ pub(crate) fn run_resource_stage<'a>(
         &mut warnings,
     );
     let fonts_time = fonts_start.elapsed();
+    // The font database is not `Clone` and the measurer owns it, so it is built exactly once
+    // here and shared by the provisional layout (image-budget ranking) and the final layout.
+    let webfonts::LoadedWebFonts {
+        database: font_database,
+        loaded: fonts_loaded,
+        failed: fonts_failed,
+        bytes: font_bytes,
+    } = loaded_webfonts;
+    let measurer = megi_layout::FontTextMeasurer::from_database(font_database);
 
     let images_start = Instant::now();
+    // Spending the image budget by visibility needs the geometry of every `<img>`, which only
+    // exists after layout. When the budget is going to drop something, lay the document out
+    // once with the intrinsic sizes still unknown (`replaced_sizes: None`) and rank the
+    // candidates by their distance to the viewport; a page that fits its budget pays nothing.
+    let viewport = megi_layout::Rect::new(
+        0.0,
+        0.0,
+        options.viewport.width as f32,
+        options.viewport.height as f32,
+    );
+    let provisional_layout = if images::image_reference_bound(&document) > options.max_images {
+        megi_layout::layout_document_with_measurer_and_pseudos(
+            &document,
+            &styles,
+            &pseudo_styles,
+            viewport,
+            &measurer,
+            None,
+        )
+    } else {
+        None
+    };
     // The canvas blit loop (js feature) mutates this; harmless in a JS-free build.
     #[cfg_attr(not(feature = "js"), allow(unused_mut))]
     let mut loaded_images = images::load_images_with_context(
@@ -166,6 +197,8 @@ pub(crate) fn run_resource_stage<'a>(
         &mut loader,
         options.no_network,
         &media_context,
+        provisional_layout.as_ref(),
+        viewport,
         ImageLimits {
             max_images: options.max_images,
             max_inline_svgs: options.max_inline_svgs,
@@ -178,6 +211,8 @@ pub(crate) fn run_resource_stage<'a>(
         csp.as_ref(),
         &mut warnings,
     );
+    // The provisional box tree is only needed to rank; the final layout rebuilds it.
+    drop(provisional_layout);
     let images_time = images_start.elapsed();
 
     // Blit script-painted canvas surfaces into the replaced-element image store (#1545). They
@@ -274,7 +309,10 @@ pub(crate) fn run_resource_stage<'a>(
             fonts_time,
             images_time,
             backgrounds_time,
-            loaded_webfonts,
+            fonts_loaded,
+            fonts_failed,
+            font_bytes,
+            measurer,
             loaded_images,
             loaded_backgrounds,
         },
