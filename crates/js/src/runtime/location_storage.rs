@@ -1,38 +1,41 @@
 use super::*;
 
+use crate::runtime::url;
+
+/// `Location`'s view of `url`, split as
+/// `(protocol, origin, host, pathname, "search\u{1f}hash")`.
+///
+/// The parsing itself is the shared WHATWG URL §4.4 parser of
+/// [`crate::runtime::url`], the same one `HTMLHyperlinkElementUtils` uses, so
+/// `location.protocol` and `a.protocol` can never disagree. The five-part tuple
+/// is kept because the eight `location_*_get` accessors below destructure it.
 pub(crate) fn url_parts(url: &str) -> (String, String, String, String, String) {
-    let (scheme, rest) = url.split_once("://").unwrap_or(("", url));
-    let protocol = if scheme.is_empty() {
-        String::new()
-    } else {
-        format!("{scheme}:")
+    let Some(parsed) = url::parse(url, None) else {
+        // An unparsable document URL (the empty string) answers "" everywhere,
+        // which is what a fresh runtime with no document base should expose.
+        return (
+            String::new(),
+            String::new(),
+            String::new(),
+            String::new(),
+            "\u{1f}".to_string(),
+        );
     };
-    let (authority, tail) = rest.split_once('/').unwrap_or((rest, ""));
-    let origin = if scheme.is_empty() {
-        String::new()
-    } else {
-        format!("{scheme}://{authority}")
-    };
-    let (path_query, hash) = tail.split_once('#').unwrap_or((tail, ""));
-    let pathname = if scheme.is_empty() && rest.starts_with('/') {
-        rest.split(['?', '#']).next().unwrap_or("").to_string()
-    } else {
-        format!("/{}", path_query.split('?').next().unwrap_or(""))
-    };
-    let search = path_query
-        .split_once('?')
-        .map(|(_, query)| format!("?{query}"))
+    let search = parsed
+        .query
+        .as_ref()
+        .map(|query| format!("?{query}"))
         .unwrap_or_default();
-    let hash = if hash.is_empty() {
-        String::new()
-    } else {
-        format!("#{hash}")
-    };
+    let hash = parsed
+        .fragment
+        .as_ref()
+        .map(|fragment| format!("#{fragment}"))
+        .unwrap_or_default();
     (
-        protocol,
-        origin,
-        authority.to_string(),
-        pathname,
+        parsed.protocol(),
+        parsed.origin(),
+        parsed.host(),
+        parsed.pathname(),
         format!("{search}\u{1f}{hash}"),
     )
 }
@@ -79,14 +82,18 @@ pub(crate) fn location_host_get(
 ) -> JsResult<JsValue> {
     Ok(JsValue::from(js_string!(current_location(c)?.2)))
 }
-/// `location.hostname` — the host without the port (#2245).
+/// `location.hostname` — the host without the port (#2245). The split lives in
+/// the URL parser so `[::1]:8080` keeps its brackets instead of losing `::1`.
 pub(crate) fn location_hostname_get(
     _t: &JsValue,
     _a: &[JsValue],
     c: &mut Context,
 ) -> JsResult<JsValue> {
-    let host = current_location(c)?.2;
-    let hostname = host.split(':').next().unwrap_or(&host);
+    let url = with_context_host(c, |host| host.url.clone())
+        .ok_or_else(|| js_error("no active JavaScript host"))?;
+    let hostname = url::parse(&url, None)
+        .map(|parsed| parsed.hostname)
+        .unwrap_or_default();
     Ok(JsValue::from(js_string!(hostname)))
 }
 pub(crate) fn location_pathname_get(
