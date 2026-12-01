@@ -25,12 +25,12 @@
     "crates/js/src/runtime/api/core.rs:40": "allow_eval: Rc::clone(&allow_eval),",
     "crates/js/src/runtime/api/core.rs:48": "Rc::new(RefCell::new(Host::new(document, url))),",
     "crates/js/src/runtime/frames/runtime_impl.rs:91": ".and_then(|slot| slot.as_ref().map(Rc::clone));",
-    "crates/js/src/runtime/tla/loader.rs:39": "self: Rc<Self>,",
-    "crates/js/src/runtime/tla/loader.rs:121": "self: Rc<Self>,",
     "crates/js/src/runtime.rs:146": "allow_eval: Rc<std::cell::Cell<bool>>,",
     "crates/js/src/runtime.rs:192": "allow_eval: Rc<std::cell::Cell<bool>>,",
     "crates/js/src/host/state.rs:164": "pub frames: Vec<Option<Rc<RefCell<crate::runtime::IframeState>>>>,",
-    "crates/js/src/host.rs:58": "Rc::new(RefCell::new(Host::new("
+    "crates/js/src/host.rs:58": "Rc::new(RefCell::new(Host::new(",
+    "crates/js/src/runtime/tla/loader.rs:44": "self: Rc<Self>,",
+    "crates/js/src/runtime/tla/loader.rs:125": "self: Rc<Self>,"
   },
   "edges": {
     "core": [],
