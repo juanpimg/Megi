@@ -87,6 +87,17 @@ pub(super) fn input_control_text(doc: &Document, input_id: NodeId) -> Option<Str
     } else {
         type_attribute.as_str()
     };
+    // HTML §4.10.5.1: submit/reset inputs paint their value as the label, with
+    // "Submit"/"Reset" as the defaults; button labels come from `value` only (#2247).
+    if matches!(type_, "submit" | "reset" | "button") {
+        let label = match element.get_attribute("value") {
+            Some(value) => value,
+            None if type_ == "submit" => "Submit",
+            None if type_ == "reset" => "Reset",
+            None => return None,
+        };
+        return (!label.is_empty()).then(|| format!("{VALUE_MARKER}{label}"));
+    }
     if !matches!(type_, "text" | "search" | "email" | "password") {
         return None;
     }

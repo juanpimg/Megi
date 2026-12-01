@@ -72,7 +72,6 @@ fn select_label_stays_unmarked_and_unrelated_controls_generate_no_text() {
         "<select id='s'><option selected>Alpha</option></select>\
          <input id='n' type='number' value='42'>\
          <input id='c' type='checkbox' value='yes'>\
-         <input id='b' type='submit' value='Go'>\
          <input id='e' type='text'>",
     );
     assert_eq!(generated_text(&out, "select").as_deref(), Some("Alpha"));
@@ -93,7 +92,7 @@ fn select_label_stays_unmarked_and_unrelated_controls_generate_no_text() {
                 if out.document.node(id).as_element().is_some_and(|el| el.local_name == "input"))
         })
         .collect();
-    assert_eq!(inputs.len(), 4, "four input boxes in the tree");
+    assert_eq!(inputs.len(), 3, "three input boxes in the tree");
     for box_ in inputs {
         let BoxType::Replaced(id) = box_.box_type else {
             unreachable!()
@@ -106,4 +105,74 @@ fn select_label_stays_unmarked_and_unrelated_controls_generate_no_text() {
             box_.children
         );
     }
+}
+
+/// Walks the tree for the replaced input whose element has `id`.
+fn replaced_input_by_id<'a>(
+    node: &'a LayoutBox,
+    id: &str,
+    out: &RenderOutput,
+) -> Option<&'a LayoutBox> {
+    if let BoxType::Replaced(node_id) = node.box_type
+        && out
+            .document
+            .node(node_id)
+            .as_element()
+            .is_some_and(|el| el.local_name == "input" && el.get_attribute("id") == Some(id))
+    {
+        return Some(node);
+    }
+    node.children
+        .iter()
+        .find_map(|child| replaced_input_by_id(child, id, out))
+}
+
+fn input_label(out: &RenderOutput, id: &str) -> Option<String> {
+    let box_ = replaced_input_by_id(&out.layout, id, out)?;
+    match box_.children.first().map(|child| &child.box_type) {
+        Some(BoxType::TextNode(text)) => Some(text.clone()),
+        _ => None,
+    }
+}
+
+// #2247: submit/reset/button inputs must paint their label from `value` (HTML
+// §4.10.5.1); Google's search buttons were blank grey rectangles.
+#[test]
+fn submit_reset_and_button_inputs_paint_their_label() {
+    let out = render(
+        "<input id='s' type='submit' value='Buscar con Google'>\
+         <input id='r' type='reset' value='Clear'>\
+         <input id='b' type='button' value='Click'>\
+         <input id='d' type='submit'>\
+         <input id='n' type='number' value='42'>",
+    );
+    let mark = '\u{E000}';
+    assert_eq!(
+        input_label(&out, "s").as_deref(),
+        Some(&format!("{mark}Buscar con Google")[..])
+    );
+    assert_eq!(
+        input_label(&out, "r").as_deref(),
+        Some(&format!("{mark}Clear")[..])
+    );
+    assert_eq!(
+        input_label(&out, "b").as_deref(),
+        Some(&format!("{mark}Click")[..])
+    );
+    assert_eq!(
+        input_label(&out, "d").as_deref(),
+        Some(&format!("{mark}Submit")[..])
+    );
+    assert_eq!(
+        input_label(&out, "n"),
+        None,
+        "number keeps no generated label"
+    );
+    // The intrinsic width must fit the label (8px/char), otherwise the text clips.
+    let submit = replaced_input_by_id(&out.layout, "s", &out).expect("submit box");
+    assert!(
+        submit.dimensions.content.width >= 17.0 * 8.0,
+        "submit width must fit its label, got {}",
+        submit.dimensions.content.width
+    );
 }
