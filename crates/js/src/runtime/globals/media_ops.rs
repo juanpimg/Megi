@@ -43,6 +43,7 @@ pub(super) fn install_media(context: &mut Context) -> Result<(), JsError> {
                         target_secs,
                         now_ms,
                     },
+                    MediaAction::SeekComplete => MediaCommand::SeekComplete,
                     MediaAction::SetVolume(v) => MediaCommand::SetVolume(v),
                     MediaAction::SetMuted(b) => MediaCommand::SetMuted(b),
                     MediaAction::SetPlaybackRate(r) => MediaCommand::SetPlaybackRate(r),

@@ -154,6 +154,9 @@ fn media_playback_seeking_events_and_virtual_clock() {
         .expect("seek and pause");
     assert!(tail_s.contains("\"tAfterSeek\":2.5"), "{tail_s}");
     assert!(tail_s.contains("\"pausedAfter\":true"), "{tail_s}");
+    // WHATWG HTML §4.8.11.7: the seek completes in a task, so `seeked` is queued, not fired
+    // inside the `currentTime` setter.
+    rt.run_microtasks().expect("microtasks");
 
     let _ = rt.run_until(base + 4000);
     let end_s = rt

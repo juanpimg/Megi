@@ -10,6 +10,7 @@ pub(crate) enum MediaAction {
     Play,
     Pause,
     Seek(f64),
+    SeekComplete,
     SetVolume(f64),
     SetMuted(bool),
     SetPlaybackRate(f64),

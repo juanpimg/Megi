@@ -101,10 +101,17 @@
     set: function (v) {
       var n = Number(v);
       if (!Number.isFinite(n)) throw new TypeError('Failed to set currentTime: non-finite value');
-      fireSimple(this, 'seeking');
       global.__megi_media_seek.call(this, n);
-      fireSimple(this, 'seeked');
-      fireSimple(this, 'timeupdate');
+      // WHATWG HTML §4.8.11.7: `seeking` becomes true with the request, and the seek completes
+      // in a later task, so `timeupdate` and `seeked` are queued instead of being fired inside
+      // the same tick as the assignment (a synchronous `seeked` cannot be observed as a seek).
+      fireSimple(this, 'seeking');
+      var el = this;
+      queueMicrotask(function () {
+        global.__megi_media_seeked.call(el);
+        fireSimple(el, 'timeupdate');
+        fireSimple(el, 'seeked');
+      });
     },
     enumerable: true,
     configurable: true,

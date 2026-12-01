@@ -42,6 +42,7 @@ pub(crate) enum MediaCommand {
     Play { now_ms: u64, has_loop_attr: bool },
     Pause { now_ms: u64 },
     Seek { target_secs: f64, now_ms: u64 },
+    SeekComplete,
     SetVolume(f64),
     SetMuted(bool),
     SetPlaybackRate(f64),
@@ -142,7 +143,9 @@ impl MediaStore {
                 };
                 entry.ended =
                     duration > 0.0 && entry.current_time >= duration && !entry.loop_enabled;
-                entry.seeking = false;
+                // WHATWG HTML §4.8.11.7: `seeking` stays true until the seek completes, which
+                // the caller reports asynchronously through `SeekComplete`.
+                entry.seeking = true;
                 if entry.ended {
                     // Seeking to the end finishes playback: `ended` and `paused` must agree,
                     // exactly like the natural end-of-stream path in `advance_entry`.
@@ -175,10 +178,15 @@ impl MediaStore {
                 entry.loop_enabled = enabled;
                 Ok(false)
             }
+            MediaCommand::SeekComplete => {
+                entry.seeking = false;
+                Ok(false)
+            }
             MediaCommand::ResetSource => {
                 entry.current_time = 0.0;
                 entry.paused = true;
                 entry.ended = false;
+                entry.seeking = false;
                 entry.last_clock_ms = None;
                 entry.error_code = 0;
                 Ok(false)

@@ -156,6 +156,15 @@ fn media_seek(this: &JsValue, args: &[JsValue], context: &mut Context) -> JsResu
     Ok(JsValue::undefined())
 }
 
+fn media_seek_complete(
+    this: &JsValue,
+    _args: &[JsValue],
+    context: &mut Context,
+) -> JsResult<JsValue> {
+    let _ = run_action(this, context, MediaAction::SeekComplete)?;
+    Ok(JsValue::undefined())
+}
+
 fn media_set_num(this: &JsValue, args: &[JsValue], context: &mut Context) -> JsResult<JsValue> {
     let key = args
         .first()
@@ -227,6 +236,7 @@ pub(crate) fn install_js(context: &mut Context) -> Result<(), String> {
     install_hook(context, "__megi_media_play", media_play)?;
     install_hook(context, "__megi_media_pause", media_pause)?;
     install_hook(context, "__megi_media_seek", media_seek)?;
+    install_hook(context, "__megi_media_seeked", media_seek_complete)?;
     install_hook(context, "__megi_media_set_num", media_set_num)?;
     install_hook(context, "__megi_media_set_bool", media_set_bool)?;
     install_hook(context, "__megi_media_reset", media_reset)?;
