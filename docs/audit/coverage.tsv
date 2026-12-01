@@ -198,15 +198,15 @@ crates/browser/src/window/commands/downloads.rs	63	src	F2	deslop-window	2026-11-
 crates/browser/src/window/commands/mod.rs	414	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
 crates/browser/src/window/commands/save_as.rs	271	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
 crates/browser/src/window/desktop.rs	63	src	F2	jp	2026-11-25	covered	#2290	Phase 1b rail wiring: read modified sections
-crates/browser/src/window/events.rs	431	src	F2	lead	2026-11-26	covered	HERO-CTA-WIKI-HEADER-MERGE	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
+crates/browser/src/window/events.rs	434	src	F2	lead	2026-11-26	covered	HERO-CTA-WIKI-HEADER-MERGE	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
 crates/browser/src/window/frame/apply.rs	167	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
 crates/browser/src/window/frame/favicons.rs	75	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
 crates/browser/src/window/frame/mod.rs	376	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
 crates/browser/src/window/frontend.rs	269	src	F2	lead	2026-11-26	covered	HERO-CTA-WIKI-HEADER-MERGE	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
-crates/browser/src/window/host.rs	154	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
+crates/browser/src/window/host.rs	190	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
 crates/browser/src/window/interaction/form_controls.rs	431	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
 crates/browser/src/window/interaction/input.rs	490	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
-crates/browser/src/window/interaction/keyboard.rs	499	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
+crates/browser/src/window/interaction/keyboard.rs	485	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
 crates/browser/src/window/interaction/mod.rs	9	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
 crates/browser/src/window/interaction/shell_input.rs	80	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
 crates/browser/src/window/pipeline.rs	420	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
@@ -216,7 +216,7 @@ crates/browser/src/window/settings/rail_state.rs	117	src	F2	lead	2026-11-25	cove
 crates/browser/src/window/shortcuts.rs	250	src	F2	jp	2026-11-25	covered	#2290	Phase 0 centralised shell shortcut registry; parity tests
 crates/browser/src/window/state.rs	347	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
 crates/browser/src/window/tests/chrome_mode.rs	128	src	F2	lead	2026-11-26	covered	HERO-CTA-WIKI-HEADER-MERGE	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
-crates/browser/src/window/tests/mod.rs	484	src	F2	integration	2026-11-25	covered	#2295	read after rebase
+crates/browser/src/window/tests/mod.rs	489	src	F2	integration	2026-11-25	covered	#2295	read after rebase
 crates/browser/src/window/tests/rail.rs	138	src	F2	lead	2026-11-26	covered	HERO-CTA-WIKI-HEADER-MERGE	Read merge bdda7be8 diff: chrome refresh, CLI flags, DPR, fonts, flex/CSS, IFC, painting reconciled
 crates/browser/src/window/types.rs	138	src	F2	deslop-window	2026-11-30	covered	DESLOP-WINDOW-CYCLES	authored and read by deslop-window in the window layering refactor; row transferred by lead during integration
 crates/browser/src/worker.rs	53	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
