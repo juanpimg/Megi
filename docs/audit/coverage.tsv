@@ -11,7 +11,7 @@ path	lines	category	phase	auditor	date	status	findings	notes
 .github/labeler.yml	55	ci	F3	waveF3	2026-11-17	covered	#1391-#1403,#1478-#1487	
 .github/requirements-docs.txt	13	ci	F3	issue-batch	2026-11-30	covered	#2399	Pinned lxml/Pillow with SHA-256 hashes for the CI docs gate
 .github/workflows/bench.yml	91	ci	F3	waveF3	2026-11-17	covered	#1391-#1403,#1478-#1487	
-.github/workflows/ci.yml	679	ci	F3	opencode-agent	2026-11-30	covered	#2450	depth inventory generator and queue refresh
+.github/workflows/ci.yml	695	ci	F3	opencode-agent	2026-11-30	covered	#2450	depth inventory generator and queue refresh
 .github/workflows/coverage.yml	87	ci	F3	waveF3	2026-11-17	covered	#1391-#1403,#1478-#1487	
 .github/workflows/dependabot-auto-merge.yml	27	ci	F3	waveF3	2026-11-17	covered	#1391-#1403,#1478-#1487	
 .github/workflows/docs.yml	53	ci	F3	waveF3	2026-11-17	covered	#1391-#1403,#1478-#1487	

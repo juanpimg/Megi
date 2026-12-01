@@ -1,45 +1,45 @@
 ["WP-DEPTH-m3-02"]
 id = "WP-DEPTH-m3-02"
 metric = "depth_closed"
-commit = "93b9d1c6"
+commit = "93b9d1c605389bd0b50f176dc00ce2fa33f29fe0"
 
 ["WP-DEPTH-m4-01"]
 id = "WP-DEPTH-m4-01"
 metric = "depth_closed"
-commit = "6a1bf66f"
+commit = "6a1bf66fcb4fb3e9ddcb902c7af1b30c9e263012"
 
 ["WP-USER-ui-icons"]
 id = "WP-USER-ui-icons"
 metric = "UI quality block integrated"
-commit = "2351f5e8"
+commit = "2351f5e8cf8175f7f0dc70e33e2cff4421ec92ac"
 
 ["WP-USER-ui-shell"]
 id = "WP-USER-ui-shell"
 metric = "UI quality block integrated"
-commit = "de098d4a"
+commit = "de098d4a3fc060000049c9acc74a0a6729e5aeb3"
 
 ["WP-USER-ui-favicon"]
 id = "WP-USER-ui-favicon"
 metric = "UI quality block integrated"
-commit = "97b65400"
+commit = "97b65400c31fb77c68b21e16a873585585f5f6aa"
 
 ["WP-USER-ui-titles"]
 id = "WP-USER-ui-titles"
 metric = "UI quality block integrated"
-commit = "bd9773df"
+commit = "bd9773df715105db7c6a1a40bc2023b72521151f"
 
 ["WP-USER-ui-gate"]
 id = "WP-USER-ui-gate"
 metric = "UI quality block integrated"
-commit = "52b7af64"
+commit = "52b7af64fa77f4ec06aa15fc395d6853fb51fcb9"
 
 ["WP-SITE-example"]
 id = "WP-SITE-example"
 metric = "sites_passed: example.com PASS en release (total 1203 ms < 3 s, styles_pre_script 7.6 ms, 0 warnings)"
-commit = "eec7ba4e"
+commit = "eec7ba4ec507e277c1aad4ee14a5ba63649b9e5f"
 
 ["WP-SITE-rust"]
 id = "WP-SITE-rust"
 metric = "sites_passed: rust-lang.org PASS en release (total 2357 ms < 3 s, styles_pre_script < 200 ms, images < 500 ms, 0 warnings)"
-commit = "2875f35c"
+commit = "2875f35cdf9cc3d94dddcc80366d072bf1ce4a35"
 
