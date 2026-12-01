@@ -1,27 +1,47 @@
-//! Computed `color` inheritance for inline SVGs.
+//! Host style for an inline `<svg>`: the inherited `color` and the author's box.
 //!
 //! An inline `<svg>` is rasterized as a standalone SVG document, so the host element's
-//! computed `color` is not in scope there: `fill="currentColor"` would otherwise resolve to
-//! the SVG document's default black (the "black square" bug on MDN/Google). This module
-//! resolves the host `color` once per document and returns a presentation-attribute value
-//! that [`super::svg_markup`] injects into the serialized root `<svg>`.
+//! computed style is not in scope there. Two things have to cross the boundary:
+//!
+//! * the computed `color` — `fill="currentColor"` would otherwise resolve to the SVG
+//!   document's default black (the "black square" bug on MDN/Google). It is returned as a
+//!   presentation-attribute value that [`super::svg_markup`] injects into the serialized
+//!   root `<svg>`;
+//! * the author's box — `width`/`height`/margins/`display`. Those live on the `svg`
+//!   *element*, so once the element becomes an `<img>` the rules that set them no longer
+//!   match (defect 1 of `docs/REAL-SITE-VISUAL-AUDIT.md`). They are returned as inline
+//!   declarations for the substitute; see [`super::css_declarations`] for what is carried
+//!   and why only non-initial values are.
+//!
+//! Both come from **one** cascade pass over the document, resolved while the original SVG
+//! nodes are still in the tree so selectors see their real parents.
 //!
 //! The cascade uses `megi_css`'s public API. When the pipeline supplies its already-built
-//! [`megi_css::StyleCollection`], that pool includes linked stylesheets and `@import`s (fetched
-//! once by the resource loader, with the usual CSP/budget checks); otherwise this module falls
-//! back to the UA stylesheet plus author `<style>` elements. CSS Variables 1 §3 substitutions
-//! (`color: var(--icon-color)`) are already applied by the cascade, and CSS Color 4 §5 defines
-//! the resulting computed `color` as the value of `currentColor`.
+//! [`megi_css::StyleCollection`], that pool includes linked stylesheets and `@import`s
+//! (fetched once by the resource loader, with the usual CSP/budget checks); otherwise this
+//! module falls back to the UA stylesheet plus author `<style>` elements. CSS Variables 1
+//! §3 substitutions (`color: var(--icon-color)`) are already applied by the cascade, and
+//! CSS Color 4 §5 defines the resulting computed `color` as the value of `currentColor`.
 
 use std::collections::HashMap;
 
 use megi_core::{Document, NodeId};
-use megi_css::Origin;
+use megi_css::{ComputedStyle, Origin};
 
 /// Upper bound on author CSS text collected from `<style>` elements (defensive, non-fatal).
 const MAX_STYLE_TEXT_BYTES: usize = 256 * 1024;
 /// Upper bound on the number of `<style>` elements collected (defensive, non-fatal).
 const MAX_STYLE_ELEMENTS: usize = 128;
+
+/// What the synthetic `<img>` inherits from the inline `<svg>` it replaced.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub(super) struct HostStyle {
+    /// `#rrggbb[aa]` for the `color` presentation attribute of the serialized SVG, when the
+    /// host's computed color is not the rasterizer's default.
+    pub color: Option<String>,
+    /// Inline declarations reproducing the author's box on the substitute element.
+    pub declarations: String,
+}
 
 /// Longest prefix of `text` within `remaining` bytes that ends on a UTF-8 char boundary.
 fn bounded_style_text(text: &str, remaining: usize) -> &str {
@@ -35,28 +55,35 @@ fn bounded_style_text(text: &str, remaining: usize) -> &str {
     &text[..end]
 }
 
-/// Maps each inline SVG to the inherited `color` value to inject as a presentation attribute.
+/// Resolves the host style of every inline SVG in `svg_ids`, keyed by node.
 ///
 /// `collection` is the pipeline's cascade pool when available: it already contains external
 /// stylesheets (`<link>`/`@import`) and inline declarations. Passing `None` keeps the
 /// standalone fallback (UA stylesheet + `<style>` elements) for direct callers.
 ///
-/// Returns an empty map when the document has no usable computed colors, in which case the
-/// SVG rasterizer keeps its default (black) and behavior is unchanged.
+/// SVGs whose host style is entirely default are omitted, so an unstyled document keeps the
+/// pre-transfer markup and an empty map costs no work downstream.
 pub(super) fn resolve(
     document: &Document,
     svg_ids: &[NodeId],
     collection: Option<&megi_css::StyleCollection>,
-) -> HashMap<NodeId, String> {
-    let inherited = HashMap::new();
+) -> HashMap<NodeId, HostStyle> {
     if svg_ids.is_empty() {
-        return inherited;
+        return HashMap::new();
     }
+    let fallback;
+    let collection = match collection {
+        Some(collection) => collection,
+        None => {
+            fallback = standalone_collection(document);
+            &fallback
+        }
+    };
+    resolve_from_collection(document, svg_ids, collection)
+}
 
-    if let Some(collection) = collection {
-        return resolve_from_collection(document, svg_ids, collection);
-    }
-
+/// UA stylesheet plus author `<style>` text, for callers without a cascade pool.
+fn standalone_collection(document: &Document) -> megi_css::StyleCollection {
     let mut author_css = String::new();
     let mut style_elements = 0usize;
     for node_id in document.descendants(document.root()) {
@@ -85,40 +112,59 @@ pub(super) fn resolve(
         }
     }
 
-    let mut fallback = megi_css::create_user_agent_style_collection();
+    let mut collection = megi_css::create_user_agent_style_collection();
     if !author_css.is_empty() {
-        fallback.add_css(&author_css, Origin::Author);
+        collection.add_css(&author_css, Origin::Author);
     }
-    resolve_from_collection(document, svg_ids, &fallback)
+    collection
 }
 
-/// Shared extraction of computed host colors from any ready cascade collection.
+/// Extracts the host style of every SVG from any ready cascade collection.
 fn resolve_from_collection(
     document: &Document,
     svg_ids: &[NodeId],
     collection: &megi_css::StyleCollection,
-) -> HashMap<NodeId, String> {
+) -> HashMap<NodeId, HostStyle> {
     let (styles, _) = megi_css::resolve_document_styles_from_collection(document, collection);
-    let mut inherited = HashMap::new();
+    let initial = ComputedStyle::initial();
+    let mut hosts = HashMap::with_capacity(svg_ids.len());
     for &svg_id in svg_ids {
-        // CSS `color` inherits from the parent box; the computed style already includes it.
-        let Some(parent) = document.node(svg_id).parent else {
-            continue;
-        };
-        let Some(style) = styles.get(&parent) else {
-            continue;
-        };
-        // The default UA color is already the SVG rasterizer's default; avoid touching markup.
-        if style.color == megi_css::Color::BLACK {
+        let declarations = styles.get(&svg_id).map_or_else(String::new, |style| {
+            super::css_declarations::essential_declarations(style, &initial)
+        });
+        let color = inherited_color(document, svg_id, &styles);
+        if declarations.is_empty() && color.is_none() {
             continue;
         }
-        // An author-specified `color` on the SVG itself outranks inherited values.
-        if has_own_color(document, svg_id) {
-            continue;
-        }
-        inherited.insert(svg_id, format_color(style.color));
+        hosts.insert(
+            svg_id,
+            HostStyle {
+                color,
+                declarations,
+            },
+        );
     }
-    inherited
+    hosts
+}
+
+/// The `color` the serialized SVG must carry, when it is not the rasterizer's default.
+fn inherited_color(
+    document: &Document,
+    svg_id: NodeId,
+    styles: &HashMap<NodeId, ComputedStyle>,
+) -> Option<String> {
+    // CSS `color` inherits from the parent box; the computed style already includes it.
+    let parent = document.node(svg_id).parent?;
+    let style = styles.get(&parent)?;
+    // The default UA color is already the SVG rasterizer's default; avoid touching markup.
+    if style.color == megi_css::Color::BLACK {
+        return None;
+    }
+    // An author-specified `color` on the SVG itself outranks inherited values.
+    if has_own_color(document, svg_id) {
+        return None;
+    }
+    Some(format_color(style.color))
 }
 
 /// True when the SVG root explicitly declares `color` as an attribute or inline declaration.
@@ -188,8 +234,8 @@ mod tests {
         let accented = document.create_node(NodeKind::Text("é".to_owned()));
         assert!(document.append_child(style, accented));
 
-        let colors = resolve(&document, &[svg], None);
-        assert!(colors.is_empty());
+        let hosts = resolve(&document, &[svg], None);
+        assert!(hosts.is_empty());
     }
 
     #[test]
@@ -219,7 +265,32 @@ mod tests {
         );
         let document = megi_html::parse_document(&html, false);
         let svg_ids = document.get_elements_by_tag_name("svg");
-        let inherited = resolve(&document, &svg_ids, None);
-        assert!(inherited.is_empty() || inherited.len() == svg_ids.len());
+        let hosts = resolve(&document, &svg_ids, None);
+        assert!(hosts.is_empty() || hosts.len() == svg_ids.len());
+    }
+
+    /// The box of a styled inline `<svg>` reaches its host style through the real cascade.
+    #[test]
+    fn a_type_selector_box_is_resolved_for_the_svg_element() {
+        let html = "<html><head><style>svg { width: 1em; height: 2em; margin-left: 3px }\
+                    </style></head><body><svg></svg></body></html>";
+        let document = megi_html::parse_document(html, false);
+        let svg_ids = document.get_elements_by_tag_name("svg");
+        let hosts = resolve(&document, &svg_ids, None);
+        let host = hosts.get(&svg_ids[0]).expect("styled SVG has a host style");
+        assert_eq!(
+            host.declarations,
+            "width: 16px;height: 32px;margin-left: 3px;"
+        );
+        assert_eq!(host.color, None);
+    }
+
+    /// No author styling means no declarations: the substitute stays as it was.
+    #[test]
+    fn an_unstyled_svg_resolves_to_no_host_style() {
+        let html = "<html><body><svg></svg></body></html>";
+        let document = megi_html::parse_document(html, false);
+        let svg_ids = document.get_elements_by_tag_name("svg");
+        assert!(resolve(&document, &svg_ids, None).is_empty());
     }
 }

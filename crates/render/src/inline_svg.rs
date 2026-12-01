@@ -10,7 +10,10 @@
 //!    serialized with the HTML serializer plus a repaired `xmlns`/`xmlns:xlink` declaration;
 //! 2. the markup is embedded as a `data:image/svg+xml;base64,…` URL and the node is replaced
 //!    by an HTML `<img>` that keeps `class`, `id`, `style`, `width`, `height`, `alt`,
-//!    `role`, `title`, `aria-*` and `data-*` attributes;
+//!    `role`, `title`, `aria-*` and `data-*` attributes **plus the box the author's CSS gave
+//!    the `svg` element** (`width`/`height`/`min-`/`max-`/margins/`display`/`vertical-align`,
+//!    see [`css_declarations`]), because rules such as `svg { width: 1em }` or
+//!    `.fa-svg svg { … }` stop matching the substitute element;
 //! 3. the regular SVG image pipeline ([`crate::images`]) supplies the intrinsic size
 //!    (`width`/`height`/`viewBox`, 300×150 default), the 16 Mpx raster cap, warnings and the
 //!    `svgs_rendered` stat, exactly like `<img src="*.svg">`.
@@ -32,17 +35,22 @@
 //!
 //! * CSS selectors that target SVG-internal elements do not reach the rasterized image;
 //!   only the attributes copied to the synthetic `<img>` participate in CSS. The host's
-//!   computed `color` **is** propagated into the root `<svg>` (see [`current_color`]), so
+//!   computed `color` **is** propagated into the root `<svg>` (see [`host_style`]), so
 //!   `fill="currentColor"`/`stroke="currentColor"` paint with the inherited color. The
 //!   resource stage passes its cascade collection here, so colors from `<link>` stylesheets,
 //!   `@import`s and `var(--x)` substitutions are included.
+//! * The author's box is transferred as a **snapshot** of the computed values at replacement
+//!   time: state-dependent rules (`:hover`, `:focus`, `:checked`) do not re-apply to the
+//!   substitute, and `float`, `position`, `transform`, `padding` and borders are not
+//!   transferred at all (see [`css_declarations`]).
 //! * In-SVG CSS/`<style>`, gradients/patterns, filters, `<text>`, animation and external
 //!   references remain unsupported (svg crate limitations); links/`<a>` inside the SVG are
 //!   lost (the synthetic image is not interactive). Rules targeting SVG-internal nodes still
 //!   do not reach the rasterized image; only the host's computed `color` crosses the boundary.
 //! * The rasterized intrinsic size may be fractional; it is rounded up by <1 CSS px.
 
-mod current_color;
+mod css_declarations;
+mod host_style;
 
 use megi_core::{Attribute, Document, Namespace, NodeId};
 
@@ -113,9 +121,10 @@ pub fn replace_inline_svgs(
     };
     let candidates = collect_inline_svgs(document);
     let candidate_count = candidates.len();
-    // Resolve host colors while the original SVG nodes are still in the tree (before
-    // replacement) so the CSS cascade sees their real parents.
-    let inherited_colors = current_color::resolve(document, &candidates, styles);
+    // Resolve host styles (inherited `color` and the author's box) while the original SVG
+    // nodes are still in the tree, before replacement, so the CSS cascade sees their real
+    // parents and their type/descendant selectors still match.
+    let host_styles = host_style::resolve(document, &candidates, styles);
     let cap = max_inline_svgs;
     let mut total_bytes = 0usize;
     let mut limit_warned = false;
@@ -150,10 +159,11 @@ pub fn replace_inline_svgs(
             ));
             continue;
         }
+        let host = host_styles.get(&node_id);
         let markup = svg_markup(
             document,
             node_id,
-            inherited_colors.get(&node_id).map(String::as_str),
+            host.and_then(|host| host.color.as_deref()),
         );
         if markup.len() > MAX_INLINE_SVG_BYTES {
             report.skipped += 1;
@@ -177,7 +187,12 @@ pub fn replace_inline_svgs(
             "data:image/svg+xml;base64,{}",
             megi_net::base64_encode(markup.as_bytes())
         );
-        let attributes = synthetic_img_attributes(document, node_id, &data_url);
+        let attributes = synthetic_img_attributes(
+            document,
+            node_id,
+            &data_url,
+            host.map(|host| host.declarations.as_str()),
+        );
         let image_id = document.create_element(Namespace::Html, "img", attributes);
         if !document.insert_before(node_id, image_id) {
             document.remove_subtree(image_id);
@@ -282,10 +297,25 @@ fn svg_markup(document: &Document, node_id: NodeId, inherited_color: Option<&str
     markup
 }
 
-/// Attributes of the synthetic `<img>`: `src` plus the relevant presentation/identity ones.
-fn synthetic_img_attributes(document: &Document, svg_id: NodeId, data_url: &str) -> Vec<Attribute> {
+/// Attributes of the synthetic `<img>`: `src`, the relevant presentation/identity ones and
+/// the author's box (`box_declarations`, already formatted as inline declarations).
+fn synthetic_img_attributes(
+    document: &Document,
+    svg_id: NodeId,
+    data_url: &str,
+    box_declarations: Option<&str>,
+) -> Vec<Attribute> {
     let mut attributes = Vec::with_capacity(COPIED_ATTRIBUTES.len() + 4);
     for &name in &COPIED_ATTRIBUTES {
+        if name == "style" {
+            // The author's inline declarations come first and the transferred box after
+            // them: the computed values are the winning ones anyway, and a later duplicate
+            // keeps the winner (CSS Cascade 5 §6.4).
+            if let Some(attribute) = style_attribute(document, svg_id, box_declarations) {
+                attributes.push(attribute);
+            }
+            continue;
+        }
         if let Some(value) = document
             .node(svg_id)
             .as_element()
@@ -305,4 +335,25 @@ fn synthetic_img_attributes(document: &Document, svg_id: NodeId, data_url: &str)
     attributes.push(Attribute::new("src", data_url.to_owned()));
     attributes.push(Attribute::new(INLINE_SVG_MARKER.to_owned(), "1".to_owned()));
     attributes
+}
+
+/// The `style` attribute of the synthetic `<img>`: the SVG's own declarations followed by
+/// the box the cascade computed for it, or `None` when neither exists.
+fn style_attribute(
+    document: &Document,
+    svg_id: NodeId,
+    box_declarations: Option<&str>,
+) -> Option<Attribute> {
+    let author = document
+        .node(svg_id)
+        .as_element()
+        .and_then(|element| element.get_attribute("style"))
+        .unwrap_or("");
+    let declarations = box_declarations.unwrap_or("");
+    match (author.is_empty(), declarations.is_empty()) {
+        (true, true) => None,
+        (false, true) => Some(Attribute::new("style", author.to_owned())),
+        (true, false) => Some(Attribute::new("style", declarations.to_owned())),
+        (false, false) => Some(Attribute::new("style", format!("{author};{declarations}"))),
+    }
 }
