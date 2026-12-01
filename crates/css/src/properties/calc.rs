@@ -1,7 +1,6 @@
 //! Mixed `calc()` length-percentage computation (extracted from `properties`).
 
-use crate::rule::Declaration;
-
+use super::Declarations;
 use super::computed::{ComputedStyle, find_declaration};
 use super::parse::*;
 use super::values::*;
@@ -38,7 +37,7 @@ pub(crate) fn mixed_length_fallback(
 }
 
 pub(crate) fn mixed_calc_property(
-    entries: &[(&str, &Declaration)],
+    entries: &Declarations<'_>,
     name: &str,
     font_size: f32,
     root_font_size: f32,
@@ -63,7 +62,7 @@ pub(crate) fn expand_calc_four_opt(
 /// Resolves the four mixed `calc()` sides of a box property (`margin`/`padding`):
 /// the shorthand's balanced components are expanded 1-4 and longhands override.
 pub(crate) fn calc_box_sides(
-    entries: &[(&str, &Declaration)],
+    entries: &Declarations<'_>,
     shorthand: &str,
     longhands: [&str; 4],
     font_size: f32,
@@ -100,7 +99,7 @@ pub(crate) fn expand_calc_four<T: Clone + Copy>(values: &[T]) -> Option<[T; 4]> 
 impl ComputedStyle {
     /// Computes the mixed `calc()` side values for supported properties.
     pub(crate) fn compute_calc_lengths(
-        entries: &[(&str, &Declaration)],
+        entries: &Declarations<'_>,
         font_size: f32,
         root_font_size: f32,
     ) -> CalcLengths {

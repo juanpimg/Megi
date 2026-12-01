@@ -8,6 +8,7 @@
 
 mod calc;
 mod computed;
+mod declarations;
 mod mask;
 mod parse;
 pub(crate) mod values;
@@ -29,6 +30,7 @@ pub use values::{
 
 // Crate-internal helpers other modules rely on.
 pub(crate) use computed::find_declaration;
+pub(crate) use declarations::Declarations;
 pub(crate) use parse::{
     parse_background_shorthand_layers, parse_border_width, parse_box_shadows, parse_text_shadows,
     split_border_radius_value, split_components, split_top_level_commas,

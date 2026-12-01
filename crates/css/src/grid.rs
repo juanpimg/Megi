@@ -25,8 +25,7 @@
 //! layout after placement (repeated range only).
 
 use crate::flex::{AlignItems, AlignSelf};
-use crate::properties::{Length, find_declaration};
-use crate::rule::Declaration;
+use crate::properties::{Declarations, Length, find_declaration};
 
 mod chunk1;
 #[allow(unused_imports)]

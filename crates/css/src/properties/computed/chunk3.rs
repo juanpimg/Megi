@@ -37,7 +37,7 @@ impl ComputedStyle {
                 .collect()
         };
         let mut wide_overrides = super::wide::WideOverrides::default();
-        let entries = super::wide::filter(entries, &mut wide_overrides);
+        let entries = super::Declarations::new(super::wide::filter(entries, &mut wide_overrides));
         let root_font_size = root_style.map_or(16.0, |r| r.font_size);
         let parent_font_size = parent.map_or(16.0, |p| p.font_size);
 

@@ -6,7 +6,7 @@
 //! Resolving `@keyframes` (already available in [`crate::rule::Stylesheet::keyframes`]) and
 //! applying the timeline is the render layer's job.
 
-use crate::rule::Declaration;
+use crate::properties::Declarations;
 
 mod chunk1;
 pub use chunk1::AnimationDirection;

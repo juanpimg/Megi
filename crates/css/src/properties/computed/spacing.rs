@@ -7,7 +7,7 @@
 use super::*;
 
 pub(super) fn inherited(
-    entries: &[(&str, &Declaration)],
+    entries: &Declarations<'_>,
     property: &str,
     font_size: f32,
     root_font_size: f32,

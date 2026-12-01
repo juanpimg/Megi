@@ -29,6 +29,7 @@ pub mod container;
 pub mod custom;
 mod flex;
 mod grid;
+mod hash;
 pub mod media;
 pub mod parser;
 pub mod properties;

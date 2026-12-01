@@ -10,8 +10,7 @@
 //! Out of scope (documented): `order`, `flex-flow` shorthand,
 //! `align-content`, grid and intrinsic min/max-content sizing.
 
-use crate::properties::{Length, find_declaration};
-use crate::rule::Declaration;
+use crate::properties::{Declarations, Length, find_declaration};
 
 /// `flex-direction` (initial `row`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -130,7 +129,7 @@ impl Default for ComputedFlex {
 
 /// Computes the flex values from the cascaded declarations.
 pub(crate) fn compute_flex(
-    entries: &[(&str, &Declaration)],
+    entries: &Declarations<'_>,
     font_size: f32,
     root_font_size: f32,
 ) -> ComputedFlex {
@@ -335,7 +334,7 @@ mod tests {
             .zip(declarations.iter())
             .map(|((name, _), declaration)| (*name, declaration))
             .collect();
-        compute_flex(&entries, 16.0, 16.0)
+        compute_flex(&Declarations::new(entries.iter().copied()), 16.0, 16.0)
     }
 
     #[test]

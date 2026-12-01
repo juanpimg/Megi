@@ -325,20 +325,16 @@ pub(crate) fn split_top_level_commas(value: &str) -> Vec<&str> {
     parts
 }
 
-pub(crate) fn declaration_value<'a>(
-    entries: &[(&str, &'a Declaration)],
-    name: &str,
-) -> Option<&'a str> {
+pub(crate) fn declaration_value<'a>(entries: &Declarations<'a>, name: &str) -> Option<&'a str> {
     entries
-        .iter()
-        .find(|(key, _)| *key == name)
-        .map(|(_, declaration)| declaration.raw_value.trim())
+        .get(name)
+        .map(|declaration| declaration.raw_value.trim())
         .filter(|value| !value.is_empty() && !value.eq_ignore_ascii_case("initial"))
 }
 
 /// Value of the `name` list at `index`, cycling the list as CSS requires.
 pub(crate) fn list_item<'a>(
-    entries: &[(&str, &'a Declaration)],
+    entries: &Declarations<'a>,
     name: &str,
     index: usize,
 ) -> Option<&'a str> {
@@ -351,7 +347,7 @@ pub(crate) fn list_item<'a>(
 }
 
 /// Builds the animation list from the longhand declarations.
-pub(crate) fn parse_animations(entries: &[(&str, &Declaration)]) -> Vec<AnimationSpec> {
+pub(crate) fn parse_animations(entries: &Declarations<'_>) -> Vec<AnimationSpec> {
     let Some(raw_names) = declaration_value(entries, "animation-name") else {
         return Vec::new();
     };

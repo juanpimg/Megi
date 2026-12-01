@@ -128,7 +128,7 @@ impl ComputedStyle {
     }
 
     pub(crate) fn compute_edges(
-        entries: &[(&str, &Declaration)],
+        entries: &Declarations<'_>,
         names: &EdgeProperties,
         font_size: f32,
         root_font_size: f32,
@@ -210,7 +210,7 @@ impl ComputedStyle {
     /// Neither property is inherited (Filter Effects 1 §2 / Compositing 1 §5).
     /// Invalid values fall back to the initial values (`none`, `normal`).
     pub(crate) fn compute_effects(
-        entries: &[(&str, &Declaration)],
+        entries: &Declarations<'_>,
         font_size: f32,
         root_font_size: f32,
         current_color: Color,
@@ -222,13 +222,13 @@ impl ComputedStyle {
         let mut backdrop_decl = None;
         let mut webkit_backdrop_decl = None;
         let mut mix_decl = None;
-        for (name, declaration) in entries {
-            match *name {
-                "filter" => filter_decl = Some(*declaration),
-                "-webkit-filter" => webkit_filter_decl = Some(*declaration),
-                "backdrop-filter" => backdrop_decl = Some(*declaration),
-                "-webkit-backdrop-filter" => webkit_backdrop_decl = Some(*declaration),
-                "mix-blend-mode" => mix_decl = Some(*declaration),
+        for (name, declaration) in entries.iter() {
+            match name {
+                "filter" => filter_decl = Some(declaration),
+                "-webkit-filter" => webkit_filter_decl = Some(declaration),
+                "backdrop-filter" => backdrop_decl = Some(declaration),
+                "-webkit-backdrop-filter" => webkit_backdrop_decl = Some(declaration),
+                "mix-blend-mode" => mix_decl = Some(declaration),
                 _ => {}
             }
         }
@@ -257,7 +257,7 @@ impl ComputedStyle {
     /// Computes `aspect-ratio`, `object-fit` and `object-position` (CSS Box Sizing
     /// 4 §5 / CSS Images 3 §5.5). None of them is inherited.
     pub(crate) fn compute_replaced_properties(
-        entries: &[(&str, &Declaration)],
+        entries: &Declarations<'_>,
         font_size: f32,
         root_font_size: f32,
     ) -> (Option<AspectRatio>, ObjectFit, BackgroundPosition) {
@@ -284,7 +284,7 @@ impl ComputedStyle {
     /// are capped at [`MAX_BOX_SHADOWS`]/[`MAX_TEXT_SHADOWS`] layers (documented
     /// paint limits) and blur radii are clamped at paint time.
     pub(crate) fn compute_decorations(
-        entries: &[(&str, &Declaration)],
+        entries: &Declarations<'_>,
         font_size: f32,
         root_font_size: f32,
         current_color: Color,

@@ -285,18 +285,14 @@ impl Default for ComputedStyle {
     }
 }
 
-/// Linear lookup over the cascaded declarations of one element.
+/// Looks up the cascaded declaration of `name` for one element.
 ///
-/// The cascaded map is tiny (a handful of longhands per element) but `ComputedStyle::compute`
-/// performs a few dozen lookups; scanning a flat slice of the map entries avoids one SipHash
-/// per lookup on the style-resolution hot path.
+/// See [`Declarations`] for why the entries are indexed instead of scanned.
 pub(crate) fn find_declaration<'a>(
-    entries: &[(&'a str, &'a Declaration)],
+    entries: &Declarations<'a>,
     name: &str,
 ) -> Option<&'a Declaration> {
-    entries
-        .iter()
-        .find_map(|(key, declaration)| (*key == name).then_some(*declaration))
+    entries.get(name)
 }
 
 impl super::wide::WideKeywordTarget for ComputedStyle {

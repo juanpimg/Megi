@@ -3,7 +3,7 @@
 use super::*;
 
 /// Builds the transition list from the longhand declarations (last entry per property wins).
-pub(crate) fn parse_transitions(entries: &[(&str, &Declaration)]) -> Vec<TransitionSpec> {
+pub(crate) fn parse_transitions(entries: &Declarations<'_>) -> Vec<TransitionSpec> {
     let Some(raw_properties) = declaration_value(entries, "transition-property") else {
         return Vec::new();
     };
@@ -61,16 +61,19 @@ pub(crate) mod boundary_tests {
 pub(crate) mod tests {
     use super::*;
     use crate::parser::parse_list_of_declarations;
+    use crate::properties::Declarations;
+    use crate::rule::Declaration;
 
     fn entries(source: &str) -> Vec<Declaration> {
         parse_list_of_declarations(source)
     }
 
-    fn references(declarations: &[Declaration]) -> Vec<(&str, &Declaration)> {
-        declarations
-            .iter()
-            .map(|declaration| (declaration.name.as_str(), declaration))
-            .collect()
+    fn references(declarations: &[Declaration]) -> Declarations<'_> {
+        Declarations::new(
+            declarations
+                .iter()
+                .map(|declaration| (declaration.name.as_str(), declaration)),
+        )
     }
 
     #[test]
