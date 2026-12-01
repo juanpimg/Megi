@@ -215,9 +215,14 @@ impl WebView {
         Ok(self.frame.as_ref().expect("frame just stored"))
     }
 
-    /// Returns the current frame, if any page has been loaded.
-    pub fn frame(&self) -> Option<&WebFrame> {
-        self.frame.as_ref()
+    /// Reads the current frame, if any page has been loaded.
+    ///
+    /// `read` sees the frame through a borrow that lives only for this call:
+    /// the engine keeps ownership of what it rendered, and a host that wants
+    /// to keep pixels or DOM data pulls out the owned values it needs while
+    /// it is looking. There is no second copy for callers that only sample.
+    pub fn with_frame<R>(&self, read: impl FnOnce(&WebFrame) -> R) -> Option<R> {
+        self.frame.as_ref().map(read)
     }
 
     /// Topmost DOM node under `(x, y)`, in CSS pixels.

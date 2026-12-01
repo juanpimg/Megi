@@ -32,27 +32,29 @@ fn click_input_focuses_and_typing_updates_dom_value() {
     assert!(view.has_focused_input());
 
     assert!(view.type_text("megi").unwrap());
-    let doc = &view.frame().unwrap().document;
-    let q = doc.get_element_by_id("q").expect("input #q exists");
-    let val = doc
-        .node(q)
-        .as_element()
-        .and_then(|el| el.get_attribute("value"))
-        .unwrap_or("");
+    let val = value_of(&view, "q");
     assert_eq!(val, "megi");
 
     let key_res = view
         .key_down("Backspace", "Backspace", false, false, false, false)
         .unwrap();
     assert_eq!(key_res, KeyOutcome::Updated);
-    let doc = &view.frame().unwrap().document;
-    let q = doc.get_element_by_id("q").expect("input #q exists");
-    let val = doc
-        .node(q)
-        .as_element()
-        .and_then(|el| el.get_attribute("value"))
-        .unwrap_or("");
+    let val = value_of(&view, "q");
     assert_eq!(val, "meg");
+}
+
+/// The `value` attribute of `#id` in the frame `view` currently shows.
+fn value_of(view: &WebView, id: &str) -> String {
+    view.with_frame(|frame| {
+        let doc = &frame.document;
+        let node = doc.get_element_by_id(id).expect("element exists");
+        doc.node(node)
+            .as_element()
+            .and_then(|el| el.get_attribute("value"))
+            .unwrap_or("")
+            .to_owned()
+    })
+    .expect("a frame is loaded")
 }
 
 #[test]
@@ -69,11 +71,14 @@ fn click_checkbox_toggles_checked_attribute() {
     assert_eq!(outcome, ClickOutcome::Updated);
 
     let is_checked = |v: &WebView| {
-        let doc = &v.frame().unwrap().document;
-        let cb = doc.get_element_by_id("cb").expect("checkbox #cb exists");
-        doc.node(cb)
-            .as_element()
-            .is_some_and(|el| el.get_attribute("checked").is_some())
+        v.with_frame(|frame| {
+            let doc = &frame.document;
+            let cb = doc.get_element_by_id("cb").expect("checkbox #cb exists");
+            doc.node(cb)
+                .as_element()
+                .is_some_and(|el| el.get_attribute("checked").is_some())
+        })
+        .expect("a frame is loaded")
     };
     assert!(
         is_checked(&view),
@@ -124,7 +129,12 @@ fn click_button_dispatches_js_click_listener() {
     let outcome = view.click_at(50.0, 25.0).unwrap();
     assert_eq!(outcome, ClickOutcome::Updated);
 
-    let doc = &view.frame().unwrap().document;
-    let out = doc.get_element_by_id("out").expect("#out exists");
-    assert_eq!(doc.text_content(out), "after");
+    let text = view
+        .with_frame(|frame| {
+            let doc = &frame.document;
+            let out = doc.get_element_by_id("out").expect("#out exists");
+            doc.text_content(out)
+        })
+        .expect("a frame is loaded");
+    assert_eq!(text, "after");
 }

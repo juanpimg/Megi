@@ -11,7 +11,7 @@ fn webview_renders_a_data_url_without_a_window() {
     assert_eq!(frame.pixmap.width, 320);
     assert_eq!(frame.pixmap.height, 200);
     assert_eq!(&frame.png[1..4], b"PNG");
-    assert!(view.frame().is_some());
+    assert!(view.with_frame(|frame| frame.pixmap.height).is_some());
 }
 
 #[test]
