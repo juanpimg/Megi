@@ -152,9 +152,10 @@ pub(crate) fn node_class_set(
     reflected_attribute_set(this, args, "class", context)
 }
 
-/// WHATWG DOM §4.4 "get text content": `Element` returns its descendant text content,
-/// `CharacterData` (Text, Comment, ProcessingInstruction) returns its data, and every
-/// other interface — including `Document` and `DocumentType` — returns `null`.
+/// WHATWG DOM §4.4 "get text content": `DocumentFragment` and `Element` return their
+/// descendant text content, `CharacterData` (Text, Comment, ProcessingInstruction)
+/// returns its data, and every other interface — including `Document` and
+/// `DocumentType` — returns `null`.
 pub(crate) fn node_text_content_get(
     this: &JsValue,
     _args: &[JsValue],
