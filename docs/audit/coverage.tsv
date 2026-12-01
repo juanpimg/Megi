@@ -287,8 +287,8 @@ crates/core/tests/gap_api.rs	97	test	F1	wave-max-mod	2026-11-19	covered	#maximal
 crates/core/tests/namespaced_attributes.rs	52	test	F1	roadmap-analysis	2026-11-27	covered	#2317	Re-read: qualified-name lookup for XLink xlink:href and HTML case-insensitivity
 crates/css/Cargo.toml	18	manifest	F3	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/css/src/animation.rs	44	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/css/src/animation/chunk1.rs	400	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/css/src/animation/chunk2.rs	184	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/css/src/animation/chunk1.rs	396	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/css/src/animation/chunk2.rs	187	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/css/src/animation_runtime.rs	58	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/css/src/animation_runtime/chunk1.rs	463	src	F2	jp-agent	2026-11-30	covered	#2330/#2340/#2367/#2376	final formatted state, gates green
 crates/css/src/animation_runtime/chunk2.rs	462	src	F2	jp-agent	2026-11-30	covered	#2330/#2340/#2367/#2376	final formatted state, gates green
@@ -316,12 +316,13 @@ crates/css/src/container.rs	423	src	F2	wave-max-mod	2026-11-19	covered	#maximal-
 crates/css/src/custom.rs	46	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/css/src/custom/chunk1.rs	376	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/css/src/custom/chunk2.rs	198	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/css/src/flex.rs	393	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
-crates/css/src/grid.rs	87	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/css/src/flex.rs	392	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
+crates/css/src/grid.rs	86	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/css/src/grid/chunk1.rs	402	src	F2	wiki-grid-gap-fix	2026-11-26	covered	CSS-GRID-7.4/wiki-gap	Read full file: added grid-template shorthand split and case-folded grid-template-areas names
 crates/css/src/grid/chunk2.rs	321	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/css/src/grid/chunk3.rs	177	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/css/src/lib.rs	146	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
+crates/css/src/hash.rs	31	src	F2	lead	2026-12-01	covered	CSS-DECL-INDEX	read: FNV hasher for short property names
+crates/css/src/lib.rs	147	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
 crates/css/src/lib/chunk1.rs	77	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/css/src/lib/chunk2.rs	369	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/css/src/lib/chunk3.rs	400	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -336,17 +337,18 @@ crates/css/src/parser.rs	76	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modu
 crates/css/src/parser/chunk1.rs	444	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/css/src/parser/chunk2.rs	452	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
 crates/css/src/parser/chunk3.rs	188	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/css/src/properties.rs	157	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
-crates/css/src/properties/calc.rs	263	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/css/src/properties/computed.rs	23	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
-crates/css/src/properties/computed/chunk1.rs	411	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
+crates/css/src/properties.rs	159	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
+crates/css/src/properties/calc.rs	262	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
+crates/css/src/properties/computed.rs	25	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
+crates/css/src/properties/computed/chunk1.rs	407	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
 crates/css/src/properties/computed/chunk2.rs	387	src	F2	jp-agent	2026-11-30	covered	#2330/#2340/#2367/#2376	final formatted state, gates green
 crates/css/src/properties/computed/chunk3.rs	500	src	F2	jp-agent	2026-11-30	covered	#2323	re-read after rem line-height fix
 crates/css/src/properties/computed/chunk4.rs	321	src	F2	m7-webdriver-bidi	2026-11-25	covered	line-height-normal-inheritance	re-read after main merge
 crates/css/src/properties/computed/chunk5.rs	304	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
 crates/css/src/properties/computed/spacing.rs	28	src	F2	lead	2026-11-26	covered	RUST-FONT-INHERIT	read before covering extracted spacing helper
-crates/css/src/properties/computed/wide.rs	144	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	
-crates/css/src/properties/mask.rs	78	src	F2	lead	2026-11-25	covered	CSS-MASK-IMAGE	Read computed mask-image parser; 4 css tests green
+crates/css/src/properties/computed/wide.rs	147	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	
+crates/css/src/properties/declarations.rs	92	src	F2	lead	2026-12-01	covered	CSS-DECL-INDEX	read: declaration index replacing the linear find
+crates/css/src/properties/mask.rs	84	src	F2	lead	2026-11-25	covered	CSS-MASK-IMAGE	Read computed mask-image parser; 4 css tests green
 crates/css/src/properties/parse.rs	121	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/css/src/properties/parse/chunk1.rs	355	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/css/src/properties/parse/chunk2.rs	384	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
@@ -786,7 +788,7 @@ crates/js/src/runtime/history.rs	299	src	F2	roadmap-analysis	2026-11-27	covered	
 crates/js/src/runtime/location_storage.rs	382	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/src/runtime/module_eval.rs	362	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/src/runtime/module_parse.rs	189	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/js/src/runtime/module_scan.rs	394	src	F2			pending		
+crates/js/src/runtime/module_scan.rs	394	src	F2	lead	2026-12-01	covered	ESM-TEMPLATE-LEXER	read during module lexer review
 crates/js/src/runtime/modules.rs	331	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/src/runtime/network.rs	257	src	F2	sw-phase1	2026-11-25	covered	M4-SW-PHASE1	Read and verified: Service Workers phase 1 capability-slot implementation
 crates/js/src/runtime/node_accessors.rs	489	src	F2	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -885,7 +887,7 @@ crates/js/tests/intl_tests.rs	88	test	F1	wave-max-mod	2026-11-19	covered	#maxima
 crates/js/tests/jquery_tests.rs	124	test	F1	jquery-fix	2026-11-21	covered	#upstream	re-read
 crates/js/tests/js_tests.rs	371	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/tests/module_namespace_minified_tests.rs	57	test	F1	esm-merge	2026-11-24	covered	#upstream	re-read
-crates/js/tests/module_preprocessor_spans.rs	120	test	F1			pending		
+crates/js/tests/module_preprocessor_spans.rs	120	test	F1	lead	2026-12-01	covered	ESM-TEMPLATE-LEXER	read during module lexer review
 crates/js/tests/namespaced_attributes_tests.rs	24	test	F1	roadmap-analysis	2026-11-27	covered	#2317	Re-read: SVG xlink:href visible through getAttribute/hasAttribute/removeAttribute bridge
 crates/js/tests/nodecollection_tests.rs	64	test	F1	jp	2026-11-27	covered	#2338	Re-read: strict-mode callback observes this === ctx and P:0/P:1 tagName/index order
 crates/js/tests/reentrancy.rs	34	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
@@ -1411,7 +1413,7 @@ crates/render/tests/js_geometry_tests.rs	72	test	F1	wave-max-mod	2026-11-19	cove
 crates/render/tests/js_providers_tests.rs	330	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/tests/mask_tests.rs	75	test	F1	lead	2026-11-25	covered	CSS-MASK-IMAGE	Read 75-line end-to-end tests; green
 crates/render/tests/mixed_content_tests.rs	423	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/render/tests/module_preprocessor_render_tests.rs	97	test	F1			pending		
+crates/render/tests/module_preprocessor_render_tests.rs	97	test	F1	lead	2026-12-01	covered	ESM-TEMPLATE-LEXER	read during module lexer review
 crates/render/tests/module_scripts_minified_tests.rs	92	test	F1	opencode-agent	2026-11-24	covered	#2242	E2E render coverage of minified ES namespace import; asserts no scripts_failed/console_errors/warnings and post-script DOM text ns-minified-ok
 crates/render/tests/module_scripts_tests.rs	184	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/tests/network_advanced_tests/common.rs	203	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
