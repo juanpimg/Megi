@@ -167,12 +167,25 @@ pub(crate) fn node_set_attribute(
     let node_id = this_node(this, context)?;
     let name = attribute_name(node_id, &arg_string(args, 0, context)?, context);
     let value = arg_string(args, 1, context)?;
-    let observed_value = value.clone();
+    reflect_attribute(context, node_id, &name, value)?;
+    Ok(JsValue::undefined())
+}
+
+/// Writes one content attribute and runs its reactions. `setAttribute` and the reflected
+/// DOM setters (`id`, `className`, `style`) share this path, so every write queues the
+/// same mutation record (WHATWG DOM §4.3.1) and the same custom-element reaction
+/// (WHATWG HTML §4.13.5 step 5) instead of only one of them doing it.
+pub(crate) fn reflect_attribute(
+    context: &mut Context,
+    node_id: NodeId,
+    name: &str,
+    value: String,
+) -> JsResult<()> {
     let old_value = with_context_host(context, |host| {
         host.document
             .try_node(node_id)
             .and_then(|node| node.as_element())
-            .and_then(|element| element.get_attribute(&name).map(str::to_owned))
+            .and_then(|element| element.get_attribute(name).map(str::to_owned))
     })
     .flatten();
     let result = with_context_host(context, |host| {
@@ -181,33 +194,28 @@ pub(crate) fn node_set_attribute(
             .try_node_mut(node_id)
             .and_then(|node| node.as_element_mut())
             .ok_or_else(|| "node is not an element".to_string())?;
-        element.set_attribute(DomAttribute::new(name.clone(), value), true);
-        if matches!(name.as_str(), "src" | "srcdoc" | "sandbox") {
+        element.set_attribute(DomAttribute::new(name, value.clone()), true);
+        if matches!(name, "src" | "srcdoc" | "sandbox") {
             invalidate_iframe_state(host, node_id);
         }
         Ok::<(), String>(())
     });
     match result {
         Some(Ok(())) => {
-            let observed_name = name.clone();
-            let observed_old = old_value.clone();
             note_mutation(
                 MutationKind::Attributes,
                 node_id,
-                Some(name),
-                old_value,
+                Some(name.to_owned()),
+                old_value.clone(),
                 context,
             );
-            // WHATWG HTML §4.13.5 step 5: `attributeChangedCallback` reacts to the same
-            // change the MutationObserver record describes.
             crate::runtime::custom_elements::after_attribute_change(
                 context,
                 node_id,
-                &observed_name,
-                observed_old,
-                Some(observed_value),
-            )?;
-            Ok(JsValue::undefined())
+                name,
+                old_value,
+                Some(value),
+            )
         }
         Some(Err(message)) => Err(js_error(message)),
         None => Err(js_error("no active JavaScript host")),

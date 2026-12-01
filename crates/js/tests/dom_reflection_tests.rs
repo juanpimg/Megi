@@ -62,3 +62,62 @@ fn document_and_doctype_text_content_are_null() {
         "DOM §4.4 get text content: Element keeps its descendant text, Document/DocumentType answer null: {out}"
     );
 }
+
+/// WHATWG DOM §4.3.1/§4.3.2: `el.id = 'x'` is an attribute change like any other, so it
+/// must queue a mutation record (`attributes`, `id`, old value) for the observer — the
+/// same record `setAttribute('id', 'x')` queues.
+#[test]
+fn reflected_setters_queue_attribute_mutation_records() {
+    let mut runtime = JsRuntime::new().expect("runtime");
+    eval(
+        &mut runtime,
+        "window.__records = [];
+         var el = document.createElement('div');
+         var observed = document.createElement('div');
+         document.body.appendChild(observed);
+         var obs = new MutationObserver(function (records) {
+             for (var i = 0; i < records.length; i++) {
+                 __records.push(records[i].type + ':' + records[i].attributeName + ':' + records[i].oldValue);
+             }
+         });
+         obs.observe(observed, { attributes: true, attributeOldValue: true });
+         observed.id = 'alpha';
+         observed.className = 'beta';
+         observed.style = 'color: red';
+         void el;",
+    );
+    runtime.run_microtasks().expect("microtasks");
+    let out = eval(&mut runtime, "__records.join('|')");
+    assert_eq!(
+        out, "attributes:id:null|attributes:class:null|attributes:style:null",
+        "DOM §4.3.1: every reflected setter queues the attribute record setAttribute queues: {out}"
+    );
+}
+
+/// WHATWG HTML §4.13.5 step 5: when the mutation record is queued, observed attributes
+/// also enqueue `attributeChangedCallback`. The reflected setters must reach that step,
+/// not just write the attribute behind the reaction queue's back.
+#[test]
+fn reflected_setters_run_attribute_changed_callback() {
+    let mut runtime = JsRuntime::new().expect("runtime");
+    let out = eval(
+        &mut runtime,
+        "var calls = [];
+         class Fancy extends HTMLElement {
+             attributeChangedCallback(name, oldValue, newValue) {
+                 calls.push(name + '=' + oldValue + '->' + newValue);
+             }
+         }
+         Fancy.observedAttributes = ['id', 'class'];
+         customElements.define('x-fancy', Fancy);
+         var el = document.createElement('x-fancy');
+         document.body.appendChild(el);
+         el.id = 'alpha';
+         el.className = 'beta';
+         calls.join('|')",
+    );
+    assert_eq!(
+        out, "id=null->alpha|class=null->beta",
+        "HTML §4.13.5 step 5: reflected setters fire attributeChangedCallback like setAttribute: {out}"
+    );
+}

@@ -100,23 +100,28 @@ pub(crate) fn node_id_get(
     Ok(JsValue::from(js_string!(id)))
 }
 
+/// Reflected content-attribute setter (`id`, `className`, `style`). WHATWG HTML §2.6.5
+/// reflection is defined as setting the attribute, so these setters must take the same
+/// path as `setAttribute`: a mutation record (DOM §4.3.1) and the `attributeChangedCallback`
+/// reaction (HTML §4.13.5 step 5) both hang off that write.
+fn reflected_attribute_set(
+    this: &JsValue,
+    args: &[JsValue],
+    name: &str,
+    context: &mut Context,
+) -> JsResult<JsValue> {
+    let node_id = this_node(this, context)?;
+    let value = arg_string(args, 0, context)?;
+    reflect_attribute(context, node_id, name, value)?;
+    Ok(JsValue::undefined())
+}
+
 pub(crate) fn node_id_set(
     this: &JsValue,
     args: &[JsValue],
     context: &mut Context,
 ) -> JsResult<JsValue> {
-    let node_id = this_node(this, context)?;
-    let value = arg_string(args, 0, context)?;
-    with_context_host(context, |host| {
-        if let Some(element) = host
-            .document
-            .try_node_mut(node_id)
-            .and_then(|node| node.as_element_mut())
-        {
-            element.set_attribute(DomAttribute::new("id", value), true);
-        }
-    });
-    Ok(JsValue::undefined())
+    reflected_attribute_set(this, args, "id", context)
 }
 
 pub(crate) fn node_class_get(
@@ -144,20 +149,12 @@ pub(crate) fn node_class_set(
     args: &[JsValue],
     context: &mut Context,
 ) -> JsResult<JsValue> {
-    let node_id = this_node(this, context)?;
-    let value = arg_string(args, 0, context)?;
-    with_context_host(context, |host| {
-        if let Some(element) = host
-            .document
-            .try_node_mut(node_id)
-            .and_then(|node| node.as_element_mut())
-        {
-            element.set_attribute(DomAttribute::new("class", value), true);
-        }
-    });
-    Ok(JsValue::undefined())
+    reflected_attribute_set(this, args, "class", context)
 }
 
+/// WHATWG DOM §4.4 "get text content": `Element` returns its descendant text content,
+/// `CharacterData` (Text, Comment, ProcessingInstruction) returns its data, and every
+/// other interface — including `Document` and `DocumentType` — returns `null`.
 pub(crate) fn node_text_content_get(
     this: &JsValue,
     _args: &[JsValue],
@@ -457,18 +454,7 @@ pub(crate) fn node_style_set(
     context: &mut Context,
 ) -> JsResult<JsValue> {
     // `element.style = "color: red"` replaces the inline style attribute.
-    let node_id = this_node(this, context)?;
-    let value = arg_string(args, 0, context)?;
-    with_context_host(context, |host| {
-        if let Some(element) = host
-            .document
-            .try_node_mut(node_id)
-            .and_then(|node| node.as_element_mut())
-        {
-            element.set_attribute(DomAttribute::new("style", value), true);
-        }
-    });
-    Ok(JsValue::undefined())
+    reflected_attribute_set(this, args, "style", context)
 }
 
 pub(crate) fn node_class_list_get(
