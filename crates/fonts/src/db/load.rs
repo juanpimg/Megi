@@ -15,15 +15,49 @@ pub(super) fn pin_generic_families(db: &mut Database) {
     db.set_fantasy_family(GENERIC_FANTASY_FAMILY);
 }
 
+/// Bytes mixed from each window of a large face (see [`identity_sample`]).
+pub(super) const IDENTITY_WINDOW_BYTES: usize = 64;
+
+/// Faces up to this size are hashed whole: they are cheap, and doing so removes
+/// the theoretical window collision for them entirely.
+pub(super) const IDENTITY_FULL_BYTES: usize = 64 * 1024;
+
+/// Number of windows spread over a face larger than [`IDENTITY_FULL_BYTES`].
+pub(super) const IDENTITY_WINDOWS: usize = 24;
+
+/// Byte offsets a face contributes to [`FontDatabase::identity_digest`].
+///
+/// The digest keys the render layout cache, so it has to answer "which face
+/// files are loaded" — it is an identity fingerprint, not a checksum. Hashing
+/// every byte of every system face costs seconds on a host with ~1 200 faces
+/// (`layout` measured 4 096,5 ms with 18,2 ms of honest work), so faces above
+/// [`IDENTITY_FULL_BYTES`] contribute their length plus [`IDENTITY_WINDOWS`]
+/// windows of [`IDENTITY_WINDOW_BYTES`] spread evenly from the first byte to the
+/// last. Small faces (the bundled ones) keep the full-bytes guarantee.
+pub(super) fn identity_sample(len: usize, out: &mut Vec<usize>) -> usize {
+    out.clear();
+    if len <= IDENTITY_FULL_BYTES {
+        out.extend(0..len);
+        return len;
+    }
+    let last = len - IDENTITY_WINDOW_BYTES;
+    for window in 0..IDENTITY_WINDOWS {
+        let start = last * window / (IDENTITY_WINDOWS - 1);
+        out.extend(start..start + IDENTITY_WINDOW_BYTES);
+    }
+    out.len()
+}
+
 impl FontDatabase {
-    /// Deterministic digest of all loaded faces (identities plus face bytes). Used by the
-    /// render layout cache to avoid reusing metrics computed with different fonts (#1218).
+    /// Deterministic digest of all loaded faces (identities plus sampled face bytes). Used by
+    /// the render layout cache to avoid reusing metrics computed with different fonts (#1218).
     pub fn identity_digest(&self) -> u64 {
         let mut hash = 0xcbf2_9ce4_8422_2325u64;
         let mut mix = |value: u64| {
             hash ^= value;
             hash = hash.wrapping_mul(0x1000_0000_01b3);
         };
+        let mut offsets = Vec::new();
         mix(self.order.len() as u64);
         for id in &self.order {
             if let Some(face) = self.db.face(*id) {
@@ -39,10 +73,17 @@ impl FontDatabase {
                 mix((face.style as u8) as u64);
                 mix((face.stretch as u8) as u64);
             }
-            if let Ok(data) = self.face_data(*id) {
-                for byte in data.iter() {
-                    mix(u64::from(*byte));
-                }
+            if self.db.face(*id).is_some() {
+                // Borrow the face bytes instead of `face_data`, which copies the whole file
+                // into the cache: digesting ~1 200 system faces that way copied 776 MB and
+                // cost ~1.5 s of a stage that has to stay inside the 3 s page budget.
+                self.db.with_face_data(*id, |data, _index| {
+                    mix(data.len() as u64);
+                    identity_sample(data.len(), &mut offsets);
+                    for offset in &offsets {
+                        mix(u64::from(data[*offset]));
+                    }
+                });
             }
         }
         hash
