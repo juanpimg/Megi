@@ -11,6 +11,10 @@ metric and debug timings are not comparable. `--debug` forces a debug diagnostic
     python3 tools/real_site_check.py --live --debug  # diagnostic debug run
     python3 tools/real_site_check.py --release    # force release for snapshots too
     python3 tools/real_site_check.py --refresh-hashes  # republish md5 of existing PNGs
+
+Manifest sites that do not declare a ``snapshot`` are live-only: they have no
+versioned HTML under tests/fixtures/real-sites, so the snapshot mode skips them
+and republishes the skipped ids in the report instead of rendering a missing file.
 """
 
 from __future__ import annotations
@@ -57,6 +61,24 @@ def load_sites(root: Path) -> list[dict]:
     except FileNotFoundError:
         sys.exit(f"error: manifest not found: {path}")
     return list(manifest.get("site", []))
+
+
+def snapshot_name(site: dict) -> str | None:
+    """Vendored HTML snapshot of a site, or None when the site is live-only.
+
+    A site without a ``snapshot`` key has no file under tests/fixtures/real-sites and
+    can only be measured against the network; the snapshot mode must skip it instead
+    of pointing the renderer at a path that does not exist.
+    """
+    snapshot = site.get("snapshot")
+    if snapshot is None:
+        return None
+    return str(snapshot)
+
+
+def live_only_ids(sites: list[dict]) -> list[str]:
+    """Ids of the manifest sites that cannot be rendered without the network."""
+    return [str(site.get("id", "?")) for site in sites if snapshot_name(site) is None]
 
 
 def _failure_count(raw: object) -> int:
@@ -198,7 +220,10 @@ def render_one(root: Path, site: dict, live: bool, release: bool = False) -> dic
     if live:
         source = str(site["url"])
     else:
-        source = str(root / SNAPSHOT_DIR / str(site.get("snapshot", f"{site_id}.html")))
+        snapshot = snapshot_name(site)
+        if snapshot is None:
+            raise ValueError(f"{site_id}: live-only site has no vendored snapshot")
+        source = str(root / SNAPSHOT_DIR / snapshot)
     png_rel = png_relative(site_id)
     png_path = root / STATUS_DIR / png_rel
     png_path.parent.mkdir(parents=True, exist_ok=True)
@@ -281,6 +306,7 @@ def render_html(
     mode: str = "snapshot",
     generated_at: str = "",
     profile: str = "",
+    skipped_live_only: list[str] | None = None,
 ) -> str:
     counts = {key: sum(1 for item in results if item["result"] == key) for key in ("PASS", "DEGRADADO", "PÁGINA EN BLANCO", "ERROR")}
     rows = []
@@ -326,6 +352,15 @@ def render_html(
         if mode == "snapshot"
         else ""
     )
+    skipped = list(skipped_live_only or [])
+    skipped_note = (
+        "<div class=\"note\">Sitios sin instantánea versionada: "
+        f"{len(skipped)} solo se pueden medir contra la red, así que este informe offline "
+        f"los omite (<code>{html.escape(', '.join(skipped))}</code>). "
+        "Medirlos con <code>--live</code>.</div>"
+        if skipped and mode == "snapshot"
+        else ""
+    )
     return f"""<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><title>Megi — render en webs reales</title>
 <style>
@@ -338,7 +373,7 @@ th{{background:#f6f8fa}} .meta{{color:#57606a;font-size:12px}}
 <p class="meta">Modo: <b>{html.escape(mode)}</b>{' (' + html.escape(profile) + ')' if profile else ''}{' · capturado el ' + html.escape(generated_at) if generated_at else ''} · {summary} ·
 generado por <code>tools/real_site_check.py</code> desde <code>docs/status/real_sites.toml</code>.
 Refrescar con <code>python3 tools/real_site_check.py --live</code> (red) o sin flags (instantáneas).</p>
-{offline_note}
+{offline_note}{skipped_note}
 <div class="note">Esto es una comprobación de render de extremo a extremo, no una métrica de
 conformidad. Una página en blanco (<code>display_items = 0</code>), avisos de imagen/layout o
 errores de consola (<code>console_errors &gt; 0</code>) marcan el sitio como DEGRADADO aunque el
@@ -362,9 +397,15 @@ def failure_reasons(
     hard failure: warnings, HTTP status >= 400, failed images/scripts and console
     errors. A DEGRADADO site that looked green only in the HTML report must never
     leave the command with exit 0.
+
+    Results are matched to sites by id, not by position: the snapshot mode renders a
+    subset of the manifest (live-only sites are skipped) and positional pairing would
+    compare every site against the wrong thresholds.
     """
     reasons: list[str] = []
-    for site, item in zip(sites, results, strict=True):
+    by_id = {str(site.get("id", "?")): site for site in sites}
+    for item in results:
+        site = by_id.get(str(item.get("id", "?")), {})
         name = item.get("name", site.get("id", "?"))
         if item.get("result") in ("ERROR", "PÁGINA EN BLANCO"):
             reasons.append(f"{name}: {item.get('result')}: {item.get('error', '')}")
@@ -426,6 +467,7 @@ def refresh_hashes(root: Path) -> int:
             payload.get("mode", "snapshot"),
             payload.get("generated_at", ""),
             payload.get("profile", ""),
+            payload.get("skipped_live_only") or [],
         ),
         encoding="utf-8",
     )
@@ -468,7 +510,15 @@ def main(argv: list[str]) -> int:
     # comparable, so release is the default and --debug is the explicit diagnostic path.
     release = args.release or (live and not args.debug)
     sites = load_sites(root)
-    results = [render_one(root, site, live, release) for site in sites]
+    skipped = [] if live else live_only_ids(sites)
+    selected = [site for site in sites if live or snapshot_name(site) is not None]
+    if skipped:
+        print(
+            f"note: skipped {len(skipped)} live-only site(s) without a vendored snapshot "
+            f"(use --live): {', '.join(skipped)}",
+            file=sys.stderr,
+        )
+    results = [render_one(root, site, live, release) for site in selected]
     generated_at = datetime.now(timezone.utc).date().isoformat()
     payload = {
         "mode": "live" if live else "snapshot",
@@ -476,11 +526,13 @@ def main(argv: list[str]) -> int:
         "generated_at": generated_at,
         "results": results,
     }
+    if skipped:
+        payload["skipped_live_only"] = skipped
     json_path = root / STATUS_DIR / "real-sites.json"
     html_path = root / STATUS_DIR / "real-sites.html"
     json_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     html_path.write_text(
-        render_html(results, payload["mode"], generated_at, payload["profile"]),
+        render_html(results, payload["mode"], generated_at, payload["profile"], skipped),
         encoding="utf-8",
     )
     for item in results:

@@ -16,7 +16,12 @@ checker = importlib.util.module_from_spec(_spec)
 sys.modules["check_parity_schema"] = checker
 _spec.loader.exec_module(checker)
 
-MANIFEST = {"site": [{"id": "example"}, {"id": "rust"}]}
+MANIFEST = {
+    "site": [
+        {"id": "example", "snapshot": "example.html"},
+        {"id": "rust", "snapshot": "rust.html"},
+    ]
+}
 
 
 def entry(**overrides: object) -> dict:
@@ -41,6 +46,27 @@ class ValidateTests(unittest.TestCase):
     def test_missing_manifest_site_is_reported(self) -> None:
         problems = checker.validate({"example": entry()}, MANIFEST)
         self.assertEqual(problems, ["rust: missing from baseline"])
+
+    def test_live_only_site_needs_no_baseline_entry(self) -> None:
+        manifest = {
+            "site": [
+                {"id": "example", "snapshot": "example.html"},
+                {"id": "wiby"},
+            ]
+        }
+        self.assertEqual(checker.validate({"example": entry()}, manifest), [])
+
+    def test_live_only_site_with_a_baseline_entry_is_reported(self) -> None:
+        manifest = {
+            "site": [
+                {"id": "example", "snapshot": "example.html"},
+                {"id": "wiby"},
+            ]
+        }
+        problems = checker.validate({"example": entry(), "wiby": entry()}, manifest)
+        self.assertEqual(
+            problems, ["wiby: not snapshot-backed, so it cannot carry a baseline entry"]
+        )
 
     def test_unknown_baseline_site_is_reported(self) -> None:
         problems = checker.validate(
@@ -91,15 +117,24 @@ class CliTests(unittest.TestCase):
             capture_output=True,
             text=True,
         )
+        baseline = json.loads(
+            (root / "tests/fixtures/visual-parity/baseline.json").read_text(
+                encoding="utf-8"
+            )
+        )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("schema OK (4 sites)", result.stdout)
+        self.assertIn(f"schema OK ({len(baseline)} sites)", result.stdout)
 
     def test_cli_reports_invalid_baseline(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             baseline, manifest = root / "b.json", root / "m.toml"
             baseline.write_text(json.dumps({"example": entry()}), encoding="utf-8")
-            manifest.write_text('[[site]]\nid = "example"\n[[site]]\nid = "rust"\n', encoding="utf-8")
+            manifest.write_text(
+                '[[site]]\nid = "example"\nsnapshot = "example.html"\n'
+                '[[site]]\nid = "rust"\nsnapshot = "rust.html"\n',
+                encoding="utf-8",
+            )
             result = subprocess.run(
                 [
                     sys.executable,

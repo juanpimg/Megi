@@ -710,5 +710,79 @@ class RefreshHashesTests(unittest.TestCase):
             self.assertIn("error:", str(caught.exception))
 
 
+class LiveOnlySiteTests(unittest.TestCase):
+    """A site without a vendored snapshot is measured against the network only."""
+
+    @staticmethod
+    def _fake() -> mock.Mock:
+        return mock.Mock(
+            returncode=0,
+            stdout='{"display_items": 5, "warnings": [], "status": 200}',
+            stderr="",
+        )
+
+    def _manifest(self, root: str) -> None:
+        manifest = Path(root) / "docs/status/real_sites.toml"
+        manifest.parent.mkdir(parents=True, exist_ok=True)
+        manifest.write_text(
+            '[[site]]\nid = "snap"\nname = "Snap"\nurl = "https://example.com"\n'
+            'snapshot = "snap.html"\nmin_items = 1\n'
+            '\n[[site]]\nid = "liveonly"\nname = "Live"\nurl = "https://example.org"\n'
+            'min_items = 1\n',
+            encoding="utf-8",
+        )
+
+    def test_snapshot_mode_skips_live_only_sites(self) -> None:
+        with tempfile.TemporaryDirectory() as root:
+            self._manifest(root)
+            with mock.patch.object(
+                real_site_check.subprocess, "run", return_value=self._fake()
+            ) as run:
+                with contextlib.redirect_stderr(io.StringIO()) as errors:
+                    rc = real_site_check.main(["--root", root])
+            payload = json.loads(
+                (Path(root) / "docs/status/real-sites.json").read_text(encoding="utf-8")
+            )
+            html = (Path(root) / "docs/status/real-sites.html").read_text(encoding="utf-8")
+        self.assertEqual(rc, 0)
+        self.assertEqual(run.call_count, 1, "a live-only site must not be rendered offline")
+        self.assertEqual([item["id"] for item in payload["results"]], ["snap"])
+        self.assertEqual(payload["skipped_live_only"], ["liveonly"])
+        self.assertIn("live-only", errors.getvalue())
+        self.assertIn("1 solo se pueden medir contra la red", html)
+
+    def test_live_mode_renders_every_site(self) -> None:
+        with tempfile.TemporaryDirectory() as root:
+            self._manifest(root)
+            with mock.patch.object(
+                real_site_check.subprocess, "run", return_value=self._fake()
+            ) as run:
+                rc = real_site_check.main(["--live", "--root", root])
+            payload = json.loads(
+                (Path(root) / "docs/status/real-sites.json").read_text(encoding="utf-8")
+            )
+        self.assertEqual(rc, 0)
+        self.assertEqual(run.call_count, 2)
+        self.assertNotIn("skipped_live_only", payload)
+
+    def test_render_one_rejects_a_live_only_site_offline(self) -> None:
+        with tempfile.TemporaryDirectory() as root:
+            with self.assertRaises(ValueError):
+                real_site_check.render_one(Path(root), {"id": "x"}, live=False)
+
+    def test_failure_reasons_match_by_id_when_results_are_a_subset(self) -> None:
+        # Positional pairing would compare "snap" against the live-only site's thresholds.
+        sites = [
+            {"id": "liveonly", "name": "Live", "min_items": 50},
+            {"id": "snap", "name": "Snap", "min_items": 1},
+        ]
+        result = {
+            "id": "snap", "name": "Snap", "result": "PASS", "display_items": 5,
+            "status": 200, "warnings": [], "images_failed": 0,
+            "scripts_failed": 0, "console_errors": 0,
+        }
+        self.assertEqual(real_site_check.failure_reasons(sites, [result]), [])
+
+
 if __name__ == "__main__":
     unittest.main()

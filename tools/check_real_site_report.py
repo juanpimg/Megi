@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Check docs/status/real-sites.json against the manifest and PNGs (Python only).
 
+The report mode decides which manifest sites must appear: a live report covers every
+site, while a snapshot report can only cover the sites that declare a vendored
+``snapshot`` (the rest are live-only and are listed under ``skipped_live_only``).
+
 Usage:
     python3 tools/check_real_site_report.py [--root /path/to/repo]
 """
@@ -20,6 +24,17 @@ ALLOWED_RESULTS = {"PASS", "DEGRADADO", "PÁGINA EN BLANCO", "ERROR"}
 ALLOWED_MODES = {"snapshot", "live"}
 
 
+def expected_ids(sites: list[dict], mode: object) -> set[str]:
+    """Ids the report must cover for its mode.
+
+    ``snapshot`` runs skip live-only sites (no vendored HTML), so only sites that
+    declare a snapshot are required there. Anything else keeps the strict contract.
+    """
+    if mode == "snapshot":
+        return {str(site.get("id")) for site in sites if "snapshot" in site}
+    return {str(site.get("id")) for site in sites}
+
+
 def validate(root: Path) -> list[str]:
     manifest_path, report_path = root / MANIFEST, root / REPORT
     if not manifest_path.is_file() or not report_path.is_file():
@@ -27,7 +42,7 @@ def validate(root: Path) -> list[str]:
     with manifest_path.open("rb") as handle:
         sites = tomllib.load(handle).get("site", [])
     report = json.loads(report_path.read_text(encoding="utf-8"))
-    expected_ids = {str(site.get("id")) for site in sites}
+    expected = expected_ids(sites, report.get("mode"))
     results = report.get("results")
     if not isinstance(results, list):
         return ["real-sites.json: results must be a list"]
@@ -36,7 +51,7 @@ def validate(root: Path) -> list[str]:
     for index, result in enumerate(results):
         label = f"results[{index}]"
         site_id = str(result.get("id", ""))
-        if site_id not in expected_ids:
+        if site_id not in expected:
             problems.append(f"{label}: unknown site {site_id!r}")
         if site_id in seen:
             problems.append(f"{label}: duplicate site {site_id}")
@@ -61,7 +76,7 @@ def validate(root: Path) -> list[str]:
             actual = hashlib.md5(png_path.read_bytes()).hexdigest()
             if actual != expected_md5:
                 problems.append(f"{label}: png_md5 mismatch ({actual} != {expected_md5})")
-    for site_id in sorted(expected_ids - seen):
+    for site_id in sorted(expected - seen):
         problems.append(f"{site_id}: missing from real-sites.json")
     if report.get("mode") not in ALLOWED_MODES:
         problems.append(f"real-sites.json: invalid global mode {report.get('mode')!r}")
