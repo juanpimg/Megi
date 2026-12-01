@@ -194,6 +194,10 @@ fn select_author_size_is_kept() {
 /// Em-scale fix (ab_glyph `PxScale` is font-box height, not em) restamped md5
 /// f42390214f87ce58ba19de3af76b9cb3: the control text now paints at its CSS
 /// size; every geometry assertion above is unchanged.
+/// Shrink-to-fit own-edges fix (83976362) restamped md5
+/// 2a13a7fe17ee6a0423bf940bb8d0f763: the submit button stops counting its own
+/// padding and border twice, so it narrows by 3px to exactly its text width;
+/// every geometry assertion above is still unchanged.
 #[test]
 fn fixture_png_is_byte_identical_to_golden() {
     let out = render_with_viewport(include_str!("fixtures/input_sizing.html"), 800, 260);
