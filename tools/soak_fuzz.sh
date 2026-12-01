@@ -29,10 +29,10 @@
 set -euo pipefail
 
 HOURS=24
-# 34 targets × 529 s = 17 986 s fits a full rotation inside the 5 h (18 000 s)
-# scheduled workflow budget (#1833). At 550 s a rotation needs 18 700 s and the
+# 35 targets × 514 s = 17 990 s fits a full rotation inside the 5 h (18 000 s)
+# scheduled workflow budget (#1833). At 520 s a rotation needs 18 200 s and the
 # last target would never run before the job deadline.
-SLICE_SECONDS=529
+SLICE_SECONDS=514
 SHARD_INDEX=0
 SHARD_COUNT=1
 OUT="target/soak"
@@ -71,6 +71,7 @@ TARGETS=(
   cookie_parse
   css_animation
   svg_path
+  media_flac
 )
 
 while [[ $# -gt 0 ]]; do

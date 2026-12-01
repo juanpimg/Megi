@@ -4,7 +4,7 @@
 
 ![Tests](docs/status/badge-tests.svg) ![Conformance](docs/status/badge-conformance.svg) ![Crates](docs/status/badge-crates.svg) ![unsafe](docs/status/badge-unsafe.svg) ![WPT](docs/status/badge-wpt.svg) ![Test262](docs/status/badge-test262.svg)
 
-**Snapshot** — commit `992ada73` (2026-12-01) · hitos cerrados **8/13** · criterios verificados **51/64** (**79%**) · **4,180** tests · conformance **PASS** · **19** crates · **317,484** lines of Rust
+**Snapshot** — commit `992ada73` (2026-12-01) · hitos cerrados **8/13** · criterios verificados **52/64** (**81%**) · **4,180** tests · conformance **PASS** · **19** crates · **317,672** lines of Rust
 
 > Generated from `docs/status/progress.toml` plus measured repository data (git HEAD/date, `cargo test --workspace -- --list`, `test_harness --summary`, crate list and `#![forbid(unsafe_code)]` scan). Each bar counts acceptance criteria with cited evidence; no phase estimate is involved.
 
@@ -22,14 +22,14 @@
 | **M3** | Frontera de seguridad | `████████████████████` 5/5 | 100% |
 | **M4** | Componentes y persistencia | `████████████████████` 6/6 | 100% |
 | **M5** | Plataforma nativa | `████████████████░░░░` 5/6 | 83% |
-| **M6** | Gráficos y media | `█████████████░░░░░░░` 4/6 | 66% |
+| **M6** | Gráficos y media | `████████████████░░░░` 5/6 | 83% |
 | **M7** | Herramientas de desarrollador | `████████████████████` 5/5 | 100% |
 | **M8** | Motor ofensivo | `████████████████████` 5/5 | 100% |
 | **M9** | Producción | `████████████░░░░░░░░` 3/5 | 60% |
 | **M10** | Plataforma extendida | `░░░░░░░░░░░░░░░░░░░░` 0/5 | 0% |
 | **M11** | Integración nativa | `░░░░░░░░░░░░░░░░░░░░` 0/3 | 0% |
 | **M12** | Cobertura media/legal | `████████████████████` 2/2 | 100% |
-| | **Roadmap** | `███████████████░░░░░` 51/64 | **79%** |
+| | **Roadmap** | `████████████████░░░░` 52/64 | **81%** |
 
 ## Detalle de criterios por hito
 
@@ -68,7 +68,7 @@
 
 **Verificado**
 
-- 31+ targets de fuzz compilados (34 en `fuzz/fuzz_targets/`, incluyendo `ipc_wire`, `ipc_response`, `net_file_url`) — `find fuzz/fuzz_targets -name '*.rs' | wc -l`
+- 31+ targets de fuzz compilados (35 en `fuzz/fuzz_targets/`, incluyendo `ipc_wire`, `ipc_response`, `net_file_url`) — `find fuzz/fuzz_targets -name '*.rs' | wc -l`
 - Cookies SameSite con PSL vendored — `crates/net/src/`
 - F1: sobre IPC versionado (`MEGI` v1) y validación semántica `Validated<IpcRenderResponse>` — `cargo test -p megi-browser --test ipc_validation_tests --test process_e2e_tests`
 - Sandbox enforced con selector por SO — `cargo test -p megi-browser --test sandbox_e2e_tests` (13/13: 12 negativas + 1 humo; 14/14 con el probe inerte); `render_security_matrix()` = `linux: enforced; macos: unsupported; windows: unsupported`; `python3 tools/check_milestone.py M3 4` PASS
@@ -99,7 +99,7 @@
 
 - Sandbox enforced en Linux, macOS y Windows
 
-### M6 — Gráficos y media (66%)
+### M6 — Gráficos y media (83%)
 
 **Verificado**
 
@@ -107,11 +107,11 @@
 - SVG con shapes, paths, texto y filtros — `crates/svg/src/`
 - Canvas 2D completo — subset WPT 2dcontext/drawing-rectangles-to-the-canvas 3/3 PASS sin allowlist (WPT total 595/595, manifest sha256 5f4c6b43e7fec3a49fa3635f6bc5c8fd6756eb55aa7c0caab4ffbe9c6d218a20); golden tests/fixtures/render/canvas_full/golden.png md5 d3a429aa406b715bf6b6cf879408cab7 byte-idéntico en dos ejecuciones de tools/render_fixture.sh; crates/js/tests/canvas_tests.rs 13 passed y crates/js/tests/canvas_paths_tests.rs 6 passed
 - WebGL 1 por software — ADR docs/adr/2026-11-24-webgl-strategy.md: decisión (a) rasterizador software en Rust puro sin dependencias nuevas ni unsafe; subset WPT webgl/bufferSubData.html 1/1 PASS sin allowlist (WPT total 596/596, manifest sha256 af4cb74f24c232438b3529654e803534e87039c2f518c43ee6e5a37c04c81100, rebaseline con 0 FAIL); golden tests/fixtures/render/webgl_triangle/golden.png md5 3d079f295aa37f644196272a7bdf12f8 byte-idéntico en dos ejecuciones de tools/render_fixture.sh; crates/js/tests/webgl_tests.rs 5 passed; harness `Conformance gate: PASS`; límites: triángulos y buffer objects, sin shaders/texturas/depth, subset WPT de un caso real no conformance completa
+- Audio y vídeo con códecs libres — implementado en Rust puro (`#![forbid(unsafe_code)]`, 0 deps nuevas) en commit `7f4cb870`: demuxer WebM/EBML y decodificador de keyframes VP8 + WAV PCM (8/16/24/32f) + FLAC nativo RFC 9639 (`STREAMINFO`/frames) + Ogg Opus/Vorbis (cabeceras, CRC-32 y duración/timing) en `crates/image/src/media.rs` y `crates/image/src/media/{audio,flac,webm}.rs`; runtime `HTMLMediaElement`/`HTMLVideoElement`/`HTMLAudioElement`/`HTMLSourceElement`/`Audio`/`MediaError`/`TimeRanges` con avance de reloj virtual y eventos (`play`/`playing`/`pause`/`seeking`/`seeked`/`timeupdate`/`ended`) en `crates/js/src/runtime/media.rs`, `crates/js/src/runtime/media/{state,ops,bridge,media_prelude.js}`, `crates/js/src/runtime/globals/media_ops.rs` y `crates/js/src/events/timers.rs`; integración en `megi-render` (`crates/render/src/media.rs`, `pipeline/{script,resources}.rs`, `tests/fixtures/render/media_video.html`) con compositing determinista de fotogramas y barra `controls`; tests reales `crates/image/tests/media_tests.rs` (6 passed), `crates/js/tests/media_tests.rs` (3 passed) y `crates/render/tests/media_render_tests.rs` (1 passed, EOF/seek determinista con dos keyframes VP8); límites explícitos: solo keyframes VP8 en WebM (sin interframes/VP9/AV1), metadatos/duración Ogg Opus/Vorbis sin síntesis PCM ni salida a hardware de audio del SO, sin MSE/EME
 
 **Pendiente**
 
 - AVIF/JPEG XL — sin decodificadores
-- Audio y vídeo con códecs libres — sin implementación
 
 ### M7 — Herramientas de desarrollador (100%)
 
@@ -183,7 +183,7 @@
 |---|---|
 | Commit | `992ada73` (2026-12-01) |
 | Crates in the workspace | 19 |
-| Lines of Rust (tracked `.rs`) | 317484 |
+| Lines of Rust (tracked `.rs`) | 317672 |
 | Tests (`cargo test --workspace -- --list`) | 4180 |
 | Crates with `#![forbid(unsafe_code)]` | 19 / 19 |
 | Conformance gate | **PASS** |

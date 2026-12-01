@@ -1,8 +1,8 @@
 name: Fuzz (nightly)
 
 # Nightly libFuzzer runs over every parser/renderer surface that consumes untrusted
-# input (34 harnesses): the 10 critical parsers/decoders run 10 minutes each, the other
-# 24 run 5 minutes. Pull requests and pushes to main get a fast "build every target"
+# input (35 harnesses): the 10 critical parsers/decoders run 10 minutes each, the other
+# 25 run 5 minutes. Pull requests and pushes to main get a fast "build every target"
 # job instead.
 # Not a substitute for a long-running fuzzing farm: the scheduled job is a daily
 # regression gate that keeps the harnesses compiling and catches shallow crashes.
@@ -97,7 +97,7 @@ jobs:
 
   fuzz:
     name: fuzz ${{ matrix.target }}
-    # Only the nightly schedule and explicit dispatches run the 34 libFuzzer budgets:
+    # Only the nightly schedule and explicit dispatches run the 35 libFuzzer budgets:
     # pushes to main are covered by the build gate above.
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
@@ -229,6 +229,11 @@ jobs:
             seconds: 300
             extra: ""
           - target: net_file_url
+            seconds: 300
+            extra: ""
+          # M6 (media): hand-written RFC 9639 FLAC decoder plus the WAV/Ogg/WebM paths
+          # behind the same `megi_image::media` entry point (tight + default limits).
+          - target: media_flac
             seconds: 300
             extra: ""
     steps:

@@ -17,13 +17,13 @@
 
 > No es una meta: es lo medible hoy. Leer antes de elegir trabajo.
 
-- **8/13** hitos cerrados · **51/64** criterios verificados (**79 %**) · **4.139** tests · **18** crates (`PROGRESS.md:7`).
+- **8/13** hitos cerrados · **52/64** criterios verificados (**81 %**) · **4.180** tests · **19** crates (`PROGRESS.md:7`).
 - Gate html5lib PASS (7.050 + 3.904 + 230) y CSS 30/30; **WPT 596/596 en 18 fixtures/6 dirs** (106 archivos vendored omitidos, 88 en directorios de deuda; no es conformidad WPT completa) — `docs/status/wpt.md`.
 - **Test262: 13/13 casos del subset local**, no el árbol tc39 — `docs/status/test262.json`.
 - Sitios reales (2026-12-01): **live release variable** (example PASS; rust/wikipedia/hn sobre `performance budget` según latencia; motor local 158-212 ms) y **snapshot 4/4 PASS estructural** (30 recursos externos omitidos y budgets no evaluados offline) — `docs/status/real-sites.json`.
 - Cobertura 76/76 **autorreferencial** — `docs/status/coverage.json`.
 - Paridad visual vs Chrome: 0,92 % example, 4,88 % Wikipedia, 10,78 % rust, 17,39 % HN — `docs/VISUAL-PARITY.md`.
-- 34 targets de fuzz y 199 semillas, **sin ejecuciones publicadas**; sandbox `enforced` sólo en Linux.
+- 35 targets de fuzz y 205 semillas, **sin ejecuciones publicadas**; sandbox `enforced` sólo en Linux.
 - 58 gates Python en verde (`python3 tools/check_no_compile_gates.py`; CI ejecuta
   el mismo conjunto con `--ci`, sin duplicar tests y con el ledger no estricto): la lista de
   tests se deriva de todos los módulos `test_*.py` de `tools/` (salvo el propio
