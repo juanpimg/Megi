@@ -18,10 +18,11 @@ center {
 }
 
 
-/* WHATWG HTML §15.2: legacy <center> also centres block-level tables. Megi's block
-   layout centres a box whose width is specified and both margins are `auto`, so the
+/* WHATWG HTML §15.2: legacy <center> also centres block-level tables, including the
+   ones wrapped in a form (`<center><form><table>`, the legacy Google home page).
+   Megi's block layout centres an auto-width box whose both margins are `auto`, so the
    presentational behaviour is expressed as a UA rule rather than a layout special case. */
-center > table {
+center table {
     margin-left: auto;
     margin-right: auto;
 }

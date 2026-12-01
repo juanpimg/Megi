@@ -204,7 +204,12 @@ pub(crate) fn layout_box_contents(
         BoxType::Table(_) | BoxType::InlineTable(_)
     ) {
         let definite_height = definite_content_height(layout_box, cb_height);
+        // §10.3.3 fills an auto-width box with the containing block before the table
+        // algorithm replaces that width with the used table width, so keep the fill
+        // width to centre the result when both margins are `auto` (`<center><table>`).
+        let fill_width = layout_box.dimensions.content.width;
         crate::table::layout_table(layout_box, cb_height, definite_height, measurer, pos);
+        center_auto_width_table(layout_box, fill_width);
         return;
     }
     // Flex containers arrange their children with the flex algorithm instead of the
@@ -244,6 +249,41 @@ pub(crate) fn layout_box_contents(
         measurer,
     );
 }
+/// Centres an auto-width table whose horizontal margins are both `auto`.
+///
+/// CSS 2.1 §10.3.3 resolves `width: auto` with auto margins to a full-width box, but the
+/// table algorithm then replaces the width with the used table width. Browsers keep the
+/// remaining space on the two `auto` margins (WHATWG HTML §15.2, `<center>`; the legacy
+/// Google home page relies on it through `center > form > table`).
+fn center_auto_width_table(layout_box: &mut LayoutBox, fill_width: f32) {
+    let Some(style) = layout_box.style.as_ref() else {
+        return;
+    };
+    if style.width != Length::Auto
+        || !matches!(style.margin.left, Length::Auto)
+        || !matches!(style.margin.right, Length::Auto)
+        || style.direction == megi_css::Direction::Rtl
+    {
+        return;
+    }
+    let used_width = layout_box.dimensions.content.width
+        + layout_box.dimensions.padding.left
+        + layout_box.dimensions.padding.right
+        + layout_box.dimensions.border.left
+        + layout_box.dimensions.border.right;
+    let extra = (fill_width - used_width).max(0.0);
+    if extra <= 0.0 {
+        return;
+    }
+    let left = extra / 2.0;
+    let dx = left - layout_box.dimensions.margin.left;
+    layout_box.dimensions.margin.left = left;
+    layout_box.dimensions.margin.right = extra - left;
+    if dx != 0.0 {
+        translate_box(layout_box, dx, 0.0);
+    }
+}
+
 /// Layout results of a block container's children needed to finish the box.
 #[derive(Default)]
 pub(crate) struct ChildrenLayout {
