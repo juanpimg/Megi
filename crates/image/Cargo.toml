@@ -12,5 +12,12 @@ description = "Megi Engine — dependency-free PNG decoder and zlib/DEFLATE infl
 # ADR-005: pure-Rust AVIF/AV1 decoder (MIT, no C/FFI), decode-only.
 avif-rust = "0.3"
 
+# Cargo only autodiscovers `tests/*.rs`, so the media modules grouped under
+# `tests/media/` (to keep `tests/` inside the architecture gate's wide-directory
+# budget) need this explicit target.
+[[test]]
+name = "media"
+path = "tests/media/main.rs"
+
 [lints]
 workspace = true

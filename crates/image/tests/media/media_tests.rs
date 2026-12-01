@@ -5,8 +5,8 @@ use megi_image::media::{
     detect_media_format, mux_webm_vp8,
 };
 
-const LOSSY_WEBP: &[u8] = include_bytes!("fixtures/webp/lossy.webp");
-const PHOTO_WEBP: &[u8] = include_bytes!("fixtures/webp/photo_lossy_q75.webp");
+const LOSSY_WEBP: &[u8] = include_bytes!("../fixtures/webp/lossy.webp");
+const PHOTO_WEBP: &[u8] = include_bytes!("../fixtures/webp/photo_lossy_q75.webp");
 
 fn extract_vp8_chunk(webp: &[u8]) -> &[u8] {
     assert_eq!(&webp[..4], b"RIFF");

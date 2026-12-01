@@ -5,9 +5,7 @@
 //! but the last (absent for fixed-size lacing), followed by the frames themselves. Treating
 //! the whole block as one frame decodes lace metadata as if it were codec payload.
 
-mod common;
-
-use common::{block_with, push_vint, vp8_keyframe, webm_with_blocks, xiph_size};
+use crate::common::{block_with, push_vint, vp8_keyframe, webm_with_blocks, xiph_size};
 use megi_image::media::{MediaError, MediaLimits, decode_media};
 
 fn three_keyframes() -> [Vec<u8>; 3] {

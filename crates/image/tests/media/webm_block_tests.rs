@@ -3,7 +3,7 @@
 
 use megi_image::media::{MediaLimits, decode_media, mux_webm_vp8};
 
-const WEBP_FIXTURE: &[u8] = include_bytes!("fixtures/webp/lossy.webp");
+const WEBP_FIXTURE: &[u8] = include_bytes!("../fixtures/webp/lossy.webp");
 
 fn extract_vp8_chunk(webp: &[u8]) -> &[u8] {
     assert_eq!(&webp[..4], b"RIFF");

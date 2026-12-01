@@ -3,9 +3,7 @@
 //! deltas (§10.3.3) only; applying it here would turn track 1 (spelled with the two-octet VINT
 //! `0x40 0x01`) into `1 - (2^13 - 1)` and drop every frame as "another track".
 
-mod common;
-
-use common::{vp8_keyframe, webm_with_blocks};
+use crate::common::{vp8_keyframe, webm_with_blocks};
 use megi_image::media::{MediaLimits, decode_media};
 
 #[test]
