@@ -165,22 +165,20 @@ pub(crate) fn node_text_content_get(
 ) -> JsResult<JsValue> {
     let node_id = this_node(this, context)?;
     let text = with_context_host(context, |host| {
-        // #1943: for CharacterData nodes (Text/Comment), textContent is the data.
-        // The core `text_content` helper only special-cases Text; mirror DOM §4.4
-        // here so Comment nodes expose their data without changing core semantics
-        // for element subtree traversal.
         host.document
             .try_node(node_id)
             .and_then(|node| match &node.kind {
-                megi_core::NodeKind::Text(data) | megi_core::NodeKind::Comment(data) => {
-                    Some(data.clone())
+                megi_core::NodeKind::Element(_) | megi_core::NodeKind::DocumentFragment => {
+                    Some(host.document.text_content(node_id))
                 }
-                _ => None,
+                _ => character_data(node).map(str::to_owned),
             })
-            .unwrap_or_else(|| host.document.text_content(node_id))
     })
-    .unwrap_or_default();
-    Ok(JsValue::from(js_string!(text)))
+    .flatten();
+    Ok(match text {
+        Some(text) => JsValue::from(js_string!(text)),
+        None => JsValue::null(),
+    })
 }
 
 /// Returns the `data` of a CharacterData node (Text/Comment), or `None` for other node

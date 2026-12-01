@@ -37,3 +37,28 @@ fn foreign_elements_keep_their_qualified_name_case() {
         "DOM §4.9 HTML-uppercased qualified name uppercases only HTML-namespace elements: {out}"
     );
 }
+
+/// WHATWG DOM §4.4: `textContent` runs "get text content", which returns nothing only
+/// for the interfaces it lists (`Element`, `Attr`, `CharacterData`) and `null`
+/// "otherwise". `Document` and `DocumentType` are "otherwise", so both answer `null`
+/// instead of the concatenated document text.
+#[test]
+fn document_and_doctype_text_content_are_null() {
+    let document = parse_document("<!doctype html><html><body><p>hi</p></body></html>", false);
+    let mut runtime =
+        JsRuntime::with_document(document, "about:blank".to_string()).expect("runtime");
+    let out = eval(
+        &mut runtime,
+        "var kids = document.childNodes;
+         var doctype = null;
+         for (var i = 0; i < kids.length; i++) { if (kids[i].nodeType === 10) { doctype = kids[i]; } }
+         var documentNode = kids[kids.length - 1].parentNode;
+         [documentNode.nodeType, String(documentNode.textContent),
+          doctype && doctype.nodeType, String(doctype && doctype.textContent),
+          document.documentElement.textContent].join('|')",
+    );
+    assert_eq!(
+        out, "9|null|10|null|hi",
+        "DOM §4.4 get text content: Element keeps its descendant text, Document/DocumentType answer null: {out}"
+    );
+}
