@@ -43,3 +43,13 @@ fn defined_custom_elements_survive_a_document_clone() {
         "the realm hands the document back by value; the record must travel with it"
     );
 }
+
+#[test]
+fn defined_names_are_enumerable_in_sorted_order() {
+    // Style caches hash the document's style inputs and need the definitions as data.
+    let mut document = Document::new();
+    document.define_custom_element("z-widget");
+    document.define_custom_element("a-widget");
+    let names: Vec<&str> = document.defined_custom_element_names().collect();
+    assert_eq!(names, ["a-widget", "z-widget"]);
+}

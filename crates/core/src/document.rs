@@ -80,6 +80,15 @@ impl Document {
         self.defined_custom_elements.contains(local_name)
     }
 
+    /// The registered custom element names, in sorted order.
+    ///
+    /// Style caches key their validity on a signature of the document's style inputs; the
+    /// set of defined names is one of them (`:defined` reads it), and a definition changes
+    /// no node, so consumers that hash the tree must hash this list too.
+    pub fn defined_custom_element_names(&self) -> impl Iterator<Item = &str> + '_ {
+        self.defined_custom_elements.iter().map(String::as_str)
+    }
+
     /// Returns the root `Document` node's [`NodeId`].
     #[inline]
     pub const fn root(&self) -> NodeId {
