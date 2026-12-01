@@ -1,0 +1,13 @@
+id = "WP-SITE-adafruit"
+source = "site"
+file = "tests/fixtures/real-sites/adafruit.html"
+expected = "PASS sin warnings degradantes"
+actual = "script https://www.adafruit.com/includes/templates/shop2019/dist/adafruit_shop.min.525bbb13c4.js failed: JavaScript error: TypeError: not a callable function (unknown at :1:2767)\n    at <main> (unknow; console.error: Uncaught TypeError: not a callable function (unknown at :1:2767)     at <main> (unknown at :2:80332)     at <main> (unknown at :2:19193)     at r (unknown at :2:21527)     at <main> (un; performance budget: images 865 ms > 500ms"
+spec = "spec v2 §2 — 100/100 sitios PASS, sin console_errors"
+acceptance = "adafruit.com sin errores de consola y < 2,5 s"
+verify_cmd = "cargo run --release -p megi-render -- tests/fixtures/real-sites/adafruit.html --json"
+metric = "sites_passed"
+milestone = "M9"
+impact = 5
+frequency = 5
+profile = "heavy"

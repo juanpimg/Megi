@@ -1,0 +1,13 @@
+id = "WP-SITE-daringfireball"
+source = "site"
+file = "tests/fixtures/real-sites/daringfireball.html"
+expected = "PASS sin warnings degradantes"
+actual = "skipping <link media=\"print\">: media does not match the viewport; performance budget: styles_pre_script 1094 ms > 200ms; performance budget: images 659 ms > 500ms"
+spec = "spec v2 §2 — 100/100 sitios PASS, sin console_errors"
+acceptance = "daringfireball.net sin errores de consola y < 2,5 s"
+verify_cmd = "cargo run --release -p megi-render -- tests/fixtures/real-sites/daringfireball.html --json"
+metric = "sites_passed"
+milestone = "M9"
+impact = 5
+frequency = 5
+profile = "heavy"

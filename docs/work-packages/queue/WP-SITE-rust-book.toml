@@ -1,0 +1,13 @@
+id = "WP-SITE-rust-book"
+source = "site"
+file = "tests/fixtures/real-sites/rust_book.html"
+expected = "PASS sin warnings degradantes"
+actual = "script https://doc.rust-lang.org/book/searcher-09f2665d.js failed: JavaScript error: TypeError: cannot convert 'null' or 'undefined' to object (unknown at :558:3)\n    at parseURL (unknown at :68:28)\n ; script https://doc.rust-lang.org/book/book-609e4cb8.js failed: JavaScript error: TypeError: cannot convert 'null' or 'undefined' to object (unknown at :322:3)\n    at <main> (unknown at :181:40)\n    at; console.error: Uncaught TypeError: cannot convert 'null' or 'undefined' to object (unknown at :558:3)     at parseURL (unknown at :68:28)     at doSearchOrMarkFromUrl (unknown at :319:29)     at initS; console.error: Uncaught TypeError: cannot convert 'null' or 'undefined' to object (unknown at :322:3)     at <main> (unknown at :181:40)     at filter (native)     at codeSnippets (unknown at :180:16); skipping <link media=\"print\">: media does not match the viewport"
+spec = "spec v2 §2 — 100/100 sitios PASS, sin console_errors"
+acceptance = "doc.rust-lang.org/book sin errores de consola y < 2,5 s"
+verify_cmd = "cargo run --release -p megi-render -- tests/fixtures/real-sites/rust_book.html --json"
+metric = "sites_passed"
+milestone = "M9"
+impact = 5
+frequency = 5
+profile = "heavy"
