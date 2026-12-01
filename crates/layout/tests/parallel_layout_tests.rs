@@ -320,3 +320,118 @@ fn parallel_layout_matches_sequential_with_font_measurer_and_edge_cases() {
     .expect("par font layout");
     assert_layout_trees_match(&expected, &actual, "root");
 }
+
+/// Builds `html > body` followed by `depth` nested `display: contents` wrappers
+/// and a `<p>leaf</p>` at the bottom. Returns the leaf `<p>`.
+fn build_long_contents_chain(depth: usize) -> (Document, HashMap<NodeId, ComputedStyle>, NodeId) {
+    let mut doc = Document::new();
+    let doc_root = doc.root();
+    let html = elem(&mut doc, doc_root, "html", Vec::new());
+    let body = elem(&mut doc, html, "body", Vec::new());
+    let mut parent = body;
+    for _ in 0..depth {
+        parent = elem(&mut doc, parent, "div", vec![attr("class", "contents")]);
+    }
+    let leaf = elem_text(&mut doc, parent, "p", Vec::new(), "leaf");
+    let css = "body { margin: 0; }\n\
+               p { margin: 0; }\n\
+               .contents { display: contents; }\n";
+    let (styles, _pseudos) = megi_css::resolve_document_styles_with_pseudos(
+        &doc,
+        Some(css),
+        MediaContext::with_viewport(800.0, 600.0),
+    );
+    (doc, styles, leaf)
+}
+
+fn find_box(root: &LayoutBox, id: NodeId) -> Option<&LayoutBox> {
+    if root.node_id() == Some(id) {
+        return Some(root);
+    }
+    root.children.iter().find_map(|child| find_box(child, id))
+}
+
+fn collect_text(root: &LayoutBox, out: &mut Vec<String>) {
+    if let megi_layout::BoxType::TextNode(text) = &root.box_type {
+        out.push(text.clone());
+    }
+    for child in &root.children {
+        collect_text(child, out);
+    }
+}
+
+#[test]
+fn display_contents_chain_longer_than_the_tree_depth_budget_keeps_its_content() {
+    // `MAX_TREE_BUILD_DEPTH` (crates/layout/src/tree_builder.rs) is 256 and the
+    // chain below is 300 wrappers deep: once the hoisting budget ran out the
+    // subtree was dropped, so the <p> generated no box and its text never
+    // painted. CSS Display 3 §2.5: a `display: contents` element generates no
+    // box of its own and is replaced by its contents, so the wrappers cannot
+    // consume the box-depth budget.
+    let (doc, styles, leaf) = build_long_contents_chain(300);
+    let viewport = Rect::new(0.0, 0.0, 800.0, 600.0);
+
+    let seq = layout_document(&doc, &styles, viewport).expect("seq layout");
+    let seq_leaf = find_box(&seq, leaf).expect("sequential: leaf <p> must generate a box");
+    assert!(
+        seq_leaf.dimensions.content.height > 0.0,
+        "sequential: leaf <p> must have a used height, got {:?}",
+        seq_leaf.dimensions.content
+    );
+    let mut seq_text = Vec::new();
+    collect_text(&seq, &mut seq_text);
+    assert_eq!(
+        seq_text,
+        vec!["leaf".to_string()],
+        "sequential: the leaf text must be laid out"
+    );
+
+    let par = layout_document_parallel(&doc, &styles, viewport, 4).expect("par layout");
+    let par_leaf = find_box(&par, leaf).expect("parallel: leaf <p> must generate a box");
+    assert!(
+        par_leaf.dimensions.content.height > 0.0,
+        "parallel: leaf <p> must have a used height, got {:?}",
+        par_leaf.dimensions.content
+    );
+    let mut par_text = Vec::new();
+    collect_text(&par, &mut par_text);
+    assert_eq!(
+        par_text,
+        vec!["leaf".to_string()],
+        "parallel: the leaf text must be laid out"
+    );
+    assert_layout_trees_match(&seq, &par, "root");
+}
+
+#[test]
+fn parallel_builder_hoists_a_long_contents_chain_beside_wide_siblings() {
+    // Same defect through the worker pool: 20 rows make <body> wide enough for
+    // `build_children_parallel`, and the 300-deep `contents` chain is flattened
+    // by the same budgeted visitor the sequential builder mirrors.
+    let (mut doc, _leaf_styles, leaf) = build_long_contents_chain(300);
+    let body = doc.body().expect("body");
+    for i in 0..20 {
+        elem_text(
+            &mut doc,
+            body,
+            "div",
+            vec![attr("class", "row")],
+            &format!("r{i}"),
+        );
+    }
+    let css = "body { margin: 0; }\n\
+               .row { height: 10px; }\n\
+               .contents { display: contents; }\n";
+    let (styles, _pseudos) = megi_css::resolve_document_styles_with_pseudos(
+        &doc,
+        Some(css),
+        MediaContext::with_viewport(800.0, 600.0),
+    );
+    let viewport = Rect::new(0.0, 0.0, 800.0, 600.0);
+
+    let par = layout_document_parallel(&doc, &styles, viewport, 4).expect("par layout");
+    assert!(has_box_for(&par, leaf), "parallel: leaf <p> box");
+    let seq = layout_document(&doc, &styles, viewport).expect("seq layout");
+    assert!(has_box_for(&seq, leaf), "sequential: leaf <p> box");
+    assert_layout_trees_match(&seq, &par, "root");
+}

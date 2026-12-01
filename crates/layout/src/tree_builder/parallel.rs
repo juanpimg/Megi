@@ -10,26 +10,16 @@ const MIN_PARALLEL_CHILDREN: usize = 16;
 const MAX_PARALLEL_WORKERS: usize = 8;
 
 /// Collects the box-generating children of `node_id`, flattening `display: contents`
-/// at every nesting level like the sequential build. The depth offset is the number
-/// of flattened `contents` ancestors, so children are built at the same tree depth
-/// the sequential builder would use.
+/// at every nesting level like the sequential build. A wrapper generates no box
+/// (CSS Display 3 §2.5), so children are built at `depth + 1` regardless of how
+/// many wrappers they were hoisted through.
 fn collect_flattened_children(
     doc: &Document,
     node_id: NodeId,
     styles: &HashMap<NodeId, ComputedStyle>,
-    depth: usize,
-) -> Vec<(NodeId, usize)> {
-    let budget = MAX_TREE_BUILD_DEPTH.saturating_sub(depth + 1);
+) -> Vec<NodeId> {
     let mut ids = Vec::new();
-    visit_hoisted_children(
-        doc,
-        node_id,
-        styles,
-        budget,
-        &mut |child_id, contents_depth| {
-            ids.push((child_id, contents_depth));
-        },
-    );
+    visit_hoisted_children(doc, node_id, styles, &mut |child_id| ids.push(child_id));
     ids
 }
 
@@ -44,7 +34,7 @@ struct TreeBuildCtx<'a> {
 /// Splits `child_ids` across worker threads, building subtrees sequentially per worker.
 fn build_children_parallel(
     ctx: TreeBuildCtx<'_>,
-    child_ids: &[(NodeId, usize)],
+    child_ids: &[NodeId],
     inherited_style: Option<&Arc<ComputedStyle>>,
     depth: usize,
     threads: usize,
@@ -55,7 +45,7 @@ fn build_children_parallel(
         let mut counters = CounterScope::default();
         let mut clip = false;
         let mut out = Vec::with_capacity(child_ids.len());
-        for &(cid, contents_depth) in child_ids {
+        for &cid in child_ids {
             if let Some(boxed) = build_box_for_node(
                 ctx.doc,
                 cid,
@@ -66,7 +56,7 @@ fn build_children_parallel(
                 &mut clip,
                 &mut style_cache,
                 &mut counters,
-                depth + contents_depth,
+                depth,
             ) {
                 out.push(boxed);
             }
@@ -83,7 +73,7 @@ fn build_children_parallel(
                 let mut counters = CounterScope::default();
                 let mut clip = false;
                 let mut out = Vec::with_capacity(slice.len());
-                for &(cid, contents_depth) in slice {
+                for &cid in slice {
                     if let Some(boxed) = build_box_for_node(
                         ctx.doc,
                         cid,
@@ -94,7 +84,7 @@ fn build_children_parallel(
                         &mut clip,
                         &mut style_cache,
                         &mut counters,
-                        depth + contents_depth,
+                        depth,
                     ) {
                         out.push(boxed);
                     }
@@ -186,7 +176,7 @@ fn build_wide_or_seq(
         && style.float == Float::None
         && !matches!(style.position, Position::Absolute | Position::Fixed)
     {
-        let child_ids = collect_flattened_children(doc, node_id, styles, depth);
+        let child_ids = collect_flattened_children(doc, node_id, styles);
         if child_ids.len() >= MIN_PARALLEL_CHILDREN {
             let own_style = style_cache.intern(style);
             let child_style = style_cache.anonymous_for(&own_style);
@@ -234,12 +224,12 @@ fn build_wide_or_seq(
         if child_ids.len() <= 4
             && child_ids
                 .iter()
-                .any(|&(cid, _)| doc.node(cid).as_element().is_some())
+                .any(|&cid| doc.node(cid).as_element().is_some())
         {
             let own_style = style_cache.intern(style);
             let child_style = style_cache.anonymous_for(&own_style);
             let mut raw_children = Vec::with_capacity(child_ids.len());
-            for &(cid, contents_depth) in &child_ids {
+            for &cid in &child_ids {
                 if let Some(child_box) = build_wide_or_seq(
                     doc,
                     cid,
@@ -249,7 +239,7 @@ fn build_wide_or_seq(
                     has_overflow_clip,
                     style_cache,
                     counters,
-                    depth + 1 + contents_depth,
+                    depth + 1,
                     workers,
                 ) {
                     raw_children.push(child_box);
