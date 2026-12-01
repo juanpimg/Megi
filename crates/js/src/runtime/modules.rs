@@ -258,7 +258,7 @@ pub(crate) fn module_has_top_level_await(body: &str) -> bool {
 }
 
 pub(crate) fn module_error(error: boa_engine::JsError) -> JsError {
-    classify_error(&error.to_string())
+    JsError::classify(&error.to_string())
 }
 
 pub(crate) fn resolve_module(

@@ -65,7 +65,7 @@ use crate::host::{
 
 impl From<BoaError> for JsError {
     fn from(error: BoaError) -> Self {
-        classify_error(&error.to_string())
+        JsError::classify(&error.to_string())
     }
 }
 
@@ -192,25 +192,6 @@ pub struct JsRuntime {
     allow_eval: Rc<std::cell::Cell<bool>>,
     /// Last JS exception message (diagnostics).
     last_error: Option<String>,
-}
-
-/// Maps a Boa error message to a typed [`JsError`].
-fn classify_error(message: &str) -> JsError {
-    let lower = message.to_ascii_lowercase();
-    if lower.contains("loop iteration limit")
-        || lower.contains("runtime limit")
-        || lower.contains("runtimelimiterror")
-        || lower.contains("iteration loops")
-        || lower.contains("stack size")
-        || lower.contains("maximum call stack")
-        || lower.contains("recursion")
-    {
-        return JsError::Budget(message.to_string());
-    }
-    if lower.contains("syntaxerror") || lower.contains("syntax error") {
-        return JsError::Syntax(message.to_string());
-    }
-    JsError::Runtime(message.to_string())
 }
 
 // ---------------------------------------------------------------------------
