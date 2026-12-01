@@ -77,33 +77,76 @@ pub(super) fn auto_column_widths(
             }
         }
     }
+    let mut percents: Vec<Option<f32>> = vec![None; column_count.max(1)];
+    for cell in cells {
+        if cell.colspan != 1 || cell.column >= percents.len() {
+            continue;
+        }
+        if let Some(percent) = cell.percent {
+            let slot = &mut percents[cell.column];
+            *slot = Some(slot.map_or(percent, |current: f32| current.max(percent)));
+        }
+    }
     let outer_spacing = spacing_h * (column_count + 1) as f32;
     let sum_min: f32 = columns.iter().map(|column| column.0).sum::<f32>() + outer_spacing;
     let sum_max: f32 = columns.iter().map(|column| column.1).sum::<f32>() + outer_spacing;
     // Explicit `width` fixes the table width; otherwise auto width is
-    // min(max(minimum, available), preferred) (CSS 2.1 §17.5.2).
+    // min(max(minimum, available), preferred) (CSS 2.1 §17.5.2). A percentage
+    // column ties the table width to the fixed columns (§17.5.2.2).
     let specified_width = matches!(style.width, Length::Px(_) | Length::Percent(_))
         || style.calc_lengths.width.is_some();
+    let percent_total: f32 = percents.iter().flatten().sum::<f32>();
+    let fixed_max: f32 = columns
+        .iter()
+        .zip(&percents)
+        .filter(|(_, percent)| percent.is_none())
+        .map(|(column, _)| column.1)
+        .sum::<f32>()
+        + outer_spacing;
     let table_width = if specified_width {
         available_width
+    } else if percent_total > 0.0 {
+        let proposed = fixed_max / (1.0 - percent_total.min(0.999)).max(0.001);
+        sum_min.max(proposed.min(available_width))
     } else {
         sum_min.max(sum_max.min(available_width))
     };
     let target_column_sum = (table_width - outer_spacing).max(0.0);
-    let mut widths: Vec<f32> = columns.iter().map(|column| column.0).collect();
-    let current_sum: f32 = widths.iter().sum();
-    if target_column_sum > current_sum {
-        let extra = target_column_sum - current_sum;
-        let growth: f32 = columns
+    let mut widths: Vec<f32> = vec![0.0; columns.len()];
+    let mut remaining = target_column_sum;
+    for (index, percent) in percents.iter().enumerate() {
+        if let Some(percent) = *percent {
+            let width = (percent * target_column_sum).max(columns[index].0);
+            widths[index] = width;
+            remaining -= width;
+        }
+    }
+    for (index, column) in columns.iter().enumerate() {
+        if percents[index].is_none() {
+            widths[index] = column.0;
+            remaining -= column.0;
+        }
+    }
+    if remaining > 0.0 {
+        let flexible: Vec<usize> = (0..columns.len())
+            .filter(|index| percents[*index].is_none())
+            .collect();
+        let growth: f32 = flexible
             .iter()
-            .map(|column| (column.1 - column.0).max(0.0))
+            .map(|index| (columns[*index].1 - columns[*index].0).max(0.0))
             .sum();
         if growth > 0.0 {
-            for (index, column) in columns.iter().enumerate() {
-                widths[index] += extra * (column.1 - column.0).max(0.0) / growth;
+            for index in &flexible {
+                widths[*index] +=
+                    remaining * (columns[*index].1 - columns[*index].0).max(0.0) / growth;
+            }
+        } else if !flexible.is_empty() {
+            let share = remaining / flexible.len() as f32;
+            for index in &flexible {
+                widths[*index] += share;
             }
         } else {
-            let share = extra / column_count.max(1) as f32;
+            let share = remaining / column_count.max(1) as f32;
             for width in &mut widths {
                 *width += share;
             }
