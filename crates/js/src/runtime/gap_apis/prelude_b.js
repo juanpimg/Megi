@@ -582,6 +582,75 @@ if (typeof ResizeObserver !== 'function') {
     });
   }
   if (typeof NodeList !== 'function') define('NodeList', StubCtor('NodeList'));
+
+  // WHATWG DOM §4.7 Range: a minimal, non-throwing implementation so sites that
+  // feature-detect or instantiate `Range`/`document.createRange` keep running
+  // instead of aborting with `ReferenceError: Range is not defined` (#audit).
+  if (typeof Range === 'undefined') {
+    function Range() {
+      this.startContainer = null; this.startOffset = 0;
+      this.endContainer = null; this.endOffset = 0;
+      this.collapsed = true; this.commonAncestorContainer = null;
+    }
+    Range.prototype = {
+      setStart: function (node, offset) { this.startContainer = node; this.startOffset = offset || 0; this.collapsed = false; return this; },
+      setEnd: function (node, offset) { this.endContainer = node; this.endOffset = offset || 0; this.collapsed = false; return this; },
+      setStartBefore: function (node) { this.startContainer = node && node.parentNode; this.startOffset = node ? Array.prototype.indexOf.call(node.parentNode && node.parentNode.childNodes || [], node) : 0; return this; },
+      setStartAfter: function (node) { this.setStartBefore(node); this.startOffset = (this.startOffset || 0) + 1; return this; },
+      setEndBefore: function (node) { this.setStartBefore(node); this.endContainer = this.startContainer; this.endOffset = this.startOffset; return this; },
+      setEndAfter: function (node) { this.setStartAfter(node); this.endContainer = this.startContainer; this.endOffset = this.startOffset; return this; },
+      selectNode: function (node) { this.setStartBefore(node); this.setEndAfter(node); return this; },
+      selectNodeContents: function (node) { this.startContainer = node; this.startOffset = 0; this.endContainer = node; this.endOffset = node && node.childNodes ? node.childNodes.length : 0; this.collapsed = false; return this; },
+      cloneRange: function () { var r = new Range(); r.startContainer = this.startContainer; r.startOffset = this.startOffset; r.endContainer = this.endContainer; r.endOffset = this.endOffset; r.collapsed = this.collapsed; return r; },
+      deleteContents: function () {},
+      extractContents: function () { return document.createDocumentFragment(); },
+      cloneContents: function () { return document.createDocumentFragment(); },
+      insertNode: function (node) {},
+      surroundContents: function (node) {},
+      collapse: function (toStart) { if (toStart) { this.endContainer = this.startContainer; this.endOffset = this.startOffset; } else { this.startContainer = this.endContainer; this.startOffset = this.endOffset; } this.collapsed = true; },
+      compareBoundaryPoints: function () { return 0; },
+      comparePoint: function () { return 0; },
+      intersectsNode: function () { return false; },
+      isPointInRange: function () { return false; },
+      getBoundingClientRect: function () { return { top:0, left:0, bottom:0, right:0, width:0, height:0, x:0, y:0 }; },
+      getClientRects: function () { return []; },
+      toString: function () { return ''; },
+      detach: function () {},
+    };
+    Range.prototype.constructor = Range;
+    Object.defineProperty(Range.prototype, 'collapsed', { get: function () { return this.startContainer === this.endContainer && this.startOffset === this.endOffset; }, set: function (v) { } });
+    globalThis.Range = Range;
+    if (typeof document !== 'undefined' && typeof document.createRange !== 'function') {
+      document.createRange = function () { return new Range(); };
+    }
+  }
+  if (typeof StaticRange === 'undefined') { globalThis.StaticRange = Range; }
+
+  // CSS Custom Highlight API: a no-op `Highlight`/`HighlightRegistry` so bundles
+  // that feature-detect or instantiate them keep running instead of throwing
+  // `ReferenceError: Highlight is not defined` (#audit).
+  if (typeof Highlight === 'undefined') {
+    function Highlight() { this.size = 0; }
+    Highlight.prototype = { add: function () {}, delete: function () { return false; }, clear: function () {}, has: function () { return false; }, entries: function () { return [][Symbol.iterator](); }, keys: function () { return [][Symbol.iterator](); }, values: function () { return [][Symbol.iterator](); }, forEach: function () {} };
+    Highlight.prototype.constructor = Highlight;
+    globalThis.Highlight = Highlight;
+  }
+  if (typeof CSS === 'undefined') { globalThis.CSS = {}; }
+  if (!CSS.highlights) {
+    var __highlights = new Map();
+    CSS.highlights = {
+      set: function (name, h) { __highlights.set(name, h); return this; },
+      get: function (name) { return __highlights.get(name); },
+      has: function (name) { return __highlights.has(name); },
+      delete: function (name) { return __highlights.delete(name); },
+      clear: function () { __highlights.clear(); },
+      keys: function () { return __highlights.keys(); },
+      values: function () { return __highlights.values(); },
+      entries: function () { return __highlights.entries(); },
+      forEach: function (cb) { __highlights.forEach(cb); },
+      get size() { return __highlights.size; },
+    };
+  }
   if (typeof HTMLCollection !== 'function') define('HTMLCollection', StubCtor('HTMLCollection'));
   if (typeof DOMTokenList !== 'function') define('DOMTokenList', StubCtor('DOMTokenList'));
   if (typeof NamedNodeMap !== 'function') define('NamedNodeMap', StubCtor('NamedNodeMap'));
