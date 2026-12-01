@@ -154,3 +154,112 @@ pub fn title_from_url(url: &str) -> String {
     }
     host
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{normalize_url, resolve_href};
+
+    /// A page URL with a raw non-ASCII path, the shape Wikipedia links give us.
+    const BASE: &str = "https://es.wikipedia.org/wiki/Historia_de_España";
+
+    #[test]
+    fn absolute_url_passes_through() {
+        assert_eq!(normalize_url("https://example.com"), "https://example.com");
+    }
+
+    #[test]
+    fn bare_host_gets_https() {
+        assert_eq!(normalize_url("example.com"), "https://example.com/");
+        assert_eq!(
+            normalize_url("example.com/docs/x.html"),
+            "https://example.com/docs/x.html"
+        );
+    }
+
+    #[test]
+    fn known_schemes_are_respected() {
+        // WHATWG HTML §"navigate": a URL with a known scheme is navigated to,
+        // never searched for and never given an `https://` prefix.
+        for input in [
+            "mailto:someone@example.com",
+            "file:/tmp/a.html",
+            "about:blank",
+            "data:text/html,<p>hi</p>",
+            "javascript:void(0)",
+            "tel:+34600000000",
+            "ftp://host/x",
+        ] {
+            assert_eq!(normalize_url(input), input, "{input} is already a URL");
+        }
+    }
+
+    #[test]
+    fn text_with_spaces_searches() {
+        // The query state applies the special-query percent-encode set.
+        assert_eq!(
+            normalize_url("rust borrow checker"),
+            "https://duckduckgo.com/?q=rust%20borrow%20checker"
+        );
+    }
+
+    #[test]
+    fn single_label_is_not_a_host() {
+        // Chromium only prepends a scheme when the text parses as a host, so a
+        // lone word is a search term.
+        assert_eq!(normalize_url("rust"), "https://duckduckgo.com/?q=rust");
+    }
+
+    #[test]
+    fn localhost_and_ip_hosts_are_hosts() {
+        assert_eq!(normalize_url("localhost:8080"), "https://localhost:8080/");
+        assert_eq!(
+            normalize_url("127.0.0.1:3000/x"),
+            "https://127.0.0.1:3000/x"
+        );
+    }
+
+    #[test]
+    fn fragment_resolves_against_the_current_url() {
+        assert_eq!(
+            resolve_href("https://example.com/docs/page.html", "#fragmento"),
+            "https://example.com/docs/page.html#fragmento"
+        );
+    }
+
+    #[test]
+    fn foreign_schemes_are_not_glued_to_the_path() {
+        let base = "https://example.com/dir/page";
+        assert_eq!(resolve_href(base, "ftp://host/x"), "ftp://host/x");
+        assert_eq!(resolve_href(base, "tel:+34600000000"), "tel:+34600000000");
+        assert_eq!(
+            resolve_href(base, "mailto:someone@example.com"),
+            "mailto:someone@example.com"
+        );
+    }
+
+    #[test]
+    fn relative_paths_resolve_against_the_base() {
+        assert_eq!(
+            resolve_href("https://example.com/dir/page.html", "docs/x.html"),
+            "https://example.com/dir/docs/x.html"
+        );
+        assert_eq!(
+            resolve_href(BASE, "Fenicia"),
+            "https://es.wikipedia.org/wiki/Fenicia"
+        );
+        // WHATWG URL §4.4 serialises the path with the path percent-encode
+        // set, so the `í` goes out as `%C3%AD` — the bytes that reach the wire.
+        assert_eq!(
+            resolve_href(BASE, "/wiki/Andalucía"),
+            "https://es.wikipedia.org/wiki/Andaluc%C3%ADa"
+        );
+        assert_eq!(
+            resolve_href(BASE, "//otro.example.com/x"),
+            "https://otro.example.com/x"
+        );
+        assert_eq!(
+            resolve_href(BASE, "https://absolute.test/z"),
+            "https://absolute.test/z"
+        );
+    }
+}
