@@ -144,6 +144,20 @@ impl FontDatabase {
         system.font_by_ref(info)
     }
 
+    /// Decoration line geometry of the resolved face as em ratios (#2369).
+    ///
+    /// Returns `Ok(None)` when the face has no usable `post` underline metrics;
+    /// the painter then keeps its em-derived fallback geometry.
+    pub fn text_decoration_metrics(
+        &self,
+        families: &[&str],
+        weight: u16,
+        style: FontStyle,
+    ) -> Result<Option<crate::TextDecorationMetrics>, FontError> {
+        self.font(families, weight, style, Stretch::Normal)?
+            .text_decoration_metrics()
+    }
+
     /// Metrics of the resolved face at `size_px`.
     pub fn metrics(
         &self,
