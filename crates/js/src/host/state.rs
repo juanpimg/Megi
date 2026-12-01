@@ -74,8 +74,6 @@ pub(crate) struct Host {
     /// Optional host cookie jar provider and per-realm fallback store for `document.cookie`.
     pub cookie_provider: Option<CookieProvider>,
     pub cookies_fallback: Vec<FallbackCookie>,
-    /// User Timing entries created by `performance.mark`/`measure` (#2245).
-    pub performance_entries: Vec<PerformanceEntry>,
     /// MutationObserver registrations and per-observer pending records.
     pub observers: Vec<ObserverRegistration>,
     /// IntersectionObserver registrations (W3C IO §3); entries are computed from the
@@ -221,6 +219,8 @@ pub(crate) struct Host {
     /// round trip; the engine has no shadow cascade, so these never reach the author
     /// collection (see `crates/js/src/runtime/cssom/adopted.rs`).
     pub(crate) shadow_adopted_sheets: std::collections::HashMap<NodeId, Vec<boa_engine::JsValue>>,
+    /// User Timing entries created by `performance.mark`/`measure` (#2245).
+    pub performance_entries: Vec<PerformanceEntry>,
 }
 
 /// One queued custom element reaction (WHATWG HTML §4.13.5 "custom element reactions").
