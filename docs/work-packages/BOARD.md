@@ -25,6 +25,21 @@ _(empty)_
 - WP-DEPTH-m6-02
 - WP-DEPTH-m9-01
 - WP-DEPTH-m9-02
+- WP-SITE-adafruit
+- WP-SITE-archlinux
+- WP-SITE-daringfireball
+- WP-SITE-iana-tld
+- WP-SITE-inter-fonts
+- WP-SITE-jim-nielsen
+- WP-SITE-lobsters
+- WP-SITE-phoronix
+- WP-SITE-pjrc-store
+- WP-SITE-rust-blog
+- WP-SITE-rust-book
+- WP-SITE-rust
+- WP-SITE-spacejam
+- WP-SITE-sqlite-lang
+- WP-SITE-wikipedia-svg
 
 ## done
 

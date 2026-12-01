@@ -16,14 +16,14 @@ acceptance = "criterio M5 «Sandbox enforced en Linux, macOS y Windows» movido 
 
 [[entry]]
 id = "m6-01"
-gap = "JPEG XL — sin decodificador (el formato AVIF ya está implementado bajo ADR-005)"
+gap = "AVIF/JPEG XL — sin decodificadores"
 spec = "spec v2 §4.1 / progress.toml M6"
-verify_cmd = "python3 tools/check_milestone.py M6 --match 'JPEG XL — sin decodificador (el formato AVIF ya está implementado bajo ADR-005)'"
+verify_cmd = "python3 tools/check_milestone.py M6 --match 'AVIF/JPEG XL — sin decodificadores'"
 metric = "depth_closed"
 milestone = "M6"
 impact = 3
 frequency = 3
-acceptance = "criterio M6 «JPEG XL — sin decodificador (el formato AVIF ya está implementado bajo ADR-005)» movido a items con evidencia en progress.toml"
+acceptance = "criterio M6 «AVIF/JPEG XL — sin decodificadores» movido a items con evidencia en progress.toml"
 
 [[entry]]
 id = "m6-02"
@@ -38,14 +38,14 @@ acceptance = "criterio M6 «Audio y vídeo con códecs libres — sin implementa
 
 [[entry]]
 id = "m9-01"
-gap = "100/100 sitios reales con render PASS sin warnings y total < 2,5 s — 2026-12-01: manifiesto de 26 sitios, `docs/status/real-sites.json` live 11 PASS / 15 DEGRADADO; el gate exige ≥100 sitios todos PASS (`tools/production_gate.py`)"
+gap = "100/100 sitios del corpus (4/4) PASS sin warnings — corridas frescas 2026-12-01: snapshot 0/4 PASS (los HTML versionados no incluyen CSS/JS/imágenes) y live 0/4 PASS (4 DEGRADADO por performance budget: total 4,1-16,1 s > 3 s, styles_pre_script 364-1.094 ms > 200 ms); falta recuperar 4/4 y hacer autocontenido el corpus snapshot"
 spec = "spec v2 §4.1 / progress.toml M9"
-verify_cmd = "python3 tools/check_milestone.py M9 --match '100/100 sitios reales con render PASS sin warnings y total < 2,5 s — 2026-12-01: manifiesto de 26 sitios, `docs/status/real-sites.json` live 11 PASS / 15 DEGRADADO; el gate exige ≥100 sitios todos PASS (`tools/production_gate.py`)'"
+verify_cmd = "python3 tools/check_milestone.py M9 --match '100/100 sitios del corpus (4/4) PASS sin warnings — corridas frescas 2026-12-01: snapshot 0/4 PASS (los HTML versionados no incluyen CSS/JS/imágenes) y live 0/4 PASS (4 DEGRADADO por performance budget: total 4,1-16,1 s > 3 s, styles_pre_script 364-1.094 ms > 200 ms); falta recuperar 4/4 y hacer autocontenido el corpus snapshot'"
 metric = "depth_closed"
 milestone = "M9"
 impact = 3
 frequency = 3
-acceptance = "criterio M9 «100/100 sitios reales con render PASS sin warnings y total < 2,5 s — 2026-12-01: manifiesto de 26 sitios, `docs/status/real-sites.json` live 11 PASS / 15 DEGRADADO; el gate exige ≥100 sitios todos PASS (`tools/production_gate.py`)» movido a items con evidencia en progress.toml"
+acceptance = "criterio M9 «100/100 sitios del corpus (4/4) PASS sin warnings — corridas frescas 2026-12-01: snapshot 0/4 PASS (los HTML versionados no incluyen CSS/JS/imágenes) y live 0/4 PASS (4 DEGRADADO por performance budget: total 4,1-16,1 s > 3 s, styles_pre_script 364-1.094 ms > 200 ms); falta recuperar 4/4 y hacer autocontenido el corpus snapshot» movido a items con evidencia en progress.toml"
 
 [[entry]]
 id = "m9-02"
