@@ -256,6 +256,9 @@ mod final_stage;
 /// Structured host DOM/UI events carried by `RenderOptions` (#1504).
 #[path = "pipeline/host_events.rs"]
 mod host_events;
+/// Bounded prefetch of direct `@import` stylesheets.
+#[path = "pipeline/import_wave.rs"]
+mod import_wave;
 /// Recursive @import loading and cascade ordering.
 #[path = "pipeline/imports.rs"]
 mod imports;

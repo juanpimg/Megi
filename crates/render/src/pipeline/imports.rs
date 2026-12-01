@@ -354,38 +354,16 @@ fn walk_imports(
     font_faces: &mut Vec<webfonts::LocatedFontFace>,
     mut sheet_log: Option<&mut Vec<(Option<megi_css::ImportRule>, megi_css::Stylesheet)>>,
 ) -> Result<(), RenderError> {
-    // Direct `@import`s are independent transfers too. Resolve the ones the walk is
-    // allowed to request (scheme, CSP, media) and warm the loader in one bounded wave
-    // before the serial cascade walk; already-visited/capped imports are left to the
-    // walk so its warnings and counters stay authoritative.
-    let mut import_wave: Vec<Url> = Vec::new();
-    for import in &sheet.imports {
-        if import_wave.len() >= megi_net::MAX_BATCH_CONCURRENCY {
-            break;
-        }
-        let Ok(url) = sheet_url.join(&import.url) else {
-            continue;
-        };
-        if !matches!(
-            url.scheme(),
-            megi_net::Scheme::Http | megi_net::Scheme::Https
-        ) || walk
-            .csp
-            .is_some_and(|policy| !policy.allows_external_style(&url, walk.base_url))
-            || !megi_css::evaluate_media(&import.media, walk.media)
-            || walk.visited.contains(&url.cache_key())
-        {
-            continue;
-        }
-        import_wave.push(url);
-    }
-    if import_wave.len() > 1 {
-        let requests: Vec<(&Url, bool, bool)> = import_wave
-            .iter()
-            .map(|url| (url, use_cors, true))
-            .collect();
-        let _ = walk.loader.load_many_checked(&requests);
-    }
+    super::import_wave::prefetch_direct_imports(
+        sheet,
+        sheet_url,
+        &mut *walk.loader,
+        walk.csp,
+        walk.base_url,
+        walk.media,
+        &walk.visited,
+        use_cors,
+    );
 
     'imports: for import in &sheet.imports {
         // Bound total import entries (including skipped) to prevent unbounded
