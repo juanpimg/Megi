@@ -544,6 +544,30 @@ if (typeof ResizeObserver !== 'function') {
   if (typeof CSS === 'function' && typeof CSS.supports !== 'function') {
     CSS.supports = function (prop, value) { return typeof value === 'undefined' ? !!prop : !!prop && !!value; };
   }
+  // CSSOM §3.1 "serialize an identifier": NULL becomes U+FFFD, control characters and a
+  // leading digit / lone "-" / dash-digit pair become hex escapes, characters outside
+  // [0-9A-Za-z_-] and U+0080+ are backslash-escaped. Sites build selectors with it before
+  // touching the DOM (github.com: `react-app[app-name="${CSS.escape(e)}"]`), so a missing
+  // method aborts the caller instead of degrading.
+  if (typeof CSS === 'function' && typeof CSS.escape !== 'function') {
+    CSS.escape = function escape(value) {
+      if (arguments.length === 0) throw new TypeError('CSS.escape requires 1 argument');
+      const text = String(value);
+      let out = '';
+      for (let i = 0; i < text.length; i++) {
+        const code = text.charCodeAt(i);
+        if (code === 0) { out += '\uFFFD'; continue; }
+        if ((code >= 0x1 && code <= 0x1f) || code === 0x7f) { out += '\\' + code.toString(16) + ' '; continue; }
+        if (i === 0 && code >= 0x30 && code <= 0x39) { out += '\\' + code.toString(16) + ' '; continue; }
+        if (i === 1 && code >= 0x30 && code <= 0x39 && text.charCodeAt(0) === 0x2d) { out += '\\' + code.toString(16) + ' '; continue; }
+        if (i === 0 && code === 0x2d && text.length === 1) { out += '\\-'; continue; }
+        const plain = code >= 0x80 || code === 0x2d /* - */ || code === 0x5f /* _ */ ||
+          (code >= 0x30 && code <= 0x39) || (code >= 0x41 && code <= 0x5a) || (code >= 0x61 && code <= 0x7a);
+        out += plain ? text.charAt(i) : '\\' + text.charAt(i);
+      }
+      return out;
+    };
+  }
   if (typeof screen === 'undefined') {
     define('screen', { width: 1280, height: 720, availWidth: 1280, availHeight: 720, colorDepth: 24, pixelDepth: 24 });
   }
