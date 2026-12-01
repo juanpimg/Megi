@@ -338,14 +338,24 @@ fn tab_titles_and_url_normalisation() {
     assert_eq!(rt.state.tab().title, "example.org");
 
     rt.state.navigate("  es.wikipedia.org/wiki/España  ");
+    // WHATWG URL §4.4: the bar stores the serialiser's output, and the path
+    // percent-encode set turns `í` into its UTF-8 bytes, which is what `net`
+    // writes into the request line.
     assert_eq!(
         rt.state.tab().url_edit.text,
-        "https://es.wikipedia.org/wiki/España"
+        "https://es.wikipedia.org/wiki/Espa%C3%B1a"
     );
     rt.state.navigate("data:text/html,<h1>x</h1>");
     assert_eq!(rt.state.tab().url_edit.text, "página local");
+    // WHATWG HTML §"navigate": a protocol-relative reference is a URL, and the
+    // bar supplies `https` exactly as it does for a bare host.
     rt.state.navigate("//example.org/colonial");
-    assert_eq!(rt.state.tab().url_edit.text, "//example.org/colonial");
+    assert_eq!(rt.state.tab().url_edit.text, "https://example.org/colonial");
+    rt.state.navigate("rust borrow checker");
+    assert_eq!(
+        rt.state.tab().url_edit.text,
+        "https://duckduckgo.com/?q=rust%20borrow%20checker"
+    );
     rt.state.navigate("");
     assert_eq!(rt.state.tab().url_edit.text, "https://es.wikipedia.org");
 }

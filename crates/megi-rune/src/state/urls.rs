@@ -1,6 +1,17 @@
 //! URL normalisation, scheme classification, relative resolution and document titles.
+//!
+//! Two rules live here: what a string typed in the address bar means, and how
+//! a document `href` resolves against its page. Both are the host's job per
+//! Megi's API, and both are specified rather than invented:
+//!
+//! * WHATWG URL — parsing and serialisation of a URL
+//!   (<https://url.spec.whatwg.org/#concept-url>, "URL parser" §4.4).
+//! * WHATWG HTML §"navigate" — the URL-versus-search decision taken before a
+//!   navigation starts
+//!   (<https://html.spec.whatwg.org/multipage/browsing-the-web.html#navigate>).
 
 use megi_webview::core::Document;
+use megi_webview::net::url::Url;
 
 /// Security indicator classification for the address bar icon.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -22,56 +33,98 @@ pub fn url_security(url: &str) -> UrlSecurity {
     }
 }
 
-/// Resolves a raw `href` against the page's URL.
+/// Default search engine, as a URL prefix the query is appended to.
+///
+/// Chromium keeps this in the search-engine table of the profile; Megi has no
+/// settings yet, so the default lives here as the single place to change.
+const DEFAULT_SEARCH_ENGINE: &str = "https://duckduckgo.com/?q=";
+
+/// Schemes a browser navigates to (or hands to the operating system) instead of
+/// searching for. Chromium calls this the "known scheme" test in its URL fixer;
+/// the list is deliberately closed so that a typo such as `htp://x` searches.
+const NAVIGABLE_SCHEMES: [&str; 13] = [
+    "about",
+    "blob",
+    "data",
+    "file",
+    "ftp",
+    "http",
+    "https",
+    "javascript",
+    "mailto",
+    "sms",
+    "tel",
+    "ws",
+    "wss",
+];
+
+/// Splits `scheme:rest` the way WHATWG URL §4.4 "scheme start state" does:
+/// something that starts with an ASCII alpha and then contains only scheme
+/// code points up to a colon. `example.com:8080` matches (`example.com` carries
+/// dots, which are legal scheme code points), which is why the caller must also
+/// check the scheme against [`NAVIGABLE_SCHEMES`] before believing it.
+fn explicit_scheme(input: &str) -> Option<(&str, &str)> {
+    let mut chars = input.char_indices();
+    let (_, first) = chars.next()?;
+    if !first.is_ascii_alphabetic() {
+        return None;
+    }
+    for (index, ch) in chars {
+        match ch {
+            ':' => return Some((&input[..index], &input[index + 1..])),
+            'a'..='z' | 'A'..='Z' | '0'..='9' | '+' | '-' | '.' => {}
+            _ => return None,
+        }
+    }
+    None
+}
+
+fn is_navigable(scheme: &str) -> bool {
+    NAVIGABLE_SCHEMES
+        .iter()
+        .any(|known| scheme.eq_ignore_ascii_case(known))
+}
+
+/// True for hosts a browser is willing to guess a scheme for. A single label
+/// (`rust`) is a search term; `example.com`, `localhost` and a bracketed IPv6
+/// literal are hosts.
+fn host_looks_like_a_host(host: &str) -> bool {
+    host.contains('.') || host.starts_with('[') || host.eq_ignore_ascii_case("localhost")
+}
+
+/// Builds the search URL for `term`, percent-encoding it as a query value.
+///
+/// `#` would end the query and start a fragment (WHATWG URL §4.4 "query
+/// state"), so it is escaped before the parser sees the term; everything else
+/// (spaces, non-ASCII) is left to the parser, which applies the special-query
+/// percent-encode set.
+fn search_url(term: &str) -> String {
+    let escaped = term.replace('#', "%23");
+    let candidate = format!("{DEFAULT_SEARCH_ENGINE}{escaped}");
+    match Url::parse(&candidate) {
+        Ok(url) => url.as_str(),
+        Err(_) => candidate,
+    }
+}
+
+/// Resolves a raw `href` against the page's URL (the host's job per Megi's API).
+///
+/// WHATWG URL §4.4 "relative state": the base supplies whatever the reference
+/// leaves out, an absolute reference replaces it, `#fragment` only replaces the
+/// fragment, and a scheme the URL parser does not support (`mailto:`, `tel:`,
+/// `ftp:`) is not a relative reference at all — it is returned verbatim so the
+/// navigation layer can report it instead of gluing it onto the page directory.
 pub fn resolve_href(base: &str, href: &str) -> String {
     let href = href.trim();
     if href.is_empty() {
         return base.to_owned();
     }
-    let lower = href.to_ascii_lowercase();
-    if lower.starts_with("http://") || lower.starts_with("https://") || lower.starts_with("data:") {
-        return href.to_owned();
-    }
-    let Some(scheme_end) = base.find("://") else {
+    let Ok(base_url) = Url::parse(base) else {
         return href.to_owned();
     };
-    let scheme = &base[..scheme_end];
-    let after = &base[scheme_end + 3..];
-    // Query and fragment are not part of the directory path; strip them before
-    // splitting into segments (otherwise `?x=1` leaks into a resolved link).
-    let path_part = after
-        .split_once('?')
-        .or_else(|| after.split_once('#'))
-        .map_or(after, |(head, _)| head);
-    let host_end = path_part.find('/').unwrap_or(path_part.len());
-    let host = &path_part[..host_end];
-    if let Some(rest) = href.strip_prefix("//") {
-        return format!("{scheme}://{rest}");
-    }
-    if href.starts_with('/') {
-        return format!("{scheme}://{host}{href}");
-    }
-    let mut segments: Vec<&str> = if host_end < path_part.len() {
-        path_part[host_end + 1..].split('/').collect()
-    } else {
-        Vec::new()
-    };
-    if !segments.is_empty() {
-        segments.pop(); // drop the document filename -> directory
-    }
-    for seg in href.split('/') {
-        match seg {
-            "" | "." => {}
-            ".." => {
-                segments.pop();
-            }
-            _ => segments.push(seg),
-        }
-    }
-    if segments.is_empty() {
-        format!("{scheme}://{host}/")
-    } else {
-        format!("{scheme}://{host}/{}", segments.join("/"))
+    match base_url.join(href) {
+        Ok(url) => url.as_str(),
+        Err(_) => href.to_owned(),
     }
 }
 
@@ -86,20 +139,36 @@ pub fn display_url(url: &str) -> String {
     }
 }
 
-/// Normalises user input in the address bar (prepends `https://` for bare hosts).
+/// Normalises what the user types in the address bar, following WHATWG HTML
+/// §"navigate": if the text is a URL with a known scheme, or a host that
+/// parses once `https://` is prepended, it navigates; otherwise it is a search
+/// for that text (the Chromium rule, so a typo lands on results instead of an
+/// error page).
+///
+/// The output of the host branch is the WHATWG URL serialiser's form, which is
+/// what `net::url::Url` already puts on the wire — hence `example.com` becomes
+/// `https://example.com/` with the empty path a special URL always carries.
 pub fn normalize_url(input: &str) -> String {
-    let trimmed = input.trim();
-    let lower = trimmed.to_ascii_lowercase();
-    if lower.contains("://")
-        || lower.starts_with("data:")
-        || lower.starts_with("about:")
-        || lower.starts_with("javascript:")
-        || lower.starts_with("file:")
-        || trimmed.starts_with("//")
+    let text = input.trim();
+    // A known scheme is a URL; the text is passed through untouched so that
+    // `data:` and `javascript:` blobs reach the engine byte-for-byte.
+    if let Some((scheme, _)) = explicit_scheme(text)
+        && is_navigable(scheme)
     {
-        return trimmed.to_owned();
+        return text.to_owned();
     }
-    format!("https://{trimmed}")
+    // A protocol-relative reference is a URL for the bar's purposes too.
+    if let Some(rest) = text.strip_prefix("//") {
+        let candidate = format!("https://{rest}");
+        return match Url::parse(&candidate) {
+            Ok(url) => url.as_str(),
+            Err(_) => candidate,
+        };
+    }
+    match Url::parse(&format!("https://{text}")) {
+        Ok(url) if host_looks_like_a_host(url.host()) => url.as_str(),
+        _ => search_url(text),
+    }
 }
 
 /// Extracts non-empty `<title>` text from a rendered DOM document.
