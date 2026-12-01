@@ -750,8 +750,8 @@ crates/js/src/runtime/cssom/install.rs	117	src	F2	lead	2026-12-01	covered	CSSOM-
 crates/js/src/runtime/cssom/mod.rs	173	src	F2	lead	2026-12-01	covered	CSSOM-GRID-SPAN	read during CSSOM constructible and grid span merge
 crates/js/src/runtime/cssom/sheet.rs	271	src	F2	lead	2026-12-01	covered	CSSOM-GRID-SPAN	read during CSSOM constructible and grid span merge
 crates/js/src/runtime/cssom/sheet_api.rs	326	src	F2	lead	2026-12-01	covered	CSSOM-GRID-SPAN	read during CSSOM constructible and grid span merge
-crates/js/src/runtime/cssom/style_attribute.rs	134	src	F2	lead	2026-12-01	covered	CSSOM-STYLE-DECLARATION	
-crates/js/src/runtime/cssom/style_decl.rs	438	src	F2	lead	2026-12-01	covered	CSSOM-STYLE-DECLARATION	
+crates/js/src/runtime/cssom/style_attribute.rs	134	src	F2	opencode-agent	2026-12-01	covered	#audit	CSSOM style declarations, read line by line
+crates/js/src/runtime/cssom/style_decl.rs	438	src	F2	opencode-agent	2026-12-01	covered	#audit	CSSOM style declarations, read line by line
 crates/js/src/runtime/document.rs	149	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	final formatted state, gates green
 crates/js/src/runtime/document/cookies.rs	231	src	F2	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	
 crates/js/src/runtime/document/domain.rs	105	src	F2	lead	2026-12-01	covered	DOM-SURFACE-MODULE-BOOT	read during github.com module boot triage
@@ -847,7 +847,7 @@ crates/js/tests/cookie_tests.rs	183	test	F1	jp-agent	2026-11-30	covered	#2321-#2
 crates/js/tests/create_element_ns_tests.rs	25	test	F1	merge-1996	2026-11-19	covered	#1939	re-read during merge
 crates/js/tests/crypto_security_tests.rs	44	test	F1	juanpimg	2026-11-24	covered	#2251	Integration test: getRandomValues/randomUUID use OS CSPRNG via getrandom
 crates/js/tests/cssom_constructible_sheet_tests.rs	206	test	F1	lead	2026-12-01	covered	CSSOM-GRID-SPAN	read during CSSOM constructible and grid span merge
-crates/js/tests/cssom_style_declaration_tests.rs	131	test	F1	lead	2026-12-01	covered	CSSOM-STYLE-DECLARATION	
+crates/js/tests/cssom_style_declaration_tests.rs	131	test	F1	opencode-agent	2026-12-01	covered	#audit	CSSOM style declarations, read line by line
 crates/js/tests/custom_elements_tests.rs	227	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/tests/dialog_tests.rs	60	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/js/tests/document_domain_tests.rs	64	test	F1	lead	2026-12-01	covered	DOM-SURFACE-MODULE-BOOT	read during github.com module boot triage
@@ -1440,7 +1440,7 @@ crates/render/tests/server_push_tests.rs	243	test	F1	wave-max-mod	2026-11-19	cov
 crates/render/tests/shadow_dom_tests.rs	35	test	F1	juanpimg	2026-11-24	covered	#2285	upstream shadow DOM test
 crates/render/tests/sri_tests.rs	355	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/tests/streaming_option_tests.rs	112	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
-crates/render/tests/style_declaration_reveal.rs	130	test	F1	lead	2026-12-01	covered	CSSOM-STYLE-DECLARATION	
+crates/render/tests/style_declaration_reveal.rs	130	test	F1	opencode-agent	2026-12-01	covered	#audit	CSSOM style declarations, read line by line
 crates/render/tests/svg_tests.rs	391	test	F1	wave-max-mod	2026-11-19	covered	#maximal-modularity	final formatted state, gates green
 crates/render/tests/sw_offline_tests.rs	57	test	F1	lead	2026-11-25	covered	M4#6 offline demo	
 crates/render/tests/text_overflow_tests.rs	124	test	F1	juanpimg	2026-11-20	covered	#1929	text-overflow test files from PR 2053 merged into main
@@ -1582,7 +1582,7 @@ docs/GETTING-STARTED.md	99	docs	F3	wave-max-mod	2026-11-19	covered	#modular-docs
 docs/ISOLATION-STRATEGY.md	51	docs	F3	auto-round-03	2026-11-24	covered	M0/M1/F1	ADR-004 phased per-site isolation strategy doc from main
 docs/JAVASCRIPT-STRATEGY.md	259	docs	F3	wave-max-mod	2026-11-19	covered	#modular-docs	documentation aligned
 docs/PERFORMANCE.md	530	docs	F3	jp-agent	2026-11-30	covered	#2321-#2381 CSS/DOM/JS audit fixes	documentation aligned
-docs/REAL-SITE-STYLE-BUDGET.md	85	docs	F3	lead	2026-12-01	covered	WP-SITE-STYLE-BUDGET-MERGE	
+docs/REAL-SITE-STYLE-BUDGET.md	101	docs	F3	opencode-agent	2026-12-01	covered	#audit	CSS parse vs compile breakdown
 docs/RELEASE.md	45	docs	F3	wave-max-mod	2026-11-19	covered	#modular-docs	documentation aligned
 docs/ROADMAP.md	6	docs	F3	wave-max-mod	2026-11-19	covered	#modular-docs	documentation aligned
 docs/SHOWCASE.md	70	docs	F3	wave-max-mod	2026-11-19	covered	#modular-docs	documentation aligned
@@ -1738,7 +1738,7 @@ docs/work-packages/queue/WP-DEPTH-m6-02.toml	13	docs	F3	opencode-agent	2026-11-3
 docs/work-packages/queue/WP-DEPTH-m9-01.toml	13	docs	F3	opencode-agent	2026-11-30	covered	#2450	depth inventory generator and queue refresh
 docs/work-packages/queue/WP-DEPTH-m9-02.toml	13	docs	F3	lead	2026-12-01	covered	WP-DEPTH-QUEUE	read: generated depth package for M9 external audit criterion
 docs/work-packages/queue/WP-SITE-hn.toml	13	docs	F3	opencode-agent	2026-12-01	covered	#audit	site regression evidence from the 2026-12-01 live run
-docs/work-packages/queue/WP-SITE-rust.toml	13	docs	F3	lead	2026-12-01	covered	GUARDRAIL-IO-CSSOM-DESLOP	read: reopened rust site WP from remote perf commit
+docs/work-packages/queue/WP-SITE-rust.toml	13	docs	F3	opencode-agent	2026-12-01	covered	#audit	parallel pre-script A/B reverted
 docs/work-packages/queue/WP-SITE-wikipedia.toml	13	docs	F3	opencode-agent	2026-12-01	covered	#audit	site regression evidence from the 2026-12-01 live run
 docs/work-packages/state.json	14	docs	F3	integrate-perf-styles	2026-11-25	covered	WP-SITE-wikipedia,WP-SITE-rust	re-read full file after pooling integration rebase
 fuzz/Cargo.toml	266	fuzz	F1	auto-round-03	2026-11-24	covered	M0/M1/F1	three new fuzz bins reviewed
@@ -2159,7 +2159,7 @@ tests/fixtures/render/showcase/golden.png	0	binary	-			exempt		not read line by 
 tests/fixtures/render/showcase/index.html	86	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
 tests/fixtures/render/spa_dom_mutation.html	22	fixture	F1	opencode-agent	2026-11-24	covered	#2269	read line by line: SPA hydration fixture
 tests/fixtures/render/sticky_offsets.html	14	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
-tests/fixtures/render/style_declaration_reveal.html	37	fixture	F1	lead	2026-12-01	covered	CSSOM-STYLE-DECLARATION	
+tests/fixtures/render/style_declaration_reveal.html	37	fixture	F1	opencode-agent	2026-12-01	covered	#audit	CSSOM style declarations, read line by line
 tests/fixtures/render/sub/print-only.css	4	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
 tests/fixtures/render/sub/theme.css	7	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	
 tests/fixtures/render/svg_background.html	7	fixture	F1	waveF1	2026-11-17	covered	#1431-#1439	

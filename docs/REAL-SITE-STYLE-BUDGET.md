@@ -83,3 +83,19 @@ servidor tarda ~750 ms en servir el documento y la petición CSS paga su propio
 RTT. Ninguna optimización de parseo/cascada mueve ese número. Para cerrar
 `WP-SITE-hn` hace falta caché HTTP persistente/preconexión real o medir el
 trabajo de motor separado de la red; no un cambio en el parser.
+
+## Parseo vs compilación de reglas
+
+Instrumentación dentro de `build_author_stylesheet_collection` (Wikipedia local,
+1.153 reglas, 233 KB):
+
+| Sub-fase | Tiempo |
+|---|---:|
+| `parse_stylesheet` (tokenizar/parsear) | **64,5 ms** |
+| `add_stylesheet` (compilar reglas, `@media`, índices) | **66,1 ms** |
+| `resolve_base_styles` (cascada) | 64–80 ms |
+
+El coste está repartido casi a partes iguales entre parseo y compilación; no hay
+un único hot spot. Paralelizar solo el parseo de las 4 hojas ahorraría ~10 ms
+(la hoja grande domina), insuficiente para el presupuesto y sin efecto en el
+fallo live. Se retiró la instrumentación.
