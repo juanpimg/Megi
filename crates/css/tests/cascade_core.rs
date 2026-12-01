@@ -240,6 +240,100 @@ fn presentational_width_on_table_is_applied_below_author_css() {
     assert_eq!(styles[&table].width, Length::Percent(50.0));
 }
 
+/// WHATWG HTML §15.2: `cellspacing` on a table is a presentational hint mapped to
+/// `border-spacing`, overridden by author CSS.
+#[test]
+fn presentational_cellspacing_on_table_sets_border_spacing() {
+    let mut doc = Document::new();
+    let root = doc.root();
+    let html = append(&mut doc, root, "html", &[]);
+    let body = append(&mut doc, html, "body", &[]);
+    let table = append(&mut doc, body, "table", &[("cellspacing", "5")]);
+
+    let styles = megi_css::resolve_document_styles(&doc, Some(""));
+    assert_eq!(styles[&table].border_spacing, (5.0, 5.0));
+
+    let styles = megi_css::resolve_document_styles(&doc, Some("table { border-spacing: 1px; }"));
+    assert_eq!(styles[&table].border_spacing, (1.0, 1.0));
+}
+
+/// WHATWG HTML §15.2: `cellpadding` on a table is a presentational hint mapped to
+/// `padding` on the cells that belong to it, overridden by author CSS.
+#[test]
+fn presentational_cellpadding_on_table_pads_descendant_cells() {
+    let mut doc = Document::new();
+    let root = doc.root();
+    let html = append(&mut doc, root, "html", &[]);
+    let body = append(&mut doc, html, "body", &[]);
+    let table = append(&mut doc, body, "table", &[("cellpadding", "8")]);
+    let row = append(&mut doc, table, "tr", &[]);
+    let td = append(&mut doc, row, "td", &[]);
+    let th = append(&mut doc, row, "th", &[]);
+
+    let styles = megi_css::resolve_document_styles(&doc, Some(""));
+    for cell in [td, th] {
+        let padding = styles[&cell].padding;
+        assert_eq!(padding.top, Length::Px(8.0), "cell {cell:?} top padding");
+        assert_eq!(
+            padding.right,
+            Length::Px(8.0),
+            "cell {cell:?} right padding"
+        );
+        assert_eq!(
+            padding.bottom,
+            Length::Px(8.0),
+            "cell {cell:?} bottom padding"
+        );
+        assert_eq!(padding.left, Length::Px(8.0), "cell {cell:?} left padding");
+    }
+
+    let styles = megi_css::resolve_document_styles(&doc, Some("td { padding: 2px; }"));
+    assert_eq!(styles[&td].padding.left, Length::Px(2.0));
+    assert_eq!(styles[&th].padding.left, Length::Px(8.0));
+}
+
+/// WHATWG HTML §15.2: `cellpadding` applies to the cells that belong to the table that
+/// carries the attribute; a nested table without it keeps the UA padding.
+#[test]
+fn presentational_cellpadding_does_not_leak_into_nested_table() {
+    let mut doc = Document::new();
+    let root = doc.root();
+    let html = append(&mut doc, root, "html", &[]);
+    let body = append(&mut doc, html, "body", &[]);
+    let outer = append(&mut doc, body, "table", &[("cellpadding", "8")]);
+    let outer_row = append(&mut doc, outer, "tr", &[]);
+    let outer_td = append(&mut doc, outer_row, "td", &[]);
+    let inner = append(&mut doc, outer_td, "table", &[]);
+    let inner_row = append(&mut doc, inner, "tr", &[]);
+    let inner_td = append(&mut doc, inner_row, "td", &[]);
+
+    let styles = megi_css::resolve_document_styles(&doc, Some(""));
+    assert_eq!(styles[&outer_td].padding.left, Length::Px(8.0));
+    assert_eq!(styles[&inner_td].padding.left, Length::Px(1.0));
+}
+
+/// WHATWG HTML §15.2: non-numeric or negative table spacing values are ignored, so the
+/// UA defaults apply unchanged.
+#[test]
+fn presentational_table_spacing_ignores_invalid_values() {
+    let mut doc = Document::new();
+    let root = doc.root();
+    let html = append(&mut doc, root, "html", &[]);
+    let body = append(&mut doc, html, "body", &[]);
+    let table = append(
+        &mut doc,
+        body,
+        "table",
+        &[("cellspacing", "-1"), ("cellpadding", "abc")],
+    );
+    let row = append(&mut doc, table, "tr", &[]);
+    let td = append(&mut doc, row, "td", &[]);
+
+    let styles = megi_css::resolve_document_styles(&doc, Some(""));
+    assert_eq!(styles[&table].border_spacing, (2.0, 2.0));
+    assert_eq!(styles[&td].padding.left, Length::Px(1.0));
+}
+
 /// WHATWG HTML §15.3.1 / §15.2: `<center>` is a UA `display:block; text-align:center`
 /// box; legacy layout centres a child table through auto horizontal margins.
 #[test]

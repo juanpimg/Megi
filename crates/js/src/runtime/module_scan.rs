@@ -12,13 +12,24 @@
 //!
 //! One pass over the bytes marks which bytes are code and records the statement ends: a `;`
 //! or a line terminator at bracket depth 0, outside every literal and outside a template
-//! substitution (the ASI positions of ECMA-262 §12.6). Regex-versus-division is guessed from
-//! the previous token; a mis-guessed regex can only mask code up to the end of its line, and
-//! that spot is documented as a heuristic limit rather than a parser.
+//! substitution (the ASI positions of ECMA-262 §12.6). A level-0 line terminator is only a
+//! boundary where automatic semicolon insertion applies (ECMA-262 §12.10): the subset of
+//! ASI this scanner implements, and its known limits, are documented in [`asi`]. A line
+//! break that continues the statement — including one followed by a comment and then a
+//! continuation token such as `,` — is not a boundary (#2246).
+//!
+//! Regex-versus-division is guessed from the previous token; a mis-guessed regex can only
+//! mask code up to the end of its line, and that spot is documented as a heuristic limit
+//! rather than a parser.
 //!
 //! The same pass also lets the preprocessor rewrite the `import.meta` meta-property
 //! (ECMA-262 §13.3.12) wherever the grammar allows it, without touching the identical text
 //! inside a string or a comment.
+
+mod asi;
+mod comma_break;
+
+pub(crate) use comma_break::join_line_breaks_before_commas;
 
 /// Keywords after which a `/` starts a regular expression literal, not a division.
 const REGEX_KEYWORDS: &[&[u8]] = &[
@@ -66,6 +77,9 @@ enum Mode {
 struct Scan {
     code: Vec<bool>,
     ends: Vec<usize>,
+    /// Comment spans as `(start, end, is_block)`; `end` is exclusive, and for a line
+    /// comment it is the index of the terminating line feed.
+    comments: Vec<(usize, usize, bool)>,
 }
 
 impl Scan {
@@ -78,6 +92,8 @@ fn scan(source: &str) -> Scan {
     let src = source.as_bytes();
     let mut code = vec![false; src.len()];
     let mut ends = Vec::new();
+    let mut comments: Vec<(usize, usize, bool)> = Vec::new();
+    let mut comment_start: Option<usize> = None;
     let mut mode = Mode::Code;
     let mut pos = 0usize;
     let mut paren = 0usize;
@@ -88,6 +104,10 @@ fn scan(source: &str) -> Scan {
     let mut prev: Option<u8> = None;
     let mut prev_prev: Option<u8> = None;
     let mut word: Option<(usize, usize)> = None;
+    // Whether the last significant token can end a statement; a line terminator after a
+    // token that cannot (a binary operator, `const`, an opening bracket, …) is not a
+    // boundary (ECMA-262 §12.10).
+    let mut prev_ends = true;
     while pos < src.len() {
         let byte = src[pos];
         let top_level = paren == 0 && bracket == 0 && brace == 0 && template_braces.is_empty();
@@ -95,11 +115,13 @@ fn scan(source: &str) -> Scan {
             Mode::Code => {
                 let next = src.get(pos + 1).copied();
                 if byte == b'/' && next == Some(b'/') {
+                    comment_start = Some(pos);
                     mode = Mode::LineComment;
                     pos += 1;
                     continue;
                 }
                 if byte == b'/' && next == Some(b'*') {
+                    comment_start = Some(pos);
                     mode = Mode::BlockComment;
                     pos += 1;
                     continue;
@@ -125,6 +147,7 @@ fn scan(source: &str) -> Scan {
                         pos += 1;
                     }
                     word = Some((word_start, pos));
+                    prev_ends = !asi::keyword_continues(&src[word_start..pos]);
                     prev_prev = prev;
                     prev = Some(src[pos - 1]);
                     continue;
@@ -134,7 +157,8 @@ fn scan(source: &str) -> Scan {
                     if byte == b';' {
                         ends.push(pos + 1);
                         start = pos + 1;
-                    } else if byte == b'\n' {
+                    } else if byte == b'\n' && prev_ends && !asi::continues_expression(src, pos + 1)
+                    {
                         ends.push(pos);
                         start = pos + 1;
                     }
@@ -157,6 +181,7 @@ fn scan(source: &str) -> Scan {
                     _ => {}
                 }
                 if !is_whitespace(byte) {
+                    prev_ends = token_ends_statement(byte, prev);
                     prev_prev = prev;
                     prev = Some(byte);
                     word = None;
@@ -168,6 +193,8 @@ fn scan(source: &str) -> Scan {
                     pos = (pos + 2).min(src.len());
                 } else if byte == b'`' {
                     mode = Mode::Code;
+                    // A template literal is a complete expression.
+                    prev_ends = true;
                     pos += 1;
                 } else if byte == b'$' && src.get(pos + 1) == Some(&b'{') {
                     template_braces.push(brace);
@@ -183,6 +210,8 @@ fn scan(source: &str) -> Scan {
                     pos = (pos + 2).min(src.len());
                 } else if byte == quote {
                     mode = Mode::Code;
+                    // A string literal is a complete expression.
+                    prev_ends = true;
                     pos += 1;
                 } else if byte == b'\n' {
                     // Unterminated string: the statement ends at the line terminator.
@@ -193,7 +222,10 @@ fn scan(source: &str) -> Scan {
             }
             Mode::LineComment => {
                 if byte == b'\n' {
-                    if top_level {
+                    if let Some(start) = comment_start.take() {
+                        comments.push((start, pos, false));
+                    }
+                    if top_level && prev_ends && !asi::continues_expression(src, pos + 1) {
                         ends.push(pos);
                         start = pos + 1;
                     }
@@ -203,6 +235,9 @@ fn scan(source: &str) -> Scan {
             }
             Mode::BlockComment => {
                 if byte == b'*' && src.get(pos + 1) == Some(&b'/') {
+                    if let Some(start) = comment_start.take() {
+                        comments.push((start, pos + 2, true));
+                    }
                     mode = Mode::Code;
                     pos += 2;
                 } else {
@@ -221,6 +256,8 @@ fn scan(source: &str) -> Scan {
                         pos += 1;
                     }
                     mode = Mode::Code;
+                    // A regex literal is a complete expression.
+                    prev_ends = true;
                 } else if byte == b'\n' {
                     // Not a regex after all (mis-guessed division): resume code.
                     mode = Mode::Code;
@@ -247,7 +284,11 @@ fn scan(source: &str) -> Scan {
     if start < src.len() {
         ends.push(src.len());
     }
-    Scan { code, ends }
+    Scan {
+        code,
+        ends,
+        comments,
+    }
 }
 
 fn regex_allowed(prev: Option<u8>, prev_prev: Option<u8>, word: Option<&[u8]>) -> bool {
@@ -261,6 +302,20 @@ fn regex_allowed(prev: Option<u8>, prev_prev: Option<u8>, word: Option<&[u8]>) -
         b')' | b']' | b'}' | b'.' => false,
         b'+' => prev_prev != Some(b'+'),
         b'-' => prev_prev != Some(b'-'),
+        _ => true,
+    }
+}
+
+/// Whether a single-byte token can end a statement, for the ASI check at a line
+/// terminator (ECMA-262 §12.10). `prev` is the previous token byte, used to recognise the
+/// postfix `++`/`--` restricted productions.
+fn token_ends_statement(byte: u8, prev: Option<u8>) -> bool {
+    match byte {
+        b')' | b']' | b'}' | b';' => true,
+        // `a++` ends the statement; a lone binary `+` cannot.
+        b'+' | b'-' => prev == Some(byte),
+        b',' | b':' | b'?' | b'.' | b'=' | b'(' | b'[' | b'{' | b'*' | b'%' | b'&' | b'|'
+        | b'^' | b'!' | b'~' | b'<' | b'>' | b'/' => false,
         _ => true,
     }
 }
@@ -380,6 +435,28 @@ mod tests {
             rewrite_import_meta(source),
             "const a = __megi_import_meta . url;\nconst b = \"import.meta\";"
         );
+    }
+
+    #[test]
+    fn asi_keeps_a_declaration_together_across_a_license_comment() {
+        // #2246: a minified bundle ends one declarator with `})(t):t`, then a license
+        // comment, then the next declarator starts with `,`. The line break before the
+        // comment is not a statement boundary because the `,` continues the declaration.
+        let source = "const a=1,b={x:2}\n/**\n * @license\n */,{x:c}=b;";
+        assert_eq!(statements(source), vec![source]);
+    }
+
+    #[test]
+    fn asi_keeps_a_statement_together_after_a_binary_operator() {
+        // A line break after a binary operator cannot end the statement.
+        assert_eq!(statements("let x = 1 +\n2;"), vec!["let x = 1 +\n2;"]);
+    }
+
+    #[test]
+    fn asi_still_splits_complete_statements() {
+        // The newline after a complete expression is an ASI point. The second slice keeps
+        // its leading newline: `statements` splits at the terminator byte.
+        assert_eq!(statements("a=1\nb=2"), vec!["a=1", "\nb=2"]);
     }
 
     #[test]

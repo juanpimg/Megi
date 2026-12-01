@@ -1,5 +1,4 @@
 //! Round 25: ES module subset (import/export, resolver/loader, graph order, errors).
-
 #![cfg(feature = "js")]
 
 use std::collections::HashMap;
@@ -497,3 +496,5 @@ fn non_literal_dynamic_import_resolves_at_runtime() {
     runtime.run_microtasks().expect("microtasks");
     assert_eq!(runtime.eval("window.__dyn", "t").expect("dyn"), "7");
 }
+#[path = "es_modules/newline_asi.rs"]
+mod newline_asi;

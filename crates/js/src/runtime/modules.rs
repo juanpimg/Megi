@@ -16,7 +16,10 @@ pub(crate) fn transform_module(source: &str, url: &str) -> Result<ParsedModule, 
     // #1879: bundled modules often put several statements on one line
     // (`export const a=1;export const b=2;`). Process each top-level statement.
     let rewritten = module_scan::rewrite_import_meta(source);
-    for statement in module_scan::statements(&rewritten) {
+    // #2246: Boa rejects a line terminator before `,` inside a `const`/`let`
+    // declaration, so flatten those breaks before splitting the statements.
+    let flattened = module_scan::join_line_breaks_before_commas(&rewritten);
+    for statement in module_scan::statements(&flattened) {
         let trimmed = statement.trim();
         // CSS-style minifiers drop the space after the keyword: `import{...}`,
         // `import"spec"`, `export{...}`. ES grammar allows no whitespace here,
