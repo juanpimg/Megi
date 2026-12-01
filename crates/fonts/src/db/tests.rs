@@ -128,7 +128,14 @@ mod system_ui_tests {
             first_named(SANS_FALLBACKS).expect("a documented sans family must be installed"),
             "sans-serif must use the first named fallback"
         );
-        assert_eq!(ui, sans, "both generics name the platform default face");
+        // `system-ui` and `sans-serif` are different generics in Chrome: the first is
+        // the platform UI face, the second its `sans_serif_font_family` setting. They
+        // may name the same face on a host where both resolve to it, but nothing may
+        // force them together (#live-parity).
+        assert!(
+            SYSTEM_UI_FALLBACKS.contains(&ui.as_str()),
+            "a fontconfig alias leaked into system-ui: {ui}"
+        );
         assert!(
             SANS_FALLBACKS.contains(&sans.as_str()),
             "a fontconfig alias leaked into sans-serif: {sans}"
@@ -144,12 +151,13 @@ mod system_ui_tests {
         assert_eq!(sans, fresh_sans.family_name(), "resolution is stable");
     }
 
-    /// CSS Fonts 4 §3.1: `sans-serif` names the platform default — Noto Sans
-    /// when installed, otherwise the next documented fallback (DejaVu Sans).
-    /// Never compare the database with itself: assert the ordered fallback so a
-    /// host alias cannot silently change real-site typography (#fonts-parity).
+    /// CSS Fonts 4 §3.1: `sans-serif` names the face the user agent picks — in
+    /// Chrome's Linux defaults Arial, substituted by fontconfig with the
+    /// metric-compatible Liberation Sans. Never compare the database with itself:
+    /// assert the ordered fallback so a host alias cannot silently change
+    /// real-site typography (#fonts-parity).
     #[test]
-    fn sans_serif_uses_system_default_noto_sans() {
+    fn sans_serif_uses_the_chrome_default_family() {
         let db = FontDatabase::from_system();
         if db.is_empty() {
             return; // fontless CI container: constructor must simply not panic
@@ -172,6 +180,33 @@ mod system_ui_tests {
             expected,
             "sans-serif must use the first documented default family, got {}",
             face.family_name()
+        );
+    }
+
+    /// Blink resolves the CSS generic families through its Linux defaults
+    /// (`sans_serif_font_family = "Arial"`, `standard_font_family = "Times New Roman"`),
+    /// not through `fc-match sans-serif` (which answers Noto Sans). Legacy pages that
+    /// declare `font-family: sans-serif` — archlinux.org, gnu.org/software/coreutils,
+    /// lobste.rs — were therefore painted ~15 % wider than Chrome, and the live
+    /// parity run put them at 21–26 % of changed pixels. `system-ui` is a different
+    /// question: it names the platform UI face, which on Linux *is* the fontconfig
+    /// default, so the two generics must be allowed to diverge (#live-parity).
+    #[test]
+    fn generic_families_follow_chrome_linux_defaults() {
+        assert_eq!(
+            SANS_FALLBACKS.first().copied(),
+            Some("Arial"),
+            "Chrome's Linux `sans-serif` default is Arial (fontconfig: Liberation Sans)"
+        );
+        assert_eq!(
+            SERIF_FALLBACKS.first().copied(),
+            Some("Times New Roman"),
+            "Chrome's Linux standard font is Times New Roman (fontconfig: Liberation Serif)"
+        );
+        assert_ne!(
+            SYSTEM_UI_FALLBACKS.first().copied(),
+            SANS_FALLBACKS.first().copied(),
+            "`system-ui` keeps the platform UI face; it is not the `sans-serif` alias"
         );
     }
 

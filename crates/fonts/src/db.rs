@@ -53,24 +53,27 @@ const SYSTEM_UI_FALLBACKS: &[&str] = &[
     "FreeSans",
     "Arial",
 ];
-/// CSS Fonts 4 §3.1 / fontconfig: the generic `sans-serif` names the system's
-/// default sans face, which on Linux (and in Chrome) is Noto Sans. Keep it first
-/// so a system font DB matches Chrome; DejaVu Sans stays as a fallback for
-/// databases that do not carry Noto.
+/// CSS Fonts 4 §3.1: a generic family names a face chosen by the *user agent*,
+/// so parity means "the face Chrome would pick", not "the face `fc-match` answers".
+/// Blink's Linux defaults are `sans_serif_font_family = "Arial"` and
+/// `standard_font_family = "Times New Roman"`; fontconfig then substitutes the
+/// metric-compatible Liberation faces when the MS names are absent. Keeping Noto
+/// Sans first made every `font-family: sans-serif` page ~15 % wider than Chrome
+/// (#live-parity). `system-ui` keeps the platform UI face — a different family.
 const SANS_FALLBACKS: &[&str] = &[
-    "Noto Sans",
-    "DejaVu Sans",
-    "Liberation Sans",
-    "FreeSans",
     "Arial",
+    "Liberation Sans",
     "Helvetica",
+    "DejaVu Sans",
+    "FreeSans",
+    "Noto Sans",
 ];
 const SERIF_FALLBACKS: &[&str] = &[
-    "DejaVu Serif",
+    "Times New Roman",
     "Liberation Serif",
+    "DejaVu Serif",
     "Noto Serif",
     "FreeSerif",
-    "Times New Roman",
 ];
 const MONO_FALLBACKS: &[&str] = &[
     "DejaVu Sans Mono",
