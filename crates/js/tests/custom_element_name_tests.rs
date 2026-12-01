@@ -24,8 +24,10 @@ fn eval(runtime: &mut JsRuntime, source: &str) -> String {
         .unwrap_or_else(|error| panic!("{source}: {error}"))
 }
 
-/// HTML §4.13.5.1: invalid names are `SyntaxError`, reserved and repeated names are
-/// `NotSupportedError`.
+/// HTML §4.13.4: the eight reserved names are *not* valid custom element names, so
+/// `define` reports the invalid-name `SyntaxError` for them; only a repeated name is
+/// `NotSupportedError`. WPT `custom-elements/CustomElementRegistry.html` asserts exactly
+/// this ("customElements.define must throw with an invalid name").
 #[test]
 fn define_rejects_uppercase_reserved_and_duplicate_names() {
     let mut runtime = JsRuntime::new().expect("runtime");
@@ -51,10 +53,10 @@ fn define_rejects_uppercase_reserved_and_duplicate_names() {
                          report('x-ok')].join('|');
              })()"
         ),
-        "SyntaxError|SyntaxError|NotSupportedError|NotSupportedError|NotSupportedError|\
-NotSupportedError|no-throw|NotSupportedError",
-        "HTML §4.13.5.1: invalid names are SyntaxError, reserved and repeated names \
-NotSupportedError"
+        "SyntaxError|SyntaxError|SyntaxError|SyntaxError|SyntaxError|SyntaxError|\
+no-throw|NotSupportedError",
+        "HTML §4.13.4: reserved names are invalid names (SyntaxError); a repeated name \
+is NotSupportedError"
     );
 }
 
