@@ -15,6 +15,7 @@ use crate::error::FontError;
 use crate::font::Font;
 use crate::types::{FontMetrics, FontRefInfo, FontStyle, GlyphMask, ShapedRun};
 
+mod font_cache;
 mod load;
 mod query;
 mod shape;

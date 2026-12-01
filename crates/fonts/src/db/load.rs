@@ -179,8 +179,25 @@ impl FontDatabase {
     }
 
     /// Loads the system font directories if they were not loaded yet.
+    ///
+    /// The parsed index is cached under `$XDG_CACHE_HOME/megi/system-fonts.idx` (or
+    /// `$HOME/.cache`). A hit only revalidates path/len/mtime metadata, so a cold page cache
+    /// does not pay for reading and parsing hundreds of MiB of font files before layout.
     pub fn load_system_fonts(&mut self) {
         if self.system_loaded {
+            return;
+        }
+        let cache_path = super::font_cache::default_path();
+        if let Some(path) = cache_path.as_deref()
+            && let Some(faces) = super::font_cache::load(path)
+        {
+            for face in faces {
+                self.db.push_face_info(face);
+            }
+            pin_generic_families(&mut self.db);
+            self.system_loaded = true;
+            self.refresh_order();
+            self.fallback_cache_lock().clear();
             return;
         }
         self.db.load_system_fonts();
@@ -190,6 +207,11 @@ impl FontDatabase {
         self.system_loaded = true;
         self.refresh_order();
         self.fallback_cache_lock().clear();
+        if let Some(path) = cache_path.as_deref() {
+            let faces: Vec<_> = self.db.faces().cloned().collect();
+            let roots = super::font_cache::cache_roots(faces.iter().cloned());
+            super::font_cache::store(path, &roots, &faces);
+        }
     }
 
     /// Loads one font file (TTF/OTF/TTC) from disk.

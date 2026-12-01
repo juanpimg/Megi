@@ -217,10 +217,30 @@ con --system-fonts: total 313,7 / 312,5 ms · layout 26,2 / 26,3 ms
 ```
 
 El `layout` baja de **4096,5 ms a ~26 ms** (×155) y el PNG es byte-idéntico entre
-ejecuciones (`sha256 f2b8e932…`). La primera ejecución en frío sigue pagando el
-escaneo de fontconfig del host (~5,8 s en `fonts`, no en `layout`); eso es coste de
-E/S del sistema operativo, separado del defecto de layout. Regresión en
+ejecuciones (`sha256 f2b8e932…`). Regresión en
 `crates/fonts/src/db/tests.rs::file_backed_faces_change_the_digest_without_reading_their_bytes`.
+
+**Actualización 2 (2026-12-01, índice persistente)**: el escaneo en frío ya no
+lee y parsea 993 MB de fuentes en cada proceso. `crates/fonts/src/db/font_cache.rs`
+guarda los `FaceInfo` en `$XDG_CACHE_HOME/megi/system-fonts.idx` (o
+`$HOME/.cache`; `MEGI_FONT_CACHE` lo sobrescribe) y los revalida con un
+fingerprint de rutas + `(len, mtime)` + directorios/configs de fontconfig. Un
+acierto registra las caras desde el índice; solo los ficheros de las familias
+que la página usa se abren después, para medir texto. Medición release con
+`data:text/html,<h1>hi</h1>` y las 2.920 fuentes del host expulsadas de la page
+cache con `posix_fadvise(DONTNEED)`:
+
+```text
+sin índice:  fonts 14484,4 ms · layout 44,9 ms · total 14617,9 ms
+con índice:  fonts   105,5 ms · layout 42,0 ms · total   178,2 ms
+```
+
+PNG byte-idéntico (`sha256 f2b8e932…`). El precio es que **la primera** ejecución
+tras instalar Megi (o tras cambiar una fuente) construye el índice y paga el
+escaneo completo; las siguientes arrancan en frío sin leer las 2.920 fuentes.
+La invalidación y el round-trip están cubiertos por
+`crates/fonts/src/db/font_cache.rs`, tests `round_trip_preserves_faces_and_rejects_a_changed_tree`
+y `corrupt_or_truncated_cache_is_rejected`.
 
 ### 3. Topes de imágenes por página (500 / 256)
 
