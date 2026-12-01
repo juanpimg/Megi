@@ -46,6 +46,7 @@ hn_title_mojibake.html
 hn_votearrow.html
 image_formats.html
 image_priority.html
+image_priority_64.html
 image_scaled.html
 image_set.html
 images.html
@@ -85,6 +86,8 @@ js_tla_timer.html
 js_worker_error.html
 js_worker_sum.html
 layout_aspect_ratio.html
+many_inline_svgs.html
+media_video.html
 module_chain.html
 module_error.html
 module_external.html

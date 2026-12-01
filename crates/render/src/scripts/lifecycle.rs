@@ -254,6 +254,7 @@ pub(crate) fn run_lifecycle_events(
     }
     execution.document = std::mem::take(&mut *runtime.document_mut());
     execution.canvas_surfaces = runtime.canvas_surfaces();
+    execution.media_positions = runtime.media_playback_positions();
     execution.frame_documents = runtime.snapshot_frame_documents();
     execution.location_actions = std::mem::take(
         &mut *location_actions

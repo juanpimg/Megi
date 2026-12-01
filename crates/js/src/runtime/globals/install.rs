@@ -388,6 +388,7 @@ pub(crate) fn install_globals(context: &mut Context) -> Result<(), JsError> {
         },
     );
     crate::runtime::wasm::install_js(context).map_err(JsError::Internal)?;
+    super::media_ops::install_media(context)?;
     crate::xhr::install_xhr(context)?;
     crate::websocket::install(context).map_err(|error| JsError::Internal(error.to_string()))?;
     let registry = ObjectInitializer::new(context)

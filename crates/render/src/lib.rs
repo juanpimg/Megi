@@ -230,6 +230,7 @@ pub mod error;
 pub mod frames;
 pub mod images;
 mod inline_svg;
+pub(crate) mod media;
 /// M4#6 offline document-reload demo (service worker cache + failing provider).
 #[cfg(feature = "js")]
 pub mod offline_demo;

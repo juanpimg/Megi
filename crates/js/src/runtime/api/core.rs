@@ -105,6 +105,20 @@ impl JsRuntime {
             .unwrap_or_default()
     }
 
+    /// Seeds decoded media metadata onto a `<video>` or `<audio>` node (`HTMLMediaElement`, M6#6).
+    pub fn seed_media_metadata(&mut self, node: NodeId, metadata: crate::runtime::MediaMetadata) {
+        let _ = with_context_host(&mut self.context, |host| {
+            host.media.seed_metadata(node, metadata);
+        });
+    }
+
+    /// Current playback timestamp (`currentTime` seconds) per active `<video>`/`<audio>` node (M6#6).
+    pub fn media_playback_positions(&self) -> HashMap<NodeId, f64> {
+        host_ref(&self.context)
+            .map(|host| host.media.playback_positions())
+            .unwrap_or_default()
+    }
+
     /// Drains the captured `console.*` entries.
     pub fn take_console(&mut self) -> Vec<ConsoleEntry> {
         with_context_host(&mut self.context, |host| host.take_console()).unwrap_or_default()

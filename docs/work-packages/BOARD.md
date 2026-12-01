@@ -22,7 +22,6 @@ _(empty)_
 - WP-DEPTH-m11-03
 - WP-DEPTH-m5-01
 - WP-DEPTH-m6-01
-- WP-DEPTH-m6-02
 - WP-DEPTH-m9-01
 - WP-DEPTH-m9-02
 - WP-SITE-adafruit
