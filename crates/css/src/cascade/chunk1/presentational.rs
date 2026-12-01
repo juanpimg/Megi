@@ -10,9 +10,10 @@ use crate::shorthand::expand_declarations;
 /// WHATWG HTML §15.2: maps legacy presentational attributes to CSS declarations.
 ///
 /// Only the hints needed for real-site parity are implemented: `bgcolor` on the legacy
-/// colourable elements, `width` on `<table>`, cells and columns, and `cellspacing` /
-/// `cellpadding` on `<table>`. Values are validated before being turned into CSS text, so
-/// a hostile attribute cannot inject extra declarations.
+/// colourable elements, `width` on `<table>`, cells and columns, `cellspacing` /
+/// `cellpadding` on `<table>`, and `align` on table cells, rows and row groups
+/// (WHATWG HTML §15.3.3). Values are validated before being turned into CSS text, so a
+/// hostile attribute cannot inject extra declarations.
 pub(crate) fn presentational_declarations(doc: &Document, node_id: NodeId) -> Vec<Declaration> {
     let Some(element) = doc.node(node_id).as_element() else {
         return Vec::new();
@@ -78,6 +79,30 @@ pub(crate) fn presentational_declarations(doc: &Document, node_id: NodeId) -> Ve
             &crate::parser::parse_list_of_declarations(&css),
         ));
     }
+    // WHATWG HTML §15.3.3: `align` on a table cell, row or row group maps to
+    // `text-align`. The attribute itself is not inherited, so a cell without its own
+    // `align` takes the hint from its nearest ancestor row or row group; a row or group
+    // only honours its own attribute.
+    if matches!(
+        element.local_name.as_str(),
+        "td" | "th" | "tr" | "thead" | "tbody" | "tfoot"
+    ) {
+        let is_cell = matches!(element.local_name.as_str(), "td" | "th");
+        let align = element
+            .get_attribute("align")
+            .and_then(presentational_align)
+            .or_else(|| {
+                if is_cell {
+                    cell_align_from_ancestor_row(doc, node_id)
+                } else {
+                    None
+                }
+            });
+        if let Some(align) = align {
+            let css = format!("text-align: {align}");
+            declarations.extend(crate::parser::parse_list_of_declarations(&css));
+        }
+    }
     declarations
 }
 
@@ -131,6 +156,63 @@ fn strong_direction(ch: char) -> Option<&'static str> {
     }
     if ch.is_alphabetic() {
         return Some("ltr");
+    }
+    None
+}
+
+/// Maps the legacy `align` attribute of table parts to its `text-align` keyword.
+///
+/// WHATWG HTML §15.3.3 defines only `left`, `right`, `center` and `justify` (ASCII
+/// case-insensitive); missing/unknown values produce no declaration, so the UA or author
+/// alignment applies. The value is validated (and bounded) before being echoed into CSS
+/// text, so the attribute cannot inject extra declarations.
+fn presentational_align(value: &str) -> Option<&'static str> {
+    let value = value.trim();
+    // `justify` is the longest keyword (seven bytes); reject hostile values before
+    // allocating the lowercased copy.
+    if value.len() > 7 {
+        return None;
+    }
+    match value.to_ascii_lowercase().as_str() {
+        "left" => Some("left"),
+        "right" => Some("right"),
+        "center" => Some("center"),
+        "justify" => Some("justify"),
+        _ => None,
+    }
+}
+
+/// Returns the `text-align` keyword of the nearest ancestor row or row group carrying a
+/// valid `align` attribute.
+///
+/// WHATWG HTML §15.3.3: the hint belongs to the element that carries the attribute; a
+/// browser reaches its cells through CSS inheritance, while Megi resolves hints per node,
+/// so the cell resolves the ancestor hint explicitly. The walk stops at the enclosing
+/// `<table>`: a nested table is a different table and keeps its own alignment.
+fn cell_align_from_ancestor_row(doc: &Document, node_id: NodeId) -> Option<&'static str> {
+    for ancestor in doc.ancestors(node_id) {
+        let Some(node) = doc.try_node(ancestor) else {
+            continue;
+        };
+        let Some(element) = node.as_element() else {
+            continue;
+        };
+        if element.namespace != megi_core::Namespace::Html {
+            continue;
+        }
+        match element.local_name.as_str() {
+            "tr" | "thead" | "tbody" | "tfoot" => {
+                if let Some(align) = element
+                    .get_attribute("align")
+                    .and_then(presentational_align)
+                {
+                    return Some(align);
+                }
+            }
+            // Cells only inherit the hint from the table they belong to.
+            "table" => return None,
+            _ => {}
+        }
     }
     None
 }

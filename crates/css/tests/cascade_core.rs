@@ -351,3 +351,90 @@ fn center_ua_style_centers_child_table() {
     assert_eq!(styles[&table].margin.left, Length::Auto);
     assert_eq!(styles[&table].margin.right, Length::Auto);
 }
+
+/// WHATWG HTML §15.3.3: the legacy `align` attribute on a table cell is a
+/// presentational hint mapped to `text-align`. The mapping is ASCII case-insensitive,
+/// only `left`/`right`/`center`/`justify` are keywords (an invalid value produces no
+/// declaration, so the UA default applies) and author CSS wins over the hint.
+#[test]
+fn presentational_align_on_cell_maps_to_text_align() {
+    let mut doc = Document::new();
+    let root = doc.root();
+    let html = append(&mut doc, root, "html", &[]);
+    let body = append(&mut doc, html, "body", &[]);
+    let table = append(&mut doc, body, "table", &[]);
+    let row = append(&mut doc, table, "tr", &[]);
+    let right = append(&mut doc, row, "td", &[("align", "right")]);
+    let upper = append(&mut doc, row, "td", &[("align", "CENTER")]);
+    let justify = append(&mut doc, row, "th", &[("align", "justify")]);
+    let invalid = append(&mut doc, row, "td", &[("align", "middle")]);
+    let empty = append(&mut doc, row, "td", &[("align", "")]);
+    let authored = append(
+        &mut doc,
+        row,
+        "td",
+        &[("align", "right"), ("class", "authored")],
+    );
+
+    let styles = megi_css::resolve_document_styles(&doc, Some(".authored { text-align: center; }"));
+    assert_eq!(styles[&right].text_align, TextAlign::Right);
+    assert_eq!(styles[&upper].text_align, TextAlign::Center);
+    // The hint outranks the UA `th { text-align: center }`.
+    assert_eq!(styles[&justify].text_align, TextAlign::Justify);
+    assert_eq!(styles[&invalid].text_align, TextAlign::Left);
+    assert_eq!(styles[&empty].text_align, TextAlign::Left);
+    assert_eq!(styles[&authored].text_align, TextAlign::Center);
+}
+
+/// WHATWG HTML §15.3.3: `align` on a row or row group applies to the cells it
+/// contains, because the attribute is not inherited as an attribute but the resulting
+/// `text-align` reaches every cell. A cell's own hint wins over its ancestors'.
+#[test]
+fn presentational_align_on_row_and_row_group_reaches_cells() {
+    let mut doc = Document::new();
+    let root = doc.root();
+    let html = append(&mut doc, root, "html", &[]);
+    let body = append(&mut doc, html, "body", &[]);
+    let table = append(&mut doc, body, "table", &[]);
+    let row = append(&mut doc, table, "tr", &[("align", "right")]);
+    let row_td = append(&mut doc, row, "td", &[]);
+    // The UA `th { text-align: center }` must lose against the row hint.
+    let row_th = append(&mut doc, row, "th", &[]);
+    let own = append(&mut doc, row, "td", &[("align", "center")]);
+    let head = append(&mut doc, table, "thead", &[("align", "justify")]);
+    let head_row = append(&mut doc, head, "tr", &[]);
+    let head_th = append(&mut doc, head_row, "th", &[]);
+    let foot = append(&mut doc, table, "tfoot", &[("align", "center")]);
+    let foot_row = append(&mut doc, foot, "tr", &[]);
+    let foot_td = append(&mut doc, foot_row, "td", &[]);
+
+    let styles = megi_css::resolve_document_styles(&doc, Some(""));
+    assert_eq!(styles[&row_td].text_align, TextAlign::Right);
+    assert_eq!(styles[&row_th].text_align, TextAlign::Right);
+    assert_eq!(styles[&own].text_align, TextAlign::Center);
+    assert_eq!(styles[&head_th].text_align, TextAlign::Justify);
+    assert_eq!(styles[&foot_td].text_align, TextAlign::Center);
+}
+
+/// WHATWG HTML §15.3.3: a nested table is a different table, so the outer row's
+/// `align` must not leak into the inner table's cells.
+#[test]
+fn presentational_align_does_not_leak_into_nested_table() {
+    let mut doc = Document::new();
+    let root = doc.root();
+    let html = append(&mut doc, root, "html", &[]);
+    let body = append(&mut doc, html, "body", &[]);
+    let outer = append(&mut doc, body, "table", &[]);
+    let outer_row = append(&mut doc, outer, "tr", &[("align", "right")]);
+    let outer_td = append(&mut doc, outer_row, "td", &[]);
+    let inner = append(&mut doc, outer_td, "table", &[]);
+    let inner_row = append(&mut doc, inner, "tr", &[]);
+    let inner_td = append(&mut doc, inner_row, "td", &[]);
+    let inner_th = append(&mut doc, inner_row, "th", &[]);
+
+    let styles = megi_css::resolve_document_styles(&doc, Some(""));
+    assert_eq!(styles[&outer_td].text_align, TextAlign::Right);
+    assert_eq!(styles[&inner_td].text_align, TextAlign::Left);
+    // The UA `th { text-align: center }` still applies inside the nested table.
+    assert_eq!(styles[&inner_th].text_align, TextAlign::Center);
+}
