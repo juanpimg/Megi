@@ -20,6 +20,15 @@ pub(super) fn render_options_for_scale(
     options
 }
 
+/// Caps `history.go(delta)` at the entries that can actually move.
+///
+/// Page scripts control `delta` (`history.go(-1e18)` is legal JS): walking it
+/// one step at a time would hang the shell, and `i64::MIN.abs()` overflows in
+/// debug builds. The session history length is the natural bound.
+fn history_steps(delta: i64, length: usize) -> usize {
+    delta.unsigned_abs().min(length as u64) as usize
+}
+
 impl WindowApp {
     /// Toggles the compact top band (Ctrl+Shift+B) and repaints the shell.
     pub(super) fn toggle_compact(&mut self) {
@@ -172,7 +181,8 @@ impl WindowApp {
         self.send_render(request);
     }
 
-    /// Clears all per-page state (scroll, stale links/forms/title/find, frame counters)    /// when navigating to a new page. Shared by `start_navigation` and form POSTs (#1824)
+    /// Clears all per-page state (scroll, stale links/forms/title/find, frame counters)
+    /// when navigating to a new page. Shared by `start_navigation` and form POSTs (#1824)
     /// so both behave as a real navigation instead of an in-place frame replacement.
     pub(super) fn clear_page_state(&mut self) {
         self.reader_html = None;
@@ -354,7 +364,7 @@ impl WindowApp {
                 HistoryAction::Forward => self.go_forward(),
                 HistoryAction::Go(0) => self.reload(),
                 HistoryAction::Go(delta) => {
-                    for _ in 0..delta.abs() {
+                    for _ in 0..history_steps(delta, self.nav.len()) {
                         if delta < 0 {
                             self.go_back();
                         } else {
@@ -391,5 +401,20 @@ mod scale_tests {
         let options =
             render_options_for_scale(&megi_webview::render::RenderOptions::default(), 1.25);
         assert_eq!(options.device_pixel_ratio, 1.25);
+    }
+}
+
+#[cfg(test)]
+mod history_tests {
+    use super::*;
+
+    #[test]
+    fn history_go_is_bounded_by_the_session_length() {
+        assert_eq!(history_steps(2, 5), 2);
+        assert_eq!(history_steps(-2, 5), 2);
+        assert_eq!(history_steps(0, 5), 0);
+        // A hostile `history.go(Number.MAX_SAFE_INTEGER)` must not walk forever.
+        assert_eq!(history_steps(i64::MAX, 5), 5);
+        assert_eq!(history_steps(i64::MIN, 5), 5);
     }
 }
