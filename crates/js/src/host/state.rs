@@ -74,6 +74,8 @@ pub(crate) struct Host {
     /// Optional host cookie jar provider and per-realm fallback store for `document.cookie`.
     pub cookie_provider: Option<CookieProvider>,
     pub cookies_fallback: Vec<FallbackCookie>,
+    /// User Timing entries created by `performance.mark`/`measure` (#2245).
+    pub performance_entries: Vec<PerformanceEntry>,
     /// MutationObserver registrations and per-observer pending records.
     pub observers: Vec<ObserverRegistration>,
     /// IntersectionObserver registrations (W3C IO §3); entries are computed from the
@@ -255,4 +257,13 @@ pub struct FallbackCookie {
     pub expires_at_ms: Option<u64>,
     /// Creation time (ms) used as the ordering tiebreak (RFC 6265 §5.4).
     pub created_ms: u64,
+}
+
+/// One User Timing entry (`performance.mark` or `measure`).
+#[derive(Clone, Debug)]
+pub struct PerformanceEntry {
+    pub name: String,
+    pub entry_type: String,
+    pub start_time: f64,
+    pub duration: f64,
 }
