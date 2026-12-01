@@ -351,7 +351,7 @@ class RenderCommandTests(unittest.TestCase):
 
 
 class ReleaseFlagTests(unittest.TestCase):
-    """M2-RELEASE-REMEASURE: --release is an additive, opt-in cargo flag."""
+    """M2-RELEASE-REMEASURE: live production timings use release; --debug opts out."""
 
     @staticmethod
     def _expected_command(release: bool) -> list[str]:
@@ -402,6 +402,40 @@ class ReleaseFlagTests(unittest.TestCase):
         command = run.call_args.args[0]
         self.assertEqual(command[:6], ["cargo", "run", "--release", "-q", "-p", "megi-render"])
         self.assertNotIn("--release", command[command.index("--") + 1 :])
+
+    def test_live_defaults_to_release_and_debug_opts_out(self) -> None:
+        fake = mock.Mock(
+            returncode=0,
+            stdout='{"display_items": 5, "warnings": [], "status": 200}',
+            stderr="",
+        )
+        with tempfile.TemporaryDirectory() as root:
+            manifest = Path(root) / "docs/status/real_sites.toml"
+            manifest.parent.mkdir(parents=True, exist_ok=True)
+            manifest.write_text(
+                '[[site]]\nid = "x"\nname = "X"\nurl = "https://example.com"\n',
+                encoding="utf-8",
+            )
+            with mock.patch.object(real_site_check.subprocess, "run", return_value=fake) as run:
+                self.assertEqual(real_site_check.main(["--live", "--root", root]), 0)
+            release_command = run.call_args.args[0]
+            payload = json.loads(
+                (Path(root) / "docs/status/real-sites.json").read_text(encoding="utf-8")
+            )
+            with mock.patch.object(real_site_check.subprocess, "run", return_value=fake) as run:
+                self.assertEqual(
+                    real_site_check.main(["--live", "--debug", "--root", root]), 0
+                )
+            debug_command = run.call_args.args[0]
+        self.assertIn("--release", release_command)
+        self.assertEqual(payload["profile"], "release")
+        self.assertNotIn("--release", debug_command)
+
+    def test_release_and_debug_are_mutually_exclusive(self) -> None:
+        with self.assertRaises(SystemExit) as raised:
+            with contextlib.redirect_stderr(io.StringIO()):
+                real_site_check.main(["--live", "--release", "--debug"])
+        self.assertEqual(raised.exception.code, 2)
 
 
 class RobustnessTests(unittest.TestCase):

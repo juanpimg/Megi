@@ -8,6 +8,7 @@
     "WP-USER-ui-shell",
     "WP-USER-ui-favicon",
     "WP-USER-ui-titles",
-    "WP-USER-ui-gate"
+    "WP-USER-ui-gate",
+    "WP-SITE-example"
   ]
 }

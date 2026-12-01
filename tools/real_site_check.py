@@ -3,10 +3,13 @@
 
 Default mode renders versioned HTML snapshots (deterministic, no network). Pass --live to
 fetch the real URLs through Megi's own `render` pipeline (TLS, CSS, images, JS included).
+Live runs use the release profile by default: the performance budget is a production
+metric and debug timings are not comparable. `--debug` forces a debug diagnostic run.
 
-    python3 tools/real_site_check.py              # snapshots
-    python3 tools/real_site_check.py --live       # real network
-    python3 tools/real_site_check.py --release    # cargo run --release for megi-render
+    python3 tools/real_site_check.py              # snapshots (debug)
+    python3 tools/real_site_check.py --live       # real network, release
+    python3 tools/real_site_check.py --live --debug  # diagnostic debug run
+    python3 tools/real_site_check.py --release    # force release for snapshots too
     python3 tools/real_site_check.py --refresh-hashes  # republish md5 of existing PNGs
 """
 
@@ -273,7 +276,12 @@ def _result(
     }
 
 
-def render_html(results: list[dict], mode: str = "snapshot", generated_at: str = "") -> str:
+def render_html(
+    results: list[dict],
+    mode: str = "snapshot",
+    generated_at: str = "",
+    profile: str = "",
+) -> str:
     counts = {key: sum(1 for item in results if item["result"] == key) for key in ("PASS", "DEGRADADO", "PÁGINA EN BLANCO", "ERROR")}
     rows = []
     for item in results:
@@ -327,7 +335,7 @@ th{{background:#f6f8fa}} .meta{{color:#57606a;font-size:12px}}
 .note{{background:#fff8c5;border-left:4px solid #d29922;padding:10px 14px;margin:1rem 0}}
 </style></head><body>
 <h1>Megi — prueba real de render</h1>
-<p class="meta">Modo: <b>{html.escape(mode)}</b>{' · capturado el ' + html.escape(generated_at) if generated_at else ''} · {summary} ·
+<p class="meta">Modo: <b>{html.escape(mode)}</b>{' (' + html.escape(profile) + ')' if profile else ''}{' · capturado el ' + html.escape(generated_at) if generated_at else ''} · {summary} ·
 generado por <code>tools/real_site_check.py</code> desde <code>docs/status/real_sites.toml</code>.
 Refrescar con <code>python3 tools/real_site_check.py --live</code> (red) o sin flags (instantáneas).</p>
 {offline_note}
@@ -413,7 +421,12 @@ def refresh_hashes(root: Path) -> int:
         json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     html_path.write_text(
-        render_html(results, payload.get("mode", "snapshot"), payload.get("generated_at", "")),
+        render_html(
+            results,
+            payload.get("mode", "snapshot"),
+            payload.get("generated_at", ""),
+            payload.get("profile", ""),
+        ),
         encoding="utf-8",
     )
     for item in results:
@@ -429,7 +442,12 @@ def main(argv: list[str]) -> int:
     parser.add_argument(
         "--release",
         action="store_true",
-        help="build megi-render with cargo --release",
+        help="force the release profile outside --live",
+    )
+    parser.add_argument(
+        "--debug",
+        action="store_true",
+        help="force debug timings for a --live diagnostic run",
     )
     parser.add_argument(
         "--refresh-hashes",
@@ -442,20 +460,29 @@ def main(argv: list[str]) -> int:
 
     if args.refresh_hashes:
         return refresh_hashes(root)
+    if args.release and args.debug:
+        parser.error("--release and --debug are mutually exclusive")
 
     live = args.live and not args.offline
+    # Live measurements feed the production performance bar: debug timings are not
+    # comparable, so release is the default and --debug is the explicit diagnostic path.
+    release = args.release or (live and not args.debug)
     sites = load_sites(root)
-    results = [render_one(root, site, live, args.release) for site in sites]
+    results = [render_one(root, site, live, release) for site in sites]
     generated_at = datetime.now(timezone.utc).date().isoformat()
     payload = {
         "mode": "live" if live else "snapshot",
+        "profile": "release" if release else "debug",
         "generated_at": generated_at,
         "results": results,
     }
     json_path = root / STATUS_DIR / "real-sites.json"
     html_path = root / STATUS_DIR / "real-sites.html"
     json_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    html_path.write_text(render_html(results, payload["mode"], generated_at), encoding="utf-8")
+    html_path.write_text(
+        render_html(results, payload["mode"], generated_at, payload["profile"]),
+        encoding="utf-8",
+    )
     for item in results:
         print(f"{item['result']:>18}  {item['name']}  ({item['display_items']} items)")
     print(f"wrote {json_path.relative_to(root)} and {html_path.relative_to(root)}")
