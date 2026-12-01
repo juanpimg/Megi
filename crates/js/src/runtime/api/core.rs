@@ -159,6 +159,7 @@ impl JsRuntime {
 
         match result {
             Ok(value) => {
+                self.mirror_declared_globals(&crate::source_scope::declared_globals(&normalized));
                 self.last_error = None;
                 let text = value.to_string(&mut self.context).map_or_else(
                     |_| "<unprintable>".to_string(),
@@ -173,6 +174,57 @@ impl JsRuntime {
                 self.last_error = Some(message);
                 Err(typed)
             }
+        }
+    }
+
+    /// Mirrors a classic script's top-level lexical bindings onto the global object.
+    ///
+    /// ECMAScript keeps `class`, `let` and `const` script bindings in the global
+    /// declarative record (ECMA-262 §9.1.1.4, §16.1.7), so `window.CartModel` is
+    /// `undefined` even after `class CartModel{}` ran. Boa 0.22 compiles an
+    /// identifier it cannot resolve at compile time into a global-object-only
+    /// lookup, which makes a callback created *before* the declaration read
+    /// `undefined` (real bundles do this: `$(document).ready(() => new CartModel)`).
+    ///
+    /// Each declared name that no own property shadows becomes an accessor that
+    /// re-resolves the identifier, so both the earlier and the later script agree
+    /// with the declarative record. Known divergence, matching no engine: the
+    /// global object property is truthy where Chrome reports `undefined`.
+    pub(crate) fn mirror_declared_globals(&mut self, names: &[String]) {
+        for name in names {
+            let key = js_string!(name.as_str());
+            let global = self.context.global_object();
+            if global
+                .has_own_property(key.clone(), &mut self.context)
+                .unwrap_or(true)
+            {
+                continue;
+            }
+            // Probe first: a name without a live binding (a `for (let i …)` header,
+            // an anonymous `class` expression) must not create a phantom global.
+            if self
+                .context
+                .eval(Source::from_bytes(name.as_bytes()))
+                .is_err()
+            {
+                continue;
+            }
+            let getter = NativeFunction::from_copy_closure_with_captures(
+                |_this, _arguments, name: &boa_engine::JsString, context| {
+                    let source = name.to_std_string_escaped();
+                    context
+                        .eval(Source::from_bytes(source.as_bytes()))
+                        .or(Ok(JsValue::undefined()))
+                },
+                key.clone(),
+            )
+            .to_js_function(self.context.realm());
+            let descriptor = PropertyDescriptor::builder()
+                .get(getter)
+                .enumerable(false)
+                .configurable(true)
+                .build();
+            let _ = global.define_property_or_throw(key, descriptor, &mut self.context);
         }
     }
 

@@ -220,6 +220,8 @@ pub use error::JsError;
 
 #[cfg(feature = "js")]
 mod source_preprocess;
+#[cfg(feature = "js")]
+mod source_scope;
 
 /// Result of evaluating an ES module graph.
 #[derive(Clone, Debug, PartialEq, Eq)]
