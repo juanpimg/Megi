@@ -37,3 +37,21 @@ antes del bucle secuencial:
 La precarga abre conexiones/TLS adicionales para el mismo origen y empeora el
 resultado; se revirtió. El siguiente paso real es optimizar el parseo/resolución
 de CSS (o revisar el presupuesto con una medición de motor separada), no la red.
+
+## Desglose del motor (release, HTML+CSS local)
+
+Instrumentación temporal de `collect_styles`, `resolve_base_styles_with_state` y
+`finalize_resolved_styles` sobre el mismo corpus local (552 nodos, 1.153 reglas,
+233 KB):
+
+| Fase | Tiempo |
+|---|---:|
+| `collect_styles` (parseo CSS) | 90–131 ms |
+| `resolve_base_styles` (cascada) | 64–80 ms |
+| `finalize_resolved_styles` | 4–8 ms |
+| **`styles_pre_script` local** | **158–212 ms** |
+
+El motor ya está en torno al presupuesto; la corrida live añade la descarga de
+los 233 KB. No hay un hot spot de un solo dígito que explique el fallo: para
+cerrar el WP hace falta una optimización mayor del parseo/cascada o separar la
+medida de red de la de motor. La instrumentación se retiró y no se fusionó.
