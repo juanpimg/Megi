@@ -133,6 +133,10 @@ class FuzzDocCountTests(unittest.TestCase):
         self.assertIn(f"{seeds} seed corpus files", text)
         self.assertIn(f"`fuzz-ubsan`, {ubsan} targets", text)
 
+    def test_agent_index_quotes_the_real_counts(self) -> None:
+        text = self._normalized(ROOT / "docs/AGENT-INDEX.md")
+        self.assertIn(f"{self._targets()} targets de fuzz y {self._seeds()} semillas", text)
+
 
 if __name__ == "__main__":
     unittest.main()
