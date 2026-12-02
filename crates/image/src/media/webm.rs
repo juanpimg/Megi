@@ -34,6 +34,9 @@ pub(crate) struct WebmTrackInfo {
     pub duration_secs: f64,
     pub frames: Vec<VideoFrame>,
     pub audio: Option<AudioTrack>,
+    /// The container declares at least one audio track (even if this demuxer does not
+    /// decode it), so an external decoder is needed for the authored resource.
+    pub has_audio: bool,
 }
 
 /// Demuxes an EBML WebM/Matroska container and decodes `V_VP8` video keyframes.
@@ -48,6 +51,7 @@ pub(crate) fn decode_webm(bytes: &[u8], limits: &MediaLimits) -> Result<WebmTrac
     let mut height = 0u32;
     let mut frames = Vec::new();
     let mut max_pts_secs = 0.0f64;
+    let mut has_audio = false;
 
     while pos < bytes.len() {
         let (id, id_len) = read_vint_id(&bytes[pos..])?;
@@ -77,6 +81,7 @@ pub(crate) fn decode_webm(bytes: &[u8], limits: &MediaLimits) -> Result<WebmTrac
                         &mut video_codec,
                         &mut width,
                         &mut height,
+                        &mut has_audio,
                     )?,
                     0x1F43_B675 => parse_cluster(
                         body,
@@ -119,6 +124,7 @@ pub(crate) fn decode_webm(bytes: &[u8], limits: &MediaLimits) -> Result<WebmTrac
         duration_secs,
         frames,
         audio: None,
+        has_audio,
     })
 }
 
@@ -151,6 +157,7 @@ fn parse_tracks(
     video_codec: &mut Option<VideoCodec>,
     width: &mut u32,
     height: &mut u32,
+    has_audio: &mut bool,
 ) -> Result<(), MediaError> {
     while !input.is_empty() {
         let (id, il) = read_vint_id(input)?;
@@ -163,6 +170,7 @@ fn parse_tracks(
                 video_codec,
                 width,
                 height,
+                has_audio,
             )?;
         }
         input = &input[range.end..];
@@ -176,6 +184,7 @@ fn parse_track_entry(
     video_codec: &mut Option<VideoCodec>,
     width: &mut u32,
     height: &mut u32,
+    has_audio: &mut bool,
 ) -> Result<(), MediaError> {
     let mut track_num = 0u64;
     let mut track_type = 0u64;
@@ -195,6 +204,9 @@ fn parse_track_entry(
             _ => {}
         }
         input = &input[range.end..];
+    }
+    if track_type == 2 {
+        *has_audio = true;
     }
     if track_type == 1 && video_track_num.is_none() {
         *video_track_num = Some(track_num);

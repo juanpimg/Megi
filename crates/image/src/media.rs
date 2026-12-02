@@ -293,7 +293,7 @@ pub fn decode_media(bytes: &[u8], limits: &MediaLimits) -> Result<DecodedMedia, 
         }
         MediaFormat::WebM => {
             let webm = webm::decode_webm(bytes, limits)?;
-            if webm.frames.is_empty() && external::available() {
+            if (webm.frames.is_empty() || webm.has_audio) && external::available() {
                 // VP9/AV1 + Opus/AAC WebM: hand the container to the optional
                 // process-isolated ffmpeg backend instead of pretending it decoded.
                 // If ffmpeg cannot decode this particular stream, keep the honest pure
