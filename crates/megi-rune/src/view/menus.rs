@@ -168,4 +168,40 @@ pub(super) fn app_menu(s: &State, bg: Color, hover_color: Color) -> El {
                 st.close_app_menu();
             },
         ))
+        .child(menu_item(
+            "Buscar en página",
+            "am-find",
+            hover_color,
+            |st, _now| {
+                st.open_find_bar();
+                st.close_app_menu();
+            },
+        ))
+        .child(menu_item(
+            "Acercar",
+            "am-zoom-in",
+            hover_color,
+            |st, _now| {
+                st.zoom_in();
+                st.close_app_menu();
+            },
+        ))
+        .child(menu_item(
+            "Alejar",
+            "am-zoom-out",
+            hover_color,
+            |st, _now| {
+                st.zoom_out();
+                st.close_app_menu();
+            },
+        ))
+        .child(menu_item(
+            "Restablecer zoom",
+            "am-zoom-reset",
+            hover_color,
+            |st, _now| {
+                st.zoom_reset();
+                st.close_app_menu();
+            },
+        ))
 }
