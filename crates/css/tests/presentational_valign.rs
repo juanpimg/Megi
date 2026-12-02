@@ -121,3 +121,19 @@ fn presentational_img_align_maps_to_float_and_vertical_align() {
         megi_css::VerticalAlign::Middle
     );
 }
+
+/// WHATWG HTML §15.3.4: legacy `bordercolor` on table parts maps to `border-color`.
+#[test]
+fn presentational_bordercolor_on_table_maps_to_border_color() {
+    let mut doc = Document::new();
+    let root = doc.root();
+    let html = append(&mut doc, root, "html", &[]);
+    let body = append(&mut doc, html, "body", &[]);
+    let table = append(&mut doc, body, "table", &[("bordercolor", "#123456")]);
+
+    let styles = megi_css::resolve_document_styles(&doc, Some(""));
+    assert_eq!(
+        styles[&table].border_color.top,
+        megi_css::Color::new(0x12, 0x34, 0x56, 0xFF)
+    );
+}

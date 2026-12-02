@@ -175,6 +175,22 @@ pub(crate) fn presentational_declarations(doc: &Document, node_id: NodeId) -> Ve
             declarations.extend(crate::parser::parse_list_of_declarations(&css));
         }
     }
+    // WHATWG HTML §15.3.4: legacy `bordercolor` on table parts maps to
+    // `border-color` (colour validation reuses the same parser as `bgcolor`).
+    if matches!(
+        element.local_name.as_str(),
+        "table" | "tr" | "thead" | "tbody" | "tfoot" | "td" | "th"
+    ) && let Some(value) = element.get_attribute("bordercolor")
+        && let Some(colour) = crate::properties::Color::parse(value)
+    {
+        let css = format!(
+            "border-color: #{:02x}{:02x}{:02x}",
+            colour.r, colour.g, colour.b
+        );
+        declarations.extend(expand_declarations(
+            &crate::parser::parse_list_of_declarations(&css),
+        ));
+    }
     // WHATWG HTML §15.3.3: `valign` on a table cell, row or row group maps to
     // `vertical-align`. Like `align`, the hint is resolved per cell against its
     // nearest ancestor row or row group; rows and groups only honour their own

@@ -99,8 +99,8 @@ pixel a pixel depende de shaping bidi/CJK y del hinting.
    nativa de Chrome.
 5. **Legacy parcial**: `align`, `width`, `bgcolor`, `cellpadding` y `cellspacing`
    ya se mapean como hints presentacionales (WHATWG HTML §15.2 y §15.3.3); `valign`,
-   `body text` y `body link/vlink/alink` también. Quedan los colores de tabla
-   antiguos.
+   `body text`, `body link/vlink/alink` y `table bordercolor` también. Quedan otros
+   colores de tabla antiguos.
 6. **Shaping complejo**: bidi/CJK/árabe de la página live.
 
 ## Por qué las instantáneas no pueden medir paridad real
