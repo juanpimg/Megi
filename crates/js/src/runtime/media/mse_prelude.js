@@ -207,10 +207,25 @@
     this._appended = concatUint8(this._appended, toUint8View(data));
     this.updating = true;
     var sb = this;
+    var rollbackLen = this._rollbackLen;
     var seq = ++this._opSeq;
     queueMicrotask(function () {
       if (sb._opSeq !== seq || !sb.updating) return;
       fireEv(sb, 'updatestart');
+      if (info && info.encrypted) {
+        sb._appended = sb._appended.subarray(0, rollbackLen);
+        sb.updating = false;
+        if (ms && ms._mediaElement) {
+          ms._mediaElement._megiErrorCode = 4;
+          ms._mediaElement._megiErrorMsg = 'EME/DRM encrypted streams are not supported without a CDM';
+          if (typeof Event === 'function' && typeof ms._mediaElement.dispatchEvent === 'function') {
+            try { ms._mediaElement.dispatchEvent(new Event('error')); } catch (_e) {}
+          }
+        }
+        fireEv(sb, 'error');
+        fireEv(sb, 'updateend');
+        return;
+      }
       if (info && typeof info.initDuration === 'number' && !Number.isNaN(info.initDuration)) {
         if (Number.isNaN(ms._duration) || info.initDuration > ms._duration) {
           ms._duration = info.initDuration;

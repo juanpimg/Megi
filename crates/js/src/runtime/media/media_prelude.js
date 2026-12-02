@@ -208,6 +208,9 @@
 
   Object.defineProperty(HTMLMediaElement.prototype, 'error', {
     get: function () {
+      if (this._megiErrorCode > 0) {
+        return new MediaError(this._megiErrorCode, this._megiErrorMsg || 'media error');
+      }
       var code = snap(this).errorCode;
       return code > 0 ? new MediaError(code, 'media error') : null;
     },
@@ -522,6 +525,16 @@
           keySystemAccess: null,
         });
       }
+    };
+    global.navigator.requestMediaKeySystemAccess = function (keySystem, configs) {
+      var sys = keySystem === undefined ? '' : String(keySystem);
+      if (!sys || !Array.isArray(configs) || configs.length === 0) {
+        return Promise.reject(new TypeError('Invalid keySystem or supportedConfigurations'));
+      }
+      var err = typeof global.DOMException === 'function'
+        ? new global.DOMException('Encrypted Media Extensions (EME) CDM is not available for ' + sys, 'NotSupportedError')
+        : Object.assign(new Error('No CDM available'), { name: 'NotSupportedError' });
+      return Promise.reject(err);
     };
   }
 

@@ -12,6 +12,7 @@ struct SegmentInspection {
     seg_start: Option<f64>,
     seg_end: Option<f64>,
     has_boxes: bool,
+    encrypted: bool,
 }
 
 fn read_be_u32(data: &[u8], off: usize) -> Option<u32> {
@@ -48,8 +49,11 @@ fn walk_isobmff(mut data: &[u8], fallback_timescale: u32, info: &mut SegmentInsp
         info.has_boxes = true;
         let payload = &data[hdr..total];
         match &tag {
-            b"moov" | b"trak" | b"mdia" | b"moof" | b"traf" => {
+            b"moov" | b"trak" | b"mdia" | b"minf" | b"stbl" | b"moof" | b"traf" => {
                 walk_isobmff(payload, info.timescale.unwrap_or(fallback_timescale), info);
+            }
+            b"pssh" | b"encv" | b"enca" | b"sinf" => {
+                info.encrypted = true;
             }
             b"mvhd" | b"mdhd" => {
                 if payload.len() >= 4 {
@@ -170,6 +174,7 @@ pub(crate) fn mse_inspect_segment(
         seg_start: None,
         seg_end: None,
         has_boxes: false,
+        encrypted: false,
     };
     walk_isobmff(&bytes, fallback_ts, &mut info);
 
@@ -189,6 +194,7 @@ pub(crate) fn mse_inspect_segment(
         .property(js_string!("timescale"), ts, Attribute::all())
         .property(js_string!("segmentStart"), start, Attribute::all())
         .property(js_string!("segmentEnd"), end, Attribute::all())
+        .property(js_string!("encrypted"), info.encrypted, Attribute::all())
         .property(
             js_string!("byteLength"),
             bytes.len() as f64,

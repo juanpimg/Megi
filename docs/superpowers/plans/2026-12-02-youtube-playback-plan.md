@@ -272,11 +272,11 @@
 - Produces: `navigator.requestMediaKeySystemAccess` returning a typed `NotSupportedError` (no CDM) with a visible player message; or a real CDM if a licence is approved.
 - Produces: `MediaSource` refuses encrypted init segments with `MEDIA_ERR_SRC_NOT_SUPPORTED`.
 
-- [ ] **Step 1: Write the failing test** — an encrypted init segment produces `error` and no decode attempt.
-- [ ] **Step 2: Run**; expected FAIL.
-- [ ] **Step 3: Implement** the refusal/degradation and document the limit.
-- [ ] **Step 4: Run**; expected PASS.
-- [ ] **Step 5: Commit** `feat(media): degrade EME-protected streams explicitly`.
+- [x] **Step 1: Write the failing test** — an encrypted init segment produces `error` and no decode attempt.
+- [x] **Step 2: Run**; expected FAIL.
+- [x] **Step 3: Implement** the refusal/degradation and document the limit.
+- [x] **Step 4: Run**; expected PASS.
+- [x] **Step 5: Commit** `feat(media): degrade EME-protected streams explicitly`.
 
 ### Task 14: Retirar la dependencia de `ffmpeg` (opcional, M8/M9)
 
