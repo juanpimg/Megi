@@ -1,6 +1,6 @@
 //! Shared popup menu shell and items for link, tab, and app menus.
 
-use rune::tok::{motion, type_};
+use rune::tok::type_;
 use rune::{Color, El, col, el, oklcha, text};
 
 use super::tokens::*;
