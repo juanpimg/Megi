@@ -27,6 +27,19 @@ impl JsRuntime {
             .unwrap_or(0)
     }
 
+    /// Installs `document` as the realm's document, returning the previous one.
+    ///
+    /// The pipeline takes the document out of the realm to hand it to the caller and
+    /// then keeps running timer callbacks and queued scripts; those read
+    /// `document.body`/`head` and would otherwise see the emptied placeholder. The
+    /// returned document is the placeholder, which the caller discards.
+    pub fn install_document(&mut self, document: Document) -> Document {
+        with_context_host(&mut self.context, |host| {
+            std::mem::replace(&mut host.document, document)
+        })
+        .expect("JavaScript host installed in context")
+    }
+
     /// Takes the runtime's document out (the host keeps an empty one afterwards).
     pub fn take_document(&mut self) -> Document {
         with_context_host(&mut self.context, |host| {

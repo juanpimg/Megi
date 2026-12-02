@@ -90,6 +90,7 @@ js_tla_fetch.html
 js_tla_timer.html
 js_worker_error.html
 js_worker_sum.html
+late_inserted_script.html
 layout_aspect_ratio.html
 many_inline_svgs.html
 media_video.html

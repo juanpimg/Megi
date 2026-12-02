@@ -242,6 +242,13 @@ pub fn execute_scripts(
     );
     // Timers and lifecycle listeners can insert more scripts (a deferred bundle, a
     // consent manager); drain them once the event loop has delivered its tasks.
+    //
+    // The lifecycle capture above took the document out of the realm, so the realm
+    // currently holds an empty placeholder: a script drained from here would see
+    // `document.body`/`document.head` as null (and every handle it kept from the
+    // first pass as stale). Install the document for the drain and take it back
+    // afterwards, which also collects whatever the late scripts mutated.
+    runtime.install_document(std::mem::take(&mut execution.document));
     dynamic::run_pending_scripts(
         &mut runtime,
         document_url,
@@ -251,6 +258,7 @@ pub fn execute_scripts(
         &mut execution,
         warnings,
     );
+    execution.document = runtime.take_document();
     execution
 }
 

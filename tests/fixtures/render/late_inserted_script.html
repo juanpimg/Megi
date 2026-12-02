@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>late inserted script</title>
+</head>
+<body>
+<p id="out">pending</p>
+<script>
+	// A consent manager or a deferred bundle does exactly this: on `load`, build a
+	// <script> and append it. The drain that runs it happens after the lifecycle
+	// capture has taken the document out of the realm (WHATWG HTML §4.12.1), so the
+	// realm must get the document back or `document.body`/`head` are null there.
+	window.addEventListener('load', function () {
+		var element = document.createElement('script');
+		element.textContent = "document.getElementById('out').textContent = " +
+			"'body:' + document.body.tagName + ' head:' + document.head.tagName;";
+		document.head.appendChild(element);
+	});
+</script>
+</body>
+</html>
