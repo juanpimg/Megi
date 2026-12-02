@@ -236,3 +236,59 @@ pub(crate) fn body_link_color(doc: &Document, node_id: NodeId) -> Option<crate::
     }
     None
 }
+
+/// Maps the legacy `valign` attribute of table parts to its `vertical-align` keyword.
+///
+/// WHATWG HTML §15.3.3 defines only `baseline`, `top`, `middle` and `bottom`
+/// (ASCII case-insensitive); missing/unknown values produce no declaration, so the
+/// UA default applies. The value is validated before being echoed into CSS text.
+pub(crate) fn presentational_valign(value: &str) -> Option<&'static str> {
+    let value = value.trim();
+    if value.len() > 8 {
+        return None;
+    }
+    match value.to_ascii_lowercase().as_str() {
+        "baseline" => Some("baseline"),
+        "top" => Some("top"),
+        "middle" => Some("middle"),
+        "bottom" => Some("bottom"),
+        _ => None,
+    }
+}
+
+/// Returns the `vertical-align` keyword of the nearest ancestor row or row group
+/// carrying a valid `valign` attribute.
+///
+/// Mirrors [`cell_align_from_ancestor_row`]: the hint belongs to the carrying
+/// element, and a cell resolves the ancestor hint explicitly because Megi resolves
+/// hints per node. The walk stops at the enclosing `<table>`.
+pub(crate) fn cell_valign_from_ancestor_row(
+    doc: &Document,
+    node_id: NodeId,
+) -> Option<&'static str> {
+    for ancestor in doc.ancestors(node_id) {
+        let Some(node) = doc.try_node(ancestor) else {
+            continue;
+        };
+        let Some(element) = node.as_element() else {
+            continue;
+        };
+        if element.namespace != megi_core::Namespace::Html {
+            continue;
+        }
+        match element.local_name.as_str() {
+            "tr" | "thead" | "tbody" | "tfoot" => {
+                if let Some(valign) = element
+                    .get_attribute("valign")
+                    .and_then(presentational_valign)
+                {
+                    return Some(valign);
+                }
+            }
+            // Cells only inherit the hint from the table they belong to.
+            "table" => return None,
+            _ => {}
+        }
+    }
+    None
+}

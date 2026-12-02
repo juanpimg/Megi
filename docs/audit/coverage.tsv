@@ -1168,8 +1168,8 @@ crates/css/src/calc/mixed_tests.rs	56	src	F2	opencode-agent	2026-12-02	covered	o
 crates/css/src/calc/parser.rs	350	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/css/src/calc/tests.rs	96	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/css/src/cascade.rs	183	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
-crates/css/src/cascade/chunk1.rs	238	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
-crates/css/src/cascade/chunk1/presentational.rs	497	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
+crates/css/src/cascade/chunk1.rs	294	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
+crates/css/src/cascade/chunk1/presentational.rs	459	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/css/src/cascade/chunk2.rs	467	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/css/src/cascade/chunk2/nesting.rs	127	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/css/src/cascade/chunk2/supports.rs	483	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
@@ -1294,7 +1294,7 @@ crates/css/tests/numeric_ranges.rs	189	test	F1	opencode-agent	2026-12-02	covered
 crates/css/tests/overflow_axes.rs	61	test	F1	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/css/tests/parallel_style_tests.rs	160	test	F1	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/css/tests/parser_depth.rs	68	test	F1	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
-crates/css/tests/presentational_valign.rs	139	test	F1	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
+crates/css/tests/presentational_valign.rs	155	test	F1	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/css/tests/proptest_css.proptest-regressions	0	generated	-			exempt		not read line by line: generated
 crates/css/tests/proptest_css.rs	178	test	F1	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/css/tests/pseudo_elements.rs	155	test	F1	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed

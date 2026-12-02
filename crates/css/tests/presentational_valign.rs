@@ -1,5 +1,5 @@
 use megi_core::{Attribute, Document, Namespace, NodeId};
-use megi_css::{ComputedStyle, Origin, VerticalAlign, resolve_document_styles};
+use megi_css::{ComputedStyle, Length, Origin, VerticalAlign, resolve_document_styles};
 
 fn append(doc: &mut Document, parent: NodeId, name: &str, attrs: &[(&str, &str)]) -> NodeId {
     let attributes = attrs
@@ -136,4 +136,20 @@ fn presentational_bordercolor_on_table_maps_to_border_color() {
         styles[&table].border_color.top,
         megi_css::Color::new(0x12, 0x34, 0x56, 0xFF)
     );
+}
+
+/// WHATWG HTML §15.2: `hspace`/`vspace` on `<img>` map to margins.
+#[test]
+fn presentational_img_hspace_vspace_map_to_margins() {
+    let mut doc = Document::new();
+    let root = doc.root();
+    let html = append(&mut doc, root, "html", &[]);
+    let body = append(&mut doc, html, "body", &[]);
+    let img = append(&mut doc, body, "img", &[("hspace", "5"), ("vspace", "3")]);
+
+    let styles = megi_css::resolve_document_styles(&doc, Some(""));
+    assert_eq!(styles[&img].margin.left, Length::Px(5.0));
+    assert_eq!(styles[&img].margin.right, Length::Px(5.0));
+    assert_eq!(styles[&img].margin.top, Length::Px(3.0));
+    assert_eq!(styles[&img].margin.bottom, Length::Px(3.0));
 }
