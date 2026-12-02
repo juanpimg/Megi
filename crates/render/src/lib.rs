@@ -253,13 +253,15 @@ mod css_urls;
 /// Layout/paint/raster and stage orchestration.
 #[path = "pipeline/final_stage.rs"]
 mod final_stage;
+/// Recursive @import loading and cascade ordering.
+#[path = "pipeline/forced_layout.rs"]
+mod forced_layout;
 /// Structured host DOM/UI events carried by `RenderOptions` (#1504).
 #[path = "pipeline/host_events.rs"]
 mod host_events;
 /// Bounded prefetch of direct `@import` stylesheets.
 #[path = "pipeline/import_wave.rs"]
 mod import_wave;
-/// Recursive @import loading and cascade ordering.
 #[path = "pipeline/imports.rs"]
 mod imports;
 /// Public configuration types and resource caps.

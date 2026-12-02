@@ -16,7 +16,6 @@ use super::state::{
     needs_pre_script_finalization, style_dom_signature,
 };
 #[cfg(feature = "js")]
-use super::styles::collect_layout_rects;
 use super::styles::{
     StyleSummary, collect_styles, document_csp, finalize_resolved_styles,
     resolve_base_styles_with_state,
@@ -29,11 +28,6 @@ use crate::{frames, scripts, stylesheets, webfonts};
 /// question. Each pass is a full cascade plus layout; the cap keeps a measurement loop (or a
 /// pathological resize handler) from turning scripting into an unbounded layout thrash, while
 /// staying far above what real libraries need (DataTables measures once per table).
-const MAX_FORCED_LAYOUT_PASSES: usize = 32;
-
-/// One forced-layout pass: the tree signature it was computed from plus every rect in it.
-type ForcedLayoutSnapshot = (u128, HashMap<NodeId, megi_js::host::LayoutRect>);
-
 pub(crate) fn run_script_stage<'a>(
     input: ParsedDocumentInput<'a>,
 ) -> Result<(ParsedDocumentInput<'a>, ScriptContext, ScriptStats), RenderError> {
@@ -258,79 +252,18 @@ pub(crate) fn run_script_stage<'a>(
         #[cfg(feature = "js")]
         {
             if let Some(styles) = pre_script_styles.clone() {
-                let pre_pseudos = pre_script_pseudos.clone();
-                let cascade_collection = reusable_stylesheets
-                    .as_ref()
-                    .map(|(collection, _, _, _)| Arc::clone(collection));
-                let pre_layout_viewport = megi_layout::Rect::new(
-                    0.0,
-                    0.0,
-                    options.viewport.width as f32,
-                    options.viewport.height as f32,
+                super::forced_layout::install(
+                    &mut host_context,
+                    styles,
+                    pre_script_pseudos.clone(),
+                    reusable_stylesheets
+                        .as_ref()
+                        .map(|(collection, _, _, _)| Arc::clone(collection)),
+                    (
+                        options.viewport.width as f32,
+                        options.viewport.height as f32,
+                    ),
                 );
-                // Copied out of `options`: the provider is `'static`, so it cannot borrow the
-                // render options.
-                let forced_viewport = (
-                    options.viewport.width as f32,
-                    options.viewport.height as f32,
-                );
-                let forced_styles = Arc::clone(&styles);
-                let forced_pseudos = pre_pseudos.clone();
-                // Forced layout: a script that inserts a node and measures it in the same
-                // task must see that node (DataTables computes its column widths exactly
-                // that way). The snapshot is recomputed whenever the tree changed and is
-                // cached per signature, so a measurement burst costs one pass.
-                let cache: Arc<std::sync::Mutex<Option<ForcedLayoutSnapshot>>> =
-                    Arc::new(std::sync::Mutex::new(None));
-                let budget = Arc::new(std::sync::atomic::AtomicUsize::new(
-                    MAX_FORCED_LAYOUT_PASSES,
-                ));
-                host_context.layout_lookup =
-                    Some(Arc::new(move |document: &megi_core::Document, node_id| {
-                        let signature = style_dom_signature(document);
-                        let mut slot = cache.lock().unwrap_or_else(|poison| poison.into_inner());
-                        if let Some((cached, rects)) = slot.as_ref()
-                            && *cached == signature
-                        {
-                            return rects.get(&node_id).copied();
-                        }
-                        let remaining = budget.load(std::sync::atomic::Ordering::Relaxed);
-                        let mut rects = HashMap::new();
-                        let layout_root = match cascade_collection.as_ref() {
-                            Some(collection) if remaining > 0 => {
-                                budget.store(remaining - 1, std::sync::atomic::Ordering::Relaxed);
-                                let (fresh, fresh_pseudos) = resolve_base_styles_with_state(
-                                    document,
-                                    collection,
-                                    megi_css::StateContext::new(),
-                                    forced_viewport,
-                                );
-                                super::styles::layout_snapshot(
-                                    document,
-                                    &fresh,
-                                    &fresh_pseudos,
-                                    pre_layout_viewport,
-                                )
-                            }
-                            _ => {
-                                let empty_pseudos = megi_css::PseudoStyles::new();
-                                let pseudos_ref =
-                                    forced_pseudos.as_deref().unwrap_or(&empty_pseudos);
-                                super::styles::layout_snapshot(
-                                    document,
-                                    &forced_styles,
-                                    pseudos_ref,
-                                    pre_layout_viewport,
-                                )
-                            }
-                        };
-                        if let Some(layout_root) = layout_root {
-                            collect_layout_rects(&layout_root, &mut rects);
-                        }
-                        let answer = rects.get(&node_id).copied();
-                        *slot = Some((signature, rects));
-                        answer
-                    }));
             }
             host_context.sandbox_flags = frame_ctx.sandbox_flags;
         }

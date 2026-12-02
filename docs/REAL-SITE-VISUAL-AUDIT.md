@@ -533,6 +533,30 @@ distinta a la del 2026-12-01. Los cambios de motor están medidos abajo, uno a u
 | el escáner de declaraciones avanza siempre (punta no-ASCII en el haz de 814 KB de Wikipedia) | `wikipedia` | cuelgue de más de 600 s → 3,05 s y 14,65 % |
 | `inline-flex` computa como caja atómica de nivel inline (CSS Display 3 §2.7) | `iana_tld` | tabla de 297.875 px de alto → 52.555 px (filas de 186 px → 29 px) |
 
+### Ronda 37 (2026-12-02, tarde): medición real y tablas
+
+Dos cambios de motor, ambos con test de regresión:
+
+| arreglo | qué desbloquea | efecto medido |
+|---|---|---|
+| *layout forzado* en las APIs de medición (CSSOM View §3.3) | `getBoundingClientRect()`/`offsetWidth` recalculan cascada y layout cuando el árbol cambió, así que un nodo creado por script se puede medir en la misma tarea | DataTables calculaba **todas** sus columnas como `0px` en `iana_tld` y las escribía en un `<colgroup>`; ahora calcula anchos reales |
+| `max-width` de una celda limita lo que aporta a su columna (CSS 2.2 §10.4) | el idioma `td { max-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }` | la columna `col-manager` de `iana_tld` pasa de 1.916 px a 56 px dentro de una tabla de 1.024 |
+
+Números de la ronda (mismo tool y viewport, `python3 tools/live_parity.py --out
+/tmp/lpB`): `example` 7,77 · `rust` 5,21 · `rust_book` 4,75 · `jim_nielsen` 4,66 ·
+`httpbin_forms` 6,45 · `wiby` 7,21 · `lobsters` 11,64 · `sqlite_lang` 12,42 ·
+`daringfireball` 12,13 · `npr_text` 13,45 · `hn` 14,45 · `wikipedia` 14,60 ·
+`archlinux` 15,01 · `kernel_docs` 15,12 · `suckless` 15,55 · `rust_blog` 16,47 ·
+`wikipedia_svg` 20,32 · `inter_fonts` 25,36 · `iana_tld` 25,70 · `spacejam` 33,10 ·
+`pjrc_store` 35,39 · `adafruit` 77,45 · `cnn_lite` 98,69 (panel de consentimiento).
+
+`iana_tld` **empeora** (24,48 → 25,70) aunque su tabla ya no desborda: DataTables
+ahora sí escribe anchos en el `<colgroup>`, pero los calcula sobre un clon cuya tabla
+no está constreñida al contenedor, así que obtiene 4.477 px para la primera columna
+(Chrome obtiene 179 px sobre un contenedor de 907). Falta que el algoritmo de tabla
+comprima columnas cuando el ancho especificado es menor que la suma de mínimos —
+CSS 2.2 §17.5.2.2 lo deja abierto y los navegadores comprimen.
+
 ### Lectura de la tabla
 
 - **`cnn_lite` 98,6 %** no es un fallo de layout: Chrome pinta un diálogo de
@@ -553,6 +577,9 @@ distinta a la del 2026-12-01. Los cambios de motor están medidos abajo, uno a u
 - **`archlinux` 15,2 %** y **`suckless` 15,6 %** ya tienen la columna y la barra en
   su sitio; lo que queda es sustitución tipográfica (Chrome usa Liberation para
   `Verdana`/`Arial`) y el ancho automático de tablas.
+- **`adafruit` 77,4 %** en la última corrida vuelve a su rango histórico (62–79 %
+  según cookies y presupuesto): su JS ya mide, así que monta más interfaz que antes,
+  pero la página no alcanza a estabilizarse en 5 s.
 - **`pjrc_store` 35,4 %** subió respecto a la primera medición porque el motor ya
   respeta la exclusión de flotantes y esa página es un caso patológico: sus bloques
   de texto caen *al lado* de la barra lateral de 172 px, lo que desplaza todo el
