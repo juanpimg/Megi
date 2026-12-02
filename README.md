@@ -1,116 +1,79 @@
-# Megi Web Engine 🌐
+<p align="center">
+  <img src="docs/branding/logo/dragon-final-512.png" width="300" alt="Megi, el dragón">
+</p>
 
-[![Rust](https://img.shields.io/badge/Rust-Edition%202024%20(MSRV%201.91%2B)-orange.svg?logo=rust)](https://www.rust-lang.org/)
-[![CI](https://github.com/juanpimg/Megi/actions/workflows/ci.yml/badge.svg)](https://github.com/juanpimg/Megi/actions/workflows/ci.yml)
-[![License](https://img.shields.io/badge/License-MIT%20OR%20Apache--2.0-blue.svg)](LICENSE)
-[![Tests](docs/status/badge-tests.svg)](PROGRESS.md)
-[![Fuzz nightly](https://github.com/juanpimg/Megi/actions/workflows/fuzz-nightly.yml/badge.svg)](https://github.com/juanpimg/Megi/actions/workflows/fuzz-nightly.yml)
-[![Clippy](https://img.shields.io/badge/Clippy-0%20warnings%20%28--D%20warnings%29-brightgreen.svg)]()
-[![HTML5 gate](https://img.shields.io/badge/HTML5%20gate-100%25%20(4%20suites)-success.svg)](PROGRESS.md)
+<h1 align="center">Megi Web Engine</h1>
 
-> **Megi** es un motor de navegación web moderno, open source e independiente desarrollado desde cero en **Rust** (Edición 2024), sin bifurcar (*fork*) Blink, WebKit ni Gecko. Su diseño se rige estrictamente por las especificaciones formales vivas de **WHATWG** y **W3C**, con verificación continua en bucle cerrado (*closed-loop testing*) contra **Web Platform Tests (WPT)** y **`html5lib-tests`**.
+<p align="center">
+  <strong>Un motor de navegación web open source, escrito desde cero en Rust.</strong><br>
+  Sin forks de Blink, WebKit ni Gecko. Conformidad WHATWG/W3C verificada contra WPT.
+</p>
 
----
-## 🧭 Hoja de ruta vigente (aprobada)
+<p align="center">
+  <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/Rust-Edition%202024%20(MSRV%201.91%2B)-orange.svg?logo=rust" alt="Rust"></a>
+  <a href="https://github.com/juanpimg/Megi/actions/workflows/ci.yml"><img src="https://github.com/juanpimg/Megi/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT%20OR%20Apache--2.0-blue.svg" alt="License"></a>
+  <a href="PROGRESS.md"><img src="docs/status/badge-tests.svg" alt="Tests"></a>
+  <a href="PROGRESS.md"><img src="docs/status/badge-conformance.svg" alt="Conformance"></a>
+  <a href="PROGRESS.md"><img src="docs/status/badge-crates.svg" alt="Crates"></a>
+  <a href="PROGRESS.md"><img src="docs/status/badge-unsafe.svg" alt="unsafe"></a>
+  <a href="https://github.com/juanpimg/Megi/actions/workflows/fuzz-nightly.yml"><img src="https://github.com/juanpimg/Megi/actions/workflows/fuzz-nightly.yml/badge.svg" alt="Fuzz nightly"></a>
+</p>
 
-Megi avanza hacia un **navegador 100 % utilizable en producción** con conformidad WPT verificable. La estrategia es la hoja de ruta **M0–M12** (dependencias lógicas, sin fechas) del PR #2290:
+<p align="center">
+  <a href="PROGRESS.md"><strong>Estado vivo</strong></a> ·
+  <a href="docs/GETTING-STARTED.md"><strong>Empezar</strong></a> ·
+  <a href="docs/ARCHITECTURE.md"><strong>Arquitectura</strong></a> ·
+  <a href="docs/AGENT-INDEX.md"><strong>Hoja de ruta</strong></a> ·
+  <a href="https://juanpimg.github.io/Megi-web/"><strong>Web del proyecto</strong></a>
+</p>
 
-- [Estrategia y barra de producción](docs/superpowers/specs/2026-11-24-megi-ambition-design.md)
-- [Master plan — índice de hitos y planes](docs/superpowers/plans/2026-11-24-megi-ambition-master-plan.md)
-- [Índice operativo para agentes](docs/AGENT-INDEX.md) y [tablero de work packages](docs/work-packages/BOARD.md)
+> **Pre-Alpha `v0.1.0`** · **18 crates** (18/18 con `#![forbid(unsafe_code)]`) · gate de conformidad **PASS** (4 suites).
+> La estrategia vigente es **M0–M12**; las cifras antiguas (Q1–Q4, «anti-objetivos», «12 meses», topes de subtests) no son válidas. Todo número publicado es **conseguido** y verificable en [`PROGRESS.md`](PROGRESS.md).
 
-Afirmaciones antiguas (Q1–Q4, «anti-objetivos», «12 meses», topes de subtests) **no son válidas**. Todo número publicado es conseguido y verificable; el estado vivo está en [`PROGRESS.md`](PROGRESS.md).
+## ¿Qué es Megi?
 
-## 📈 Estado del Proyecto
+Megi es un motor de navegación web moderno, open source e independiente, construido desde cero en **Rust (Edición 2024)**. No es un fork: implementa el pipeline completo —HTML, CSS, layout, paint, raster, red, JavaScript y shell de escritorio— con las especificaciones **WHATWG/W3C** como contrato y **WPT / `html5lib-tests`** como verificación continua.
 
-> **Progreso v2 — hitos M0–M12.** Las antiguas barras F1–F7 eran estimaciones de fase y han desaparecido. Cada barra cuenta ahora **criterios de aceptación verificables** del [plan aprobado](docs/superpowers/plans/2026-11-24-megi-ambition-master-plan.md), con la evidencia citada línea a línea en [`PROGRESS.md`](PROGRESS.md). Un hito se cierra sólo cuando todos sus criterios están verdes. Los números publicados son **conseguidos**, nunca planeados.
+- **Motor completo**: del tokenizador HTML al rasterizado, sin motores ajenos.
+- **Conformidad medible**: HTML5 100 % (4 suites), CSS Syntax WPT 30/30, gate PASS.
+- **Base sólida**: 18 crates, cero `unsafe`, DAG acíclico y pruebas deterministas.
+
+## Estado del proyecto
 
 ![Mapa de progreso M0–M12 (criterios verificados)](docs/status/progress.svg)
 
-[![Tests](docs/status/badge-tests.svg)](PROGRESS.md) [![Conformance](docs/status/badge-conformance.svg)](PROGRESS.md) [![Crates](docs/status/badge-crates.svg)](PROGRESS.md) [![unsafe](docs/status/badge-unsafe.svg)](PROGRESS.md)
+El estado vivo —tests, hitos cerrados y pendientes— está en **[`PROGRESS.md`](PROGRESS.md)**. La cobertura de capacidades es un informe aparte ([`coverage.html`](docs/status/coverage.html)); el aspecto real en webs se publica en **[`real-sites.html`](docs/status/real-sites.html)**. Historial de versiones: **[`CHANGELOG.md`](CHANGELOG.md)**.
 
-**Pre-Alpha `v0.1.0`** · **18 crates** (18/18 con `#![forbid(unsafe_code)]`) · gate de conformidad **PASS** (4 suites) · tests, hitos cerrados y pendientes detallados en **[`PROGRESS.md`](PROGRESS.md)**. La [cobertura de capacidades](docs/status/coverage.html) es un informe aparte y autorreferencial: ya no se usa como titular del progreso. El aspecto real en webs se comprueba con [`real_site_check.py`](tools/real_site_check.py) y se publica en **[`real-sites.html`](docs/status/real-sites.html)**. Historial de versiones: **[`CHANGELOG.md`](CHANGELOG.md)**.
+> **Hoja de ruta vigente:** [estrategia y barra de producción](docs/superpowers/specs/2026-11-24-megi-ambition-design.md) · [master plan M0–M12](docs/superpowers/plans/2026-11-24-megi-ambition-master-plan.md) · [índice operativo](docs/AGENT-INDEX.md) · [tablero de work packages](docs/work-packages/BOARD.md).
 
-## 🤝 Contribuciones
+## Empieza en 60 segundos
 
-Megi es pre-alpha y hay trabajo atómico y verificable en la [cola de work packages](docs/work-packages/BOARD.md):
-
-- [`docs/AGENT-INDEX.md`](docs/AGENT-INDEX.md) — índice operativo: hitos M0–M12, planes y orden de lectura.
-- [`docs/work-packages/BOARD.md`](docs/work-packages/BOARD.md) — 16 WPs en cola generados desde artefactos reales: los 13 criterios que siguen `pending` en `progress.toml` más los 3 sitios que no pasan en la última corrida; priorizados por impacto×frecuencia y marcados `light`/`heavy` según el disco que requieren; 8 WPs ya cerrados (`done`, incluido `WP-SITE-example`).
-- [Esquema del WP](docs/work-packages/SCHEMA.md) — campos obligatorios, criterio de aceptación y comando de verificación de cada tarea.
-- [Guía de contribución](CONTRIBUTING.md) — convenciones, DCO, TDD y gates obligatorios.
-- [Prompt para agentes de IA](docs/AI-QUICKSTART.md) — arranque rápido para Claude Code, Codex, OpenCode u otro harness.
-- [Web del proyecto](https://juanpimg.github.io/Megi-web/) — arquitectura, estado y hoja de ruta.
-
-Para elegir trabajo: `python3 tools/wp_plan.py --board --profile light` (o `heavy`). Si la cola está vacía, `python3 tools/wp_generate.py --all` la rellena desde los artefactos; si no hay artefactos, el trabajo se toma directamente del plan del hito. Los agentes preparan PRs, nunca fusionan. Los cambios de seguridad se reportan en privado según [`SECURITY.md`](SECURITY.md).
-
----
-
-##  Características Principales
-
--  **Conformidad Estricta con Estándares**:
-  - **HTML5 100 %**: Tokenizador (7.050/7.050), árbol DOM (3.904/3.904) y serializador (230/230) verificados contra `html5lib-tests`.
-  - **CSS Syntax & Selectors**: CSS Syntax WPT (30/30), Selectors L4 con poda por filtros Bloom de ancestros, Cascade Layers (`@layer`) y Container Queries (`@container`).
--  **Rendimiento y Ligereza**:
-  - Arena DOM contigua con identificadores `NodeId` generacionales (4 bytes) y resolución de ciclo seguro.
-  - Motor de rasterizado CPU optimizado y codificador/decodificador PNG propio con compresión adaptativa.
-  - Pipeline de render determinista de bajo consumo de memoria.
--  **Red y Protocolos Modernos (`crates/net`)**:
-  - Soporte completo HTTP/1.0/1.1 y HTTP/2 multiplexado con control de flujo por ventana y priorización de push.
-  - Cifrado seguro con TLS 1.2/1.3 en Rust puro (`rustls` + `webpki-roots`).
-  - Caché HTTP (RFC 9111), gestión de Cookies (RFC 6265), CORS, Referrer-Policy, Range y proxies HTTP/HTTPS/SOCKS5. PAC/WPAD es **opt-in** (feature `pac` de `net`, sin habilitar en los binarios publicados): sin ella se usan proxies directos/estáticos.
--  **Ejecución de JavaScript (`crates/js`)**:
-  - Integración nativa con el motor ECMAScript **Boa 0.22**.
-  - Bindings completos para manipulación del DOM, eventos, temporizadores y Web Workers cooperativos.
--  **Shell de Escritorio Usable (`crates/browser`)**:
-  - Ventana interactiva nativa (X11/Wayland vía `winit`), soporte para múltiples pestañas, zoom dinámico, historial navegable y modo screenshot *headless* para CI. Chrome oscuro con acento, pestañas redondeadas y barra tipo pill; el mismo binario sirve para X11 y Wayland.
-
----
-
-## 🚀 Inicio Rápido
-
-> Guía detallada: [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md)
-
-### Requisitos
-
-- **Rust**: Edición 2024 (MSRV 1.91 o superior; lo exige `boa_engine` 0.22).
-- *(Opcional para ventana gráfica)*: Servidor gráfico X11 o Wayland en Linux (ver dependencias en la guía).
-
-### 1. Compilar y Ejecutar el Navegador
+Requisitos: **Rust Edición 2024** (MSRV 1.91+; lo exige `boa_engine` 0.22). Para la ventana gráfica, X11 o Wayland.
 
 ```bash
-# Abrir una URL o archivo HTML en el navegador gráfico
+# Navegador de escritorio
 cargo run --release -p megi-browser -- https://example.com
 
-# Modo headless: generar captura PNG de una página sin levantar servidor gráfico
-cargo run --release -p megi-browser -- https://example.com --screenshot output.png --width 1024 --height 768
-```
+# Captura headless (sin servidor gráfico)
+cargo run --release -p megi-browser -- https://example.com --screenshot out.png --width 1024 --height 768
 
-### 2. Ejecutar la Suite de Conformidad y Tests
-
-```bash
-# Ejecutar los tests del workspace
+# Tests y gate de conformidad
 cargo test --workspace
-
-# Ejecutar el gate oficial de conformidad (HTML5 + CSS)
 cargo run --release -p megi-test-harness -- --summary
-
-# Modo estricto de conformidad
-cargo run --release -p megi-test-harness -- --summary --strict
 ```
 
-### 3. Pipeline de Render a Imagen
+Guía completa: [`docs/GETTING-STARTED.md`](docs/GETTING-STARTED.md).
 
-```bash
-# Renderizar un documento HTML local a PNG mediante el pipeline vigente de render
-cargo run --release -p megi-render -- tests/fixtures/render/basic.html /tmp/render.png --width 800 --height 600
-```
+## Visual
 
----
+![Render determinista de una página de prueba](docs/images/showcase.png)
 
-##  Arquitectura del Workspace
+Render determinista de una página compleja: CSS externo con `@import` y media queries, tablas, posicionamiento y PNG decodificado. Más capturas en [`docs/SHOWCASE.md`](docs/SHOWCASE.md).
 
-El proyecto está diseñado como un Grafo Acíclico Dirigido (DAG) desacoplado en 18 crates especializados (el diagrama omite las herramientas `bench`/`test_harness`, listadas en la tabla):
+## Arquitectura
+
+El workspace es un **DAG acíclico de 18 crates** especializados. Cada capa tiene un contrato estrecho y se verifica de forma independiente.
 
 ```mermaid
 graph TD
@@ -126,17 +89,21 @@ graph TD
     render --> fonts["crates/fonts (Tipografía & WOFF2)"]
     render --> image["crates/image (PNG, JPEG, GIF, WebP)"]
     render --> svg["crates/svg (Parser & Rasterizer)"]
-    
+
     webview["crates/webview (API embebible)"] --> render
     browser["crates/browser (UI & Ventana)"] --> webview & sandbox["crates/sandbox (Aislamiento del renderer)"]
     html --> dom["crates/core (Arena de Nodos)"]
     layout --> dom
     paint --> image
 ```
+
+<details>
+<summary><strong>Ver los 18 crates y sus responsabilidades</strong></summary>
+
 | Crate | Responsabilidad | Concurrencia / Seguridad |
 |---|---|:---:|
 | [`crates/core`](crates/core) | Arena de nodos DOM contigua con `NodeId` generacional libre de ciclos. | `#![forbid(unsafe_code)]` |
-| [`crates/html`](crates/html) | Tokenizador y árbol WHATWG HTML5 con conformidad 100%. | `#![forbid(unsafe_code)]` |
+| [`crates/html`](crates/html) | Tokenizador y árbol WHATWG HTML5 con conformidad 100 %. | `#![forbid(unsafe_code)]` |
 | [`crates/css`](crates/css) | Parser CSS Syntax L3, Cascade Layers, Selectors L4 y Bloom pruning. | `#![forbid(unsafe_code)]` |
 | [`crates/layout`](crates/layout) | Árbol de cajas, BFC, IFC, CSS Grid, Flexbox y Container Queries. | `#![forbid(unsafe_code)]` |
 | [`crates/display`](crates/display) | Contrato puro de DisplayList compartido por paint y raster. | `#![forbid(unsafe_code)]` |
@@ -144,47 +111,77 @@ graph TD
 | [`crates/raster`](crates/raster) | Rasterizado 2D AA y codificación PNG determinista. | `#![forbid(unsafe_code)]` |
 | [`crates/webview`](crates/webview) | API embebible sin ventana: load/frame/eventos/hit-test. | `#![forbid(unsafe_code)]` |
 | [`crates/image`](crates/image) | Decodificadores y codificador PNG, JPEG, GIF y WebP deterministas. | `#![forbid(unsafe_code)]` |
-| [`crates/fonts`](crates/fonts) | Shaping de texto, integración de fuentes del sistema y WOFF2. | `#![forbid(unsafe_code)]` |
+| [`crates/fonts`](crates/fonts) | Shaping de texto, fuentes del sistema y WOFF2. | `#![forbid(unsafe_code)]` |
 | [`crates/svg`](crates/svg) | Parser XML de SVG y rasterizador vectorial analítico scanline. | `#![forbid(unsafe_code)]` |
-| [`crates/net`](crates/net) | Stack de red: URL WHATWG, HTTP/1.1, HTTP/2 multiplexado y TLS puro. | `#![forbid(unsafe_code)]` |
-| [`crates/js`](crates/js) | Motor JS ECMAScript basado en Boa, bindings DOM y Web Workers. | `#![forbid(unsafe_code)]` |
-| [`crates/render`](crates/render) | Orquestador del pipeline completo de renderizado web de extremo a extremo. | `#![forbid(unsafe_code)]` |
-| [`crates/browser`](crates/browser) | Aplicación de escritorio nativa con pestañas, address bar y hotkeys. | `#![forbid(unsafe_code)]` |
-| [`crates/sandbox`](crates/sandbox) | Aislamiento del proceso renderer (Landlock), hoja del DAG sin dependencias del motor. | `#![forbid(unsafe_code)]` |
-| [`crates/bench`](crates/bench) | Arnés de benchmarks reproducibles para medir latencias del pipeline. | `#![forbid(unsafe_code)]` |
-| [`crates/test_harness`](crates/test_harness) | Runner de verificación oficial frente a suites de conformidad WPT. | `#![forbid(unsafe_code)]` |
+| [`crates/net`](crates/net) | URL WHATWG, HTTP/1.1, HTTP/2 multiplexado y TLS puro. | `#![forbid(unsafe_code)]` |
+| [`crates/js`](crates/js) | Motor ECMAScript con Boa, bindings DOM y Web Workers. | `#![forbid(unsafe_code)]` |
+| [`crates/render`](crates/render) | Orquestador del pipeline completo de renderizado. | `#![forbid(unsafe_code)]` |
+| [`crates/browser`](crates/browser) | Aplicación de escritorio con pestañas, address bar y hotkeys. | `#![forbid(unsafe_code)]` |
+| [`crates/sandbox`](crates/sandbox) | Aislamiento del renderer (Landlock), hoja del DAG. | `#![forbid(unsafe_code)]` |
+| [`crates/bench`](crates/bench) | Benchmarks reproducibles del pipeline. | `#![forbid(unsafe_code)]` |
+| [`crates/test_harness`](crates/test_harness) | Runner de conformidad frente a WPT. | `#![forbid(unsafe_code)]` |
 
----
+</details>
 
-## 📖 Documentación
+## Qué hay dentro
 
--  [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): Arquitectura detallada, modelo de memoria del DOM y política de dependencias.
--  [`docs/SHOWCASE.md`](docs/SHOWCASE.md): Galería de capturas, fixtures y pruebas visuales de render.
--  [`docs/ROADMAP.md`](docs/ROADMAP.md): puntero histórico; la ruta vigente está en `docs/AGENT-INDEX.md`.
--  [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md): Metodología de benchmarks y mediciones de rendimiento.
--  [`docs/FUZZING.md`](docs/FUZZING.md): Targets de fuzzing continuo y política de triaje de fallos.
--  [`SECURITY.md`](SECURITY.md): Modelo de seguridad de memoria, límites anti-DoS y políticas de reporte.
--  [`CONTRIBUTING.md`](CONTRIBUTING.md): Guía de contribución, convenciones de código y workflows de CI.
--  [`docs/AI-QUICKSTART.md`](docs/AI-QUICKSTART.md): Prompt pegable para empezar a trabajar en el repo con Claude Code, Codex, OpenCode u otro harness de IA.
--  [`CHANGELOG.md`](CHANGELOG.md): Registro histórico de versiones, hitos y optimizaciones por ronda.
--  [`docs/AGENT-INDEX.md`](docs/AGENT-INDEX.md): Índice operativo para agentes, hitos M0–M12 y plans ejecutables.
+<details>
+<summary><strong>HTML, CSS, red, JavaScript, render y shell</strong></summary>
 
----
+- **HTML5 100 %**: tokenizador (7.050/7.050), árbol DOM (3.904/3.904) y serializador (230/230) verificados contra `html5lib-tests`.
+- **CSS**: CSS Syntax WPT (30/30), Selectors L4 con Bloom pruning, Cascade Layers (`@layer`) y Container Queries (`@container`).
+- **Red**: HTTP/1.0/1.1 y HTTP/2 multiplexado, TLS 1.2/1.3 (`rustls` + `webpki-roots`), caché HTTP (RFC 9111), cookies (RFC 6265), CORS, Range y proxies HTTP/HTTPS/SOCKS5. PAC/WPAD es opt-in (`feature = "pac"`).
+- **JavaScript**: Boa 0.22, bindings de DOM, eventos, temporizadores y Web Workers cooperativos.
+- **Render**: arena DOM con `NodeId` generacional, rasterizado CPU con AA, codificador PNG propio, pipeline determinista y bajo consumo.
+- **Shell**: ventana nativa X11/Wayland (`winit`), pestañas, zoom, historial y modo screenshot headless.
 
-## 🔒 Seguridad
+</details>
 
-Para reportar vulnerabilidades, **no abras un issue público**. Usa un aviso de seguridad privado en GitHub o contacta al mantenedor:
+## Documentación
 
-- **GitHub Security Advisories**: [Abrir aviso privado](https://github.com/juanpimg/Megi/security/advisories/new)
-- **Política, severidad (CVSS 3.1) y plazos de divulgación**: consulta [`SECURITY.md`](SECURITY.md)
+**Empezar**
+- [`docs/GETTING-STARTED.md`](docs/GETTING-STARTED.md) — instalación, compilación y primeros pasos.
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — arquitectura, modelo de memoria del DOM y política de dependencias.
+- [`docs/SHOWCASE.md`](docs/SHOWCASE.md) — galería de capturas y fixtures visuales.
 
----
+**Estado y rendimiento**
+- [`PROGRESS.md`](PROGRESS.md) — estado vivo, hitos y evidencia.
+- [`docs/AGENT-INDEX.md`](docs/AGENT-INDEX.md) — índice operativo M0–M12 y planes.
+- [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) — metodología de benchmarks.
+- [`docs/FUZZING.md`](docs/FUZZING.md) — fuzzing continuo y triaje.
 
-## 📄 Licencia
+**Comunidad**
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) — convenciones, DCO, TDD y gates.
+- [`docs/AI-QUICKSTART.md`](docs/AI-QUICKSTART.md) — arranque para agentes de IA.
+- [`SECURITY.md`](SECURITY.md) — modelo de seguridad y reporte de vulnerabilidades.
+- [`CHANGELOG.md`](CHANGELOG.md) — historial de versiones.
+
+## Marca y mascota
+
+La mascota oficial de Megi es un dragón curioso y valiente. La ficha de marca, los archivos y las variantes están en [`docs/branding/README.md`](docs/branding/README.md).
+
+## Contribuir
+
+Megi es pre-alpha y el trabajo se organiza en **work packages (WPs)** atómicos y verificables:
+
+- [`docs/work-packages/BOARD.md`](docs/work-packages/BOARD.md) — cola priorizada por impacto × frecuencia.
+- [`docs/work-packages/SCHEMA.md`](docs/work-packages/SCHEMA.md) — campos, criterio de aceptación y comando de verificación.
+- [`docs/AGENT-INDEX.md`](docs/AGENT-INDEX.md) — hitos, planes y orden de lectura.
+
+Para elegir trabajo: `python3 tools/wp_plan.py --board --profile light` (o `heavy`). Si la cola está vacía, `python3 tools/wp_generate.py --all` la rellena desde los artefactos. Los agentes preparan PRs, nunca fusionan.
+
+## Seguridad
+
+Para reportar vulnerabilidades, **no abras un issue público**. Usa un aviso de seguridad privado en GitHub o consulta [`SECURITY.md`](SECURITY.md):
+
+- [Abrir aviso privado](https://github.com/juanpimg/Megi/security/advisories/new)
+- Política, severidad (CVSS 3.1) y plazos de divulgación en [`SECURITY.md`](SECURITY.md).
+
+## Licencia
 
 Megi se distribuye bajo doble licencia, a tu elección:
 
-- **Licencia MIT** ([`LICENSE-MIT`](LICENSE-MIT))
-- **Licencia Apache 2.0** ([`LICENSE-APACHE`](LICENSE-APACHE))
+- **MIT** — [`LICENSE-MIT`](LICENSE-MIT)
+- **Apache 2.0** — [`LICENSE-APACHE`](LICENSE-APACHE)
 
 *(La fuente DejaVu Sans incluida en los recursos de pruebas conserva su propia licencia en `crates/fonts/tests/fixtures/LICENSE-DejaVu.txt`).*
