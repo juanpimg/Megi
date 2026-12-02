@@ -74,6 +74,9 @@ fn action_share(s: &mut State, now: f64) {
     let url = s.tab().loaded_url.clone();
     s.copy_to_clipboard(&url, now, "Compartir: enlace copiado");
 }
+fn action_bookmark(s: &mut State, _now: f64) {
+    s.toggle_bookmark();
+}
 fn action_menu(s: &mut State, _now: f64) {
     s.toggle_app_menu_right();
 }
@@ -176,6 +179,20 @@ fn toolbar(s: &State) -> El {
                 .justify_center()
                 .child(address_bar(s)),
         )
+        .child(tool_button(
+            "bookmark",
+            icon(
+                "M12 4 L14.5 9.5 L20.5 10.2 L16 14.3 L17.3 20.2 L12 17.2 L6.7 20.2 L8 14.3 L3.5 10.2 L9.5 9.5 Z",
+                17.0,
+                if s.current_is_bookmarked() {
+                    accent()
+                } else {
+                    muted()
+                },
+            ),
+            true,
+            action_bookmark,
+        ))
         .child(tool_button(
             "share",
             icon(

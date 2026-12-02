@@ -49,7 +49,7 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 | Find-in-page | ❌ | Sin búsqueda en la página ni resaltado |
 | Descargas | ❌ | Sin panel ni progreso |
 | Historial | ❌ | Sin vista ni búsqueda |
-| Marcadores/favoritos | ❌ | Sin barra ni gestión |
+| Marcadores/favoritos | ⚠️ | Panel y estrella listos; faltan carpetas, drag-and-drop e import/export |
 | Ajustes | ❌ | Sin panel de preferencias |
 | Zoom | ❌ | Sin control de escala |
 | DevTools | ❌ | Sin inspector |
@@ -170,9 +170,9 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [ ] Click en entrada navega a la URL.
 
 ### 2.5 Marcadores/Favoritos
-- [ ] Botón de estrella en la barra de dirección (toggle).
+- [x] Botón de estrella en la barra de dirección (toggle). ✅ `view.rs::toolbar` + `state/bookmark_actions.rs`.
 - [ ] Barra de favoritos (opcional, debajo de la toolbar).
-- [ ] Panel de gestión de marcadores (Ctrl+D para añadir, Ctrl+Shift+O para gestionar).
+- [x] Panel de gestión de marcadores (Ctrl+D para añadir, Ctrl+Shift+O para gestionar). ✅ panel en `view/content.rs` y menú `Marcadores`; atajos pendientes.
 - [ ] Carpetas y drag-and-drop para reordenar.
 - [ ] Importar/exportar (HTML de Chrome/Firefox).
 

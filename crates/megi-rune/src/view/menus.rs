@@ -163,6 +163,15 @@ pub(super) fn app_menu(s: &State, bg: Color, hover_color: Color) -> El {
             },
         ))
         .child(menu_item(
+            "Marcadores",
+            "am-bookmarks",
+            hover_color,
+            |st, _now| {
+                st.toggle_bookmarks_panel();
+                st.close_app_menu();
+            },
+        ))
+        .child(menu_item(
             "Compartir URL",
             "am-share",
             hover_color,

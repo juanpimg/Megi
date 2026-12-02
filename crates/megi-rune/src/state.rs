@@ -1,5 +1,7 @@
 //! Application state: embedded Megi webview per tab, navigation, shortcuts, and hit-testing.
 
+mod bookmark_actions;
+mod bookmarks;
 mod find;
 mod geometry;
 mod input;
@@ -60,6 +62,12 @@ pub struct State {
     pub find_query: String,
     /// Editable find query field.
     pub find_edit: rune::TextEdit,
+    /// Saved pages.
+    pub bookmarks: bookmarks::Bookmarks,
+    /// Where the store lives on disk.
+    pub(crate) bookmarks_path: std::path::PathBuf,
+    /// Whether the bookmarks panel is open.
+    pub bookmarks_open: bool,
     /// Hits of the current query as `(x, y, width, height)` in CSS pixels.
     pub find_matches: Vec<[f32; 4]>,
     /// Index of the hit the shell treats as current.
@@ -76,7 +84,7 @@ impl Default for State {
         let (res_tx, res_rx) = channel::<NavResult>();
         spawn_worker(res_tx, req_rx);
 
-        Self {
+        let mut state = Self {
             tabs: vec![initial_tab(1)],
             active_tab: 0,
             next_tab_id: 2,
@@ -105,11 +113,16 @@ impl Default for State {
             find_bar_open: false,
             find_query: String::new(),
             find_edit: rune::TextEdit::default(),
+            bookmarks: bookmarks::Bookmarks::default(),
+            bookmarks_path: std::path::PathBuf::new(),
+            bookmarks_open: false,
             find_matches: Vec::new(),
             find_active: 0,
             zoom: 1.0,
             motion: prefs::motion(),
-        }
+        };
+        state.load_bookmarks();
+        state
     }
 }
 

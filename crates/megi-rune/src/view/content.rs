@@ -105,6 +105,95 @@ pub(super) fn content_pane(s: &State) -> El {
             },
         );
 
+    // Bookmarks panel (plan 2.5): a floating list over the page, dismissed by its
+    // own close button or by following an entry.
+    if s.bookmarks_open {
+        let mut list = col()
+            .key("bookmarks-panel")
+            .pin(None, Some(8.0), Some(8.0), None)
+            .w(320.0)
+            .radius(RADIUS_MD)
+            .padding(8.0)
+            .gap(4.0)
+            .fill(panel())
+            .border(1.0, border())
+            .shadow(
+                SHADOW_MD_BLUR,
+                SHADOW_MD_SPREAD,
+                rune::oklcha(0.0, 0.0, 0.0, 0.45),
+            )
+            .child(
+                row()
+                    .w_full()
+                    .items_center()
+                    .gap(8.0)
+                    .child(
+                        text("Marcadores")
+                            .font(type_::LABEL)
+                            .color(muted())
+                            .grow(1.0),
+                    )
+                    .child(
+                        el().key("bookmarks-close")
+                            .role("button")
+                            .size(22.0, 22.0)
+                            .radius(6.0)
+                            .center()
+                            .hover_fill(hover())
+                            .on_press(|st: &mut State| st.close_bookmarks_panel())
+                            .child(text("×").font(type_::LABEL).color(muted())),
+                    ),
+            );
+        if s.bookmarks.entries().is_empty() {
+            list = list.child(
+                text("Sin marcadores todavía: usa la estrella.")
+                    .font(type_::LABEL)
+                    .color(muted_dim()),
+            );
+        }
+        for (index, entry) in s.bookmarks.entries().iter().enumerate() {
+            list = list.child(
+                row()
+                    .key(format!("bookmark-{index}"))
+                    .w_full()
+                    .items_center()
+                    .gap(6.0)
+                    .radius(6.0)
+                    .px(6.0)
+                    .py(4.0)
+                    .hover_fill(hover())
+                    .on_press(move |st: &mut State| st.open_bookmark(index))
+                    .child(
+                        col()
+                            .grow(1.0)
+                            .min_w(0.0)
+                            .gap(1.0)
+                            .child(
+                                text(truncate_chars(&entry.title, 38))
+                                    .font(type_::LABEL)
+                                    .color(Color::WHITE),
+                            )
+                            .child(
+                                text(truncate_chars(&entry.url, 44))
+                                    .font(type_::LABEL)
+                                    .color(muted_dim()),
+                            ),
+                    )
+                    .child(
+                        el().key(format!("bookmark-remove-{index}"))
+                            .role("button")
+                            .size(20.0, 20.0)
+                            .radius(5.0)
+                            .center()
+                            .hover_fill(hover())
+                            .on_press(move |st: &mut State| st.forget_bookmark(index))
+                            .child(text("×").font(type_::LABEL).color(muted())),
+                    ),
+            );
+        }
+        page = page.child(list);
+    }
+
     // Loading indicator (plan 1.6): a 2px bar across the top of the page while the
     // worker renders. Static rather than animated, so it needs no reduced-motion
     // branch and never steals attention from the content.
