@@ -153,3 +153,46 @@ fn render_video_and_audio_e2e_decodes_vp8_seeks_and_is_deterministic() {
         "seeking to second VP8 keyframe must visibly update rendered video pixels"
     );
 }
+
+#[test]
+fn render_vp9_opus_webm_through_the_ffmpeg_backend() {
+    if !megi_image::media::external::available() {
+        eprintln!("skipping: system ffmpeg/ffprobe are not installed");
+        return;
+    }
+    let bytes = include_bytes!("../../image/tests/fixtures/media/vp9_opus.webm");
+    let b64 = base64_encode(bytes);
+    let html = format!(
+        "data:text/html,<!doctype html><html><body style='margin:0;background:white'>\
+         <video id='v' src='data:video/webm;base64,{b64}' width='160' height='120'></video>\
+         <script>var v=document.getElementById('v');\
+         console.log('V='+v.videoWidth+'x'+v.videoHeight+' dur='+v.duration);</script>\
+         </body></html>"
+    );
+    let output = render_url(
+        &html,
+        &RenderOptions {
+            viewport: Viewport::new(200, 160).unwrap(),
+            no_network: true,
+            ..RenderOptions::default()
+        },
+    )
+    .expect("render vp9/opus");
+    assert_eq!(output.stats.console_errors, 0, "{:?}", output.stats.console);
+    assert!(
+        output
+            .stats
+            .console
+            .iter()
+            .any(|c| c.message.contains("V=160x120")),
+        "unexpected console {:?}",
+        output.stats.console
+    );
+    let non_white = output
+        .pixmap
+        .pixels
+        .iter()
+        .filter(|pixel| **pixel != megi_css::Color::WHITE)
+        .count();
+    assert!(non_white > 0, "the decoded VP9 frame must paint pixels");
+}

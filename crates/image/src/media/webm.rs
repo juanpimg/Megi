@@ -16,6 +16,7 @@ pub enum VideoCodec {
     Vp8,
     Vp9,
     Av1,
+    H264,
 }
 
 /// One decoded video frame at presentation timestamp `pts_secs`.

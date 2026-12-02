@@ -35,18 +35,50 @@ pub(crate) fn is_mse_type_supported(mime: &str) -> bool {
         .filter(|s| !s.is_empty())
         .map(str::to_ascii_lowercase)
         .collect();
+    let external = super::external_media_codecs();
     match essence.as_str() {
-        "video/mp4" | "audio/mp4" => tokens.iter().all(|c| {
-            let prefix = c.split('.').next().unwrap_or("");
-            matches!(
-                prefix,
-                "avc1" | "avc3" | "hvc1" | "hev1" | "vp09" | "av01" | "mp4a" | "opus" | "flac"
-            )
-        }),
-        "video/webm" | "audio/webm" => tokens.iter().all(|c| {
-            let prefix = c.split('.').next().unwrap_or("");
-            matches!(prefix, "vp8" | "vp9" | "vp09" | "av01" | "opus" | "vorbis")
-        }),
+        "video/mp4" | "audio/mp4" => {
+            external
+                && !tokens.is_empty()
+                && tokens.iter().all(|c| {
+                    let prefix = c.split('.').next().unwrap_or("");
+                    matches!(
+                        prefix,
+                        "avc1"
+                            | "avc3"
+                            | "hvc1"
+                            | "hev1"
+                            | "vp09"
+                            | "av01"
+                            | "mp4a"
+                            | "opus"
+                            | "flac"
+                    )
+                })
+        }
+        "video/webm" => {
+            if tokens.is_empty() {
+                return true;
+            }
+            let mut video = false;
+            for c in &tokens {
+                let prefix = c.split('.').next().unwrap_or("");
+                match prefix {
+                    "vp8" => video = true,
+                    "vp9" | "vp09" | "av01" if external => video = true,
+                    "opus" | "vorbis" if external => {}
+                    _ => return false,
+                }
+            }
+            video
+        }
+        "audio/webm" => {
+            external
+                && !tokens.is_empty()
+                && tokens
+                    .iter()
+                    .all(|c| matches!(c.as_str(), "opus" | "vorbis"))
+        }
         _ => false,
     }
 }

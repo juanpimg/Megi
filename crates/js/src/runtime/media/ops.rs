@@ -45,30 +45,70 @@ pub(crate) fn can_play_type_mime(mime: &str) -> &'static str {
             codecs_val = v.trim().trim_matches('"').trim_matches('\'').to_owned();
         }
     }
+    let external = super::external_media_codecs();
+    let tokens: Vec<&str> = codecs_val
+        .split(',')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .collect();
     match essence.as_str() {
         "video/webm" => {
-            if codecs_val.is_empty() {
+            if tokens.is_empty() {
                 return "maybe";
             }
             let mut video = false;
-            for token in codecs_val
-                .split(',')
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-            {
-                let lower = token.to_ascii_lowercase();
-                if lower.split('.').next().unwrap_or("") == "vp8" {
-                    video = true;
-                } else {
-                    return "";
+            for token in tokens {
+                let base = token.split('.').next().unwrap_or(token);
+                match base.to_ascii_lowercase().as_str() {
+                    "vp8" => video = true,
+                    "vp9" | "vp09" | "av01" if external => video = true,
+                    "opus" | "vorbis" if external => {}
+                    _ => return "",
                 }
             }
             if video { "probably" } else { "" }
         }
-        // No WebM audio track is ever demuxed into samples.
-        "audio/webm" => "",
+        "audio/webm" => {
+            if external
+                && !tokens.is_empty()
+                && tokens
+                    .iter()
+                    .all(|token| matches!(token.to_ascii_lowercase().as_str(), "opus" | "vorbis"))
+            {
+                "probably"
+            } else {
+                ""
+            }
+        }
+        "video/mp4" | "audio/mp4" => {
+            if external
+                && !tokens.is_empty()
+                && tokens.iter().all(|token| {
+                    matches!(
+                        token
+                            .split('.')
+                            .next()
+                            .unwrap_or(token)
+                            .to_ascii_lowercase()
+                            .as_str(),
+                        "avc1"
+                            | "avc3"
+                            | "hvc1"
+                            | "hev1"
+                            | "vp09"
+                            | "av01"
+                            | "mp4a"
+                            | "opus"
+                            | "flac"
+                    )
+                })
+            {
+                "probably"
+            } else {
+                ""
+            }
+        }
         "audio/wav" | "audio/x-wav" | "audio/wave" | "audio/flac" | "audio/x-flac" => "probably",
-        // The Ogg demuxer parses headers for timing only; it never produces PCM.
         "audio/ogg" | "application/ogg" => "",
         _ => "",
     }

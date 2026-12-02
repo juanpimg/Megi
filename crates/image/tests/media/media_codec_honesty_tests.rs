@@ -10,11 +10,18 @@ fn ogg_and_webm_audio_are_not_promised() {
     assert_eq!(can_play_type("audio/ogg; codecs=opus"), "");
     assert_eq!(can_play_type("audio/ogg; codecs=vorbis"), "");
     assert_eq!(can_play_type("application/ogg"), "");
-    let external_opus = if external::available() { "probably" } else { "" };
+    let external_opus = if external::available() {
+        "probably"
+    } else {
+        ""
+    };
     assert_eq!(can_play_type("audio/webm; codecs=opus"), external_opus);
     assert_eq!(can_play_type("audio/webm"), "");
     // With ffmpeg the Opus track is decoded, so the authored resource is playable.
-    assert_eq!(can_play_type("video/webm; codecs=\"vp8, opus\""), external_opus);
+    assert_eq!(
+        can_play_type("video/webm; codecs=\"vp8, opus\""),
+        external_opus
+    );
     // Unchanged: real decoders on both sides.
     assert_eq!(can_play_type("video/webm; codecs=\"vp8\""), "probably");
     assert_eq!(can_play_type("audio/wav"), "probably");

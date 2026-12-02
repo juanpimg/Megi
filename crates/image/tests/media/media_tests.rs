@@ -1,8 +1,8 @@
 //! TDD tests for M6#6 pure-Rust free-codec media containers & decoders.
 
-use megi_image::media::{external, 
+use megi_image::media::{
     AudioCodec, MediaError, MediaFormat, MediaLimits, VideoCodec, can_play_type, decode_media,
-    detect_media_format, mux_webm_vp8,
+    detect_media_format, external, mux_webm_vp8,
 };
 
 const LOSSY_WEBP: &[u8] = include_bytes!("../fixtures/webp/lossy.webp");
@@ -132,8 +132,15 @@ fn can_play_type_classifies_free_and_unsupported_codecs() {
     // VP8 keyframes decode, but an Opus/Vorbis track never becomes PCM: playable, silently.
     // No Opus decoder, and a silent video is not the resource the type string names
     // (WHATWG HTML §4.8.11): honest answer is "not supported".
-    let external_opus = if external::available() { "probably" } else { "" };
-    assert_eq!(can_play_type("video/webm; codecs=\"vp8, opus\""), external_opus);
+    let external_opus = if external::available() {
+        "probably"
+    } else {
+        ""
+    };
+    assert_eq!(
+        can_play_type("video/webm; codecs=\"vp8, opus\""),
+        external_opus
+    );
     assert_eq!(can_play_type("audio/wav"), "probably");
     assert_eq!(can_play_type("audio/flac"), "probably");
     // No Opus/Vorbis PCM decoder exists (WHATWG HTML §4.8.2: do not promise it).
@@ -141,8 +148,15 @@ fn can_play_type_classifies_free_and_unsupported_codecs() {
     assert_eq!(can_play_type("audio/ogg; codecs=\"vorbis\""), "");
     assert_eq!(can_play_type("video/webm"), "maybe");
     assert_eq!(can_play_type("audio/ogg"), "");
-    let external_mp4 = if external::available() { "probably" } else { "" };
-    assert_eq!(can_play_type("video/mp4; codecs=\"avc1.42E01E\""), external_mp4);
+    let external_mp4 = if external::available() {
+        "probably"
+    } else {
+        ""
+    };
+    assert_eq!(
+        can_play_type("video/mp4; codecs=\"avc1.42E01E\""),
+        external_mp4
+    );
     assert_eq!(can_play_type("audio/mpeg"), "");
 }
 

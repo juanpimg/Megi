@@ -9,6 +9,7 @@ pub enum AudioCodec {
     Flac,
     Opus,
     Vorbis,
+    Aac,
 }
 
 /// Decoded audio track metadata and normalized mono/interleaved `f32` PCM samples.

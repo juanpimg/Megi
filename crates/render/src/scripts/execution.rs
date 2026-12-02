@@ -44,6 +44,11 @@ pub fn execute_scripts(
         notifications: Vec::new(),
         print_requested: false,
     };
+    // YouTube chooses VP9/AV1 + Opus/AAC only when the host can decode them. The
+    // process-isolated ffmpeg backend is optional, so publish its availability to the
+    // JS capability tables (`canPlayType`, `MediaSource.isTypeSupported`).
+    megi_js::set_external_media_codecs(megi_image::media::external::available());
+
     if scripts.is_empty() {
         return execution;
     }

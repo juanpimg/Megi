@@ -6,6 +6,7 @@
 //!   and `Ogg` (`OpusHead` / `vorbis` identification + CRC-32 container timing)
 
 pub mod audio;
+pub mod external;
 mod flac;
 pub mod fmp4;
 pub mod stream;
@@ -172,29 +173,71 @@ pub fn can_play_type(mime: &str) -> &'static str {
                 .then(|| v.trim().trim_matches(['"', '\'']))
         })
         .unwrap_or("");
+    let external = external::available();
+    let tokens: Vec<&str> = codecs_val
+        .split(',')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .collect();
     match essence {
         "video/webm" => {
-            if codecs_val.is_empty() {
+            if tokens.is_empty() {
                 return "maybe";
             }
             let mut video = false;
-            for token in codecs_val
-                .split(',')
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-            {
+            for token in tokens {
                 // RFC 6381 §3.3: `vp8.0` names the same codec with an explicit profile.
                 let base = token.split('.').next().unwrap_or(token);
-                if base.eq_ignore_ascii_case("vp8") {
-                    video = true;
-                } else {
-                    return "";
+                match base.to_ascii_lowercase().as_str() {
+                    "vp8" => video = true,
+                    "vp9" | "vp09" | "av01" | "opus" | "vorbis" if external => {
+                        video |= base != "opus" && base != "vorbis"
+                    }
+                    _ => return "",
                 }
             }
             if video { "probably" } else { "" }
         }
-        // No WebM audio track is ever demuxed into samples.
-        "audio/webm" => "",
+        "audio/webm" => {
+            if external
+                && !tokens.is_empty()
+                && tokens
+                    .iter()
+                    .all(|token| matches!(token.to_ascii_lowercase().as_str(), "opus" | "vorbis"))
+            {
+                "probably"
+            } else {
+                ""
+            }
+        }
+        "video/mp4" | "audio/mp4" => {
+            if external
+                && !tokens.is_empty()
+                && tokens.iter().all(|token| {
+                    matches!(
+                        token
+                            .split('.')
+                            .next()
+                            .unwrap_or(token)
+                            .to_ascii_lowercase()
+                            .as_str(),
+                        "avc1"
+                            | "avc3"
+                            | "hvc1"
+                            | "hev1"
+                            | "vp09"
+                            | "av01"
+                            | "mp4a"
+                            | "opus"
+                            | "flac"
+                    )
+                })
+            {
+                "probably"
+            } else {
+                ""
+            }
+        }
         "audio/wav" | "audio/x-wav" | "audio/wave" | "audio/flac" | "audio/x-flac" => "probably",
         // The Ogg demuxer parses OpusHead/Vorbis headers for timing only; it never produces PCM.
         "audio/ogg" | "application/ogg" => "",
@@ -250,6 +293,16 @@ pub fn decode_media(bytes: &[u8], limits: &MediaLimits) -> Result<DecodedMedia, 
         }
         MediaFormat::WebM => {
             let webm = webm::decode_webm(bytes, limits)?;
+            if webm.frames.is_empty() && external::available() {
+                // VP9/AV1 + Opus/AAC WebM: hand the container to the optional
+                // process-isolated ffmpeg backend instead of pretending it decoded.
+                // If ffmpeg cannot decode this particular stream, keep the honest pure
+                // result (no frames) instead of turning it into a hard error.
+                if let Ok(decoded) = external::decode_with_ffmpeg(bytes, limits, MediaFormat::WebM)
+                {
+                    return Ok(decoded);
+                }
+            }
             Ok(DecodedMedia {
                 format: MediaFormat::WebM,
                 duration_secs: webm.duration_secs,
@@ -260,19 +313,7 @@ pub fn decode_media(bytes: &[u8], limits: &MediaLimits) -> Result<DecodedMedia, 
                 audio: webm.audio,
             })
         }
-        MediaFormat::Mp4 => {
-            let mut buf = stream::StreamingMediaBuffer::new(*limits);
-            buf.append_segment(bytes)?;
-            Ok(DecodedMedia {
-                format: MediaFormat::Mp4,
-                duration_secs: buf.duration_secs(),
-                video_codec: Some(VideoCodec::Av1),
-                video_width: 0,
-                video_height: 0,
-                video_frames: Vec::new(),
-                audio: None,
-            })
-        }
+        MediaFormat::Mp4 => external::decode_with_ffmpeg(bytes, limits, MediaFormat::Mp4),
         MediaFormat::Unknown => Err(MediaError::InvalidContainer("unrecognized media header")),
     }
 }
