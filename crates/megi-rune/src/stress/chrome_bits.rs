@@ -348,3 +348,17 @@ fn menu_rows_lift_and_drop_on_hover() {
     rt.frame(1.0 / 60.0);
     assert_eq!(rt.state.hover_lift, None);
 }
+
+#[test]
+fn the_start_page_links_are_real_navigations() {
+    let rt = super::rt((1280.0, 800.0));
+    let links = &rt.state.tab().links;
+    assert!(
+        !links.is_empty(),
+        "the start page must expose clickable links, not href=# placeholders"
+    );
+    assert!(
+        links.iter().all(|link| link.href.starts_with("https://")),
+        "every start-page link must be an absolute navigation target: {links:?}"
+    );
+}
