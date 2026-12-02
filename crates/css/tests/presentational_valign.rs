@@ -153,3 +153,17 @@ fn presentational_img_hspace_vspace_map_to_margins() {
     assert_eq!(styles[&img].margin.top, Length::Px(3.0));
     assert_eq!(styles[&img].margin.bottom, Length::Px(3.0));
 }
+
+/// WHATWG HTML §15.2.6: `border` on `<img>` maps to `border-width`.
+#[test]
+fn presentational_img_border_maps_to_border_width() {
+    let mut doc = Document::new();
+    let root = doc.root();
+    let html = append(&mut doc, root, "html", &[]);
+    let body = append(&mut doc, html, "body", &[]);
+    let img = append(&mut doc, body, "img", &[("border", "3")]);
+
+    let styles = megi_css::resolve_document_styles(&doc, Some(""));
+    assert_eq!(styles[&img].border_width.top, 3.0);
+    assert_eq!(styles[&img].border_width.left, 3.0);
+}

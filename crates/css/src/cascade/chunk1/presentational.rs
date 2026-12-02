@@ -118,6 +118,17 @@ pub(crate) fn presentational_declarations(doc: &Document, node_id: NodeId) -> Ve
                 declarations.extend(crate::parser::parse_list_of_declarations(&css));
             }
         }
+        // WHATWG HTML §15.2.6: `border` on `<img>` is a presentational hint mapped to
+        // `border-width` (browsers paint it as a solid border).
+        if let Some(value) = element.get_attribute("border")
+            && let Some(pixels) = presentational_pixels(value)
+            && pixels >= 0.0
+        {
+            let css = format!("border: {}px solid", pixels.round() as u32);
+            declarations.extend(expand_declarations(
+                &crate::parser::parse_list_of_declarations(&css),
+            ));
+        }
         // WHATWG HTML §15.3.2: `align` on `<img>` is a presentational hint. `left`
         // and `right` float the image; `top`/`middle`/`bottom` set `vertical-align`.
         if let Some(value) = element.get_attribute("align") {
