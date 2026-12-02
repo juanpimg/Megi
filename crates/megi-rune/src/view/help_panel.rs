@@ -26,6 +26,8 @@ const ROWS: &[(&str, &str)] = &[
     ("Ctrl+,", "Ajustes"),
     ("Ctrl++ / -", "Zoom"),
     ("Ctrl+0", "Zoom al 100 %"),
+    ("Ctrl+U", "Ver código fuente"),
+    ("F11", "Pantalla completa"),
     ("Ctrl+?", "Esta ayuda"),
     ("Esc", "Cerrar menú o panel"),
 ];

@@ -18,6 +18,7 @@ mod report;
 mod scroll;
 mod settings;
 mod settings_actions;
+mod source_view;
 mod tab_drag;
 mod tabs;
 mod toast;
@@ -43,7 +44,11 @@ pub use input::{on_key, on_shortcut};
 pub use settings::{Settings, Theme};
 pub use tab_drag::TabDrag;
 pub use tabs::{CONTEXT_MENU_H, CONTEXT_MENU_W, MAX_TABS, MENU_4_H, Tab};
-pub use urls::{UrlSecurity, resolve_href, url_security};
+pub use urls::{
+    NetworkErrorKind, UrlSecurity, classify_network_error, error_banner_copy, resolve_href,
+    url_security,
+};
+pub use viewport::clamp_viewport;
 pub use worker::{LinkRegion, NavSender, PAGE_H, PAGE_W};
 
 /// Whole UI state owned by `rune::run` and passed to `view`.
@@ -121,6 +126,8 @@ pub struct State {
     pub settings_open: bool,
     /// Whether the keyboard-shortcut reference is showing.
     pub help_open: bool,
+    /// Whether the shell hides toolbar and tab strip (`F11`).
+    pub fullscreen: bool,
     /// Observability of the last committed frame, for the devtools panel.
     pub devtools: Option<report::DevToolsReport>,
     /// Whether the devtools panel is showing.
@@ -133,6 +140,8 @@ pub struct State {
     pub find_active: usize,
     /// Page zoom factor (1.0 = 100%).
     pub zoom: f32,
+    /// Animation phase for the loading bar (0.0..1.0), incremented while loading.
+    pub loading_phase: f64,
     /// Spring every chrome transition animates with (`INSTANT` under reduced motion).
     pub motion: rune::Spring,
 }
@@ -193,12 +202,14 @@ impl Default for State {
             settings_path: std::path::PathBuf::new(),
             settings_open: false,
             help_open: false,
+            fullscreen: false,
             devtools: None,
             devtools_open: false,
             devtools_tab: DevToolsTab::default(),
             find_matches: Vec::new(),
             find_active: 0,
             zoom: 1.0,
+            loading_phase: 0.0,
             motion: prefs::motion(),
         };
         state.downloads_path = Downloads::default_path();
@@ -312,8 +323,11 @@ impl State {
         // Zoom shrinks the CSS viewport: the frame is then painted into the same
         // container with `fit`, so every glyph grows by exactly the zoom factor.
         let zoom = self.zoom.clamp(0.25, 4.0);
-        let target_w = ((rect[2] / zoom).round() as u32).clamp(320, 2560);
-        let target_h = ((rect[3] / zoom).round() as u32).clamp(200, 1600);
+        let raw_w = (rect[2] / zoom).round().max(1.0) as u32;
+        let raw_h = (rect[3] / zoom).round().max(1.0) as u32;
+        let (clamped_w, clamped_h) = clamp_viewport(raw_w, raw_h);
+        let target_w = clamped_w.clamp(320, 2560);
+        let target_h = clamped_h.clamp(200, 1600);
         let tab = self.tab_mut();
         if tab.viewport_h.abs_diff(target_h) >= 4 {
             tab.viewport_h = target_h;
@@ -362,11 +376,13 @@ impl State {
         self.clear_hover();
         let tab = self.tab_mut();
         tab.nav_error = None;
+        tab.retry_attempts = 0;
         tab.loaded_url = target.clone();
         tab.url_edit.replace_text(display_url(&target));
         tab.title = title_from_url(&target);
         tab.loading = true;
         let id = tab.id;
+        self.apply_host_zoom(&target);
         self.nav.request(id, &target);
     }
 
@@ -447,6 +463,13 @@ pub fn poll(s: &mut State, clock: f64, _tx: &mut Tx) -> bool {
     changed |= s.sync_history_query();
     changed |= s.pump_debounced_resize(clock);
     changed |= s.expire_toast(clock);
+    // Animate the loading bar while a page is loading.
+    if s.tab().loading {
+        s.loading_phase = (s.loading_phase + 0.03).fract();
+        changed = true;
+    } else {
+        s.loading_phase = 0.0;
+    }
     changed
 }
 

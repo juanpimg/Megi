@@ -7,10 +7,17 @@ use rune::{Color, El, col, el, row, text, text_input};
 use super::{
     devtools_panel, downloads_panel, help_panel, settings_panel, tokens::*, truncate_chars,
 };
-use crate::state::State;
+use crate::state::{NetworkErrorKind, State, classify_network_error, error_banner_copy};
 
 fn error_banner(message: &str) -> El {
-    let offline = is_offline(message);
+    let kind = classify_network_error(message);
+    let icon_glyph = match kind {
+        NetworkErrorKind::Offline | NetworkErrorKind::Timeout => "⚡",
+        NetworkErrorKind::InvalidCertificate => "🔒",
+        NetworkErrorKind::Other => "⚠",
+    };
+    let (title, detail) = error_banner_copy(kind, message);
+    let display_msg = format!("{title}: {}", truncate_chars(&detail, 90));
     row()
         .key("error-banner")
         .role("alert")
@@ -21,24 +28,12 @@ fn error_banner(message: &str) -> El {
         .gap(10.0)
         .items_center()
         .fill(error_bg())
-        .child(if offline {
-            super::icon(
-                "M3 3 L21 21 M8 5 H16 M6 9 H18 M9 13 H15",
-                14.0,
-                Color::WHITE,
-            )
-        } else {
-            super::icon("M12 8 V13 M12 17 H12.01", 14.0, Color::WHITE)
-        })
+        .child(text(icon_glyph).font(type_::LABEL).color(Color::WHITE))
         .child(
-            text(if offline {
-                format!("Sin conexión. {}", truncate_chars(message, 100))
-            } else {
-                truncate_chars(message, 120)
-            })
-            .font(type_::LABEL)
-            .color(Color::WHITE)
-            .grow(1.0),
+            text(display_msg)
+                .font(type_::LABEL)
+                .color(Color::WHITE)
+                .grow(1.0),
         )
         .child(
             el().key("error-retry")
@@ -141,92 +136,7 @@ pub(super) fn content_pane(s: &State) -> El {
 
     // Bookmarks panel (plan 2.5): folders, ordering, and HTML import/export.
     if s.bookmarks_open {
-        let mut list = col()
-            .key("bookmarks-panel")
-            .pin(None, Some(8.0), Some(8.0), None)
-            .w(320.0)
-            .radius(RADIUS_MD)
-            .padding(8.0)
-            .gap(4.0)
-            .fill(panel())
-            .border(1.0, border())
-            .shadow(SHADOW_MD_BLUR, SHADOW_MD_SPREAD, panel_shadow())
-            .child(
-                row()
-                    .w_full()
-                    .items_center()
-                    .gap(8.0)
-                    .child(
-                        text("Marcadores")
-                            .font(type_::LABEL)
-                            .color(muted())
-                            .grow(1.0),
-                    )
-                    .child(
-                        el().key("bookmarks-close")
-                            .role("button")
-                            .focusable(true)
-                            .press_on_return()
-                            .size(22.0, 22.0)
-                            .radius(6.0)
-                            .center()
-                            .hover_fill(hover())
-                            .on_press(|st: &mut State| st.close_bookmarks_panel())
-                            .label("Cerrar")
-                            .child(super::close_glyph(12.0, muted())),
-                    ),
-            );
-        if s.bookmarks.entries().is_empty() {
-            list = list.child(
-                text("Sin marcadores todavía: usa la estrella.")
-                    .font(type_::LABEL)
-                    .color(muted_dim()),
-            );
-        }
-        for (index, entry) in s.bookmarks.entries().iter().enumerate() {
-            list = list.child(
-                row()
-                    .key(format!("bookmark-{index}"))
-                    .w_full()
-                    .items_center()
-                    .gap(6.0)
-                    .radius(6.0)
-                    .px(6.0)
-                    .py(4.0)
-                    .hover_fill(hover())
-                    .on_press(move |st: &mut State| st.open_bookmark(index))
-                    .child(
-                        col()
-                            .grow(1.0)
-                            .min_w(0.0)
-                            .gap(1.0)
-                            .child(
-                                text(truncate_chars(&entry.title, 38))
-                                    .font(type_::LABEL)
-                                    .color(Color::WHITE),
-                            )
-                            .child(
-                                text(truncate_chars(&entry.url, 44))
-                                    .font(type_::LABEL)
-                                    .color(muted_dim()),
-                            ),
-                    )
-                    .child(
-                        el().key(format!("bookmark-remove-{index}"))
-                            .role("button")
-                            .focusable(true)
-                            .press_on_return()
-                            .size(20.0, 20.0)
-                            .radius(5.0)
-                            .center()
-                            .hover_fill(hover())
-                            .on_press(move |st: &mut State| st.forget_bookmark(index))
-                            .label("Cerrar")
-                            .child(super::close_glyph(12.0, muted())),
-                    ),
-            );
-        }
-        page = page.child(list);
+        page = page.child(super::bookmarks_panel::panel(s));
     }
 
     // Downloads panel (plan 2.3): the files the shell has written, newest first.
@@ -250,14 +160,19 @@ pub(super) fn content_pane(s: &State) -> El {
     }
 
     // Loading indicator (plan 1.6): a 2px bar across the top of the page while the
-    // worker renders. Static rather than animated, so it needs no reduced-motion
-    // branch and never steals attention from the content.
+    // worker renders. Pulses opacity to signal ongoing work (static under reduced motion).
     if s.tab().loading && s.settings.show_loading_bar {
+        let opacity = if crate::state::prefs::reduced_motion() {
+            1.0
+        } else {
+            let phase = s.loading_phase as f32;
+            0.35 + 0.65 * (0.5 + 0.5 * (phase * std::f32::consts::TAU).sin())
+        };
         page = page.child(
             el().key("loading-bar")
                 .pin(Some(0.0), Some(0.0), Some(0.0), None)
                 .h(LOADING_BAR_H)
-                .fill(accent()),
+                .fill(accent().alpha(opacity)),
         );
     }
 
@@ -292,6 +207,44 @@ pub(super) fn content_pane(s: &State) -> El {
                     }),
             );
         }
+    }
+
+    if !s.tab().loading && s.tab().nav_error.is_none() && s.tab().loaded_url == "about:blank" {
+        let mut quick = row().gap(8.0).items_center();
+        for (idx, (label, url)) in [
+            ("Rust", "https://www.rust-lang.org"),
+            ("Wikipedia", "https://es.wikipedia.org"),
+            ("DuckDuckGo", "https://duckduckgo.com"),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            quick = quick.child(
+                el().key(format!("blank-quick-{idx}"))
+                    .role("button")
+                    .label(format!("Abrir {label}"))
+                    .focusable(true)
+                    .press_on_return()
+                    .radius(8.0)
+                    .px(12.0)
+                    .py(6.0)
+                    .fill(panel())
+                    .border(1.0, border())
+                    .hover_fill(hover())
+                    .on_press(move |st: &mut State| st.navigate(url))
+                    .child(text(label).font(type_::LABEL).color(Color::WHITE)),
+            );
+        }
+        page = page.child(
+            col()
+                .key("blank-placeholder")
+                .pin(Some(48.0), None, None, None)
+                .w_full()
+                .items_center()
+                .gap(12.0)
+                .child(text("Nueva pestaña").font(type_::LABEL).color(muted()))
+                .child(quick),
+        );
     }
 
     let mut stage = row()
@@ -409,32 +362,6 @@ pub(super) fn content_pane(s: &State) -> El {
 
     pane = super::overlay::attach(pane, s);
     pane
-}
-
-#[cfg(test)]
-pub(crate) fn content_is_offline_for_tests(message: &str) -> bool {
-    is_offline(message)
-}
-
-/// Whether a load failure came from the network rather than from the page. The engine reports the
-/// transport error in prose, so the shell classifies it here instead of inventing a second one.
-fn is_offline(message: &str) -> bool {
-    let lower = message.to_lowercase();
-    [
-        "no se pudo conectar",
-        "connection",
-        "connect",
-        "dns",
-        "timed out",
-        "timeout",
-        "network",
-        "offline",
-        "unreachable",
-        "refused",
-        "resolve",
-    ]
-    .iter()
-    .any(|needle| lower.contains(needle))
 }
 
 /// Placeholder bars shown while the first frame of a page is still being built. A blank pane

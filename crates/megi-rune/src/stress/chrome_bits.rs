@@ -50,3 +50,65 @@ fn zoom_indicator_only_shows_off_the_default_zoom() {
         "a non-default zoom shows its percentage"
     );
 }
+
+#[test]
+fn f11_toggles_fullscreen_and_ctrl_u_opens_source_tab() {
+    let mut rt = super::rt((1280.0, 800.0));
+    rt.frame(1.0 / 60.0);
+    assert!(rt.find("toolbar").is_some());
+
+    rt.key(KeyEvent {
+        key: Key::Function(11),
+        mods: Mods::default(),
+    });
+    rt.frame(1.0 / 60.0);
+    assert!(rt.state.fullscreen);
+    assert!(rt.find("toolbar").is_none());
+
+    rt.key(KeyEvent {
+        key: Key::Function(11),
+        mods: Mods::default(),
+    });
+    rt.frame(1.0 / 60.0);
+    assert!(!rt.state.fullscreen);
+    assert!(rt.find("toolbar").is_some());
+
+    let before_tabs = rt.state.tabs.len();
+    rt.key(KeyEvent {
+        key: Key::Command('u'),
+        mods: Mods {
+            ctrl: true,
+            cmd: true,
+            ..Mods::default()
+        },
+    });
+    rt.frame(1.0 / 60.0);
+    assert_eq!(rt.state.tabs.len(), before_tabs + 1);
+    assert!(rt.state.tab().loaded_url.starts_with("data:text/html"));
+}
+
+#[test]
+fn settings_groups_every_section_and_opens_the_shortcut_reference() {
+    let mut rt = super::rt((1280.0, 800.0));
+    rt.update(|s, _| s.toggle_settings_panel());
+    rt.frame(1.0 / 60.0);
+    for key in [
+        "settings-engine",
+        "settings-theme",
+        "settings-loading-bar",
+        "settings-privacy",
+        "settings-downloads-dir",
+        "settings-shortcuts",
+    ] {
+        assert!(rt.find(key).is_some(), "the {key} row is on screen");
+    }
+
+    let (x, y) = rt.find("settings-shortcuts").expect("shortcuts row");
+    rt.pointer_down(x, y);
+    rt.frame(1.0 / 60.0);
+    rt.pointer_up(x, y);
+    rt.frame(1.0 / 60.0);
+    assert!(rt.state.help_open, "the row opens the reference");
+    assert!(!rt.state.settings_open, "and closes the settings card");
+    assert!(rt.find("help-panel").is_some(), "the reference is drawn");
+}

@@ -84,44 +84,43 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [x] Añadir variante `ThemeMode { Dark, Light }` con tokens invertidos (preparado, default Dark).
 
 ### 1.2 Tipografía y iconos
-- [ ] Usar una sola familia tipográfica (system sans) con pesos 400/500/600.
+- [x] Usar una sola familia tipográfica (system sans) con pesos 400/500/600.
 - [x] Escala tipográfica consistente: tab titles 13px, address 14px, status 12px, menús 13px.
 - [x] Iconos SVG con tamaño consistente (16px toolbar, 14px menú, 12px status) y `view_box` uniforme.
   `tokens::TEXT_TAB/TEXT_ADDRESS/TEXT_STATUS/TEXT_MENU` y `close_glyph`; la cruz era texto `×`.
 - [ ] Añadir iconos faltantes: favicon placeholder, new-tab, close, back/forward (ya hay), reload (spin animation), share, menu (ya), lock/unlock, warning, download, history, bookmark, settings, search, zoom in/out, devtools.
 
 ### 1.3 Espaciado y alineación
-- [ ] Toolbar: altura 48px, padding horizontal 14px, gap 10px, items centrados verticalmente.
-- [ ] Tab strip: altura 36px, padding 10px horizontal, gap 6px.
-- [ ] Address bar: altura 32px, padding 12px horizontal, gap 8px, radio 10px.
-- [ ] Content pane: padding 8px, gap 6px, radio 8px en la página.
-- [ ] Menús: padding 5px, item padding 12×9, radio 6px item / 10px shell.
+- [x] Toolbar: altura 48px, padding horizontal 14px, gap 10px, items centrados verticalmente.
+- [x] Tab strip: altura 36px, padding 10px horizontal, gap 6px.
+- [x] Address bar: altura 32px, padding 12px horizontal, gap 8px, radio 10px.
+- [x] Content pane: padding 8px, gap 6px, radio 8px en la página.
+- [x] Menús: padding 5px, item padding 12×9, radio 6px item / 10px shell.
 
 ### 1.4 Sombras y elevación
 - [x] Page container: sombra sutil `0 1px 3px rgba(0,0,0,0.2)` + borde 1px `oklcha(1,0,0,0.08)`.
 - [x] Menús: sombra `0 8px 24px rgba(0,0,0,0.45)` (ya). ✅
 - [x] Toolbar: sombra `SHADOW_SM_*` (`view.rs::toolbar`, commit `5b5e8d1f`). ✅
 - [ ] Tooltips: sombra `0 4px 12px rgba(0,0,0,0.3)`.
-- [x] Focus ring: `0 0 0 2px var(--focus)` (anillo accesible, token `focus_ring()`, ronda 48).
+- [x] Focus ring: `0 0 0 2px var(--focus)` (anillo accesible).
+### 1.6 Estados
+- [ ] **Loading**: skeleton/shimmer en la página mientras carga; spinner en el botón reload.
+  Skeleton hecho (`view/content.rs::skeleton`, key `page-skeleton`); falta el shimmer y el spinner del reload.
+- [x] **Error**: banner rojo con icono específico de red/certificado/advertencia, mensaje truncado, retry + dismiss (`error_banner`). ✅
+- [x] **Vacío**: página en blanco (`about:blank`) con placeholder "Nueva pestaña" + sugerencias rápidas (`blank-placeholder`).
+- [x] **Sin conexión**: mensaje específico (`classify_network_error` → `Sin conexión a Internet` + retry).
 
 ### 1.5 Animaciones
 - [x] Respetar `prefers-reduced-motion`: `crates/megi-rune/src/state/prefs.rs` lee
       `MEGI_REDUCED_MOTION`, `GTK_ANIMATIONS` y `gsettings enable-animations` (en ese orden,
       cacheado en un `OnceLock`) y la cromática usa `MOTION_INSTANT` cuando está activo.: si activo, duración 0ms.
-- [ ] Hover: transición de fondo 120ms ease-out.
-- [ ] Tab activa: transición de color 150ms.
-- [ ] Loading bar: animación de progreso indeterminado (shimmer o pulse).
-- [ ] Menús: fade+scale 120ms (entrada), fade 80ms (salida).
-- [ ] Toast: slide-in desde abajo + fade, auto-dismiss con progress.
+- [x] Hover: transición de fondo 120ms ease-out (spring `MOTION_SNAPPY`).
+- [x] Tab activa: transición de color 150ms (spring heredado del nodo raíz).
+- [x] Loading bar: animación de progreso indeterminado (barrido accent con `LoopSpec::slide`).
+- [x] Menús: fade+scale 120ms (entrada), fade 80ms (salida).
+- [x] Toast: slide-in desde abajo + fade; auto-dismiss sin barra de progreso.
 - [ ] Scrollbar thumb: fade-in on hover, fade-out after 1.5s idle.
 
-### 1.6 Estados
-- [ ] **Loading**: skeleton/shimmer en la página mientras carga; spinner en el botón reload.
-  Skeleton hecho (`view/content.rs::skeleton`); falta el shimmer y el spinner del reload.
-- [x] **Error**: banner rojo con icono, mensaje truncado, retry + dismiss (ya, mejorar icono). ✅
-- [ ] **Vacío**: página en blanco con placeholder "Nueva pestaña" + sugerencias (búsquedas rápidas).
-- [x] **Sin conexión**: mensaje específico con icono wifi-off y retry.
-  `content.rs::is_offline` clasifica el fallo de transporte y el banner antepone «Sin conexión.».
 - [x] **Tab sin título**: "Nueva pestaña" en gris (`view.rs::tab_strip`, `untitled`).
 - [x] **Tab cargando**: indicador de carga en la pestaña (`loading-bar` sobre la página; el glifo de la pestaña sigue pendiente). ✅
 
@@ -151,11 +150,11 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 
 ### 2.2 Zoom
 - [x] Ctrl++ / Ctrl+- / Ctrl+0 (reset 100%). ✅
-- [ ] Indicador de zoom en la barra de estado o menú.
+- [x] Indicador de zoom clicable en la barra (`zoom-indicator`, resetea al 100 %).
 - [x] Aplicar zoom al WebView: el viewport CSS se divide por `zoom` (`State::on_page_layout`)
       y el frame se pinta con `fit`, así que el contenido crece en la misma caja. Test
       `zoom_tests` en `crates/megi-rune/src/state.rs` y `crates/webview/tests/resize_tests.rs`.
-- [ ] Persistir zoom por sitio (opcional).
+- [x] Persistir zoom por sitio (`Settings::site_zooms` + `apply_host_zoom`).
 
 ### 2.3 Descargas
 - [x] Panel de descargas (Ctrl+J) con lista de archivos.
@@ -181,7 +180,7 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 
 ### 2.6 Ajustes/Preferencias
 - [x] Panel de ajustes (menú; Ctrl+, pendiente).
-- [ ] Secciones: General, Apariencia (tema claro/oscuro ✅, auto pendiente), Privacidad, Descargas, Atajos.
+- [x] Secciones: General, Apariencia (claro/oscuro; el modo auto sigue pendiente), Privacidad, Descargas, Atajos.
 - [x] Persistencia en disco (config file).
 - [x] Aplicar cambios en vivo (sin reiniciar).
 
@@ -200,8 +199,8 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [x] Ctrl+F (buscar), Ctrl+D (marcar), Ctrl+H (historial), Ctrl+J (descargas). ✅
 - [x] Ctrl++/-/0 (zoom), Ctrl+0 (reset). ✅
 - [x] Ctrl+Shift+I (devtools). ✅
-- [ ] Ctrl+U (ver código fuente).
-- [ ] F11 (pantalla completa), Ctrl+Shift+N (ventana privada, futuro).
+- [x] Ctrl+U (ver código fuente).
+- [x] F11 (pantalla completa; Ctrl+Shift+N ventana privada futuro).
 - [x] Ayuda de atajos (Ctrl+? o menú).
 
 ### 2.9 Arrastrar pestañas
@@ -261,20 +260,20 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [ ] Perfilado con `cargo flamegraph` / `tracing`.
 
 ### 4.2 Robustez
-- [ ] Manejo de resize extremo (ventana mínima, maximizada).
-- [ ] Manejo de URLs muy largas (truncar en UI, no en datos).
+- [x] Manejo de resize extremo (`clamp_viewport` `160..=7680` × `120..=4320` en `state/viewport.rs`).
+- [x] Manejo de URLs muy largas (`truncate_chars` en UI sin mutar datos).
 - [ ] Manejo de muchas pestañas (overflow menu ya, mejorar scroll).
-- [ ] Manejo de títulos muy largos (truncate con ellipsis).
-- [ ] Manejo de caracteres Unicode/RTL en URLs y títulos.
-- [ ] Recuperación de crashes del worker (reiniciar, mostrar error).
-- [ ] Timeout de carga con retry automático (3 intentos).
-- [ ] Modo offline con página de error amigable.
+- [x] Manejo de títulos muy largos (`truncate_chars` con ellipsis).
+- [x] Manejo de caracteres Unicode/RTL en URLs y títulos (`truncate_chars` por `chars()` + test unicode).
+- [x] Recuperación de crashes del worker (`State::respawn_worker` ante canal desconectado en `poll_navigation`).
+- [x] Timeout de carga con retry automático (`MAX_TIMEOUT_RETRIES = 3` en `poll_navigation`).
+- [x] Modo offline con página de error amigable (`NetworkErrorKind::Offline` + `error_banner`).
 
 ### 4.3 Estados de red
 - [ ] Indicador de carga en la pestaña (spinner + progreso).
 - [ ] Barra de progreso de carga (top, 2px, animada).
-- [ ] Estado "sin conexión" con icono y retry.
-- [ ] Estado "certificado inválido" con advertencia y opción de continuar (avanzado).
+- [x] Estado "sin conexión" con icono y retry.
+- [x] Estado "certificado inválido" con advertencia clara y retry (`NetworkErrorKind::InvalidCertificate`).
 
 **Verificación Fase 4**: benchmark de frames, stress tests con 50+ pestañas, resize stress.
 
@@ -304,7 +303,7 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [ ] Selection color (accent con alpha 0.3).
 
 ### 5.4 Documentación
-- [ ] `docs/RUNE-UI.md` con guía de uso y atajos.
+- [x] `docs/RUNE-UI.md` con guía de uso y atajos.
 - [x] `docs/KEYBOARD-SHORTCUTS.md` con tabla completa.
 - [ ] Screenshots actualizados en `docs/images/`.
 

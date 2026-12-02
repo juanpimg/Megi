@@ -156,33 +156,9 @@ mod tests {
         let mut devtools = State::default();
         devtools.toggle_devtools();
         assert_named(&tree_of(devtools), "el panel de devtools");
-    }
-}
 
-#[cfg(test)]
-mod offline {
-    use crate::view::content_is_offline_for_tests as is_offline;
-
-    #[test]
-    fn a_transport_failure_reads_as_offline() {
-        for message in [
-            "no se pudo conectar con example.com",
-            "network error: connection refused",
-            "DNS lookup failed for example.com",
-            "operation timed out",
-        ] {
-            assert!(is_offline(message), "{message} must read as offline");
-        }
-    }
-
-    #[test]
-    fn a_page_failure_stays_a_page_failure() {
-        for message in [
-            "404 Not Found",
-            "unsupported content type text/plain",
-            "too many redirects",
-        ] {
-            assert!(!is_offline(message), "{message} is not a transport failure");
-        }
+        let mut help = State::default();
+        help.toggle_help_panel();
+        assert_named(&tree_of(help), "la ayuda de atajos");
     }
 }

@@ -8,6 +8,7 @@
 //! Limits: no per-site preferences, no import from another browser, and changing a setting
 //! does not restart anything — the shell reads the values on every frame.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 /// Search engine the address bar falls back to.
@@ -127,7 +128,7 @@ impl Theme {
 }
 
 /// Preferences the shell applies while painting.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Settings {
     /// Engine the address bar searches with.
     pub search_engine: SearchEngine,
@@ -135,6 +136,8 @@ pub struct Settings {
     pub show_loading_bar: bool,
     /// Palette the chrome is painted with.
     pub theme: Theme,
+    /// Per-host zoom overrides persisted across sessions.
+    pub site_zooms: BTreeMap<String, f32>,
 }
 
 impl Default for Settings {
@@ -143,11 +146,31 @@ impl Default for Settings {
             search_engine: SearchEngine::default(),
             show_loading_bar: true,
             theme: Theme::default(),
+            site_zooms: BTreeMap::new(),
         }
     }
 }
 
 impl Settings {
+    /// Saved zoom factor for `host`, if different from `1.0`.
+    #[must_use]
+    pub fn zoom_for_host(&self, host: &str) -> Option<f32> {
+        self.site_zooms.get(&host.to_ascii_lowercase()).copied()
+    }
+
+    /// Saves or clears a host's zoom override (`1.0` removes the override).
+    pub fn set_zoom_for_host(&mut self, host: &str, zoom: f32) {
+        let key = host.trim().to_ascii_lowercase();
+        if key.is_empty() || !zoom.is_finite() {
+            return;
+        }
+        if (zoom - 1.0).abs() <= 0.01 {
+            self.site_zooms.remove(&key);
+        } else {
+            self.site_zooms.insert(key, zoom.clamp(0.25, 3.0));
+        }
+    }
+
     /// Reads the file at `path`, ignoring unknown keys and malformed lines.
     #[must_use]
     pub fn load(path: &Path) -> Self {
@@ -159,10 +182,20 @@ impl Settings {
             let Some((key, value)) = line.split_once('=') else {
                 continue;
             };
-            match key.trim() {
+            let k = key.trim();
+            match k {
                 "search_engine" => settings.search_engine = SearchEngine::from_key(value),
                 "show_loading_bar" => settings.show_loading_bar = value.trim() != "false",
                 "theme" => settings.theme = Theme::from_key(value),
+                _ if k.starts_with("zoom.") => {
+                    let host = k.trim_start_matches("zoom.").trim();
+                    if let Ok(val) = value.trim().parse::<f32>()
+                        && val.is_finite()
+                        && (0.25..=3.0).contains(&val)
+                    {
+                        settings.set_zoom_for_host(host, val);
+                    }
+                }
                 _ => {}
             }
         }
@@ -178,12 +211,15 @@ impl Settings {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        let text = format!(
+        let mut text = format!(
             "search_engine={}\nshow_loading_bar={}\ntheme={}\n",
             self.search_engine.key(),
             self.show_loading_bar,
             self.theme.key()
         );
+        for (host, zoom) in &self.site_zooms {
+            text.push_str(&format!("zoom.{host}={zoom:.2}\n"));
+        }
         std::fs::write(path, text)
     }
 
@@ -229,6 +265,7 @@ mod tests {
             search_engine: SearchEngine::Wikipedia,
             show_loading_bar: false,
             theme: Theme::Light,
+            ..Settings::default()
         };
         settings.save(&path).expect("save");
         assert_eq!(Settings::load(&path), settings);
@@ -281,5 +318,23 @@ mod tests {
             assert!(!engine.label().is_empty());
             assert_eq!(SearchEngine::from_key(engine.key()), engine);
         }
+    }
+
+    #[test]
+    fn site_zooms_round_trip_and_clamp_out_of_range() {
+        let path = temp("site-zoom");
+        let mut settings = Settings::default();
+        settings.set_zoom_for_host("example.com", 1.25);
+        settings.set_zoom_for_host("reset.example", 1.0);
+        settings.save(&path).expect("save");
+
+        let mut loaded = Settings::load(&path);
+        assert_eq!(loaded.zoom_for_host("example.com"), Some(1.25));
+        assert_eq!(loaded.zoom_for_host("reset.example"), None);
+
+        std::fs::write(&path, "zoom.bad=99.0\nzoom.good=1.5\n").expect("write");
+        loaded = Settings::load(&path);
+        assert_eq!(loaded.zoom_for_host("bad"), None);
+        assert_eq!(loaded.zoom_for_host("good"), Some(1.5));
     }
 }

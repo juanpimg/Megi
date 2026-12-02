@@ -2,8 +2,6 @@
 
 mod bookmarks_panel;
 mod content;
-#[cfg(test)]
-pub(crate) use content::content_is_offline_for_tests;
 mod devtools_panel;
 mod downloads_panel;
 mod help_panel;
@@ -81,6 +79,7 @@ fn tool_button(key: &'static str, glyph: El, enabled: bool, action: fn(&mut Stat
         .focusable(true)
         .press_on_return()
         .label(label_for(key))
+        .press_scale(0.95)
         .focusable(true)
         .press_on_return()
         .size(TOOL_BUTTON_SIZE, TOOL_BUTTON_SIZE)
@@ -219,11 +218,21 @@ fn toolbar(s: &State) -> El {
                 .child(address_bar(s)),
         )
         .child(if (s.zoom - 1.0).abs() > 0.01 {
-            text(format!("{:.0}%", s.zoom * 100.0))
-                .key("zoom-indicator")
-                .font(type_::LABEL)
-                .color(muted())
-                .px(4.0)
+            el().key("zoom-indicator")
+                .role("button")
+                .label("Restablecer zoom al 100%")
+                .focusable(true)
+                .press_on_return()
+                .radius(RADIUS_MD)
+                .px(6.0)
+                .py(3.0)
+                .hover_fill(hover())
+                .on_press(|st: &mut State| st.zoom_reset())
+                .child(
+                    text(format!("{:.0}%", s.zoom * 100.0))
+                        .font(type_::LABEL)
+                        .color(muted()),
+                )
         } else {
             el().key("zoom-indicator-none")
         })
@@ -308,6 +317,7 @@ fn tab_strip(s: &State) -> El {
                 .role("button")
                 .focusable(true)
                 .press_on_return()
+                .cursor(rune::Cursor::Pointer)
                 .h(TAB_H)
                 .grow(1.0)
                 .min_w(48.0)
@@ -416,7 +426,7 @@ pub fn view(s: &State, _cx: &mut Cx<State>) -> El {
     });
     let p = panel();
     let h = hover();
-    col()
+    let mut root = col()
         .key("root")
         .w_full()
         .h_full()
@@ -426,22 +436,25 @@ pub fn view(s: &State, _cx: &mut Cx<State>) -> El {
         })
         .on_layout(|st: &mut State, r| {
             st.on_window_layout(r);
-        })
-        .child(toolbar(s))
-        .child(if s.tab().loading {
-            el().key("loading-bar").h(2.0).w_full().fill(accent())
-        } else {
-            el().key("loading-bar-idle").h(2.0).w_full()
-        })
-        .child(tab_strip(s))
-        .child(
-            row()
-                .key("body")
-                .grow(1.0)
-                .min_h(0.0)
-                .child(content::content_pane(s)),
-        )
-        .child(menus::context_menu(s, p, h))
-        .child(menus::tab_context_menu(s, p, h))
-        .child(menus::app_menu(s, p, h))
+        });
+    if !s.is_fullscreen() {
+        root = root
+            .child(toolbar(s))
+            .child(if s.tab().loading {
+                el().key("loading-bar").h(2.0).w_full().fill(accent())
+            } else {
+                el().key("loading-bar-idle").h(2.0).w_full()
+            })
+            .child(tab_strip(s));
+    }
+    root.child(
+        row()
+            .key("body")
+            .grow(1.0)
+            .min_h(0.0)
+            .child(content::content_pane(s)),
+    )
+    .child(menus::context_menu(s, p, h))
+    .child(menus::tab_context_menu(s, p, h))
+    .child(menus::app_menu(s, p, h))
 }

@@ -169,6 +169,10 @@ pub fn on_shortcut(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
                 s.zoom_reset();
                 return true;
             }
+            'u' if !mods.shift => {
+                s.view_page_source();
+                return true;
+            }
             '1'..='8' if !mods.shift => {
                 let index = c.to_digit(10).unwrap_or(1) as usize - 1;
                 s.select_tab_at(index);
@@ -202,6 +206,10 @@ pub fn on_shortcut(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
         }
         Key::Function(5) => {
             s.reload();
+            true
+        }
+        Key::Function(11) => {
+            s.toggle_fullscreen();
             true
         }
         _ => false,

@@ -1,7 +1,8 @@
 //! Settings panel: the preferences the shell honours, toggled in place.
 //!
-//! Each row either cycles a value (the search engine) or flips a switch (the loading bar), and
-//! every change is written to disk immediately, so there is no Save button to forget.
+//! Grouped into General, Apariencia, Privacidad, Descargas and Atajos. Each row either cycles a
+//! value or flips a switch, and every change is written to disk immediately, so there is no Save
+//! button to forget. Informational rows (the download folder, the privacy note) are plain text.
 
 use rune::tok::type_;
 use rune::{Color, El, col, el, row, text};
@@ -11,14 +12,80 @@ use super::tokens::{
     RADIUS_MD, SHADOW_MD_BLUR, SHADOW_MD_SPREAD, accent, border, hover, muted, muted_dim,
     panel_shadow,
 };
-use crate::state::State;
+use super::truncate_chars;
+use crate::state::{State, Theme};
+
+/// A quiet heading that groups the rows below it.
+fn section(label: &str) -> El {
+    text(label)
+        .font(type_::LABEL)
+        .color(muted_dim())
+        .w_full()
+        .pt(6.0)
+}
+
+/// One actionable row: title, one-line hint, and the current value on the right.
+fn row_button<F>(
+    key: &'static str,
+    title: &'static str,
+    hint: &'static str,
+    value: String,
+    action: F,
+) -> El
+where
+    F: Fn(&mut State) + 'static,
+{
+    row()
+        .key(key)
+        .role("button")
+        .focusable(true)
+        .press_on_return()
+        .w_full()
+        .items_center()
+        .gap(8.0)
+        .radius(6.0)
+        .px(6.0)
+        .py(6.0)
+        .hover_fill(hover())
+        .on_press(move |st: &mut State| action(st))
+        .child(
+            col()
+                .grow(1.0)
+                .min_w(0.0)
+                .gap(1.0)
+                .child(text(title).font(type_::LABEL).color(Color::WHITE))
+                .child(text(hint).font(type_::LABEL).color(muted_dim()).truncate()),
+        )
+        .child(text(value).font(type_::LABEL).color(accent()))
+}
+
+/// A read-only informational row.
+fn info_row(key: &'static str, title: &'static str, detail: String) -> El {
+    col()
+        .key(key)
+        .w_full()
+        .gap(1.0)
+        .px(6.0)
+        .py(6.0)
+        .child(text(title).font(type_::LABEL).color(Color::WHITE))
+        .child(
+            text(detail)
+                .font(type_::LABEL)
+                .color(muted_dim())
+                .truncate(),
+        )
+}
 
 /// The floating settings list, shown while the panel is open.
 pub(super) fn panel(s: &State) -> El {
     let on = if s.settings.show_loading_bar {
-        "Sí"
+        "Sí".to_owned()
     } else {
-        "No"
+        "No".to_owned()
+    };
+    let theme = match s.settings.theme {
+        Theme::Dark => "Oscuro",
+        Theme::Light => "Claro",
     };
     col()
         .key("settings-panel")
@@ -50,107 +117,50 @@ pub(super) fn panel(s: &State) -> El {
                         .child(super::close_glyph(12.0, muted())),
                 ),
         )
-        .child(
-            row()
-                .key("settings-engine")
-                .role("button")
-                .focusable(true)
-                .press_on_return()
-                .w_full()
-                .items_center()
-                .gap(8.0)
-                .radius(6.0)
-                .px(6.0)
-                .py(6.0)
-                .hover_fill(hover())
-                .on_press(|st: &mut State| st.cycle_search_engine())
-                .child(
-                    col()
-                        .grow(1.0)
-                        .min_w(0.0)
-                        .gap(1.0)
-                        .child(
-                            text("Motor de búsqueda")
-                                .font(type_::LABEL)
-                                .color(Color::WHITE),
-                        )
-                        .child(
-                            text("se usa cuando lo escrito no es una URL")
-                                .font(type_::LABEL)
-                                .color(muted_dim()),
-                        ),
-                )
-                .child(
-                    text(s.settings.search_engine.label())
-                        .font(type_::LABEL)
-                        .color(accent()),
-                ),
-        )
-        .child(
-            row()
-                .key("settings-theme")
-                .role("button")
-                .focusable(true)
-                .press_on_return()
-                .w_full()
-                .items_center()
-                .gap(8.0)
-                .radius(6.0)
-                .px(6.0)
-                .py(6.0)
-                .hover_fill(hover())
-                .on_press(|st: &mut State| st.toggle_theme())
-                .child(
-                    col()
-                        .grow(1.0)
-                        .min_w(0.0)
-                        .gap(1.0)
-                        .child(text("Tema").font(type_::LABEL).color(Color::WHITE))
-                        .child(
-                            text("oscuro o claro, sin reiniciar")
-                                .font(type_::LABEL)
-                                .color(muted_dim()),
-                        ),
-                )
-                .child(
-                    text(match s.settings.theme {
-                        crate::state::Theme::Dark => "Oscuro",
-                        crate::state::Theme::Light => "Claro",
-                    })
-                    .font(type_::LABEL)
-                    .color(accent()),
-                ),
-        )
-        .child(
-            row()
-                .key("settings-loading-bar")
-                .role("button")
-                .focusable(true)
-                .press_on_return()
-                .w_full()
-                .items_center()
-                .gap(8.0)
-                .radius(6.0)
-                .px(6.0)
-                .py(6.0)
-                .hover_fill(hover())
-                .on_press(|st: &mut State| st.toggle_loading_bar())
-                .child(
-                    col()
-                        .grow(1.0)
-                        .min_w(0.0)
-                        .gap(1.0)
-                        .child(
-                            text("Barra de carga")
-                                .font(type_::LABEL)
-                                .color(Color::WHITE),
-                        )
-                        .child(
-                            text("franja superior mientras se pinta")
-                                .font(type_::LABEL)
-                                .color(muted_dim()),
-                        ),
-                )
-                .child(text(on).font(type_::LABEL).color(accent())),
-        )
+        .child(section("General"))
+        .child(row_button(
+            "settings-engine",
+            "Motor de búsqueda",
+            "se usa cuando lo escrito no es una URL",
+            s.settings.search_engine.label().to_owned(),
+            State::cycle_search_engine,
+        ))
+        .child(section("Apariencia"))
+        .child(row_button(
+            "settings-theme",
+            "Tema",
+            "oscuro o claro, sin reiniciar",
+            theme.to_owned(),
+            State::toggle_theme,
+        ))
+        .child(row_button(
+            "settings-loading-bar",
+            "Barra de carga",
+            "franja superior mientras se pinta",
+            on,
+            State::toggle_loading_bar,
+        ))
+        .child(section("Privacidad"))
+        .child(info_row(
+            "settings-privacy",
+            "Sin telemetría",
+            "el historial y los marcadores se guardan solo en este equipo".to_owned(),
+        ))
+        .child(section("Descargas"))
+        .child(info_row(
+            "settings-downloads-dir",
+            "Carpeta de descargas",
+            truncate_chars(&s.downloads_dir.display().to_string(), 44),
+        ))
+        .child(section("Atajos"))
+        .child(row_button(
+            "settings-shortcuts",
+            "Atajos de teclado",
+            "la referencia completa, también con Ctrl+?",
+            "Ver".to_owned(),
+            |st| {
+                st.close_settings_panel();
+                st.toggle_help_panel();
+            },
+        ))
 }
