@@ -1204,7 +1204,7 @@ crates/css/src/lib/chunk5.rs	399	src	F2	opencode-agent	2026-12-02	covered	origin
 crates/css/src/lib/chunk6.rs	314	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/css/src/lib/chunk7.rs	318	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/css/src/media.rs	63	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
-crates/css/src/media/chunk1.rs	433	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
+crates/css/src/media/chunk1.rs	439	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/css/src/media/chunk2.rs	501	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/css/src/parser.rs	80	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/css/src/parser/chunk1.rs	372	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
@@ -1338,7 +1338,7 @@ crates/fonts/src/db/shape.rs	448	src	F2	opencode-agent	2026-12-02	covered	origin
 crates/fonts/src/db/tests.rs	425	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/fonts/src/decoration.rs	76	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/fonts/src/error.rs	65	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
-crates/fonts/src/font.rs	479	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
+crates/fonts/src/font.rs	515	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/fonts/src/lib.rs	89	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/fonts/src/types.rs	183	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/fonts/src/web.rs	247	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
@@ -2164,11 +2164,11 @@ crates/paint/Cargo.toml	24	manifest	F3	opencode-agent	2026-12-02	covered	origin 
 crates/paint/examples/html_to_png.rs	181	example	F3	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/paint/src/background.rs	444	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/paint/src/background/tests.rs	251	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
-crates/paint/src/lib.rs	262	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
+crates/paint/src/lib.rs	261	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/paint/src/painter.rs	369	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/paint/src/painter/backgrounds.rs	502	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/paint/src/painter/blocks.rs	252	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
-crates/paint/src/painter/display_list.rs	261	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
+crates/paint/src/painter/display_list.rs	285	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/paint/src/painter/effects.rs	215	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/paint/src/painter/forms.rs	129	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/paint/src/painter/forms/input.rs	105	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
@@ -2206,7 +2206,7 @@ crates/paint/tests/gradients/common.rs	116	test	F1	opencode-agent	2026-12-02	cov
 crates/paint/tests/gradients/conic.rs	244	test	F1	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/paint/tests/gradients/main.rs	7	test	F1	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/paint/tests/hit_testing.rs	355	test	F1	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
-crates/paint/tests/images.rs	306	test	F1	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
+crates/paint/tests/images.rs	311	test	F1	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/paint/tests/img_dimension_hints.rs	34	test	F1	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/paint/tests/offscreen_budget.rs	204	test	F1	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/paint/tests/parallel_paint_tests.rs	121	test	F1	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
@@ -2260,7 +2260,7 @@ crates/raster/src/rasterizer/pixmap/text.rs	605	src	F2	opencode-agent	2026-12-02
 crates/raster/src/rasterizer/shapes.rs	10	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/raster/src/rasterizer/shapes/draw.rs	361	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/raster/src/rasterizer/shapes/geometry.rs	317	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
-crates/raster/src/rasterizer/tests.rs	446	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
+crates/raster/src/rasterizer/tests.rs	490	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/raster/src/rasterizer/text.rs	62	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/raster/src/rasterizer/text/cache.rs	250	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/raster/src/rasterizer/text/effects.rs	199	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
@@ -2611,7 +2611,7 @@ docs/VISUAL-PARITY.md	146	docs	F3	opencode-agent	2026-12-02	covered	origin integ
 docs/adr/2026-11-24-drm-eme-decision.md	78	docs	F3	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 docs/adr/2026-11-24-js-jit-decision.md	73	docs	F3	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 docs/adr/2026-11-24-webgl-strategy.md	59	docs	F3	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
-docs/architecture-baseline.json	121	docs	F3	opencode-agent	2026-12-02	covered	#audit	baseline updated
+docs/architecture-baseline.json	122	docs	F3	opencode-agent	2026-12-02	covered	#audit	baseline updated
 docs/architecture-deps.toml	50	docs	F3	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 docs/audit/ARCHITECTURE-FINDINGS.md	47	docs	F3	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 docs/audit/BASELINE.md	42	docs	F3	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed

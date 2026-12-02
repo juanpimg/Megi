@@ -286,7 +286,7 @@ impl Font {
     ///
     /// Layout has already reordered the run visually (#1978); rustybuzz still needs
     /// the direction to pick contextual Arabic/Hebrew forms.
-    fn run_direction(text: &str) -> rustybuzz::Direction {
+    pub(crate) fn run_direction(text: &str) -> rustybuzz::Direction {
         for ch in text.chars() {
             let code = ch as u32;
             if matches!(code, 0x0590..=0x08FF | 0xFB1D..=0xFDFF | 0xFE70..=0xFEFF) {
@@ -494,5 +494,22 @@ mod metric_sanitization_tests {
         assert_eq!(Font::sanitize_metric(Some(f32::NAN), 5.0), 5.0);
         assert_eq!(Font::sanitize_metric(Some(f32::INFINITY), 5.0), 5.0);
         assert_eq!(Font::sanitize_metric(Some(0.0), 5.0), 0.0);
+    }
+
+    #[test]
+    fn run_direction_guesses_rtl_from_the_first_strong_character() {
+        assert_eq!(
+            Font::run_direction("hello"),
+            rustybuzz::Direction::LeftToRight
+        );
+        assert_eq!(
+            Font::run_direction("مرحبا"),
+            rustybuzz::Direction::RightToLeft
+        );
+        assert_eq!(
+            Font::run_direction("123 مرحبا"),
+            rustybuzz::Direction::RightToLeft
+        );
+        assert_eq!(Font::run_direction(""), rustybuzz::Direction::LeftToRight);
     }
 }
