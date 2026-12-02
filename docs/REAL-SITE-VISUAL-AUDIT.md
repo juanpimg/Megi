@@ -481,58 +481,84 @@ Medición del **2026-12-02** con `tools/live_parity.py` (ver
 [VISUAL-PARITY.md](VISUAL-PARITY.md#por-qué-las-instantáneas-no-pueden-medir-paridad-real)
 para por qué las instantáneas versionadas no sirven para esto): 26 URLs del
 manifiesto, viewport 1024×768, factor de escala 1, 3 s de tiempo virtual en Chrome,
-binario release de Megi, criterio de píxel cambiado `max(|ΔR|,|ΔG|,|ΔB|) > 16`.
-`di` es `display_items` de Megi y `peor zona` la baldosa 8×6 con mayor diferencia
-media (coordenada de su esquina superior izquierda), útil para saber *dónde*
-divergen antes de abrir el PNG.
+binario release de Megi (fuentes del sistema, como Chrome), criterio de píxel
+cambiado `max(|ΔR|,|ΔG|,|ΔB|) > 16`. `peor zona` es la baldosa 8×6 con mayor
+diferencia media (coordenada de su esquina superior izquierda), útil para saber
+*dónde* divergen antes de abrir el PNG. `phoronix` queda fuera de la tabla: Chrome
+recibe un muro anti-bot y Megi la página real, así que el número no mediría
+paridad (el script lo marca como omitido).
 
-| id | % cambiado | diff media | peor zona | di | warnings |
-|---|---:|---:|---|---:|---:|
-| `cnn_lite` | 98.57 | 153.6 | (768,640) 209 | 332 | 0 |
-| `adafruit` | 62.45 | 116.0 | (768,512) 244 | 3401 | 9 |
-| `spacejam` | 29.40 | 21.2 | (512,256) 79 | 32 | 5 |
-| `pjrc_store` | 28.43 | 29.4 | (512,256) 144 | 477 | 1 |
-| `archlinux` | 26.13 | 28.2 | (768,0) 74 | 300 | 1 |
-| `inter_fonts` | 25.38 | 49.6 | (128,640) 136 | 68319 | 2 |
-| `iana_tld` | 24.53 | 12.4 | (0,0) 75 | 233820 | 4 |
-| `phoronix` | 23.74 | 34.0 | (256,0) 152 | 10617 | 5 |
-| `gnu_coreutils` | 21.14 | 11.8 | (128,640) 35 | 581 | 0 |
-| `wikipedia_svg` | 20.82 | 21.2 | (768,256) 74 | 8589 | 1 |
-| `rust_blog` | 18.97 | 33.2 | (128,256) 108 | 883 | 3 |
-| `suckless` | 17.38 | 22.5 | (128,0) 87 | 7345 | 0 |
-| `kernel_docs` | 15.15 | 15.3 | (256,256) 50 | 1323 | 0 |
-| `wikipedia` | 14.55 | 15.4 | (128,384) 53 | 442 | 1 |
-| `hn` | 14.15 | 13.5 | (128,0) 47 | 2744 | 0 |
-| `lobsters` | 12.85 | 9.5 | (128,256) 35 | 9648 | 2 |
-| `sqlite_lang` | 12.75 | 18.0 | (0,0) 73 | 1027 | 3 |
-| `npr_text` | 12.73 | 14.6 | (256,640) 55 | 97 | 0 |
-| `daringfireball` | 12.00 | 9.0 | (128,640) 57 | 2416 | 6 |
-| `example` | 7.77 | 7.0 | (384,384) 37 | 16 | 0 |
-| `wiby` | 7.45 | 6.0 | (0,256) 61 | 19 | 0 |
-| `commonmark` | 7.21 | 7.3 | (256,640) 49 | 161147 | 0 |
-| `httpbin_forms` | 6.24 | 5.2 | (0,256) 31 | 71 | 0 |
-| `rust` | 5.18 | 5.6 | (384,384) 41 | 241 | 1 |
-| `rust_book` | 4.75 | 7.3 | (128,128) 45 | 403 | 2 |
-| `jim_nielsen` | 4.67 | 5.6 | (256,128) 42 | 67 | 4 |
+| id | antes | ahora | diff media | peor zona |
+|---|---:|---:|---:|---|
+| `cnn_lite` | 98.57 | **98.60** | 153.0 | (768,640) 210 |
+| `adafruit` | 62.45 | **64.73** | 128.0 | (768,512) 248 |
+| `pjrc_store` | 28.43 | **35.39** | 38.7 | (384,384) 145 |
+| `spacejam` | 29.40 | **33.10** | 23.3 | (384,512) 75 |
+| `inter_fonts` | 25.38 | **25.36** | 49.5 | (128,640) 132 |
+| `iana_tld` | 24.53 | **24.48** | 12.4 | (0,0) 75 |
+| `wikipedia_svg` | 20.82 | **20.29** | 20.5 | (768,256) 74 |
+| `rust_blog` | 18.97 | **16.47** | 27.3 | (256,256) 131 |
+| `suckless` | 17.38 | **15.55** | 19.3 | (256,512) 55 |
+| `archlinux` | 26.13 | **15.19** | 11.1 | (768,256) 26 |
+| `kernel_docs` | 15.15 | **15.12** | 15.3 | (256,256) 50 |
+| `hn` | 14.15 | **14.19** | 13.2 | (256,384) 44 |
+| `npr_text` | 12.73 | **13.07** | 14.9 | (256,512) 61 |
+| `sqlite_lang` | 12.75 | **12.42** | 17.6 | (0,0) 72 |
+| `lobsters` | 12.85 | **12.18** | 8.9 | (128,256) 34 |
+| `daringfireball` | 12.00 | **12.12** | 9.3 | (128,640) 57 |
+| `wiby` | 7.45 | **7.21** | 5.7 | (0,256) 61 |
+| `httpbin_forms` | 6.24 | **6.44** | 5.0 | (0,256) 29 |
+| `rust` | 5.18 | **5.21** | 5.6 | (384,384) 41 |
+| `rust_book` | 4.75 | **4.75** | 7.3 | (128,128) 45 |
+| `jim_nielsen` | 4.67 | **4.66** | 5.6 | (256,128) 42 |
+| `example` | 7.77 | **7.77** | 7.0 | (384,384) 37 |
 
-Lectura de la tabla:
+«antes» es la primera medición de la sesión y «ahora» la última, ambas con el mismo
+tool y viewport. Que un sitio empeore unas centésimas **no** indica regresión: son
+contenidos con fecha (portadas, listas de posts) y en varios casos la página es hoy
+distinta a la del 2026-12-01. Los cambios de motor están medidos abajo, uno a uno.
 
-- **`cnn_lite` 98,57 %** no es un fallo de layout: Chrome pinta un diálogo de
+### Qué se corrigió en esta sesión y cuánto movió
+
+| arreglo | sitio(s) | antes → después |
+|---|---|---|
+| `document.scrollingElement` + `Element.scroll*` (el bundle de mdBook abortaba entero) | `rust_book` | errores 1 → 0, 403 → 1 caja |
+| borde y relleno propios contados una sola vez en *shrink-to-fit* (CSS 2.2 §10.3.5/§10.3.9) | `archlinux` | 26.13 → 14.25 |
+| suma de las carreras en línea para el ancho preferido + exclusión de flotantes medida desde el margen del hijo (§9.5) | `suckless` | 17.10 → 15.55 |
+| `<body background>`/`<body text>` heredados y fondo propagado a la *canvas* (HTML §15.3.3, CSS Backgrounds §2.11.2) | `spacejam` | estrellas y pie rojo visibles (29.29 → 33.10, métrica engañada) |
+| `<script>` insertados por JS se ejecutan, en `no-cors` como un `<script>` clásico (Fetch §4.1) | `adafruit`, `cnn_lite` | 6 → 6 scripts, 0 fallos; `CartModel` deja de fallar |
+| `EventTarget.prototype` completo + `newTarget` + atributos IDL de `<script>` | `adafruit` | errores de consola 2 → 1 (queda el de media) |
+| las caras de una webfont se resuelven por su propia clave, no por su nombre PostScript | `rust_blog` | 17.57 → 16.47 con el texto legible |
+| `light-dark()` resuelto con el esquema usado (CSS Color 5 §2) | `example` | 99.98 → 7.77 |
+
+### Lectura de la tabla
+
+- **`cnn_lite` 98,6 %** no es un fallo de layout: Chrome pinta un diálogo de
   consentimiento de cookies inyectado por JS que Megi no llega a montar, y ese
   panel oscuro cubre casi todo el viewport. El texto de la página coincide línea a
-  línea hasta que el panel lo tapa. Es una diferencia **funcional** (cadena de
-  scripts/cookies), no de pintado.
-- **`adafruit` 62,45 %** acumula los defectos funcionales ya registrados arriba
-  (`CartModel is not defined`, `NotSupportedError` de media) más 9 warnings: sin
-  el carrito, el layout de la ficha queda a medias.
-- Los sitios donde Megi **sí** compite en pintado puro son los de contenido
-  estático: `jim_nielsen` 4,67 %, `rust_book` 4,75 %, `rust` 5,18 %,
-  `httpbin_forms` 6,24 %, `commonmark` 7,21 %, `wiby` 7,45 %, `example` 7,77 %.
-  El resto (>12 %) mezcla métrica de texto, imágenes que no cargan y scripts.
-- `spacejam` (29,40 % con solo 32 cajas) es el caso más limpio para depurar
-  layout: página pequeña, sin JS moderno, diferencia concentrada en la mitad
-  superior.
+  línea hasta que el panel lo tapa. Es una diferencia **funcional** (la cadena de
+  cookies llega a Chrome y no a Megi), no de pintado.
+- **`adafruit` 64,7 %** acumula defectos funcionales: el carrito ya construye su
+  modelo, pero la ficha sigue sin media decodificable (`NotSupportedError`), la
+  página no termina de estabilizarse antes del presupuesto de 5 s y los anuncios
+  nunca llegan.
+- los sitios donde Megi **compite en pintado puro** son los de contenido estático:
+  `jim_nielsen` 4,66 %, `rust_book` 4,75 %, `rust` 5,21 %, `httpbin_forms` 6,44 %,
+  `wiby` 7,21 %, `example` 7,77 %. El suelo de esta métrica es el *hinting* del
+  texto: la página mínima de `example` tiene las cajas a ±1 px de Chrome y aún así
+  marca 7,77 % solo por antialiasing de glifos. Ninguna página con texto puede bajar
+  de ~5–8 % con este criterio.
+- **`archlinux` 15,2 %** y **`suckless` 15,6 %** ya tienen la columna y la barra en
+  su sitio; lo que queda es sustitución tipográfica (Chrome usa Liberation para
+  `Verdana`/`Arial`) y el ancho automático de tablas.
+- **`pjrc_store` 35,4 %** subió respecto a la primera medición porque el motor ya
+  respeta la exclusión de flotantes y esa página es un caso patológico: sus bloques
+  de texto caen *al lado* de la barra lateral de 172 px, lo que desplaza todo el
+  contenido 190 px. Es el sitio de referencia para atacar ancho automático de tablas.
+- `spacejam` (33,1 %) mezcla dos efectos: el campo de estrellas y el pie ya se
+  pintan, y la métrica castiga el detalle disperso (dos lienzos idénticos en negro
+  puntúan mejor que uno correcto).
 
-Reproducir: `python3 tools/live_parity.py --out /tmp/live-parity --json
-/tmp/live-parity/report.json --markdown /tmp/live-parity/report.md`; cada sitio
-deja `<id>-megi.png`, `<id>-chrome.png` y `<id>-side.png` (lado a lado).
+Reproducir: `python3 tools/live_parity.py --out /tmp/live-parity`; cada sitio deja
+`<id>-megi.png`, `<id>-chrome.png` y `<id>-side.png` (lado a lado) y el resumen en
+`/tmp/live-parity/parity.md`.

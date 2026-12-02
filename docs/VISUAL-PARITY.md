@@ -102,6 +102,18 @@ pixel a pixel depende de shaping bidi/CJK y del hinting.
    `body text`, `body link/vlink/alink` y `table bordercolor` también. Quedan otros
    colores de tabla antiguos.
 6. **Shaping complejo**: bidi/CJK/árabe de la página live.
+7. **Sustitución tipográfica**: Chrome resuelve `Verdana`, `Helvetica`, `Arial`…
+   con fontconfig y obtiene caras distintas por familia; Megi colapsa casi todas
+   en la misma cara de reserva. Medido a 10 pt con la misma cadena, `Verdana` mide
+   217 px en Chrome y 250 px en Megi. Es hoy la mayor fuente de diferencia en
+   `hn`, `wikipedia`, `sqlite` y `daringfireball`.
+8. **Ancho automático de tablas**: `pjrc_store` anida `<table width="100%">` con
+   `cellspacing`; el hint se respeta en un caso mínimo, pero la tabla no llena el
+   viewport y arrastra el resto del layout.
+9. **Cadena de consentimiento de cookies**: Chrome recibe `countryCode=ES` de
+   `lite.cnn.com` y su bootstrap inyecta el panel; Megi almacena 5 cookies pero
+   `document.cookie` aparece vacío en la página viva, así que el panel nunca se
+   monta (98,6 % de diferencia en `cnn_lite`).
 
 ## Por qué las instantáneas no pueden medir paridad real
 
