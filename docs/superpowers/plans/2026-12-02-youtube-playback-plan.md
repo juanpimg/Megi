@@ -157,11 +157,11 @@
 - Produces: exact `timestampOffset`, `appendWindowStart/End`, `remove(start,end)`, `abort()`, `readyState`/`sourceended` transitions.
 - Produces: `buffered` ranges merge/split identical to W3C MSE §3.
 
-- [ ] **Step 1: Write the failing tests** — append 0–2 s with `timestampOffset=10`, `remove(10.5,11)`, `buffered` = `[10,10.5]∪[11,12]`; `abort` durante updating emite `abort`+`updateend`.
-- [ ] **Step 2: Run**; expected FAIL.
-- [ ] **Step 3: Implement** the range/offset semantics in JS and store.
-- [ ] **Step 4: Run**; expected PASS.
-- [ ] **Step 5: Commit** `feat(js): complete MSE buffer semantics`.
+- [x] **Step 1: Write the failing tests** — append 0–2 s with `timestampOffset=10`, `remove(10.5,11)`, `buffered` = `[10,10.5]∪[11,12]`; `abort` durante updating emite `abort`+`updateend`.
+- [x] **Step 2: Run**; expected FAIL.
+- [x] **Step 3: Implement** the range/offset semantics in JS and store.
+- [x] **Step 4: Run**; expected PASS.
+- [x] **Step 5: Commit** `feat(js): complete MSE buffer semantics`.
 
 ### Task 7: Parser MPD + selección de representación
 

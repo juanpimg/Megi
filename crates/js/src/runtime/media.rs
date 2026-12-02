@@ -15,6 +15,7 @@ pub(crate) fn external_media_codecs() -> bool {
 }
 
 mod bridge;
+mod isobmff;
 mod mse;
 mod mse_store;
 mod ops;

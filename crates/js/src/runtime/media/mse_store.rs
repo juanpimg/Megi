@@ -92,6 +92,33 @@ impl MseMediaStore {
         self.entries.remove(&node);
     }
 
+    /// Drops buffered ranges and frames inside `[start_secs, end_secs)` (W3C MSE §3.5.4).
+    pub fn remove_range(&mut self, node: NodeId, start_secs: f64, end_secs: f64) {
+        let Some(entry) = self.entries.get_mut(&node) else {
+            return;
+        };
+        if !start_secs.is_finite() || !end_secs.is_finite() || end_secs <= start_secs {
+            return;
+        }
+        entry
+            .frames
+            .retain(|f| f.pts_secs < start_secs || f.pts_secs >= end_secs);
+        let mut next = Vec::with_capacity(entry.buffered.len());
+        for (rs, re) in entry.buffered.drain(..) {
+            if re <= start_secs || rs >= end_secs {
+                next.push((rs, re));
+            } else {
+                if rs < start_secs {
+                    next.push((rs, start_secs));
+                }
+                if re > end_secs {
+                    next.push((end_secs, re));
+                }
+            }
+        }
+        entry.buffered = next;
+    }
+
     /// Returns metadata derived from stored MSE frames/PCM for `node`.
     #[must_use]
     pub fn metadata(&self, node: NodeId) -> Option<MediaMetadata> {

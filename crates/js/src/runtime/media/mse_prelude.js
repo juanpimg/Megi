@@ -160,7 +160,9 @@
     this._mime = String(mime || '');
     this._ranges = [];
     this._appended = new Uint8Array(0);
+    this._rollbackLen = 0;
     this._decoded = null;
+    this._opSeq = 0;
     this._timescale = 1000;
     this.mode = 'segments';
     this.updating = false;
@@ -192,16 +194,22 @@
     if (this.updating) {
       throw new DOMException('SourceBuffer is already updating', 'InvalidStateError');
     }
-    if (this._mediaSource.readyState === 'ended') {
-      this._mediaSource._readyState = 'open';
+    var ms = this._mediaSource;
+    if (ms.readyState === 'ended') {
+      ms._readyState = 'open';
+      queueMicrotask(function () {
+        if (ms.readyState === 'open') fireEv(ms, 'sourceopen');
+      });
     }
     var info = global.__megi_mse_inspect_segment(data, this._timescale);
     if (info && info.timescale > 0) this._timescale = info.timescale;
+    this._rollbackLen = this._appended.byteLength;
     this._appended = concatUint8(this._appended, toUint8View(data));
     this.updating = true;
     var sb = this;
-    var ms = this._mediaSource;
+    var seq = ++this._opSeq;
     queueMicrotask(function () {
+      if (sb._opSeq !== seq || !sb.updating) return;
       fireEv(sb, 'updatestart');
       if (info && typeof info.initDuration === 'number' && !Number.isNaN(info.initDuration)) {
         if (Number.isNaN(ms._duration) || info.initDuration > ms._duration) {
@@ -253,6 +261,9 @@
   };
 
   SourceBuffer.prototype.remove = function (start, end) {
+    if (!this._mediaSource || this._mediaSource.readyState === 'closed') {
+      throw new DOMException('SourceBuffer has been removed from MediaSource', 'InvalidStateError');
+    }
     var s = Number(start);
     var e = Number(end);
     if (!Number.isFinite(s) || s < 0 || e < s) {
@@ -261,11 +272,20 @@
     if (this.updating) {
       throw new DOMException('SourceBuffer is already updating', 'InvalidStateError');
     }
+    if (this._mediaSource.readyState === 'ended') {
+      this._mediaSource._readyState = 'open';
+    }
     this.updating = true;
     var sb = this;
+    var ms = this._mediaSource;
+    var seq = ++this._opSeq;
     queueMicrotask(function () {
+      if (sb._opSeq !== seq || !sb.updating) return;
       fireEv(sb, 'updatestart');
       sb._ranges = removeRange(sb._ranges, s, e);
+      if (ms && ms._mediaElement && typeof global.__megi_mse_remove === 'function') {
+        global.__megi_mse_remove(ms._mediaElement, s, e);
+      }
       sb.updating = false;
       fireEv(sb, 'update');
       fireEv(sb, 'updateend');
@@ -273,7 +293,12 @@
   };
 
   SourceBuffer.prototype.abort = function () {
+    if (!this._mediaSource || this._mediaSource.readyState === 'closed') {
+      throw new DOMException('SourceBuffer has been removed from MediaSource', 'InvalidStateError');
+    }
+    this._opSeq++;
     if (this.updating) {
+      this._appended = this._appended.subarray(0, this._rollbackLen);
       this.updating = false;
       fireEv(this, 'abort');
       fireEv(this, 'updateend');
