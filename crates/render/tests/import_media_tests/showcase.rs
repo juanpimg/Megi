@@ -1,9 +1,9 @@
 //! The showcase fixture rendered byte-for-byte to the golden PNG.
 //!
-//! The golden was last reblessed when shrink-to-fit boxes stopped counting their
-//! own padding twice (md5 `518fbdf9e34d86cf09676bac6271caa3` →
-//! `3b2d1219d29ba8540771c70b526d2121`); the only pixels that moved are the tag
-//! chips, each 4px narrower because their horizontal padding is now applied once.
+//! The golden was last reblessed when the whitespace between table rows stopped
+//! being wrapped into an anonymous row (md5 `3b2d1219d29ba8540771c70b526d2121` →
+//! `c1a22ae427d3459aa3504f6cfb7d7d78`); everything below the spec table moved up
+//! because the stray row the table used to gain per newline is gone.
 
 use super::common::*;
 

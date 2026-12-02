@@ -40,6 +40,9 @@ pub(super) fn layout_table_advanced(
         grid_top += layout_captions(table, table_x, grid_top, available_width, measurer, pos);
     }
 
+    if std::env::var("MEGI_DBG").is_ok() {
+        eprintln!("ADV path");
+    }
     // ---- 2. Extract rows/cells so the grid algorithm can index them ------------
     let column_hints = collect_col_widths(table, available_width);
     let (mut rows, mut flat_cells, mut order) = decompose_children(table);

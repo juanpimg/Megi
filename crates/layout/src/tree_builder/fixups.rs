@@ -149,6 +149,13 @@ pub(super) fn table_fixup_children(
                 out.push(child);
             }
             _ => {
+                // CSS 2.2 §17.2.1 wraps stray table content in an anonymous row and cell,
+                // but collapsible whitespace between the rows is not content: wrapping it
+                // added an extra row per newline, which then absorbed the rowspan height
+                // distribution (pjrc.com's header put its logo in a row of its own).
+                if is_ignorable_whitespace(&child) {
+                    continue;
+                }
                 flush_cells(&mut pending_cells, &mut out, inherited_style);
                 pending_other.push(child);
             }
@@ -157,6 +164,20 @@ pub(super) fn table_fixup_children(
     flush_cells(&mut pending_cells, &mut out, inherited_style);
     flush_other_children(&mut pending_other, &mut out, inherited_style);
     out
+}
+
+/// Whether `child` is a text run that resolves to nothing once white space collapses.
+fn is_ignorable_whitespace(child: &LayoutBox) -> bool {
+    let BoxType::TextNode(text) = &child.box_type else {
+        return false;
+    };
+    let collapsing = child.style.as_ref().is_none_or(|style| {
+        !matches!(
+            style.white_space,
+            megi_css::WhiteSpace::Pre | megi_css::WhiteSpace::PreWrap
+        )
+    });
+    collapsing && text.chars().all(char::is_whitespace)
 }
 
 pub(super) fn flush_cells(
