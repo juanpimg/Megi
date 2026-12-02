@@ -112,15 +112,15 @@ pub fn on_key(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
                 return true;
             }
             'd' => {
-                s.show_toast("Marcador añadido", 0.0, 2.0);
+                s.toggle_bookmark();
                 return true;
             }
             'h' => {
-                s.show_toast("Historial: no disponible", 0.0, 2.0);
+                s.toggle_history_panel();
                 return true;
             }
             'j' => {
-                s.show_toast("Descargas: no disponible", 0.0, 2.0);
+                s.toggle_downloads_panel();
                 return true;
             }
             'r' => {

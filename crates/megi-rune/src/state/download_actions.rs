@@ -149,3 +149,44 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
+
+#[cfg(test)]
+mod action_tests {
+    use super::*;
+    use crate::state::worker::DownloadPayload;
+
+    #[test]
+    fn a_failed_transfer_reports_the_reason() {
+        let mut state = State::default();
+        state.apply_download(DownloadPayload::Failed {
+            reason: "no se pudo descargar: timeout".to_owned(),
+        });
+        assert_eq!(
+            state.downloads_error.as_deref(),
+            Some("no se pudo descargar: timeout")
+        );
+        assert!(state.downloads.entries().is_empty());
+    }
+
+    #[test]
+    fn a_ready_payload_is_written_and_listed() {
+        let dir = std::env::temp_dir().join(format!("megi-apply-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut state = State {
+            downloads_dir: dir.clone(),
+            downloads_path: dir.join("downloads.tsv"),
+            ..State::default()
+        };
+
+        state.apply_download(DownloadPayload::Ready {
+            name: "nota.txt".to_owned(),
+            bytes: b"hola".to_vec(),
+        });
+
+        assert_eq!(state.downloads.entries().len(), 1);
+        assert_eq!(state.downloads.entries()[0].name, "nota.txt");
+        assert!(state.downloads_open);
+        assert_eq!(std::fs::read(dir.join("nota.txt")).unwrap(), b"hola");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
