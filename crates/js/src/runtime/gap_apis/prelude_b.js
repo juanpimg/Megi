@@ -504,6 +504,20 @@ if (typeof window !== 'undefined' && !window.visualViewport) {
     dispatchEvent: function () { return true; },
   };
 }
+if (typeof Element !== 'undefined' && Element.prototype && typeof Element.prototype.animate !== 'function') {
+  Element.prototype.animate = function () {
+    var anim = {
+      play: function () {}, pause: function () {}, cancel: function () {}, finish: function () {},
+      reverse: function () {}, commitStyles: function () {},
+      onfinish: null, oncancel: null, finished: Promise.resolve(), ready: Promise.resolve(),
+      playState: 'finished', currentTime: 0, startTime: 0, id: '', effect: null, timeline: null,
+      playbackRate: 1, replaceState: 'active', pending: false,
+      addEventListener: function () {}, removeEventListener: function () {},
+      dispatchEvent: function () { return true; },
+    };
+    return anim;
+  };
+}
 if (typeof ResizeObserver !== 'function') {
   globalThis.ResizeObserver = class ResizeObserver {
     constructor(callback) { this._callback = callback; }
