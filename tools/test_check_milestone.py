@@ -181,19 +181,40 @@ class MilestoneCheckerTests(unittest.TestCase):
             self.assertNotEqual(result, 0)
             self.assertIn(expected, output.getvalue())
 
-    def test_match_mode_real_release_criterion_is_stable(self) -> None:
+    def test_match_mode_tracks_the_real_criterion_state(self) -> None:
+        """Match mode must agree with the published state, whatever that state is.
+
+        Pinning a specific criterion (M9's "Auditoría externa y bus factor") made this test
+        fail the moment the criterion closed, which is the tool working correctly. Walk the
+        real file instead: the first criterion recorded in `items` must verify and the first
+        pending one must report itself pending.
+        """
         repo_root = Path(__file__).resolve().parent.parent
+        with (repo_root / "docs/status/progress.toml").open("rb") as handle:
+            progress = tomllib.load(handle)
+        verified = pending = None
+        for phase in progress.get("phase", []):
+            needle = phase.get("id")
+            for text in phase.get("items", []):
+                if verified is None:
+                    verified = (needle, text)
+            for text in phase.get("pending", []):
+                if pending is None:
+                    pending = (needle, text)
+            if verified and pending:
+                break
+        self.assertIsNotNone(verified, "the roadmap must have at least one closed criterion")
+        milestone, text = verified
         with contextlib.redirect_stdout(io.StringIO()) as output:
-            result = check_milestone.check(
-                "M9", None, root=repo_root, match="Distribución multiplataforma firmada"
-            )
-        self.assertEqual(result, 0)
+            result = check_milestone.check(milestone, None, root=repo_root, match=text)
+        self.assertEqual(result, 0, f"{milestone}: {text}")
         self.assertIn("verified", output.getvalue())
+        if pending is None:
+            return
+        milestone, text = pending
         with contextlib.redirect_stdout(io.StringIO()) as output:
-            result = check_milestone.check(
-                "M9", None, root=repo_root, match="Auditoría externa y bus factor"
-            )
-        self.assertNotEqual(result, 0)
+            result = check_milestone.check(milestone, None, root=repo_root, match=text)
+        self.assertNotEqual(result, 0, f"{milestone}: {text}")
         self.assertIn("still pending", output.getvalue())
 
     def test_cli_match_flag_and_positional_mode(self) -> None:
