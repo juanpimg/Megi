@@ -3,6 +3,7 @@ use super::*;
 // DOM document bindings (split verbatim from the former monolithic document.rs).
 mod cookies;
 mod domain;
+mod mode;
 mod parse;
 mod query;
 mod walker;
@@ -10,6 +11,7 @@ mod write;
 
 pub(crate) use cookies::*;
 pub(crate) use domain::*;
+pub(crate) use mode::*;
 pub(crate) use parse::*;
 pub(crate) use query::*;
 pub(crate) use walker::*;

@@ -695,6 +695,11 @@ pub(crate) fn build_document_object(context: &mut Context) -> JsObject {
         accessor_fn(context, get)
     };
     let document_element = pick(context, document_element);
+    // CSSOM View §7.1 / §8.1: `compatMode` and the element the viewport scrolls.
+    // mdBook's `controllPosition()` reads `document.scrollingElement.scrollTop` on
+    // load, so an absent attribute took down `book-*.js` on doc.rust-lang.org/book/.
+    let compat_mode = pick(context, document_compat_mode);
+    let scrolling_element = pick(context, document_scrolling_element);
     let document_current_script = pick(context, document_current_script);
     let document_body = pick(context, document_body);
     let document_head = pick(context, document_head);
@@ -814,6 +819,20 @@ pub(crate) fn build_document_object(context: &mut Context) -> JsObject {
     init.accessor(
         js_string!("documentElement"),
         Some(document_element),
+        None,
+        Attribute::all(),
+    );
+    // CSSOM View §7.1 / §8.1: the document's compatibility mode and the element the
+    // viewport scrolls (mdBook reads `document.scrollingElement.scrollTop` on load).
+    init.accessor(
+        js_string!("compatMode"),
+        Some(compat_mode),
+        None,
+        Attribute::all(),
+    );
+    init.accessor(
+        js_string!("scrollingElement"),
+        Some(scrolling_element),
         None,
         Attribute::all(),
     );
