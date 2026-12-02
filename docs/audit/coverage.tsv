@@ -4965,9 +4965,11 @@ crates/layout/tests/typography_sticky.rs	349	test	F1	opencode-agent	2026-12-02	c
 crates/megi-rune/Cargo.toml	22	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/main.rs	49	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/start.html	84	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/megi-rune/src/state.rs	454	src	F2	lead	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/state.rs	479	src	F2	lead	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/state/bookmark_actions.rs	100	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the shell panels	
 crates/megi-rune/src/state/bookmarks.rs	198	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the shell panels	
+crates/megi-rune/src/state/download_actions.rs	151	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the downloads panel	
+crates/megi-rune/src/state/downloads.rs	226	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the downloads panel	
 crates/megi-rune/src/state/find.rs	87	src	F2	lead	2026-12-02	covered	shell find bookkeeping	
 crates/megi-rune/src/state/geometry.rs	80	src	F2	lead	2026-12-02	covered	css rect mapping	
 crates/megi-rune/src/state/history.rs	224	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring history and hit-testing	
@@ -4980,13 +4982,14 @@ crates/megi-rune/src/state/tabs.rs	382	src	F2	opencode-agent	2026-12-02	covered	
 crates/megi-rune/src/state/toast.rs	17	src	F2	lead	2026-12-02	covered	Toast show/expire lifetime	
 crates/megi-rune/src/state/urls.rs	334	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/state/viewport.rs	66	src	F2	lead	2026-12-02	covered	Page zoom: CSS viewport divided by the shell zoom factor	
-crates/megi-rune/src/state/worker.rs	465	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/state/worker.rs	493	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/stress.rs	489	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/stress/interact.rs	358	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/stress/menus.rs	249	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/megi-rune/src/view.rs	357	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/megi-rune/src/view/content.rs	482	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/megi-rune/src/view/menus.rs	229	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/view.rs	358	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/view/content.rs	487	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/view/downloads_panel.rs	100	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the downloads panel	
+crates/megi-rune/src/view/menus.rs	247	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/view/tokens.rs	179	src	F2	lead	2026-12-02	covered	Rune UI design tokens: spacing/typography/colour scale consumed by the polished shell	
 crates/net/Cargo.toml	34	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/net/data/public_suffix_list.dat	16610	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5572,14 +5575,16 @@ crates/test_harness/tests/closed_loop/tokenizer.rs	172	test	F1	opencode-agent	20
 crates/test_harness/tests/closed_loop/tree.rs	89	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/test_harness/tests/wpt_runner.rs	226	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/webview/Cargo.toml	29	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/webview/src/download.rs	92	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the downloads panel	
 crates/webview/src/favicon.rs	422	src	F2	lead	2026-12-02	covered	Tab favicon: link rel=icon / favicon.ico fetch, decode to 16x16, origin dot fallback	
 crates/webview/src/find.rs	106	src	F2	lead	2026-12-02	covered	find-in-page matching over hit regions	
 crates/webview/src/interact.rs	367	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/webview/src/interact_api.rs	376	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/webview/src/interact_form.rs	234	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/webview/src/lib.rs	371	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/webview/src/lib.rs	401	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/webview/src/mobile.rs	266	src	F2	lead	2026-12-02	covered	#integration	MobileWebView backend for Android/iOS hosts (surface, input, lifecycle)
 crates/webview/src/video_layer.rs	357	src	F2	lead	2026-12-02	covered	#YT-4/#YT-5/#AUR	read: header and module doc at the top of the file
+crates/webview/tests/download_tests.rs	47	test	F1	lead	2026-12-02	covered	#rune-shell: read while wiring the downloads panel	
 crates/webview/tests/embed.rs	59	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/webview/tests/favicon_cache_tests.rs	86	test	F1	lead	2026-12-02	covered	Favicon cache: one icon fetch per origin across reloads	
 crates/webview/tests/find_tests.rs	42	test	F1	lead	2026-12-02	covered	find-in-page contract tests	

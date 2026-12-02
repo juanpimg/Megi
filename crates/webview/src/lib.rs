@@ -14,6 +14,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod download;
 pub mod favicon;
 pub mod find;
 mod interact;
@@ -35,6 +36,7 @@ use megi_render::{
     RenderStorage, ScriptingMode, Viewport, render_url,
 };
 
+pub use download::Download;
 pub use find::FindMatch;
 pub use interact::{ClickOutcome, CursorKind, KeyOutcome};
 
@@ -265,6 +267,34 @@ impl WebView {
             &document_url,
             &options,
         ))
+    }
+
+    /// Fetches `href` so the shell can save it.
+    ///
+    /// The reference resolves against the committed page, and the transfer reuses the
+    /// page's fetch options (cookies, networking switch, referrer policy).
+    ///
+    /// # Errors
+    ///
+    /// Returns the reason when the reference is not a URL, the page has no frame, or the
+    /// transfer fails.
+    pub fn download(&self, href: &str) -> Result<Download, String> {
+        let frame = self
+            .frame
+            .as_ref()
+            .ok_or_else(|| "la página todavía no se ha pintado".to_owned())?;
+        let document_url = crate::net::Url::parse(&frame.url).map_err(|error| error.to_string())?;
+        let resolved = document_url
+            .join(href)
+            .map_err(|error| format!("no es una URL: {error}"))?;
+        let options = RenderOptions {
+            viewport: self.options.viewport,
+            no_network: self.options.no_network,
+            cookie_jar: Some(Arc::clone(&self.cookie_jar)),
+            storage: Some(Arc::clone(&self.storage)),
+            ..RenderOptions::default()
+        };
+        download::fetch(&resolved, &options)
     }
 
     /// Topmost DOM node under `(x, y)`, in CSS pixels.

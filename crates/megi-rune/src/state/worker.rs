@@ -186,7 +186,17 @@ pub(crate) enum NavTarget {
         meta: bool,
     },
     Find(String),
+    Download(String),
     Close,
+}
+
+/// Outcome of a download request.
+#[derive(Clone, Debug)]
+pub enum DownloadPayload {
+    /// The bytes and the file name to save them under.
+    Ready { name: String, bytes: Vec<u8> },
+    /// Why the transfer did not produce a file.
+    Failed { reason: String },
 }
 
 #[derive(Clone)]
@@ -215,6 +225,8 @@ pub(crate) struct NavResult {
     pub favicon: Option<(Vec<u8>, [u8; 3])>,
     /// Find-in-page hits as `(x, y, width, height)` in CSS pixels.
     pub find_matches: Vec<[f32; 4]>,
+    /// Payload of a requested download: name, bytes, or the failure reason.
+    pub download: Option<DownloadPayload>,
 }
 
 impl NavTarget {
@@ -280,6 +292,11 @@ impl NavSender {
         self.send(tab_id, NavTarget::Resize(width, height));
     }
     /// Asks the worker to search the committed document of `tab_id`.
+    /// Fetches `href` for the shell to save.
+    pub fn download(&self, tab_id: u64, href: String) {
+        self.send(tab_id, NavTarget::Download(href));
+    }
+
     pub fn find(&self, tab_id: u64, query: &str) {
         self.send(tab_id, NavTarget::Find(query.to_owned()));
     }
@@ -351,6 +368,7 @@ pub(crate) fn spawn_worker(results: Sender<NavResult>, requests: Receiver<NavReq
                     error: None,
                     favicon: None,
                     find_matches: Vec::new(),
+                    download: None,
                 };
                 let (changed, reset_scroll, error): (bool, bool, Option<String>) = match &req.target
                 {
@@ -410,6 +428,16 @@ pub(crate) fn spawn_worker(results: Sender<NavResult>, requests: Receiver<NavReq
                             .into_iter()
                             .map(|hit| [hit.rect.x, hit.rect.y, hit.rect.width, hit.rect.height])
                             .collect();
+                        (false, false, None)
+                    }
+                    NavTarget::Download(href) => {
+                        result.download = Some(match web.download(href) {
+                            Ok(saved) => DownloadPayload::Ready {
+                                name: saved.name,
+                                bytes: saved.bytes,
+                            },
+                            Err(reason) => DownloadPayload::Failed { reason },
+                        });
                         (false, false, None)
                     }
                     NavTarget::Close => (false, false, None),

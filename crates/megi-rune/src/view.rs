@@ -1,6 +1,7 @@
 //! Minimal browser shell view: toolbar + responsive tabs + rendered page + overlays.
 
 mod content;
+mod downloads_panel;
 mod menus;
 pub(crate) mod tokens;
 

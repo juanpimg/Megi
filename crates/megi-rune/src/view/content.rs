@@ -4,7 +4,7 @@ use megi_webview::CursorKind;
 use rune::tok::type_;
 use rune::{Color, El, col, el, row, text, text_input};
 
-use super::{tokens::*, truncate_chars};
+use super::{downloads_panel, tokens::*, truncate_chars};
 use crate::state::State;
 
 fn error_banner(message: &str) -> El {
@@ -282,6 +282,11 @@ pub(super) fn content_pane(s: &State) -> El {
             );
         }
         page = page.child(list);
+    }
+
+    // Downloads panel (plan 2.3): the files the shell has written, newest first.
+    if s.downloads_open {
+        page = page.child(downloads_panel::panel(s));
     }
 
     // Loading indicator (plan 1.6): a 2px bar across the top of the page while the

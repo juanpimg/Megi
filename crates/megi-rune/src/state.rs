@@ -2,6 +2,8 @@
 
 mod bookmark_actions;
 mod bookmarks;
+mod download_actions;
+mod downloads;
 mod find;
 mod geometry;
 mod history;
@@ -27,6 +29,7 @@ use tabs::initial_tab;
 use urls::{display_url, normalize_url, title_from_url};
 use worker::{FrameParts, NavRequest, NavResult, spawn_worker, start_url};
 
+pub use downloads::Downloads;
 pub use input::on_key;
 pub use tabs::{CONTEXT_MENU_H, CONTEXT_MENU_W, MAX_TABS, MENU_4_H, Tab};
 pub use urls::{UrlSecurity, resolve_href, url_security};
@@ -81,6 +84,15 @@ pub struct State {
     pub(crate) bookmarks_path: std::path::PathBuf,
     /// Whether the bookmarks panel is open.
     pub bookmarks_open: bool,
+    /// Saved downloads, newest first.
+    pub downloads: Downloads,
+    pub(crate) downloads_path: std::path::PathBuf,
+    /// Directory a download is written to.
+    pub(crate) downloads_dir: std::path::PathBuf,
+    /// Whether the downloads panel is showing.
+    pub downloads_open: bool,
+    /// Last failure, shown in the panel.
+    pub downloads_error: Option<String>,
     /// Hits of the current query as `(x, y, width, height)` in CSS pixels.
     pub find_matches: Vec<[f32; 4]>,
     /// Index of the hit the shell treats as current.
@@ -134,13 +146,20 @@ impl Default for State {
             history_edit: rune::TextEdit::default(),
             bookmarks_path: std::path::PathBuf::new(),
             bookmarks_open: false,
+            downloads: Downloads::default(),
+            downloads_path: std::path::PathBuf::new(),
+            downloads_dir: Downloads::default_dir(),
+            downloads_open: false,
+            downloads_error: None,
             find_matches: Vec::new(),
             find_active: 0,
             zoom: 1.0,
             motion: prefs::motion(),
         };
+        state.downloads_path = Downloads::default_path();
         state.load_bookmarks();
         state.load_history();
+        state.load_downloads();
         state
     }
 }
@@ -358,6 +377,7 @@ impl State {
     pub fn poll_navigation(&mut self) -> bool {
         let mut changed = false;
         let mut find_hits: Option<Vec<[f32; 4]>> = None;
+        let mut download: Option<worker::DownloadPayload> = None;
         let mut visited: Option<(String, String)> = None;
         let typing = self.url_edit_focused;
         while let Ok(result) = self.results.try_recv() {
@@ -405,10 +425,15 @@ impl State {
             }
             tab.loading = false;
             find_hits = Some(result.find_matches);
+            download = result.download;
             changed = true;
         }
         if let Some(hits) = find_hits {
             self.apply_find_hits(hits);
+        }
+        if let Some(payload) = download {
+            self.apply_download(payload);
+            changed = true;
         }
         if let Some((url, title)) = visited {
             self.record_visit(&url, &title, unix_seconds());
