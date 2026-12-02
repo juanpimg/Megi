@@ -1,9 +1,36 @@
 //! Shared popup menu shell and items for link, tab, and app menus.
 
-use rune::{Color, El, Transition, col, el, oklcha, text};
+use rune::{Color, El, Transition, col, el, oklcha, row, text};
 
+use super::icon;
 use super::tokens::*;
 use crate::state::{CONTEXT_MENU_H, CONTEXT_MENU_W, MENU_4_H, State};
+
+/// A 14 px glyph for the menu row, or `None` for an entry without one.
+fn menu_icon(key: &str) -> Option<&'static str> {
+    Some(match key {
+        "ctx-new-tab" | "am-new-tab" => "M12 5 V19 M5 12 H19",
+        "ctx-copy" => "M8 8 H18 V20 H8 Z M6 16 H4 V4 H14 V6",
+        "tctx-duplicate" => "M8 4 H20 V16 H8 Z M4 8 V20 H16",
+        "tctx-close" | "am-close-tab" => "M7 7 L17 17 M17 7 L7 17",
+        "tctx-close-others" | "tctx-close-right" => "M5 7 L15 17 M15 7 L5 17 M18 5 V19",
+        "am-reopen" => "M4 12 A8 8 0 1 0 7 6 M4 4 V10 H10",
+        "am-history" => "M12 7 V12 L15 14 M4 12 A8 8 0 1 0 6 6 M4 4 V10 H10",
+        "am-bookmarks" => {
+            "M12 4 L14.5 9.5 L20.5 10.2 L16 14.3 L17.3 20.2 L12 17.2 L6.7 20.2 L8 14.3 L3.5 10.2 L9.5 9.5 Z"
+        }
+        "am-settings" => "M4 7 H20 M4 12 H20 M4 17 H20",
+        "am-downloads" | "am-download-page" => "M12 4 V15 M7 10 L12 15 L17 10 M5 19 H19",
+        "am-devtools" => "M9 8 L5 12 L9 16 M15 8 L19 12 L15 16",
+        "am-help" => "M9.5 9 A2.5 2.5 0 1 1 12.5 11.5 C11.5 12.5 12 13 12 14 M12 18 V18.5",
+        "am-share" => "M12 16 V4 M8 8 L12 4 L16 8 M5 14 V20 H19 V14",
+        "am-find" => "M10 4 A6 6 0 1 0 10 16 A6 6 0 0 0 10 4 M15 15 L20 20",
+        "am-zoom-in" => "M10 4 A6 6 0 1 0 10 16 A6 6 0 0 0 10 4 M15 15 L20 20 M7 10 H13 M10 7 V13",
+        "am-zoom-out" => "M10 4 A6 6 0 1 0 10 16 A6 6 0 0 0 10 4 M15 15 L20 20 M7 10 H13",
+        "am-zoom-reset" => "M10 4 A6 6 0 1 0 10 16 A6 6 0 0 0 10 4 M15 15 L20 20 M7 10 H13",
+        _ => return None,
+    })
+}
 
 fn menu_item<F: Fn(&mut State, f64) + 'static>(
     label: &'static str,
@@ -22,7 +49,17 @@ fn menu_item<F: Fn(&mut State, f64) + 'static>(
         .press_scale(0.98)
         .motion(crate::state::prefs::motion())
         .on_press_tx(move |st: &mut State, tx: &mut rune::Tx| action(st, tx.clock()))
-        .child(text(label).font(TEXT_MENU).color(Color::WHITE))
+        .child(
+            row()
+                .w_full()
+                .items_center()
+                .gap(8.0)
+                .child(match menu_icon(key) {
+                    Some(path) => icon(path, 14.0, muted()),
+                    None => el().size(14.0, 14.0),
+                })
+                .child(text(label).font(TEXT_MENU).color(Color::WHITE)),
+        )
 }
 
 fn menu_shell(

@@ -35,7 +35,7 @@ fn icon(path: &'static str, size: f32, color: Color) -> El {
     let shape = Shape::new()
         .stroke_svg(path, 2.0, rune::LineCap::Round, color)
         .view_box(24.0, 24.0);
-    el().size(size, size).shape(shape)
+    el().size(size, size).pixel_snap(true).shape(shape)
 }
 
 /// The close cross, drawn rather than typed: a text glyph renders at a different weight and
@@ -227,7 +227,11 @@ fn bookmarks_bar(s: &State) -> El {
                 .py(3.0)
                 .hover_fill(hover())
                 .on_press(move |st: &mut State| st.navigate(&url))
-                .child(text(truncate_chars(&bm.title, 18)).font(type_::LABEL).color(muted())),
+                .child(
+                    text(truncate_chars(&bm.title, 18))
+                        .font(type_::LABEL)
+                        .color(muted()),
+                ),
         );
     }
     bar

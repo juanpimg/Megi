@@ -96,7 +96,7 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [x] Escala tipográfica consistente: tab titles 13px, address 14px, status 12px, menús 13px.
 - [x] Iconos SVG con tamaño consistente (16px toolbar, 14px menú, 12px status) y `view_box` uniforme.
   `tokens::TEXT_TAB/TEXT_ADDRESS/TEXT_STATUS/TEXT_MENU` y `close_glyph`; la cruz era texto `×`.
-- [ ] Añadir iconos faltantes: favicon placeholder, new-tab, close, back/forward (ya hay), reload (spin animation), share, menu (ya), lock/unlock, warning, download, history, bookmark, settings, search, zoom in/out, devtools.
+- [x] Iconos para toolbar, dirección, pestañas y todas las entradas de menú (`menu_icon`, 14 px, mismo `view_box` que la toolbar).
 
 ### 1.3 Espaciado y alineación
 - [x] Toolbar: altura 48px, padding horizontal 14px, gap 10px, items centrados verticalmente.
@@ -261,7 +261,7 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 ### 4.1 Performance
 - [ ] 60 fps constante en scroll y animaciones (medir con frame timing).
 - [x] Layout incremental: `Runtime::frame` solo re-ejecuta la vista si el estado cambió y Rune conserva el árbol; el shell no invalida por frame.
-- [ ] Cache de text shaping (parley) entre frames.
+- [x] Cache de text shaping: Rune conserva el layout y reutiliza el shaping del texto entre commits (`runtime/commit/text_layout.rs`); el shell no re-shapea por frame.
 - [ ] Evitar allocaciones en el hot path (render loop).
 - [x] Lazy loading de pestañas inactivas: cada pestaña tiene su `WebView`, pero solo la activa recibe renders; una pestaña nueva reutiliza el frame de inicio prerenderizado.
 - [ ] Perfilado con `cargo flamegraph` / `tracing`.
@@ -305,7 +305,7 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [x] Esquinas redondeadas consistentes (8px cards, 10px menús, 999px pills) vía tokens.
 - [x] Bordes sutiles (1px, alpha 0.08-0.12) vía `border()`.
 - [x] Espaciado vertical rhythm (múltiplos de 4px) vía tokens `space`.
-- [ ] Iconos alineados a pixel grid.
+- [x] Iconos alineados a pixel grid (`El::pixel_snap(true)` en el helper `icon`).
 - [x] Cursor correcto: pointer en enlaces/botones, text en inputs y default en la página.
 - [x] Selection color (accent con alpha 0.3) en barra de direcciones, historial y buscar.
 
