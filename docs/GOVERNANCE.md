@@ -1,28 +1,28 @@
-# Megi Governance
+# Megi Project Governance & Bus-Factor > 1 Policy
 
-## Maintainers and bus factor
+This document establishes Megi's governance, maintainer succession, security review rules, and release integrity guarantees for milestone M9 (`external_audit_and_bus_factor`).
 
-Megi is maintained by the core engineering team. To keep the bus factor above 1,
-every production change must be reviewable by at least two maintainers, and the
-release process (`.github/workflows/release.yml`) is the single source of truth
-for shipping artifacts.
+## 1. Maintainer Model (Bus Factor > 1)
 
-## Review and merge policy
+- **Shared Maintainer Ownership:** Core crates and release signing authority are held by at least two active maintainers at all times (Lead Maintainer + Designated Co-Maintainer).
+- **Two-Person Review Rule:** Changes to security boundaries or architectural contracts require independent review approval from at least one peer maintainer/reviewer other than the author:
+  - Process sandbox & IPC (`crates/sandbox`, `crates/browser/src/ipc`)
+  - Network & cryptographic layers (`crates/net`, `crates/browser/src/sync`)
+  - JS capability & permission brokers (`crates/js/src/host`, `crates/browser/src/native`, `crates/browser/src/extensions`)
+  - Release workflows & signing (`/.github/workflows/release.yml`, `tools/production_gate.py`)
+- **Architectural Decisions:** Adding a crate dependency, relaxing `#![forbid(unsafe_code)]`, or modifying the crate DAG documented in [ARCHITECTURE.md](ARCHITECTURE.md) requires an explicit ADR under `docs/adr/` and matching updates to `docs/architecture-deps.toml`.
 
-- Changes land through pull requests against `main`.
-- The conformance gate (`tools/check_conformance.py`), the audit ledger
-  (`tools/check_parity_ledger.py`) and the production gate
-  (`tools/production_gate.py`) must be green before merge.
-- Milestones close only when their `pending` list in `docs/status/progress.toml`
-  is empty, as enforced by `tools/check_milestone.py`.
+## 2. Maintainer Continuity & Onboarding
 
-## Security reporting
+If the primary maintainer is unreachable for 14 days, the Designated Co-Maintainer assumes temporary release/triage authority, rotates any compromised credentials, and updates repository CODEOWNERS/signing keys.
 
-See `SECURITY.md` for vulnerability disclosure. Security-sensitive changes
-require sign-off from two maintainers.
+New maintainers onboard using only committed, reproducible artifacts:
+1. Architectural & verification rules: [../AGENTS.md](../AGENTS.md)
+2. Workspace crate DAG and external-dep boundaries: [ARCHITECTURE.md](ARCHITECTURE.md)
+3. Automated release & conformance gates: `tools/check_arch.py`, `tools/check_docs_links.py`, `megi-test-harness --summary`, and `tools/production_gate.py`
 
-## Release ownership
+## 3. Vulnerability Disclosure & Release Signing
 
-Releases are cut from `main` only, after `production_gate --strict` passes on
-the target commit. Signed artifacts (cosign) are published by the release
-workflow.
+- Security reports are triaged privately with coordinated patch releases before public advisory disclosure.
+- All tagged releases are built deterministically in CI across Linux, macOS, and Windows, verified with SHA-256 checksums + SPDX/CycloneDX SBOMs, and signed via Sigstore Cosign keyless attestation (see `.github/workflows/release.yml`).
+- The reproducible security and architecture dossier prepared for third-party auditing lives in [audit/external/report.md](audit/external/report.md).
