@@ -10,6 +10,21 @@ use super::{
 use crate::state::State;
 
 fn error_banner(message: &str) -> El {
+    let lower = message.to_lowercase();
+    let is_network = lower.contains("network")
+        || lower.contains("connection")
+        || lower.contains("timeout")
+        || lower.contains("dns")
+        || lower.contains("offline")
+        || lower.contains("refused")
+        || lower.contains("unreachable")
+        || lower.contains("resolve");
+    let icon_glyph = if is_network { "⚡" } else { "⚠" };
+    let display_msg = if is_network {
+        format!("Sin conexión: {}", truncate_chars(message, 80))
+    } else {
+        truncate_chars(message, 120)
+    };
     row()
         .key("error-banner")
         .role("alert")
@@ -20,9 +35,9 @@ fn error_banner(message: &str) -> El {
         .gap(10.0)
         .items_center()
         .fill(error_bg())
-        .child(text("⚠").font(type_::LABEL).color(Color::WHITE))
+        .child(text(icon_glyph).font(type_::LABEL).color(Color::WHITE))
         .child(
-            text(truncate_chars(message, 120))
+            text(display_msg)
                 .font(type_::LABEL)
                 .color(Color::WHITE)
                 .grow(1.0),
@@ -248,6 +263,18 @@ pub(super) fn content_pane(s: &State) -> El {
                 .pin(Some(0.0), Some(0.0), Some(0.0), None)
                 .h(LOADING_BAR_H)
                 .fill(accent()),
+        );
+    }
+
+    // Loading placeholder (plan 1.6): centered "Cargando..." text while the page renders,
+    // so an empty viewport never looks like a broken page.
+    if s.tab().loading {
+        page = page.child(
+            el().key("loading-placeholder")
+                .w_full()
+                .h_full()
+                .center()
+                .child(text("Cargando…").font(type_::LABEL).color(muted())),
         );
     }
 
