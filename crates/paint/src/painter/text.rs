@@ -209,7 +209,7 @@ pub(super) fn paint_text_run(
     // transform instead of staying upright inside the rotated AABB (#1931-adjacent).
     let transform = layout_box.style.as_ref().and_then(|s| s.transform);
     let eps = 1e-3;
-    let pure_rotate_90 = transform.map_or(false, |t| {
+    let pure_rotate_90 = transform.is_some_and(|t| {
         (t.a.abs() < eps
             && (t.b - 1.0).abs() < eps
             && (t.c + 1.0).abs() < eps
@@ -223,7 +223,7 @@ pub(super) fn paint_text_run(
                 && t.e.abs() < eps
                 && t.f.abs() < eps)
     });
-    let pure_rotate_180 = transform.map_or(false, |t| {
+    let pure_rotate_180 = transform.is_some_and(|t| {
         (t.a + 1.0).abs() < eps
             && t.b.abs() < eps
             && t.c.abs() < eps

@@ -222,7 +222,7 @@ pub(super) fn paint_stacking_context(
         });
     }
 
-    if let Some(_) = transform_matrix {
+    if transform_matrix.is_some() {
         list.push(DisplayItem::PopTransform);
     }
 

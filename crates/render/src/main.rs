@@ -261,10 +261,10 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Args, CliError> {
                 })?;
                 color_scheme = match value.as_str() {
                     "light" | "dark" => value,
-                    other => {
-                        return Err(CliError::Usage(format!(
-                            "unknown --color-scheme value (use light|dark)"
-                        )));
+                    _ => {
+                        return Err(CliError::Usage(
+                            "unknown --color-scheme value (use light|dark)".to_owned(),
+                        ));
                     }
                 };
             }

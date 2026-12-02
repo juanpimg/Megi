@@ -275,7 +275,6 @@ fn presentational_bgcolor_is_applied_below_author_and_above_ua() {
 /// WHATWG HTML §15.3.3 «the body element»: `background` is a presentational hint mapped to
 /// `background-image`. Pages that predate CSS carry their whole decoration in it
 /// (spacejam.com/1996 paints its starfield with `<body background="img/bg_stars.gif">`).
-#[test]
 /// CSS Display 3 §2.7: `inline-flex` is an atomic inline-level box, so it must find
 /// a box type the inline formatting context can treat as one item. Megi keeps the
 /// `display` enum small and carries the flex flavour in `is_inline_flex`, exactly like
@@ -305,6 +304,7 @@ fn inline_flex_computes_as_an_atomic_inline_box() {
     assert!(styles[&span].is_inline_grid);
 }
 
+#[test]
 fn presentational_background_on_body_sets_the_background_image() {
     let mut doc = Document::new();
     let root = doc.root();
