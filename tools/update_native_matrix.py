@@ -119,7 +119,17 @@ def current_os() -> str:
 
 
 def _has_test(suite_text: str, test_name: str) -> bool:
-    return bool(re.search(rf"\bfn\s+{re.escape(test_name)}\s*\(", suite_text))
+    """Whether `suite_text` really defines `test_name`.
+
+    Line comments are stripped first: a commented-out or `#[ignore]`-adjacent mention of
+    the name must not count as evidence, or the matrix would claim a scenario that no
+    test run can prove.
+    """
+    live = "\n".join(
+        line.split("//", 1)[0] if not line.lstrip().startswith("///") else ""
+        for line in suite_text.splitlines()
+    )
+    return bool(re.search(rf"\bfn\s+{re.escape(test_name)}\s*\(", live))
 
 
 def measure_matrix(root: Path = ROOT) -> list[dict[str, object]]:

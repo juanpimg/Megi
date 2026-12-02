@@ -247,11 +247,12 @@ class ProgressEvidenceCountTests(unittest.TestCase):
         self.assertEqual(progress_stats.milestone_counts([phase]), (0, 1))
 
     def test_published_progress_numbers_are_unchanged(self) -> None:
-        # 52 criteria closed after M6#6 free-codec audio/video decoding and runtime.
+        # 53 criteria closed: 52 after M6#6 free-codec audio/video decoding and runtime,
+        # plus M9#4 once ff427357 published the zero-allowlist WPT/Test262 reports.
         root = Path(__file__).resolve().parent.parent
         with (root / "docs/status/progress.toml").open("rb") as handle:
             phases = tomllib.load(handle).get("phase", [])
-        self.assertEqual(progress_stats.overall_counts(phases), (52, 64))
+        self.assertEqual(progress_stats.overall_counts(phases), (53, 64))
         self.assertEqual(progress_stats.milestone_counts(phases), (8, 13))
 
 

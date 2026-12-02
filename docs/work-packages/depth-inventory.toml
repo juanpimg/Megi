@@ -104,17 +104,6 @@ acceptance = "implementar el gap «Mobile publicado en Android e iOS» con códi
 
 [[entry]]
 id = "m11-01"
-gap = "Selectores de archivo y gestores de credenciales por SO"
-spec = "spec v2 §4.1 / progress.toml M11"
-verify_cmd = "python3 tools/check_milestone.py M11 --match 'Selectores de archivo y gestores de credenciales por SO'"
-metric = "depth_closed"
-milestone = "M11"
-impact = 3
-frequency = 3
-acceptance = "implementar el gap «Selectores de archivo y gestores de credenciales por SO» con código y test de regresión, y verificar con un gate real en CI (no solo mover el criterio a items)"
-
-[[entry]]
-id = "m11-02"
 gap = "Notificaciones y permisos por SO con matriz `enforced`"
 spec = "spec v2 §4.1 / progress.toml M11"
 verify_cmd = "python3 tools/check_milestone.py M11 --match 'Notificaciones y permisos por SO con matriz `enforced`'"
@@ -125,7 +114,7 @@ frequency = 3
 acceptance = "implementar el gap «Notificaciones y permisos por SO con matriz `enforced`» con código y test de regresión, y verificar con un gate real en CI (no solo mover el criterio a items)"
 
 [[entry]]
-id = "m11-03"
+id = "m11-02"
 gap = "Deep links e impresión nativa"
 spec = "spec v2 §4.1 / progress.toml M11"
 verify_cmd = "python3 tools/check_milestone.py M11 --match 'Deep links e impresión nativa'"
