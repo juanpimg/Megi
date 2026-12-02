@@ -360,5 +360,16 @@
     defineHandlerProperty(XMLHttpRequestUpload.prototype, XHR_HANDLER_TYPES[_i]);
   }
 
+  // Web IDL: XMLHttpRequestEventTarget is the interface that XMLHttpRequest and
+  // XMLHttpRequestUpload extend. Expose it as an alias of EventTarget so bundles
+  // that feature-detect or subclass it (`x instanceof XMLHttpRequestEventTarget`,
+  // `class X extends XMLHttpRequestEventTarget`) keep running (#phoronix).
+  if (typeof EventTarget === "function") {
+    globalObj.XMLHttpRequestEventTarget = EventTarget;
+    if (EventTarget.prototype) {
+      try { Object.setPrototypeOf(XMLHttpRequest.prototype, EventTarget.prototype); } catch (e) {}
+      try { Object.setPrototypeOf(XMLHttpRequestUpload.prototype, EventTarget.prototype); } catch (e) {}
+    }
+  }
   globalObj.XMLHttpRequest = XMLHttpRequest;
 })();
