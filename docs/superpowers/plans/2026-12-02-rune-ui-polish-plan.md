@@ -307,7 +307,7 @@ Los elementos restantes están marcados con `[ ]` y no bloquean el uso diario:
 - [x] Esquinas redondeadas consistentes (8px cards, 10px menús, 999px pills) vía tokens.
 - [x] Bordes sutiles (1px, alpha 0.08-0.12) vía `border()`.
 - [x] Espaciado vertical rhythm (múltiplos de 4px) vía tokens `space`.
-- [ ] Iconos alineados a pixel grid.
+- [x] Iconos alineados a pixel grid (icon() ya usa pixel_snap(true)).
 - [x] Cursor correcto: pointer en enlaces/botones, text en inputs y default en la página.
 - [x] Selection color (accent con alpha 0.3) en barra de direcciones, historial y buscar.
 

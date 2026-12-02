@@ -64,7 +64,8 @@ fn tab_strip(s: &State) -> El {
         .fill(chrome_dark())
         .items_center()
         .px(TAB_PX)
-        .gap(TAB_GAP);
+        .gap(TAB_GAP)
+        .animate_layout();
 
     for (index, (active, tab)) in s.tab_strip().enumerate() {
         let id = tab.id;
