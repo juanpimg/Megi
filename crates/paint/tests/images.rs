@@ -288,3 +288,19 @@ fn test_missing_image_placeholder_paints_alt_text() {
     let pixmap = render(&display_list);
     assert_eq!(pixmap.pixel(20, 10), IMAGE_PLACEHOLDER);
 }
+
+#[test]
+fn test_missing_image_placeholder_draws_an_icon() {
+    let (document, ids) = node_ids(1);
+    let root = tree_with_image(&document, ids[0], Rect::new(0.0, 0.0, 40.0, 30.0));
+    let empty = ImageStore::new();
+    let display_list = build_display_list_with_images(&root, VIEWPORT, &empty);
+
+    let icon_color = Color::new(0x77, 0x77, 0x77, 255);
+    assert!(display_list.iter().any(|item| matches!(
+        item,
+        DisplayItem::SolidColor { color, .. } if *color == icon_color
+    )));
+    let pixmap = render(&display_list);
+    assert_eq!(pixmap.pixel(20, 15), IMAGE_PLACEHOLDER);
+}

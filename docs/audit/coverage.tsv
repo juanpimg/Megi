@@ -2173,7 +2173,7 @@ crates/paint/src/painter/effects.rs	215	src	F2	opencode-agent	2026-12-02	covered
 crates/paint/src/painter/forms.rs	129	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/paint/src/painter/forms/input.rs	105	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/paint/src/painter/hit_regions.rs	60	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
-crates/paint/src/painter/images.rs	264	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
+crates/paint/src/painter/images.rs	290	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/paint/src/painter/inline.rs	375	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/paint/src/painter/masks.rs	154	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/paint/src/painter/parallel.rs	123	src	F2	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
@@ -2206,7 +2206,7 @@ crates/paint/tests/gradients/common.rs	116	test	F1	opencode-agent	2026-12-02	cov
 crates/paint/tests/gradients/conic.rs	244	test	F1	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/paint/tests/gradients/main.rs	7	test	F1	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/paint/tests/hit_testing.rs	355	test	F1	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
-crates/paint/tests/images.rs	290	test	F1	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
+crates/paint/tests/images.rs	306	test	F1	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/paint/tests/img_dimension_hints.rs	34	test	F1	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/paint/tests/offscreen_budget.rs	204	test	F1	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/paint/tests/parallel_paint_tests.rs	121	test	F1	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed

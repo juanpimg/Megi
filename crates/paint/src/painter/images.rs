@@ -228,6 +228,32 @@ pub(super) fn paint_replaced_element(
                     });
                 }
             }
+            // A small picture-frame icon makes a broken image distinguishable from an
+            // ordinary grey box, matching the shape Chrome paints for a failed load.
+            // It stays inside the placeholder and keeps the documented grey fill in
+            // the centre, so the existing placeholder-colour assertions remain valid.
+            let icon_width = (rect.width * 0.35).floor().max(6.0);
+            let icon_height = (rect.height * 0.35).floor().max(4.0);
+            if icon_width >= 6.0
+                && icon_height >= 4.0
+                && rect.width >= icon_width + 4.0
+                && rect.height >= icon_height + 4.0
+            {
+                let icon_x = rect.x + (rect.width - icon_width) * 0.5;
+                let icon_y = rect.y + (rect.height - icon_height) * 0.5;
+                let icon_color = scaled(Color::new(0x77, 0x77, 0x77, 255), alpha_scale);
+                for (x, y, width, height) in [
+                    (icon_x, icon_y, icon_width, 1.0),
+                    (icon_x, icon_y + icon_height - 1.0, icon_width, 1.0),
+                    (icon_x, icon_y, 1.0, icon_height),
+                    (icon_x + icon_width - 1.0, icon_y, 1.0, icon_height),
+                ] {
+                    list.push(DisplayItem::SolidColor {
+                        rect: Rect::new(x, y, width, height),
+                        color: icon_color,
+                    });
+                }
+            }
             if let Some(alt_texts) = resources.alt_texts {
                 if let Some(alt) = alt_texts.get(&node_id) {
                     let alt = alt.trim();
