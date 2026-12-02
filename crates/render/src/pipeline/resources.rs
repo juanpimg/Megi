@@ -153,7 +153,8 @@ pub(crate) fn run_resource_stage<'a>(
     let styles_time = styles_start.elapsed();
 
     let fonts_start = Instant::now();
-    let loaded_webfonts = webfonts::load_webfonts_with_system_fonts(
+    let loaded_webfonts = webfonts::load_webfonts_for_document(
+        &document,
         &font_faces,
         &mut loader,
         options.no_network,
@@ -173,6 +174,7 @@ pub(crate) fn run_resource_stage<'a>(
         database: font_database,
         loaded: fonts_loaded,
         failed: fonts_failed,
+        skipped: fonts_skipped,
         bytes: font_bytes,
     } = loaded_webfonts;
     let measurer = megi_layout::FontTextMeasurer::from_database(font_database);
@@ -350,6 +352,7 @@ pub(crate) fn run_resource_stage<'a>(
             images_time,
             backgrounds_time,
             fonts_loaded,
+            fonts_skipped,
             fonts_failed,
             font_bytes,
             measurer,

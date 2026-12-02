@@ -200,6 +200,7 @@ pub(crate) fn render_svg_document(
             inline_svgs: 0,
             inline_svgs_capped: 0,
             fonts_loaded: 0,
+            fonts_skipped: 0,
             fonts_failed: 0,
             font_bytes: 0,
             scripts_executed: 0,

@@ -136,6 +136,7 @@ webfont-fallback.html
 webfont-multisource.html
 webfont-remote.html
 webfont-starvation.html
+webfont-unicode-range.html
 webfont.html
 webgl_triangle.html
 webp.html

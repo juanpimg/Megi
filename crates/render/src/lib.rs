@@ -239,7 +239,8 @@ pub mod scripts;
 mod shadow_dom;
 pub mod stylesheets;
 mod svg_assets;
-pub mod webfonts;
+mod font_subsets;
+mod webfonts;
 mod webfonts_fetch;
 #[cfg(feature = "js")]
 pub mod ws_bridge;

@@ -80,6 +80,8 @@ pub struct LoadedWebFonts {
     pub database: FontDatabase,
     /// Faces registered under their CSS family.
     pub loaded: usize,
+    /// Faces dropped before fetching because their `unicode-range` cannot match the text.
+    pub skipped: usize,
     /// Faces skipped/failed (network, caps, decode, invalid data).
     pub failed: usize,
     /// Encoded bytes of the successfully loaded fonts.
@@ -148,6 +150,58 @@ pub fn load_webfonts_with_system_fonts(
     system_fonts: bool,
     warnings: &mut Vec<String>,
 ) -> LoadedWebFonts {
+    load_webfonts_for_text(
+        faces,
+        loader,
+        no_network,
+        limits,
+        csp,
+        system_fonts,
+        None,
+        warnings,
+    )
+}
+
+/// Like [`load_webfonts_with_system_fonts`] but skips faces whose `unicode-range` cannot
+/// match `text` (CSS Fonts 4 §4.5).
+///
+/// Google-Fonts-style sheets declare one subset per script for every weight, so a Latin page
+/// used to download Cyrillic, Greek and Vietnamese glyf tables it could never draw with.
+#[allow(clippy::too_many_arguments)]
+pub fn load_webfonts_for_document(
+    document: &megi_core::Document,
+    faces: &[LocatedFontFace],
+    loader: &mut ResourceLoader,
+    no_network: bool,
+    limits: WebFontLimits,
+    csp: Option<(&megi_net::csp::ContentSecurityPolicy, &Url)>,
+    system_fonts: bool,
+    warnings: &mut Vec<String>,
+) -> LoadedWebFonts {
+    let used = super::font_subsets::used_codepoint_ranges(document);
+    load_webfonts_for_text(
+        faces,
+        loader,
+        no_network,
+        limits,
+        csp,
+        system_fonts,
+        Some(&used),
+        warnings,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn load_webfonts_for_text(
+    faces: &[LocatedFontFace],
+    loader: &mut ResourceLoader,
+    no_network: bool,
+    limits: WebFontLimits,
+    csp: Option<(&megi_net::csp::ContentSecurityPolicy, &Url)>,
+    system_fonts: bool,
+    used: Option<&[(u32, u32)]>,
+    warnings: &mut Vec<String>,
+) -> LoadedWebFonts {
     let mut database = if system_fonts {
         FontDatabase::new_with_bundled_and_system_fonts()
     } else {
@@ -163,7 +217,18 @@ pub fn load_webfonts_with_system_fonts(
     let mut bytes = 0usize;
     let mut attempts = 0usize;
 
+    let mut skipped = 0usize;
     'faces: for (index, (_, face)) in faces.iter().enumerate() {
+        if let Some(used) = used
+            && !used.is_empty()
+            && !face.unicode_ranges.is_empty()
+            && !super::font_subsets::ranges_intersect(&face.unicode_ranges, used)
+        {
+            // CSS Fonts 4 §4.5: the face cannot supply an in-range glyph, so the browser
+            // never downloads it. Not a failure, so it is counted apart.
+            skipped += 1;
+            continue;
+        }
         if attempts >= limits.max_web_fonts {
             let remaining = faces.len() - index;
             failed += remaining;
@@ -251,6 +316,7 @@ pub fn load_webfonts_with_system_fonts(
         database,
         loaded,
         failed,
+        skipped,
         bytes,
     }
 }

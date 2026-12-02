@@ -120,6 +120,8 @@ pub struct RenderStats {
     pub inline_svgs_capped: usize,
     /// Web fonts successfully fetched, decoded and registered.
     pub fonts_loaded: usize,
+    /// `@font-face` subsets filtered out because the page has no text in their range.
+    pub fonts_skipped: usize,
     /// Web fonts skipped or failed (network, caps, decode, registration).
     pub fonts_failed: usize,
     /// Encoded bytes of the loaded web fonts.

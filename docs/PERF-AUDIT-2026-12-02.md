@@ -82,17 +82,42 @@ trace:   109373 B      46 ms classic …/webcomponents-all-noPatch.js
 Los otros 41 scripts suman menos de 200 ms. No hay nada que optimizar en el motor: el
 coste es proporcional a los bytes que se le entregan.
 
-**Decisión medida, no estética:** `DEFAULT_MAX_SCRIPT_BYTES` baja de 16 MiB a 4 MiB
+**Decisión medida, no estética:** `DEFAULT_MAX_SCRIPT_BYTES` baja de 16 MiB a 2 MiB
 (`crates/render/src/scripts/types.rs`). Un script que no cabe en 4 MiB cuesta más de
 ~7 s de reloj antes del primer pintado; saltarlo deja el resto de la página viva.
 Medido:
 
 | Límite por script | YouTube home | Items | GitHub | Items |
 |---|---|---|---|---|
-| 16 MiB | 24,7 s | 2078 | 34,1 s | — |
-| **4 MiB** | **4,0 s** | **1606** | **7,9 s** | **4699** |
+| 16 MiB | 24,7 s | 2078 | 34,1 s (scripting 4,4 s) | — |
+| 4 MiB | 4,0 s | 1606 | 7,9 s (scripting 4,4 s) | 4699 |
+| **2 MiB** | **4,1 s** | **1606** | **4,7 s (scripting 1,2 s)** | **4653** |
+
+2 MiB gana porque el bundle grande de GitHub (2,97 MB) ya no se ejecuta y el resto de la
+página —que el HTML del servidor trae completa— se pinta igual. Por debajo (1 MiB) se
+pierden scripts pequeños legítimos: 4586 items y el mismo tiempo.
 
 Además se añadió `--max-script-bytes N` para poder subirlo por sitio sin tocar código.
+
+## 3-bis. Causa raíz nº 3 — subconjuntos de webfonts que no pueden pintar nada
+
+Las hojas al estilo Google Fonts declaran una cara por script y peso (`latin`, `latin-ext`,
+`cyrillic`, `greek`, `vietnamese`) con su `unicode-range`. El motor descargaba **todas** y solo
+usaba `unicode-ranges` para elegir glifos después de tener el fichero: una página en latín
+bajaba las tablas `glyf` cirílicas y griegas completas.
+
+Arreglo en `crates/render/src/webfonts.rs`: `load_webfonts_for_document` recorre el texto del
+documento, resume los codepoints usados en intervalos contiguos (`used_codepoint_ranges`, con
+tope de 65 536) y descarta antes de descargar toda cara con `unicode-range` que no intersecte
+(`ranges_intersect`, CSS Fonts 4 §4.5). Lo descartado se cuenta en `fonts_skipped`, separado de
+`fonts_failed`, porque no es un fallo. Regresión en
+`crates/render/tests/webfont_unicode_range_tests.rs` (2 tests, RED sin el filtro).
+
+Medido en YouTube: `fonts` 1,29 s → 0,91 s y `font_bytes` 20,6 MB → 3,7 MB en la corrida con
+subconjuntos. **Aviso honesto:** YouTube sirve hoy Roboto desde un CSS sin `unicode-range`
+(11 caras, 20,6 MB, `fonts_skipped: 0`), así que en su caso el filtro no aplica y el coste
+sigue ahí; el ahorro aparece en cualquier web con subsets, que es la mayoría de las que usan
+Google Fonts.
 
 ## 4. Dónde se va el tiempo ahora
 
@@ -100,15 +125,15 @@ Desglose de `RenderTimings` (segundos) en el estado posterior:
 
 | Sitio | total | scripting | fetch | styles | fonts | items |
 |---|---|---|---|---|---|---|
-| youtube home | 4,15 | 0,76 | 0,37 | 0,51 | 1,29 | 1606 |
-| youtube watch | 12,49 | 8,13 | 0,81 | 0,52 | 1,27 | 626 |
-| github | 7,85 | 4,39 | 0,28 | 0,26 | 0,21 | 4699 |
+| youtube home | 4,11 | 0,73 | 0,37 | 0,47 | 1,23 | 1606 |
+| youtube watch | **5,55** | 1,63 | 0,81 | 0,56 | 1,16 | 245 |
+| github | **4,73** | 1,15 | 0,28 | 0,28 | 0,21 | 4653 |
 | instagram | 3,44 | 1,89 | 0,45 | 0,00 | 0,51 | 64 |
 | x.com | 1,11 | 0,10 | 0,39 | 0,01 | 0,32 | 101 |
 
 - **`scripting` sigue siendo el cuello** en las webs con SPA: entre el 18 % y el 65 %
   del total, y es lo que separa YouTube watch (8,1 s) de YouTube home (0,8 s).
-- **`fonts` (1,3 s) es el segundo coste** en YouTube: son las webfonts del tema, no
+- **`fonts` (1,2 s) es el segundo coste** en YouTube: son las webfonts del tema, no
   layout; `fonts_loaded` es alto porque el CSS declara familias por subconjunto.
 - **`styles` (0,5 s) es parseo de CSS** de YouTube (~1,1 MB de CSS en 12 hojas), ya
   separado de la adquisición por `styles_fetch` (ver `docs/REAL-SITE-STYLE-BUDGET.md`).
