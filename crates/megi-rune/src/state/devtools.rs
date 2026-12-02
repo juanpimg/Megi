@@ -1,12 +1,12 @@
 //! Devtools panel: what the last render cost and what it complained about.
 //!
 //! The data is real engine observability, not a shell guess: timings come from the pipeline's
-//! own `RenderTimings`, the warning list from the renderer, and the counters from
-//! `RenderStats`. The panel has two tabs, Rendimiento and Consola, and reopens on the last one
-//! used.
+//! own `RenderTimings`, the warning list from the renderer, the counters from `RenderStats`, and
+//! the Network tab lists the loader's own request events. The panel has three tabs and reopens
+//! on the last one used.
 //!
-//! Limits: no live DOM inspector, no network waterfall view (the loader does record requests,
-//! the panel only counts them), and no filtering of the warning list.
+//! Limits: no live DOM inspector, no waterfall timing chart (each row carries its duration), and
+//! no filtering of the warning list.
 
 use super::State;
 use super::report::DevToolsReport;
@@ -17,6 +17,8 @@ pub enum DevToolsTab {
     /// Pipeline timings and counters.
     #[default]
     Performance,
+    /// Loader requests for the committed page.
+    Network,
     /// Renderer warnings.
     Console,
 }

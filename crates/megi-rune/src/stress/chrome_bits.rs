@@ -175,3 +175,32 @@ fn the_skip_link_moves_focus_to_the_page() {
         "Enter on the skip link focuses the page"
     );
 }
+
+#[test]
+fn the_devtools_network_tab_lists_requests() {
+    use crate::state::{DevToolsReport, DevToolsTab, NetworkEntry};
+
+    let mut rt = super::rt((1280.0, 800.0));
+    rt.update(|s, _| {
+        s.devtools = Some(DevToolsReport {
+            network: vec![NetworkEntry {
+                method: "GET".to_owned(),
+                url: "https://example.com/app.css".to_owned(),
+                status: 200,
+                content_type: "text/css".to_owned(),
+                bytes: 2048,
+                from_cache: false,
+                duration_ms: 12.5,
+                error: None,
+            }],
+            ..DevToolsReport::default()
+        });
+        s.set_devtools_tab(DevToolsTab::Network);
+        s.toggle_devtools();
+    });
+    rt.frame(1.0 / 60.0);
+    assert!(
+        rt.find("devtools-network-0").is_some(),
+        "the Network tab lists the loader event"
+    );
+}
