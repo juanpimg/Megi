@@ -2062,7 +2062,7 @@ crates/layout/tests/tables/main.rs	10	test	F1	opencode-agent	2026-12-02	covered	
 crates/layout/tests/tables/percent.rs	129	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/tests/text_overflow_tests.rs	116	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/tests/typography_sticky.rs	349	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/megi-rune/Cargo.toml	21	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/Cargo.toml	22	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/main.rs	49	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/start.html	84	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/state.rs	469	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -2571,8 +2571,8 @@ crates/svg/src/document/shapes.rs	332	src	F2	opencode-agent	2026-12-02	covered	o
 crates/svg/src/document/smil.rs	287	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/svg/src/document/smil_value.rs	242	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/svg/src/document/style.rs	291	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/svg/src/document/text.rs	157	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/svg/src/document/visit.rs	185	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/svg/src/document/text.rs	212	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/svg/src/document/visit.rs	258	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/svg/src/gradient.rs	399	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/svg/src/gradient/tests.rs	131	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/svg/src/lib.rs	381	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -2591,8 +2591,8 @@ crates/svg/src/raster/paint.rs	47	src	F2	opencode-agent	2026-12-02	covered	origi
 crates/svg/src/raster/shape.rs	226	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/svg/src/raster/stroke.rs	316	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/svg/src/raster/tests.rs	114	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/svg/src/raster/text.rs	250	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/svg/src/text.rs	159	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/svg/src/raster/text.rs	325	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/svg/src/text.rs	178	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/svg/src/transform.rs	355	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/svg/src/xml.rs	460	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/svg/tests/effects.rs	243	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -2665,7 +2665,7 @@ crates/webview/src/mobile.rs	266	src	F2	lead	2026-12-02	covered	#integration	Mob
 crates/webview/tests/embed.rs	59	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/webview/tests/interact.rs	140	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/webview/tests/mobile_tests.rs	112	test	F1	lead	2026-12-02	covered	#integration	mobile backend tests: surface sizing, touch mapping, lifecycle transitions
-deny.toml	75	manifest	F3	lead	2026-11-17	covered	#1317,#1320	manifest metadata verified in the F3 pass
+deny.toml	86	manifest	F3	lead	2026-11-17	covered	#1317,#1320	manifest metadata verified in the F3 pass
 docs/A11Y-LIVE-VERIFICATION.md	54	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/ACCESSIBILITY-STRATEGY.md	33	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/AGENT-INDEX.md	125	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4087,3 +4087,5 @@ crates/net/tests/range_streaming_tests.rs	64	test	F1	lead	2026-12-02	covered	#YT
 crates/webview/src/video_layer.rs	357	src	F2	lead	2026-12-02	covered	#YT-4/#YT-5/#AUR	read: header and module doc at the top of the file
 crates/webview/tests/video_layer_tests.rs	57	test	F1	lead	2026-12-02	covered	#YT-4/#YT-5/#AUR	read: header and module doc at the top of the file
 packaging/aur/PKGBUILD	25	fixture	F1	lead	2026-12-02	covered	#YT-4/#YT-5/#AUR	read: header and module doc at the top of the file
+crates/svg/tests/switch_tests.rs	167	test	F1	lead	2026-12-02	covered	#ledger-sync	read: header and module doc
+crates/svg/tests/tspan_tests.rs	160	test	F1	lead	2026-12-02	covered	#ledger-sync	read: header and module doc
