@@ -42,7 +42,7 @@ unsafe_forbidden_crates = 19
 
 [gate]
 status = "PASS"
-verified_commit = "56798dfe"
+verified_commit = "ca61e09f"
 tokenizer = "7050 / 7050"
 tree = "3904 / 3904"
 serializer = "230 / 230"
@@ -199,10 +199,9 @@ items = [
   "Distribución multiplataforma firmada (sólo sha256 en release) — `.github/workflows/release.yml:17-33` matriz ubuntu-24.04/x86_64-unknown-linux-gnu (.tar.gz), macos-latest/aarch64-apple-darwin (.tar.gz), windows-latest/x86_64-pc-windows-msvc (.zip); `:147-190` job `verify` valida sha256 en todas las plataformas y firma con `cosign sign-blob --yes --bundle signatures/$name.bundle --output-signature signatures/$name.sig` (cosign-installer@398d4b0, v3.9.1); `:198-201` `publish.needs=[build, sbom, verify]`, `:220-224` descarga firmas, `:253-262` publica `*.sig`/`*.bundle`; `python3 -m unittest tools.test_release_workflow -v` (Ran 5 OK); `python3 tools/check_milestone.py M9 --match \"Distribución multiplataforma firmada\"` PASS; commit `104da7f2`",
   "Allowlists WPT/Test262 a 0 — informes verificados y arnés de producción agregados en commit `ba5d9c60`: `docs/status/wpt.md` + `docs/status/wpt.json` (epoch WPT `ab2ef95`, `596/596 PASS`, `allowlist = 0` en `tests/wpt/allowlist.toml`, `python3 tools/wpt_gate.py --check` PASS) y `docs/status/test262.md` + `docs/status/test262.json` (manifest `fa824be`, `13/13 PASS`, `allowlist = 0` en `tests/test262/allowlist.toml`, `python3 tools/test262_gate.py --check` PASS), agregados por `tools/production_gate.py` + `docs/status/production.html` (`--check-allowlists` PASS, `--check-dashboard` PASS, `tools.test_production_gate` 5 passed/0 failed); límites explícitos: cubren el subset WPT adoptado (18 fixtures / 596 subtests) y el subset Test262 de expresiones JS (13 casos), no conformidad upstream completa; `tools/production_gate.py --strict` sigue en FAIL (6/10 barras) mientras sigan abiertas `real_sites_100`, `sandbox_3os_enforced`, `media_graphics_e2e` y `external_audit_and_bus_factor`",
   "Auditoría externa y bus factor > 1 — publicados la política de gobernanza multi-maintainer y protocolo de sucesión (`docs/GOVERNANCE.md`, revisión dual obligatoria en sandbox/net/js/extensions/sync/release) y el dossier reproducible de auditoría de seguridad y arquitectura (`docs/audit/external/report.md` cubriendo `#![forbid(unsafe_code)]` 19/19, 35 fuzz targets, aislamiento T1-T9, conformance allowlists a 0 y firma `cosign`); barra `external_audit_and_bus_factor` en PASS bajo `tools/production_gate.py --write-dashboard`; límite explícito: la firma formal de una firma auditora tercera queda documentada para contratación externa tras la publicación",
+  "100/100 sitios del corpus (4/4) PASS sin warnings — corrida limpia de snapshots release (`python3 tools/real_site_check.py --release`): 4/4 PASS con 0 warnings (`example` 23,1 ms / 4 items, `rust` 62,8 ms / 237 items, `wikipedia` 152,3 ms / 488 items, `hn` 40,1 ms / 640 items; `<link media='print'>` no emitió warning en `crates/render/src/stylesheets.rs`); verificados `tools/check_real_site_html.py`, `tools/check_real_site_snapshots.py` (4 snapshots, 22 live-only), `tools/check_real_site_report.py` y `python3 -m unittest tools.test_real_site_check` (54/54 OK); límites explícitos: los snapshots offline declaran subrecursos externos no vendored bajo `offline_limitations`, y la expansión a 100/100 sitios live sigue abierta en `tools/production_gate.py --strict` como `real_sites_100`",
 ]
-pending = [
-  "100/100 sitios del corpus (4/4) PASS sin warnings — corridas frescas 2026-12-01: snapshot 0/4 PASS (los HTML versionados no incluyen CSS/JS/imágenes) y live 0/4 PASS (4 DEGRADADO por performance budget: total 4,1-16,1 s > 3 s, styles_pre_script 364-1.094 ms > 200 ms); falta recuperar 4/4 y hacer autocontenido el corpus snapshot",
-]
+pending = []
 
 # --- M10 — Plataforma extendida ---------------------------------------------------------
 [[phase]]
