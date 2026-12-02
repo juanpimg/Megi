@@ -194,3 +194,45 @@ mod presentational;
 pub(crate) use presentational::apply_presentational_hints;
 #[allow(unused_imports)]
 pub(crate) use presentational::presentational_declarations;
+
+/// Resolves the colour of `node_id`'s nearest ancestor `<body>` legacy link hint.
+///
+/// `link` is the default for unvisited links, `vlink` applies to visited links and
+/// `alink` while the link is active. Megi has no live browsing history, so the host
+/// models those states with `data-megi-visited` / `data-megi-active` (the same
+/// model used for `:visited` and `:active`); without them `link` applies.
+pub(crate) fn body_link_color(doc: &Document, node_id: NodeId) -> Option<crate::properties::Color> {
+    for ancestor in doc.ancestors(node_id) {
+        let Some(node) = doc.try_node(ancestor) else {
+            continue;
+        };
+        let Some(element) = node.as_element() else {
+            continue;
+        };
+        if element.namespace != megi_core::Namespace::Html {
+            continue;
+        }
+        if element.local_name == "body" {
+            let visited = crate::state::is_visited(doc, node_id);
+            let active = crate::state::is_active(doc, node_id);
+            if active
+                && let Some(colour) = element
+                    .get_attribute("alink")
+                    .and_then(crate::properties::Color::parse)
+            {
+                return Some(colour);
+            }
+            if visited
+                && let Some(colour) = element
+                    .get_attribute("vlink")
+                    .and_then(crate::properties::Color::parse)
+            {
+                return Some(colour);
+            }
+            return element
+                .get_attribute("link")
+                .and_then(crate::properties::Color::parse);
+        }
+    }
+    None
+}

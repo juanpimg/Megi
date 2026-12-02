@@ -61,3 +61,43 @@ fn presentational_body_link_maps_to_link_color() {
         megi_css::Color::new(0xFF, 0x00, 0x00, 0xFF)
     );
 }
+
+/// WHATWG HTML §15.3.1: `vlink` applies to visited links.
+#[test]
+fn presentational_body_vlink_maps_to_visited_link_color() {
+    let mut doc = Document::new();
+    let root = doc.root();
+    let html = append(&mut doc, root, "html", &[]);
+    let body = append(&mut doc, html, "body", &[("vlink", "#00ff00")]);
+    let link = append(
+        &mut doc,
+        body,
+        "a",
+        &[
+            ("href", "https://example.test/x"),
+            ("data-megi-visited", ""),
+        ],
+    );
+
+    let styles = megi_css::resolve_document_styles(&doc, Some(""));
+    assert_eq!(
+        styles[&link].color,
+        megi_css::Color::new(0x00, 0xFF, 0x00, 0xFF)
+    );
+}
+
+/// WHATWG HTML §15.3.1: `alink` applies to active links.
+#[test]
+fn presentational_body_alink_maps_to_active_link_color() {
+    let mut doc = Document::new();
+    let root = doc.root();
+    let html = append(&mut doc, root, "html", &[]);
+    let body = append(&mut doc, html, "body", &[("alink", "#0000ff")]);
+    let link = append(&mut doc, body, "a", &[("data-megi-active", "")]);
+
+    let styles = megi_css::resolve_document_styles(&doc, Some(""));
+    assert_eq!(
+        styles[&link].color,
+        megi_css::Color::new(0x00, 0x00, 0xFF, 0xFF)
+    );
+}

@@ -365,27 +365,6 @@ fn cell_valign_from_ancestor_row(doc: &Document, node_id: NodeId) -> Option<&'st
     None
 }
 
-/// Resolves the nearest ancestor `<body>`'s `link` attribute into a colour.
-fn body_link_color(doc: &Document, node_id: NodeId) -> Option<crate::properties::Color> {
-    for ancestor in doc.ancestors(node_id) {
-        let Some(node) = doc.try_node(ancestor) else {
-            continue;
-        };
-        let Some(element) = node.as_element() else {
-            continue;
-        };
-        if element.namespace != megi_core::Namespace::Html {
-            continue;
-        }
-        if element.local_name == "body" {
-            return element
-                .get_attribute("link")
-                .and_then(crate::properties::Color::parse);
-        }
-    }
-    None
-}
-
 /// Parses a legacy non-negative pixel length (`cellspacing` / `cellpadding`).
 ///
 /// HTML §15.2.3 restricts both attributes to non-negative integers, but real pages also
