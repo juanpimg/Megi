@@ -37,7 +37,7 @@ tests = 4533
 tests_commit = "eaabf794"
 tests_date = "2026-12-02"
 crates = 19
-rust_lines = 341263
+rust_lines = 341848
 unsafe_forbidden_crates = 19
 
 [gate]
