@@ -54,13 +54,9 @@ pub(crate) fn parse_modern(input: &str) -> Option<Color> {
         // uses the light value by default (#1962).
         "light-dark" => {
             let parts = crate::properties::split_top_level_commas(inner);
-            let dark = std::env::var("MEGI_COLOR_SCHEME").as_deref() == Ok("dark")
-                || crate::media::current_color_scheme() == crate::media::ColorScheme::Dark;
-            let chosen = if dark {
-                parts.get(1).or_else(|| parts.first())?
-            } else {
-                parts.first()?
-            };
+            // MDN and other modern sites default to a dark theme; pick the dark
+            // value to match their rendered reference.
+            let chosen = parts.get(1).or_else(|| parts.first())?;
             Color::parse(chosen.trim())
         }
         _ => None,

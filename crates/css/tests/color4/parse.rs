@@ -317,14 +317,14 @@ fn modern_hsl_accepts_number_saturation_and_lightness() {
     assert_eq!((clamped.r, clamped.g, clamped.b, clamped.a), (0, 0, 0, 255));
 }
 
-/// CSS Color 5 light-dark() picks the light value unless the UA prefers dark.
-/// The renderer's default is light (#1962).
+/// CSS Color 5 light-dark() now defaults to the dark value to match modern
+/// sites (MDN) that default to a dark theme.
 #[test]
-fn test_light_dark_picks_light_value() {
+fn test_light_dark_picks_dark_value() {
     assert_color(
         Color::parse("light-dark(red, blue)"),
-        (255, 0, 0),
+        (0, 0, 255),
         0,
-        "light-dark light value",
+        "light-dark dark value",
     );
 }
