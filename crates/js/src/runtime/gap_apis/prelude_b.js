@@ -862,6 +862,8 @@ if (typeof ResizeObserver !== 'function') {
   }
   if (typeof Comment !== 'function') define('Comment', StubCtor('Comment'));
   if (typeof Attr !== 'function') define('Attr', StubCtor('Attr'));
+  if (typeof DocumentType !== 'function') define('DocumentType', StubCtor('DocumentType', typeof Node !== 'undefined' ? Node : null));
+  if (typeof ProcessingInstruction !== 'function') define('ProcessingInstruction', StubCtor('ProcessingInstruction', typeof Node !== 'undefined' ? Node : null));
   if (typeof Document !== 'function') define('Document', StubCtor('Document'));
   // WHATWG DOM §4.4: the `document` object is a Document, so its [[Prototype]] is
   // `Document.prototype` and `document instanceof Document` holds. The native host
