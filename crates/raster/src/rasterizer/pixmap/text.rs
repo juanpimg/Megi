@@ -350,6 +350,94 @@ impl Pixmap {
         true
     }
 
+
+    pub(crate) fn draw_rotated_180_text_cached(
+        &mut self,
+        cache: &mut TextCache,
+        database: &FontDatabase,
+        text: &str,
+        rect: Rect,
+        color: Color,
+        font_size: f32,
+        font_family: &str,
+        font_weight: u16,
+        font_italic: bool,
+        _baseline: f32,
+        letter_spacing: f32,
+        word_spacing: f32,
+    ) -> bool {
+        if color.a == 0 || text.is_empty() || !font_size.is_finite() || font_size <= 0.0 {
+            return true;
+        }
+        let font_size = font_size.min(MAX_RASTERIZED_FONT_SIZE);
+        let Some(clip) = self.clip_pixel_bounds() else {
+            return true;
+        };
+        let Some(run) = cache.shape(
+            database,
+            text,
+            font_family,
+            font_weight,
+            font_italic,
+            font_size,
+        ) else {
+            return false;
+        };
+        cache.stats.text_items += 1;
+        let face_indices: Vec<Option<u32>> = run
+            .fonts
+            .iter()
+            .map(|info| cache.face_index(database, info))
+            .collect();
+        let lut = alpha_lut(color.a);
+        let size_bits = font_size.to_bits();
+        let mut pen_x = rect.x + rect.width;
+        for glyph in &run.glyphs {
+            let advance = glyph.x_advance.max(1.0);
+            let spacing = if letter_spacing.is_finite() {
+                letter_spacing
+            } else {
+                0.0
+            } + if word_spacing.is_finite()
+                && text
+                    .as_bytes()
+                    .get(glyph.cluster as usize)
+                    .is_some_and(u8::is_ascii_whitespace)
+            {
+                word_spacing
+            } else {
+                0.0
+            };
+            let Some(face_index) = face_indices.get(glyph.font).copied().flatten() else {
+                pen_x -= advance + spacing;
+                continue;
+            };
+            let Ok(glyph_id) = u16::try_from(glyph.glyph_id) else {
+                pen_x -= advance + spacing;
+                continue;
+            };
+            if let Some(entry) = cache.mask(face_index, glyph_id, size_bits, font_size)
+                && !entry.is_blank()
+            {
+                let origin_x = pen_x - font_size;
+                let origin_y = rect.y + ((rect.height - font_size) * 0.5);
+                if origin_x.is_finite() && origin_y.is_finite() {
+                    self.blend_rotated_180_glyph_mask(
+                        entry,
+                        origin_x.round() as i32,
+                        origin_y.round() as i32,
+                        color,
+                        &lut,
+                        clip,
+                    );
+                    cache.stats.glyphs_drawn += 1;
+                }
+            }
+            pen_x -= advance + spacing;
+        }
+        true
+    }
+
     /// Blends one glyph mask rotated 90 degrees clockwise: destination
     /// `(x, y)` samples source `(y, height - 1 - x)`.
     fn blend_rotated_glyph_mask(
@@ -403,6 +491,57 @@ impl Pixmap {
         }
     }
 
+    /// Blends one glyph mask flipped 180° (upside-down) at `(origin_x, origin_y)`.
+    fn blend_rotated_180_glyph_mask(
+        &mut self,
+        entry: &GlyphMaskEntry,
+        origin_x: i32,
+        origin_y: i32,
+        color: Color,
+        lut: &[u8; 256],
+        clip: (i32, i32, i32, i32),
+    ) {
+        let mask = &entry.mask;
+        let width = mask.width as i32;
+        let height = mask.height as i32;
+        if width == 0 || height == 0 {
+            return;
+        }
+        let dst_x0 = (i64::from(origin_x) + i64::from(entry.x0))
+            .clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32;
+        let dst_y0 = (i64::from(origin_y) + i64::from(entry.y0))
+            .clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32;
+        let dst_x1 = (i64::from(origin_x) + i64::from(entry.x1))
+            .clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32;
+        let dst_y1 = (i64::from(origin_y) + i64::from(entry.y1))
+            .clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32;
+        let x0 = dst_x0.max(clip.0).max(0);
+        let y0 = dst_y0.max(clip.1).max(0);
+        let x1 = dst_x1.min(clip.2).min(self.width as i32);
+        let y1 = dst_y1.min(clip.3).min(self.height as i32);
+        if x0 >= x1 || y0 >= y1 {
+            return;
+        }
+        let stride = self.width as usize;
+        let mut source = color;
+        for y in y0..y1 {
+            let pixel_row = y as usize * stride;
+            for x in x0..x1 {
+                let dx = (x - origin_x) as usize;
+                let dy = (y - origin_y) as usize;
+                let sx = (mask.width as usize).saturating_sub(1).saturating_sub(dx.min((mask.width as usize).saturating_sub(1)));
+                let sy = (mask.height as usize).saturating_sub(1).saturating_sub(dy.min((mask.height as usize).saturating_sub(1)));
+                let coverage = mask.data[sy * (mask.width as usize) + sx];
+                if coverage == 0 { continue; }
+                let alpha = u32::from(lut[coverage as usize]);
+                if alpha == 0 { continue; }
+                source.a = alpha as u8;
+                self.pixels[pixel_row + x as usize] =
+                    blend_over(self.pixels[pixel_row + x as usize], source);
+            }
+        }
+    }
+
     /// Blends one antialiased glyph mask at `(origin_x, origin_y)` device
     /// pixels, restricted to the mask's ink bounds and the clip intersection.
     pub(crate) fn blend_glyph_mask(
@@ -436,10 +575,9 @@ impl Pixmap {
         }
 
         let stride = self.width as usize;
-        let mask_width = mask.width as usize;
         let mut source = color;
         for y in y0..y1 {
-            let mask_row = (y - origin_y) as usize * mask_width;
+            let mask_row = (y - origin_y) as usize * (mask.width as usize);
             let row_start = mask_row + (x0 - origin_x) as usize;
             let row_end = mask_row + (x1 - origin_x) as usize;
             let pixel_row = y as usize * stride;

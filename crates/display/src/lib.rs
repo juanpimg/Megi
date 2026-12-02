@@ -175,6 +175,20 @@ pub enum DisplayItem {
         letter_spacing: f32,
         word_spacing: f32,
     },
+    /// One glyph rendered rotated 180° for CSS `transform: rotate(180deg)`.
+    RotatedText180 {
+        text: String,
+        rect: Rect,
+        color: Color,
+        font_size: f32,
+        font_family: String,
+        font_weight: u16,
+        font_italic: bool,
+        advance: f32,
+        baseline: f32,
+        letter_spacing: f32,
+        word_spacing: f32,
+    },
     /// A thin solid rectangle for a text decoration line (underline,
     /// overline or line-through), painted with antialiased edges.
     TextDecoration { rect: Rect, color: Color },
@@ -340,6 +354,7 @@ impl DisplayItem {
             | Self::PushMaskGroup { rect, .. }
             | Self::Text { rect, .. }
             | Self::RotatedText { rect, .. }
+            | Self::RotatedText180 { rect, .. }
             | Self::TextDecoration { rect, .. }
             | Self::Marker { rect, .. }
             | Self::Gradient { rect, .. }
