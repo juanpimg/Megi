@@ -103,7 +103,7 @@ pub fn on_shortcut(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
                 return true;
             }
             'i' if mods.shift => {
-                s.show_toast("DevTools: no disponible", 0.0, 2.0);
+                s.toggle_devtools();
                 return true;
             }
             'l' => {

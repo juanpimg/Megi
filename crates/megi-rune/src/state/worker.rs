@@ -227,6 +227,8 @@ pub(crate) struct NavResult {
     pub find_matches: Vec<[f32; 4]>,
     /// Payload of a requested download: name, bytes, or the failure reason.
     pub download: Option<DownloadPayload>,
+    /// Observability data of the frame that just committed.
+    pub devtools: Option<super::report::DevToolsReport>,
 }
 
 impl NavTarget {
@@ -369,6 +371,7 @@ pub(crate) fn spawn_worker(results: Sender<NavResult>, requests: Receiver<NavReq
                     favicon: None,
                     find_matches: Vec::new(),
                     download: None,
+                    devtools: None,
                 };
                 let (changed, reset_scroll, error): (bool, bool, Option<String>) = match &req.target
                 {
@@ -460,6 +463,7 @@ pub(crate) fn spawn_worker(results: Sender<NavResult>, requests: Receiver<NavReq
                             .unwrap_or_default();
                         (rgba, icon.color)
                     });
+                    result.devtools = web.stats().map(super::report::DevToolsReport::from_stats);
                 } else if let Some(e) = error {
                     result.error = Some(e);
                 }

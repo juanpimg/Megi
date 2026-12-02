@@ -96,6 +96,8 @@ pub struct WebFrame {
     pub hit_regions: Vec<HitRegion>,
     /// Parsed DOM of this frame (kept for link resolution).
     pub document: Document,
+    /// Observability data of the render that produced this frame.
+    pub stats: megi_render::RenderStats,
 }
 
 /// An input event translated by the host from its native event system.
@@ -193,6 +195,7 @@ impl WebView {
             png: output.png,
             hit_regions: output.hit_regions,
             document: output.document,
+            stats: output.stats,
         };
         Ok((frame, output.location_actions))
     }
@@ -233,6 +236,12 @@ impl WebView {
     /// it is looking. There is no second copy for callers that only sample.
     pub fn with_frame<R>(&self, read: impl FnOnce(&WebFrame) -> R) -> Option<R> {
         self.frame.as_ref().map(read)
+    }
+
+    /// Observability data of the committed frame, for the shell's devtools panel.
+    #[must_use]
+    pub fn stats(&self) -> Option<&megi_render::RenderStats> {
+        self.frame.as_ref().map(|frame| &frame.stats)
     }
 
     /// The tab icon of the current frame: the document's `<link rel="...icon...">` or the

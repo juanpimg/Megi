@@ -2,6 +2,7 @@
 
 mod bookmark_actions;
 mod bookmarks;
+mod devtools;
 mod download_actions;
 mod downloads;
 mod find;
@@ -10,7 +11,9 @@ mod history;
 mod history_actions;
 mod hover;
 mod input;
+mod poll;
 pub(crate) mod prefs;
+mod report;
 mod scroll;
 mod settings;
 mod settings_actions;
@@ -32,6 +35,7 @@ use tabs::initial_tab;
 use urls::{display_url, normalize_url_with, title_from_url};
 use worker::{FrameParts, NavRequest, NavResult, spawn_worker, start_url};
 
+pub use devtools::DevToolsTab;
 pub use downloads::Downloads;
 pub use input::{on_key, on_shortcut};
 pub use settings::{Settings, Theme};
@@ -105,6 +109,12 @@ pub struct State {
     pub(crate) settings_path: std::path::PathBuf,
     /// Whether the settings panel is showing.
     pub settings_open: bool,
+    /// Observability of the last committed frame, for the devtools panel.
+    pub devtools: Option<report::DevToolsReport>,
+    /// Whether the devtools panel is showing.
+    pub devtools_open: bool,
+    /// Devtools tab currently selected.
+    pub devtools_tab: DevToolsTab,
     /// Hits of the current query as `(x, y, width, height)` in CSS pixels.
     pub find_matches: Vec<[f32; 4]>,
     /// Index of the hit the shell treats as current.
@@ -167,6 +177,9 @@ impl Default for State {
             settings: Settings::default(),
             settings_path: std::path::PathBuf::new(),
             settings_open: false,
+            devtools: None,
+            devtools_open: false,
+            devtools_tab: DevToolsTab::default(),
             find_matches: Vec::new(),
             find_active: 0,
             zoom: 1.0,
@@ -390,73 +403,6 @@ impl State {
         let tab = self.tab_mut();
         tab.url_edit.replace_text(display);
         tab.nav_error = None;
-    }
-
-    pub fn poll_navigation(&mut self) -> bool {
-        let mut changed = false;
-        let mut find_hits: Option<Vec<[f32; 4]>> = None;
-        let mut download: Option<worker::DownloadPayload> = None;
-        let mut visited: Option<(String, String)> = None;
-        let typing = self.url_edit_focused;
-        while let Ok(result) = self.results.try_recv() {
-            let superseded = result.generation < self.nav.current(result.tab_id);
-            let Some(pos) = self.tabs.iter().position(|t| t.id == result.tab_id) else {
-                continue;
-            };
-            let tab = &mut self.tabs[pos];
-            if superseded {
-                // An older frame must never replace the document a newer navigation is
-                // about to deliver, but the focus ring still tracks the live view.
-                tab.web_input_focused = result.web_input_focused;
-                continue;
-            }
-            if result.generation < tab.generation {
-                continue;
-            }
-            tab.generation = result.generation;
-            tab.can_back = result.can_back;
-            tab.can_forward = result.can_forward;
-            if let Some(err) = &result.error {
-                tab.nav_error = Some(err.clone());
-            } else {
-                tab.web_input_focused = result.web_input_focused;
-                if let Some(rgba) = result.rgba {
-                    tab.set_full_frame(result.width, result.height, rgba, result.reset_scroll);
-                    tab.links = result.links;
-                    tab.controls = result.controls;
-                }
-                if let Some((pixels, color)) = result.favicon {
-                    tab.set_favicon(&pixels, color);
-                }
-                if let Some(url) = result.url {
-                    let url_changed = tab.loaded_url != url;
-                    tab.loaded_url = url.clone();
-                    tab.title = result.title.clone().unwrap_or_else(|| title_from_url(&url));
-                    if url_changed {
-                        visited = Some((url.clone(), tab.title.clone()));
-                    }
-                    if !typing && (tab.loading || url_changed) {
-                        tab.url_edit.replace_text(display_url(&url));
-                    }
-                }
-                tab.nav_error = None;
-            }
-            tab.loading = false;
-            find_hits = Some(result.find_matches);
-            download = result.download;
-            changed = true;
-        }
-        if let Some(hits) = find_hits {
-            self.apply_find_hits(hits);
-        }
-        if let Some(payload) = download {
-            self.apply_download(payload);
-            changed = true;
-        }
-        if let Some((url, title)) = visited {
-            self.record_visit(&url, &title, unix_seconds());
-        }
-        changed
     }
 
     /// Synchronously applies a navigation on the active tab for tests and snapshots.
