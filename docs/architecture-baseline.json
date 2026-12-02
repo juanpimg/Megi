@@ -97,9 +97,9 @@
     "crates/js/src/runtime/frames/runtime_impl.rs:91": ".and_then(|slot| slot.as_ref().map(Rc::clone));",
     "crates/js/src/runtime/frames/state.rs:257": ") -> Option<Rc<RefCell<IframeState>>> {",
     "crates/js/src/runtime/frames/state.rs:261": ".and_then(|slot| slot.as_ref().map(Rc::clone))",
-    "crates/js/src/runtime/tla/loader.rs:125": "self: Rc<Self>,",
     "crates/js/src/runtime/tla/loader.rs:44": "self: Rc<Self>,",
-    "crates/js/tests/websocket_api_tests.rs:30": ") -> (JsRuntime, std::rc::Rc<std::cell::RefCell<Vec<String>>>) {"
+    "crates/js/tests/websocket_api_tests.rs:30": ") -> (JsRuntime, std::rc::Rc<std::cell::RefCell<Vec<String>>>) {",
+    "crates/js/src/runtime/tla/loader.rs:131": "self: Rc<Self>,"
   },
   "measured_at": "2026-11-18",
   "oversized_files": {
