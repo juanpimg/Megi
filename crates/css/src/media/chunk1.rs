@@ -379,3 +379,25 @@ pub(crate) fn parse_media_query(tokens: &[CssToken]) -> Option<MediaQuery> {
 /// point (`<style media>`/`<link media>`/`matchMedia`), which bypasses the parser's
 /// component-nesting cap.
 pub const MAX_MEDIA_NESTING: usize = 32;
+
+use std::cell::Cell;
+
+thread_local! {
+    static CURRENT_COLOR_SCHEME: Cell<ColorScheme> = const { Cell::new(ColorScheme::Light) };
+}
+
+pub fn current_color_scheme() -> ColorScheme {
+    CURRENT_COLOR_SCHEME.with(Cell::get)
+}
+
+pub fn with_color_scheme<T>(scheme: ColorScheme, f: impl FnOnce() -> T) -> T {
+    let previous = CURRENT_COLOR_SCHEME.with(|cell| cell.replace(scheme));
+    struct Restore(ColorScheme);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            CURRENT_COLOR_SCHEME.with(|cell| cell.set(self.0));
+        }
+    }
+    let _restore = Restore(previous);
+    f()
+}

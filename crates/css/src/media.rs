@@ -28,6 +28,8 @@ use crate::token::CssToken;
 
 mod chunk1;
 pub use chunk1::ColorScheme;
+pub use chunk1::current_color_scheme;
+pub use chunk1::with_color_scheme;
 pub use chunk1::MAX_MEDIA_NESTING;
 pub use chunk1::MediaCondition;
 pub use chunk1::MediaContext;
