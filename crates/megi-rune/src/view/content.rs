@@ -105,6 +105,18 @@ pub(super) fn content_pane(s: &State) -> El {
             },
         );
 
+    // Loading indicator (plan 1.6): a 2px bar across the top of the page while the
+    // worker renders. Static rather than animated, so it needs no reduced-motion
+    // branch and never steals attention from the content.
+    if s.tab().loading {
+        page = page.child(
+            el().key("loading-bar")
+                .pin(Some(0.0), Some(0.0), Some(0.0), None)
+                .h(LOADING_BAR_H)
+                .fill(accent()),
+        );
+    }
+
     // Find-in-page highlights: pinned over the page at the same scale it is
     // drawn with, so they line up without touching the rendered pixels.
     if s.find_bar_open && !s.find_matches.is_empty() {

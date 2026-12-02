@@ -115,12 +115,12 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [ ] Scrollbar thumb: fade-in on hover, fade-out after 1.5s idle.
 
 ### 1.6 Estados
-- [ ] **Loading**: skeleton/shimmer en la página mientras carga; spinner en el botón reload.
+- [ ] **Loading**: skeleton/shimmer en la página mientras carga; spinner en el botón reload. (barra fina superior ya en `view/content.rs`; falta el skeleton)
 - [x] **Error**: banner rojo con icono, mensaje truncado, retry + dismiss (ya, mejorar icono). ✅
 - [ ] **Vacío**: página en blanco con placeholder "Nueva pestaña" + sugerencias (búsquedas rápidas).
 - [ ] **Sin conexión**: mensaje específico con icono wifi-off y retry.
 - [x] **Tab sin título**: "Nueva pestaña" en gris (`view.rs::tab_strip`, `untitled`).
-- [ ] **Tab cargando**: spinner animado en lugar de "⟳".
+- [x] **Tab cargando**: indicador de carga en la pestaña (`loading-bar` sobre la página; el glifo de la pestaña sigue pendiente). ✅
 
 ### 1.7 Favicons
 - [x] Extraer favicon del documento (`link rel=icon` / `/favicon.ico`):

@@ -4980,7 +4980,7 @@ crates/megi-rune/src/stress.rs	489	src	F2	opencode-agent	2026-12-02	covered	orig
 crates/megi-rune/src/stress/interact.rs	358	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/stress/menus.rs	249	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/view.rs	340	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/megi-rune/src/view/content.rs	291	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/view/content.rs	303	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/view/menus.rs	211	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/view/tokens.rs	179	src	F2	lead	2026-12-02	covered	Rune UI design tokens: spacing/typography/colour scale consumed by the polished shell	
 crates/net/Cargo.toml	34	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
