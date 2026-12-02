@@ -93,18 +93,22 @@ fn quirks_mode_scrolls_the_body_element() {
 /// CSSOM View §8.1 step 2: a document with no document element has no scrolling
 /// element, so the attribute is `null` — never `undefined`.
 #[test]
-fn scrolling_element_is_null_without_a_document_element() {
+fn scrolling_element_follows_the_materialised_document_element() {
+    // WHATWG HTML §13.2.3 / DOM §4.4: a document handed to a realm is never
+    // rootless, so `documentElement` is the materialised `<html>` and the viewport
+    // scrolls that element — CSSOM View §8.1 then answers `documentElement`
+    // (quirks mode would answer `body`).
     let mut runtime =
         JsRuntime::with_document(Document::new(), DOCUMENT_URL.to_string()).expect("runtime");
     assert_eq!(
         eval(
             &mut runtime,
-            "[String(document.documentElement),
-              String(document.scrollingElement),
+            "[document.documentElement.tagName,
+              document.scrollingElement === document.documentElement,
               typeof document.scrollingElement,
               document.compatMode].join('|')"
         ),
-        "null|null|object|CSS1Compat",
-        "CSSOM View §8.1: no document element means no scrolling element"
+        "HTML|true|object|CSS1Compat",
+        "CSSOM View §8.1: the scrolling element is the root element"
     );
 }

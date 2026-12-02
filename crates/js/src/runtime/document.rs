@@ -6,6 +6,7 @@ mod domain;
 mod mode;
 mod parse;
 mod query;
+mod skeleton;
 mod walker;
 mod write;
 

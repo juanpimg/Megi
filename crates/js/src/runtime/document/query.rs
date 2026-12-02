@@ -155,7 +155,10 @@ pub(crate) fn document_element(
     _args: &[JsValue],
     context: &mut Context,
 ) -> JsResult<JsValue> {
-    let node = with_context_host(context, |host| host.document.document_element()).flatten();
+    let node = with_context_host(context, |host| {
+        Some(super::skeleton::ensure_document_element(&mut host.document))
+    })
+    .flatten();
     wrap_optional(context, node)
 }
 
