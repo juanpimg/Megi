@@ -243,21 +243,39 @@ impl JsRuntime {
     /// with the declarative record. Known divergence, matching no engine: the
     /// global object property is truthy where Chrome reports `undefined`.
     pub(crate) fn mirror_declared_globals(&mut self, names: &[String]) {
+        let global = self.context.global_object();
+        // One probe for every name in the script: `typeof` on a name in its temporal
+        // dead zone throws, so the whole probe is wrapped per name inside a single
+        // program. Compiling one program per declaration used to cost a parse of the
+        // script again for every `class`/`let`/`const` it declared.
+        let mut probe = String::from("(function(){var r=[];");
         for name in names {
+            probe.push_str("try{r.push(typeof ");
+            probe.push_str(name);
+            probe.push_str(")}catch(e){r.push('!')}");
+        }
+        probe.push_str("return r.join(',')})()");
+        let probed = self
+            .context
+            .eval(Source::from_bytes(probe.as_bytes()).with_path(std::path::Path::new("probe")))
+            .ok()
+            .and_then(|value| value.to_string(&mut self.context).ok())
+            .map(|text| text.to_std_string_escaped())
+            .unwrap_or_default();
+        for (index, name) in names.iter().enumerate() {
+            // `typeof` answers "undefined" for a missing binding and "!" for a name in
+            // its temporal dead zone; neither should become a global property.
+            if probed.split(',').nth(index).unwrap_or("!") == "!" {
+                continue;
+            }
+            if probed.split(',').nth(index).unwrap_or("undefined") == "undefined" {
+                continue;
+            }
             let key = js_string!(name.as_str());
-            let global = self.context.global_object();
+            let global = global.clone();
             if global
                 .has_own_property(key.clone(), &mut self.context)
                 .unwrap_or(true)
-            {
-                continue;
-            }
-            // Probe first: a name without a live binding (a `for (let i …)` header,
-            // an anonymous `class` expression) must not create a phantom global.
-            if self
-                .context
-                .eval(Source::from_bytes(name.as_bytes()).with_path(std::path::Path::new(&name)))
-                .is_err()
             {
                 continue;
             }
