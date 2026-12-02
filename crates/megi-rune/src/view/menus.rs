@@ -1,6 +1,6 @@
 //! Shared popup menu shell and items for link, tab, and app menus.
 
-use rune::{Color, El, col, el, oklcha, text};
+use rune::{Color, El, Transition, col, el, oklcha, text};
 
 use super::tokens::*;
 use crate::state::{CONTEXT_MENU_H, CONTEXT_MENU_W, MENU_4_H, State};
@@ -39,6 +39,8 @@ fn menu_shell(
         .padding(5.0)
         .radius(10.0)
         .fill(bg)
+        .motion(crate::state::prefs::motion())
+        .transition(Transition::scale(0.98).combined(Transition::opacity()))
         .shadow(
             SHADOW_MD_BLUR,
             SHADOW_MD_SPREAD,

@@ -18,6 +18,7 @@ mod report;
 mod scroll;
 mod settings;
 mod settings_actions;
+mod source_view;
 mod tab_drag;
 mod tabs;
 mod toast;
@@ -262,26 +263,6 @@ impl State {
         self.fullscreen
     }
     /// Opens an HTML-escaped view of the current page metadata/URL in a new tab (`Ctrl+U`).
-    pub fn view_page_source(&mut self) {
-        let url = self.tab().loaded_url.clone();
-        let title = self.tab().title.clone();
-        let esc = |s: &str| {
-            s.replace('&', "&amp;")
-                .replace('<', "&lt;")
-                .replace('>', "&gt;")
-        };
-        let html = format!(
-            "<!doctype html><html><head><meta charset='utf-8'><title>Código: {}</title>\
-             <style>body{{background:#141417;color:#e6e6eb;font-family:monospace;padding:16px}}\
-             pre{{white-space:pre-wrap;word-break:break-word}}</style></head>\
-             <body><h3>Código fuente — {}</h3><pre>URL: {}\nTítulo: {}\n</pre></body></html>",
-            esc(&title),
-            esc(&url),
-            esc(&url),
-            esc(&title)
-        );
-        self.new_tab_with_url(&format!("data:text/html;charset=utf-8,{html}"));
-    }
     pub fn toggle_app_menu_right(&mut self) {
         if self.app_menu.is_some() {
             self.close_app_menu();
