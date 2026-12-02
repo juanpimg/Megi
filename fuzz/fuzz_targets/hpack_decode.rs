@@ -36,7 +36,7 @@ fuzz_target!(|data: &[u8]| {
         }
     }
 
-                // 2. HTTP/2 frame stream (bounded by MAX_FRAMES and the 16 KiB frame cap).
+                                // 2. HTTP/2 frame stream (bounded by MAX_FRAMES and the 16 KiB frame cap).
     // Reuse a single dynamic table across frames (#470) so growth/eviction/indexing
     // bugs are exercised the way a real connection does.
     let mut decoder = megi_net::h2::hpack::Decoder::new(4096);

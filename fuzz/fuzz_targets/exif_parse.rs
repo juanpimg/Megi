@@ -18,7 +18,7 @@ fuzz_target!(|data: &[u8]| {
     if data.len() > MAX_FUZZ_INPUT {
         return;
     }
-                // The parser must yield a valid EXIF orientation tag or `None`; any other value means
+                                // The parser must yield a valid EXIF orientation tag or `None`; any other value means
     // the TIFF/IFD0 walk accepted a corrupt tag (#1428). This invariant gives the dedicated
     // APP1/TIFF campaign teeth beyond "does not panic".
     if let Some(orientation) = megi_image::exif::orientation(data) {

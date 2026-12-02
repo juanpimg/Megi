@@ -229,7 +229,7 @@ pub(super) fn decode_dot_escapes(input: &str) -> String {
     while index < bytes.len() {
         if bytes[index] == b'%'
             && index + 2 < bytes.len()
-                                                // WHATWG URL §4.4 decodes only `%2E`; matching the low nibble alone
+                                                                                                // WHATWG URL §4.4 decodes only `%2E`; matching the low nibble alone
             // would also turn `%3E`, `%4E`, `%5E`, … into dot segments (#1404).
             && hex_value(bytes[index + 1]) == Some(0x2)
             && hex_value(bytes[index + 2]) == Some(0xE)

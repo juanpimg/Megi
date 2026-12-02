@@ -18,21 +18,21 @@ fuzz_target!(|data: &[u8]| {
     let derived_url = megi_fuzz::net_surface_data_url(data);
     let referrer = megi_fuzz::net_surface_referrer_policy(data);
 
-                // Cookies: parse Set-Cookie headers with a fixed URL.
+                                // Cookies: parse Set-Cookie headers with a fixed URL.
     let url = match megi_net::Url::parse("http://example.com/path") {
         Ok(u) => u,
         Err(_) => return,
     };
     let _ = parse_set_cookie(&text, &url, now);
 
-                // MIME sniffing + content-type resolution.
+                                // MIME sniffing + content-type resolution.
     let _ = sniff(data);
     let _ = resolve_content_type(&headers, data);
 
     
     let _ = decode_data_url(derived_url.as_ref().unwrap_or(&url));
 
-                // Cache policy + HTTP date.
+                                // Cache policy + HTTP date.
     let _ = parse_cache_policy(&headers, now);
     let _ = parse_http_date(&text);
 
@@ -43,7 +43,7 @@ fuzz_target!(|data: &[u8]| {
     
     let _ = referer_value(referrer, &url, derived_url.as_ref().unwrap_or(&url));
 
-                // Base64.
+                                // Base64.
     let _ = base64_decode(&text);
     let _ = base64_encode(data);
 

@@ -4966,8 +4966,9 @@ crates/megi-rune/Cargo.toml	26	manifest	F3	opencode-agent	2026-12-02	covered	ori
 crates/megi-rune/src/a11y_audit.rs	117	src	F2	no-comments-2026-12-02	2026-12-02	covered	accessibility audit over Rune's tree	
 crates/megi-rune/src/a11y_contrast.rs	156	src	F2	no-comments-2026-12-02	2026-12-02	covered	WCAG AA contrast audit	
 crates/megi-rune/src/main.rs	41	src	F2	no-comments-2026-12-02	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/new_tab.html	35	src	F2	no-comments-2026-12-02	2026-12-02	covered		merged Rune quick-links page
 crates/megi-rune/src/start.html	84	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/megi-rune/src/state.rs	468	src	F2	no-comments-2026-12-02	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/state.rs	470	src	F2	no-comments-2026-12-02	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/state/bookmark_actions.rs	174	src	F2	no-comments-2026-12-02	2026-12-02	covered	#rune-shell: read while wiring the shell panels	
 crates/megi-rune/src/state/bookmarks.rs	381	src	F2	no-comments-2026-12-02	2026-12-02	covered	#rune-shell: read while wiring the shell panels	
 crates/megi-rune/src/state/devtools.rs	79	src	F2	no-comments-2026-12-02	2026-12-02	covered	devtools panel wiring	
@@ -4987,26 +4988,27 @@ crates/megi-rune/src/state/scroll.rs	64	src	F2	no-comments-2026-12-02	2026-12-02
 crates/megi-rune/src/state/settings.rs	307	src	F2	no-comments-2026-12-02	2026-12-02	covered	#rune-shell: read while wiring the settings panel	
 crates/megi-rune/src/state/settings_actions.rs	91	src	F2	no-comments-2026-12-02	2026-12-02	covered	#rune-shell: read while wiring the settings panel	
 crates/megi-rune/src/state/source_view.rs	28	src	F2	no-comments-2026-12-02	2026-12-02	covered		merged Rune source view
+crates/megi-rune/src/state/static_pages.rs	46	src	F2	no-comments-2026-12-02	2026-12-02	covered		merged Rune static pages
 crates/megi-rune/src/state/tab_drag.rs	43	src	F2	no-comments-2026-12-02	2026-12-02	covered	tab drag and shortcuts landed upstream	
-crates/megi-rune/src/state/tabs.rs	410	src	F2	no-comments-2026-12-02	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/state/tabs.rs	430	src	F2	no-comments-2026-12-02	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/state/toast.rs	15	src	F2	no-comments-2026-12-02	2026-12-02	covered	Toast show/expire lifetime	
-crates/megi-rune/src/state/urls.rs	418	src	F2	no-comments-2026-12-02	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/state/urls.rs	420	src	F2	no-comments-2026-12-02	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/state/viewport.rs	132	src	F2	no-comments-2026-12-02	2026-12-02	covered	Page zoom: CSS viewport divided by the shell zoom factor	
-crates/megi-rune/src/state/worker.rs	474	src	F2	no-comments-2026-12-02	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/state/worker.rs	449	src	F2	no-comments-2026-12-02	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/stress.rs	490	src	F2	no-comments-2026-12-02	2026-12-02	covered	origin integration	reviewed
-crates/megi-rune/src/stress/chrome_bits.rs	112	src	F2	no-comments-2026-12-02	2026-12-02	covered		
+crates/megi-rune/src/stress/chrome_bits.rs	149	src	F2	no-comments-2026-12-02	2026-12-02	covered		
 crates/megi-rune/src/stress/drag.rs	24	src	F2	no-comments-2026-12-02	2026-12-02	covered	tab drag and shortcuts landed upstream	
 crates/megi-rune/src/stress/interact.rs	357	src	F2	no-comments-2026-12-02	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/stress/menus.rs	337	src	F2	no-comments-2026-12-02	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/stress/shortcuts.rs	52	src	F2	no-comments-2026-12-02	2026-12-02	covered	tab drag and shortcuts landed upstream	
-crates/megi-rune/src/view.rs	446	src	F2	no-comments-2026-12-02	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/view.rs	465	src	F2	no-comments-2026-12-02	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/view/bookmarks_panel.rs	171	src	F2	no-comments-2026-12-02	2026-12-02	covered		
 crates/megi-rune/src/view/content.rs	361	src	F2	no-comments-2026-12-02	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/view/devtools_panel.rs	174	src	F2	no-comments-2026-12-02	2026-12-02	covered	devtools panel wiring	
 crates/megi-rune/src/view/downloads_panel.rs	158	src	F2	no-comments-2026-12-02	2026-12-02	covered	#rune-shell: read while wiring the downloads panel	
 crates/megi-rune/src/view/help_panel.rs	90	src	F2	no-comments-2026-12-02	2026-12-02	covered		
 crates/megi-rune/src/view/history_panel.rs	131	src	F2	no-comments-2026-12-02	2026-12-02	covered		
-crates/megi-rune/src/view/menus.rs	273	src	F2	no-comments-2026-12-02	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/view/menus.rs	275	src	F2	no-comments-2026-12-02	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/view/overlay.rs	83	src	F2	no-comments-2026-12-02	2026-12-02	covered	overlay extracted from content.rs	
 crates/megi-rune/src/view/settings_panel.rs	159	src	F2	no-comments-2026-12-02	2026-12-02	covered	#rune-shell: read while wiring the settings panel	
 crates/megi-rune/src/view/tokens.rs	199	src	F2	no-comments-2026-12-02	2026-12-02	covered	Rune UI design tokens: spacing/typography/colour scale consumed by the polished shell	
@@ -5633,7 +5635,7 @@ docs/PERFORMANCE.md	530	docs	F3	opencode-agent	2026-12-02	covered	origin integra
 docs/REAL-SITE-STYLE-BUDGET.md	429	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/REAL-SITE-VISUAL-AUDIT.md	670	docs	F3	lead	2026-12-02	covered	real-site audit: 122-site corpus, per-cause budget breakdown, remaining script errors	reviewed
 docs/RELEASE.md	45	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/RUNE-UI.md	102	docs	F3	no-comments-2026-12-02	2026-12-02	covered		merged Rune UI doc
+docs/RUNE-UI.md	103	docs	F3	no-comments-2026-12-02	2026-12-02	covered		merged Rune UI doc
 docs/SHOWCASE.md	70	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/UI-TARGET.md	120	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/VISUAL-PARITY.md	270	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed

@@ -1,5 +1,3 @@
-//! Pages the shell renders without the network and their cached frames.
-
 use std::sync::OnceLock;
 
 use megi_webview::net::base64_encode;
@@ -10,7 +8,6 @@ use super::worker::{FrameParts, PAGE_H, PAGE_W};
 /// Built-in offline start HTML page.
 pub const START_HTML: &str = include_str!("../start.html");
 
-/// The page a freshly opened tab shows.
 pub const NEW_TAB_HTML: &str = include_str!("../new_tab.html");
 
 /// Prefix of the `data:` URL that carries the new-tab page.
@@ -29,13 +26,11 @@ pub(crate) fn new_tab_url() -> String {
     format!("{NEW_TAB_PREFIX}{}", base64_encode(NEW_TAB_HTML.as_bytes()))
 }
 
-/// Renders the built-in start page once and caches its pixels and interactive regions.
 pub(crate) fn start_page_data() -> &'static FrameParts {
     static CACHE: OnceLock<FrameParts> = OnceLock::new();
     CACHE.get_or_init(|| render_static(&start_url()))
 }
 
-/// Renders the new-tab page once and caches its pixels and interactive regions.
 pub(crate) fn new_tab_page_data() -> &'static FrameParts {
     static CACHE: OnceLock<FrameParts> = OnceLock::new();
     CACHE.get_or_init(|| render_static(&new_tab_url()))

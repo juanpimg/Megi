@@ -38,7 +38,6 @@ pub(super) fn close_glyph(size: f32, color: Color) -> El {
     icon("M7 7 L17 17 M17 7 L7 17", size, color)
 }
 
-/// A rotating arc for a tab that is still loading.
 fn spinner(size: f32, color: Color) -> El {
     let arc = Shape::new()
         .stroke_svg("M12 3 A9 9 0 0 1 21 12", 2.5, rune::LineCap::Round, color)

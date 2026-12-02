@@ -25,7 +25,7 @@ fuzz_target!(|data: &[u8]| {
     let tokens = megi_css::tokenize(&text);
     let _ = tokens.len();
 
-                // Exercise cascade, calc(), var(), and color resolution on a tiny DOM (#858).
+                                // Exercise cascade, calc(), var(), and color resolution on a tiny DOM (#858).
     let mut doc = megi_core::Document::new();
     let html = doc.create_element(megi_core::Namespace::Html, "html", vec![]);
     let body = doc.create_element(megi_core::Namespace::Html, "body", vec![]);

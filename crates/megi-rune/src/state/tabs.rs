@@ -111,7 +111,6 @@ pub(crate) fn initial_tab(id: u64) -> Tab {
     )
 }
 
-/// A freshly opened tab, showing the new-tab page with quick links.
 pub(crate) fn fresh_tab(id: u64) -> Tab {
     tab_with(
         id,
