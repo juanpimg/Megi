@@ -21,6 +21,8 @@ pub struct DevToolsReport {
     pub external_stylesheets: usize,
     /// Scripts that ran.
     pub scripts_executed: usize,
+    /// Captured `console.*` entries (level + message).
+    pub console: Vec<(String, String)>,
     /// Console errors reported by page scripts.
     pub console_errors: usize,
     /// Paint items in the display list.
@@ -66,6 +68,11 @@ impl DevToolsReport {
                 ("total", micros(t.total)),
             ],
             warnings: stats.warnings.clone(),
+            console: stats
+                .console
+                .iter()
+                .map(|m| (m.level.clone(), m.message.clone()))
+                .collect(),
             document_bytes: stats.document_bytes,
             css_bytes: stats.css_bytes,
             external_stylesheets: stats.external_stylesheets,
