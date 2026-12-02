@@ -227,7 +227,11 @@ fn bookmarks_bar(s: &State) -> El {
                 .py(3.0)
                 .hover_fill(hover())
                 .on_press(move |st: &mut State| st.navigate(&url))
-                .child(text(truncate_chars(&bm.title, 18)).font(type_::LABEL).color(muted())),
+                .child(
+                    text(truncate_chars(&bm.title, 18))
+                        .font(type_::LABEL)
+                        .color(muted()),
+                ),
         );
     }
     bar
