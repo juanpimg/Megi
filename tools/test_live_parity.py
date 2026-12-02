@@ -91,6 +91,30 @@ class FontModeTests(unittest.TestCase):
         self.assertIn("--system-fonts", calls[0])
         self.assertNotIn("--system-fonts", calls[1])
 
+    def test_render_starts_from_an_empty_cookie_jar(self) -> None:
+        # Chrome's capture carries cookies, so Megi's must be enabled too; a fresh
+        # per-render jar is the equivalent starting state.
+        calls: list[list[str]] = []
+        original_run, original_render = live_parity.subprocess.run, live_parity.RENDER
+        original_isfile = Path.is_file
+
+        def fake_run(command, **_kwargs):
+            calls.append(list(command))
+            Path(command[2]).write_bytes(b"")
+            return type("Process", (), {"returncode": 0, "stdout": "{}", "stderr": ""})()
+
+        live_parity.subprocess.run = fake_run
+        live_parity.RENDER = Path("/nonexistent/render")
+        Path.is_file = lambda self: True
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                live_parity.megi_capture("https://example.com", Path(tmp) / "shot.png")
+        finally:
+            live_parity.subprocess.run, live_parity.RENDER = original_run, original_render
+            Path.is_file = original_isfile
+
+        self.assertIn("--cookies", calls[0])
+
 
 class ManifestTests(unittest.TestCase):
     def test_manifest_entries_keep_only_sites_with_a_live_url(self) -> None:

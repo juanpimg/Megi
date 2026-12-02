@@ -113,6 +113,10 @@ def megi_capture(source: str, destination: Path, system_fonts: bool = True) -> d
         "--height",
         str(HEIGHT),
         "--json",
+        # Chrome loads the pages with a cookie jar, so the reference capture sees
+        # the consent banners and personalisation a fresh profile would get. Megi's
+        # jar is per render and starts empty, which is the same starting state.
+        "--cookies",
     ]
     if system_fonts:
         command.append("--system-fonts")
