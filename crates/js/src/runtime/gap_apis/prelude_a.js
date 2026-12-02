@@ -351,22 +351,101 @@
     if (typeof this.onabort === "function") { this.onabort(event); }
     for (var i = 0; i < this._listeners.length; i++) { this._listeners[i](event); }
   };
+  AbortSignal.abort = function (reason) {
+    var sig = new AbortSignal();
+    sig.aborted = true;
+    sig.reason = reason === undefined ? abortError("AbortError") : reason;
+    return sig;
+  };
+  AbortSignal.timeout = function (ms) {
+    var sig = new AbortSignal();
+    if (typeof setTimeout === "function") {
+      setTimeout(function () { sig._abort(abortError("TimeoutError")); }, Number(ms) || 0);
+    }
+    return sig;
+  };
+  AbortSignal.any = function (signals) {
+    var out = new AbortSignal();
+    if (!signals || typeof signals[Symbol.iterator] !== "function") { return out; }
+    var list = Array.from(signals);
+    function bindSrc(src) {
+      if (!src) { return; }
+      if (src.aborted) {
+        out.aborted = true;
+        out.reason = src.reason;
+        return;
+      }
+      src.addEventListener("abort", function () {
+        out._abort(src.reason);
+      });
+    }
+    for (var i = 0; i < list.length; i++) {
+      bindSrc(list[i]);
+      if (out.aborted) { return out; }
+    }
+    return out;
+  };
   define("AbortSignal", AbortSignal);
   function AbortController() { this.signal = new AbortSignal(); }
   AbortController.prototype.abort = function (reason) { this.signal._abort(reason); };
   define("AbortController", AbortController);
   function abortError(reason) {
     var error = new Error("The operation was aborted");
-    error.name = "AbortError";
+    error.name = typeof reason === "string" && reason.indexOf("Timeout") >= 0 ? "TimeoutError" : "AbortError";
     if (reason !== undefined) { error.reason = reason; }
     return error;
   }
-  function ReadableStream(chunks) {
-    this._chunks = chunks || [];
+  function ReadableStream(underlyingSourceOrChunks) {
+    this._chunks = [];
     this._index = 0;
+    this._pendingReads = [];
+    this._closed = false;
+    this._errored = false;
+    this._error = undefined;
     this._cancelled = false;
     this.locked = false;
     this._onRead = null;
+    this._underlying = null;
+    var stream = this;
+    var controller = {
+      get desiredSize() { return stream._closed || stream._errored ? 0 : Math.max(0, 4 - (stream._chunks.length - stream._index)); },
+      enqueue: function (chunk) {
+        if (stream._closed || stream._errored || stream._cancelled) { return; }
+        if (stream._pendingReads.length > 0) {
+          var pending = stream._pendingReads.shift();
+          pending.resolve({ value: chunk, done: false });
+        } else {
+          stream._chunks.push(chunk);
+        }
+      },
+      close: function () {
+        stream._closed = true;
+        while (stream._pendingReads.length > 0) {
+          var pending = stream._pendingReads.shift();
+          pending.resolve({ value: undefined, done: true });
+        }
+      },
+      error: function (e) {
+        stream._errored = true;
+        stream._error = e;
+        while (stream._pendingReads.length > 0) {
+          var pending = stream._pendingReads.shift();
+          pending.reject(e);
+        }
+      }
+    };
+    this._controller = controller;
+    if (Array.isArray(underlyingSourceOrChunks)) {
+      this._chunks = underlyingSourceOrChunks;
+      this._closed = true;
+    } else if (underlyingSourceOrChunks && typeof underlyingSourceOrChunks === "object") {
+      this._underlying = underlyingSourceOrChunks;
+      if (typeof underlyingSourceOrChunks.start === "function") {
+        underlyingSourceOrChunks.start(controller);
+      }
+    } else {
+      this._closed = true;
+    }
   }
   ReadableStream.prototype.getReader = function () {
     var stream = this;
@@ -374,11 +453,28 @@
     return {
       read: function () {
         if (stream._onRead) { stream._onRead(); }
-        if (stream._cancelled || stream._index >= stream._chunks.length) {
+        if (stream._errored) { return Promise.reject(stream._error); }
+        if (stream._index < stream._chunks.length) {
+          var chunk = stream._chunks[stream._index++];
+          return Promise.resolve({ value: chunk, done: false });
+        }
+        if (stream._underlying && typeof stream._underlying.pull === "function" && !stream._closed && !stream._cancelled) {
+          try {
+            stream._underlying.pull(stream._controller);
+          } catch (e) {
+            stream._controller.error(e);
+            return Promise.reject(e);
+          }
+          if (stream._index < stream._chunks.length) {
+            return Promise.resolve({ value: stream._chunks[stream._index++], done: false });
+          }
+        }
+        if (stream._cancelled || stream._closed || !stream._underlying) {
           return Promise.resolve({ value: undefined, done: true });
         }
-        var chunk = stream._chunks[stream._index++];
-        return Promise.resolve({ value: chunk, done: false });
+        return new Promise(function (resolve, reject) {
+          stream._pendingReads.push({ resolve: resolve, reject: reject });
+        });
       },
       cancel: function (reason) { stream.cancel(reason); return Promise.resolve(); },
       releaseLock: function () { stream.locked = false; },
@@ -389,7 +485,38 @@
     this._cancelled = true;
     this._chunks = [];
     this._index = 0;
+    if (this._underlying && typeof this._underlying.cancel === "function") {
+      try { return Promise.resolve(this._underlying.cancel(reason)); } catch (e) { return Promise.reject(e); }
+    }
     return Promise.resolve(reason);
+  };
+  ReadableStream.prototype.tee = function () {
+    var source = this;
+    var reader = source.getReader();
+    var c1 = null;
+    var c2 = null;
+    var pumping = false;
+    function pumpAll() {
+      if (pumping) { return; }
+      pumping = true;
+      function step() {
+        return reader.read().then(function (res) {
+          if (!res || res.done) {
+            if (c1) { c1.close(); }
+            if (c2) { c2.close(); }
+            return;
+          }
+          if (c1) { c1.enqueue(res.value); }
+          if (c2) { c2.enqueue(res.value); }
+          return step();
+        });
+      }
+      step();
+    }
+    var s1 = new ReadableStream({ start: function (c) { c1 = c; }, pull: pumpAll });
+    var s2 = new ReadableStream({ start: function (c) { c2 = c; }, pull: pumpAll });
+    pumpAll();
+    return [s1, s2];
   };
   define("ReadableStream", ReadableStream);
   function byteChunks(bytes) {

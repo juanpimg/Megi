@@ -196,7 +196,15 @@ pub(crate) fn node_src_get(this: &JsValue, _a: &[JsValue], c: &mut Context) -> J
     string_attribute_get(this, "src", c)
 }
 pub(crate) fn node_src_set(this: &JsValue, a: &[JsValue], c: &mut Context) -> JsResult<JsValue> {
-    string_attribute_set(this, "src", a, c)
+    let out = string_attribute_set(this, "src", a, c)?;
+    let hook = c
+        .global_object()
+        .get(js_string!("__megi_mse_on_set_src"), c)?;
+    if let Some(callable) = hook.as_callable() {
+        let val = a.first().cloned().unwrap_or_default();
+        let _ = callable.call(this, &[val], c)?;
+    }
+    Ok(out)
 }
 
 pub(crate) fn node_action_get(

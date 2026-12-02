@@ -1,6 +1,7 @@
 //! `HTMLMediaElement`, `HTMLVideoElement`, `HTMLAudioElement`, and `HTMLSourceElement` (M6#6).
 
 mod bridge;
+mod mse;
 mod ops;
 mod state;
 

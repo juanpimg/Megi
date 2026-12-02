@@ -244,5 +244,6 @@ pub(crate) fn install_js(context: &mut Context) -> Result<(), String> {
     context
         .eval(Source::from_bytes(MEDIA_PRELUDE))
         .map(|_| ())
-        .map_err(|err| err.to_string())
+        .map_err(|err| err.to_string())?;
+    super::mse::install_js(context)
 }
