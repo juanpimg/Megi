@@ -352,3 +352,35 @@ mod shadow_budget_tests {
         );
     }
 }
+
+#[cfg(test)]
+mod push_transform_tests {
+    use super::*;
+    use megi_display::{DisplayItem, DisplayList, Rect};
+
+    #[test]
+    fn push_transform_translate_moves_solid_color() {
+        let mut list = DisplayList::new();
+        list.push(DisplayItem::PushTransform {
+            matrix: [1.0, 0.0, 0.0, 1.0, 10.0, 0.0],
+        });
+        list.push(DisplayItem::SolidColor {
+            rect: Rect::new(0.0, 0.0, 5.0, 5.0),
+            color: megi_display::Color::RED,
+        });
+        list.push(DisplayItem::PopTransform);
+        let mut pixmap = Pixmap::new(30, 30);
+        let mut cache = TextCache::default();
+        let mut budget = PaintBudget {
+            depth: 0,
+            pixels: 0,
+            flatten: false,
+            flatten_depth: 0,
+        };
+        let font_database = FontDatabase::load_bundled().unwrap_or_default();
+        paint_items(&mut pixmap, &list.items, &mut cache, &font_database, 0.0, 0.0, &mut budget);
+        // The 5x5 red box should be shifted right by 10.
+        assert_eq!(pixmap.pixels[2 * 30 + 12], megi_display::Color::RED, "inside shifted box");
+        assert_eq!(pixmap.pixels[0 * 30 + 2], megi_display::Color::TRANSPARENT, "original position empty");
+    }
+}
