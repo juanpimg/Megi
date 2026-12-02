@@ -1,7 +1,7 @@
 //! Shell actions over the visit log: record a page, open and clear the panel.
 
 use super::State;
-use super::history::{History, default_path};
+use super::history::{ClearRange, History, HistoryGroup, Visit, default_path, unix_now_secs};
 
 impl State {
     /// Loads the log from its default location once at start-up.
@@ -30,26 +30,23 @@ impl State {
         self.history_open = false;
     }
 
-    /// Follows the visit at `index` of the current search results.
-    pub fn open_history_entry(&mut self, index: usize) {
-        let query = self.history_query.clone();
-        let Some(visit) = self
-            .history
-            .search(&query)
-            .get(index)
-            .map(|v| v.url.clone())
-        else {
-            return;
-        };
+    /// Navigates to a clicked history URL and closes the panel.
+    pub fn open_history_url(&mut self, url: &str) {
         self.history_open = false;
-        self.navigate(&visit);
+        self.navigate(url);
     }
 
-    /// Empties the log and the file.
-    pub fn clear_history(&mut self) {
-        self.history.clear();
+    /// Clears visits inside `range`, persists to disk, and shows confirmation.
+    pub fn clear_history_range(&mut self, range: ClearRange) {
+        let removed = self.history.clear_range(range, unix_now_secs());
         let path = self.history_path.clone();
         let _ = self.history.save(&path);
+        let msg = match range {
+            ClearRange::LastHour => format!("Última hora borrada ({removed})"),
+            ClearRange::Today => format!("Historial de hoy borrado ({removed})"),
+            ClearRange::All => format!("Historial borrado ({removed})"),
+        };
+        self.show_toast(&msg, 0.0, 2.5);
     }
 
     /// Feeds the panel's search field.
@@ -65,6 +62,12 @@ impl State {
         let query = self.history_edit.text.clone();
         self.set_history_query(query);
         true
+    }
+
+    /// Visits matching the active filter grouped by date bucket.
+    #[must_use]
+    pub fn history_groups(&self, now_secs: u64) -> Vec<(HistoryGroup, Vec<&Visit>)> {
+        self.history.grouped_filtered(&self.history_query, now_secs)
     }
 }
 
@@ -103,7 +106,7 @@ mod tests {
         let mut state = shell("follow");
         state.history.record("https://example.com/b", "B", 5);
         state.history_open = true;
-        state.open_history_entry(0);
+        state.open_history_url("https://example.com/b");
         assert!(!state.history_open);
         assert_eq!(state.tab().loaded_url, "https://example.com/b");
     }
@@ -112,7 +115,7 @@ mod tests {
     fn clearing_empties_the_log_and_the_file() {
         let mut state = shell("clear");
         state.record_visit("https://example.com/a", "A", 1);
-        state.clear_history();
+        state.clear_history_range(ClearRange::All);
         assert!(state.history.search("").is_empty());
         assert_eq!(
             std::fs::read_to_string(&state.history_path).unwrap_or_default(),

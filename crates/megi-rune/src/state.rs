@@ -38,6 +38,7 @@ use worker::{FrameParts, NavRequest, NavResult, spawn_worker, start_url};
 
 pub use devtools::DevToolsTab;
 pub use downloads::Downloads;
+pub use history::{ClearRange, unix_now_secs};
 pub use input::{on_key, on_shortcut};
 pub use settings::{Settings, Theme};
 pub use tab_drag::TabDrag;

@@ -164,11 +164,11 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [ ] Badge de contador en el icono de descargas (toolbar).
 
 ### 2.4 Historial
-- [x] Panel de historial (Ctrl+H) con lista cronológica.
-- [ ] Búsqueda por URL/título.
-- [ ] Agrupación por fecha (hoy, ayer, esta semana, anterior).
-- [ ] Borrar historial (todo o por rango).
-- [ ] Click en entrada navega a la URL.
+- [x] Panel de historial (Ctrl+H) con lista cronológica (`view/history_panel.rs`).
+- [x] Búsqueda por URL/título (`history-input` + `History::grouped_filtered`).
+- [x] Agrupación por fecha (hoy, ayer, esta semana, anterior).
+- [x] Borrar historial (todo o por rango: `LastHour`, `Today`, `All`).
+- [x] Click en entrada navega a la URL.
 
 ### 2.5 Marcadores/Favoritos
 - [x] Botón de estrella en la barra de dirección (toggle). ✅ `view.rs::toolbar` + `state/bookmark_actions.rs`.

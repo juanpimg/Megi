@@ -9,6 +9,47 @@ use std::path::{Path, PathBuf};
 /// Visits kept before the oldest ones are dropped.
 pub const MAX_ENTRIES: usize = 500;
 
+const SECONDS_PER_DAY: u64 = 86_400;
+
+/// Date bucket used to group visits inside the history panel.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HistoryGroup {
+    Today,
+    Yesterday,
+    ThisWeek,
+    Older,
+}
+
+impl HistoryGroup {
+    /// Human-readable Spanish section header.
+    #[must_use]
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Today => "Hoy",
+            Self::Yesterday => "Ayer",
+            Self::ThisWeek => "Esta semana",
+            Self::Older => "Anterior",
+        }
+    }
+}
+
+/// Time window accepted by [`History::clear_range`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ClearRange {
+    LastHour,
+    Today,
+    All,
+}
+
+/// Current wall-clock seconds since the Unix epoch (falls back to 0).
+#[must_use]
+pub fn unix_now_secs() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
 /// One recorded visit.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Visit {
@@ -113,9 +154,59 @@ impl History {
             .collect()
     }
 
-    /// Drops every visit.
-    pub fn clear(&mut self) {
-        self.entries.clear();
+    /// Visits matching `query`, newest first within each non-empty date group.
+    #[must_use]
+    pub fn grouped_filtered(&self, query: &str, now_secs: u64) -> Vec<(HistoryGroup, Vec<&Visit>)> {
+        let today_start = now_secs - (now_secs % SECONDS_PER_DAY);
+        let yesterday_start = today_start.saturating_sub(SECONDS_PER_DAY);
+        let week_start = today_start.saturating_sub(6 * SECONDS_PER_DAY);
+
+        let mut today = Vec::new();
+        let mut yesterday = Vec::new();
+        let mut week = Vec::new();
+        let mut older = Vec::new();
+
+        for visit in self.search(query) {
+            if visit.at >= today_start {
+                today.push(visit);
+            } else if visit.at >= yesterday_start {
+                yesterday.push(visit);
+            } else if visit.at >= week_start {
+                week.push(visit);
+            } else {
+                older.push(visit);
+            }
+        }
+
+        let mut out = Vec::new();
+        for (group, items) in [
+            (HistoryGroup::Today, today),
+            (HistoryGroup::Yesterday, yesterday),
+            (HistoryGroup::ThisWeek, week),
+            (HistoryGroup::Older, older),
+        ] {
+            if !items.is_empty() {
+                out.push((group, items));
+            }
+        }
+        out
+    }
+
+    /// Removes visits within `range` relative to `now_secs`, returning the removed count.
+    pub fn clear_range(&mut self, range: ClearRange, now_secs: u64) -> usize {
+        let before = self.entries.len();
+        match range {
+            ClearRange::LastHour => {
+                let cutoff = now_secs.saturating_sub(3_600);
+                self.entries.retain(|v| v.at < cutoff);
+            }
+            ClearRange::Today => {
+                let today_start = now_secs - (now_secs % SECONDS_PER_DAY);
+                self.entries.retain(|v| v.at < today_start);
+            }
+            ClearRange::All => self.entries.clear(),
+        }
+        before.saturating_sub(self.entries.len())
     }
 }
 
@@ -220,5 +311,52 @@ mod tests {
                 .search("")
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn grouped_filtered_partitions_visits_into_date_buckets() {
+        let now = 10 * 86_400 + 12 * 3600;
+        let today_start = 10 * 86_400;
+        let mut log = History::default();
+        log.record("https://old.example", "Old", 2 * 86_400);
+        log.record("https://week.example", "Week", today_start - 3 * 86_400);
+        log.record("https://yest.example", "Yesterday", today_start - 3600);
+        log.record("https://today.example", "Today", now - 60);
+
+        let groups = log.grouped_filtered("", now);
+        assert_eq!(groups.len(), 4);
+        assert_eq!(groups[0].0, HistoryGroup::Today);
+        assert_eq!(groups[0].1[0].url, "https://today.example");
+        assert_eq!(groups[1].0, HistoryGroup::Yesterday);
+        assert_eq!(groups[1].1[0].url, "https://yest.example");
+        assert_eq!(groups[2].0, HistoryGroup::ThisWeek);
+        assert_eq!(groups[2].1[0].url, "https://week.example");
+        assert_eq!(groups[3].0, HistoryGroup::Older);
+        assert_eq!(groups[3].1[0].url, "https://old.example");
+
+        let filtered = log.grouped_filtered("TODAY", now);
+        assert_eq!(filtered.len(), 1);
+        assert_eq!(filtered[0].0, HistoryGroup::Today);
+        assert_eq!(filtered[0].1.len(), 1);
+    }
+
+    #[test]
+    fn clear_range_drops_only_selected_window() {
+        let now = 10 * 86_400 + 5 * 3600;
+        let today_start = 10 * 86_400;
+        let mut log = History::default();
+        log.record("https://old.example", "Old", today_start - 100);
+        log.record("https://earlier-today.example", "Earlier", today_start + 60);
+        log.record("https://just-now.example", "Now", now - 300);
+
+        assert_eq!(log.clear_range(ClearRange::LastHour, now), 1);
+        assert_eq!(log.search("").len(), 2);
+
+        assert_eq!(log.clear_range(ClearRange::Today, now), 1);
+        assert_eq!(log.search("").len(), 1);
+        assert_eq!(log.search("")[0].url, "https://old.example");
+
+        assert_eq!(log.clear_range(ClearRange::All, now), 1);
+        assert!(log.search("").is_empty());
     }
 }

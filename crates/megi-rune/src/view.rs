@@ -4,12 +4,13 @@ mod content;
 mod devtools_panel;
 mod downloads_panel;
 mod help_panel;
+mod history_panel;
 mod menus;
 mod overlay;
 mod settings_panel;
 pub(crate) mod tokens;
 
-use rune::tok;
+use rune::tok::{self, type_};
 use rune::{Color, Cx, El, Key, Shape, col, el, oklcha, row, text, text_input};
 use tokens::*;
 
