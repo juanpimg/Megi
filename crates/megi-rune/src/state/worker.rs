@@ -1,32 +1,20 @@
 //! Background render worker and Megi `WebView` communication channel.
 
 use std::collections::HashMap;
-use std::sync::OnceLock;
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread;
 
-use megi_webview::net::base64_encode;
 use megi_webview::{
     ClickOutcome, CursorKind, KeyOutcome, WebEvent, WebFrame, WebView, WebViewOptions,
 };
 
+use super::static_pages::start_url;
 use super::urls::extract_document_title;
 
 /// Default engine viewport dimensions when a tab opens.
 pub const PAGE_W: u32 = 1120;
 pub const PAGE_H: u32 = 820;
-
-/// Built-in offline start HTML page.
-pub const START_HTML: &str = include_str!("../start.html");
-
-/// Wraps [`START_HTML`] in a base64 `data:` URL so Unicode/symbols never break `load()`.
-pub(crate) fn start_url() -> String {
-    format!(
-        "data:text/html;base64,{}",
-        base64_encode(START_HTML.as_bytes())
-    )
-}
 
 /// What the shell keeps from one rendered frame: its identity, its pixels, and
 /// the regions it hit-tests. Owned on purpose: the engine lends the frame only
@@ -54,20 +42,6 @@ impl FrameParts {
             controls: controls_from_frame(web, frame),
         }
     }
-}
-
-/// Renders the built-in start page once and caches its pixels and interactive regions.
-pub(crate) fn start_page_data() -> &'static FrameParts {
-    static CACHE: OnceLock<FrameParts> = OnceLock::new();
-    CACHE.get_or_init(|| {
-        let mut opts = WebViewOptions::new(PAGE_W, PAGE_H).expect("valid viewport dimensions");
-        opts.full_page = true;
-        let mut web = WebView::new(opts).expect("engine initialises");
-        web.load(&start_url())
-            .expect("the built-in start page always renders");
-        web.with_frame(|frame| FrameParts::read(&web, frame))
-            .expect("frame just loaded")
-    })
 }
 
 /// A clickable link region in CSS pixels extracted from a rendered frame.
