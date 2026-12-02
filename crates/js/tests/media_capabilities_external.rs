@@ -58,4 +58,28 @@ fn external_backend_flips_the_youtube_codec_capabilities() {
     assert!(after.contains("\"vp9Can\":\"probably\""), "{after}");
     assert!(after.contains("\"h264Mse\":true"), "{after}");
     assert!(after.contains("\"h264Can\":\"probably\""), "{after}");
+
+    set_external_media_codecs(false);
+    let mut provider_rt = JsRuntime::new().expect("provider runtime");
+    *provider_rt.document_mut() = parse_document(
+        "<!doctype html><html><body><video id='v'></video></body></html>",
+        false,
+    );
+    provider_rt.set_media_decode_provider(std::sync::Arc::new(|_, _| {
+        Ok(megi_js::DecodedMediaView::default())
+    }));
+    let host_caps = eval(
+        &mut provider_rt,
+        r#"JSON.stringify({
+            canH264: document.getElementById('v').canPlayType('video/mp4; codecs="avc1,mp4a"'),
+            mseH264: MediaSource.isTypeSupported('video/mp4; codecs="avc1,mp4a"'),
+            bogus: MediaSource.isTypeSupported('video/mp4; codecs="bogus"')
+        })"#,
+    );
+    assert!(
+        host_caps.contains("\"canH264\":\"probably\""),
+        "{host_caps}"
+    );
+    assert!(host_caps.contains("\"mseH264\":true"), "{host_caps}");
+    assert!(host_caps.contains("\"bogus\":false"), "{host_caps}");
 }

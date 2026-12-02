@@ -30,6 +30,10 @@ pub(crate) enum MediaAction {
 /// track is Opus would play silent, so it is not a resource this engine can play. `"maybe"` is
 /// only for `video/webm` with no `codecs` parameter at all.
 pub(crate) fn can_play_type_mime(mime: &str) -> &'static str {
+    can_play_type_mime_with(mime, super::external_media_codecs())
+}
+
+pub(crate) fn can_play_type_mime_with(mime: &str, external: bool) -> &'static str {
     let trimmed = mime.trim();
     if trimmed.is_empty() {
         return "";
@@ -45,7 +49,6 @@ pub(crate) fn can_play_type_mime(mime: &str) -> &'static str {
             codecs_val = v.trim().trim_matches('"').trim_matches('\'').to_owned();
         }
     }
-    let external = super::external_media_codecs();
     let tokens: Vec<&str> = codecs_val
         .split(',')
         .map(str::trim)

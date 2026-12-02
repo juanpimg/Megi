@@ -93,3 +93,54 @@ fn ogg_metadata_is_not_reported_as_decoded_audio() {
         audio.samples.len()
     );
 }
+
+#[test]
+fn h264_aac_mp4_decodes_when_external_available_and_honors_can_play_type() {
+    let expected = if external::available() {
+        "probably"
+    } else {
+        ""
+    };
+    assert_eq!(can_play_type("video/mp4; codecs=\"avc1,mp4a\""), expected);
+    assert_eq!(can_play_type("audio/mp4; codecs=\"mp4a.40.2\""), expected);
+
+    if !external::available() {
+        return;
+    }
+    let tmp = std::env::temp_dir().join("megi_h264_aac_test.mp4");
+    let status = std::process::Command::new("ffmpeg")
+        .args([
+            "-y",
+            "-loglevel",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=blue:s=32x24:d=0.25",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=frequency=440:duration=0.25",
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            "-c:a",
+            "aac",
+            tmp.to_str().expect("utf8 path"),
+        ])
+        .status();
+    let Ok(st) = status else {
+        return;
+    };
+    if !st.success() {
+        return;
+    }
+    let bytes = std::fs::read(&tmp).expect("read generated mp4");
+    let _ = std::fs::remove_file(&tmp);
+
+    let decoded = decode_media(&bytes, &MediaLimits::default()).expect("decode h264/aac mp4");
+    assert!(!decoded.video_frames.is_empty(), "expected H.264 frames");
+    let audio = decoded.audio.expect("expected AAC audio track");
+    assert!(!audio.samples.is_empty(), "expected decoded AAC PCM");
+}

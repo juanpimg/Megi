@@ -191,11 +191,11 @@
 - Produces: `VideoCodec::H264` + `AudioCodec::Aac` end-to-end (ya añadidos); `can_play_type("video/mp4; codecs=\"avc1,mp4a\"")` = `"probably"` con backend.
 - Produces: capability matrix per host; `isTypeSupported` never claims more than the backend.
 
-- [ ] **Step 1: Write the failing test** — fixture `h264_aac.mp4` (ffmpeg) decodes to frames+PCM; capability table returns `""` when the backend is disabled.
-- [ ] **Step 2: Run**; expected FAIL.
-- [ ] **Step 3: Implement** the decode path and capability gating.
-- [ ] **Step 4: Run**; expected PASS.
-- [ ] **Step 5: Commit** `feat(media): support H.264/AAC fallback honestly`.
+- [x] **Step 1: Write the failing test** — fixture `h264_aac.mp4` (ffmpeg) decodes to frames+PCM; capability table returns `""` when the backend is disabled.
+- [x] **Step 2: Run**; expected FAIL.
+- [x] **Step 3: Implement** the decode path and capability gating.
+- [x] **Step 4: Run**; expected PASS.
+- [x] **Step 5: Commit** `feat(media): support H.264/AAC fallback honestly`.
 
 ### Task 9: ABR y cambio de codec en caliente
 

@@ -4,7 +4,9 @@ use boa_engine::object::ObjectInitializer;
 use boa_engine::property::Attribute;
 use boa_engine::{Context, JsNativeError, JsResult, JsValue, NativeFunction, Source, js_string};
 
-use super::ops::{MediaAction, MediaOps, can_play_type_mime};
+use crate::host::host_ref;
+
+use super::ops::{MediaAction, MediaOps, can_play_type_mime_with};
 
 const MEDIA_PRELUDE: &str = include_str!("media_prelude.js");
 
@@ -36,7 +38,14 @@ fn can_play_type(_this: &JsValue, args: &[JsValue], context: &mut Context) -> Js
         Some(v) if !v.is_undefined() => v.to_string(context)?.to_std_string_escaped(),
         _ => String::new(),
     };
-    Ok(JsValue::from(js_string!(can_play_type_mime(&mime))))
+    let has_provider = host_ref(context)
+        .ok()
+        .and_then(|h| h.media_decode_provider())
+        .is_some();
+    let external = super::external_media_codecs() || has_provider;
+    Ok(JsValue::from(js_string!(can_play_type_mime_with(
+        &mime, external
+    ))))
 }
 
 fn media_snapshot(this: &JsValue, _args: &[JsValue], context: &mut Context) -> JsResult<JsValue> {
