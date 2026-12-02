@@ -1473,9 +1473,11 @@ crates/image/src/jpeg/store.rs	180	src	F2	opencode-agent	2026-12-02	covered	orig
 crates/image/src/jpeg/tests.rs	329	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/image/src/jxl.rs	249	src	F2	autonomous-2026-12-02	2026-12-02	covered		JPEG XL external decoder
 crates/image/src/lib.rs	440	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/image/src/media.rs	252	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/image/src/media.rs	278	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/image/src/media/audio.rs	195	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/image/src/media/flac.rs	385	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/image/src/media/fmp4.rs	478	src	F2	lead	2026-12-02	covered	#integration	read: fMP4 media stream integration
+crates/image/src/media/stream.rs	204	src	F2	lead	2026-12-02	covered	#integration	read: fMP4 media stream integration
 crates/image/src/media/webm.rs	359	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/image/src/media/webm/block.rs	250	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/image/src/media/webm/ebml.rs	143	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -1623,6 +1625,7 @@ crates/image/tests/fixtures/webp/v8l_two_color.rgba	0	binary	-			exempt		not rea
 crates/image/tests/fixtures/webp/v8l_two_color.webp	0	binary	-			exempt		not read line by line: binary
 crates/image/tests/fixtures/webp/vp8x_alpha_lossy.rgba	0	binary	-			exempt		not read line by line: binary
 crates/image/tests/fixtures/webp/vp8x_alpha_lossy.webp	0	binary	-			exempt		not read line by line: binary
+crates/image/tests/fmp4_stream_tests.rs	91	test	F1	lead	2026-12-02	covered	#integration	read: fMP4 media stream integration
 crates/image/tests/jpeg_gif.rs	188	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/image/tests/jpeg_scaled.rs	161	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/image/tests/media/main.rs	22	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
