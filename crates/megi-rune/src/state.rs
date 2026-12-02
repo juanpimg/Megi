@@ -1,3 +1,5 @@
+
+
 mod bookmark_actions;
 mod bookmarks;
 mod devtools;
@@ -23,6 +25,7 @@ mod tabs;
 mod toast;
 mod urls;
 mod viewport;
+mod windows;
 mod worker;
 
 use std::collections::HashMap;
@@ -54,7 +57,7 @@ pub use worker::{LinkRegion, NavSender, PAGE_H, PAGE_W};
 pub struct State {
     pub tabs: Vec<Tab>,
     pub active_tab: usize,
-
+    
     pub tab_drag: Option<TabDrag>,
     next_tab_id: u64,
     pub nav: NavSender,
@@ -62,7 +65,7 @@ pub struct State {
     pub viewport_w: f32,
     viewport_h: f32,
     pub page_rect: [f32; 4],
-
+    
     page_container: [f32; 4],
     pub hover_link: bool,
     pub hover_cursor: CursorKind,
@@ -76,68 +79,73 @@ pub struct State {
     pub last_closed_url: Option<String>,
     pub last_copied_url: Option<String>,
     pub toast: Option<(String, f64)>,
-
+    
+    pub scrollbar_until: u64,
+    
+    #[cfg(test)]
+    pub windows_opened: u32,
+    
     pub page_announcement: Option<(String, u64)>,
-
+    
     #[cfg(test)]
     pub focus_probe: Option<String>,
-
+    
     pub url_edit_focused: bool,
-
+    
     pub find_bar_open: bool,
-
+    
     pub find_query: String,
-
+    
     pub find_edit: rune::TextEdit,
-
+    
     pub bookmarks: bookmarks::Bookmarks,
-
+    
     pub history: history::History,
-
+    
     pub(crate) history_path: std::path::PathBuf,
-
+    
     pub history_open: bool,
-
+    
     pub history_query: String,
-
+    
     pub history_edit: rune::TextEdit,
-
+    
     pub(crate) bookmarks_path: std::path::PathBuf,
-
+    
     pub bookmarks_open: bool,
-
+    
     pub downloads: Downloads,
     pub(crate) downloads_path: std::path::PathBuf,
-
+    
     pub(crate) downloads_dir: std::path::PathBuf,
-
+    
     pub downloads_open: bool,
-
+    
     pub downloads_error: Option<String>,
-
+    
     pub settings: Settings,
     pub(crate) settings_path: std::path::PathBuf,
-
+    
     pub settings_open: bool,
-
+    
     pub help_open: bool,
-
+    
     pub fullscreen: bool,
-
+    
     pub devtools: Option<report::DevToolsReport>,
-
+    
     pub devtools_open: bool,
-
+    
     pub devtools_tab: DevToolsTab,
-    /// Hits of the current query as `(x, y, width, height)` in CSS pixels.
+                                                                /// Hits of the current query as `(x, y, width, height)` in CSS pixels.
     pub find_matches: Vec<[f32; 4]>,
-
+    
     pub find_active: usize,
-
+    
     pub zoom: f32,
-
+    
     pub loading_phase: f64,
-
+    
     pub motion: rune::Spring,
 }
 
@@ -173,6 +181,9 @@ impl Default for State {
             last_closed_url: None,
             last_copied_url: None,
             toast: None,
+            scrollbar_until: 0,
+            #[cfg(test)]
+            windows_opened: 0,
             page_announcement: None,
             #[cfg(test)]
             focus_probe: None,
@@ -218,23 +229,24 @@ impl Default for State {
 }
 
 impl State {
+    
     pub fn tab(&self) -> &Tab {
         self.tab_at(self.active_tab).expect("the active tab exists")
     }
-
+    
     pub fn tab_mut(&mut self) -> &mut Tab {
         let i = self.active_tab;
         &mut self.tabs[i]
     }
-
+    
     pub fn tab_count(&self) -> usize {
         self.tabs.len()
     }
-
+    
     pub fn tab_at(&self, index: usize) -> Option<&Tab> {
         self.tabs.get(index)
     }
-
+    
     pub fn tab_strip(&self) -> impl Iterator<Item = (bool, &Tab)> {
         let active = self.active_tab;
         self.tabs
@@ -301,18 +313,20 @@ impl State {
         self.find_active = 0;
     }
 
+    
     #[cfg(test)]
     pub fn viewport_request_pending(&self) -> bool {
         self.desired_viewport.is_some()
     }
 
+    
     pub fn on_page_layout(&mut self, rect: [f32; 4]) {
         self.page_rect = rect;
         if rect[2] < 160.0 || rect[3] < 120.0 {
             return;
         }
         self.page_container = rect;
-        // Zoom shrinks the CSS viewport: the frame is then painted into the same
+                                                                                                                                // Zoom shrinks the CSS viewport: the frame is then painted into the same
         // container with `fit`, so every glyph grows by exactly the zoom factor.
         let zoom = self.zoom.clamp(0.25, 4.0);
         let raw_w = (rect[2] / zoom).round().max(1.0) as u32;
@@ -339,6 +353,7 @@ impl State {
             return false;
         };
         if self.tab().loading || self.tab().web_input_focused {
+            
             return false;
         }
         match self.pending_resize {
@@ -398,7 +413,7 @@ impl State {
     }
 
     pub fn reload(&mut self) {
-        // A failed load leaves the engine without that document, so `reload` would
+                                                                                                                                // A failed load leaves the engine without that document, so `reload` would
         // return the previous page; re-request the URL that actually failed.
         if self.tab().nav_error.is_some() {
             let target = self.tab().loaded_url.clone();
@@ -428,6 +443,7 @@ impl State {
         tab.nav_error = None;
     }
 
+    
     pub fn navigate_blocking(&mut self, url: &str) {
         let mut opts = WebViewOptions::new(PAGE_W, PAGE_H).expect("valid viewport dimensions");
         opts.full_page = true;
@@ -452,7 +468,7 @@ pub fn poll(s: &mut State, clock: f64, _tx: &mut Tx) -> bool {
     changed |= s.sync_history_query();
     changed |= s.pump_debounced_resize(clock);
     changed |= s.expire_toast(clock);
-
+    
     if s.tab().loading {
         s.loading_phase = (s.loading_phase + 0.03).fract();
         changed = true;
@@ -462,7 +478,7 @@ pub fn poll(s: &mut State, clock: f64, _tx: &mut Tx) -> bool {
     changed
 }
 
-fn unix_seconds() -> u64 {
+pub(crate) fn unix_seconds() -> u64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|elapsed| elapsed.as_secs())

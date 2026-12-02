@@ -1,4 +1,39 @@
 #[cfg(test)]
+mod skeleton {
+    use crate::state::State;
+    use crate::view::view;
+    use rune::{Cx, Env, Runtime};
+
+    #[test]
+    fn a_loading_tab_shows_placeholder_bars() {
+        let mut state = State::default();
+        state.tab_mut().loading = true;
+        state.tab_mut().page_w = 0;
+        let mut rt = Runtime::new(
+            state,
+            view as fn(&State, &mut Cx<State>) -> rune::El,
+            (1024.0, 768.0),
+            Env::new(true, 1.0),
+        );
+        rt.frame(0.0);
+        let tree = rt.accessibility_json().to_string();
+        assert!(
+            tree.contains("page-skeleton"),
+            "a page still loading must show the skeleton"
+        );
+
+        rt.state.tab_mut().loading = false;
+        rt.frame(0.0);
+        assert!(
+            !rt.accessibility_json()
+                .to_string()
+                .contains("page-skeleton"),
+            "the skeleton must leave once the load finishes"
+        );
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use rune::{Cx, Env, Runtime};
     use serde_json::Value;

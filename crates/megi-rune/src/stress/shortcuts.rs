@@ -50,3 +50,28 @@ fn shortcuts_open_history_downloads_and_bookmarks() {
     press(&mut rt, ',', false);
     assert!(!rt.state.settings_open, "Ctrl+, closes settings");
 }
+
+#[test]
+fn ctrl_n_requests_a_new_window_without_touching_this_tab_strip() {
+    let mut rt = super::rt((1280.0, 800.0));
+    rt.update(|_, tx| tx.focus("page", false));
+    rt.frame(1.0 / 60.0);
+    let tabs = rt.state.tab_count();
+
+    rt.key(KeyEvent {
+        key: Key::Command('n'),
+        mods: Mods {
+            ctrl: true,
+            cmd: true,
+            ..Mods::default()
+        },
+    });
+    rt.frame(1.0 / 60.0);
+
+    assert_eq!(rt.state.windows_opened, 1, "Ctrl+N asks for one window");
+    assert_eq!(
+        rt.state.tab_count(),
+        tabs,
+        "the current window keeps its tabs"
+    );
+}

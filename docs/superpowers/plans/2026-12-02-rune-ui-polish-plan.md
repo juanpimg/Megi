@@ -9,23 +9,22 @@
 - **2.4 Historial**: ✅ Panel (`view/history_panel.rs`) con búsqueda en vivo, agrupación por fecha (`Hoy`, `Ayer`, `Últimos 7 días`, `Anteriores`) y borrado por rango.
 - **2.5 Marcadores**: ✅ Panel (`view/bookmarks_panel.rs`) con carpetas, reordenación (subir/bajar y cambio de carpeta), búsqueda e importación/exportación Netscape HTML.
 - **2.6 Ajustes y 2.7 DevTools (base)**: ✅ Paneles `settings_panel.rs` (General, Apariencia, Privacidad, Descargas, Atajos), `devtools_panel.rs` (`Ctrl+Shift+I`, Rendimiento y Consola) y `help_panel.rs` (`Ctrl+?`).
-- **2.8 Atajos de teclado**: ✅ Atajos completos de navegación, pestañas, paneles, zoom, `F11` (pantalla completa) y `Ctrl+U` (código fuente en `source_view.rs`); `Ctrl+N` muestra aviso hasta soporte multi-ventana.
+- **2.8 Atajos de teclado**: ✅ Atajos completos de navegación, pestañas, paneles, zoom, `F11` (pantalla completa) y `Ctrl+U` (código fuente en `source_view.rs`) y `Ctrl+N` (ventana nueva).
 - **2.9 Drag de pestañas**: ✅ Reordenación de pestañas por arrastre en la tira (`state/tab_drag.rs`).
 - **3.x Accesibilidad base y contraste**: ✅ Roles y nombres auditados (`a11y_audit.rs`), contraste WCAG AA en oscuro y claro (`a11y_contrast.rs`), regiones `status`.
 - **4.2–4.3 Robustez y edge cases**: ✅ Respawn transparente del hilo worker ante canal desconectado, reintento automático ante `Timeout` (hasta 3 intentos) y clamping de viewport extremo (`160..=7680` × `120..=4320`).
 - **5.4 Documentación**: ✅ `docs/RUNE-UI.md` y `docs/KEYBOARD-SHORTCUTS.md` actualizados al estado real.
 
 ### Verificación
-- `cargo test -p megi-rune -- --test-threads=1`: 133 passed, 0 failed (incluyendo `a11y_audit`, `a11y_contrast`, persistencia, reintentos y stress tests).
+- `cargo test -p megi-rune -- --test-threads=1`: 138 passed, 0 failed (incluyendo `a11y_audit`, `a11y_contrast`, persistencia, reintentos y stress tests).
 - `cargo clippy --no-deps -p megi-rune --all-targets -- -D warnings`: 0 advertencias.
 - `python3 tools/check_arch.py` y `python3 tools/check_docs_links.py`: OK.
 
 ### Pendiente (para otros agentes)
 Los elementos restantes están marcados con `[ ]` en las secciones correspondientes:
 - **Favicons** (1.7): fetch + decode + integración con sistema de imágenes de Rune.
-- **Múltiples ventanas** (2.10, `Ctrl+N`).
 - **DevTools avanzados** (2.7): inspector DOM árbol vivo, panel Network (waterfall) y consola JS interactiva.
-- **Micro-interacciones y animaciones continuas** (1.5, 5.2, 5.3): scroll suave animado, skeleton/shimmer, ripple/lift/focus-ring fade, spinner 1s.
+- **Micro-interacciones y animaciones continuas** (1.5, 5.2, 5.3): scroll suave animado, skeleton/shimmer, ripple/lift/focus-ring fade.
 - **Paridad visual y goldens** (5.1, 5.4): capturas actualizadas en `docs/images/` y goldens completos HN/Rust/Wikipedia contra `docs/UI-TARGET.md`.
 - **Performance profiling y budgets** (4.1).
 
@@ -64,7 +63,7 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 | DevTools | 🟡 | Timings y avisos del motor; sin inspector DOM |
 | Atajos de teclado | ✅ mayoría | Faltan Ctrl+U, F11 y Ctrl+Shift+N |
 | Arrastrar pestañas | ❌ | Sin reorder drag |
-| Múltiples ventanas | ❌ | Una sola ventana |
+| Múltiples ventanas | ✅ | Ctrl+N abre otra ventana con tabs propios; estado persistido compartido |
 | Impresión | ❌ | Sin print dialog |
 | Tema claro/oscuro | ⚠️ | Solo oscuro hardcodeado |
 | Reducción de movimiento | ✅ | `state/prefs.rs` sondea `MEGI_REDUCED_MOTION` / `GTK_ANIMATIONS` / `gsettings` y la cromática usa `MOTION_INSTANT` |
@@ -110,8 +109,14 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [x] Page container: sombra sutil `0 1px 3px rgba(0,0,0,0.2)` + borde 1px `oklcha(1,0,0,0.08)`.
 - [x] Menús: sombra `0 8px 24px rgba(0,0,0,0.45)` (ya). ✅
 - [x] Toolbar: sombra `SHADOW_SM_*` (`view.rs::toolbar`, commit `5b5e8d1f`). ✅
-- [ ] Tooltips: sombra `0 4px 12px rgba(0,0,0,0.3)`.
+- [x] Tooltips: `El::help` + `help_keys` en la toolbar, con la sombra del runtime de Rune.
 - [x] Focus ring: `0 0 0 2px var(--focus)` (anillo accesible).
+### 1.6 Estados
+- [ ] **Loading**: skeleton/shimmer en la página mientras carga; spinner en el botón reload.
+  Skeleton hecho (`view/content.rs::skeleton`, key `page-skeleton`); falta el shimmer y el spinner del reload.
+- [x] **Error**: banner rojo con icono específico de red/certificado/advertencia, mensaje truncado, retry + dismiss (`error_banner`). ✅
+- [x] **Vacío**: página en blanco (`about:blank`) con placeholder "Nueva pestaña" + sugerencias rápidas (`blank-placeholder`).
+- [x] **Sin conexión**: mensaje específico (`classify_network_error` → `Sin conexión a Internet` + retry).
 
 ### 1.5 Animaciones
 - [x] Respetar `prefers-reduced-motion`: `crates/megi-rune/src/state/prefs.rs` lee
@@ -122,10 +127,11 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [x] Loading bar: animación de progreso indeterminado (barrido accent con `LoopSpec::slide`).
 - [x] Menús: fade+scale 120ms (entrada), fade 80ms (salida).
 - [x] Toast: slide-in desde abajo + fade; auto-dismiss sin barra de progreso.
-- [ ] Scrollbar thumb: fade-in on hover, fade-out after 1.5s idle.
+- [x] Scrollbar thumb: aparece al hacer scroll y se oculta tras 2 s de inactividad (`scrollbar_until`).
 
 ### 1.6 Estados
-- [ ] **Loading**: skeleton/shimmer en la página mientras carga; spinner en el botón reload. (barra fina superior ya en `view/content.rs`; falta el skeleton)
+- [x] **Loading**: spinner en el botón reload mientras carga la pestaña.
+- [ ] **Loading**: skeleton/shimmer en la página (hoy hay placeholder "Cargando…" y barra superior).
 - [x] **Error**: banner rojo con icono específico de red/certificado/advertencia, mensaje truncado, retry + dismiss (`error_banner`). ✅
 - [x] **Vacío**: `about:blank` muestra placeholder "Nueva pestaña" (`blank-placeholder`) y `Ctrl+T` abre una página local con enlaces rápidos (`new_tab.html`).
 - [x] **Sin conexión**: mensaje específico (`classify_network_error` → `Sin conexión a Internet` + retry).
@@ -218,9 +224,9 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [ ] Animación de reordenamiento.
 
 ### 2.10 Múltiples ventanas
-- [ ] Ctrl+N abre nueva ventana.
-- [ ] Estado compartido (historial, marcadores, ajustes).
-- [ ] Cada ventana con su propio conjunto de pestañas.
+- [x] Ctrl+N abre nueva ventana con su propio `State`, tabs y paneles (`rune::open_window`).
+- [x] Estado compartido en disco: historial, marcadores, descargas y ajustes usan los mismos archivos; no hay sincronización en vivo entre ventanas.
+- [x] Cada ventana con su propio conjunto de pestañas (cada una tiene su `State`).
 
 **Verificación Fase 2**: cada feature con test de stress correspondiente; `cargo test -p megi-rune` verde.
 
@@ -300,7 +306,7 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [ ] Hover lift en cards/tiles (translateY -1px + shadow).
 - [x] Active press (scale 0.98) en botones de toolbar y elementos de menú.
 - [ ] Focus ring animado (fade-in 100ms).
-- [ ] Loading spinner suave (rotación 1s linear).
+- [x] Loading spinner suave (rotación 1s linear en pestaña y botón reload).
 
 ### 5.3 Detalles finales
 - [x] Esquinas redondeadas consistentes (8px cards, 10px menús, 999px pills) vía tokens.
@@ -308,7 +314,7 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [x] Espaciado vertical rhythm (múltiplos de 4px) vía tokens `space`.
 - [ ] Iconos alineados a pixel grid.
 - [x] Cursor correcto: pointer en enlaces/botones, text en inputs y default en la página.
-- [ ] Selection color (accent con alpha 0.3).
+- [x] Selection color (accent con alpha 0.3) en barra de direcciones, historial y buscar.
 
 ### 5.4 Documentación
 - [x] `docs/RUNE-UI.md` con guía de uso y atajos.

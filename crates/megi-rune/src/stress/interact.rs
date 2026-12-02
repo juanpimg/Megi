@@ -61,7 +61,10 @@ fn tall_page_scrolls_with_wheel_and_keyboard_and_shows_scrollbar() {
         rt.state.tab().max_scroll_y() > 500.0,
         "tall page should have positive max_scroll_y"
     );
-    assert!(rt.find("scrollbar-thumb").is_some());
+    assert!(
+        rt.find("scrollbar-thumb").is_none(),
+        "the scrollbar rests while the page is idle"
+    );
 
     let (px, py) = rt.find("page").unwrap();
     rt.wheel_event(rune::WheelEvent::new(0.0, -180.0).at(px, py));
@@ -70,6 +73,10 @@ fn tall_page_scrolls_with_wheel_and_keyboard_and_shows_scrollbar() {
         rt.state.tab().scroll_y > 0.0,
         "wheel down should increase scroll_y, got {}",
         rt.state.tab().scroll_y
+    );
+    assert!(
+        rt.find("scrollbar-thumb").is_some(),
+        "the scrollbar wakes for a scroll"
     );
 
     let after_wheel = rt.state.tab().scroll_y;
@@ -80,6 +87,13 @@ fn tall_page_scrolls_with_wheel_and_keyboard_and_shows_scrollbar() {
     rt.key(KeyEvent::from(Key::Home));
     rt.frame(4.0 / 60.0);
     assert_eq!(rt.state.tab().scroll_y, 0.0);
+
+    rt.state.scrollbar_until = 1;
+    rt.frame(5.0 / 60.0);
+    assert!(
+        rt.find("scrollbar-thumb").is_none(),
+        "the scrollbar fades out after its idle window"
+    );
 }
 
 #[test]

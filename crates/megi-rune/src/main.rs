@@ -20,8 +20,9 @@ fn context_menu_scene(s: &mut State) {
     );
 }
 
-fn main() {
-    rune::run(AppSpec::<State> {
+/// Builds the app every native window runs, so `Ctrl+N` opens the same shell.
+pub(crate) fn app_spec() -> AppSpec<State> {
+    AppSpec::<State> {
         scenes: &[
             ("inline-page", inline_page),
             ("context-menu", context_menu_scene),
@@ -34,7 +35,11 @@ fn main() {
             State::default,
             view::view,
         )
-    });
+    }
+}
+
+fn main() {
+    rune::run(app_spec());
 }
 
 #[cfg(test)]

@@ -121,12 +121,20 @@ fn a_loading_tab_shows_a_spinner_instead_of_a_favicon() {
         rt.find(&format!("tab-spinner-{id}")).is_some(),
         "the loading tab carries its own spinner"
     );
+    assert!(
+        rt.find("reload-spinner").is_some(),
+        "the reload button spins with the tab"
+    );
 
     rt.update(|s, _| s.tab_mut().loading = false);
     rt.frame(1.0 / 60.0);
     assert!(
         rt.find(&format!("tab-spinner-{id}")).is_none(),
         "the spinner leaves when the page settles"
+    );
+    assert!(
+        rt.find("reload-spinner").is_none(),
+        "the reload button settles too"
     );
 }
 

@@ -1,3 +1,5 @@
+
+
 use megi_webview::CursorKind;
 use rune::tok::type_;
 use rune::{Color, El, col, el, row, text, text_input};
@@ -80,11 +82,7 @@ pub(super) fn content_pane(s: &State) -> El {
         .grow(1.0)
         .radius(8.0)
         .border(1.0, border())
-        .shadow(
-            SHADOW_SM_BLUR,
-            SHADOW_SM_SPREAD,
-            rune::oklcha(0.0, 0.0, 0.0, 0.20),
-        )
+        .shadow(SHADOW_SM_BLUR, SHADOW_SM_SPREAD, panel_shadow())
         .pixels_fit(&tab.page, rune::SurfaceFit::Fit)
         .cursor(cursor)
         .min_h(0.0)
@@ -110,7 +108,7 @@ pub(super) fn content_pane(s: &State) -> El {
                 if btn == rune::PointerButton::Secondary || st.has_any_menu_open() {
                     return;
                 }
-                // `on_any_press` is a window-wide observer: presses on the chrome reach
+                                                                                                                                                                                                                                                                // `on_any_press` is a window-wide observer: presses on the chrome reach
                 // this handler with page-local coordinates outside the page. Ignore them
                 // so clicking the URL bar keeps its focus (#ui-functional).
                 let (w, h) = (st.tab().page_w as f32, st.tab().page_h as f32);
@@ -124,9 +122,10 @@ pub(super) fn content_pane(s: &State) -> El {
             },
         );
 
-    // History panel (plan 2.4): grouped by date bucket + search + range clearing.
+                                                                // History panel (plan 2.4): grouped by date bucket + search + range clearing.
     if s.history_open {
         let search_input = text_input(&s.history_edit, type_::BODY)
+            .selection_color(accent().alpha(0.3))
             .key("history-input")
             .label("Buscar en el historial")
             .single_line()
@@ -136,27 +135,32 @@ pub(super) fn content_pane(s: &State) -> El {
         page = page.child(super::history_panel::panel(s, search_input));
     }
 
-    // Bookmarks panel (plan 2.5): folders, ordering, and HTML import/export.
+                                                                // Bookmarks panel (plan 2.5): folders, ordering, and HTML import/export.
     if s.bookmarks_open {
         page = page.child(super::bookmarks_panel::panel(s));
     }
 
+    
     if s.downloads_open {
         page = page.child(downloads_panel::panel(s));
     }
 
+    
     if s.settings_open {
         page = page.child(settings_panel::panel(s));
     }
 
+    
     if s.devtools_open {
         page = page.child(devtools_panel::panel(s));
     }
 
+    
     if s.help_open {
         page = page.child(help_panel::panel(s));
     }
 
+    
     if s.tab().loading && s.settings.show_loading_bar {
         let opacity = if crate::state::prefs::reduced_motion() {
             1.0
@@ -172,6 +176,7 @@ pub(super) fn content_pane(s: &State) -> El {
         );
     }
 
+    
     if s.tab().loading {
         page = page.child(
             el().key("loading-placeholder")
@@ -182,6 +187,7 @@ pub(super) fn content_pane(s: &State) -> El {
         );
     }
 
+    
     if s.find_bar_open && !s.find_matches.is_empty() {
         for (index, hit) in s.find_matches.iter().enumerate() {
             let Some(rect) = s.css_rect(*hit) else {
@@ -245,7 +251,8 @@ pub(super) fn content_pane(s: &State) -> El {
         .grow(1.0)
         .min_h(0.0)
         .child(page);
-    if let Some((thumb_y, thumb_h)) = s.scrollbar_metrics() {
+    if let Some((thumb_y, thumb_h)) = s.scrollbar_metrics().filter(|_| s.scrollbar_until > 0) {
+        
         stage = stage.child(
             col()
                 .key("scrollbar")
@@ -273,6 +280,7 @@ pub(super) fn content_pane(s: &State) -> El {
         .padding(8.0)
         .gap(6.0);
 
+    
     if s.find_bar_open {
         pane = pane.child(
             row()
@@ -288,6 +296,7 @@ pub(super) fn content_pane(s: &State) -> El {
                 .child(text("Buscar:").font(type_::LABEL).color(muted()))
                 .child(
                     text_input(&s.find_edit, type_::BODY)
+                        .selection_color(accent().alpha(0.3))
                         .key("find-input")
                         .single_line()
                         .grow(1.0)
@@ -342,12 +351,31 @@ pub(super) fn content_pane(s: &State) -> El {
 
     pane = pane.child(stage);
 
+    if s.tab().loading && s.tab().page_w == 0 {
+        pane = pane.child(skeleton(s.tab().content_w.max(320) as f32));
+    }
+
     if let Some(err) = &s.tab().nav_error {
         pane = pane.child(error_banner(err));
     }
 
     pane = super::overlay::attach(pane, s);
     pane
+}
+
+fn skeleton(width_hint: f32) -> El {
+    let mut bars = col().w_full().padding(24.0).gap(14.0);
+    let usable = (width_hint - 48.0).max(120.0);
+    for (share, height) in [
+        (0.62, 22.0),
+        (0.94, 12.0),
+        (0.88, 12.0),
+        (0.72, 12.0),
+        (0.45, 12.0),
+    ] {
+        bars = bars.child(el().w(usable * share).h(height).radius(6.0).fill(border()));
+    }
+    el().key("page-skeleton").w_full().h_full().child(bars)
 }
 
 fn find_counter(s: &State) -> String {

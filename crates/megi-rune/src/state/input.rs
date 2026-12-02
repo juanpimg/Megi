@@ -16,6 +16,7 @@ impl State {
         }
         tab.scroll_y = next;
         tab.refresh_slice();
+        self.scrollbar_until = super::unix_seconds() + 2;
         self.clear_hover();
         true
     }
@@ -30,6 +31,7 @@ impl State {
         }
         tab.scroll_y = next;
         tab.refresh_slice();
+        self.scrollbar_until = super::unix_seconds() + 2;
         self.clear_hover();
         true
     }
@@ -80,7 +82,7 @@ pub fn on_shortcut(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
                 return true;
             }
             'n' if !mods.shift => {
-                s.show_toast("Nueva ventana no disponible", 0.0, 2.0);
+                s.open_new_window();
                 return true;
             }
             'w' => {
