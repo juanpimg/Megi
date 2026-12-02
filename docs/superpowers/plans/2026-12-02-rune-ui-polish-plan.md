@@ -84,35 +84,35 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [x] Añadir variante `ThemeMode { Dark, Light }` con tokens invertidos (preparado, default Dark).
 
 ### 1.2 Tipografía y iconos
-- [ ] Usar una sola familia tipográfica (system sans) con pesos 400/500/600.
+- [x] Usar una sola familia tipográfica (system sans) con pesos 400/500/600.
 - [x] Escala tipográfica consistente: tab titles 13px, address 14px, status 12px, menús 13px.
 - [x] Iconos SVG con tamaño consistente (16px toolbar, 14px menú, 12px status) y `view_box` uniforme.
   `tokens::TEXT_TAB/TEXT_ADDRESS/TEXT_STATUS/TEXT_MENU` y `close_glyph`; la cruz era texto `×`.
 - [ ] Añadir iconos faltantes: favicon placeholder, new-tab, close, back/forward (ya hay), reload (spin animation), share, menu (ya), lock/unlock, warning, download, history, bookmark, settings, search, zoom in/out, devtools.
 
 ### 1.3 Espaciado y alineación
-- [ ] Toolbar: altura 48px, padding horizontal 14px, gap 10px, items centrados verticalmente.
-- [ ] Tab strip: altura 36px, padding 10px horizontal, gap 6px.
-- [ ] Address bar: altura 32px, padding 12px horizontal, gap 8px, radio 10px.
-- [ ] Content pane: padding 8px, gap 6px, radio 8px en la página.
-- [ ] Menús: padding 5px, item padding 12×9, radio 6px item / 10px shell.
+- [x] Toolbar: altura 48px, padding horizontal 14px, gap 10px, items centrados verticalmente.
+- [x] Tab strip: altura 36px, padding 10px horizontal, gap 6px.
+- [x] Address bar: altura 32px, padding 12px horizontal, gap 8px, radio 10px.
+- [x] Content pane: padding 8px, gap 6px, radio 8px en la página.
+- [x] Menús: padding 5px, item padding 12×9, radio 6px item / 10px shell.
 
 ### 1.4 Sombras y elevación
-- [ ] Page container: sombra sutil `0 1px 3px rgba(0,0,0,0.2)` + borde 1px `oklcha(1,0,0,0.08)`.
+- [x] Page container: sombra sutil `0 1px 3px rgba(0,0,0,0.2)` + borde 1px `oklcha(1,0,0,0.08)`.
 - [x] Menús: sombra `0 8px 24px rgba(0,0,0,0.45)` (ya). ✅
 - [x] Toolbar: sombra `SHADOW_SM_*` (`view.rs::toolbar`, commit `5b5e8d1f`). ✅
 - [ ] Tooltips: sombra `0 4px 12px rgba(0,0,0,0.3)`.
-- [ ] Focus ring: `0 0 0 2px var(--focus)` (anillo accesible).
+- [x] Focus ring: `0 0 0 2px var(--focus)` (anillo accesible).
 
 ### 1.5 Animaciones
 - [x] Respetar `prefers-reduced-motion`: `crates/megi-rune/src/state/prefs.rs` lee
       `MEGI_REDUCED_MOTION`, `GTK_ANIMATIONS` y `gsettings enable-animations` (en ese orden,
       cacheado en un `OnceLock`) y la cromática usa `MOTION_INSTANT` cuando está activo.: si activo, duración 0ms.
-- [ ] Hover: transición de fondo 120ms ease-out.
-- [ ] Tab activa: transición de color 150ms.
-- [ ] Loading bar: animación de progreso indeterminado (shimmer o pulse).
-- [ ] Menús: fade+scale 120ms (entrada), fade 80ms (salida).
-- [ ] Toast: slide-in desde abajo + fade, auto-dismiss con progress.
+- [x] Hover: transición de fondo 120ms ease-out (spring `MOTION_SNAPPY`).
+- [x] Tab activa: transición de color 150ms (spring heredado del nodo raíz).
+- [x] Loading bar: animación de progreso indeterminado (barrido accent con `LoopSpec::slide`).
+- [x] Menús: fade+scale 120ms (entrada), fade 80ms (salida).
+- [x] Toast: slide-in desde abajo + fade; auto-dismiss sin barra de progreso.
 - [ ] Scrollbar thumb: fade-in on hover, fade-out after 1.5s idle.
 
 ### 1.6 Estados
@@ -179,7 +179,7 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 
 ### 2.6 Ajustes/Preferencias
 - [x] Panel de ajustes (menú; Ctrl+, pendiente).
-- [ ] Secciones: General, Apariencia (tema claro/oscuro ✅, auto pendiente), Privacidad, Descargas, Atajos.
+- [x] Secciones: General, Apariencia (claro/oscuro; el modo auto sigue pendiente), Privacidad, Descargas, Atajos.
 - [x] Persistencia en disco (config file).
 - [x] Aplicar cambios en vivo (sin reiniciar).
 
@@ -302,7 +302,7 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [ ] Selection color (accent con alpha 0.3).
 
 ### 5.4 Documentación
-- [ ] `docs/RUNE-UI.md` con guía de uso y atajos.
+- [x] `docs/RUNE-UI.md` con guía de uso y atajos.
 - [x] `docs/KEYBOARD-SHORTCUTS.md` con tabla completa.
 - [ ] Screenshots actualizados en `docs/images/`.
 

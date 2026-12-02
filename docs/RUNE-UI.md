@@ -1,0 +1,93 @@
+# Megi Rune — guía de la interfaz
+
+`megi-rune` es el shell interactivo de Megi: una ventana nativa construida con el framework
+Rune sobre el motor propio (`megi-webview`). Es el único shell gráfico que se distribuye; el
+antiguo `megi-browser` queda como biblioteca headless y `megi-native` como CLI sin ventana.
+
+## Arrancar
+
+```sh
+cargo run -p megi-rune                     # ventana normal
+cargo run -p megi-rune -- --snap out.png   # captura headless
+cargo run -p megi-rune -- --tree           # árbol de elementos
+cargo run -p megi-rune -- --scene inline-page
+```
+
+La primera pestaña abre la página de inicio local (una página de ejemplo renderizada por el
+motor, sin red). A partir de ahí se navega con la barra de direcciones: si el texto tiene un
+esquema conocido o parece un host, navega; si no, busca con el motor configurado.
+
+## Distribución de la ventana
+
+| Zona | Contenido |
+|---|---|
+| Toolbar (48 pt) | atrás, adelante, recargar, dirección, zoom, marcador, descargas, compartir, menú |
+| Barra de carga (2 pt) | barrido indeterminado mientras el worker pinta |
+| Tira de pestañas (36 pt) | pestañas arrastrables, cierre, duplicar, cerrar otras/derecha |
+| Página (8 pt de margen) | frame RGBA del motor, con borde y sombra sutiles |
+| Overlay inferior | URL bajo el cursor, anuncios de accesibilidad y toasts |
+
+Los paneles flotantes (historial, marcadores, descargas, ajustes, DevTools, ayuda) se abren
+desde la toolbar, el menú de la app o un atajo, y se cierran con `Esc`, su botón o pulsando
+fuera cuando el menú lo permite. Solo hay un panel abierto a la vez.
+
+## Funciones
+
+- **Navegación**: atrás/adelante, recarga, historial por pestaña y apertura de enlaces en
+  pestaña nueva con `Ctrl`/botón central.
+- **Pestañas**: hasta 12, cierre, reapertura de la última cerrada, duplicado, menú contextual
+  y reordenación arrastrando dentro de la tira.
+- **Historial**: buscador por URL/título, agrupación por fecha y borrado por rango.
+- **Marcadores**: guardar/quitar con `Ctrl+D`, panel con búsqueda y salto directo.
+- **Descargas**: descarga la página o un recurso enlazado, carpeta configurable, lista
+  persistente con acciones «Abrir» y «Carpeta», aviso al completar y contador en la toolbar.
+- **Buscar en página**: `Ctrl+F`, barra flotante con anterior/siguiente y recuento.
+- **Zoom**: `Ctrl++`, `Ctrl+-`, `Ctrl+0`, con indicador en la toolbar cuando no es 100 %.
+- **Código fuente**: `Ctrl+U` serializa el DOM actual y lo muestra en una página local escapada.
+- **Ajustes**: General, Apariencia (tema oscuro/claro), Privacidad, Descargas y Atajos; cada
+  cambio se guarda al instante en `$XDG_CONFIG_HOME/megi/settings.tsv`.
+- **DevTools**: pestañas Rendimiento (timings reales del pipeline) y Consola (avisos del
+  renderer); se abre con `Ctrl+Shift+I`.
+- **Accesibilidad**: todos los controles tienen rol y nombre, anillo de foco visible, anuncios
+  de página y toasts como regiones `status`, y contraste WCAG AA en ambos temas.
+
+## Atajos
+
+La tabla completa está en [`KEYBOARD-SHORTCUTS.md`](KEYBOARD-SHORTCUTS.md). Dentro de la app,
+`Ctrl+?` abre la misma referencia.
+
+## Tema y tokens
+
+`crates/megi-rune/src/view/tokens.rs` es la única fuente de color, espaciado, radios,
+tipografía, movimiento y tamaños de componente. La paleta es estado de proceso (una ventana
+tiene un tema a la vez) y el `view` la fija una vez por frame. Los tests de contraste
+(`a11y_contrast.rs`) recorren cada par texto/superficie en oscuro y claro.
+
+El movimiento se hereda del nodo raíz con `state::prefs::motion()`, que devuelve
+`Spring::INSTANT` cuando el sistema pide movimiento reducido. Las animaciones nuevas deben
+usar ese spring o `LoopSpec` (que también se aquieta con movimiento reducido).
+
+## Estructura
+
+```
+crates/megi-rune/src/
+  state/        # pestañas, navegación, paneles, persistencia, worker de render
+  view/         # toolbar, pestañas, página, paneles, menús, tokens
+  stress/       # tests de UI sobre Runtime<State> (clicks, teclado, arrastre, extremos)
+  a11y_*.rs     # auditorías de nombres accesibles y contraste
+```
+
+El render ocurre en un hilo worker (`state/worker.rs`); la UI nunca bloquea el hilo de eventos.
+Cada pestaña tiene su propio `WebView` y solo la pestaña activa recibe renders nuevos.
+
+## Límites conocidos
+
+- Una sola ventana: `Ctrl+N` avisa de que aún no está disponible.
+- Sin inspector DOM, waterfall de red ni consola JS en DevTools.
+- Sin progreso por descarga ni reanudación: la entrada aparece al terminar.
+- Sin importación/exportación de marcadores ni carpetas.
+- Sin golden screenshots de la ventana completa en CI (requiere GPU/display).
+- Sin diálogo de impresión ni DRM.
+
+Estos límites están reflejados como casillas abiertas en
+[`docs/superpowers/plans/2026-12-02-rune-ui-polish-plan.md`](superpowers/plans/2026-12-02-rune-ui-polish-plan.md).
