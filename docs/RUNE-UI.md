@@ -104,10 +104,9 @@ Cada pestaña tiene su propio `WebView` y solo la pestaña activa recibe renders
 
 ## Verificación visual y de rendimiento
 
-- Goldens de ventana completa: `tools/capture_rune_ui.sh` y `python3 tools/check_rune_ui.py`
-  comparan HN, Rust y Wikipedia contra `tests/fixtures/rune-ui/` (MAE 0).
+- Captura de referencia: `docs/images/rune-shell.png` (ventana completa, render real).
 - Frame timing: los tests `stress::perf` exigen p95 < 16,67 ms en scroll y chrome animado, y 2000 frames de scroll no hacen crecer el RSS.
 - Perfilado en vivo: `MEGI_PROFILE=1 cargo run -p megi-rune` imprime p50/p95/max/fps cada 120 frames.
 - El plan [`docs/superpowers/plans/2026-12-02-rune-ui-polish-plan.md`](superpowers/plans/2026-12-02-rune-ui-polish-plan.md)
   no tiene casillas abiertas; las referencias Chromium de `tests/fixtures/chrome/ui/`
-  corresponden al shell retirado.
+  corresponden al shell retirado y no se usan para Rune.
