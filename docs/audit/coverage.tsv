@@ -1485,7 +1485,7 @@ crates/image/src/media/external.rs	351	src	F2	autonomous-2026-12-02	2026-12-02	c
 crates/image/src/media/flac.rs	385	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/image/src/media/fmp4.rs	478	src	F2	lead	2026-12-02	covered	#integration	read: fMP4 media stream integration
 crates/image/src/media/stream.rs	204	src	F2	lead	2026-12-02	covered	#integration	read: fMP4 media stream integration
-crates/image/src/media/webm.rs	360	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/image/src/media/webm.rs	372	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/image/src/media/webm/block.rs	250	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/image/src/media/webm/ebml.rs	143	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/image/src/orientation_tests.rs	62	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
