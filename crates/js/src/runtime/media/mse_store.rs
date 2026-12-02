@@ -141,6 +141,33 @@ impl MseMediaStore {
         entry.pcm.get(sample_offset..).unwrap_or(&[])
     }
 
+    /// Returns interleaved PCM samples across `[from_secs, to_secs)` aligned to channel count.
+    #[must_use]
+    pub fn drain_pcm(&self, node: NodeId, from_secs: f64, to_secs: f64) -> Vec<f32> {
+        let Some(entry) = self.entries.get(&node) else {
+            return Vec::new();
+        };
+        if entry.pcm.is_empty()
+            || entry.sample_rate == 0
+            || entry.channels == 0
+            || !from_secs.is_finite()
+            || !to_secs.is_finite()
+            || to_secs <= from_secs
+        {
+            return Vec::new();
+        }
+        let ch = usize::from(entry.channels);
+        let total_frames = entry.pcm.len() / ch;
+        let start_frame = ((from_secs.max(0.0) * f64::from(entry.sample_rate)).floor() as usize)
+            .min(total_frames);
+        let end_frame =
+            ((to_secs.max(0.0) * f64::from(entry.sample_rate)).floor() as usize).min(total_frames);
+        if end_frame <= start_frame {
+            return Vec::new();
+        }
+        entry.pcm[start_frame * ch..end_frame * ch].to_vec()
+    }
+
     /// Iterates all per-element MSE entries stored in this realm.
     pub fn entries(&self) -> impl Iterator<Item = (NodeId, &MseSourceData)> {
         self.entries.iter().map(|(&id, data)| (id, data))

@@ -69,6 +69,7 @@ fn mse_store_unit_attach_frame_pcm_and_detach() {
         [0, 0, 255, 255].repeat(4)
     );
     assert_eq!(store.pcm_since(node, 1.0), &[0.5, 0.6, 0.7, 0.8]);
+    assert_eq!(store.drain_pcm(node, 0.5, 1.5), vec![0.3, 0.4, 0.5, 0.6]);
 
     store.detach(node);
     assert!(store.metadata(node).is_none());

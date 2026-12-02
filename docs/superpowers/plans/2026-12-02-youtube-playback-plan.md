@@ -141,11 +141,11 @@
 - Produces: `AudioPump::push_element(node, &mut dyn AudioSink)`; respeta `paused`, `volume`, `muted`, `loop`.
 - Consumes: `AvMasterClock` para el instante de reproducción.
 
-- [ ] **Step 1: Write the failing test** — un elemento MSE con 0.1 s de PCM alimenta un `MemoryAudioSink` y `frames_written > 0`; pausa → 0.
-- [ ] **Step 2: Run**; expected FAIL.
-- [ ] **Step 3: Implement** the pump and clock-based slicing.
-- [ ] **Step 4: Run**; expected PASS.
-- [ ] **Step 5: Commit** `feat(browser): play MSE PCM through the audio sink`.
+- [x] **Step 1: Write the failing test** — un elemento MSE con 0.1 s de PCM alimenta un `MemoryAudioSink` y `frames_written > 0`; pausa → 0.
+- [x] **Step 2: Run**; expected FAIL.
+- [x] **Step 3: Implement** the pump and clock-based slicing.
+- [x] **Step 4: Run**; expected PASS.
+- [x] **Step 5: Commit** `feat(browser): play MSE PCM through the audio sink`.
 
 ### Task 6: Semántica MSE completa (seek, offset, remove, abort)
 
