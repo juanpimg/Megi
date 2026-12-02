@@ -5,7 +5,7 @@
 - **1.6 Estados (parcial)**: ✅ Banner de error mejorado con icono de advertencia.
 - **2.1 Find-in-page**: ✅ Barra de búsqueda overlay con input editable, botones prev/next/cerrar, atajo `Ctrl+F`, cierre con `Esc`.
 - **2.2 Zoom**: ✅ Estado `zoom` (1.0 = 100%) con `zoom_in`/`zoom_out`/`zoom_reset`, atajos `Ctrl++`/`Ctrl+-`/`Ctrl+0`, items en menú de app.
-- **2.8 Atajos de teclado (mayoría)**: ✅ `Ctrl+N`, `Ctrl+F`, `Ctrl+D`, `Ctrl+H`, `Ctrl+J`, `Ctrl+Shift+I`, `Ctrl++/-/0`, `Ctrl+L`, `Ctrl+R`, `F5`, `Ctrl+T`, `Alt+←/→`.
+- **2.8 Atajos de teclado (mayoría)**: ✅ `Ctrl+F`, `Ctrl+D` (marcador), `Ctrl+H` (historial), `Ctrl+J` (descargas), `Ctrl+Shift+O` (panel de marcadores), `Ctrl+,` (ajustes), `Ctrl++/-/0`, `Ctrl+L`, `Ctrl+R`, `F5`, `Ctrl+T`, `Alt+←/→`; `Ctrl+N` y `Ctrl+Shift+I` muestran aviso (pendientes de multi-ventana/DevTools).
 
 ### Verificación
 - `cargo check -p megi-rune`: 0 errores.
@@ -163,7 +163,7 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [ ] Badge de contador en el icono de descargas (toolbar).
 
 ### 2.4 Historial
-- [ ] Panel de historial (Ctrl+H) con lista cronológica.
+- [x] Panel de historial (Ctrl+H) con lista cronológica.
 - [ ] Búsqueda por URL/título.
 - [ ] Agrupación por fecha (hoy, ayer, esta semana, anterior).
 - [ ] Borrar historial (todo o por rango).
@@ -172,7 +172,7 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 ### 2.5 Marcadores/Favoritos
 - [x] Botón de estrella en la barra de dirección (toggle). ✅ `view.rs::toolbar` + `state/bookmark_actions.rs`.
 - [ ] Barra de favoritos (opcional, debajo de la toolbar).
-- [x] Panel de gestión de marcadores (Ctrl+D para añadir, Ctrl+Shift+O para gestionar). ✅ panel en `view/content.rs` y menú `Marcadores`; atajos pendientes.
+- [x] Panel de gestión de marcadores (Ctrl+D para añadir, Ctrl+Shift+O para gestionar). ✅ panel en `view/content.rs`, menú `Marcadores` y atajos cableados en `state/input.rs`.
 - [ ] Carpetas y drag-and-drop para reordenar.
 - [ ] Importar/exportar (HTML de Chrome/Firefox).
 
@@ -300,7 +300,7 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 
 ### 5.4 Documentación
 - [ ] `docs/RUNE-UI.md` con guía de uso y atajos.
-- [ ] `docs/KEYBOARD-SHORTCUTS.md` con tabla completa.
+- [x] `docs/KEYBOARD-SHORTCUTS.md` con tabla completa.
 - [ ] Screenshots actualizados en `docs/images/`.
 
 **Verificación Fase 5**: gate completo (`check_no_compile_gates.py` + `check_arch.py` + tests), capturas visuales, md5 de goldens.

@@ -342,6 +342,9 @@ pub fn view(s: &State, _cx: &mut Cx<State>) -> El {
         .w_full()
         .h_full()
         .fill(chrome_dark())
+        .on_key_preview(|st: &mut State, ev: &rune::KeyEvent, tx: &mut rune::Tx| {
+            crate::state::on_shortcut(st, ev, tx)
+        })
         .on_layout(|st: &mut State, r| {
             st.on_window_layout(r);
         })

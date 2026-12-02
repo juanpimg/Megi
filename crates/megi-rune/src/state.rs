@@ -32,7 +32,7 @@ use urls::{display_url, normalize_url_with, title_from_url};
 use worker::{FrameParts, NavRequest, NavResult, spawn_worker, start_url};
 
 pub use downloads::Downloads;
-pub use input::on_key;
+pub use input::{on_key, on_shortcut};
 pub use settings::{Settings, Theme};
 pub use tabs::{CONTEXT_MENU_H, CONTEXT_MENU_W, MAX_TABS, MENU_4_H, Tab};
 pub use urls::{UrlSecurity, resolve_href, url_security};
