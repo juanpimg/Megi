@@ -202,6 +202,7 @@ fn tab_strip(s: &State) -> El {
 
     let can_add_tab = s.can_add_tab();
     strip.child(tool_button(
+        s,
         "tab-new",
         icon(
             "M12 5 V19 M5 12 H19",

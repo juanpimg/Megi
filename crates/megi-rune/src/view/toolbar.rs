@@ -54,12 +54,13 @@ fn keys_for(key: &str) -> &'static [&'static str] {
 }
 
 pub(super) fn tool_button(
+    s: &State,
     key: &'static str,
     glyph: El,
     enabled: bool,
     action: fn(&mut State, f64),
 ) -> El {
-    let base = el()
+    let mut base = el()
         .key(key)
         .role("button")
         .focusable(true)
@@ -71,15 +72,44 @@ pub(super) fn tool_button(
         .radius(RADIUS_MD)
         .center()
         .fill(Color::TRANSPARENT)
-        .focus_ring(2.0, 2.0, focus_ring())
+        .no_focus_ring()
+        .on_focus_within_change(move |st: &mut State, within: bool, tx: &mut rune::Tx| {
+            if within {
+                st.focus_rings.insert(key, tx.clock());
+            } else {
+                st.focus_rings.remove(key);
+            }
+        })
         .press_scale(0.98)
         .motion(crate::state::prefs::motion());
+    if let Some(alpha) = s.focus_fade(key) {
+        base = base.child(
+            el().key(format!("focus-ring-{key}"))
+                .absolute(-2.0, -2.0)
+                .size(TOOL_BUTTON_SIZE + 4.0, TOOL_BUTTON_SIZE + 4.0)
+                .radius(RADIUS_MD + 2.0)
+                .border(2.0, focus_ring().alpha(alpha)),
+        );
+    }
+    if let Some((x, y, progress)) = s.ripple(key) {
+        let diameter = 10.0 + 22.0 * progress;
+        base = base.child(
+            el().key(format!("ripple-{key}"))
+                .absolute(x - diameter / 2.0, y - diameter / 2.0)
+                .size(diameter, diameter)
+                .radius(diameter / 2.0)
+                .fill(accent().alpha(0.30 * (1.0 - progress))),
+        );
+    }
     if !enabled {
         return base.child(glyph);
     }
     base.hover_fill(hover())
         .press_fill(accent().alpha(0.18))
-        .on_press_tx(move |s: &mut State, tx: &mut rune::Tx| action(s, tx.clock()))
+        .on_press_tx(move |st: &mut State, tx: &mut rune::Tx| {
+            st.start_ripple(key, tx);
+            action(st, tx.clock());
+        })
         .child(glyph)
 }
 
@@ -170,6 +200,7 @@ pub(super) fn toolbar(s: &State) -> El {
         .px(TOOLBAR_PX)
         .gap(TOOLBAR_GAP)
         .child(tool_button(
+            s,
             "back",
             icon(
                 "M15 5 L8 12 L15 19",
@@ -180,6 +211,7 @@ pub(super) fn toolbar(s: &State) -> El {
             action_back,
         ))
         .child(tool_button(
+            s,
             "forward",
             icon(
                 "M9 5 L16 12 L9 19",
@@ -194,6 +226,7 @@ pub(super) fn toolbar(s: &State) -> El {
             action_forward,
         ))
         .child(tool_button(
+            s,
             "reload",
             if tab.loading {
                 spinner(17.0, muted()).key("reload-spinner")
@@ -230,6 +263,7 @@ pub(super) fn toolbar(s: &State) -> El {
             el().key("zoom-indicator-none")
         })
         .child(tool_button(
+            s,
             "bookmark",
             icon(
                 "M12 4 L14.5 9.5 L20.5 10.2 L16 14.3 L17.3 20.2 L12 17.2 L6.7 20.2 L8 14.3 L3.5 10.2 L9.5 9.5 Z",
@@ -244,6 +278,7 @@ pub(super) fn toolbar(s: &State) -> El {
             action_bookmark,
         ))
         .child(tool_button(
+            s,
             "share",
             icon(
                 "M12 16 V4 M8 8 L12 4 L16 8 M5 14 V20 H19 V14",
@@ -273,6 +308,7 @@ pub(super) fn toolbar(s: &State) -> El {
             el().key("downloads-badge-none")
         })
         .child(tool_button(
+            s,
             "menu",
             icon("M4 7 H20 M4 12 H20 M4 17 H20", 18.0, muted()),
             true,

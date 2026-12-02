@@ -13,8 +13,11 @@ mod history;
 mod history_actions;
 mod hover;
 mod input;
+mod interactions;
+mod navigation;
 mod poll;
 pub(crate) mod prefs;
+mod profile;
 mod report;
 mod scroll;
 mod settings;
@@ -33,13 +36,11 @@ use std::collections::HashMap;
 use std::sync::mpsc::{Receiver, channel};
 use std::sync::{Arc, Mutex};
 
-use megi_webview::{CursorKind, WebView, WebViewOptions};
+use megi_webview::CursorKind;
 use rune::Tx;
 
-use static_pages::start_url;
 use tabs::initial_tab;
-use urls::{display_url, normalize_url_with, title_from_url};
-use worker::{FrameParts, NavRequest, NavResult, spawn_worker};
+use worker::{NavRequest, NavResult, spawn_worker};
 
 pub use devtools::DevToolsTab;
 pub use downloads::Downloads;
@@ -56,7 +57,7 @@ pub use urls::{
 };
 pub use viewport::clamp_viewport;
 pub(crate) use windows::init_state;
-pub use worker::{LinkRegion, NavSender, PAGE_H, PAGE_W};
+pub use worker::{LinkRegion, NavSender};
 
 /// Whole UI state owned by `rune::run` and passed to `view`.
 pub struct State {
@@ -108,6 +109,16 @@ pub struct State {
     pub skip_focused: bool,
     /// DOM node outlined from the DevTools Elements tab.
     pub highlight_node: Option<u32>,
+    /// Press ripples by control key: local `(x, y)` and start clock.
+    pub ripples: std::collections::HashMap<&'static str, (f32, f32, f64)>,
+    /// Keyboard focus rings by control key and the clock they started at.
+    pub focus_rings: std::collections::HashMap<&'static str, f64>,
+    /// Menu entry currently lifted by hover, if any.
+    pub hover_lift: Option<&'static str>,
+    /// Latest frame clock, so view code can animate short interactions.
+    pub clock: f64,
+    /// Optional frame-time sampler (`MEGI_PROFILE=1`).
+    pub profile: profile::FrameProfile,
     /// Current find-in-page query.
     pub find_query: String,
     /// Editable find query field.
@@ -208,6 +219,11 @@ impl Default for State {
             find_bar_open: false,
             skip_focused: false,
             highlight_node: None,
+            ripples: std::collections::HashMap::new(),
+            focus_rings: std::collections::HashMap::new(),
+            hover_lift: None,
+            clock: 0.0,
+            profile: profile::FrameProfile::default(),
             find_query: String::new(),
             find_edit: rune::TextEdit::default(),
             bookmarks: bookmarks::Bookmarks::default(),
@@ -377,100 +393,12 @@ impl State {
         }
         false
     }
-
-    pub fn navigate(&mut self, url: &str) {
-        let target = if url.trim().is_empty() {
-            start_url()
-        } else {
-            normalize_url_with(url, self.settings.search_engine.prefix())
-        };
-        self.clear_hover();
-        self.highlight_node = None;
-        let tab = self.tab_mut();
-        tab.nav_error = None;
-        tab.retry_attempts = 0;
-        tab.loaded_url = target.clone();
-        tab.url_edit.replace_text(display_url(&target));
-        tab.title = title_from_url(&target);
-        tab.loading = true;
-        let id = tab.id;
-        self.apply_host_zoom(&target);
-        self.nav.request(id, &target);
-    }
-
-    pub fn back(&mut self) {
-        if !self.tab().can_back {
-            return;
-        }
-        self.clear_hover();
-        let id = self.tab().id;
-        self.tab_mut().loading = true;
-        self.nav.back(id);
-    }
-
-    pub fn forward(&mut self) {
-        if !self.tab().can_forward {
-            return;
-        }
-        self.clear_hover();
-        let id = self.tab().id;
-        self.tab_mut().loading = true;
-        self.nav.forward(id);
-    }
-
-    pub fn reload(&mut self) {
-        // A failed load leaves the engine without that document, so `reload` would
-        // return the previous page; re-request the URL that actually failed.
-        if self.tab().nav_error.is_some() {
-            let target = self.tab().loaded_url.clone();
-            self.navigate(&target);
-            return;
-        }
-        self.clear_hover();
-        let id = self.tab().id;
-        let tab = self.tab_mut();
-        tab.loading = true;
-        self.nav.reload(id);
-    }
-
-    pub fn dismiss_error(&mut self) {
-        self.tab_mut().nav_error = None;
-    }
-
-    pub fn commit_url_bar(&mut self) {
-        let typed = self.tab().url_edit.text.clone();
-        self.navigate(&typed);
-    }
-
-    pub fn restore_url_bar(&mut self) {
-        let display = display_url(&self.tab().loaded_url);
-        let tab = self.tab_mut();
-        tab.url_edit.replace_text(display);
-        tab.nav_error = None;
-    }
-
-    /// Synchronously applies a navigation on the active tab for tests and snapshots.
-    pub fn navigate_blocking(&mut self, url: &str) {
-        let mut opts = WebViewOptions::new(PAGE_W, PAGE_H).expect("valid viewport dimensions");
-        opts.full_page = true;
-        let mut web = WebView::new(opts).expect("engine initialises");
-        match web.load(url) {
-            Ok(_) => {
-                let parts = web
-                    .with_frame(|frame| FrameParts::read(&web, frame))
-                    .expect("frame just loaded");
-                self.tab_mut().apply_frame(parts, &web);
-            }
-            Err(e) => {
-                self.tab_mut().nav_error = Some(format!("{e}"));
-            }
-        }
-    }
 }
 
 /// Rune `poll` callback: drains worker results, debounced resizes, and expires toasts.
 pub fn poll(s: &mut State, clock: f64, _tx: &mut Tx) -> bool {
-    let mut changed = s.poll_navigation();
+    let mut changed = s.tick_interactions(clock);
+    changed |= s.poll_navigation();
     changed |= s.sync_find_query();
     changed |= s.sync_history_query();
     changed |= s.pump_debounced_resize(clock);

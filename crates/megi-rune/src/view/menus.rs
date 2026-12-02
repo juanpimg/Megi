@@ -33,12 +33,15 @@ fn menu_icon(key: &str) -> Option<&'static str> {
 }
 
 fn menu_item<F: Fn(&mut State, f64) + 'static>(
+    s: &State,
     label: &'static str,
     key: &'static str,
     hover_color: Color,
     action: F,
 ) -> El {
-    el().key(key)
+    let lifted = s.hover_lift == Some(key);
+    let mut item = el()
+        .key(key)
         .role("menuitem")
         .focusable(true)
         .focus_selected(matches!(
@@ -50,23 +53,33 @@ fn menu_item<F: Fn(&mut State, f64) + 'static>(
         .px(12.0)
         .py(9.0)
         .radius(6.0)
-        .press_scale(0.98)
+        .offset(0.0, if lifted { -1.0 } else { 0.0 })
         .hover_fill(hover_color)
         .press_fill(accent().alpha(0.14))
         .press_scale(0.98)
         .motion(crate::state::prefs::motion())
-        .on_press_tx(move |st: &mut State, tx: &mut rune::Tx| action(st, tx.clock()))
-        .child(
-            row()
-                .w_full()
-                .items_center()
-                .gap(8.0)
-                .child(match menu_icon(key) {
-                    Some(path) => icon(path, 14.0, muted()),
-                    None => el().size(14.0, 14.0),
-                })
-                .child(text(label).font(TEXT_MENU).color(Color::WHITE)),
-        )
+        .on_hover_change(move |st: &mut State, hovered: bool, _tx: &mut rune::Tx| {
+            if hovered {
+                st.hover_lift = Some(key);
+            } else if st.hover_lift == Some(key) {
+                st.hover_lift = None;
+            }
+        })
+        .on_press_tx(move |st: &mut State, tx: &mut rune::Tx| action(st, tx.clock()));
+    if lifted {
+        item = item.shadow(SHADOW_SM_BLUR, SHADOW_SM_SPREAD, panel_shadow());
+    }
+    item.child(
+        row()
+            .w_full()
+            .items_center()
+            .gap(8.0)
+            .child(match menu_icon(key) {
+                Some(path) => icon(path, 14.0, muted()),
+                None => el().size(14.0, 14.0),
+            })
+            .child(text(label).font(TEXT_MENU).color(Color::WHITE)),
+    )
 }
 
 fn menu_shell(
@@ -114,12 +127,14 @@ pub(super) fn context_menu(s: &State, bg: Color, hover_color: Color) -> El {
         State::close_context_menu,
     )
     .child(menu_item(
+        s,
         "Abrir en nueva pestaña",
         "ctx-new-tab",
         hover_color,
         |st, _now| st.context_open_in_new_tab(),
     ))
     .child(menu_item(
+        s,
         "Copiar dirección",
         "ctx-copy",
         hover_color,
@@ -141,6 +156,7 @@ pub(super) fn tab_context_menu(s: &State, bg: Color, hover_color: Color) -> El {
         State::close_tab_context_menu,
     )
     .child(menu_item(
+        s,
         "Duplicar pestaña",
         "tctx-duplicate",
         hover_color,
@@ -150,6 +166,7 @@ pub(super) fn tab_context_menu(s: &State, bg: Color, hover_color: Color) -> El {
         },
     ))
     .child(menu_item(
+        s,
         "Cerrar pestaña",
         "tctx-close",
         hover_color,
@@ -159,6 +176,7 @@ pub(super) fn tab_context_menu(s: &State, bg: Color, hover_color: Color) -> El {
         },
     ))
     .child(menu_item(
+        s,
         "Cerrar otras",
         "tctx-close-others",
         hover_color,
@@ -168,6 +186,7 @@ pub(super) fn tab_context_menu(s: &State, bg: Color, hover_color: Color) -> El {
         },
     ))
     .child(menu_item(
+        s,
         "Cerrar a la derecha",
         "tctx-close-right",
         hover_color,
@@ -184,6 +203,7 @@ pub(super) fn app_menu(s: &State, bg: Color, hover_color: Color) -> El {
     };
     menu_shell("app-menu", *x, *y, MENU_4_H, bg, State::close_app_menu)
         .child(menu_item(
+            s,
             "Nueva pestaña",
             "am-new-tab",
             hover_color,
@@ -193,6 +213,7 @@ pub(super) fn app_menu(s: &State, bg: Color, hover_color: Color) -> El {
             },
         ))
         .child(menu_item(
+            s,
             "Cerrar pestaña",
             "am-close-tab",
             hover_color,
@@ -203,6 +224,7 @@ pub(super) fn app_menu(s: &State, bg: Color, hover_color: Color) -> El {
             },
         ))
         .child(menu_item(
+            s,
             "Reabrir cerrada",
             "am-reopen",
             hover_color,
@@ -212,6 +234,7 @@ pub(super) fn app_menu(s: &State, bg: Color, hover_color: Color) -> El {
             },
         ))
         .child(menu_item(
+            s,
             "Historial",
             "am-history",
             hover_color,
@@ -221,6 +244,7 @@ pub(super) fn app_menu(s: &State, bg: Color, hover_color: Color) -> El {
             },
         ))
         .child(menu_item(
+            s,
             "Marcadores",
             "am-bookmarks",
             hover_color,
@@ -230,6 +254,7 @@ pub(super) fn app_menu(s: &State, bg: Color, hover_color: Color) -> El {
             },
         ))
         .child(menu_item(
+            s,
             "Ajustes",
             "am-settings",
             hover_color,
@@ -239,6 +264,7 @@ pub(super) fn app_menu(s: &State, bg: Color, hover_color: Color) -> El {
             },
         ))
         .child(menu_item(
+            s,
             "Descargas",
             "am-downloads",
             hover_color,
@@ -248,6 +274,7 @@ pub(super) fn app_menu(s: &State, bg: Color, hover_color: Color) -> El {
             },
         ))
         .child(menu_item(
+            s,
             "DevTools",
             "am-devtools",
             hover_color,
@@ -257,6 +284,7 @@ pub(super) fn app_menu(s: &State, bg: Color, hover_color: Color) -> El {
             },
         ))
         .child(menu_item(
+            s,
             "Atajos de teclado",
             "am-help",
             hover_color,
@@ -266,6 +294,7 @@ pub(super) fn app_menu(s: &State, bg: Color, hover_color: Color) -> El {
             },
         ))
         .child(menu_item(
+            s,
             "Descargar página",
             "am-download-page",
             hover_color,
@@ -275,6 +304,7 @@ pub(super) fn app_menu(s: &State, bg: Color, hover_color: Color) -> El {
             },
         ))
         .child(menu_item(
+            s,
             "Compartir URL",
             "am-share",
             hover_color,
@@ -285,6 +315,7 @@ pub(super) fn app_menu(s: &State, bg: Color, hover_color: Color) -> El {
             },
         ))
         .child(menu_item(
+            s,
             "Buscar en página",
             "am-find",
             hover_color,
@@ -294,6 +325,7 @@ pub(super) fn app_menu(s: &State, bg: Color, hover_color: Color) -> El {
             },
         ))
         .child(menu_item(
+            s,
             "Acercar",
             "am-zoom-in",
             hover_color,
@@ -303,6 +335,7 @@ pub(super) fn app_menu(s: &State, bg: Color, hover_color: Color) -> El {
             },
         ))
         .child(menu_item(
+            s,
             "Alejar",
             "am-zoom-out",
             hover_color,
@@ -312,6 +345,7 @@ pub(super) fn app_menu(s: &State, bg: Color, hover_color: Color) -> El {
             },
         ))
         .child(menu_item(
+            s,
             "Restablecer zoom",
             "am-zoom-reset",
             hover_color,

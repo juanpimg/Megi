@@ -295,3 +295,56 @@ fn the_devtools_console_names_error_warn_log_and_info() {
         assert!(rt.find(key).is_some(), "the console shows {key}");
     }
 }
+
+#[test]
+fn toolbar_buttons_draw_a_short_ripple_and_fade_the_focus_ring() {
+    let mut rt = super::rt((1280.0, 800.0));
+    let (x, y) = rt.find("reload").expect("reload button");
+    rt.pointer_down(x, y);
+    rt.frame(1.0 / 60.0);
+    rt.pointer_up(x, y);
+    rt.frame(1.0 / 60.0);
+    assert!(
+        rt.find("ripple-reload").is_some(),
+        "the press starts a ripple"
+    );
+    for _ in 0..20 {
+        rt.frame(0.02);
+    }
+    assert!(rt.find("ripple-reload").is_none(), "the ripple expires");
+
+    rt.update(|_, tx| tx.focus("page", false));
+    rt.frame(1.0 / 60.0);
+    rt.update(|_, tx| tx.focus("reload", true));
+    rt.frame(1.0 / 60.0);
+    assert!(
+        rt.find("focus-ring-reload").is_some(),
+        "keyboard focus draws the ring"
+    );
+    for _ in 0..10 {
+        rt.frame(0.02);
+    }
+    assert!(
+        rt.find("focus-ring-reload").is_none(),
+        "the ring fades out of the interaction clock"
+    );
+}
+
+#[test]
+fn menu_rows_lift_and_drop_on_hover() {
+    let mut rt = super::rt((1280.0, 800.0));
+    let (x, y) = rt.find("menu").expect("menu button");
+    rt.pointer_down(x, y);
+    rt.frame(1.0 / 60.0);
+    rt.pointer_up(x, y);
+    rt.frame(1.0 / 60.0);
+
+    let (x, y) = rt.find("am-close-tab").expect("second menu row");
+    rt.pointer_move(x, y);
+    rt.frame(1.0 / 60.0);
+    assert_eq!(rt.state.hover_lift, Some("am-close-tab"));
+
+    rt.pointer_move(5.0, 5.0);
+    rt.frame(1.0 / 60.0);
+    assert_eq!(rt.state.hover_lift, None);
+}
