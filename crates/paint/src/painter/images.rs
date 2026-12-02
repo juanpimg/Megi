@@ -254,8 +254,8 @@ pub(super) fn paint_replaced_element(
                     });
                 }
             }
-            if let Some(alt_texts) = resources.alt_texts {
-                if let Some(alt) = alt_texts.get(&node_id) {
+            if let Some(alt_texts) = resources.alt_texts
+                && let Some(alt) = alt_texts.get(&node_id) {
                     let alt = alt.trim();
                     if !alt.is_empty() {
                         let font_size = layout_box
@@ -283,7 +283,6 @@ pub(super) fn paint_replaced_element(
                             word_spacing: 0.0,
                         });
                     }
-                }
             }
         }
     }
