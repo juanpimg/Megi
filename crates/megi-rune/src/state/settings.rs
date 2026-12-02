@@ -86,6 +86,46 @@ impl SearchEngine {
     }
 }
 
+/// Palette the shell paints with.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Theme {
+    /// Dark chrome (the default, matching the reference design).
+    #[default]
+    Dark,
+    /// Light chrome.
+    Light,
+}
+
+impl Theme {
+    /// Stable key written to disk.
+    #[must_use]
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Dark => "dark",
+            Self::Light => "light",
+        }
+    }
+
+    /// Parses a stored key, falling back to dark.
+    #[must_use]
+    pub fn from_key(value: &str) -> Self {
+        if value.trim().eq_ignore_ascii_case("light") {
+            Self::Light
+        } else {
+            Self::Dark
+        }
+    }
+
+    /// The other theme.
+    #[must_use]
+    pub fn next(self) -> Self {
+        match self {
+            Self::Dark => Self::Light,
+            Self::Light => Self::Dark,
+        }
+    }
+}
+
 /// Preferences the shell applies while painting.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Settings {
@@ -93,6 +133,8 @@ pub struct Settings {
     pub search_engine: SearchEngine,
     /// Whether the loading bar is drawn while a page renders.
     pub show_loading_bar: bool,
+    /// Palette the chrome is painted with.
+    pub theme: Theme,
 }
 
 impl Default for Settings {
@@ -100,6 +142,7 @@ impl Default for Settings {
         Self {
             search_engine: SearchEngine::default(),
             show_loading_bar: true,
+            theme: Theme::default(),
         }
     }
 }
@@ -119,6 +162,7 @@ impl Settings {
             match key.trim() {
                 "search_engine" => settings.search_engine = SearchEngine::from_key(value),
                 "show_loading_bar" => settings.show_loading_bar = value.trim() != "false",
+                "theme" => settings.theme = Theme::from_key(value),
                 _ => {}
             }
         }
@@ -135,9 +179,10 @@ impl Settings {
             std::fs::create_dir_all(parent)?;
         }
         let text = format!(
-            "search_engine={}\nshow_loading_bar={}\n",
+            "search_engine={}\nshow_loading_bar={}\ntheme={}\n",
             self.search_engine.key(),
-            self.show_loading_bar
+            self.show_loading_bar,
+            self.theme.key()
         );
         std::fs::write(path, text)
     }
@@ -183,6 +228,7 @@ mod tests {
         let settings = Settings {
             search_engine: SearchEngine::Wikipedia,
             show_loading_bar: false,
+            theme: Theme::Light,
         };
         settings.save(&path).expect("save");
         assert_eq!(Settings::load(&path), settings);

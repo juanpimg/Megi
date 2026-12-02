@@ -329,6 +329,12 @@ fn tab_strip(s: &State) -> El {
 }
 
 pub fn view(s: &State, _cx: &mut Cx<State>) -> El {
+    // One palette per frame: the tokens read the atomic, so the choice must land before any
+    // builder asks for a colour.
+    tokens::set_theme(match s.settings.theme {
+        crate::state::Theme::Dark => tokens::ThemeMode::Dark,
+        crate::state::Theme::Light => tokens::ThemeMode::Light,
+    });
     let p = panel();
     let h = hover();
     col()

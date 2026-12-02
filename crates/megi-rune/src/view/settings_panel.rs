@@ -86,6 +86,39 @@ pub(super) fn panel(s: &State) -> El {
         )
         .child(
             row()
+                .key("settings-theme")
+                .role("button")
+                .w_full()
+                .items_center()
+                .gap(8.0)
+                .radius(6.0)
+                .px(6.0)
+                .py(6.0)
+                .hover_fill(hover())
+                .on_press(|st: &mut State| st.toggle_theme())
+                .child(
+                    col()
+                        .grow(1.0)
+                        .min_w(0.0)
+                        .gap(1.0)
+                        .child(text("Tema").font(type_::LABEL).color(Color::WHITE))
+                        .child(
+                            text("oscuro o claro, sin reiniciar")
+                                .font(type_::LABEL)
+                                .color(muted_dim()),
+                        ),
+                )
+                .child(
+                    text(match s.settings.theme {
+                        crate::state::Theme::Dark => "Oscuro",
+                        crate::state::Theme::Light => "Claro",
+                    })
+                    .font(type_::LABEL)
+                    .color(accent()),
+                ),
+        )
+        .child(
+            row()
                 .key("settings-loading-bar")
                 .role("button")
                 .w_full()

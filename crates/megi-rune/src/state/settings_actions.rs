@@ -25,6 +25,12 @@ impl State {
         self.persist_settings();
     }
 
+    /// Switches between the dark and light palettes.
+    pub fn toggle_theme(&mut self) {
+        self.settings.theme = self.settings.theme.next();
+        self.persist_settings();
+    }
+
     /// Turns the loading bar on or off.
     pub fn toggle_loading_bar(&mut self) {
         self.settings.show_loading_bar = !self.settings.show_loading_bar;
@@ -69,6 +75,17 @@ mod tests {
         assert!(state.settings.show_loading_bar);
         state.toggle_loading_bar();
         assert!(!Settings::load(&state.settings_path).show_loading_bar);
+    }
+
+    #[test]
+    fn toggling_the_theme_persists_it() {
+        let mut state = shell("theme");
+        assert_eq!(state.settings.theme, crate::state::settings::Theme::Dark);
+        state.toggle_theme();
+        assert_eq!(
+            Settings::load(&state.settings_path).theme,
+            crate::state::settings::Theme::Light
+        );
     }
 
     #[test]
