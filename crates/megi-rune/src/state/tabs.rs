@@ -207,6 +207,7 @@ impl State {
     pub fn on_window_layout(&mut self, root: [f32; 4]) {
         self.viewport_w = root[2];
         self.viewport_h = root[3];
+        self.profile.sample();
         self.reclamp_menus();
     }
 

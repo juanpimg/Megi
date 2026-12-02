@@ -5,6 +5,7 @@
 
 use std::sync::mpsc::TryRecvError;
 
+use super::urls::{display_url, title_from_url};
 use super::*;
 
 const MAX_TIMEOUT_RETRIES: u8 = 3;

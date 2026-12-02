@@ -261,9 +261,9 @@ la paridad de Rune.
 - [x] 60 fps en scroll y animaciones: test `perf` con frame timing real; scroll p95 0,9 ms y chrome animado p95 7,1 ms (presupuesto 16,67 ms).
 - [x] Layout incremental: `Runtime::frame` solo re-ejecuta la vista si el estado cambió y Rune conserva el árbol; el shell no invalida por frame.
 - [x] Cache de text shaping: Rune conserva el layout y reutiliza el shaping del texto entre commits (`runtime/commit/text_layout.rs`); el shell no re-shapea por frame.
-- [x] Hot path sin rebuild por frame: el shell solo re-ejecuta la vista cuando cambia el estado y el scroll reutiliza `full_rgba`; el frame medido queda por debajo de 1 ms.
+- [x] Hot path acotado: el shell solo re-ejecuta la vista cuando cambia el estado; 2000 frames de scroll no hacen crecer el RSS (`scrolling_does_not_accumulate_memory`) y el frame queda por debajo de 1 ms.
 - [x] Lazy loading de pestañas inactivas: cada pestaña tiene su `WebView`, pero solo la activa recibe renders; una pestaña nueva reutiliza el frame de inicio prerenderizado.
-- [x] Perfilado con el frame timing propio de Rune (`--snap` imprime p50/p95/max y presupuesto); `cargo-flamegraph`/`perf` no están instalados en este entorno.
+- [x] Perfilado: `MEGI_PROFILE=1` muestrea cada frame y publica p50/p95/max/fps (`state/profile.rs`, test de percentiles); `--snap` imprime el frame timing del runtime. `cargo-flamegraph`/`perf` no están instalados en este entorno.
 
 ### 4.2 Robustez
 - [x] Manejo de resize extremo (`clamp_viewport` `160..=7680` × `120..=4320` en `state/viewport.rs`).
@@ -294,10 +294,10 @@ la paridad de Rune.
 - [x] md5 documentados en `tests/fixtures/rune-ui/README.md` y en el commit de goldens.
 
 ### 5.2 Micro-interacciones
-- [x] Ripple: feedback de pulsación con `press_fill` + `press_scale` en toolbar y menús (sin ondas circulares).
-- [x] Hover lift: el shell no tiene cards/tiles; toolbar, menús y paneles usan `hover_fill` y `press_scale` como feedback.
+- [x] Ripple real: `State::start_ripple` guarda el punto de pulsación y la vista dibuja un círculo que crece y se desvanece en 250 ms (`ripple-<control>`); test en `stress::chrome_bits`.
+- [x] Hover lift: las filas de menú suben 1 px y ganan sombra al hover (`hover_lift`, `El::offset` + `El::shadow`); test en `stress::chrome_bits`.
 - [x] Active press (scale 0.98) en botones de toolbar y elementos de menú.
-- [x] Focus ring: Rune lo pinta en el reloj del control con el color/tamaño del tema (2 px); el shell no añade un fade propio.
+- [x] Focus ring animado: los botones de toolbar usan un anillo propio que aparece con fade-in de 100 ms sobre el reloj (`focus_rings`, `focus_fade`); test en `stress::chrome_bits`.
 - [x] Loading spinner suave (rotación 1s linear en pestaña y botón reload).
 
 ### 5.3 Detalles finales
