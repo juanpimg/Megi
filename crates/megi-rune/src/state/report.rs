@@ -29,6 +29,8 @@ pub struct DevToolsReport {
     pub display_items: usize,
     /// Requests observed by the loader.
     pub requests: usize,
+    /// Peak resident set size at the end of the render.
+    pub peak_rss_bytes: u64,
     /// One row per request, newest first as the loader recorded them.
     pub network: Vec<NetworkEntry>,
 }
@@ -80,6 +82,7 @@ impl DevToolsReport {
             console_errors: stats.console_errors,
             display_items: stats.display_items,
             requests: stats.network.len(),
+            peak_rss_bytes: stats.peak_rss_bytes,
             network: stats
                 .network
                 .iter()

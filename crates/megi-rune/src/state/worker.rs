@@ -216,6 +216,8 @@ pub(crate) struct NavResult {
     pub content_height: u32,
     /// Whether this result is the full-page raster or only the first viewport.
     pub full_page: bool,
+    /// Timeline of the last navigation, when the engine recorded one.
+    pub timeline: Option<megi_webview::NavigationTimeline>,
     /// Observability data of the frame that just committed.
     pub devtools: Option<super::report::DevToolsReport>,
 }
@@ -276,6 +278,7 @@ pub(crate) fn spawn_worker(
                     dom: Vec::new(),
                     content_height: 0,
                     full_page: false,
+                    timeline: None,
                     devtools: None,
                 };
                 let (changed, reset_scroll, error, needs_full_page): (
@@ -368,6 +371,7 @@ pub(crate) fn spawn_worker(
                     result.dom = parts.dom;
                     result.content_height = parts.content_height;
                     result.full_page = parts.full_page;
+                    result.timeline = web.timeline().cloned();
                     result.favicon = web.favicon().map(|icon| {
                         let rgba = icon
                             .pixels
@@ -422,6 +426,7 @@ pub(crate) fn spawn_worker(
                                 dom: Vec::new(),
                                 content_height: 0,
                                 full_page: true,
+                                timeline: web.timeline().cloned(),
                                 devtools: None,
                             };
                             if let Some(parts) =

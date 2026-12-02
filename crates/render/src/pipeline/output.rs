@@ -178,6 +178,8 @@ pub struct RenderStats {
     pub cache_layout_hit: bool,
     /// Per-stage timings.
     pub timings: RenderTimings,
+    /// Peak resident set size at the end of the render, in bytes (0 when unavailable).
+    pub peak_rss_bytes: u64,
     /// Non-fatal warnings (missing stylesheet, invalid base, skipped media, ...).
     pub warnings: Vec<String>,
 }

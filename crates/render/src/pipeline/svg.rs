@@ -235,6 +235,7 @@ pub(crate) fn render_svg_document(
                 total: total_start.elapsed(),
                 ..RenderTimings::default()
             },
+            peak_rss_bytes: 0,
             warnings,
         },
     })

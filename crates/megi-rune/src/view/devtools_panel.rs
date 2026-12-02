@@ -242,6 +242,28 @@ fn application_rows(s: &State) -> El {
         "Documento",
         format!("{} × {}", tab.content_w, tab.content_h),
     ));
+    if let Some(timeline) = &tab.timeline {
+        list = list.child(info_row(
+            "Primer frame",
+            timeline
+                .at(megi_webview::NavigationMark::FirstFrame)
+                .map_or("pendiente".to_owned(), |at| {
+                    format!("{} ms", at.as_millis())
+                }),
+        ));
+        list = list.child(info_row(
+            "Página completa",
+            timeline
+                .at(megi_webview::NavigationMark::FullPageReady)
+                .map_or("pendiente".to_owned(), |at| {
+                    format!("{} ms", at.as_millis())
+                }),
+        ));
+        list = list.child(info_row(
+            "Total navegación",
+            format!("{} ms", timeline.total().as_millis()),
+        ));
+    }
     if let Some(report) = report {
         list = list.child(info_row(
             "Doc bytes",
@@ -259,6 +281,13 @@ fn application_rows(s: &State) -> El {
         list = list.child(info_row(
             "Pintado",
             format!("{} ítems", report.display_items),
+        ));
+        list = list.child(info_row(
+            "RSS pico",
+            format!(
+                "{:.1} MiB",
+                report.peak_rss_bytes as f64 / (1024.0 * 1024.0)
+            ),
         ));
     }
     list = list.child(info_row("Descargas", s.downloads_dir.display().to_string()));
