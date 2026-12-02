@@ -85,8 +85,9 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 
 ### 1.2 Tipografía y iconos
 - [ ] Usar una sola familia tipográfica (system sans) con pesos 400/500/600.
-- [ ] Escala tipográfica consistente: tab titles 13px, address 14px, status 12px, menús 13px.
-- [ ] Iconos SVG con tamaño consistente (16px toolbar, 14px menú, 12px status) y `view_box` uniforme.
+- [x] Escala tipográfica consistente: tab titles 13px, address 14px, status 12px, menús 13px.
+- [x] Iconos SVG con tamaño consistente (16px toolbar, 14px menú, 12px status) y `view_box` uniforme.
+  `tokens::TEXT_TAB/TEXT_ADDRESS/TEXT_STATUS/TEXT_MENU` y `close_glyph`; la cruz era texto `×`.
 - [ ] Añadir iconos faltantes: favicon placeholder, new-tab, close, back/forward (ya hay), reload (spin animation), share, menu (ya), lock/unlock, warning, download, history, bookmark, settings, search, zoom in/out, devtools.
 
 ### 1.3 Espaciado y alineación
