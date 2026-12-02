@@ -37,8 +37,20 @@ def _number(raw: str) -> float:
     return float(value)
 
 
-def parse_table(text: str) -> dict[str, tuple[float, float]]:
+def _site_key(label: str, known: dict) -> str | None:
+    """Map a table label onto a baseline key: legacy alias, or the plain site id."""
+    lowered = label.lower()
+    if lowered in SITE_ALIASES:
+        return SITE_ALIASES[lowered]
+    for candidate in (lowered, lowered.replace(".", "_"), lowered.replace(" ", "_")):
+        if candidate in known:
+            return candidate
+    return None
+
+
+def parse_table(text: str, known: dict | None = None) -> dict[str, tuple[float, float]]:
     """Extract {site: (changed_pct, mean_abs_diff)} from the second metric column."""
+    known = known or {}
     result: dict[str, tuple[float, float]] = {}
     for line in text.splitlines():
         if not line.startswith("|"):
@@ -46,14 +58,14 @@ def parse_table(text: str) -> dict[str, tuple[float, float]]:
         cells = [cell.strip() for cell in line.strip("|").split("|")]
         if len(cells) < 3:
             continue
-        label = cells[0].replace("**", "").strip()
-        key = label.lower()
-        if key not in SITE_ALIASES:
+        label = cells[0].replace("**", "").replace("`", "").strip()
+        key = _site_key(label, known)
+        if key is None:
             continue
         match = METRIC.search(cells[2].replace("**", ""))
         if not match:
             raise ValueError(f"{label}: malformed metrics cell {cells[2]!r}")
-        result[SITE_ALIASES[key]] = (_number(match.group(1)), _number(match.group(2)))
+        result[key] = (_number(match.group(1)), _number(match.group(2)))
     return result
 
 
@@ -61,7 +73,7 @@ def validate(doc_text: str, baseline: dict, tolerance: float = 0.01) -> list[str
     """Compare the documented table with the baseline; [] means they agree."""
     problems: list[str] = []
     try:
-        documented = parse_table(doc_text)
+        documented = parse_table(doc_text, baseline)
     except ValueError as error:
         return [str(error)]
     for site, metrics in baseline.items():

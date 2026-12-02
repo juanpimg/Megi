@@ -1,66 +1,1602 @@
 {
-  "example": {
+  "68k_news": {
+    "changed_pct": 14.14,
+    "changed_pixels": 111184,
+    "diff_bbox": [
+      143,
+      18,
+      880,
+      757
+    ],
+    "mean_abs_diff": 16.055,
     "size": [
       1024,
       768
     ],
-    "threshold": 16,
-    "changed_pixels": 7207,
+    "threshold": 16
+  },
+  "alpinelinux": {
+    "changed_pct": 14.32,
+    "changed_pixels": 112654,
+    "diff_bbox": [
+      7,
+      8,
+      946,
+      768
+    ],
+    "mean_abs_diff": 14.06,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "arch_wiki": {
+    "changed_pct": 4.16,
+    "changed_pixels": 32678,
+    "diff_bbox": [
+      7,
+      19,
+      238,
+      768
+    ],
+    "mean_abs_diff": 4.657,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "curl_se": {
+    "changed_pct": 52.01,
+    "changed_pixels": 409031,
+    "diff_bbox": [
+      7,
+      8,
+      1016,
+      768
+    ],
+    "mean_abs_diff": 73.833,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "debian_intro": {
+    "changed_pct": 14.27,
+    "changed_pixels": 112256,
+    "diff_bbox": [
+      7,
+      8,
+      1013,
+      768
+    ],
+    "mean_abs_diff": 17.063,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "debian_org": {
+    "changed_pct": 33.36,
+    "changed_pixels": 262390,
+    "diff_bbox": [
+      8,
+      8,
+      1024,
+      768
+    ],
+    "mean_abs_diff": 18.497,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "erlang_org": {
+    "changed_pct": 10.08,
+    "changed_pixels": 79304,
+    "diff_bbox": [
+      7,
+      8,
+      652,
+      768
+    ],
+    "mean_abs_diff": 13.603,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "example": {
     "changed_pct": 0.92,
-    "mean_abs_diff": 1.246,
+    "changed_pixels": 7207,
     "diff_bbox": [
       305,
       214,
       718,
       281
-    ]
-  },
-  "rust": {
+    ],
+    "mean_abs_diff": 1.246,
     "size": [
       1024,
       768
     ],
-    "threshold": 16,
-    "changed_pixels": 94556,
-    "changed_pct": 12.02,
-    "mean_abs_diff": 11.802,
+    "threshold": 16
+  },
+  "fedora_docs": {
+    "changed_pct": 12.11,
+    "changed_pixels": 95221,
+    "diff_bbox": [
+      2,
+      90,
+      1022,
+      699
+    ],
+    "mean_abs_diff": 14.334,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "frogfind": {
+    "changed_pct": 5.21,
+    "changed_pixels": 40947,
+    "diff_bbox": [
+      267,
+      75,
+      756,
+      554
+    ],
+    "mean_abs_diff": 5.25,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "gnu_gdb": {
+    "changed_pct": 15.16,
+    "changed_pixels": 119207,
+    "diff_bbox": [
+      7,
+      26,
+      1016,
+      765
+    ],
+    "mean_abs_diff": 21.148,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "haproxy_org": {
+    "changed_pct": 48.13,
+    "changed_pixels": 378487,
     "diff_bbox": [
       8,
       8,
-      1015,
+      1024,
       768
-    ]
-  },
-  "hn": {
+    ],
+    "mean_abs_diff": 50.341,
     "size": [
       1024,
       768
     ],
-    "threshold": 16,
-    "changed_pixels": 157061,
+    "threshold": 16
+  },
+  "hn": {
     "changed_pct": 19.97,
-    "mean_abs_diff": 20.909,
+    "changed_pixels": 157061,
     "diff_bbox": [
       84,
       8,
       940,
       768
-    ]
-  },
-  "wikipedia": {
+    ],
+    "mean_abs_diff": 20.909,
     "size": [
       1024,
       768
     ],
-    "threshold": 16,
-    "changed_pixels": 41795,
+    "threshold": 16
+  },
+  "libsdl_org": {
+    "changed_pct": 14.2,
+    "changed_pixels": 111636,
+    "diff_bbox": [
+      7,
+      10,
+      996,
+      768
+    ],
+    "mean_abs_diff": 13.694,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "llvm_org": {
+    "changed_pct": 26.27,
+    "changed_pixels": 206564,
+    "diff_bbox": [
+      0,
+      8,
+      1015,
+      768
+    ],
+    "mean_abs_diff": 30.497,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "lua_manual": {
+    "changed_pct": 14.5,
+    "changed_pixels": 113996,
+    "diff_bbox": [
+      7,
+      8,
+      787,
+      768
+    ],
+    "mean_abs_diff": 13.834,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "lua_org": {
+    "changed_pct": 9.64,
+    "changed_pixels": 75776,
+    "diff_bbox": [
+      227,
+      35,
+      784,
+      502
+    ],
+    "mean_abs_diff": 5.166,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "netbsd_org": {
+    "changed_pct": 9.26,
+    "changed_pixels": 72790,
+    "diff_bbox": [
+      8,
+      10,
+      992,
+      768
+    ],
+    "mean_abs_diff": 7.472,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "nginx_docs": {
+    "changed_pct": 10.92,
+    "changed_pixels": 85846,
+    "diff_bbox": [
+      7,
+      10,
+      1002,
+      768
+    ],
+    "mean_abs_diff": 8.976,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "nginx_org": {
+    "changed_pct": 12.1,
+    "changed_pixels": 95144,
+    "diff_bbox": [
+      7,
+      10,
+      1007,
+      768
+    ],
+    "mean_abs_diff": 9.917,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "nixos_wiki": {
+    "changed_pct": 91.53,
+    "changed_pixels": 719848,
+    "diff_bbox": [
+      8,
+      10,
+      1024,
+      768
+    ],
+    "mean_abs_diff": 35.628,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "nodejs_about": {
+    "changed_pct": 16.26,
+    "changed_pixels": 127900,
+    "diff_bbox": [
+      8,
+      10,
+      1009,
+      767
+    ],
+    "mean_abs_diff": 35.56,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "openbsd_faq": {
+    "changed_pct": 11.68,
+    "changed_pixels": 91876,
+    "diff_bbox": [
+      7,
+      23,
+      1016,
+      768
+    ],
+    "mean_abs_diff": 13.581,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "openbsd_org": {
+    "changed_pct": 10.58,
+    "changed_pixels": 83189,
+    "diff_bbox": [
+      7,
+      10,
+      981,
+      768
+    ],
+    "mean_abs_diff": 8.166,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "openssh_com": {
+    "changed_pct": 18.49,
+    "changed_pixels": 145416,
+    "diff_bbox": [
+      7,
+      10,
+      992,
+      768
+    ],
+    "mean_abs_diff": 11.765,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "openssl_org": {
+    "changed_pct": 18.61,
+    "changed_pixels": 146370,
+    "diff_bbox": [
+      8,
+      19,
+      988,
+      768
+    ],
+    "mean_abs_diff": 10.341,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "perfect_web": {
+    "changed_pct": 17.29,
+    "changed_pixels": 136009,
+    "diff_bbox": [
+      7,
+      26,
+      1012,
+      765
+    ],
+    "mean_abs_diff": 24.997,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "postgres_about": {
+    "changed_pct": 11.09,
+    "changed_pixels": 87234,
+    "diff_bbox": [
+      7,
+      8,
+      997,
+      768
+    ],
+    "mean_abs_diff": 9.571,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "postgres_docs": {
+    "changed_pct": 14.93,
+    "changed_pixels": 117409,
+    "diff_bbox": [
+      7,
+      8,
+      1016,
+      768
+    ],
+    "mean_abs_diff": 15.125,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "postgresql_org": {
+    "changed_pct": 20.42,
+    "changed_pixels": 160614,
+    "diff_bbox": [
+      7,
+      8,
+      1010,
+      768
+    ],
+    "mean_abs_diff": 18.985,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "racket_lang": {
+    "changed_pct": 17.21,
+    "changed_pixels": 135335,
+    "diff_bbox": [
+      0,
+      8,
+      933,
+      768
+    ],
+    "mean_abs_diff": 12.757,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "redis_docs": {
+    "changed_pct": 11.1,
+    "changed_pixels": 87278,
+    "diff_bbox": [
+      7,
+      10,
+      1002,
+      768
+    ],
+    "mean_abs_diff": 9.228,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "rust": {
+    "changed_pct": 12.02,
+    "changed_pixels": 94556,
+    "diff_bbox": [
+      8,
+      8,
+      1015,
+      768
+    ],
+    "mean_abs_diff": 11.802,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "rust_async": {
+    "changed_pct": 30.02,
+    "changed_pixels": 236076,
+    "diff_bbox": [
+      8,
+      23,
+      1016,
+      768
+    ],
+    "mean_abs_diff": 74.334,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "rust_bindgen": {
+    "changed_pct": 10.62,
+    "changed_pixels": 83540,
+    "diff_bbox": [
+      8,
+      18,
+      609,
+      768
+    ],
+    "mean_abs_diff": 11.133,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "rust_cargo": {
+    "changed_pct": 30.02,
+    "changed_pixels": 236076,
+    "diff_bbox": [
+      8,
+      23,
+      1016,
+      768
+    ],
+    "mean_abs_diff": 74.334,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "rust_edition": {
+    "changed_pct": 30.02,
+    "changed_pixels": 236076,
+    "diff_bbox": [
+      8,
+      23,
+      1016,
+      768
+    ],
+    "mean_abs_diff": 74.334,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "rust_embedded": {
+    "changed_pct": 30.02,
+    "changed_pixels": 236076,
+    "diff_bbox": [
+      8,
+      23,
+      1016,
+      768
+    ],
+    "mean_abs_diff": 74.334,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "rust_miri": {
+    "changed_pct": 30.02,
+    "changed_pixels": 236076,
+    "diff_bbox": [
+      8,
+      23,
+      1016,
+      768
+    ],
+    "mean_abs_diff": 74.334,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "rust_nomicon": {
+    "changed_pct": 30.02,
+    "changed_pixels": 236076,
+    "diff_bbox": [
+      8,
+      23,
+      1016,
+      768
+    ],
+    "mean_abs_diff": 74.334,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "rust_reference": {
+    "changed_pct": 30.02,
+    "changed_pixels": 236076,
+    "diff_bbox": [
+      8,
+      23,
+      1016,
+      768
+    ],
+    "mean_abs_diff": 74.334,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "rust_rustc": {
+    "changed_pct": 30.02,
+    "changed_pixels": 236076,
+    "diff_bbox": [
+      8,
+      23,
+      1016,
+      768
+    ],
+    "mean_abs_diff": 74.334,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "rust_rustdoc": {
+    "changed_pct": 30.02,
+    "changed_pixels": 236076,
+    "diff_bbox": [
+      8,
+      23,
+      1016,
+      768
+    ],
+    "mean_abs_diff": 74.334,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "rust_std": {
+    "changed_pct": 11.58,
+    "changed_pixels": 91056,
+    "diff_bbox": [
+      8,
+      10,
+      427,
+      768
+    ],
+    "mean_abs_diff": 9.324,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "semver_org": {
+    "changed_pct": 5.52,
+    "changed_pixels": 43421,
+    "diff_bbox": [
+      32,
+      18,
+      271,
+      768
+    ],
+    "mean_abs_diff": 5.39,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "signal_org": {
+    "changed_pct": 54.31,
+    "changed_pixels": 427129,
+    "diff_bbox": [
+      8,
+      8,
+      1015,
+      768
+    ],
+    "mean_abs_diff": 86.976,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "sqlite_about": {
+    "changed_pct": 11.83,
+    "changed_pixels": 93069,
+    "diff_bbox": [
+      8,
+      8,
+      608,
+      767
+    ],
+    "mean_abs_diff": 9.962,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "sqlite_arch": {
+    "changed_pct": 17.27,
+    "changed_pixels": 135852,
+    "diff_bbox": [
+      7,
+      8,
+      1012,
+      768
+    ],
+    "mean_abs_diff": 12.964,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "sqlite_atomic": {
+    "changed_pct": 17.76,
+    "changed_pixels": 139678,
+    "diff_bbox": [
+      7,
+      8,
+      1005,
+      768
+    ],
+    "mean_abs_diff": 16.873,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "sqlite_cintro": {
+    "changed_pct": 14.46,
+    "changed_pixels": 113686,
+    "diff_bbox": [
+      7,
+      8,
+      994,
+      768
+    ],
+    "mean_abs_diff": 12.639,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "sqlite_create_tbl": {
+    "changed_pct": 12.83,
+    "changed_pixels": 100923,
+    "diff_bbox": [
+      8,
+      8,
+      725,
+      768
+    ],
+    "mean_abs_diff": 12.156,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "sqlite_datatype": {
+    "changed_pct": 16.6,
+    "changed_pixels": 130509,
+    "diff_bbox": [
+      7,
+      8,
+      1006,
+      768
+    ],
+    "mean_abs_diff": 15.709,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "sqlite_expr": {
+    "changed_pct": 14.24,
+    "changed_pixels": 111980,
+    "diff_bbox": [
+      8,
+      8,
+      970,
+      768
+    ],
+    "mean_abs_diff": 14.769,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "sqlite_faq": {
+    "changed_pct": 18.24,
+    "changed_pixels": 143445,
+    "diff_bbox": [
+      8,
+      8,
+      955,
+      768
+    ],
+    "mean_abs_diff": 16.051,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "sqlite_features": {
+    "changed_pct": 16.09,
+    "changed_pixels": 126503,
+    "diff_bbox": [
+      7,
+      8,
+      969,
+      768
+    ],
+    "mean_abs_diff": 16.59,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "sqlite_fts5": {
+    "changed_pct": 17.3,
+    "changed_pixels": 136083,
+    "diff_bbox": [
+      7,
+      8,
+      1008,
+      768
+    ],
+    "mean_abs_diff": 16.228,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "sqlite_indexes": {
+    "changed_pct": 16.65,
+    "changed_pixels": 130906,
+    "diff_bbox": [
+      7,
+      8,
+      1011,
+      768
+    ],
+    "mean_abs_diff": 15.295,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "sqlite_json1": {
+    "changed_pct": 13.1,
+    "changed_pixels": 103050,
+    "diff_bbox": [
+      7,
+      8,
+      1001,
+      768
+    ],
+    "mean_abs_diff": 10.908,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "sqlite_locking": {
+    "changed_pct": 18.93,
+    "changed_pixels": 148908,
+    "diff_bbox": [
+      7,
+      8,
+      1009,
+      768
+    ],
+    "mean_abs_diff": 18.709,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "sqlite_pragma": {
+    "changed_pct": 19.49,
+    "changed_pixels": 153250,
+    "diff_bbox": [
+      7,
+      8,
+      1005,
+      768
+    ],
+    "mean_abs_diff": 20.303,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "sqlite_rtree": {
+    "changed_pct": 17.72,
+    "changed_pixels": 139355,
+    "diff_bbox": [
+      7,
+      8,
+      1012,
+      768
+    ],
+    "mean_abs_diff": 16.963,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "sqlite_speed": {
+    "changed_pct": 16.36,
+    "changed_pixels": 128672,
+    "diff_bbox": [
+      7,
+      8,
+      1010,
+      768
+    ],
+    "mean_abs_diff": 15.294,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "sqlite_strict": {
+    "changed_pct": 18.75,
+    "changed_pixels": 147439,
+    "diff_bbox": [
+      7,
+      8,
+      1013,
+      768
+    ],
+    "mean_abs_diff": 19.781,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "sqlite_testing": {
+    "changed_pct": 13.2,
+    "changed_pixels": 103785,
+    "diff_bbox": [
+      7,
+      8,
+      998,
+      768
+    ],
+    "mean_abs_diff": 11.485,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "sqlite_wal": {
+    "changed_pct": 15.99,
+    "changed_pixels": 125774,
+    "diff_bbox": [
+      7,
+      8,
+      1006,
+      768
+    ],
+    "mean_abs_diff": 14.567,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "sqlite_wasm_doc": {
+    "changed_pct": 15.58,
+    "changed_pixels": 122491,
+    "diff_bbox": [
+      7,
+      8,
+      1009,
+      768
+    ],
+    "mean_abs_diff": 14.376,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "tokio_rs": {
+    "changed_pct": 28.04,
+    "changed_pixels": 220498,
+    "diff_bbox": [
+      7,
+      8,
+      1016,
+      768
+    ],
+    "mean_abs_diff": 18.654,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "toml_io": {
+    "changed_pct": 41.05,
+    "changed_pixels": 322841,
+    "diff_bbox": [
+      8,
+      8,
+      1016,
+      768
+    ],
+    "mean_abs_diff": 102.395,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "torproject": {
+    "changed_pct": 25.56,
+    "changed_pixels": 201007,
+    "diff_bbox": [
+      7,
+      8,
+      1011,
+      768
+    ],
+    "mean_abs_diff": 19.289,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "wayland_fd": {
+    "changed_pct": 21.4,
+    "changed_pixels": 168280,
+    "diff_bbox": [
+      7,
+      21,
+      1016,
+      768
+    ],
+    "mean_abs_diff": 23.658,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "wiki_avif": {
+    "changed_pct": 5.83,
+    "changed_pixels": 45816,
+    "diff_bbox": [
+      8,
+      10,
+      366,
+      768
+    ],
+    "mean_abs_diff": 6.348,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "wiki_css": {
+    "changed_pct": 5.84,
+    "changed_pixels": 45903,
+    "diff_bbox": [
+      8,
+      10,
+      366,
+      768
+    ],
+    "mean_abs_diff": 6.393,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "wiki_dns": {
+    "changed_pct": 5.82,
+    "changed_pixels": 45732,
+    "diff_bbox": [
+      8,
+      10,
+      366,
+      768
+    ],
+    "mean_abs_diff": 6.348,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "wiki_git": {
+    "changed_pct": 5.82,
+    "changed_pixels": 45748,
+    "diff_bbox": [
+      8,
+      10,
+      366,
+      768
+    ],
+    "mean_abs_diff": 6.349,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "wiki_html": {
+    "changed_pct": 5.96,
+    "changed_pixels": 46852,
+    "diff_bbox": [
+      8,
+      10,
+      366,
+      768
+    ],
+    "mean_abs_diff": 6.481,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "wiki_http": {
+    "changed_pct": 5.85,
+    "changed_pixels": 45991,
+    "diff_bbox": [
+      8,
+      10,
+      366,
+      768
+    ],
+    "mean_abs_diff": 6.402,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "wiki_http2": {
+    "changed_pct": 5.16,
+    "changed_pixels": 40591,
+    "diff_bbox": [
+      7,
+      11,
+      401,
+      768
+    ],
+    "mean_abs_diff": 5.333,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "wiki_ipv6": {
+    "changed_pct": 5.92,
+    "changed_pixels": 46584,
+    "diff_bbox": [
+      8,
+      10,
+      366,
+      768
+    ],
+    "mean_abs_diff": 6.444,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "wiki_jpeg": {
+    "changed_pct": 5.87,
+    "changed_pixels": 46183,
+    "diff_bbox": [
+      8,
+      10,
+      366,
+      768
+    ],
+    "mean_abs_diff": 6.39,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "wiki_jpeg_xl": {
+    "changed_pct": 5.16,
+    "changed_pixels": 40591,
+    "diff_bbox": [
+      7,
+      11,
+      401,
+      768
+    ],
+    "mean_abs_diff": 5.333,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "wiki_linux": {
+    "changed_pct": 5.85,
+    "changed_pixels": 45977,
+    "diff_bbox": [
+      8,
+      10,
+      366,
+      768
+    ],
+    "mean_abs_diff": 6.395,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "wiki_png": {
+    "changed_pct": 5.84,
+    "changed_pixels": 45956,
+    "diff_bbox": [
+      8,
+      10,
+      366,
+      768
+    ],
+    "mean_abs_diff": 6.364,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "wiki_quic": {
+    "changed_pct": 5.87,
+    "changed_pixels": 46153,
+    "diff_bbox": [
+      8,
+      10,
+      366,
+      768
+    ],
+    "mean_abs_diff": 6.391,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "wiki_quic_en": {
+    "changed_pct": 5.16,
+    "changed_pixels": 40591,
+    "diff_bbox": [
+      7,
+      11,
+      401,
+      768
+    ],
+    "mean_abs_diff": 5.333,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "wiki_sandbox": {
+    "changed_pct": 5.16,
+    "changed_pixels": 40591,
+    "diff_bbox": [
+      7,
+      11,
+      401,
+      768
+    ],
+    "mean_abs_diff": 5.333,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "wiki_sha2": {
+    "changed_pct": 5.84,
+    "changed_pixels": 45906,
+    "diff_bbox": [
+      8,
+      10,
+      366,
+      768
+    ],
+    "mean_abs_diff": 6.361,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "wiki_sqlite": {
+    "changed_pct": 5.83,
+    "changed_pixels": 45848,
+    "diff_bbox": [
+      8,
+      10,
+      366,
+      768
+    ],
+    "mean_abs_diff": 6.351,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "wiki_tcp": {
+    "changed_pct": 5.84,
+    "changed_pixels": 45966,
+    "diff_bbox": [
+      8,
+      10,
+      366,
+      768
+    ],
+    "mean_abs_diff": 6.369,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "wiki_tls": {
+    "changed_pct": 5.83,
+    "changed_pixels": 45847,
+    "diff_bbox": [
+      8,
+      10,
+      366,
+      768
+    ],
+    "mean_abs_diff": 6.357,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "wiki_tls_en": {
+    "changed_pct": 5.16,
+    "changed_pixels": 40591,
+    "diff_bbox": [
+      7,
+      11,
+      401,
+      768
+    ],
+    "mean_abs_diff": 5.333,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "wiki_unicode": {
+    "changed_pct": 5.89,
+    "changed_pixels": 46319,
+    "diff_bbox": [
+      8,
+      10,
+      366,
+      768
+    ],
+    "mean_abs_diff": 6.444,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "wiki_utf8": {
+    "changed_pct": 5.82,
+    "changed_pixels": 45750,
+    "diff_bbox": [
+      8,
+      10,
+      366,
+      768
+    ],
+    "mean_abs_diff": 6.35,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "wiki_wasm": {
+    "changed_pct": 5.16,
+    "changed_pixels": 40591,
+    "diff_bbox": [
+      7,
+      11,
+      401,
+      768
+    ],
+    "mean_abs_diff": 5.333,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "wiki_webassembly": {
+    "changed_pct": 5.81,
+    "changed_pixels": 45730,
+    "diff_bbox": [
+      8,
+      10,
+      366,
+      768
+    ],
+    "mean_abs_diff": 6.348,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "wiki_webp": {
+    "changed_pct": 5.83,
+    "changed_pixels": 45822,
+    "diff_bbox": [
+      8,
+      10,
+      366,
+      768
+    ],
+    "mean_abs_diff": 6.351,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "wiki_webrtc": {
+    "changed_pct": 5.82,
+    "changed_pixels": 45751,
+    "diff_bbox": [
+      8,
+      10,
+      366,
+      768
+    ],
+    "mean_abs_diff": 6.35,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "wikipedia": {
     "changed_pct": 5.31,
-    "mean_abs_diff": 5.256,
+    "changed_pixels": 41795,
     "diff_bbox": [
       8,
       10,
       318,
       768
-    ]
+    ],
+    "mean_abs_diff": 5.256,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "wikipedia_en": {
+    "changed_pct": 5.16,
+    "changed_pixels": 40561,
+    "diff_bbox": [
+      7,
+      11,
+      401,
+      768
+    ],
+    "mean_abs_diff": 5.282,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "zig_learn": {
+    "changed_pct": 5.32,
+    "changed_pixels": 41869,
+    "diff_bbox": [
+      16,
+      32,
+      986,
+      768
+    ],
+    "mean_abs_diff": 4.764,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
+  },
+  "ziglang_org": {
+    "changed_pct": 13.99,
+    "changed_pixels": 110029,
+    "diff_bbox": [
+      7,
+      16,
+      873,
+      768
+    ],
+    "mean_abs_diff": 19.235,
+    "size": [
+      1024,
+      768
+    ],
+    "threshold": 16
   }
 }

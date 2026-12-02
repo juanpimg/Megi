@@ -78,6 +78,118 @@ Cambios que produjeron estas mejoras (todos en `main`):
   antes y después para `basic.rgba`, `showcase/golden.png`, `canvas_full/golden.png`
   y `webgl_triangle/golden.png`).
 
+## Corpus completo (100 sitios, snapshot local de cada motor)
+
+Medición del **2026-12-02** sobre las parejas versionadas: Megi renderiza el snapshot
+de `tests/fixtures/real-sites/` con `target/release/render` y Chrome headless el mismo
+fichero `file://`, viewport 1024×768, tiempo virtual 3 s, umbral `max(|ΔR|,|ΔG|,|ΔB|) > 16`.
+Ambos motores cargan las mismas hojas locales, así que la comparación mide layout y pintado,
+no red. Es la baseline de `tests/fixtures/visual-parity/baseline.json`, y la tabla se valida
+contra ella con `python3 tools/check_parity_docs.py`.
+
+| Sitio | entrada | % cambiados / diff media |
+|---|---|---:|
+| `example` | snapshot | 0.92 % / 1.246 |
+| `arch_wiki` | snapshot | 4.16 % / 4.657 |
+| `wiki_http2` | snapshot | 5.16 % / 5.333 |
+| `wiki_jpeg_xl` | snapshot | 5.16 % / 5.333 |
+| `wiki_quic_en` | snapshot | 5.16 % / 5.333 |
+| `wiki_sandbox` | snapshot | 5.16 % / 5.333 |
+| `wiki_tls_en` | snapshot | 5.16 % / 5.333 |
+| `wiki_wasm` | snapshot | 5.16 % / 5.333 |
+| `wikipedia_en` | snapshot | 5.16 % / 5.282 |
+| `frogfind` | snapshot | 5.21 % / 5.250 |
+| `wikipedia` | snapshot | 5.31 % / 5.256 |
+| `zig_learn` | snapshot | 5.32 % / 4.764 |
+| `semver_org` | snapshot | 5.52 % / 5.390 |
+| `wiki_webassembly` | snapshot | 5.81 % / 6.348 |
+| `wiki_dns` | snapshot | 5.82 % / 6.348 |
+| `wiki_git` | snapshot | 5.82 % / 6.349 |
+| `wiki_utf8` | snapshot | 5.82 % / 6.350 |
+| `wiki_webrtc` | snapshot | 5.82 % / 6.350 |
+| `wiki_avif` | snapshot | 5.83 % / 6.348 |
+| `wiki_sqlite` | snapshot | 5.83 % / 6.351 |
+| `wiki_tls` | snapshot | 5.83 % / 6.357 |
+| `wiki_webp` | snapshot | 5.83 % / 6.351 |
+| `wiki_css` | snapshot | 5.84 % / 6.393 |
+| `wiki_png` | snapshot | 5.84 % / 6.364 |
+| `wiki_sha2` | snapshot | 5.84 % / 6.361 |
+| `wiki_tcp` | snapshot | 5.84 % / 6.369 |
+| `wiki_http` | snapshot | 5.85 % / 6.402 |
+| `wiki_linux` | snapshot | 5.85 % / 6.395 |
+| `wiki_jpeg` | snapshot | 5.87 % / 6.390 |
+| `wiki_quic` | snapshot | 5.87 % / 6.391 |
+| `wiki_unicode` | snapshot | 5.89 % / 6.444 |
+| `wiki_ipv6` | snapshot | 5.92 % / 6.444 |
+| `wiki_html` | snapshot | 5.96 % / 6.481 |
+| `netbsd_org` | snapshot | 9.26 % / 7.472 |
+| `lua_org` | snapshot | 9.64 % / 5.166 |
+| `erlang_org` | snapshot | 10.08 % / 13.603 |
+| `openbsd_org` | snapshot | 10.58 % / 8.166 |
+| `rust_bindgen` | snapshot | 10.62 % / 11.133 |
+| `nginx_docs` | snapshot | 10.92 % / 8.976 |
+| `postgres_about` | snapshot | 11.09 % / 9.571 |
+| `redis_docs` | snapshot | 11.10 % / 9.228 |
+| `rust_std` | snapshot | 11.58 % / 9.324 |
+| `openbsd_faq` | snapshot | 11.68 % / 13.581 |
+| `sqlite_about` | snapshot | 11.83 % / 9.962 |
+| `rust` | snapshot | 12.02 % / 11.802 |
+| `nginx_org` | snapshot | 12.10 % / 9.917 |
+| `fedora_docs` | snapshot | 12.11 % / 14.334 |
+| `sqlite_create_tbl` | snapshot | 12.83 % / 12.156 |
+| `sqlite_json1` | snapshot | 13.10 % / 10.908 |
+| `sqlite_testing` | snapshot | 13.20 % / 11.485 |
+| `ziglang_org` | snapshot | 13.99 % / 19.235 |
+| `68k_news` | snapshot | 14.14 % / 16.055 |
+| `libsdl_org` | snapshot | 14.20 % / 13.694 |
+| `sqlite_expr` | snapshot | 14.24 % / 14.769 |
+| `debian_intro` | snapshot | 14.27 % / 17.063 |
+| `alpinelinux` | snapshot | 14.32 % / 14.060 |
+| `sqlite_cintro` | snapshot | 14.46 % / 12.639 |
+| `lua_manual` | snapshot | 14.50 % / 13.834 |
+| `postgres_docs` | snapshot | 14.93 % / 15.125 |
+| `gnu_gdb` | snapshot | 15.16 % / 21.148 |
+| `sqlite_wasm_doc` | snapshot | 15.58 % / 14.376 |
+| `sqlite_wal` | snapshot | 15.99 % / 14.567 |
+| `sqlite_features` | snapshot | 16.09 % / 16.590 |
+| `nodejs_about` | snapshot | 16.26 % / 35.560 |
+| `sqlite_speed` | snapshot | 16.36 % / 15.294 |
+| `sqlite_datatype` | snapshot | 16.60 % / 15.709 |
+| `sqlite_indexes` | snapshot | 16.65 % / 15.295 |
+| `racket_lang` | snapshot | 17.21 % / 12.757 |
+| `sqlite_arch` | snapshot | 17.27 % / 12.964 |
+| `perfect_web` | snapshot | 17.29 % / 24.997 |
+| `sqlite_fts5` | snapshot | 17.30 % / 16.228 |
+| `sqlite_rtree` | snapshot | 17.72 % / 16.963 |
+| `sqlite_atomic` | snapshot | 17.76 % / 16.873 |
+| `sqlite_faq` | snapshot | 18.24 % / 16.051 |
+| `openssh_com` | snapshot | 18.49 % / 11.765 |
+| `openssl_org` | snapshot | 18.61 % / 10.341 |
+| `sqlite_strict` | snapshot | 18.75 % / 19.781 |
+| `sqlite_locking` | snapshot | 18.93 % / 18.709 |
+| `sqlite_pragma` | snapshot | 19.49 % / 20.303 |
+| `hn` | snapshot | 19.97 % / 20.909 |
+| `postgresql_org` | snapshot | 20.42 % / 18.985 |
+| `wayland_fd` | snapshot | 21.40 % / 23.658 |
+| `torproject` | snapshot | 25.56 % / 19.289 |
+| `llvm_org` | snapshot | 26.27 % / 30.497 |
+| `tokio_rs` | snapshot | 28.04 % / 18.654 |
+| `rust_async` | snapshot | 30.02 % / 74.334 |
+| `rust_cargo` | snapshot | 30.02 % / 74.334 |
+| `rust_edition` | snapshot | 30.02 % / 74.334 |
+| `rust_embedded` | snapshot | 30.02 % / 74.334 |
+| `rust_miri` | snapshot | 30.02 % / 74.334 |
+| `rust_nomicon` | snapshot | 30.02 % / 74.334 |
+| `rust_reference` | snapshot | 30.02 % / 74.334 |
+| `rust_rustc` | snapshot | 30.02 % / 74.334 |
+| `rust_rustdoc` | snapshot | 30.02 % / 74.334 |
+| `debian_org` | snapshot | 33.36 % / 18.497 |
+| `toml_io` | snapshot | 41.05 % / 102.395 |
+| `haproxy_org` | snapshot | 48.13 % / 50.341 |
+| `curl_se` | snapshot | 52.01 % / 73.833 |
+| `signal_org` | snapshot | 54.31 % / 86.976 |
+| `nixos_wiki` | snapshot | 91.53 % / 35.628 |
+
 ## Live vs snapshots
 
 La versión live de `example.com` ya no es la página de una sola frase: incluye

@@ -34,19 +34,24 @@ BASELINE = {
 
 class ParseTests(unittest.TestCase):
     def test_parses_the_second_metric_column(self) -> None:
-        parsed = checker.parse_table(TABLE)
+        parsed = checker.parse_table(TABLE, BASELINE)
         self.assertEqual(parsed["example"], (0.92, 1.246))
         self.assertEqual(parsed["rust"], (12.02, 11.802))
         self.assertEqual(parsed["hn"], (19.97, 20.909))
         self.assertEqual(parsed["wikipedia"], (5.31, 5.256))
 
+    def test_backticked_and_site_id_labels_resolve(self) -> None:
+        table = TABLE + "| `ya_news` | snapshot | 10.0 % / 2.0 |\n"
+        parsed = checker.parse_table(table, {**BASELINE, "ya_news": {"changed_pct": 1.0}})
+        self.assertEqual(parsed["ya_news"], (10.0, 2.0))
+
     def test_ignores_header_and_unknown_rows(self) -> None:
-        self.assertEqual(checker.parse_table(TABLE), checker.parse_table(TABLE + "| foo | x | y |\n"))
+        self.assertEqual(checker.parse_table(TABLE, BASELINE), checker.parse_table(TABLE + "| foo | x | y |\n", BASELINE))
 
     def test_malformed_cell_is_a_typed_error(self) -> None:
         broken = TABLE.replace("**0,92 % / 1,246**", "n/a")
         with self.assertRaises(ValueError):
-            checker.parse_table(broken)
+            checker.parse_table(broken, BASELINE)
 
     def test_dot_and_comma_decimals_are_supported(self) -> None:
         self.assertEqual(checker._number("0,92"), 0.92)
@@ -90,7 +95,8 @@ class CliTests(unittest.TestCase):
             text=True,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("docs match baseline (4 sites)", result.stdout)
+        # The corpus grew from 4 to 100 snapshot sites, so assert the shape, not the count.
+        self.assertRegex(result.stdout, r"docs match baseline \(\d+ sites\)")
 
     def test_cli_rejects_a_stale_doc(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

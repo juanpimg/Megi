@@ -1651,7 +1651,7 @@ crates/js/src/canvas/state.rs	328	src	F2	opencode-agent	2026-12-02	covered	origi
 crates/js/src/canvas/tests.rs	209	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/canvas/webgl.rs	471	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/canvas/webgl/attrib.rs	135	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/src/error.rs	92	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/src/error.rs	93	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/events.rs	103	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/events/computed_style.rs	285	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/events/core.rs	226	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -1897,8 +1897,8 @@ crates/js/tests/rect_list_to_uint32_tests.rs	47	test	F1	opencode-agent	2026-12-0
 crates/js/tests/reentrancy.rs	34	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/report_error_tests.rs	55	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/rust_api_tests.rs	246	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/tests/script_element.rs	91	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/tests/script_scope.rs	71	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/tests/script_element.rs	93	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/tests/script_scope.rs	73	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/scrolling_element_tests.rs	110	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/selector_scope_tests.rs	115	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/service_worker_tests.rs	257	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -2353,22 +2353,22 @@ crates/render/src/images/tests.rs	218	src	F2	opencode-agent	2026-12-02	covered	o
 crates/render/src/images/types.rs	107	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/inline_svg.rs	359	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/inline_svg/css_declarations.rs	270	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/src/inline_svg/host_style.rs	296	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/src/inline_svg/host_style.rs	310	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/lib.rs	330	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/main.rs	441	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/src/media.rs	498	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/src/media.rs	499	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/offline_demo.rs	183	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/pipeline/budget.rs	135	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/pipeline/css_urls.rs	206	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/src/pipeline/final_stage.rs	432	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/src/pipeline/final_stage.rs	434	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/pipeline/forced_layout.rs	79	src	F2	lead	2026-12-02	covered	#integration	forced synchronous layout provider for measurement APIs with per-signature cache and pass budget
 crates/render/src/pipeline/host_events.rs	76	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/pipeline/import_wave.rs	51	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/src/pipeline/imports.rs	461	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/src/pipeline/imports.rs	460	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/pipeline/options.rs	462	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/pipeline/output.rs	256	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/pipeline/resources.rs	355	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/src/pipeline/script.rs	485	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/src/pipeline/script.rs	484	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/pipeline/state.rs	431	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/pipeline/state_stylesheet_text.rs	77	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/pipeline/styles.rs	444	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -2519,7 +2519,7 @@ crates/render/tests/shadow_dom_tests.rs	35	test	F1	opencode-agent	2026-12-02	cov
 crates/render/tests/sri_tests.rs	355	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/streaming_option_tests.rs	112	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/style_declaration_reveal.rs	130	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/tests/styles_fetch_tests.rs	97	test	F1	lead	2026-12-02	covered		reviewed
+crates/render/tests/styles_fetch_tests.rs	99	test	F1	lead	2026-12-02	covered		reviewed
 crates/render/tests/svg_tests.rs	391	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/sw_offline_tests.rs	57	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/text_overflow_tests.rs	124	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -2681,7 +2681,7 @@ docs/RELEASE.md	45	docs	F3	opencode-agent	2026-12-02	covered	origin integration	
 docs/ROADMAP.md	6	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/SHOWCASE.md	70	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/UI-TARGET.md	120	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/VISUAL-PARITY.md	158	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+docs/VISUAL-PARITY.md	270	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/WEBRTC-STRATEGY.md	42	docs	F3	autonomous-2026-12-02	2026-12-02	covered		WebRTC strategy
 docs/adr/2026-11-24-drm-eme-decision.md	78	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/adr/2026-11-24-js-jit-decision.md	73	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -2807,32 +2807,128 @@ docs/status/progress.svg	0	generated	-			exempt		not read line by line: generate
 docs/status/progress.toml	0	generated	-			exempt		not read line by line: generated
 docs/status/real-sites.html	0	generated	-			exempt		not read line by line: generated
 docs/status/real-sites.json	0	generated	-			exempt		not read line by line: generated
+docs/status/real-sites/68k_news.png	0	binary	-			exempt		not read line by line: binary
 docs/status/real-sites/adafruit.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/alpinelinux.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/arch_wiki.png	0	binary	-			exempt		not read line by line: binary
 docs/status/real-sites/archlinux.png	0	binary	-			exempt		not read line by line: binary
 docs/status/real-sites/cnn_lite.png	0	binary	-			exempt		not read line by line: binary
 docs/status/real-sites/commonmark.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/curl_se.png	0	binary	-			exempt		not read line by line: binary
 docs/status/real-sites/daringfireball.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/debian_intro.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/debian_org.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/erlang_org.png	0	binary	-			exempt		not read line by line: binary
 docs/status/real-sites/example.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/fedora_docs.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/frogfind.png	0	binary	-			exempt		not read line by line: binary
 docs/status/real-sites/gnu_coreutils.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/gnu_gdb.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/haproxy_org.png	0	binary	-			exempt		not read line by line: binary
 docs/status/real-sites/hn.png	0	binary	-			exempt		not read line by line: binary
 docs/status/real-sites/httpbin_forms.png	0	binary	-			exempt		not read line by line: binary
 docs/status/real-sites/iana_tld.png	0	binary	-			exempt		not read line by line: binary
 docs/status/real-sites/inter_fonts.png	0	binary	-			exempt		not read line by line: binary
 docs/status/real-sites/jim_nielsen.png	0	binary	-			exempt		not read line by line: binary
 docs/status/real-sites/kernel_docs.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/libsdl_org.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/llvm_org.png	0	binary	-			exempt		not read line by line: binary
 docs/status/real-sites/lobsters.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/lua_manual.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/lua_org.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/netbsd_org.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/nginx_docs.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/nginx_org.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/nixos_wiki.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/nodejs_about.png	0	binary	-			exempt		not read line by line: binary
 docs/status/real-sites/npr_text.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/openbsd_faq.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/openbsd_org.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/openssh_com.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/openssl_org.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/perfect_web.png	0	binary	-			exempt		not read line by line: binary
 docs/status/real-sites/phoronix.png	0	binary	-			exempt		not read line by line: binary
 docs/status/real-sites/pjrc_store.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/postgres_about.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/postgres_docs.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/postgresql_org.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/racket_lang.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/redis_docs.png	0	binary	-			exempt		not read line by line: binary
 docs/status/real-sites/rust.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/rust_async.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/rust_bindgen.png	0	binary	-			exempt		not read line by line: binary
 docs/status/real-sites/rust_blog.png	0	binary	-			exempt		not read line by line: binary
 docs/status/real-sites/rust_book.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/rust_cargo.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/rust_edition.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/rust_embedded.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/rust_miri.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/rust_nomicon.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/rust_reference.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/rust_rustc.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/rust_rustdoc.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/rust_std.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/semver_org.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/signal_org.png	0	binary	-			exempt		not read line by line: binary
 docs/status/real-sites/spacejam.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/sqlite_about.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/sqlite_arch.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/sqlite_atomic.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/sqlite_cintro.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/sqlite_create_tbl.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/sqlite_datatype.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/sqlite_expr.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/sqlite_faq.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/sqlite_features.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/sqlite_fts5.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/sqlite_indexes.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/sqlite_json1.png	0	binary	-			exempt		not read line by line: binary
 docs/status/real-sites/sqlite_lang.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/sqlite_locking.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/sqlite_pragma.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/sqlite_rtree.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/sqlite_speed.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/sqlite_strict.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/sqlite_testing.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/sqlite_wal.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/sqlite_wasm_doc.png	0	binary	-			exempt		not read line by line: binary
 docs/status/real-sites/suckless.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/tokio_rs.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/toml_io.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/torproject.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/wayland_fd.png	0	binary	-			exempt		not read line by line: binary
 docs/status/real-sites/wiby.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/wiki_avif.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/wiki_css.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/wiki_dns.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/wiki_git.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/wiki_html.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/wiki_http.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/wiki_http2.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/wiki_ipv6.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/wiki_jpeg.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/wiki_jpeg_xl.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/wiki_linux.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/wiki_png.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/wiki_quic.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/wiki_quic_en.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/wiki_sandbox.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/wiki_sha2.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/wiki_sqlite.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/wiki_tcp.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/wiki_tls.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/wiki_tls_en.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/wiki_unicode.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/wiki_utf8.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/wiki_wasm.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/wiki_webassembly.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/wiki_webp.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/wiki_webrtc.png	0	binary	-			exempt		not read line by line: binary
 docs/status/real-sites/wikipedia.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/wikipedia_en.png	0	binary	-			exempt		not read line by line: binary
 docs/status/real-sites/wikipedia_svg.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/zig_learn.png	0	binary	-			exempt		not read line by line: binary
+docs/status/real-sites/ziglang_org.png	0	binary	-			exempt		not read line by line: binary
 docs/status/real_sites.toml	0	generated	-			exempt		not read line by line: generated
 docs/status/test262.json	0	generated	-			exempt		not read line by line: generated
 docs/status/test262.md	0	generated	-			exempt		not read line by line: generated
@@ -3149,10 +3245,106 @@ tests/fixtures/js_corpus/wikipedia_null.html	34	fixture	F1	opencode-agent	2026-1
 tests/fixtures/phase4/README.md	89	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tests/fixtures/phase4/basic.html	113	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tests/fixtures/phase4/basic.rgba	0	binary	-			exempt		not read line by line: binary
+tests/fixtures/real-sites/68k_news.html	117	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/alpinelinux.html	121	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/arch_wiki.html	635	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/curl_se.html	299	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/debian_intro.html	357	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/debian_org.html	335	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/erlang_org.html	580	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
 tests/fixtures/real-sites/example.html	1	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+tests/fixtures/real-sites/fedora_docs.html	42	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/frogfind.html	47	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/gnu_gdb.html	1135	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/haproxy_org.html	1004	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
 tests/fixtures/real-sites/hn.html	3	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+tests/fixtures/real-sites/libsdl_org.html	90	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/llvm_org.html	420	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/lua_manual.html	678	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/lua_org.html	87	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/netbsd_org.html	313	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/nginx_docs.html	704	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/nginx_org.html	421	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/nixos_wiki.html	107	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/nodejs_about.html	91	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/openbsd_faq.html	253	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/openbsd_org.html	120	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/openssh_com.html	101	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/openssl_org.html	188	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/perfect_web.html	69	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/postgres_about.html	360	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/postgres_docs.html	444	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/postgresql_org.html	551	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/racket_lang.html	52	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/redis_docs.html	4819	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
 tests/fixtures/real-sites/rust.html	390	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+tests/fixtures/real-sites/rust_async.html	272	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/rust_bindgen.html	249	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/rust_cargo.html	269	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/rust_edition.html	244	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/rust_embedded.html	349	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/rust_miri.html	400	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/rust_nomicon.html	261	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/rust_reference.html	381	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/rust_rustc.html	277	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/rust_rustdoc.html	347	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/rust_std.html	167	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/semver_org.html	777	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/signal_org.html	880	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/sqlite_about.html	228	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/sqlite_arch.html	409	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/sqlite_atomic.html	1562	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/sqlite_cintro.html	586	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/sqlite_create_tbl.html	6144	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/sqlite_datatype.html	953	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/sqlite_expr.html	3526	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/sqlite_faq.html	663	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/sqlite_features.html	357	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/sqlite_fts5.html	4332	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/sqlite_indexes.html	1021	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/sqlite_json1.html	1812	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/sqlite_locking.html	689	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/sqlite_pragma.html	2396	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/sqlite_rtree.html	926	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/sqlite_speed.html	1659	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/sqlite_strict.html	320	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/sqlite_testing.html	1268	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/sqlite_wal.html	837	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/sqlite_wasm_doc.html	2194	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/tokio_rs.html	1	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/toml_io.html	545	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/torproject.html	662	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/wayland_fd.html	71	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/wiki_avif.html	1041	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/wiki_css.html	1615	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/wiki_dns.html	1323	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/wiki_git.html	1184	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/wiki_html.html	1193	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/wiki_http.html	1240	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/wiki_http2.html	1566	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/wiki_ipv6.html	1610	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/wiki_jpeg.html	1087	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/wiki_jpeg_xl.html	2676	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/wiki_linux.html	1541	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/wiki_png.html	1192	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/wiki_quic.html	1195	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/wiki_quic_en.html	1383	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/wiki_sandbox.html	878	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/wiki_sha2.html	1320	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/wiki_sqlite.html	953	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/wiki_tcp.html	1336	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/wiki_tls.html	2850	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/wiki_tls_en.html	3463	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/wiki_unicode.html	1596	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/wiki_utf8.html	1075	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/wiki_wasm.html	2001	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/wiki_webassembly.html	857	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/wiki_webp.html	876	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/wiki_webrtc.html	925	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
 tests/fixtures/real-sites/wikipedia.html	680	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+tests/fixtures/real-sites/wikipedia_en.html	1013	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/zig_learn.html	16672	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
+tests/fixtures/real-sites/ziglang_org.html	260	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
 tests/fixtures/render/FIXTURE-INDEX.txt	145	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tests/fixtures/render/OFL-OpenSans.txt	92	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tests/fixtures/render/OpenSans-Regular-latin-corrupt.woff2	0	binary	-			exempt		not read line by line: binary
@@ -3369,7 +3561,7 @@ tests/fixtures/render/word_spacing.html	14	fixture	F1	opencode-agent	2026-12-02	
 tests/fixtures/render/worker_error.js	1	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tests/fixtures/render/worker_sum.js	3	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tests/fixtures/tool-test-exemptions.toml	30	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-tests/fixtures/visual-parity/baseline.json	66	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+tests/fixtures/visual-parity/baseline.json	1602	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tests/html5lib-tests/.gitattributes	0	vendored	-			exempt		not read line by line: vendored
 tests/html5lib-tests/.github/workflows/downstream.yml	0	vendored	-			exempt		not read line by line: vendored
 tests/html5lib-tests/.github/workflows/lint.yml	0	vendored	-			exempt		not read line by line: vendored
@@ -3730,7 +3922,7 @@ tools/check_milestone.py	138	tool	F3	opencode-agent	2026-12-02	covered	origin in
 tools/check_milestone_index.py	55	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/check_no_compile_gates.py	167	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/check_parity_baseline.py	73	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-tools/check_parity_docs.py	105	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+tools/check_parity_docs.py	117	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/check_parity_inventory.py	76	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/check_parity_ledger.py	100	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/check_parity_schema.py	113	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -3799,7 +3991,7 @@ tools/test_check_milestone.py	298	tool	F3	opencode-agent	2026-12-02	covered	orig
 tools/test_check_milestone_index.py	75	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/test_check_no_compile_gates.py	154	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/test_check_parity_baseline.py	89	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-tools/test_check_parity_docs.py	110	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+tools/test_check_parity_docs.py	116	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/test_check_parity_inventory.py	94	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/test_check_parity_ledger.py	93	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/test_check_parity_schema.py	155	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -3841,7 +4033,7 @@ tools/test_live_parity.py	195	tool	F3	opencode-agent	2026-12-02	covered	origin i
 tools/test_mobile_packaging.py	68	tool	F3	lead	2026-12-02	covered	#integration	tests for the mobile packaging workflow generator
 tools/test_perf_measurer_doc.py	61	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/test_png_check.py	138	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-tools/test_production_gate.py	221	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+tools/test_production_gate.py	227	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/test_real_site_check.py	788	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/test_release_workflow.py	99	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/test_sandbox_matrix_workflow.py	30	tool	F3	lead	2026-12-02	covered	#integration	tests for the sandbox matrix workflow generator
