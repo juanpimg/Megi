@@ -4,7 +4,6 @@
 from pathlib import Path
 import unittest
 import xml.etree.ElementTree as ET
-import yaml
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -54,11 +53,9 @@ class MobilePackagingTests(unittest.TestCase):
     def test_mobile_ci_workflow_covers_android_and_ios_over_megi_webview(self) -> None:
         wf = ROOT / ".github" / "workflows" / "mobile.yml"
         self.assertTrue(wf.is_file(), "missing .github/workflows/mobile.yml")
-        data = yaml.safe_load(wf.read_text(encoding="utf-8"))
-        jobs = data.get("jobs", {})
-        self.assertIn("android", jobs)
-        self.assertIn("ios", jobs)
         wf_text = wf.read_text(encoding="utf-8")
+        self.assertIn("\n  android:", wf_text)
+        self.assertIn("\n  ios:", wf_text)
         self.assertIn("megi-webview", wf_text)
         self.assertIn("aarch64-linux-android", wf_text)
         self.assertIn("aarch64-apple-ios", wf_text)
