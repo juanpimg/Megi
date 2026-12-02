@@ -2,33 +2,15 @@
 
 mod content;
 mod menus;
+mod tokens;
 
-use rune::tok::{self, motion, type_};
-use rune::{Color, Cx, El, Key, Shape, col, el, oklch, oklcha, row, text, text_input};
+use rune::tok::{self, type_};
+use tokens::*;
+use rune::{Color, Cx, El, Key, Shape, col, el, oklcha, row, text, text_input};
 
 use crate::state::{State, UrlSecurity, url_security};
 
-fn chrome() -> Color {
-    oklch(0.24, 0.006, 265.0)
-}
-fn chrome_dark() -> Color {
-    oklch(0.20, 0.006, 265.0)
-}
-pub(super) fn panel() -> Color {
-    oklch(0.22, 0.006, 265.0)
-}
-pub(super) fn hover() -> Color {
-    oklcha(1.0, 0.0, 0.0, 0.07)
-}
-pub(super) fn muted() -> Color {
-    oklch(0.68, 0.008, 265.0)
-}
-fn muted_dim() -> Color {
-    oklcha(0.68, 0.008, 265.0, 0.35)
-}
-pub(super) fn accent() -> Color {
-    oklch(0.62, 0.16, 275.0)
-}
+// Color helpers are now in tokens.rs.
 
 pub(super) fn truncate_chars(s: &str, max: usize) -> String {
     let mut chars = s.chars();
@@ -52,12 +34,12 @@ fn security_icon(kind: UrlSecurity) -> El {
         UrlSecurity::Secure => icon(
             "M7 11 V8 A5 5 0 0 1 17 8 V11 M5 11 H19 V20 H5 Z",
             13.0,
-            oklch(0.72, 0.14, 155.0),
+            success(),
         ),
         UrlSecurity::Insecure => icon(
             "M12 4 L21 19 H3 Z M12 10 V14 M12 17 V17.5",
             13.0,
-            oklch(0.78, 0.16, 75.0),
+            warning(),
         ),
         UrlSecurity::Local => icon("M7 4 H14 L18 8 V20 H7 Z M14 4 V8 H18", 13.0, muted()),
     }
@@ -67,11 +49,11 @@ fn tool_button(key: &'static str, glyph: El, enabled: bool, action: fn(&mut Stat
     let base = el()
         .key(key)
         .role("button")
-        .size(30.0, 30.0)
+        .size(TOOL_BUTTON_SIZE, TOOL_BUTTON_SIZE)
         .radius(8.0)
         .center()
         .fill(Color::TRANSPARENT)
-        .motion(motion::SNAPPY);
+        .motion(MOTION_SNAPPY);
     if !enabled {
         return base.child(glyph);
     }
@@ -104,7 +86,7 @@ fn address_bar(s: &State) -> El {
     let sec = url_security(&s.tab().loaded_url);
     row()
         .key("address-bar")
-        .h(32.0)
+        .h(ADDRESS_BAR_H)
         .grow(1.0)
         .max_w(640.0)
         .radius(10.0)
@@ -150,7 +132,7 @@ fn toolbar(s: &State) -> El {
     let tab = s.tab();
     row()
         .key("toolbar")
-        .h(48.0)
+        .h(TOOLBAR_H)
         .w_full()
         .fill(chrome())
         .items_center()
@@ -215,7 +197,7 @@ fn tab_strip(s: &State) -> El {
     let mut strip = row()
         .key("tab-strip")
         .w_full()
-        .h(36.0)
+        .h(TAB_STRIP_H)
         .fill(chrome_dark())
         .items_center()
         .px(10.0)
@@ -238,7 +220,7 @@ fn tab_strip(s: &State) -> El {
                 .radius(8.0)
                 .fill(if active { panel() } else { Color::TRANSPARENT })
                 .hover_fill(hover())
-                .motion(motion::SNAPPY)
+                .motion(MOTION_SNAPPY)
                 .on_press(move |st: &mut State| st.select_tab(id))
                 .on_secondary_press_local(move |st: &mut State, p: rune::PointerEvent, _tx| {
                     st.open_tab_context_menu(id, p.window_x, p.window_y);
@@ -275,7 +257,7 @@ fn tab_strip(s: &State) -> El {
                                 .child(
                                     el().key(format!("tab-close-{id}"))
                                         .role("button")
-                                        .size(16.0, 16.0)
+                                        .size(TAB_CLOSE_SIZE, TAB_CLOSE_SIZE)
                                         .radius(8.0)
                                         .center()
                                         .hover_fill(hover())

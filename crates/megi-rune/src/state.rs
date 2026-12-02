@@ -46,6 +46,14 @@ pub struct State {
     pub toast: Option<(String, f64)>,
     /// Whether the address bar owns keyboard focus, so navigation results keep the draft.
     pub url_edit_focused: bool,
+    /// Whether the find-in-page bar is visible.
+    pub find_bar_open: bool,
+    /// Current find-in-page query.
+    pub find_query: String,
+    /// Editable find query field.
+    pub find_edit: rune::TextEdit,
+    /// Page zoom factor (1.0 = 100%).
+    pub zoom: f32,
 }
 
 impl Default for State {
@@ -79,6 +87,10 @@ impl Default for State {
             last_copied_url: None,
             toast: None,
             url_edit_focused: false,
+            find_bar_open: false,
+            find_query: String::new(),
+            find_edit: rune::TextEdit::default(),
+            zoom: 1.0,
         }
     }
 }
@@ -158,6 +170,32 @@ impl State {
 
     pub fn show_toast(&mut self, message: &str, now: f64, seconds: f64) {
         self.toast = Some((message.to_owned(), now + seconds));
+    }
+
+    pub fn open_find_bar(&mut self) {
+        self.find_bar_open = true;
+        self.find_query.clear();
+    }
+
+    pub fn close_find_bar(&mut self) {
+        self.find_bar_open = false;
+        self.find_query.clear();
+    }
+
+    pub fn set_find_query(&mut self, q: String) {
+        self.find_query = q;
+    }
+
+    pub fn zoom_in(&mut self) {
+        self.zoom = (self.zoom + 0.1).min(3.0);
+    }
+
+    pub fn zoom_out(&mut self) {
+        self.zoom = (self.zoom - 0.1).max(0.25);
+    }
+
+    pub fn zoom_reset(&mut self) {
+        self.zoom = 1.0;
     }
 
     pub fn expire_toast(&mut self, now: f64) -> bool {

@@ -85,6 +85,10 @@ pub fn on_key(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
                 s.new_tab();
                 return true;
             }
+            'n' if !mods.shift => {
+                s.show_toast("Nueva ventana no disponible", 0.0, 2.0);
+                return true;
+            }
             'w' => {
                 let id = s.tab().id;
                 s.close_tab(id);
@@ -94,13 +98,45 @@ pub fn on_key(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
                 s.reopen_last_closed();
                 return true;
             }
+            'i' if mods.shift => {
+                s.show_toast("DevTools: no disponible", 0.0, 2.0);
+                return true;
+            }
             'l' => {
                 s.tab_mut().web_input_focused = false;
                 tx.focus("url-input", true);
                 return true;
             }
+            'f' => {
+                s.open_find_bar();
+                return true;
+            }
+            'd' => {
+                s.show_toast("Marcador añadido", 0.0, 2.0);
+                return true;
+            }
+            'h' => {
+                s.show_toast("Historial: no disponible", 0.0, 2.0);
+                return true;
+            }
+            'j' => {
+                s.show_toast("Descargas: no disponible", 0.0, 2.0);
+                return true;
+            }
             'r' => {
                 s.reload();
+                return true;
+            }
+            '+' | '=' => {
+                s.zoom_in();
+                return true;
+            }
+            '-' => {
+                s.zoom_out();
+                return true;
+            }
+            '0' => {
+                s.zoom_reset();
                 return true;
             }
             '1'..='8' if !mods.shift => {
@@ -178,6 +214,10 @@ pub fn on_key(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
     }
 
     match &event.key {
+        Key::Escape if s.find_bar_open => {
+            s.close_find_bar();
+            true
+        }
         Key::Escape if s.dismiss_open_menu() => true,
         Key::Escape => {
             s.restore_url_bar();

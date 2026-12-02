@@ -2,9 +2,9 @@
 
 use megi_webview::CursorKind;
 use rune::tok::type_;
-use rune::{Color, El, col, el, oklch, oklcha, row, text};
+use rune::{Color, El, col, el, row, text, text_input};
 
-use super::{accent, hover, muted, panel, truncate_chars};
+use super::{tokens::*, truncate_chars};
 use crate::state::State;
 
 fn error_banner(message: &str) -> El {
@@ -17,7 +17,7 @@ fn error_banner(message: &str) -> El {
         .py(8.0)
         .gap(10.0)
         .items_center()
-        .fill(oklch(0.32, 0.11, 25.0))
+        .fill(error_bg())
         .child(
             text(truncate_chars(message, 120))
                 .font(type_::LABEL)
@@ -118,14 +118,14 @@ pub(super) fn content_pane(s: &State) -> El {
                 .pin(None, Some(0.0), Some(0.0), Some(0.0))
                 .w(6.0)
                 .radius(3.0)
-                .fill(oklcha(1.0, 0.0, 0.0, 0.06))
+                .fill(scrollbar_track())
                 .child(el().h(thumb_y))
                 .child(
                     el().key("scrollbar-thumb")
                         .w(6.0)
                         .h(thumb_h)
                         .radius(3.0)
-                        .fill(oklcha(1.0, 0.0, 0.0, 0.32)),
+                        .fill(scrollbar_thumb()),
                 ),
         );
     }
@@ -135,10 +135,68 @@ pub(super) fn content_pane(s: &State) -> El {
         .grow(1.0)
         .min_w(0.0)
         .min_h(0.0)
-        .fill(oklch(0.30, 0.005, 265.0))
+        .fill(page_bg())
         .padding(8.0)
-        .gap(6.0)
-        .child(stage);
+        .gap(6.0);
+
+    // Find-in-page bar overlay.
+    if s.find_bar_open {
+        pane = pane.child(
+            row()
+                .key("find-bar")
+                .w_full()
+                .h(36.0)
+                .radius(8.0)
+                .fill(panel())
+                .border(1.0, border())
+                .items_center()
+                .px(10.0)
+                .gap(8.0)
+                .child(
+                    text("Buscar:").font(type_::LABEL).color(muted()),
+                )
+                .child(
+                    text_input(&s.find_edit, type_::BODY)
+                        .key("find-input")
+                        .single_line()
+                        .grow(1.0)
+                        .color(Color::WHITE)
+                        .on_edit(|st: &mut State| &mut st.find_edit),
+                )
+                .child(
+                    el().key("find-prev")
+                        .role("button")
+                        .size(24.0, 24.0)
+                        .radius(4.0)
+                        .center()
+                        .hover_fill(hover())
+                        .on_press(|st: &mut State| st.close_find_bar())
+                        .child(text("↑").font(type_::LABEL).color(muted())),
+                )
+                .child(
+                    el().key("find-next")
+                        .role("button")
+                        .size(24.0, 24.0)
+                        .radius(4.0)
+                        .center()
+                        .hover_fill(hover())
+                        .on_press(|st: &mut State| st.close_find_bar())
+                        .child(text("↓").font(type_::LABEL).color(muted())),
+                )
+                .child(
+                    el().key("find-close")
+                        .role("button")
+                        .size(24.0, 24.0)
+                        .radius(4.0)
+                        .center()
+                        .hover_fill(hover())
+                        .on_press(|st: &mut State| st.close_find_bar())
+                        .child(text("×").font(type_::LABEL).color(muted())),
+                ),
+        );
+    }
+
+    pane = pane.child(stage);
 
     if let Some(err) = &s.tab().nav_error {
         pane = pane.child(error_banner(err));

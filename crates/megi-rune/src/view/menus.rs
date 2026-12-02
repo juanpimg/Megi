@@ -3,6 +3,7 @@
 use rune::tok::{motion, type_};
 use rune::{Color, El, col, el, oklcha, text};
 
+use super::tokens::*;
 use crate::state::{CONTEXT_MENU_H, CONTEXT_MENU_W, MENU_4_H, State};
 
 fn menu_item<F: Fn(&mut State, f64) + 'static>(
@@ -18,7 +19,7 @@ fn menu_item<F: Fn(&mut State, f64) + 'static>(
         .py(9.0)
         .radius(6.0)
         .hover_fill(hover_color)
-        .motion(motion::SNAPPY)
+        .motion(MOTION_SNAPPY)
         .on_press_tx(move |st: &mut State, tx: &mut rune::Tx| action(st, tx.clock()))
         .child(text(label).font(type_::LABEL).color(Color::WHITE))
 }
@@ -39,7 +40,7 @@ fn menu_shell(
         .padding(5.0)
         .radius(10.0)
         .fill(bg)
-        .shadow(8.0, 24.0, oklcha(0.0, 0.0, 0.0, 0.45))
+        .shadow(SHADOW_MD_BLUR, SHADOW_MD_SPREAD, oklcha(0.0, 0.0, 0.0, 0.45))
         .on_any_press(move |st: &mut State, _btn, p: rune::PointerEvent, _tx| {
             if p.x < 0.0 || p.y < 0.0 || p.x > CONTEXT_MENU_W || p.y > height {
                 dismiss(st);
