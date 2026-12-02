@@ -203,6 +203,7 @@ pub mod convert;
 pub mod devtools;
 pub mod download;
 pub mod error;
+pub mod extensions;
 /// Tab favicons and deterministic fallback dots.
 pub mod favicon;
 pub mod find;
@@ -225,6 +226,7 @@ pub mod scale;
 pub mod scroll;
 pub mod session;
 pub mod site;
+pub mod sync;
 pub mod tabs;
 pub mod title;
 /// M7 WebDriver BiDi endpoint (HTTP `/status` + WebSocket JSON-RPC).
