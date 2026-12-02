@@ -7,6 +7,8 @@
 
 pub mod audio;
 mod flac;
+pub mod fmp4;
+pub mod stream;
 pub mod webm;
 
 use std::fmt;
@@ -18,6 +20,7 @@ pub use webm::{VideoCodec, VideoFrame, mux_webm_vp8};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MediaFormat {
     WebM,
+    Mp4,
     Wav,
     Flac,
     Ogg,
@@ -117,6 +120,16 @@ impl DecodedMedia {
 pub fn detect_media_format(bytes: &[u8]) -> MediaFormat {
     if bytes.starts_with(&[0x1A, 0x45, 0xDF, 0xA3]) {
         MediaFormat::WebM
+    } else if bytes.len() >= 12 && &bytes[4..8] == b"ftyp" {
+        let brand = &bytes[8..12];
+        if matches!(
+            brand,
+            b"isom" | b"iso2" | b"iso5" | b"iso6" | b"dash" | b"mp41" | b"mp42" | b"avc1"
+        ) {
+            MediaFormat::Mp4
+        } else {
+            MediaFormat::Unknown
+        }
     } else if bytes.len() >= 12 && &bytes[..4] == b"RIFF" && &bytes[8..12] == b"WAVE" {
         MediaFormat::Wav
     } else if bytes.starts_with(b"fLaC") {
@@ -245,6 +258,19 @@ pub fn decode_media(bytes: &[u8], limits: &MediaLimits) -> Result<DecodedMedia, 
                 video_height: webm.height,
                 video_frames: webm.frames,
                 audio: webm.audio,
+            })
+        }
+        MediaFormat::Mp4 => {
+            let mut buf = stream::StreamingMediaBuffer::new(*limits);
+            buf.append_segment(bytes)?;
+            Ok(DecodedMedia {
+                format: MediaFormat::Mp4,
+                duration_secs: buf.duration_secs(),
+                video_codec: Some(VideoCodec::Av1),
+                video_width: 0,
+                video_height: 0,
+                video_frames: Vec::new(),
+                audio: None,
             })
         }
         MediaFormat::Unknown => Err(MediaError::InvalidContainer("unrecognized media header")),
