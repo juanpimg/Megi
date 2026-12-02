@@ -79,6 +79,7 @@ fn tool_button(key: &'static str, glyph: El, enabled: bool, action: fn(&mut Stat
         .focusable(true)
         .press_on_return()
         .label(label_for(key))
+        .press_scale(0.95)
         .focusable(true)
         .press_on_return()
         .size(TOOL_BUTTON_SIZE, TOOL_BUTTON_SIZE)
