@@ -23,7 +23,7 @@ fn sanitize_sbpl_path(path: &Path) -> Result<String, SandboxError> {
             .any(|comp| matches!(comp, Component::ParentDir))
     {
         return Err(SandboxError::new(format!(
-            "unsafe path rejected in macOS SBPL profile: {raw}"
+            "disallowed path rejected in macOS SBPL profile: {raw}"
         )));
     }
     Ok(raw.to_owned())

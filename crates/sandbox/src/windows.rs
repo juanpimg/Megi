@@ -21,7 +21,7 @@ fn sanitize_windows_path(path: &Path) -> Result<String, SandboxError> {
             .any(|comp| matches!(comp, Component::ParentDir))
     {
         return Err(SandboxError::new(format!(
-            "unsafe path rejected in Windows sandbox policy: {raw}"
+            "disallowed path rejected in Windows sandbox policy: {raw}"
         )));
     }
     Ok(raw.to_owned())
