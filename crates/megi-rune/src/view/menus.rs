@@ -17,6 +17,7 @@ fn menu_item<F: Fn(&mut State, f64) + 'static>(
         .px(12.0)
         .py(9.0)
         .radius(6.0)
+        .press_scale(0.98)
         .hover_fill(hover_color)
         .press_scale(0.98)
         .motion(crate::state::prefs::motion())
