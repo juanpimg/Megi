@@ -85,6 +85,43 @@ fn layout_provider_geometry() {
     );
 }
 
+/// CSSOM §6.6.1: `width`/`height` are *resolved* values, never the keyword `auto`.
+/// DataTables and mdBook both branch on `getComputedStyle(el).width`, and a page that
+/// reads "auto" measures nothing — the IANA page built a 4477px column that way.
+#[test]
+fn computed_style_reports_used_width_and_height() {
+    use megi_js::host::{ComputedStyleProvider, LayoutProvider, LayoutRect};
+    let mut rt = runtime();
+    rt.eval(
+        "var el = document.createElement('div'); document.body.appendChild(el)",
+        "t",
+    )
+    .unwrap();
+    let computed: ComputedStyleProvider = Arc::new(|_document: &megi_core::Document, _node| {
+        vec![
+            ("width".to_owned(), "auto".to_owned()),
+            ("height".to_owned(), "auto".to_owned()),
+            ("color".to_owned(), "rgb(1, 2, 3)".to_owned()),
+        ]
+    });
+    rt.set_computed_style_provider(computed);
+    let provider: LayoutProvider = Arc::new(|_document: &megi_core::Document, _node| {
+        Some(LayoutRect {
+            border_box: (10.0, 20.0, 100.0, 50.0),
+            content_box: (12.0, 22.0, 96.0, 46.0),
+        })
+    });
+    rt.set_layout_provider(provider);
+    assert_eq!(
+        rt.eval(
+            "var cs = getComputedStyle(el); cs.width + ',' + cs.height + ',' + cs.color",
+            "t"
+        )
+        .unwrap(),
+        "96px,46px,rgb(1, 2, 3)"
+    );
+}
+
 #[test]
 fn geometry_without_provider_is_zero() {
     let mut rt = runtime();

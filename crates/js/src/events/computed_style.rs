@@ -24,9 +24,13 @@ pub(crate) fn computed_pairs_for_node(
         |host| host.computed_style_provider.clone(),
     );
     match provider {
-        Some(provider) => host_ref(context)
-            .map(|host| provider(&host.document, node_id))
-            .unwrap_or_default(),
+        Some(provider) => {
+            let mut pairs = host_ref(context)
+                .map(|host| provider(&host.document, node_id))
+                .unwrap_or_default();
+            resolve_used_box(&mut pairs, node_id, context);
+            pairs
+        }
         None => {
             // Fallback reads the inline `style` attribute with its own short borrow.
             host_ref(context)
@@ -44,6 +48,34 @@ pub(crate) fn computed_pairs_for_node(
                         .unwrap_or_default()
                 })
                 .unwrap_or_default()
+        }
+    }
+}
+
+/// CSSOM §6.6.1 resolves `width`/`height` to used values, so `auto` must never come out
+/// of `getComputedStyle()`. Frameworks branch on the number they read here — DataTables
+/// builds its `<colgroup>` widths from it, and a page that reads the keyword measures
+/// nothing.
+fn resolve_used_box(pairs: &mut [(String, String)], node_id: NodeId, context: &mut Context) {
+    let needs_used = |pairs: &[(String, String)]| {
+        pairs.iter().any(|(name, value)| {
+            matches!(name.as_str(), "width" | "height") && (value == "auto" || value.is_empty())
+        })
+    };
+    if !needs_used(pairs) {
+        return;
+    }
+    let Some(rect) = crate::runtime::node_rect(context, node_id) else {
+        return;
+    };
+    for (name, value) in pairs.iter_mut() {
+        if value != "auto" && !value.is_empty() {
+            continue;
+        }
+        match name.as_str() {
+            "width" => *value = format!("{}px", rect.content_box.2),
+            "height" => *value = format!("{}px", rect.content_box.3),
+            _ => {}
         }
     }
 }
