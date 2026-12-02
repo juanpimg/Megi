@@ -205,7 +205,7 @@ fn install_hostile_providers(runtime: &mut megi_js::JsRuntime, seed: &[u8]) {
         ]
     }));
 
-        // History/location: record-and-ignore (no navigation happens in the harness).
+                // History/location: record-and-ignore (no navigation happens in the harness).
     let history_calls = Arc::new(AtomicUsize::new(0));
     let hist = Arc::clone(&history_calls);
     runtime.set_history_provider(Arc::new(move |_action| {

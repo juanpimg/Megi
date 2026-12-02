@@ -1,5 +1,3 @@
-
-
 use megi_webview::CursorKind;
 use rune::tok::type_;
 use rune::{Color, El, col, el, row, text, text_input};
@@ -112,7 +110,7 @@ pub(super) fn content_pane(s: &State) -> El {
                 if btn == rune::PointerButton::Secondary || st.has_any_menu_open() {
                     return;
                 }
-                                // `on_any_press` is a window-wide observer: presses on the chrome reach
+                // `on_any_press` is a window-wide observer: presses on the chrome reach
                 // this handler with page-local coordinates outside the page. Ignore them
                 // so clicking the URL bar keeps its focus (#ui-functional).
                 let (w, h) = (st.tab().page_w as f32, st.tab().page_h as f32);
@@ -126,7 +124,7 @@ pub(super) fn content_pane(s: &State) -> El {
             },
         );
 
-        // History panel (plan 2.4): grouped by date bucket + search + range clearing.
+    // History panel (plan 2.4): grouped by date bucket + search + range clearing.
     if s.history_open {
         let search_input = text_input(&s.history_edit, type_::BODY)
             .key("history-input")
@@ -138,32 +136,27 @@ pub(super) fn content_pane(s: &State) -> El {
         page = page.child(super::history_panel::panel(s, search_input));
     }
 
-        // Bookmarks panel (plan 2.5): folders, ordering, and HTML import/export.
+    // Bookmarks panel (plan 2.5): folders, ordering, and HTML import/export.
     if s.bookmarks_open {
         page = page.child(super::bookmarks_panel::panel(s));
     }
 
-    
     if s.downloads_open {
         page = page.child(downloads_panel::panel(s));
     }
 
-    
     if s.settings_open {
         page = page.child(settings_panel::panel(s));
     }
 
-    
     if s.devtools_open {
         page = page.child(devtools_panel::panel(s));
     }
 
-    
     if s.help_open {
         page = page.child(help_panel::panel(s));
     }
 
-    
     if s.tab().loading && s.settings.show_loading_bar {
         let opacity = if crate::state::prefs::reduced_motion() {
             1.0
@@ -179,7 +172,6 @@ pub(super) fn content_pane(s: &State) -> El {
         );
     }
 
-    
     if s.tab().loading {
         page = page.child(
             el().key("loading-placeholder")
@@ -190,7 +182,6 @@ pub(super) fn content_pane(s: &State) -> El {
         );
     }
 
-    
     if s.find_bar_open && !s.find_matches.is_empty() {
         for (index, hit) in s.find_matches.iter().enumerate() {
             let Some(rect) = s.css_rect(*hit) else {
@@ -255,7 +246,6 @@ pub(super) fn content_pane(s: &State) -> El {
         .min_h(0.0)
         .child(page);
     if let Some((thumb_y, thumb_h)) = s.scrollbar_metrics() {
-        
         stage = stage.child(
             col()
                 .key("scrollbar")
@@ -283,7 +273,6 @@ pub(super) fn content_pane(s: &State) -> El {
         .padding(8.0)
         .gap(6.0);
 
-    
     if s.find_bar_open {
         pane = pane.child(
             row()

@@ -1,5 +1,3 @@
-
-
 use std::sync::mpsc::TryRecvError;
 
 use super::*;
@@ -7,7 +5,6 @@ use super::*;
 const MAX_TIMEOUT_RETRIES: u8 = 3;
 
 impl State {
-    
     pub fn poll_navigation(&mut self) -> bool {
         let mut changed = false;
         let mut find_hits: Option<Vec<[f32; 4]>> = None;
@@ -42,7 +39,6 @@ impl State {
             };
             let tab = &mut self.tabs[pos];
             if superseded {
-                
                 tab.web_input_focused = result.web_input_focused;
                 continue;
             }
@@ -123,7 +119,6 @@ impl State {
         changed
     }
 
-    
     pub(crate) fn respawn_worker(&mut self) {
         let (req_tx, req_rx) = channel::<NavRequest>();
         let (res_tx, res_rx) = channel::<NavResult>();
@@ -188,7 +183,7 @@ mod tests {
             assert_eq!(state.tab().retry_attempts, expected);
             assert!(state.tab().nav_error.is_none());
         }
-        
+
         tx.send(make_err(state.nav.current(1))).unwrap();
         assert!(state.poll_navigation());
         assert!(state.tab().nav_error.is_some());

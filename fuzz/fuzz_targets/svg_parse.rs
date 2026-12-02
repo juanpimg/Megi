@@ -40,7 +40,7 @@ fuzz_target!(|data: &[u8]| {
         max_shapes: 4_096,
         max_selector_checks: 4_096,
     };
-        // Roomier profile: same order of magnitude as a page-embedded SVG, still bounded.
+                // Roomier profile: same order of magnitude as a page-embedded SVG, still bounded.
     let roomy = megi_svg::Limits {
         max_input_bytes: MAX_FUZZ_INPUT,
         max_depth: 64,
@@ -76,7 +76,7 @@ fuzz_target!(|data: &[u8]| {
         },
     ];
 
-        // Parse/intrinsic-size pass: the XML/attribute/length parsers without rasterization.
+                // Parse/intrinsic-size pass: the XML/attribute/length parsers without rasterization.
     let _ = megi_svg::intrinsic_size_with_limits(data, &tight);
 
     for limits in [&tight, &roomy] {

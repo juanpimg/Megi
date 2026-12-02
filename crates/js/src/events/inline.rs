@@ -59,7 +59,6 @@ macro_rules! inline_handler_accessors {
             }
         )+
 
-
         pub(crate) fn inline_handler_accessors() -> Vec<(&'static str, NativeFn, NativeFn)> {
             vec![$(($property, $get as NativeFn, $set as NativeFn)),+]
         }

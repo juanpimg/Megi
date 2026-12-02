@@ -32,7 +32,6 @@ pub fn url_security(url: &str) -> UrlSecurity {
     }
 }
 
-/// High-level network error category for the banner and retry loop.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NetworkErrorKind {
     Offline,
@@ -41,7 +40,6 @@ pub enum NetworkErrorKind {
     Other,
 }
 
-/// Categorizes a renderer/loader error message without fragile exact matching.
 #[must_use]
 pub fn classify_network_error(message: &str) -> NetworkErrorKind {
     let lower = message.to_ascii_lowercase();
@@ -68,7 +66,6 @@ pub fn classify_network_error(message: &str) -> NetworkErrorKind {
     }
 }
 
-/// Returns `(title, detail)` copy tailored for `kind`.
 #[must_use]
 pub fn error_banner_copy(kind: NetworkErrorKind, raw: &str) -> (&'static str, String) {
     let title = match kind {

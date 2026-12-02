@@ -1,5 +1,3 @@
-
-
 use rune::{Color, El, Transition, col, el, oklcha, text};
 
 use super::tokens::*;

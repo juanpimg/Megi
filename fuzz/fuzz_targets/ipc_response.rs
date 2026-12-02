@@ -16,7 +16,7 @@ fuzz_target!(|data: &[u8]| {
         return;
     };
 
-        // A JSON object always starts with `{`, so derive the generation states from
+                // A JSON object always starts with `{`, so derive the generation states from
     // mutable numeric fields instead of raw header bytes (#2418).
     let baseline = BASELINES[response.scripts_executed % BASELINES.len()];
     let step = match response.script_errors % 3 {

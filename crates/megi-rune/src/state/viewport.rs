@@ -42,7 +42,6 @@ impl State {
         }
     }
 
-    /// Toggles fullscreen mode (`F11`), hiding chrome bars.
     pub fn toggle_fullscreen(&mut self) {
         self.fullscreen = !self.fullscreen;
         let msg = if self.fullscreen {
@@ -53,14 +52,12 @@ impl State {
         self.show_toast(msg, 0.0, 2.0);
     }
 
-    /// Whether the chrome is currently hidden in fullscreen mode.
     #[must_use]
     pub const fn is_fullscreen(&self) -> bool {
         self.fullscreen
     }
 }
 
-/// Clamps extreme viewport dimensions cleanly to `[160..=7680] x [120..=4320]`.
 #[must_use]
 pub const fn clamp_viewport(width: u32, height: u32) -> (u32, u32) {
     let w = if width < 160 {
