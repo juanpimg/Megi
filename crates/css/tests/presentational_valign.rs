@@ -181,3 +181,22 @@ fn presentational_table_border_maps_to_border_width() {
     assert_eq!(styles[&table].border_width.top, 3.0);
     assert_eq!(styles[&table].border_width.left, 3.0);
 }
+
+/// WHATWG HTML §15.2: `hspace`/`vspace` also apply to legacy replaced elements.
+#[test]
+fn presentational_applet_hspace_vspace_map_to_margins() {
+    let mut doc = Document::new();
+    let root = doc.root();
+    let html = append(&mut doc, root, "html", &[]);
+    let body = append(&mut doc, html, "body", &[]);
+    let applet = append(
+        &mut doc,
+        body,
+        "applet",
+        &[("hspace", "5"), ("vspace", "3")],
+    );
+
+    let styles = megi_css::resolve_document_styles(&doc, Some(""));
+    assert_eq!(styles[&applet].margin.left, megi_css::Length::Px(5.0));
+    assert_eq!(styles[&applet].margin.top, megi_css::Length::Px(3.0));
+}

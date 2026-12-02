@@ -89,6 +89,23 @@ pub(crate) fn presentational_declarations(doc: &Document, node_id: NodeId) -> Ve
         let css = format!("width: {css_value}");
         declarations.extend(crate::parser::parse_list_of_declarations(&css));
     }
+    // WHATWG HTML §15.2.1/§15.3: `hspace`/`vspace` on replaced elements map to
+    // horizontal/vertical margins (pixels).
+    if matches!(element.local_name.as_str(), "applet" | "object") {
+        for (name, properties) in [
+            ("hspace", ["margin-left", "margin-right"]),
+            ("vspace", ["margin-top", "margin-bottom"]),
+        ] {
+            if let Some(pixels) = element.get_attribute(name).and_then(presentational_pixels) {
+                let css = properties
+                    .iter()
+                    .map(|property| format!("{property}: {pixels}px"))
+                    .collect::<Vec<_>>()
+                    .join("; ");
+                declarations.extend(crate::parser::parse_list_of_declarations(&css));
+            }
+        }
+    }
     // WHATWG HTML §15.2.6: `width`/`height` on `<img>` are presentational hints.
     // Applying them in the cascade keeps the author's `width:100%` / `height:auto`
     // winning (0-specificity hints sit below author rules); treating an explicit
