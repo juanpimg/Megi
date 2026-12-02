@@ -580,6 +580,36 @@ después, lo que además recoge lo que esos scripts tardíos mutaron.
 `display_items` 490. Los dos TypeErrors desaparecen; el porcentaje plano de
 Wikipedia no cambia (14,6 %) porque el gadget añade tooltips, no maquetación.
 
+### Ronda 41 (2026-12-02, cierre): estado del corpus de 122 sitios
+
+`python3 tools/real_site_check.py --live --release` recorre hoy 122 URL. Ninguna
+falla por maquetación: los avisos que quedan son de presupuesto de tiempo y de
+tres sitios con particularidades externas. El desglose de causas, contado sobre
+`docs/status/real-sites.json`:
+
+| causa del aviso | sitios |
+|---|---:|
+| `total` > 3 s | 50 |
+| `backgrounds` > 500 ms | 32 |
+| `images` > 500 ms | 21 |
+| `styles_pre_script` > 200 ms | 2 |
+
+El desglose de un sitio lento típico (`en.wikipedia.org/wiki/HTTP/2`) muestra
+dónde va el tiempo: `fetch` 545 ms, `images` 310 ms, `backgrounds` 752 ms,
+`scripting` 1613 ms, `event_loop` 1529 ms, `layout` 6 ms, `paint` 1 ms. Es
+decir: el motor gasta su presupuesto en **ejecutar el JavaScript de la página**,
+no en maquetar ni en pintar, y la red explica la mitad restante. Cualquier
+trabajo de rendimiento serio tiene que entrar en el intérprete (o en la caché de
+scripts), no en el layout.
+
+Sitios con errores reales de script, todos identificados y ninguno de maquetación:
+`phoronix` (muro anti-bot de Cloudflare sirve un interstitial a Chrome y la página
+real a Megi), `torproject` (`modernizr.js` llama a una entrada no invocable de
+`Modernizr._q`), `adafruit` (una `<video>` con `NotSupportedError` por códec),
+`inter_fonts` (top-level await que no cierra dentro del presupuesto), y el bundle
+`ext.centralNotice` de Wikipedia (`TypeError: not a callable function` dentro de
+un `mightThrow` de jQuery: el banner de recaudación, sin efecto en maquetación).
+
 ### Lectura de la tabla
 
 - **`cnn_lite` 98,6 %** no es un fallo de layout: Chrome pinta un diálogo de

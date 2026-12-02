@@ -5628,7 +5628,7 @@ docs/ISOLATION-STRATEGY.md	51	docs	F3	opencode-agent	2026-12-02	covered	origin i
 docs/JAVASCRIPT-STRATEGY.md	259	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/PERFORMANCE.md	530	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/REAL-SITE-STYLE-BUDGET.md	429	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/REAL-SITE-VISUAL-AUDIT.md	616	docs	F3	concurrent-reseal-2026-12-02	2026-12-02	covered	origin integration	reviewed
+docs/REAL-SITE-VISUAL-AUDIT.md	646	docs	F3	lead	2026-12-02	covered	real-site audit: 122-site corpus, per-cause budget breakdown, remaining script errors	reviewed
 docs/RELEASE.md	45	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/ROADMAP.md	6	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/SHOWCASE.md	70	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
