@@ -454,5 +454,5 @@ pub(super) fn cell_intrinsic_widths(
     resolve_horizontal_edges(cell, available_width);
     let (minimum, maximum) = intrinsic_content_widths(cell, available_width, measurer);
     // See the advanced path: an empty cell's intrinsic width is zero (#695).
-    (minimum.max(0.0), maximum.max(0.0))
+    super::clamp_cell_max_width(cell, available_width, minimum.max(0.0), maximum.max(0.0))
 }

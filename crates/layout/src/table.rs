@@ -176,3 +176,40 @@ fn table_has_rowspan(table: &LayoutBox) -> bool {
     }
     false
 }
+
+/// Caps a cell's intrinsic widths by its own `max-width` (CSS 2.2 §10.4).
+///
+/// A cell that declares `max-width` cannot contribute more than that width plus its
+/// horizontal decoration to its column, exactly like a block. The idiom this
+/// serves is `td { max-width: 0; white-space: nowrap; overflow: hidden;
+/// text-overflow: ellipsis }`, which sites use to turn a description column into
+/// a collapsible one: the `nowrap` text has a huge max-content width, so without
+/// the cap the column overflows its own table (iana.org's root-database table).
+///
+/// `minimum` and `maximum` are edges-inclusive, so the cap is too.
+pub(super) fn clamp_cell_max_width(
+    cell: &LayoutBox,
+    cb_width: f32,
+    minimum: f32,
+    maximum: f32,
+) -> (f32, f32) {
+    let Some(style) = cell.style.as_deref() else {
+        return (minimum, maximum);
+    };
+    // A percentage `max-width` on a cell resolves against the table's content width,
+    // which is exactly the `cb_width` the caller measured the cell against.
+    let Some(limit) =
+        crate::block::resolve_min_max(style.max_width, style.calc_lengths.max_width, cb_width)
+    else {
+        return (minimum, maximum);
+    };
+    let edges = cell.dimensions.padding.left
+        + cell.dimensions.padding.right
+        + cell.dimensions.border.left
+        + cell.dimensions.border.right;
+    let capped = (limit + edges).max(0.0);
+    if maximum <= capped {
+        return (minimum, maximum);
+    }
+    (minimum.min(capped), capped)
+}

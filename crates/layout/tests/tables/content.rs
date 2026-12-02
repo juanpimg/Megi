@@ -1,4 +1,5 @@
 use super::common::*;
+use megi_css::WhiteSpace;
 
 #[test]
 fn test_table_cell_text_is_exposed_in_layout_tree() {
@@ -129,4 +130,39 @@ fn test_border_collapse_cell_text_inside_content_box() {
     // Shared border resolved to max(2,4)=4 affects both cells' content origin.
     assert!((row_box.children[0].dimensions.border.right - 4.0).abs() < 0.01);
     assert!((row_box.children[1].dimensions.border.left - 4.0).abs() < 0.01);
+}
+
+/// `max-width: 0` plus `white-space: nowrap` is the DataTables idiom that turns a
+/// description column into a collapsible one (iana.org's root-database table). The
+/// nowrap text has a huge min/max-content width, so the cap must win or an
+/// automatically sized table grows past its container (CSS 2.2 §10.4).
+#[test]
+fn test_cell_max_width_caps_the_column_it_contributes_to() {
+    let (mut doc, mut styles, body) = setup();
+    let table = mk(&mut doc, body, "table");
+    styles.insert(table, table_style(Length::Auto));
+    let row = add_row(&mut doc, &mut styles, table);
+
+    let mut collapsing = cell_style();
+    collapsing.max_width = Length::Px(0.0);
+    collapsing.white_space = WhiteSpace::Nowrap;
+    let long = "American Automobile Association, Incorporated and Friends";
+    let clipped = mk(&mut doc, row, "td");
+    styles.insert(clipped, collapsing);
+    doc.append_text(clipped, long);
+    add_cell(&mut doc, &mut styles, row, "Active", None);
+
+    let tree = layout_tree(&doc, &styles);
+    let table_box = &tree.children[0].children[0];
+    let row_box = table_row(table_box, 0);
+    assert!(
+        table_box.dimensions.border_box().width < 200.0,
+        "an auto table must not grow to the nowrap text, got {:?}",
+        table_box.dimensions.border_box()
+    );
+    assert!(
+        row_box.children[0].dimensions.border_box().width <= 20.0,
+        "a max-width: 0 cell must stay at its own decoration, got {:?}",
+        row_box.children[0].dimensions.border_box()
+    );
 }

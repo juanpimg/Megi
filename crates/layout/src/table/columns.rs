@@ -267,5 +267,5 @@ pub(super) fn cell_intrinsic_widths(
     // No `max(1.0)` floor (#695): CSS 2.1 §17.5.2 makes an empty cell contribute zero, and
     // every consumer already tolerates a zero-width track (the growth-share paths guard it),
     // so flooring here only inflated those columns by a pixel each.
-    (minimum.max(0.0), maximum.max(0.0))
+    super::clamp_cell_max_width(cell, available_width, minimum.max(0.0), maximum.max(0.0))
 }
