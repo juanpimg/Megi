@@ -2,7 +2,7 @@
 
 use megi_webview::CursorKind;
 use rune::tok::type_;
-use rune::{Color, El, col, el, row, text, text_input};
+use rune::{Color, El, LoopSpec, col, el, row, text, text_input};
 
 use super::{
     devtools_panel, downloads_panel, help_panel, settings_panel, tokens::*, truncate_chars,
@@ -380,7 +380,12 @@ fn skeleton(width_hint: f32) -> El {
     ] {
         bars = bars.child(el().w(usable * share).h(height).radius(6.0).fill(border()));
     }
-    el().key("page-skeleton").w_full().h_full().child(bars)
+    el().key("page-skeleton")
+        .w_full()
+        .h_full()
+        .motion_intent(rune::MotionIntent::PULSE)
+        .looping(LoopSpec::opacity(1.3, 0.0, 0.35, 0.9))
+        .child(bars)
 }
 
 /// "n de m" for the find bar, or an empty label when nothing matched.

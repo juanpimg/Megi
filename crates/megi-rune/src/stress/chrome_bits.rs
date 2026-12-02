@@ -157,3 +157,21 @@ fn a_new_tab_opens_the_quick_links_page() {
         "the quick links are real link regions"
     );
 }
+
+#[test]
+fn the_skip_link_moves_focus_to_the_page() {
+    let mut rt = super::rt((1280.0, 800.0));
+    rt.update(|_, tx| tx.focus("skip-link", true));
+    rt.frame(1.0 / 60.0);
+    rt.update(|s, tx| s.focus_probe = tx.focused().map(str::to_owned));
+    assert_eq!(rt.state.focus_probe.as_deref(), Some("skip-link"));
+
+    rt.key(KeyEvent::from(Key::Enter));
+    rt.frame(1.0 / 60.0);
+    rt.update(|s, tx| s.focus_probe = tx.focused().map(str::to_owned));
+    assert_eq!(
+        rt.state.focus_probe.as_deref(),
+        Some("page"),
+        "Enter on the skip link focuses the page"
+    );
+}
