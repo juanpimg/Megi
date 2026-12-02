@@ -32,7 +32,7 @@ fuzz_target!(|data: &[u8]| {
         return;
     }
 
-                                                                // Length-prefixed framing: keeps NULs and arbitrary bytes inside each part, so JSON
+                                                                                                                                // Length-prefixed framing: keeps NULs and arbitrary bytes inside each part, so JSON
     // strings and module sources are fuzzed instead of being clipped at the first NUL.
     let parts = megi_fuzz::length_prefixed_parts(data, MAX_MODULES + 2);
     let import_map_source = parts.first().copied().unwrap_or_default();

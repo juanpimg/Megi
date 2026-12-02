@@ -1,5 +1,3 @@
-
-
 mod bookmarks_panel;
 mod content;
 mod devtools_panel;
@@ -68,7 +66,7 @@ fn tab_strip(s: &State) -> El {
         let drop_target = s
             .tab_drag
             .is_some_and(|drag| drag.from != drag.to && drag.to == index);
-        
+
         let untitled = tab.title.trim().is_empty();
         let title = if untitled {
             "Nueva pestaña".to_owned()
@@ -215,13 +213,16 @@ fn bookmarks_bar(s: &State) -> El {
                 .py(3.0)
                 .hover_fill(hover())
                 .on_press(move |st: &mut State| st.navigate(&url))
-                .child(text(truncate_chars(&bm.title, 18)).font(type_::LABEL).color(muted())),
+                .child(
+                    text(truncate_chars(&bm.title, 18))
+                        .font(type_::LABEL)
+                        .color(muted()),
+                ),
         );
     }
     bar
 }
 pub fn view(s: &State, _cx: &mut Cx<State>) -> El {
-    
     tokens::set_theme(match s.settings.theme {
         crate::state::Theme::Dark => tokens::ThemeMode::Dark,
         crate::state::Theme::Light => tokens::ThemeMode::Light,
@@ -239,7 +240,7 @@ pub fn view(s: &State, _cx: &mut Cx<State>) -> El {
         .on_layout(|st: &mut State, r| {
             st.on_window_layout(r);
         });
-    
+
     root = root.child(
         el().key("skip-link")
             .role("link")

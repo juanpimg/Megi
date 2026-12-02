@@ -49,7 +49,7 @@ fuzz_target!(|data: &[u8]| {
         for divisor in [2, 4, 8] {
             let _ = megi_image::decode_with_limits(&data[..data.len() / divisor], &wide);
         }
-                                                                                                                                // A VP8 chunk with a corrupted payload still exercises header validation.
+                                                                                                                                                                                                                                                                // A VP8 chunk with a corrupted payload still exercises header validation.
         let payload = &data[20.min(data.len())..][..data.len().saturating_sub(20).min(MAX_CHUNK)];
         let _ = megi_image::decode_with_limits(&megi_fuzz::riff_webp(b"VP8 ", payload), &wide);
         return;

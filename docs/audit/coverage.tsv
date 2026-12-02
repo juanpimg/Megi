@@ -4997,14 +4997,14 @@ crates/megi-rune/src/state/viewport.rs	132	src	F2	no-comments-2026-12-02	2026-12
 crates/megi-rune/src/state/windows.rs	49	src	F2	no-comments-2026-12-02	2026-12-02	covered		merged Rune windows state
 crates/megi-rune/src/state/worker.rs	449	src	F2	no-comments-2026-12-02	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/stress.rs	490	src	F2	no-comments-2026-12-02	2026-12-02	covered	origin integration	reviewed
-crates/megi-rune/src/stress/chrome_bits.rs	157	src	F2	no-comments-2026-12-02	2026-12-02	covered		
+crates/megi-rune/src/stress/chrome_bits.rs	175	src	F2	no-comments-2026-12-02	2026-12-02	covered		
 crates/megi-rune/src/stress/drag.rs	24	src	F2	no-comments-2026-12-02	2026-12-02	covered	tab drag and shortcuts landed upstream	
 crates/megi-rune/src/stress/interact.rs	371	src	F2	no-comments-2026-12-02	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/stress/menus.rs	337	src	F2	no-comments-2026-12-02	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/stress/shortcuts.rs	77	src	F2	no-comments-2026-12-02	2026-12-02	covered	tab drag and shortcuts landed upstream	
-crates/megi-rune/src/view.rs	500	src	F2	no-comments-2026-12-02	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/view.rs	282	src	F2	no-comments-2026-12-02	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/view/bookmarks_panel.rs	171	src	F2	no-comments-2026-12-02	2026-12-02	covered		
-crates/megi-rune/src/view/content.rs	378	src	F2	no-comments-2026-12-02	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/view/content.rs	383	src	F2	no-comments-2026-12-02	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/view/devtools_panel.rs	171	src	F2	no-comments-2026-12-02	2026-12-02	covered	devtools panel wiring	
 crates/megi-rune/src/view/downloads_panel.rs	155	src	F2	no-comments-2026-12-02	2026-12-02	covered	#rune-shell: read while wiring the downloads panel	
 crates/megi-rune/src/view/help_panel.rs	90	src	F2	no-comments-2026-12-02	2026-12-02	covered		
@@ -5013,6 +5013,7 @@ crates/megi-rune/src/view/menus.rs	275	src	F2	no-comments-2026-12-02	2026-12-02	
 crates/megi-rune/src/view/overlay.rs	83	src	F2	no-comments-2026-12-02	2026-12-02	covered	overlay extracted from content.rs	
 crates/megi-rune/src/view/settings_panel.rs	156	src	F2	no-comments-2026-12-02	2026-12-02	covered	#rune-shell: read while wiring the settings panel	
 crates/megi-rune/src/view/tokens.rs	203	src	F2	no-comments-2026-12-02	2026-12-02	covered	Rune UI design tokens: spacing/typography/colour scale consumed by the polished shell	
+crates/megi-rune/src/view/toolbar.rs	272	src	F2	no-comments-2026-12-02	2026-12-02	covered		merged Rune toolbar
 crates/net/Cargo.toml	34	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/net/data/public_suffix_list.dat	16610	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/net/src/auth.rs	232	src	F2	no-comments-2026-12-02	2026-12-02	covered	origin integration	reviewed
@@ -5813,7 +5814,7 @@ docs/status/wpt.json	0	generated	-			exempt		not read line by line: generated
 docs/status/wpt.md	0	generated	-			exempt		not read line by line: generated
 docs/superpowers/plans/2026-11-24-megi-ambition-master-plan.md	105	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/superpowers/plans/2026-12-01-ui-framework-plan.md	500	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/superpowers/plans/2026-12-02-rune-ui-polish-plan.md	372	docs	F3	lead	2026-12-02	covered	Rune UI polish plan: visual tokens, functional completeness, accessibility, 60 fps budget	
+docs/superpowers/plans/2026-12-02-rune-ui-polish-plan.md	365	docs	F3	lead	2026-12-02	covered	Rune UI polish plan: visual tokens, functional completeness, accessibility, 60 fps budget	
 docs/superpowers/plans/2026-12-02-youtube-playback-plan.md	315	docs	F3	lead	2026-12-02	covered	YouTube playback plan: MSE pipeline, adaptive segments, 60fps compositor	
 docs/superpowers/specs/2026-11-24-megi-ambition-design.md	169	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/superpowers/specs/2026-12-01-ui-framework-design.md	238	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed

@@ -49,11 +49,11 @@ fuzz_target!(|data: &[u8]| {
     let _ = megi_image::decode_scaled(data, scaled_dim);
     let _ = megi_image::decode_scaled_with_limits(data, &tight, scaled_dim);
 
-                                                                // Animated containers (WebP ANIM/ANMF, and whatever else grows frame support).
+                                                                                                                                // Animated containers (WebP ANIM/ANMF, and whatever else grows frame support).
     let _ = megi_image::decode_animated(data);
     let _ = megi_image::decode_animated_with_limits(data, &tight);
 
-                                                                // Direct PNG entry point: no sniffer in front of the decoder.
+                                                                                                                                // Direct PNG entry point: no sniffer in front of the decoder.
     let _ = megi_image::png::decode_png(data, &tight);
 
     let _ = megi_image::exif::orientation(data);

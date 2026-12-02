@@ -350,7 +350,7 @@ impl ResourceLoader {
             // otherwise a hostile h2 server plants cookies via rejected pushes (w2-net-001).
             // Only CORS-approved pushes reach `push_cache` served by `load()` (#652).
             if let Some(origin) = self.options.origin.as_deref()
-                                                                                                                                                                                                                                                                // A push is a preload candidate, not a credentialed response: it is only served
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                // A push is a preload candidate, not a credentialed response: it is only served
                 // to a same-origin/CORS-approved consumer, so the credential flag stays false.
                 && crate::cors::validate_response(&pushed.url, origin, &pushed.headers, false)
                     .is_err()

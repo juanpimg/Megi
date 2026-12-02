@@ -1,5 +1,3 @@
-//! Toolbar: navigation, address bar and the window actions.
-
 use rune::tok::type_;
 use rune::{Color, El, Key, el, oklcha, row, text, text_input};
 
@@ -19,11 +17,6 @@ fn security_icon(kind: UrlSecurity) -> El {
     }
 }
 
-/// The accessible name of a chrome control, keyed by its element key.
-///
-/// The toolbar is icon-only, so the visual label cannot double as the accessible one: a screen
-/// reader would otherwise announce "botón" seven times in a row. Keys are stable, so this table
-/// is the single place that decides what each control is called.
 fn label_for(key: &str) -> &'static str {
     match key {
         "back" => "Atrás",
@@ -38,7 +31,6 @@ fn label_for(key: &str) -> &'static str {
     }
 }
 
-/// Keyboard hint shown in the button's tooltip.
 fn keys_for(key: &str) -> &'static [&'static str] {
     match key {
         "back" => &["Alt", "←"],

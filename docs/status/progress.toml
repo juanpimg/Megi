@@ -33,16 +33,16 @@ next_up = [
 # GENERATED STATS (rewritten by tools/update_progress.py --write; safe to inspect)
 # ---------------------------------------------------------------------------------------
 [stats]
-tests = 4598
-tests_commit = "85ef9114"
+tests = 4599
+tests_commit = "4b44d707"
 tests_date = "2026-12-02"
 crates = 19
-rust_lines = 331130
+rust_lines = 331207
 unsafe_forbidden_crates = 19
 
 [gate]
 status = "PASS"
-verified_commit = "85ef9114"
+verified_commit = "4b44d707"
 tokenizer = "7050 / 7050"
 tree = "3904 / 3904"
 serializer = "230 / 230"
