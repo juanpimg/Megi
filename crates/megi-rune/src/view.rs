@@ -46,7 +46,7 @@ fn tool_button(key: &'static str, glyph: El, enabled: bool, action: fn(&mut Stat
         .key(key)
         .role("button")
         .size(TOOL_BUTTON_SIZE, TOOL_BUTTON_SIZE)
-        .radius(8.0)
+        .radius(RADIUS_MD)
         .center()
         .fill(Color::TRANSPARENT)
         .motion(crate::state::prefs::motion());
@@ -85,12 +85,12 @@ fn address_bar(s: &State) -> El {
         .h(ADDRESS_BAR_H)
         .grow(1.0)
         .max_w(640.0)
-        .radius(10.0)
+        .radius(RADIUS_INPUT)
         .fill(chrome_dark())
         .border(1.0, oklcha(1.0, 0.0, 0.0, 0.07))
         .items_center()
-        .px(12.0)
-        .gap(8.0)
+        .px(SPACING_MD)
+        .gap(SPACING_SM)
         .child(security_icon(sec))
         .child(
             text_input(&s.tab().url_edit, type_::BODY)
@@ -132,8 +132,8 @@ fn toolbar(s: &State) -> El {
         .w_full()
         .fill(chrome())
         .items_center()
-        .px(14.0)
-        .gap(10.0)
+        .px(TOOLBAR_PX)
+        .gap(TOOLBAR_GAP)
         .child(tool_button(
             "back",
             icon(
@@ -196,8 +196,8 @@ fn tab_strip(s: &State) -> El {
         .h(TAB_STRIP_H)
         .fill(chrome_dark())
         .items_center()
-        .px(10.0)
-        .gap(6.0);
+        .px(TAB_PX)
+        .gap(TAB_GAP);
 
     for (active, tab) in s.tab_strip() {
         let id = tab.id;
@@ -209,11 +209,11 @@ fn tab_strip(s: &State) -> El {
         strip = strip.child(
             el().key(format!("tab-{id}"))
                 .role("button")
-                .h(28.0)
+                .h(TAB_H)
                 .grow(1.0)
                 .min_w(48.0)
                 .max_w(190.0)
-                .radius(8.0)
+                .radius(RADIUS_MD)
                 .fill(if active { panel() } else { Color::TRANSPARENT })
                 .hover_fill(hover())
                 .motion(s.motion)
@@ -238,13 +238,14 @@ fn tab_strip(s: &State) -> El {
                                 .min_w(0.0)
                                 .items_center()
                                 .justify_between()
-                                .gap(6.0)
-                                .px(10.0)
+                                .gap(TAB_ICON_GAP)
+                                .px(TAB_PX)
                                 .child({
-                                    let mut label = row().items_center().gap(6.0).min_w(0.0);
+                                    let mut label =
+                                        row().items_center().gap(TAB_ICON_GAP).min_w(0.0);
                                     if let Some(icon) = tab.favicon.as_ref() {
                                         label = label.child(
-                                            el().size(16.0, 16.0)
+                                            el().size(TAB_ICON, TAB_ICON)
                                                 .pixels_fit(icon, rune::SurfaceFit::Fill),
                                         );
                                     }
@@ -263,7 +264,7 @@ fn tab_strip(s: &State) -> El {
                                     el().key(format!("tab-close-{id}"))
                                         .role("button")
                                         .size(TAB_CLOSE_SIZE, TAB_CLOSE_SIZE)
-                                        .radius(8.0)
+                                        .radius(RADIUS_MD)
                                         .center()
                                         .hover_fill(hover())
                                         .on_press(move |st: &mut State| st.close_tab(id))
@@ -274,7 +275,7 @@ fn tab_strip(s: &State) -> El {
                             el().key(format!("tab-accent-{id}"))
                                 .w_full()
                                 .h(2.0)
-                                .radius(1.0)
+                                .radius(LOADING_BAR_H / 2.0)
                                 .fill(accent())
                         } else {
                             el().key(format!("tab-accent-{id}"))

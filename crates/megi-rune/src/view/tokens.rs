@@ -87,6 +87,24 @@ pub const SPACING_XL: f32 = space::S6; // 24
 // Megi-specific spacing not in rune::tok::space.
 pub const SPACING_LG: f32 = 16.0;
 pub const SPACING_XXL: f32 = 32.0;
+/// Horizontal padding of the toolbar row.
+pub const TOOLBAR_PX: f32 = 14.0;
+/// Gap between toolbar controls.
+pub const TOOLBAR_GAP: f32 = 10.0;
+/// Gap between elements inside the tab strip.
+pub const TAB_GAP: f32 = 6.0;
+/// Horizontal padding of the tab strip and of a tab's label row.
+pub const TAB_PX: f32 = 10.0;
+/// Gap between a tab's icon and its title.
+pub const TAB_ICON_GAP: f32 = 6.0;
+/// Height of the loading bar under the toolbar.
+pub const LOADING_BAR_H: f32 = 2.0;
+/// Radius of the address bar input.
+pub const RADIUS_INPUT: f32 = 10.0;
+/// Favicon side in the tab strip, in points.
+pub const TAB_ICON: f32 = 16.0;
+/// Height of a single tab.
+pub const TAB_H: f32 = 28.0;
 
 // ---------------------------------------------------------------------------
 // Radii (reuses rune::tok::radius)
