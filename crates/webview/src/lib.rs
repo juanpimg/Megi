@@ -17,6 +17,7 @@
 mod interact;
 mod interact_api;
 mod interact_form;
+pub mod mobile;
 
 use std::collections::VecDeque;
 use std::fmt;

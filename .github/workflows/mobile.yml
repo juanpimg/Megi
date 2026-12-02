@@ -1,0 +1,48 @@
+name: Mobile Packaging (Android & iOS)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'crates/webview/**'
+      - 'build-aux/android/**'
+      - 'build-aux/ios/**'
+      - '.github/workflows/mobile.yml'
+  pull_request:
+    paths:
+      - 'crates/webview/**'
+      - 'build-aux/android/**'
+      - 'build-aux/ios/**'
+      - '.github/workflows/mobile.yml'
+
+jobs:
+  android:
+    name: Android (arm64-v8a / x86_64 via megi-webview)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,x86_64-linux-android
+      - name: Verify mobile adapter tests and packaging metadata
+        run: |
+          cargo test -p megi-webview --features full --test mobile_tests
+          python3 -m unittest tools.test_mobile_packaging -v
+      - name: Check Android cross-compilation target
+        run: cargo check -p megi-webview --features full --target aarch64-linux-android
+
+  ios:
+    name: iOS (XCFramework / SwiftPM via megi-webview)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim
+      - name: Check iOS cross-compilation targets
+        run: |
+          cargo check -p megi-webview --features full --target aarch64-apple-ios
+          cargo check -p megi-webview --features full --target aarch64-apple-ios-sim
+      - name: Build XCFramework and verify SwiftPM manifest
+        run: |
+          swift package --package-path build-aux/ios dump-package

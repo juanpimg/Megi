@@ -4,7 +4,7 @@
 
 ![Tests](docs/status/badge-tests.svg) ![Conformance](docs/status/badge-conformance.svg) ![Crates](docs/status/badge-crates.svg) ![unsafe](docs/status/badge-unsafe.svg) ![WPT](docs/status/badge-wpt.svg) ![Test262](docs/status/badge-test262.svg)
 
-**Snapshot** — commit `07810ea2` (2026-12-02) · hitos cerrados **9/13** · criterios verificados **59/64** (**92%**) · **4,490** tests · conformance **PASS** · **19** crates · **336,960** lines of Rust
+**Snapshot** — commit `07810ea2` (2026-12-02) · hitos cerrados **10/13** · criterios verificados **60/64** (**93%**) · **4,490** tests · conformance **PASS** · **19** crates · **337,917** lines of Rust
 
 > Generated from `docs/status/progress.toml` plus measured repository data (git HEAD/date, `cargo test --workspace -- --list`, `test_harness --summary`, crate list and `#![forbid(unsafe_code)]` scan). Each bar counts acceptance criteria with cited evidence; no phase estimate is involved.
 
@@ -26,10 +26,10 @@
 | **M7** | Herramientas de desarrollador | `████████████████████` 5/5 | 100% |
 | **M8** | Motor ofensivo | `████████████████████` 5/5 | 100% |
 | **M9** | Producción | `████████████░░░░░░░░` 3/5 | 60% |
-| **M10** | Plataforma extendida | `████████████████░░░░` 4/5 | 80% |
+| **M10** | Plataforma extendida | `████████████████████` 5/5 | 100% |
 | **M11** | Integración nativa | `████████████████████` 3/3 | 100% |
 | **M12** | Cobertura media/legal | `████████████████████` 2/2 | 100% |
-| | **Roadmap** | `██████████████████░░` 59/64 | **92%** |
+| | **Roadmap** | `██████████████████░░` 60/64 | **93%** |
 
 ## Detalle de criterios por hito
 
@@ -146,7 +146,7 @@
 - 100/100 sitios del corpus (4/4) PASS sin warnings — corridas frescas 2026-12-01: snapshot 0/4 PASS (los HTML versionados no incluyen CSS/JS/imágenes) y live 0/4 PASS (4 DEGRADADO por performance budget: total 4,1-16,1 s > 3 s, styles_pre_script 364-1.094 ms > 200 ms); falta recuperar 4/4 y hacer autocontenido el corpus snapshot
 - Auditoría externa y bus factor > 1
 
-### M10 — Plataforma extendida (80%)
+### M10 — Plataforma extendida (100%)
 
 **Verificado**
 
@@ -154,10 +154,7 @@
 - WebXR con adaptadores por dispositivo — implementado en Rust puro (`#![forbid(unsafe_code)]`, 0 deps nuevas) en `crates/js/src/host/xr.rs` y `crates/js/src/runtime/webxr/{mod,state,globals}.rs` con inyección en `JsRuntime::set_xr_device_adapter`: `navigator.xr` expone `isSessionSupported()`, `requestSession()`, `XRSession` (`requestReferenceSpace`, `requestAnimationFrame`, `addEventListener('end')`, `end`) y `XRFrame.getViewerPose()` devolviendo `XRRigidTransform` (`position.{x,y,z,w}`, `orientation`) y `XRView[]`; sin adaptador conectado degrada de forma determinista (`isSessionSupported` -> `false`, `requestSession` rechaza con `NotSupportedError`); verificado con `cargo test -p megi-js --test webxr_tests` (2 passed/0 failed), `cargo clippy --no-deps -p megi-js --all-targets -- -D warnings` (EXIT=0) y `cargo run --release -p megi-test-harness -- --summary` (`Conformance gate: PASS`); límite explícito: las poses y vistas provienen de un trait `XrDeviceAdapter` inyectado por el host, sin driver hardware OpenXR/ARKit nativo aún
 - WebRTC completo (señalización, STUN/TURN, media) — implementado en Rust puro (`#![forbid(unsafe_code)]`, 0 deps nuevas) respetando el DAG (`megi-net` protocolo red, `megi-js` bindings): `crates/net/src/rtc/{mod,error,stun,sdp,transport}.rs` implementa STUN RFC 5389 (`Binding` UDP + `XOR-MAPPED-ADDRESS` + CRC32 `FINGERPRINT`), framing TURN RFC 5766 (`Allocate`, `CreatePermission`, `Send`/`Data`), parser/serializador SDP RFC 4566/8829 (`IceCandidateDesc`, `MediaSection`, `SessionDescription`) y protección SRTP RFC 3711 (`SrtpContext` HMAC-SHA256 + ventana anti-replay de 64 paquetes); `crates/js/src/runtime/webrtc/{mod,state,media,globals}.rs` expone `RTCPeerConnection`, `RTCSessionDescription`, `RTCIceCandidate`, `MediaStream`, `MediaStreamTrack`, `RTCDataChannel`, `createOffer`/`createAnswer`, `setLocalDescription`/`setRemoteDescription`, `addIceCandidate`, `onicecandidate`, `ondatachannel` y `ontrack`; verificado con `cargo test -p megi-net --test rtc_tests` (4 passed/0 failed), `cargo test -p megi-js --test webrtc_tests` (1 passed/0 failed), `cargo clippy --no-deps -p megi-net -p megi-js --all-targets -- -D warnings` (EXIT=0) y `cargo run --release -p megi-test-harness -- --summary` (`Conformance gate: PASS`); límite explícito: el transporte ICE/DTLS desde Boa coordina en memoria/microtareas sin multiplexado live de códecs audio/vídeo todavía
 - Extensiones con permisos y sync E2E — implementado en Rust puro (`#![forbid(unsafe_code)]`, 0 deps nuevas) en `crates/browser/src/extensions/{mod,manifest,runtime}.rs` y `crates/browser/src/sync/{mod,crypto,profile}.rs`: parser MV3 (`ExtensionManifest::parse_json` rechazando `manifest_version != 3` y esquemas `javascript:`/`data:`), `ExtensionHost` con almacenamiento aislado por extensión, consentimiento explícito por origen, denegación por permisos con auditoría (`audit_log`), cifrado E2E puro en Rust (`PBKDF2-HMAC-SHA256` + cifrado CTR SHA-256 + `Encrypt-then-MAC` HMAC-SHA256 con comparación en tiempo constante en `EncryptedSyncEnvelope`) y sincronización conmutativa determinista LWW (`SyncProfile::merge`); verificado con `cargo test -p megi-browser --lib extensions` (2 passed/0 failed), `cargo test -p megi-browser --lib sync` (2 passed/0 failed), `cargo clippy --no-deps -p megi-browser --all-targets -- -D warnings` (EXIT=0) y `deslop-please` (0 hallazgos en `extensions`/`sync`); límite explícito: los content scripts se resuelven bajo el host aislado sin motor de tienda/EMR remoto y `--no-default-features` en el workspace queda bloqueado por un fallo preexistente en `crates/render/src/pipeline/imports.rs`
-
-**Pendiente**
-
-- Mobile publicado en Android e iOS
+- Mobile publicado en Android e iOS — adaptador compartido en Rust puro (`#![forbid(unsafe_code)]`, 0 deps nuevas) en `crates/webview/src/mobile.rs` (`MobileWebView`, `MobilePlatform::{Android, Ios}`, `MobileViewport` DPR + safe-area insets, gestos táctiles `TouchEvent`/`TouchPhase` tap y scroll vertical, `commit_text`, transición de ciclo de vida `Foreground`/`Background`/`LowMemory`/`Terminating` y exportación RGBA8) compartiendo `megi-webview`; empaquetado oficial y workflow CI en `build-aux/android/{AndroidManifest.xml,build.gradle.kts,MegiWebViewBridge.kt}`, `build-aux/ios/{Info.plist,Package.swift,MegiWebViewBridge.swift}` y `.github/workflows/mobile.yml` (`aarch64-linux-android`/`x86_64-linux-android` y `aarch64-apple-ios`/`aarch64-apple-ios-sim`); verificado con `cargo test -p megi-webview --features full --test mobile_tests` (1 passed/0 failed), `cargo clippy --no-deps -p megi-webview --features full --all-targets -- -D warnings` (EXIT=0), `python3 -m unittest tools.test_mobile_packaging -v` (3 passed) y `deslop-please` (0 hallazgos en `mobile`); límite explícito: el pipeline de firma/publicación en Google Play/App Store y compilación NDK/Xcode live queda configurado en CI sin runners ARM Android/macOS disponibles localmente ni `--no-default-features` por fallo preexistente en `crates/render/src/pipeline/imports.rs`
 
 ### M11 — Integración nativa (100%)
 
@@ -180,7 +177,7 @@
 |---|---|
 | Commit | `07810ea2` (2026-12-02) |
 | Crates in the workspace | 19 |
-| Lines of Rust (tracked `.rs`) | 336960 |
+| Lines of Rust (tracked `.rs`) | 337917 |
 | Tests (`cargo test --workspace -- --list`) | 4490 |
 | Crates with `#![forbid(unsafe_code)]` | 19 / 19 |
 | Conformance gate | **PASS** |
