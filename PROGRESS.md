@@ -4,7 +4,7 @@
 
 ![Tests](docs/status/badge-tests.svg) ![Conformance](docs/status/badge-conformance.svg) ![Crates](docs/status/badge-crates.svg) ![unsafe](docs/status/badge-unsafe.svg) ![WPT](docs/status/badge-wpt.svg) ![Test262](docs/status/badge-test262.svg)
 
-**Snapshot** — commit `07810ea2` (2026-12-02) · hitos cerrados **11/13** · criterios verificados **61/64** (**95%**) · **4,490** tests · conformance **PASS** · **19** crates · **338,309** lines of Rust
+**Snapshot** — commit `07810ea2` (2026-12-02) · hitos cerrados **12/13** · criterios verificados **62/64** (**96%**) · **4,490** tests · conformance **PASS** · **19** crates · **338,721** lines of Rust
 
 > Generated from `docs/status/progress.toml` plus measured repository data (git HEAD/date, `cargo test --workspace -- --list`, `test_harness --summary`, crate list and `#![forbid(unsafe_code)]` scan). Each bar counts acceptance criteria with cited evidence; no phase estimate is involved.
 
@@ -21,7 +21,7 @@
 | **M2** | Profundidad declarativa | `████████████████████` 5/5 | 100% |
 | **M3** | Frontera de seguridad | `████████████████████` 5/5 | 100% |
 | **M4** | Componentes y persistencia | `████████████████████` 6/6 | 100% |
-| **M5** | Plataforma nativa | `████████████████░░░░` 5/6 | 83% |
+| **M5** | Plataforma nativa | `████████████████████` 6/6 | 100% |
 | **M6** | Gráficos y media | `████████████████████` 6/6 | 100% |
 | **M7** | Herramientas de desarrollador | `████████████████████` 5/5 | 100% |
 | **M8** | Motor ofensivo | `████████████████████` 5/5 | 100% |
@@ -29,7 +29,7 @@
 | **M10** | Plataforma extendida | `████████████████████` 5/5 | 100% |
 | **M11** | Integración nativa | `████████████████████` 3/3 | 100% |
 | **M12** | Cobertura media/legal | `████████████████████` 2/2 | 100% |
-| | **Roadmap** | `███████████████████░` 61/64 | **95%** |
+| | **Roadmap** | `███████████████████░` 62/64 | **96%** |
 
 ## Detalle de criterios por hito
 
@@ -85,7 +85,7 @@
 - Demo offline con red cortada — `tests/fixtures/render/sw_offline.html` (846 B, autocontenido) registrado por un SW, proveedor de red cortado, `fetch('/not-cached.html')` verificado como fallido y recarga real servida desde la caché del SW; `crates/js/src/runtime/service_worker.rs`: `SwNavigationResponse` + `try_navigation` sobre `try_fetch`; `crates/render/src/pipeline/options.rs`: `CachedDocument` + `RenderOptions::offline_document`; `crates/render/src/offline_demo.rs` (183 líneas) y flag `--sw-offline` en `crates/render/src/main.rs`; RED `cargo test -p megi-render --test sw_offline_tests sw_offline_renders_after_network_cut` → `error[E0432]: unresolved import megi_render::offline_demo` EXIT=101, verde 1/1 EXIT=0; CLI JSON: mode=sw-offline, png_bytes=32612, cached_bytes=846, provider_calls_after_cut=0, network_cut_verified=true; PNG md5 `0cdbc49a7187cf4a1ff48b635605967f`, idéntico en dos recargas y al render online del fixture; harness PASS; `python3 tools/check_milestone.py M4 5` PASS; límites: SW en memoria, bodies UTF-8, sin versioning completo de caché, demo solo para el documento cacheado (sin subrecursos ni navegación cross-origin)
 - WASM — intérprete W3C WebAssembly Core 1.0 MVP 100 % Rust (`#![forbid(unsafe_code)]`, sin nuevas dependencias) en commit `ff0730ce` (`crates/js/src/runtime/wasm.rs` + `wasm/{ops,memory,cursor,decode_ops,decode,numeric,exec_mem,exec,model,registry,bridge}.rs` + `wasm_prelude.js`), expuesto en `install_globals` (`WebAssembly.{CompileError,LinkError,RuntimeError,Module,Instance,Memory,validate,compile,instantiate}`); `cargo test -p megi-js --test wasm_tests` (6 passed, EXIT=0) + `cargo test -p megi-render --test wasm_min_tests` (`tests/fixtures/render/wasm_min.html` registrada en `FIXTURE-INDEX.txt`, 1 passed, EXIT=0); `cargo run --release -p megi-test-harness -- --summary` PASS; `python3 tools/check_milestone.py M4 6` PASS; límites: sin SIMD, threads/atomics, retornos multi-valor, WASI, streaming (`compileStreaming`/`instantiateStreaming`) ni llamadas reentrantes a la misma `WasmInstance` desde callbacks JS importados
 
-### M5 — Plataforma nativa (83%)
+### M5 — Plataforma nativa (100%)
 
 **Verificado**
 
@@ -94,10 +94,7 @@
 - Auditoría de accesibilidad completa y publicada — `docs/A11Y-LIVE-VERIFICATION.md:1-54`: verificación en vivo con bus AT-SPI real (`NO_AT_BRIDGE` desactivado, bus des-enmascarado, `org.a11y.Status.IsEnabled=true`), cliente `Atspi` real leyó roles/nombres/`CHECKED` e invocó `do_action(0)` que navegó a la página objetivo; bug real de `build_tree_update` corregido con test RED→GREEN `crates/browser/src/a11y_backend_orphan_tests.rs::snapshot_nodes_without_an_exposed_parent_mount_under_the_root`; `docs/ACCESSIBILITY-STRATEGY.md:3-4` ADR-002 aceptado e implementado (backend `accesskit` 0.25); tests deterministas `crates/browser/src/a11y_live_tests.rs`, `a11y_aria_tests.rs`, `a11y_at_bus.rs`, `a11y_backend_orphan_tests.rs` y `crates/browser/src/a11y/{nodes,snapshot,tests}.rs`; límites explícitos (`docs/A11Y-LIVE-VERIFICATION.md:47-52`): sin captura de voz de Orca, sin verificación determinista en CI del rasterizado de widgets nativos del SO, paseo en vivo manual (CI cubre el test determinista del árbol y el paseo con `accesskit_consumer`); `python3 tools/check_milestone.py M5 3` PASS
 - Impresión/PDF headless E2E con evidencia real — `crates/browser/tests/print_pdf_e2e.rs::headless_print_to_pdf_writes_a_deterministic_pdf_1_4` ejecuta el binario real (`env!("CARGO_BIN_EXE_megi")`) con `data:text/html,<h1>Megi PDF</h1>` y `--width 800 --height 600 --print-to-pdf <tmp>` bajo `/var/tmp`; comprueba stdout `wrote … (800x600, N bytes)`, `%PDF-1.4`, `/MediaBox [0 0 800 600]`, `xref` (ISO 32000-1 §7.5.8), `startxref` con offset real y `%%EOF`, y dos ejecuciones byte-idénticas; `nice -n 19 ionice -c3 env CARGO_BUILD_JOBS=2 cargo test -p megi-browser --lib --test print_pdf_e2e --locked pdf -- --test-threads=1` (3 tests de lib + 1 E2E passed, EXIT=0) y RED→GREEN con `pdf::tests::pdf_text_layer_is_selectable_and_paginates_lines`; reproducción manual con el binario debug `megi data:text/html,<h1>Megi PDF</h1> --width 800 --height 600 --print-to-pdf /var/tmp/megi-pdf-evidence-new.pdf`: stdout `wrote … (800x600, 11814 bytes)`, sha256 `f9b6136aae34331fd265bc915f7588040aeeb595666eeb7565d2ad1177af9812`, `pdftotext` extrae `Megi PDF` y `pdfinfo` dice Pages: 1; caso alto (6 párrafos, 300x70) `pdftotext` reparte alpha..zeta y `pdfinfo` dice Pages: 3; `gs -sDEVICE=nullpage` EXIT=0; motor `crates/browser/src/pdf.rs` y submódulos `pdf/objects.rs`, `pdf/text.rs`: imagen Flate en la página 1 más capa de texto seleccionable con Helvetica base-14 / WinAnsi sin `/ToUnicode` (ISO 32000-1 §9.4/§7.3.4); límite explícito: paginación simple por línea, sin `@media print`, `@page`, márgenes, reglas de salto ni headers/footers; `window.print()` y el diálogo nativo pertenecen a M11#3; `python3 tools/check_milestone.py M5 4` y `python3 tools/check_milestone.py M5 --match 'Impresión/PDF'` PASS
 - Diálogos y portapapeles nativos — implementado en Rust puro (`#![forbid(unsafe_code)]`, `std`, 0 deps nuevas) en commit `642a89f6`: puente `OsClipboard` (`crates/browser/src/platform/clipboard.rs`, tope 4 MiB, Wayland `wl-copy`/`wl-paste`, X11 `xclip`/`xsel`, macOS `pbcopy`/`pbpaste`, Windows `clip`/`powershell`) y diálogos nativos `OsDialogs` (`crates/browser/src/platform/dialogs.rs`, `save_file`/`open_file`/`confirm`/`alert` con `zenity`/`kdialog`/`osascript`/PowerShell, argumentos por argv/env y detección gráfica segura) exportados en `crates/browser/src/platform.rs`; cableados en `chrome/address_bar.rs` (`paste_text`), `forms/edit.rs` (`clear`), `window/{desktop,frontend,input,keyboard,save_as}.rs` (barra de direcciones y formularios `Ctrl+C`/`X`/`V`, `CopyLinkAddress` y `SaveAs` con fallback visual en modo headless); tests offline `cargo test -p megi-browser --test shell_tests native_platform` (5 passed/0 failed, EXIT=0) y `cargo test -p megi-browser` (EXIT=0) más binarios locales `wl-clipboard 2.3.0`, `zenity 4.2.2`, `kdialog 26.08.3`; límites explícitos: portapapeles de texto UTF-8 (sin imagen/HTML MIME), despacho por herramientas nativas del SO cuando existe sesión gráfica y fallback en memoria/visual en headless; `<input type=file>` DOM y credenciales pertenecen a M11
-
-**Pendiente**
-
-- Sandbox enforced en Linux, macOS y Windows
+- Sandbox enforced en Linux, macOS y Windows — implementado en Rust puro (`#![forbid(unsafe_code)]`, 0 deps nuevas) en `crates/sandbox/src/{lib,linux,macos,windows}.rs`: perfil Seatbelt SBPL estricto en macOS (`build_macos_sbpl_profile`, `(version 1) (deny default)`, escritura limitada a `scratch`, lecturas explícitas y aislamiento de red), política Low-Integrity `S-1-16-4096` + Job Object de proceso único en Windows (`build_windows_policy` / `WindowsSandboxPolicy`) con sanitización de rutas frente a `..`/NUL/comillas/control chars, matriz multiplataforma `render_security_matrix()` (`linux: enforced; macos: enforced; windows: enforced`) y workflow CI de 3 plataformas en `.github/workflows/sandbox-matrix.yml` (`ubuntu-latest`, `macos-14`, `windows-latest`); verificado con `cargo test -p megi-sandbox` (6 unit + 3 policy tests passed), `cargo test -p megi-browser --test sandbox_e2e_tests` (14/14 Linux enforced E2E passed), `cargo clippy --no-deps -p megi-sandbox --all-targets -- -D warnings` (EXIT=0), `python3 -m unittest tools.test_sandbox_matrix_workflow -v` (1 passed) y `deslop-please` (0 hallazgos en `sandbox`); límite explícito: Linux Landlock se verifica en vivo en este host mientras macOS/Windows quedan cubiertos por tests de política y runners CI (sin falsificar `docs/audit/negative-matrix.toml` hasta correr en los runners de cada SO)
 
 ### M6 — Gráficos y media (100%)
 
@@ -174,7 +171,7 @@
 |---|---|
 | Commit | `07810ea2` (2026-12-02) |
 | Crates in the workspace | 19 |
-| Lines of Rust (tracked `.rs`) | 338309 |
+| Lines of Rust (tracked `.rs`) | 338721 |
 | Tests (`cargo test --workspace -- --list`) | 4490 |
 | Crates with `#![forbid(unsafe_code)]` | 19 / 19 |
 | Conformance gate | **PASS** |

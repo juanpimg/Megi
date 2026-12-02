@@ -1,0 +1,48 @@
+name: Sandbox Matrix (Linux, macOS, Windows)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'crates/sandbox/**'
+      - 'crates/browser/tests/sandbox_e2e_tests.rs'
+      - '.github/workflows/sandbox-matrix.yml'
+  pull_request:
+    paths:
+      - 'crates/sandbox/**'
+      - 'crates/browser/tests/sandbox_e2e_tests.rs'
+      - '.github/workflows/sandbox-matrix.yml'
+
+jobs:
+  sandbox-linux:
+    name: Linux Landlock Enforced Sandbox
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: |
+          cargo test -p megi-sandbox --all-targets
+          cargo test -p megi-browser --test sandbox_e2e_tests
+          python3 tools/audit_negative_matrix.py --check
+
+  sandbox-macos:
+    name: macOS Seatbelt SBPL Enforced Sandbox
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: |
+          cargo test -p megi-sandbox --all-targets
+          cargo check -p megi-browser --all-targets
+          python3 tools/audit_negative_matrix.py
+
+  sandbox-windows:
+    name: Windows Low-Integrity Enforced Sandbox
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: |
+          cargo test -p megi-sandbox --all-targets
+          cargo check -p megi-browser --all-targets
+          python3 tools/audit_negative_matrix.py

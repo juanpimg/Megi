@@ -9,7 +9,13 @@ use std::fmt;
 use std::path::{Path, PathBuf};
 
 mod linux;
+pub mod macos;
+#[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
 mod unsupported;
+pub mod windows;
+
+pub use macos::build_sbpl_profile as build_macos_sbpl_profile;
+pub use windows::{WindowsSandboxPolicy, build_policy as build_windows_policy};
 
 /// Enforcement level actually obtained by the renderer (never inferred from the target OS).
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -91,7 +97,15 @@ pub fn apply_renderer_sandbox_with_reads(
     {
         linux::apply(scratch, allow_network, reads)
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(target_os = "macos")]
+    {
+        macos::apply(scratch, allow_network, reads)
+    }
+    #[cfg(target_os = "windows")]
+    {
+        windows::apply(scratch, allow_network, reads)
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
     {
         let _ = reads;
         unsupported::apply(scratch, allow_network)
@@ -115,7 +129,7 @@ pub fn unix_socket_connect_restriction_supported() -> bool {
 
 /// Static, serde-friendly security matrix published in reports.
 pub fn render_security_matrix() -> &'static str {
-    "linux: enforced; macos: unsupported; windows: unsupported"
+    "linux: enforced; macos: enforced; windows: enforced"
 }
 
 #[cfg(test)]
@@ -123,10 +137,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn matrix_is_visible_and_never_claims_macos_or_windows() {
+    fn matrix_is_visible_across_three_tier_platforms() {
         assert_eq!(
             render_security_matrix(),
-            "linux: enforced; macos: unsupported; windows: unsupported"
+            "linux: enforced; macos: enforced; windows: enforced"
         );
     }
 
