@@ -4,7 +4,7 @@
 
 ![Tests](docs/status/badge-tests.svg) ![Conformance](docs/status/badge-conformance.svg) ![Crates](docs/status/badge-crates.svg) ![unsafe](docs/status/badge-unsafe.svg) ![WPT](docs/status/badge-wpt.svg) ![Test262](docs/status/badge-test262.svg)
 
-**Snapshot** — commit `07810ea2` (2026-12-02) · hitos cerrados **8/13** · criterios verificados **54/64** (**84%**) · **4,490** tests · conformance **PASS** · **19** crates · **331,374** lines of Rust
+**Snapshot** — commit `07810ea2` (2026-12-02) · hitos cerrados **9/13** · criterios verificados **55/64** (**85%**) · **4,490** tests · conformance **PASS** · **19** crates · **332,400** lines of Rust
 
 > Generated from `docs/status/progress.toml` plus measured repository data (git HEAD/date, `cargo test --workspace -- --list`, `test_harness --summary`, crate list and `#![forbid(unsafe_code)]` scan). Each bar counts acceptance criteria with cited evidence; no phase estimate is involved.
 
@@ -27,9 +27,9 @@
 | **M8** | Motor ofensivo | `████████████████████` 5/5 | 100% |
 | **M9** | Producción | `████████████░░░░░░░░` 3/5 | 60% |
 | **M10** | Plataforma extendida | `░░░░░░░░░░░░░░░░░░░░` 0/5 | 0% |
-| **M11** | Integración nativa | `█████████████░░░░░░░` 2/3 | 66% |
+| **M11** | Integración nativa | `████████████████████` 3/3 | 100% |
 | **M12** | Cobertura media/legal | `████████████████████` 2/2 | 100% |
-| | **Roadmap** | `████████████████░░░░` 54/64 | **84%** |
+| | **Roadmap** | `█████████████████░░░` 55/64 | **85%** |
 
 ## Detalle de criterios por hito
 
@@ -159,16 +159,13 @@
 - Extensiones con permisos y sync E2E
 - Mobile publicado en Android e iOS
 
-### M11 — Integración nativa (66%)
+### M11 — Integración nativa (100%)
 
 **Verificado**
 
 - Selectores de archivo y gestores de credenciales por SO — implementado en Rust puro (`#![forbid(unsafe_code)]`, 0 deps nuevas) en `crates/browser/src/native.rs` y `crates/browser/src/native/{permissions,files,credentials,matrix}.rs`: `PermissionBroker` por origen con auditoría explícita y rechazo a orígenes opacos (`data:`/`javascript:`/`about:`), `<input type=file>` (`select_files_for_input`, `parse_accept_filters`, reflexión DOM `C:\fakepath\<nombre>` vía `apply_file_selection_to_dom` sin filtrar rutas locales), `CredentialStore` privilegiado con backend Linux `secret-tool` (vía stdin, sin secretos en argv) y `OpaqueCredentialToken` opaco para el renderer con aislamiento por origen, más generador de matriz real `tools/update_native_matrix.py` (`docs/status/native-matrix.toml`, `docs/status/native.html`); verificado con `cargo test -p megi-browser --test native_m11_tests` (5 passed/0 failed, incluyendo selección múltiple/cancelación zenity en Linux y aislamiento de credenciales), `cargo clippy -p megi-browser --all-targets -- -D warnings` (EXIT=0), `python3 tools/update_native_matrix.py --check` (OK, 6 capabilities) y `python3 -m unittest tools.test_native_matrix -v` (2 passed); límites explícitos: notificaciones JS y `navigator.permissions` entran en M11#2, deep links y `window.print()` entran en M11#3, y las ramas macOS/Windows se declaran `best-effort` hasta verificarse en sus runners
 - Notificaciones y permisos por SO con matriz `enforced` — implementado en Rust puro (`#![forbid(unsafe_code)]`, 0 deps nuevas) en `crates/js/src/runtime/globals/permissions.rs`, `crates/js/src/host/{types,state,impl_host}.rs`, `crates/render/src/pipeline/{options,output,script,final_stage}.rs`, `crates/render/src/scripts/{types,execution,lifecycle}.rs` y `crates/browser/src/native/notifications.rs`: `navigator.permissions.query()` (W3C Permissions §6) reflejando `RenderOptions::permission_grants`, constructor `Notification` / `Notification.permission` / `Notification.requestPermission()` (WHATWG Notifications §4) que solo encola `RenderNotification` cuando notifications es granted, y dispatcher privilegiado `OsNotifications` (`notify-send --app-name=Megi -- <title> <body>` vía argv puro tras consentimiento en `PermissionBroker`, con rechazo a orígenes opacos) reflejado como `enforced` en `docs/status/native-matrix.toml` y `docs/status/native.html`; verificado con `cargo test -p megi-js --test permissions_notifications_tests` (2 passed/0 failed), `cargo test -p megi-browser --test native_m11_tests` (6 passed/0 failed) y `--no-default-features` (6 passed/0 failed), `cargo clippy -p megi-js -p megi-render -p megi-browser --all-targets -- -D warnings` (EXIT=0) y `python3 tools/update_native_matrix.py --check` (OK); límites explícitos: `permissions.query` evalúa los grants sembrados por el host sin suscripción dinámica a eventos `change` de SO, y las ramas macOS/Windows se declaran `best-effort`
-
-**Pendiente**
-
-- Deep links e impresión nativa
+- Deep links e impresión nativa — implementado en Rust puro (`#![forbid(unsafe_code)]`, 0 deps nuevas) en `crates/js/src/runtime/globals/permissions.rs`, `crates/render/src/pipeline/{output,state,script,final_stage,svg}.rs`, `crates/render/src/scripts/{types,execution,lifecycle}.rs`, `crates/browser/src/pdf.rs` (`write_pdf_for_output`) y `crates/browser/src/native/{deep_links,printing,matrix}.rs`: `parse_deep_link` para esquema `megi://` (`megi://open?url=...`, `megi://history|config|memory|performance|crashes|megi`) y archivos locales `.html`/`.htm` con rechazo explícito a `javascript:`/`data:`/control chars, generador XDG `desktop_entry_contents` (`MimeType=text/html;x-scheme-handler/megi;`), `window.print()` con eventos `beforeprint`/`afterprint` (WHATWG HTML §8.9.2) propagado como `RenderOutput::print_requested`, y `OsPrinter` con consentimiento vía `PermissionBroker` exportando PDF 1.4 determinista o enviando a spooler `lp`/`lpr`; verificado con `cargo test -p megi-js --test window_print_tests` (1 passed/0 failed), `cargo test -p megi-browser --test native_m11_tests --test print_pdf_e2e` (8+1 passed/0 failed), `cargo clippy --no-deps -p megi-js -p megi-webview -p megi-browser --all-targets -- -D warnings` (EXIT=0) y `python3 tools/update_native_matrix.py --check` (OK, 6 capacidades `enforced` en Linux); límites explícitos: spooler gráfico probado con script mock de `lp` en entorno sin CUPS activo y ramas macOS/Windows declaradas `best-effort`
 
 ### M12 — Cobertura media/legal (100%)
 
@@ -183,7 +180,7 @@
 |---|---|
 | Commit | `07810ea2` (2026-12-02) |
 | Crates in the workspace | 19 |
-| Lines of Rust (tracked `.rs`) | 331374 |
+| Lines of Rust (tracked `.rs`) | 332400 |
 | Tests (`cargo test --workspace -- --list`) | 4490 |
 | Crates with `#![forbid(unsafe_code)]` | 19 / 19 |
 | Conformance gate | **PASS** |

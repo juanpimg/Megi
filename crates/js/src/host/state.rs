@@ -239,6 +239,8 @@ pub(crate) struct Host {
     pub permission_grants: Vec<PermissionGrant>,
     /// Notifications emitted by `new Notification(...)` when permission is `"granted"` (M11#2).
     pub notifications: Vec<HostNotification>,
+    /// Number of `window.print()` calls recorded in this realm (M11#3).
+    pub print_requests: u32,
 }
 
 /// One queued custom element reaction (WHATWG HTML §4.13.5 "custom element reactions").

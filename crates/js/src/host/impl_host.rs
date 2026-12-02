@@ -52,6 +52,7 @@ impl Host {
             performance_entries: Vec::new(),
             permission_grants: Vec::new(),
             notifications: Vec::new(),
+            print_requests: 0,
             observers: Vec::new(),
             intersection_observers: Vec::new(),
             observer_index: HashMap::new(),

@@ -158,6 +158,7 @@ fn finish_render(
         location_actions,
         history_actions,
         notifications,
+        print_requested,
         script_limited,
     } = script;
     let ResourceStageOutput {
@@ -367,6 +368,7 @@ fn finish_render(
         location_actions,
         history_actions,
         notifications,
+        print_requested,
         stats: RenderStats {
             network: {
                 let mut events = Vec::new();

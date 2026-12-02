@@ -403,6 +403,7 @@ pub(crate) struct ScriptStats {
     pub(crate) location_actions: Vec<LocationAction>,
     pub(crate) history_actions: Vec<HistoryAction>,
     pub(crate) notifications: Vec<crate::RenderNotification>,
+    pub(crate) print_requested: bool,
     pub(crate) script_limited: bool,
 }
 

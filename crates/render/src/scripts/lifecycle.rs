@@ -275,4 +275,5 @@ pub(crate) fn run_lifecycle_events(
             tag: n.tag,
         })
         .collect();
+    execution.print_requested = runtime.print_requests() > 0;
 }

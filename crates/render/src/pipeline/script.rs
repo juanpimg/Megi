@@ -391,6 +391,7 @@ pub(crate) fn run_script_stage<'a>(
         location_actions,
         history_actions,
         notifications,
+        print_requested,
         script_limited,
     ) = match scripting_execution {
         Some(execution) => (
@@ -406,6 +407,7 @@ pub(crate) fn run_script_stage<'a>(
             execution.location_actions,
             execution.history_actions,
             execution.notifications,
+            execution.print_requested,
             execution.limited,
         ),
         None => (
@@ -421,6 +423,7 @@ pub(crate) fn run_script_stage<'a>(
             Vec::new(),
             Vec::new(),
             Vec::new(),
+            false,
             false,
         ),
     };
@@ -486,6 +489,7 @@ pub(crate) fn run_script_stage<'a>(
             location_actions,
             history_actions,
             notifications,
+            print_requested,
             script_limited,
         },
     ))

@@ -201,6 +201,23 @@ fn print_render_options(
     base
 }
 
+/// Writes a deterministic PDF 1.4 from an existing [`megi_webview::render::RenderOutput`].
+pub(crate) fn write_pdf_for_output(
+    output: &megi_webview::render::RenderOutput,
+    path: impl AsRef<Path>,
+) -> Result<PdfInfo, ShellError> {
+    let runs = text::runs_from_display_list(&output.display_list);
+    let (width, height) = (output.pixmap.width, output.pixmap.height);
+    let geometry = page::geometry_from_document(&output.document, width, height);
+    let mut rgb = Vec::with_capacity(width as usize * height as usize * 3);
+    for pixel in &output.pixmap.pixels {
+        rgb.push(pixel.r);
+        rgb.push(pixel.g);
+        rgb.push(pixel.b);
+    }
+    write_pdf_with_geometry(width, height, &rgb, path, &runs, &geometry)
+}
+
 /// The PNG encode is skipped: the pixmap is the single source for both the
 /// screenshot PNG path and this PDF path, so no pixel data is produced twice.
 pub fn print_pdf_with_options(
@@ -212,16 +229,7 @@ pub fn print_pdf_with_options(
 ) -> Result<PdfInfo, ShellError> {
     let base = print_render_options(options);
     let output = crate::headless::render_target_with_options(input, width, height, &base)?;
-    let runs = text::runs_from_display_list(&output.display_list);
-    let (width, height) = (output.pixmap.width, output.pixmap.height);
-    let geometry = page::geometry_from_document(&output.document, width, height);
-    let mut rgb = Vec::with_capacity(width as usize * height as usize * 3);
-    for pixel in &output.pixmap.pixels {
-        rgb.push(pixel.r);
-        rgb.push(pixel.g);
-        rgb.push(pixel.b);
-    }
-    write_pdf_with_geometry(width, height, &rgb, path, &runs, &geometry)
+    write_pdf_for_output(&output, path)
 }
 
 /// [`print_pdf_with_options`] with default render options.

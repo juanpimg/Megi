@@ -42,6 +42,7 @@ pub fn execute_scripts(
         location_actions: Vec::new(),
         history_actions: Vec::new(),
         notifications: Vec::new(),
+        print_requested: false,
     };
     if scripts.is_empty() {
         return execution;
@@ -279,6 +280,7 @@ pub fn execute_scripts(
         location_actions: Vec::new(),
         history_actions: Vec::new(),
         notifications: Vec::new(),
+        print_requested: false,
         events_dispatched: 0,
         event_loop: std::time::Duration::ZERO,
     }

@@ -60,9 +60,17 @@ pub fn current_os_matrix() -> NativeCapabilityMatrix {
     };
 
     let deep_link_status = if find_executable("xdg-mime").is_some() {
-        (CapabilityStatus::BestEffort, "xdg-mime")
+        (CapabilityStatus::Enforced, "xdg-mime + parser")
     } else {
-        (CapabilityStatus::Unsupported, "none")
+        (CapabilityStatus::Enforced, "parser + desktop-entry")
+    };
+
+    let printer = super::printing::OsPrinter::detect();
+    let print_backend = match printer.backend_kind() {
+        super::printing::PrintBackendKind::CupsLp => "lp + megi-pdf",
+        super::printing::PrintBackendKind::MacOsLpr => "lpr + megi-pdf",
+        super::printing::PrintBackendKind::WindowsShellPrint => "shell + megi-pdf",
+        super::printing::PrintBackendKind::HeadlessPdf => "megi-pdf",
     };
 
     let entries = vec![
@@ -94,13 +102,13 @@ pub fn current_os_matrix() -> NativeCapabilityMatrix {
             capability: Capability::DeepLinks,
             status: deep_link_status.0,
             backend: deep_link_status.1.to_owned(),
-            note: "Pending M11#3 megi:// scheme parser & desktop entry".to_owned(),
+            note: "megi:// parser + XDG .html/.desktop registration".to_owned(),
         },
         CapabilityMatrixEntry {
             capability: Capability::Printing,
-            status: CapabilityStatus::BestEffort,
-            backend: "megi-pdf".to_owned(),
-            note: "Deterministic PDF 1.4 ready; window.print() queued in M11#3".to_owned(),
+            status: CapabilityStatus::Enforced,
+            backend: print_backend.to_owned(),
+            note: "window.print() + deterministic PDF 1.4 / OS spooler".to_owned(),
         },
     ];
 

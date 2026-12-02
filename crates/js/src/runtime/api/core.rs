@@ -134,6 +134,13 @@ impl JsRuntime {
         .unwrap_or_default()
     }
 
+    /// Number of `window.print()` invocations recorded in this realm (WHATWG HTML §8.9.2).
+    pub fn print_requests(&self) -> u32 {
+        host_ref(&self.context)
+            .map(|host| host.print_requests)
+            .unwrap_or(0)
+    }
+
     /// Drains the captured `console.*` entries.
     pub fn take_console(&mut self) -> Vec<ConsoleEntry> {
         with_context_host(&mut self.context, |host| host.take_console()).unwrap_or_default()

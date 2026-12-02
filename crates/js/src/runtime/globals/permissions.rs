@@ -231,6 +231,32 @@ pub(crate) fn install_notification_global(context: &mut Context) -> Result<(), J
     Ok(())
 }
 
+fn window_print(_this: &JsValue, _args: &[JsValue], context: &mut Context) -> JsResult<JsValue> {
+    let win = JsValue::from(context.global_object());
+    let _ = crate::events::dispatch_event_type(&win, "beforeprint", false, false, context);
+    if let Ok(mut host) = host_cell(context) {
+        host.print_requests = host.print_requests.saturating_add(1);
+    }
+    let _ = crate::events::dispatch_event_type(&win, "afterprint", false, false, context);
+    Ok(JsValue::undefined())
+}
+
+/// Installs global `window.print()` (WHATWG HTML §8.9.2).
+pub(crate) fn install_window_print(context: &mut Context) -> Result<(), JsError> {
+    context
+        .global_object()
+        .set(
+            js_string!("print"),
+            JsValue::from(
+                NativeFunction::from_fn_ptr(window_print).to_js_function(context.realm()),
+            ),
+            false,
+            context,
+        )
+        .map_err(|e| JsError::Internal(e.to_string()))?;
+    Ok(())
+}
+
 fn truncate_utf8_copy(mut text: String, max_bytes: usize) -> String {
     truncate_utf8(&mut text, max_bytes);
     text

@@ -4,10 +4,11 @@
 use std::path::PathBuf;
 
 use megi_browser::native::{
-    Capability, CapabilityStatus, CredentialStore, FileInputSpec, FileSelectionOutcome,
-    NotificationBackendKind, NotificationOutcome, NotificationRequest, OsNotifications,
-    PermissionBroker, PermissionDecision, PermissionState, apply_file_selection_to_dom,
-    current_os_matrix, parse_accept_filters, select_files_for_input,
+    Capability, CapabilityStatus, CredentialStore, DeepLinkError, DeepLinkTarget, FileInputSpec,
+    FileSelectionOutcome, NotificationBackendKind, NotificationOutcome, NotificationRequest,
+    OsNotifications, OsPrinter, PermissionBroker, PermissionDecision, PermissionState,
+    PrintBackendKind, PrintOutcome, PrintRequest, apply_file_selection_to_dom, current_os_matrix,
+    desktop_entry_contents, parse_accept_filters, parse_deep_link, select_files_for_input,
 };
 use megi_browser::platform::{DialogBackendKind, OsDialogs};
 use megi_webview::html::parse_document;
@@ -254,6 +255,124 @@ fn notifications_require_granted_permission_and_dispatch_via_os_backend() {
     let recorded = std::fs::read_to_string(&log_file).expect("notify log written");
     assert!(recorded.contains("Alerta"), "{recorded}");
     assert!(recorded.contains("Descarga completa"), "{recorded}");
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn deep_links_resolve_megi_scheme_and_reject_unsafe_targets() {
+    assert_eq!(
+        parse_deep_link("megi://open?url=https%3A%2F%2Fexample.org%2Fdocs"),
+        Ok(DeepLinkTarget::Url("https://example.org/docs".to_owned()))
+    );
+    assert_eq!(
+        parse_deep_link("megi://history"),
+        Ok(DeepLinkTarget::About("about:history".to_owned()))
+    );
+    assert_eq!(
+        parse_deep_link("megi://open?url=javascript:alert(1)"),
+        Err(DeepLinkError::BlockedScheme)
+    );
+
+    let dir = unique_tmp_dir("deeplink");
+    let html_file = dir.join("sample.html");
+    std::fs::write(&html_file, "<h1>Hola</h1>").unwrap();
+    let expected = std::fs::canonicalize(&html_file).unwrap();
+    assert_eq!(
+        parse_deep_link(&html_file.to_string_lossy()),
+        Ok(DeepLinkTarget::LocalHtml(expected))
+    );
+
+    let desktop = desktop_entry_contents("/usr/bin/megi-native");
+    assert!(desktop.contains("MimeType=text/html;x-scheme-handler/megi;"));
+    assert!(desktop.contains("Exec=/usr/bin/megi-native %u"));
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[cfg(feature = "full")]
+#[test]
+fn window_print_end_to_end_produces_deterministic_pdf_1_4() {
+    let dir = unique_tmp_dir("print");
+    let pdf_a = dir.join("out-a.pdf");
+    let pdf_b = dir.join("out-b.pdf");
+    let opts = megi_webview::render::RenderOptions::default();
+    let url = "data:text/html,<h1 style='font:24px sans-serif'>Megi Print M11</h1><script>window.print();</script>";
+    let output = megi_webview::render::render_url(url, &opts).expect("render document");
+    assert!(
+        output.print_requested,
+        "window.print() should flag RenderOutput::print_requested"
+    );
+
+    let mut broker = PermissionBroker::new();
+    let printer = OsPrinter::headless();
+    let req_a = PrintRequest {
+        title: "Megi Print M11".to_owned(),
+        pdf_output_path: Some(pdf_a.clone()),
+        headless: true,
+    };
+    let req_b = PrintRequest {
+        title: "Megi Print M11".to_owned(),
+        pdf_output_path: Some(pdf_b.clone()),
+        headless: true,
+    };
+
+    let out_a = printer.print_rendered_document(
+        &mut broker,
+        "https://print.example",
+        &output,
+        &req_a,
+        || PermissionDecision::Allow,
+    );
+    let out_b = printer.print_rendered_document(
+        &mut broker,
+        "https://print.example",
+        &output,
+        &req_b,
+        || PermissionDecision::Allow,
+    );
+    assert!(matches!(out_a, PrintOutcome::WrotePdf { .. }));
+    assert!(matches!(out_b, PrintOutcome::WrotePdf { .. }));
+
+    let bytes_a = std::fs::read(&pdf_a).unwrap();
+    let bytes_b = std::fs::read(&pdf_b).unwrap();
+    assert_eq!(
+        bytes_a, bytes_b,
+        "headless PDF generation must be deterministic"
+    );
+    assert!(bytes_a.starts_with(b"%PDF-1.4\n"));
+    let lossy = String::from_utf8_lossy(&bytes_a);
+    assert!(lossy.contains("xref"));
+    assert!(lossy.contains("%%EOF"));
+
+    #[cfg(unix)]
+    {
+        let log_file = dir.join("lp.log");
+        let lp_script = write_fake_dialog_script(
+            &dir,
+            "fake-lp.sh",
+            &format!(
+                "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\n",
+                log_file.display()
+            ),
+        );
+        let spool_printer = OsPrinter::with_backend_binary(PrintBackendKind::CupsLp, lp_script);
+        let pdf_spool = dir.join("spool.pdf");
+        let spool_req = PrintRequest {
+            title: "Spool Job".to_owned(),
+            pdf_output_path: Some(pdf_spool),
+            headless: false,
+        };
+        let sent = spool_printer.print_rendered_document(
+            &mut broker,
+            "https://print.example",
+            &output,
+            &spool_req,
+            || PermissionDecision::Allow,
+        );
+        assert!(matches!(sent, PrintOutcome::SentToSpooler { .. }));
+        assert!(log_file.exists());
+    }
 
     let _ = std::fs::remove_dir_all(&dir);
 }

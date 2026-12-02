@@ -212,6 +212,8 @@ pub struct RenderOutput {
     pub history_actions: Vec<HistoryAction>,
     /// Desktop notifications emitted by `new Notification(...)` when permission was `"granted"` (M11#2).
     pub notifications: Vec<crate::RenderNotification>,
+    /// True if page scripts invoked `window.print()` (WHATWG HTML §8.9.2, M11#3).
+    pub print_requested: bool,
     /// Pipeline observability data.
     pub stats: RenderStats,
 }

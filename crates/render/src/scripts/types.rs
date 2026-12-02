@@ -479,6 +479,8 @@ pub struct ScriptExecution {
     pub history_actions: Vec<HistoryAction>,
     /// Notifications emitted by `new Notification(...)` when permission was `"granted"` (M11#2).
     pub notifications: Vec<crate::RenderNotification>,
+    /// True if page scripts invoked `window.print()` (M11#3).
+    pub print_requested: bool,
     /// Lifecycle events successfully dispatched (`DOMContentLoaded`, `load`).
     pub events_dispatched: usize,
     /// Wall-clock duration of the event-loop stage (microtasks + events + timers).
