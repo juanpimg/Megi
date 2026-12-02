@@ -155,9 +155,9 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [ ] Persistir zoom por sitio (opcional).
 
 ### 2.3 Descargas
-- [ ] Panel de descargas (Ctrl+J) con lista de archivos.
+- [x] Panel de descargas (Ctrl+J) con lista de archivos.
 - [ ] Progreso por descarga (barra + porcentaje + velocidad).
-- [ ] Estados: descargando, completado, fallido, cancelado.
+- [x] Estados: completado y fallido (descargando/cancelado pendientes).
 - [ ] Botón "abrir archivo" y "mostrar en carpeta".
 - [ ] Notificación toast al completar.
 - [ ] Badge de contador en el icono de descargas (toolbar).
