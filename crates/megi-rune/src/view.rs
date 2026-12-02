@@ -253,6 +253,10 @@ pub fn view(s: &State, _cx: &mut Cx<State>) -> El {
             .focusable(true)
             .press_on_return()
             .label("Saltar al contenido")
+            .opacity(if s.skip_focused { 1.0 } else { 0.01 })
+            .on_focus_within_change(|st: &mut State, within: bool, _tx: &mut rune::Tx| {
+                st.skip_focused = within;
+            })
             .on_press_tx(|_s: &mut State, tx: &mut rune::Tx| tx.focus("page", true))
             .px(8.0)
             .py(4.0)
