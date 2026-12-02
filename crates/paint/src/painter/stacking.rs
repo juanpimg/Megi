@@ -16,6 +16,21 @@ pub(super) fn paint_stacking_context(
     let hidden = effective_hidden(layout_box, inherited_hidden);
     let opacity = layout_box.opacity.clamp(0.0, 1.0);
 
+    // CSS Transforms 1: emit a PushTransform/PopTransform pair so the rasterizer
+    // applies the matrix at paint time (translate/rotate/scale). Layout no longer
+    // bakes the transform into the AABB, so the geometry stays in local space.
+    let transform_matrix = layout_box.style.as_ref().and_then(|style| {
+        let transform = style.transform?;
+        let border = layout_box.dimensions.border_box();
+        let (ox, oy) = style.transform_origin.resolve(border.width, border.height);
+        let transform = transform.resolve(border.width, border.height);
+        let effective = transform.around_origin(border.x + ox, border.y + oy);
+        Some([effective.a, effective.b, effective.c, effective.d, effective.e, effective.f])
+    });
+    if let Some(matrix) = transform_matrix {
+        list.push(DisplayItem::PushTransform { matrix });
+    }
+
     // Step 2: background and borders of the element establishing the context.
     if !hidden {
         paint_background_border(layout_box, list, skip, resources, is_root, 1.0);
@@ -56,6 +71,9 @@ pub(super) fn paint_stacking_context(
         }
         if overflow_clip.is_some() {
             pop_rounded_group(list, resources);
+        }
+        if transform_matrix.is_some() {
+            list.push(DisplayItem::PopTransform);
         }
         return;
     }
@@ -195,6 +213,10 @@ pub(super) fn paint_stacking_context(
             blend,
             items,
         });
+    }
+
+    if let Some(_) = transform_matrix {
+        list.push(DisplayItem::PopTransform);
     }
 
     // Opacity group: the whole subtree is composited once with `opacity`.

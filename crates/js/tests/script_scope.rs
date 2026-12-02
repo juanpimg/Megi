@@ -17,7 +17,10 @@ fn earlier_callback_reads_a_class_declared_by_a_later_script() {
         &mut runtime,
         "window.probe = function(){ return typeof Big; }",
     );
-    eval(&mut runtime, "class Big { constructor(){ this.kind = 'cart'; } }");
+    eval(
+        &mut runtime,
+        "class Big { constructor(){ this.kind = 'cart'; } }",
+    );
     assert_eq!(eval(&mut runtime, "probe()"), "function");
 }
 
@@ -47,9 +50,15 @@ fn the_mirrored_property_reads_the_live_binding() {
 #[test]
 fn a_script_without_declarations_creates_no_globals() {
     let mut runtime = JsRuntime::new().expect("runtime");
-    eval(&mut runtime, "for (let index = 0; index < 1; index += 1) {}");
+    eval(
+        &mut runtime,
+        "for (let index = 0; index < 1; index += 1) {}",
+    );
     assert_eq!(eval(&mut runtime, "typeof window.index"), "undefined");
-    assert_eq!(eval(&mut runtime, "typeof window.index === 'undefined'"), "true");
+    assert_eq!(
+        eval(&mut runtime, "typeof window.index === 'undefined'"),
+        "true"
+    );
 }
 
 #[test]

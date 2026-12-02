@@ -77,7 +77,9 @@ fn event_target_constructor(
 /// the table lives as long as the realm, so a page that creates thousands of targets does
 /// keep them alive; that is the same lifetime the listener table already has.
 fn register_standalone_target(object: &JsObject, context: &mut Context) -> JsResult<()> {
-    let registry = context.global_object().get(js_string!("__megi_target_objects"), context);
+    let registry = context
+        .global_object()
+        .get(js_string!("__megi_target_objects"), context);
     let registry = match registry.ok().and_then(|value| value.as_object()) {
         Some(registry) => registry,
         None => {

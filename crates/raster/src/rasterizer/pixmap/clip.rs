@@ -151,6 +151,27 @@ impl Pixmap {
     pub fn current_transform(&self) -> [f32; 6] {
         self.transform_stack.last().copied().unwrap_or([1.0, 0.0, 0.0, 1.0, 0.0, 0.0])
     }
+
+    /// Applies the current transform to a rect (AABB for rotate/scale).
+    pub fn transform_rect(&self, rect: Rect) -> Rect {
+        let m = self.current_transform();
+        if m == [1.0, 0.0, 0.0, 1.0, 0.0, 0.0] {
+            return rect;
+        }
+        let corners = [
+            (m[0]*rect.x + m[2]*rect.y + m[4], m[1]*rect.x + m[3]*rect.y + m[5]),
+            (m[0]*(rect.x+rect.width) + m[2]*rect.y + m[4], m[1]*(rect.x+rect.width) + m[3]*rect.y + m[5]),
+            (m[0]*rect.x + m[2]*(rect.y+rect.height) + m[4], m[1]*rect.x + m[3]*(rect.y+rect.height) + m[5]),
+            (m[0]*(rect.x+rect.width) + m[2]*(rect.y+rect.height) + m[4], m[1]*(rect.x+rect.width) + m[3]*(rect.y+rect.height) + m[5]),
+        ];
+        let xs: Vec<f32> = corners.iter().map(|p| p.0).collect();
+        let ys: Vec<f32> = corners.iter().map(|p| p.1).collect();
+        let min_x = xs.iter().cloned().fold(f32::INFINITY, f32::min);
+        let max_x = xs.iter().cloned().fold(f32::NEG_INFINITY, f32::max);
+        let min_y = ys.iter().cloned().fold(f32::INFINITY, f32::min);
+        let max_y = ys.iter().cloned().fold(f32::NEG_INFINITY, f32::max);
+        Rect::new(min_x, min_y, (max_x-min_x).max(0.0), (max_y-min_y).max(0.0))
+    }
 }
 
 

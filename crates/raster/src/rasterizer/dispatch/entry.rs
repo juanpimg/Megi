@@ -25,7 +25,7 @@ pub(crate) fn paint_items(
             // Clip bookkeeping must always run, even when the clip rectangle is
             // currently off-screen, so the PushClip/PopClip pairs stay balanced.
             DisplayItem::PushClip { rect } => {
-                pixmap.push_clip(shift(*rect, dx, dy));
+                pixmap.push_clip(shift(pixmap.transform_rect(*rect), dx, dy));
                 index += 1;
                 continue;
             }
@@ -68,7 +68,7 @@ pub(crate) fn paint_items(
                 }
                 paint_rounded_group(
                     pixmap,
-                    shift(*rect, dx, dy),
+                    shift(pixmap.transform_rect(*rect), dx, dy),
                     *radii,
                     &items[index + 1..end],
                     cache,
@@ -107,7 +107,7 @@ pub(crate) fn paint_items(
                 }
                 paint_text_mask_group(
                     pixmap,
-                    shift(*rect, dx, dy),
+                    shift(pixmap.transform_rect(*rect), dx, dy),
                     runs,
                     &items[index + 1..end],
                     cache,
@@ -147,7 +147,7 @@ pub(crate) fn paint_items(
                 }
                 paint_mask_group(
                     pixmap,
-                    shift(*rect, dx, dy),
+                    shift(pixmap.transform_rect(*rect), dx, dy),
                     mask,
                     &items[index + 1..end],
                     cache,
@@ -184,35 +184,35 @@ pub(crate) fn paint_items(
 
         match item {
             DisplayItem::SolidColor { rect, color } => {
-                pixmap.fill_rect(shift(*rect, dx, dy), *color);
+                pixmap.fill_rect(shift(pixmap.transform_rect(*rect), dx, dy), *color);
             }
             DisplayItem::Border { rect, sides } => {
-                pixmap.draw_border(shift(*rect, dx, dy), *sides);
+                pixmap.draw_border(shift(pixmap.transform_rect(*rect), dx, dy), *sides);
             }
             DisplayItem::RoundedRect { rect, radii, color } => {
-                pixmap.fill_rounded_rect(shift(*rect, dx, dy), *radii, *color);
+                pixmap.fill_rounded_rect(shift(pixmap.transform_rect(*rect), dx, dy), *radii, *color);
             }
             DisplayItem::RoundedBorder { rect, sides, radii } => {
-                pixmap.draw_rounded_border(shift(*rect, dx, dy), *sides, *radii);
+                pixmap.draw_rounded_border(shift(pixmap.transform_rect(*rect), dx, dy), *sides, *radii);
             }
             DisplayItem::BoxShadow {
                 rect,
                 radii,
                 shadow,
             } => {
-                pixmap.draw_box_shadow(shift(*rect, dx, dy), *radii, *shadow, budget);
+                pixmap.draw_box_shadow(shift(pixmap.transform_rect(*rect), dx, dy), *radii, *shadow, budget);
             }
             DisplayItem::TextDecoration { rect, color } => {
-                pixmap.fill_rect(shift(*rect, dx, dy), *color);
+                pixmap.fill_rect(shift(pixmap.transform_rect(*rect), dx, dy), *color);
             }
             DisplayItem::Gradient { rect, gradient } => {
-                pixmap.draw_gradient(shift(*rect, dx, dy), gradient);
+                pixmap.draw_gradient(shift(pixmap.transform_rect(*rect), dx, dy), gradient);
             }
             DisplayItem::Image { rect, image } => {
-                pixmap.draw_image(shift(*rect, dx, dy), image);
+                pixmap.draw_image(shift(pixmap.transform_rect(*rect), dx, dy), image);
             }
             DisplayItem::Marker { rect, color, kind } => {
-                pixmap.draw_marker(shift(*rect, dx, dy), *color, *kind);
+                pixmap.draw_marker(shift(pixmap.transform_rect(*rect), dx, dy), *color, *kind);
             }
             DisplayItem::Text {
                 text,
@@ -231,7 +231,7 @@ pub(crate) fn paint_items(
                     cache,
                     font_database,
                     text,
-                    shift(*rect, dx, dy),
+                    shift(pixmap.transform_rect(*rect), dx, dy),
                     *color,
                     *font_size,
                     font_family,
@@ -244,7 +244,7 @@ pub(crate) fn paint_items(
                 if !rendered {
                     pixmap.draw_text_run_fallback(
                         text,
-                        shift(*rect, dx, dy),
+                        shift(pixmap.transform_rect(*rect), dx, dy),
                         *color,
                         *font_size,
                         *advance,
@@ -268,7 +268,7 @@ pub(crate) fn paint_items(
                     cache,
                     font_database,
                     text,
-                    shift(*rect, dx, dy),
+                    shift(pixmap.transform_rect(*rect), dx, dy),
                     *color,
                     *font_size,
                     font_family,
@@ -281,7 +281,7 @@ pub(crate) fn paint_items(
                 if !rendered {
                     pixmap.draw_text_run_fallback(
                         text,
-                        shift(*rect, dx, dy),
+                        shift(pixmap.transform_rect(*rect), dx, dy),
                         *color,
                         *font_size,
                         *advance,
@@ -305,7 +305,7 @@ pub(crate) fn paint_items(
                     cache,
                     font_database,
                     text,
-                    shift(*rect, dx, dy),
+                    shift(pixmap.transform_rect(*rect), dx, dy),
                     *color,
                     *font_size,
                     font_family,
@@ -318,7 +318,7 @@ pub(crate) fn paint_items(
                 if !rendered {
                     pixmap.draw_text_run_fallback(
                         text,
-                        shift(*rect, dx, dy),
+                        shift(pixmap.transform_rect(*rect), dx, dy),
                         *color,
                         *font_size,
                         *advance,
@@ -344,7 +344,7 @@ pub(crate) fn paint_items(
                     cache,
                     font_database,
                     text,
-                    shift(*rect, dx, dy),
+                    shift(pixmap.transform_rect(*rect), dx, dy),
                     *color,
                     *font_size,
                     font_family,
@@ -359,7 +359,7 @@ pub(crate) fn paint_items(
                 );
             }
             DisplayItem::BackdropFilter { rect, filters } => {
-                paint_backdrop_filter(pixmap, shift(*rect, dx, dy), filters);
+                paint_backdrop_filter(pixmap, shift(pixmap.transform_rect(*rect), dx, dy), filters);
             }
             DisplayItem::EffectGroup { items, .. } if budget.flatten => {
                 // The contents are embedded: paint them (bounded) instead of dropping pixels.

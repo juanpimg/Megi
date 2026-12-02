@@ -398,7 +398,7 @@ impl DisplayItem {
             | Self::PopTextMaskGroup
             | Self::PopMaskGroup
             | Self::PushTransform { .. }
-            | Self::PopTransform => None
+            | Self::PopTransform => None,
         }
     }
 }

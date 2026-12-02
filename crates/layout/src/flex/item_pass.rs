@@ -103,7 +103,6 @@ pub(super) fn layout_item_at(item: &mut Item<'_>, frame: Frame, measurer: &dyn T
     pos.wrap_long_words = !matches!(item.style.white_space, WhiteSpace::Nowrap | WhiteSpace::Pre)
         && item.min_content_main > item.used_main + 0.001;
     layout_box_contents(child, definite_height, false, measurer, pos);
-    crate::block::apply_transform(child);
     if row {
         item.used_cross = explicit_cross(
             &item.style,

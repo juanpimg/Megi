@@ -350,7 +350,6 @@ impl Pixmap {
         true
     }
 
-
     pub(crate) fn draw_rotated_180_text_cached(
         &mut self,
         cache: &mut TextCache,
@@ -529,12 +528,20 @@ impl Pixmap {
             for x in x0..x1 {
                 let dx = (x - origin_x) as usize;
                 let dy = (y - origin_y) as usize;
-                let sx = (mask.width as usize).saturating_sub(1).saturating_sub(dx.min((mask.width as usize).saturating_sub(1)));
-                let sy = (mask.height as usize).saturating_sub(1).saturating_sub(dy.min((mask.height as usize).saturating_sub(1)));
+                let sx = (mask.width as usize)
+                    .saturating_sub(1)
+                    .saturating_sub(dx.min((mask.width as usize).saturating_sub(1)));
+                let sy = (mask.height as usize)
+                    .saturating_sub(1)
+                    .saturating_sub(dy.min((mask.height as usize).saturating_sub(1)));
                 let coverage = mask.data[sy * (mask.width as usize) + sx];
-                if coverage == 0 { continue; }
+                if coverage == 0 {
+                    continue;
+                }
                 let alpha = u32::from(lut[coverage as usize]);
-                if alpha == 0 { continue; }
+                if alpha == 0 {
+                    continue;
+                }
                 source.a = alpha as u8;
                 self.pixels[pixel_row + x as usize] =
                     blend_over(self.pixels[pixel_row + x as usize], source);

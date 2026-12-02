@@ -43,7 +43,8 @@ megi-paint = { path = "crates/paint", version = "0.1.0" }
 megi-net = { path = "crates/net", version = "0.1.0" }
 megi-render = { path = "crates/render", version = "0.1.0", default-features = false }
 megi-webview = { path = "crates/webview", version = "0.1.0" }
-rune = { git = "https://github.com/anomalyco/rune", rev = "4918969f04dce020f63b34e024368a86e5e1857d" }
+# EXCEPTION (2026-12-01): temporary shell dependency; see AGENTS.md §2 and §3.
+rune = { git = "https://github.com/anomalyco/rune", rev = "4918969f04dce020f63b34e024368a86e5e1857d", version = "0.0.1" }
 megi-sandbox = { path = "crates/sandbox", version = "0.1.0" }
 megi-browser = { path = "crates/browser", version = "0.1.0" }
 megi-js = { path = "crates/js", version = "0.1.0" }

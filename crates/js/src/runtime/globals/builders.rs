@@ -174,7 +174,8 @@ pub(crate) fn with_interface_prototype(
     instance: JsObject,
 ) -> JsValue {
     // ECMA-262 §10.1.13: `new Sub()` inherits `Sub.prototype`, not the base interface's.
-    let prototype = super::event_target::new_target_prototype(new_target, constructor_name, context);
+    let prototype =
+        super::event_target::new_target_prototype(new_target, constructor_name, context);
     if let Some(prototype) = prototype {
         let _ = instance.set_prototype(Some(prototype));
     }
@@ -224,7 +225,12 @@ pub(crate) fn text_encoder_constructor(
     context: &mut Context,
 ) -> JsResult<JsValue> {
     let instance = ObjectInitializer::new(context).build();
-    Ok(with_interface_prototype(context, "TextEncoder", this, instance))
+    Ok(with_interface_prototype(
+        context,
+        "TextEncoder",
+        this,
+        instance,
+    ))
 }
 
 pub(crate) fn text_encoder_encoding_get(
@@ -297,7 +303,12 @@ pub(crate) fn text_decoder_constructor(
     context: &mut Context,
 ) -> JsResult<JsValue> {
     let instance = ObjectInitializer::new(context).build();
-    Ok(with_interface_prototype(context, "TextDecoder", this, instance))
+    Ok(with_interface_prototype(
+        context,
+        "TextDecoder",
+        this,
+        instance,
+    ))
 }
 
 pub(crate) fn text_decoder_encoding_get(

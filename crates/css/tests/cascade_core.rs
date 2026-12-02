@@ -6,9 +6,7 @@ use std::collections::HashMap;
 
 use megi_core::{Attribute, Document, Namespace, NodeId};
 use megi_css::selector::{Specificity, parse_selectors};
-use megi_css::{
-    Color, ComputedStyle, Display, Length, Origin, StyleCollection, TextAlign,
-};
+use megi_css::{Color, ComputedStyle, Display, Length, Origin, StyleCollection, TextAlign};
 
 fn append(doc: &mut Document, parent: NodeId, name: &str, attrs: &[(&str, &str)]) -> NodeId {
     let attributes = attrs

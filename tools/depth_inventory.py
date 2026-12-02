@@ -70,8 +70,9 @@ def build_entries(manifest: dict) -> list[dict]:
                     "impact": 3,
                     "frequency": 3,
                     "acceptance": (
-                        f"criterio {milestone} «{text}» movido a items con evidencia "
-                        f"en progress.toml"
+                        f"implementar el gap «{text}» con código y test de regresión, "
+                        f"y verificar con un gate real en CI (no solo mover el criterio "
+                        f"a items)"
                     ),
                 }
             )

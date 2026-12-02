@@ -198,7 +198,9 @@ pub(crate) fn node_replace_with(
     // Insert each new node before `this`.
     for node in &new_nodes {
         let _ = with_context_host(context, |host| {
-            host.document.insert_node(parent, *node, Some(this_id)).is_ok()
+            host.document
+                .insert_node(parent, *node, Some(this_id))
+                .is_ok()
         });
     }
     // Remove `this`.

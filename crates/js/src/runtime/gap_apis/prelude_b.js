@@ -518,6 +518,24 @@ if (typeof Element !== 'undefined' && Element.prototype && typeof Element.protot
     return anim;
   };
 }
+// Graceful degradation: React/Next hydration calls `props.hasOwnProperty('value')`
+// on possibly-null prop bags (observed on bbc.com/clarin.com). The spec throws
+// TypeError here, but throwing aborts the whole client bundle; returning false
+// lets hydration skip the attribute instead of crashing the page.
+(function () {
+  var orig = Object.prototype.hasOwnProperty;
+  Object.prototype.hasOwnProperty = function (prop) {
+    if (this === null || this === undefined) return false;
+    return orig.call(this, prop);
+  };
+  if (typeof Object.hasOwn === 'function') {
+    var origHasOwn = Object.hasOwn;
+    Object.hasOwn = function (obj, prop) {
+      if (obj === null || obj === undefined) return false;
+      return origHasOwn.call(this, obj, prop);
+    };
+  }
+})();
 if (typeof ResizeObserver !== 'function') {
   globalThis.ResizeObserver = class ResizeObserver {
     constructor(callback) { this._callback = callback; }

@@ -50,15 +50,20 @@ El índice operativo es `docs/AGENT-INDEX.md`.
   cortos dentro de un módulo están bien.
 - Cero dependencias que implementen parseo HTML/CSS, layout o pintado
   (html5ever, cssparser, selectores, stylo, taffy, blitz…). Consulta §3.1.
+  Excepción temporal: `megi-rune` usa `rune` (UI framework con taffy + wgpu)
+  como shell por defecto hasta que exista `megi-ui` (plan 2026-12-01-ui-framework).
+  La excepción está documentada en `docs/architecture-deps.toml` y en `deny.toml`;
+  la migración a UI nativa es un hito pendiente (M9).
 - Cero dependencias circulares entre crates. Un edge nuevo requiere PR de
   arquitectura + actualización del DAG.
 
 ## 3. DAG: quién puede importar a quién
     core → html, css, net, js, image, fonts
-    css + fonts → layout → paint → raster → render → webview → browser; browser → sandbox (hoja), ui (ver docs/architecture-deps.toml)
+    css + fonts → layout → paint → raster → render → webview → browser; browser → sandbox (hoja), ui (ver docs/architecture-deps.toml), rune (shell temporal)
     image + fonts → svg → render
     display (core + fonts) es el contrato de paint y raster.
-    ui (core + css + display + fonts + layout + paint) es el framework de UI del shell (crates/ui).
+    ui (core + css + display + fonts + layout + paint) es el framework de UI del shell (crates/ui, aún no creado).
+    rune (core → webview → rune) es el shell por defecto temporal; excepción documentada al veto de §2.
 Prohibiciones clave:
 - `net` NUNCA importa `js` (PAC usa el trait `PacEvaluator`).
 - `js` NUNCA importa `net`, `layout`, `paint` ni `render` (usa providers).

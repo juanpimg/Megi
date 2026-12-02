@@ -178,9 +178,25 @@ def as_criterion_list(value: object) -> list:
     return value if isinstance(value, list) else []
 
 
+# A criterion that describes a known gap or unimplemented feature does not count
+# as verified, even if it cites a passing command for a different capability.
+# This prevents goalpost-moving: e.g. "JPEG XL no implementado ... `cargo test` PASS".
+_FAILURE_MARKERS = (
+    "no implementado",
+    "sin decodificador",
+    "sin decodificadores",
+    "DEGRADADO",
+)
+
+
 def has_evidence(item: object) -> bool:
     """True when a criterion records a checkable citation or gate result."""
-    return isinstance(item, str) and bool(EVIDENCE_RE.search(item))
+    if not isinstance(item, str):
+        return False
+    folded = item.casefold()
+    if any(marker.casefold() in folded for marker in _FAILURE_MARKERS):
+        return False
+    return bool(EVIDENCE_RE.search(item))
 
 
 def verified_criteria(phase: dict) -> list:

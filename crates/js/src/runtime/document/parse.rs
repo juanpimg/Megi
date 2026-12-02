@@ -118,8 +118,8 @@ pub(crate) fn document_style_sheets_get(
     .unwrap_or_default();
     let array = JsArray::from_iter([], context);
     for element in elements {
-        let handle = with_context_host(context, |host| host.handle_for(element))
-            .and_then(|r| r.ok());
+        let handle =
+            with_context_host(context, |host| host.handle_for(element)).and_then(|r| r.ok());
         let node = if let Some(h) = handle {
             crate::runtime::node_wrappers::wrap_handle_public(context, h).unwrap_or(JsValue::null())
         } else {
@@ -129,7 +129,11 @@ pub(crate) fn document_style_sheets_get(
         init.property(js_string!("ownerNode"), node, Attribute::all());
         init.property(js_string!("disabled"), false, Attribute::all());
         init.property(js_string!("href"), JsValue::null(), Attribute::all());
-        init.property(js_string!("type"), JsValue::from(js_string!("text/css")), Attribute::all());
+        init.property(
+            js_string!("type"),
+            JsValue::from(js_string!("text/css")),
+            Attribute::all(),
+        );
         let obj = init.build();
         let rules = JsArray::from_iter([], context);
         let _ = obj.set(js_string!("cssRules"), JsValue::from(rules), false, context);

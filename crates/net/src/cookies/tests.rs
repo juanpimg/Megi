@@ -491,3 +491,17 @@ fn domain_attribute_on_an_ip_host_is_ignored_w3net001() {
     assert_eq!(jar6.header_for_url(&url("http://10.0.0.1/")), None);
     assert!(jar6.header_for_url(&origin6).unwrap().contains("v6=1"));
 }
+
+#[test]
+fn document_cookie_string_shows_secure_same_site_none_cookies_over_https() {
+    // lite.cnn.com sets `countryCode=ES; Domain=.cnn.com; Path=/; SameSite=None; Secure`
+    // and its inline consent bootstrap reads `document.cookie` at parse time
+    // (WHATWG HTML §3.4.4: the getter hides HttpOnly cookies only).
+    let origin = Url::parse("https://lite.cnn.com/").expect("url");
+    let mut jar = CookieJar::new();
+    assert!(jar.store_set_cookie(
+        &origin,
+        "countryCode=ES; Domain=.cnn.com; Path=/; SameSite=None; Secure"
+    ));
+    assert_eq!(jar.document_cookie_string(&origin), "countryCode=ES");
+}

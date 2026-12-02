@@ -43,4 +43,8 @@ edges.test_harness = ['core', 'css', 'html', 'js']
 edges.webview = ['core', 'css', 'display', 'fonts', 'html', 'image', 'layout', 'net', 'paint', 'raster', 'render']
 
 # rune may import the crates listed below (embeddable shell, no engine internals).
+# EXCEPTION (2026-12-01): megi-rune depends on external `rune` (UI framework with
+# taffy + wgpu) as the default shell. This violates AGENTS.md §2's veto on layout/paint
+# deps; it is a temporary exception until megi-ui (crates/ui) is built and the shell
+# migrates to native UI (plan 2026-12-01-ui-framework). Tracked as M9 debt.
 edges.rune = ['webview']

@@ -109,7 +109,6 @@ pub(crate) fn layout_block_with_viewport(
     let self_pos = self_positioning_context(layout_box, root_pos);
     layout_box_contents(layout_box, Some(cb.height), true, measurer, self_pos);
     apply_relative_offset(layout_box, cb.width, Some(cb.height));
-    apply_transform(layout_box);
 }
 /// Lays out a block-level child inside its parent's content box.
 ///
@@ -127,7 +126,6 @@ pub(crate) fn layout_child_box(
     if matches!(child.box_type, BoxType::Replaced(_)) {
         layout_block_replaced(child, cb, parent_definite_height, border_top_y);
         apply_relative_offset(child, cb.width, parent_definite_height);
-        apply_transform(child);
         return;
     }
     calculate_block_width(child, cb.width);
@@ -151,7 +149,6 @@ pub(crate) fn layout_child_box(
     let child_pos = self_positioning_context(child, pos);
     layout_box_contents(child, parent_definite_height, false, measurer, child_pos);
     apply_relative_offset(child, cb.width, parent_definite_height);
-    apply_transform(child);
 }
 thread_local! {
     static LAYOUT_DEPTH: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
@@ -455,9 +452,21 @@ pub(crate) fn layout_block_children(
         flow += gap;
 
         // In-flow block boxes are narrowed to the float edges they overlap
-        // (CSS 2.2 §9.5: "line boxes next to a float are shortened").
-        let (left_exclusion, right_exclusion) =
-            float_exclusions(&floats, cb, cb.y + flow, floats_bottom);
+        // (CSS 2.2 §9.5: "line boxes next to a float are shortened"). The exclusion is
+        // measured from the child's own margin box: a child whose margin already clears the
+        // float is not beside it and keeps its full width (#suckless.org navbar).
+        let (child_start_margin, child_end_margin) = (
+            child.dimensions.margin.left.max(0.0),
+            child.dimensions.margin.right.max(0.0),
+        );
+        let (left_exclusion, right_exclusion) = float_exclusions_within(
+            &floats,
+            cb,
+            cb.y + flow,
+            floats_bottom,
+            child_start_margin,
+            child_end_margin,
+        );
         let child_cb = Rect::new(
             cb.x + left_exclusion,
             cb.y,

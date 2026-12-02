@@ -1,7 +1,7 @@
 use super::*;
+use crate::runtime::{IterationKind, define_iteration_methods};
 use boa_engine::object::builtins::JsProxy;
 use boa_engine::property::PropertyKey;
-use crate::runtime::{IterationKind, define_iteration_methods};
 
 /// The resolved property list of one element: the engine's computed-style provider when one
 /// is installed, otherwise — with no cascade available in the bare JS runtime — the inline
@@ -159,7 +159,11 @@ fn alias_property_key(key: &JsValue) -> Option<PropertyKey> {
     Some(PropertyKey::from(js_string!(property)))
 }
 
-fn computed_alias_get(_this: &JsValue, args: &[JsValue], context: &mut Context) -> JsResult<JsValue> {
+fn computed_alias_get(
+    _this: &JsValue,
+    args: &[JsValue],
+    context: &mut Context,
+) -> JsResult<JsValue> {
     let target = args
         .first()
         .and_then(JsValue::as_object)
@@ -175,7 +179,11 @@ fn computed_alias_get(_this: &JsValue, args: &[JsValue], context: &mut Context) 
     target.get(alias, context)
 }
 
-fn computed_alias_has(_this: &JsValue, args: &[JsValue], context: &mut Context) -> JsResult<JsValue> {
+fn computed_alias_has(
+    _this: &JsValue,
+    args: &[JsValue],
+    context: &mut Context,
+) -> JsResult<JsValue> {
     let target = args
         .first()
         .and_then(JsValue::as_object)

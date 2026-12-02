@@ -163,7 +163,14 @@ pub(crate) fn node_list_named_item(
                     .get(js_string!("getAttribute"), context)
                     .ok()
                     .and_then(|v| v.as_callable())
-                    .and_then(|f| f.call(&JsValue::from(node_obj.clone()), &[JsValue::from(js_string!(attr))], context).ok())
+                    .and_then(|f| {
+                        f.call(
+                            &JsValue::from(node_obj.clone()),
+                            &[JsValue::from(js_string!(attr))],
+                            context,
+                        )
+                        .ok()
+                    })
                     .and_then(|v| v.as_string())
                     .map(|s| s.to_std_string_escaped())
                     .unwrap_or_default();
@@ -186,7 +193,6 @@ pub(crate) fn node_list_named_item(
     }
     Ok(JsValue::null())
 }
-
 
 pub(crate) fn node_list_item(
     this: &JsValue,

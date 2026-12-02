@@ -199,11 +199,32 @@ pub(crate) fn float_exclusions(
     y: f32,
     max_bottom: f32,
 ) -> (f32, f32) {
+    float_exclusions_within(floats, cb, y, max_bottom, 0.0, 0.0)
+}
+
+/// Float exclusions measured from `cb.x + start_offset` instead of the containing block edge.
+///
+/// CSS 2.2 §9.5 shortens the boxes that sit *beside* a float. A block whose own margin already
+/// moves it past the float is not beside it: `#nav { float: left; width: 200px }` with
+/// `#main { margin-left: 200px }` (suckless.org) must leave `#main` at 200px, not push it to
+/// 400px. `start_offset` is the child's leading margin, `end_offset` its trailing one, so the
+/// exclusions only cover the part of the float that actually intrudes into the child's
+/// margin box.
+pub(crate) fn float_exclusions_within(
+    floats: &[PlacedFloat],
+    cb: Rect,
+    y: f32,
+    max_bottom: f32,
+    start_offset: f32,
+    end_offset: f32,
+) -> (f32, f32) {
     // Documents without floats (the common case) skip the loop per child, and so does any
     // child that sits below every float already placed.
     if floats.is_empty() || y >= max_bottom {
         return (0.0, 0.0);
     }
+    let start = cb.x + start_offset.max(0.0);
+    let end = cb.x + cb.width - end_offset.max(0.0);
     let mut left = 0.0_f32;
     let mut right = 0.0_f32;
     for placed in floats {
@@ -212,13 +233,24 @@ pub(crate) fn float_exclusions(
         }
         match placed.side {
             Float::Left => {
-                left = left.max((placed.margin_box.x + placed.margin_box.width - cb.x).max(0.0));
+                left = left.max((placed.margin_box.x + placed.margin_box.width - start).max(0.0));
             }
             Float::Right => {
-                right = right.max((cb.x + cb.width - placed.margin_box.x).max(0.0));
+                right = right.max((end - placed.margin_box.x).max(0.0));
             }
             // A placed float is always left or right; treat anything else as no exclusion.
             Float::None => {}
+        }
+    }
+    // The exclusions can never exceed the child's own box.
+    let available = (end - start).max(0.0);
+    if left + right > available {
+        let excess = left + right - available;
+        // Trim the side that overflows the least, keeping the reported space inside the box.
+        if left <= right {
+            right = (right - excess).max(0.0);
+        } else {
+            left = (left - excess).max(0.0);
         }
     }
     (left, right)

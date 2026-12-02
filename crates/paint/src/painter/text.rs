@@ -210,11 +210,26 @@ pub(super) fn paint_text_run(
     let transform = layout_box.style.as_ref().and_then(|s| s.transform);
     let eps = 1e-3;
     let pure_rotate_90 = transform.map_or(false, |t| {
-        (t.a.abs() < eps && (t.b - 1.0).abs() < eps && (t.c + 1.0).abs() < eps && t.d.abs() < eps && t.e.abs() < eps && t.f.abs() < eps)
-            || (t.a.abs() < eps && (t.b + 1.0).abs() < eps && (t.c - 1.0).abs() < eps && t.d.abs() < eps && t.e.abs() < eps && t.f.abs() < eps)
+        (t.a.abs() < eps
+            && (t.b - 1.0).abs() < eps
+            && (t.c + 1.0).abs() < eps
+            && t.d.abs() < eps
+            && t.e.abs() < eps
+            && t.f.abs() < eps)
+            || (t.a.abs() < eps
+                && (t.b + 1.0).abs() < eps
+                && (t.c - 1.0).abs() < eps
+                && t.d.abs() < eps
+                && t.e.abs() < eps
+                && t.f.abs() < eps)
     });
     let pure_rotate_180 = transform.map_or(false, |t| {
-        (t.a + 1.0).abs() < eps && t.b.abs() < eps && t.c.abs() < eps && (t.d + 1.0).abs() < eps && t.e.abs() < eps && t.f.abs() < eps
+        (t.a + 1.0).abs() < eps
+            && t.b.abs() < eps
+            && t.c.abs() < eps
+            && (t.d + 1.0).abs() < eps
+            && t.e.abs() < eps
+            && t.f.abs() < eps
     });
     if pure_rotate_90 {
         list.push(DisplayItem::RotatedText {

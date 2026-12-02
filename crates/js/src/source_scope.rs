@@ -240,7 +240,10 @@ mod tests {
 
     #[test]
     fn ignores_property_access_and_generator_star() {
-        assert_eq!(declared_globals("obj.let = 1; obj.class = 2;"), Vec::<String>::new());
+        assert_eq!(
+            declared_globals("obj.let = 1; obj.class = 2;"),
+            Vec::<String>::new()
+        );
         assert_eq!(declared_globals("function* gen(){}"), ["gen"]);
     }
 
