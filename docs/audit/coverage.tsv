@@ -2325,7 +2325,7 @@ crates/render/src/pipeline/stylesheet_signature.rs	78	src	F2	lead	2026-12-02	cov
 crates/render/src/pipeline/svg.rs	238	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/pipeline/url.rs	394	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/scripts.rs	113	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/src/scripts/classic.rs	379	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/src/scripts/classic.rs	378	src	F2	autonomous-2026-12-02	2026-12-02	covered	origin integration	clippy empty-line-after-doc fix
 crates/render/src/scripts/dynamic.rs	238	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/scripts/event_loop.rs	311	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/scripts/execution.rs	272	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
