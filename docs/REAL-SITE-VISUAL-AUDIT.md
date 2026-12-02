@@ -530,6 +530,7 @@ distinta a la del 2026-12-01. Los cambios de motor están medidos abajo, uno a u
 | `EventTarget.prototype` completo + `newTarget` + atributos IDL de `<script>` | `adafruit` | errores de consola 2 → 1 (queda el de media) |
 | las caras de una webfont se resuelven por su propia clave, no por su nombre PostScript | `rust_blog` | 17.57 → 16.47 con el texto legible |
 | `light-dark()` resuelto con el esquema usado (CSS Color 5 §2) | `example` | 99.98 → 7.77 |
+| el escáner de declaraciones avanza siempre (punta no-ASCII en el haz de 814 KB de Wikipedia) | `wikipedia` | cuelgue de más de 600 s → 3,05 s y 14,65 % |
 
 ### Lectura de la tabla
 
