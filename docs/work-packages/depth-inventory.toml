@@ -49,17 +49,6 @@ acceptance = "implementar el gap «Auditoría externa y bus factor > 1» con có
 
 [[entry]]
 id = "m10-01"
-gap = "WebGPU sobre perfil `performance`"
-spec = "spec v2 §4.1 / progress.toml M10"
-verify_cmd = "python3 tools/check_milestone.py M10 --match 'WebGPU sobre perfil `performance`'"
-metric = "depth_closed"
-milestone = "M10"
-impact = 3
-frequency = 3
-acceptance = "implementar el gap «WebGPU sobre perfil `performance`» con código y test de regresión, y verificar con un gate real en CI (no solo mover el criterio a items)"
-
-[[entry]]
-id = "m10-02"
 gap = "WebXR con adaptadores por dispositivo"
 spec = "spec v2 §4.1 / progress.toml M10"
 verify_cmd = "python3 tools/check_milestone.py M10 --match 'WebXR con adaptadores por dispositivo'"
@@ -70,7 +59,7 @@ frequency = 3
 acceptance = "implementar el gap «WebXR con adaptadores por dispositivo» con código y test de regresión, y verificar con un gate real en CI (no solo mover el criterio a items)"
 
 [[entry]]
-id = "m10-03"
+id = "m10-02"
 gap = "WebRTC completo (señalización, STUN/TURN, media)"
 spec = "spec v2 §4.1 / progress.toml M10"
 verify_cmd = "python3 tools/check_milestone.py M10 --match 'WebRTC completo (señalización, STUN/TURN, media)'"
@@ -81,7 +70,7 @@ frequency = 3
 acceptance = "implementar el gap «WebRTC completo (señalización, STUN/TURN, media)» con código y test de regresión, y verificar con un gate real en CI (no solo mover el criterio a items)"
 
 [[entry]]
-id = "m10-04"
+id = "m10-03"
 gap = "Extensiones con permisos y sync E2E"
 spec = "spec v2 §4.1 / progress.toml M10"
 verify_cmd = "python3 tools/check_milestone.py M10 --match 'Extensiones con permisos y sync E2E'"
@@ -92,7 +81,7 @@ frequency = 3
 acceptance = "implementar el gap «Extensiones con permisos y sync E2E» con código y test de regresión, y verificar con un gate real en CI (no solo mover el criterio a items)"
 
 [[entry]]
-id = "m10-05"
+id = "m10-04"
 gap = "Mobile publicado en Android e iOS"
 spec = "spec v2 §4.1 / progress.toml M10"
 verify_cmd = "python3 tools/check_milestone.py M10 --match 'Mobile publicado en Android e iOS'"
