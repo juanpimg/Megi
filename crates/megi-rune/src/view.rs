@@ -223,8 +223,11 @@ fn tab_strip(s: &State) -> El {
         .px(TAB_PX)
         .gap(TAB_GAP);
 
-    for (active, tab) in s.tab_strip() {
+    for (index, (active, tab)) in s.tab_strip().enumerate() {
         let id = tab.id;
+        let drop_target = s
+            .tab_drag
+            .is_some_and(|drag| drag.from != drag.to && drag.to == index);
         // A tab with no title of its own (a fresh page, or one whose <title> is still
         // empty) reads as "Nueva pestaña" in muted type instead of an empty chip.
         let untitled = tab.title.trim().is_empty();
@@ -244,8 +247,14 @@ fn tab_strip(s: &State) -> El {
                 .max_w(190.0)
                 .radius(RADIUS_MD)
                 .fill(if active { panel() } else { Color::TRANSPARENT })
+                .border(if drop_target { 2.0 } else { 0.0 }, accent())
                 .hover_fill(hover())
                 .motion(s.motion)
+                .on_drag(
+                    move |st: &mut State, drag: &mut rune::Drag, tx: &mut rune::Tx| {
+                        st.drag_tab(id, drag, tx);
+                    },
+                )
                 .on_press(move |st: &mut State| st.select_tab(id))
                 .on_secondary_press_local(move |st: &mut State, p: rune::PointerEvent, _tx| {
                     st.open_tab_context_menu(id, p.window_x, p.window_y);

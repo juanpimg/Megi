@@ -1,5 +1,6 @@
 //! Headless UI stress tests driving `Runtime<State>` against a real Megi `WebView`.
 
+mod drag;
 mod interact;
 mod menus;
 mod shortcuts;

@@ -14,6 +14,7 @@ pub(crate) mod prefs;
 mod scroll;
 mod settings;
 mod settings_actions;
+mod tab_drag;
 mod tabs;
 mod toast;
 mod urls;
@@ -34,6 +35,7 @@ use worker::{FrameParts, NavRequest, NavResult, spawn_worker, start_url};
 pub use downloads::Downloads;
 pub use input::{on_key, on_shortcut};
 pub use settings::{Settings, Theme};
+pub use tab_drag::TabDrag;
 pub use tabs::{CONTEXT_MENU_H, CONTEXT_MENU_W, MAX_TABS, MENU_4_H, Tab};
 pub use urls::{UrlSecurity, resolve_href, url_security};
 pub use worker::{LinkRegion, NavSender, PAGE_H, PAGE_W};
@@ -42,6 +44,8 @@ pub use worker::{LinkRegion, NavSender, PAGE_H, PAGE_W};
 pub struct State {
     pub tabs: Vec<Tab>,
     pub active_tab: usize,
+    /// Current tab-strip drag, if any.
+    pub tab_drag: Option<TabDrag>,
     next_tab_id: u64,
     pub nav: NavSender,
     results: Receiver<NavResult>,
@@ -120,6 +124,7 @@ impl Default for State {
         let mut state = Self {
             tabs: vec![initial_tab(1)],
             active_tab: 0,
+            tab_drag: None,
             next_tab_id: 2,
             nav: NavSender {
                 tx: Arc::new(Mutex::new(req_tx)),
