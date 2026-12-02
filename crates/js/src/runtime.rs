@@ -238,6 +238,7 @@ mod url;
 mod url_setters;
 pub(crate) mod wasm;
 pub(crate) mod webgpu;
+pub(crate) mod webrtc;
 pub(crate) mod webxr;
 mod workers;
 

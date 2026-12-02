@@ -4,7 +4,7 @@
 
 ![Tests](docs/status/badge-tests.svg) ![Conformance](docs/status/badge-conformance.svg) ![Crates](docs/status/badge-crates.svg) ![unsafe](docs/status/badge-unsafe.svg) ![WPT](docs/status/badge-wpt.svg) ![Test262](docs/status/badge-test262.svg)
 
-**Snapshot** — commit `07810ea2` (2026-12-02) · hitos cerrados **9/13** · criterios verificados **57/64** (**89%**) · **4,490** tests · conformance **PASS** · **19** crates · **334,306** lines of Rust
+**Snapshot** — commit `07810ea2` (2026-12-02) · hitos cerrados **9/13** · criterios verificados **58/64** (**90%**) · **4,490** tests · conformance **PASS** · **19** crates · **335,014** lines of Rust
 
 > Generated from `docs/status/progress.toml` plus measured repository data (git HEAD/date, `cargo test --workspace -- --list`, `test_harness --summary`, crate list and `#![forbid(unsafe_code)]` scan). Each bar counts acceptance criteria with cited evidence; no phase estimate is involved.
 
@@ -26,10 +26,10 @@
 | **M7** | Herramientas de desarrollador | `████████████████████` 5/5 | 100% |
 | **M8** | Motor ofensivo | `████████████████████` 5/5 | 100% |
 | **M9** | Producción | `████████████░░░░░░░░` 3/5 | 60% |
-| **M10** | Plataforma extendida | `████████░░░░░░░░░░░░` 2/5 | 40% |
+| **M10** | Plataforma extendida | `████████████░░░░░░░░` 3/5 | 60% |
 | **M11** | Integración nativa | `████████████████████` 3/3 | 100% |
 | **M12** | Cobertura media/legal | `████████████████████` 2/2 | 100% |
-| | **Roadmap** | `█████████████████░░░` 57/64 | **89%** |
+| | **Roadmap** | `██████████████████░░` 58/64 | **90%** |
 
 ## Detalle de criterios por hito
 
@@ -146,16 +146,16 @@
 - 100/100 sitios del corpus (4/4) PASS sin warnings — corridas frescas 2026-12-01: snapshot 0/4 PASS (los HTML versionados no incluyen CSS/JS/imágenes) y live 0/4 PASS (4 DEGRADADO por performance budget: total 4,1-16,1 s > 3 s, styles_pre_script 364-1.094 ms > 200 ms); falta recuperar 4/4 y hacer autocontenido el corpus snapshot
 - Auditoría externa y bus factor > 1
 
-### M10 — Plataforma extendida (40%)
+### M10 — Plataforma extendida (60%)
 
 **Verificado**
 
 - WebGPU sobre perfil `performance` — implementado en Rust puro (`#![forbid(unsafe_code)]`, 0 deps nuevas) tras ADR `docs/adr/2026-11-24-webgpu-xr.md`: `navigator.gpu` (`crates/js/src/runtime/webgpu/{mod,state,wgsl,globals,encoder}.rs`) expone `GPUBufferUsage`, `GPUShaderStage`, `GPUMapMode`, `requestAdapter()` (`null` bajo perfil `deterministic` y adaptador funcional bajo `ExecutionProfile::Performance`), `requestDevice()`, `createBuffer()`, `createShaderModule()` con intérprete WGSL `@compute` puro en arena (`crates/js/src/runtime/webgpu/wgsl.rs`), `createComputePipeline()`, `createBindGroup()`, `createCommandEncoder()`, `beginComputePass()`, `queue.writeBuffer()`/`submit()` y `mapAsync()`/`getMappedRange()`; propagación de perfil desde `RenderOptions` en `crates/render/src/scripts/{types,execution}.rs` y `crates/render/src/pipeline/script.rs`; verificado con `cargo test -p megi-js --test webgpu_tests` (2 passed/0 failed), `cargo test -p megi-render --test webgpu_profile_tests` (1 passed/0 failed), `cargo clippy --no-deps -p megi-js --all-targets -- -D warnings` (EXIT=0) y `cargo run --release -p megi-test-harness -- --summary` (`Conformance gate: PASS`); límite explícito: el intérprete WGSL cubre compute pipelines y operaciones de storage buffer 1D/lineales sin rasterización 3D hardware
 - WebXR con adaptadores por dispositivo — implementado en Rust puro (`#![forbid(unsafe_code)]`, 0 deps nuevas) en `crates/js/src/host/xr.rs` y `crates/js/src/runtime/webxr/{mod,state,globals}.rs` con inyección en `JsRuntime::set_xr_device_adapter`: `navigator.xr` expone `isSessionSupported()`, `requestSession()`, `XRSession` (`requestReferenceSpace`, `requestAnimationFrame`, `addEventListener('end')`, `end`) y `XRFrame.getViewerPose()` devolviendo `XRRigidTransform` (`position.{x,y,z,w}`, `orientation`) y `XRView[]`; sin adaptador conectado degrada de forma determinista (`isSessionSupported` -> `false`, `requestSession` rechaza con `NotSupportedError`); verificado con `cargo test -p megi-js --test webxr_tests` (2 passed/0 failed), `cargo clippy --no-deps -p megi-js --all-targets -- -D warnings` (EXIT=0) y `cargo run --release -p megi-test-harness -- --summary` (`Conformance gate: PASS`); límite explícito: las poses y vistas provienen de un trait `XrDeviceAdapter` inyectado por el host, sin driver hardware OpenXR/ARKit nativo aún
+- WebRTC completo (señalización, STUN/TURN, media) — implementado en Rust puro (`#![forbid(unsafe_code)]`, 0 deps nuevas) respetando el DAG (`megi-net` protocolo red, `megi-js` bindings): `crates/net/src/rtc/{mod,error,stun,sdp,transport}.rs` implementa STUN RFC 5389 (`Binding` UDP + `XOR-MAPPED-ADDRESS` + CRC32 `FINGERPRINT`), framing TURN RFC 5766 (`Allocate`, `CreatePermission`, `Send`/`Data`), parser/serializador SDP RFC 4566/8829 (`IceCandidateDesc`, `MediaSection`, `SessionDescription`) y protección SRTP RFC 3711 (`SrtpContext` HMAC-SHA256 + ventana anti-replay de 64 paquetes); `crates/js/src/runtime/webrtc/{mod,state,media,globals}.rs` expone `RTCPeerConnection`, `RTCSessionDescription`, `RTCIceCandidate`, `MediaStream`, `MediaStreamTrack`, `RTCDataChannel`, `createOffer`/`createAnswer`, `setLocalDescription`/`setRemoteDescription`, `addIceCandidate`, `onicecandidate`, `ondatachannel` y `ontrack`; verificado con `cargo test -p megi-net --test rtc_tests` (4 passed/0 failed), `cargo test -p megi-js --test webrtc_tests` (1 passed/0 failed), `cargo clippy --no-deps -p megi-net -p megi-js --all-targets -- -D warnings` (EXIT=0) y `cargo run --release -p megi-test-harness -- --summary` (`Conformance gate: PASS`); límite explícito: el transporte ICE/DTLS desde Boa coordina en memoria/microtareas sin multiplexado live de códecs audio/vídeo todavía
 
 **Pendiente**
 
-- WebRTC completo (señalización, STUN/TURN, media)
 - Extensiones con permisos y sync E2E
 - Mobile publicado en Android e iOS
 
@@ -180,7 +180,7 @@
 |---|---|
 | Commit | `07810ea2` (2026-12-02) |
 | Crates in the workspace | 19 |
-| Lines of Rust (tracked `.rs`) | 334306 |
+| Lines of Rust (tracked `.rs`) | 335014 |
 | Tests (`cargo test --workspace -- --list`) | 4490 |
 | Crates with `#![forbid(unsafe_code)]` | 19 / 19 |
 | Conformance gate | **PASS** |

@@ -249,6 +249,8 @@ pub(crate) struct Host {
     pub(crate) xr_adapter: Option<std::sync::Arc<dyn crate::host::XrDeviceAdapter>>,
     /// Per-realm WebXR session registry (M10#2).
     pub(crate) webxr: crate::runtime::webxr::WebXrStore,
+    /// Per-realm WebRTC signaling, track, and DataChannel store (M10#3).
+    pub(crate) webrtc: crate::runtime::webrtc::WebRtcStore,
 }
 
 /// One queued custom element reaction (WHATWG HTML §4.13.5 "custom element reactions").
