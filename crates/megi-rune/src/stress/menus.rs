@@ -318,7 +318,7 @@ fn tab_walks_the_toolbar_in_order_and_enter_presses_the_focused_control() {
     }
     assert_eq!(
         seen.iter().position(|key| key == "back"),
-        Some(0),
+        Some(1),
         "the toolbar must be visited left to right, got {seen:?}"
     );
 

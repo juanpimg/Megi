@@ -477,6 +477,20 @@ pub fn view(s: &State, _cx: &mut Cx<State>) -> El {
         .on_layout(|st: &mut State, r| {
             st.on_window_layout(r);
         });
+    // Skip-link (plan 3.3): first focusable element, lets keyboard users jump
+    // straight to the page content without tabbing through the whole chrome.
+    root = root.child(
+        el().key("skip-link")
+            .role("link")
+            .focusable(true)
+            .press_on_return()
+            .label("Saltar al contenido")
+            .px(8.0)
+            .py(4.0)
+            .radius(6.0)
+            .hover_fill(hover())
+            .child(text("Saltar al contenido").font(type_::LABEL).color(muted())),
+    );
     if !s.is_fullscreen() {
         root = root
             .child(toolbar(s))
