@@ -321,11 +321,13 @@ impl TabsState {
     }
 
     /// Mutable access to the active tab.
+    #[allow(dead_code)] // Headless shell API; the interactive shell moved to megi-rune.
     pub(crate) fn active_mut(&mut self) -> &mut Tab {
         &mut self.tabs[self.active]
     }
 
     /// URLs in tab order, for callers that need to locate a tab without borrowing it.
+    #[allow(dead_code)] // Headless shell API; the interactive shell moved to megi-rune.
     pub(crate) fn url_labels(&self) -> Vec<String> {
         self.tabs.iter().map(|tab| tab.url.clone()).collect()
     }
@@ -390,21 +392,25 @@ impl TabsState {
     }
 
     /// Activates the next tab of the active workspace, wrapping to its first one.
+    #[allow(dead_code)] // Headless shell API; the interactive shell moved to megi-rune.
     pub(crate) fn next_tab(&mut self) -> usize {
         self.step_tab(true)
     }
 
     /// Activates the previous tab of the active workspace, wrapping to its last one.
+    #[allow(dead_code)] // Headless shell API; the interactive shell moved to megi-rune.
     pub(crate) fn previous_tab(&mut self) -> usize {
         self.step_tab(false)
     }
 
     /// Closes the tab at `index` and applies the documented last-tab/neighbour policy.
+    #[allow(dead_code)] // Headless shell API; the interactive shell moved to megi-rune.
     pub(crate) fn close(&mut self, index: usize) -> CloseOutcome {
         self.close_tab(index)
     }
 
     /// Closes the active tab (see [`TabsState::close`]).
+    #[allow(dead_code)] // Headless shell API; the interactive shell moved to megi-rune.
     pub(crate) fn close_active(&mut self) -> CloseOutcome {
         self.close(self.active)
     }

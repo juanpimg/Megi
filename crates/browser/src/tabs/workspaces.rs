@@ -77,6 +77,7 @@ fn used_workspaces(tabs: &[Tab]) -> Vec<bool> {
 }
 
 /// Global indices of the tabs visible in `workspace`, in stored order.
+#[allow(dead_code)] // Headless shell API; the interactive shell moved to megi-rune.
 fn visible_positions(tabs: &[Tab], workspace: u8) -> Vec<usize> {
     tabs.iter()
         .enumerate()
@@ -86,6 +87,7 @@ fn visible_positions(tabs: &[Tab], workspace: u8) -> Vec<usize> {
 }
 
 /// Indices of the other tabs of `workspace`, used to pick a neighbour on close/move.
+#[allow(dead_code)] // Headless shell API; the interactive shell moved to megi-rune.
 fn peer_indices(tabs: &[Tab], index: usize, workspace: u8) -> Vec<usize> {
     tabs.iter()
         .enumerate()
@@ -95,6 +97,7 @@ fn peer_indices(tabs: &[Tab], index: usize, workspace: u8) -> Vec<usize> {
 }
 
 /// Neighbour to activate when a tab leaves `index`: next one shifted left, else previous.
+#[allow(dead_code)] // Headless shell API; the interactive shell moved to megi-rune.
 fn neighbour_of(peers: &[usize], index: usize) -> usize {
     peers
         .iter()
@@ -106,6 +109,7 @@ fn neighbour_of(peers: &[usize], index: usize) -> usize {
 }
 
 /// Adjusts remembered active indices after a tab is removed from `index`.
+#[allow(dead_code)] // Headless shell API; the interactive shell moved to megi-rune.
 fn shift_slots(slots: &mut [Option<usize>; SLOTS], index: usize) {
     for slot in slots {
         *slot = slot.map(|old| if old > index { old - 1 } else { old });
@@ -180,6 +184,7 @@ impl TabsState {
     }
 
     /// Steps within the active workspace only; used by `next_tab`/`previous_tab`.
+    #[allow(dead_code)] // Headless shell API; the interactive shell moved to megi-rune.
     pub(super) fn step_tab(&mut self, forward: bool) -> usize {
         let positions = visible_positions(&self.tabs, self.workspace);
         if positions.is_empty() {
@@ -200,6 +205,7 @@ impl TabsState {
     }
 
     /// Workspace-aware implementation of [`TabsState::close`].
+    #[allow(dead_code)] // Headless shell API; the interactive shell moved to megi-rune.
     pub(super) fn close_tab(&mut self, index: usize) -> CloseOutcome {
         if index >= self.tabs.len() {
             return CloseOutcome::Invalid;

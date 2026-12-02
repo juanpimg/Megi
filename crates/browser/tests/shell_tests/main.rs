@@ -14,7 +14,6 @@ mod misc;
 mod native_platform;
 mod options;
 mod pages;
-mod rail_tests;
 mod saves;
 mod tabs;
 mod worker;

@@ -45,9 +45,9 @@ if [[ "${1:-}" == "--save-png-isolated" ]]; then
     shift
     fixture="${1:-tests/fixtures/render/showcase/index.html}"
     mkdir -p target/bench-save-png
-    echo "==> Building release shell"
+    echo "==> Building release headless CLI"
     cargo build --release -p megi-browser
-    binary=target/release/megi
+    binary=target/release/megi-native
     screenshot=target/bench-save-png/screenshot.png
     saved=target/bench-save-png/saved.png
     measure() {

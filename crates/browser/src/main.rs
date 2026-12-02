@@ -1,22 +1,21 @@
 #![forbid(unsafe_code)]
-//! `megi` — Megi browser shell CLI.
+//! `megi-native` — headless Megi CLI.
 //!
 //! ```text
-//! megi <url|file> [--width W] [--height H] [--screenshot PATH] [--print-to-pdf PATH] [--title T]
-//!      [--cookies] [--origin URL] [--zoom FACTOR] [--refresh-ms [MS]] [--find QUERY] [--chrome]
-//!      [--rail] [--compact] [--tabs URL]...
+//! megi-native <url|file> [--width W] [--height H] [--screenshot PATH] [--print-to-pdf PATH]
+//!             [--cookies] [--origin URL] [--zoom FACTOR] [--find QUERY] [--chrome]
+//!             [--tabs URL]... [--webdriver-bidi-port PORT] [--megi-ipc-worker]
 //! ```
 //!
-//! Without `--screenshot` this creates a real winit window (requires an X11/Wayland
-//! session). With `--screenshot` it renders headlessly and writes a PNG, which is what CI
-//! uses: no `EventLoop`, no display server.
+//! This binary renders headlessly (screenshots, PDF, WebDriver, DevTools and the isolated
+//! IPC renderer). The interactive desktop shell is `megi-rune`; `--window` is retired and
+//! returns a clear error.
 
 use std::process::ExitCode;
 use std::sync::{Arc, Mutex};
 
 use megi_browser::{
-    CliArgs, LaunchMode, RefreshPolicy, ShellError, StartupChrome, WindowViewOptions, finish_args,
-    parse_args, sanitize_terminal_text, zoom,
+    CliArgs, LaunchMode, ShellError, finish_args, parse_args, sanitize_terminal_text, zoom,
 };
 
 /// Builds the render options for one CLI invocation.
@@ -126,25 +125,6 @@ fn run() -> Result<(), ShellError> {
             "--webdriver-bidi-port requires the `full` feature".to_owned(),
         ));
     }
-    let view = WindowViewOptions::new(
-        args.zoom,
-        args.refresh_ms
-            .map_or_else(RefreshPolicy::disabled, RefreshPolicy::every_ms),
-    )
-    .with_tabs(args.tabs.clone())
-    .with_process_render(args.ipc_render)
-    .with_reduced_motion(args.reduced_motion)
-    .with_startup_chrome(StartupChrome {
-        rail: args.rail,
-        compact: args.compact,
-    });
-    let mut view = view;
-    view.session_path = if args.no_session {
-        None
-    } else {
-        megi_browser::session::resolve_session_path(args.session_file.as_deref())
-    };
-    view.download_dir = args.download_dir.clone();
     match args.mode {
         LaunchMode::Screenshot(path) => {
             // Headless screenshots render at the CSS viewport (physical / zoom): `--zoom 2`
@@ -154,7 +134,7 @@ fn run() -> Result<(), ShellError> {
 
             // #1689: with `--tabs`, headless renders the selected tab (0-based `--active-tab`),
             // not always the positional first one. This makes `--tabs` meaningful in screenshots.
-            let active_url = view
+            let active_url = args
                 .tabs
                 .get(args.active_tab)
                 .cloned()
@@ -296,7 +276,7 @@ fn run() -> Result<(), ShellError> {
             // half the requested physical size (the window would upscale it).
             let (css_width, css_height) =
                 zoom::zoomed_viewport(args.width, args.height, 1.0, args.zoom);
-            let active_url = view
+            let active_url = args
                 .tabs
                 .get(args.active_tab)
                 .cloned()
@@ -317,14 +297,9 @@ fn run() -> Result<(), ShellError> {
             );
             Ok(())
         }
-        LaunchMode::Window => megi_browser::run_window_with_view_options(
-            args.input,
-            args.title,
-            args.width,
-            args.height,
-            options,
-            view,
-        ),
+        LaunchMode::Window => Err(ShellError::Usage(
+            "interactive window mode was removed; use `megi-rune` for the shell".to_owned(),
+        )),
     }
 }
 

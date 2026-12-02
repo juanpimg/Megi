@@ -1,13 +1,10 @@
 //! HiDPI window metrics: physical pixels, device scale and CSS viewport (pure logic).
 //!
-//! The render pipeline works in **CSS pixels**; the window and softbuffer work
+//! The render pipeline works in **CSS pixels**; a presentation surface works
 //! in **physical pixels**. The HTML→PNG render therefore happens at
 //! `physical / scale_factor` CSS pixels, and the resulting frame is scaled up
-//! with nearest-neighbour sampling when it is copied into the window buffer
+//! with nearest-neighbour sampling when it is copied into a destination buffer
 //! (see [`crate::present`]).
-//!
-//! At runtime the scale factor can change (moving the window between monitors);
-//! the window re-renders on [`crate::window`]'s debounced path.
 
 use megi_webview::render::MAX_VIEWPORT_DIMENSION;
 

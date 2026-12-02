@@ -33,7 +33,7 @@ Inspiración declarada: [Zen Browser](https://github.com/zen-browser/desktop).
    inventes datos falsos fuera de fixtures deterministas de test.
 4. Los cambios visuales requieren re-sello de goldens con md5 antiguo/nuevo
    explícito en el commit (AGENTS.md §5).
-5. Verifica con `cargo run --release -p megi-browser -- <url> --screenshot ... --chrome`
+5. Verifica con `cargo run --release -p megi-native -- <url> --screenshot ... --chrome`
    y compara contra esta imagen; pega md5 y descripción visual en el informe.
 
 ## Verificación automática

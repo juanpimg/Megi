@@ -11,6 +11,7 @@
 //! [`settings_page_html`] keeps the all-off default so generated-page goldens stay stable.
 
 use super::*;
+#[cfg(test)]
 use crate::forms::{Document, FORM_ID_ATTR, element_ids};
 use crate::i18n::{Locale, strings};
 
@@ -24,6 +25,7 @@ pub enum ShellSetting {
 
 impl ShellSetting {
     /// Parses the `data-megi-setting` attribute written by this page.
+    #[cfg(test)]
     pub(crate) fn from_attribute(value: &str) -> Option<Self> {
         match value {
             "rail" => Some(Self::Rail),
@@ -59,6 +61,7 @@ impl ShellSettingsState {
 }
 
 /// Resolves a stable form id assigned by the shell to its settings-page control.
+#[cfg(test)]
 pub(crate) fn setting_for_form_id(document: &Document, form_id: u32) -> Option<ShellSetting> {
     element_ids(document).into_iter().find_map(|node| {
         let element = document.node(node).as_element()?;
@@ -72,6 +75,7 @@ pub(crate) fn setting_for_form_id(document: &Document, form_id: u32) -> Option<S
 }
 
 /// Applies a checkbox change identified by its form id to `state` without touching the DOM.
+#[cfg(test)]
 pub(crate) fn toggle_setting_by_form_id(
     document: &Document,
     form_id: u32,

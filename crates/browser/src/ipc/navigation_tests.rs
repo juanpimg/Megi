@@ -1,7 +1,6 @@
 //! Form POST and script-navigation parity for process renderers (#2392, #1538, #1828).
 
 use super::*;
-#[cfg(feature = "window")]
 use crate::worker::can_patch_same_document;
 use std::sync::{Arc, Mutex};
 
@@ -222,7 +221,6 @@ fn worker_stream_forwards_form_post_and_navigation_actions() {
     assert_eq!(response.history_actions, vec![IpcHistoryAction::Forward]);
 }
 
-#[cfg(feature = "window")]
 #[test]
 fn same_document_shortcut_works_with_process_renderer() {
     // #1503/#2392: back/forward with only a fragment changed must dispatch

@@ -52,16 +52,18 @@ El estado vivo —tests, hitos cerrados y pendientes— está en **[`PROGRESS.md
 Requisitos: **Rust Edición 2024** (MSRV 1.91+; lo exige `boa_engine` 0.22). Para la ventana gráfica, X11 o Wayland.
 
 ```bash
-# Navegador de escritorio
-cargo run --release -p megi-browser -- https://example.com
+# Shell Rune (UI por defecto): abre la ventana y usa la barra de direcciones
+cargo run --release -p megi-rune
 
 # Captura headless (sin servidor gráfico)
-cargo run --release -p megi-browser -- https://example.com --screenshot out.png --width 1024 --height 768
+cargo run --release -p megi-native -- https://example.com --screenshot out.png --width 1024 --height 768
 
 # Tests y gate de conformidad
 cargo test --workspace
 cargo run --release -p megi-test-harness -- --summary
 ```
+
+> `megi-rune` es el shell interactivo. `megi-native` es el CLI headless (capturas, PDF, WebDriver e IPC); `megi-browser` queda como librería de servicios.
 
 Guía completa: [`docs/GETTING-STARTED.md`](docs/GETTING-STARTED.md).
 

@@ -11,16 +11,16 @@ pub const MAX_DIMENSION: u32 = megi_webview::render::MAX_VIEWPORT_DIMENSION;
 
 /// Help text for the binary.
 pub const USAGE: &str = "\
-usage: megi <url|file> [options]
+usage: megi-native <url|file> [options]
 
   <url|file>          absolute http(s)/file/data URL, or a local HTML file path
 
 options:
-  --width W           window/screenshot width in CSS pixels (default 800, max 8192)
-  --height H          window/screenshot height in CSS pixels (default 600, max 8192)
-  --window            explicitly request interactive window mode (requires `window` feature)
-  --rail              open the vertical tab rail at startup (interactive window only)
-  --compact           start in the compact chrome band (interactive window only)
+  --width W           screenshot/page width in CSS pixels (default 800, max 8192)
+  --height H          screenshot/page height in CSS pixels (default 600, max 8192)
+  --window            retired: interactive mode moved to `megi-rune` (returns an error)
+  --rail              headless chrome screenshot: vertical tab rail layout
+  --compact           headless chrome screenshot: compact chrome band
   --remote-debugging-port PORT
                       start the DevTools HTTP/WebSocket endpoint on 127.0.0.1:PORT
                       (JSON-RPC Runtime.evaluate; requires the `full` feature)

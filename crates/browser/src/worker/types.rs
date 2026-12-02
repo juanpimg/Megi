@@ -38,7 +38,7 @@ pub struct RenderRequest {
 /// #1503/#2392: a same-document (fragment) history step can be handled by patching the
 /// cached DOM and dispatching `hashchange`/`popstate` in **either** renderer backend.
 /// The in-process worker pool and the `--ipc-render` process pool both support it.
-#[cfg(feature = "window")]
+#[cfg(test)]
 pub(crate) fn can_patch_same_document(
     worker_pool: bool,
     process_render: bool,
