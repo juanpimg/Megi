@@ -1,5 +1,5 @@
 use megi_core::{Attribute, Document, Namespace, NodeId};
-use megi_css::{ComputedStyle, Length, Origin, VerticalAlign, resolve_document_styles};
+use megi_css::{Length, VerticalAlign};
 
 fn append(doc: &mut Document, parent: NodeId, name: &str, attrs: &[(&str, &str)]) -> NodeId {
     let attributes = attrs
