@@ -125,6 +125,7 @@ pub(super) fn content_pane(s: &State) -> El {
     // History panel (plan 2.4): grouped by date bucket + search + range clearing.
     if s.history_open {
         let search_input = text_input(&s.history_edit, type_::BODY)
+            .selection_color(accent().alpha(0.3))
             .key("history-input")
             .label("Buscar en el historial")
             .single_line()
@@ -298,6 +299,7 @@ pub(super) fn content_pane(s: &State) -> El {
                 .child(text("Buscar:").font(type_::LABEL).color(muted()))
                 .child(
                     text_input(&s.find_edit, type_::BODY)
+                        .selection_color(accent().alpha(0.3))
                         .key("find-input")
                         .single_line()
                         .grow(1.0)
