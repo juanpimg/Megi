@@ -144,6 +144,7 @@ pub mod compression;
 pub mod cookies;
 pub mod cors;
 pub mod csp;
+pub mod dash;
 pub mod data;
 pub mod error;
 pub mod file;

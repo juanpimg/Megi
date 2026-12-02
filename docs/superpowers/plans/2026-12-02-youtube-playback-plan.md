@@ -175,11 +175,11 @@
 - Produces: `DashManifest::representations()`, `select_for(bandwidth_bps, width, height)`, `segment_urls(rep, time_range)`.
 - Consumes: HTTP Range client (`crates/net/src/http.rs`) for `SegmentBase`/`SegmentList`.
 
-- [ ] **Step 1: Write the failing test** — un MPD mínimo con dos representaciones 480p/1080p; `select_for(2_000_000, 1280, 720)` elige 480p; `segment_urls` devuelve init + 2 media.
-- [ ] **Step 2: Run**; expected FAIL.
-- [ ] **Step 3: Implement** the XML subset (no external parser) and range math.
-- [ ] **Step 4: Run**; expected PASS.
-- [ ] **Step 5: Commit** `feat(net): parse DASH MPD and select representations`.
+- [x] **Step 1: Write the failing test** — un MPD mínimo con dos representaciones 480p/1080p; `select_for(2_000_000, 1280, 720)` elige 480p; `segment_urls` devuelve init + 2 media.
+- [x] **Step 2: Run**; expected FAIL.
+- [x] **Step 3: Implement** the XML subset (no external parser) and range math.
+- [x] **Step 4: Run**; expected PASS.
+- [x] **Step 5: Commit** `feat(net): parse DASH MPD and select representations`.
 
 ### Task 8: H.264/AAC y matriz de capacidades
 
