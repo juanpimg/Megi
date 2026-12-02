@@ -223,7 +223,7 @@ fn trap_key(value: Option<&JsValue>, context: &mut Context) -> JsResult<TrapKey>
 // ---------------------------------------------------------------------------
 
 /// Maps the attribute a property is reached by (CSSOM §6.5.1–§6.5.3) to its CSS name.
-fn css_property_name(attribute: &str) -> Option<String> {
+pub(crate) fn css_property_name(attribute: &str) -> Option<String> {
     if attribute.is_empty() {
         return None;
     }

@@ -1,4 +1,6 @@
 use super::*;
+use boa_engine::object::builtins::JsProxy;
+use boa_engine::property::PropertyKey;
 use crate::runtime::{IterationKind, define_iteration_methods};
 
 /// The resolved property list of one element: the engine's computed-style provider when one
@@ -135,7 +137,57 @@ pub(crate) fn get_computed_style(
     let _ = (getter, setter, item);
     let declaration = init.build();
     define_iteration_methods(&declaration, IterationKind::Indexed, context)?;
-    Ok(JsValue::from(declaration))
+    // CSSOM §6.5.1: a CSS property is reachable through its dashed attribute *and* through
+    // the camel-cased one, but only the dashed name is an own property (that is what the
+    // declaration enumerates). The alias is resolved on read, so `cs.backgroundColor` answers
+    // like `cs.getPropertyValue('background-color')` for every provider-supplied property.
+    let fallback = declaration.clone();
+    Ok(JsProxy::builder(declaration)
+        .get(computed_alias_get)
+        .has(computed_alias_has)
+        .build(context)
+        .map_or_else(|_| JsValue::from(fallback), JsValue::from))
+}
+
+/// Resolves a camel-cased CSS attribute to the dashed own property behind it.
+fn alias_property_key(key: &JsValue) -> Option<PropertyKey> {
+    let name = key.as_string()?.to_std_string_escaped();
+    let property = crate::runtime::css_property_name(&name)?;
+    if property == name {
+        return None;
+    }
+    Some(PropertyKey::from(js_string!(property)))
+}
+
+fn computed_alias_get(_this: &JsValue, args: &[JsValue], context: &mut Context) -> JsResult<JsValue> {
+    let target = args
+        .first()
+        .and_then(JsValue::as_object)
+        .ok_or_else(|| js_error("invalid computed style target"))?;
+    let key = args.get(1).cloned().unwrap_or_else(JsValue::undefined);
+    let own = key.to_property_key(context)?;
+    if target.has_own_property(own.clone(), context)? {
+        return target.get(own, context);
+    }
+    let Some(alias) = alias_property_key(&key) else {
+        return Ok(JsValue::undefined());
+    };
+    target.get(alias, context)
+}
+
+fn computed_alias_has(_this: &JsValue, args: &[JsValue], context: &mut Context) -> JsResult<JsValue> {
+    let target = args
+        .first()
+        .and_then(JsValue::as_object)
+        .ok_or_else(|| js_error("invalid computed style target"))?;
+    let key = args.get(1).cloned().unwrap_or_else(JsValue::undefined);
+    if target.has_own_property(key.to_property_key(context)?, context)? {
+        return Ok(JsValue::from(true));
+    }
+    match alias_property_key(&key) {
+        Some(alias) => Ok(JsValue::from(target.has_own_property(alias, context)?)),
+        None => Ok(JsValue::from(false)),
+    }
 }
 
 pub(crate) fn computed_get_property(

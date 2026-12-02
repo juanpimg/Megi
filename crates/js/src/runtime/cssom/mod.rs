@@ -8,7 +8,7 @@ mod style_attribute;
 mod style_decl;
 pub(crate) use adopted::*;
 pub(crate) use install::*;
-pub(crate) use style_decl::style_object;
+pub(crate) use style_decl::{css_property_name, style_object};
 
 // ---------------------------------------------------------------------------
 // CSSOM: element.classList

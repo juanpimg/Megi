@@ -65,3 +65,29 @@ fn markers_stay_non_enumerable_and_the_declaration_stays_read_only() {
         "CSSOM §6.6.1: internal markers are not enumerable, resolved style is read-only"
     );
 }
+
+/// CSSOM §6.5.1: every CSS property is reachable both by its dashed attribute and by the
+/// camel-cased one, so a library that reads `getComputedStyle(el).backgroundColor` (the form
+/// every style-reading library uses) must see the same value as `getPropertyValue`.
+#[test]
+fn camel_cased_attributes_alias_the_dashed_properties() {
+    let mut runtime = JsRuntime::new().expect("runtime");
+    assert_eq!(
+        eval(
+            &mut runtime,
+            "(function () {
+                 var el = document.createElement('div');
+                 el.style.backgroundColor = 'rgb(1, 2, 3)';
+                 el.style['border-top-left-radius'] = '4px';
+                 var cs = getComputedStyle(el);
+                 return [cs.backgroundColor,
+                         cs.getPropertyValue('background-color'),
+                         cs.borderTopLeftRadius,
+                         ('backgroundColor' in cs),
+                         (cs.notAProperty === undefined)].join('|');
+             })()"
+        ),
+        "rgb(1, 2, 3)|rgb(1, 2, 3)|4px|true|true",
+        "CSSOM §6.5.1: camel-cased attributes are aliases of the dashed properties"
+    );
+}
