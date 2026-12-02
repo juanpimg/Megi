@@ -135,6 +135,8 @@ pub struct State {
     pub find_active: usize,
     /// Page zoom factor (1.0 = 100%).
     pub zoom: f32,
+    /// Animation phase for the loading bar (0.0..1.0), incremented while loading.
+    pub loading_phase: f64,
     /// Spring every chrome transition animates with (`INSTANT` under reduced motion).
     pub motion: rune::Spring,
 }
@@ -202,6 +204,7 @@ impl Default for State {
             find_matches: Vec::new(),
             find_active: 0,
             zoom: 1.0,
+            loading_phase: 0.0,
             motion: prefs::motion(),
         };
         state.downloads_path = Downloads::default_path();
@@ -487,6 +490,13 @@ pub fn poll(s: &mut State, clock: f64, _tx: &mut Tx) -> bool {
     changed |= s.sync_history_query();
     changed |= s.pump_debounced_resize(clock);
     changed |= s.expire_toast(clock);
+    // Animate the loading bar while a page is loading.
+    if s.tab().loading {
+        s.loading_phase = (s.loading_phase + 0.03).fract();
+        changed = true;
+    } else {
+        s.loading_phase = 0.0;
+    }
     changed
 }
 

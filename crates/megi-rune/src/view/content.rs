@@ -165,14 +165,19 @@ pub(super) fn content_pane(s: &State) -> El {
     }
 
     // Loading indicator (plan 1.6): a 2px bar across the top of the page while the
-    // worker renders. Static rather than animated, so it needs no reduced-motion
-    // branch and never steals attention from the content.
+    // worker renders. Pulses opacity to signal ongoing work (static under reduced motion).
     if s.tab().loading && s.settings.show_loading_bar {
+        let opacity = if crate::state::prefs::reduced_motion() {
+            1.0
+        } else {
+            let phase = s.loading_phase as f32;
+            0.35 + 0.65 * (0.5 + 0.5 * (phase * std::f32::consts::TAU).sin())
+        };
         page = page.child(
             el().key("loading-bar")
                 .pin(Some(0.0), Some(0.0), Some(0.0), None)
                 .h(LOADING_BAR_H)
-                .fill(accent()),
+                .fill(accent().alpha(opacity)),
         );
     }
 
