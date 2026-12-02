@@ -47,9 +47,15 @@ impl ModuleLoader for MegiModuleLoader {
         context: &RefCell<&mut Context>,
     ) -> JsResult<Module> {
         let specifier = request.specifier().to_std_string_escaped();
+        // The referrer path is only usable as a URL base when it *is* one. Scripts
+        // evaluated from source text carry a display name (`inline-script-1`,
+        // `eval`, ...) which Boa reports as the path; resolving a relative
+        // specifier against it produced `module not found: ./piece.js (base
+        // inline-script-1)` instead of using the document URL.
         let base = referrer
             .path()
             .map(|path| path.to_string_lossy().to_string())
+            .filter(|path| path.contains("://"))
             .unwrap_or_else(|| self.base_url.clone());
         // Resolve the host from the context Boa hands us. There is no separate
         // loader-side host slot (and no thread-local): every realm resolves its
