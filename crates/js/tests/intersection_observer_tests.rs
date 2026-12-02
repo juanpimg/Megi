@@ -49,7 +49,8 @@ fn document_with_boxes(rt: &mut JsRuntime, boxes: &[(&str, LayoutRect)]) {
             rects.insert(find_element(&document, id), *layout);
         }
     }
-    let provider: LayoutProvider = Arc::new(move |node| rects.get(&node).copied());
+    let provider: LayoutProvider =
+        Arc::new(move |_document: &megi_core::Document, node| rects.get(&node).copied());
     rt.set_layout_provider(provider);
     rt.set_viewport_provider(Arc::new(|| ViewportInfo {
         width: 1000,
@@ -240,7 +241,8 @@ fn intersection_observer_root_element_and_margin_clip_the_target() {
             rect(0.0, 0.0, 100.0, 100.0),
         );
     }
-    let provider: LayoutProvider = Arc::new(move |node| rects.get(&node).copied());
+    let provider: LayoutProvider =
+        Arc::new(move |_document: &megi_core::Document, node| rects.get(&node).copied());
     rt.set_layout_provider(provider);
     rt.set_viewport_provider(Arc::new(|| ViewportInfo {
         width: 1000,

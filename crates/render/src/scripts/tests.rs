@@ -286,14 +286,15 @@ mod layout_provider_freshness_tests {
         let mut runtime = megi_js::JsRuntime::new().expect("runtime");
         let calls = Arc::new(AtomicUsize::new(0));
         let counter = Arc::clone(&calls);
-        let provider: megi_js::host::LayoutProvider = Arc::new(move |_node| {
-            let n = counter.fetch_add(1, Ordering::SeqCst);
-            let width = 10.0 + n as f32;
-            Some(LayoutRect {
-                border_box: (0.0, 0.0, width, 10.0),
-                content_box: (0.0, 0.0, width, 10.0),
-            })
-        });
+        let provider: megi_js::host::LayoutProvider =
+            Arc::new(move |_document: &megi_core::Document, _node| {
+                let n = counter.fetch_add(1, Ordering::SeqCst);
+                let width = 10.0 + n as f32;
+                Some(LayoutRect {
+                    border_box: (0.0, 0.0, width, 10.0),
+                    content_box: (0.0, 0.0, width, 10.0),
+                })
+            });
         runtime.set_layout_provider(provider);
         runtime
             .eval(

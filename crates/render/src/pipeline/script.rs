@@ -25,6 +25,15 @@ use crate::{RenderError, ScriptingMode};
 use crate::{frames, scripts, stylesheets, webfonts};
 
 #[allow(unused_variables)] // input fields are threaded unchanged to the next stage
+/// How many times a script phase may rebuild the layout for a `getBoundingClientRect`-style
+/// question. Each pass is a full cascade plus layout; the cap keeps a measurement loop (or a
+/// pathological resize handler) from turning scripting into an unbounded layout thrash, while
+/// staying far above what real libraries need (DataTables measures once per table).
+const MAX_FORCED_LAYOUT_PASSES: usize = 32;
+
+/// One forced-layout pass: the tree signature it was computed from plus every rect in it.
+type ForcedLayoutSnapshot = (u128, HashMap<NodeId, megi_js::host::LayoutRect>);
+
 pub(crate) fn run_script_stage<'a>(
     input: ParsedDocumentInput<'a>,
 ) -> Result<(ParsedDocumentInput<'a>, ScriptContext, ScriptStats), RenderError> {
@@ -250,33 +259,78 @@ pub(crate) fn run_script_stage<'a>(
         {
             if let Some(styles) = pre_script_styles.clone() {
                 let pre_pseudos = pre_script_pseudos.clone();
+                let cascade_collection = reusable_stylesheets
+                    .as_ref()
+                    .map(|(collection, _, _, _)| Arc::clone(collection));
                 let pre_layout_viewport = megi_layout::Rect::new(
                     0.0,
                     0.0,
                     options.viewport.width as f32,
                     options.viewport.height as f32,
                 );
-                let doc_snapshot = document.clone();
-                let cached_rects: Arc<
-                    std::sync::OnceLock<HashMap<NodeId, megi_js::host::LayoutRect>>,
-                > = Arc::new(std::sync::OnceLock::new());
-                host_context.layout_lookup = Some(Arc::new(move |node_id| {
-                    let rects = cached_rects.get_or_init(|| {
-                        let mut rects = std::collections::HashMap::new();
-                        let empty_pseudos = megi_css::PseudoStyles::new();
-                        let pseudos_ref = pre_pseudos.as_deref().unwrap_or(&empty_pseudos);
-                        if let Some(layout_root) = super::styles::layout_snapshot(
-                            &doc_snapshot,
-                            &styles,
-                            pseudos_ref,
-                            pre_layout_viewport,
-                        ) {
+                // Copied out of `options`: the provider is `'static`, so it cannot borrow the
+                // render options.
+                let forced_viewport = (
+                    options.viewport.width as f32,
+                    options.viewport.height as f32,
+                );
+                let forced_styles = Arc::clone(&styles);
+                let forced_pseudos = pre_pseudos.clone();
+                // Forced layout: a script that inserts a node and measures it in the same
+                // task must see that node (DataTables computes its column widths exactly
+                // that way). The snapshot is recomputed whenever the tree changed and is
+                // cached per signature, so a measurement burst costs one pass.
+                let cache: Arc<std::sync::Mutex<Option<ForcedLayoutSnapshot>>> =
+                    Arc::new(std::sync::Mutex::new(None));
+                let budget = Arc::new(std::sync::atomic::AtomicUsize::new(
+                    MAX_FORCED_LAYOUT_PASSES,
+                ));
+                host_context.layout_lookup =
+                    Some(Arc::new(move |document: &megi_core::Document, node_id| {
+                        let signature = style_dom_signature(document);
+                        let mut slot = cache.lock().unwrap_or_else(|poison| poison.into_inner());
+                        if let Some((cached, rects)) = slot.as_ref()
+                            && *cached == signature
+                        {
+                            return rects.get(&node_id).copied();
+                        }
+                        let remaining = budget.load(std::sync::atomic::Ordering::Relaxed);
+                        let mut rects = HashMap::new();
+                        let layout_root = match cascade_collection.as_ref() {
+                            Some(collection) if remaining > 0 => {
+                                budget.store(remaining - 1, std::sync::atomic::Ordering::Relaxed);
+                                let (fresh, fresh_pseudos) = resolve_base_styles_with_state(
+                                    document,
+                                    collection,
+                                    megi_css::StateContext::new(),
+                                    forced_viewport,
+                                );
+                                super::styles::layout_snapshot(
+                                    document,
+                                    &fresh,
+                                    &fresh_pseudos,
+                                    pre_layout_viewport,
+                                )
+                            }
+                            _ => {
+                                let empty_pseudos = megi_css::PseudoStyles::new();
+                                let pseudos_ref =
+                                    forced_pseudos.as_deref().unwrap_or(&empty_pseudos);
+                                super::styles::layout_snapshot(
+                                    document,
+                                    &forced_styles,
+                                    pseudos_ref,
+                                    pre_layout_viewport,
+                                )
+                            }
+                        };
+                        if let Some(layout_root) = layout_root {
                             collect_layout_rects(&layout_root, &mut rects);
                         }
-                        rects
-                    });
-                    rects.get(&node_id).copied()
-                }));
+                        let answer = rects.get(&node_id).copied();
+                        *slot = Some((signature, rects));
+                        answer
+                    }));
             }
             host_context.sandbox_flags = frame_ctx.sandbox_flags;
         }

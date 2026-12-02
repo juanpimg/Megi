@@ -234,7 +234,7 @@ fn select_selected_index_supported() {
 fn computed_style_and_bounding_rect_provider() {
     use megi_js::host::LayoutRect;
     let mut rt = runtime();
-    rt.set_layout_provider(Arc::new(|_node| {
+    rt.set_layout_provider(Arc::new(|_document: &megi_core::Document, _node| {
         Some(LayoutRect {
             border_box: (1.0, 2.0, 10.0, 20.0),
             content_box: (1.0, 2.0, 8.0, 18.0),

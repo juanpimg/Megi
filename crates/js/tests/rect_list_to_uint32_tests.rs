@@ -22,7 +22,7 @@ fn eval(runtime: &mut JsRuntime, source: &str) -> String {
 #[test]
 fn dom_rect_list_item_applies_to_uint32() {
     let mut runtime = JsRuntime::new().expect("runtime");
-    let provider: LayoutProvider = Arc::new(|_node| {
+    let provider: LayoutProvider = Arc::new(|_document: &megi_core::Document, _node| {
         Some(LayoutRect {
             border_box: (0.0, 0.0, 10.0, 20.0),
             content_box: (0.0, 0.0, 10.0, 20.0),

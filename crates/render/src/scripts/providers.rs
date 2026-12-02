@@ -139,14 +139,18 @@ pub(crate) fn install_layout_provider(
 ) {
     #[cfg(feature = "js")]
     if let Some(layout) = host.layout.clone() {
-        runtime.set_layout_provider(Arc::new(move |node_id| layout.get(&node_id).copied()));
+        runtime.set_layout_provider(Arc::new(move |_document: &megi_core::Document, node_id| {
+            layout.get(&node_id).copied()
+        }));
     } else if let Some(lookup) = host.layout_lookup.clone() {
         runtime.set_layout_provider(lookup);
     } else if let Some(provider) = host.layout_provider.clone() {
         // No OnceLock: a one-shot cache froze the very first measurement for the whole
         // render (#1470). Re-evaluate the provider on every query so later checkpoints see
         // fresh geometry (the pipeline installs `layout_lookup` for its frozen snapshot).
-        runtime.set_layout_provider(Arc::new(move |node_id| provider().get(&node_id).copied()));
+        runtime.set_layout_provider(Arc::new(move |_document: &megi_core::Document, node_id| {
+            provider().get(&node_id).copied()
+        }));
     }
 }
 

@@ -32,6 +32,7 @@ flex_column.html
 flex_percentage_items.html
 flex_row.html
 flex_wrap.html
+forced_layout_measurement.html
 forms.html
 gradient_linear.html
 gradient_radial.html

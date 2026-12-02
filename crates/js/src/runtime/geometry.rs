@@ -9,8 +9,10 @@ pub(crate) fn node_rect(context: &mut Context, node_id: NodeId) -> Option<crate:
         context,
         |slot| slot.layout.clone(),
         |host| host.layout_provider.clone(),
-    );
-    provider.and_then(|provider| provider(node_id))
+    )?;
+    // The provider needs the live tree: see `LayoutProvider` for why a snapshot froze
+    // every measurement after the first one.
+    with_context_host(context, |host| provider(&host.document, node_id)).flatten()
 }
 
 pub(crate) fn node_layout_rect(

@@ -59,7 +59,15 @@ pub type WorkerLoader = Arc<dyn Fn(&str) -> Result<String, crate::error::JsError
 pub type FrameLoader = Arc<dyn Fn(&str) -> Result<(String, String), String> + Send + Sync>;
 
 /// Reports the viewport-space rectangles of a node (`getBoundingClientRect` et al.).
-pub type LayoutProvider = Arc<dyn Fn(NodeId) -> Option<LayoutRect> + Send + Sync>;
+/// Layout geometry provider: `(document, node)` -> border-box rect.
+///
+/// The document is the LIVE tree the script is mutating, not a snapshot: a library that
+/// inserts a node and measures it in the same task (DataTables computes its column widths
+/// that way) must see the element it just created. Supplying the tree instead of closing
+/// over a copy is what makes forced layout possible without freezing the first snapshot
+/// (#1470 was the freeze; this is the other half).
+pub type LayoutProvider =
+    Arc<dyn Fn(&megi_core::Document, NodeId) -> Option<LayoutRect> + Send + Sync>;
 
 /// Resolves an ES module specifier against an importer URL.
 pub type ModuleResolver =

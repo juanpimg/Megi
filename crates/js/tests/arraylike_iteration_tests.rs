@@ -129,7 +129,7 @@ fn computed_style_declaration_iterates_property_names() {
 #[test]
 fn dom_rect_list_iterates_over_rects() {
     let mut runtime = JsRuntime::new().expect("runtime");
-    let provider: LayoutProvider = Arc::new(|_node| {
+    let provider: LayoutProvider = Arc::new(|_document: &megi_core::Document, _node| {
         Some(LayoutRect {
             border_box: (10.0, 20.0, 30.0, 40.0),
             content_box: (10.0, 20.0, 30.0, 40.0),

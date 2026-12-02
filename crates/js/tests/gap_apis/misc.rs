@@ -45,7 +45,7 @@ fn idle_callback_can_be_cancelled() {
 fn layout_provider_geometry() {
     use megi_js::host::{LayoutProvider, LayoutRect, ViewportInfo};
     let mut rt = runtime();
-    let provider: LayoutProvider = Arc::new(|_node| {
+    let provider: LayoutProvider = Arc::new(|_document: &megi_core::Document, _node| {
         Some(LayoutRect {
             border_box: (10.0, 20.0, 100.0, 50.0),
             content_box: (12.0, 22.0, 96.0, 46.0),
