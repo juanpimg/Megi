@@ -276,6 +276,35 @@ fn presentational_bgcolor_is_applied_below_author_and_above_ua() {
 /// `background-image`. Pages that predate CSS carry their whole decoration in it
 /// (spacejam.com/1996 paints its starfield with `<body background="img/bg_stars.gif">`).
 #[test]
+/// CSS Display 3 §2.7: `inline-flex` is an atomic inline-level box, so it must find
+/// a box type the inline formatting context can treat as one item. Megi keeps the
+/// `display` enum small and carries the flex flavour in `is_inline_flex`, exactly like
+/// `inline-grid`; without this the element computed as `display: inline`, its children
+/// flowed inline and a 300x150 image inside it inflated the line (live symptom:
+/// iana.org's 16x16 `.rz-icon-sm` badges made every table row 186px tall).
+#[test]
+fn inline_flex_computes_as_an_atomic_inline_box() {
+    let mut doc = Document::new();
+    let root = doc.root();
+    let html = append(&mut doc, root, "html", &[]);
+    let span = append(&mut doc, html, "span", &[("class", "icon")]);
+
+    let styles = megi_css::resolve_document_styles(&doc, Some(".icon { display: inline-flex; }"));
+    assert_eq!(
+        styles[&span].display,
+        Display::InlineBlock,
+        "`inline-flex` must be an atomic inline-level box"
+    );
+    assert!(
+        styles[&span].is_inline_flex,
+        "the flex flavour has to survive on the computed style"
+    );
+
+    let styles = megi_css::resolve_document_styles(&doc, Some(".icon { display: inline-grid; }"));
+    assert_eq!(styles[&span].display, Display::InlineBlock);
+    assert!(styles[&span].is_inline_grid);
+}
+
 fn presentational_background_on_body_sets_the_background_image() {
     let mut doc = Document::new();
     let root = doc.root();

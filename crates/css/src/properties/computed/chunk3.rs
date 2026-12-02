@@ -229,10 +229,12 @@ impl ComputedStyle {
         });
         let computed_grid = crate::grid::compute_grid(&entries, font_size, root_font_size);
         let calc_lengths = Self::compute_calc_lengths(&entries, font_size, root_font_size);
-        // `inline-grid` has no dedicated `Display` variant (keeps exhaustive matches
-        // in other crates stable): it computes as an inline block plus a flag, like
-        // `inline-flex`. The layout crate dispatches the grid algorithm from the flag.
-        let display = if computed_grid.is_inline_grid {
+        // `inline-flex` and `inline-grid` have no dedicated `Display` variant (keeps
+        // exhaustive matches in other crates stable): they compute as an inline block
+        // plus a flag, and the layout crate dispatches the flex/grid algorithm from the
+        // flag. CSS Display 3 §2.7: both are atomic inline-level boxes, so the inline
+        // formatting context treats them as one unbreakable item.
+        let display = if computed_grid.is_inline_grid || is_inline_flex {
             Display::InlineBlock
         } else {
             display
