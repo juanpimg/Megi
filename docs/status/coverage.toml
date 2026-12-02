@@ -541,8 +541,8 @@ id = "F7-A11Y"
 area = "F7"
 name = "Accesibilidad y widgets nativos"
 source = "issue #989"
-state = "done"
-evidence = "test:crates/browser/src/a11y_backend_orphan_tests.rs::snapshot_nodes_without_an_exposed_parent_mount_under_the_root"
+state = "partial"
+evidence = "test:crates/browser/src/a11y/tests.rs::snapshot_exposes_identity_parent_and_focusability"
 issue = 989
 
 [[capability]]

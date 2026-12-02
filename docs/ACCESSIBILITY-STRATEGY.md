@@ -1,6 +1,6 @@
 # ADR-002 — Backend de accesibilidad de plataforma (F7-A11Y)
 
-- **Estado**: **ACEPTADO (ADR-002, 2026-11-20) — IMPLEMENTADO**. Backend `accesskit` 0.25 en `crates/browser` (feature `a11y`), con adaptadores y enrutado de foco/click; F7-A11Y queda `partial` sólo por el bus AT real (AT-SPI/UIA) en CI y los widgets nativos.
+- **Estado**: **ACEPTADO (ADR-002, 2026-11-20) — PARCIAL**. El árbol de accesibilidad del motor (`crates/browser/src/a11y/`) sigue siendo la fuente de verdad y está cubierto por tests; el backend `accesskit` que lo publicaba al bus del sistema se retiró junto con el shell de ventana legacy (`cde4e033`), así que hoy no hay publicación AT. F7-A11Y vuelve a `partial` hasta que `megi-rune` cablee su propio backend.
 - **Contexto**: `crates/js` expone un árbol de accesibilidad determinista (`A11yNode`, `AccessibilityTree`, `window.__megiAccessibilityTree()`) con roles, nombres accesibles, estados y jerarquía. El puente a la API de accesibilidad del sistema operativo (AT-SPI en Linux, UI Automation en Windows, NSAccessibility en macOS) ya está implementado mediante `accesskit`; F7-A11Y sigue `partial` únicamente por la verificación en CI con un bus AT real y los widgets nativos.
 
 ## Decisión
