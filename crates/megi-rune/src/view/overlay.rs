@@ -72,7 +72,7 @@ pub(super) fn attach(pane: El, s: &State) -> El {
                 .child(
                     text(message)
                         .font(type_::LABEL)
-                        .color(Color::WHITE)
+                        .color(Color::BLACK)
                         .truncate(),
                 ),
         );

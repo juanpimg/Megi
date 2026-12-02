@@ -7,6 +7,7 @@
 #![forbid(unsafe_code)]
 
 mod a11y_audit;
+mod a11y_contrast;
 mod state;
 mod view;
 

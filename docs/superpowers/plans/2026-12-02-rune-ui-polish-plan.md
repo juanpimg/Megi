@@ -239,7 +239,7 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [ ] Labels descriptivos en todos los controles.
 
 ### 3.4 Contraste y tamaño
-- [ ] Verificar contraste WCAG AA (4.5:1 texto normal, 3:1 texto grande).
+- [x] Verificar contraste WCAG AA (4.5:1 texto normal, 3:1 texto grande): `crates/megi-rune/src/a11y_contrast.rs` compone cada token de texto sobre cada superficie y aplica la fórmula WCAG 2.2; ambos temas pasan. Arregló `muted_dim` (2,75 → 5,03 en claro), el borde claro (1,10 → 1,42) y el toast, que ahora usa texto oscuro sobre el acento (3,78 → 5,56).
 - [ ] Soporte de zoom de texto del sistema.
 - [ ] Tamaño mínimo de hit target 24×24 CSS px (ya 30×30 en toolbar).
 

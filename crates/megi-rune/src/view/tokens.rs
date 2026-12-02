@@ -28,6 +28,21 @@ pub fn set_theme(mode: ThemeMode) {
     THEME.store(u8::from(mode == ThemeMode::Light), Ordering::Relaxed);
 }
 
+/// Runs `body` with `mode` selected, serialised against every other theme switch.
+///
+/// The palette is process-wide, so two tests switching it concurrently would read each other's
+/// colours. This keeps the switch honest for the audit instead of forcing `--test-threads=1`.
+#[cfg(test)]
+pub(crate) fn with_theme<T>(mode: ThemeMode, body: impl FnOnce() -> T) -> T {
+    static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _guard = LOCK.lock().unwrap_or_else(|poison| poison.into_inner());
+    let previous = theme();
+    set_theme(mode);
+    let out = body();
+    set_theme(previous);
+    out
+}
+
 /// Palette currently in use.
 pub fn theme() -> ThemeMode {
     if THEME.load(Ordering::Relaxed) == 1 {
@@ -69,8 +84,8 @@ pub fn muted() -> Color {
 /// Muted text, dimmed (disabled controls).
 pub fn muted_dim() -> Color {
     pick(
-        oklcha(0.68, 0.008, 265.0, 0.35),
-        oklcha(0.42, 0.008, 265.0, 0.45),
+        oklcha(0.80, 0.008, 265.0, 0.62),
+        oklcha(0.26, 0.008, 265.0, 0.86),
     )
 }
 /// Accent (focus, active tab, loading).
@@ -91,7 +106,7 @@ pub fn warning() -> Color {
 }
 /// Border / separator.
 pub fn border() -> Color {
-    pick(oklcha(1.0, 0.0, 0.0, 0.07), oklcha(0.0, 0.0, 0.0, 0.10))
+    pick(oklcha(1.0, 0.0, 0.0, 0.09), oklcha(0.0, 0.0, 0.0, 0.32))
 }
 /// Focus ring.
 pub fn focus_ring() -> Color {
@@ -219,22 +234,16 @@ mod theme_tests {
 
     #[test]
     fn the_palette_follows_the_selected_theme() {
-        set_theme(ThemeMode::Dark);
-        let dark = chrome();
-        set_theme(ThemeMode::Light);
-        let light = chrome();
-        set_theme(ThemeMode::Dark);
+        let dark = with_theme(ThemeMode::Dark, chrome);
+        let light = with_theme(ThemeMode::Light, chrome);
         assert_ne!(dark, light, "the two palettes must differ");
-        assert_eq!(theme(), ThemeMode::Dark);
+        assert_eq!(theme(), ThemeMode::Dark, "the switch is restored");
     }
 
     #[test]
     fn light_borders_flip_towards_black() {
-        set_theme(ThemeMode::Light);
-        let light = border();
-        set_theme(ThemeMode::Dark);
-        let dark = border();
-        set_theme(ThemeMode::Dark);
+        let light = with_theme(ThemeMode::Light, border);
+        let dark = with_theme(ThemeMode::Dark, border);
         assert_ne!(light, dark);
     }
 }
