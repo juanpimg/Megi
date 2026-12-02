@@ -217,6 +217,19 @@ pub(crate) fn presentational_declarations(doc: &Document, node_id: NodeId) -> Ve
             &crate::parser::parse_list_of_declarations(&css),
         ));
     }
+    // WHATWG HTML §15.3.8: legacy `border` on `<table>` sets its border width.
+    // Browsers paint it as a solid border, so the shorthand is used instead of
+    // `border-width` alone (which would keep the UA `border-style: none`).
+    if element.local_name == "table"
+        && let Some(value) = element.get_attribute("border")
+        && let Some(pixels) = presentational_pixels(value)
+        && pixels >= 0.0
+    {
+        let css = format!("border: {}px solid", pixels.round() as u32);
+        declarations.extend(expand_declarations(
+            &crate::parser::parse_list_of_declarations(&css),
+        ));
+    }
     // WHATWG HTML §15.3.3: `valign` on a table cell, row or row group maps to
     // `vertical-align`. Like `align`, the hint is resolved per cell against its
     // nearest ancestor row or row group; rows and groups only honour their own

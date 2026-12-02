@@ -167,3 +167,17 @@ fn presentational_img_border_maps_to_border_width() {
     assert_eq!(styles[&img].border_width.top, 3.0);
     assert_eq!(styles[&img].border_width.left, 3.0);
 }
+
+/// WHATWG HTML §15.3.8: legacy `border` on `<table>` maps to `border-width`.
+#[test]
+fn presentational_table_border_maps_to_border_width() {
+    let mut doc = Document::new();
+    let root = doc.root();
+    let html = append(&mut doc, root, "html", &[]);
+    let body = append(&mut doc, html, "body", &[]);
+    let table = append(&mut doc, body, "table", &[("border", "3")]);
+
+    let styles = megi_css::resolve_document_styles(&doc, Some(""));
+    assert_eq!(styles[&table].border_width.top, 3.0);
+    assert_eq!(styles[&table].border_width.left, 3.0);
+}
