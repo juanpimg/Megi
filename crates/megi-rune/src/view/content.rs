@@ -287,6 +287,23 @@ pub(super) fn content_pane(s: &State) -> El {
         .grow(1.0)
         .min_h(0.0)
         .child(page);
+    if !s.tab().loading && !s.tab().page_complete {
+        stage = stage.child(
+            el().key("page-preparing")
+                .pin(None, None, Some(8.0), None)
+                .w_full()
+                .center()
+                .child(
+                    text("Preparando el resto de la página…")
+                        .font(type_::LABEL)
+                        .color(muted_dim())
+                        .px(10.0)
+                        .py(4.0)
+                        .radius(RADIUS_SM)
+                        .fill(panel()),
+                ),
+        );
+    }
     if let Some((thumb_y, thumb_h)) = s.scrollbar_metrics().filter(|_| s.scrollbar_until > 0) {
         // Pinned so the bar never takes width away from the page.
         stage = stage.child(

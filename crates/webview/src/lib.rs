@@ -34,7 +34,7 @@ use megi_net::CookieJar;
 use megi_raster::Pixmap;
 use megi_render::{
     HostDomEvent, LocationAction, MAX_VIEWPORT_DIMENSION, RenderError, RenderOptions,
-    RenderStorage, ScriptingLimits, ScriptingMode, Viewport, render_url,
+    RenderStorage, ScriptingMode, Viewport, render_url,
 };
 
 pub use download::Download;
@@ -52,6 +52,12 @@ pub struct WebViewOptions {
     /// Render the full scrollable document height (capped at `MAX_VIEWPORT_DIMENSION`)
     /// so an embedding shell can scroll smoothly without re-rendering per wheel tick.
     pub full_page: bool,
+    /// Virtual-time budget for the first viewport pass, in milliseconds.
+    ///
+    /// A page can schedule seconds of timers; the full render may honour them, but the first
+    /// frame should not wait for them. 250 ms keeps 60 Hz interaction responsive while still
+    /// running the timers that usually choose the initial layout.
+    pub first_frame_virtual_time_ms: u64,
 }
 
 impl WebViewOptions {
@@ -62,6 +68,7 @@ impl WebViewOptions {
             viewport,
             no_network: false,
             full_page: false,
+            first_frame_virtual_time_ms: 250,
         })
     }
 }
@@ -98,6 +105,12 @@ pub struct WebFrame {
     pub hit_regions: Vec<HitRegion>,
     /// Parsed DOM of this frame (kept for link resolution).
     pub document: Document,
+    /// Full document height in CSS pixels, even when the pixmap only holds the viewport.
+    pub content_height: u32,
+    /// Full document width in CSS pixels.
+    pub content_width: u32,
+    /// Whether this pixmap is the full document or only the first viewport.
+    pub full_page: bool,
     /// Observability data of the render that produced this frame.
     pub stats: megi_render::RenderStats,
 }
@@ -161,18 +174,26 @@ impl WebView {
         base_override: Option<&str>,
         host_dom_events: Vec<HostDomEvent>,
         form_post: Option<(String, Vec<u8>)>,
+        full_page: bool,
     ) -> Result<(WebFrame, Vec<LocationAction>), WebError> {
+        let mut scripting_limits = megi_render::ScriptingLimits::for_real_sites().clamped();
+        if !full_page {
+            scripting_limits.max_virtual_time_ms = scripting_limits
+                .max_virtual_time_ms
+                .min(self.options.first_frame_virtual_time_ms);
+            scripting_limits.max_tasks = scripting_limits.max_tasks.min(2_000);
+        }
         let mut base_opts = RenderOptions {
             viewport: self.options.viewport,
             no_network: self.options.no_network,
             cookie_jar: Some(Arc::clone(&self.cookie_jar)),
             storage: Some(Arc::clone(&self.storage)),
             base_override: base_override.map(str::to_owned),
-            scripting_limits: ScriptingLimits::for_real_sites().clamped(),
+            scripting_limits,
             ..RenderOptions::default()
         };
 
-        let target_viewport = if self.options.full_page {
+        let target_viewport = if full_page {
             let mut probe_opts = base_opts.clone();
             probe_opts.scripting = ScriptingMode::Disabled;
             probe_opts.encode_png = false;
@@ -195,19 +216,25 @@ impl WebView {
         let display_url = base_override
             .map(str::to_owned)
             .unwrap_or_else(|| output.document_url.as_str().to_owned());
+        let content = output.layout.dimensions.margin_box();
+        let content_width = content.width.ceil().max(1.0) as u32;
+        let content_height = content.height.ceil().max(1.0) as u32;
         let frame = WebFrame {
             url: display_url,
             pixmap: output.pixmap,
             png: output.png,
             hit_regions: output.hit_regions,
             document: output.document,
+            content_height,
+            content_width,
+            full_page,
             stats: output.stats,
         };
         Ok((frame, output.location_actions))
     }
 
     fn render(&self, url: &str) -> Result<WebFrame, WebError> {
-        let (frame, _) = self.render_with(url, None, Vec::new(), None)?;
+        let (frame, _) = self.render_with(url, None, Vec::new(), None, self.options.full_page)?;
         Ok(frame)
     }
 
@@ -216,10 +243,35 @@ impl WebView {
         url: &str,
         form_post: Option<(String, Vec<u8>)>,
     ) -> Result<&WebFrame, WebError> {
-        let (frame, _) = self.render_with(url, None, Vec::new(), form_post)?;
+        let (frame, _) =
+            self.render_with(url, None, Vec::new(), form_post, self.options.full_page)?;
         self.history.truncate(self.index + 1);
         self.history.push(url.to_owned());
         self.index = self.history.len() - 1;
+        self.frame = Some(frame);
+        Ok(self.frame.as_ref().expect("frame just stored"))
+    }
+
+    /// Renders only the first viewport of `url` and records the full content height.
+    ///
+    /// This is the fast path a shell uses before it asks for the full-page raster: the user
+    /// sees the document without waiting for a potentially 8192-px surface. Call
+    /// [`Self::render_full_page`] afterwards when scrolling needs the rest.
+    pub fn load_viewport(&mut self, url: &str) -> Result<&WebFrame, WebError> {
+        let (frame, _) = self.render_with(url, None, Vec::new(), None, false)?;
+        self.history.truncate(self.index + 1);
+        self.history.push(url.to_owned());
+        self.index = self.history.len() - 1;
+        self.frame = Some(frame);
+        Ok(self.frame.as_ref().expect("frame just stored"))
+    }
+
+    /// Rasterizes the full document of the current frame, keeping its URL and history.
+    pub fn render_full_page(&mut self) -> Result<&WebFrame, WebError> {
+        let Some(url) = self.frame.as_ref().map(|frame| frame.url.clone()) else {
+            return Err(WebError::Load("no document to complete".to_owned()));
+        };
+        let (frame, _) = self.render_with(&url, None, Vec::new(), None, true)?;
         self.frame = Some(frame);
         Ok(self.frame.as_ref().expect("frame just stored"))
     }

@@ -23,6 +23,7 @@ impl State {
         tab.url_edit.replace_text(display_url(&target));
         tab.title = title_from_url(&target);
         tab.loading = true;
+        tab.page_complete = false;
         let id = tab.id;
         self.apply_host_zoom(&target);
         self.nav.request(id, &target);

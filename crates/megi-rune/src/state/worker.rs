@@ -29,6 +29,10 @@ pub(crate) struct FrameParts {
     pub links: Vec<LinkRegion>,
     pub controls: Vec<InteractiveRegion>,
     pub dom: Vec<DomNode>,
+    /// Full document height in CSS pixels.
+    pub content_height: u32,
+    /// Whether this frame is the full-page raster or only the first viewport.
+    pub full_page: bool,
 }
 
 impl FrameParts {
@@ -43,6 +47,8 @@ impl FrameParts {
             links: links_from_frame(frame),
             controls: controls_from_frame(web, frame),
             dom: dom_outline(frame),
+            content_height: frame.content_height,
+            full_page: frame.full_page,
         }
     }
 }
@@ -206,13 +212,17 @@ pub(crate) struct NavResult {
     pub download: Option<DownloadPayload>,
     /// DOM outline of the frame that just committed.
     pub dom: Vec<DomNode>,
+    /// Full document height in CSS pixels.
+    pub content_height: u32,
+    /// Whether this result is the full-page raster or only the first viewport.
+    pub full_page: bool,
     /// Observability data of the frame that just committed.
     pub devtools: Option<super::report::DevToolsReport>,
 }
 
 impl NavTarget {
     /// True when processing this target replaces the document the tab is waiting for.
-    fn supersedes(&self) -> bool {
+    pub(crate) fn supersedes(&self) -> bool {
         matches!(
             self,
             NavTarget::Url(_) | NavTarget::Back | NavTarget::Forward | NavTarget::Reload
@@ -220,98 +230,11 @@ impl NavTarget {
     }
 }
 
-/// Cloneable handle used by UI callbacks to enqueue async renders on the worker.
-#[derive(Clone)]
-pub struct NavSender {
-    pub(crate) tx: Arc<Mutex<Sender<NavRequest>>>,
-    pub(crate) generations: Arc<Mutex<HashMap<u64, u64>>>,
-}
-
-impl NavSender {
-    fn send(&self, tab_id: u64, target: NavTarget) {
-        let generation = {
-            let mut map = self.generations.lock().expect("generation mutex poisoned");
-            let counter = map.entry(tab_id).or_insert(0);
-            // Only a navigation supersedes what came before it; a click, a keystroke or
-            // a resize must not invalidate the document a navigation is about to deliver.
-            if target.supersedes() {
-                *counter += 1;
-            }
-            *counter
-        };
-        if let Ok(tx) = self.tx.lock() {
-            let _ = tx.send(NavRequest {
-                tab_id,
-                target,
-                generation,
-            });
-        }
-    }
-
-    /// Newest generation already enqueued for `tab_id`; results older than it are stale.
-    pub fn current(&self, tab_id: u64) -> u64 {
-        self.generations
-            .lock()
-            .expect("generation mutex poisoned")
-            .get(&tab_id)
-            .copied()
-            .unwrap_or(0)
-    }
-    pub fn request(&self, tab_id: u64, url: &str) {
-        self.send(tab_id, NavTarget::Url(url.to_owned()));
-    }
-    pub fn back(&self, tab_id: u64) {
-        self.send(tab_id, NavTarget::Back);
-    }
-    pub fn forward(&self, tab_id: u64) {
-        self.send(tab_id, NavTarget::Forward);
-    }
-    pub fn reload(&self, tab_id: u64) {
-        self.send(tab_id, NavTarget::Reload);
-    }
-    pub fn resize(&self, tab_id: u64, width: u32, height: u32) {
-        self.send(tab_id, NavTarget::Resize(width, height));
-    }
-    /// Asks the worker to search the committed document of `tab_id`.
-    /// Fetches `href` for the shell to save.
-    pub fn download(&self, tab_id: u64, href: String) {
-        self.send(tab_id, NavTarget::Download(href));
-    }
-
-    pub fn find(&self, tab_id: u64, query: &str) {
-        self.send(tab_id, NavTarget::Find(query.to_owned()));
-    }
-    pub fn click(&self, tab_id: u64, x: f32, y: f32) {
-        self.send(tab_id, NavTarget::Click { x, y });
-    }
-    pub fn type_text(&self, tab_id: u64, text: &str) {
-        self.send(tab_id, NavTarget::TypeText(text.to_owned()));
-    }
-    pub fn key_down(&self, tab_id: u64, key: &str, code: &str, mods: rune::Mods) {
-        self.send(
-            tab_id,
-            NavTarget::KeyDown {
-                key: key.to_owned(),
-                code: code.to_owned(),
-                ctrl: mods.ctrl,
-                shift: mods.shift,
-                alt: mods.alt,
-                meta: mods.cmd,
-            },
-        );
-    }
-    pub fn close(&self, tab_id: u64) {
-        if let Ok(tx) = self.tx.lock() {
-            let _ = tx.send(NavRequest {
-                tab_id,
-                target: NavTarget::Close,
-                generation: 0,
-            });
-        }
-    }
-}
-
-pub(crate) fn spawn_worker(results: Sender<NavResult>, requests: Receiver<NavRequest>) {
+pub(crate) fn spawn_worker(
+    results: Sender<NavResult>,
+    requests: Receiver<NavRequest>,
+    latest: Arc<Mutex<HashMap<u64, u64>>>,
+) {
     thread::Builder::new()
         .name("megi-render".to_owned())
         // The engine's layout/JS recursion needs more than the 2 MiB default
@@ -351,17 +274,23 @@ pub(crate) fn spawn_worker(results: Sender<NavResult>, requests: Receiver<NavReq
                     find_matches: Vec::new(),
                     download: None,
                     dom: Vec::new(),
+                    content_height: 0,
+                    full_page: false,
                     devtools: None,
                 };
-                let (changed, reset_scroll, error): (bool, bool, Option<String>) = match &req.target
-                {
-                    NavTarget::Url(url) => match web.load(url) {
-                        Ok(_) => (true, true, None),
-                        Err(e) => (false, false, Some(format!("{e}"))),
+                let (changed, reset_scroll, error, needs_full_page): (
+                    bool,
+                    bool,
+                    Option<String>,
+                    bool,
+                ) = match &req.target {
+                    NavTarget::Url(url) => match web.load_viewport(url) {
+                        Ok(_) => (true, true, None, true),
+                        Err(e) => (false, false, Some(format!("{e}")), false),
                     },
-                    NavTarget::Back => (web.back().is_some(), true, None),
-                    NavTarget::Forward => (web.forward().is_some(), true, None),
-                    NavTarget::Reload => (web.reload().is_some(), false, None),
+                    NavTarget::Back => (web.back().is_some(), true, None, false),
+                    NavTarget::Forward => (web.forward().is_some(), true, None, false),
+                    NavTarget::Reload => (web.reload().is_some(), false, None, false),
                     NavTarget::Resize(w, h) => {
                         web.enqueue_event(WebEvent::Resize {
                             width: *w,
@@ -370,27 +299,27 @@ pub(crate) fn spawn_worker(results: Sender<NavResult>, requests: Receiver<NavReq
                         if web.has_focused_input() {
                             // Re-rendering would drop the caret and the text typed into
                             // the page; the resize is applied by the next render instead.
-                            (false, false, None)
+                            (false, false, None, false)
                         } else {
-                            (web.reload().is_some(), false, None)
+                            (web.reload().is_some(), false, None, false)
                         }
                     }
                     NavTarget::Click { x, y } => match web.click_at(*x, *y) {
-                        Ok(ClickOutcome::NavigateLink(url)) => match web.load(&url) {
-                            Ok(_) => (true, true, None),
-                            Err(e) => (false, false, Some(format!("{e}"))),
+                        Ok(ClickOutcome::NavigateLink(url)) => match web.load_viewport(&url) {
+                            Ok(_) => (true, true, None, true),
+                            Err(e) => (false, false, Some(format!("{e}")), false),
                         },
-                        Ok(ClickOutcome::Navigated(_)) => (true, true, None),
+                        Ok(ClickOutcome::Navigated(_)) => (true, true, None, true),
                         Ok(ClickOutcome::Updated | ClickOutcome::FocusedInput) => {
-                            (true, false, None)
+                            (true, false, None, false)
                         }
-                        Ok(ClickOutcome::None) => (false, false, None),
-                        Err(e) => (false, false, Some(format!("{e}"))),
+                        Ok(ClickOutcome::None) => (false, false, None, false),
+                        Err(e) => (false, false, Some(format!("{e}")), false),
                     },
                     NavTarget::TypeText(text) => match web.type_text(text) {
-                        Ok(true) => (true, false, None),
-                        Ok(false) => (false, false, None),
-                        Err(e) => (false, false, Some(format!("{e}"))),
+                        Ok(true) => (true, false, None, false),
+                        Ok(false) => (false, false, None, false),
+                        Err(e) => (false, false, Some(format!("{e}")), false),
                     },
                     NavTarget::KeyDown {
                         key,
@@ -400,10 +329,10 @@ pub(crate) fn spawn_worker(results: Sender<NavResult>, requests: Receiver<NavReq
                         alt,
                         meta,
                     } => match web.key_down(key, code, *ctrl, *shift, *alt, *meta) {
-                        Ok(KeyOutcome::Navigated(_)) => (true, true, None),
-                        Ok(KeyOutcome::Updated) => (true, false, None),
-                        Ok(KeyOutcome::Ignored) => (false, false, None),
-                        Err(e) => (false, false, Some(format!("{e}"))),
+                        Ok(KeyOutcome::Navigated(_)) => (true, true, None, false),
+                        Ok(KeyOutcome::Updated) => (true, false, None, false),
+                        Ok(KeyOutcome::Ignored) => (false, false, None, false),
+                        Err(e) => (false, false, Some(format!("{e}")), false),
                     },
                     NavTarget::Find(query) => {
                         result.find_matches = web
@@ -411,7 +340,7 @@ pub(crate) fn spawn_worker(results: Sender<NavResult>, requests: Receiver<NavReq
                             .into_iter()
                             .map(|hit| [hit.rect.x, hit.rect.y, hit.rect.width, hit.rect.height])
                             .collect();
-                        (false, false, None)
+                        (false, false, None, false)
                     }
                     NavTarget::Download(href) => {
                         result.download = Some(match web.download(href) {
@@ -421,9 +350,9 @@ pub(crate) fn spawn_worker(results: Sender<NavResult>, requests: Receiver<NavReq
                             },
                             Err(reason) => DownloadPayload::Failed { reason },
                         });
-                        (false, false, None)
+                        (false, false, None, false)
                     }
-                    NavTarget::Close => (false, false, None),
+                    NavTarget::Close => (false, false, None, false),
                 };
                 result.reset_scroll = reset_scroll;
                 result.web_input_focused = web.has_focused_input();
@@ -437,6 +366,8 @@ pub(crate) fn spawn_worker(results: Sender<NavResult>, requests: Receiver<NavReq
                     result.links = parts.links;
                     result.controls = parts.controls;
                     result.dom = parts.dom;
+                    result.content_height = parts.content_height;
+                    result.full_page = parts.full_page;
                     result.favicon = web.favicon().map(|icon| {
                         let rgba = icon
                             .pixels
@@ -445,13 +376,75 @@ pub(crate) fn spawn_worker(results: Sender<NavResult>, requests: Receiver<NavReq
                         (rgba, icon.color)
                     });
                     result.devtools = web.stats().map(super::report::DevToolsReport::from_stats);
-                } else if let Some(e) = error {
-                    result.error = Some(e);
+                } else if let Some(ref e) = error {
+                    result.error = Some(e.clone());
                 }
                 result.can_back = web.can_back();
                 result.can_forward = web.can_forward();
                 if results.send(result).is_err() {
                     break;
+                }
+                if needs_full_page && error.is_none() {
+                    let current = latest
+                        .lock()
+                        .expect("latest mutex poisoned")
+                        .get(&req.tab_id)
+                        .copied()
+                        .unwrap_or(0)
+                        == req.generation;
+                    if current && web.render_full_page().is_ok() {
+                        let still_current = latest
+                            .lock()
+                            .expect("latest mutex poisoned")
+                            .get(&req.tab_id)
+                            .copied()
+                            .unwrap_or(0)
+                            == req.generation;
+                        if still_current {
+                            let mut full = NavResult {
+                                tab_id: req.tab_id,
+                                generation: req.generation,
+                                url: None,
+                                title: None,
+                                can_back: web.can_back(),
+                                can_forward: web.can_forward(),
+                                rgba: None,
+                                width: PAGE_W,
+                                height: PAGE_H,
+                                links: Vec::new(),
+                                controls: Vec::new(),
+                                web_input_focused: web.has_focused_input(),
+                                reset_scroll: false,
+                                error: None,
+                                favicon: None,
+                                find_matches: Vec::new(),
+                                download: None,
+                                dom: Vec::new(),
+                                content_height: 0,
+                                full_page: true,
+                                devtools: None,
+                            };
+                            if let Some(parts) =
+                                web.with_frame(|frame| FrameParts::read(web, frame))
+                            {
+                                full.url = Some(parts.url);
+                                full.title = parts.title;
+                                full.width = parts.width;
+                                full.height = parts.height;
+                                full.rgba = Some(parts.rgba);
+                                full.links = parts.links;
+                                full.controls = parts.controls;
+                                full.dom = parts.dom;
+                                full.content_height = parts.content_height;
+                                full.full_page = true;
+                                full.devtools =
+                                    web.stats().map(super::report::DevToolsReport::from_stats);
+                            }
+                            if results.send(full).is_err() {
+                                break;
+                            }
+                        }
+                    }
                 }
             }
         })

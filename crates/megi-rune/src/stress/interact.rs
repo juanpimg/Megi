@@ -25,7 +25,7 @@ fn wait_for_worker(
 fn settle(rt: &mut rune::Runtime<crate::state::State>) {
     for _ in 0..3 {
         rt.frame(0.3);
-        wait_for_worker(rt, |s| !s.tab().loading);
+        wait_for_worker(rt, |s| !s.tab().loading && s.tab().page_complete);
     }
 }
 
@@ -306,6 +306,13 @@ fn arrows_belong_to_the_focused_web_input_not_the_page() {
 
     rt.key(KeyEvent::from(Key::PageDown));
     rt.frame(3.0 / 60.0);
+    eprintln!(
+        "after pgdn scroll={} max={} complete={} focus={}",
+        rt.state.tab().scroll_y,
+        rt.state.tab().max_scroll_y(),
+        rt.state.tab().page_complete,
+        rt.state.tab().web_input_focused
+    );
     assert!(
         rt.state.tab().scroll_y > 0.0,
         "page keys still scroll the page"
@@ -424,4 +431,46 @@ fn a_js_click_that_assigns_location_navigates() {
         "the onclick redirect must navigate, got {:?}",
         rt.state.tab().loaded_url
     );
+}
+
+#[test]
+fn a_tall_page_unlocks_scroll_only_when_complete() {
+    let mut rt = rt((1280.0, 800.0));
+    rt.update(|s, _| {
+        s.tab_mut().page_complete = false;
+        s.tab_mut().content_h = 8_000;
+    });
+    rt.frame(1.0 / 60.0);
+    assert_eq!(rt.state.tab().max_scroll_y(), 0.0);
+    assert!(rt.find("page-preparing").is_some());
+
+    rt.update(|s, _| s.tab_mut().page_complete = true);
+    rt.frame(1.0 / 60.0);
+    assert!(rt.state.tab().max_scroll_y() > 0.0);
+    assert!(rt.find("page-preparing").is_none());
+}
+
+#[test]
+fn a_worker_navigation_eventually_marks_the_page_complete() {
+    let mut rt = rt((1280.0, 800.0));
+    let url = "data:text/html,<body style='margin:0'><div style='height:8000px'>long</div></body>";
+    rt.state.navigate(url);
+    let mut ok = false;
+    for _ in 0..400 {
+        rt.frame(1.0 / 60.0);
+        if rt.state.tab().page_complete && rt.state.tab().content_h >= 8_000 {
+            ok = true;
+            break;
+        }
+        thread::sleep(Duration::from_millis(10));
+    }
+    assert!(
+        ok,
+        "the worker completed the tall page: url={:?} complete={} h={} err={:?}",
+        rt.state.tab().loaded_url,
+        rt.state.tab().page_complete,
+        rt.state.tab().content_h,
+        rt.state.tab().nav_error
+    );
+    assert!(rt.state.tab().content_h >= 8_000);
 }

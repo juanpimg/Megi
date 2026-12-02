@@ -353,7 +353,8 @@ impl WebView {
         } else {
             Some(base_url)
         };
-        let (frame, location_actions) = self.render_with(&data_url, base_override, events, None)?;
+        let (frame, location_actions) =
+            self.render_with(&data_url, base_override, events, None, false)?;
         let mut frame = frame;
         frame.url = base_url.to_owned();
         self.frame = Some(frame);
