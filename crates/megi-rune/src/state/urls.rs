@@ -32,6 +32,54 @@ pub fn url_security(url: &str) -> UrlSecurity {
     }
 }
 
+/// High-level network error category for the banner and retry loop.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NetworkErrorKind {
+    Offline,
+    InvalidCertificate,
+    Timeout,
+    Other,
+}
+
+/// Categorizes a renderer/loader error message without fragile exact matching.
+#[must_use]
+pub fn classify_network_error(message: &str) -> NetworkErrorKind {
+    let lower = message.to_ascii_lowercase();
+    if lower.contains("cert")
+        || lower.contains("tls")
+        || lower.contains("ssl")
+        || lower.contains("handshake")
+    {
+        NetworkErrorKind::InvalidCertificate
+    } else if lower.contains("timed out") || lower.contains("timeout") {
+        NetworkErrorKind::Timeout
+    } else if lower.contains("offline")
+        || lower.contains("dns")
+        || lower.contains("unreachable")
+        || lower.contains("refused")
+        || lower.contains("name or service")
+        || lower.contains("network is down")
+        || lower.contains("connection")
+        || lower.contains("resolve")
+    {
+        NetworkErrorKind::Offline
+    } else {
+        NetworkErrorKind::Other
+    }
+}
+
+/// Returns `(title, detail)` copy tailored for `kind`.
+#[must_use]
+pub fn error_banner_copy(kind: NetworkErrorKind, raw: &str) -> (&'static str, String) {
+    let title = match kind {
+        NetworkErrorKind::Offline => "Sin conexión a Internet",
+        NetworkErrorKind::InvalidCertificate => "Certificado no válido",
+        NetworkErrorKind::Timeout => "Tiempo de espera agotado",
+        NetworkErrorKind::Other => "Error al cargar",
+    };
+    (title, raw.to_owned())
+}
+
 /// Schemes a browser navigates to (or hands to the operating system) instead of
 /// searching for. Chromium calls this the "known scheme" test in its URL fixer;
 /// the list is deliberately closed so that a typo such as `htp://x` searches.
@@ -221,7 +269,10 @@ pub fn title_from_url(url: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{normalize_url_with, resolve_href};
+    use super::{
+        NetworkErrorKind, classify_network_error, error_banner_copy, normalize_url_with,
+        resolve_href,
+    };
 
     const ENGINE: &str = "https://duckduckgo.com/?q=";
 
@@ -340,5 +391,31 @@ mod tests {
             resolve_href(BASE, "https://absolute.test/z"),
             "https://absolute.test/z"
         );
+    }
+
+    #[test]
+    fn classifies_offline_certificate_timeout_and_other_errors() {
+        assert_eq!(
+            classify_network_error("DNS lookup failed: offline"),
+            NetworkErrorKind::Offline
+        );
+        assert_eq!(
+            classify_network_error("TLS handshake error: invalid certificate"),
+            NetworkErrorKind::InvalidCertificate
+        );
+        assert_eq!(
+            classify_network_error("request timed out after 10s"),
+            NetworkErrorKind::Timeout
+        );
+        assert_eq!(
+            classify_network_error("HTTP 500 internal error"),
+            NetworkErrorKind::Other
+        );
+        let (title, body) = error_banner_copy(
+            NetworkErrorKind::InvalidCertificate,
+            "bad cert on example.com",
+        );
+        assert!(title.contains("Certificado"));
+        assert!(body.contains("bad cert"));
     }
 }

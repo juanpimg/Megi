@@ -40,6 +40,7 @@ pub struct Tab {
     pub can_back: bool,
     pub can_forward: bool,
     pub generation: u64,
+    pub retry_attempts: u8,
 }
 
 impl Tab {
@@ -127,6 +128,7 @@ pub(crate) fn initial_tab(id: u64) -> Tab {
         can_back: false,
         can_forward: false,
         generation: 0,
+        retry_attempts: 0,
     };
     tab.refresh_slice();
     tab

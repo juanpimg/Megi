@@ -1,3 +1,5 @@
+
+
 use megi_webview::CursorKind;
 use rune::tok::type_;
 use rune::{Color, El, col, el, row, text, text_input};
@@ -5,24 +7,17 @@ use rune::{Color, El, col, el, row, text, text_input};
 use super::{
     devtools_panel, downloads_panel, help_panel, settings_panel, tokens::*, truncate_chars,
 };
-use crate::state::State;
+use crate::state::{NetworkErrorKind, State, classify_network_error, error_banner_copy};
 
 fn error_banner(message: &str) -> El {
-    let lower = message.to_lowercase();
-    let is_network = lower.contains("network")
-        || lower.contains("connection")
-        || lower.contains("timeout")
-        || lower.contains("dns")
-        || lower.contains("offline")
-        || lower.contains("refused")
-        || lower.contains("unreachable")
-        || lower.contains("resolve");
-    let icon_glyph = if is_network { "⚡" } else { "⚠" };
-    let display_msg = if is_network {
-        format!("Sin conexión: {}", truncate_chars(message, 80))
-    } else {
-        truncate_chars(message, 120)
+    let kind = classify_network_error(message);
+    let icon_glyph = match kind {
+        NetworkErrorKind::Offline | NetworkErrorKind::Timeout => "⚡",
+        NetworkErrorKind::InvalidCertificate => "🔒",
+        NetworkErrorKind::Other => "⚠",
     };
+    let (title, detail) = error_banner_copy(kind, message);
+    let display_msg = format!("{title}: {}", truncate_chars(&detail, 90));
     row()
         .key("error-banner")
         .role("alert")
@@ -86,6 +81,12 @@ pub(super) fn content_pane(s: &State) -> El {
         .w_full()
         .grow(1.0)
         .radius(8.0)
+        .border(1.0, border())
+        .shadow(
+            SHADOW_SM_BLUR,
+            SHADOW_SM_SPREAD,
+            rune::oklcha(0.0, 0.0, 0.0, 0.20),
+        )
         .pixels_fit(&tab.page, rune::SurfaceFit::Fit)
         .cursor(cursor)
         .min_h(0.0)
@@ -111,7 +112,7 @@ pub(super) fn content_pane(s: &State) -> El {
                 if btn == rune::PointerButton::Secondary || st.has_any_menu_open() {
                     return;
                 }
-                // `on_any_press` is a window-wide observer: presses on the chrome reach
+                                // `on_any_press` is a window-wide observer: presses on the chrome reach
                 // this handler with page-local coordinates outside the page. Ignore them
                 // so clicking the URL bar keeps its focus (#ui-functional).
                 let (w, h) = (st.tab().page_w as f32, st.tab().page_h as f32);
@@ -125,7 +126,7 @@ pub(super) fn content_pane(s: &State) -> El {
             },
         );
 
-    // History panel (plan 2.4): grouped by date bucket + search + range clearing.
+        // History panel (plan 2.4): grouped by date bucket + search + range clearing.
     if s.history_open {
         let search_input = text_input(&s.history_edit, type_::BODY)
             .key("history-input")
@@ -137,36 +138,48 @@ pub(super) fn content_pane(s: &State) -> El {
         page = page.child(super::history_panel::panel(s, search_input));
     }
 
-    // Bookmarks panel (plan 2.5): folders, ordering, and HTML import/export.
+        // Bookmarks panel (plan 2.5): folders, ordering, and HTML import/export.
     if s.bookmarks_open {
         page = page.child(super::bookmarks_panel::panel(s));
     }
 
+    
     if s.downloads_open {
         page = page.child(downloads_panel::panel(s));
     }
 
+    
     if s.settings_open {
         page = page.child(settings_panel::panel(s));
     }
 
+    
     if s.devtools_open {
         page = page.child(devtools_panel::panel(s));
     }
 
+    
     if s.help_open {
         page = page.child(help_panel::panel(s));
     }
 
+    
     if s.tab().loading && s.settings.show_loading_bar {
+        let opacity = if crate::state::prefs::reduced_motion() {
+            1.0
+        } else {
+            let phase = s.loading_phase as f32;
+            0.35 + 0.65 * (0.5 + 0.5 * (phase * std::f32::consts::TAU).sin())
+        };
         page = page.child(
             el().key("loading-bar")
                 .pin(Some(0.0), Some(0.0), Some(0.0), None)
                 .h(LOADING_BAR_H)
-                .fill(accent()),
+                .fill(accent().alpha(opacity)),
         );
     }
 
+    
     if s.tab().loading {
         page = page.child(
             el().key("loading-placeholder")
@@ -177,6 +190,7 @@ pub(super) fn content_pane(s: &State) -> El {
         );
     }
 
+    
     if s.find_bar_open && !s.find_matches.is_empty() {
         for (index, hit) in s.find_matches.iter().enumerate() {
             let Some(rect) = s.css_rect(*hit) else {
@@ -196,6 +210,44 @@ pub(super) fn content_pane(s: &State) -> El {
         }
     }
 
+    if !s.tab().loading && s.tab().nav_error.is_none() && s.tab().loaded_url == "about:blank" {
+        let mut quick = row().gap(8.0).items_center();
+        for (idx, (label, url)) in [
+            ("Rust", "https://www.rust-lang.org"),
+            ("Wikipedia", "https://es.wikipedia.org"),
+            ("DuckDuckGo", "https://duckduckgo.com"),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            quick = quick.child(
+                el().key(format!("blank-quick-{idx}"))
+                    .role("button")
+                    .label(format!("Abrir {label}"))
+                    .focusable(true)
+                    .press_on_return()
+                    .radius(8.0)
+                    .px(12.0)
+                    .py(6.0)
+                    .fill(panel())
+                    .border(1.0, border())
+                    .hover_fill(hover())
+                    .on_press(move |st: &mut State| st.navigate(url))
+                    .child(text(label).font(type_::LABEL).color(Color::WHITE)),
+            );
+        }
+        page = page.child(
+            col()
+                .key("blank-placeholder")
+                .pin(Some(48.0), None, None, None)
+                .w_full()
+                .items_center()
+                .gap(12.0)
+                .child(text("Nueva pestaña").font(type_::LABEL).color(muted()))
+                .child(quick),
+        );
+    }
+
     let mut stage = row()
         .key("page-stage")
         .w_full()
@@ -203,6 +255,7 @@ pub(super) fn content_pane(s: &State) -> El {
         .min_h(0.0)
         .child(page);
     if let Some((thumb_y, thumb_h)) = s.scrollbar_metrics() {
+        
         stage = stage.child(
             col()
                 .key("scrollbar")
@@ -230,6 +283,7 @@ pub(super) fn content_pane(s: &State) -> El {
         .padding(8.0)
         .gap(6.0);
 
+    
     if s.find_bar_open {
         pane = pane.child(
             row()

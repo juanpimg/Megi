@@ -1,3 +1,5 @@
+
+
 mod bookmark_actions;
 mod bookmarks;
 mod devtools;
@@ -16,6 +18,7 @@ mod report;
 mod scroll;
 mod settings;
 mod settings_actions;
+mod source_view;
 mod tab_drag;
 mod tabs;
 mod toast;
@@ -41,13 +44,17 @@ pub use input::{on_key, on_shortcut};
 pub use settings::{Settings, Theme};
 pub use tab_drag::TabDrag;
 pub use tabs::{CONTEXT_MENU_H, CONTEXT_MENU_W, MAX_TABS, MENU_4_H, Tab};
-pub use urls::{UrlSecurity, resolve_href, url_security};
+pub use urls::{
+    NetworkErrorKind, UrlSecurity, classify_network_error, error_banner_copy, resolve_href,
+    url_security,
+};
+pub use viewport::clamp_viewport;
 pub use worker::{LinkRegion, NavSender, PAGE_H, PAGE_W};
 
 pub struct State {
     pub tabs: Vec<Tab>,
     pub active_tab: usize,
-
+    
     pub tab_drag: Option<TabDrag>,
     next_tab_id: u64,
     pub nav: NavSender,
@@ -55,7 +62,7 @@ pub struct State {
     pub viewport_w: f32,
     viewport_h: f32,
     pub page_rect: [f32; 4],
-
+    
     page_container: [f32; 4],
     pub hover_link: bool,
     pub hover_cursor: CursorKind,
@@ -69,66 +76,68 @@ pub struct State {
     pub last_closed_url: Option<String>,
     pub last_copied_url: Option<String>,
     pub toast: Option<(String, f64)>,
-
+    
     pub page_announcement: Option<(String, u64)>,
-
+    
     #[cfg(test)]
     pub focus_probe: Option<String>,
-
+    
     pub url_edit_focused: bool,
-
+    
     pub find_bar_open: bool,
-
+    
     pub find_query: String,
-
+    
     pub find_edit: rune::TextEdit,
-
+    
     pub bookmarks: bookmarks::Bookmarks,
-
+    
     pub history: history::History,
-
+    
     pub(crate) history_path: std::path::PathBuf,
-
+    
     pub history_open: bool,
-
+    
     pub history_query: String,
-
+    
     pub history_edit: rune::TextEdit,
-
+    
     pub(crate) bookmarks_path: std::path::PathBuf,
-
+    
     pub bookmarks_open: bool,
-
+    
     pub downloads: Downloads,
     pub(crate) downloads_path: std::path::PathBuf,
-
+    
     pub(crate) downloads_dir: std::path::PathBuf,
-
+    
     pub downloads_open: bool,
-
+    
     pub downloads_error: Option<String>,
-
+    
     pub settings: Settings,
     pub(crate) settings_path: std::path::PathBuf,
-
+    
     pub settings_open: bool,
-
+    
     pub help_open: bool,
-
+    
     pub fullscreen: bool,
-
+    
     pub devtools: Option<report::DevToolsReport>,
-
+    
     pub devtools_open: bool,
-
+    
     pub devtools_tab: DevToolsTab,
-    /// Hits of the current query as `(x, y, width, height)` in CSS pixels.
+        /// Hits of the current query as `(x, y, width, height)` in CSS pixels.
     pub find_matches: Vec<[f32; 4]>,
-
+    
     pub find_active: usize,
-
+    
     pub zoom: f32,
-
+    
+    pub loading_phase: f64,
+    
     pub motion: rune::Spring,
 }
 
@@ -195,6 +204,7 @@ impl Default for State {
             find_matches: Vec::new(),
             find_active: 0,
             zoom: 1.0,
+            loading_phase: 0.0,
             motion: prefs::motion(),
         };
         state.downloads_path = Downloads::default_path();
@@ -208,23 +218,24 @@ impl Default for State {
 }
 
 impl State {
+    
     pub fn tab(&self) -> &Tab {
         self.tab_at(self.active_tab).expect("the active tab exists")
     }
-
+    
     pub fn tab_mut(&mut self) -> &mut Tab {
         let i = self.active_tab;
         &mut self.tabs[i]
     }
-
+    
     pub fn tab_count(&self) -> usize {
         self.tabs.len()
     }
-
+    
     pub fn tab_at(&self, index: usize) -> Option<&Tab> {
         self.tabs.get(index)
     }
-
+    
     pub fn tab_strip(&self) -> impl Iterator<Item = (bool, &Tab)> {
         let active = self.active_tab;
         self.tabs
@@ -234,42 +245,6 @@ impl State {
     }
     pub fn can_add_tab(&self) -> bool {
         self.tab_count() < MAX_TABS
-    }
-
-    pub fn toggle_fullscreen(&mut self) {
-        self.fullscreen = !self.fullscreen;
-        let msg = if self.fullscreen {
-            "Pantalla completa (F11 para salir)"
-        } else {
-            "Saliste de pantalla completa"
-        };
-        self.show_toast(msg, 0.0, 2.0);
-    }
-
-    #[must_use]
-    pub const fn is_fullscreen(&self) -> bool {
-        self.fullscreen
-    }
-    /// Opens an HTML-escaped view of the current page metadata/URL in a new tab (`Ctrl+U`).
-    pub fn view_page_source(&mut self) {
-        let url = self.tab().loaded_url.clone();
-        let title = self.tab().title.clone();
-        let esc = |s: &str| {
-            s.replace('&', "&amp;")
-                .replace('<', "&lt;")
-                .replace('>', "&gt;")
-        };
-        let html = format!(
-            "<!doctype html><html><head><meta charset='utf-8'><title>Código: {}</title>\
-             <style>body{{background:#141417;color:#e6e6eb;font-family:monospace;padding:16px}}\
-             pre{{white-space:pre-wrap;word-break:break-word}}</style></head>\
-             <body><h3>Código fuente — {}</h3><pre>URL: {}\nTítulo: {}\n</pre></body></html>",
-            esc(&title),
-            esc(&url),
-            esc(&url),
-            esc(&title)
-        );
-        self.new_tab_with_url(&format!("data:text/html;charset=utf-8,{html}"));
     }
     pub fn toggle_app_menu_right(&mut self) {
         if self.app_menu.is_some() {
@@ -327,22 +302,27 @@ impl State {
         self.find_active = 0;
     }
 
+    
     #[cfg(test)]
     pub fn viewport_request_pending(&self) -> bool {
         self.desired_viewport.is_some()
     }
 
+    
     pub fn on_page_layout(&mut self, rect: [f32; 4]) {
         self.page_rect = rect;
         if rect[2] < 160.0 || rect[3] < 120.0 {
             return;
         }
         self.page_container = rect;
-        // Zoom shrinks the CSS viewport: the frame is then painted into the same
+                // Zoom shrinks the CSS viewport: the frame is then painted into the same
         // container with `fit`, so every glyph grows by exactly the zoom factor.
         let zoom = self.zoom.clamp(0.25, 4.0);
-        let target_w = ((rect[2] / zoom).round() as u32).clamp(320, 2560);
-        let target_h = ((rect[3] / zoom).round() as u32).clamp(200, 1600);
+        let raw_w = (rect[2] / zoom).round().max(1.0) as u32;
+        let raw_h = (rect[3] / zoom).round().max(1.0) as u32;
+        let (clamped_w, clamped_h) = clamp_viewport(raw_w, raw_h);
+        let target_w = clamped_w.clamp(320, 2560);
+        let target_h = clamped_h.clamp(200, 1600);
         let tab = self.tab_mut();
         if tab.viewport_h.abs_diff(target_h) >= 4 {
             tab.viewport_h = target_h;
@@ -362,6 +342,7 @@ impl State {
             return false;
         };
         if self.tab().loading || self.tab().web_input_focused {
+            
             return false;
         }
         match self.pending_resize {
@@ -390,6 +371,7 @@ impl State {
         self.clear_hover();
         let tab = self.tab_mut();
         tab.nav_error = None;
+        tab.retry_attempts = 0;
         tab.loaded_url = target.clone();
         tab.url_edit.replace_text(display_url(&target));
         tab.title = title_from_url(&target);
@@ -420,7 +402,7 @@ impl State {
     }
 
     pub fn reload(&mut self) {
-        // A failed load leaves the engine without that document, so `reload` would
+                // A failed load leaves the engine without that document, so `reload` would
         // return the previous page; re-request the URL that actually failed.
         if self.tab().nav_error.is_some() {
             let target = self.tab().loaded_url.clone();
@@ -450,6 +432,7 @@ impl State {
         tab.nav_error = None;
     }
 
+    
     pub fn navigate_blocking(&mut self, url: &str) {
         let mut opts = WebViewOptions::new(PAGE_W, PAGE_H).expect("valid viewport dimensions");
         opts.full_page = true;
@@ -474,6 +457,13 @@ pub fn poll(s: &mut State, clock: f64, _tx: &mut Tx) -> bool {
     changed |= s.sync_history_query();
     changed |= s.pump_debounced_resize(clock);
     changed |= s.expire_toast(clock);
+    
+    if s.tab().loading {
+        s.loading_phase = (s.loading_phase + 0.03).fract();
+        changed = true;
+    } else {
+        s.loading_phase = 0.0;
+    }
     changed
 }
 

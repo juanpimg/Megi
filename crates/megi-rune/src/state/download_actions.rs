@@ -104,7 +104,8 @@ impl State {
         let Some(path) = self.downloads.entries().get(index).map(|e| e.path.clone()) else {
             return;
         };
-        launch_xdg_open(self, Path::new(&path), "archivo");
+        let (msg, secs) = launch_xdg_open(Path::new(&path), "archivo");
+        self.show_toast(&msg, 0.0, secs);
     }
 
     pub fn reveal_download_folder(&mut self, index: usize) {
@@ -116,7 +117,8 @@ impl State {
         else {
             return;
         };
-        launch_xdg_open(self, &parent, "carpeta");
+        let (msg, secs) = launch_xdg_open(&parent, "carpeta");
+        self.show_toast(&msg, 0.0, secs);
     }
 
     pub fn cancel_download(&mut self, id: u64) {
@@ -131,18 +133,13 @@ impl State {
     }
 }
 
-fn launch_xdg_open(state: &mut State, target: &Path, kind: &str) {
+fn launch_xdg_open(target: &Path, kind: &str) -> (String, f64) {
     if !target.exists() {
-        state.show_toast(
-            &format!("No existe el {kind}: {}", target.display()),
-            0.0,
-            2.5,
-        );
-        return;
+        return (format!("No existe el {kind}: {}", target.display()), 2.5);
     }
     match std::process::Command::new("xdg-open").arg(target).spawn() {
-        Ok(_) => state.show_toast(&format!("Abriendo {kind}"), 0.0, 1.5),
-        Err(err) => state.show_toast(&format!("No se pudo abrir: {err}"), 0.0, 2.5),
+        Ok(_) => (format!("Abriendo {kind}"), 1.5),
+        Err(err) => (format!("No se pudo abrir: {err}"), 2.5),
     }
 }
 

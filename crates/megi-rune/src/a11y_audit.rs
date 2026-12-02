@@ -109,5 +109,9 @@ mod tests {
         let mut devtools = State::default();
         devtools.toggle_devtools();
         assert_named(&tree_of(devtools), "el panel de devtools");
+
+        let mut help = State::default();
+        help.toggle_help_panel();
+        assert_named(&tree_of(help), "la ayuda de atajos");
     }
 }
