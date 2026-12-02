@@ -488,6 +488,22 @@ if (typeof PerformanceObserver !== 'function') {
     static supportedEntryTypes = ['measure','mark','navigation','resource','paint','longtask'];
   };
 }
+if (typeof window !== 'undefined' && !window.visualViewport) {
+  window.visualViewport = {
+    width: (window.innerWidth || 0),
+    height: (window.innerHeight || 0),
+    scale: 1,
+    offsetLeft: 0,
+    offsetTop: 0,
+    pageLeft: 0,
+    pageTop: 0,
+    onresize: null,
+    onscroll: null,
+    addEventListener: function () {},
+    removeEventListener: function () {},
+    dispatchEvent: function () { return true; },
+  };
+}
 if (typeof ResizeObserver !== 'function') {
   globalThis.ResizeObserver = class ResizeObserver {
     constructor(callback) { this._callback = callback; }
