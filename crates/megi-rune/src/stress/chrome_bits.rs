@@ -112,3 +112,40 @@ fn settings_groups_every_section_and_opens_the_shortcut_reference() {
     assert!(!rt.state.settings_open, "and closes the settings card");
     assert!(rt.find("help-panel").is_some(), "the reference is drawn");
 }
+
+#[test]
+fn a_loading_tab_shows_a_spinner_instead_of_a_favicon() {
+    let mut rt = super::rt((1280.0, 800.0));
+    let id = rt.state.tab().id;
+    rt.update(|s, _| s.tab_mut().loading = true);
+    rt.frame(1.0 / 60.0);
+    assert!(
+        rt.find(&format!("tab-spinner-{id}")).is_some(),
+        "the loading tab carries its own spinner"
+    );
+
+    rt.update(|s, _| s.tab_mut().loading = false);
+    rt.frame(1.0 / 60.0);
+    assert!(
+        rt.find(&format!("tab-spinner-{id}")).is_none(),
+        "the spinner leaves when the page settles"
+    );
+}
+
+#[test]
+fn a_new_tab_opens_the_quick_links_page() {
+    let mut rt = super::rt((1280.0, 800.0));
+    rt.update(|s, _| s.new_tab());
+    rt.frame(1.0 / 60.0);
+
+    assert_eq!(rt.state.tab().title, "Nueva pestaña");
+    assert_eq!(rt.state.tab().url_edit.text, "nueva pestaña");
+    assert!(
+        rt.state
+            .tab()
+            .links
+            .iter()
+            .any(|link| link.href.contains("wikipedia.org")),
+        "the quick links are real link regions"
+    );
+}

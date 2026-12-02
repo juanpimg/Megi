@@ -14,8 +14,9 @@ cargo run -p megi-rune -- --scene inline-page
 ```
 
 La primera pestaña abre la página de inicio local (una página de ejemplo renderizada por el
-motor, sin red). A partir de ahí se navega con la barra de direcciones: si el texto tiene un
-esquema conocido o parece un host, navega; si no, busca con el motor configurado.
+motor, sin red). `Ctrl+T` abre una pestaña nueva con enlaces rápidos. A partir de ahí se navega
+con la barra de direcciones: si el texto tiene un esquema conocido o parece un host, navega; si
+no, busca con el motor configurado.
 
 ## Distribución de la ventana
 
