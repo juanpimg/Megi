@@ -195,6 +195,7 @@ pub mod a11y_backend;
 mod a11y_backend_orphan_tests;
 #[cfg(test)]
 mod a11y_live_tests;
+pub mod audio;
 pub mod chrome;
 pub mod cli;
 pub mod convert;
