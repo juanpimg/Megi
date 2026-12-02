@@ -124,6 +124,18 @@ impl JsRuntime {
         with_context_host(&mut self.context, |host| host.take_console()).unwrap_or_default()
     }
 
+    /// Drains the `<script>` elements that scripts inserted and the host still has to run.
+    ///
+    /// Each entry is a "prepare the script element" request (WHATWG HTML §4.12.1); the host
+    /// resolves `src`, enforces CSP, fetches the text and calls back into this realm. The
+    /// element is already marked as started, so a second insertion never runs it twice.
+    pub fn take_pending_scripts(&mut self) -> Vec<crate::host::PendingScript> {
+        with_context_host(&mut self.context, |host| {
+            std::mem::take(&mut host.pending_scripts)
+        })
+        .unwrap_or_default()
+    }
+
     /// Sets `document.title`.
     pub fn set_title(&mut self, title: impl Into<String>) {
         let _ = with_context_host(&mut self.context, |host| host.title = title.into());

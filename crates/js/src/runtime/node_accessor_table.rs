@@ -163,6 +163,16 @@ pub(crate) enum AccessorKind {
     Slot,
     IsConnected,
     OwnerDocument,
+    // `HTMLScriptElement` (§4.12.1): installed only on `<script>` wrappers, so a `<div>`
+    // does not gain `.type`/`.defer` (see `script_element.rs`).
+    ScriptType,
+    ScriptAsync,
+    ScriptDefer,
+    ScriptNoModule,
+    ScriptText,
+    ScriptCharset,
+    ScriptCrossOrigin,
+    ScriptIntegrity,
 }
 
 pub(crate) fn accessor_functions(kind: AccessorKind) -> AccessorPair {
@@ -242,5 +252,13 @@ pub(crate) fn accessor_functions(kind: AccessorKind) -> AccessorPair {
         AccessorKind::CanvasHeight => (node_canvas_height_get, Some(node_canvas_height_set)),
         AccessorKind::Slot => (node_slot_get, Some(node_slot_set)),
         AccessorKind::IsConnected => (node_accessor_is_connected, None),
+        AccessorKind::ScriptType => (script_type_get, Some(script_type_set)),
+        AccessorKind::ScriptAsync => (script_async_get, Some(script_async_set)),
+        AccessorKind::ScriptDefer => (script_defer_get, Some(script_defer_set)),
+        AccessorKind::ScriptNoModule => (script_no_module_get, Some(script_no_module_set)),
+        AccessorKind::ScriptText => (script_text_get, Some(script_text_set)),
+        AccessorKind::ScriptCharset => (script_charset_get, Some(script_charset_set)),
+        AccessorKind::ScriptCrossOrigin => (script_cross_origin_get, Some(script_cross_origin_set)),
+        AccessorKind::ScriptIntegrity => (script_integrity_get, Some(script_integrity_set)),
     }
 }

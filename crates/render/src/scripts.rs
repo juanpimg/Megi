@@ -75,6 +75,8 @@
 
 mod classic;
 #[cfg(feature = "js")]
+mod dynamic;
+#[cfg(feature = "js")]
 mod event_loop;
 mod execution;
 #[cfg(feature = "js")]

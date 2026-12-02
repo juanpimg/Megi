@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>inserted scripts</title></head>
+<body>
+<div id="inline">-</div>
+<div id="external">-</div>
+<div id="current">-</div>
+<div id="chained">-</div>
+<div id="removed">-</div>
+<script>
+  // Script-inserted inline script: runs through the insertion steps.
+  var inline = document.createElement('script');
+  inline.text = "document.getElementById('inline').textContent = 'inline';";
+  document.body.appendChild(inline);
+
+  // Script-inserted external script: the host resolves and fetches it.
+  var external = document.createElement('script');
+  external.src = 'dynamic_script_child.js';
+  document.body.appendChild(external);
+
+  // A nomodule script is a fallback for engines without module support: never run.
+  var legacy = document.createElement('script');
+  legacy.noModule = true;
+  legacy.text = "document.getElementById('removed').textContent = 'ran';";
+  document.body.appendChild(legacy);
+</script>
+</body>
+</html>

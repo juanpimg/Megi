@@ -244,6 +244,27 @@ pub(crate) fn node_wrapper(context: &mut Context, handle: u32) -> JsResult<JsVal
     if node_id.is_some_and(|id| hyperlink::is_hyperlink(context, id)) {
         hyperlink::install(context, &wrapper)?;
     }
+    // WHATWG HTML §4.12.1: `HTMLScriptElement`'s content attributes are installed only on
+    // `<script>` wrappers. A script-created script is configured through them
+    // (`s.type = 'module'; s.async = false`), and the flat table must not leak `.type` or
+    // `.defer` onto every `<div>`.
+    if element_name.as_deref() == Some("script") {
+        for (name, kind) in crate::runtime::SCRIPT_ACCESSORS {
+            let (get, set): AccessorPair = crate::runtime::accessor_functions(kind);
+            let get = accessor_fn(context, get);
+            let set = set.map(|set| accessor_fn(context, set));
+            let _ = wrapper.define_property_or_throw(
+                js_string!(name),
+                PropertyDescriptor::builder()
+                    .get(get)
+                    .maybe_set(set)
+                    .enumerable(false)
+                    .configurable(true)
+                    .build(),
+                context,
+            );
+        }
+    }
     let prototype_name = crate::runtime::node_prototypes::interface_prototype_name(
         is_shadow_root,
         element_name.as_deref(),

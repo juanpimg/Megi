@@ -83,6 +83,11 @@ pub(crate) struct Host {
     pub observer_index: HashMap<NodeId, Vec<(usize, ObserverTarget)>>,
     /// Currently focused element (best-effort `focus()`/`blur()` bookkeeping).
     pub active_element: Option<NodeId>,
+    /// `<script>` elements that a script inserted and the host has not run yet.
+    pub pending_scripts: Vec<PendingScript>,
+    /// Scripts the insertion steps already handed to the host (WHATWG HTML §4.12.1 keeps a
+    /// per-element "already started" flag; the handle stands in for it).
+    pub started_scripts: std::collections::HashSet<NodeId>,
     /// `<script>` element currently being evaluated (`document.currentScript`, #1887).
     pub current_script: Option<NodeId>,
     /// Injected layout geometry provider (`getBoundingClientRect`/offset/client metrics).

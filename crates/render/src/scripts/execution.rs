@@ -7,7 +7,7 @@ use megi_net::Url;
 use super::module_path::needs_native_module_path;
 use super::types::{LoadedScript, ScriptExecution, ScriptingHostContext, ScriptingLimits};
 #[cfg(feature = "js")]
-use super::{VIRTUAL_EPOCH_MS, event_loop, lifecycle, modules, network, providers};
+use super::{VIRTUAL_EPOCH_MS, dynamic, event_loop, lifecycle, modules, network, providers};
 
 /// Executes `scripts` against `document` and returns the mutated document.
 ///
@@ -96,6 +96,7 @@ pub fn execute_scripts(
     let _ = runtime.run_until(VIRTUAL_EPOCH_MS);
 
     let mut remaining_loops = limits.total_loop_iterations;
+
     // Timers pumped while driving top-level `await` count against the page timer budget.
     let mut module_tasks = 0usize;
     let mut module_virtual_ms = 0u64;
@@ -200,6 +201,18 @@ pub fn execute_scripts(
         event_loop::drain_microtasks(&mut runtime, warnings);
     }
 
+    // WHATWG HTML §4.12.1: scripts the page inserted while parsing or during a microtask
+    // checkpoint were queued by the realm; run them before the lifecycle events so their
+    // own listeners see `DOMContentLoaded`.
+    dynamic::run_pending_scripts(
+        &mut runtime,
+        document_url,
+        host,
+        limits,
+        &mut remaining_loops,
+        &mut execution,
+        warnings,
+    );
     lifecycle::run_lifecycle_events(
         &mut runtime,
         &limits,
@@ -209,6 +222,17 @@ pub fn execute_scripts(
         &mut execution,
         &location_actions,
         &history_actions,
+        warnings,
+    );
+    // Timers and lifecycle listeners can insert more scripts (a deferred bundle, a
+    // consent manager); drain them once the event loop has delivered its tasks.
+    dynamic::run_pending_scripts(
+        &mut runtime,
+        document_url,
+        host,
+        limits,
+        &mut remaining_loops,
+        &mut execution,
         warnings,
     );
     execution

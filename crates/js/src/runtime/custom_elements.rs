@@ -207,6 +207,9 @@ pub(crate) fn notify_subtree_connected(
         }
     }
     let _ = upgraded_any;
+    // WHATWG HTML §4.12.1: the insertion steps also "prepare" any `<script>` in the subtree
+    // that became connected and was not already started.
+    crate::runtime::enqueue_inserted_scripts(context, node, true);
 }
 
 /// Removal steps: queue `disconnectedCallback` for every upgraded custom element of the

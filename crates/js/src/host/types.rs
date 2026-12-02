@@ -302,6 +302,28 @@ pub struct CookieProvider {
     pub set: CookieSetFn,
 }
 
+/// A `<script>` element that a script inserted into the document and that the host still
+/// has to prepare and run.
+///
+/// WHATWG HTML §4.12.1: the parser executes the scripts it creates, but a script-created
+/// `<script>` is only run through the "prepare the script element" algorithm, which needs
+/// the element to be connected and not already started. The network lives outside this
+/// crate, so the runtime records the request and the host drains it after the current turn.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PendingScript {
+    /// The `<script>` element (`<script>` stays `document.currentScript` while it runs).
+    pub node: megi_core::NodeId,
+    /// `src` attribute exactly as written (`None` for an inline script); the host resolves it
+    /// against the document URL, which owns URL parsing here.
+    pub src: Option<String>,
+    /// Inline text, used when `src` is absent.
+    pub text: String,
+    /// `type="module"` (WHATWG HTML §8.1.3.1: an ES module graph root).
+    pub is_module: bool,
+    /// `crossorigin` attribute, forwarded to the fetch (WHATWG HTML §4.12.1).
+    pub integrity: Option<String>,
+}
+
 /// Maximum simultaneous `MutationObserver` registrations per realm (#1134).
 pub(crate) const MAX_OBSERVERS: usize = 1024;
 /// Distinct nodes a single `MutationObserver` may track (#437).

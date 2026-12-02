@@ -45,6 +45,8 @@ impl Host {
             local_storage: StorageMap::default(),
             session_storage: StorageMap::default(),
             storage_provider: None,
+            pending_scripts: Vec::new(),
+            started_scripts: std::collections::HashSet::new(),
             cookie_provider: None,
             cookies_fallback: Vec::new(),
             performance_entries: Vec::new(),
