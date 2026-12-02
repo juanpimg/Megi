@@ -41,5 +41,5 @@ commit = "eec7ba4ec507e277c1aad4ee14a5ba63649b9e5f"
 ["WP-DEPTH-m6-01"]
 id = "WP-DEPTH-m6-01"
 metric = "M6 5/6→6/6 (AVIF implemented via avif-rust under ADR-005, JPEG XL pending)"
-commit = "71fcad7d"
+commit = "184a0337"
 
