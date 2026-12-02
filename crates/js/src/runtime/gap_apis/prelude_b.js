@@ -455,6 +455,44 @@ if (typeof Element !== 'undefined' && Element.prototype) {
       }
     };
   }
+  // DOM §4.2.6: `before()`/`after()`/`replaceWith()` are the mixin siblings of
+  // `remove()`. mdBook's table-of-contents bundle calls `activeItemSpan.after(node)`
+  // and every doc.rs page died with "not a callable function" while they were
+  // missing, so the whole navigation script never ran.
+  function toChildNodes(args) {
+    var nodes = [];
+    for (var i = 0; i < args.length; i++) {
+      var v = args[i];
+      nodes.push(typeof v === 'string' ? document.createTextNode(v) : v);
+    }
+    return nodes;
+  }
+  if (typeof Element.prototype.before !== 'function') {
+    Element.prototype.before = function () {
+      var parent = this.parentNode;
+      if (!parent) return;
+      var nodes = toChildNodes(arguments);
+      for (var i = 0; i < nodes.length; i++) parent.insertBefore(nodes[i], this);
+    };
+  }
+  if (typeof Element.prototype.after !== 'function') {
+    Element.prototype.after = function () {
+      var parent = this.parentNode;
+      if (!parent) return;
+      var nodes = toChildNodes(arguments);
+      var ref = this.nextSibling;
+      for (var i = 0; i < nodes.length; i++) parent.insertBefore(nodes[i], ref);
+    };
+  }
+  if (typeof Element.prototype.replaceWith !== 'function') {
+    Element.prototype.replaceWith = function () {
+      var parent = this.parentNode;
+      if (!parent) return;
+      var nodes = toChildNodes(arguments);
+      for (var i = 0; i < nodes.length; i++) parent.insertBefore(nodes[i], this);
+      parent.removeChild(this);
+    };
+  }
   // #1940: ChildNode.remove() is the modern parentNode.removeChild(this).
   if (typeof Element.prototype.remove !== 'function') {
     Element.prototype.remove = function () {

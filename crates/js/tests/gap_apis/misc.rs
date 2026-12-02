@@ -199,6 +199,46 @@ fn node_remove_and_replace_children() {
     );
 }
 
+/// ChildNode.before/after/replaceWith (DOM §4.2.6): mdBook's table of contents
+/// bundle calls `activeItemSpan.after(onThisPage)` and the whole page script died
+/// with "not a callable function" while the method was missing.
+#[test]
+fn child_node_before_after_and_replace_with() {
+    let mut rt = runtime();
+    assert_eq!(
+        rt.eval(
+            "['before','after','replaceWith'].map(function(n){ return typeof Element.prototype[n]; }).join('|')",
+            "t"
+        )
+        .unwrap(),
+        "function|function|function"
+    );
+    assert_eq!(
+        rt.eval(
+            "var host = document.createElement('div'); \
+             host.appendChild(document.createTextNode('a')); \
+             var mid = document.createElement('b'); \
+             host.appendChild(mid); \
+             host.appendChild(document.createTextNode('c')); \
+             mid.before(document.createTextNode('B'), 'b'); \
+             mid.after('A'); \
+             mid.replaceWith(document.createElement('i'), 'z'); \
+             Array.prototype.map.call(host.childNodes, function(n){ return n.nodeValue || n.tagName; }).join(',')",
+            "t"
+        )
+        .unwrap(),
+        "a,B,b,I,z,A,c"
+    );
+    assert_eq!(
+        rt.eval(
+            "var lone = document.createElement('span'); lone.after('x'); lone.parentNode === null",
+            "t"
+        )
+        .unwrap(),
+        "true"
+    );
+}
+
 /// HTMLElement must exist as a subclass, so `instanceof` checks work (#1915/#1876).
 #[test]
 fn element_prototype_methods_and_htmlelement() {
