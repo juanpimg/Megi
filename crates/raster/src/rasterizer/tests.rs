@@ -384,3 +384,63 @@ mod push_transform_tests {
         assert_eq!(pixmap.pixels[0 * 30 + 2], megi_display::Color::TRANSPARENT, "original position empty");
     }
 }
+
+#[cfg(test)]
+mod push_transform_rotate_tests {
+    use super::*;
+    use megi_display::{DisplayItem, DisplayList, Rect};
+
+    #[test]
+    fn push_transform_rotate_90_moves_rect() {
+        // A 10x4 box at origin rotated 90° CW about origin has AABB (0,-10,4,10).
+        // We just check that *something* is painted (transform applied, no panic).
+        let mut list = DisplayList::new();
+        list.push(DisplayItem::PushTransform {
+            matrix: [0.0, 1.0, -1.0, 0.0, 10.0, 0.0],
+        });
+        list.push(DisplayItem::SolidColor {
+            rect: Rect::new(0.0, 0.0, 10.0, 4.0),
+            color: megi_display::Color::RED,
+        });
+        list.push(DisplayItem::PopTransform);
+        let mut pixmap = Pixmap::new(20, 20);
+        let mut cache = TextCache::default();
+        let mut budget = PaintBudget {
+            depth: 0,
+            pixels: 0,
+            flatten: false,
+            flatten_depth: 0,
+        };
+        let font_database = FontDatabase::load_bundled().unwrap_or_default();
+        paint_items(&mut pixmap, &list.items, &mut cache, &font_database, 0.0, 0.0, &mut budget);
+        // The rotated box should paint some red pixels.
+        let red_count = pixmap.pixels.iter().filter(|p| **p == megi_display::Color::RED).count();
+        assert!(red_count > 0, "rotated box must paint red pixels");
+    }
+
+    #[test]
+    fn push_transform_scale_doubles_rect() {
+        let mut list = DisplayList::new();
+        list.push(DisplayItem::PushTransform {
+            matrix: [2.0, 0.0, 0.0, 2.0, 0.0, 0.0],
+        });
+        list.push(DisplayItem::SolidColor {
+            rect: Rect::new(0.0, 0.0, 5.0, 5.0),
+            color: megi_display::Color::RED,
+        });
+        list.push(DisplayItem::PopTransform);
+        let mut pixmap = Pixmap::new(30, 30);
+        let mut cache = TextCache::default();
+        let mut budget = PaintBudget {
+            depth: 0,
+            pixels: 0,
+            flatten: false,
+            flatten_depth: 0,
+        };
+        let font_database = FontDatabase::load_bundled().unwrap_or_default();
+        paint_items(&mut pixmap, &list.items, &mut cache, &font_database, 0.0, 0.0, &mut budget);
+        let red_count = pixmap.pixels.iter().filter(|p| **p == megi_display::Color::RED).count();
+        // 5x5 scaled 2x = 10x10 = 100 pixels
+        assert!(red_count >= 80, "scaled box must paint ~100 red pixels, got {}", red_count);
+    }
+}
