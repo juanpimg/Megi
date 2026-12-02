@@ -471,6 +471,7 @@ impl FontDatabase {
             style: face.style.into(),
             stretch: face.stretch,
             monospaced: face.monospaced,
+            face_key: Some(id.to_string()),
         };
         let index = face.index;
         let data = self.face_data(id)?;

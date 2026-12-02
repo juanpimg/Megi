@@ -41,7 +41,16 @@ impl TextCache {
         database: &FontDatabase,
         info: &megi_fonts::FontRefInfo,
     ) -> Option<u32> {
-        if let Some(&index) = self.face_ids.get(&info.post_script_name) {
+        // `post_script_name` alone is not unique: the Latin, Latin-ext and
+        // Cyrillic subsets of one web font all report the same name while
+        // ordering their glyphs differently, so caching by name handed a run
+        // shaped from one subset the masks of another (CSS Fonts 4 §4.5). The
+        // database face key disambiguates them.
+        let key = match &info.face_key {
+            Some(face_key) => format!("{face_key}|{}", info.post_script_name),
+            None => info.post_script_name.clone(),
+        };
+        if let Some(&index) = self.face_ids.get(&key) {
             return (index != u32::MAX).then_some(index);
         }
         // Bound both maps (issue #656). Face indices are pre-resolved per run
@@ -52,8 +61,7 @@ impl TextCache {
             return None;
         }
         if self.faces.len() >= MAX_FACES {
-            self.face_ids
-                .insert(info.post_script_name.clone(), u32::MAX);
+            self.face_ids.insert(key, u32::MAX);
             return None;
         }
         let resolved = match database.font_by_ref_or_system(info) {
@@ -64,8 +72,7 @@ impl TextCache {
             }
             Err(_) => u32::MAX,
         };
-        self.face_ids
-            .insert(info.post_script_name.clone(), resolved);
+        self.face_ids.insert(key, resolved);
         (resolved != u32::MAX).then_some(resolved)
     }
 

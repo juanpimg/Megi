@@ -100,18 +100,35 @@ impl FontDatabase {
     }
 
     /// Re-resolves a previously observed [`FontRefInfo`] to a [`Font`].
+    ///
+    /// The recorded [`FontRefInfo::face_key`] wins when this database still
+    /// holds that face, because several `@font-face` subsets of one web font
+    /// share a PostScript name and weight while ordering their glyphs
+    /// differently (CSS Fonts 4 §4.5); resolving those by name alone hands the
+    /// rasterizer glyph ids shaped from a sibling subset. The name-based scan
+    /// stays as the fallback for references recorded by another database.
     pub fn font_by_ref(&self, info: &FontRefInfo) -> Result<Font, FontError> {
-        let find_in = |db: &FontDatabase| -> Option<fontdb::ID> {
-            db.order
-                .iter()
-                .filter_map(|id| db.db.face(*id))
-                .find(|face| {
-                    face.post_script_name == info.post_script_name
-                        && face.weight.0 == info.weight
-                        && face.style == DbStyle::from(info.style)
-                        && face.stretch == info.stretch
-                })
+        let matches_face = |face: &fontdb::FaceInfo| -> bool {
+            face.post_script_name == info.post_script_name
+                && face.weight.0 == info.weight
+                && face.style == DbStyle::from(info.style)
+                && face.stretch == info.stretch
+        };
+        let by_key = |db: &FontDatabase| -> Option<fontdb::ID> {
+            let key = info.face_key.as_deref()?;
+            db.db
+                .faces()
+                .find(|face| matches_face(face) && face.id.to_string() == key)
                 .map(|face| face.id)
+        };
+        let find_in = |db: &FontDatabase| -> Option<fontdb::ID> {
+            by_key(db).or_else(|| {
+                db.order
+                    .iter()
+                    .filter_map(|id| db.db.face(*id))
+                    .find(|face| matches_face(face))
+                    .map(|face| face.id)
+            })
         };
         // A shaped run can reference a face selected by the per-glyph system
         // fallback (CJK, Arabic, emoji). The rasterizer uses a bundled-only

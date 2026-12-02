@@ -350,6 +350,9 @@ impl Pixmap {
         true
     }
 
+    // One argument per display-item field; splitting them into a struct would
+    // only move the tuple along.
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn draw_rotated_180_text_cached(
         &mut self,
         cache: &mut TextCache,

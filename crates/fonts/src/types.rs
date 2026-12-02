@@ -64,6 +64,17 @@ pub struct FontRefInfo {
     pub stretch: fontdb::Stretch,
     /// True when every advance is the same (`fontdb` metadata).
     pub monospaced: bool,
+    /// Opaque database-local key of the face that produced this reference.
+    ///
+    /// `@font-face` families routinely ship several files that share one
+    /// PostScript name but order their glyphs differently (Latin, Latin-ext and
+    /// Cyrillic subsets of the same web font). Re-resolving such a face by
+    /// name alone silently returns a sibling subset, so glyph ids shaped by one
+    /// file were rasterized from another (CSS Fonts 4 §4.5). The id keeps the
+    /// round trip exact; `None` means "unknown" and callers fall back to the
+    /// name-based scan. Opaque on purpose: `fontdb::ID` cannot be rebuilt from
+    /// its raw value, so the key is its stable `Display` form.
+    pub face_key: Option<String>,
 }
 
 /// Vertical metrics of a face at a given `font-size`, in CSS pixels.
