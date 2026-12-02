@@ -152,9 +152,11 @@ jobs:
             tools.test_fuzz_cache \
             tools.test_image_docs \
             tools.test_live_parity \
+            tools.test_mobile_packaging \
             tools.test_perf_measurer_doc \
             tools.test_update_native_matrix \
             tools.test_production_gate \
+            tools.test_sandbox_matrix_workflow \
             tools.test_wp_schema \
             tools.test_wp_generate \
             tools.test_wp_plan \
