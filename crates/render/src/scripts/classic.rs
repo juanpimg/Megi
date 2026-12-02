@@ -89,7 +89,11 @@ pub fn discover_scripts(
         // and similar ad-tech bundles).
         if let Some(ref url) = src {
             let lower = url.to_ascii_lowercase();
-            if lower.contains("wrappermessaging") || lower.contains("privacy-mgmt") || lower.contains("consent") || lower.contains("tinypass") {
+            if lower.contains("wrappermessaging")
+                || lower.contains("privacy-mgmt")
+                || lower.contains("consent")
+                || lower.contains("tinypass")
+            {
                 continue;
             }
         }
