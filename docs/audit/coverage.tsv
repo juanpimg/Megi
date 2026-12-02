@@ -4963,15 +4963,16 @@ crates/layout/tests/tables/percent.rs	129	test	F1	opencode-agent	2026-12-02	cove
 crates/layout/tests/text_overflow_tests.rs	116	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/tests/typography_sticky.rs	349	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/Cargo.toml	26	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/megi-rune/src/a11y_audit.rs	188	src	F2	lead	2026-12-02	covered	accessibility audit over Rune's tree	
+crates/megi-rune/src/a11y_audit.rs	164	src	F2	lead	2026-12-02	covered	accessibility audit over Rune's tree	
 crates/megi-rune/src/a11y_contrast.rs	161	src	F2	lead	2026-12-02	covered	WCAG AA contrast audit	
 crates/megi-rune/src/main.rs	51	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/new_tab.html	35	src	F2	lead	2026-12-02	covered	read: reviewed after the shell merge	
 crates/megi-rune/src/start.html	84	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/megi-rune/src/state.rs	459	src	F2	lead	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/state.rs	484	src	F2	lead	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/state/bookmark_actions.rs	191	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the shell panels	
 crates/megi-rune/src/state/bookmarks.rs	403	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the shell panels	
 crates/megi-rune/src/state/devtools.rs	85	src	F2	lead	2026-12-02	covered	devtools panel wiring	
-crates/megi-rune/src/state/download_actions.rs	296	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the downloads panel	
+crates/megi-rune/src/state/download_actions.rs	293	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the downloads panel	
 crates/megi-rune/src/state/downloads.rs	454	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the downloads panel	
 crates/megi-rune/src/state/find.rs	87	src	F2	lead	2026-12-02	covered	shell find bookkeeping	
 crates/megi-rune/src/state/geometry.rs	80	src	F2	lead	2026-12-02	covered	css rect mapping	
@@ -4979,35 +4980,37 @@ crates/megi-rune/src/state/help_actions.rs	15	src	F2	lead	2026-12-02	covered	rea
 crates/megi-rune/src/state/history.rs	362	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring history and hit-testing	
 crates/megi-rune/src/state/history_actions.rs	125	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring history and hit-testing	
 crates/megi-rune/src/state/hover.rs	77	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring history and hit-testing	
-crates/megi-rune/src/state/input.rs	334	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/megi-rune/src/state/poll.rs	96	src	F2	lead	2026-12-02	covered	devtools panel wiring	
+crates/megi-rune/src/state/input.rs	342	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/state/poll.rs	201	src	F2	lead	2026-12-02	covered	devtools panel wiring	
 crates/megi-rune/src/state/prefs.rs	98	src	F2	lead	2026-12-02	covered	Reduced motion probe: env overrides, GTK_ANIMATIONS, gsettings fallback	
 crates/megi-rune/src/state/report.rs	63	src	F2	lead	2026-12-02	covered	devtools panel wiring	
 crates/megi-rune/src/state/scroll.rs	69	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/megi-rune/src/state/settings.rs	285	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the settings panel	
+crates/megi-rune/src/state/settings.rs	340	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the settings panel	
 crates/megi-rune/src/state/settings_actions.rs	100	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the settings panel	
+crates/megi-rune/src/state/source_view.rs	28	src	F2	lead	2026-12-02	covered	read: reviewed after the shell merge	
+crates/megi-rune/src/state/static_pages.rs	51	src	F2	lead	2026-12-02	covered	read: reviewed after the shell merge	
 crates/megi-rune/src/state/tab_drag.rs	48	src	F2	lead	2026-12-02	covered	tab drag and shortcuts landed upstream	
-crates/megi-rune/src/state/tabs.rs	421	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/state/tabs.rs	444	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/state/toast.rs	17	src	F2	lead	2026-12-02	covered	Toast show/expire lifetime	
-crates/megi-rune/src/state/urls.rs	351	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/megi-rune/src/state/viewport.rs	66	src	F2	lead	2026-12-02	covered	Page zoom: CSS viewport divided by the shell zoom factor	
-crates/megi-rune/src/state/worker.rs	497	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/state/urls.rs	430	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/state/viewport.rs	137	src	F2	lead	2026-12-02	covered	Page zoom: CSS viewport divided by the shell zoom factor	
+crates/megi-rune/src/state/worker.rs	471	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/stress.rs	492	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/megi-rune/src/stress/chrome_bits.rs	52	src	F2	lead	2026-12-02	covered	read: reviewed while closing the shell states pass	
+crates/megi-rune/src/stress/chrome_bits.rs	151	src	F2	lead	2026-12-02	covered	read: reviewed while closing the shell states pass	
 crates/megi-rune/src/stress/drag.rs	26	src	F2	lead	2026-12-02	covered	tab drag and shortcuts landed upstream	
 crates/megi-rune/src/stress/interact.rs	358	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/stress/menus.rs	345	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/stress/shortcuts.rs	54	src	F2	lead	2026-12-02	covered	tab drag and shortcuts landed upstream	
-crates/megi-rune/src/view.rs	447	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/view.rs	480	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/view/bookmarks_panel.rs	171	src	F2	lead	2026-12-02	covered	read: reviewed while closing the shell states pass	
-crates/megi-rune/src/view/content.rs	466	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/view/content.rs	393	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/view/devtools_panel.rs	186	src	F2	lead	2026-12-02	covered	devtools panel wiring	
 crates/megi-rune/src/view/downloads_panel.rs	161	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the downloads panel	
-crates/megi-rune/src/view/help_panel.rs	92	src	F2	lead	2026-12-02	covered	read: reviewed while closing the shell states pass	
+crates/megi-rune/src/view/help_panel.rs	94	src	F2	lead	2026-12-02	covered	read: reviewed while closing the shell states pass	
 crates/megi-rune/src/view/history_panel.rs	128	src	F2	lead	2026-12-02	covered	read: reviewed while closing the shell states pass	
-crates/megi-rune/src/view/menus.rs	273	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/megi-rune/src/view/overlay.rs	84	src	F2	lead	2026-12-02	covered	overlay extracted from content.rs	
-crates/megi-rune/src/view/settings_panel.rs	156	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the settings panel	
+crates/megi-rune/src/view/menus.rs	277	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/view/overlay.rs	86	src	F2	lead	2026-12-02	covered	overlay extracted from content.rs	
+crates/megi-rune/src/view/settings_panel.rs	166	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the settings panel	
 crates/megi-rune/src/view/tokens.rs	262	src	F2	lead	2026-12-02	covered	Rune UI design tokens: spacing/typography/colour scale consumed by the polished shell	
 crates/net/Cargo.toml	34	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/net/data/public_suffix_list.dat	16610	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5627,11 +5630,12 @@ docs/GETTING-STARTED.md	98	docs	F3	opencode-agent	2026-12-02	covered	origin inte
 docs/GOVERNANCE.md	28	docs	F3	lead	2026-12-02	covered	#integration	project governance: decision records, WP lifecycle and review duties
 docs/ISOLATION-STRATEGY.md	51	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/JAVASCRIPT-STRATEGY.md	259	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/KEYBOARD-SHORTCUTS.md	35	docs	F3	lead	2026-12-02	covered	tab drag and shortcuts landed upstream	
+docs/KEYBOARD-SHORTCUTS.md	36	docs	F3	lead	2026-12-02	covered	tab drag and shortcuts landed upstream	
 docs/PERFORMANCE.md	530	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/REAL-SITE-STYLE-BUDGET.md	429	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/REAL-SITE-VISUAL-AUDIT.md	670	docs	F3	lead	2026-12-02	covered	real-site audit: 122-site corpus, per-cause budget breakdown, remaining script errors	reviewed
 docs/RELEASE.md	45	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+docs/RUNE-UI.md	103	docs	F3	lead	2026-12-02	covered	read: reviewed after the shell merge	
 docs/SHOWCASE.md	70	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/UI-TARGET.md	120	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/VISUAL-PARITY.md	270	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5808,7 +5812,7 @@ docs/status/wpt.json	0	generated	-			exempt		not read line by line: generated
 docs/status/wpt.md	0	generated	-			exempt		not read line by line: generated
 docs/superpowers/plans/2026-11-24-megi-ambition-master-plan.md	105	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/superpowers/plans/2026-12-01-ui-framework-plan.md	500	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/superpowers/plans/2026-12-02-rune-ui-polish-plan.md	359	docs	F3	lead	2026-12-02	covered	Rune UI polish plan: visual tokens, functional completeness, accessibility, 60 fps budget	
+docs/superpowers/plans/2026-12-02-rune-ui-polish-plan.md	372	docs	F3	lead	2026-12-02	covered	Rune UI polish plan: visual tokens, functional completeness, accessibility, 60 fps budget	
 docs/superpowers/plans/2026-12-02-youtube-playback-plan.md	315	docs	F3	lead	2026-12-02	covered	YouTube playback plan: MSE pipeline, adaptive segments, 60fps compositor	
 docs/superpowers/specs/2026-11-24-megi-ambition-design.md	169	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/superpowers/specs/2026-12-01-ui-framework-design.md	238	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
