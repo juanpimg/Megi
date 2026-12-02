@@ -177,16 +177,31 @@ pub(super) fn content_pane(s: &State) -> El {
         );
     }
 
-    // Loading placeholder (plan 1.6): centered "Cargando..." text while the page renders,
-    // so an empty viewport never looks like a broken page.
+    // Loading placeholder (plan 1.6): centered "Cargando..." text plus a simple
+    // skeleton of shimmer bars while the page renders, so an empty viewport never
+    // looks like a broken page. Bars pulse opacity from loading_phase.
     if s.tab().loading {
-        page = page.child(
-            el().key("loading-placeholder")
-                .w_full()
-                .h_full()
-                .center()
-                .child(text("Cargando…").font(type_::LABEL).color(muted())),
-        );
+        let phase = s.loading_phase as f32;
+        let pulse = 0.25 + 0.35 * (0.5 + 0.5 * (phase * std::f32::consts::TAU).sin());
+        let bar_color = muted_dim().alpha(pulse);
+        let mut placeholder = col()
+            .key("loading-placeholder")
+            .w_full()
+            .h_full()
+            .center()
+            .gap(12.0)
+            .child(text("Cargando…").font(type_::LABEL).color(muted()));
+        // Three skeleton bars of varying widths.
+        for (i, w) in [280.0f32, 200.0, 240.0].iter().enumerate() {
+            placeholder = placeholder.child(
+                el().key(format!("skeleton-bar-{i}"))
+                    .w(*w)
+                    .h(10.0)
+                    .radius(5.0)
+                    .fill(bar_color),
+            );
+        }
+        page = page.child(placeholder);
     }
 
     // Find-in-page highlights: pinned over the page at the same scale it is
