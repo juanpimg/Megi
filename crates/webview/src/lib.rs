@@ -18,6 +18,7 @@ mod interact;
 mod interact_api;
 mod interact_form;
 pub mod mobile;
+pub mod video_layer;
 
 use std::collections::VecDeque;
 use std::fmt;
