@@ -5,11 +5,15 @@ use rune::{Drag, Phase, Tx};
 use super::State;
 
 /// The tab being dragged and the slot it would land in.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TabDrag {
     pub id: u64,
     pub from: usize,
     pub to: usize,
+    /// Horizontal pointer travel since the press, in points.
+    pub dx: f32,
+    /// Width of the dragged tab, so neighbours can open exactly one slot.
+    pub w: f32,
 }
 
 impl State {
@@ -22,16 +26,24 @@ impl State {
                     .tabs
                     .iter()
                     .position(|tab| tab.id == id)
-                    .map(|from| TabDrag { id, from, to: from });
+                    .map(|from| TabDrag {
+                        id,
+                        from,
+                        to: from,
+                        dx: 0.0,
+                        w: 1.0,
+                    });
             }
             Phase::Move => {
-                if let Some(state) = self.tab_drag.as_mut()
-                    && drag.dx.abs() >= 4.0
-                {
-                    let count = self.tabs.len() as isize;
-                    let step = (drag.dx / drag.w.max(1.0)).round() as isize;
-                    state.to = (state.from as isize + step).clamp(0, count - 1) as usize;
-                    tx.request_poll();
+                if let Some(state) = self.tab_drag.as_mut() {
+                    state.dx = drag.dx;
+                    state.w = drag.w.max(1.0);
+                    if drag.dx.abs() >= 4.0 {
+                        let count = self.tabs.len() as isize;
+                        let step = (drag.dx / state.w).round() as isize;
+                        state.to = (state.from as isize + step).clamp(0, count - 1) as usize;
+                        tx.request_poll();
+                    }
                 }
             }
             Phase::Up => {
