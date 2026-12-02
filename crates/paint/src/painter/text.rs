@@ -204,22 +204,50 @@ pub(super) fn paint_text_run(
         layout_box.baseline,
         alpha_scale,
     );
-    list.push(DisplayItem::Text {
-        text: text
-            .chars()
-            .take(megi_display::MAX_TEXT_RUN_CHARS)
-            .collect(),
-        rect: layout_box.dimensions.content,
-        color,
-        font_size,
-        font_family,
-        font_weight,
-        font_italic,
-        advance,
-        baseline: layout_box.baseline,
-        letter_spacing,
-        word_spacing,
+    // CSS Transforms 1: a pure 90/270 rotation on a text run is rendered with
+    // rotated glyphs (reusing the RotatedText path) so the text follows the
+    // transform instead of staying upright inside the rotated AABB (#1931-adjacent).
+    let transform = layout_box.style.as_ref().and_then(|s| s.transform);
+    let pure_rotate_90 = transform.map_or(false, |t| {
+        let eps = 1e-3;
+        (t.a.abs() < eps && (t.b - 1.0).abs() < eps && (t.c + 1.0).abs() < eps && t.d.abs() < eps && t.e.abs() < eps && t.f.abs() < eps)
+            || (t.a.abs() < eps && (t.b + 1.0).abs() < eps && (t.c - 1.0).abs() < eps && t.d.abs() < eps && t.e.abs() < eps && t.f.abs() < eps)
     });
+    if pure_rotate_90 {
+        list.push(DisplayItem::RotatedText {
+            text: text
+                .chars()
+                .take(megi_display::MAX_TEXT_RUN_CHARS)
+                .collect(),
+            rect: layout_box.dimensions.content,
+            color,
+            font_size,
+            font_family,
+            font_weight,
+            font_italic,
+            advance,
+            baseline: layout_box.baseline,
+            letter_spacing,
+            word_spacing,
+        });
+    } else {
+        list.push(DisplayItem::Text {
+            text: text
+                .chars()
+                .take(megi_display::MAX_TEXT_RUN_CHARS)
+                .collect(),
+            rect: layout_box.dimensions.content,
+            color,
+            font_size,
+            font_family,
+            font_weight,
+            font_italic,
+            advance,
+            baseline: layout_box.baseline,
+            letter_spacing,
+            word_spacing,
+        });
+    }
 }
 /// Defensive ceiling for the size that reaches shaping and the glyph rasterizer (#672).
 ///
