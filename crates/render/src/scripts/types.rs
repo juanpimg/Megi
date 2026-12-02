@@ -133,7 +133,7 @@ impl ScriptingLimits {
             websocket_settle_ms: REAL_SITE_WEBSOCKET_SETTLE_MS,
             budget: ScriptBudget {
                 loop_iterations: 100_000,
-                recursion_limit: 1024,
+                recursion_limit: 2048,
                 stack_size_limit: 40_960,
             },
             ..Self::default()
