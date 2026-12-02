@@ -943,6 +943,10 @@ crates/browser/src/a11y_backend.rs	337	src	F2	opencode-agent	2026-12-02	covered	
 crates/browser/src/a11y_backend/publisher_tests.rs	257	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/browser/src/a11y_backend_orphan_tests.rs	105	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/browser/src/a11y_live_tests.rs	78	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/browser/src/audio.rs	12	src	F2	lead	2026-12-02	covered	#integration	read: post-merge integration review
+crates/browser/src/audio/clock.rs	132	src	F2	lead	2026-12-02	covered	#integration	read: post-merge integration review
+crates/browser/src/audio/sink.rs	355	src	F2	lead	2026-12-02	covered	#integration	read: post-merge integration review
+crates/browser/src/audio/tests.rs	85	src	F2	lead	2026-12-02	covered	#integration	read: post-merge integration review
 crates/browser/src/chrome.rs	476	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/browser/src/chrome/address_bar.rs	436	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/browser/src/chrome/address_bar_paint.rs	306	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -1026,7 +1030,7 @@ crates/browser/src/ipc/session.rs	253	src	F2	opencode-agent	2026-12-02	covered	o
 crates/browser/src/ipc/tests.rs	492	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/browser/src/ipc/validated.rs	223	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/browser/src/ipc/worker_stream.rs	185	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/browser/src/lib.rs	391	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/browser/src/lib.rs	392	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/browser/src/links.rs	37	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/browser/src/links/collect.rs	170	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/browser/src/links/geometry.rs	130	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
