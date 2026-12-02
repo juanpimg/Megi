@@ -131,6 +131,11 @@ impl ScriptingLimits {
             max_tasks: REAL_SITE_MAX_TASKS,
             max_virtual_time_ms: REAL_SITE_MAX_VIRTUAL_TIME_MS,
             websocket_settle_ms: REAL_SITE_WEBSOCKET_SETTLE_MS,
+            budget: ScriptBudget {
+                loop_iterations: 100_000,
+                recursion_limit: 1024,
+                stack_size_limit: 40_960,
+            },
             ..Self::default()
         }
     }
