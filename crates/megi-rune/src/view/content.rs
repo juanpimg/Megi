@@ -225,6 +225,24 @@ pub(super) fn content_pane(s: &State) -> El {
         }
     }
 
+    // DevTools Elements hover: outline the selected DOM node on the page.
+    if let Some(id) = s.highlight_node
+        && let Some(rect) = s
+            .tab()
+            .dom
+            .iter()
+            .find(|node| node.id == id)
+            .and_then(|node| node.rect)
+        && let Some(rect) = s.css_rect(rect)
+    {
+        page = page.child(
+            el().key("dom-highlight")
+                .pin(Some(rect[0]), Some(rect[1]), None, None)
+                .size(rect[2], rect[3])
+                .border(2.0, accent()),
+        );
+    }
+
     if !s.tab().loading && s.tab().nav_error.is_none() && s.tab().loaded_url == "about:blank" {
         let mut quick = row().gap(8.0).items_center();
         for (idx, (label, url)) in [

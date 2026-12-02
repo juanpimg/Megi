@@ -17,9 +17,13 @@ pub enum DevToolsTab {
     /// Pipeline timings and counters.
     #[default]
     Performance,
+    /// Live DOM outline with hover highlighting.
+    Elements,
     /// Loader requests for the committed page.
     Network,
-    /// Renderer warnings.
+    /// Document and shell storage facts.
+    Application,
+    /// Renderer warnings and console errors.
     Console,
 }
 
@@ -32,6 +36,7 @@ impl State {
     /// Closes the devtools panel.
     pub fn close_devtools(&mut self) {
         self.devtools_open = false;
+        self.highlight_node = None;
     }
 
     /// Switches the devtools tab.

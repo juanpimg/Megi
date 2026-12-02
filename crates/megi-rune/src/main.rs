@@ -20,6 +20,21 @@ fn inline_page(s: &mut State) {
     s.navigate_blocking("data:text/html,<h1 style='font:48px sans-serif'>Puente OK</h1>");
 }
 
+/// Golden scene: Hacker News rendered through the real network stack.
+fn hacker_news(s: &mut State) {
+    s.navigate_blocking("https://news.ycombinator.com/");
+}
+
+/// Golden scene: the Rust home page.
+fn rust_lang(s: &mut State) {
+    s.navigate_blocking("https://www.rust-lang.org/");
+}
+
+/// Golden scene: a Wikipedia article.
+fn wikipedia(s: &mut State) {
+    s.navigate_blocking("https://es.wikipedia.org/wiki/Historia_de_España");
+}
+
 /// Deterministic scene: opens the link context menu at a fixed spot so the
 /// overlay can be snapshotted and reviewed visually.
 fn context_menu_scene(s: &mut State) {
@@ -36,13 +51,16 @@ pub(crate) fn app_spec() -> AppSpec<State> {
         scenes: &[
             ("inline-page", inline_page),
             ("context-menu", context_menu_scene),
+            ("hacker-news", hacker_news),
+            ("rust-lang", rust_lang),
+            ("wikipedia", wikipedia),
         ],
         poll: Some(state::poll),
         on_key: Some(state::on_key),
         ..AppSpec::new(
             "Megi — Rune Shell",
             (1280.0, 800.0),
-            State::default,
+            state::init_state,
             view::view,
         )
     }

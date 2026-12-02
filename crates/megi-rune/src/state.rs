@@ -3,6 +3,7 @@
 mod bookmark_actions;
 mod bookmarks;
 mod devtools;
+mod dom_outline;
 mod download_actions;
 mod downloads;
 mod find;
@@ -54,6 +55,7 @@ pub use urls::{
     url_security,
 };
 pub use viewport::clamp_viewport;
+pub(crate) use windows::init_state;
 pub use worker::{LinkRegion, NavSender, PAGE_H, PAGE_W};
 
 /// Whole UI state owned by `rune::run` and passed to `view`.
@@ -88,6 +90,8 @@ pub struct State {
     /// How many extra windows this shell asked for (tests only; real windows are OS state).
     #[cfg(test)]
     pub windows_opened: u32,
+    #[cfg(test)]
+    pub window_urls: Vec<String>,
     /// What a screen reader should announce after a page commits: the title it just loaded.
     ///
     /// The toast is for actions the user took; this one is for the document under their hands,
@@ -102,6 +106,8 @@ pub struct State {
     pub find_bar_open: bool,
     /// Whether the skip link has keyboard focus (it stays invisible until then).
     pub skip_focused: bool,
+    /// DOM node outlined from the DevTools Elements tab.
+    pub highlight_node: Option<u32>,
     /// Current find-in-page query.
     pub find_query: String,
     /// Editable find query field.
@@ -193,12 +199,15 @@ impl Default for State {
             scrollbar_until: 0,
             #[cfg(test)]
             windows_opened: 0,
+            #[cfg(test)]
+            window_urls: Vec::new(),
             page_announcement: None,
             #[cfg(test)]
             focus_probe: None,
             url_edit_focused: false,
             find_bar_open: false,
             skip_focused: false,
+            highlight_node: None,
             find_query: String::new(),
             find_edit: rune::TextEdit::default(),
             bookmarks: bookmarks::Bookmarks::default(),
@@ -297,20 +306,6 @@ impl State {
         }
         false
     }
-    pub fn scrollbar_metrics(&self) -> Option<(f32, f32)> {
-        let tab = self.tab();
-        let max_scroll = tab.max_scroll_y();
-        if max_scroll <= 0.0 {
-            return None;
-        }
-        let track_h = self.page_rect[3].max(80.0);
-        let ratio = (tab.viewport_h as f32 / tab.content_h.max(1) as f32).clamp(0.08, 1.0);
-        let thumb_h = (track_h * ratio).max(28.0);
-        let progress = (tab.scroll_y / max_scroll).clamp(0.0, 1.0);
-        let thumb_y = progress * (track_h - thumb_h);
-        Some((thumb_y, thumb_h))
-    }
-
     pub fn open_find_bar(&mut self) {
         self.find_bar_open = true;
         self.find_query.clear();
@@ -390,6 +385,7 @@ impl State {
             normalize_url_with(url, self.settings.search_engine.prefix())
         };
         self.clear_hover();
+        self.highlight_node = None;
         let tab = self.tab_mut();
         tab.nav_error = None;
         tab.retry_attempts = 0;

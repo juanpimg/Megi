@@ -4,22 +4,53 @@
 //! panels. History, bookmarks, downloads and settings are persisted to the same files, so a
 //! restart or a new window sees what the others saved; there is no live cross-window sync.
 
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use super::State;
 
+/// URL a window that is about to start should open first. The event loop calls the new
+/// window's `init` after the handler that requested it returns, so one slot is enough.
+static PENDING_URL: Mutex<Option<String>> = Mutex::new(None);
+
+/// Initial state for the main window and for every window `Ctrl+N` or a tab drag opens.
+pub(crate) fn init_state() -> State {
+    let mut state = State::default();
+    if let Some(url) = PENDING_URL
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner())
+        .take()
+    {
+        state.navigate(&url);
+    }
+    state
+}
+
 impl State {
     /// Opens another shell window (desktop only), with its own tabs.
     pub fn open_new_window(&mut self) {
+        self.open_new_window_with_url(None);
+    }
+
+    /// Opens another window and asks it to load `url` first, as dragging a tab out does.
+    pub fn open_new_window_with_url(&mut self, url: Option<String>) {
         #[cfg(not(test))]
         {
+            *PENDING_URL
+                .lock()
+                .unwrap_or_else(|poison| poison.into_inner()) = url.clone();
             let key = next_window_key();
             rune::open_window(rune::WindowSpec::new(key, crate::app_spec()));
         }
         #[cfg(test)]
         {
             self.windows_opened += 1;
+            if let Some(url) = url {
+                self.window_urls.push(url);
+            }
         }
+        #[cfg(not(test))]
+        let _ = url;
     }
 }
 
@@ -47,5 +78,12 @@ mod tests {
         let mut state = State::default();
         state.open_new_window();
         assert_eq!(state.windows_opened, 1);
+    }
+
+    #[test]
+    fn a_dragged_url_reaches_the_new_window_request() {
+        let mut state = State::default();
+        state.open_new_window_with_url(Some("https://example.com/out".to_owned()));
+        assert_eq!(state.window_urls, ["https://example.com/out"]);
     }
 }

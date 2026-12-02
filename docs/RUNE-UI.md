@@ -55,8 +55,9 @@ fuera cuando el menú lo permite. Solo hay un panel abierto a la vez.
   local.
 - **Ajustes**: General, Apariencia (tema oscuro/claro), Privacidad, Descargas y Atajos; cada
   cambio se guarda al instante en `$XDG_CONFIG_HOME/megi/settings.tsv`.
-- **DevTools**: pestañas Rendimiento (timings reales del pipeline), Red (peticiones del loader)
-  y Consola (avisos del renderer); se abre con `Ctrl+Shift+I`.
+- **DevTools**: pestañas DOM (árbol real con highlight al hover), Rendimiento (timings del
+  pipeline), Red (peticiones del loader), App (documento, CSS, scripts, rutas) y Consola
+  (errores/avisos/logs); se abre con `Ctrl+Shift+I`.
 - **Robustez y errores de red**: clasificación de errores (sin conexión, certificado TLS,
   timeout, otros) con banner contextual, reintento automático ante timeout (hasta 3 intentos),
   respawn transparente del hilo worker si el canal se desconecta, clamping de viewport y página
@@ -96,10 +97,16 @@ Cada pestaña tiene su propio `WebView` y solo la pestaña activa recibe renders
 ## Límites conocidos
 
 - Varias ventanas: `Ctrl+N` abre una nueva, pero no hay arrastre de pestañas entre ventanas ni sincronización en vivo del estado (solo archivos compartidos).
-- Sin inspector DOM, waterfall de red ni consola JS en DevTools.
+- DevTools no edita el DOM, no dibuja un waterfall temporal ni ofrece una consola JS interactiva; sí muestra el árbol, las peticiones y los niveles de consola.
 - Sin reanudación automática de descargas tras cerrar la app (Range requests).
 - Sin golden screenshots de la ventana completa en CI (requiere GPU/display).
 - Sin diálogo de impresión ni DRM.
 
-Estos límites están reflejados como casillas abiertas en
-[`docs/superpowers/plans/2026-12-02-rune-ui-polish-plan.md`](superpowers/plans/2026-12-02-rune-ui-polish-plan.md).
+## Verificación visual y de rendimiento
+
+- Goldens de ventana completa: `tools/capture_rune_ui.sh` y `python3 tools/check_rune_ui.py`
+  comparan HN, Rust y Wikipedia contra `tests/fixtures/rune-ui/` (MAE 0).
+- Frame timing: los tests `stress::perf` exigen p95 < 16,67 ms en scroll y chrome animado.
+- El plan [`docs/superpowers/plans/2026-12-02-rune-ui-polish-plan.md`](superpowers/plans/2026-12-02-rune-ui-polish-plan.md)
+  no tiene casillas abiertas; las referencias Chromium de `tests/fixtures/chrome/ui/`
+  corresponden al shell retirado.

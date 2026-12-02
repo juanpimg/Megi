@@ -4,6 +4,7 @@ mod chrome_bits;
 mod drag;
 mod interact;
 mod menus;
+mod perf;
 mod shortcuts;
 
 use rune::{Env, Key, KeyEvent, Mods, Runtime};

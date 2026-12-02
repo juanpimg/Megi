@@ -14,6 +14,8 @@ pub struct TabDrag {
     pub dx: f32,
     /// Width of the dragged tab, so neighbours can open exactly one slot.
     pub w: f32,
+    /// Vertical pointer travel since the press, in points.
+    pub dy: f32,
 }
 
 impl State {
@@ -32,11 +34,13 @@ impl State {
                         to: from,
                         dx: 0.0,
                         w: 1.0,
+                        dy: 0.0,
                     });
             }
             Phase::Move => {
                 if let Some(state) = self.tab_drag.as_mut() {
                     state.dx = drag.dx;
+                    state.dy = drag.dy;
                     state.w = drag.w.max(1.0);
                     if drag.dx.abs() >= 4.0 {
                         let count = self.tabs.len() as isize;
@@ -47,11 +51,16 @@ impl State {
                 }
             }
             Phase::Up => {
-                if let Some(state) = self.tab_drag.take()
-                    && !drag.cancelled()
-                    && state.to != state.from
-                {
-                    self.move_tab(state.from, state.to);
+                if let Some(state) = self.tab_drag.take() {
+                    if !drag.cancelled() && state.dy < -48.0 {
+                        let url = self.tabs.get(state.from).map(|tab| tab.loaded_url.clone());
+                        if self.tabs.len() > 1 {
+                            self.close_tab(state.id);
+                        }
+                        self.open_new_window_with_url(url);
+                    } else if !drag.cancelled() && state.to != state.from {
+                        self.move_tab(state.from, state.to);
+                    }
                 }
                 tx.request_poll();
             }

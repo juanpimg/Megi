@@ -50,6 +50,22 @@ impl State {
     }
 }
 
+impl State {
+    pub fn scrollbar_metrics(&self) -> Option<(f32, f32)> {
+        let tab = self.tab();
+        let max_scroll = tab.max_scroll_y();
+        if max_scroll <= 0.0 {
+            return None;
+        }
+        let track_h = self.page_rect[3].max(80.0);
+        let ratio = (tab.viewport_h as f32 / tab.content_h.max(1) as f32).clamp(0.08, 1.0);
+        let thumb_h = (track_h * ratio).max(28.0);
+        let progress = (tab.scroll_y / max_scroll).clamp(0.0, 1.0);
+        let thumb_y = progress * (track_h - thumb_h);
+        Some((thumb_y, thumb_h))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
