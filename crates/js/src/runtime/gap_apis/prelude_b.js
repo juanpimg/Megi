@@ -505,6 +505,19 @@ if (typeof ResizeObserver !== 'function') {
     takeRecords() { return []; }
   };
 }
+if (typeof Element !== 'undefined' && Element.prototype && typeof Element.prototype.requestFullscreen !== 'function') {
+  Element.prototype.requestFullscreen = function () { return Promise.resolve(); };
+  Element.prototype.requestPointerLock = function () {};
+}
+if (typeof document !== 'undefined' && typeof document.exitFullscreen !== 'function') {
+  document.exitFullscreen = function () { return Promise.resolve(); };
+}
+if (typeof document !== 'undefined' && !('fullscreenElement' in document)) {
+  Object.defineProperty(document, 'fullscreenElement', { get: function () { return null; }, configurable: true });
+}
+if (typeof document !== 'undefined' && !('fullscreenEnabled' in document)) {
+  Object.defineProperty(document, 'fullscreenEnabled', { get: function () { return false; }, configurable: true });
+}
 
 // Standard browser globals used for feature-detection (#1924/#1926/#1925/#1941/
 // #1946/#1950/#1951/#1954-#1957/#1960/#1966/#1979). Deterministic no-op stubs
