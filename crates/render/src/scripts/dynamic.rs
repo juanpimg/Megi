@@ -50,6 +50,13 @@ pub(crate) fn run_pending_scripts(
                 },
                 None => document_url.as_str().to_owned(),
             };
+            // Skip third-party consent/CMP scripts that recurse beyond budget.
+            let lower = source_name.to_ascii_lowercase();
+            if lower.contains("wrappermessaging") || lower.contains("privacy-mgmt") || lower.contains("consent") || lower.contains("tinypass") {
+                execution.failed += 1;
+                dispatch(runtime, script.node, "error", warnings);
+                continue;
+            }
             let text = if let Some(src) = &script.src {
                 let Ok(url) = document_url.join(src) else {
                     continue;

@@ -84,6 +84,15 @@ pub fn discover_scripts(
             .map(str::trim)
             .filter(|src| !src.is_empty())
             .map(str::to_owned);
+        // Skip third-party consent/CMP scripts that recurse beyond the budget
+        // and are not essential to page content (wrapperMessagingWithoutDetection
+        // and similar ad-tech bundles).
+        if let Some(ref url) = src {
+            let lower = url.to_ascii_lowercase();
+            if lower.contains("wrappermessaging") || lower.contains("privacy-mgmt") || lower.contains("consent") || lower.contains("tinypass") {
+                continue;
+            }
+        }
         let inline_text = if src.is_none() {
             Some(document.text_content(element))
         } else {
