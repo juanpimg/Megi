@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+
+
+
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <script data-locale="en" data-path="/" data-locales="en af ar az bg bn bs ca cs da de el es et eu fa fi fil fr ga gl gu he hi hr hu id it ja ka kk km kn ko ky lt lv mk ml mr ms my nb nl pa pl pt_BR pt_PT ro ru sk sl sq sr sv sw ta te th tr ug uk ur vi zh_CN zh_HK zh_YU">
+// Sends a visitor on the unprefixed (English) URL of a translated page to the
+// same page in their language, and remembers a language picked in the
+// language picker for the rest of the browser session.
+//
+// Shared byte for byte between the signal.org and signalfoundation.org repos;
+// change both together. Inlined by _includes/language-redirect.html, which
+// supplies the configuration as data- attributes on the script element. This
+// file must not contain Liquid tags.
+(function () {
+  "use strict";
+
+  var DEFAULT_LOCALE = "en";
+  var MAX_PREFERENCES = 32;
+
+  var script = document.currentScript;
+  if (!script) return;
+
+  // Every locale the site is built in, including the default.
+  var locales = (script.getAttribute("data-locales") || "").split(" ");
+  // This page's locale and its path as built.
+  var pageLocale = script.getAttribute("data-locale");
+  var pagePath = script.getAttribute("data-path");
+
+  // The __Host- prefix stops other subdomains from setting or overwriting the
+  // cookie, but needs Secure, which browsers don't reliably accept over plain
+  // HTTP. So local `jekyll serve` uses an unprefixed name, and any other plain
+  // HTTP page uses no cookie at all (and so never redirects).
+  var secure = location.protocol === "https:";
+  var local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  var COOKIE_NAME = secure ? "__Host-lang" : local ? "lang" : null;
+
+  function supported(code) {
+    return locales.indexOf(code) !== -1 ? code : null;
+  }
+
+  // Matches a lower-case, hyphenated tag against the site's codes, which are
+  // written like "fr", "pt_BR" or "zh_HK".
+  function matchCode(tag) {
+    for (var i = 0; i < locales.length; i++) {
+      if (locales[i].toLowerCase().replace("_", "-") === tag) return locales[i];
+    }
+    return null;
+  }
+
+  // Mappings that can't be derived from the codes themselves.
+  function alias(tag) {
+    var subtags = tag.split("-");
+    var language = subtags[0];
+    var scriptSubtag = "";
+    var region = "";
+    // The script (4 letters) and region (2 letters or 3 digits) come before any
+    // extension or private-use part, each of which starts with a one-character
+    // subtag ("-u-…", "-x-…").
+    for (var i = 1; i < subtags.length && subtags[i].length > 1; i++) {
+      if (/^[a-z]{4}$/.test(subtags[i])) scriptSubtag = scriptSubtag || subtags[i];
+      else if (/^([a-z]{2}|[0-9]{3})$/.test(subtags[i])) region = region || subtags[i];
+    }
+
+    // Cantonese.
+    if (language === "yue" || tag === "zh-yue" || tag.indexOf("zh-yue-") === 0) return "zh_YU";
+    if (language === "zh") {
+      // An explicit script subtag beats the region.
+      if (scriptSubtag === "hans") return "zh_CN";
+      if (scriptSubtag === "hant") return "zh_HK";
+      if (/^(tw|hk|mo)$/.test(region)) return "zh_HK";
+      if (!region || /^(cn|sg|my)$/.test(region)) return "zh_CN";
+      // Anything else (such as the site's own "zh-YU") is left to exact matching.
+      return null;
+    }
+    // Bare "pt" goes to Brazilian Portuguese, the larger audience.
+    if (language === "pt") return !region || region === "br" ? "pt_BR" : "pt_PT";
+    if (language === "no" || language === "nn" || language === "nb") return "nb";
+    // Legacy codes some browsers still send.
+    if (language === "iw") return "he";
+    if (language === "in") return "id";
+    if (language === "tl") return "fil";
+    return null;
+  }
+
+  function resolve(tag) {
+    tag = String(tag).toLowerCase().replace(/_/g, "-");
+    if (!/^[a-z]{1,8}(-[a-z0-9]{1,8})*$/.test(tag)) return null;
+    // Exact matching ignores any extension or private-use part ("-u-…", "-x-…").
+    var base = tag.split(/-[a-z0-9](?:-|$)/)[0];
+    var primary = tag.split("-")[0];
+    // Last, the language's own alias: "zh-US" ends up at "zh", hence zh_CN.
+    return supported(alias(tag)) || matchCode(base) || matchCode(primary) || supported(alias(primary));
+  }
+
+  // Returns the first supported locale in the visitor's preference order, or
+  // null when none is supported.
+  function negotiate(preferences) {
+    for (var i = 0; i < preferences.length && i < MAX_PREFERENCES; i++) {
+      var match = resolve(preferences[i]);
+      if (match) return match;
+    }
+    return null;
+  }
+
+  function readCookie() {
+    try {
+      // Browsers separate cookies with exactly "; ". Matching only that keeps a
+      // look-alike name such as "\u2000__Host-lang", which the prefix rules
+      // don't protect, from being read as this cookie.
+      var match = ("; " + document.cookie).match(new RegExp("; " + COOKIE_NAME + "=([^;]*)"));
+      return match ? supported(match[1]) : null;
+    } catch (e) {
+      // document.cookie can throw in sandboxed documents.
+    }
+    return null;
+  }
+
+  // A session cookie: no Expires or Max-Age.
+  function writeCookie(code) {
+    if (!COOKIE_NAME) return;
+    try {
+      document.cookie = COOKIE_NAME + "=" + code + "; Path=/; SameSite=Lax" + (secure ? "; Secure" : "");
+    } catch (e) {
+      // document.cookie can throw in sandboxed documents.
+    }
+  }
+
+  // A choice in the language picker is the only thing that sets the cookie.
+  // It is written before the browser follows the link, so the next page sees it.
+  function onPick(event) {
+    // auxclick also fires for buttons other than the middle one.
+    if (event.type === "auxclick" && event.button !== 1) return;
+    var node = event.target;
+    var link = node && node.closest ? node.closest("a[data-pick-locale]") : null;
+    var code = link ? supported(link.getAttribute("data-pick-locale")) : null;
+    if (code) writeCookie(code);
+  }
+  document.addEventListener("click", onPick, true);
+  document.addEventListener("auxclick", onPick, true);
+
+  // Localized URLs name their language, so they are never redirected. Without
+  // cookies a picked language can't be remembered, and redirecting would
+  // override it, so then nothing is redirected either.
+  if (pageLocale !== DEFAULT_LOCALE || location.pathname !== pagePath || !navigator.cookieEnabled || !COOKIE_NAME) return;
+
+  var preferences = navigator.languages && navigator.languages.length
+    ? navigator.languages
+    : [navigator.language || ""];
+  var target = readCookie() || negotiate(preferences);
+  if (!target || target === DEFAULT_LOCALE) return;
+
+  // The current document keeps parsing until the new page arrives; hide it so
+  // the wrong language never shows, and show it again if navigation fails.
+  var root = document.documentElement;
+  root.style.visibility = "hidden";
+  setTimeout(function () {
+    root.style.visibility = "";
+  }, 3000);
+
+  // replace() keeps the English URL out of history, so Back doesn't land on a
+  // page that would redirect again.
+  location.replace("/" + target + pagePath + location.search + location.hash);
+})();
+
+</script>
+
+    <meta name="description" content="">
+    <meta name="author" content="">
+    <link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/blog/rss.xml" />
+    <link rel="alternate" hreflang="x-default" href="https://signal.org/" /><link rel="alternate" hreflang="en" href="https://signal.org/" /><link rel="alternate" hreflang="af" href="https://signal.org/af/" /><link rel="alternate" hreflang="ar" href="https://signal.org/ar/" /><link rel="alternate" hreflang="az" href="https://signal.org/az/" /><link rel="alternate" hreflang="bg" href="https://signal.org/bg/" /><link rel="alternate" hreflang="bn" href="https://signal.org/bn/" /><link rel="alternate" hreflang="bs" href="https://signal.org/bs/" /><link rel="alternate" hreflang="ca" href="https://signal.org/ca/" /><link rel="alternate" hreflang="cs" href="https://signal.org/cs/" /><link rel="alternate" hreflang="da" href="https://signal.org/da/" /><link rel="alternate" hreflang="de" href="https://signal.org/de/" /><link rel="alternate" hreflang="el" href="https://signal.org/el/" /><link rel="alternate" hreflang="es" href="https://signal.org/es/" /><link rel="alternate" hreflang="et" href="https://signal.org/et/" /><link rel="alternate" hreflang="eu" href="https://signal.org/eu/" /><link rel="alternate" hreflang="fa" href="https://signal.org/fa/" /><link rel="alternate" hreflang="fi" href="https://signal.org/fi/" /><link rel="alternate" hreflang="fil" href="https://signal.org/fil/" /><link rel="alternate" hreflang="fr" href="https://signal.org/fr/" /><link rel="alternate" hreflang="ga" href="https://signal.org/ga/" /><link rel="alternate" hreflang="gl" href="https://signal.org/gl/" /><link rel="alternate" hreflang="gu" href="https://signal.org/gu/" /><link rel="alternate" hreflang="he" href="https://signal.org/he/" /><link rel="alternate" hreflang="hi" href="https://signal.org/hi/" /><link rel="alternate" hreflang="hr" href="https://signal.org/hr/" /><link rel="alternate" hreflang="hu" href="https://signal.org/hu/" /><link rel="alternate" hreflang="id" href="https://signal.org/id/" /><link rel="alternate" hreflang="it" href="https://signal.org/it/" /><link rel="alternate" hreflang="ja" href="https://signal.org/ja/" /><link rel="alternate" hreflang="ka" href="https://signal.org/ka/" /><link rel="alternate" hreflang="kk" href="https://signal.org/kk/" /><link rel="alternate" hreflang="km" href="https://signal.org/km/" /><link rel="alternate" hreflang="kn" href="https://signal.org/kn/" /><link rel="alternate" hreflang="ko" href="https://signal.org/ko/" /><link rel="alternate" hreflang="ky" href="https://signal.org/ky/" /><link rel="alternate" hreflang="lt" href="https://signal.org/lt/" /><link rel="alternate" hreflang="lv" href="https://signal.org/lv/" /><link rel="alternate" hreflang="mk" href="https://signal.org/mk/" /><link rel="alternate" hreflang="ml" href="https://signal.org/ml/" /><link rel="alternate" hreflang="mr" href="https://signal.org/mr/" /><link rel="alternate" hreflang="ms" href="https://signal.org/ms/" /><link rel="alternate" hreflang="my" href="https://signal.org/my/" /><link rel="alternate" hreflang="nb" href="https://signal.org/nb/" /><link rel="alternate" hreflang="nl" href="https://signal.org/nl/" /><link rel="alternate" hreflang="pa" href="https://signal.org/pa/" /><link rel="alternate" hreflang="pl" href="https://signal.org/pl/" /><link rel="alternate" hreflang="pt-BR" href="https://signal.org/pt_BR/" /><link rel="alternate" hreflang="pt-PT" href="https://signal.org/pt_PT/" /><link rel="alternate" hreflang="ro" href="https://signal.org/ro/" /><link rel="alternate" hreflang="ru" href="https://signal.org/ru/" /><link rel="alternate" hreflang="sk" href="https://signal.org/sk/" /><link rel="alternate" hreflang="sl" href="https://signal.org/sl/" /><link rel="alternate" hreflang="sq" href="https://signal.org/sq/" /><link rel="alternate" hreflang="sr" href="https://signal.org/sr/" /><link rel="alternate" hreflang="sv" href="https://signal.org/sv/" /><link rel="alternate" hreflang="sw" href="https://signal.org/sw/" /><link rel="alternate" hreflang="ta" href="https://signal.org/ta/" /><link rel="alternate" hreflang="te" href="https://signal.org/te/" /><link rel="alternate" hreflang="th" href="https://signal.org/th/" /><link rel="alternate" hreflang="tr" href="https://signal.org/tr/" /><link rel="alternate" hreflang="ug" href="https://signal.org/ug/" /><link rel="alternate" hreflang="uk" href="https://signal.org/uk/" /><link rel="alternate" hreflang="ur" href="https://signal.org/ur/" /><link rel="alternate" hreflang="vi" href="https://signal.org/vi/" /><link rel="alternate" hreflang="zh-CN" href="https://signal.org/zh_CN/" /><link rel="alternate" hreflang="zh-HK" href="https://signal.org/zh_HK/" /><link rel="alternate" hreflang="zh-YU" href="https://signal.org/zh_YU/" />
+
+    
+    <meta name="apple-itunes-app" content="app-id=874139669">
+    
+
+    
+
+  
+  <meta property="og:title" content="Signal Messenger: Speak Freely" />
+  <meta property="og:site_name" content="Signal Messenger" />
+  <meta property="og:type" content="website" />
+  <meta property="og:description" content="Say &quot;hello&quot; to a nonprofit messaging and calling experience focused on your privacy, combined with all the features you expect." />
+  <meta property="og:url" content="https://signal.org/" />
+
+    
+      <meta property="og:image" content="https://signal.org/assets/images/og/og-image.png" />
+      <meta property="og:image:width" content="1200" />
+      <meta property="og:image:height" content="630" />
+    
+
+  <meta name="twitter:site" content="@signalapp">
+  
+    <meta name="twitter:card" content="app">
+    <meta name="twitter:app:name:iphone" content="Signal">
+    <meta name="twitter:app:id:iphone" content="874139669">
+    <meta name="twitter:app:name:googleplay" content="Signal">
+    <meta name="twitter:app:id:googleplay" content="org.thoughtcrime.securesms">
+  
+
+
+
+    <title>Signal >> Home</title>
+
+    <link rel="me" href="https://mastodon.world/@signalapp">
+    <link rel="icon" href="/favicon.ico" sizes="32x32">
+    <link rel="icon" type="image/svg+xml" href="/assets/images/favicon/favicon.svg">
+    <link rel="apple-touch-icon" href="/assets/images/favicon/apple-touch-icon.png">
+    <link rel="manifest" href="/assets/images/favicon/manifest.json" crossorigin="use-credentials">
+    <meta name="theme-color" content="#e3e8fe">
+
+    <link rel="preload" href="/assets/fonts/inter/InterVariable.woff2?v=4.1" as="font" type="font/woff2" crossorigin="anonymous">
+
+    <link type="text/css" rel="stylesheet" href="/assets/stylesheets/vendor/bulma-no-dark-mode-1.0.4.min.css">
+    <link type="text/css" rel="stylesheet" href="/assets/stylesheets/vendor/inter-4.1.css">
+    <link type="text/css" rel="stylesheet" href="/assets/stylesheets/ultramarine.css?v=1795551796">
+    
+<script>
+  (() => {
+    if (!document.fonts) return;
+    const width = (weight) => {
+      const context = document.createElement('canvas').getContext('2d');
+      context.font = `${weight} 40px InterVariable, monospace`;
+      return context.measureText('Signal 12:30').width;
+    };
+    Promise.all([
+      document.fonts.load('400 40px InterVariable'),
+      document.fonts.load('700 40px InterVariable'),
+    ])
+      .then(() => width(400) === width(700))
+      .catch(() => true)
+      .then((weightsMatch) => {
+        if (weightsMatch) document.documentElement.classList.add('inter-static');
+      });
+  })();
+</script>
+
+
+    
+
+    
+  </head>
+
+  <body id="signal" class="index has-navbar-fixed-top">
+    <!-- Navigation -->
+    <nav class="navbar signal-navbar is-fixed-top" role="navigation" aria-label="main navigation">
+      <div class="container">
+        <div class="navbar-brand">
+          <a href="/#signal">
+            <img class="signal-logo" alt="Signal" src="/assets/images/brand/Signal-Lockup-Ultramarine.svg"/>
+          </a>
+
+          <a role="button" class="navbar-burger burger" aria-label="menu" aria-expanded="false" data-target="signalNavbar">
+            <span aria-hidden="true"></span>
+            <span aria-hidden="true"></span>
+            <span aria-hidden="true"></span>
+          </a>
+        </div>
+
+        <div id="signalNavbar" class="navbar-menu">
+          <div class="navbar-end">
+            <a class="navbar-item get-signal" href="/download/">Get Signal</a>
+            <a class="navbar-item" href="https://support.signal.org">Help</a>
+            <a class="navbar-item" href="/blog/">Blog</a>
+            <a class="navbar-item" href="/docs/">Developers</a>
+            <a class="navbar-item" href="https://signalfoundation.org/">Our Mission</a>
+            <div class="navbar-item">
+              <a class="button is-link" href="/donate/">Give Now</a>
+            </div>
+
+            
+            <a href="#" class="js-modal-trigger navbar-item language-selector no-underline" role="button" aria-haspopup="true" aria-expanded="false" aria-label="Change Language" id="language-selector">
+              <i class="icon icon-globe"><svg class="fa-icon" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc. --><path fill="currentColor" d="M351.9 280l-190.9 0c2.9 64.5 17.2 123.9 37.5 167.4 11.4 24.5 23.7 41.8 35.1 52.4 11.2 10.5 18.9 12.2 22.9 12.2s11.7-1.7 22.9-12.2c11.4-10.6 23.7-28 35.1-52.4 20.3-43.5 34.6-102.9 37.5-167.4zM160.9 232l190.9 0C349 167.5 334.7 108.1 314.4 64.6 303 40.2 290.7 22.8 279.3 12.2 268.1 1.7 260.4 0 256.4 0s-11.7 1.7-22.9 12.2c-11.4 10.6-23.7 28-35.1 52.4-20.3 43.5-34.6 102.9-37.5 167.4zm-48 0C116.4 146.4 138.5 66.9 170.8 14.7 78.7 47.3 10.9 131.2 1.5 232l111.4 0zM1.5 280c9.4 100.8 77.2 184.7 169.3 217.3-32.3-52.2-54.4-131.7-57.9-217.3L1.5 280zm398.4 0c-3.5 85.6-25.6 165.1-57.9 217.3 92.1-32.7 159.9-116.5 169.3-217.3l-111.4 0zm111.4-48C501.9 131.2 434.1 47.3 342 14.7 374.3 66.9 396.4 146.4 399.9 232l111.4 0z"/></svg></i> English <span class="caret"></span>
+            </a>
+
+            <div class="modal" id='language-selector-modal'>
+              <div class="modal-background"></div>
+              <div class="modal-card">
+                <header class="modal-card-head">
+                  <p class="modal-card-title">Select your language</p>
+                  <button class="delete" aria-label="close"></button>
+                </header>
+                <section class="modal-card-body">
+                  <div aria-labelledby="language-selector">
+                    
+
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="af" href="/af/">Afrikaans</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="ar" href="/ar/">العربية</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="az" href="/az/">Azərbaycanca</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="id" href="/id/">Bahasa Indonesia</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="ms" href="/ms/">Bahasa Melayu</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="bg" href="/bg/">Български</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="bn" href="/bn/">বাংলা</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="bs" href="/bs/">Bosanski</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="ca" href="/ca/">Català</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="cs" href="/cs/">Česky</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="da" href="/da/">Dansk</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="de" href="/de/">Deutsch</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="el" href="/el/">ελληνικά</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="en" href="/">English</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="es" href="/es/">Español</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="et" href="/et/">Eesti</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="eu" href="/eu/">Euskera</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="fa" href="/fa/">فارسی</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="fil" href="/fil/">Filipino</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="fr" href="/fr/">Français</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="ga" href="/ga/">Gaeilge</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="gl" href="/gl/">Galego</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="gu" href="/gu/">ગુજરાતી</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="he" href="/he/">עִבְרִית</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="hi" href="/hi/">हिन्दी</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="hr" href="/hr/">Hrvatski</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="it" href="/it/">Italiano</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="ka" href="/ka/">ქართული</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="kk" href="/kk/">Қазақша</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="ky" href="/ky/">Кыргызча</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="kn" href="/kn/">ಕನ್ನಡ</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="km" href="/km/">ខ្មែរ</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="ko" href="/ko/">한국어</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="lt" href="/lt/">Lietuviškai</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="lv" href="/lv/">Latviešu</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="hu" href="/hu/">Magyar</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="mk" href="/mk/">Македонски</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="ml" href="/ml/">മലയാളം</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="mr" href="/mr/">	मराठी</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="my" href="/my/">မြန်မာ</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="ja" href="/ja/">日本語</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="nb" href="/nb/">Norsk</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="nl" href="/nl/">Nederlands</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="pl" href="/pl/">Polski</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="pt_BR" href="/pt_BR/">Português (Brasil)</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="pt_PT" href="/pt_PT/">Português (Portugal)</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="pa" href="/pa/">ਪੰਜਾਬੀ</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="ro" href="/ro/">Română</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="ru" href="/ru/">Pусский</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="sk" href="/sk/">Slovenčina</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="sl" href="/sl/">Slovenščina</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="sq" href="/sq/">Shqip</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="sr" href="/sr/">Српски</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="fi" href="/fi/">Suomi</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="sv" href="/sv/">Svenska</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="sw" href="/sw/">Kiswahili</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="ta" href="/ta/">தமிழ்</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="te" href="/te/">తెలుగు</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="uk" href="/uk/">Українська</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="ur" href="/ur/">اردو</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="ug" href="/ug/">ئۇيغۇرچە</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="th" href="/th/">ภาษาไทย</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="vi" href="/vi/">Tiếng Việt</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="tr" href="/tr/">Türkçe</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="zh_YU" href="/zh_YU/">廣東話 (香港)</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="zh_CN" href="/zh_CN/">简体中文</a>
+                    
+                    
+                    
+                    <a class="navbar-item" data-pick-locale="zh_HK" href="/zh_HK/">繁體中文</a>
+                    
+                    
+                  </div>
+                </section>
+                <footer class="modal-card-foot"></footer>
+              </div>
+            </div>
+            
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    
+
+
+<section class="section giving-banner">
+  <div class="container giving-banner-inner">
+    <img class="giving-banner-art" src="/assets/images/giving-season.svg" alt="" width="257" height="108">
+    <p class="giving-banner-text is-size-5-tablet">As an independent nonprofit, Signal needs your donations to keep thriving. <a href="/donate/">Give Today!</a></p>
+  </div>
+</section>
+
+<section class="hero-main hero">
+  <div class="hero-body">
+    <div class="container">
+      <div class="columns">
+        <div class="column is-two-fifths">
+          <h1>Speak Freely</h1>
+          <p class="body1">Say "hello" to a nonprofit messaging and calling experience focused on your privacy, combined with all the features you expect.</p>
+          <p>
+            <br />
+            <a class="get-signal button button-white" href="/download/">
+              Get Signal
+            </a>
+          </p>
+        </div>
+        <div class="column mobile-screenshots">
+          <img class="screenshot1" src="/assets/images/features/signal-iphone.png"/>
+          <img class="screenshot2" src="/assets/images/features/signal-pixel.png"/>
+        </div>
+      </div>
+  </div>
+</section>
+
+<section class="why-signal section">
+  <div class="container">
+    <div class="columns is-centered">
+      <div class="column has-text-centered">
+        <h2>Why use Signal?</h2>
+        <p class="body1">Explore below to see why Signal is a simple, powerful, and secure messenger</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section information">
+  <div class="container">
+    <div class="columns is-desktop is-centered">
+      <div class="column has-text-right">
+        <div class="animation-wrapper">
+          <div class="animation-frame">
+            <img src="/animations/encryption-animation.svg" width="1200" height="1178" alt="" />
+          </div>
+        </div>
+      </div>
+      <div class="column is-one-third">
+        <h2>Share Without Insecurity</h2>
+        <p class="body1">
+          State-of-the-art end-to-end encryption (powered by the open source Signal Protocol) keeps your conversations secure. We can't read your messages or listen to your calls, and no one else can either. Privacy isn’t an optional mode — it’s just the way that Signal works. Every message, every call, every time.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section features">
+  <div class="container">
+    <div class="columns is-centered">
+      <div class="column is-half has-text-centered">
+        <div class="box">
+          <img src="/assets/images/features/Media.png"/>
+          <h3>Say Anything</h3>
+          <p class="body2">Share text, voice messages, photos, videos, GIFs and files for free. Signal uses your phone's data connection so you can avoid SMS and MMS fees.</p>
+        </div>
+      </div>
+      <div class="column is-half has-text-centered">
+        <div class="box">
+          <img src="/assets/images/features/Calls.png"/>
+          <h3>Speak Freely</h3>
+          <p class="body2">Make crystal-clear voice and video calls to people who live across town, or across the ocean, with no long-distance charges.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="columns is-centered">
+      <div class="column is-half has-text-centered">
+        <div class="box">
+          <img src="/assets/images/features/Stickers.png"/>
+          <h3>Make Privacy Stick</h3>
+          <p class="body2">Add a new layer of expression to your conversations with encrypted stickers. You can also create and share your own sticker packs.</p>
+        </div>
+      </div>
+      <div class="column is-half has-text-centered">
+        <div class="box">
+          <img src="/assets/images/features/Groups.png"/>
+          <h3>Get Together with Groups</h3>
+          <p class="body2">Group chats make it easy to stay connected to your family, friends, and coworkers.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section information">
+  <div class="container">
+    <div class="columns is-desktop">
+      <div class="column">
+        <img src="/assets/images/features/No-Ads.png"/>
+      </div>
+      <div class="column is-one-third">
+        <h2>No ads. No trackers. No kidding.</h2>
+        <p class="body1">
+          There are no ads, no affiliate marketers, and no creepy tracking in Signal. So focus on sharing the moments that matter with the people who matter to you.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section information">
+  <div class="container">
+    <div class="columns is-desktop">
+      <div class="column is-hidden-desktop">
+        <img src="/assets/images/features/Nonprofit503.png"/>
+      </div>
+      <div class="column is-one-third">
+        <h2>Free for Everyone</h2>
+        <p class="body1">
+          Signal is an independent nonprofit. We're not tied to any major tech companies, and we can never be acquired by one either. Development is supported by grants and donations from people like you.
+          <br />
+          <br />
+          <a class="button button2" href="/donate/">
+            Donate to Signal
+          </a>
+        </p>
+      </div>
+      <div class="column is-hidden-touch has-text-right">
+        <img src="/assets/images/features/Nonprofit503.png"/>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+    <footer class="footer">
+      <div class="container">
+        <div class="columns">
+          <div class="column is-two-fifths is-hidden-mobile">
+            <span class="copyright">&copy; 2013&ndash;2026 Signal, a 501c3 nonprofit.</span><br /> "Signal", Signal logos, and other trademarks are trademarks or registered trademarks of Signal Technology Foundation in the United States and other countries (<a href="/brand/">more info here</a>). <br /> <br /> For media inquiries, contact <a href="/cdn-cgi/l/email-protection#5d2d2f382e2e1d2e343a333c3173322f3a"><span class="__cf_email__" data-cfemail="dcacaeb9afaf9cafb5bbb2bdb0f2b3aebb">[email&#160;protected]</span></a>
+          </div>
+
+          <div class="column">
+            <strong>Organization</strong>
+
+            <ul>
+              <li>
+                <a href="/donate/">Donate</a>
+              </li>
+              <li>
+                <a href="/workworkwork/">Careers</a>
+              </li>
+              <li>
+                <a href="/blog/">Blog</a>
+              </li>
+              <li>
+                <a href="/brand/">Brand Assets</a>
+              </li>
+              <li>
+                <a href="/legal/">Terms &amp; Privacy Policy</a>
+              </li>
+            </ul>
+          </div>
+
+          <div class="column">
+            <strong>Download</strong>
+
+            <ul>
+              <li>
+                <a href="/download/android/">Android</a>
+              </li>
+              <li>
+                <a href="/download/ios/">iPhone & iPad</a>
+              </li>
+              <li>
+                <a href="/download/windows/">Windows</a>
+              </li>
+              <li>
+                <a href="/download/macos/">Mac</a>
+              </li>
+              <li>
+                <a href="/download/linux/">Linux</a>
+              </li>
+            </ul>
+          </div>
+
+          <div class="column">
+            <strong>Social</strong>
+
+            <ul>
+              <li>
+                <a href="https://bsky.app/profile/signal.org" target="_blank">Bluesky</a>
+              </li>
+              <li>
+                <a href="https://github.com/signalapp" target="_blank">GitHub</a>
+              </li>
+              <li>
+                <a href="https://www.instagram.com/signal_app/" target="_blank">Instagram</a>
+              </li>
+              <li>
+                <a href="https://mastodon.world/@signalapp" target="_blank">Mastodon</a>
+              </li>
+              <li>
+                <a href="https://x.com/signalapp" target="_blank">X</a>
+              </li>
+            </ul>
+          </div>
+
+          <div class="column">
+            <strong>Help</strong>
+
+            <ul>
+              <li>
+                <a href="https://support.signal.org">Support Center</a>
+              </li>
+              <li>
+                <a href="https://community.signalusers.org/">Community</a>
+              </li>
+            </ul>
+          </div>
+
+          <div class="column is-two-fifths is-hidden-tablet">
+            <span class="copyright">&copy; 2013&ndash;2026 Signal, a 501c3 nonprofit.</span><br /> "Signal", Signal logos, and other trademarks are trademarks or registered trademarks of Signal Technology Foundation in the United States and other countries (<a href="/brand/">more info here</a>). <br /> <br /> For media inquiries, contact <a href="/cdn-cgi/l/email-protection#5f2f2d3a2c2c1f2c3638313e3371302d38"><span class="__cf_email__" data-cfemail="017173647272417268666f606d2f6e7366">[email&#160;protected]</span></a>
+          </div>
+
+        </div>
+      </div>
+    </footer>
+
+    
+
+    
+
+    
+    <script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script type="text/javascript">
+      const langSelectorButton = document.getElementById('language-selector');
+      const langSelectorModal = document.getElementById('language-selector-modal');
+      const $langSelectorClosers = Array.prototype.slice.call(document.querySelectorAll('.modal-background, .delete', langSelectorModal));
+
+      langSelectorButton.addEventListener('click', (el) => {
+        langSelectorModal.classList.add('is-active');
+        document.documentElement.classList.add('is-clipped');
+      });
+      $langSelectorClosers.forEach((el) => {
+        el.addEventListener('click', (el) => {
+          langSelectorModal.classList.remove('is-active');
+          document.documentElement.classList.remove('is-clipped');
+        });
+      });
+      document.addEventListener('keydown', (ev) => {
+        if (ev.key === "Escape") {
+          langSelectorModal.classList.remove('is-active');
+          document.documentElement.classList.remove('is-clipped');
+        }
+      });
+    </script>
+    
+    <template id="get-signal-icon"><i class="icon icon-external-link-alt"><svg class="fa-icon" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc. --><path fill="currentColor" d="M290.4 19.8C295.4 7.8 307.1 0 320 0L480 0c17.7 0 32 14.3 32 32l0 160c0 12.9-7.8 24.6-19.8 29.6s-25.7 2.2-34.9-6.9L400 157.3 246.6 310.6c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L354.7 112 297.4 54.6c-9.2-9.2-11.9-22.9-6.9-34.9zM0 176c0-44.2 35.8-80 80-80l80 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-80 0c-8.8 0-16 7.2-16 16l0 256c0 8.8 7.2 16 16 16l256 0c8.8 0 16-7.2 16-16l0-80c0-17.7 14.3-32 32-32s32 14.3 32 32l0 80c0 44.2-35.8 80-80 80L80 512c-44.2 0-80-35.8-80-80L0 176z"/></svg></i></template>
+    <script type="text/javascript">
+      document.addEventListener('DOMContentLoaded', () => {
+        var userAgent = navigator.userAgent.toLowerCase();
+
+        var isIOS = (
+          userAgent.indexOf('iphone') !== -1 ||
+          userAgent.indexOf('ipad') !== -1 ||
+          userAgent.indexOf('ipod') !== -1
+        );
+        var isAndroid = userAgent.indexOf('android') !== -1;
+        if (isIOS || isAndroid) {
+          var url = isIOS
+            ? 'https://apps.apple.com/us/app/signal-private-messenger/id874139669'
+            : 'https://play.google.com/store/apps/details?id=org.thoughtcrime.securesms';
+
+          // Reuse each link's own (translated) label rather than writing the
+          // translation into this script, where an apostrophe (tr, ky) breaks it.
+          document.querySelectorAll('.get-signal').forEach(function (el) {
+            var label = document.createElement('span');
+            label.textContent = el.textContent.trim();
+            var icon = document.getElementById('get-signal-icon').content.firstElementChild.cloneNode(true);
+            el.href = url;
+            el.textContent = '';
+            el.append(label, ' ', icon);
+          });
+        }
+
+        const $navbarBurgers = Array.prototype.slice.call(document.querySelectorAll('.navbar-burger'));
+
+        if ($navbarBurgers.length > 0) {
+          $navbarBurgers.forEach((el) => {
+            el.addEventListener('click', () => {
+              const target = el.dataset.target;
+              const $target = document.getElementById(target);
+              el.classList.toggle('is-active');
+              $target.classList.toggle('is-active');
+            });
+          });
+        }
+      });
+    </script>
+  </body>
+</html>

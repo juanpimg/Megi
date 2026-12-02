@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html class="client-nojs vector-feature-language-in-header-enabled vector-feature-language-in-main-menu-disabled vector-feature-language-in-main-page-header-disabled vector-feature-page-tools-pinned-disabled vector-feature-toc-pinned-clientpref-1 vector-feature-main-menu-pinned-disabled vector-feature-limited-width-clientpref-1 vector-feature-limited-width-content-enabled vector-feature-custom-font-size-clientpref-1 vector-feature-appearance-pinned-clientpref-1 skin-theme-clientpref-day vector-sticky-header-enabled vector-toc-available skin-thumbsize-clientpref-standard skin-underline-clientpref-browser" lang="es" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<title>QUIC - Wikipedia, la enciclopedia libre</title>
+<script>(function(){var className="client-js vector-feature-language-in-header-enabled vector-feature-language-in-main-menu-disabled vector-feature-language-in-main-page-header-disabled vector-feature-page-tools-pinned-disabled vector-feature-toc-pinned-clientpref-1 vector-feature-main-menu-pinned-disabled vector-feature-limited-width-clientpref-1 vector-feature-limited-width-content-enabled vector-feature-custom-font-size-clientpref-1 vector-feature-appearance-pinned-clientpref-1 skin-theme-clientpref-day vector-sticky-header-enabled vector-toc-available skin-thumbsize-clientpref-standard skin-underline-clientpref-browser";var cookie=document.cookie.match(/(?:^|; )eswikimwclientpreferences=([^;]+)/);if(cookie){cookie[1].split('%2C').forEach(function(pref){className=className.replace(new RegExp('(^| )'+pref.replace(/-clientpref-\w+$|[^\w-]+/g,'')+'-clientpref-\\w+( |$)'),'$1'+pref+'$2');});}document.documentElement.className=className;}());RLCONF={"wgBreakFrames":false,"wgSeparatorTransformTable":[",\t."," \t,"],"wgDigitTransformTable":["",""],"wgDefaultDateFormat":"dmy","wgMonthNames":["","enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"],"wgRequestId":"da86e2bb-4a8d-4faf-86bb-c6c504004b03","wgCanonicalNamespace":"","wgCanonicalSpecialPageName":false,"wgNamespaceNumber":0,"wgPageName":"QUIC","wgTitle":"QUIC","wgCurRevisionId":172961300,"wgRevisionId":172961300,"wgArticleId":7696868,"wgIsArticle":true,"wgIsRedirect":false,"wgAction":"view","wgUserName":null,"wgUserGroups":["*"],"wgCategories":["Protocolos de nivel de transporte","Protocolos de Internet","Transmisión de datos"],"wgPageViewLanguage":"es","wgPageContentLanguage":"es","wgPageContentModel":"wikitext","wgRelevantPageName":"QUIC","wgRelevantArticleId":7696868,"wgTempUserName":null,"wgIsProbablyEditable":true,"wgRelevantPageIsProbablyEditable":true,"wgRestrictionEdit":[],"wgRestrictionMove":[],"wgNoticeProject":"wikipedia","wgConfirmEditCaptchaNeededForGenericEdit":"hcaptcha","wgConfirmEditForceShowCaptcha":false,"wgConfirmEditHCaptchaSiteKey":"5d0c670e-a5f4-4258-ad16-1f42792c9c62","wgMediaViewerOnClick":true,"wgMediaViewerEnabledByDefault":true,"wgMediaViewerDesktopVue":false,"wgPopupsFlags":0,"wgVisualEditor":{"pageLanguageCode":"es","pageLanguageDir":"ltr","pageVariantFallbacks":"es","editCheckSuggestionsAvailable":false},"wgWMESchemaEditAttemptStepOversample":false,"wgWMEPageLength":20000,"wgParsoidHtmlVersion":"2.8.0","parsermigration-parsoid":true,"wgTestKitchenUserExperiments":{"overrides":[],"enrolled":[],"assigned":[],"subject_ids":[]},"wgEditSubmitButtonLabelPublish":true,"wgVisualEditorPageIsDisambiguation":false,"wgULSPosition":"interlanguage","wgULSisCompactLinksEnabled":false,"wgULSContentLanguageSelectorEnabled":true,"wgULSLanguageSelectorV2Enabled":true,"wgWikibaseItemId":"Q7265601","wgCheckUserClientHintsHeadersJsApi":["brands","architecture","bitness","fullVersionList","mobile","model","platform","platformVersion"],"wgCheckUserClientHintsInEditRequest":true,"wgModeratorToolkitMenuVisible":false};
+RLSTATE={"ext.gadget.imagenesinfobox":"ready","ext.globalCssJs.user.styles":"ready","site.styles":"ready","user.styles":"ready","ext.globalCssJs.user":"ready","user":"ready","user.options":"loading","ext.cite.parsoid.styles":"ready","ext.cite.styles":"ready","ext.wikimediamessages.styles":"ready","skins.vector.search.codex.styles":"ready","skins.vector.styles":"ready","skins.vector.icons":"ready","ext.visualEditor.desktopArticleTarget.noscript":"ready","ext.uls.interlanguage":"ready","wikibase.client.init":"ready","ext.readingLists.bookmark.icons":"ready","ext.readingLists.bookmark.styles":"ready"};RLPAGEMODULES=["ext.cite.ux-enhancements","mediawiki.page.media","site","mediawiki.page.ready","mediawiki.toc","skins.vector.js","ext.centralNotice.geoIP","ext.centralNotice.startUp","ext.gadget.a-commons-directo","ext.gadget.ReferenceTooltips","ext.gadget.refToolbar","ext.gadget.switcher","ext.urlShortener.toolbar","ext.centralauth.centralautologin","ext.testKitchen","ext.wikimediaCustomizations.donorAccountCreation","mmv.bootstrap","ext.popups","ext.visualEditor.desktopArticleTarget.init","ext.echo.centralauth","ext.eventLogging","ext.wikimediaEvents","ext.navigationTiming","ext.uls.interface","ext.cx.eventlogging.campaigns","ext.cx.uls.quick.actions","wikibase.client.vector-2022","wikibase.databox.fromWikidata","ext.checkUser.clientHints","ext.readerExperiments/preferredSources","ext.readingLists.bookmark.anonymous"];</script>
+<script>(RLQ=window.RLQ||[]).push(function(){mw.loader.impl(function(){return["user.options@12s5i",function($,jQuery,require,module){mw.user.tokens.set({"patrolToken":"+\\","watchToken":"+\\","csrfToken":"+\\"});
+}];});});</script>
+<link rel="stylesheet" href="/w/load.php?lang=es&amp;modules=ext.cite.parsoid.styles%7Cext.cite.styles%7Cext.readingLists.bookmark.icons%2Cstyles%7Cext.uls.interlanguage%7Cext.visualEditor.desktopArticleTarget.noscript%7Cext.wikimediamessages.styles%7Cskins.vector.icons%2Cstyles%7Cskins.vector.search.codex.styles%7Cwikibase.client.init&amp;only=styles&amp;skin=vector-2022">
+<script async="" src="/w/load.php?lang=es&amp;modules=startup&amp;only=scripts&amp;raw=1&amp;skin=vector-2022"></script>
+<meta name="ResourceLoaderDynamicStyles" content="">
+<link rel="stylesheet" href="/w/load.php?lang=es&amp;modules=ext.gadget.imagenesinfobox&amp;only=styles&amp;skin=vector-2022">
+<link rel="stylesheet" href="/w/load.php?lang=es&amp;modules=site.styles&amp;only=styles&amp;skin=vector-2022">
+<noscript><link rel="stylesheet" href="/w/load.php?lang=es&amp;modules=noscript&amp;only=styles&amp;skin=vector-2022"></noscript>
+<meta name="generator" content="MediaWiki 1.48.0-wmf.6">
+<meta name="referrer" content="origin">
+<meta name="referrer" content="origin-when-cross-origin">
+<meta name="robots" content="max-image-preview:standard">
+<meta name="format-detection" content="telephone=no">
+<meta name="viewport" content="width=1120">
+<meta property="og:title" content="QUIC - Wikipedia, la enciclopedia libre">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="//thumb.wikimedia.org">
+<link rel="alternate" type="application/x-wiki" title="Editar" href="/w/index.php?title=QUIC&amp;action=edit">
+<link rel="apple-touch-icon" href="/static/apple-touch/wikipedia.png">
+<link rel="icon" href="/static/favicon/wikipedia.ico">
+<link rel="search" type="application/opensearchdescription+xml" href="/w/rest.php/v1/search" title="Wikipedia (es)">
+<link rel="EditURI" type="application/rsd+xml" href="//es.wikipedia.org/w/api.php?action=rsd">
+<link rel="canonical" href="https://es.wikipedia.org/wiki/QUIC">
+<link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/deed.es">
+<link rel="alternate" type="application/atom+xml" title="Canal Atom de Wikipedia" href="/w/index.php?title=Especial:CambiosRecientes&amp;feed=atom">
+<link rel="dns-prefetch" href="//meta.wikimedia.org" />
+<link rel="dns-prefetch" href="auth.wikimedia.org">
+</head>
+<body class="mediawiki ltr sitedir-ltr mw-hide-empty-elt action-view skin-vector-2022 ns-0 ns-subject mw-editable page-QUIC rootpage-QUIC skin--responsive skin-vector skin-vector-search-vue">
+<div id="mw-aria-live-region" class="mw-aria-live-region" aria-live="polite"></div><a class="mw-jump-link" href="#bodyContent">Ir al contenido</a>
+<div class="vector-header-container">
+	<header class="vector-header mw-header no-font-mode-scale">
+		<div class="vector-header-start">
+			<nav class="vector-main-menu-landmark" aria-label="Sitio">
+				
+<div id="vector-main-menu-dropdown" class="vector-dropdown vector-main-menu-dropdown vector-button-flush-left vector-button-flush-right"  title="Menú principal" >
+	<input type="checkbox" id="vector-main-menu-dropdown-checkbox" role="button" aria-haspopup="true" data-event-name="ui.dropdown-vector-main-menu-dropdown" class="vector-dropdown-checkbox "  aria-label="Menú principal"   >
+	<label id="vector-main-menu-dropdown-label" for="vector-main-menu-dropdown-checkbox" class="vector-dropdown-label cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet cdx-button--icon-only " aria-hidden="true"  ><span class="vector-icon mw-ui-icon-menu mw-ui-icon-wikimedia-menu cdx-button__icon"></span>
+
+<span class="vector-dropdown-label-text">Menú principal</span>
+	</label>
+	<div class="vector-dropdown-content">
+
+
+				<div id="vector-main-menu-unpinned-container" class="vector-unpinned-container">
+		
+<div id="vector-main-menu" class="vector-main-menu vector-pinnable-element">
+	<div
+	class="vector-pinnable-header vector-main-menu-pinnable-header vector-pinnable-header-unpinned"
+	data-feature-name="main-menu-pinned"
+	data-pinnable-element-id="vector-main-menu"
+	data-pinned-container-id="vector-main-menu-pinned-container"
+	data-unpinned-container-id="vector-main-menu-unpinned-container"
+>
+	<div class="vector-pinnable-header-label">Menú principal</div>
+	<button class="vector-pinnable-header-toggle-button vector-pinnable-header-pin-button" data-event-name="pinnable-header.vector-main-menu.pin" aria-label="Mover Menú principal a la barra lateral">mover a la barra lateral</button>
+	<button class="vector-pinnable-header-toggle-button vector-pinnable-header-unpin-button" data-event-name="pinnable-header.vector-main-menu.unpin" aria-label="Ocultar Menú principal">ocultar</button>
+</div>
+
+	
+<div id="p-navigation" class="vector-menu mw-portlet mw-portlet-navigation"  >
+	<div class="vector-menu-heading">
+		Navegación
+	</div>
+	<div class="vector-menu-content">
+		
+		<ul class="vector-menu-content-list">
+			
+			<li id="n-mainpage-description" class="mw-list-item"><a href="/wiki/Wikipedia:Portada" title="Visitar la página principal [z]" accesskey="z"><span>Portada</span></a></li><li id="n-portal" class="mw-list-item"><a href="/wiki/Portal:Comunidad" title="Acerca del proyecto, lo que puedes hacer, dónde encontrar información"><span>Portal de la comunidad</span></a></li><li id="n-currentevents" class="mw-list-item"><a href="/wiki/Portal:Actualidad" title="Encuentra información de contexto sobre acontecimientos actuales"><span>Actualidad</span></a></li><li id="n-recentchanges" class="mw-list-item"><a href="/wiki/Especial:CambiosRecientes" title="Lista de cambios recientes en la wiki [r]" accesskey="r"><span>Cambios recientes</span></a></li><li id="n-newpages" class="mw-list-item"><a href="/wiki/Especial:P%C3%A1ginasNuevas"><span>Páginas nuevas</span></a></li><li id="n-randompage" class="mw-list-item"><a href="/wiki/Especial:Aleatoria" title="Cargar una página al azar [x]" accesskey="x"><span>Página aleatoria</span></a></li><li id="n-help" class="mw-list-item"><a href="/wiki/Ayuda:Contenidos" title="El lugar para aprender"><span>Ayuda</span></a></li><li id="n-bug_in_article" class="mw-list-item"><a href="/wiki/Wikipedia:Informes_de_error"><span>Notificar un error</span></a></li><li id="n-specialpages" class="mw-list-item"><a href="/wiki/Especial:P%C3%A1ginasEspeciales" title="Lista de todas las páginas especiales [q]" accesskey="q"><span>Páginas especiales</span></a></li>
+		</ul>
+		
+	</div>
+</div>
+
+	
+</div>
+
+				</div>
+
+	</div>
+</div>
+
+		</nav>
+			
+<a href="/wiki/Wikipedia:Portada" class="mw-logo">
+	<img class="mw-logo-icon" src="/static/images/icons/wikipedia.png" alt="" aria-hidden="true" height="50" width="50">
+	<span class="mw-logo-container skin-invert">
+		<img class="mw-logo-wordmark" alt="Wikipedia" src="/static/images/mobile/copyright/wikipedia-wordmark-en.svg" style="width: 7.5em; height: 1.125em;">
+		<img class="mw-logo-tagline" alt="La enciclopedia libre" src="/static/images/mobile/copyright/wikipedia-tagline-es.svg" width="120" height="13" style="width: 7.5em; height: 0.8125em;">
+	</span>
+</a>
+
+		</div>
+		<div class="vector-header-end">
+			
+<div id="p-search" role="search" class="vector-search-box-vue  vector-search-box-collapses vector-search-box-show-thumbnail vector-search-box-auto-expand-width vector-search-box">
+	<a href="/wiki/Especial:Buscar" class="cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet cdx-button--icon-only search-toggle" title="Buscar en este wiki [f]" accesskey="f"><span class="vector-icon mw-ui-icon-search mw-ui-icon-wikimedia-search cdx-button__icon"></span>
+
+<span>Buscar</span>
+	</a>
+	<div class="vector-typeahead-search-container">
+		<div class="cdx-typeahead-search cdx-typeahead-search--show-thumbnail cdx-typeahead-search--auto-expand-width">
+			<form action="/w/index.php" id="searchform" class="cdx-search-input cdx-search-input--has-end-button">
+				<div id="simpleSearch" class="cdx-search-input__input-wrapper"  data-search-loc="header-moved">
+					<div class="cdx-text-input cdx-text-input--has-start-icon">
+						<input
+							class="cdx-text-input__input mw-searchInput" autocomplete="off"
+							 type="search" name="search" placeholder="Buscar en Wikipedia" aria-label="Buscar en Wikipedia" autocapitalize="none" spellcheck="false" title="Buscar en este wiki [f]" accesskey="f" id="searchInput"
+							>
+						<span class="cdx-text-input__icon cdx-text-input__start-icon"></span>
+					</div>
+					<input type="hidden" name="title" value="Especial:Buscar">
+				</div>
+				<button class="cdx-button cdx-search-input__end-button">Buscar</button>
+			</form>
+		</div>
+	</div>
+</div>
+
+			<nav class="vector-user-links vector-user-links-wide" aria-label="Herramientas personales">
+	<div class="vector-user-links-main">
+	
+<div id="p-vector-user-menu-preferences" class="vector-menu mw-portlet emptyPortlet"  >
+	<div class="vector-menu-content">
+		
+		<ul class="vector-menu-content-list">
+			
+			
+		</ul>
+		
+	</div>
+</div>
+
+	
+<div id="p-vector-user-menu-userpage" class="vector-menu mw-portlet emptyPortlet"  >
+	<div class="vector-menu-content">
+		
+		<ul class="vector-menu-content-list">
+			
+			
+		</ul>
+		
+	</div>
+</div>
+
+	<nav class="vector-appearance-landmark" aria-label="Apariencia">
+		
+<div id="vector-appearance-dropdown" class="vector-dropdown "  title="Cambiar la apariencia del tamaño, ancho y color de la fuente de la página" >
+	<input type="checkbox" id="vector-appearance-dropdown-checkbox" role="button" aria-haspopup="true" data-event-name="ui.dropdown-vector-appearance-dropdown" class="vector-dropdown-checkbox "  aria-label="Apariencia"   >
+	<label id="vector-appearance-dropdown-label" for="vector-appearance-dropdown-checkbox" class="vector-dropdown-label cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet cdx-button--icon-only " aria-hidden="true"  ><span class="vector-icon mw-ui-icon-appearance mw-ui-icon-wikimedia-appearance cdx-button__icon"></span>
+
+<span class="vector-dropdown-label-text">Apariencia</span>
+	</label>
+	<div class="vector-dropdown-content">
+
+
+			<div id="vector-appearance-unpinned-container" class="vector-unpinned-container">
+				
+			</div>
+		
+	</div>
+</div>
+
+	</nav>
+	
+<div id="p-vector-user-menu-notifications" class="vector-menu mw-portlet emptyPortlet"  >
+	<div class="vector-menu-content">
+		
+		<ul class="vector-menu-content-list">
+			
+			
+		</ul>
+		
+	</div>
+</div>
+
+	
+<div id="p-vector-user-menu-overflow" class="vector-menu mw-portlet"  >
+	<div class="vector-menu-content">
+		
+		<ul class="vector-menu-content-list">
+			<li id="pt-sitesupport-2" class="mw-list-item vector-menu-item--collapsible"><a data-mw-interface  href="https://donate.wikimedia.org/?wmf_source=donate&amp;wmf_medium=sidebar&amp;wmf_campaign=es.wikipedia.org&amp;uselang=es" data-mw-donate-attempt="top_link" class=""><span>Donaciones</span></a>
+</li>
+<li id="pt-createaccount-2" class="mw-list-item vector-menu-item--collapsible"><a data-mw-interface  href="/w/index.php?title=Especial:Crear_una_cuenta&amp;returnto=QUIC" title="Te recomendamos crear una cuenta e iniciar sesión; sin embargo, no es obligatorio" class=""><span>Crear una cuenta</span></a>
+</li>
+<li id="pt-login-2" class="mw-list-item vector-menu-item--collapsible"><a data-mw-interface  href="/w/index.php?title=Especial:Entrar&amp;returnto=QUIC" title="Te recomendamos iniciar sesión, aunque no es obligatorio [o]" accesskey="o" class=""><span>Acceder</span></a>
+</li>
+
+			
+		</ul>
+		
+	</div>
+</div>
+
+	</div>
+	
+<div id="vector-user-links-dropdown" class="vector-dropdown vector-user-menu vector-button-flush-right vector-user-menu-logged-out vector-user-links-dropdown--collapsible"  title="Más opciones" >
+	<input type="checkbox" id="vector-user-links-dropdown-checkbox" role="button" aria-haspopup="true" data-event-name="ui.dropdown-vector-user-links-dropdown" class="vector-dropdown-checkbox "  aria-label="Herramientas personales"   >
+	<label id="vector-user-links-dropdown-label" for="vector-user-links-dropdown-checkbox" class="vector-dropdown-label cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet cdx-button--icon-only " aria-hidden="true"  ><span class="vector-icon mw-ui-icon-userAvatar mw-ui-icon-wikimedia-userAvatar cdx-button__icon"></span>
+
+<span class="vector-dropdown-label-text">Herramientas personales</span>
+	</label>
+	<div class="vector-dropdown-content">
+
+
+		
+<div id="p-personal" class="vector-menu mw-portlet mw-portlet-personal"  title="Menú de usuario" >
+	<div class="vector-menu-content">
+		
+		<ul class="vector-menu-content-list">
+			<li id="pt-sitesupport" class="mw-list-item vector-menu-item--collapsible"><a data-mw-interface  href="https://donate.wikimedia.org/?wmf_source=donate&amp;wmf_medium=sidebar&amp;wmf_campaign=es.wikipedia.org&amp;uselang=es" data-mw-donate-attempt="top_link" class=""><span class="vector-icon mw-ui-icon-heart mw-ui-icon-wikimedia-heart cdx-button__icon"></span>
+
+<span>Donaciones</span></a>
+</li>
+<li id="pt-createaccount" class="mw-list-item vector-menu-item--collapsible"><a data-mw-interface  href="/w/index.php?title=Especial:Crear_una_cuenta&amp;returnto=QUIC" title="Te recomendamos crear una cuenta e iniciar sesión; sin embargo, no es obligatorio" class=""><span class="vector-icon mw-ui-icon-userAvatar mw-ui-icon-wikimedia-userAvatar cdx-button__icon"></span>
+
+<span>Crear una cuenta</span></a>
+</li>
+<li id="pt-login" class="mw-list-item vector-menu-item--collapsible"><a data-mw-interface  href="/w/index.php?title=Especial:Entrar&amp;returnto=QUIC" title="Te recomendamos iniciar sesión, aunque no es obligatorio [o]" accesskey="o" class=""><span class="vector-icon mw-ui-icon-logIn mw-ui-icon-wikimedia-logIn cdx-button__icon"></span>
+
+<span>Acceder</span></a>
+</li>
+
+			
+		</ul>
+		
+	</div>
+</div>
+
+	
+	</div>
+</div>
+
+</nav>
+
+		</div>
+	</header>
+</div>
+<div class="mw-page-container">
+	<div class="mw-page-container-inner">
+		<div class="vector-sitenotice-container">
+			<div id="siteNotice"><!-- CentralNotice --></div>
+		</div>
+		<div class="vector-column-start">
+			<div class="vector-main-menu-container">
+		<div id="mw-navigation">
+			<nav id="mw-panel" class="vector-main-menu-landmark" aria-label="Sitio">
+				<div id="vector-main-menu-pinned-container" class="vector-pinned-container">
+				
+				</div>
+		</nav>
+		</div>
+	</div>
+	<div class="vector-sticky-pinned-container">
+				<nav id="mw-panel-toc" aria-label="Contenidos" data-event-name="ui.sidebar-toc" class="mw-table-of-contents-container vector-toc-landmark">
+					<div id="vector-toc-pinned-container" class="vector-pinned-container">
+					<div id="vector-toc" class="vector-toc vector-pinnable-element">
+	<div
+	class="vector-pinnable-header vector-toc-pinnable-header vector-pinnable-header-pinned"
+	data-feature-name="toc-pinned"
+	data-pinnable-element-id="vector-toc"
+	data-pinned-container-id="vector-toc-pinned-container"
+	data-unpinned-container-id="vector-toc-unpinned-container"
+>
+	<h2 class="vector-pinnable-header-label">Contenidos</h2>
+	<button class="vector-pinnable-header-toggle-button vector-pinnable-header-pin-button" data-event-name="pinnable-header.vector-toc.pin" aria-label="Mover Contenidos a la barra lateral">mover a la barra lateral</button>
+	<button class="vector-pinnable-header-toggle-button vector-pinnable-header-unpin-button" data-event-name="pinnable-header.vector-toc.unpin" aria-label="Ocultar Contenidos">ocultar</button>
+</div>
+
+
+	<ul class="vector-toc-contents" id="mw-panel-toc-list">
+		<li id="toc-mw-content-text"
+			class="vector-toc-list-item vector-toc-level-1">
+			<a href="#" class="vector-toc-link">
+				<div class="vector-toc-text">Inicio</div>
+			</a>
+		</li>
+		<li id="toc-Motivaciones_y_metas"
+		class="vector-toc-list-item vector-toc-level-1 vector-toc-list-item-expanded">
+		<a class="vector-toc-link" href="#Motivaciones_y_metas">
+			<div class="vector-toc-text">
+				<span class="vector-toc-numb">1</span>
+				<span>Motivaciones y metas</span>
+			</div>
+		</a>
+		
+		<ul id="toc-Motivaciones_y_metas-sublist" class="vector-toc-list">
+		</ul>
+	</li>
+	<li id="toc-Detalles"
+		class="vector-toc-list-item vector-toc-level-1 vector-toc-list-item-expanded">
+		<a class="vector-toc-link" href="#Detalles">
+			<div class="vector-toc-text">
+				<span class="vector-toc-numb">2</span>
+				<span>Detalles</span>
+			</div>
+		</a>
+		
+			<button aria-controls="toc-Detalles-sublist" class="cdx-button cdx-button--weight-quiet cdx-button--icon-only vector-toc-toggle">
+				<span class="vector-icon mw-ui-icon-wikimedia-expand"></span>
+				<span>Alternar subsección Detalles</span>
+			</button>
+		
+		<ul id="toc-Detalles-sublist" class="vector-toc-list">
+			<li id="toc-Establecimiento_de_conexión"
+			class="vector-toc-list-item vector-toc-level-2">
+			<a class="vector-toc-link" href="#Establecimiento_de_conexión">
+				<div class="vector-toc-text">
+					<span class="vector-toc-numb">2.1</span>
+					<span>Establecimiento de conexión</span>
+				</div>
+			</a>
+			
+			<ul id="toc-Establecimiento_de_conexión-sublist" class="vector-toc-list">
+			</ul>
+		</li>
+		<li id="toc-Control_flexible_de_congestión"
+			class="vector-toc-list-item vector-toc-level-2">
+			<a class="vector-toc-link" href="#Control_flexible_de_congestión">
+				<div class="vector-toc-text">
+					<span class="vector-toc-numb">2.2</span>
+					<span>Control flexible de congestión</span>
+				</div>
+			</a>
+			
+			<ul id="toc-Control_flexible_de_congestión-sublist" class="vector-toc-list">
+			</ul>
+		</li>
+		<li id="toc-Control_de_flujo_a_nivel_de_conexión_y_de_paquetes_de_datos"
+			class="vector-toc-list-item vector-toc-level-2">
+			<a class="vector-toc-link" href="#Control_de_flujo_a_nivel_de_conexión_y_de_paquetes_de_datos">
+				<div class="vector-toc-text">
+					<span class="vector-toc-numb">2.3</span>
+					<span>Control de flujo a nivel de conexión y de paquetes de datos</span>
+				</div>
+			</a>
+			
+			<ul id="toc-Control_de_flujo_a_nivel_de_conexión_y_de_paquetes_de_datos-sublist" class="vector-toc-list">
+			</ul>
+		</li>
+		<li id="toc-Multiplexado"
+			class="vector-toc-list-item vector-toc-level-2">
+			<a class="vector-toc-link" href="#Multiplexado">
+				<div class="vector-toc-text">
+					<span class="vector-toc-numb">2.4</span>
+					<span>Multiplexado</span>
+				</div>
+			</a>
+			
+			<ul id="toc-Multiplexado-sublist" class="vector-toc-list">
+			</ul>
+		</li>
+		<li id="toc-Autenticación_y_cifrado_de_la_cabecera_y_carga_útil_de_un_paquete"
+			class="vector-toc-list-item vector-toc-level-2">
+			<a class="vector-toc-link" href="#Autenticación_y_cifrado_de_la_cabecera_y_carga_útil_de_un_paquete">
+				<div class="vector-toc-text">
+					<span class="vector-toc-numb">2.5</span>
+					<span>Autenticación y cifrado de la cabecera y carga útil de un paquete</span>
+				</div>
+			</a>
+			
+			<ul id="toc-Autenticación_y_cifrado_de_la_cabecera_y_carga_útil_de_un_paquete-sublist" class="vector-toc-list">
+			</ul>
+		</li>
+		<li id="toc-Corrección_de_errores_hacia_delante"
+			class="vector-toc-list-item vector-toc-level-2">
+			<a class="vector-toc-link" href="#Corrección_de_errores_hacia_delante">
+				<div class="vector-toc-text">
+					<span class="vector-toc-numb">2.6</span>
+					<span>Corrección de errores hacia delante</span>
+				</div>
+			</a>
+			
+			<ul id="toc-Corrección_de_errores_hacia_delante-sublist" class="vector-toc-list">
+			</ul>
+		</li>
+		<li id="toc-Migración_de_conexión"
+			class="vector-toc-list-item vector-toc-level-2">
+			<a class="vector-toc-link" href="#Migración_de_conexión">
+				<div class="vector-toc-text">
+					<span class="vector-toc-numb">2.7</span>
+					<span>Migración de conexión</span>
+				</div>
+			</a>
+			
+			<ul id="toc-Migración_de_conexión-sublist" class="vector-toc-list">
+			</ul>
+		</li>
+		<li id="toc-Tipos_de_paquetes_y_formato"
+			class="vector-toc-list-item vector-toc-level-2">
+			<a class="vector-toc-link" href="#Tipos_de_paquetes_y_formato">
+				<div class="vector-toc-text">
+					<span class="vector-toc-numb">2.8</span>
+					<span>Tipos de paquetes y formato</span>
+				</div>
+			</a>
+			
+			<ul id="toc-Tipos_de_paquetes_y_formato-sublist" class="vector-toc-list">
+			</ul>
+		</li>
+		<li id="toc-Fin_de_la_conexión"
+			class="vector-toc-list-item vector-toc-level-2">
+			<a class="vector-toc-link" href="#Fin_de_la_conexión">
+				<div class="vector-toc-text">
+					<span class="vector-toc-numb">2.9</span>
+					<span>Fin de la conexión</span>
+				</div>
+			</a>
+			
+			<ul id="toc-Fin_de_la_conexión-sublist" class="vector-toc-list">
+			</ul>
+		</li>
+		<li id="toc-Parámetros_de_transporte_en"
+			class="vector-toc-list-item vector-toc-level-2">
+			<a class="vector-toc-link" href="#Parámetros_de_transporte_en">
+				<div class="vector-toc-text">
+					<span class="vector-toc-numb">2.10</span>
+					<span>Parámetros de transporte en</span>
+				</div>
+			</a>
+			
+			<ul id="toc-Parámetros_de_transporte_en-sublist" class="vector-toc-list">
+			</ul>
+		</li>
+		<li id="toc-Códigos_de_error_de_QUIC"
+			class="vector-toc-list-item vector-toc-level-2">
+			<a class="vector-toc-link" href="#Códigos_de_error_de_QUIC">
+				<div class="vector-toc-text">
+					<span class="vector-toc-numb">2.11</span>
+					<span>Códigos de error de QUIC</span>
+				</div>
+			</a>
+			
+			<ul id="toc-Códigos_de_error_de_QUIC-sublist" class="vector-toc-list">
+			</ul>
+		</li>
+		<li id="toc-Prioridad"
+			class="vector-toc-list-item vector-toc-level-2">
+			<a class="vector-toc-link" href="#Prioridad">
+				<div class="vector-toc-text">
+					<span class="vector-toc-numb">2.12</span>
+					<span>Prioridad</span>
+				</div>
+			</a>
+			
+			<ul id="toc-Prioridad-sublist" class="vector-toc-list">
+			</ul>
+		</li>
+		<li id="toc-HTTP/2_sobre_QUIC"
+			class="vector-toc-list-item vector-toc-level-2">
+			<a class="vector-toc-link" href="#HTTP/2_sobre_QUIC">
+				<div class="vector-toc-text">
+					<span class="vector-toc-numb">2.13</span>
+					<span>HTTP/2 sobre QUIC</span>
+				</div>
+			</a>
+			
+			<ul id="toc-HTTP/2_sobre_QUIC-sublist" class="vector-toc-list">
+			</ul>
+		</li>
+	</ul>
+	</li>
+	<li id="toc-Adopción"
+		class="vector-toc-list-item vector-toc-level-1 vector-toc-list-item-expanded">
+		<a class="vector-toc-link" href="#Adopción">
+			<div class="vector-toc-text">
+				<span class="vector-toc-numb">3</span>
+				<span>Adopción</span>
+			</div>
+		</a>
+		
+			<button aria-controls="toc-Adopción-sublist" class="cdx-button cdx-button--weight-quiet cdx-button--icon-only vector-toc-toggle">
+				<span class="vector-icon mw-ui-icon-wikimedia-expand"></span>
+				<span>Alternar subsección Adopción</span>
+			</button>
+		
+		<ul id="toc-Adopción-sublist" class="vector-toc-list">
+			<li id="toc-Lado_cliente"
+			class="vector-toc-list-item vector-toc-level-2">
+			<a class="vector-toc-link" href="#Lado_cliente">
+				<div class="vector-toc-text">
+					<span class="vector-toc-numb">3.1</span>
+					<span>Lado cliente</span>
+				</div>
+			</a>
+			
+			<ul id="toc-Lado_cliente-sublist" class="vector-toc-list">
+			</ul>
+		</li>
+		<li id="toc-Lado_servidor"
+			class="vector-toc-list-item vector-toc-level-2">
+			<a class="vector-toc-link" href="#Lado_servidor">
+				<div class="vector-toc-text">
+					<span class="vector-toc-numb">3.2</span>
+					<span>Lado servidor</span>
+				</div>
+			</a>
+			
+			<ul id="toc-Lado_servidor-sublist" class="vector-toc-list">
+			</ul>
+		</li>
+	</ul>
+	</li>
+	<li id="toc-Código_fuente"
+		class="vector-toc-list-item vector-toc-level-1 vector-toc-list-item-expanded">
+		<a class="vector-toc-link" href="#Código_fuente">
+			<div class="vector-toc-text">
+				<span class="vector-toc-numb">4</span>
+				<span>Código fuente</span>
+			</div>
+		</a>
+		
+		<ul id="toc-Código_fuente-sublist" class="vector-toc-list">
+		</ul>
+	</li>
+	<li id="toc-Véase_también"
+		class="vector-toc-list-item vector-toc-level-1 vector-toc-list-item-expanded">
+		<a class="vector-toc-link" href="#Véase_también">
+			<div class="vector-toc-text">
+				<span class="vector-toc-numb">5</span>
+				<span>Véase también</span>
+			</div>
+		</a>
+		
+		<ul id="toc-Véase_también-sublist" class="vector-toc-list">
+		</ul>
+	</li>
+	<li id="toc-Referencias"
+		class="vector-toc-list-item vector-toc-level-1 vector-toc-list-item-expanded">
+		<a class="vector-toc-link" href="#Referencias">
+			<div class="vector-toc-text">
+				<span class="vector-toc-numb">6</span>
+				<span>Referencias</span>
+			</div>
+		</a>
+		
+		<ul id="toc-Referencias-sublist" class="vector-toc-list">
+		</ul>
+	</li>
+	<li id="toc-Enlaces_externos"
+		class="vector-toc-list-item vector-toc-level-1 vector-toc-list-item-expanded">
+		<a class="vector-toc-link" href="#Enlaces_externos">
+			<div class="vector-toc-text">
+				<span class="vector-toc-numb">7</span>
+				<span>Enlaces externos</span>
+			</div>
+		</a>
+		
+		<ul id="toc-Enlaces_externos-sublist" class="vector-toc-list">
+		</ul>
+	</li>
+</ul>
+</div>
+
+					</div>
+		</nav>
+			</div>
+		</div>
+		<div class="mw-content-container">
+			<main id="content" class="mw-body">
+				<header class="mw-body-header vector-page-titlebar no-font-mode-scale">
+					<nav aria-label="Contenidos" class="vector-toc-landmark">
+						
+<div id="vector-page-titlebar-toc" class="vector-dropdown vector-page-titlebar-toc vector-button-flush-left"  title="Tabla de contenidos" >
+	<input type="checkbox" id="vector-page-titlebar-toc-checkbox" role="button" aria-haspopup="true" data-event-name="ui.dropdown-vector-page-titlebar-toc" class="vector-dropdown-checkbox "  aria-label="Cambiar a la tabla de contenidos"   >
+	<label id="vector-page-titlebar-toc-label" for="vector-page-titlebar-toc-checkbox" class="vector-dropdown-label cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet cdx-button--icon-only " aria-hidden="true"  ><span class="vector-icon mw-ui-icon-listBullet mw-ui-icon-wikimedia-listBullet cdx-button__icon"></span>
+
+<span class="vector-dropdown-label-text">Cambiar a la tabla de contenidos</span>
+	</label>
+	<div class="vector-dropdown-content">
+
+
+							<div id="vector-page-titlebar-toc-unpinned-container" class="vector-unpinned-container">
+			</div>
+		
+	</div>
+</div>
+
+					</nav>
+					<h1 id="firstHeading" class="firstHeading mw-first-heading"><span lang="es" dir="ltr"><span class="mw-page-title-main">QUIC</span></span></h1>
+			
+<div id="p-lang-btn" class="vector-dropdown mw-portlet mw-portlet-lang"  >
+	<input type="checkbox" id="p-lang-btn-checkbox" role="button" aria-haspopup="true" data-event-name="ui.dropdown-p-lang-btn" class="vector-dropdown-checkbox mw-interlanguage-selector"  aria-label="16 idiomas" aria-description="Ir a un artículo en otro idioma. Disponible en 16 idiomas"  >
+	<label id="p-lang-btn-label" for="p-lang-btn-checkbox" class="vector-dropdown-label cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet cdx-button--action-progressive mw-portlet-lang-heading-16" aria-hidden="true"  ><span class="vector-icon mw-ui-icon-language-progressive mw-ui-icon-wikimedia-language-progressive cdx-button__icon"></span>
+
+<span class="vector-dropdown-label-text">16 idiomas</span>
+	</label>
+	<div class="vector-dropdown-content">
+
+		<div class="vector-menu-content">
+			
+			<ul class="vector-menu-content-list">
+				
+				<li class="interlanguage-link interwiki-ar mw-list-item"><a href="https://ar.wikipedia.org/wiki/%D9%83%D9%88%D9%8A%D9%83_(%D8%B4%D8%A8%D9%83%D8%A7%D8%AA)" title="كويك (شبكات) – árabe" lang="ar" hreflang="ar" data-title="كويك (شبكات)" data-language-autonym="العربية" data-language-local-name="árabe" class="interlanguage-link-target"><span>العربية</span></a></li><li class="interlanguage-link interwiki-ca mw-list-item"><a href="https://ca.wikipedia.org/wiki/QUIC" title="QUIC – catalán" lang="ca" hreflang="ca" data-title="QUIC" data-language-autonym="Català" data-language-local-name="catalán" class="interlanguage-link-target"><span>Català</span></a></li><li class="interlanguage-link interwiki-cs mw-list-item"><a href="https://cs.wikipedia.org/wiki/QUIC" title="QUIC – checo" lang="cs" hreflang="cs" data-title="QUIC" data-language-autonym="Čeština" data-language-local-name="checo" class="interlanguage-link-target"><span>Čeština</span></a></li><li class="interlanguage-link interwiki-de mw-list-item"><a href="https://de.wikipedia.org/wiki/QUIC" title="QUIC – alemán" lang="de" hreflang="de" data-title="QUIC" data-language-autonym="Deutsch" data-language-local-name="alemán" class="interlanguage-link-target"><span>Deutsch</span></a></li><li class="interlanguage-link interwiki-en mw-list-item"><a href="https://en.wikipedia.org/wiki/QUIC" title="QUIC – inglés" lang="en" hreflang="en" data-title="QUIC" data-language-autonym="English" data-language-local-name="inglés" class="interlanguage-link-target"><span>English</span></a></li><li class="interlanguage-link interwiki-fa mw-list-item"><a href="https://fa.wikipedia.org/wiki/%DA%A9%D9%88%DB%8C%DB%8C%DA%A9_(%D9%BE%D8%B1%D9%88%D8%AA%DA%A9%D9%84)" title="کوییک (پروتکل) – persa" lang="fa" hreflang="fa" data-title="کوییک (پروتکل)" data-language-autonym="فارسی" data-language-local-name="persa" class="interlanguage-link-target"><span>فارسی</span></a></li><li class="interlanguage-link interwiki-fi mw-list-item"><a href="https://fi.wikipedia.org/wiki/QUIC" title="QUIC – finés" lang="fi" hreflang="fi" data-title="QUIC" data-language-autonym="Suomi" data-language-local-name="finés" class="interlanguage-link-target"><span>Suomi</span></a></li><li class="interlanguage-link interwiki-fr mw-list-item"><a href="https://fr.wikipedia.org/wiki/QUIC" title="QUIC – francés" lang="fr" hreflang="fr" data-title="QUIC" data-language-autonym="Français" data-language-local-name="francés" class="interlanguage-link-target"><span>Français</span></a></li><li class="interlanguage-link interwiki-it mw-list-item"><a href="https://it.wikipedia.org/wiki/QUIC" title="QUIC – italiano" lang="it" hreflang="it" data-title="QUIC" data-language-autonym="Italiano" data-language-local-name="italiano" class="interlanguage-link-target"><span>Italiano</span></a></li><li class="interlanguage-link interwiki-ja mw-list-item"><a href="https://ja.wikipedia.org/wiki/QUIC" title="QUIC – japonés" lang="ja" hreflang="ja" data-title="QUIC" data-language-autonym="日本語" data-language-local-name="japonés" class="interlanguage-link-target"><span>日本語</span></a></li><li class="interlanguage-link interwiki-ko mw-list-item"><a href="https://ko.wikipedia.org/wiki/QUIC" title="QUIC – coreano" lang="ko" hreflang="ko" data-title="QUIC" data-language-autonym="한국어" data-language-local-name="coreano" class="interlanguage-link-target"><span>한국어</span></a></li><li class="interlanguage-link interwiki-pt mw-list-item"><a href="https://pt.wikipedia.org/wiki/QUIC" title="QUIC – portugués" lang="pt" hreflang="pt" data-title="QUIC" data-language-autonym="Português" data-language-local-name="portugués" class="interlanguage-link-target"><span>Português</span></a></li><li class="interlanguage-link interwiki-ru mw-list-item"><a href="https://ru.wikipedia.org/wiki/QUIC" title="QUIC – ruso" lang="ru" hreflang="ru" data-title="QUIC" data-language-autonym="Русский" data-language-local-name="ruso" class="interlanguage-link-target"><span>Русский</span></a></li><li class="interlanguage-link interwiki-uk mw-list-item"><a href="https://uk.wikipedia.org/wiki/QUIC" title="QUIC – ucraniano" lang="uk" hreflang="uk" data-title="QUIC" data-language-autonym="Українська" data-language-local-name="ucraniano" class="interlanguage-link-target"><span>Українська</span></a></li><li class="interlanguage-link interwiki-wuu mw-list-item"><a href="https://wuu.wikipedia.org/wiki/QUIC" title="QUIC – chino wu" lang="wuu" hreflang="wuu" data-title="QUIC" data-language-autonym="吴语" data-language-local-name="chino wu" class="interlanguage-link-target"><span>吴语</span></a></li><li class="interlanguage-link interwiki-zh mw-list-item"><a href="https://zh.wikipedia.org/wiki/QUIC" title="QUIC – chino" lang="zh" hreflang="zh" data-title="QUIC" data-language-autonym="中文" data-language-local-name="chino" class="interlanguage-link-target"><span>中文</span></a></li>
+			</ul>
+			<div class="after-portlet after-portlet-lang"><span class="wb-langlinks-edit wb-langlinks-link"><a href="https://www.wikidata.org/wiki/Special:EntityPage/Q7265601#sitelinks-wikipedia" title="Editar enlaces interlingüísticos" class="wbc-editpage">Editar enlaces</a></span></div>
+		</div>
+
+	</div>
+</div>
+</header>
+				<div class="vector-page-toolbar">
+					<div class="vector-page-toolbar-container">
+						<div id="left-navigation">
+							<nav aria-label="Espacios de nombres">
+								
+<div id="p-associated-pages" class="vector-menu vector-menu-tabs mw-portlet mw-portlet-associated-pages"  >
+	<div class="vector-menu-content">
+		
+		<ul class="vector-menu-content-list">
+			<li id="ca-nstab-main" class="selected mw-list-item vector-tab-noicon"><a data-mw-interface  href="/wiki/QUIC" title="Ver la página de contenido [c]" accesskey="c" class=""><span>Artículo</span></a>
+</li>
+<li id="ca-talk" class="new mw-list-item vector-tab-noicon"><a data-mw-interface  href="/w/index.php?title=Discusi%C3%B3n:QUIC&amp;action=edit&amp;redlink=1" rel="discussion" class="new" title="Discusión acerca de la página (aún no redactado) [t]" accesskey="t"><span>Discusión</span></a>
+</li>
+
+			
+		</ul>
+		
+	</div>
+</div>
+
+								
+<div id="vector-variants-dropdown" class="vector-dropdown emptyPortlet"  >
+	<input type="checkbox" id="vector-variants-dropdown-checkbox" role="button" aria-haspopup="true" data-event-name="ui.dropdown-vector-variants-dropdown" class="vector-dropdown-checkbox " aria-label="Cambiar la variante del idioma"    >
+	<label id="vector-variants-dropdown-label" for="vector-variants-dropdown-checkbox" class="vector-dropdown-label cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet" aria-hidden="true"  ><span class="vector-dropdown-label-text">español</span>
+	</label>
+	<div class="vector-dropdown-content">
+
+
+					
+<div id="p-variants" class="vector-menu mw-portlet mw-portlet-variants emptyPortlet"  >
+	<div class="vector-menu-content">
+		
+		<ul class="vector-menu-content-list">
+			
+			
+		</ul>
+		
+	</div>
+</div>
+
+				
+	</div>
+</div>
+
+							</nav>
+						</div>
+						<div id="right-navigation" class="vector-collapsible">
+							<nav aria-label="Vistas">
+			    
+<div id="p-views" class="vector-menu vector-menu-tabs mw-portlet mw-portlet-views"  >
+	<div class="vector-menu-content">
+		
+		<ul class="vector-menu-content-list">
+			<li id="ca-view" class="selected mw-list-item vector-menu-item--collapsible vector-tab-noicon"><a data-mw-interface  href="/wiki/QUIC" class=""><span>Leer</span></a>
+</li>
+<li id="ca-edit" class="mw-list-item vector-menu-item--collapsible vector-tab-noicon"><a data-mw-interface  href="/w/index.php?title=QUIC&amp;action=edit" title="Editar esta página [e]" accesskey="e" class=""><span>Editar</span></a>
+</li>
+<li id="ca-history" class="mw-list-item vector-menu-item--collapsible vector-tab-noicon"><a data-mw-interface  href="/w/index.php?title=QUIC&amp;action=history" title="Versiones anteriores de esta página [h]" accesskey="h" class=""><span>Ver historial</span></a>
+</li>
+<li id="ca-bookmark" class="mw-list-item vector-menu-item--collapsible"><a href="#" class="cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet cdx-button--icon-only reading-lists-bookmark" id="" title="Añadir esta página a tus ítems guardados"><span class="vector-icon mw-ui-icon-bookmarkOutline mw-ui-icon-wikimedia-bookmarkOutline cdx-button__icon"></span>
+
+<span>Guardar</span>
+</a>
+</li>
+
+			
+		</ul>
+		
+	</div>
+</div>
+
+			</nav>
+
+							<nav class="vector-page-tools-landmark" aria-label="Página de herramientas">
+								
+<div id="vector-page-tools-dropdown" class="vector-dropdown vector-page-tools-dropdown"  >
+	<input type="checkbox" id="vector-page-tools-dropdown-checkbox" role="button" aria-haspopup="true" data-event-name="ui.dropdown-vector-page-tools-dropdown" class="vector-dropdown-checkbox "  aria-label="Herramientas"   >
+	<label id="vector-page-tools-dropdown-label" for="vector-page-tools-dropdown-checkbox" class="vector-dropdown-label cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet cdx-button--icon-only " aria-hidden="true"  ><span class="vector-icon mw-ui-icon-verticalEllipsis mw-ui-icon-wikimedia-verticalEllipsis cdx-button__icon"></span>
+
+<span class="vector-dropdown-label-text">Herramientas</span>
+	</label>
+	<div class="vector-dropdown-content">
+
+
+									<div id="vector-page-tools-unpinned-container" class="vector-unpinned-container">
+						
+<div id="vector-page-tools" class="vector-page-tools vector-pinnable-element">
+	<div
+	class="vector-pinnable-header vector-page-tools-pinnable-header vector-pinnable-header-unpinned"
+	data-feature-name="page-tools-pinned"
+	data-pinnable-element-id="vector-page-tools"
+	data-pinned-container-id="vector-page-tools-pinned-container"
+	data-unpinned-container-id="vector-page-tools-unpinned-container"
+>
+	<div class="vector-pinnable-header-label">Herramientas</div>
+	<button class="vector-pinnable-header-toggle-button vector-pinnable-header-pin-button" data-event-name="pinnable-header.vector-page-tools.pin" aria-label="Mover Herramientas a la barra lateral">mover a la barra lateral</button>
+	<button class="vector-pinnable-header-toggle-button vector-pinnable-header-unpin-button" data-event-name="pinnable-header.vector-page-tools.unpin" aria-label="Ocultar Herramientas">ocultar</button>
+</div>
+
+	
+<div id="p-cactions" class="vector-menu mw-portlet mw-portlet-cactions emptyPortlet vector-has-collapsible-items"  >
+	<div class="vector-menu-heading">
+		Acciones
+	</div>
+	<div class="vector-menu-content">
+		
+		<ul class="vector-menu-content-list">
+			<li id="ca-view-more" class="selected mw-list-item vector-menu-item--collapsible"><a data-mw-interface  href="/wiki/QUIC" class=""><span class="vector-icon mw-ui-icon-eye mw-ui-icon-wikimedia-eye cdx-button__icon"></span>
+
+<span>Leer</span></a>
+</li>
+<li id="ca-edit-more" class="mw-list-item vector-menu-item--collapsible"><a data-mw-interface  href="/w/index.php?title=QUIC&amp;action=edit" title="Editar esta página [e]" accesskey="e" class=""><span class="vector-icon mw-ui-icon-edit mw-ui-icon-wikimedia-edit cdx-button__icon"></span>
+
+<span>Editar</span></a>
+</li>
+<li id="ca-history-more" class="mw-list-item vector-menu-item--collapsible"><a data-mw-interface  href="/w/index.php?title=QUIC&amp;action=history" title="Versiones anteriores de esta página [h]" accesskey="h" class=""><span class="vector-icon mw-ui-icon-history mw-ui-icon-wikimedia-history cdx-button__icon"></span>
+
+<span>Ver historial</span></a>
+</li>
+<li id="ca-bookmark-more" class="mw-list-item vector-menu-item--collapsible"><a data-mw-interface  href="#" class="reading-lists-bookmark" title="Añadir esta página a tus ítems guardados"><span class="vector-icon mw-ui-icon-bookmarkOutline mw-ui-icon-wikimedia-bookmarkOutline cdx-button__icon"></span>
+
+<span>Guardar</span></a>
+</li>
+
+			
+		</ul>
+		
+	</div>
+</div>
+
+<div id="p-tb" class="vector-menu mw-portlet mw-portlet-tb"  >
+	<div class="vector-menu-heading">
+		General
+	</div>
+	<div class="vector-menu-content">
+		
+		<ul class="vector-menu-content-list">
+			
+			<li id="t-whatlinkshere" class="mw-list-item"><a href="/wiki/Especial:LoQueEnlazaAqu%C3%AD/QUIC" title="Lista de todas las páginas de la wiki que enlazan aquí [j]" accesskey="j"><span>Lo que enlaza aquí</span></a></li><li id="t-recentchangeslinked" class="mw-list-item"><a href="/wiki/Especial:CambiosEnEnlazadas/QUIC" rel="nofollow" title="Cambios recientes en las páginas que enlazan con esta [k]" accesskey="k"><span>Cambios en enlazadas</span></a></li><li id="t-upload" class="mw-list-item"><a href="//commons.wikimedia.org/wiki/Special:UploadWizard?uselang=es" title="Subir archivos [u]" accesskey="u"><span>Subir archivo</span></a></li><li id="t-permalink" class="mw-list-item"><a href="/w/index.php?title=QUIC&amp;oldid=172961300" title="Enlace permanente a esta versión de la página"><span>Enlace permanente</span></a></li><li id="t-info" class="mw-list-item"><a href="/w/index.php?title=QUIC&amp;action=info" title="Más información sobre esta página"><span>Información de la página</span></a></li><li id="t-cite" class="mw-list-item"><a href="/w/index.php?title=Especial:Citar&amp;page=QUIC&amp;id=172961300&amp;wpFormIdentifier=titleform" title="Información sobre cómo citar esta página"><span>Citar esta página</span></a></li><li id="t-urlshortener" class="mw-list-item"><a href="/w/index.php?title=Especial:Acortador_de_URL&amp;url=https%3A%2F%2Fes.wikipedia.org%2Fwiki%2FQUIC"><span>Obtener URL acortado</span></a></li><li id="parsermigration-switch-to-legacy" class="mw-list-item"><a href="/w/index.php?title=QUIC&amp;useparsoid=0"><span>Cambiar al analizador antiguo</span></a></li>
+		</ul>
+		
+	</div>
+</div>
+
+<div id="p-coll-print_export" class="vector-menu mw-portlet mw-portlet-coll-print_export"  >
+	<div class="vector-menu-heading">
+		Imprimir/exportar
+	</div>
+	<div class="vector-menu-content">
+		
+		<ul class="vector-menu-content-list">
+			
+			<li id="coll-create_a_book" class="mw-list-item"><a href="/w/index.php?title=Especial:Libro&amp;bookcmd=book_creator&amp;referer=QUIC"><span>Crear un libro</span></a></li><li id="coll-download-as-rl" class="mw-list-item"><a href="/w/index.php?title=Especial:DownloadAsPdf&amp;page=QUIC&amp;action=show-download-screen"><span>Descargar como PDF</span></a></li><li id="t-print" class="mw-list-item"><a href="javascript:print();" rel="alternate" title="Versión imprimible de esta página [p]" accesskey="p"><span>Versión para imprimir</span></a></li>
+		</ul>
+		
+	</div>
+</div>
+
+<div id="p-wikibase-otherprojects" class="vector-menu mw-portlet mw-portlet-wikibase-otherprojects"  >
+	<div class="vector-menu-heading">
+		En otros proyectos
+	</div>
+	<div class="vector-menu-content">
+		
+		<ul class="vector-menu-content-list">
+			
+			<li id="t-wikibase" class="wb-otherproject-link wb-otherproject-wikibase-dataitem mw-list-item"><a href="https://www.wikidata.org/wiki/Special:EntityPage/Q7265601" title="Enlace al elemento conectado del repositorio de datos [g]" accesskey="g"><span>Elemento de Wikidata</span></a></li>
+		</ul>
+		
+	</div>
+</div>
+
+</div>
+
+									</div>
+				
+	</div>
+</div>
+
+							</nav>
+						</div>
+					</div>
+				</div>
+				<div class="vector-column-end no-font-mode-scale">
+					<div class="vector-sticky-pinned-container">
+						<nav class="vector-page-tools-landmark" aria-label="Página de herramientas">
+							<div id="vector-page-tools-pinned-container" class="vector-pinned-container">
+				
+							</div>
+		</nav>
+						<nav class="vector-appearance-landmark" aria-label="Apariencia">
+							<div id="vector-appearance-pinned-container" class="vector-pinned-container">
+				<div id="vector-appearance" class="vector-appearance vector-pinnable-element">
+	<div
+	class="vector-pinnable-header vector-appearance-pinnable-header vector-pinnable-header-pinned"
+	data-feature-name="appearance-pinned"
+	data-pinnable-element-id="vector-appearance"
+	data-pinned-container-id="vector-appearance-pinned-container"
+	data-unpinned-container-id="vector-appearance-unpinned-container"
+>
+	<div class="vector-pinnable-header-label">Apariencia</div>
+	<button class="vector-pinnable-header-toggle-button vector-pinnable-header-pin-button" data-event-name="pinnable-header.vector-appearance.pin" aria-label="Mover Apariencia a la barra lateral">mover a la barra lateral</button>
+	<button class="vector-pinnable-header-toggle-button vector-pinnable-header-unpin-button" data-event-name="pinnable-header.vector-appearance.unpin" aria-label="Ocultar Apariencia">ocultar</button>
+</div>
+
+
+</div>
+
+							</div>
+		</nav>
+					</div>
+				</div>
+				<div id="bodyContent" class="vector-body" aria-labelledby="firstHeading" data-mw-ve-target-container>
+					<div class="vector-body-before-content">
+							<div class="mw-indicators">
+		</div>
+
+						<div id="siteSub" class="noprint">De Wikipedia, la enciclopedia libre</div>
+						<div id="contentSub"><div id="mw-content-subtitle"></div></div>
+						
+					</div>
+					
+					<div id="mw-content-text" class="mw-body-content"><div class="mw-content-ltr mw-parser-output" lang="es" dir="ltr" data-mw-parsoid-version="0.25.0.0-alpha1" data-mw-html-version="2.8.0"><section data-mw-section-id="0" id="mwAQ"><figure class="mw-default-size" typeof="mw:File/Thumb" id="mwAg"><a href="https://es.wikipedia.org/wiki/Archivo:Jim_Roskind_-_25129599022.jpg" class="mw-file-description" id="mwAw"><img resource="https://es.wikipedia.org/wiki/Archivo:Jim_Roskind_-_25129599022.jpg" src="//thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Jim_Roskind_-_25129599022.jpg/250px-Jim_Roskind_-_25129599022.jpg?utm_source=es.wikipedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail" decoding="async" loading="lazy" srcset="//thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Jim_Roskind_-_25129599022.jpg/500px-Jim_Roskind_-_25129599022.jpg?utm_source=es.wikipedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail 2x" data-file-width="4608" data-file-height="3456" data-file-type="bitmap" height="188" width="250" class="mw-file-element" id="mwBA"/></a><figcaption id="mwBQ">Rendimiento @Scale</figcaption></figure>
+<p id="mwBg"><b id="mwBw">QUIC</b> es un <a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/Protocolo_de_comunicaciones" title="Protocolo de comunicaciones" id="mwCA">protocolo de red</a> sobre la <a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/Capa_de_transporte" title="Capa de transporte" id="mwCQ">capa de transporte</a> diseñado por Jim Roskind en <a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/Google" title="Google" id="mwCg">Google</a>, inicialmente implantado en 2012, y anunciado como experimento ampliado en 2013. QUIC soporta un conjunto de conexiones <a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/Multiplexación" title="Multiplexación" id="mwCw">multiplexadas</a> entre dos extremos sobre <a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/User_Datagram_Protocol" title="User Datagram Protocol" class="mw-redirect" id="mwDA">UDP</a> (User Datagram Protocol), y fue diseñado para proveer seguridad equivalente a <a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/Transport_Layer_Security" title="Transport Layer Security" class="mw-redirect" id="mwDQ">TLS/SSL</a>, junto con latencia de conexión y de transporte reducidas, y estimación de <a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/Ancho_de_banda_(informática)" title="Ancho de banda (informática)" id="mwDg">ancho de banda</a> en cada dirección para evitar la congestión. El principal objetivo de QUIC es mejorar el rendimiento percibido de <a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/Aplicación_web" title="Aplicación web" id="mwDw">aplicaciones web</a> orientadas a conexión que usan actualmente <a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/Transmission_Control_Protocol" title="Transmission Control Protocol" class="mw-redirect" id="mwEA">TCP</a>. También proporciona un entorno para la iteración rápida de algoritmos de prevención de congestión, estableciendo control en el espacio de aplicación en ambos extremos, en lugar de hacerlo en el (lento de actualizar a nivel de cliente) <a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/Núcleo_(informática)" title="Núcleo (informática)" id="mwEQ">espacio kernel</a>.</p>
+
+<p id="mwEg">En junio de 2015,<sup about="#mwt1" class="mw-ref reference" id="cite_ref-1" rel="dc:references" typeof="mw:Extension/ref" data-mw='{"name":"ref","attrs":{},"body":{"id":"mw-reference-text-cite_note-1"}}'><a href="#cite_note-1" id="mwEw"><span class="mw-reflink-text" id="mwFA"><span class="cite-bracket" id="mwFQ">[</span>1<span class="cite-bracket" id="mwFg">]</span></span></a></sup> un borrador de trabajo (Internet Draft) sobre una especificación para QUIC fue presentado al <a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/Grupo_de_Trabajo_de_Ingeniería_de_Internet" title="Grupo de Trabajo de Ingeniería de Internet" id="mwFw">IETF</a> para su estandarización.<sup about="#mwt2" class="mw-ref reference" id="cite_ref-2" rel="dc:references" typeof="mw:Extension/ref" data-mw='{"name":"ref","attrs":{},"body":{"id":"mw-reference-text-cite_note-2"}}'><a href="#cite_note-2" id="mwGA"><span class="mw-reflink-text" id="mwGQ"><span class="cite-bracket" id="mwGg">[</span>2<span class="cite-bracket" id="mwGw">]</span></span></a></sup> En 2016<sup about="#mwt3" class="mw-ref reference" id="cite_ref-3" rel="dc:references" typeof="mw:Extension/ref" data-mw='{"name":"ref","attrs":{},"body":{"id":"mw-reference-text-cite_note-3"}}'><a href="#cite_note-3" id="mwHA"><span class="mw-reflink-text" id="mwHQ"><span class="cite-bracket" id="mwHg">[</span>3<span class="cite-bracket" id="mwHw">]</span></span></a></sup> se estableció un grupo de trabajo de QUIC. En octubre de 2018, los Grupos de Trabajo HTTP y QUIC del IETF decidieron conjuntamente llamar "HTTP/3" al mapeo HTTP sobre QUIC antes de convertirlo en un estándar mundial.<sup about="#mwt5" class="mw-ref reference" id="cite_ref-4" rel="dc:references" typeof="mw:Extension/ref" data-mw='{"name":"ref","attrs":{},"body":{"id":"mw-reference-text-cite_note-4"}}'><a href="#cite_note-4" id="mwIA"><span class="mw-reflink-text" id="mwIQ"><span class="cite-bracket" id="mwIg">[</span>4<span class="cite-bracket" id="mwIw">]</span></span></a></sup> En mayo de 2021, el IETF estandarizó QUIC en <a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/Request_for_Comments" title="Request for Comments" id="mwJA">RFC</a> <a rel="mw:ExtLink nofollow" href="https://datatracker.ietf.org/doc/html/rfc9000" class="external text" id="mwJQ">9000</a>, respaldado por <a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/Request_for_Comments" title="Request for Comments" id="mwJg">RFC</a> <a rel="mw:ExtLink nofollow" href="https://datatracker.ietf.org/doc/html/rfc8999" class="external text" id="mwJw">8999</a>, <a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/Request_for_Comments" title="Request for Comments" id="mwKA">RFC</a> <a rel="mw:ExtLink nofollow" href="https://datatracker.ietf.org/doc/html/rfc9001" class="external text" id="mwKQ">9001</a> y <a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/Request_for_Comments" title="Request for Comments" id="mwKg">RFC</a> <a rel="mw:ExtLink nofollow" href="https://datatracker.ietf.org/doc/html/rfc9002" class="external text" id="mwKw">9002</a>.<sup about="#mwt7" class="mw-ref reference" id="cite_ref-5" rel="dc:references" typeof="mw:Extension/ref" data-mw='{"name":"ref","attrs":{},"body":{"id":"mw-reference-text-cite_note-5"}}'><a href="#cite_note-5" id="mwLA"><span class="mw-reflink-text" id="mwLQ"><span class="cite-bracket" id="mwLg">[</span>5<span class="cite-bracket" id="mwLw">]</span></span></a></sup></p>
+
+<meta property="mw:PageProp/toc" id="mwMA" data-mw='{"autoGenerated":true}'/></section><section data-mw-section-id="1" id="mwMQ" aria-labelledby="Motivaciones_y_metas"><div class="mw-heading mw-heading2"><h2 id="Motivaciones_y_metas">Motivaciones y metas</h2><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=QUIC&amp;action=edit&amp;section=1" title="Editar sección: Motivaciones y metas"><span>editar</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<p id="mwMg">Se quiere reducir la latencia a lo largo de todo Internet, proporcionando un conjunto de interacciones de usuario más receptivo. A medida que pase el tiempo, el ancho de banda irá creciendo, pero el tiempo de intercambio de mensajes, al depender de la velocidad de la luz, no podrá variar en sí mismo. Por ello, se necesita un protocolo para que las peticiones, respuestas e interacciones en Internet tengan menor latencia con menores tiempos de retransmisión, algo a lo que QUIC consigue aproximarse. Los pares de direcciones IP y los sockets son recursos finitos. Un transporte multiplexado tiene el potencial de unificar el tráfico y de reducir la utilización de puertos, de unificar mensajes de reportes y respuestas y también de reducir la información redundante (en cabeceras por ejemplo). En resumen, desarrollar un protocolo que cumpla:</p>
+<ul id="mwMw"><li id="mwNA">Un uso extendido del mismo en todo el mundo.</li>
+<li id="mwNQ">Reducir la pérdida de paquetes por bloqueo línea</li>
+<li id="mwNg">Baja latencia.</li>
+<li id="mwNw">Mejorar el soporte para móviles, en términos de latencia y eficiencia.</li></ul>
+
+</section><section data-mw-section-id="2" id="mwOA" aria-labelledby="Detalles"><div class="mw-heading mw-heading2"><h2 id="Detalles">Detalles</h2><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=QUIC&amp;action=edit&amp;section=2" title="Editar sección: Detalles"><span>editar</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<p id="mwOQ">QUIC apunta a ser el equivalente a una conexión TCP independiente, pero con una latencia mucho más reducida (el objetivo es de 0 <a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/Tiempo_de_ida_y_vuelta" title="Tiempo de ida y vuelta" id="mwOg">RTT</a> en el establecimiento de la conexión) y mejor soporte de multiplexado <a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/SPDY" title="SPDY" id="mwOw">SPDY</a>. Si las características de QUIC demuestran efectividad, estas características podrían migrar a una versión posterior de TCP y TLS (los cuales tienen un ciclo de despliegue notablemente más largo).</p>
+
+<section data-mw-section-id="3" id="mwPA" aria-labelledby="Establecimiento_de_conexión"><div class="mw-heading mw-heading3"><h3 id="Establecimiento_de_conexión"><span id="Establecimiento_de_conexi.C3.B3n" typeof="mw:FallbackId"></span>Establecimiento de conexión</h3><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=QUIC&amp;action=edit&amp;section=3" title="Editar sección: Establecimiento de conexión"><span>editar</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<p id="mwPQ">Muy pocos protocolos en Internet trabajan sin al menos un intercambio de mensajes de inicialización.<sup about="#mwt8" class="mw-ref reference" id="cite_ref-6" rel="dc:references" typeof="mw:Extension/ref" data-mw='{"name":"ref","attrs":{},"body":{"id":"mw-reference-text-cite_note-6"}}'><a href="#cite_note-6" id="mwPg"><span class="mw-reflink-text" id="mwPw"><span class="cite-bracket" id="mwQA">[</span>6<span class="cite-bracket" id="mwQQ">]</span></span></a></sup> La mayoría de los protocolos tienen una ronda de mensajes para TCP y otra para aquellos que también usan TLS antes de que los datos puedan empezar a ser enviados. Con QUIC una vez el cliente haya cacheado la información sobre el servidor, éste puede establecer una conexión encriptada sin intercambio de mensajes. QUIC soluciona los dos problemas más comunes por los cuales un establecimiento de conexión requiere varios intercambios.</p>
+
+<p id="mwQg">En primer lugar, el <a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/Spoofing" title="Spoofing" class="mw-redirect" id="mwQw">spoofing</a> de la dirección IP se soluciona de forma que el servidor envía un <i id="mwRA">token</i> de dirección IP origen. No es más que una cadena de bytes opaca desde el punto de vista del cliente. Desde el punto de vista del servidor, es un bloque encriptado autenticado que contiene, al menos, la dirección IP del cliente y una <a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/Marca_temporal" title="Marca temporal" id="mwRQ">marca temporal</a> por el servidor. Este <i id="mwRg">token</i> puede ser visto como el número de secuencia en una conexión TCP. Mientras que el cliente no cambie su dirección IP o el <i id="mwRw">token</i> no sea demasiado viejo, éste podrá seguirse usando de forma válida para el intercambio de información.</p>
+
+<p id="mwSA">En segundo lugar, la protección a un <a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/Ataque_de_REPLAY" title="Ataque de REPLAY" class="mw-redirect" id="mwSQ">ataque de repetición</a> (Replay protection). Del lado del cliente, éste puede mandar un número aleatorio único (nonce) incluido en la derivación de la clave de la misma forma que lo hace TLS. En cambio para mantener una conexión sin rondas de intercambio previas, el servidor no puede realizar el mismo proceso, por lo tanto QUIC ofrece protección a este tipo de ataque únicamente después de la primera respuesta del servidor. Antes, depende de la aplicación el verificar que la información es segura. Por ejemplo, en Chrome, solo las peticiones <a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/Hypertext_Transfer_Protocol" title="Hypertext Transfer Protocol" class="mw-redirect" id="mwSg">GET</a> son enviadas antes de una confirmación <a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/Handshaking" title="Handshaking" class="mw-redirect" id="mwSw">handshake</a>.</p>
+
+<p id="mwTA">En resumen, la primera vez que un cliente QUIC se conecta a un servidor, el cliente debe realizar un intercambio de mensajes enviando un mensaje hello (CHLO) vacío para adquirir la información necesaria. El servidor envía entonces una respuesta rejection (REJ) con la información que el cliente necesita incluyendo el <i id="mwTQ">token</i> fuente de dirección y los certificados del servidor. Las próximas veces que el cliente envíe un CHLO, puede usar las credenciales cacheadas de la conexión anterior para mandar inmediatamente las peticiones encriptadas al servidor.</p>
+
+</section><section data-mw-section-id="4" id="mwTg" aria-labelledby="Control_flexible_de_congestión"><div class="mw-heading mw-heading3"><h3 id="Control_flexible_de_congestión"><span id="Control_flexible_de_congesti.C3.B3n" typeof="mw:FallbackId"></span>Control flexible de congestión</h3><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=QUIC&amp;action=edit&amp;section=4" title="Editar sección: Control flexible de congestión"><span>editar</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<p id="mwTw">QUIC ofrece un mecanismo de control de congestión más completo que el ofrecido por TCP originalmente, lo que significa mayor información de valor. Actualmente, QUIC usa una reimplementación de TCP Cubic, aunque al ser un protocolo experimental aún se está buscando diferentes aproximaciones.<sup about="#mwt9" class="mw-ref reference" id="cite_ref-7" rel="dc:references" typeof="mw:Extension/ref" data-mw='{"name":"ref","attrs":{},"body":{"id":"mw-reference-text-cite_note-7"}}'><a href="#cite_note-7" id="mwUA"><span class="mw-reflink-text" id="mwUQ"><span class="cite-bracket" id="mwUg">[</span>7<span class="cite-bracket" id="mwUw">]</span></span></a></sup></p>
+
+<p id="mwVA">Un ejemplo de esta información extra que ofrece QUIC es que cada paquete, tanto el original como el retransmitido, llevan un número de secuencia nuevo. Esto permite al emisor de QUIC distinguir <a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/ACK" title="ACK" id="mwVQ">ACKs</a> para transmisiones o ACKs para retransmisiones, lo que evita el problema de ambigüedad que sufre TCP en sus retransmisiones. Un ACK de QUIC también porta explícitamente el retraso sufrido desde la recepción de un paquete y el propio reconocimiento del paquete por parte del receptor. Esto último junto con los crecientes números de secuencia permite un cálculo preciso del tiempo de intercambio de mensajes (RTT).</p>
+
+<p id="mwVg">QUIC soporta hasta unos rangos de 256 <a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/NACK" title="NACK" id="mwVw">NACK</a>, lo que le hace más resistente al reordenamiento de bytes que TCP, además de mantener más bytes en la transferencia cuando hay reordenamiento o pérdida de estos. Tanto cliente y servidor tienen una visión más precisa de qué paquetes ha recibido su par.</p>
+
+</section><section data-mw-section-id="5" id="mwWA" aria-labelledby="Control_de_flujo_a_nivel_de_conexión_y_de_paquetes_de_datos"><div class="mw-heading mw-heading3"><h3 id="Control_de_flujo_a_nivel_de_conexión_y_de_paquetes_de_datos"><span id="Control_de_flujo_a_nivel_de_conexi.C3.B3n_y_de_paquetes_de_datos" typeof="mw:FallbackId"></span>Control de flujo a nivel de conexión y de paquetes de datos</h3><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=QUIC&amp;action=edit&amp;section=5" title="Editar sección: Control de flujo a nivel de conexión y de paquetes de datos"><span>editar</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<p id="mwWQ">QUIC implementa un control de flujo de paquetes y nivel de conexión muy parecido al seguido por <a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/HTTP/2" title="HTTP/2" id="mwWg">HTTP/2</a>. Funciona de la siguiente manera; el receptor informa del número total de bytes que es capaz de soportar en cada paquete de datos recibido. Durante el envío y recepción de paquetes individuales, el receptor envía paquetes de WINDOWS_UPDATE que incrementan el límite de bytes para ese flujo, permitiendo a su par enviar más datos en un mismo flujo.</p>
+
+<p id="mwWw">Además de esta primera medida de control, QUIC implementa control de flujo a nivel de conexión para permitir cierta flexibilidad en los extremos. Es decir, si un extremo tiene un <a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/Búfer_de_datos" title="Búfer de datos" id="mwXA">buffer</a> con cierta capacidad de memoria para conexión, este control de flujo proporciona a los flujos de información que se reciben las ventanas de memoria adecuadas para su tamaño dentro del límite establecido. Ejemplo: Si un servidor tiene 5<span typeof="mw:Entity" id="mwXQ"> </span>MB disponibles para cada conexión, se podría limitar de forma que permita 5 flujos de 1<span typeof="mw:Entity" id="mwXg"> </span>MB o 500 flujos de 10<span typeof="mw:Entity" id="mwXw"> </span>KB. Gracias a este control de flujo, esta configuración puede ser dinámica e ir variando dependiendo de los flujos que recibe.</p>
+
+<p id="mwYA">Similar al autoajuste de la ventana de recepción en TCP, QUIC implementa un autoajuste de las ventanas de flujo tanto para conexión como para el envío de información. Este autoajuste incrementa el tamaño de la ventana de datos si se percibe una limitación en el ritmo de envío, lo que provoca un aumento de velocidad en la transmisión de datos.</p>
+
+</section><section data-mw-section-id="6" id="mwYQ" aria-labelledby="Multiplexado"><div class="mw-heading mw-heading3"><h3 id="Multiplexado">Multiplexado</h3><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=QUIC&amp;action=edit&amp;section=6" title="Editar sección: Multiplexado"><span>editar</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<p id="mwYg">HTTP/2 y TCP sufren del conocido bloqueo head-of-line. Puesto que HTTP/2 multiplexa muchos flujos de información sobre un único flujo TCP, la pérdida de un segmento TCP provoca el bloqueo de todos los segmentos siguientes hasta que se produzca una retransmisión, independientemente del flujo HTTP/2 que está encapsulado en estos segmentos.<sup about="#mwt10" class="mw-ref reference" id="cite_ref-8" rel="dc:references" typeof="mw:Extension/ref" data-mw='{"name":"ref","attrs":{},"body":{"id":"mw-reference-text-cite_note-8"}}'><a href="#cite_note-8" id="mwYw"><span class="mw-reflink-text" id="mwZA"><span class="cite-bracket" id="mwZQ">[</span>8<span class="cite-bracket" id="mwZg">]</span></span></a></sup></p>
+
+<p id="mwZw">Debido a que QUIC está diseñado desde la base para operaciones de multiplexado, los paquetes de datos perdidos de un flujo individual generalmente solo afectarán a ese flujo en particular. Cada flujo de bits puede ser enviado inmediatamente a su llegada al destino correspondiente, de forma que los flujos sin pérdidas pueden continuar para ser ensamblados y seguir adelante en la aplicación.
+Únicamente los bits de cabecera <a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/HTTP" title="HTTP" class="mw-redirect" id="mwaA">HTTP</a> de QUIC pueden producir bloqueo head-of-line ya que son tratados mediante compresión de cabeceras HPACK.</p>
+
+</section><section data-mw-section-id="7" id="mwaQ" aria-labelledby="Autenticación_y_cifrado_de_la_cabecera_y_carga_útil_de_un_paquete"><div class="mw-heading mw-heading3"><h3 id="Autenticación_y_cifrado_de_la_cabecera_y_carga_útil_de_un_paquete"><span id="Autenticaci.C3.B3n_y_cifrado_de_la_cabecera_y_carga_.C3.BAtil_de_un_paquete" typeof="mw:FallbackId"></span>Autenticación y cifrado de la cabecera y carga útil de un paquete</h3><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=QUIC&amp;action=edit&amp;section=7" title="Editar sección: Autenticación y cifrado de la cabecera y carga útil de un paquete"><span>editar</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<p id="mwag">Los paquetes QUIC están siempre cifrados. Aunque algunas partes de la cabecera del paquete no están cifradas, siguen gozando de <a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/Autenticación" title="Autenticación" id="mwaw">autenticación</a> por lo que el receptor impide la inyección o manipulación de datos por obra de terceros (ataques man-in-the-middle). Es decir, QUIC protege las conexiones de la manipulación consciente o inconsciente de la información en puntos intermedios entre los extremos de una comunicación. Como excepción, solamente los paquetes PUBLIC_RESET, cuya función es resetear una conexión, no están autenticados.<sup about="#mwt11" class="mw-ref reference" id="cite_ref-9" rel="dc:references" typeof="mw:Extension/ref" data-mw='{"name":"ref","attrs":{},"body":{"id":"mw-reference-text-cite_note-9"}}'><a href="#cite_note-9" id="mwbA"><span class="mw-reflink-text" id="mwbQ"><span class="cite-bracket" id="mwbg">[</span>9<span class="cite-bracket" id="mwbw">]</span></span></a></sup></p>
+
+</section><section data-mw-section-id="8" id="mwcA" aria-labelledby="Corrección_de_errores_hacia_delante"><div class="mw-heading mw-heading3"><h3 id="Corrección_de_errores_hacia_delante"><span id="Correcci.C3.B3n_de_errores_hacia_delante" typeof="mw:FallbackId"></span>Corrección de errores hacia delante</h3><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=QUIC&amp;action=edit&amp;section=8" title="Editar sección: Corrección de errores hacia delante"><span>editar</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<p id="mwcQ">Con el objetivo de recuperar paquetes perdidos sin esperar a una retransmisión, QUIC actualmente trabaja con un esquema FEC (Forward Error Correction) sencillo basado en <a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/Cifrado_XOR" title="Cifrado XOR" id="mwcg">XOR</a>. En el flujo de paquetes, se envía un paquete FEC que contiene la paridad de los paquetes de un grupo determinado. Si uno de los paquetes del grupo se pierde, el contenido de este se puede recuperar del análisis del paquete FEC y del resto de paquetes del grupo. El emisor decide cuándo enviar paquetes FEC para optimizar la transmisión en distintos escenarios. Por ejemplo, al comienzo y al final de una petición.<sup about="#mwt12" class="mw-ref reference" id="cite_ref-10" rel="dc:references" typeof="mw:Extension/ref" data-mw='{"name":"ref","attrs":{},"body":{"id":"mw-reference-text-cite_note-10"}}'><a href="#cite_note-10" id="mwcw"><span class="mw-reflink-text" id="mwdA"><span class="cite-bracket" id="mwdQ">[</span>10<span class="cite-bracket" id="mwdg">]</span></span></a></sup></p>
+
+</section><section data-mw-section-id="9" id="mwdw" aria-labelledby="Migración_de_conexión"><div class="mw-heading mw-heading3"><h3 id="Migración_de_conexión"><span id="Migraci.C3.B3n_de_conexi.C3.B3n" typeof="mw:FallbackId"></span>Migración de conexión</h3><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=QUIC&amp;action=edit&amp;section=9" title="Editar sección: Migración de conexión"><span>editar</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<p id="mweA">Las conexiones QUIC están identificadas por una ID de conexión de <a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/64_bits" title="64 bits" id="mweQ">64 bits</a>, generada de forma aleatoria por el cliente. QUIC puede sobrevivir a cambios de la dirección IP (al contrario que TCP) y a cambios de traducciones de <a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/Traducción_de_direcciones_de_red" title="Traducción de direcciones de red" id="mweg">NAT</a> ya que la ID de conexión continúa siendo la misma durante estas migraciones. QUIC también proporciona verificación criptográfica automática de un cliente migrado debido a que este cliente continúa usando la misma clave de sesión para encriptar y desencriptar paquetes.<sup about="#mwt13" class="mw-ref reference" id="cite_ref-11" rel="dc:references" typeof="mw:Extension/ref" data-mw='{"name":"ref","attrs":{},"body":{"id":"mw-reference-text-cite_note-11"}}'><a href="#cite_note-11" id="mwew"><span class="mw-reflink-text" id="mwfA"><span class="cite-bracket" id="mwfQ">[</span>11<span class="cite-bracket" id="mwfg">]</span></span></a></sup></p>
+
+</section><section data-mw-section-id="10" id="mwfw" aria-labelledby="Tipos_de_paquetes_y_formato"><div class="mw-heading mw-heading3"><h3 id="Tipos_de_paquetes_y_formato">Tipos de paquetes y formato</h3><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=QUIC&amp;action=edit&amp;section=10" title="Editar sección: Tipos de paquetes y formato"><span>editar</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<p id="mwgA">QUIC tiene paquetes especiales y paquetes normales. Hay dos tipos de paquetes especiales: Paquetes de negociación de versión y paquetes de reset públicos. Asimismo, existen dos tipos de paquetes: Paquetes de datos y paquetes FEC. Todos los paquetes QUIC deberían ser dimensionados para encajar en una <a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/Unidad_máxima_de_transferencia" title="Unidad máxima de transferencia" id="mwgQ">MTU</a> para evitar fragmentación IP. <a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/IPv4" title="IPv4" id="mwgg">IPv4</a> implementa un máximo de 1370 bytes por paquete mientras que en <a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/IPv6" title="IPv6" id="mwgw">IPv6</a> es de 1350 bytes.<sup about="#mwt14" class="mw-ref reference" id="cite_ref-12" rel="dc:references" typeof="mw:Extension/ref" data-mw='{"name":"ref","attrs":{},"body":{"id":"mw-reference-text-cite_note-12"}}'><a href="#cite_note-12" id="mwhA"><span class="mw-reflink-text" id="mwhQ"><span class="cite-bracket" id="mwhg">[</span>12<span class="cite-bracket" id="mwhw">]</span></span></a></sup></p>
+<ul id="mwiA"><li id="mwiQ"><i id="mwig"><b id="mwiw">Cabecera de un paquete QUIC,</b></i> la cual tiene un tamaño mínimo de 2 bytes hasta 19 bytes. El formato de una cabecera es el siguiente:</li></ul>
+<ol id="mwjA"><li id="mwjQ"><i id="mwjg">Flags públicos →</i> Ocupa 8 bits y contiene la siguiente información: si la cabecera contiene la versión del protocolo, si es un paquete reset o no, tamaño de la ID de conexión y número de bytes de orden inferior presentes en cada paquete.</li>
+<li id="mwjw"><i id="mwkA">ID de Conexión →</i> Número aleatorio de 64 bits seleccionado por el cliente que identifica la conexión.</li>
+<li id="mwkQ"><i id="mwkg">Versión de QUIC →</i> Número de 32 bits. Únicamente está presente si así lo indica el flag de versión.</li>
+<li id="mwkw"><i id="mwlA">Número de paquete →</i> Son los 8, 16, 32 o 48 bits del número de paquete, dependiendo del valor del <a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/Flag" title="Flag" id="mwlQ">flag</a> correspondiente. Como mucho puede haber un número máximo de paquete de 64 bits.</li></ol>
+<ul id="mwlg"><li id="mwlw"><i id="mwmA"><b id="mwmQ">Paquetes especiales</b></i></li></ul>
+<ol id="mwmg"><li id="mwmw"><i id="mwnA">Paquete de negociación de versión →</i> Solamente lo envía el servidor. Contiene las versiones del protocolo que el servidor soporta.</li>
+<li id="mwnQ"><i id="mwng">Paquete de reset público →</i> Contiene los flags públicos, una ID de conexión y el resto del paquete viene codificado con los datos de establecimiento de conexión.</li></ol>
+<ul id="mwnw"><li id="mwoA"><i id="mwoQ"><b id="mwog">Paquetes normales</b></i></li></ul>
+<p id="mwow">Están autenticados y encriptados, excepto la cabecera pública que está autenticada pero no encriptada. Tras desencriptar el contenido del paquete, el texto plano comienza con una cabecera privada. En esta cabecera privada se encuentra la información de FEC (Forward Error Correction). Tras esta cabecera tenemos el tipo de mensaje y su carga útil.</p>
+
+</section><section data-mw-section-id="11" id="mwpA" aria-labelledby="Fin_de_la_conexión"><div class="mw-heading mw-heading3"><h3 id="Fin_de_la_conexión"><span id="Fin_de_la_conexi.C3.B3n" typeof="mw:FallbackId"></span>Fin de la conexión</h3><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=QUIC&amp;action=edit&amp;section=11" title="Editar sección: Fin de la conexión"><span>editar</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<p id="mwpQ">Las conexiones permanecen abiertas hasta que se vuelvan inactivas durante un período de tiempo previamente negociado. Cuando un servidor decide terminar una conexión inactiva, no se lo notifica al cliente. Hay dos maneras de terminar:<sup about="#mwt15" class="mw-ref reference" id="cite_ref-13" rel="dc:references" typeof="mw:Extension/ref" data-mw='{"name":"ref","attrs":{},"body":{"id":"mw-reference-text-cite_note-13"}}'><a href="#cite_note-13" id="mwpg"><span class="mw-reflink-text" id="mwpw"><span class="cite-bracket" id="mwqA">[</span>13<span class="cite-bracket" id="mwqQ">]</span></span></a></sup></p>
+<ul id="mwqg"><li id="mwqw"><i id="mwrA"><b id="mwrQ">Apagado explícito</b></i> → Un extremo envía un paquete <i id="mwrg">CONNECTION_CLOSE</i> a su par iniciando así una finalización de la conexión. Antes de enviar este paquete, el extremo envía una advertencia (<i id="mwrw">GOAWAY</i>) avisando de que pronto se va a terminar la conexión. Una vez enviado este paquete <i id="mwsA">GOAWAY</i>, el extremo no aceptará más flujos de paquetes de su par.</li>
+<li id="mwsQ"><i id="mwsg"><b id="mwsw">Apagado implícito</b></i> → El tiempo de inactividad por defecto en una conexión QUIC es de 30 segundos, mientras que el máximo es de 10 minutos (se debe especificar en el parámetro <i id="mwtA">ICSL</i>). Tras este tiempo de inactividad, un extremo envía un paquete <i id="mwtQ">CONNECTION_CLOSE</i> y finaliza la conexión.</li></ul>
+<p id="mwtg">También es posible que uno de los extremos envíe un paquete <i id="mwtw">PUBLIC_RESET</i> en cualquier momento de la conexión que provocará el fin de una conexión activa. Es el equivalente a un <i id="mwuA">TCP RST</i>.</p>
+
+</section><section data-mw-section-id="12" id="mwuQ" aria-labelledby="Parámetros_de_transporte_en"><div class="mw-heading mw-heading3"><h3 id="Parámetros_de_transporte_en"><span id="Par.C3.A1metros_de_transporte_en" typeof="mw:FallbackId"></span>Parámetros de transporte en</h3><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=QUIC&amp;action=edit&amp;section=12" title="Editar sección: Parámetros de transporte en"><span>editar</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<p id="mwug">El handshake es responsable de negociar una variedad de parámetros de transporte para una conexión</p>
+
+<p id="mwuw"><b id="mwvA">Parámetros requeridos</b></p>
+<ul id="mwvQ"><li id="mwvg"><i id="mwvw">SFCW</i> → Da el tamaño en bytes de la ventana de control de flujo de paquetes (Stream Flow Control Window).</li>
+<li id="mwwA"><i id="mwwQ">CFCW</i> → Da el tamaño en bytes de la ventana de control de flujo de conexión (Connection Flow Control Window).</li></ul>
+<p id="mwwg"><b id="mwww">Parámetros opcionales</b></p>
+<ul id="mwxA"><li id="mwxQ"><i id="mwxg">SRBF</i> → Tamaño del buffer del socket del receptor en bytes (Socket receive buffer size finn bytes). El par puede querer limitar su máximo <i id="mwxw">CWND</i> a algo parecido al buffer del socket del receptor. Por defecto tiene un valor de 256 Kbytes y un mínimo de 16 Kbytes.</li>
+<li id="mwyA"><i id="mwyQ">TODO</i> → Truncamiento del ID de conexión (Cnnection ID truncation). Si se envía por un par, indica que los ID de conexión deben ser truncados a 0 bytes. Es útil para los casos en los que un puerto del cliente es usado únicamente para una conexión.</li>
+<li id="mwyg"><i id="mwyw">COPA</i> → Opciones de conexión (Connection óptimos). El campo contiene cualquier opción de conexión requerida por el cliente o el servidor. Son usados mayormente para experimentar e irán evolucionando con el tiempo.</li></ul>
+
+</section><section data-mw-section-id="13" id="mwzA" aria-labelledby="Códigos_de_error_de_QUIC"><div class="mw-heading mw-heading3"><h3 id="Códigos_de_error_de_QUIC"><span id="C.C3.B3digos_de_error_de_QUIC" typeof="mw:FallbackId"></span>Códigos de error de QUIC</h3><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=QUIC&amp;action=edit&amp;section=13" title="Editar sección: Códigos de error de QUIC"><span>editar</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<ul id="mwzQ"><li id="mwzg"><i id="mwzw">QUIC_NO_ERROR</i> → No hubo error. No es válido para mensajes de tipo RST_STREAM o CONNECTION_CLOSE.</li>
+<li id="mw0A"><i id="mw0Q">QUIC_STREAM_DATA_AFTER_TERMINATION</i> → Había flujos de bits que mandar tras terminar la conexión o resetearla.</li>
+<li id="mw0g"><i id="mw0w">QUIC_SERVER_ERROR_PROCESSING_STREAM</i> → Hubo varios errores del servidor que detuvo el procesado del flujo.</li>
+<li id="mw1A"><i id="mw1Q">QUIC_MULTIPLE_TERMINATION_OFFSETS</i> → El emisor recibió dos mensajes de fin de conexión en un mismo flujo.</li>
+<li id="mw1g"><i id="mw1w">QUIC_BAD_APPLICATION_PAYLOAD</i> → El emisor recibió datos de aplicación incorrectos.</li>
+<li id="mw2A"><i id="mw2Q">QUIC_INVALID_PACKET_HEADER</i> → El emisor recibió una cabecera de paquete no válida.</li>
+<li id="mw2g"><i id="mw2w">QUIC_INVALID_FRAME_DATA</i> → El emisor recibió un flujo bits de datos, dentro de los cuales algún segmento no es válido.</li>
+<li id="mw3A"><i id="mw3Q">QUIC_INVALID_FEC_DATA</i> → Los datos FEC no son válidos.</li>
+<li id="mw3g"><i id="mw3w">QUIC_INVALID_RST_STREAM_DATA</i> → El flujo de datos RST no es válido.</li>
+<li id="mw4A"><i id="mw4Q">QUIC_INVALID_CONNECTION_CLOSE_DATA</i> → Los datos de cerrar conexión no son válidos.</li>
+<li id="mw4g"><i id="mw4w">QUIC_INVALID_ACK_DATA</i> → Los datos ACK no son válidos.</li>
+<li id="mw5A"><i id="mw5Q">QUIC_DECRYPTION_FAILURE</i> → Hubo un error al descifrar.</li>
+<li id="mw5g"><i id="mw5w">QUIC_ENCRYPTION_FAILURE</i> → Hubo un error al cifrar.</li>
+<li id="mw6A"><i id="mw6Q">QUIC_PACKET_TOO_LARGE</i> → El paquete excedió el máximo tamaño de paquete.</li>
+<li id="mw6g"><i id="mw6w">QUIC_PACKET_FOR_NONEXISTENT_STREAM</i> → Los datos fueron enviados por un flujo que no existía.</li>
+<li id="mw7A"><i id="mw7Q">QUIC_CLIENT_GOING_AWAY</i> → El cliente se va a desconectar. Por ejemplo, al cerrar el explorador.</li>
+<li id="mw7g"><i id="mw7w">QUIC_SERVER_GOING_AWAY</i> → El servidor se va a desconectar. Por ejemplo, al reiniciar el servidor.</li>
+<li id="mw8A"><i id="mw8Q">QUIC_INVALID_STREAM_ID</i> → Un ID de flujo es inválido.</li>
+<li id="mw8g"><i id="mw8w">QUIC_TOO_MANY_OPEN_STREAMS</i> → Hay demasiados flujos abiertos.</li>
+<li id="mw9A"><i id="mw9Q">QUIC_CONNECTION_TIMED_OUT</i> → Se ha llegado al límite de tiempo de inactividad prenegociado.</li>
+<li id="mw9g"><i id="mw9w">QUIC_CRYPTO_TAGS_OUT_OF_ORDER</i> → El mensaje handshake contenía etiquetas desordenadas.</li>
+<li id="mw-A"><i id="mw-Q">QUIC_CRYPTO_TOO_MANY_ENTRIES</i> → El mensaje handshake contenía demasiadas entradas.</li>
+<li id="mw-g"><i id="mw-w">QUIC_CRYPTO_INVALID_VALUE_LENGTH</i> → El mensaje handshake contenía un valor de longitud inválido.</li>
+<li id="mw_A"><i id="mw_Q">QUIC_CRYPTO_MESSAGE_AFTER_HANDSHAKE_COMPLETE</i> → Un mensaje con objetivos criptográficos fue enviado después del mensaje de handshake.</li>
+<li id="mw_g"><i id="mw_w">QUIC_INVALID_CRYPTO_MESSAGE_TYPE</i> → Un mensaje con objetivos criptográficos fue recibido con una etiqueta de mensaje errónea.</li>
+<li id="mwAQA"><i id="mwAQE">QUIC_SEQUENCE_NUMBER_LIMIT_REACHED</i> → Si se envía un paquete más causará que un número de paquete sea reusado.</li>
+<li id="mwAQI"><i id="mwAQM">ERR_QUIC_CERT_ROOT_NOT_KNOWN</i> - Código de error: -380</li>
+<li id="mwAQQ"><i id="mwAQU">ERR_QUIC_GOAWAY_REQUEST_CAN_BE_RETRIED</i> - Código de error: -381</li>
+<li id="mwAQY"><i id="mwAQc">ERR_QUIC_HANDSHAKE_FAILED</i> - Código de error: -358</li>
+<li id="mwAQg"><i id="mwAQk">ERR_QUIC_PROTOCOL_ERROR</i> - Código de error: -356</li></ul>
+
+</section><section data-mw-section-id="14" id="mwAQo" aria-labelledby="Prioridad"><div class="mw-heading mw-heading3"><h3 id="Prioridad">Prioridad</h3><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=QUIC&amp;action=edit&amp;section=14" title="Editar sección: Prioridad"><span>editar</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<p id="mwAQs">QUIC usa el mecanismo de prioridad de HTTP/2. Un flujo puede depender de otro flujo. En esta situación, el flujo <i id="mwAQw">“padre”</i> debería ser prioritario frente al flujo <i id="mwAQ0">“hijo”</i>. Además, los flujos <i id="mwAQ4">“padres”</i> tienen una prioridad explícita, pero no deberían priorizarse frente a otros flujos de la misma categoría.<sup about="#mwt16" class="mw-ref reference" id="cite_ref-14" rel="dc:references" typeof="mw:Extension/ref" data-mw='{"name":"ref","attrs":{},"body":{"id":"mw-reference-text-cite_note-14"}}'><a href="#cite_note-14" id="mwAQ8"><span class="mw-reflink-text" id="mwARA"><span class="cite-bracket" id="mwARE">[</span>14<span class="cite-bracket" id="mwARI">]</span></span></a></sup></p>
+
+</section><section data-mw-section-id="15" id="mwARM" aria-labelledby="HTTP/2_sobre_QUIC"><div class="mw-heading mw-heading3"><h3 id="HTTP/2_sobre_QUIC"><span id="HTTP.2F2_sobre_QUIC" typeof="mw:FallbackId"></span>HTTP/2 sobre QUIC</h3><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=QUIC&amp;action=edit&amp;section=15" title="Editar sección: HTTP/2 sobre QUIC"><span>editar</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<p id="mwARQ">Tanto QUIC como HTTP/2 contienen características y mecanismos que comparten entre ellos, por lo que QUIC permite a los mecanismos de HTTP/2 que sustituya estos últimos por los implementados por el protocolo de transporte, reduciendo la complejidad en el protocolo HTTP/2.<sup about="#mwt17" class="mw-ref reference" id="cite_ref-15" rel="dc:references" typeof="mw:Extension/ref" data-mw='{"name":"ref","attrs":{},"body":{"id":"mw-reference-text-cite_note-15"}}'><a href="#cite_note-15" id="mwARU"><span class="mw-reflink-text" id="mwARY"><span class="cite-bracket" id="mwARc">[</span>15<span class="cite-bracket" id="mwARg">]</span></span></a></sup></p>
+
+</section></section><section data-mw-section-id="16" id="mwARk" aria-labelledby="Adopción"><div class="mw-heading mw-heading2"><h2 id="Adopción"><span id="Adopci.C3.B3n" typeof="mw:FallbackId"></span>Adopción</h2><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=QUIC&amp;action=edit&amp;section=16" title="Editar sección: Adopción"><span>editar</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<section data-mw-section-id="17" id="mwARo" aria-labelledby="Lado_cliente"><div class="mw-heading mw-heading3"><h3 id="Lado_cliente">Lado cliente</h3><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=QUIC&amp;action=edit&amp;section=17" title="Editar sección: Lado cliente"><span>editar</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<p id="mwARs">El código de QUIC fue desarrollado de manera experimental en Google Chrome en 2012, y fue anunciado como parte de Chromium en la versión 29 de Chrome (20 de agosto de 2013). Actualmente está activado por defecto en Chromium, y las sesiones activas se pueden ver en chrome://net-internals/#quic. También existe una extensión del explorador para indicar qué páginas web están usando QUIC.</p>
+
+<p id="mwARw">De manera similar, QUIC ha sido introducido en Opera 16 y puede ser activado en opera://flags/#enable-quic y opera://flags/#enable-quic-https. Análogamente las sesiones activas se pueden ver en opera://net-internals/#quic.</p>
+
+</section><section data-mw-section-id="18" id="mwAR0" aria-labelledby="Lado_servidor"><div class="mw-heading mw-heading3"><h3 id="Lado_servidor">Lado servidor</h3><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=QUIC&amp;action=edit&amp;section=18" title="Editar sección: Lado servidor"><span>editar</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<p id="mwAR4">Los servidores de Google soportan QUIC. Google también ha publicado un prototipo de servidor. Además, hay varios proyectos entre la comunidad: libquic fue creado extrayendo la implementación en Chromium de QUIC y modificándola para minimizar los requisitos de dependencia; goquic provee compatibilidad de libquic en Go. También está disponible una implementación de Go llamada quic-go que impulsa el soporte experimental de QUIC en el Caddy server. Finalmente tenemos quic-reverse-proxy, un canal de red que actúa como un servidor de proxy inverso, traduciendo las peticiones QUIC en HTTP plano que pueden ser comprendidas por el servidor origen.</p>
+
+<p id="mwAR8">Microsoft desarrolla msquic como plataforma abierta y multiplataforma, además de la implementación en .NET 6 en modo preview para la realización de pruebas hasta la versión final prevista para .NET 7</p>
+
+</section></section><section data-mw-section-id="19" id="mwASA" aria-labelledby="Código_fuente"><div class="mw-heading mw-heading2"><h2 id="Código_fuente"><span id="C.C3.B3digo_fuente" typeof="mw:FallbackId"></span>Código fuente</h2><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=QUIC&amp;action=edit&amp;section=19" title="Editar sección: Código fuente"><span>editar</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<table class="wikitable" id="mwASE">
+<caption id="mwASI">Las siguientes implementaciones de QUIC o QUIC están disponibles en forma de fuente:</caption>
+<tbody id="mwASM"><tr id="mwASQ"><th id="mwASU">Implementación</th>
+<th id="mwASY">Lenguaje</th>
+<th id="mwASc">Descripción</th></tr>
+</tbody></table>
+
+</section><section data-mw-section-id="20" id="mwASg" aria-labelledby="Véase_también"><div class="mw-heading mw-heading2"><h2 id="Véase_también"><span id="V.C3.A9ase_tambi.C3.A9n" typeof="mw:FallbackId"></span>Véase también</h2><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=QUIC&amp;action=edit&amp;section=20" title="Editar sección: Véase también"><span>editar</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<ul id="mwASk"><li id="mwASo"><a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/SPDY" title="SPDY" id="mwASs">SPDY</a></li>
+<li id="mwASw"><a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/Protocolo_de_datagramas_de_usuario" title="Protocolo de datagramas de usuario" id="mwAS0">User Datagram Protocol</a></li>
+<li id="mwAS4"><a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/Protocolo_de_control_de_transmisión" title="Protocolo de control de transmisión" id="mwAS8">TCP</a></li>
+<li id="mwATA"><a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/Seguridad_de_la_capa_de_transporte" title="Seguridad de la capa de transporte" id="mwATE">TLS</a></li>
+<li id="mwATI"><a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/Protocolo_de_transferencia_de_hipertexto" title="Protocolo de transferencia de hipertexto" id="mwATM">Hypertext Transfer Protocol</a></li>
+<li id="mwATQ"><a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/HTTP/2" title="HTTP/2" id="mwATU">HTTP/2</a></li>
+<li id="mwATY"><a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/Protocolo_de_Control_de_Congestión_de_Datagramas" title="Protocolo de Control de Congestión de Datagramas" id="mwATc">Protocolo de Control de Congestión de Datagramas</a></li>
+<li id="mwATg">Ventana deslizante</li></ul>
+
+</section><section data-mw-section-id="21" id="mwATk" aria-labelledby="Referencias"><div class="mw-heading mw-heading2"><h2 id="Referencias">Referencias</h2><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=QUIC&amp;action=edit&amp;section=21" title="Editar sección: Referencias"><span>editar</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<div class="listaref" style="-moz-column-count:2; -webkit-column-count:2; column-count:2; list-style-type: decimal;" about="#mwt18" typeof="mw:Transclusion" id="mwATo" data-mw='{"parts":[{"template":{"target":{"wt":"listaref","href":"./Plantilla:Listaref"},"params":{"1":{"wt":"2"}},"i":0}}]}'><ol class="mw-references references" typeof="mw:Extension/references" about="#mwt19" id="mwATs" data-mw='{"name":"references","attrs":{"group":""},"body":{"extsrc":""}}'><li about="#cite_note-1" id="cite_note-1" data-mw-footnote-number="1"><span class="mw-cite-backlink" id="mwATw"><a href="#cite_ref-1" rel="mw:referencedBy" id="mwAT0"><span class="mw-linkback-text" id="mwAT4">↑</span></a></span> <span id="mw-reference-text-cite_note-1" class="mw-reference-text reference-text"><a rel="mw:ExtLink nofollow" href="https://tools.ietf.org/html/draft-tsvwg-quic-protocol-00" class="external free" id="mwAT8">https://tools.ietf.org/html/draft-tsvwg-quic-protocol-00</a></span></li>
+<li about="#cite_note-2" id="cite_note-2" data-mw-footnote-number="2"><span class="mw-cite-backlink" id="mwAUA"><a href="#cite_ref-2" rel="mw:referencedBy" id="mwAUE"><span class="mw-linkback-text" id="mwAUI">↑</span></a></span> <span id="mw-reference-text-cite_note-2" class="mw-reference-text reference-text"><a rel="mw:ExtLink nofollow" href="https://www.infoq.com/news/2015/04/google-quic-ietf-standard" class="external free" id="mwAUM">https://www.infoq.com/news/2015/04/google-quic-ietf-standard</a></span></li>
+<li about="#cite_note-3" id="cite_note-3" data-mw-footnote-number="3"><span class="mw-cite-backlink" id="mwAUQ"><a href="#cite_ref-3" rel="mw:referencedBy" id="mwAUU"><span class="mw-linkback-text" id="mwAUY">↑</span></a></span> <span id="mw-reference-text-cite_note-3" class="mw-reference-text reference-text"><a rel="mw:ExtLink nofollow" href="https://datatracker.ietf.org/wg/quic/documents/" class="external free" id="mwAUc">https://datatracker.ietf.org/wg/quic/documents/</a></span></li>
+<li about="#cite_note-4" id="cite_note-4" data-mw-footnote-number="4"><span class="mw-cite-backlink" id="mwAUg"><a href="#cite_ref-4" rel="mw:referencedBy" id="mwAUk"><span class="mw-linkback-text" id="mwAUo">↑</span></a></span> <span id="mw-reference-text-cite_note-4" class="mw-reference-text reference-text"><cite class="web" about="#mwt4" typeof="mw:Transclusion" id="mwAUs" data-mw='{"parts":[{"template":{"target":{"wt":"Cita web","href":"./Plantilla:Cita_web"},"params":{"url":{"wt":"https://www.zdnet.com/article/http-over-quic-to-be-renamed-http3/"},"título":{"wt":"HTTP-over-QUIC to be renamed HTTP/3"},"títulotrad":{"wt":"HTTP-over-QUIC pasará a llamarse HTTP/3"},"fechaacceso":{"wt":"18 de enero de 2023"},"autor":{"wt":"Cimpanu, Catalin"},"fecha":{"wt":"12 de Noviembre de 2018"},"sitioweb":{"wt":"ZDNET"},"idioma":{"wt":"en"}},"i":0}}]}'></cite><span id="CITAREFCimpanu,_Catalin12_de_Noviembre_de_2018" class="citation web" about="#mwt4">Cimpanu, Catalin (12 de noviembre de 2018). <a rel="mw:ExtLink nofollow" href="https://www.zdnet.com/article/http-over-quic-to-be-renamed-http3/" class="external text" id="mwAUw">«HTTP-over-QUIC to be renamed HTTP/3» <span typeof="mw:Entity" id="mwAU0">[</span>HTTP-over-QUIC pasará a llamarse HTTP/3<span typeof="mw:Entity" id="mwAU4">]</span></a>. <i id="mwAU8">ZDNET</i> <span style="color:var(--color-subtle, #555 );" id="mwAVA">(en inglés)</span><span class="reference-accessdate" id="mwAVE">. Consultado el 18 de enero de 2023</span>.</span><span title="ctx_ver=Z39.88-2004&amp;rfr_id=info%3Asid%2Fes.wikipedia.org%3AQUIC&amp;rft.atitle=HTTP-over-QUIC+to+be+renamed+HTTP%2F3&amp;rft.au=Cimpanu%2C+Catalin&amp;rft.aulast=Cimpanu%2C+Catalin&amp;rft.date=12+de+Noviembre+de+2018&amp;rft.genre=article&amp;rft.jtitle=ZDNET&amp;rft_id=https%3A%2F%2Fwww.zdnet.com%2Farticle%2Fhttp-over-quic-to-be-renamed-http3%2F&amp;rft_val_fmt=info%3Aofi%2Ffmt%3Akev%3Amtx%3Ajournal" class="Z3988" about="#mwt4" id="mwAVI"><span style="display:none;" id="mwAVM"><span typeof="mw:Entity" id="mwAVQ"> </span></span></span></span></li>
+<li about="#cite_note-5" id="cite_note-5" data-mw-footnote-number="5"><span class="mw-cite-backlink" id="mwAVU"><a href="#cite_ref-5" rel="mw:referencedBy" id="mwAVY"><span class="mw-linkback-text" id="mwAVc">↑</span></a></span> <span id="mw-reference-text-cite_note-5" class="mw-reference-text reference-text"><cite class="web" about="#mwt6" typeof="mw:Transclusion" id="mwAVg" data-mw='{"parts":[{"template":{"target":{"wt":"Cita web","href":"./Plantilla:Cita_web"},"params":{"url":{"wt":"https://www.fastly.com/es/blog/quic-is-now-rfc-9000"},"título":{"wt":"QUIC is now RFC 9000"},"títulotrad":{"wt":"QUIC pasa a ser RFC 9000"},"fechaacceso":{"wt":"18 de enero de 2023"},"sitioweb":{"wt":"www.fastly.com"},"idioma":{"wt":"en"}},"i":0}}]}'></cite><span class="citation web" about="#mwt6" id="mwAVk"><a rel="mw:ExtLink nofollow" href="https://www.fastly.com/es/blog/quic-is-now-rfc-9000" class="external text" id="mwAVo">«QUIC is now RFC 9000» <span typeof="mw:Entity" id="mwAVs">[</span>QUIC pasa a ser RFC 9000<span typeof="mw:Entity" id="mwAVw">]</span></a>. <i id="mwAV0">www.fastly.com</i> <span style="color:var(--color-subtle, #555 );" id="mwAV4">(en inglés)</span><span class="reference-accessdate" id="mwAV8">. Consultado el 18 de enero de 2023</span>.</span><span title="ctx_ver=Z39.88-2004&amp;rfr_id=info%3Asid%2Fes.wikipedia.org%3AQUIC&amp;rft.atitle=QUIC+is+now+RFC+9000&amp;rft.genre=article&amp;rft.jtitle=www.fastly.com&amp;rft_id=https%3A%2F%2Fwww.fastly.com%2Fes%2Fblog%2Fquic-is-now-rfc-9000&amp;rft_val_fmt=info%3Aofi%2Ffmt%3Akev%3Amtx%3Ajournal" class="Z3988" about="#mwt6" id="mwAWA"><span style="display:none;" id="mwAWE"><span typeof="mw:Entity" id="mwAWI"> </span></span></span></span></li>
+<li about="#cite_note-6" id="cite_note-6" data-mw-footnote-number="6"><span class="mw-cite-backlink" id="mwAWM"><a href="#cite_ref-6" rel="mw:referencedBy" id="mwAWQ"><span class="mw-linkback-text" id="mwAWU">↑</span></a></span> <span id="mw-reference-text-cite_note-6" class="mw-reference-text reference-text"><a rel="mw:ExtLink nofollow" href="https://docs.google.com/document/d/1g5nIXAIkN_Y-7XJW5K45IblHd_L2f5LTaDUDwvZ5L6g/edit#" class="external free" id="mwAWY">https://docs.google.com/document/d/1g5nIXAIkN_Y-7XJW5K45IblHd_L2f5LTaDUDwvZ5L6g/edit#</a></span></li>
+<li about="#cite_note-7" id="cite_note-7" data-mw-footnote-number="7"><span class="mw-cite-backlink" id="mwAWc"><a href="#cite_ref-7" rel="mw:referencedBy" id="mwAWg"><span class="mw-linkback-text" id="mwAWk">↑</span></a></span> <span id="mw-reference-text-cite_note-7" class="mw-reference-text reference-text"><a rel="mw:ExtLink nofollow" href="https://tools.ietf.org/html/draft-tsvwg-quic-protocol-02#section-5.2" class="external free" id="mwAWo">https://tools.ietf.org/html/draft-tsvwg-quic-protocol-02#section-5.2</a></span></li>
+<li about="#cite_note-8" id="cite_note-8" data-mw-footnote-number="8"><span class="mw-cite-backlink" id="mwAWs"><a href="#cite_ref-8" rel="mw:referencedBy" id="mwAWw"><span class="mw-linkback-text" id="mwAW0">↑</span></a></span> <span id="mw-reference-text-cite_note-8" class="mw-reference-text reference-text"><a rel="mw:ExtLink nofollow" href="https://tools.ietf.org/html/draft-tsvwg-quic-protocol-02#section-5.4" class="external free" id="mwAW4">https://tools.ietf.org/html/draft-tsvwg-quic-protocol-02#section-5.4</a></span></li>
+<li about="#cite_note-9" id="cite_note-9" data-mw-footnote-number="9"><span class="mw-cite-backlink" id="mwAW8"><a href="#cite_ref-9" rel="mw:referencedBy" id="mwAXA"><span class="mw-linkback-text" id="mwAXE">↑</span></a></span> <span id="mw-reference-text-cite_note-9" class="mw-reference-text reference-text"><a rel="mw:ExtLink nofollow" href="https://tools.ietf.org/html/draft-tsvwg-quic-protocol-02#section-5.5" class="external free" id="mwAXI">https://tools.ietf.org/html/draft-tsvwg-quic-protocol-02#section-5.5</a></span></li>
+<li about="#cite_note-10" id="cite_note-10" data-mw-footnote-number="10"><span class="mw-cite-backlink" id="mwAXM"><a href="#cite_ref-10" rel="mw:referencedBy" id="mwAXQ"><span class="mw-linkback-text" id="mwAXU">↑</span></a></span> <span id="mw-reference-text-cite_note-10" class="mw-reference-text reference-text"><a rel="mw:ExtLink nofollow" href="https://tools.ietf.org/html/draft-tsvwg-quic-protocol-02#section-5.6" class="external free" id="mwAXY">https://tools.ietf.org/html/draft-tsvwg-quic-protocol-02#section-5.6</a></span></li>
+<li about="#cite_note-11" id="cite_note-11" data-mw-footnote-number="11"><span class="mw-cite-backlink" id="mwAXc"><a href="#cite_ref-11" rel="mw:referencedBy" id="mwAXg"><span class="mw-linkback-text" id="mwAXk">↑</span></a></span> <span id="mw-reference-text-cite_note-11" class="mw-reference-text reference-text"><a rel="mw:ExtLink nofollow" href="https://tools.ietf.org/html/draft-tsvwg-quic-protocol-02#section-5.7" class="external free" id="mwAXo">https://tools.ietf.org/html/draft-tsvwg-quic-protocol-02#section-5.7</a></span></li>
+<li about="#cite_note-12" id="cite_note-12" data-mw-footnote-number="12"><span class="mw-cite-backlink" id="mwAXs"><a href="#cite_ref-12" rel="mw:referencedBy" id="mwAXw"><span class="mw-linkback-text" id="mwAX0">↑</span></a></span> <span id="mw-reference-text-cite_note-12" class="mw-reference-text reference-text"><a rel="mw:ExtLink nofollow" href="https://tools.ietf.org/html/draft-tsvwg-quic-protocol-02#section-6" class="external free" id="mwAX4">https://tools.ietf.org/html/draft-tsvwg-quic-protocol-02#section-6</a></span></li>
+<li about="#cite_note-13" id="cite_note-13" data-mw-footnote-number="13"><span class="mw-cite-backlink" id="mwAX8"><a href="#cite_ref-13" rel="mw:referencedBy" id="mwAYA"><span class="mw-linkback-text" id="mwAYE">↑</span></a></span> <span id="mw-reference-text-cite_note-13" class="mw-reference-text reference-text"><a rel="mw:ExtLink nofollow" href="https://tools.ietf.org/html/draft-tsvwg-quic-protocol-02#section-7.3" class="external free" id="mwAYI">https://tools.ietf.org/html/draft-tsvwg-quic-protocol-02#section-7.3</a></span></li>
+<li about="#cite_note-14" id="cite_note-14" data-mw-footnote-number="14"><span class="mw-cite-backlink" id="mwAYM"><a href="#cite_ref-14" rel="mw:referencedBy" id="mwAYQ"><span class="mw-linkback-text" id="mwAYU">↑</span></a></span> <span id="mw-reference-text-cite_note-14" class="mw-reference-text reference-text"><a rel="mw:ExtLink nofollow" href="https://tools.ietf.org/html/draft-tsvwg-quic-protocol-02#section-11" class="external free" id="mwAYY">https://tools.ietf.org/html/draft-tsvwg-quic-protocol-02#section-11</a></span></li>
+<li about="#cite_note-15" id="cite_note-15" data-mw-footnote-number="15"><span class="mw-cite-backlink" id="mwAYc"><a href="#cite_ref-15" rel="mw:referencedBy" id="mwAYg"><span class="mw-linkback-text" id="mwAYk">↑</span></a></span> <span id="mw-reference-text-cite_note-15" class="mw-reference-text reference-text"><a rel="mw:ExtLink nofollow" href="https://tools.ietf.org/html/draft-tsvwg-quic-protocol-02#section-12" class="external free" id="mwAYo">https://tools.ietf.org/html/draft-tsvwg-quic-protocol-02#section-12</a></span></li>
+</ol></div>
+
+</section><section data-mw-section-id="22" id="mwAYs" aria-labelledby="Enlaces_externos"><div class="mw-heading mw-heading2"><h2 id="Enlaces_externos">Enlaces externos</h2><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a href="/w/index.php?title=QUIC&amp;action=edit&amp;section=22" title="Editar sección: Enlaces externos"><span>editar</span></a><span class="mw-editsection-bracket">]</span></span></div>
+<ul id="mwAYw"><li id="mwAY0">Entrada QUIC <span style="color:var(--color-subtle,#555);" about="#mwt20" typeof="mw:Transclusion" id="mwAY4" data-mw='{"parts":[{"template":{"target":{"wt":"en idioma","href":"./Plantilla:En_idioma"},"params":{"1":{"wt":"en"},"2":{"wt":"la Wikipedia en inglés"}},"i":0}}]}'>(en la Wikipedia en inglés)</span>.</li>
+<li id="mwAY8">Criptografía QUIC</li>
+<li id="mwAZA">QUIC por Jim Roskind</li>
+<li id="mwAZE">¿Qué es QUIC?</li>
+<li id="mwAZI">QUIC, moviendo la web de TCP a UDP</li></ul>
+
+<span class="mw-empty-elt" about="#mwt21" typeof="mw:Transclusion" id="mwAZM" data-mw='{"parts":[{"template":{"target":{"wt":"Control de autoridades","href":"./Plantilla:Control_de_autoridades"},"params":{},"i":0}}]}'><style data-mw-deduplicate="TemplateStyles:r161257576" typeof="mw:Extension/templatestyles" about="#mwt22" data-mw='{"name":"templatestyles","attrs":{"src":"Plantilla:Control de autoridades/styles.css"},"body":{"extsrc":""}}'>.mw-parser-output .mw-authority-control{margin-top:1.5em}.mw-parser-output .mw-authority-control .navbox table{margin:0}.mw-parser-output .mw-authority-control .navbox hr:last-child{display:none}.mw-parser-output .mw-authority-control .navbox+.mw-mf-linked-projects{display:none}.mw-parser-output .mw-authority-control .mw-mf-linked-projects{display:flex;padding:0.5em;border:1px solid var(--border-color-base,#a2a9b1);background-color:var(--background-color-neutral,#eaecf0);color:var(--color-base,#202122)}.mw-parser-output .mw-authority-control .mw-mf-linked-projects ul li{margin-bottom:0}.mw-parser-output .mw-authority-control .navbox{border:1px solid var(--border-color-base,#a2a9b1);background-color:var(--background-color-neutral-subtle,#f8f9fa)}.mw-parser-output .mw-authority-control .navbox-list{border-color:#f8f9fa}.mw-parser-output .mw-authority-control .navbox th{background-color:#eeeeff}html.skin-theme-clientpref-night .mw-parser-output .mw-authority-control .mw-mf-linked-projects{border:1px solid var(--border-color-base,#72777d);background-color:var(--background-color-neutral,#27292d);color:var(--color-base,#eaecf0)}html.skin-theme-clientpref-night .mw-parser-output .mw-authority-control .navbox{border:1px solid var(--border-color-base,#72777d)!important;background-color:var(--background-color-neutral-subtle,#202122)!important}html.skin-theme-clientpref-night .mw-parser-output .mw-authority-control .navbox-list{border-color:#202122!important}html.skin-theme-clientpref-night .mw-parser-output .mw-authority-control .navbox th{background-color:#27292d!important}@media(prefers-color-scheme:dark){html.skin-theme-clientpref-os .mw-parser-output .mw-authority-control .mw-mf-linked-projects{border:1px solid var(--border-color-base,#72777d)!important;background-color:var(--background-color-neutral,#27292d)!important;color:var(--color-base,#eaecf0)!important}html.skin-theme-clientpref-os .mw-parser-output .mw-authority-control .navbox{border:1px solid var(--border-color-base,#72777d)!important;background-color:var(--background-color-neutral-subtle,#202122)!important}html.skin-theme-clientpref-os .mw-parser-output .mw-authority-control .navbox-list{border-color:#202122!important}html.skin-theme-clientpref-os .mw-parser-output .mw-authority-control .navbox th{background-color:#27292d!important}}</style></span><div class="mw-authority-control" about="#mwt21" id="mwAZQ"><div role="navigation" class="navbox" aria-label="Navbox" style="width: inherit;padding:3px"><table class="hlist navbox-inner" style="border-spacing:0;background:transparent;color:inherit"><tbody><tr><th scope="row" class="navbox-group" style="width: 12%; text-align:center;"><a rel="mw:WikiLink" href="https://es.wikipedia.org/wiki/Control_de_autoridades" title="Control de autoridades">Control de autoridades</a></th><td class="navbox-list navbox-odd" style="text-align:left;border-left-width:2px;border-left-style:solid;width:100%;padding:0px"><div style="padding:0em 0.25em">
+<ul><li><b>Proyectos Wikimedia</b></li>
+<li><span style="white-space:nowrap;"><span typeof="mw:File" data-mw='{"caption":"Wikidata"}'><a href="https://es.wikipedia.org/wiki/Wikidata" title="Wikidata"><img resource="https://es.wikipedia.org/wiki/Archivo:Wikidata-logo.svg" src="//thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Wikidata-logo.svg/20px-Wikidata-logo.svg.png?utm_source=es.wikipedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail" decoding="async" loading="lazy" srcset="//thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Wikidata-logo.svg/40px-Wikidata-logo.svg.png?utm_source=es.wikipedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail 2x" alt="Wd" data-file-width="1050" data-file-height="590" data-file-type="drawing" height="11" width="20" class="mw-file-element"/></a></span> Datos:</span> <span class="uid"><a rel="mw:WikiLink/Interwiki" href="https://www.wikidata.org/wiki/Q7265601" title="wikidata:Q7265601" class="extiw">Q7265601</a></span></li></ul>
+
+</div></td></tr></tbody></table></div><div class="mw-mf-linked-projects hlist">
+<ul><li><span style="white-space:nowrap;"><span typeof="mw:File" data-mw='{"caption":"Wikidata"}'><a href="https://es.wikipedia.org/wiki/Wikidata" title="Wikidata"><img resource="https://es.wikipedia.org/wiki/Archivo:Wikidata-logo.svg" src="//thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Wikidata-logo.svg/20px-Wikidata-logo.svg.png?utm_source=es.wikipedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail" decoding="async" loading="lazy" srcset="//thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Wikidata-logo.svg/40px-Wikidata-logo.svg.png?utm_source=es.wikipedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail 2x" alt="Wd" data-file-width="1050" data-file-height="590" data-file-type="drawing" height="11" width="20" class="mw-file-element"/></a></span> Datos:</span> <span class="uid"><a rel="mw:WikiLink/Interwiki" href="https://www.wikidata.org/wiki/Q7265601" title="wikidata:Q7265601" class="extiw">Q7265601</a></span></li></ul>
+</div></div>
+<link rel="mw:PageProp/Category" href="./Categoría:Protocolos_de_nivel_de_transporte" id="mwAZU"/>
+<link rel="mw:PageProp/Category" href="./Categoría:Protocolos_de_Internet" id="mwAZY"/>
+<link rel="mw:PageProp/Category" href="./Categoría:Transmisión_de_datos" id="mwAZc"/></section>
+<!-- 
+NewPP limit report
+Parsed by mw‐web.codfw.next‐58f4b5f6b8‐t7jqw
+Cached time: 20261113223226
+Cache expiry: 2592000
+Reduced expiry: false
+Complications: [show‐toc, use‐parsoid]
+CPU time usage: 0.135 seconds
+Real time usage: 0.187 seconds
+Preprocessor visited node count: 96/1000000
+Revision size: 23469/2097152 bytes
+Post‐expand include size: 5609/2097152 bytes
+Template argument size: 29/2097152 bytes
+Highest expansion depth: 5/100
+Expensive parser function count: 0/500
+Unstrip recursion depth: 0/20
+Unstrip post‐expand size: 2552/5000000 bytes
+Lua time usage: 0.027/10.000 seconds
+Lua memory usage: 1849802/52428800 bytes
+Number of Wikibase entities loaded: 1/500
+-->
+<!--
+Transclusion expansion time report (%,ms,calls,template)
+100.00%  101.588      1 -total
+ 43.12%   43.800      1 Plantilla:Control_de_autoridades
+ 24.48%   24.873      2 Plantilla:Cita_web
+  2.57%    2.612      1 Plantilla:Listaref
+  1.86%    1.887      1 Plantilla:En_idioma
+-->
+
+<!-- Render ID 1a15cb15-dfb2-11f1-803e-9b687ebf4d5a -->
+
+<!-- Saved in parser cache with key eswiki:parsoid-pcache:7696868:|#|:idhash:useParsoid=1 and timestamp 20261113223226 and revision id 172961300. Rendering was triggered because: page_view
+ -->
+
+<!-- Parsoid 0.25.0.0-alpha1 -->
+</div><!--
+Post‐processing cache key eswiki:postproc‐parsoid‐pcache:7696868:|#|:idhash:injectTOC=0!postproc=1!skin=vector‐2022!useParsoid=1, generated at 20261113223226
+--><noscript><img src="https://es.wikipedia.org/wiki/Special:CentralAutoLogin/start?useformat=desktop&amp;type=1x1&amp;usesul3=1" alt="" width="1" height="1" style="border: none; position: absolute;"></noscript>
+<div class="printfooter" data-nosnippet="">Obtenido de «<a dir="ltr" href="https://es.wikipedia.org/w/index.php?title=QUIC&amp;oldid=172961300">https://es.wikipedia.org/w/index.php?title=QUIC&amp;oldid=172961300</a>»</div></div>
+					<div id="catlinks" class="catlinks" data-mw-interface=""><div id="mw-normal-catlinks" class="mw-normal-catlinks"><a href="/wiki/Especial:Categor%C3%ADas" title="Especial:Categorías">Categorías</a>: <ul><li><a href="/wiki/Categor%C3%ADa:Protocolos_de_nivel_de_transporte" title="Categoría:Protocolos de nivel de transporte">Protocolos de nivel de transporte</a></li><li><a href="/wiki/Categor%C3%ADa:Protocolos_de_Internet" title="Categoría:Protocolos de Internet">Protocolos de Internet</a></li><li><a href="/wiki/Categor%C3%ADa:Transmisi%C3%B3n_de_datos" title="Categoría:Transmisión de datos">Transmisión de datos</a></li></ul></div></div>
+				</div>
+			</main>
+			
+		</div>
+		<div class="mw-footer-container">
+			<footer id="footer" class="mw-footer" >
+				<ul id="footer-info" class="mw-portlet mw-portlet-footer-info">
+	<li id="footer-info-lastmod"> Esta página se editó por última vez el 13 abr 2026 a las 13:36.</li>
+	<li id="footer-info-renderedwith">La página fue renderizada con <a href="https://www.mediawiki.org/wiki/Special:MyLanguage/Parsoid" class="extiw" title="mw:Special:MyLanguage/Parsoid">Parsoid</a>.</li>
+	<li id="footer-info-copyright">El texto está disponible bajo la <a class="external text" href="https://es.wikipedia.org/wiki/Wikipedia:Texto_de_la_Licencia_Creative_Commons_Atribución-CompartirIgual_4.0_Internacional">Licencia Creative Commons Atribución-CompartirIgual 4.0</a>; pueden aplicarse cláusulas adicionales. Al usar este sitio aceptas nuestros <a class="external text" href="https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use/es">términos de uso</a> y nuestra <a class="external text" href="https://foundation.wikimedia.org/wiki/Policy:Privacy_policy/es">política de privacidad</a>.<br />Wikipedia&#174; es una marca registrada de la <a rel="nofollow" class="external text" href="https://wikimediafoundation.org/es/">Fundación Wikimedia</a>, una organización sin ánimo de lucro.</li>
+</ul>
+
+				<ul id="footer-places" class="mw-portlet mw-portlet-footer-places">
+	<li id="footer-places-privacy"><a href="https://foundation.wikimedia.org/wiki/Special:MyLanguage/Policy:Privacy_policy/es">Política de privacidad</a></li>
+	<li id="footer-places-about"><a href="/wiki/Wikipedia:Acerca_de">Acerca de Wikipedia</a></li>
+	<li id="footer-places-disclaimers"><a href="/wiki/Wikipedia:Limitaci%C3%B3n_general_de_responsabilidad">Limitación de responsabilidad</a></li>
+	<li id="footer-places-legal-safety-contacts"><a href="https://foundation.wikimedia.org/wiki/Special:MyLanguage/Legal:Wikimedia_Foundation_Legal_and_Safety_Contact_Information">Contacto legal y de seguridad</a></li>
+	<li id="footer-places-wm-codeofconduct"><a href="https://foundation.wikimedia.org/wiki/Special:MyLanguage/Policy:Universal_Code_of_Conduct">Código de conducta</a></li>
+	<li id="footer-places-developers"><a href="https://developer.wikimedia.org">Desarrolladores</a></li>
+	<li id="footer-places-statslink"><a href="https://stats.wikimedia.org/#/es.wikipedia.org">Estadísticas</a></li>
+	<li id="footer-places-cookiestatement"><a href="https://foundation.wikimedia.org/wiki/Special:MyLanguage/Policy:Cookie_statement/es">Declaración de cookies</a></li>
+	<li id="footer-places-mobileview"><a href="//es.wikipedia.org/w/index.php?title=QUIC&amp;mobileaction=toggle_view_mobile" class="noprint stopMobileRedirectToggle">Versión para móviles</a></li>
+</ul>
+
+				<ul id="footer-icons" class="mw-portlet mw-portlet-footer-icons noprint">
+	<li id="footer-copyrightico"><a href="https://www.wikimedia.org/" class="cdx-button cdx-button--fake-button cdx-button--size-large cdx-button--fake-button--enabled"><picture><source media="(min-width: 500px)" srcset="/static/images/footer/wikimedia-button.svg" width="84" height="29"><img src="/static/images/footer/wikimedia.svg" width="25" height="25" alt="Wikimedia Foundation" lang="en" loading="lazy"></picture></a></li>
+	<li id="footer-poweredbyico"><a href="https://www.mediawiki.org/" class="cdx-button cdx-button--fake-button cdx-button--size-large cdx-button--fake-button--enabled"><picture><source media="(min-width: 500px)" srcset="/w/resources/assets/poweredby_mediawiki.svg" width="88" height="31"><img src="/w/resources/assets/mediawiki_compact.svg" alt="Powered by MediaWiki" lang="en" width="25" height="25" loading="lazy"></picture></a></li>
+</ul>
+
+			</footer>
+		</div>
+	</div> 
+</div> 
+<div class="vector-header-container vector-sticky-header-container no-font-mode-scale">
+	<div id="vector-sticky-header" class="vector-sticky-header">
+		<div class="vector-sticky-header-start">
+			<div class="vector-sticky-header-icon-start vector-button-flush-left" aria-hidden="true">
+				<button class="cdx-button cdx-button--weight-quiet cdx-button--icon-only vector-sticky-header-search-toggle" tabindex="-1" data-event-name="ui.vector-sticky-search-form.icon"><span class="vector-icon mw-ui-icon-search mw-ui-icon-wikimedia-search cdx-button__icon"></span>
+
+<span>Buscar</span>
+			</button>
+		</div>
+			
+		<div role="search" class="vector-search-box-vue  vector-search-box-show-thumbnail vector-search-box">
+			<div class="vector-typeahead-search-container">
+				<div class="cdx-typeahead-search cdx-typeahead-search--show-thumbnail">
+					<form action="/w/index.php" id="vector-sticky-search-form" class="cdx-search-input cdx-search-input--has-end-button">
+						<div  class="cdx-search-input__input-wrapper"  data-search-loc="header-moved">
+							<div class="cdx-text-input cdx-text-input--has-start-icon">
+								<input
+									class="cdx-text-input__input mw-searchInput" autocomplete="off"
+									
+									type="search" name="search" placeholder="Buscar en Wikipedia">
+								<span class="cdx-text-input__icon cdx-text-input__start-icon"></span>
+							</div>
+							<input type="hidden" name="title" value="Especial:Buscar">
+						</div>
+						<button class="cdx-button cdx-search-input__end-button">Buscar</button>
+					</form>
+				</div>
+			</div>
+		</div>
+		<div class="vector-sticky-header-context-bar">
+				<nav aria-label="Contenidos" class="vector-toc-landmark">
+						
+					<div id="vector-sticky-header-toc" class="vector-dropdown mw-portlet mw-portlet-sticky-header-toc vector-sticky-header-toc vector-button-flush-left"  >
+						<input type="checkbox" id="vector-sticky-header-toc-checkbox" role="button" aria-haspopup="true" data-event-name="ui.dropdown-vector-sticky-header-toc" class="vector-dropdown-checkbox "  aria-label="Cambiar a la tabla de contenidos"   >
+						<label id="vector-sticky-header-toc-label" for="vector-sticky-header-toc-checkbox" class="vector-dropdown-label cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet cdx-button--icon-only " aria-hidden="true"  ><span class="vector-icon mw-ui-icon-listBullet mw-ui-icon-wikimedia-listBullet cdx-button__icon"></span>
+
+<span class="vector-dropdown-label-text">Cambiar a la tabla de contenidos</span>
+						</label>
+						<div class="vector-dropdown-content">
+					
+						<div id="vector-sticky-header-toc-unpinned-container" class="vector-unpinned-container">
+						</div>
+					
+						</div>
+					</div>
+			</nav>
+				<div class="vector-sticky-header-context-bar-primary" aria-hidden="true" ><span lang="es" dir="ltr"><span class="mw-page-title-main">QUIC</span></span></div>
+			</div>
+		</div>
+		<div class="vector-sticky-header-end" aria-hidden="true">
+			<div class="vector-sticky-header-icons">
+				<a href="#" class="cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet cdx-button--icon-only" id="ca-talk-sticky-header" tabindex="-1" data-event-name="talk-sticky-header"><span class="vector-icon mw-ui-icon-speechBubbles mw-ui-icon-wikimedia-speechBubbles cdx-button__icon"></span>
+
+<span></span>
+			</a>
+			<a href="#" class="cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet cdx-button--icon-only" id="ca-subject-sticky-header" tabindex="-1" data-event-name="subject-sticky-header"><span class="vector-icon mw-ui-icon-article mw-ui-icon-wikimedia-article cdx-button__icon"></span>
+
+<span></span>
+			</a>
+			<a href="#" class="cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet cdx-button--icon-only" id="ca-history-sticky-header" tabindex="-1" data-event-name="history-sticky-header"><span class="vector-icon mw-ui-icon-wikimedia-history mw-ui-icon-wikimedia-wikimedia-history cdx-button__icon"></span>
+
+<span></span>
+			</a>
+			<a href="#" class="cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet cdx-button--icon-only mw-watchlink" id="ca-watchstar-sticky-header" tabindex="-1" data-event-name="watch-sticky-header"><span class="vector-icon mw-ui-icon-wikimedia-star mw-ui-icon-wikimedia-wikimedia-star cdx-button__icon"></span>
+
+<span></span>
+			</a>
+			<a href="#" class="cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet cdx-button--icon-only" id="ca-edit-sticky-header" tabindex="-1" data-event-name="wikitext-edit-sticky-header"><span class="vector-icon mw-ui-icon-wikimedia-wikiText mw-ui-icon-wikimedia-wikimedia-wikiText cdx-button__icon"></span>
+
+<span></span>
+			</a>
+			<a href="#" class="cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet cdx-button--icon-only" id="ca-ve-edit-sticky-header" tabindex="-1" data-event-name="ve-edit-sticky-header"><span class="vector-icon mw-ui-icon-wikimedia-edit mw-ui-icon-wikimedia-wikimedia-edit cdx-button__icon"></span>
+
+<span></span>
+			</a>
+			<a href="#" class="cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet cdx-button--icon-only" id="ca-viewsource-sticky-header" tabindex="-1" data-event-name="ve-edit-protected-sticky-header"><span class="vector-icon mw-ui-icon-wikimedia-editLock mw-ui-icon-wikimedia-wikimedia-editLock cdx-button__icon"></span>
+
+<span></span>
+			</a>
+		</div>
+			<div class="vector-sticky-header-buttons">
+				<button class="cdx-button cdx-button--weight-quiet mw-interlanguage-selector" id="p-lang-btn-sticky-header" tabindex="-1" data-event-name="ui.dropdown-p-lang-btn-sticky-header"><span class="vector-icon mw-ui-icon-wikimedia-language mw-ui-icon-wikimedia-wikimedia-language cdx-button__icon"></span>
+
+<span>16 idiomas</span>
+			</button>
+			<a href="#" class="cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet cdx-button--action-progressive" id="ca-addsection-sticky-header" tabindex="-1" data-event-name="addsection-sticky-header"><span class="vector-icon mw-ui-icon-speechBubbleAdd-progressive mw-ui-icon-wikimedia-speechBubbleAdd-progressive cdx-button__icon"></span>
+
+<span>Añadir tema</span>
+			</a>
+		</div>
+			<div class="vector-sticky-header-icon-end">
+				<div class="vector-user-links">
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+<div class="mw-portlet mw-portlet-dock-bottom emptyPortlet" id="p-dock-bottom">
+	<ul>
+		
+	</ul>
+</div>
+<script>(RLQ=window.RLQ||[]).push(function(){mw.config.set({"wgHostname":"mw-web.eqiad.next-6b9c65c75-bp498","wgBackendResponseTime":123,"wgPageParseReport":{"limitreport":{"cputime":"0.135","walltime":"0.187","ppvisitednodes":{"value":96,"limit":1000000},"revisionsize":{"value":23469,"limit":2097152},"postexpandincludesize":{"value":5609,"limit":2097152},"templateargumentsize":{"value":29,"limit":2097152},"expansiondepth":{"value":5,"limit":100},"expensivefunctioncount":{"value":0,"limit":500},"unstrip-depth":{"value":0,"limit":20},"unstrip-size":{"value":2552,"limit":5000000},"entityaccesscount":{"value":1,"limit":500},"timingprofile":["100.00%  101.588      1 -total"," 43.12%   43.800      1 Plantilla:Control_de_autoridades"," 24.48%   24.873      2 Plantilla:Cita_web","  2.57%    2.612      1 Plantilla:Listaref","  1.86%    1.887      1 Plantilla:En_idioma"]},"scribunto":{"limitreport-timeusage":{"value":"0.027","limit":"10.000"},"limitreport-memusage":{"value":1849802,"limit":52428800}},"cachereport":{"origin":"mw-web.codfw.next-58f4b5f6b8-t7jqw","timestamp":"20261113223226","ttl":2592000,"transientcontent":false}}});});</script>
+<script type="application/ld+json">{"@context":"https:\/\/schema.org","@type":"Article","name":"QUIC","url":"https:\/\/es.wikipedia.org\/wiki\/QUIC","sameAs":"http:\/\/www.wikidata.org\/entity\/Q7265601","mainEntity":"http:\/\/www.wikidata.org\/entity\/Q7265601","author":{"@type":"Organization","name":"Colaboradores de los proyectos Wikimedia"},"publisher":{"@type":"Organization","name":"Wikimedia Foundation, Inc.","logo":{"@type":"ImageObject","url":"https:\/\/www.wikimedia.org\/static\/images\/wmf-hor-googpub.png"}},"datePublished":"2016-12-09T12:59:55Z","dateModified":"2026-04-13T13:36:40Z","headline":"Capa de Transporte experimental de protocolo de red para ordenadores basado en el Protocolo de Datograma de Usuario"}</script>
+</body>
+</html>

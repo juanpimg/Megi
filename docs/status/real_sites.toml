@@ -228,3 +228,773 @@ name = "spacejam.com/1996"
 url = "https://www.spacejam.com/1996/"
 min_items = 9
 note = "Caso de época: tablas anidadas, <map>/<area> e imágenes GIF animadas de 1996"
+
+# --- Corpus ampliado a 100/100 snapshots reales verificados ---
+[[site]]
+id = "ziglang_org"
+name = "ziglang.org"
+url = "https://ziglang.org/"
+snapshot = "ziglang_org.html"
+min_items = 81
+note = "Lenguaje Zig"
+
+[[site]]
+id = "zig_learn"
+name = "ziglang.org documentation"
+url = "https://ziglang.org/documentation/master/"
+snapshot = "zig_learn.html"
+min_items = 72870
+note = "Referencia oficial Zig"
+
+[[site]]
+id = "toml_io"
+name = "toml.io"
+url = "https://toml.io/en/"
+snapshot = "toml_io.html"
+min_items = 93
+note = "Especificación TOML"
+
+[[site]]
+id = "tokio_rs"
+name = "tokio.rs"
+url = "https://tokio.rs/"
+snapshot = "tokio_rs.html"
+min_items = 147
+note = "Runtime asíncrono Tokio"
+
+[[site]]
+id = "rust_cargo"
+name = "Cargo Book"
+url = "https://doc.rust-lang.org/cargo/"
+snapshot = "rust_cargo.html"
+min_items = 47
+note = "Manual oficial de Cargo"
+
+[[site]]
+id = "rust_rustc"
+name = "rustc Book"
+url = "https://doc.rust-lang.org/rustc/"
+snapshot = "rust_rustc.html"
+min_items = 44
+note = "Manual oficial de rustc"
+
+[[site]]
+id = "rust_rustdoc"
+name = "rustdoc Book"
+url = "https://doc.rust-lang.org/rustdoc/"
+snapshot = "rust_rustdoc.html"
+min_items = 76
+note = "Manual oficial de rustdoc"
+
+[[site]]
+id = "rust_nomicon"
+name = "Rustonomicon"
+url = "https://doc.rust-lang.org/nomicon/"
+snapshot = "rust_nomicon.html"
+min_items = 36
+note = "Semántica avanzada de Rust"
+
+[[site]]
+id = "rust_edition"
+name = "Rust Edition Guide"
+url = "https://doc.rust-lang.org/edition-guide/"
+snapshot = "rust_edition.html"
+min_items = 24
+note = "Guía de ediciones Rust"
+
+[[site]]
+id = "rust_reference"
+name = "The Rust Reference"
+url = "https://doc.rust-lang.org/reference/"
+snapshot = "rust_reference.html"
+min_items = 100
+note = "Referencia del lenguaje Rust"
+
+[[site]]
+id = "rust_embedded"
+name = "Embedded Rust Book"
+url = "https://docs.rust-embedded.org/book/"
+snapshot = "rust_embedded.html"
+min_items = 81
+note = "Libro Embedded Rust"
+
+[[site]]
+id = "rust_std"
+name = "Rust std docs"
+url = "https://doc.rust-lang.org/std/"
+snapshot = "rust_std.html"
+min_items = 420
+note = "Documentación std de Rust"
+
+[[site]]
+id = "sqlite_arch"
+name = "SQLite Architecture"
+url = "https://www.sqlite.org/arch.html"
+snapshot = "sqlite_arch.html"
+min_items = 129
+note = "Arquitectura interna SQLite"
+
+[[site]]
+id = "sqlite_atomic"
+name = "SQLite Atomic Commit"
+url = "https://www.sqlite.org/atomiccommit.html"
+snapshot = "sqlite_atomic.html"
+min_items = 291
+note = "Commit atómico SQLite"
+
+[[site]]
+id = "sqlite_wal"
+name = "SQLite WAL Mode"
+url = "https://www.sqlite.org/wal.html"
+snapshot = "sqlite_wal.html"
+min_items = 224
+note = "Write-Ahead Logging SQLite"
+
+[[site]]
+id = "sqlite_fts5"
+name = "SQLite FTS5"
+url = "https://www.sqlite.org/fts5.html"
+snapshot = "sqlite_fts5.html"
+min_items = 1024
+note = "Búsqueda full-text FTS5"
+
+[[site]]
+id = "sqlite_json1"
+name = "SQLite JSON"
+url = "https://www.sqlite.org/json1.html"
+snapshot = "sqlite_json1.html"
+min_items = 490
+note = "Funciones JSON en SQLite"
+
+[[site]]
+id = "sqlite_faq"
+name = "SQLite FAQ"
+url = "https://www.sqlite.org/faq.html"
+snapshot = "sqlite_faq.html"
+min_items = 212
+note = "Preguntas frecuentes SQLite"
+
+[[site]]
+id = "sqlite_datatype"
+name = "SQLite Datatypes"
+url = "https://www.sqlite.org/datatype3.html"
+snapshot = "sqlite_datatype.html"
+min_items = 211
+note = "Tipos de datos SQLite 3"
+
+[[site]]
+id = "sqlite_locking"
+name = "SQLite File Locking"
+url = "https://www.sqlite.org/lockingv3.html"
+snapshot = "sqlite_locking.html"
+min_items = 126
+note = "Concurrencia y bloqueos SQLite"
+
+[[site]]
+id = "sqlite_pragma"
+name = "SQLite PRAGMAs"
+url = "https://www.sqlite.org/pragma.html"
+snapshot = "sqlite_pragma.html"
+min_items = 864
+note = "Directivas PRAGMA SQLite"
+
+[[site]]
+id = "sqlite_speed"
+name = "SQLite Query Optimizer"
+url = "https://www.sqlite.org/optoverview.html"
+snapshot = "sqlite_speed.html"
+min_items = 396
+note = "Optimizador de consultas SQLite"
+
+[[site]]
+id = "sqlite_rtree"
+name = "SQLite R*Tree"
+url = "https://www.sqlite.org/rtree.html"
+snapshot = "sqlite_rtree.html"
+min_items = 183
+note = "Índices espaciales R*Tree"
+
+[[site]]
+id = "sqlite_testing"
+name = "How SQLite Is Tested"
+url = "https://www.sqlite.org/testing.html"
+snapshot = "sqlite_testing.html"
+min_items = 293
+note = "Estrategia de tests SQLite"
+
+[[site]]
+id = "gnu_gdb"
+name = "GNU GDB Docs"
+url = "https://sourceware.org/gdb/current/onlinedocs/gdb.html/"
+snapshot = "gnu_gdb.html"
+min_items = 650
+note = "Manual oficial GDB"
+
+[[site]]
+id = "llvm_org"
+name = "llvm.org"
+url = "https://llvm.org/"
+snapshot = "llvm_org.html"
+min_items = 188
+note = "LLVM Compiler Infrastructure"
+
+[[site]]
+id = "lua_org"
+name = "lua.org"
+url = "https://www.lua.org/"
+snapshot = "lua_org.html"
+min_items = 11
+note = "Lenguaje Lua"
+
+[[site]]
+id = "lua_manual"
+name = "Lua 5.4 Reference Manual"
+url = "https://www.lua.org/manual/5.4/"
+snapshot = "lua_manual.html"
+min_items = 353
+note = "Manual oficial Lua 5.4"
+
+[[site]]
+id = "erlang_org"
+name = "erlang.org"
+url = "https://www.erlang.org/"
+snapshot = "erlang_org.html"
+min_items = 66
+note = "Lenguaje Erlang"
+
+[[site]]
+id = "racket_lang"
+name = "racket-lang.org"
+url = "https://racket-lang.org/"
+snapshot = "racket_lang.html"
+min_items = 308
+note = "Lenguaje Racket"
+
+[[site]]
+id = "nodejs_about"
+name = "nodejs.org/en/about"
+url = "https://nodejs.org/en/about"
+snapshot = "nodejs_about.html"
+min_items = 194
+note = "Acerca de Node.js"
+
+[[site]]
+id = "postgresql_org"
+name = "postgresql.org"
+url = "https://www.postgresql.org/"
+snapshot = "postgresql_org.html"
+min_items = 153
+note = "PostgreSQL DB"
+
+[[site]]
+id = "postgres_about"
+name = "postgresql.org/about"
+url = "https://www.postgresql.org/about/"
+snapshot = "postgres_about.html"
+min_items = 101
+note = "Acerca de PostgreSQL"
+
+[[site]]
+id = "nginx_org"
+name = "nginx.org"
+url = "https://nginx.org/en/"
+snapshot = "nginx_org.html"
+min_items = 136
+note = "Servidor Nginx"
+
+[[site]]
+id = "nginx_docs"
+name = "nginx.org/en/docs"
+url = "https://nginx.org/en/docs/"
+snapshot = "nginx_docs.html"
+min_items = 144
+note = "Documentación Nginx"
+
+[[site]]
+id = "haproxy_org"
+name = "haproxy.org"
+url = "https://www.haproxy.org/"
+snapshot = "haproxy_org.html"
+min_items = 521
+note = "Proxy HAProxy"
+
+[[site]]
+id = "debian_org"
+name = "debian.org"
+url = "https://www.debian.org/"
+snapshot = "debian_org.html"
+min_items = 112
+note = "Proyecto Debian"
+
+[[site]]
+id = "debian_intro"
+name = "debian.org/intro/about"
+url = "https://www.debian.org/intro/about"
+snapshot = "debian_intro.html"
+min_items = 120
+note = "Acerca de Debian"
+
+[[site]]
+id = "alpinelinux"
+name = "alpinelinux.org"
+url = "https://alpinelinux.org/"
+snapshot = "alpinelinux.html"
+min_items = 45
+note = "Alpine Linux"
+
+[[site]]
+id = "openbsd_org"
+name = "openbsd.org"
+url = "https://www.openbsd.org/"
+snapshot = "openbsd_org.html"
+min_items = 46
+note = "Sistema operativo OpenBSD"
+
+[[site]]
+id = "openbsd_faq"
+name = "OpenBSD FAQ"
+url = "https://www.openbsd.org/faq/"
+snapshot = "openbsd_faq.html"
+min_items = 124
+note = "Preguntas frecuentes OpenBSD"
+
+[[site]]
+id = "netbsd_org"
+name = "netbsd.org"
+url = "https://www.netbsd.org/"
+snapshot = "netbsd_org.html"
+min_items = 107
+note = "Sistema operativo NetBSD"
+
+[[site]]
+id = "openssh_com"
+name = "openssh.com"
+url = "https://www.openssh.com/"
+snapshot = "openssh_com.html"
+min_items = 36
+note = "Proyecto OpenSSH"
+
+[[site]]
+id = "openssl_org"
+name = "openssl.org"
+url = "https://www.openssl.org/"
+snapshot = "openssl_org.html"
+min_items = 22
+note = "Biblioteca OpenSSL"
+
+[[site]]
+id = "curl_se"
+name = "curl.se"
+url = "https://curl.se/"
+snapshot = "curl_se.html"
+min_items = 134
+note = "Cliente HTTP curl"
+
+[[site]]
+id = "wayland_fd"
+name = "wayland.freedesktop.org"
+url = "https://wayland.freedesktop.org/"
+snapshot = "wayland_fd.html"
+min_items = 21
+note = "Protocolo Wayland"
+
+[[site]]
+id = "libsdl_org"
+name = "libsdl.org"
+url = "https://www.libsdl.org/"
+snapshot = "libsdl_org.html"
+min_items = 29
+note = "Biblioteca SDL"
+
+[[site]]
+id = "wiki_http"
+name = "es.wikipedia HTTP"
+url = "https://es.wikipedia.org/wiki/Protocolo_de_transferencia_de_hipertexto"
+snapshot = "wiki_http.html"
+min_items = 627
+note = "Wikipedia artículo HTTP"
+
+[[site]]
+id = "wiki_tcp"
+name = "es.wikipedia TCP"
+url = "https://es.wikipedia.org/wiki/Protocolo_de_control_de_transmisi%C3%B3n"
+snapshot = "wiki_tcp.html"
+min_items = 575
+note = "Wikipedia artículo TCP"
+
+[[site]]
+id = "wiki_tls"
+name = "es.wikipedia TLS"
+url = "https://es.wikipedia.org/wiki/Seguridad_de_la_capa_de_transporte"
+snapshot = "wiki_tls.html"
+min_items = 2236
+note = "Wikipedia artículo TLS"
+
+[[site]]
+id = "wiki_linux"
+name = "es.wikipedia Linux"
+url = "https://es.wikipedia.org/wiki/GNU/Linux"
+snapshot = "wiki_linux.html"
+min_items = 1605
+note = "Wikipedia artículo GNU/Linux"
+
+[[site]]
+id = "wiki_html"
+name = "es.wikipedia HTML"
+url = "https://es.wikipedia.org/wiki/HTML"
+snapshot = "wiki_html.html"
+min_items = 805
+note = "Wikipedia artículo HTML"
+
+[[site]]
+id = "wiki_css"
+name = "es.wikipedia CSS"
+url = "https://es.wikipedia.org/wiki/CSS"
+snapshot = "wiki_css.html"
+min_items = 1063
+note = "Wikipedia artículo CSS"
+
+[[site]]
+id = "wiki_webassembly"
+name = "es.wikipedia WebAssembly"
+url = "https://es.wikipedia.org/wiki/WebAssembly"
+snapshot = "wiki_webassembly.html"
+min_items = 262
+note = "Wikipedia artículo WebAssembly"
+
+[[site]]
+id = "wiki_utf8"
+name = "es.wikipedia UTF-8"
+url = "https://es.wikipedia.org/wiki/UTF-8"
+snapshot = "wiki_utf8.html"
+min_items = 402
+note = "Wikipedia artículo UTF-8"
+
+[[site]]
+id = "wiki_unicode"
+name = "es.wikipedia Unicode"
+url = "https://es.wikipedia.org/wiki/Unicode"
+snapshot = "wiki_unicode.html"
+min_items = 935
+note = "Wikipedia artículo Unicode"
+
+[[site]]
+id = "wiki_png"
+name = "es.wikipedia PNG"
+url = "https://es.wikipedia.org/wiki/Portable_Network_Graphics"
+snapshot = "wiki_png.html"
+min_items = 426
+note = "Wikipedia artículo PNG"
+
+[[site]]
+id = "wiki_jpeg"
+name = "es.wikipedia JPEG"
+url = "https://es.wikipedia.org/wiki/Joint_Photographic_Experts_Group"
+snapshot = "wiki_jpeg.html"
+min_items = 665
+note = "Wikipedia artículo JPEG"
+
+[[site]]
+id = "wiki_webp"
+name = "es.wikipedia WebP"
+url = "https://es.wikipedia.org/wiki/WebP"
+snapshot = "wiki_webp.html"
+min_items = 367
+note = "Wikipedia artículo WebP"
+
+[[site]]
+id = "wiki_avif"
+name = "es.wikipedia AVIF"
+url = "https://es.wikipedia.org/wiki/AVIF"
+snapshot = "wiki_avif.html"
+min_items = 433
+note = "Wikipedia artículo AVIF"
+
+[[site]]
+id = "wiki_webrtc"
+name = "es.wikipedia WebRTC"
+url = "https://es.wikipedia.org/wiki/WebRTC"
+snapshot = "wiki_webrtc.html"
+min_items = 348
+note = "Wikipedia artículo WebRTC"
+
+[[site]]
+id = "wiki_sqlite"
+name = "es.wikipedia SQLite"
+url = "https://es.wikipedia.org/wiki/SQLite"
+snapshot = "wiki_sqlite.html"
+min_items = 413
+note = "Wikipedia artículo SQLite"
+
+[[site]]
+id = "wiki_git"
+name = "es.wikipedia Git"
+url = "https://es.wikipedia.org/wiki/Git"
+snapshot = "wiki_git.html"
+min_items = 591
+note = "Wikipedia artículo Git"
+
+[[site]]
+id = "wiki_dns"
+name = "es.wikipedia DNS"
+url = "https://es.wikipedia.org/wiki/Sistema_de_nombres_de_dominio"
+snapshot = "wiki_dns.html"
+min_items = 728
+note = "Wikipedia artículo DNS"
+
+[[site]]
+id = "wiki_quic"
+name = "es.wikipedia QUIC"
+url = "https://es.wikipedia.org/wiki/QUIC"
+snapshot = "wiki_quic.html"
+min_items = 406
+note = "Wikipedia artículo QUIC"
+
+[[site]]
+id = "wiki_sha2"
+name = "es.wikipedia SHA-2"
+url = "https://es.wikipedia.org/wiki/SHA-2"
+snapshot = "wiki_sha2.html"
+min_items = 759
+note = "Wikipedia artículo SHA-2"
+
+[[site]]
+id = "perfect_web"
+name = "perfectmotherfuckingwebsite"
+url = "https://perfectmotherfuckingwebsite.com/"
+snapshot = "perfect_web.html"
+min_items = 28
+note = "Referencia tipografía HTML"
+
+[[site]]
+id = "68k_news"
+name = "68k.news"
+url = "https://68k.news/"
+snapshot = "68k_news.html"
+min_items = 225
+note = "Agregador HTML ligero"
+
+[[site]]
+id = "frogfind"
+name = "frogfind.com"
+url = "https://frogfind.com/"
+snapshot = "frogfind.html"
+min_items = 14
+note = "Buscador HTML ligero"
+
+[[site]]
+id = "torproject"
+name = "torproject.org"
+url = "https://www.torproject.org/"
+snapshot = "torproject.html"
+min_items = 99
+note = "Proyecto Tor"
+
+[[site]]
+id = "signal_org"
+name = "signal.org"
+url = "https://signal.org/"
+snapshot = "signal_org.html"
+min_items = 109
+note = "Mensajería cifrada Signal"
+
+[[site]]
+id = "wikipedia_en"
+name = "en.wikipedia Main"
+url = "https://en.wikipedia.org/wiki/Main_Page"
+snapshot = "wikipedia_en.html"
+min_items = 795
+note = "Wikipedia portada inglés"
+
+[[site]]
+id = "semver_org"
+name = "semver.org"
+url = "https://semver.org/"
+snapshot = "semver_org.html"
+min_items = 112
+note = "Versionado Semántico 2.0"
+
+[[site]]
+id = "sqlite_about"
+name = "sqlite.org/about.html"
+url = "https://www.sqlite.org/about.html"
+snapshot = "sqlite_about.html"
+min_items = 72
+note = "Acerca de SQLite"
+
+[[site]]
+id = "sqlite_cintro"
+name = "sqlite.org/cintro.html"
+url = "https://www.sqlite.org/cintro.html"
+snapshot = "sqlite_cintro.html"
+min_items = 243
+note = "Introducción API C SQLite"
+
+[[site]]
+id = "postgres_docs"
+name = "postgresql.org/docs/current"
+url = "https://www.postgresql.org/docs/current/"
+snapshot = "postgres_docs.html"
+min_items = 132
+note = "Documentación PostgreSQL"
+
+[[site]]
+id = "redis_docs"
+name = "nginx.org/en/docs/http"
+url = "https://nginx.org/en/docs/http/ngx_http_core_module.html"
+snapshot = "redis_docs.html"
+min_items = 1073
+note = "Módulo HTTP core Nginx"
+
+[[site]]
+id = "rust_async"
+name = "Rust Async Book"
+url = "https://rust-lang.github.io/async-book/"
+snapshot = "rust_async.html"
+min_items = 66
+note = "Async Programming in Rust"
+
+[[site]]
+id = "rust_bindgen"
+name = "Rust bindgen guide"
+url = "https://rust-lang.github.io/rust-bindgen/"
+snapshot = "rust_bindgen.html"
+min_items = 64
+note = "Manual rust-bindgen"
+
+[[site]]
+id = "rust_miri"
+name = "Rust by Example"
+url = "https://doc.rust-lang.org/rust-by-example/"
+snapshot = "rust_miri.html"
+min_items = 65
+note = "Rust by Example"
+
+[[site]]
+id = "nixos_wiki"
+name = "nixos.org/learn"
+url = "https://nixos.org/learn/"
+snapshot = "nixos_wiki.html"
+min_items = 203
+note = "Aprendizaje NixOS"
+
+[[site]]
+id = "arch_wiki"
+name = "wiki.archlinux.org"
+url = "https://wiki.archlinux.org/title/Main_page"
+snapshot = "arch_wiki.html"
+min_items = 132
+note = "ArchWiki portada"
+
+[[site]]
+id = "fedora_docs"
+name = "docs.fedoraproject.org"
+url = "https://docs.fedoraproject.org/en-US/docs/"
+snapshot = "fedora_docs.html"
+min_items = 10
+note = "Documentación Fedora"
+
+[[site]]
+id = "sqlite_expr"
+name = "SQLite Expressions"
+url = "https://www.sqlite.org/lang_expr.html"
+snapshot = "sqlite_expr.html"
+min_items = 280
+note = "Expresiones SQLite"
+
+[[site]]
+id = "sqlite_create_tbl"
+name = "SQLite CREATE TABLE"
+url = "https://www.sqlite.org/lang_createtable.html"
+snapshot = "sqlite_create_tbl.html"
+min_items = 167
+note = "Referencia CREATE TABLE"
+
+[[site]]
+id = "sqlite_indexes"
+name = "SQLite Query Planning"
+url = "https://www.sqlite.org/queryplanner.html"
+snapshot = "sqlite_indexes.html"
+min_items = 213
+note = "Planificación de índices SQLite"
+
+[[site]]
+id = "sqlite_strict"
+name = "SQLite STRICT Tables"
+url = "https://www.sqlite.org/stricttables.html"
+snapshot = "sqlite_strict.html"
+min_items = 85
+note = "Tablas STRICT en SQLite"
+
+[[site]]
+id = "sqlite_features"
+name = "SQLite Distinctive Features"
+url = "https://www.sqlite.org/different.html"
+snapshot = "sqlite_features.html"
+min_items = 67
+note = "Características distintivas SQLite"
+
+[[site]]
+id = "sqlite_wasm_doc"
+name = "SQLite File Format"
+url = "https://www.sqlite.org/fileformat.html"
+snapshot = "sqlite_wasm_doc.html"
+min_items = 536
+note = "Formato binario de BD SQLite"
+
+[[site]]
+id = "wiki_ipv6"
+name = "es.wikipedia IPv6"
+url = "https://es.wikipedia.org/wiki/IPv6"
+snapshot = "wiki_ipv6.html"
+min_items = 734
+note = "Wikipedia artículo IPv6"
+
+[[site]]
+id = "wiki_wasm"
+name = "en.wikipedia WebAssembly"
+url = "https://en.wikipedia.org/wiki/WebAssembly"
+snapshot = "wiki_wasm.html"
+min_items = 2075
+note = "Wikipedia inglés WebAssembly"
+
+[[site]]
+id = "wiki_http2"
+name = "en.wikipedia HTTP/2"
+url = "https://en.wikipedia.org/wiki/HTTP/2"
+snapshot = "wiki_http2.html"
+min_items = 1271
+note = "Wikipedia inglés HTTP/2"
+
+[[site]]
+id = "wiki_quic_en"
+name = "en.wikipedia QUIC"
+url = "https://en.wikipedia.org/wiki/QUIC"
+snapshot = "wiki_quic_en.html"
+min_items = 1108
+note = "Wikipedia inglés QUIC"
+
+[[site]]
+id = "wiki_tls_en"
+name = "en.wikipedia TLS"
+url = "https://en.wikipedia.org/wiki/Transport_Layer_Security"
+snapshot = "wiki_tls_en.html"
+min_items = 4515
+note = "Wikipedia inglés TLS"
+
+[[site]]
+id = "wiki_jpeg_xl"
+name = "en.wikipedia JPEG XL"
+url = "https://en.wikipedia.org/wiki/JPEG_XL"
+snapshot = "wiki_jpeg_xl.html"
+min_items = 2497
+note = "Wikipedia inglés JPEG XL"
+
+[[site]]
+id = "wiki_sandbox"
+name = "en.wikipedia Sandbox"
+url = "https://en.wikipedia.org/wiki/Sandbox_(computer_security)"
+snapshot = "wiki_sandbox.html"
+min_items = 349
+note = "Wikipedia inglés Sandbox"
+
