@@ -4967,18 +4967,19 @@ crates/megi-rune/src/a11y_audit.rs	188	src	F2	lead	2026-12-02	covered	accessibil
 crates/megi-rune/src/a11y_contrast.rs	161	src	F2	lead	2026-12-02	covered	WCAG AA contrast audit	
 crates/megi-rune/src/main.rs	51	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/start.html	84	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/megi-rune/src/state.rs	454	src	F2	lead	2026-12-02	covered	origin integration	reviewed
-crates/megi-rune/src/state/bookmark_actions.rs	100	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the shell panels	
-crates/megi-rune/src/state/bookmarks.rs	198	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the shell panels	
+crates/megi-rune/src/state.rs	459	src	F2	lead	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/state/bookmark_actions.rs	191	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the shell panels	
+crates/megi-rune/src/state/bookmarks.rs	403	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the shell panels	
 crates/megi-rune/src/state/devtools.rs	85	src	F2	lead	2026-12-02	covered	devtools panel wiring	
-crates/megi-rune/src/state/download_actions.rs	192	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the downloads panel	
-crates/megi-rune/src/state/downloads.rs	226	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the downloads panel	
+crates/megi-rune/src/state/download_actions.rs	296	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the downloads panel	
+crates/megi-rune/src/state/downloads.rs	454	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the downloads panel	
 crates/megi-rune/src/state/find.rs	87	src	F2	lead	2026-12-02	covered	shell find bookkeeping	
 crates/megi-rune/src/state/geometry.rs	80	src	F2	lead	2026-12-02	covered	css rect mapping	
-crates/megi-rune/src/state/history.rs	224	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring history and hit-testing	
-crates/megi-rune/src/state/history_actions.rs	122	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring history and hit-testing	
+crates/megi-rune/src/state/help_actions.rs	15	src	F2	lead	2026-12-02	covered	read: reviewed while closing the shell states pass	
+crates/megi-rune/src/state/history.rs	362	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring history and hit-testing	
+crates/megi-rune/src/state/history_actions.rs	125	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring history and hit-testing	
 crates/megi-rune/src/state/hover.rs	77	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring history and hit-testing	
-crates/megi-rune/src/state/input.rs	318	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/state/input.rs	334	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/state/poll.rs	96	src	F2	lead	2026-12-02	covered	devtools panel wiring	
 crates/megi-rune/src/state/prefs.rs	98	src	F2	lead	2026-12-02	covered	Reduced motion probe: env overrides, GTK_ANIMATIONS, gsettings fallback	
 crates/megi-rune/src/state/report.rs	63	src	F2	lead	2026-12-02	covered	devtools panel wiring	
@@ -4991,16 +4992,20 @@ crates/megi-rune/src/state/toast.rs	17	src	F2	lead	2026-12-02	covered	Toast show
 crates/megi-rune/src/state/urls.rs	351	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/state/viewport.rs	66	src	F2	lead	2026-12-02	covered	Page zoom: CSS viewport divided by the shell zoom factor	
 crates/megi-rune/src/state/worker.rs	497	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/megi-rune/src/stress.rs	491	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/stress.rs	492	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/stress/chrome_bits.rs	52	src	F2	lead	2026-12-02	covered	read: reviewed while closing the shell states pass	
 crates/megi-rune/src/stress/drag.rs	26	src	F2	lead	2026-12-02	covered	tab drag and shortcuts landed upstream	
 crates/megi-rune/src/stress/interact.rs	358	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/stress/menus.rs	345	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/stress/shortcuts.rs	54	src	F2	lead	2026-12-02	covered	tab drag and shortcuts landed upstream	
-crates/megi-rune/src/view.rs	416	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/megi-rune/src/view/content.rs	525	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/view.rs	447	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/view/bookmarks_panel.rs	171	src	F2	lead	2026-12-02	covered	read: reviewed while closing the shell states pass	
+crates/megi-rune/src/view/content.rs	466	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/view/devtools_panel.rs	186	src	F2	lead	2026-12-02	covered	devtools panel wiring	
-crates/megi-rune/src/view/downloads_panel.rs	102	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the downloads panel	
-crates/megi-rune/src/view/menus.rs	264	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/view/downloads_panel.rs	161	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the downloads panel	
+crates/megi-rune/src/view/help_panel.rs	92	src	F2	lead	2026-12-02	covered	read: reviewed while closing the shell states pass	
+crates/megi-rune/src/view/history_panel.rs	128	src	F2	lead	2026-12-02	covered	read: reviewed while closing the shell states pass	
+crates/megi-rune/src/view/menus.rs	273	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/view/overlay.rs	84	src	F2	lead	2026-12-02	covered	overlay extracted from content.rs	
 crates/megi-rune/src/view/settings_panel.rs	156	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the settings panel	
 crates/megi-rune/src/view/tokens.rs	262	src	F2	lead	2026-12-02	covered	Rune UI design tokens: spacing/typography/colour scale consumed by the polished shell	
@@ -5634,7 +5639,7 @@ docs/adr/2026-11-24-drm-eme-decision.md	78	docs	F3	opencode-agent	2026-12-02	cov
 docs/adr/2026-11-24-js-jit-decision.md	73	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/adr/2026-11-24-webgl-strategy.md	59	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/adr/2026-11-24-webgpu-xr.md	30	docs	F3	lead	2026-12-02	covered	#M10-WebGPU	read: software WGSL compute path gated on the performance profile
-docs/architecture-baseline.json	124	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+docs/architecture-baseline.json	146	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/architecture-deps.toml	50	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/audit/README.md	36	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/audit/coverage.tsv	0	generated	-			exempt		not read line by line: generated
