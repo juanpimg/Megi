@@ -7,8 +7,8 @@ use crate::{HistoryAction, LocationAction};
 use megi_core::{Document, NodeId};
 use megi_css::ComputedStyle;
 
-/// Default maximum size of one script source (8 MiB).
-pub const DEFAULT_MAX_SCRIPT_BYTES: usize = 8 * 1024 * 1024;
+/// Default maximum size of one script source (16 MiB, accommodating large SPA bundles).
+pub const DEFAULT_MAX_SCRIPT_BYTES: usize = 16 * 1024 * 1024;
 /// Default total script byte budget per page (32 MiB).
 pub const DEFAULT_MAX_TOTAL_SCRIPT_BYTES: usize = 32 * 1024 * 1024;
 /// Default maximum number of scripts executed per page.

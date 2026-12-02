@@ -826,12 +826,33 @@ if (typeof document !== 'undefined' && !('fullscreenEnabled' in document)) {
     if (typeof Node[nodeType] !== 'number') Node[nodeType] = nodeConstants[nodeType];
     if (typeof Node.prototype[nodeType] !== 'number') Node.prototype[nodeType] = nodeConstants[nodeType];
   }
+  if (typeof Node === 'function' && Node.prototype && typeof document !== 'undefined' && typeof document.createDocumentFragment === 'function') {
+    try {
+      var __sampleNode = document.createDocumentFragment();
+      ['insertBefore', 'appendChild', 'removeChild', 'replaceChild', 'cloneNode', 'contains', 'compareDocumentPosition'].forEach(function (m) {
+        if (typeof Node.prototype[m] !== 'function' && typeof __sampleNode[m] === 'function') {
+          Node.prototype[m] = __sampleNode[m];
+        }
+      });
+    } catch (_e) {}
+  }
   if (typeof DOMParser !== 'function') {
     function DOMParser() {}
     DOMParser.prototype.parseFromString = function () { return {}; };
     define('DOMParser', DOMParser);
   }
   if (typeof CharacterData !== 'function') define('CharacterData', StubCtor('CharacterData', typeof Node !== 'undefined' ? Node : null));
+  if (typeof CDATASection !== 'function') define('CDATASection', StubCtor('CDATASection', typeof CharacterData !== 'undefined' ? CharacterData : (typeof Text !== 'undefined' ? Text : null)));
+  if (typeof CustomEvent === 'function' && CustomEvent.prototype && typeof CustomEvent.prototype.initCustomEvent !== 'function') {
+    CustomEvent.prototype.initCustomEvent = function (type, bubbles, cancelable, detail) {
+      if (typeof this.initEvent === 'function') this.initEvent(type, bubbles, cancelable);
+      try {
+        Object.defineProperty(this, 'detail', { value: detail === undefined ? null : detail, configurable: true, writable: true });
+      } catch (_e) {
+        this.detail = detail === undefined ? null : detail;
+      }
+    };
+  }
   // WHATWG HTML §4.11.2: `<slot>` is exposed as HTMLSlotElement and `name` reflects the attribute.
   if (typeof HTMLSlotElement !== 'function') {
     function HTMLSlotElement() { throw new DOMException('Illegal constructor', 'TypeError'); }
@@ -937,6 +958,69 @@ if (typeof document !== 'undefined' && !('fullscreenEnabled' in document)) {
         Object.setPrototypeOf(document, Document.prototype);
       }
     } catch (e) {}
+  }
+  if (typeof Document === 'function' && Document.prototype) {
+    if (typeof Document.prototype.createEvent !== 'function') {
+      Document.prototype.createEvent = function (type) {
+        var name = String(type || '').toLowerCase();
+        if (name === 'customevent' && typeof CustomEvent === 'function') {
+          return new CustomEvent('');
+        }
+        if ((name === 'mouseevent' || name === 'mouseevents') && typeof MouseEvent === 'function') {
+          return new MouseEvent('');
+        }
+        if ((name === 'keyboardevent' || name === 'keyevents') && typeof KeyboardEvent === 'function') {
+          return new KeyboardEvent('');
+        }
+        if ((name === 'uievent' || name === 'uievents') && typeof UIEvent === 'function') {
+          return new UIEvent('');
+        }
+        return new Event('');
+      };
+    }
+  }
+  if (typeof Element === 'function' && Element.prototype) {
+    function splitNsName(qname) {
+      var s = String(qname || '');
+      var idx = s.indexOf(':');
+      return idx >= 0 ? s.slice(idx + 1) : s;
+    }
+    if (typeof Element.prototype.setAttributeNS !== 'function') {
+      Element.prototype.setAttributeNS = function (ns, qname, value) {
+        var local = splitNsName(qname);
+        if (!this.__megi_ns_attrs) { this.__megi_ns_attrs = Object.create(null); }
+        var key = String(ns || '') + '\0' + local;
+        this.__megi_ns_attrs[key] = { qname: String(qname), value: String(value) };
+        this.setAttribute(local, String(value));
+      };
+    }
+    if (typeof Element.prototype.getAttributeNS !== 'function') {
+      Element.prototype.getAttributeNS = function (ns, localName) {
+        var key = String(ns || '') + '\0' + String(localName);
+        if (this.__megi_ns_attrs && key in this.__megi_ns_attrs) {
+          return this.__megi_ns_attrs[key].value;
+        }
+        return this.getAttribute(localName);
+      };
+    }
+    if (typeof Element.prototype.hasAttributeNS !== 'function') {
+      Element.prototype.hasAttributeNS = function (ns, localName) {
+        var key = String(ns || '') + '\0' + String(localName);
+        if (this.__megi_ns_attrs && key in this.__megi_ns_attrs) {
+          return true;
+        }
+        return this.hasAttribute(localName);
+      };
+    }
+    if (typeof Element.prototype.removeAttributeNS !== 'function') {
+      Element.prototype.removeAttributeNS = function (ns, localName) {
+        var key = String(ns || '') + '\0' + String(localName);
+        if (this.__megi_ns_attrs && key in this.__megi_ns_attrs) {
+          delete this.__megi_ns_attrs[key];
+        }
+        this.removeAttribute(localName);
+      };
+    }
   }
   if (typeof SVGElement !== 'function') define('SVGElement', StubCtor('SVGElement', typeof Element !== 'undefined' ? Element : null));
   // WHATWG HTML §3.2.6: every element has an interface object. Sites run direct
