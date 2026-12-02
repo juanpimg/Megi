@@ -90,18 +90,21 @@ pixel a pixel depende de shaping bidi/CJK y del hinting.
 
 1. **Hinting/antialiasing de glifos**: incluso forzando la misma familia, el
    snapshot de `example.com` conserva un 0,89–0,92 % de píxeles distintos.
-2. **Fuentes en SVG inline**: `pipeline/svg.rs` sigue usando la DB empaquetada,
-   aunque se active `--system-fonts`.
+2. **Fuentes en SVG inline**: resuelto — `svg_assets::render` recibe la base de
+   datos de la página (bundled, `@font-face` y, con `--system-fonts`, sistema).
 3. **Imagen rota/placeholder**: Chrome muestra icono + texto alternativo
-   (`Rust Logo`); Megi pinta el bloque gris con un marco y, si el elemento tiene
-   `alt`, el texto alternativo dentro de la caja.
-4. **Controles de formulario**: el `<select>` de `rust.html` no dibuja la flecha
-   nativa de Chrome.
-5. **Legacy parcial**: `align`, `width`, `bgcolor`, `cellpadding` y `cellspacing`
-   ya se mapean como hints presentacionales (WHATWG HTML §15.2 y §15.3.3); `valign`,
-   `body text`, `body link/vlink/alink` y `table bordercolor` también. Quedan otros
-   colores de tabla antiguos.
-6. **Shaping complejo**: bidi/CJK/árabe de la página live.
+3. **Imagen rota/placeholder**: Chrome muestra icono + texto alternativo
+   (`Rust Logo`); Megi pinta el bloque gris con un marco, un icono y, si el
+   elemento tiene `alt`, el texto alternativo dentro de la caja.
+4. **Controles de formulario**: resuelto — `paint/forms.rs` dibuja la flecha de
+   divulgación del `<select>`.
+5. **Legacy parcial**: `align`, `width`, `bgcolor`, `cellpadding`, `cellspacing`,
+   `valign`, `body text`, `body link/vlink/alink`, `img align/border/hspace/vspace`
+   y `table border/bordercolor` ya se mapean. Quedan otros colores de tabla
+   antiguos.
+6. **Shaping complejo**: bidi/CJK/árabe de la página live. El shaping de
+   árabe/hebreo ya detecta la dirección RTL del primer carácter fuerte; quedan
+   el hinting/antialiasing y el shaping avanzado de CJK/árabe.
 7. **Sustitución tipográfica**: Chrome resuelve `Verdana`, `Helvetica`, `Arial`…
    con fontconfig y obtiene caras distintas por familia; Megi colapsa casi todas
    en la misma cara de reserva. Medido a 10 pt con la misma cadena, `Verdana` mide
@@ -109,11 +112,8 @@ pixel a pixel depende de shaping bidi/CJK y del hinting.
    `hn`, `wikipedia`, `sqlite` y `daringfireball`.
 8. **Ancho automático de tablas**: `pjrc_store` anida `<table width="100%">` con
    `cellspacing`; el hint se respeta en un caso mínimo, pero la tabla no llena el
-   viewport y arrastra el resto del layout.
-9. **Cadena de consentimiento de cookies**: Chrome recibe `countryCode=ES` de
-   `lite.cnn.com` y su bootstrap inyecta el panel; Megi almacena 5 cookies pero
-   `document.cookie` aparece vacío en la página viva, así que el panel nunca se
-   monta (98,6 % de diferencia en `cnn_lite`).
+   viewport en el render real. Sospecha: `border-collapse` o el ancho mínimo
+   intrínseco del contenido (las celdas tienen `white-space: nowrap`).
 
 ## Por qué las instantáneas no pueden medir paridad real
 
