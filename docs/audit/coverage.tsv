@@ -4996,14 +4996,14 @@ crates/megi-rune/src/state/urls.rs	430	src	F2	opencode-agent	2026-12-02	covered	
 crates/megi-rune/src/state/viewport.rs	137	src	F2	lead	2026-12-02	covered	Page zoom: CSS viewport divided by the shell zoom factor	
 crates/megi-rune/src/state/worker.rs	471	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/stress.rs	492	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/megi-rune/src/stress/chrome_bits.rs	151	src	F2	lead	2026-12-02	covered	read: reviewed while closing the shell states pass	
+crates/megi-rune/src/stress/chrome_bits.rs	159	src	F2	lead	2026-12-02	covered	read: reviewed while closing the shell states pass	
 crates/megi-rune/src/stress/drag.rs	26	src	F2	lead	2026-12-02	covered	tab drag and shortcuts landed upstream	
 crates/megi-rune/src/stress/interact.rs	358	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/stress/menus.rs	345	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/stress/shortcuts.rs	54	src	F2	lead	2026-12-02	covered	tab drag and shortcuts landed upstream	
-crates/megi-rune/src/view.rs	480	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/view.rs	500	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/view/bookmarks_panel.rs	171	src	F2	lead	2026-12-02	covered	read: reviewed while closing the shell states pass	
-crates/megi-rune/src/view/content.rs	393	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/view/content.rs	395	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/view/devtools_panel.rs	186	src	F2	lead	2026-12-02	covered	devtools panel wiring	
 crates/megi-rune/src/view/downloads_panel.rs	161	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the downloads panel	
 crates/megi-rune/src/view/help_panel.rs	94	src	F2	lead	2026-12-02	covered	read: reviewed while closing the shell states pass	
@@ -5812,7 +5812,7 @@ docs/status/wpt.json	0	generated	-			exempt		not read line by line: generated
 docs/status/wpt.md	0	generated	-			exempt		not read line by line: generated
 docs/superpowers/plans/2026-11-24-megi-ambition-master-plan.md	105	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/superpowers/plans/2026-12-01-ui-framework-plan.md	500	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/superpowers/plans/2026-12-02-rune-ui-polish-plan.md	372	docs	F3	lead	2026-12-02	covered	Rune UI polish plan: visual tokens, functional completeness, accessibility, 60 fps budget	
+docs/superpowers/plans/2026-12-02-rune-ui-polish-plan.md	373	docs	F3	lead	2026-12-02	covered	Rune UI polish plan: visual tokens, functional completeness, accessibility, 60 fps budget	
 docs/superpowers/plans/2026-12-02-youtube-playback-plan.md	315	docs	F3	lead	2026-12-02	covered	YouTube playback plan: MSE pipeline, adaptive segments, 60fps compositor	
 docs/superpowers/specs/2026-11-24-megi-ambition-design.md	169	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/superpowers/specs/2026-12-01-ui-framework-design.md	238	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
