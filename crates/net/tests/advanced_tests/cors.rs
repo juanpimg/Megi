@@ -287,7 +287,7 @@ fn preflight_never_sends_url_basic_credentials() {
         !request.to_ascii_lowercase().contains("authorization:"),
         "preflight must not send URL credentials: {request}"
     );
-    // Sanity: without userinfo the same request still carries Origin and the ACRM header.
+
     assert!(
         request.contains(&format!("Origin: {APP_ORIGIN}")),
         "{request}"

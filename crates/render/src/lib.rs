@@ -223,7 +223,7 @@ mod browser_host;
 pub mod cache;
 pub mod charset;
 mod decode;
-/// DevTools `Runtime.evaluate` bridges (only linked with the `js` feature).
+
 #[cfg(feature = "js")]
 mod devtools;
 pub mod error;
@@ -231,7 +231,7 @@ pub mod frames;
 pub mod images;
 mod inline_svg;
 pub(crate) mod media;
-/// M4#6 offline document-reload demo (service worker cache + failing provider).
+
 #[cfg(feature = "js")]
 pub mod offline_demo;
 pub mod scripts;
@@ -243,51 +243,48 @@ mod webfonts_fetch;
 #[cfg(feature = "js")]
 pub mod ws_bridge;
 
-// Pipeline stages: sources live in `src/pipeline/`.
-/// Real-page performance budgets (F4).
 #[path = "pipeline/budget.rs"]
 mod budget;
-/// Absolutizes relative `url(...)` references in an external stylesheet.
+
 #[path = "pipeline/css_urls.rs"]
 mod css_urls;
-/// Layout/paint/raster and stage orchestration.
+
 #[path = "pipeline/final_stage.rs"]
 mod final_stage;
-/// Recursive @import loading and cascade ordering.
+
 #[path = "pipeline/forced_layout.rs"]
 mod forced_layout;
 /// Structured host DOM/UI events carried by `RenderOptions` (#1504).
 #[path = "pipeline/host_events.rs"]
 mod host_events;
-/// Bounded prefetch of direct `@import` stylesheets.
+
 #[path = "pipeline/import_wave.rs"]
 mod import_wave;
 #[path = "pipeline/imports.rs"]
 mod imports;
-/// Public configuration types and resource caps.
+
 #[path = "pipeline/options.rs"]
 mod options;
 pub use budget::*;
-/// Observability and result types.
+
 #[path = "pipeline/output.rs"]
 mod output;
-/// Styles/fonts/images/backgrounds stage.
+
 #[path = "pipeline/resources.rs"]
 mod resources;
-/// Scripting stage.
+
 #[path = "pipeline/script.rs"]
 mod script;
-/// Internal state threaded through pipeline stages.
+
 #[path = "pipeline/state.rs"]
 mod state;
-/// Fetching one stylesheet body.
+
 #[path = "pipeline/state_stylesheet_text.rs"]
 mod state_stylesheet_text;
 /// Cascade collection, stylesheet resolution and CSP.
 #[path = "pipeline/styles.rs"]
 mod styles;
-/// Stylesheet-source signature used to decide whether the post-script pass can reuse
-/// the pre-script collection.
+
 #[path = "pipeline/stylesheet_signature.rs"]
 mod stylesheet_signature;
 /// Direct SVG document navigation.
@@ -302,10 +299,10 @@ mod url;
 pub use browser_host::computed_style_pairs;
 pub use cache::{RenderCache, RenderCacheStats};
 pub use decode::decode_image_with_svg;
-/// Isolated `Runtime.evaluate` bridge used by the DevTools endpoint (no page attached).
+
 #[cfg(feature = "js")]
 pub use devtools::evaluate_expression;
-/// `Runtime.evaluate` bridge bound to a real loaded document and its computed styles.
+
 #[cfg(feature = "js")]
 pub use devtools::evaluate_on_document;
 pub use error::RenderError;

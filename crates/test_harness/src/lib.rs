@@ -28,19 +28,16 @@ use std::path::{Path, PathBuf};
 
 /// Locations of the tracked `html5lib-tests` fixtures.
 pub const TOKENIZER_SUITE_COUNT: usize = 14;
-/// Total `(case, initial state)` runs across all 14 tokenizer suites.
+
 pub const TOKENIZER_EXPECTED_RUNS: usize = 7050;
 /// Passing tokenizer runs: all 13 standard suites plus `xmlViolation.test` (the tokenizer applies
 /// the WHATWG HTML §13.2.9 XML-infoset coercion in that fixture's mode).
 pub const TOKENIZER_EXPECTED_PASSED: usize = 7050;
-/// Known tokenizer conformance gaps: none. Every one of the 7,050 `(case, initial state)` runs
-/// passes, `xmlViolation.test` included.
+
 pub const KNOWN_TOKENIZER_FAILURES: &[(&str, usize)] = &[];
 
-/// Parse-error annotations declared in the tokenizer fixtures (raw case-level count).
 pub const TOKENIZER_FIXTURE_ERROR_ANNOTATIONS: usize = 2769;
-/// Expected annotation count expanded per `initialStates` run (the same case annotations are
-/// checked once per initial state), i.e. what the error gate compares.
+
 pub const TOKENIZER_ERROR_ANNOTATIONS: usize = 2779;
 // Parse-error annotations are compared in source order: the tokenizer reports input-stream
 // errors (WHATWG HTML §13.2.3.5) at the code point that caused them, interleaved with
@@ -63,7 +60,7 @@ pub struct TokenizerMultisetGap {
     pub suite: &'static str,
     pub index: usize,
     pub state: &'static str,
-    /// The single extra `(code, 1-based line, 1-based col)` error emitted by Megi.
+
     pub extra: (&'static str, usize, usize),
 }
 
@@ -170,10 +167,6 @@ pub const KNOWN_TOKENIZER_ERROR_MULTISET_GAPS: &[TokenizerMultisetGap] = &[
     },
 ];
 
-/// True when `(suite, index, state, expected, actual)` is exactly one documented
-/// [`KNOWN_TOKENIZER_ERROR_MULTISET_GAPS`] run: expected multiset plus that run's extra error.
-/// The match is bidirectional (expected AND actual must match), so an unexpected error change
-/// in a documented run still fails the gate.
 pub fn is_known_tokenizer_multiset_gap(
     suite: &str,
     index: usize,
@@ -194,9 +187,8 @@ pub fn is_known_tokenizer_multiset_gap(
     })
 }
 
-/// Number of `tree-construction/*.dat` suites.
 pub const TREE_SUITE_COUNT: usize = 62;
-/// Total mode-runs (case × scripting mode) across all 62 tree-construction suites.
+
 pub const TREE_EXPECTED_RUNS: usize = 3904;
 /// Passing tree-construction mode-runs: all `TREE_EXPECTED_RUNS`.
 ///
@@ -204,13 +196,12 @@ pub const TREE_EXPECTED_RUNS: usize = 3904;
 /// [`js_executor::JsScriptExecutor`] on top of `html`'s `ScriptExecutor` hook (WP-6.4),
 /// including `document.write` re-tokenization and DOM mutation during parsing.
 pub const TREE_EXPECTED_PASSED: usize = 3904;
-/// Known tree-construction failures: none. The `scripted_*` suites pass with the WP-6.4
-/// parser-inserted script hook enabled in the harness.
+
 pub const KNOWN_TREE_FAILURES: &[(&str, usize)] = &[];
 
 /// Number of vendored `tests/html5lib-tests/serializer/*.test` suites.
 pub const SERIALIZER_SUITE_COUNT: usize = 5;
-/// Exact case count per serializer suite (asserted by the gate).
+
 pub const SERIALIZER_SUITE_TOTALS: &[(&str, usize)] = &[
     ("core.test", 23),
     ("injectmeta.test", 9),
@@ -218,14 +209,14 @@ pub const SERIALIZER_SUITE_TOTALS: &[(&str, usize)] = &[
     ("options.test", 9),
     ("whitespace.test", 8),
 ];
-/// Total serializer fixture cases across the five suites.
+
 pub const SERIALIZER_EXPECTED_TESTS: usize = 230;
 /// Passing serializer cases: all 230. The fixtures encode html5lib's legacy serializer options
 /// (`quote_attr_values`, `omit_optional_tags`, `inject_meta_charset`, `strip_whitespace`, ...);
 /// [`serializer_harness`] implements that option-driven dialect faithfully so no failure is
 /// expected. `tests/html5lib-tests/serializer` is tracked, so a clean clone reproduces this.
 pub const SERIALIZER_EXPECTED_PASSED: usize = 230;
-/// Known serializer failures: none.
+
 pub const KNOWN_SERIALIZER_FAILURES: &[(&str, usize)] = &[];
 /// Fixture cases that ship an `xhtml` alternative. Megi implements HTML serialization only, so the
 /// XHTML strings are not exercised; every case still has to match an `expected` HTML string.
@@ -236,7 +227,6 @@ pub const SERIALIZER_XHTML_ALTERNATIVES_IGNORED: usize = 18;
 /// rejection cases and the `@charset` fixture are documented limitations, never PASS.
 pub const CSS_EXPECTED_RESULTS: usize = 100;
 
-/// Expected number of allowed failures for `suite_name` in a known-failure allowlist.
 pub fn allowed_failures(allowlist: &[(&str, usize)], suite_name: &str) -> usize {
     allowlist
         .iter()
@@ -245,7 +235,6 @@ pub fn allowed_failures(allowlist: &[(&str, usize)], suite_name: &str) -> usize 
         .unwrap_or(0)
 }
 
-/// Renders a known-failure allowlist as human-readable `name: count` pairs.
 pub fn format_allowlist(allowlist: &[(&str, usize)]) -> String {
     allowlist
         .iter()
@@ -284,7 +273,6 @@ pub fn serializer_tests_dir() -> PathBuf {
     workspace_root().join("tests/html5lib-tests/serializer")
 }
 
-/// Returns the path to `tests/wpt/css/css-syntax`.
 pub fn wpt_css_syntax_dir() -> PathBuf {
     workspace_root().join("tests/wpt/css/css-syntax")
 }
@@ -301,7 +289,6 @@ mod multiset_gap_tests {
 
     #[test]
     fn documented_gap_matches_when_actual_equals_expected_plus_extra() {
-        // The real documented run #0 has empty expected; its exact actual is the extra error.
         let extra = (GAP.extra.0.to_string(), GAP.extra.1, GAP.extra.2);
         assert!(is_known_tokenizer_multiset_gap(
             GAP.suite,
@@ -314,7 +301,6 @@ mod multiset_gap_tests {
 
     #[test]
     fn undocumented_error_is_rejected() {
-        // Right suite/index/state, but an extra error that is NOT the documented one.
         assert!(!is_known_tokenizer_multiset_gap(
             GAP.suite,
             GAP.index,
@@ -326,7 +312,6 @@ mod multiset_gap_tests {
 
     #[test]
     fn missing_documented_error_is_rejected() {
-        // The documented run with the extra error missing must fail the gate.
         assert!(!is_known_tokenizer_multiset_gap(
             GAP.suite,
             GAP.index,

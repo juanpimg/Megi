@@ -56,7 +56,7 @@ fn write_text_into_document(text: String, context: &mut Context) -> JsResult<JsV
         };
         let violations =
             megi_html::document_write_with_options(&mut host.document, &text, false, &options);
-        // Surface parser truncation to script instead of silently discarding it (#431).
+
         if !violations.is_empty() {
             host.push_console(ConsoleEntry {
                 level: "warn".to_string(),

@@ -46,7 +46,6 @@ fn parses_css_colors() {
 
 #[test]
 fn image_data_rejects_overflowing_coordinates() {
-    // #1773: saturating i64 conversions from JS must not wrap past the guard.
     let surface = CanvasSurface::new(2, 2).expect("surface");
     assert_eq!(surface.get_image_data(i64::MAX, 0, 1, 1), None);
     assert_eq!(surface.get_image_data(0, i64::MAX, 1, 1), None);
@@ -105,14 +104,14 @@ fn put_image_data_replaces_including_transparent_pixels() {
     };
     surface.fill_rect(0.0, 0.0, 2.0, 2.0);
     assert_eq!(&surface.pixels[0..4], &[255, 0, 0, 255]);
-    // Fully transparent red must replace, leaving the pixel transparent.
+
     assert!(surface.put_image_data(0, 0, 1, 1, &[0, 0, 0, 0]));
     assert_eq!(
         &surface.pixels[0..4],
         &[0, 0, 0, 0],
         "a fully transparent source must clear the target pixel"
     );
-    // An opaque blue must replace, not blend with the red underneath.
+
     assert!(surface.put_image_data(1, 1, 1, 1, &[0, 0, 255, 255]));
     assert_eq!(&surface.pixels[12..16], &[0, 0, 255, 255]);
 }
@@ -171,7 +170,6 @@ fn get_put_image_data_round_trips() {
     );
 }
 
-// #2342: strokeText must outline with the stroke colour, not fill glyph boxes.
 #[test]
 fn stroke_text_uses_stroke_style_and_keeps_the_current_path() {
     let mut surface = CanvasSurface::new(32, 16).expect("surface");

@@ -19,12 +19,6 @@
 
 use super::{is_whitespace, scan};
 
-/// Replaces every line terminator that is followed by a `,` (through whitespace and
-/// comments) with a space.
-///
-/// Line terminators inside a block comment that leads to a `,` are flattened too,
-/// and a line comment that leads to a `,` is replaced by spaces, because joining the
-/// lines would otherwise let the comment swallow the comma.
 pub(crate) fn join_line_breaks_before_commas(source: &str) -> String {
     let scan = scan(source);
     let src = source.as_bytes();
@@ -38,7 +32,6 @@ pub(crate) fn join_line_breaks_before_commas(source: &str) -> String {
             .iter()
             .any(|&(start, end, block)| !block && start < index && index + 1 == end)
         {
-            // The terminator of a line comment; handled by the comment pass below.
             continue;
         }
         if next_significant(&scan, src, index + 1) == Some(b',') {
@@ -62,8 +55,6 @@ pub(crate) fn join_line_breaks_before_commas(source: &str) -> String {
     }
 }
 
-/// Returns the first byte at or after `from` that is neither whitespace nor part of a
-/// comment, or a sentinel for text inside a literal (which can never be a `,` token).
 fn next_significant(scan: &super::Scan, src: &[u8], mut pos: usize) -> Option<u8> {
     while pos < src.len() {
         let byte = src[pos];

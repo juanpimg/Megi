@@ -34,8 +34,6 @@ fn validate_streaming_cors(
     Ok(())
 }
 
-// The request/hop state is carried explicitly (method/headers/body/trailers/cookies/
-// redirect-stream state); grouping it would only move the parameters into a struct.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn fetch_once(
     url: &Url,
@@ -47,15 +45,11 @@ pub(super) fn fetch_once(
     trailers: &[(String, String)],
     mut on_data: Option<StreamCallback<'_>>,
 ) -> Result<RawResponse, FetchError> {
-    // `extra_headers` are validated below; the user agent and the Origin value are framed
-    // verbatim too, so they get the same treatment before the connection is opened (#635).
     validate_request_header("User-Agent", &options.user_agent)?;
     if let Some(origin) = options.origin.as_deref() {
         validate_request_header("Origin", origin)?;
     }
-    // Every caller-supplied header is validated before the request is framed. `net` is the
-    // last trusted decision point: the JS layer's `fetch()` also validates, but a future
-    // embedder must not be able to inject framing through `extra_headers`.
+
     for (name, value) in extra_headers {
         validate_request_header(name, value)?;
     }
@@ -74,9 +68,6 @@ pub(super) fn fetch_once(
                     .any(|byte| !byte.is_ascii() || byte.is_ascii_control())
                 || value.bytes().any(|byte| matches!(byte, b'\r' | b'\n' | 0));
             if invalid {
-                // This is a local request-side validation failure, not a malformed peer
-                // response: use the request-body error type like the "trailers need a body"
-                // case above (#1348).
                 return Err(FetchError::RequestBody(
                     "invalid request trailer name/value".to_owned(),
                 ));
@@ -208,7 +199,6 @@ pub(super) fn fetch_once(
         }
     }
 
-    // Proxy selection (R205): per scheme, per hop, and PAC failover directives.
     let routes = options.proxy.as_deref().map_or_else(
         || vec![crate::proxy::ProxyRoute::Direct],
         |config| config.routes_for_url(url),

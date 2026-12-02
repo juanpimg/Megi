@@ -1,9 +1,3 @@
-//! Typed error types for the `net` crate.
-//!
-//! The crate never panics on malformed input: every fallible operation returns one of the
-//! enums below ([`UrlError`], [`FetchError`], [`LoadError`]). Callers can pattern-match to
-//! decide between retrying, falling back or surfacing a network error to the page.
-
 use std::fmt;
 use std::io;
 use std::path::PathBuf;
@@ -17,11 +11,11 @@ pub enum UrlError {
     MissingScheme,
     /// A special-scheme URL (`http`/`https`) had no host.
     MissingHost,
-    /// The scheme is syntactically valid but not supported by this crate subset.
+
     UnsupportedScheme(String),
     /// The host is malformed or contains forbidden characters / non-ASCII labels.
     InvalidHost(String),
-    /// The port is not a decimal number in `0..=65535`, or is used with `file:`.
+
     InvalidPort(String),
 }
 
@@ -40,7 +34,6 @@ impl fmt::Display for UrlError {
 
 impl std::error::Error for UrlError {}
 
-/// Errors produced while fetching a resource over the network or the filesystem.
 #[derive(Debug)]
 pub enum FetchError {
     /// The URL scheme cannot be fetched by this crate (`ftp:`, `blob:`, ...).
@@ -62,7 +55,7 @@ pub enum FetchError {
     Connect(io::Error),
     /// Reading/writing the TCP stream failed.
     Io(io::Error),
-    /// The socket timed out (connect or read).
+
     Timeout,
     /// The HTTP response is malformed (status line, header syntax, chunk framing, ...).
     InvalidResponse(String),
@@ -72,28 +65,27 @@ pub enum FetchError {
     Http2(String),
     /// An HTTP/3 or QUIC v1 transport/framing protocol error (RFC 9000/9001/9114/9204).
     Http3(String),
-    /// The request body exceeded the configured cap.
+
     RequestBodyTooLarge,
-    /// Request-body producer / streaming failure (aborts the upload).
+
     RequestBody(String),
-    /// A caller-supplied request header is malformed or owned by the browser (for example
-    /// `Host`, `Content-Length` or a value containing CR/LF). The request is not sent.
+
     InvalidRequestHeader(String),
-    /// The response headers exceeded [`crate::http::FetchOptions::max_header_bytes`].
+
     HeadersTooLarge,
-    /// The response body exceeded [`crate::http::FetchOptions::max_response_bytes`].
+
     ResponseTooLarge,
-    /// The peer closed the connection before the declared body was complete.
+
     BodyIncomplete,
-    /// The redirect chain exceeded [`crate::http::FetchOptions::max_redirects`].
+
     TooManyRedirects,
-    /// A redirect response had no usable `Location` header.
+
     RedirectWithoutLocation,
     /// The `Location` header could not be resolved against the current URL.
     InvalidRedirect(UrlError),
-    /// A `3xx` redirect was encountered when [`crate::RedirectMode::Error`] was configured (#1536).
+
     RedirectDisallowed(u16),
-    /// A redirect attempted to downgrade `https:` to `http:` (#1536).
+
     HttpsDowngradeBlocked(String),
     /// A `file:` URL pointed at a path that does not exist.
     FileNotFound(PathBuf),
@@ -103,24 +95,22 @@ pub enum FetchError {
     /// device, socket). Opening a FIFO blocks until a writer appears and a device never
     /// reaches end-of-file, so such paths are rejected before they are read (#307).
     FileNotRegular(PathBuf),
-    /// Reading the local file failed for another I/O reason.
+
     FileIo(io::Error),
     /// A `file:` URL was requested by a loader that may not read local files.
     ///
     /// The renderer disables local-file access for documents that are not themselves
     /// `file:`, so a remote page cannot read the filesystem through a subresource.
     FileAccessBlocked,
-    /// An insecure `http:` subresource was blocked because the document is `https:`
-    /// (mixed content, #1528).
+
     MixedContentBlocked(String),
     /// A `file:` URL used a non-local host (only `file:///...` is supported).
     UnsupportedFileHost(String),
     /// A `data:` URL is malformed (bad mediatype, invalid base64, ...).
     InvalidDataUrl(String),
-    /// A `Range`/`Content-Range` operation failed (invalid or unsatisfiable range).
+
     InvalidRange(String),
-    /// A `304 Not Modified` response arrived without a cached representation to
-    /// revalidate (e.g. the cache was cleared, or the server misbehaves).
+
     UnconditionalNotModified,
     /// A CORS check failed: the response is cross-origin and its
     /// `Access-Control-Allow-Origin`/`Access-Control-Allow-Credentials` (or a preflight's
@@ -133,17 +123,15 @@ pub enum FetchError {
     /// Decoding a compressed response body failed: malformed gzip/DEFLATE stream,
     /// CRC-32/ISIZE mismatch or invalid zlib trailer.
     Decompression(String),
-    /// Decompression exceeded the anti-bomb caps configured in
-    /// [`crate::http::FetchOptions`] (decompressed size and/or compression ratio).
+
     DecompressionLimit {
-        /// Configured maximum decompressed size in bytes.
         max_output: usize,
-        /// Configured maximum compression ratio (`decompressed / compressed`).
+
         max_ratio: u64,
     },
-    /// A proxy answered `407 Proxy Authentication Required` (wrong/missing credentials).
+
     ProxyAuthRequired(String),
-    /// The proxy refused or malformed a `CONNECT` tunnel (non-200 status or bad reply).
+
     ProxyConnect(String),
     /// The proxy tunnel broke after `CONNECT` succeeded (closed/broken TLS-over-tunnel).
     ProxyTunnel(String),
@@ -244,12 +232,11 @@ impl std::error::Error for FetchError {
     }
 }
 
-/// Errors produced by [`crate::ResourceLoader::load`].
 #[derive(Debug)]
 pub enum LoadError {
     /// The input string could not be parsed as a URL.
     Url(UrlError),
-    /// Fetching the resource (network, filesystem or decoding) failed.
+
     Fetch(FetchError),
 }
 

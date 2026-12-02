@@ -22,7 +22,6 @@ impl fmt::Display for SyncError {
 
 impl std::error::Error for SyncError {}
 
-/// Opaque end-to-end encrypted sync payload serialized between devices/relays.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EncryptedSyncEnvelope {
     version: u8,

@@ -1,12 +1,6 @@
-//! Text-shadow and background-clip:text groups.
-
 #[allow(unused_imports)]
 use super::*;
 
-// ---------------------------------------------------------------------------
-// Rounded corners, box-shadow and text-shadow (R99)
-// ---------------------------------------------------------------------------
-/// Paints one `text-shadow` layer: glyph coverage offscreen + deterministic blur.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn paint_text_shadow(
     pixmap: &mut Pixmap,
@@ -56,7 +50,7 @@ pub(crate) fn paint_text_shadow(
     if (width as usize).saturating_mul(height as usize) > MAX_ROUNDED_GROUP_PIXELS {
         return;
     }
-    // The RGBA buffer, the mask and the blur scratch are charged to the pass budget (#1415).
+
     let Some(_scratch) = budget.reserve_shadow((width as usize).saturating_mul(height as usize))
     else {
         return;
@@ -100,8 +94,6 @@ pub(crate) fn paint_text_shadow(
     }
 }
 
-/// Paints a `background-clip: text` group: the nested background items are
-/// rendered offscreen and composited through the glyph coverage of `runs`.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn paint_text_mask_group(
     pixmap: &mut Pixmap,
@@ -130,9 +122,8 @@ pub(crate) fn paint_text_mask_group(
     }
     let width = (x1 - x0) as u32;
     let height = (y1 - y0) as u32;
-    // The buffer is painted and then masked, so two full-size buffers are live at once.
+
     if !budget.enter_buffers(width, height, 2) {
-        // Depth/total-pixel cap: paint the background without the glyph mask (documented).
         budget.with_flattened(|budget| {
             paint_items(pixmap, items, cache, font_database, dx, dy, budget)
         });
@@ -149,7 +140,7 @@ pub(crate) fn paint_text_mask_group(
         dy - y0 as f32,
         budget,
     );
-    // Build the glyph coverage mask.
+
     let mut mask = Pixmap::new(width, height);
     mask.push_clip(Rect::new(0.0, 0.0, width as f32, height as f32));
     let opaque = Color::new(255, 255, 255, 255);
@@ -176,7 +167,7 @@ pub(crate) fn paint_text_mask_group(
             mask.draw_text_run_fallback(&run.text, text_rect, opaque, run.font_size, run.advance);
         }
     }
-    // Composite the background through the mask.
+
     for y in 0..height {
         for x in 0..width {
             let coverage = mask.pixels[(y * width + x) as usize].a;

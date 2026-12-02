@@ -60,7 +60,7 @@ fn test_justify_content_space_between_center_and_evenly() {
             item_style(Length::Px(50.0), Length::Px(20.0)),
         ],
     );
-    // free = 150; leading = 150 / 4 = 37.5, gaps also 37.5.
+
     assert!((evenly.item(0).dimensions.content.x - 37.5).abs() < 0.01);
     assert!((evenly.item(1).dimensions.content.x - 125.0).abs() < 0.01);
     assert!((evenly.item(2).dimensions.content.x - 212.5).abs() < 0.01);
@@ -163,7 +163,7 @@ fn test_column_direction_and_stretch() {
     );
     assert_eq!(case.item(0).dimensions.content.y, 0.0);
     assert_eq!(case.item(1).dimensions.content.y, 40.0);
-    // align-items defaults to stretch: items fill the 200px container width.
+
     assert_eq!(case.item(0).dimensions.content.width, 200.0);
 }
 
@@ -200,8 +200,7 @@ fn test_gap_and_wrap_create_multiple_lines() {
             item_style(Length::Px(50.0), Length::Px(20.0)),
         ],
     );
-    // Two items fit on the first line (50 + 50), the third goes to a second line
-    // separated by the 10px row gap.
+
     assert_eq!(case.item(0).dimensions.content.y, 0.0);
     assert_eq!(case.item(1).dimensions.content.y, 0.0);
     assert!(
@@ -260,7 +259,7 @@ fn test_wrap_reverse_wraps_and_stacks_lines_from_the_cross_end() {
             item_style(Length::Px(50.0), Length::Px(20.0)),
         ],
     );
-    // First two items share line 0; the third wraps to line 1.
+
     assert_eq!(case.item(0).dimensions.content.y, 80.0);
     assert_eq!(case.item(1).dimensions.content.y, 80.0);
     assert_eq!(
@@ -271,7 +270,6 @@ fn test_wrap_reverse_wraps_and_stacks_lines_from_the_cross_end() {
     );
 }
 
-// wrap-reverse also mirrors align-items:flex-start inside each line.
 #[test]
 fn test_wrap_reverse_mirrors_cross_alignment() {
     let case = layout_case(
@@ -287,7 +285,7 @@ fn test_wrap_reverse_mirrors_cross_alignment() {
             item_style(Length::Px(50.0), Length::Px(20.0)),
         ],
     );
-    // Lines are reversed, and cross-start is the bottom of each 20px line.
+
     assert_eq!(case.item(0).dimensions.content.y, 80.0);
     assert_eq!(case.item(2).dimensions.content.y, 60.0);
 }

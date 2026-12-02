@@ -1,5 +1,3 @@
-//! #1538: FormData, multipart/form-data, HTML5 constraint validation, and HTMLFormElement APIs.
-
 #![cfg(feature = "js")]
 
 use std::sync::{Arc, Mutex};
@@ -123,8 +121,6 @@ fn form_data_and_url_search_params_work_with_fetch_and_xhr() {
     let seen = calls.lock().expect("lock");
     assert_eq!(seen.len(), 3, "3 POST requests dispatched");
 
-    // XHR dispatches asynchronously via microtasks, so request order is not guaranteed
-    // (the URLSearchParams fetch can complete before XHR's send). Match by shape instead.
     let multipart: Vec<_> = seen
         .iter()
         .filter(|req| {

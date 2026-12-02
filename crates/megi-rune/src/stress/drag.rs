@@ -1,5 +1,3 @@
-//! Drag-to-reorder coverage for the tab strip.
-
 #[test]
 fn dragging_a_tab_reorders_the_strip() {
     let mut rt = super::rt((1280.0, 800.0));

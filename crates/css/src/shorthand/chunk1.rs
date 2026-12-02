@@ -1,5 +1,3 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 
@@ -29,10 +27,6 @@ pub(crate) const SYSTEM_FONT_KEYWORDS: [&str; 6] = [
     "status-bar",
 ];
 
-/// Expands every declaration in `declarations` into longhand declarations.
-///
-/// Non-shorthand declarations are cloned unchanged; an invalid shorthand is dropped. This is
-/// the function the cascade uses before matching declarations against elements.
 pub fn expand_declarations(declarations: &[Declaration]) -> Vec<Declaration> {
     let mut expanded = Vec::with_capacity(declarations.len());
     for declaration in declarations {
@@ -51,15 +45,12 @@ pub fn expand_declarations(declarations: &[Declaration]) -> Vec<Declaration> {
     expanded
 }
 
-/// Returns `Some(longhands)` for a supported shorthand, `Some(vec![])` for an invalid or
-/// unsupported shorthand (dropped), and `None` when the declaration is not a shorthand.
 pub(crate) fn expand_properties(declaration: &Declaration) -> Option<Vec<(String, String)>> {
     let value = declaration.raw_value.trim();
     if value.is_empty() {
         return None;
     }
-    // `var()` substitution happens at computed-value time (see `crate::custom`): keep the
-    // declaration unexpanded here so it survives the cascade, then expand after substitution.
+
     if value.to_ascii_lowercase().contains("var(") {
         return None;
     }
@@ -139,11 +130,6 @@ pub(crate) fn four_values<T: Clone>(values: &[T]) -> Option<[T; 4]> {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Border shorthands
-// ---------------------------------------------------------------------------
-
-/// Partially specified border side produced by parsing a `border`/`border-{side}` shorthand.
 #[derive(Default)]
 pub(crate) struct BorderParts {
     pub(crate) width: Option<String>,
@@ -202,7 +188,6 @@ pub(crate) fn expand_border(value: &str, side: Option<&str>) -> Option<Vec<(Stri
     Some(border_longhands(parts, &sides))
 }
 
-/// Expands `border-width`, `border-style` and `border-color` (1-4 values) to per-side longhands.
 pub(crate) fn expand_border_edges(name: &str, value: &str) -> Option<Vec<(String, String)>> {
     let components = split_components(value);
     if components.is_empty() {
@@ -235,11 +220,6 @@ pub(crate) fn expand_border_edges(name: &str, value: &str) -> Option<Vec<(String
     ])
 }
 
-// ---------------------------------------------------------------------------
-// Box-edge shorthands (margin / padding)
-// ---------------------------------------------------------------------------
-
-/// Expands `margin`/`padding` (1-4 values) and their logical `-block`/`-inline` forms.
 pub(crate) fn expand_box_edges(value: &str, name: &str) -> Option<Vec<(String, String)>> {
     let components = split_components(value);
     if components.is_empty() {
@@ -247,8 +227,6 @@ pub(crate) fn expand_box_edges(value: &str, name: &str) -> Option<Vec<(String, S
     }
     let is_padding = name.starts_with("padding");
     for component in &components {
-        // Mixed `calc()` values are kept as raw text; the computed-style side table
-        // resolves them per side. Pure lengths keep the legacy validation.
         let Some(parsed) = Length::parse(component, 16.0, 16.0) else {
             if crate::calc::evaluate_mixed(component, 16.0, 16.0).is_some() {
                 continue;
@@ -301,10 +279,6 @@ pub(crate) fn expand_box_edges(value: &str, name: &str) -> Option<Vec<(String, S
     Some(longhands)
 }
 
-// ---------------------------------------------------------------------------
-// Background shorthand
-// ---------------------------------------------------------------------------
-
 /// Returns whether a component is an `<image>` candidate for `background`/`list-style`
 /// shorthands (plain URL or a gradient/other image function this engine does not rasterize).
 pub(crate) fn is_image_component(component: &str) -> bool {
@@ -331,7 +305,7 @@ pub(crate) fn expand_border_radius(value: &str) -> Option<Vec<(String, String)>>
         Some(_) => return Some(Vec::new()),
         None => None,
     };
-    // Corner order: top-left, top-right, bottom-right, bottom-left.
+
     let corners = |parts: &[String]| -> [String; 4] {
         match parts {
             [all] => [all.clone(), all.clone(), all.clone(), all.clone()],
@@ -364,5 +338,4 @@ pub(crate) fn expand_border_radius(value: &str) -> Option<Vec<(String, String)>>
     Some(declarations)
 }
 
-/// Maximum comma-separated entries accepted in an `animation`/`transition` shorthand.
 pub(crate) const MAX_TIMELINE_ENTRIES: usize = 64;

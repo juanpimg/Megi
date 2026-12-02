@@ -1,11 +1,6 @@
-//! Public font resolution, metrics, shaping and glyph rasterization API.
-
 use super::*;
 
 impl FontDatabase {
-    /// Rendering-facing font resolution: an unknown explicit family must fall back to the
-    /// bundled default face instead of failing the whole text run (issue #1976). The strict
-    /// [`FontDatabase::font`] contract is unchanged for API callers that ask for a named face.
     fn font_for_rendering(
         &self,
         families: &[&str],
@@ -78,8 +73,7 @@ impl FontDatabase {
         {
             return Ok(font);
         }
-        // A quoted generic-like name is literal (so it must not select the generic face),
-        // but if no such family is installed the browser falls back to the default face.
+
         let uses_generic = families.iter().any(|family| {
             GENERIC_FAMILIES.contains(&unmark_family(family).to_ascii_lowercase().as_str())
         });
@@ -130,10 +124,7 @@ impl FontDatabase {
                     .map(|face| face.id)
             })
         };
-        // A shaped run can reference a face selected by the per-glyph system
-        // fallback (CJK, Arabic, emoji). The rasterizer uses a bundled-only
-        // database, so also search the shared system fallback DB before
-        // giving up (#1977).
+
         let found = find_in(self)
             .map(|id| (self as &FontDatabase, id))
             .or_else(|| {
@@ -149,9 +140,6 @@ impl FontDatabase {
         found.0.build_font(found.1)
     }
 
-    /// Resolves a shaped run's font reference, consulting the system fallback database when
-    /// the face came from per-glyph fallback (#1977). Otherwise the rasterizer cannot rebuild
-    /// the face and silently drops those glyphs.
     pub fn font_by_ref_or_system(&self, info: &FontRefInfo) -> Result<Font, FontError> {
         if let Ok(font) = self.font_by_ref(info) {
             return Ok(font);
@@ -159,10 +147,6 @@ impl FontDatabase {
         system_fallback_db().font_by_ref(info)
     }
 
-    /// Decoration line geometry of the resolved face as em ratios (#2369).
-    ///
-    /// Returns `Ok(None)` when the face has no usable `post` underline metrics;
-    /// the painter then keeps its em-derived fallback geometry.
     pub fn text_decoration_metrics(
         &self,
         families: &[&str],
@@ -173,7 +157,6 @@ impl FontDatabase {
             .text_decoration_metrics()
     }
 
-    /// Metrics of the resolved face at `size_px`.
     pub fn metrics(
         &self,
         families: &[&str],
@@ -185,11 +168,6 @@ impl FontDatabase {
             .metrics(size_px)
     }
 
-    /// Fallback-aware, unshaped text width in px at `size_px`.
-    ///
-    /// Sums real `hmtx` advances, choosing for each character the first face in
-    /// the fallback chain that has a glyph. Kerning/ligatures are **not** applied;
-    /// use [`FontDatabase::shape`] for shaped width.
     pub fn measure_text(
         &self,
         families: &[&str],
@@ -201,8 +179,7 @@ impl FontDatabase {
         Font::validate_size(size_px)?;
         let primary = self.font(families, weight, style, Stretch::Normal)?;
         let mut chain = self.fallback_chain(families, weight, style, primary);
-        // Parse each face at most once per measurement; the old code re-parsed the raw
-        // sfnt bytes on every glyph lookup (#1899).
+
         let mut resolved: HashMap<char, (usize, u16)> = HashMap::new();
         let mut extras: Vec<Font> = Vec::new();
         {
@@ -213,9 +190,6 @@ impl FontDatabase {
                     continue;
                 }
                 if ch.is_control() {
-                    // Line breaks and other control characters have no visible glyph:
-                    // scanning every system font for one cost seconds on real sites (#1899).
-                    // Ordinary spaces keep their real advance from the face chain.
                     resolved.insert(ch, (0, 0));
                     continue;
                 }
@@ -296,7 +270,7 @@ impl FontDatabase {
 
         let mut glyphs = Vec::new();
         let mut memo: HashMap<char, usize> = HashMap::new();
-        // Current segment: (font index in `chain`, byte start, segment text).
+
         let mut segment: Option<(usize, usize, String)> = None;
         for (byte_index, ch) in text.char_indices() {
             let font_index = if is_combining_mark(ch)
@@ -345,17 +319,14 @@ impl FontDatabase {
                 font_index,
             )?);
         }
-        // Only emit faces that actually shaped at least one glyph, remapping the
-        // glyph.font indices so unused fallback faces do not travel with the run
-        // (issue #610).
+
         let mut used: Vec<bool> = vec![false; fonts.len()];
         for glyph in &glyphs {
             if let Some(slot) = used.get_mut(glyph.font) {
                 *slot = true;
             }
         }
-        // The primary face (index 0) is always retained so an empty run still
-        // carries its metrics face.
+
         if let Some(slot) = used.first_mut() {
             *slot = true;
         }
@@ -380,11 +351,6 @@ impl FontDatabase {
         })
     }
 
-    /// Rasterizes a glyph of the primary face into an alpha coverage mask.
-    ///
-    /// `glyph_id` is interpreted in the primary face selected by the family list.
-    /// For character-driven rendering with fallback use
-    /// [`FontDatabase::rasterize_char`].
     pub fn rasterize_glyph(
         &self,
         families: &[&str],
@@ -397,7 +363,6 @@ impl FontDatabase {
             .rasterize_glyph(size_px, u32::from(glyph_id))
     }
 
-    /// Rasterizes the glyph for `ch`, applying per-glyph fallback.
     pub fn rasterize_char(
         &self,
         families: &[&str],
@@ -425,11 +390,10 @@ impl FontDatabase {
         {
             return font.rasterize_glyph(size_px, u32::from(glyph_id));
         }
-        // No face has the glyph: render the primary face's .notdef box.
+
         chain[0].rasterize_glyph(size_px, 0)
     }
 
-    /// Convenience alias kept for readability at call sites that resolve one face.
     pub fn resolve(
         &self,
         families: &[&str],
@@ -447,8 +411,6 @@ mod whitespace_fallback_tests {
 
     #[test]
     fn whitespace_never_scans_the_system_fallback_fonts() {
-        // #1899: measuring a text run with a newline used to scan every system font
-        // looking for a glyph for '\n', taking seconds on microsoft.com.
         let db = FontDatabase::new_with_bundled_fonts();
         let families: &[&str] = &["Arial", "sans-serif"];
         reset_ttf_parse_count();

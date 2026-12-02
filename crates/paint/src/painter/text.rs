@@ -47,7 +47,7 @@ fn push_text_shadows(
         });
     }
 }
-/// Emits one shaped text run.
+
 pub(super) fn paint_text_run(
     layout_box: &LayoutBox,
     text: &str,
@@ -66,8 +66,6 @@ pub(super) fn paint_text_run(
 
     let font_size = clamp_font_size(font_size);
     if font_size == 0.0 {
-        // A zero/non-finite size would rasterize nothing anyway; skip the shadows and the
-        // run instead of emitting items the rasterizer has to defend against.
         return;
     }
 
@@ -292,8 +290,6 @@ pub(super) fn paint_text_run(
 /// — large display type included — while keeping the mask bounded.
 const MAX_RASTERIZED_FONT_SIZE: f32 = 1024.0;
 
-/// Clamps a `font-size` to something the rasterizer can survive; non-positive or non-finite
-/// sizes collapse to `0.0` so the caller can skip the run entirely.
 fn clamp_font_size(font_size: f32) -> f32 {
     if !font_size.is_finite() || font_size <= 0.0 {
         0.0
@@ -326,8 +322,7 @@ pub(super) fn paint_text_decorations(
     if rect.width <= 0.0 {
         return;
     }
-    // #1865: match `paint_text_run`'s clamp so decoration geometry aligns with the
-    // rasterised glyphs, and skip non-finite/zero sizes instead of emitting NaN coords.
+
     let font_size = clamp_font_size(style.font_size);
     if font_size == 0.0 {
         return;
@@ -335,8 +330,7 @@ pub(super) fn paint_text_decorations(
     let color = scaled(style.color, alpha_scale);
     let baseline = rect.y + layout_box.baseline;
     let width = rect.width;
-    // Face metrics are em ratios (positive y-up); a missing `post` underline table
-    // means "no usable decoration metrics" and selects the legacy fallback.
+
     let face_metrics = layout_box
         .text_decoration_metrics
         .filter(|metrics| metrics.underline_thickness > 0.0);
@@ -376,20 +370,15 @@ pub(super) fn paint_text_decorations(
         record_line(y, thickness);
     }
 }
-/// True when the box is a `list-item` (paints a marker).
+
 pub(super) fn is_list_item(layout_box: &LayoutBox) -> bool {
     layout_box
         .style
         .as_ref()
         .is_some_and(|style| style.display == Display::ListItem)
 }
-/// Returns the absolute baseline of the first non-empty text fragment inside
-/// `layout_box`, used to align list markers with the first line.
-///
-/// Iterative pre-order walk (no recursion: deep list-item chains are safe).
+
 fn first_text_baseline(layout_box: &LayoutBox) -> Option<f32> {
-    // Fast path without allocation: list items usually contain their text
-    // directly (R129).
     for child in &layout_box.children {
         if let BoxType::TextNode(text) = &child.box_type
             && !text.trim().is_empty()
@@ -497,8 +486,6 @@ pub(super) fn paint_marker(
     }
 }
 
-/// `true` for characters that stay upright in `writing-mode: vertical-*`
-/// (CJK ideographs, kana, Hangul, fullwidth forms and whitespace).
 pub(crate) fn is_upright_in_vertical(character: char) -> bool {
     matches!(
         character,
@@ -516,8 +503,6 @@ mod tests {
 
     #[test]
     fn text_alpha_is_scaled_once() {
-        // #1714: `color` is already scaled before the hit test; scaling it again
-        // in the DisplayItem made text twice as transparent as the surrounding box.
         let mut style = megi_css::ComputedStyle::initial();
         style.color = Color::new(200, 100, 50, 200);
         let mut layout_box = megi_layout::LayoutBox::new(

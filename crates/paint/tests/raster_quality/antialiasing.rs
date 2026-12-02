@@ -5,7 +5,6 @@ fn test_fill_rect_antialiases_fractional_edges() {
     let mut pixmap = Pixmap::new_with_background(4, 1, Color::WHITE);
     pixmap.fill_rect(Rect::new(1.5, 0.0, 2.0, 1.0), Color::RED);
 
-    // Column 0 is untouched; columns 1 and 3 are half covered; column 2 is full.
     assert_eq!(pixmap.pixel(0, 0), Color::WHITE);
     let left = pixmap.pixel(1, 0);
     let middle = pixmap.pixel(2, 0);
@@ -27,8 +26,6 @@ fn test_fill_rect_fractional_corner_has_quarter_coverage() {
     let mut pixmap = Pixmap::new_with_background(3, 3, Color::WHITE);
     pixmap.fill_rect(Rect::new(1.5, 1.5, 1.0, 1.0), Color::RED);
 
-    // A 1x1 rect straddling the (1.5, 1.5) corner covers a quarter of each of
-    // the four pixels around it.
     for (x, y) in [(1, 1), (2, 1), (1, 2), (2, 2)] {
         let corner = pixmap.pixel(x, y);
         assert!(
@@ -42,8 +39,6 @@ fn test_fill_rect_fractional_corner_has_quarter_coverage() {
 
 #[test]
 fn test_fractional_rect_area_is_not_overpainted() {
-    // Classic finding F-13: fill_rect(2.5, 2.5, 5, 5) painted 36 px instead of
-    // the exact 25 px area because of floor/ceil round-out.
     let mut pixmap = Pixmap::new_with_background(12, 12, Color::WHITE);
     pixmap.fill_rect(Rect::new(2.5, 2.5, 5.0, 5.0), Color::RED);
     let covered = red_ink_mass(&pixmap);

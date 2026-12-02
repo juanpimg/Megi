@@ -47,7 +47,7 @@ fn rejects_control_characters_in_the_value() {
             "{header:?}"
         );
     }
-    // Spaces are not control characters; several sites send them and browsers accept.
+
     assert_eq!(
         parse_set_cookie("a=hello world", &base, UNIX_EPOCH)
             .expect("space is not a CTL")
@@ -152,7 +152,7 @@ fn malformed_headers_are_rejected() {
         parse_set_cookie("a=b; Domain=.other.test", &base, UNIX_EPOCH),
         Err(SetCookieError::InvalidDomain(_))
     ));
-    // Non-absolute Path is ignored and the default path applies (#1263).
+
     let parsed = parse_set_cookie("a=b; Path=relative", &base, UNIX_EPOCH).expect("valid");
     assert_eq!(parsed.path, None);
 }
@@ -347,8 +347,6 @@ fn replacing_same_name_domain_path_keeps_one_cookie() {
 
 #[test]
 fn one_domain_cannot_evict_other_sites_cookies() {
-    // #649: the global cap alone let one origin flood its own domain and push every other
-    // site's cookies out of the jar.
     let mut jar = CookieJar::new();
     let victim_origin = url("https://victim.test/");
     jar.store_from_response(
@@ -444,13 +442,11 @@ fn document_cookie_hides_http_only_and_enforces_scope() {
     assert!(req_header.contains("sid=secret"));
     assert!(req_header.contains("theme=dark"));
 
-    // Script cannot set HttpOnly cookies, nor overwrite/delete existing HttpOnly cookies.
     assert!(!jar.store_from_document(&origin, "evil=1; HttpOnly"));
     assert!(!jar.store_from_document(&origin, "sid=pwned; Path=/"));
     assert!(!jar.store_from_document(&origin, "sid=; Path=/; Max-Age=0"));
     assert!(jar.header_for_url(&origin).unwrap().contains("sid=secret"));
 
-    // Script can set, overwrite, scope by Path/Domain, and delete via Max-Age=0.
     assert!(jar.store_from_document(&origin, "pref=a; Path=/admin; Domain=example.com"));
     assert_eq!(jar.document_cookie_string(&origin), "pref=a; theme=dark");
     assert_eq!(jar.document_cookie_string(&root_url), "theme=dark");
@@ -461,7 +457,6 @@ fn document_cookie_hides_http_only_and_enforces_scope() {
     assert!(jar.store_from_document(&origin, "theme=; Path=/; Max-Age=0"));
     assert_eq!(jar.document_cookie_string(&origin), "pref=a");
 
-    // Opaque/file URLs cannot read or write cookies.
     let file_origin = url("file:///tmp/index.html");
     assert!(!jar.store_from_document(&file_origin, "a=1"));
     assert_eq!(jar.document_cookie_string(&file_origin), "");
@@ -475,7 +470,7 @@ fn domain_attribute_on_an_ip_host_is_ignored_w3net001() {
     let mut jar = CookieJar::new();
     let origin = url("http://127.0.0.1/");
     assert!(jar.store_set_cookie(&origin, "sid=secret; Domain=0.0.1"));
-    // The cookie is scoped to the originating IP only.
+
     assert!(jar.header_for_url(&origin).unwrap().contains("sid=secret"));
     for victim in ["http://10.0.0.1/", "http://1.0.0.1/", "http://foo.0.0.1/"] {
         assert_eq!(
@@ -484,7 +479,7 @@ fn domain_attribute_on_an_ip_host_is_ignored_w3net001() {
             "cookie must not leak to {victim}"
         );
     }
-    // IPv6 literal hosts: Domain must be ignored too (host stays bracketed).
+
     let mut jar6 = CookieJar::new();
     let origin6 = url("http://[::1]/");
     assert!(jar6.store_set_cookie(&origin6, "v6=1; Domain=0.0.1"));

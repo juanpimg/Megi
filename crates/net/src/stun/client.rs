@@ -5,7 +5,6 @@ use std::io;
 use std::net::{SocketAddr, UdpSocket};
 use std::time::Duration;
 
-/// Errors produced by [`binding_request`].
 #[derive(Debug)]
 pub enum ClientError {
     /// The UDP socket could not be created, sent or read.
@@ -14,7 +13,7 @@ pub enum ClientError {
     Stun(StunError),
     /// The response was a STUN error response.
     Server(u16, String),
-    /// The response did not carry a mapped address.
+
     MissingMappedAddress,
     /// The transaction ID did not match the request (RFC 5389 §7.3.3).
     TransactionMismatch,

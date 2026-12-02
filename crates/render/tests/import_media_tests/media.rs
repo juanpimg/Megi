@@ -1,10 +1,4 @@
-//! Media-query evaluation against the viewport.
-
 use super::common::*;
-
-// ---------------------------------------------------------------------------
-// media queries
-// ---------------------------------------------------------------------------
 
 #[test]
 fn link_media_is_evaluated_against_the_viewport() {
@@ -78,7 +72,7 @@ fn print_media_link_is_skipped_on_screen() {
              <link rel=stylesheet href=/print.css media=print></head><body></body></html>",
         ),
     );
-    // No route for /print.css: it must not be fetched.
+
     let server = TestServer::spawn(routes, 1);
     let output = render_url(&server.url("/page.html"), &options(1024, 768)).expect("render");
     assert_eq!(output.stats.media_skipped, 1);

@@ -1,5 +1,3 @@
-//! `border-radius`, `box-shadow` and `text-shadow` painting (R99).
-
 use std::sync::Arc;
 
 use megi_core::{Document, Namespace};
@@ -91,10 +89,10 @@ fn test_rounded_background_corners() {
             .iter()
             .any(|item| matches!(item, DisplayItem::RoundedRect { .. }))
     );
-    // Corner is clipped away (white canvas shows through), center is red.
+
     assert_ne!(pixmap.pixel(10, 10), Color::RED);
     assert_eq!(pixmap.pixel(20, 20), Color::RED);
-    // Edge midpoints remain painted.
+
     assert_eq!(pixmap.pixel(20, 10), Color::RED);
     assert_eq!(pixmap.pixel(10, 20), Color::RED);
 }
@@ -185,8 +183,7 @@ fn test_rounded_border_ring() {
             .any(|item| matches!(item, DisplayItem::RoundedBorder { .. }))
     );
     let pixmap = rasterize_display_list(&list, 80, 60);
-    // Border box is (6,6,38,38): the corner is clipped by the radius, the middle
-    // of the top border is blue and the content area keeps the background color.
+
     assert_ne!(pixmap.pixel(6, 6), Color::BLUE);
     assert_eq!(pixmap.pixel(25, 8), Color::BLUE);
     assert_eq!(
@@ -220,7 +217,7 @@ fn test_outer_box_shadow_offset_and_color() {
             .iter()
             .any(|item| matches!(item, DisplayItem::BoxShadow { .. }))
     );
-    // Shadow extends to the right of the red box (offset 6) and not to the left.
+
     assert_eq!(pixmap.pixel(25, 15), Color::BLACK);
     assert_eq!(pixmap.pixel(5, 15), Color::WHITE);
     assert_eq!(
@@ -234,7 +231,7 @@ fn test_outer_box_shadow_offset_and_color() {
 fn test_box_shadow_blur_is_antialiased() {
     let style = shadow_box(0.0, 0.0, 6.0, 2.0, Color::new(0, 0, 0, 255));
     let (_, pixmap) = render(style, Rect::new(25.0, 20.0, 10.0, 10.0));
-    // Blurred shadow pixels outside the box are grey-ish and not fully opaque black.
+
     let sample = pixmap.pixel(20, 25);
     assert_ne!(sample, Color::WHITE, "blur reaches outside the box");
     assert_ne!(sample, Color::BLACK, "blur edge is partial coverage");
@@ -342,7 +339,6 @@ fn test_text_shadow_is_painted_under_the_glyphs() {
     assert!(red_pixels > 0, "text-shadow color visible");
     assert!(black_pixels > 0, "glyphs still painted above the shadow");
 
-    // Deterministic for a blurred shadow too.
     let blurred = DisplayList {
         items: vec![DisplayItem::TextShadow {
             text: "H".to_string(),

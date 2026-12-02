@@ -1,12 +1,5 @@
-//! Bookmark store: a tiny TSV file under the user's data directory.
-//!
-//! The shell keeps no database dependency, so the format is one entry per line,
-//! `url<TAB>title`, with tabs and newlines escaped. A malformed line is skipped
-//! instead of failing the whole load: losing one bookmark must not lose the list.
-
 use std::path::{Path, PathBuf};
 
-/// One saved page.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Bookmark {
     pub url: String,
@@ -14,14 +7,12 @@ pub struct Bookmark {
     pub folder: String,
 }
 
-/// The saved pages, newest first.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Bookmarks {
     entries: Vec<Bookmark>,
 }
 
 impl Bookmarks {
-    /// Reads the store, or an empty list when the file is absent.
     #[must_use]
     pub fn load(path: &Path) -> Self {
         let Ok(text) = std::fs::read_to_string(path) else {
@@ -46,7 +37,6 @@ impl Bookmarks {
         Self { entries }
     }
 
-    /// Writes the store, creating the parent directory when needed.
     pub fn save(&self, path: &Path) -> std::io::Result<()> {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)?;
@@ -65,21 +55,16 @@ impl Bookmarks {
         std::fs::write(path, text)
     }
 
-    /// Every saved page, newest first.
     #[must_use]
     pub fn entries(&self) -> &[Bookmark] {
         &self.entries
     }
 
-    /// True when `url` is saved.
     #[must_use]
     pub fn contains(&self, url: &str) -> bool {
         self.entries.iter().any(|entry| entry.url == url)
     }
 
-    /// Adds `url` at the front, or removes it when already saved.
-    ///
-    /// Returns `true` when the page ends up saved.
     pub fn toggle(&mut self, url: &str, title: &str) -> bool {
         if let Some(index) = self.entries.iter().position(|entry| entry.url == url) {
             self.entries.remove(index);
@@ -100,7 +85,6 @@ impl Bookmarks {
         true
     }
 
-    /// Distinct non-empty folder names in order of first appearance.
     #[must_use]
     pub fn folders(&self) -> Vec<String> {
         let mut out = Vec::new();
@@ -112,13 +96,11 @@ impl Bookmarks {
         out
     }
 
-    /// Bookmarks belonging to `folder` (`""` for unfiled root entries).
     #[must_use]
     pub fn entries_in_folder(&self, folder: &str) -> Vec<&Bookmark> {
         self.entries.iter().filter(|e| e.folder == folder).collect()
     }
 
-    /// Assigns `folder` to the bookmark matching `url`.
     pub fn set_folder(&mut self, url: &str, folder: &str) -> bool {
         let Some(entry) = self.entries.iter_mut().find(|e| e.url == url) else {
             return false;
@@ -127,7 +109,6 @@ impl Bookmarks {
         true
     }
 
-    /// Reorders entry from `from` to `to`, keeping other order intact.
     pub fn move_entry(&mut self, from: usize, to: usize) -> bool {
         if from >= self.entries.len() || to >= self.entries.len() || from == to {
             return false;
@@ -206,7 +187,6 @@ impl Bookmarks {
         out
     }
 
-    /// Merges `imported` bookmarks without duplicating existing URLs, returning added count.
     pub fn merge_imported(&mut self, imported: Vec<Bookmark>) -> usize {
         let mut added = 0;
         for entry in imported {
@@ -218,7 +198,6 @@ impl Bookmarks {
         added
     }
 
-    /// Removes the entry at `index`.
     pub fn remove(&mut self, index: usize) {
         if index < self.entries.len() {
             self.entries.remove(index);
@@ -226,7 +205,6 @@ impl Bookmarks {
     }
 }
 
-/// Default store location: `$XDG_DATA_HOME/megi/bookmarks.tsv`.
 #[must_use]
 pub fn default_path() -> PathBuf {
     let base = std::env::var_os("XDG_DATA_HOME")

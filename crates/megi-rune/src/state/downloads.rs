@@ -11,10 +11,8 @@
 
 use std::path::{Path, PathBuf};
 
-/// Newest entries kept on disk.
 pub const MAX_ENTRIES: usize = 50;
 
-/// Transfer lifecycle of one download row.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DownloadStatus {
     Downloading {
@@ -37,21 +35,19 @@ impl Default for DownloadStatus {
     }
 }
 
-/// One saved or active transfer.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DownloadEntry {
     pub id: u64,
-    /// File name on disk.
+
     pub name: String,
     /// Source URL.
     pub url: String,
-    /// Absolute path the bytes were written to.
+
     pub path: String,
     pub status: DownloadStatus,
 }
 
 impl DownloadEntry {
-    /// Builds a completed download entry.
     #[must_use]
     pub fn completed(
         id: u64,
@@ -69,7 +65,6 @@ impl DownloadEntry {
         }
     }
 
-    /// Fraction `0.0..=1.0` while downloading with known size, or `None`.
     #[must_use]
     pub fn progress_fraction(&self) -> Option<f32> {
         match self.status {
@@ -83,13 +78,11 @@ impl DownloadEntry {
         }
     }
 
-    /// `true` while bytes are actively arriving.
     #[must_use]
     pub const fn is_active(&self) -> bool {
         matches!(self.status, DownloadStatus::Downloading { .. })
     }
 
-    /// Concise status summary for the panel row.
     #[must_use]
     pub fn status_label(&self) -> String {
         match &self.status {
@@ -116,7 +109,6 @@ impl DownloadEntry {
     }
 }
 
-/// Persisted download history plus active in-memory transfers.
 #[derive(Debug)]
 pub struct Downloads {
     entries: Vec<DownloadEntry>,
@@ -143,7 +135,6 @@ fn format_bytes(bytes: u64) -> String {
 }
 
 impl Downloads {
-    /// Reads the list at `path`, ignoring missing files and malformed lines.
     #[must_use]
     pub fn load(path: &Path) -> Self {
         let Ok(text) = std::fs::read_to_string(path) else {
@@ -174,11 +165,6 @@ impl Downloads {
         Self { entries, next_id }
     }
 
-    /// Writes the list to `path`, creating the parent directory.
-    ///
-    /// # Errors
-    ///
-    /// Propagates filesystem errors.
     pub fn save(&self, path: &Path) -> std::io::Result<()> {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)?;
@@ -198,13 +184,11 @@ impl Downloads {
         std::fs::write(path, text)
     }
 
-    /// Formats a throughput rate as `B/s`, `KB/s`, or `MB/s`.
     #[must_use]
     pub fn format_speed(bytes_per_sec: u64) -> String {
         format!("{}/s", format_bytes(bytes_per_sec))
     }
 
-    /// Registers a new active download at the front and returns its identifier.
     pub fn start_download(&mut self, name: impl Into<String>, url: impl Into<String>) -> u64 {
         let id = self.next_id;
         self.next_id += 1;
@@ -222,7 +206,6 @@ impl Downloads {
         id
     }
 
-    /// Updates progress metrics on an active transfer.
     pub fn update_progress(
         &mut self,
         id: u64,
@@ -241,7 +224,6 @@ impl Downloads {
         }
     }
 
-    /// Marks transfer `id` as completed on disk.
     pub fn mark_completed(
         &mut self,
         id: u64,
@@ -256,7 +238,6 @@ impl Downloads {
         }
     }
 
-    /// Marks transfer `id` as failed with `reason`.
     pub fn mark_failed(&mut self, id: u64, reason: impl Into<String>) {
         if let Some(entry) = self.entries.iter_mut().find(|e| e.id == id) {
             entry.status = DownloadStatus::Failed {
@@ -265,7 +246,6 @@ impl Downloads {
         }
     }
 
-    /// Cancels an active download, returning `true` if its state changed.
     pub fn cancel(&mut self, id: u64) -> bool {
         if let Some(entry) = self.entries.iter_mut().find(|e| e.id == id)
             && entry.is_active()
@@ -276,30 +256,25 @@ impl Downloads {
         false
     }
 
-    /// Number of transfers currently in progress.
     #[must_use]
     pub fn active_count(&self) -> usize {
         self.entries.iter().filter(|e| e.is_active()).count()
     }
 
-    /// Records a finished download at the front, draining the oldest past the cap.
     pub fn push(&mut self, entry: DownloadEntry) {
         self.entries.insert(0, entry);
         self.entries.truncate(MAX_ENTRIES);
     }
 
-    /// Saved downloads, newest first.
     #[must_use]
     pub fn entries(&self) -> &[DownloadEntry] {
         &self.entries
     }
 
-    /// Forgets every entry (the files stay on disk).
     pub fn clear(&mut self) {
         self.entries.clear();
     }
 
-    /// Directory downloads go to.
     #[must_use]
     pub fn default_dir() -> PathBuf {
         if let Ok(dir) = std::env::var("XDG_DOWNLOAD_DIR")
@@ -315,7 +290,6 @@ impl Downloads {
         std::env::temp_dir()
     }
 
-    /// Default list location.
     #[must_use]
     pub fn default_path() -> PathBuf {
         if let Ok(data) = std::env::var("XDG_DATA_HOME")

@@ -1,5 +1,3 @@
-//! Application state: embedded Megi webview per tab, navigation, shortcuts, and hit-testing.
-
 mod bookmark_actions;
 mod bookmarks;
 mod devtools;
@@ -46,11 +44,10 @@ pub use tabs::{CONTEXT_MENU_H, CONTEXT_MENU_W, MAX_TABS, MENU_4_H, Tab};
 pub use urls::{UrlSecurity, resolve_href, url_security};
 pub use worker::{LinkRegion, NavSender, PAGE_H, PAGE_W};
 
-/// Whole UI state owned by `rune::run` and passed to `view`.
 pub struct State {
     pub tabs: Vec<Tab>,
     pub active_tab: usize,
-    /// Current tab-strip drag, if any.
+
     pub tab_drag: Option<TabDrag>,
     next_tab_id: u64,
     pub nav: NavSender,
@@ -58,8 +55,7 @@ pub struct State {
     pub viewport_w: f32,
     viewport_h: f32,
     pub page_rect: [f32; 4],
-    /// Last container rect the page was laid out in, kept so a zoom change can re-request
-    /// the viewport without waiting for another layout pass.
+
     page_container: [f32; 4],
     pub hover_link: bool,
     pub hover_cursor: CursorKind,
@@ -73,69 +69,66 @@ pub struct State {
     pub last_closed_url: Option<String>,
     pub last_copied_url: Option<String>,
     pub toast: Option<(String, f64)>,
-    /// What a screen reader should announce after a page commits: the title it just loaded.
-    ///
-    /// The toast is for actions the user took; this one is for the document under their hands,
-    /// which is the difference between "Marcador añadido" and "Página cargada: Rust".
+
     pub page_announcement: Option<(String, u64)>,
-    /// Key of the element holding focus, captured by tests through `Tx::focused`.
+
     #[cfg(test)]
     pub focus_probe: Option<String>,
-    /// Whether the address bar owns keyboard focus, so navigation results keep the draft.
+
     pub url_edit_focused: bool,
-    /// Whether the find-in-page bar is visible.
+
     pub find_bar_open: bool,
-    /// Current find-in-page query.
+
     pub find_query: String,
-    /// Editable find query field.
+
     pub find_edit: rune::TextEdit,
-    /// Saved pages.
+
     pub bookmarks: bookmarks::Bookmarks,
-    /// Visit log.
+
     pub history: history::History,
-    /// Where the visit log lives on disk.
+
     pub(crate) history_path: std::path::PathBuf,
-    /// Whether the history panel is open.
+
     pub history_open: bool,
-    /// Search field of the history panel.
+
     pub history_query: String,
-    /// Editable search field of the history panel.
+
     pub history_edit: rune::TextEdit,
-    /// Where the store lives on disk.
+
     pub(crate) bookmarks_path: std::path::PathBuf,
-    /// Whether the bookmarks panel is open.
+
     pub bookmarks_open: bool,
-    /// Saved downloads, newest first.
+
     pub downloads: Downloads,
     pub(crate) downloads_path: std::path::PathBuf,
-    /// Directory a download is written to.
+
     pub(crate) downloads_dir: std::path::PathBuf,
-    /// Whether the downloads panel is showing.
+
     pub downloads_open: bool,
-    /// Last failure, shown in the panel.
+
     pub downloads_error: Option<String>,
-    /// Persisted preferences.
+
     pub settings: Settings,
     pub(crate) settings_path: std::path::PathBuf,
-    /// Whether the settings panel is showing.
+
     pub settings_open: bool,
-    /// Whether the keyboard-shortcut reference is showing.
+
     pub help_open: bool,
-    /// Whether the shell hides toolbar and tab strip (`F11`).
+
     pub fullscreen: bool,
-    /// Observability of the last committed frame, for the devtools panel.
+
     pub devtools: Option<report::DevToolsReport>,
-    /// Whether the devtools panel is showing.
+
     pub devtools_open: bool,
-    /// Devtools tab currently selected.
+
     pub devtools_tab: DevToolsTab,
     /// Hits of the current query as `(x, y, width, height)` in CSS pixels.
     pub find_matches: Vec<[f32; 4]>,
-    /// Index of the hit the shell treats as current.
+
     pub find_active: usize,
-    /// Page zoom factor (1.0 = 100%).
+
     pub zoom: f32,
-    /// Spring every chrome transition animates with (`INSTANT` under reduced motion).
+
     pub motion: rune::Spring,
 }
 
@@ -215,24 +208,23 @@ impl Default for State {
 }
 
 impl State {
-    /// The tab the user is looking at.
     pub fn tab(&self) -> &Tab {
         self.tab_at(self.active_tab).expect("the active tab exists")
     }
-    /// The tab the user is looking at, for editing.
+
     pub fn tab_mut(&mut self) -> &mut Tab {
         let i = self.active_tab;
         &mut self.tabs[i]
     }
-    /// How many tabs are open.
+
     pub fn tab_count(&self) -> usize {
         self.tabs.len()
     }
-    /// The tab at `index` in strip order, if a tab is still there.
+
     pub fn tab_at(&self, index: usize) -> Option<&Tab> {
         self.tabs.get(index)
     }
-    /// Walks the tab strip in strip order, flagging the active tab.
+
     pub fn tab_strip(&self) -> impl Iterator<Item = (bool, &Tab)> {
         let active = self.active_tab;
         self.tabs
@@ -243,7 +235,7 @@ impl State {
     pub fn can_add_tab(&self) -> bool {
         self.tab_count() < MAX_TABS
     }
-    /// Toggles fullscreen mode (`F11`), hiding chrome bars.
+
     pub fn toggle_fullscreen(&mut self) {
         self.fullscreen = !self.fullscreen;
         let msg = if self.fullscreen {
@@ -253,7 +245,7 @@ impl State {
         };
         self.show_toast(msg, 0.0, 2.0);
     }
-    /// Whether the chrome is currently hidden in fullscreen mode.
+
     #[must_use]
     pub const fn is_fullscreen(&self) -> bool {
         self.fullscreen
@@ -335,13 +327,11 @@ impl State {
         self.find_active = 0;
     }
 
-    /// True while the shell still owes the worker a viewport update.
     #[cfg(test)]
     pub fn viewport_request_pending(&self) -> bool {
         self.desired_viewport.is_some()
     }
 
-    /// Records laid-out page box and tracks target dimensions for debounced resize.
     pub fn on_page_layout(&mut self, rect: [f32; 4]) {
         self.page_rect = rect;
         if rect[2] < 160.0 || rect[3] < 120.0 {
@@ -372,7 +362,6 @@ impl State {
             return false;
         };
         if self.tab().loading || self.tab().web_input_focused {
-            // Re-rendering the page drops the caret and the draft typed into it.
             return false;
         }
         match self.pending_resize {
@@ -461,7 +450,6 @@ impl State {
         tab.nav_error = None;
     }
 
-    /// Synchronously applies a navigation on the active tab for tests and snapshots.
     pub fn navigate_blocking(&mut self, url: &str) {
         let mut opts = WebViewOptions::new(PAGE_W, PAGE_H).expect("valid viewport dimensions");
         opts.full_page = true;
@@ -480,7 +468,6 @@ impl State {
     }
 }
 
-/// Rune `poll` callback: drains worker results, debounced resizes, and expires toasts.
 pub fn poll(s: &mut State, clock: f64, _tx: &mut Tx) -> bool {
     let mut changed = s.poll_navigation();
     changed |= s.sync_find_query();
@@ -490,7 +477,6 @@ pub fn poll(s: &mut State, clock: f64, _tx: &mut Tx) -> bool {
     changed
 }
 
-/// Seconds since the Unix epoch, for the visit log.
 fn unix_seconds() -> u64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)

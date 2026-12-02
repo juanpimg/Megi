@@ -112,7 +112,6 @@ fn register_standalone_target(object: &JsObject, context: &mut Context) -> JsRes
     Ok(())
 }
 
-/// Reads `newTarget.prototype`, falling back to the named interface's prototype.
 pub(crate) fn new_target_prototype(
     new_target: &JsValue,
     interface: &str,

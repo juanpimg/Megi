@@ -19,13 +19,12 @@ pub(crate) fn decode_keyframe(payload: &[u8], limits: &PngLimits) -> Result<Rgba
             context: "VP8 first partition",
         })?;
     let mut bd = BoolDecoder::new(first);
-    // Colour space and clamping bits are irrelevant for RGB output.
+
     let _ = bd.read_bool(0x80);
     let _ = bd.read_bool(0x80);
     let segment = parse_segment(&mut bd);
     let filter = parse_filter(&mut bd);
-    // Token partition count and the 3-byte partition sizes follow the first
-    // partition in the byte stream; the first-partition decoder continues after.
+
     let partition_bits = bd.read_literal(2) as usize;
     let num_partitions = 1usize << partition_bits;
     let sizes_start = first_end;
@@ -60,7 +59,7 @@ pub(crate) fn decode_keyframe(payload: &[u8], limits: &PngLimits) -> Result<Rgba
             context: "VP8 token partitions",
         });
     }
-    // Quantizers and entropy probability updates are in the first partition.
+
     let quant = parse_quant(&mut bd);
     let _refresh_entropy = bd.read_bool(0x80);
     let mut coeff_probs = tables::DEFAULT_COEF_PROBS;

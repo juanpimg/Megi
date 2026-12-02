@@ -1,9 +1,5 @@
 use super::*;
 
-/// Assigns a stable `data-megi-form-id` to every form control in document order.
-///
-/// Controls that already carry an id keep it (so ids survive the serialize → parse cycle);
-/// returns the next free id.
 pub fn assign_form_ids(document: &mut Document) -> u32 {
     let ids = element_ids(document);
     let mut used: std::collections::HashSet<u32> = std::collections::HashSet::new();
@@ -17,9 +13,7 @@ pub fn assign_form_ids(document: &mut Document) -> u32 {
         if FormControlKind::from_element(&tag, type_attr.as_deref()).is_none() {
             continue;
         }
-        // Page content controls these attributes: an id of `u32::MAX` used to overflow
-        // `id + 1`, and duplicate ids made controls ambiguous. Keep a usable existing id
-        // (unique so far) and renumber the rest from a counter that skips used ids.
+
         let existing = element
             .get_attribute(FORM_ID_ATTR)
             .and_then(|value| value.parse::<u32>().ok())
@@ -47,15 +41,13 @@ pub fn assign_form_ids(document: &mut Document) -> u32 {
             }
         };
     }
-    // The counter may still sit on a used id (existing ids advance it, and it wraps at
-    // `u32::MAX`); return a genuinely free one.
+
     while used.contains(&next) {
         next = next.checked_add(1).unwrap_or(0);
     }
     next
 }
 
-/// Returns the ids of every element node in document order (iterative traversal).
 pub(crate) fn element_ids(document: &Document) -> Vec<NodeId> {
     let mut out = Vec::new();
     let mut stack = vec![document.root()];
@@ -95,7 +87,6 @@ pub(crate) fn text_content(document: &Document, node_id: NodeId) -> String {
     out.trim().to_owned()
 }
 
-/// Extracts the rendered form controls from `layout` + `document` (painting order).
 pub fn collect_controls(document: &Document, layout: &LayoutBox) -> Vec<FormControl> {
     let mut controls = Vec::new();
     let mut stack: Vec<&LayoutBox> = vec![layout];
@@ -149,14 +140,12 @@ pub fn collect_controls(document: &Document, layout: &LayoutBox) -> Vec<FormCont
     controls
 }
 
-/// Returns the topmost control containing page point `(x, y)`.
 pub fn control_at(controls: &[FormControl], x: f32, y: f32) -> Option<usize> {
     controls
         .iter()
         .rposition(|control| control.rect.contains(x, y))
 }
 
-/// Returns the enclosing `<optgroup label>` of an `<option>` (group header label).
 pub(crate) fn option_group_label(document: &Document, option_id: NodeId) -> Option<String> {
     let mut parent = document.node(option_id).parent;
     while let Some(node_id) = parent {
@@ -177,7 +166,6 @@ pub(crate) fn option_group_label(document: &Document, option_id: NodeId) -> Opti
     None
 }
 
-/// Collects the `<option>` descendants of a `<select>` in document order.
 pub(crate) fn select_options(document: &Document, select_id: NodeId) -> Vec<SelectOption> {
     let mut options = Vec::new();
     let mut stack: Vec<NodeId> = Vec::new();
@@ -205,7 +193,7 @@ pub(crate) fn select_options(document: &Document, select_id: NodeId) -> Vec<Sele
             child = document.node(id).prev_sibling;
         }
     }
-    // A `<select>` with no explicit selected option displays (and selects) the first one.
+
     let any_selected = options.iter().any(|option| option.selected);
     if !any_selected && let Some(first) = options.first_mut() {
         first.selected = true;
@@ -213,7 +201,6 @@ pub(crate) fn select_options(document: &Document, select_id: NodeId) -> Vec<Sele
     options
 }
 
-/// Selected option indices of a multi-select control.
 pub fn selected_indices(control: &FormControl) -> Vec<usize> {
     control
         .options
@@ -223,8 +210,6 @@ pub fn selected_indices(control: &FormControl) -> Vec<usize> {
         .collect()
 }
 
-/// Applies a plain/Ctrl/Shift click to a multi-select list, returning the new selected
-/// indices (Ctrl toggles, Shift extends from `anchor`, plain replaces the selection).
 pub fn multi_click(
     options: &[SelectOption],
     current: &[usize],
@@ -298,7 +283,6 @@ pub fn patch_multi_select(document: &mut Document, form_id: u32, selected: &[usi
     changed
 }
 
-/// Row index of a multi-select list at control-relative `y` (rows divide the box evenly).
 pub fn multi_option_at(control: &FormControl, y_relative: f32) -> Option<usize> {
     if !control.multiple || control.options.is_empty() {
         return None;
@@ -312,11 +296,6 @@ pub fn multi_option_at(control: &FormControl, y_relative: f32) -> Option<usize> 
     }
 }
 
-/// Marks option `option_index` as selected inside the `<select>` with `form_id`.
-///
-/// Clears every previous `selected` attribute on its options and sets it on the chosen one
-/// (the renderer re-lays out the snapshot and the dropdown reads the new state). Returns
-/// whether the document changed.
 pub fn patch_select(document: &mut Document, form_id: u32, option_index: usize) -> bool {
     let ids = element_ids(document);
     let target = ids.iter().copied().find(|node_id| {
@@ -362,7 +341,6 @@ pub fn patch_select(document: &mut Document, form_id: u32, option_index: usize) 
     changed
 }
 
-/// `<option>` element ids under `select_id`, in document order.
 pub(crate) fn option_nodes(document: &Document, select_id: NodeId) -> Vec<NodeId> {
     let mut out = Vec::new();
     let mut stack: Vec<NodeId> = Vec::new();

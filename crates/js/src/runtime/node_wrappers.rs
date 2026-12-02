@@ -1,15 +1,9 @@
 use super::*;
 
-// ---------------------------------------------------------------------------
-// Node wrappers
-// ---------------------------------------------------------------------------
-
-/// Creates the JS wrapper for a side-table node handle (shared with events/utilities).
 pub(crate) fn wrap_handle_public(context: &mut Context, handle: u32) -> JsResult<JsValue> {
     node_wrapper(context, handle)
 }
 
-/// Creates a JS wrapper for `node_id`, reusing the realm's cached object (identity).
 pub(crate) fn node_wrapper(context: &mut Context, handle: u32) -> JsResult<JsValue> {
     let cache = context
         .global_object()
@@ -45,8 +39,7 @@ pub(crate) fn node_wrapper(context: &mut Context, handle: u32) -> JsResult<JsVal
         .map(|(name, get, set)| (name, accessor_fn(context, get), accessor_fn(context, set)))
         .collect();
     let mut init = ObjectInitializer::new(context);
-    // `__megi_node` is the Rust side-table handle; it must never be writable, enumerable or
-    // configurable from script, otherwise a forged value repoints the wrapper (#644).
+
     init.property(
         js_string!("__megi_node"),
         f64::from(handle),
@@ -58,7 +51,7 @@ pub(crate) fn node_wrapper(context: &mut Context, handle: u32) -> JsResult<JsVal
     for (name, get, set) in inline_accessors {
         init.accessor(js_string!(name), Some(get), Some(set), Attribute::all());
     }
-    // Methods.
+
     for (name, length, function) in [
         (
             "setAttribute",
@@ -147,8 +140,7 @@ pub(crate) fn node_wrapper(context: &mut Context, handle: u32) -> JsResult<JsVal
     let is_shadow_root = node_id
         .and_then(|id| with_context_host(context, |host| host.shadow_hosts.contains_key(&id)))
         .unwrap_or(false);
-    // `Element.prototype.attachShadow` is the validating JS wrapper installed by the
-    // prelude, so the native method must not shadow it as an own property.
+
     let _ = wrapper.delete_property_or_throw(js_string!("attachShadow"), context);
     if !is_element {
         let _ = wrapper.delete_property_or_throw(js_string!("shadowRoot"), context);
@@ -173,13 +165,10 @@ pub(crate) fn node_wrapper(context: &mut Context, handle: u32) -> JsResult<JsVal
         .and_then(|id| {
             with_context_host(context, |host| {
                 host.document.try_node(id).map(|node| match node.kind {
-                    // A shadow root is a `DocumentFragment` in this engine, and it does
-                    // implement `ParentNode`.
                     megi_core::NodeKind::Element(_) | megi_core::NodeKind::DocumentFragment => {
                         (true, true)
                     }
-                    // `CharacterData` (Text, Comment, ProcessingInstruction) implements
-                    // `NonDocumentTypeChildNode` only.
+
                     megi_core::NodeKind::Text(_)
                     | megi_core::NodeKind::Comment(_)
                     | megi_core::NodeKind::ProcessingInstruction { .. } => (false, true),
@@ -286,7 +275,6 @@ pub(crate) fn node_wrapper(context: &mut Context, handle: u32) -> JsResult<JsVal
     Ok(JsValue::from(wrapper))
 }
 
-/// Wraps a node id from the current host, if it still resolves.
 pub(crate) fn wrap_node(context: &mut Context, node_id: NodeId) -> JsResult<JsValue> {
     let handle = with_context_host(context, |host| host.handle_for(node_id))
         .ok_or_else(|| js_error("no active JavaScript host"))?
@@ -294,7 +282,6 @@ pub(crate) fn wrap_node(context: &mut Context, node_id: NodeId) -> JsResult<JsVa
     node_wrapper(context, handle)
 }
 
-/// Extracts the side-table handle stored on `this`.
 pub(crate) fn this_handle(this: &JsValue, context: &mut Context) -> JsResult<u32> {
     let object = this
         .as_object()
@@ -309,7 +296,6 @@ pub(crate) fn this_handle(this: &JsValue, context: &mut Context) -> JsResult<u32
         .ok_or_else(|| js_error("invalid DOM node handle"))
 }
 
-/// Resolves the receiver to a live node id (typed error on stale handles).
 pub(crate) fn this_node(this: &JsValue, context: &mut Context) -> JsResult<NodeId> {
     let handle = this_handle(this, context)?;
     with_context_host(context, |host| host.node_for_handle(handle))
@@ -326,7 +312,6 @@ pub(crate) fn syntax_error(message: impl Into<String>) -> BoaError {
     JsNativeError::syntax().with_message(message.into()).into()
 }
 
-/// `RangeError` for bounded host resource limits (such as `MAX_OBSERVERS`).
 pub(crate) fn range_error(message: impl Into<String>) -> BoaError {
     JsNativeError::range().with_message(message.into()).into()
 }

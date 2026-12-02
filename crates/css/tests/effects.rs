@@ -1,5 +1,3 @@
-//! `filter`, `mix-blend-mode` and `image-set()` parsing (R137).
-
 use megi_core::{Attribute, Document, Namespace};
 use megi_css::{FilterFunction, MAX_FILTER_FUNCTIONS, MixBlendMode, resolve_document_styles};
 
@@ -89,7 +87,7 @@ fn test_filter_drop_shadow() {
 fn test_webkit_filter_alias() {
     let style = computed_style("", "-webkit-filter: grayscale(100%);");
     assert_eq!(style.filter, vec![FilterFunction::Grayscale(1.0)]);
-    // The unprefixed property wins when both are authored.
+
     let both = computed_style("", "-webkit-filter: grayscale(1); filter: brightness(2);");
     assert_eq!(both.filter, vec![FilterFunction::Brightness(2.0)]);
 }
@@ -144,7 +142,7 @@ fn test_mix_blend_mode_values() {
         let style = computed_style("", &format!("mix-blend-mode: {value};"));
         assert_eq!(style.mix_blend_mode, expected, "{value}");
     }
-    // Unknown values fall back to normal; keywords are case-insensitive.
+
     assert_eq!(
         computed_style("", "mix-blend-mode: color-dodge;").mix_blend_mode,
         MixBlendMode::Normal
@@ -233,10 +231,9 @@ fn test_image_set_ties_keep_source_order() {
 
 #[test]
 fn test_backdrop_filter_is_ignored_and_filter_none_drops_cleanly() {
-    // `backdrop-filter` is not modelled (documented): it must not populate `filter`.
     let style = computed_style("", "backdrop-filter: blur(4px); filter: none;");
     assert!(style.filter.is_empty());
-    // A trailing comma/`none` combination is invalid and falls back to none.
+
     let invalid = computed_style("", "filter: grayscale(1),;");
     assert!(invalid.filter.is_empty());
 }

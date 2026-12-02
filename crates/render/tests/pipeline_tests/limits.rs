@@ -1,5 +1,3 @@
-//! Stylesheet caps and non-fatal warning behaviour.
-
 use super::common::*;
 
 #[test]

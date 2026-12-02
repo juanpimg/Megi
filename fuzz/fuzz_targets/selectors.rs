@@ -37,8 +37,7 @@ fuzz_target!(|data: &[u8]| {
         "select", "option", "h1", "em", "strong",
     ];
     let mut nodes = vec![root, html, head, body];
-    // `parents[i]` is the parent used for element `i`; it grows slowly so the tree gets
-    // siblings *and* some nesting (combinator coverage without deep recursion).
+    
     let mut parents = vec![body];
     for (index, chunk) in data.chunks(4).take(64).enumerate() {
         let first = chunk[0] as usize;
@@ -74,7 +73,7 @@ fuzz_target!(|data: &[u8]| {
         let _ = selectors.matching_specificity(&doc, node);
     }
 
-    // Document-order querying: `document.querySelector(All)` and its fallible twins.
+    
     let _ = megi_css::query_selector(&doc, &text);
     let found = megi_css::query_selector_all(&doc, &text);
     let _ = found.len();
@@ -85,8 +84,7 @@ fuzz_target!(|data: &[u8]| {
         let _ = megi_css::try_matches(&doc, node, &text);
     }
 
-    // Interaction state: `:hover`/`:focus`/`:focus-visible`/`:active` go through
-    // `StateContext`; pick up to three distinct nodes from the input bits.
+    
     let pick =
         |index: usize| nodes[(usize::from(data.get(index).copied().unwrap_or(0))) % nodes.len()];
     let state = megi_css::StateContext {
@@ -99,13 +97,12 @@ fuzz_target!(|data: &[u8]| {
         let _ = megi_css::matches_with_state(&doc, node, &text, &state);
         let _ = megi_css::try_matches_with_state(&doc, node, &text, &state);
     }
-    // Empty state too: `:hover`-style selectors must not match anything there.
+    
     let empty = megi_css::StateContext::new();
     for &node in nodes.iter().take(4) {
         let _ = megi_css::matches_with_state(&doc, node, &text, &empty);
     }
 
-    // Full cascade: parse the bytes as an author stylesheet and resolve computed styles for
-    // every node (selector matching + specificity + origin ordering + shorthand expansion).
+    
     let _ = megi_css::resolve_document_styles(&doc, Some(&text));
 });

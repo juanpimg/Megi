@@ -21,7 +21,6 @@ use box_for_node::build_box_for_node;
 use cache::{CounterScope, StyleCache};
 pub(crate) use parallel::build_layout_tree_internal_parallel;
 
-/// Builds the layout box tree for the document root element.
 pub fn build_layout_tree(
     doc: &Document,
     styles: &HashMap<NodeId, ComputedStyle>,
@@ -42,8 +41,6 @@ pub fn build_layout_tree_with_replaced_sizes(
     build_layout_tree_internal(doc, styles, None, replaced_sizes).map(|(root, _)| root)
 }
 
-/// Builds the layout box tree with pseudo-element (`::before` / `::after`) styles and
-/// explicit intrinsic sizes for replaced elements.
 pub fn build_layout_tree_with_pseudos(
     doc: &Document,
     styles: &HashMap<NodeId, ComputedStyle>,
@@ -60,7 +57,6 @@ pub(crate) fn build_layout_tree_internal(
     pseudo_styles: Option<&PseudoStyles>,
     replaced_sizes: Option<&HashMap<NodeId, (f32, f32)>>,
 ) -> Option<(LayoutBox, bool)> {
-    // Find the <html> element under the document root
     let mut root_el_id = None;
     let mut curr = doc.node(doc.root()).first_child;
     while let Some(child_id) = curr {

@@ -21,7 +21,6 @@ const LACING_XIPH: u8 = 0x01;
 const LACING_FIXED: u8 = 0x02;
 const LACING_EBML: u8 = 0x03;
 
-/// One parsed block: its track, relative timestamp, flags and the byte ranges of its frames.
 pub(super) struct BlockHeader {
     pub(super) track: u64,
     pub(super) rel_ts: i16,
@@ -35,7 +34,6 @@ impl BlockHeader {
     }
 }
 
-/// Parses a block payload; frame ranges index into the same slice.
 pub(super) fn parse_block(block: &[u8]) -> Result<BlockHeader, MediaError> {
     let (track, track_len) = read_vint(block, "WebM Block track")?;
     let rest = block

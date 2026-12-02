@@ -38,7 +38,6 @@ fn test_text_cache_shapes_and_rasterizes_each_glyph_once() {
     );
     assert_eq!(stats.glyphs_drawn, 18);
 
-    // Telemetry is side-effect free: the pixels match a plain render.
     let plain = rasterize_display_list_with_font_database(
         &display_list,
         80,
@@ -76,10 +75,6 @@ fn test_offscreen_text_is_culled() {
     assert!(pixmap.pixels.iter().all(|pixel| *pixel == Color::WHITE));
 }
 
-/// Regression test (round 3): glyph masks must be placed with the
-/// `megi_fonts::GlyphMask` placement offsets (`left`/`top`). Dropping them top-aligns
-/// every glyph's ink box, which lifts periods and dots to cap height and
-/// shifts text horizontally.
 #[test]
 fn test_glyph_masks_are_placed_on_the_baseline_not_top_aligned() {
     let baseline = 60.0f32;
@@ -106,7 +101,6 @@ fn test_glyph_masks_are_placed_on_the_baseline_not_top_aligned() {
         database(),
     );
 
-    // Group ink columns into glyph runs (A, then the period).
     let ink = |x: u32, y: u32| pixmap.pixel(x, y).r < 128;
     let mut runs: Vec<(u32, u32)> = Vec::new();
     for x in 0..120u32 {
@@ -130,12 +124,11 @@ fn test_glyph_masks_are_placed_on_the_baseline_not_top_aligned() {
     let (_, a_bottom) = row_span(runs[0]);
     let (period_top, period_bottom) = row_span(runs[1]);
 
-    // 'A' is a capital letter: it ends on the baseline.
     assert!(
         (a_bottom as f32 - baseline).abs() <= 2.0,
         "'A' should sit on the baseline {baseline}, ink ends at {a_bottom}"
     );
-    // A period is a small dot near the baseline, not a raised dot at cap height.
+
     assert!(
         period_bottom as f32 >= baseline - 8.0,
         "period ink should reach the baseline (bottom={period_bottom}, baseline={baseline})"

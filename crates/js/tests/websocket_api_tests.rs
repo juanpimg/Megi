@@ -1,5 +1,3 @@
-//! #1534: JS WebSocket class over a host-injected transport.
-
 #![cfg(feature = "js")]
 
 use std::collections::VecDeque;
@@ -102,7 +100,7 @@ fn websocket_send_and_constants() {
         )
         .expect("constants");
     assert_eq!(out, "0,1,2,3");
-    runtime.poll_websockets(); // => OPEN
+    runtime.poll_websockets();
     runtime.eval("ws.send('ping')", "t").expect("send");
     runtime.eval("ws.close()", "t").expect("close");
     assert_eq!(
@@ -145,11 +143,8 @@ fn websocket_binary_message_is_delivered_as_arraybuffer() {
     );
 }
 
-/// #1847: close() must keep the transport alive until poll() delivers the Close
-/// event, so `onclose` fires and readyState reaches CLOSED (3).
 #[test]
 fn websocket_close_fires_onclose_and_reaches_closed_state() {
-    // A transport whose Close event only becomes available on the poll AFTER close().
     use std::sync::atomic::{AtomicBool, Ordering};
 
     struct DeferredCloseTransport {
@@ -196,9 +191,6 @@ fn websocket_close_fires_onclose_and_reaches_closed_state() {
         )
         .expect("construct");
 
-    // First poll delivers the synthetic Open so the socket is usable, then close().
-    // (Our transport emits no Open, so emulate readiness by forcing state via the
-    // native path is unnecessary: close() works from CONNECTING too per the prelude.)
     runtime.poll_websockets();
     runtime.eval("ws.close()", "t").expect("close");
     assert!(
@@ -206,8 +198,6 @@ fn websocket_close_fires_onclose_and_reaches_closed_state() {
         "transport.close() must be called"
     );
 
-    // The Close event arrives on the NEXT poll. With the bug, the transport entry was
-    // removed at close() time, so this poll delivers nothing and onclose never fires.
     let delivered = runtime.poll_websockets();
     assert_eq!(delivered, 1, "close event must be delivered after close()");
     let log = runtime.eval("__log.join('|')", "t").expect("log");
@@ -221,7 +211,6 @@ fn websocket_close_fires_onclose_and_reaches_closed_state() {
 
 #[test]
 fn close_event_code_is_number() {
-    // #2152: CloseEvent.code must be a JS number, not a string.
     let mut runtime = JsRuntime::new().expect("runtime");
     let sent = Arc::new(Mutex::new(Vec::new()));
     let provider: WebSocketProvider = Arc::new(move |_url| {
@@ -318,9 +307,6 @@ fn websocket_send_preserves_binary_arraybuffer_and_typed_array_bytes() {
     );
 }
 
-/// #2311: every `new WebSocket()` used to reach the provider and start a pump
-/// thread/FD. Opening more than the per-document cap must fail before the
-/// provider is called, and JS must see a typed `QuotaExceededError`.
 #[test]
 fn websocket_connection_cap_rejects_before_calling_provider() {
     const CAP: usize = 16;

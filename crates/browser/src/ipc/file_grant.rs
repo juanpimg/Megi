@@ -9,32 +9,27 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-/// Largest file a renderer may resolve through a grant (64 MiB).
 pub const MAX_GRANTED_FILE_BYTES: u64 = 64 * 1024 * 1024;
 
-/// A canonicalized directory root handed to one renderer.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FileGrant {
     root: PathBuf,
 }
 
 impl FileGrant {
-    /// Canonical root that every resolved path must stay under.
     pub fn root(&self) -> &Path {
         &self.root
     }
 }
 
-/// Failures while granting or resolving a renderer-supplied path.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum GrantError {
-    /// Path was absolute or otherwise not a relative path inside the grant.
     InvalidPath,
-    /// Real path escaped the canonical grant root (including via a symlink).
+
     OutsideGrant,
-    /// Resolved file exceeds [`MAX_GRANTED_FILE_BYTES`].
+
     TooLarge(u64),
-    /// Grant was issued by a different table, or an I/O operation failed.
+
     Io(String),
 }
 
@@ -49,21 +44,16 @@ impl std::fmt::Display for GrantError {
     }
 }
 
-/// Table of directories granted to renderer processes.
-///
-/// A `Mutex` keeps the table usable from the IPC reader threads without `Rc`/`Weak`.
 #[derive(Debug, Default)]
 pub struct FileGrantTable {
     grants: Mutex<Vec<FileGrant>>,
 }
 
 impl FileGrantTable {
-    /// Creates an empty table.
     pub fn new() -> Self {
         Self::default()
     }
 
-    /// Canonicalizes `directory` and records it as a grant root.
     pub fn grant_for(&self, directory: &Path) -> Result<FileGrant, GrantError> {
         let root =
             fs::canonicalize(directory).map_err(|error| GrantError::Io(error.to_string()))?;
@@ -81,7 +71,6 @@ impl FileGrantTable {
         Ok(grant)
     }
 
-    /// Resolves a relative path through symlinks and rejects escapes / oversized files.
     pub fn resolve_within(&self, grant: &FileGrant, path: &Path) -> Result<PathBuf, GrantError> {
         let grants = self
             .grants
@@ -99,7 +88,7 @@ impl FileGrantTable {
         }
         let resolved = fs::canonicalize(grant.root.join(path))
             .map_err(|error| GrantError::Io(error.to_string()))?;
-        // realpath(3): compare the *resolved* path, never the textual one.
+
         if !resolved.starts_with(&grant.root) {
             return Err(GrantError::OutsideGrant);
         }

@@ -1,22 +1,16 @@
-//! Typed error surface of the `image` crate.
-
 use std::fmt;
 
 use crate::ImageFormat;
 use crate::inflate::InflateError;
 
-/// Errors returned by [`crate::decode`] and [`crate::decode_with_limits`].
-///
-/// Every failure mode is a value: the decoder never panics, aborts, or
-/// allocates unbounded memory on malformed input.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ImageError {
-    /// The byte stream does not start with a recognised image signature.
     InvalidSignature,
-    /// The stream ends before a required structure was complete.
-    Truncated { context: &'static str },
-    /// A chunk/segment is structurally invalid (bad length, unknown critical
-    /// chunk, invalid IHDR field, bad PLTE/tRNS, ...).
+
+    Truncated {
+        context: &'static str,
+    },
+
     InvalidChunk {
         chunk: [u8; 4],
         reason: &'static str,
@@ -27,22 +21,31 @@ pub enum ImageError {
         expected: u32,
         actual: u32,
     },
-    /// The format was detected but this crate does not decode it yet.
-    UnsupportedFormat { format: ImageFormat },
+
+    UnsupportedFormat {
+        format: ImageFormat,
+    },
     /// The file is valid for its format but uses a feature this decoder does
     /// not implement (e.g. an unknown critical PNG chunk).
-    UnsupportedFeature { feature: &'static str },
-    /// A defensive limit was exceeded (`what` names it).
+    UnsupportedFeature {
+        feature: &'static str,
+    },
+
     LimitExceeded {
         what: &'static str,
         limit: u64,
         actual: u64,
     },
     /// The PNG IHDR declares impossible or unsupported dimensions.
-    InvalidDimensions { width: u32, height: u32 },
+    InvalidDimensions {
+        width: u32,
+        height: u32,
+    },
     /// The image is structurally valid but its data is inconsistent (e.g. the
     /// zlib stream decompresses to a different size than the scanline layout).
-    InvalidData { reason: &'static str },
+    InvalidData {
+        reason: &'static str,
+    },
     /// A zlib/DEFLATE error while decompressing image data.
     Inflate(InflateError),
 }

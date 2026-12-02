@@ -1,8 +1,5 @@
 use super::*;
 
-/// Expands `auto-fill`/`auto-fit` repetitions for the available size and returns
-/// the index range of the repeated tracks (used to collapse empty `auto-fit`
-/// tracks after placement).
 pub(super) fn expand_template(
     template: &megi_css::GridTemplate,
     available: f32,
@@ -65,8 +62,6 @@ pub(super) fn visible_gap_pairs(collapsed: &[bool]) -> usize {
         .count()
 }
 
-/// Cumulative track offsets including the leading content-distribution offset and
-/// skipping gutters adjacent to collapsed (`auto-fit`) tracks.
 pub(super) fn track_offsets(sizes: &[f32], collapsed: &[bool], gap: f32, leading: f32) -> Vec<f32> {
     let mut offsets = Vec::with_capacity(sizes.len());
     let mut offset = leading;
@@ -80,8 +75,6 @@ pub(super) fn track_offsets(sizes: &[f32], collapsed: &[bool], gap: f32, leading
     offsets
 }
 
-/// Size of the cells from `start` to `start + span`, including inner gutters and
-/// excluding collapsed tracks.
 pub(super) fn span_size(
     sizes: &[f32],
     collapsed: &[bool],
@@ -100,10 +93,6 @@ pub(super) fn span_size(
     total
 }
 
-/// Distributes leftover space along one axis per `justify-content`/`align-content`.
-///
-/// Returns `(leading_offset, extra_gap)`; `stretch` grows the automatic tracks in
-/// place instead of adding offsets.
 pub(super) fn content_distribution(
     distribution: GridContentDistribution,
     sizes: &mut [f32],

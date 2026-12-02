@@ -1,11 +1,3 @@
-//! Painter robustness tests (WP-4.12 paint side, audit finding F6).
-//!
-//! The Phase 4 painter used native recursion for every layout-tree traversal; a
-//! hostile or generated document with tens of thousands of nested boxes could
-//! overflow the process stack. The painter is now iterative (explicit stacks)
-//! for all unbounded traversals, with documented caps for stacking-context and
-//! float nesting and a hard display-list item limit.
-
 use megi_core::{Document, Namespace};
 use megi_css::{Color, ComputedStyle, Display, Position};
 use megi_layout::{BoxType, LayoutBox, Rect};
@@ -42,7 +34,6 @@ fn block_style() -> ComputedStyle {
     style
 }
 
-/// Builds a `depth`-level chain of nested block boxes.
 fn deep_chain(ids: &[megi_core::NodeId], depth: usize) -> LayoutBox {
     let mut current = LayoutBox::new(BoxType::BlockNode(ids[depth - 1]), Some(block_style()));
     for index in (0..depth - 1).rev() {
@@ -53,7 +44,6 @@ fn deep_chain(ids: &[megi_core::NodeId], depth: usize) -> LayoutBox {
     current
 }
 
-/// Builds a `depth`-level chain of nested inline boxes around one text node.
 fn deep_inline_chain(ids: &[megi_core::NodeId], depth: usize) -> LayoutBox {
     let text = LayoutBox::new(BoxType::TextNode("deep".to_string()), Some(block_style()));
     let mut current = text;
@@ -92,11 +82,9 @@ fn test_deep_block_chain_does_not_overflow_the_stack() {
     root.dimensions.content = Rect::new(0.0, 0.0, 800.0, 600.0);
 
     let display_list: DisplayList = build_display_list(&root, VIEWPORT);
-    // `LayoutBox` owns its children in `Vec`s, so dropping the 20k-deep tree is
-    // a recursive deallocation owned by the layout crate (not by paint); leak it
-    // so this test pins the painter's stack usage, not the test harness's drop.
+
     std::mem::forget(root);
-    // No panic/abort and the painter still emits items for this finite chain.
+
     assert!(!display_list.is_empty(), "a finite chain must still paint");
 }
 
@@ -109,7 +97,7 @@ fn test_deep_inline_chain_does_not_overflow_the_stack() {
     root.children.push(root_inline);
 
     let display_list = build_display_list(&root, VIEWPORT);
-    // See `test_deep_block_chain_does_not_overflow_the_stack` for the leak.
+
     std::mem::forget(root);
     assert!(display_list.len() <= MAX_DISPLAY_LIST_ITEMS);
     assert!(!display_list.is_empty(), "text should still be painted");
@@ -117,8 +105,6 @@ fn test_deep_inline_chain_does_not_overflow_the_stack() {
 
 #[test]
 fn test_deep_stacking_context_chain_is_depth_capped() {
-    // Positioned boxes with an explicit z-index each establish a stacking
-    // context; the painter caps recursion and flattens beyond the cap.
     let depth = MAX_STACKING_CONTEXT_DEPTH * 2;
     let (_document, ids) = node_ids(depth);
     let mut root = LayoutBox::new(BoxType::BlockNode(ids[0]), Some(block_style()));
@@ -195,25 +181,24 @@ fn hostile_text_size_is_clamped_before_shaping() {
     }
 }
 
-/// Dirty-rect hints must never panic, whatever their geometry (#650).
 #[test]
 fn region_encoder_tolerates_rects_outside_the_pixmap() {
     let mut pixmap = Pixmap::new(8, 6);
     pixmap.fill_rect(Rect::new(0.0, 0.0, 8.0, 6.0), Color::WHITE);
     let mut encoder = PngRegionEncoder::new();
     let hints = [
-        Rect::new(0.0, 100.0, 10.0, 10.0), // entirely below the pixmap
-        Rect::new(-50.0, -50.0, 4.0, 4.0), // above/left
-        Rect::new(0.0, 5.5, 8.0, 0.5),     // straddles the last row
-        Rect::new(1000.0, 0.0, 5.0, 5.0),  // to the right
-        Rect::new(0.0, 0.0, 0.0, 0.0),     // empty
+        Rect::new(0.0, 100.0, 10.0, 10.0),
+        Rect::new(-50.0, -50.0, 4.0, 4.0),
+        Rect::new(0.0, 5.5, 8.0, 0.5),
+        Rect::new(1000.0, 0.0, 5.0, 5.0),
+        Rect::new(0.0, 0.0, 0.0, 0.0),
     ];
     let png = encoder.encode_regions(&pixmap, &hints);
     assert!(
         png.starts_with(b"\x89PNG\r\n\x1a\n"),
         "encoder must still emit a PNG"
     );
-    // A second call with a rect that starts exactly at the height must not panic either.
+
     let _ = encoder.encode_regions(&pixmap, &[Rect::new(0.0, 6.0, 8.0, 1.0)]);
 }
 

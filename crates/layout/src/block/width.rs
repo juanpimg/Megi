@@ -10,8 +10,6 @@ use megi_css::{BoxSizing, ComputedStyle, Length};
 /// Resolves the used widths of a block-level box per CSS 2.2 §10.3.3 / §10.4.
 pub(crate) fn calculate_block_width(layout_box: &mut LayoutBox, cb_width: f32) {
     let Some(style) = layout_box.style.as_ref() else {
-        // Formatting artifact (anonymous block without style): 100% of the containing
-        // block width with zero edges.
         layout_box.dimensions.content.width = cb_width;
         layout_box.dimensions.padding = EdgeSizes::ZERO;
         layout_box.dimensions.border = EdgeSizes::ZERO;
@@ -75,7 +73,6 @@ pub(crate) fn calculate_block_width(layout_box: &mut LayoutBox, cb_width: f32) {
         width
     };
 
-    // Tentative width from the `width` property, expressed in content-box coordinates.
     let specified_content_width = specified_width(style, cb_width).map(to_content);
 
     // First pass per §10.3.3, then min/max per §10.4, then a second pass with the clamped
@@ -175,7 +172,7 @@ pub(crate) fn resolve_min_max(
 ) -> Option<f32> {
     crate::calc::length_optional(length, calc, Some(cb_width))
 }
-/// Resolves the used `width` (including mixed `calc()`) against the containing block.
+
 #[inline]
 pub(crate) fn specified_width(style: &ComputedStyle, cb_width: f32) -> Option<f32> {
     if let Some(calc) = style.calc_lengths.width {
@@ -268,7 +265,7 @@ pub(crate) fn calculate_shrink_to_fit_width(
     layout_box.dimensions.margin.left = margin_left;
     layout_box.dimensions.margin.right = margin_right;
 }
-/// Computes the shrink-to-fit content width of a box against `available` space.
+
 pub(crate) fn shrink_to_fit_content_width(
     layout_box: &LayoutBox,
     available: f32,
@@ -294,8 +291,6 @@ pub(crate) fn shrink_to_fit_content_width(
         .max(0.0)
 }
 
-/// The horizontal margins, borders and paddings `intrinsic_content_widths` folds
-/// into a box's own contribution.
 fn own_horizontal_edges(layout_box: &LayoutBox, cb_width: f32) -> f32 {
     let Some(style) = layout_box.style.as_ref() else {
         return 0.0;
@@ -340,9 +335,9 @@ mod tests {
             solve_block_width(250.0, 0.0, Some(200.0), margins, Direction::Ltr);
         let (_, rtl_left, rtl_right) =
             solve_block_width(250.0, 0.0, Some(200.0), margins, Direction::Rtl);
-        // LTR: margin-left specified (50), margin-right solved to 0.
+
         assert_eq!((ltr_left, ltr_right), (50.0, 0.0));
-        // RTL: margin-right specified (50), margin-left solved to 0.
+
         assert_eq!((rtl_left, rtl_right), (0.0, 50.0));
     }
 }

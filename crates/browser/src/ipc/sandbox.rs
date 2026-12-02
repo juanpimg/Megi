@@ -1,8 +1,3 @@
-//! M3#4: worker-side sandbox setup and the enforce level reported to the parent.
-//!
-//! The parent only prepares the scratch cwd; the child decides its own mode, so no
-//! unsafe `pre_exec` hook is involved. In-memory stream tests never call this module.
-
 use super::IpcRenderRequest;
 use megi_sandbox::SandboxMode;
 use std::path::{Path, PathBuf};
@@ -10,8 +5,6 @@ use std::sync::OnceLock;
 
 static RENDERER_SANDBOX_MODE: OnceLock<SandboxMode> = OnceLock::new();
 
-/// Applies the policy to the calling process before it reads any IPC frame. The parent
-/// passes the exact document file as a read-only grant; no whole directory is widened.
 pub(super) fn enforce_worker_sandbox(scratch: &Path, allow_network: bool) {
     let reads: Vec<PathBuf> = std::env::var_os("MEGI_SANDBOX_READ_PATH")
         .map(PathBuf::from)
@@ -25,7 +18,6 @@ pub(super) fn enforce_worker_sandbox(scratch: &Path, allow_network: bool) {
     }
 }
 
-/// Level visible in `IpcRenderResponse`; `unsupported` when no worker was sandboxed.
 pub(super) fn reported_sandbox_mode() -> &'static str {
     RENDERER_SANDBOX_MODE
         .get()
@@ -33,9 +25,6 @@ pub(super) fn reported_sandbox_mode() -> &'static str {
         .unwrap_or("unsupported")
 }
 
-/// #2390: fail-closed network policy for the sandboxed renderer. Only the exact
-/// token `"1"` grants network rights; a missing launcher variable, `"0"` or any
-/// unrecognized value denies them (the Landlock ruleset handles the denial).
 pub(super) fn allow_network_from_env(value: Option<&str>) -> bool {
     match value {
         Some("1") => true,
@@ -55,9 +44,6 @@ pub fn request_sandbox_allows_network(request: &IpcRenderRequest) -> bool {
     url.starts_with("http://") || url.starts_with("https://")
 }
 
-/// Exact local document file the worker may read, when the request names one. Only an
-/// existing plain path qualifies: URLs and inline documents need no filesystem grant, and
-/// no enclosing directory is ever widened.
 pub fn request_sandbox_read_path(request: &IpcRenderRequest) -> Option<PathBuf> {
     let input = request.base_override.as_deref().unwrap_or(&request.input);
     let plain = match input.strip_prefix("file://") {
@@ -97,8 +83,6 @@ mod tests {
 
     #[test]
     fn network_policy_fails_closed_when_variable_is_missing_or_unrecognized() {
-        // #2390: a security boundary must deny by default. Only the explicit "1"
-        // token grants network; "false", empty and a missing launcher variable deny.
         assert!(allow_network_from_env(Some("1")));
         assert!(!allow_network_from_env(Some("0")));
         assert!(!allow_network_from_env(Some("false")));

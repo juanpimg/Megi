@@ -87,7 +87,7 @@ pub(crate) fn decode_webp_frames(
             frame_y,
             no_blend,
         );
-        // Bound total retained decoded memory, not just the frame count (#1150).
+
         check_animated_frame_budget(frames.len(), canvas_len)?;
         frames.push(crate::AnimatedFrame {
             image: RgbaImage::new(header.width, header.height, canvas.clone())?,
@@ -266,7 +266,7 @@ pub(crate) fn decode_vp8l_payload(
             reason: "VP8L decoded pixel count mismatch",
         });
     }
-    // Validate trailing bytes: only padding zeros allowed.
+
     let remaining_bits = reader.data.len() * 8 - reader.bit;
     for i in 0..remaining_bits {
         let byte = reader.data.get((reader.bit + i) / 8).copied().unwrap_or(0);

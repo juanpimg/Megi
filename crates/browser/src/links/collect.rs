@@ -1,11 +1,6 @@
 use super::*;
 use std::collections::HashSet;
 
-/// Hashable key for the exact `(node, rect)` identity used to dedup painted primitives.
-///
-/// `f32::to_bits` gives a total, `Hash`-able view of the rectangle. Zero is canonicalised so
-/// `-0.0` and `+0.0` compare equal, matching the `PartialEq` semantics the previous linear
-/// scan used. NaN rectangles cannot pass the positive-area gate in `collect_link_regions`.
 pub(crate) fn rect_key(rect: CssRect) -> [u32; 4] {
     let bits = |value: f32| if value == 0.0 { 0.0_f32 } else { value }.to_bits();
     [
@@ -18,8 +13,6 @@ pub(crate) fn rect_key(rect: CssRect) -> [u32; 4] {
 
 pub(crate) type RegionKey = (Option<megi_webview::core::NodeId>, [u32; 4]);
 
-/// Pushes `region` only when its exact `(node, rect)` pair has not been seen, preserving the
-/// first occurrence and therefore paint order. O(1) per call via `HashSet` (#1867).
 pub(crate) fn push_unique(
     regions: &mut Vec<LinkRegion>,
     seen: &mut HashSet<RegionKey>,
@@ -70,8 +63,7 @@ pub fn link_url_at(
     };
     let url = match resolve_href(base, &region.href) {
         Ok(url) => url,
-        // Browsers ignore click handlers for unparsable URLs (`javascript:` with bad syntax,
-        // malformed escapes, ...): the click is a documented no-op.
+
         Err(LinkError::Invalid(_)) => return Ok(None),
         Err(error) => return Err(error),
     };
@@ -114,12 +106,9 @@ pub fn collect_link_regions(output: &megi_webview::render::RenderOutput) -> Vec<
                 node: Some(link.node_id),
                 is_blocker: false,
             };
-            // Several painted primitives can cover the same anchor (e.g. a text run plus
-            // its underline); keep one region per exact (node, rect) pair (#1867).
+
             push_unique(&mut regions, &mut seen, region);
         } else if rect.width > 0.0 && rect.height > 0.0 {
-            // #1723: keep opaque non-link primitives so they block clicks on
-            // anchors painted underneath instead of being skipped entirely.
             let blocker = LinkRegion {
                 rect: CssRect::new(rect.x, rect.y, rect.width, rect.height),
                 href: String::new(),
@@ -130,8 +119,6 @@ pub fn collect_link_regions(output: &megi_webview::render::RenderOutput) -> Vec<
         }
     }
     if regions.is_empty() {
-        // No painted primitive resolved to an anchor: fall back to the layout tree rather
-        // than silently reporting an unclickable page.
         return collect_link_regions_from_layout(output);
     }
     regions

@@ -3,9 +3,6 @@ use megi_core::{Document, NodeId};
 
 #[test]
 fn serializer_skips_stale_template_contents_handle() {
-    // Removing a template's inert fragment frees its slot but leaves the stale id in
-    // ElementData::template_contents. Both serializers must skip it instead of panicking
-    // on doc.node() (#32).
     let mut doc = parse_document(
         "<html><body><template><p>inside</p></template></body></html>",
         false,

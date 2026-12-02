@@ -2,8 +2,6 @@ use super::support::*;
 
 #[test]
 fn test_real_font_glyphs_are_antialiased_and_baseline_aware() {
-    // 32px black text on white, no margins: 'H' cap-height ink must start well
-    // below the top of the text box (the old 8x8 stub started at row 0).
     let source = "<!doctype html><html><body style=\"margin:0;padding:0;color:#000;font-family:sans-serif;font-size:32px\"><p style=\"margin:0\">HH</p></body></html>";
     let (pixmap, display_list) = render(source, 240, 120);
 
@@ -17,7 +15,6 @@ fn test_real_font_glyphs_are_antialiased_and_baseline_aware() {
     })
     .expect("expected a Text display item for HH");
 
-    // Real metrics: ascent/size for DejaVu Sans is ~0.928em.
     assert!(
         baseline > 0.8 * 32.0,
         "baseline {baseline} must come from real ascent metrics"
@@ -54,9 +51,6 @@ fn test_real_font_glyphs_are_antialiased_and_baseline_aware() {
     );
 }
 
-/// An explicit but unavailable family (e.g. `Arial`) must paint with the real
-/// bundled face, not the historical 8x8 bitmap stub (uppercase-only, no digits).
-/// The rasterizer now appends the default generic to the family list (#1976).
 #[test]
 fn test_unknown_explicit_family_uses_real_glyphs() {
     let source = "<!doctype html><html><body style=\"margin:0;padding:0;color:#000;font-family:Arial;font-size:32px\"><p style=\"margin:0\">hello 123</p></body></html>";
@@ -114,7 +108,7 @@ fn test_text_baseline_is_propagated_per_line() {
             metrics.ascent
         );
     }
-    // Absolute baseline positions differ by one line height.
+
     let metrics_line = measurer.font_metrics("sans-serif", 16.0, None);
     let absolute: Vec<f32> = fragments.iter().map(|(_, b, y)| y + b).collect();
     assert!(
@@ -154,10 +148,6 @@ fn test_bold_text_uses_bold_face_and_has_baseline() {
     }
 }
 
-/// CJK glyphs selected via the system-font fallback must be resolvable by the
-/// rasterizer (#1977): the shaped run carries a FontRefInfo for e.g. Noto Sans
-/// CJK, but the bundled-only database could not rebuild that face and dropped
-/// every glyph, rendering the text blank.
 #[test]
 fn test_cjk_system_fallback_glyphs_are_painted() {
     let source = "<!doctype html><html><body style=\"margin:0;padding:0;color:#000;font-family:sans-serif;font-size:24px\"><p style=\"margin:0\">日 本 語</p></body></html>";
@@ -176,9 +166,6 @@ fn test_cjk_system_fallback_glyphs_are_painted() {
     );
 }
 
-/// A block inside an inline-block must honor its vertical margin. Wikipedia's
-/// `.central-textlogo-wrapper` (inline-block) contains `.central-textlogo`
-/// (`margin: 4rem auto`), and Megi was placing the logo at y=0 (#1884).
 #[test]
 fn test_block_margin_inside_inline_block_is_applied() {
     let source = "<!doctype html><html><body style=\"margin:0\">\
@@ -198,14 +185,13 @@ fn test_block_margin_inside_inline_block_is_applied() {
         "margin-top inside inline-block ignored: y={} (#1884)",
         rect.y
     );
-    // And it must actually paint there.
+
     let inked = (0..pixmap.height)
         .filter(|&y| pixmap.pixel(10, y) != Color::WHITE)
         .count();
     assert!(inked > 5, "block not painted at expected offset: {inked}");
 }
 
-/// Absolutely positioned <img> must paint its bitmap (#1884: Wikipedia's logo).
 #[test]
 fn test_absolutely_positioned_image_paints() {
     let source = "<!doctype html><html><body style=\"margin:0\">\
@@ -228,8 +214,6 @@ fn test_absolutely_positioned_image_paints() {
     );
 }
 
-/// A background image on an inline-block must paint (#1884: Wikipedia's
-/// `.central-textlogo__image` uses display:inline-block + a sprite background).
 #[test]
 fn test_inline_block_background_image_paints() {
     let source = "<!doctype html><html><body style=\"margin:0\">\
@@ -275,7 +259,6 @@ fn letter_spacing_extends_the_painted_glyph_run() {
         "4 characters x 16px spacing must widen the inked run: {plain} -> {spaced}"
     );
 
-    // `word-spacing` applies only to whitespace, once between the two words.
     let words = |spacing: u32| {
         format!(
             "<!doctype html><html><body style=\"margin:0;font-family:sans-serif;font-size:32px\">\

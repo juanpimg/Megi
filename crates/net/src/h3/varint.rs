@@ -6,7 +6,6 @@ use crate::error::FetchError;
 /// Maximum value representable in a 62-bit QUIC variable-length integer.
 pub const MAX_VARINT: u64 = (1u64 << 62) - 1;
 
-/// Encoded byte length of `value` (`1`, `2`, `4`, or `8`), or `None` if `> MAX_VARINT`.
 pub const fn varint_len(value: u64) -> Option<usize> {
     if value <= 63 {
         Some(1)

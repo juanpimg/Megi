@@ -72,7 +72,6 @@ fn run(
     request_many_owned(&mut stream, vec![request], &limits).expect("session")
 }
 
-/// Reads the request body until END_STREAM, acknowledging DATA with WINDOW_UPDATEs.
 fn collect_upload(stream: &mut TcpStream) -> (Vec<u8>, Vec<usize>, bool) {
     let mut received = Vec::new();
     let mut lengths = Vec::new();

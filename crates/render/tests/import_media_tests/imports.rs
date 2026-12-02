@@ -1,14 +1,7 @@
-//! `@import` cascade, media gating, cycle detection and depth limits.
-
 use super::common::*;
-
-// ---------------------------------------------------------------------------
-// @import
-// ---------------------------------------------------------------------------
 
 #[test]
 fn import_is_cascaded_before_the_importing_sheet_rules() {
-    // b.css is imported first (green p), then a.css's own rule (red p) wins by source order.
     let mut routes = HashMap::new();
     routes.insert(
         "/page.html".to_string(),
@@ -60,7 +53,7 @@ fn import_media_gate_avoids_the_fetch() {
         "/a.css".to_string(),
         RouteResponse::css("@import url(\"/b.css\") print;\nbody { background: rgb(0, 0, 255); }"),
     );
-    // No route for /b.css: the media gate must skip it before fetching.
+
     let server = TestServer::spawn(routes, 2);
     let output = render_url(&server.url("/page.html"), &options(200, 100)).expect("render");
     assert_eq!(output.stats.imports_loaded, 0);
@@ -110,7 +103,7 @@ fn import_depth_limit_skips_deeper_sheets() {
         "/b.css".to_string(),
         RouteResponse::css("@import url(\"/c.css\");\np { color: green; }"),
     );
-    // /c.css is never requested because of the depth limit.
+
     let server = TestServer::spawn(routes, 3);
     let mut options = options(200, 100);
     options.max_import_depth = 1;
@@ -142,8 +135,7 @@ fn total_css_budget_degrades_to_a_warning_on_imported_sheets() {
     let server = TestServer::spawn(routes, 3);
     let mut options = options(200, 100);
     options.max_total_css_bytes = 128;
-    // #654: exceeding the byte budget skips the offending sheet with a warning; the render
-    // still produces output.
+
     let output = render_url(&server.url("/page.html"), &options).expect("render must degrade");
     assert!(
         output

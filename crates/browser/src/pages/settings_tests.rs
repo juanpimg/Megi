@@ -47,7 +47,7 @@ fn settings_page_has_localized_headings_labels_and_clean_markup() {
     ] {
         let s = strings(locale);
         let html = settings_page_html_with_locale(locale);
-        // Same structural checks as the other generated-page markup tests.
+
         assert!(html.starts_with("<!DOCTYPE html>"), "{html}");
         assert!(html.contains(&format!("lang=\"{}\"", locale.html_lang())));
         assert!(html.contains("<meta charset=\"utf-8\">"));
@@ -55,7 +55,7 @@ fn settings_page_has_localized_headings_labels_and_clean_markup() {
         assert!(!html.contains("onerror="), "{html}");
         assert!(!html.contains("http://"), "{html}");
         assert!(!html.contains("https://"), "{html}");
-        // Section headings (h1 plus two labelled sections).
+
         assert!(html.contains(&format!("<h1>{}</h1>", s.settings)), "{html}");
         assert!(
             html.contains(&format!(
@@ -71,8 +71,7 @@ fn settings_page_has_localized_headings_labels_and_clean_markup() {
             )),
             "{html}"
         );
-        // Accessible toggles: native label/for pairing, an explicit a11y name and a
-        // data attribute that identifies the shell setting behind each control.
+
         for (id, key, label) in [
             ("setting-rail", "rail", s.settings_vertical_rail),
             ("setting-compact", "compact", s.settings_compact_mode),
@@ -94,12 +93,12 @@ fn settings_page_has_localized_headings_labels_and_clean_markup() {
             assert!(!tag.contains("disabled"), "toggles must be live: {tag}");
             assert!(!tag.contains(" checked"), "default state is all off: {tag}");
         }
-        // Honest status: the note now describes the live wiring.
+
         assert!(html.contains(s.settings_toggle_note), "{html}");
         assert!(html.contains(note_fragment), "{html}");
         assert!(!html.contains("not yet connected"), "{html}");
         assert!(!html.contains("aún no están conectados"), "{html}");
-        // Links back to the existing generated diagnostics pages.
+
         for href in [
             "about:megi",
             "about:config",
@@ -216,7 +215,7 @@ fn settings_toggle_by_form_id_changes_state_without_mutating_the_page() {
             reduced_motion: true,
         }
     );
-    // The pure wiring never edits the document; the shell re-renders it from state.
+
     assert_eq!(
         document.text_content(document.body().expect("body")),
         before

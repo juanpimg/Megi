@@ -88,7 +88,6 @@ fn disconnected_reader_notifies_every_in_flight_generation() {
 
 #[test]
 fn validation_failure_is_fatal_and_retires_the_slot() {
-    // #2308: a renderer that returns an unauthentic frame must not keep serving the site.
     let mut pool = ProcessRenderPool::new(2);
     let (tx, rx) = std::sync::mpsc::channel();
     pool.push_mock_slot_for_test(crate::site::site_key("https://forged.example/"), rx, true);
@@ -109,8 +108,6 @@ fn validation_failure_is_fatal_and_retires_the_slot() {
 
 #[test]
 fn slots_for_distinct_sites_get_distinct_tokens() {
-    // Deterministic derivation still separates sites; this is the tag authenticated by
-    // the reader thread on every response envelope (#2308).
     let mut pool = ProcessRenderPool::new(2);
     let (tx_a, rx_a) = std::sync::mpsc::channel();
     let (tx_b, rx_b) = std::sync::mpsc::channel();
@@ -124,7 +121,7 @@ fn slots_for_distinct_sites_get_distinct_tokens() {
         rx_b,
         true,
     );
-    // Channels stay alive for the duration of the assertions.
+
     let _ = (tx_a, tx_b);
     assert_ne!(pool.slots[0].site_token, pool.slots[1].site_token);
     assert_eq!(pool.slots[0].site_token.len(), 32);

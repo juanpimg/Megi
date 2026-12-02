@@ -81,10 +81,8 @@ use placement::place_items;
 use position::finish_grid_layout;
 use tracks::{content_distribution, expand_template, min_track_size, visible_gap_pairs};
 
-/// Maximum number of tracks after expanding `auto-fill`/`auto-fit`.
 const MAX_EXPANDED_TRACKS: usize = 1024;
 
-/// Explicit or automatic placement of one item.
 #[derive(Clone, Copy, Debug, Default)]
 struct Placement {
     row: usize,
@@ -93,7 +91,6 @@ struct Placement {
     column_span: usize,
 }
 
-/// One grid item and its measured geometry.
 struct Item<'a> {
     child: &'a mut LayoutBox,
     style: Arc<ComputedStyle>,
@@ -103,16 +100,13 @@ struct Item<'a> {
     content_height: f32,
 }
 
-/// Per-child data collected before placement (immutable pass).
 struct Spec {
     style: Arc<ComputedStyle>,
     order: i32,
-    /// Index in the container's children vector (stable placement mapping; style
-    /// interning means styles are no longer unique per box).
+
     doc_index: usize,
 }
 
-/// Lays out the children of a grid container.
 pub(crate) fn layout_grid_children(
     layout_box: &mut LayoutBox,
     definite_height: Option<f32>,
@@ -148,8 +142,6 @@ pub(crate) fn layout_grid_children(
     let (mut row_tracks, row_auto_fit) =
         expand_template(&style.grid_template_rows, row_available, row_gap);
 
-    // 1. Collect in-flow children and sort them by `order` (stable: document
-    //    order is the tiebreak).
     let mut specs: Vec<Spec> = Vec::with_capacity(layout_box.children.len());
     for (doc_index, child) in layout_box.children.iter().enumerate() {
         let Some(child_style) = child.style.clone() else {
@@ -200,9 +192,7 @@ pub(crate) fn layout_grid_children(
         };
         row_tracks.push(implicit_track.unwrap_or(TrackSize::Auto));
     }
-    // `repeat(auto-fit, …)` tracks that received no item are collapsed (width 0 and
-    // their adjacent gutters removed). Only the explicit repeated range is checked;
-    // an empty non-repeated track keeps its size (documented approximation).
+
     let mut column_collapsed = vec![false; columns.len()];
     if let Some((start, end)) = column_auto_fit {
         for (index, collapsed) in column_collapsed.iter_mut().enumerate() {
@@ -228,8 +218,6 @@ pub(crate) fn layout_grid_children(
         }
     }
 
-    // 2. Build items in document order, mapping each child to the placement computed
-    //    for its sorted spec through the stable document index.
     let mut placement_by_doc: Vec<Option<Placement>> = vec![None; layout_box.children.len()];
     for (spec, placement) in specs.iter().zip(placements.iter()) {
         placement_by_doc[spec.doc_index] = Some(*placement);
@@ -281,8 +269,6 @@ pub(crate) fn layout_grid_children(
         });
     }
 
-    // 3. Column track sizes: fixed/minmax maxima, content-based auto tracks and
-    //    fr distribution of the remaining space.
     let mut widths = vec![0.0_f32; columns.len()];
     let mut auto_columns: Vec<(usize, f32)> = Vec::new();
     let mut fr_columns: Vec<(usize, f32, f32)> = Vec::new();
@@ -384,7 +370,6 @@ pub(crate) fn layout_grid_children(
     );
     let column_effective_gap = column_gap + column_extra_gap;
 
-    // 4-7. Resolve item geometry, size the rows, position items and finish the box.
     let height = finish_grid_layout(
         measurer,
         &style,

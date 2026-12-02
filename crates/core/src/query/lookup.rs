@@ -1,12 +1,8 @@
-//! Element lookups, node factories and normalization helpers.
-
 use std::collections::HashSet;
 
 use crate::*;
 
 impl Document {
-    /// Returns the first element child of the document (the `<html>` element for parsed
-    /// documents), or `None` when the document has no element child.
     pub fn document_element(&self) -> Option<NodeId> {
         self.children(self.root).find(|&child| {
             self.try_node(child)
@@ -150,17 +146,11 @@ impl Document {
             .then_some(parent)
     }
 
-    /// Merges adjacent text nodes and removes empty text nodes under `node_id`.
-    ///
-    /// Returns the number of nodes removed (for diagnostics/tests).
     pub fn normalize(&mut self, node_id: NodeId) -> usize {
         if self.try_node(node_id).is_none() {
             return 0;
         }
-        // Post-order over the subtree with an explicit stack: the old recursive version
-        // overflowed the native stack for a deep chain (reachable from `node.normalize()`
-        // after building 100k nested elements in a script). Bounded against cyclic arenas
-        // (#1108).
+
         let max_nodes = self.nodes.len();
         let mut order: Vec<NodeId> = Vec::new();
         let mut stack: Vec<(NodeId, bool)> = vec![(node_id, false)];
@@ -186,8 +176,6 @@ impl Document {
         removed
     }
 
-    /// Collects direct child `NodeId`s bounded against sibling cycles (Brent + arena cap).
-    /// Returns `(children, cycle_detected)`.
     pub(super) fn bounded_children_vec(&self, parent_id: NodeId) -> (Vec<NodeId>, bool) {
         let mut children = Vec::new();
         let max_steps = self.nodes.len();
@@ -213,7 +201,6 @@ impl Document {
         (children, false)
     }
 
-    /// Merges adjacent text children and drops empty text children of one node.
     pub(super) fn normalize_children(&mut self, node_id: NodeId) -> usize {
         let (children, cyclic) = self.bounded_children_vec(node_id);
         if cyclic {

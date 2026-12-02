@@ -10,7 +10,6 @@
 
 use std::borrow::Cow;
 
-/// Rewrites line-leading commas inside a declarator list.
 pub(crate) fn normalize_script(source: &str) -> Cow<'_, str> {
     if !source.bytes().any(|byte| byte == b'\n' || byte == b'\r') {
         return Cow::Borrowed(source);
@@ -62,7 +61,6 @@ pub(crate) fn normalize_script(source: &str) -> Cow<'_, str> {
             }
             ',' if at_line_start => {
                 if last_code_end == 0 {
-                    // Nothing to continue (e.g. a comma at the very start): leave it.
                     out.push(',');
                 } else {
                     out.insert(last_code_end, ',');
@@ -132,7 +130,6 @@ fn skip_quoted(source: &str, start: usize, quote: char) -> usize {
     index
 }
 
-/// Skips a template literal, including `${ ... }` expressions and nested templates.
 fn skip_template(source: &str, start: usize) -> usize {
     fn skip_expression(source: &str, mut index: usize, depth: usize) -> usize {
         while index < source.len() {

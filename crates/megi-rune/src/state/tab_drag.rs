@@ -1,10 +1,7 @@
-//! Drag-to-reorder state for the tab strip.
-
 use rune::{Drag, Phase, Tx};
 
 use super::State;
 
-/// The tab being dragged and the slot it would land in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TabDrag {
     pub id: u64,
@@ -13,8 +10,6 @@ pub struct TabDrag {
 }
 
 impl State {
-    /// Receives the tab's drag phases: press records the source, move picks the target
-    /// slot from the horizontal travel, release commits the move.
     pub fn drag_tab(&mut self, id: u64, drag: &mut Drag, tx: &mut Tx) {
         match drag.phase {
             Phase::Down => {

@@ -10,9 +10,8 @@ use super::*;
 // The callback therefore runs after the layout that the script stage can see, exactly
 // like the GitHub hero polyfill expects.
 
-/// Distinct nodes a single `IntersectionObserver` may track (`MAX_OBSERVER_TARGETS`).
 pub(crate) const MAX_INTERSECTION_TARGETS: usize = MAX_OBSERVER_TARGETS;
-/// Upper bound on `options.threshold` entries read from one array.
+
 const MAX_THRESHOLDS: u32 = 1024;
 
 fn parse_margin_side(token: &str) -> Result<MarginSide, String> {
@@ -108,7 +107,6 @@ fn parse_thresholds(value: Option<&JsValue>, context: &mut Context) -> JsResult<
     Ok(out)
 }
 
-/// Resolves an `options.root` value to a node id; `null`/`undefined` means the viewport.
 fn root_node(value: &JsValue, context: &mut Context) -> JsResult<Option<NodeId>> {
     let Some(object) = value.as_object() else {
         return Ok(None);

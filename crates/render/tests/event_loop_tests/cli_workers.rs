@@ -33,7 +33,7 @@ fn cli_json_exposes_event_loop_stats_and_respects_no_scripting() {
     assert!(json_number(&json, "script_events") >= 2);
     assert!(json_number(&json, "script_virtual_time_ms") >= 10);
     assert_eq!(json_number(&json, "script_timers_pending"), 0);
-    // `timings_us.event_loop` is present in the machine-readable output.
+
     assert!(
         json.contains("\"event_loop\":"),
         "missing event_loop timing: {json}"
@@ -81,7 +81,7 @@ fn worker_deliveries_do_not_consume_the_timer_task_budget() {
     };
     let output =
         render_url(&format!("file://{}/index.html", dir.display()), &options).expect("render");
-    // The single timer must still run even though 100 worker replies were delivered.
+
     assert_eq!(
         output.stats.script_tasks, 1,
         "worker deliveries must not be counted as timer callbacks (#1221): {:?}",
@@ -92,8 +92,6 @@ fn worker_deliveries_do_not_consume_the_timer_task_budget() {
 
 #[test]
 fn worker_error_does_not_disclose_local_directory_layout() {
-    // #1646: a failed `new Worker` must not echo the resolved absolute file:// path into the
-    // error delivered to the page (local directory fingerprinting).
     use std::fs;
     let dir = std::env::temp_dir().join(format!("megi-worker-leak-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);

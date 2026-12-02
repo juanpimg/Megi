@@ -1,8 +1,5 @@
-//! Submodule of [`super`]: effects extracted from the document model.
-
 use super::*;
 
-/// Collects effect definitions (`clipPath`, `mask`, `filter`) in deterministic id order.
 pub(crate) fn collect_effect_elements<'a>(
     defs: &'a HashMap<String, &'a XmlElement>,
     tag: &str,
@@ -17,7 +14,6 @@ pub(crate) fn collect_effect_elements<'a>(
         .collect()
 }
 
-/// Assigns stable indices to effect definitions, in sorted-id order.
 pub(crate) fn id_map(elements: &[(String, &XmlElement)]) -> HashMap<String, u32> {
     elements
         .iter()
@@ -26,7 +22,6 @@ pub(crate) fn id_map(elements: &[(String, &XmlElement)]) -> HashMap<String, u32>
         .collect()
 }
 
-/// Flattens an effect element's children into shapes (clip/mask content).
 fn build_effect_shapes(
     defs: &HashMap<String, &XmlElement>,
     rules: &[StyleRule],
@@ -52,8 +47,7 @@ fn build_effect_shapes(
         masks: &no_masks,
         filters: &no_filters,
         limits,
-        // Clip/mask content only contributes shapes: `<text>` children are dropped, so the
-        // font database cannot influence the result.
+
         fonts: None,
         selector_checks_used: *checks,
         shapes: Vec::new(),
@@ -78,7 +72,6 @@ fn build_effect_shapes(
     Ok(builder.shapes)
 }
 
-/// Builds every `<clipPath>` (child geometry flattened in clip-path user space).
 pub(crate) fn build_clip_paths(
     defs: &HashMap<String, &XmlElement>,
     rules: &[StyleRule],
@@ -119,8 +112,6 @@ pub(crate) fn build_clip_paths(
     Ok(specs)
 }
 
-/// Parses `maskUnits`/`filterUnits` (their initial value is `objectBoundingBox`, unlike
-/// `clipPathUnits`/`maskContentUnits`).
 fn parse_object_box_units(raw: Option<&str>) -> Units {
     match raw.map(str::trim) {
         Some(value) if value.eq_ignore_ascii_case("userSpaceOnUse") => Units::UserSpaceOnUse,
@@ -128,7 +119,6 @@ fn parse_object_box_units(raw: Option<&str>) -> Units {
     }
 }
 
-/// Builds every `<mask>`.
 pub(crate) fn build_masks(
     defs: &HashMap<String, &XmlElement>,
     rules: &[StyleRule],
@@ -165,7 +155,6 @@ pub(crate) fn build_masks(
     Ok(specs)
 }
 
-/// Builds every `<filter>` (supported primitive subset: blur/offset/flood/composite).
 fn filter_input(value: Option<&str>, default: FilterInput) -> FilterInput {
     match value.map(str::trim) {
         Some("SourceGraphic") | Some("sourceGraphic") => FilterInput::SourceGraphic,

@@ -26,7 +26,7 @@ fn metrics_are_sane_and_scale_linearly() {
     assert!(metrics.line_height() > metrics.ascent);
     assert!(metrics.x_height > 0.0 && metrics.x_height < metrics.cap_height);
     assert!(metrics.cap_height < metrics.ascent);
-    // Sanity ranges for a 16px font with a 2048 upem.
+
     assert!((12.0..=20.0).contains(&metrics.ascent), "{metrics:?}");
     assert!((2.0..=8.0).contains(&metrics.descent), "{metrics:?}");
     assert!((6.0..=12.0).contains(&metrics.x_height), "{metrics:?}");
@@ -69,7 +69,6 @@ fn measure_text_is_positive_additive_and_fallback_aware() {
         .expect("db measure Hello");
     assert!((db_hello - hello).abs() < 1e-3, "{db_hello} vs {hello}");
 
-    // Missing family: controlled error, not a panic.
     let err = db
         .measure_text(&["NoSuchFamily"], 400, FontStyle::Normal, 16.0, "x")
         .expect_err("unknown explicit family must error");

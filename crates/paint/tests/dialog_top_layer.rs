@@ -1,5 +1,3 @@
-//! Paint and hit-test ordering tests for top-layer `<dialog>` and `::backdrop`.
-
 use megi_core::{Document, Namespace};
 use megi_css::{Color, ComputedStyle, Display, Position};
 use megi_layout::{BoxType, Dimensions, LayoutBox, Rect};
@@ -95,16 +93,13 @@ fn top_layer_dialog_and_backdrop_paint_above_high_z_index_and_block_hits() {
         megi_paint::bundled_font_database(),
     );
 
-    // Center pixel inside dialog is red (dialog paints over the z-index: 99999 green overlay).
     assert_eq!(pixmap.pixels[50 * 100 + 50], Color::new(255, 0, 0, 255));
 
-    // Pixel outside dialog (at 10,10 over the blue button) is darkened by the black 50% backdrop.
     assert!(
         pixmap.pixels[10 * 100 + 10].b < 160,
         "backdrop must dim blue button"
     );
 
-    // Backdrop intercepts hit testing over the covered button.
     let hit = hit_test(&regions, 10.0, 10.0).expect("hit");
     assert_eq!(hit, dialog);
     let top_region = regions
@@ -114,9 +109,6 @@ fn top_layer_dialog_and_backdrop_paint_above_high_z_index_and_block_hits() {
         .expect("dialog backdrop region");
     assert_eq!(top_region.kind, HitKind::Background);
 
-    // Issue #1650: the dialog must paint above the high z-index overlay in the display
-    // list, not just in the sampled pixels. The green overlay (z-index: 99999) is drawn
-    // in the normal stacking context; the top-layer dialog/backdrop are appended after it.
     let overlay_index = list
         .items
         .iter()

@@ -1,7 +1,3 @@
-//! Parallel box-tree construction across wide sibling containers (M8).
-//!
-//! Leaf module over `box_for_node`, `cache`, and `fixups` (no cycle).
-
 use super::contents::visit_hoisted_children;
 use super::fixups::normalize_block_children;
 use super::*;
@@ -23,7 +19,6 @@ fn collect_flattened_children(
     ids
 }
 
-/// Shared read-only context passed into parallel tree building workers.
 #[derive(Clone, Copy)]
 struct TreeBuildCtx<'a> {
     doc: &'a Document,
@@ -31,7 +26,6 @@ struct TreeBuildCtx<'a> {
     replaced_sizes: Option<&'a HashMap<NodeId, (f32, f32)>>,
 }
 
-/// Splits `child_ids` across worker threads, building subtrees sequentially per worker.
 fn build_children_parallel(
     ctx: TreeBuildCtx<'_>,
     child_ids: &[NodeId],
@@ -108,8 +102,6 @@ fn build_children_parallel(
     (out, has_clip)
 }
 
-/// Descends through thin outer containers (`<html>`, `<body>`) and fans out the first
-/// wide normal block container whose direct child count is at least `MIN_PARALLEL_CHILDREN`.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn build_layout_tree_internal_parallel(
     doc: &Document,
@@ -122,8 +114,7 @@ pub(crate) fn build_layout_tree_internal_parallel(
     if workers <= 1 || pseudo_styles.is_some() {
         return build_layout_tree_internal(doc, styles, pseudo_styles, replaced_sizes);
     }
-    // Locate root element then build normally if the wide container has already fewer children,
-    // or use a shallow recursive parallel wrapper for wide plain block containers.
+
     let mut root_el_id = None;
     let mut curr = doc.node(doc.root()).first_child;
     while let Some(child_id) = curr {
@@ -168,8 +159,7 @@ fn build_wide_or_seq(
     if depth >= MAX_TREE_BUILD_DEPTH {
         return None;
     }
-    // Only descend sequentially through single/few-child block containers (`html`, `body`)
-    // until we hit a wide block container or fall back cleanly to `build_box_for_node`.
+
     if depth <= 6
         && let Some(style) = styles.get(&node_id)
         && style.display == Display::Block
@@ -220,7 +210,7 @@ fn build_wide_or_seq(
             }
             return Some(layout_box);
         }
-        // Shallow wrapper with few children (e.g. <html>, <body>): check if a child is wide.
+
         if child_ids.len() <= 4
             && child_ids
                 .iter()

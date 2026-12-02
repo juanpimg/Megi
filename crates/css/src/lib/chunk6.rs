@@ -1,5 +1,3 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 
@@ -19,19 +17,16 @@ pub(crate) mod tests_part5 {
         doc.append_child(doc.root(), body);
         doc.append_child(body, p);
 
-        // `and` + orientation with a known viewport.
         let css = "@media (min-width: 600px) and (orientation: landscape) { p { color: red; } }";
         let wide = resolve_document_styles_with_viewport(&doc, Some(css), 800.0, 600.0);
         assert_eq!(wide.get(&p).expect("style").color, Color::RED);
         let portrait = resolve_document_styles_with_viewport(&doc, Some(css), 600.0, 800.0);
         assert_eq!(portrait.get(&p).expect("style").color, Color::BLACK);
 
-        // `not` condition.
         let css = "@media not (min-width: 900px) { p { color: red; } }";
         let styles = resolve_document_styles_with_viewport(&doc, Some(css), 800.0, 600.0);
         assert_eq!(styles.get(&p).expect("style").color, Color::RED);
 
-        // Query list with `em` and `print`: either query may apply.
         let css = "@media (max-width: 40em), print { p { color: red; } }";
         let narrow = resolve_document_styles_with_viewport(&doc, Some(css), 400.0, 800.0);
         assert_eq!(narrow.get(&p).expect("style").color, Color::RED);
@@ -48,15 +43,8 @@ pub(crate) mod tests_part5 {
         assert_eq!(screen_wide.get(&p).expect("style").color, Color::BLACK);
     }
 
-    // ---------------------------------------------------------------------------------------
-
-    // Round 7: query API is covered in `query::tests`; image parsing below.
-
-    // ---------------------------------------------------------------------------------------
-
     #[test]
     fn test_background_image_and_list_style_image_parsing() {
-        // Plain URLs: quoted, single-quoted and unquoted; outer quotes are removed.
         for value in [
             "background-image: url(bg.png);",
             "background-image: url(\"bg.png\");",
@@ -69,13 +57,12 @@ pub(crate) mod tests_part5 {
                 "{value}"
             );
         }
-        // URLs may contain spaces/slashes when quoted.
+
         assert_eq!(
             style_with_inline("div", "background-image: url(\"img/hero 1.png\");").background_image,
             Some("img/hero 1.png".to_string())
         );
 
-        // `none` and unsupported image types (gradients) compute to None.
         assert_eq!(
             style_with_inline("div", "background-image: none;").background_image,
             None
@@ -100,7 +87,7 @@ pub(crate) mod tests_part5 {
             .background_image,
             Some("a.png".to_string())
         );
-        // Invalid values fall back to the initial None.
+
         assert_eq!(
             style_with_inline("div", "background-image: 42px;").background_image,
             None
@@ -116,7 +103,6 @@ pub(crate) mod tests_part5 {
             Some("first.png".to_string())
         );
 
-        // The `background` shorthand populates color and image at the same time.
         let shorthand = style_with_inline("div", "background: #eee url(bg.png) no-repeat center;");
         assert_eq!(shorthand.background_color, Color::new(238, 238, 238, 255));
         assert_eq!(shorthand.background_image, Some("bg.png".to_string()));
@@ -129,7 +115,6 @@ pub(crate) mod tests_part5 {
         assert_eq!(image_only.background_color, Color::TRANSPARENT);
         assert_eq!(image_only.background_image, Some("bg.png".to_string()));
 
-        // Gradients in the shorthand are preserved as images but compute to None.
         assert_eq!(
             style_with_inline("div", "background: url(a.png) linear-gradient(red, blue);")
                 .background_image,
@@ -140,7 +125,6 @@ pub(crate) mod tests_part5 {
             None
         );
 
-        // `list-style-image` longhand and `list-style` shorthand.
         assert_eq!(
             style_with_inline("ul", "list-style-image: url(bullet.png);").list_style_image,
             Some("bullet.png".to_string())
@@ -155,7 +139,6 @@ pub(crate) mod tests_part5 {
         assert_eq!(list_none.list_style_type, ListStyleType::None);
         assert_eq!(list_none.list_style_image, None);
 
-        // Images are not inherited.
         let (parent, child) = style_pair(
             "background-image: url(parent.png); list-style-image: url(parent-bullet.png);",
             "",
@@ -168,7 +151,6 @@ pub(crate) mod tests_part5 {
         assert_eq!(child.background_image, None);
         assert_eq!(child.list_style_image, None);
 
-        // Initial values.
         let initial = ComputedStyle::initial();
         assert_eq!(initial.background_image, None);
         assert_eq!(initial.list_style_image, None);
@@ -177,7 +159,6 @@ pub(crate) mod tests_part5 {
 
 #[cfg(test)]
 pub(crate) mod background_geometry_tests {
-    //! `background-repeat`/`-size`/`-position` + `background` shorthand (R89).
 
     use super::*;
     use megi_core::{Attribute, Document, Namespace};

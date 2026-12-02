@@ -28,7 +28,6 @@
 
 use megi_core::Document;
 
-/// Result of executing one parser-inserted `<script>` element.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ScriptExecution {
     /// HTML written through `document.write`/`document.writeln`, in call order.
@@ -36,10 +35,7 @@ pub struct ScriptExecution {
     /// The parser inserts it into the tokenizer's input stream immediately after the
     /// current `</script>` token, so it is re-tokenized at the script's insertion point.
     pub written_html: String,
-    /// Non-fatal execution error (JavaScript exception, budget exhaustion, ...).
-    ///
-    /// Parsing always continues: the error is surfaced through
-    /// [`crate::ParseOutcome::script_errors`].
+
     pub error: Option<String>,
 }
 
@@ -48,7 +44,6 @@ pub struct ScriptExecution {
 /// Implementations run `script_text` against `document` (the parser's live DOM) and return
 /// the HTML written with `document.write` so the parser can re-tokenize it in place.
 pub trait ScriptExecutor {
-    /// Executes one parser-inserted script.
     fn execute(
         &mut self,
         document: &mut Document,
@@ -64,8 +59,6 @@ mod parser_script_executor_tests {
     use super::{ScriptExecution, ScriptExecutor};
     use crate::{ParseOptions, ParseOutcome, serialize_dom_for_test};
 
-    /// Test executor: records every script and returns canned `document.write` output,
-    /// optionally mutating the parser's document (like real page scripts do).
     #[derive(Default)]
     struct RecordingExecutor {
         seen: Vec<String>,
@@ -105,7 +98,6 @@ mod parser_script_executor_tests {
         }
     }
 
-    /// Simulates `document.documentElement.remove(); document.appendChild(table)`.
     fn detach_html_and_move_first_table_to_root(document: &mut Document) {
         let root = document.root();
         let html = document
@@ -264,9 +256,6 @@ mod parser_script_executor_tests {
         assert!(dump.contains("\"after\""), "{dump}");
     }
 
-    /// #2133: a host script may remove an ancestor that is still on the parser's
-    /// open-elements stack (via the public `Document::remove_subtree`). The parser
-    /// must not panic when it later pops that stale NodeId.
     #[derive(Default)]
     struct RemovingAncestorExecutor {
         removed: bool,
@@ -292,8 +281,6 @@ mod parser_script_executor_tests {
 
     #[test]
     fn test_script_removing_an_open_ancestor_does_not_panic() {
-        // `<p id=x>` is open when the `<script>` runs; the executor removes it.
-        // The parser then pops the stale id; adjust_open_html_count must tolerate it.
         let outcome = crate::tree_builder::parse_document_with_options_and_executor(
             "<body><p id=x><script>free()</script></p><p>after</p></body>",
             true,

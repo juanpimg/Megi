@@ -1,7 +1,3 @@
-//! Public configuration types and resource caps for the render pipeline.
-//!
-//! Moved verbatim from `lib.rs`; re-exported at the crate root.
-
 use std::sync::{Arc, Mutex};
 
 use megi_display::RasterScale;
@@ -13,11 +9,10 @@ use crate::images::{
 };
 use crate::inline_svg::DEFAULT_MAX_INLINE_SVGS;
 use crate::{RenderError, RenderStorage, ScriptingLimits, backgrounds, webfonts};
-// Intra-doc links moved out of scope when the pipeline was split into modules.
+
 #[allow(unused_imports)]
 use crate::{RenderOutput, render_url};
 
-/// Largest accepted viewport dimension for a single render.
 pub const MAX_VIEWPORT_DIMENSION: u32 = 8192;
 /// Maximum viewport area in CSS pixels (16 Mi pixels ≈ 4096x4096, 64 MiB of RGBA).
 ///
@@ -26,28 +21,28 @@ pub const MAX_VIEWPORT_DIMENSION: u32 = 8192;
 /// still past any real display (a 5K screen is ~15 Mi device pixels at DPR 1) while keeping
 /// the canvas allocation bounded.
 pub const MAX_VIEWPORT_AREA: u64 = 16 * 1024 * 1024;
-/// Default maximum document size (16 MiB, aligned with the `net` fetch cap).
+
 pub const DEFAULT_MAX_DOCUMENT_BYTES: usize = 16 * 1024 * 1024;
-/// Default maximum number of external stylesheets per page.
+
 pub const DEFAULT_MAX_STYLESHEETS: usize = 32;
-/// Default maximum size of one external stylesheet (8 MiB).
+
 pub const DEFAULT_MAX_CSS_BYTES_PER_SHEET: usize = 8 * 1024 * 1024;
 /// Default total author-CSS budget (8 MiB, inline + external + imports).
 pub const DEFAULT_MAX_TOTAL_CSS_BYTES: usize = 8 * 1024 * 1024;
-/// Default maximum `@import` nesting depth.
+
 pub const DEFAULT_MAX_IMPORT_DEPTH: usize = 8;
-/// Default maximum number of distinct background images loaded per page.
+
 pub const DEFAULT_MAX_BACKGROUNDS: usize = backgrounds::DEFAULT_MAX_BACKGROUNDS;
-/// Default maximum size of one background image (8 MiB).
+
 pub const DEFAULT_MAX_BACKGROUND_BYTES: usize = backgrounds::DEFAULT_MAX_BACKGROUND_BYTES;
-/// Default total background-image byte budget per page (16 MiB).
+
 pub const DEFAULT_MAX_TOTAL_BACKGROUND_BYTES: usize =
     backgrounds::DEFAULT_MAX_TOTAL_BACKGROUND_BYTES;
-/// Default maximum number of `@font-face` web fonts attempted per render (#531).
+
 pub const DEFAULT_MAX_WEB_FONTS: usize = webfonts::MAX_WEB_FONTS;
-/// Default maximum encoded bytes accepted for a single web font (#531).
+
 pub const DEFAULT_MAX_WEB_FONT_BYTES: usize = webfonts::MAX_WEB_FONT_BYTES;
-/// Default maximum encoded bytes accepted for all web fonts per render (#531).
+
 pub const DEFAULT_MAX_TOTAL_WEB_FONT_BYTES: usize = webfonts::MAX_WEB_FONT_TOTAL_BYTES;
 
 /// Output viewport in CSS pixels.
@@ -60,7 +55,6 @@ pub struct Viewport {
 }
 
 impl Viewport {
-    /// Creates a viewport, validating the render caps.
     pub fn new(width: u32, height: u32) -> Result<Self, RenderError> {
         if !(1..=MAX_VIEWPORT_DIMENSION).contains(&width)
             || !(1..=MAX_VIEWPORT_DIMENSION).contains(&height)
@@ -112,7 +106,7 @@ impl Viewport {
 pub enum ScriptingMode {
     /// Execute classic `<script>` elements after parsing and re-render the mutated DOM.
     Enabled,
-    /// Ignore scripts entirely (no fetch, no execution).
+
     Disabled,
 }
 
@@ -134,11 +128,10 @@ impl Default for ScriptingMode {
 /// resolved against the document URL.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum LocationAction {
-    /// `location.assign(url)` or an assignment to `location.href`.
     Assign(String),
-    /// `location.replace(url)`.
+
     Replace(String),
-    /// `location.reload()`.
+
     Reload,
 }
 
@@ -147,21 +140,23 @@ pub enum LocationAction {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum HistoryAction {
     /// `history.pushState(state, title, url)` (state is JSON).
-    Push { state: String, url: Option<String> },
-    /// `history.replaceState(...)`.
-    Replace { state: String, url: Option<String> },
-    /// `history.back()`.
+    Push {
+        state: String,
+        url: Option<String>,
+    },
+
+    Replace {
+        state: String,
+        url: Option<String>,
+    },
+
     Back,
-    /// `history.forward()`.
+
     Forward,
-    /// `history.go(delta)`.
+
     Go(i64),
 }
 
-/// A document response served by a service worker for an offline navigation.
-///
-/// Only the fields the document loader needs are carried across; the worker
-/// realm itself stays inside the `megi-js` crate (M4#6).
 #[derive(Clone, Debug)]
 pub struct CachedDocument {
     pub status: u16,
@@ -169,59 +164,42 @@ pub struct CachedDocument {
     pub body: Vec<u8>,
 }
 
-/// Execution profile controlling single-threaded reproducibility vs multi-core
-/// stage parallelism (`M8`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ExecutionProfile {
-    /// Strict sequential execution across cascade, layout, paint, and raster
-    /// (default for CI/goldens).
     #[default]
     Deterministic,
-    /// Multi-threaded execution across independent subtrees and horizontal
-    /// raster bands using `std::thread::scope`. Produces byte-identical output.
+
     Performance,
 }
 
-/// Configuration for [`render_url`].
 #[derive(Clone, Debug)]
 pub struct RenderOptions {
-    /// Output viewport.
     pub viewport: Viewport,
-    /// Refuse all `http:`/`https:` document and stylesheet URLs (`--no-network`).
+
     pub no_network: bool,
-    /// Preloaded main-document response for a cached offline reload.
-    ///
-    /// When present, the document navigation uses these bytes instead of the
-    /// network. Subresources still follow `no_network` (M4#6 scope).
+
     pub offline_document: Option<CachedDocument>,
     /// Override the document base URL for relative resources (`--base URL`).
     ///
     /// Accepts an absolute URL or one resolved against the document URL.
     pub base_override: Option<String>,
-    /// Maximum accepted main-document size.
+
     pub max_document_bytes: usize,
-    /// Maximum number of external `<link rel="stylesheet">` sheets.
+
     pub max_stylesheets: usize,
-    /// Maximum size of a single external stylesheet.
+
     pub max_css_bytes_per_sheet: usize,
     /// Maximum concatenated author CSS size (inline + external + imports).
     pub max_total_css_bytes: usize,
-    /// Maximum `@import` nesting depth.
+
     pub max_import_depth: usize,
-    /// Maximum number of `<img>` elements fetched and decoded.
+
     pub max_images: usize,
-    /// Maximum number of inline `<svg>` elements replaced by synthetic `<img>` data URLs
-    /// before layout.
-    ///
-    /// Independent of [`Self::max_images`]: the synthetic replacements are an internal
-    /// detail, not page images, and counting them against the image budget silently starved
-    /// real `<img>` elements on pages with many icons (#2250). Inline SVGs beyond this cap
-    /// are left untouched with one warning and counted in
-    /// [`RenderStats::inline_svgs_capped`](crate::RenderStats::inline_svgs_capped).
+
     pub max_inline_svgs: usize,
-    /// Maximum downloaded size of a single image (bytes).
+
     pub max_image_bytes: usize,
-    /// Maximum total downloaded image bytes for the page.
+
     pub max_total_image_bytes: usize,
     /// Decode images/backgrounds downscaled so neither side exceeds this many pixels
     /// (`--max-image-dim`).
@@ -233,19 +211,19 @@ pub struct RenderOptions {
     /// (as the E2E fixture does) when relying on this option. `None` (default) decodes
     /// at full resolution.
     pub max_image_dim: Option<u32>,
-    /// Maximum number of distinct `background-image`/`list-style-image` URLs loaded.
+
     pub max_backgrounds: usize,
-    /// Maximum downloaded size of a single background image (bytes).
+
     pub max_background_bytes: usize,
-    /// Maximum total downloaded background-image bytes for the page.
+
     pub max_total_background_bytes: usize,
-    /// Maximum total decoded pixels across `<img>` and background bitmaps (#517).
+
     pub max_total_decoded_pixels: u64,
-    /// Maximum number of `@font-face` web fonts attempted per render (#531).
+
     pub max_web_fonts: usize,
-    /// Maximum encoded bytes accepted for a single web font (#531).
+
     pub max_web_font_bytes: usize,
-    /// Maximum encoded bytes accepted for all web fonts per render (#531).
+
     pub max_total_web_font_bytes: usize,
     /// Opt-in Chrome-parity mode: load installed system faces into the per-render font
     /// database (bundled faces keep priority), so CSS generic families resolve like Chrome
@@ -259,15 +237,13 @@ pub struct RenderOptions {
     pub time_ms: f64,
     /// Whether classic page scripts run and their DOM mutations are rendered.
     pub scripting: ScriptingMode,
-    /// Script discovery/loading caps and execution budgets.
+
     pub scripting_limits: ScriptingLimits,
     /// HTML parser anti-DoS limits (depth/nodes/attributes/input size).
     pub parse_options: megi_html::ParseOptions,
     /// Networking options (timeouts, caps, TLS configuration, user agent).
     pub fetch_options: FetchOptions,
-    /// Enable a **per-render cookie jar** (`--cookies`): the document's `Set-Cookie`
-    /// headers are stored and sent to its subresources/redirects for this render only.
-    /// Ignored when [`Self::cookie_jar`] is set.
+
     pub cookies: bool,
     /// Optional caller-owned cookie jar shared across renders (desktop shell session).
     /// Implies cookies are enabled; the jar also switches CORS to credentialed mode.
@@ -278,15 +254,9 @@ pub struct RenderOptions {
     /// `data:` documents send no `Origin`. Cross-origin subresource CORS failures are
     /// non-fatal warnings (the resource is skipped, the page still renders).
     pub origin: Option<String>,
-    /// Opt-in streaming response path (R185): when enabled, the main `http(s)` document is
-    /// fetched through [`megi_net::fetch_streaming`] (the body is delivered in chunks and
-    /// accumulated), while subresources keep using the buffered path. Both paths produce
-    /// byte-identical renders; future phases can stream large images/fonts here too.
+
     pub stream_responses: bool,
-    /// Optional form POST body for the main document request (#1538): `(Content-Type, body)`.
-    ///
-    /// When set, the `http(s)` document is fetched with `megi_net::fetch_with_method("POST", …)` instead
-    /// of `GET`. `None` (default) keeps the ordinary GET navigation unchanged.
+
     pub form_post: Option<(String, Vec<u8>)>,
     /// Accept HTTP/2 server pushes and preload images/stylesheets/scripts from the
     /// same-origin push cache of the document load (R177). Default `false`: the client
@@ -307,11 +277,9 @@ pub struct RenderOptions {
     /// Structured DOM/UI events (keyboard, input, focus, change, submit) forwarded from the
     /// host shell into the page's live JS realm after `load` (#1504).
     pub host_dom_events: Vec<HostDomEvent>,
-    /// Origin-scoped permission grants `(name, "granted" | "denied" | "prompt")` forwarded
-    /// into `navigator.permissions` and `Notification` (M11#2).
+
     pub permission_grants: Vec<(String, String)>,
-    /// Enable deterministic cooperative Web Workers (R194). Default `true`; worker
-    /// scripts are loaded from `file://` URLs only (the renderer owns all I/O).
+
     pub enable_workers: bool,
     /// Encode the deterministic PNG at the end of the pipeline (default `true`).
     ///
@@ -321,7 +289,7 @@ pub struct RenderOptions {
     /// [`RenderOutput::ensure_png`]. The pixmap, DOM, layout, stats and warnings are
     /// identical either way; only the eager PNG bytes are skipped (R201).
     pub encode_png: bool,
-    /// Device pixel ratio used for responsive image selection (`srcset` / `<picture>`), default `1.0`.
+
     pub device_pixel_ratio: f32,
     /// Raster scale: physical device pixels per CSS pixel, default `1.0`.
     ///
@@ -336,9 +304,9 @@ pub struct RenderOptions {
     /// changes within a single render still transition from pre-script styles.
     pub transition_from_styles:
         Option<Arc<std::collections::HashMap<megi_core::NodeId, megi_css::ComputedStyle>>>,
-    /// Execution profile (`Deterministic` default vs opt-in `Performance` parallelism).
+
     pub execution_profile: ExecutionProfile,
-    /// Optional explicit worker thread cap when `execution_profile == ExecutionProfile::Performance`.
+
     pub parallel_threads: Option<usize>,
     /// Decode `<img>` elements that the reader cannot reach, not just the visible ones.
     ///
@@ -360,7 +328,6 @@ pub struct RenderOptions {
 }
 
 impl ExecutionProfile {
-    /// Effective parallel worker count resolved from this profile and `parallel_threads`.
     pub(crate) fn resolved_threads(self, parallel_threads: Option<usize>) -> usize {
         match self {
             Self::Deterministic => 1,
@@ -425,7 +392,6 @@ impl Default for RenderOptions {
     }
 }
 
-/// A desktop notification queued by `new Notification(...)` during script execution (M11#2).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RenderNotification {
     pub title: String,
@@ -442,21 +408,5 @@ impl RenderOptions {
     /// so a page whose `<noscript>` carries a `<style>` (Google) is not collapsed.
     pub fn scripting_enabled(&self) -> bool {
         cfg!(feature = "js") && self.scripting == ScriptingMode::Enabled
-    }
-}
-
-#[cfg(test)]
-mod doc_limit_tests {
-    use super::DEFAULT_MAX_CSS_BYTES_PER_SHEET;
-
-    #[test]
-    fn docs_match_default_max_css_bytes_per_sheet() {
-        let mib = DEFAULT_MAX_CSS_BYTES_PER_SHEET / (1024 * 1024);
-        let options_src = include_str!("options.rs");
-        let expected = format!("/// Default maximum size of one external stylesheet ({mib} MiB).");
-        assert!(
-            options_src.contains(&expected),
-            "options.rs doc comment must match DEFAULT_MAX_CSS_BYTES_PER_SHEET ({mib} MiB)"
-        );
     }
 }

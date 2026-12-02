@@ -28,7 +28,6 @@ fn diff_stats(actual: &[u8], expected: &[u8]) -> (i32, f64) {
     (max, sum as f64 / expected.len() as f64)
 }
 
-/// Nearest resize with the same mapping as `image`'s internal helper (independent copy).
 fn nearest_resize(image: &RgbaImage, target_width: u32, target_height: u32) -> Vec<u8> {
     let mut data = Vec::with_capacity((target_width * target_height * 4) as usize);
     for y in 0..target_height {
@@ -63,8 +62,7 @@ fn reduced_idct_matches_pil_draft_within_documented_tolerance() {
         let image = decode_scaled(&bytes, 1024 / scale).expect("scaled JPEG");
         let oracle = rgba_fixture(&format!("jpeg/reduced_1024x768_s{scale}.rgba"));
         let (max, mean) = diff_stats(&image.data, &oracle);
-        // Documented tolerance vs libjpeg's scaled IDCT (PIL draft): per-channel ±4,
-        // mean absolute error < 1 for smooth photos.
+
         assert!(max <= 4, "scale {scale}: max diff {max}");
         assert!(mean < 1.0, "scale {scale}: mean diff {mean}");
     }
@@ -99,7 +97,7 @@ fn exif_thumbnail_is_extracted_and_decoded() {
 fn exif_thumbnail_absent_or_corrupt_returns_none() {
     assert!(exif_thumbnail(&fixture("jpeg/baseline_420.jpg")).is_none());
     let original = fixture("jpeg/exif_thumb.jpg");
-    // Corrupt the TIFF byte order and the IFD0 next-IFD pointer.
+
     let mut bad_order = original.clone();
     let exif_start = bad_order
         .windows(6)
@@ -108,16 +106,13 @@ fn exif_thumbnail_absent_or_corrupt_returns_none() {
         + 6;
     bad_order[exif_start] = b'X';
     assert!(exif_thumbnail(&bad_order).is_none());
-    // Truncating before the APP1/IFD1 payload removes the thumbnail.
+
     assert!(exif_thumbnail(&original[..64]).is_none());
     assert!(exif_thumbnail(&original[..2]).is_none());
 }
 
 #[test]
 fn scaled_decode_uses_the_exif_thumbnail_policy() {
-    // Base is 320x240 with a 160x120 thumbnail; max_dim=80 requests 80x60 (scale 4),
-    // so the thumbnail already has enough resolution and is used instead of the
-    // reduced-IDCT decode of the full image.
     let bytes = fixture("jpeg/exif_thumb.jpg");
     let scaled = decode_scaled(&bytes, 80).expect("scaled via thumbnail");
     assert_eq!(scaled.dimensions(), (80, 60));
@@ -127,7 +122,7 @@ fn scaled_decode_uses_the_exif_thumbnail_policy() {
         scaled.data, expected,
         "policy must use the thumbnail + exact resize"
     );
-    // Deterministic across calls.
+
     assert_eq!(scaled, decode_scaled(&bytes, 80).expect("scaled again"));
 }
 
@@ -136,7 +131,7 @@ fn progressive_scaled_decode_falls_back_to_full_resize() {
     let bytes = fixture("jpeg/progressive.jpg");
     let full = decode(&bytes).expect("progressive full decode");
     assert_eq!(full.dimensions(), (12, 8));
-    // max_dim=8 → scale 2 → target ceil(12/2) x ceil(8/2) = 6x4.
+
     let scaled = decode_scaled(&bytes, 8).expect("progressive scaled");
     assert_eq!(scaled.dimensions(), (6, 4));
     assert_eq!(scaled.data, nearest_resize(&full, 6, 4));

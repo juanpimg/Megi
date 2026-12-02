@@ -1,16 +1,8 @@
-//! Native-style widget overlays drawn by the shell (F7-A11Y / #989).
-//!
-//! These are deterministic, CI-verifiable pixel paints of the UA widget states exposed by
-//! [`crate::forms::widget_visual`]. They supplement (not replace) the platform's own native
-//! widget rendering when an accessibility backend is active.
-
 use super::*;
 
 /// Padding in CSS pixels reserved for the focus ring.
 pub(crate) const FOCUS_RING_PAD: f32 = 2.0;
 
-/// Size of the small local pixmap needed for one widget (plus focus ring), in pixels.
-/// This is independent of the window/framebuffer size (#2197).
 pub(crate) fn widget_patch_size(
     rect: crate::links::CssRect,
     scale: f32,
@@ -105,8 +97,6 @@ pub(crate) fn paint_native_widget(
     }
 }
 
-/// Paints control content (checkmark, radio dot, text/label, caret) on top of a local
-/// widget background inside its small patch pixmap (#2199).
 pub(crate) fn paint_native_widget_content(
     pixmap: &mut megi_webview::paint::Pixmap,
     rect: crate::links::CssRect,
@@ -228,7 +218,7 @@ mod patch_size_tests {
     fn widget_patch_is_bounded_by_the_widget_not_the_framebuffer() {
         let rect = crate::links::CssRect::new(4.0, 4.0, 20.0, 20.0);
         let (w, h) = widget_patch_size(rect, 1.0, true);
-        // A 20x20 widget with a 2px focus ring needs ~28x28 px, not 1920x1080.
+
         assert!(w <= 32 && h <= 32, "patch must be local: {w}x{h}");
         assert!(
             w > 20 && h > 20,

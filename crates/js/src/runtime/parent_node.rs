@@ -4,8 +4,6 @@ use super::*;
 // Tree traversal: ParentNode (§4.2.6), NonDocumentTypeChildNode (§4.2.7), parentElement (§4.4)
 // ---------------------------------------------------------------------------
 
-/// Hard bound on the sibling and parent walks (same guard as `node_contains`): a corrupted
-/// arena link must end the walk instead of looping forever.
 pub(crate) const MAX_WALK: usize = 1 << 14;
 
 /// WHATWG DOM §4.2.6: "the children collection … all children that are elements". Every

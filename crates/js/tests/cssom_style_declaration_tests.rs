@@ -116,7 +116,7 @@ fn a_value_with_a_semicolon_is_not_injected_into_the_attribute() {
          el.style.setProperty('color', 'red; background-color: blue');
          el.getAttribute('style')"
     ));
-    // The rejected value writes nothing, so the attribute keeps the text it was given.
+
     assert_eq!(value, "opacity: 1");
 }
 

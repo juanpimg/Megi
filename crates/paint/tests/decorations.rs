@@ -102,8 +102,6 @@ fn test_text_decoration_lines_are_painted_at_expected_offsets() {
         assert!(rect.height >= 1.0, "decoration must be at least 1px");
     }
 
-    // Overline and underline fall outside the cap-height ink of "HH", so any
-    // non-white pixel there must come from the decoration line itself.
     for rect in [underline, overline] {
         let sample_x = (rect.x + rect.width / 2.0) as u32;
         let sample_y = (rect.y + rect.height / 2.0) as u32;
@@ -117,8 +115,6 @@ fn test_text_decoration_lines_are_painted_at_expected_offsets() {
 
 #[test]
 fn test_visibility_visible_child_of_hidden_parent_is_painted() {
-    // #1715: visibility is inherited but overridable; a descendant that explicitly
-    // sets `visible` must be painted even when an ancestor is `hidden`.
     let (_pixmap, display_list) = render(
         "<!doctype html><html><body style=\"margin:0;background:#ffffff\">\
          <div style=\"visibility:hidden;background-color:#ff0000\">\
@@ -160,7 +156,7 @@ fn test_visibility_hidden_boxes_and_text_are_not_painted() {
             .any(|(text, ..)| *text == "hidden"),
         "visibility: hidden must suppress the text"
     );
-    // The following visible paragraph still paints ink.
+
     assert!(
         pixmap.pixels.iter().any(|pixel| *pixel != Color::WHITE),
         "visible content must still paint"
@@ -250,8 +246,6 @@ fn test_list_style_none_paints_no_marker() {
 
 #[test]
 fn text_decoration_thickness_uses_the_clamped_font_size() {
-    // #1865: glyphs are rasterised at the clamped size (1024 px), so the decoration
-    // thickness must use the same clamped font size instead of the raw 2000 px.
     let (_, list) = render(
         "<!doctype html><html><body style=\"margin:0;font-family:sans-serif;\
          font-size:2000px;text-decoration:underline\">HH</body></html>",
@@ -324,7 +318,6 @@ fn text_decoration_lines_follow_the_face_tables() {
         .find(|rect| centre(rect) > baseline - SIZE * 0.6 && centre(rect) < baseline)
         .expect("line-through between overline and baseline");
 
-    // post: centre = (position - thickness/2) / upem below the baseline.
     assert!(
         (centre(&underline) - (baseline + 85.0 / UPEM * SIZE)).abs() < 0.01,
         "underline centre {} expected {}",
@@ -336,7 +329,7 @@ fn text_decoration_lines_follow_the_face_tables() {
         "underline thickness {}",
         underline.height
     );
-    // OS/2 strikeout: centre = (position - size/2) / upem above the baseline.
+
     assert!(
         (centre(&line_through) - (baseline - 479.0 / UPEM * SIZE)).abs() < 0.01,
         "line-through centre {} expected {}",
@@ -348,7 +341,7 @@ fn text_decoration_lines_follow_the_face_tables() {
         "line-through thickness {}",
         line_through.height
     );
-    // Overline: ascender above the baseline, underline thickness reused.
+
     assert!(
         (centre(&overline) - (baseline - 1901.0 / UPEM * SIZE)).abs() < 0.01,
         "overline centre {} expected {}",
@@ -362,8 +355,6 @@ fn text_decoration_lines_follow_the_face_tables() {
     );
 }
 
-/// #2369 fallback: a measurer without face tables (the deterministic
-/// `DefaultTextMeasurer`) must keep the pre-existing em-derived geometry exactly.
 #[test]
 fn text_decoration_lines_fall_back_to_em_heuristics_without_face_tables() {
     const SIZE: f32 = 32.0;

@@ -2,7 +2,6 @@ use super::common::*;
 
 #[test]
 fn test_adversarial_deeply_nested_inline_spans() {
-    // 50 levels of nested spans: <span><span>...<span>Word1 Word2</span>...</span></span>
     let mut doc = Document::new();
     let html = doc.create_element(Namespace::Html, "html", vec![]);
     let body = doc.create_element(Namespace::Html, "body", vec![]);
@@ -40,10 +39,8 @@ fn test_adversarial_deeply_nested_inline_spans() {
     let tree = layout_document(&doc, &styles, viewport).expect("deeply nested spans must layout");
     let p_box = &tree.children[0].children[0];
 
-    // Must wrap into 2 lines cleanly without stack overflow or corrupted frames
     assert_eq!(p_box.children.len(), 2);
-    // Line height is 21.4px per line due to span font_size 16px (16 * 1.2 = 19.2, leading 3.2, ascent 14.4 + descent 7.0 = 21.4)
-    // 2 * 21.4 = 42.8px
+
     assert!((p_box.dimensions.content.height - 42.8).abs() < 0.1);
 }
 
@@ -59,12 +56,10 @@ fn test_adversarial_trailing_space_inside_inline_span() {
     doc.append_child(html, body);
     doc.append_child(body, p);
     doc.append_child(p, span);
-    // Span ends with a trailing space, then "Second" wraps
+
     doc.append_text(span, "First ");
     doc.append_text(p, "Second");
 
-    // Container width = 40px, monospace 10px (6px per char).
-    // "First" = 30px <= 40px. "Second" = 36px > 40px - 30px, so "Second" wraps to Line 2!
     let mut p_style = make_block_style(Length::Px(40.0), Length::Auto);
     p_style.font_family = "monospace".to_string();
     p_style.font_size = 10.0;
@@ -102,8 +97,6 @@ fn test_adversarial_trailing_space_inside_inline_span() {
 
 #[test]
 fn test_adversarial_trailing_space_multilevel_nested_box_end() {
-    // Trailing space inside deeply nested spans at the end of a line
-    // <p><span><span><span>Deeply spaced </span></span></span>Second</p>
     let mut doc = Document::new();
     let html = doc.create_element(Namespace::Html, "html", vec![]);
     let body = doc.create_element(Namespace::Html, "body", vec![]);
@@ -121,9 +114,6 @@ fn test_adversarial_trailing_space_multilevel_nested_box_end() {
     doc.append_text(span3, "Deeply spaced   ");
     doc.append_text(p, "Second");
 
-    // Container width = 90px (monospace 10px -> 6px/char).
-    // "Deeply spaced" = 13 chars * 6 = 78px <= 90px.
-    // "Second" = 6 chars * 6 = 36px -> 78 + 36 = 114px > 90px, wraps to line 2.
     let mut p_style = make_block_style(Length::Px(90.0), Length::Auto);
     p_style.font_family = "monospace".to_string();
     p_style.font_size = 10.0;
@@ -147,7 +137,6 @@ fn test_adversarial_trailing_space_multilevel_nested_box_end() {
     assert_eq!(p_box.children.len(), 2, "Must wrap into 2 lines");
     let line1 = &p_box.children[0];
 
-    // Traverse into span hierarchy to verify trimmed text
     let s1 = &line1.children[0];
     let s2 = &s1.children[0];
     let s3 = &s2.children[0];
@@ -165,7 +154,6 @@ fn test_adversarial_trailing_space_multilevel_nested_box_end() {
 
 #[test]
 fn test_adversarial_deeply_nested_spans_in_zero_width_container() {
-    // 100 levels of nested spans in a 0px container
     let mut doc = Document::new();
     let html = doc.create_element(Namespace::Html, "html", vec![]);
     let body = doc.create_element(Namespace::Html, "body", vec![]);
@@ -201,7 +189,6 @@ fn test_adversarial_deeply_nested_spans_in_zero_width_container() {
     let tree = layout_document(&doc, &styles, viewport).expect("deeply nested zero-width layout");
     let p_box = &tree.children[0].children[0];
 
-    // Must wrap cleanly into 3 lines without stack overflow
     assert_eq!(
         p_box.children.len(),
         3,

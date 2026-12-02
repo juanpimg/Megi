@@ -28,15 +28,11 @@ pub(crate) fn propagation_path(
     target: TargetKey,
     bubbles: bool,
 ) -> JsResult<Vec<(PropPhase, TargetKey)>> {
-    // Dispatch on `window`: the window is the target (`AT_TARGET`, phase 2), with capture
-    // and bubble listeners both running there; there are no ancestors above it.
     if target == TargetKey::Window {
         return Ok(vec![(PropPhase::Target, TargetKey::Window)]);
     }
-    // Dispatch on `document`: window is the only capture ancestor; document listeners run
-    // at the target (phase 2), then a single bubble leg to window when requested.
+
     if let TargetKey::Object(_) = target {
-        // A standalone `EventTarget` has no ancestors: only AT_TARGET listeners run.
         return Ok(vec![(PropPhase::Target, target)]);
     }
     if target == TargetKey::Document {
@@ -71,7 +67,7 @@ pub(crate) fn propagation_path(
         connected = chain.last().copied() == Some(root);
         for id in chain.iter().skip(1) {
             if *id == root {
-                continue; // represented by TargetKey::Document, not a node wrapper
+                continue;
             }
             if let Ok(handle) = host_cell(context)?.handle_for(*id) {
                 ancestors.push(TargetKey::Node(handle));
@@ -79,8 +75,7 @@ pub(crate) fn propagation_path(
         }
     }
     let mut path = Vec::new();
-    // Capture ancestors above the target, top-down. The target itself appears exactly once:
-    // at-target listeners run in the AT_TARGET phase regardless of their capture flag.
+
     if connected && !matches!(target, TargetKey::Window) {
         path.push((PropPhase::Capture, TargetKey::Window));
         if !matches!(target, TargetKey::Document) {
@@ -105,7 +100,6 @@ pub(crate) fn propagation_path(
     Ok(path)
 }
 
-/// JS value used as `event.currentTarget`/`this` while visiting `target`.
 pub(crate) fn target_js_value(context: &mut Context, target: TargetKey) -> JsResult<JsValue> {
     match target {
         TargetKey::Window => Ok(JsValue::from(context.global_object())),
@@ -122,7 +116,6 @@ pub(crate) fn target_js_value(context: &mut Context, target: TargetKey) -> JsRes
     }
 }
 
-/// Invokes one listener, isolating ordinary exceptions (budget errors still propagate).
 pub(crate) fn call_listener(
     context: &mut Context,
     callback: &JsObject,
@@ -171,7 +164,7 @@ pub(crate) fn call_listener(
         };
         (handler, JsValue::from(callback.clone()))
     };
-    // No host borrow may survive this call: the callback can re-enter any binding.
+
     let result = function.call(&this_arg, &[JsValue::from(event.clone())], context);
     if let Some(dispatch) = &mut host_cell(context)?.dispatch {
         dispatch.passive = false;
@@ -212,9 +205,7 @@ pub(crate) fn deliver(
         context,
     );
     let at_target = phase == PropPhase::Target;
-    // Snapshot (slot, once, passive, capture) while the borrow is alive. The
-    // capture flag is copied into the tuple so the AT_TARGET sort never needs to
-    // re-scan `host.listeners` from inside the sort closure.
+
     let listeners: Vec<(u32, bool, bool, bool)> = {
         let host = host_ref(context)?;
         let mut matching: Vec<(u32, bool, bool, bool)> = host
@@ -232,7 +223,6 @@ pub(crate) fn deliver(
             })
             .collect();
         if at_target {
-            // AT_TARGET: capture listeners first, then bubble listeners (same phase).
             matching.sort_by_key(|(_, _, _, capture)| !capture);
         }
         matching
@@ -245,7 +235,7 @@ pub(crate) fn deliver(
         if immediate {
             return Ok(());
         }
-        // A listener removed by an earlier callback in this dispatch must not run.
+
         let registered = host_ref(context)?
             .listeners
             .iter()
@@ -266,7 +256,7 @@ pub(crate) fn deliver(
             )?;
         }
     }
-    // Inline `on<event>` handlers run at the target (bubble phase), after regular listeners.
+
     if phase == PropPhase::Target {
         // #2297: DOM §2.9 — stopImmediatePropagation() blocks every later listener on this
         // target, including the inline one; stopPropagation() alone must not.
@@ -432,7 +422,7 @@ pub(crate) fn dispatch_built_event(
     set_event_field(&event_object, "target", target_js.clone(), context);
     let path = propagation_path(context, target, bubbles)
         .map_err(|error| CrateJsError::Runtime(error.to_string()))?;
-    // Stack the dispatch state so a nested dispatch cannot clobber the outer one (#648).
+
     let previous_dispatch = host_cell(context)
         .map_err(|error| CrateJsError::Internal(error.to_string()))?
         .dispatch
@@ -492,8 +482,6 @@ pub(crate) fn dispatch_rust_event(
     dispatch_built_event(context, target, event_type, bubbles, event)
 }
 
-/// Dispatches a structured UI event (`KeyboardEvent`, `InputEvent`, `FocusEvent`, or
-/// `Event`) from Rust into the realm's capture/target/bubble flow (#1504).
 pub(crate) fn dispatch_rust_ui_event(
     context: &mut Context,
     target: JsEventTarget,
@@ -505,7 +493,3 @@ pub(crate) fn dispatch_rust_ui_event(
     let event = build_ui_event(context, event_type, bubbles, cancelable, kind);
     dispatch_built_event(context, target, event_type, bubbles, event)
 }
-
-// ---------------------------------------------------------------------------
-// matchMedia / viewport / scroll
-// ---------------------------------------------------------------------------

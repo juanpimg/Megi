@@ -3,7 +3,6 @@
 use megi_layout::Rect;
 use megi_paint::{build_display_list, resolve_embedded_styles};
 
-/// Returns `(x, text)` for every painted text item, left to right in list order.
 fn painted(body: &str) -> Vec<(f32, String)> {
     let source = format!("<!doctype html><html><body style=\"margin:0\">{body}</body></html>");
     let doc = megi_html::parse_document(&source, false);

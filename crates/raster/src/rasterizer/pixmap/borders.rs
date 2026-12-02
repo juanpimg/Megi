@@ -60,7 +60,6 @@ impl Pixmap {
         let x1 = rect.x + rect.width;
         let y1 = rect.y + rect.height;
 
-        // Bands, excluding the corner squares.
         let inner_left = x0 + left.width;
         let inner_right = x1 - right.width;
         let inner_top = y0 + top.width;
@@ -114,8 +113,6 @@ impl Pixmap {
             }
         }
 
-        // Mitred corners: the adjacent sides partition the corner square along
-        // the outer→inner diagonal.
         if top.width > 0.0 && left.width > 0.0 {
             self.draw_corner(
                 Rect::new(x0, y0, left.width, top.width),
@@ -150,8 +147,6 @@ impl Pixmap {
         }
     }
 
-    /// Paints one horizontal border band (top/bottom), applying its style
-    /// pattern with the phase anchored at `x_origin`.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn draw_band_horizontal(
         &mut self,
@@ -189,8 +184,6 @@ impl Pixmap {
         }
     }
 
-    /// Paints one vertical border band (left/right), applying its style
-    /// pattern with the phase anchored at `y_origin`.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn draw_band_vertical(
         &mut self,
@@ -228,8 +221,6 @@ impl Pixmap {
         }
     }
 
-    /// Paints one mitred corner square, splitting it between the two adjacent
-    /// sides along the outer→inner diagonal with antialiased coverage.
     pub(crate) fn draw_corner(
         &mut self,
         rect: Rect,
@@ -288,8 +279,6 @@ impl Pixmap {
                         );
                     }
                 } else {
-                    // Partitioned coverage: mix the two premultiplied sources,
-                    // then composite the resulting straight color over the dst.
                     let weight_a = f64::from(color_a.a) * f64::from(fraction) * f64::from(coverage);
                     let weight_b =
                         f64::from(color_b.a) * f64::from(1.0 - fraction) * f64::from(coverage);

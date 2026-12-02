@@ -4,10 +4,8 @@ use super::*;
 use crate::input_stream::is_ascii_whitespace;
 
 impl Tokenizer {
-    /// DOCTYPE system identifier and bogus DOCTYPE states.
     pub(super) fn step_doctype_end_states(&mut self) -> bool {
         match self.state {
-            // 13.2.5.61 After DOCTYPE public identifier state
             TokenizerState::AfterDoctypePublicIdentifier => match self.consume_next() {
                 Some(cp) if is_ascii_whitespace(cp) => {
                     self.state = TokenizerState::BetweenDoctypePublicAndSystemIdentifiers;
@@ -52,7 +50,6 @@ impl Tokenizer {
                 }
             },
 
-            // 13.2.5.62 Between DOCTYPE public and system identifiers state
             TokenizerState::BetweenDoctypePublicAndSystemIdentifiers => match self.consume_next() {
                 Some(cp) if is_ascii_whitespace(cp) => {}
                 Some(0x3E) => {
@@ -89,7 +86,6 @@ impl Tokenizer {
                 }
             },
 
-            // 13.2.5.63 After DOCTYPE system keyword state
             TokenizerState::AfterDoctypeSystemKeyword => match self.consume_next() {
                 Some(cp) if is_ascii_whitespace(cp) => {
                     self.state = TokenizerState::BeforeDoctypeSystemIdentifier;
@@ -134,7 +130,6 @@ impl Tokenizer {
                 }
             },
 
-            // 13.2.5.64 Before DOCTYPE system identifier state
             TokenizerState::BeforeDoctypeSystemIdentifier => match self.consume_next() {
                 Some(cp) if is_ascii_whitespace(cp) => {}
                 Some(0x22) => {
@@ -175,7 +170,6 @@ impl Tokenizer {
                 }
             },
 
-            // 13.2.5.65 DOCTYPE system identifier (double-quoted) state
             TokenizerState::DoctypeSystemIdentifierDoubleQuoted => match self.consume_next() {
                 Some(0x22) => {
                     self.state = TokenizerState::AfterDoctypeSystemIdentifier;
@@ -213,7 +207,6 @@ impl Tokenizer {
                 }
             },
 
-            // 13.2.5.66 DOCTYPE system identifier (single-quoted) state
             TokenizerState::DoctypeSystemIdentifierSingleQuoted => match self.consume_next() {
                 Some(0x27) => {
                     self.state = TokenizerState::AfterDoctypeSystemIdentifier;
@@ -251,7 +244,6 @@ impl Tokenizer {
                 }
             },
 
-            // 13.2.5.67 After DOCTYPE system identifier state
             TokenizerState::AfterDoctypeSystemIdentifier => match self.consume_next() {
                 Some(cp) if is_ascii_whitespace(cp) => {}
                 Some(0x3E) => {
@@ -275,7 +267,6 @@ impl Tokenizer {
                 }
             },
 
-            // 13.2.5.68 Bogus DOCTYPE state
             TokenizerState::BogusDoctype => match self.consume_next() {
                 Some(0x3E) => {
                     self.state = TokenizerState::Data;

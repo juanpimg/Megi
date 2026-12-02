@@ -289,8 +289,6 @@ fn get_computed_style_falls_back_to_inline_declarations() {
     assert_eq!(value, "red:red");
 }
 
-/// Documented gaps of this runtime (see `crates/js/src/lib.rs`). Kept as a test so the list
-/// cannot silently drift: unsupported APIs stay `undefined` instead of pretending to work.
 #[test]
 fn documented_unsupported_apis_are_absent() {
     let mut runtime = runtime();

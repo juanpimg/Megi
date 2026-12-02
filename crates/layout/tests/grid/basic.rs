@@ -17,7 +17,7 @@ fn test_fixed_columns_place_items_side_by_side() {
     assert_eq!(case.item(0).dimensions.content.x, 0.0);
     assert_eq!(case.item(1).dimensions.content.x, 100.0);
     assert_eq!(case.item(2).dimensions.content.x, 220.0);
-    // justify-items defaults to stretch: items fill their columns.
+
     assert_eq!(case.item(0).dimensions.content.width, 100.0);
     assert_eq!(case.item(1).dimensions.content.width, 120.0);
 }

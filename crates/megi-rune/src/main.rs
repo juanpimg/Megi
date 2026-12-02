@@ -1,9 +1,3 @@
-//! megi-rune — minimal Rune UI shell over the Megi web engine.
-//!
-//! Run with a display:   cargo run -p megi-rune
-//! Headless snapshot:    cargo run -p megi-rune -- --snap shell.png
-//! Dump element tree:    cargo run -p megi-rune -- --tree
-
 #![forbid(unsafe_code)]
 
 mod a11y_audit;
@@ -14,14 +8,10 @@ mod view;
 use rune::AppSpec;
 use state::State;
 
-/// Deterministic scene: renders a small inline page through the real engine,
-/// useful for verifying the frame-to-pixels path without the network.
 fn inline_page(s: &mut State) {
     s.navigate_blocking("data:text/html,<h1 style='font:48px sans-serif'>Puente OK</h1>");
 }
 
-/// Deterministic scene: opens the link context menu at a fixed spot so the
-/// overlay can be snapshotted and reviewed visually.
 fn context_menu_scene(s: &mut State) {
     s.open_context_menu(
         "https://es.wikipedia.org/wiki/Historia_de_España",

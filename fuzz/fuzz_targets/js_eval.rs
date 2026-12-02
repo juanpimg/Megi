@@ -22,7 +22,6 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
-/// Deterministic fixture documents selected from input bytes.
 const FIXTURES: [&str; 4] = [
     "<!DOCTYPE html><html><head><title>fuzz</title></head><body>\
 <div id=root class=container><p id=text class=fuzz>hello fuzz</p>\
@@ -48,8 +47,6 @@ const EVENTS: [&str; 6] = [
     "hashchange",
 ];
 
-/// Element IDs present in each fixture, used to reach `JsEventTarget::Node` element wrappers
-/// instead of always dispatching at `document.root()` (#2419).
 const ELEMENT_IDS: [&[&str]; 4] = [
     &["root", "text", "field", "btn"],
     &["app", "i", "go"],
@@ -69,8 +66,6 @@ fn bounded_usize(byte: u8, min: usize, max: usize) -> usize {
     min + (byte as usize % (max - min + 1))
 }
 
-/// Probes every injectable host provider from one deterministic script, so provider glue is
-/// reached even when the fuzzer input contains no relevant code.
 const PROVIDER_PROBE: &str = "\
 try{fetch('/x').then(function(r){return r.text()}).then(function(t){window.__p1=t.length}).catch(function(e){window.__p1=-1})}catch(e){}\n\
 try{localStorage.setItem('k','v');window.__p2=localStorage.getItem('k')}catch(e){}\n\
@@ -82,16 +77,10 @@ try{window.__p7=getComputedStyle(document.body).color}catch(e){}\n\
 try{history.pushState({},'','/p')}catch(e){}\n\
 try{location.hash='#h'}catch(e){}\n";
 
-/// Installs bounded, offline provider stubs whose behaviour is derived from `seed`.
-///
-/// Every provider caps its own call count so a script that loops on it still terminates; the
-/// returned values include the shapes that historically break hosts (NaN/±∞ geometry, a
-/// status of `0`, conflicting `content-length` headers, bodies that exceed the advertised
-/// length, storage keys with NULs).
 fn install_hostile_providers(runtime: &mut megi_js::JsRuntime, seed: &[u8]) {
     let seed: Arc<Vec<u8>> = Arc::new(seed.iter().copied().take(64).collect());
 
-    // fetch(): typed error, hostile headers/status, or a body larger than the caller expects.
+    
     let fetch_seed = Arc::clone(&seed);
     let fetch_calls = Arc::new(AtomicUsize::new(0));
     runtime.set_fetch_provider(Arc::new(move |request| {
@@ -120,7 +109,7 @@ fn install_hostile_providers(runtime: &mut megi_js::JsRuntime, seed: &[u8]) {
                 status: 599,
                 status_text: "hostile".to_string(),
                 url: request.url,
-                // Conflicting lengths: hosts that trust the header must not panic.
+                
                 headers: vec![
                     ("content-length".to_string(), "1".to_string()),
                     ("content-length".to_string(), "999999".to_string()),
@@ -137,7 +126,7 @@ fn install_hostile_providers(runtime: &mut megi_js::JsRuntime, seed: &[u8]) {
         }
     }));
 
-    // Storage: hostile persisted entries (NULs, empty keys, long values) + bounded saves.
+    
     let storage_seed = Arc::clone(&seed);
     let save_calls = Arc::new(AtomicUsize::new(0));
     let saves = Arc::clone(&save_calls);
@@ -164,7 +153,7 @@ fn install_hostile_providers(runtime: &mut megi_js::JsRuntime, seed: &[u8]) {
         }),
     });
 
-    // Layout: NaN/±∞/negative boxes, or no box at all.
+    
     let layout_seed = Arc::clone(&seed);
     runtime.set_layout_provider(Arc::new(move |_node| {
         match layout_seed.first().copied().unwrap_or(0) % 3 {
@@ -180,7 +169,7 @@ fn install_hostile_providers(runtime: &mut megi_js::JsRuntime, seed: &[u8]) {
         }
     }));
 
-    // Viewport: zero / u32::MAX sizes and non-finite offsets/DPR.
+    
     let viewport_seed = Arc::clone(&seed);
     runtime.set_viewport_provider(Arc::new(move || {
         let b = |i: usize| u32::from(viewport_seed.get(i).copied().unwrap_or(0));
@@ -203,7 +192,7 @@ fn install_hostile_providers(runtime: &mut megi_js::JsRuntime, seed: &[u8]) {
             == 0
     }));
 
-    // Computed style: hostile property names/values, including an empty list.
+    
     let style_seed = Arc::clone(&seed);
     runtime.set_computed_style_provider(Arc::new(move |_doc, _node| {
         if style_seed.first().copied().unwrap_or(0) % 3 == 0 {
@@ -216,7 +205,7 @@ fn install_hostile_providers(runtime: &mut megi_js::JsRuntime, seed: &[u8]) {
         ]
     }));
 
-    // History/location: record-and-ignore (no navigation happens in the harness).
+        // History/location: record-and-ignore (no navigation happens in the harness).
     let history_calls = Arc::new(AtomicUsize::new(0));
     let hist = Arc::clone(&history_calls);
     runtime.set_history_provider(Arc::new(move |_action| {
@@ -228,7 +217,7 @@ fn install_hostile_providers(runtime: &mut megi_js::JsRuntime, seed: &[u8]) {
         loc.fetch_add(1, Ordering::Relaxed);
     }));
 
-    // Worker loader: bounded calls, typed error after the cap, source from the seed.
+    
     let worker_seed = Arc::clone(&seed);
     let worker_calls = Arc::new(AtomicUsize::new(0));
     runtime.set_worker_loader(Arc::new(move |_url| {
@@ -256,8 +245,7 @@ fn pick_target(
         1 => megi_js::JsEventTarget::Document,
         2 => megi_js::JsEventTarget::Node(runtime.document().root()),
         _ => {
-            // Reach a real element from the fixture; only fall back to root if the
-            // (deterministic) lookup fails (#2419).
+            
             let document = runtime.document();
             document
                 .get_element_by_id(fixture_element_id(fixture, index))
@@ -267,9 +255,6 @@ fn pick_target(
     }
 }
 
-/// Deterministic oracle: a click delivered to a fixture element must reach a listener
-/// registered on that element. Runs before attacker-controlled script so the counter cannot
-/// be spoofed (#2419).
 fn assert_element_dispatch(runtime: &mut megi_js::JsRuntime, fixture: usize) {
     let id = fixture_element_id(fixture, 0);
     let script = format!(
@@ -308,7 +293,7 @@ fuzz_target!(|data: &[u8]| {
         return;
     };
 
-    // Input-derived but capped budgets (bounded CPU/memory/time).
+    
     let loop_iterations = bounded_usize(data.get(1).copied().unwrap_or(0), 1_000, 50_000) as u64;
     let recursion_limit = bounded_usize(data.get(2).copied().unwrap_or(0), 16, 128);
     let stack_size_limit = bounded_usize(data.get(3).copied().unwrap_or(0), 512, 4_096);
@@ -319,16 +304,16 @@ fuzz_target!(|data: &[u8]| {
         stack_size_limit,
     });
 
-    // Prove element dispatch before any hostile provider or fuzzer script can interfere.
+    
     assert_element_dispatch(&mut runtime, fixture_index);
 
     install_hostile_providers(&mut runtime, &data[5.min(data.len())..]);
-    // Deterministic probe: reaches every provider even when the input has no relevant code.
+    
     let _ = runtime.eval(PROVIDER_PROBE, "provider_probe.js");
     let _ = runtime.run_microtasks();
     let _ = runtime.run_tasks(16);
 
-    // Split input into bounded script slices for limited realm reuse.
+    
     let script_bytes = &data[5.min(data.len())..];
     let script = String::from_utf8_lossy(script_bytes);
     let mut slices: Vec<&str> = script
@@ -353,7 +338,7 @@ fuzz_target!(|data: &[u8]| {
         let _ = runtime.run_microtasks();
         let _ = runtime.run_tasks(32);
 
-        // Short deterministic event sequence derived from input.
+        
         let seq_len = 1 + (data.get(6 + i).copied().unwrap_or(0) as usize % 3);
         for j in 0..seq_len {
             let b = data.get(8 + i * 4 + j).copied().unwrap_or((i + j) as u8);
@@ -366,7 +351,7 @@ fuzz_target!(|data: &[u8]| {
             let _ = runtime.run_tasks(16);
         }
 
-        // Advance virtual clock in bounded steps to exercise timers/scheduler.
+        
         let step_ms = bounded_usize(
             data.get(20 + i).copied().unwrap_or(10),
             0,
@@ -379,7 +364,7 @@ fuzz_target!(|data: &[u8]| {
         }
     }
 
-    // Final drain and bounded clock advance.
+    
     let _ = runtime.run_microtasks();
     let _ = runtime.run_tasks(64);
     let _ = runtime.advance(Duration::from_millis(time_budget_ms.min(50)));

@@ -5,7 +5,6 @@
 
 use crate::{ImageError, PngLimits, RgbaImage};
 
-/// Decodes one AVIF still image into RGBA8, enforcing Megi's defensive limits.
 pub fn decode_avif(bytes: &[u8], limits: &PngLimits) -> Result<RgbaImage, ImageError> {
     if bytes.len() > limits.max_total_idat_bytes.max(16 * 1024 * 1024) {
         return Err(ImageError::LimitExceeded {
@@ -15,7 +14,7 @@ pub fn decode_avif(bytes: &[u8], limits: &PngLimits) -> Result<RgbaImage, ImageE
         });
     }
     let decoded = avif_rust::image_from_bytes(bytes).map_err(|error| {
-        let _ = error; // the external error type is not part of Megi's stable API
+        let _ = error;
         ImageError::UnsupportedFeature {
             feature: "avif decode",
         }

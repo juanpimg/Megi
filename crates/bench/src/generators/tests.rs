@@ -1,5 +1,3 @@
-//! Unit tests for the deterministic benchmark fixture generators.
-
 use super::*;
 
 #[test]

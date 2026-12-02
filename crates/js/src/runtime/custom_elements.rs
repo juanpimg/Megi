@@ -4,12 +4,8 @@ use super::*;
 // upgrade algorithm and the insertion/removal/attribute-change hooks that feed it.
 // Split out of `node_methods::mutations` so each module stays small.
 
-/// Upper bound on queued reactions: a page that re-enters the queue from inside a
-/// callback cannot grow it without bound.
 const MAX_CUSTOM_ELEMENT_REACTIONS: usize = 4096;
 
-/// Returns the registered definition whose local name is `local_name` (autonomous
-/// definitions match their own name, customized built-ins match their `extends`).
 fn definition_for(
     host: &crate::host::Host,
     local_name: &str,
@@ -100,7 +96,6 @@ pub(crate) fn try_upgrade(context: &mut Context, node: NodeId) -> bool {
     try_upgrade_with(context, node, None)
 }
 
-/// `try_upgrade` with an explicit `is` hint from `createElementNS(namespace, name, { is })`.
 pub(crate) fn try_upgrade_with(context: &mut Context, node: NodeId, is_hint: Option<&str>) -> bool {
     let name = with_context_host(context, |host| {
         if host.custom_element_upgraded.contains_key(&node) {

@@ -1,12 +1,9 @@
-//! Link-hover / download status bar at the bottom of the window.
-
 use megi_webview::layout::Rect;
 use megi_webview::paint::Pixmap;
 
 use super::drawing::*;
 use super::*;
 
-/// Rectangle of the link-hover status bar.
 pub fn status_bar_rect(css_width: f32, css_height: u32) -> Rect {
     Rect::new(
         0.0,

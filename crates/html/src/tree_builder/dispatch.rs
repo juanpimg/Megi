@@ -6,7 +6,6 @@ use megi_core::{NodeKind, QuirksMode};
 use super::*;
 
 impl TreeBuilder {
-    /// Processes a single token and returns an optional [`TokenizerState`] switch for the tokenizer.
     pub fn process_token(&mut self, token: Token) -> Option<TokenizerState> {
         if self.skip_next_lf {
             self.skip_next_lf = false;
@@ -15,9 +14,6 @@ impl TreeBuilder {
             }
         }
 
-        // Anti-DoS: stop growing the tree once a hard limit is reached. The token is
-        // ignored (never inserted) and the violation is counted; parsing continues so
-        // the rest of the input is drained in linear time instead of panicking/aborting.
         match token {
             Token::StartTag { .. } => {
                 if self.open_elements.len() >= self.parse_options.max_depth {
@@ -29,8 +25,7 @@ impl TreeBuilder {
                     return None;
                 }
             }
-            // Comments, doctypes, PIs and characters can also allocate nodes (or
-            // coalesce into new ones), so the node budget gates them too.
+
             Token::Eof => {}
             _ => {
                 if self.doc.len() >= self.parse_options.max_nodes {

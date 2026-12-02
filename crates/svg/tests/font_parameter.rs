@@ -11,8 +11,6 @@ use std::path::PathBuf;
 use megi_fonts::FontDatabase;
 use megi_svg::{Limits, SvgImage, SvgOptions, render_svg_with_limits_and_fonts};
 
-/// Alias the test fonts are registered under, standing in for an `@font-face`
-/// `font-family` name.
 const ALIAS: &str = "Test Sans";
 
 fn fonts_dir() -> PathBuf {
@@ -24,8 +22,6 @@ fn font_bytes(relative: &str) -> Vec<u8> {
         .unwrap_or_else(|error| panic!("read font fixture {relative}: {error}"))
 }
 
-/// Bundled database plus one face registered under [`ALIAS`], mirroring what the
-/// page webfont loader does for `@font-face`.
 fn database_with_alias(ttf: Vec<u8>) -> FontDatabase {
     let mut database = FontDatabase::new_with_bundled_fonts();
     database
@@ -34,15 +30,11 @@ fn database_with_alias(ttf: Vec<u8>) -> FontDatabase {
     database
 }
 
-/// Open Sans Regular latin subset (SIL OFL 1.1, see
-/// `tests/fixtures/render/OFL-OpenSans.txt`), decoded from WOFF2.
 fn open_sans_database() -> FontDatabase {
     let woff2 = font_bytes("tests/fixtures/OpenSans-Regular-latin.woff2");
     database_with_alias(megi_fonts::decode_web_font(&woff2).expect("decode WOFF2 fixture"))
 }
 
-/// The bundled DejaVu Sans face, registered under a second alias so the same
-/// `font-family` resolves to a face with different advances.
 fn dejavu_alias_database() -> FontDatabase {
     database_with_alias(font_bytes("assets/DejaVuSans.ttf"))
 }
@@ -59,7 +51,6 @@ fn render(database: Option<&FontDatabase>, body: &str) -> SvgImage {
     .expect("valid SVG")
 }
 
-/// Opaque bounding box `(min_x, min_y, max_x, max_y)` of the painted ink.
 fn ink_bbox(image: &SvgImage) -> Option<(u32, u32, u32, u32)> {
     let mut bbox: Option<(u32, u32, u32, u32)> = None;
     for y in 0..image.height {

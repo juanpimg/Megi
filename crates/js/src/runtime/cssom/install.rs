@@ -1,10 +1,3 @@
-//! `CSSStyleSheet` installation: the global constructor and its prototype.
-//!
-//! The installer is the layer above the two sheet modules: it wires the
-//! prototype methods of [`super::sheet_api`] onto the constructor whose
-//! instances [`super::sheet`] registers, so the dependency runs one way,
-//! `install → sheet_api → sheet`.
-
 use super::sheet::*;
 use super::sheet_api::*;
 use super::*;

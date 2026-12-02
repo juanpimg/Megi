@@ -1,5 +1,3 @@
-//! End-to-end offline tests for `document.cookie` wired through `megi_net::CookieJar` in `render`.
-
 #![cfg(feature = "js")]
 
 use std::io::{Read, Write};
@@ -84,7 +82,6 @@ fn document_cookie_shares_jar_with_http_and_hides_http_only() {
     let out_text = output.document.text_content(out_id);
     let (initial, after) = out_text.split_once(" || ").expect("delimiter");
 
-    // HttpOnly `sid` is never leaked to document.cookie; `prefs` is visible.
     assert_eq!(initial, "prefs=light");
     assert!(!after.contains("sid="));
     assert!(!after.contains("evil="));
@@ -95,7 +92,6 @@ fn document_cookie_shares_jar_with_http_and_hides_http_only() {
     assert!(after.contains("consent=yes"), "expected consent in {after}");
     assert!(after.contains("sub=app_only"), "expected sub in {after}");
 
-    // Path scoping: `/other` must not see `Path=/app` cookies.
     let other_url = megi_net::Url::parse(&format!("http://{addr}/other")).expect("other url");
     let other_doc_cookies = jar.lock().unwrap().document_cookie_string(&other_url);
     assert_eq!(other_doc_cookies, "consent=yes");

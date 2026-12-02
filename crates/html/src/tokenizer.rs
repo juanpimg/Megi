@@ -34,23 +34,14 @@ use types::{PendingDoctype, PendingTag};
 pub use error::{ParseError, ParseErrorCode, is_valid_xml_character};
 pub use types::{Token, TokenizerConfig, TokenizerState};
 
-/// Attribute count at which `PendingTag` switches from a linear-scan duplicate check to
-/// a `HashSet` (keeps hostile many-attribute tags amortized O(1)).
 const MANY_ATTRIBUTES: usize = 8;
 /// WHATWG HTML §13.2.5 Tokenizer state machine.
 pub const MAX_PARSE_ERRORS: usize = 1024;
-/// Maximum attributes materialized per tag in the tokenizer (anti-DoS).
+
 pub const MAX_TOKENIZER_ATTRIBUTES: usize = 4096;
-/// Maximum bytes accumulated in a single processing-instruction data buffer (#557).
+
 pub const MAX_PI_DATA_BYTES: usize = 1024 * 1024;
 
-/// Maximum digits folded into `char_ref_code` while scanning `&#…;` / `&#x…;` (#638).
-///
-/// Eight hexadecimal digits already cover `0xFFFF_FFFF` and eight decimal digits saturate a
-/// `u32`, so further digits cannot change the clamped value. They are still consumed (the
-/// tokenizer has to find the `;` to stay in spec) but no longer multiplied, which keeps a
-/// hostile `&#999…9;` run linear-in-input instead of doing arithmetic per digit. The overflow
-/// is recorded once and reported as a single out-of-range error.
 const MAX_CHAR_REF_DIGITS: u32 = 8;
 
 /// Per-value byte cap for the tokenizer's token buffers (#636).
@@ -77,26 +68,23 @@ pub struct Tokenizer {
     pending_pi_target: String,
     pending_pi_data: String,
     char_ref_code: u32,
-    /// Digits folded into `char_ref_code` so far (capped at [`MAX_CHAR_REF_DIGITS`]).
+
     char_ref_digits: u32,
-    /// Set when a numeric character reference had more digits than the accumulator can use.
+
     char_ref_overflowed: bool,
-    /// Per-value byte cap applied to every token buffer ([`MAX_TOKEN_BYTES`]).
+
     pub max_token_bytes: usize,
-    /// Bytes dropped by the per-value cap, so callers can report the truncation (#636).
+
     pub token_bytes_dropped: u64,
     /// Whether `[CDATA[` opens a CDATA section (WHATWG HTML §13.2.5.42). Owned by the
     /// tokenizer: only [`Tokenizer::sync_cdata_context`] may change it (#2301).
     allow_cdata: bool,
-    /// Tree-builder state `(open_elements.len(), current_node)` that produced
-    /// `allow_cdata`. Re-syncing with the same key is a no-op (#2301).
+
     cdata_key: Option<(usize, Option<NodeId>)>,
     pub tokens: Vec<Token>,
-    /// Maximum number of parse errors retained by a single tokenization pass
-    /// (issue #634): prevents a run of NUL/control bytes from producing millions
-    /// of `ParseError` entries.
+
     pub errors: Vec<ParseError>,
-    /// 0-based indices of the first code point of each line (used for error positions).
+
     line_starts: Vec<u32>,
     /// Prefix sums of non-BMP code points (UTF-16 surrogate-pair columns in html5lib-tests
     /// positions). `None` when the input is entirely BMP, keeping the common path allocation-free.
@@ -104,7 +92,7 @@ pub struct Tokenizer {
     /// Position of the whitespace that ended a processing-instruction target (`None` before it).
     /// html5lib-tests reports `eof-in-processing-instruction` at that position.
     pi_data_start: Option<(usize, usize)>,
-    /// Position convention to use for errors raised in the numeric-character-reference end state.
+
     numeric_end_mode: ErrorPositionMode,
     /// When enabled, emitted tokens are coerced per WHATWG HTML §13.2.9 so they match the
     /// html5lib-tests `xmlViolationTests` expectations (XML infoset compatibility).
@@ -117,13 +105,10 @@ mod tests {
 
     #[test]
     fn line_starts_stay_correct_after_insert_input() {
-        // #1680: line_starts is a compact Vec<u32>; after document.write merges inserted line
-        // starts, line/column lookups must still be correct.
         let mut tok = Tokenizer::from_str_input("<p>one\ntwo</p>", TokenizerConfig::default());
         assert_eq!(tok.line_starts, vec![0, 7]);
         tok.insert_input("<div>\ninserted</div>");
-        // A single inserted line start is shifted by the insertion point and the original
-        // entries are shifted by the inserted length.
+
         assert!(tok.line_starts.len() >= 2);
         assert!(
             tok.line_starts.windows(2).all(|w| w[0] < w[1]),
@@ -132,7 +117,7 @@ mod tests {
         for &start in &tok.line_starts {
             assert!((start as usize) < tok.input.len() + 1, "offset in range");
         }
-        // The reference line/column computation still works on the merged table.
+
         let (line, col) = tok.line_col_at(tok.input.len().saturating_sub(1));
         assert!(line >= 1 && col >= 1);
     }
@@ -156,8 +141,6 @@ mod tests {
 
     #[test]
     fn insert_input_at_eof_after_lf_keeps_trailing_line_start() {
-        // #2298: the line start at the EOF position (right after a trailing LF) must not be
-        // shifted when input is written at EOF; the inserted text begins on that line.
         let mut tok = Tokenizer::from_str_input("a\n", TokenizerConfig::default());
         tok.run();
         assert_eq!(tok.line_starts, vec![0, 2]);
@@ -220,9 +203,9 @@ mod tests {
         assert_eq!(
             foreign.tokens,
             vec![
-                Token::Character(0x66), // 'f'
-                Token::Character(0x6F), // 'o'
-                Token::Character(0x6F), // 'o'
+                Token::Character(0x66),
+                Token::Character(0x6F),
+                Token::Character(0x6F),
                 Token::Eof,
             ]
         );
@@ -246,7 +229,6 @@ mod tests {
                 .any(|e| e.code == ParseErrorCode::CdataInHtmlContent)
         );
 
-        // An unchanged key reuses the cached decision; a different key refreshes it.
         let mut cached = Tokenizer::from_str_input("<![CDATA[foo]]>", TokenizerConfig::default());
         cached.sync_cdata_context((1, None), true);
         cached.sync_cdata_context((1, None), false);

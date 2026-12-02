@@ -151,11 +151,6 @@ pub(super) fn register_backdrop_stage_rows(suite: &mut Suite) {
     ));
 }
 
-/// R231: synthetic backdrop-blur raster rows (blur-only and blur+color ops).
-///
-/// The display list paints a checker background, then `BackdropFilter` items over
-/// cells; the `no-effect` row paints the same background without the backdrop
-/// filters so the delta isolates blur/color cost.
 pub(super) fn register_backdrop_blur_rows(suite: &mut Suite) {
     let width = 800u32;
     let height = 600u32;

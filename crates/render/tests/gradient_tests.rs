@@ -35,8 +35,6 @@ fn non_white(output: &megi_render::RenderOutput) -> usize {
 
 #[test]
 fn linear_gradients_paint_deterministically() {
-    // Tall enough to include the `background-clip: text` row (last block), which starts
-    // below the 220px viewport used by the painter's ad-hoc check.
     let first = render("gradient_linear.html", 240, 340);
     let second = render("gradient_linear.html", 240, 340);
     assert!(
@@ -50,7 +48,6 @@ fn linear_gradients_paint_deterministically() {
         "gradient render must be deterministic"
     );
 
-    // `.horizontal` (margin 8, 160x40, to right #ff0000 -> #0000ff).
     let left = pixel(&first, 10, 30);
     assert!(left.r > 200 && left.b < 80, "left edge is red: {left:?}");
     let right = pixel(&first, 160, 30);
@@ -65,7 +62,6 @@ fn linear_gradients_paint_deterministically() {
     );
     assert_eq!(pixel(&first, 200, 180), megi_css::Color::WHITE);
 
-    // `background-clip: text`: glyph pixels show the gradient, outside the glyphs is white.
     let clip = first.stats.display_items;
     assert!(clip > 0);
     let mut colored_text_pixels = 0usize;
@@ -99,7 +95,7 @@ fn radial_gradients_paint_without_io() {
         "radial fixtures must paint, got {} non-white px",
         non_white(&first)
     );
-    // The first fixture starts with a two-stop circle: center-ish and edge differ.
+
     let center = pixel(&first, 60, 40);
     let edge = pixel(&first, 8, 12);
     assert_ne!(center, edge, "radial gradient must interpolate");

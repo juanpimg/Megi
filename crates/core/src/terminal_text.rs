@@ -45,13 +45,11 @@ pub fn sanitize_terminal_text(input: &str) -> String {
                 } else if ch == '\u{1b}' {
                     Mode::Escape
                 } else if ch == '\\' {
-                    // ST without an OSC/string opener: consume it silently.
                     Mode::Text
                 } else if (0x20..=0x2f).contains(&cp) {
                     // ISO-2022 intermediate byte; the final byte is still pending.
                     Mode::Escape
                 } else if (0x30..=0x7e).contains(&cp) {
-                    // Final byte of a two-character escape (`ESC 7`, `ESC c`, ...).
                     Mode::Text
                 } else {
                     out.push(' ');
@@ -60,12 +58,11 @@ pub fn sanitize_terminal_text(input: &str) -> String {
             }
             Mode::Csi => {
                 if (0x20..=0x3f).contains(&cp) {
-                    // Parameter and intermediate bytes; never echoed.
                     Mode::Csi
                 } else if (0x40..=0x7e).contains(&cp) {
-                    Mode::Text // final byte of the CSI sequence
+                    Mode::Text
                 } else if ch == '\u{1b}' {
-                    Mode::Escape // malformed sequence, resynchronise on ESC
+                    Mode::Escape
                 } else {
                     out.push(' ');
                     Mode::Text
@@ -73,7 +70,7 @@ pub fn sanitize_terminal_text(input: &str) -> String {
             }
             Mode::String => {
                 if ch == '\u{7}' {
-                    Mode::Text // BEL terminates OSC
+                    Mode::Text
                 } else if ch == '\u{1b}' {
                     Mode::StEscape
                 } else {
@@ -82,7 +79,7 @@ pub fn sanitize_terminal_text(input: &str) -> String {
             }
             Mode::StEscape => {
                 if ch == '\\' {
-                    Mode::Text // ST ends the string sequence
+                    Mode::Text
                 } else if ch == '\u{1b}' {
                     Mode::StEscape
                 } else {
@@ -129,7 +126,7 @@ mod tests {
         assert_eq!(sanitize_terminal_text("x\u{1b}]0;title\u{0007}y"), "xy");
         assert_eq!(sanitize_terminal_text("x\u{1b}]0;title\u{1b}\\y"), "xy");
         assert_eq!(sanitize_terminal_text("x\u{1b}7y"), "xy");
-        // `ESC y` is a two-byte escape: its final byte is consumed as well.
+
         assert_eq!(sanitize_terminal_text("x\u{1b}y"), "x");
     }
 

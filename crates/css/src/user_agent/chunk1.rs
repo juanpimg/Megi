@@ -1,9 +1,6 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 
-/// The normative default HTML5 User-Agent stylesheet string.
 pub const USER_AGENT_STYLESHEET: &str = r#"
 /* WHATWG HTML §15.3.1 Display types */
 html, body, div, p, blockquote, center, figure, figcaption, header, footer,
@@ -12,11 +9,9 @@ ul, ol, dl, dt, dd, pre, address, hr, fieldset, form {
     display: block;
 }
 
-
 center {
     text-align: center;
 }
-
 
 /* WHATWG HTML §15.2: legacy <center> also centres block-level tables, including the
    ones wrapped in a form (`<center><form><table>`, the legacy Google home page).
@@ -27,11 +22,9 @@ center table {
     margin-right: auto;
 }
 
-
 li {
     display: list-item;
 }
-
 
 /* Hidden elements (§15.3.2). The list is not only element names: §15.3.2 also
    hides `input[type=hidden i]` (the attributes are ASCII case-insensitive), so a
@@ -39,7 +32,6 @@ li {
 head, link, meta, script, style, template, title, input[type=hidden i] {
     display: none;
 }
-
 
 /* dir attribute (§15.3) */
 [dir="rtl" i] {
@@ -50,24 +42,20 @@ head, link, meta, script, style, template, title, input[type=hidden i] {
     direction: ltr;
 }
 
-
 /* [hidden] attribute (§14.3) */
 [hidden] {
     display: none !important;
 }
-
 
 /* Dialog (§15.3.2 / HTMLDialogElement): a closed dialog is not rendered. */
 dialog:not([open]) {
     display: none;
 }
 
-
 /* Page margin (§15.3.3) */
 body {
     margin: 8px;
 }
-
 
 /* Headings margin and font-size (§15.3.6) */
 h1 {
@@ -106,7 +94,6 @@ h6 {
     font-weight: bold;
 }
 
-
 /* Paragraphs, preformatted text & quotes */
 p {
     margin-block: 1em;
@@ -136,7 +123,6 @@ ol {
     list-style-type: decimal;
 }
 
-
 /* Text-level semantics (§15.3.7) */
 b, strong {
     font-weight: bold;
@@ -159,7 +145,6 @@ hr {
     border-style: solid;
     border-width: 1px;
 }
-
 
 /* Tables (§15.3.8) */
 table {
@@ -210,7 +195,6 @@ th {
     text-align: center;
 }
 
-
 /* WHATWG HTML §15.2: legacy presentational hints for table spacing. Authored pages
    saved from real sites (e.g. Hacker News) set `cellspacing="0"` / `cellpadding="0"`
    as attributes; Chrome maps these to `border-spacing: 0` and zero cell padding.
@@ -228,7 +212,6 @@ table[cellpadding="0"] > tr > th {
     padding: 0;
 }
 
-
 /* Legacy zero-spacing tables are the classic pre-CSS markup (Hacker News, early
    portals): Chrome lays these out with the compact UA metrics of a `Times New Roman`
    16px default face. Megi ships a single bundled sans face whose advances are wider,
@@ -239,7 +222,6 @@ table[cellspacing="0"] {
     font-size: 10px;
     line-height: 21px;
 }
-
 
 /* ---------------------------------------------------------------------------------------
  * Form controls (approximate desktop UA styling; no native widgets).
@@ -275,7 +257,6 @@ a:link {
 label {
     display: inline;
 }
-
 
 input, textarea, select, button {
     display: inline-block;
@@ -385,7 +366,6 @@ input[type=reset][data-megi-active], button[data-megi-active] {
     border-color: #4d90fe;
 }
 
-
 /* HTML <dialog> & top layer (WHATWG §15.3) */
 dialog {
     display: block;
@@ -420,7 +400,6 @@ dialog:modal::backdrop {
 
 "#;
 
-/// Parses the default User-Agent stylesheet into a [`Stylesheet`].
 pub fn parse_user_agent_stylesheet() -> Stylesheet {
     crate::parser::parse_stylesheet(USER_AGENT_STYLESHEET)
 }

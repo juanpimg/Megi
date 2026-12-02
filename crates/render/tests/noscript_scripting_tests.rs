@@ -10,8 +10,6 @@
 use megi_display::DisplayItem;
 use megi_render::{RenderOptions, ScriptingMode, Viewport, render_url};
 
-/// `<noscript>` whose `<style>` would hide the following `<div>` if it were parsed
-/// as an element.
 const NOSCRIPT_STYLE_PAGE: &str = "data:text/html,<body><noscript><style>div{display:none}</style></noscript><div>VISIBLE</div></body>";
 
 fn options(scripting: ScriptingMode) -> RenderOptions {

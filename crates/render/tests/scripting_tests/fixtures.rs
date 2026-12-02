@@ -1,5 +1,3 @@
-//! Fixture-driven scripting tests: mutation, loading, budgets and console capture.
-
 use super::common::*;
 
 #[test]
@@ -83,7 +81,7 @@ fn disabled_scripting_ignores_scripts_entirely() {
     assert_eq!(output.stats.script_bytes, 0);
     assert!(output.stats.console.is_empty());
     assert_eq!(count_color(&output.pixmap, GREEN), 0);
-    // The base document still renders (white canvas with the empty host div).
+
     assert!(!output.png.is_empty());
 }
 

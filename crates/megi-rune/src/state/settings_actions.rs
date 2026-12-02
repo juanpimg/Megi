@@ -1,44 +1,35 @@
-//! Settings panel: the preferences the shell can actually honour, saved as you change them.
-
 use super::State;
 use super::settings::Settings;
 
 impl State {
-    /// Loads the persisted preferences into the shell.
     pub fn load_settings(&mut self) {
         self.settings = Settings::load(&self.settings_path);
     }
 
-    /// Shows or hides the settings panel.
     pub fn toggle_settings_panel(&mut self) {
         self.settings_open = !self.settings_open;
     }
 
-    /// Closes the settings panel.
     pub fn close_settings_panel(&mut self) {
         self.settings_open = false;
     }
 
-    /// Switches the address-bar search to the next engine.
     pub fn cycle_search_engine(&mut self) {
         self.settings.search_engine = self.settings.search_engine.next();
         self.persist_settings();
     }
 
-    /// Switches between the dark and light palettes.
     pub fn toggle_theme(&mut self) {
         self.settings.theme = self.settings.theme.next();
         self.persist_settings();
     }
 
-    /// Turns the loading bar on or off.
     pub fn toggle_loading_bar(&mut self) {
         self.settings.show_loading_bar = !self.settings.show_loading_bar;
         self.persist_settings();
     }
 
     fn persist_settings(&self) {
-        // A read-only config directory must not break the browser.
         let _ = self.settings.save(&self.settings_path);
     }
 }

@@ -26,22 +26,16 @@ use crate::pattern::{MAX_PATTERN_DEPTH, MAX_PATTERN_TILES, MIN_PATTERN_TILE, Pat
 use crate::transform::Transform;
 use crate::{Limits, SvgError, SvgImage};
 
-/// Vertical sub-rows per output pixel row for fill coverage.
 const SUB_ROWS: usize = 4;
-/// Sub-samples per axis for stroke primitives.
+
 const STAMP_SAMPLES: u32 = 4;
-/// Total tile pixels allowed across all pattern paints in one render (#439).
-/// Each tile owns an offscreen `RGBA8` canvas, so this bounds the allocation
-/// work that nested patterns can trigger.
+
 const MAX_PATTERN_TILE_PIXELS: u64 = 16 * 1024 * 1024;
 
 /// Total glyphs rasterized across all `<text>` elements in one SVG render (#432).
 /// Per-element caps (1000 texts × 10k chars) still allow 10M font lookups + rasterizations.
 const MAX_SVG_GLYPHS: u64 = 50_000;
 
-/// Upper bound on the scratch buffers a single filter chain may allocate. Each primitive
-/// clones full-layer buffers (input + previous result), so a 16-primitive chain on a
-/// 64M-pixel layer would otherwise copy tens of GiB (#430).
 const MAX_FILTER_SCRATCH_BYTES: u64 = 512 * 1024 * 1024;
 
 mod canvas;
@@ -58,8 +52,6 @@ mod filter_scratch_tests;
 #[cfg(test)]
 mod tests;
 
-// Re-export every submodule item at this level so sibling modules keep the same
-// `super::*` access to shared helpers as before the split.
 pub(crate) use canvas::*;
 pub(crate) use context::*;
 pub(crate) use effects::*;
@@ -69,7 +61,6 @@ pub(crate) use shape::*;
 pub(crate) use stroke::*;
 pub(crate) use text::*;
 
-/// Rasterizes a document into a straight-RGBA image.
 pub(crate) fn rasterize(
     document: &Document,
     width: u32,
@@ -133,7 +124,6 @@ pub(crate) fn rasterize(
     })
 }
 
-/// Source-over compositing of one straight-RGBA colour with source alpha `src_a`.
 fn composite_pixel(pixels: &mut [u8], offset: usize, color: Color, src_a: f32) {
     let dst_a = f32::from(pixels[offset + 3]) / 255.0;
     let out_a = src_a + dst_a * (1.0 - src_a);

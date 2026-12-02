@@ -17,7 +17,7 @@ use megi_css::Float;
 /// siblings, or grow `float_extent`. Degrading silently matches the layout depth cap
 /// (`MAX_LAYOUT_DEPTH`, #692): this crate has no diagnostics channel.
 pub const MAX_FLOATS_PER_CONTEXT: usize = 4096;
-/// A float already placed in the current formatting context.
+
 #[derive(Clone, Copy)]
 pub(crate) struct PlacedFloat {
     pub(crate) side: Float,
@@ -33,7 +33,7 @@ fn float_anchor_x(side: Float, left: f32, right: f32, margin_box_w: f32) -> f32 
         right - margin_box_w
     }
 }
-/// Places a float and returns its margin box bottom edge (absolute y).
+
 pub(crate) fn place_float(
     child: &mut LayoutBox,
     cb: Rect,
@@ -99,19 +99,14 @@ pub(crate) fn place_float(
             pos,
         );
     }
-    // Move down until the float fits next to the floats already placed.
+
     loop {
-        // One pass over the floats already placed yields both exclusion edges and the
-        // lowest bottom edge below `top`; the three `filter`/`fold` chains this replaces
-        // scanned the whole vector three times per candidate position (issue #1417).
         let mut left_limit = cb.x;
         let mut right_limit = cb.x + cb.width;
         let mut lowest_bottom = f32::NEG_INFINITY;
         for placed in floats {
             let bottom = placed.margin_box.y + placed.margin_box.height;
-            // `bottom > top` is the predicate the three filters this replaces used: a
-            // float that ends at or above `top` cannot exclude, and a NaN bottom never
-            // compares greater, so it is skipped too.
+
             if bottom > top {
                 lowest_bottom = lowest_bottom.max(bottom);
                 match placed.side {
@@ -119,7 +114,7 @@ pub(crate) fn place_float(
                         left_limit = left_limit.max(placed.margin_box.x + placed.margin_box.width);
                     }
                     Float::Right => right_limit = right_limit.min(placed.margin_box.x),
-                    // A placed float is always left or right; nothing else excludes.
+
                     Float::None => {}
                 }
             }
@@ -138,15 +133,14 @@ pub(crate) fn place_float(
                 pos,
             );
         }
-        // Does not fit: move below the floats blocking this side (and keep the height).
+
         let next_top = (top + margin_box_h).max(lowest_bottom);
         if next_top <= top || next_top.is_nan() {
             break;
         }
         top = next_top;
     }
-    // #1710: even after moving below the blocking floats, a right float must hug the
-    // containing block's right edge — not fall back to cb.x (its left edge).
+
     let x = float_anchor_x(side, cb.x, cb.x + cb.width, margin_box_w);
     position_float(
         child,
@@ -159,11 +153,11 @@ pub(crate) fn place_float(
         pos,
     )
 }
-/// Returns `value`, or `0.0` when it is not finite.
+
 pub(crate) fn finite_or_zero(value: f32) -> f32 {
     if value.is_finite() { value } else { 0.0 }
 }
-/// Positions and lays out a float at `(x, top)` and returns its placed margin box.
+
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn position_float(
     child: &mut LayoutBox,
@@ -182,8 +176,7 @@ pub(crate) fn position_float(
         x + margin_left + child.dimensions.border.left + child.dimensions.padding.left;
     child.dimensions.content.y =
         top + margin_top + child.dimensions.border.top + child.dimensions.padding.top;
-    // A replaced float was already sized by `place_float` and has no children to lay
-    // out; running the block algorithm would reset its used height to zero.
+
     if !matches!(child.box_type, crate::box_tree::BoxType::Replaced(_)) {
         let child_pos = self_positioning_context(child, pos);
         layout_box_contents(child, definite_height, false, measurer, child_pos);
@@ -215,8 +208,6 @@ pub(crate) fn float_exclusions_within(
     start_offset: f32,
     end_offset: f32,
 ) -> (f32, f32) {
-    // Documents without floats (the common case) skip the loop per child, and so does any
-    // child that sits below every float already placed.
     if floats.is_empty() || y >= max_bottom {
         return (0.0, 0.0);
     }
@@ -235,15 +226,15 @@ pub(crate) fn float_exclusions_within(
             Float::Right => {
                 right = right.max((end - placed.margin_box.x).max(0.0));
             }
-            // A placed float is always left or right; treat anything else as no exclusion.
+
             Float::None => {}
         }
     }
-    // The exclusions can never exceed the child's own box.
+
     let available = (end - start).max(0.0);
     if left + right > available {
         let excess = left + right - available;
-        // Trim the side that overflows the least, keeping the reported space inside the box.
+
         if left <= right {
             right = (right - excess).max(0.0);
         } else {
@@ -259,8 +250,6 @@ mod anchor_tests {
 
     #[test]
     fn right_float_anchors_to_the_right_edge_at_every_fallback() {
-        // #1710: the final "move below the floats" fallback used to place a right float at
-        // the containing block's *left* edge (cb.x) instead of against its right edge.
         let cb = Rect::new(50.0, 0.0, 200.0, 600.0);
         let width = 40.0;
         assert_close(
@@ -270,7 +259,7 @@ mod anchor_tests {
         );
         assert_close(
             float_anchor_x(Float::Right, cb.x, cb.x + cb.width, width),
-            210.0, // cb.x + cb.width - width
+            210.0,
             "right float hugs the right edge",
         );
     }

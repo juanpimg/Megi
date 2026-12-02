@@ -52,21 +52,19 @@ pub type MaskImage = Arc<megi_image::RgbaImage>;
 pub struct BorderSide {
     /// Computed border width in CSS px.
     pub width: f32,
-    /// Computed border style (`solid`, `dashed`, `dotted`, `double`, ...).
+
     pub style: BorderStyle,
-    /// Computed border color for this side.
+
     pub color: Color,
 }
 
 impl BorderSide {
-    /// A side that paints nothing.
     pub const NONE: Self = Self {
         width: 0.0,
         style: BorderStyle::None,
         color: Color::TRANSPARENT,
     };
 
-    /// Creates an explicitly painted side.
     pub const fn new(width: f32, style: BorderStyle, color: Color) -> Self {
         Self {
             width,
@@ -75,8 +73,6 @@ impl BorderSide {
         }
     }
 
-    /// True when this side contributes pixels: non-zero width, non-zero alpha
-    /// and a style that actually paints.
     pub fn is_visible(&self) -> bool {
         self.width > 0.0
             && self.width.is_finite()
@@ -88,22 +84,15 @@ impl BorderSide {
 /// Shape of a CSS list marker (CSS 2.2 §12.5, audit WP-4.9).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MarkerKind {
-    /// Filled circle/ellipse (`list-style-type: disc`).
     Disc,
-    /// Hollow circle (`list-style-type: circle`).
+
     Circle,
-    /// Filled square (`list-style-type: square`).
+
     Square,
 }
 
-/// One shaped text run participating in a `background-clip: text` glyph mask.
-///
-/// Mirrors the font/geometry information of [`DisplayItem::Text`] without the
-/// paint color: the painter collects these runs from the clipping box's
-/// descendants and the rasterizer renders them as a monochrome coverage mask.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TextMaskRun {
-    /// Text to shape for the mask.
     pub text: String,
     /// Text fragment rectangle (CSS px, top-left).
     pub rect: Rect,
@@ -113,21 +102,20 @@ pub struct TextMaskRun {
     pub font_family: String,
     /// Font weight.
     pub font_weight: u16,
-    /// Italic/oblique flag.
+
     pub font_italic: bool,
-    /// Reserved per-character advance (bitmap fallback only).
+
     pub advance: f32,
-    /// Distance from `rect.y` to the glyph baseline.
+
     pub baseline: f32,
 }
 
-/// A single atomic painting instruction.
 #[derive(Clone, Debug, PartialEq)]
 pub enum DisplayItem {
-    /// Fills a solid rectangle with a specified RGBA color.
-    ///
-    /// Edges are antialiased when the coordinates are fractional.
-    SolidColor { rect: Rect, color: Color },
+    SolidColor {
+        rect: Rect,
+        color: Color,
+    },
     /// Draws a rectangular border around the outer edges of `rect`.
     ///
     /// `rect` is the border box. `sides` holds the four computed border sides in
@@ -136,14 +124,11 @@ pub enum DisplayItem {
     /// partition the corner square along the outer→inner diagonal). Styles
     /// `solid`, `dashed`, `dotted`, `double` and `none`/`hidden` are painted;
     /// `groove`/`ridge`/`inset`/`outset` fall back to `solid` for now.
-    Border { rect: Rect, sides: [BorderSide; 4] },
-    /// Renders a text run within a bounding box using the real font engine.
-    ///
-    /// `baseline` is the distance from `rect.y` (top of the text fragment) down
-    /// to the glyph baseline, propagated by the IFC for every line fragment.
-    /// `advance` is the per-character advance layout reserved for this run
-    /// (`rect.width / char_count`); the real rasterizer uses the shaped glyph
-    /// advances and keeps `advance` for diagnostics/fallback.
+    Border {
+        rect: Rect,
+        sides: [BorderSide; 4],
+    },
+
     Text {
         text: String,
         rect: Rect,
@@ -153,7 +138,7 @@ pub enum DisplayItem {
         font_weight: u16,
         font_italic: bool,
         advance: f32,
-        /// Distance from `rect.y` to the glyph baseline, in px.
+
         baseline: f32,
         /// CSS `letter-spacing` in px, applied after every character/pair (CSS Text 3 §3).
         letter_spacing: f32,
@@ -189,9 +174,11 @@ pub enum DisplayItem {
         letter_spacing: f32,
         word_spacing: f32,
     },
-    /// A thin solid rectangle for a text decoration line (underline,
-    /// overline or line-through), painted with antialiased edges.
-    TextDecoration { rect: Rect, color: Color },
+
+    TextDecoration {
+        rect: Rect,
+        color: Color,
+    },
     /// A CSS list marker (bullet/box glyph) painted with analytic coverage.
     Marker {
         rect: Rect,
@@ -250,48 +237,32 @@ pub enum DisplayItem {
         rect: Rect,
         image: Arc<megi_image::RgbaImage>,
     },
-    /// Fills an antialiased rounded rectangle.
-    ///
-    /// Used for `background-color` when `border-radius` is authored: coverage is
-    /// analytic (signed distance to the rounded box) and clipped by the active
-    /// clip stack.
+
     RoundedRect {
         rect: Rect,
         radii: BorderRadii,
         color: Color,
     },
-    /// Draws an antialiased rounded border ring (solid sides only).
-    ///
-    /// The painter only emits this variant when every visible side has
-    /// `border-style: solid`; other styles fall back to the square `Border`
-    /// inside a rounded clip group (documented limitation).
+
     RoundedBorder {
         rect: Rect,
         sides: [BorderSide; 4],
         radii: BorderRadii,
     },
-    /// Opens an offscreen group masked by an antialiased rounded rectangle.
-    ///
-    /// Nested items are rendered into a transparent buffer and composited through
-    /// the rounded mask, so backgrounds (color + images) are clipped to
-    /// `border-radius` with antialiasing without changing every primitive.
-    PushRoundedGroup { rect: Rect, radii: BorderRadii },
-    /// Closes and composites the topmost rounded group.
+
+    PushRoundedGroup {
+        rect: Rect,
+        radii: BorderRadii,
+    },
+
     PopRoundedGroup,
-    /// One `box-shadow` layer painted behind (outer) or above (inset) the box.
-    ///
-    /// Blur is a deterministic three-pass separable box blur (Gaussian
-    /// approximation) with radius `blur/2`, clamped to
-    /// [`MAX_SHADOW_BLUR`]/[`MAX_SHADOWS`].
+
     BoxShadow {
         rect: Rect,
         radii: BorderRadii,
         shadow: BoxShadow,
     },
-    /// One `text-shadow` layer, painted before the corresponding glyphs.
-    ///
-    /// The glyph coverage is rasterized offscreen, blurred with the same
-    /// deterministic box-blur kernel and composited in `color`.
+
     TextShadow {
         text: String,
         rect: Rect,
@@ -318,22 +289,28 @@ pub enum DisplayItem {
         rect: Rect,
         runs: std::sync::Arc<Vec<TextMaskRun>>,
     },
-    /// Closes and composites the topmost text-mask group.
+
     PopTextMaskGroup,
     /// Opens a group masked by the alpha channel of a decoded `mask-image` (CSS
     /// Masking 1 §6.1). The nested items are rendered into a transparent buffer
     /// and composited through the mask stretched over `rect`.
-    PushMaskGroup { rect: Rect, mask: MaskImage },
-    /// Closes and composites the topmost `mask-image` group.
+    PushMaskGroup {
+        rect: Rect,
+        mask: MaskImage,
+    },
+
     PopMaskGroup,
-    /// Pushes a rectangular clipping boundary onto the clip stack.
-    PushClip { rect: Rect },
-    /// Pops the top clipping boundary from the clip stack.
+
+    PushClip {
+        rect: Rect,
+    },
+
     PopClip,
-    /// Pushes a 2D affine transform onto the transform stack. Matrix is
-    /// `[a, b, c, d, e, f]` mapping `(x, y) -> (a*x + c*y + e, b*x + d*y + f)`.
-    PushTransform { matrix: [f32; 6] },
-    /// Pops the topmost transform from the transform stack.
+
+    PushTransform {
+        matrix: [f32; 6],
+    },
+
     PopTransform,
 }
 
@@ -363,11 +340,6 @@ impl DisplayItem {
             | Self::EffectGroup { rect, .. }
             | Self::BackdropFilter { rect, .. } => Some(*rect),
             Self::BoxShadow { rect, shadow, .. } => {
-                // #1716: the three-pass box blur reaches ~1.5 * blur; use
-                // that support so culling does not clip the shadow tail.
-                // #2143: the rasterizer also expands the shape by `spread`
-                // on every side — include it here or culling drops visible
-                // rings whose original rect lies outside the viewport.
                 let blur = shadow.blur.clamp(0.0, MAX_SHADOW_BLUR) * 1.5;
                 let spread = shadow.spread.max(0.0);
                 Some(Rect::new(
@@ -403,12 +375,6 @@ impl DisplayItem {
     }
 }
 
-/// Hard upper bound on the number of items a [`DisplayList`] may hold.
-///
-/// Painting stops appending new instructions once the list reaches this size
-/// (deterministic truncation). The cap bounds memory on hostile/pathological
-/// documents (WP-4.12): a real 1 MiB page produces ~25 k items, so 5 M is a
-/// four-orders-of-magnitude safety margin, not a layout/quality limit.
 pub const MAX_DISPLAY_LIST_ITEMS: usize = 5_000_000;
 
 /// Hard cap on the blur radius (CSS px) honoured by the software painter.
@@ -423,61 +389,41 @@ pub const MAX_SHADOW_BLUR: f32 = 64.0;
 /// cap defensively for hand-built display lists.
 pub const MAX_SHADOWS: usize = 32;
 
-/// Hard cap on the number of text runs used to build a `background-clip: text` mask.
 pub const MAX_TEXT_MASK_RUNS: usize = 4096;
 pub const MAX_TEXT_RUN_CHARS: usize = 4096;
 
-/// Hard cap on the pixel area of an offscreen rounded-clip group.
-///
-/// A background layer clipped to a huge rounded box is rendered through an
-/// offscreen RGBA buffer; beyond this area the rounded clip is skipped (the
-/// square background is kept) to bound memory (documented limitation).
 pub const MAX_ROUNDED_GROUP_PIXELS: usize = 16_777_216;
 
-/// A sequential list of [`DisplayItem`]s ready for 2D software or hardware rasterization.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct DisplayList {
     pub items: Vec<DisplayItem>,
 }
 
 impl DisplayList {
-    /// Creates a new, empty display list.
     pub const fn new() -> Self {
         Self { items: Vec::new() }
     }
 
-    /// Creates a display list with pre-reserved item capacity.
-    ///
-    /// Reserving avoids repeated reallocations of the (relatively large)
-    /// [`DisplayItem`] enum when the painter can estimate the item count; the
-    /// capacity is clamped to [`MAX_DISPLAY_LIST_ITEMS`].
     pub fn with_capacity(capacity: usize) -> Self {
         Self {
             items: Vec::with_capacity(capacity.min(MAX_DISPLAY_LIST_ITEMS)),
         }
     }
 
-    /// Appends a new display item to the list.
-    ///
-    /// Appends are silently dropped once [`MAX_DISPLAY_LIST_ITEMS`] is reached;
-    /// see the constant documentation for the rationale.
     pub fn push(&mut self, item: DisplayItem) {
         if self.items.len() < MAX_DISPLAY_LIST_ITEMS {
             self.items.push(item);
         }
     }
 
-    /// Returns the number of display items.
     pub fn len(&self) -> usize {
         self.items.len()
     }
 
-    /// Returns true if the display list contains no items.
     pub fn is_empty(&self) -> bool {
         self.items.is_empty()
     }
 
-    /// Returns an iterator over the display items.
     pub fn iter(&self) -> std::slice::Iter<'_, DisplayItem> {
         self.items.iter()
     }

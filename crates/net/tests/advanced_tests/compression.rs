@@ -1,9 +1,5 @@
 use crate::*;
 
-// ---------------------------------------------------------------------------
-// Compression
-// ---------------------------------------------------------------------------
-
 #[test]
 fn gzip_is_negotiated_decoded_and_header_preserved() {
     let html = b"<!DOCTYPE html><html><head><title>gzip</title></head><body>hello</body></html>";
@@ -91,7 +87,6 @@ fn corrupt_gzip_isize_is_a_typed_decompression_error() {
 
 #[test]
 fn unsupported_content_encoding_is_rejected() {
-    // #1918: `br` is now decoded (ADR-003); use a genuinely unsupported coding here.
     let first = ok(&[("Content-Encoding", "zstd")], b"zstd bytes");
     let (base, server) = spawn_server(vec![first]);
     let error = fetch(&base_url(&base).join("/").unwrap(), &options()).unwrap_err();

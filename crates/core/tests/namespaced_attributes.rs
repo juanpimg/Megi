@@ -29,7 +29,7 @@ fn namespaced_attribute_does_not_match_its_local_name() {
         Attribute::with_namespace(Namespace::XLink, Some("xlink".to_owned()), "href", "#icon",),
         true
     ));
-    // The qualified name is `xlink:href`; `href` alone must not match it.
+
     assert_eq!(element.get_attribute("href"), None);
     assert!(!element.has_attribute("href"));
 }

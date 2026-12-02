@@ -31,7 +31,6 @@ use crate::properties::{ComputedStyle, ContainerType, Length};
 use megi_core::{Document, NodeId};
 use std::collections::HashMap;
 
-/// One parsed `@container` condition.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Feature {
     Width,
@@ -80,14 +79,12 @@ impl Feature {
     }
 }
 
-/// Parsed `@container` query: optional name plus one or more `and`-joined conditions.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ContainerQuery {
     pub name: Option<String>,
     pub conditions: Vec<(Feature, Length)>,
 }
 
-/// Parses an `@container` prelude (component-value text).
 pub fn parse_query(prelude: &str) -> Option<ContainerQuery> {
     let text = prelude.trim();
     if text.is_empty() {
@@ -162,14 +159,12 @@ fn is_custom_ident(value: &str) -> bool {
         && value != "not"
 }
 
-/// Query container size (content box).
 #[derive(Clone, Copy, Debug, Default)]
 pub struct ContainerSize {
     pub inline_size: Option<f32>,
     pub block_size: Option<f32>,
 }
 
-/// Resolves a query length to px for the given container style.
 fn resolve_query_length(length: Length, _style: &ComputedStyle, parent_width: f32) -> Option<f32> {
     match length {
         Length::Px(px) => Some(px),
@@ -178,7 +173,6 @@ fn resolve_query_length(length: Length, _style: &ComputedStyle, parent_width: f3
     }
 }
 
-/// Evaluates a query against a container size.
 pub fn evaluate(query: &ContainerQuery, size: &ContainerSize, style: &ComputedStyle) -> bool {
     query.conditions.iter().all(|(feature, length)| {
         // #1843: a percentage resolves against the size of the axis the feature queries
@@ -213,12 +207,6 @@ pub fn evaluate(query: &ContainerQuery, size: &ContainerSize, style: &ComputedSt
     })
 }
 
-/// Memoized base-style resolver for one container-matching walk.
-///
-/// Recursive base-style resolution recomputes the whole ancestor chain per node;
-/// `matching_size` called it for every ancestor and the size predictions repeated it per
-/// chain node, which made a deep document cubic (O(depth³) when every element matches a
-/// container rule). One cache per walk computes each node's base style once.
 struct BaseStyles<'a> {
     doc: &'a Document,
     collection: &'a crate::StyleCollection,
@@ -238,8 +226,7 @@ impl<'a> BaseStyles<'a> {
         if let Some(style) = self.cache.get(&node) {
             return style.clone();
         }
-        // Iterative: collect the ancestor chain of elements (root -> node) so we never
-        // recurse per depth (issue #554).
+
         let mut chain = Vec::new();
         let mut current = Some(node);
         while let Some(id) = current {
@@ -272,7 +259,7 @@ impl<'a> BaseStyles<'a> {
             parent_style = Some(style.clone());
             result = style;
         }
-        // If node itself wasn't an element, return initial.
+
         if self.doc.node(node).as_element().is_none() {
             return ComputedStyle::initial();
         }
@@ -305,7 +292,6 @@ fn clamp_width(style: &ComputedStyle, width: f32, parent_width: f32) -> f32 {
     width
 }
 
-/// Predicts the content-box inline size of `node` from the viewport down the block chain.
 fn predicted_inline_size(
     doc: &Document,
     node: NodeId,
@@ -338,27 +324,21 @@ fn predicted_inline_size(
     Some(parent_width)
 }
 
-/// Predicts the content-box block size of `node` when it is definite (explicit height, or
-/// percentage of a definite ancestor height). Auto heights are content-dependent and are
-/// therefore not predicted (documented limit).
 fn predicted_block_size(doc: &Document, node: NodeId, cache: &mut BaseStyles<'_>) -> Option<f32> {
-    // Iterative walk up the ancestor chain to find a definite height.
     let mut current = Some(node);
     let mut pct_chain: Vec<f32> = Vec::new();
     loop {
         let id = current?;
         if doc.node(id).as_element().is_none() {
-            // Non-element ancestor: stop.
             if pct_chain.is_empty() {
                 return None;
             }
-            // Shouldn't reach here with pending percents; bail.
+
             return None;
         }
         let style = cache.base(id);
         match style.height {
             Length::Px(px) => {
-                // Resolve accumulated percentages from this definite height.
                 let mut h = px.max(0.0);
                 for pct in pct_chain.iter().rev() {
                     h = (h * pct / 100.0).max(0.0);
@@ -370,14 +350,12 @@ fn predicted_block_size(doc: &Document, node: NodeId, cache: &mut BaseStyles<'_>
                 current = doc.node(id).parent;
             }
             Length::Auto => {
-                // Auto breaks the chain for percentage resolution.
                 return None;
             }
         }
     }
 }
 
-/// Returns the size of the nearest ancestor container compatible with `query`.
 pub fn matching_size(
     doc: &Document,
     node: NodeId,

@@ -14,10 +14,6 @@ pub(crate) fn computed_pairs_for_node(
     node_id: NodeId,
     context: &mut Context,
 ) -> Vec<(String, String)> {
-    // Clone the Arc from the immutable provider slot. Providers are `'static +
-    // Send + Sync` closures with no `&mut Context`, so they cannot re-enter
-    // this realm; calling under a short shared borrow is safe and avoids an
-    // O(arena) deep clone of the document on every call.
     let provider = provider_or_mirror(
         context,
         |slot| slot.computed_style.clone(),
@@ -31,24 +27,21 @@ pub(crate) fn computed_pairs_for_node(
             resolve_used_box(&mut pairs, node_id, context);
             pairs
         }
-        None => {
-            // Fallback reads the inline `style` attribute with its own short borrow.
-            host_ref(context)
-                .map(|host| {
-                    host.document
-                        .try_node(node_id)
-                        .and_then(|node| node.as_element())
-                        .and_then(|element| element.get_attribute("style"))
-                        .map(|style| {
-                            megi_css::parser::parse_list_of_declarations(style)
-                                .into_iter()
-                                .map(|declaration| (declaration.name, declaration.raw_value))
-                                .collect()
-                        })
-                        .unwrap_or_default()
-                })
-                .unwrap_or_default()
-        }
+        None => host_ref(context)
+            .map(|host| {
+                host.document
+                    .try_node(node_id)
+                    .and_then(|node| node.as_element())
+                    .and_then(|element| element.get_attribute("style"))
+                    .map(|style| {
+                        megi_css::parser::parse_list_of_declarations(style)
+                            .into_iter()
+                            .map(|declaration| (declaration.name, declaration.raw_value))
+                            .collect()
+                    })
+                    .unwrap_or_default()
+            })
+            .unwrap_or_default(),
     }
 }
 
@@ -311,7 +304,3 @@ pub(crate) fn computed_item(
         Ok(name)
     }
 }
-
-// ---------------------------------------------------------------------------
-// Timers
-// ---------------------------------------------------------------------------

@@ -1,5 +1,3 @@
-//! Custom properties and `var()` substitution.
-
 use crate::common::{append, computed, document, style_of};
 
 #[test]

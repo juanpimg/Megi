@@ -1,12 +1,9 @@
 use super::*;
 
-/// One side of an `IntersectionObserver` `rootMargin`, kept unresolved so a
-/// percentage can be expanded against the root box at delivery time.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct MarginSide {
-    /// Absolute pixels contributed by this side.
     pub px: f64,
-    /// Percentage of the root dimension on this side's axis.
+
     pub percent: f64,
 }
 
@@ -28,7 +25,6 @@ impl MarginSide {
 }
 
 impl IntersectionMargin {
-    /// Serializes the four sides space-separated, as the `rootMargin` getter must.
     pub(crate) fn serialize(self) -> String {
         [
             self.top.serialize(),
@@ -57,15 +53,14 @@ pub(crate) struct IntersectionMargin {
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct IntersectionTarget {
     pub node: NodeId,
-    /// Whether an entry was already delivered for this target.
+
     pub notified: bool,
-    /// `intersectionRatio` reported by the last delivered entry.
+
     pub last_ratio: f64,
-    /// `isIntersecting` reported by the last delivered entry.
+
     pub last_intersecting: bool,
 }
 
-/// An `IntersectionObserver` registration (callback/object live in JS-side roots).
 #[derive(Clone, Debug)]
 pub(crate) struct IntersectionObserverRegistration {
     pub callback_slot: u32,

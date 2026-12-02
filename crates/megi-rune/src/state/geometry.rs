@@ -68,7 +68,7 @@ mod tests {
         let mapped = state
             .css_rect([0.0, 0.0, 100.0, 50.0])
             .expect("page is laid out");
-        // 400/800 = 300/600 = 0.5, so the page fills the box and only x/y shift.
+
         assert_eq!(mapped, [8.0, 8.0, 50.0, 25.0]);
     }
 

@@ -1,12 +1,3 @@
-//! Devtools panel: what the last render cost and what it complained about.
-//!
-//! Two tabs. Rendimiento lists every pipeline stage with its share of the total, plus the
-//! counters the renderer already keeps (bytes, stylesheets, scripts, paint items). Consola
-//! lists the warnings the renderer raised for the page on screen.
-//!
-//! The numbers are the engine's own `RenderTimings`/`RenderStats`, forwarded by the worker, so
-//! the panel never re-measures and never disagrees with `render --json`.
-
 use rune::tok::type_;
 use rune::{Color, El, col, el, row, text};
 
@@ -16,12 +7,10 @@ use super::tokens::{
 };
 use crate::state::{DevToolsTab, State};
 
-/// Widest panel, leaving the page readable next to it.
 const PANEL_W: f32 = 380.0;
-/// Rows shown per list before the panel stops growing.
+
 const MAX_ROWS: usize = 14;
 
-/// The floating devtools card, shown while the panel is open.
 pub(super) fn panel(s: &State) -> El {
     let performance = s.devtools_tab == DevToolsTab::Performance;
     col()
@@ -71,7 +60,6 @@ pub(super) fn panel(s: &State) -> El {
         })
 }
 
-/// One tab header.
 fn tab_button(label: &str, selected: bool, press: fn(&mut State)) -> El {
     el().role("button")
         .focusable(true)
@@ -92,7 +80,6 @@ fn tab_button(label: &str, selected: bool, press: fn(&mut State)) -> El {
         )
 }
 
-/// Pipeline stages and counters.
 fn timing_rows(s: &State) -> El {
     let Some(report) = s.devtools.as_ref() else {
         return empty("Sin datos: navega para medir una página.");
@@ -146,7 +133,6 @@ fn timing_rows(s: &State) -> El {
     )
 }
 
-/// Renderer warnings for the page on screen.
 fn warning_rows(s: &State) -> El {
     let Some(report) = s.devtools.as_ref() else {
         return empty("Sin datos: navega para ver la consola.");
@@ -180,7 +166,6 @@ fn warning_rows(s: &State) -> El {
     list
 }
 
-/// A one-line placeholder for the empty states.
 fn empty(message: &str) -> El {
     col()
         .w_full()

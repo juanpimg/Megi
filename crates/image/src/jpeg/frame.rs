@@ -1,7 +1,6 @@
 #[allow(unused_imports)]
 use super::*;
 
-/// One frame component (`SOF0`).
 #[derive(Clone)]
 pub(crate) struct FrameComponent {
     pub(crate) id: u8,

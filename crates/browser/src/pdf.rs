@@ -22,7 +22,6 @@ use page::PageGeometry;
 /// One selectable text run in document (top-left CSS) coordinates.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PdfTextRun {
-    /// Visible characters of the run (already in logical reading order).
     pub text: String,
     /// Left edge of the run, in CSS px.
     pub x: f32,
@@ -32,20 +31,17 @@ pub struct PdfTextRun {
     pub font_size: f32,
 }
 
-/// Metadata of a written PDF.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PdfInfo {
-    /// Output file path.
     pub path: PathBuf,
-    /// Page width in points (one pixel = one point).
+
     pub width: u32,
-    /// Page height in points (one pixel = one point).
+
     pub height: u32,
-    /// Size of the written PDF in bytes.
+
     pub pdf_bytes: usize,
 }
 
-/// Pads short RGB inputs with white so the image stream is always valid.
 fn samples(width: u32, height: u32, rgb: &[u8]) -> Cow<'_, [u8]> {
     let needed = (width as usize)
         .saturating_mul(height as usize)
@@ -69,11 +65,6 @@ pub fn build_pdf(width: u32, height: u32, rgb: &[u8]) -> Vec<u8> {
     build_pdf_with_text(width, height, rgb, &[])
 }
 
-/// [`build_pdf`] plus a selectable text layer and pagination by baseline.
-///
-/// Object numbers are deterministic: 1 catalog, 2 pages, 3 image, 4 font,
-/// `5..5+N` page dictionaries and `5+N..5+2N` content streams. The raster is
-/// drawn only on page 1; later pages carry their own slice of the text layer.
 pub fn build_pdf_with_text(width: u32, height: u32, rgb: &[u8], runs: &[PdfTextRun]) -> Vec<u8> {
     build_pdf_with_geometry(
         width,
@@ -137,7 +128,6 @@ fn build_pdf_with_geometry(
     writer.finish()
 }
 
-/// Builds a PDF from raw RGB samples and atomically writes it to `path`.
 pub fn write_pdf(
     width: u32,
     height: u32,
@@ -147,7 +137,6 @@ pub fn write_pdf(
     write_pdf_with_text(width, height, rgb, path, &[])
 }
 
-/// [`write_pdf`] with an added selectable text layer.
 pub fn write_pdf_with_text(
     width: u32,
     height: u32,
@@ -165,7 +154,6 @@ pub fn write_pdf_with_text(
     )
 }
 
-/// [`write_pdf_with_text`] with a resolved `@page` geometry.
 fn write_pdf_with_geometry(
     width: u32,
     height: u32,
@@ -201,7 +189,6 @@ fn print_render_options(
     base
 }
 
-/// Writes a deterministic PDF 1.4 from an existing [`megi_webview::render::RenderOutput`].
 pub(crate) fn write_pdf_for_output(
     output: &megi_webview::render::RenderOutput,
     path: impl AsRef<Path>,
@@ -232,7 +219,6 @@ pub fn print_pdf_with_options(
     write_pdf_for_output(&output, path)
 }
 
-/// [`print_pdf_with_options`] with default render options.
 pub fn print_pdf(
     input: &str,
     width: u32,
@@ -254,8 +240,6 @@ mod tests {
 
     #[test]
     fn the_pdf_pass_decodes_every_image_reference() {
-        // A printed page has no scroll: deferring a below-the-fold image would print the
-        // gray placeholder instead of the image, so this route opts out of the viewport band.
         let base = print_render_options(&megi_webview::render::RenderOptions::default());
         assert!(base.load_offscreen_images);
         assert!(!base.encode_png, "the pixmap is the source, not a PNG");
@@ -363,7 +347,7 @@ mod tests {
             (qx - (px + 10.0)).abs() < 0.01,
             "margin-left must inset text by 10px: plain x={px}, paged x={qx}"
         );
-        // Plain: py = 300 - baseline. Paged: qy = 100 - 10 - baseline.
+
         assert!(
             (qy - (py - 210.0)).abs() < 0.01,
             "margin-top must inset text by 10px from the new page top: plain y={py}, paged y={qy}"

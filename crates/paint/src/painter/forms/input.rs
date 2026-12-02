@@ -13,9 +13,8 @@
 
 use super::*;
 
-/// Marker for a generated `value` text child (private-use character).
 pub(super) const VALUE_MARKER: char = '\u{E000}';
-/// Marker for a generated `placeholder` text child (private-use character).
+
 pub(super) const PLACEHOLDER_MARKER: char = '\u{E001}';
 
 /// UA placeholder grey, matching the neutral placeholder appearance in CSS UI §3.
@@ -26,13 +25,11 @@ const PLACEHOLDER_COLOR: Color = Color {
     a: 255,
 };
 
-/// Generated text for one text/search control.
 pub(super) struct ControlText<'a> {
     pub(super) text: &'a str,
     pub(super) placeholder: bool,
 }
 
-/// Recognises a marked generated text child on a replaced control box.
 pub(super) fn control_text(layout_box: &LayoutBox) -> Option<ControlText<'_>> {
     if !matches!(layout_box.box_type, BoxType::Replaced(_)) {
         return None;
@@ -94,7 +91,7 @@ pub(super) fn paint_input(
                 megi_css::FontStyle::Italic | megi_css::FontStyle::Oblique
             )
         }),
-        // Fallback advance only; shaped runs use the font's real metrics.
+
         advance: font_size * 0.5,
         baseline: (rect.height + 0.7 * font_size) * 0.5,
         letter_spacing: 0.0,

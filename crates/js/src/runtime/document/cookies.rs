@@ -60,7 +60,6 @@ fn path_matches(request_path: &str, cookie_path: &str) -> bool {
                 || request_path.as_bytes().get(cookie_path.len()) == Some(&b'/')))
 }
 
-/// Stores (or deletes) one `Set-Cookie`-style string received from `document.cookie`.
 pub(crate) fn set_cookie(cookies: &mut Vec<FallbackCookie>, now_ms: u64, url: &str, header: &str) {
     let scope = scope(url);
     let mut attributes = header.split(';');
@@ -127,11 +126,11 @@ pub(crate) fn set_cookie(cookies: &mut Vec<FallbackCookie>, now_ms: u64, url: &s
             _ => {}
         }
     }
-    // Common browsers reject `Secure` cookies set by an insecure origin.
+
     if cookie.secure && !scope.secure {
         return;
     }
-    // Scripts can never create `HttpOnly` cookies.
+
     if cookie.http_only {
         return;
     }
@@ -166,7 +165,7 @@ pub(crate) fn cookie_header(cookies: &[FallbackCookie], now_ms: u64, url: &str) 
                 && cookie.expires_at_ms.is_none_or(|expires| expires > now_ms)
         })
         .collect();
-    // Longer paths first, then oldest cookies first.
+
     matching.sort_by(|left, right| {
         right
             .path
@@ -219,7 +218,6 @@ fn parse_http_date_ms(value: &str) -> Option<u64> {
     u64::try_from(seconds.saturating_mul(1000)).ok()
 }
 
-/// Days since 1970-01-01 for a proleptic Gregorian date (Howard Hinnant's algorithm).
 fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
     let year = if month <= 2 { year - 1 } else { year };
     let era = if year >= 0 { year } else { year - 399 } / 400;

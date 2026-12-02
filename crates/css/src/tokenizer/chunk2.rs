@@ -1,5 +1,3 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 
@@ -46,11 +44,11 @@ impl CssTokenizer {
     /// Consumes comments per §4.3.2.
     pub(crate) fn consume_comments(&mut self) {
         while self.peek() == Some('/') && self.peek2() == Some('*') {
-            self.consume(); // '/'
-            self.consume(); // '*'
+            self.consume();
+            self.consume();
             while let Some(ch) = self.consume() {
                 if ch == '*' && self.peek() == Some('/') {
-                    self.consume(); // '/'
+                    self.consume();
                     break;
                 }
             }
@@ -114,7 +112,7 @@ impl CssTokenizer {
 
         if self.peek() == Some('.') && self.peek2().is_some_and(is_digit) {
             type_flag = NumberType::Number;
-            repr.push(self.consume().unwrap()); // '.'
+            repr.push(self.consume().unwrap());
             while self.peek().is_some_and(is_digit) {
                 repr.push(self.consume().unwrap());
             }
@@ -127,7 +125,7 @@ impl CssTokenizer {
                 || (matches!(next2, Some('+' | '-')) && next3.is_some_and(is_digit));
             if has_exp {
                 type_flag = NumberType::Number;
-                repr.push(self.consume().unwrap()); // 'e' or 'E'
+                repr.push(self.consume().unwrap());
                 if let Some(s @ ('+' | '-')) = self.peek() {
                     repr.push(s);
                     self.consume();
@@ -179,9 +177,8 @@ impl CssTokenizer {
                 }
                 '\\' => {
                     if self.peek().is_none() {
-                        // EOF after backslash
                     } else if self.peek() == Some('\n') {
-                        self.consume(); // Escaped newline line continuation
+                        self.consume();
                     } else {
                         string.push(self.consume_escaped_code_point());
                     }
@@ -255,7 +252,7 @@ impl CssTokenizer {
     fn consume_ident_like_token(&mut self) -> CssToken {
         let string = self.consume_ident_sequence();
         if string.eq_ignore_ascii_case("url") && self.peek() == Some('(') {
-            self.consume(); // '('
+            self.consume();
             let mut ws_offset = 0;
             while self
                 .input
@@ -272,7 +269,7 @@ impl CssTokenizer {
                 self.consume_url_token()
             }
         } else if self.peek() == Some('(') {
-            self.consume(); // '('
+            self.consume();
             CssToken::Function(string)
         } else {
             CssToken::Ident(string)
@@ -285,8 +282,8 @@ impl CssTokenizer {
     /// `(start, end)` codepoint interval, expanding `?` wildcards to `0`/`F`
     /// digits and defaulting `end` to `start` when the interval suffix is absent.
     fn consume_unicode_range_token(&mut self) -> CssToken {
-        self.consume(); // 'U' | 'u'
-        self.consume(); // '+'
+        self.consume();
+        self.consume();
         let mut start_digits = String::new();
         while start_digits.len() < 6 {
             match self.peek() {
@@ -307,7 +304,7 @@ impl CssTokenizer {
             start_digits.push_str(&"0".repeat(wildcards));
             end_digits.push_str(&"F".repeat(wildcards));
         } else if self.peek() == Some('-') && self.peek2().is_some_and(is_hex_digit) {
-            self.consume(); // '-'
+            self.consume();
             end_digits.clear();
             while end_digits.len() < 6 {
                 match self.peek() {
@@ -380,8 +377,8 @@ impl CssTokenizer {
                     self.reconsume();
                     self.consume_numeric_token()
                 } else if self.peek() == Some('-') && self.peek2() == Some('>') {
-                    self.consume(); // '-'
-                    self.consume(); // '>'
+                    self.consume();
+                    self.consume();
                     CssToken::Cdc
                 } else if starts_ident_sequence(Some('-'), self.peek(), self.peek2()) {
                     self.reconsume();
@@ -403,9 +400,9 @@ impl CssTokenizer {
                     && self.peek2() == Some('-')
                     && self.peek3() == Some('-')
                 {
-                    self.consume(); // '!'
-                    self.consume(); // '-'
-                    self.consume(); // '-'
+                    self.consume();
+                    self.consume();
+                    self.consume();
                     CssToken::Cdo
                 } else {
                     CssToken::Delim('<')
@@ -454,7 +451,6 @@ impl CssTokenizer {
         }
     }
 
-    /// Tokenizes the entire input into a vector of tokens ending with [`CssToken::Eof`].
     pub fn tokenize_all(&mut self) -> Vec<CssToken> {
         let mut tokens = Vec::new();
         loop {
@@ -469,7 +465,6 @@ impl CssTokenizer {
     }
 }
 
-/// Converts up to six validated hex digits to a codepoint offset (never fails).
 fn hex_digits(digits: &str) -> u32 {
     digits.chars().fold(0u32, |acc, digit| {
         acc * 16 + digit.to_digit(16).unwrap_or(0)

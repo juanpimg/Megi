@@ -1,17 +1,16 @@
-//! Typed errors for the shell/CLI.
-
 use std::fmt;
 
-/// Everything that can go wrong launching Megi or taking a headless screenshot.
 #[derive(Debug)]
 pub enum ShellError {
-    /// Command-line usage error (CLI exits with code 2).
     Usage(String),
     /// The render pipeline failed (bad URL, network error, limits, ...).
     Render(megi_webview::render::RenderError),
-    /// Reading/writing a local file failed.
-    Io { path: String, reason: String },
-    /// Window/event-loop/softbuffer setup failed (e.g. no display server).
+
+    Io {
+        path: String,
+        reason: String,
+    },
+
     Window(String),
 }
 

@@ -8,33 +8,30 @@
 
 use std::fmt;
 
-/// A 2D affine transform matrix, or `None` for the `none`/initial value.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Transform {
-    /// Horizontal scale.
     pub a: f32,
-    /// Vertical skew.
+
     pub b: f32,
-    /// Horizontal skew.
+
     pub c: f32,
-    /// Vertical scale.
+
     pub d: f32,
-    /// Horizontal translation in px.
+
     pub e: f32,
-    /// Vertical translation in px.
+
     pub f: f32,
-    /// Percentage coefficient of `e` against the reference-box width (#2322).
+
     ew: f32,
-    /// Percentage coefficient of `e` against the reference-box height (#2322).
+
     eh: f32,
-    /// Percentage coefficient of `f` against the reference-box width (#2322).
+
     fw: f32,
-    /// Percentage coefficient of `f` against the reference-box height (#2322).
+
     fh: f32,
 }
 
 impl Transform {
-    /// The identity transform (no visual effect).
     pub const IDENTITY: Self = Self {
         a: 1.0,
         b: 0.0,
@@ -48,7 +45,6 @@ impl Transform {
         fh: 0.0,
     };
 
-    /// Builds an absolute 2D matrix from its six components (no percentage translation).
     pub fn from_components(a: f32, b: f32, c: f32, d: f32, e: f32, f: f32) -> Self {
         Self {
             a,
@@ -88,13 +84,12 @@ impl Transform {
                 // one <angle>. #1933.
                 "matrix" => (ArgKind::Number, 6..=6),
                 "skewx" | "skewy" => (ArgKind::Angle, 1..=1),
-                _ => return None, // unsupported function -> treat whole value as invalid
+                _ => return None,
             };
             if !expected.contains(&tokens.len()) {
                 return None;
             }
-            // A single angle expression may carry its unit once, after the last argument
-            // (e.g. `rotate(90deg)`); validate each token's unit against the function kind.
+
             let mut values = Vec::with_capacity(tokens.len());
             for (number, unit) in tokens {
                 let value = match kind {
@@ -128,7 +123,7 @@ impl Transform {
                         px: number * 360.0,
                         percent: 0.0,
                     },
-                    // Unknown units (`qpx`) and wrong unit kinds are invalid in this subset.
+
                     _ => return None,
                 };
                 if !value.px.is_finite() || !value.percent.is_finite() {
@@ -139,7 +134,6 @@ impl Transform {
             let numbers: Vec<f32> = values.iter().map(|value| value.px).collect();
             match name.as_str() {
                 "translate" | "translate3d" => {
-                    // translate3d(x, y, z): the 2D subset keeps x/y and ignores z.
                     let tx = values.first().copied().unwrap_or_default();
                     let ty = values.get(1).copied().unwrap_or_default();
                     matrix = matrix.multiply(&Self::translation(tx, ty));
@@ -200,7 +194,6 @@ impl Transform {
                     });
                 }
                 "skewx" => {
-                    // skewX(α) = matrix(1, 0, tan(α), 1, 0, 0).
                     let skew = numbers[0].to_radians().tan();
                     matrix = matrix.multiply(&Self {
                         c: skew,
@@ -208,7 +201,6 @@ impl Transform {
                     });
                 }
                 "skewy" => {
-                    // skewY(α) = matrix(1, tan(α), 0, 1, 0, 0).
                     let skew = numbers[0].to_radians().tan();
                     matrix = matrix.multiply(&Self {
                         b: skew,
@@ -243,8 +235,6 @@ impl Transform {
         to_origin.multiply(self).multiply(&from_origin)
     }
 
-    /// A pure translation, keeping each axis' percentage attached to the axis
-    /// whose box dimension it resolves against (width for x, height for y).
     fn translation(x: LengthOrPercent, y: LengthOrPercent) -> Self {
         Self {
             e: x.px,
@@ -271,15 +261,13 @@ impl Transform {
         }
     }
 
-    /// Composes `self` with `other` (`self * other`).
     fn multiply(&self, other: &Self) -> Self {
         Self {
             a: self.a * other.a + self.c * other.b,
             b: self.b * other.a + self.d * other.b,
             c: self.a * other.c + self.c * other.d,
             d: self.b * other.c + self.d * other.d,
-            // The linear coefficients are constant, so the percentage part stays
-            // linear in the reference-box dimensions after composition.
+
             e: self.a * other.e + self.c * other.f + self.e,
             f: self.b * other.e + self.d * other.f + self.f,
             ew: self.a * other.ew + self.c * other.fw + self.ew,
@@ -289,7 +277,6 @@ impl Transform {
         }
     }
 
-    /// Maps a point through the matrix.
     pub fn apply(&self, x: f32, y: f32) -> (f32, f32) {
         (
             self.a * x + self.c * y + self.e,
@@ -297,7 +284,6 @@ impl Transform {
         )
     }
 
-    /// Whether every component is finite.
     fn is_finite(&self) -> bool {
         [
             self.a, self.b, self.c, self.d, self.e, self.f, self.ew, self.eh, self.fw, self.fh,
@@ -329,7 +315,6 @@ fn fmt_num(value: f32) -> String {
     }
 }
 
-/// Splits a function list like `translate(10px) scale(2)` into `(name, args)` pairs.
 fn split_functions(value: &str) -> Option<Vec<(&str, String)>> {
     let bytes = value.as_bytes();
     let mut out = Vec::new();
@@ -349,7 +334,7 @@ fn split_functions(value: &str) -> Option<Vec<(&str, String)>> {
             return None;
         }
         let name = &value[name_start..i];
-        i += 1; // '('
+        i += 1;
         let args_start = i;
         let mut depth = 1;
         while i < bytes.len() && depth > 0 {
@@ -366,7 +351,7 @@ fn split_functions(value: &str) -> Option<Vec<(&str, String)>> {
             return None;
         }
         let args = value[args_start..i].to_owned();
-        i += 1; // ')'
+        i += 1;
         out.push((name, args));
         while i < bytes.len() && bytes[i].is_ascii_whitespace() {
             i += 1;
@@ -375,14 +360,12 @@ fn split_functions(value: &str) -> Option<Vec<(&str, String)>> {
     if out.is_empty() { None } else { Some(out) }
 }
 
-/// A `<length-percentage>` transform argument (#2322).
 #[derive(Clone, Copy, Default)]
 struct LengthOrPercent {
     px: f32,
     percent: f32,
 }
 
-/// The unit kind a transform function expects for its arguments.
 #[derive(Clone, Copy)]
 enum ArgKind {
     Length,
@@ -390,8 +373,6 @@ enum ArgKind {
     Angle,
 }
 
-/// Parses comma/whitespace-separated `<number><unit>` tokens into `(value, unit)` pairs. The
-/// whole token must be consumed: a garbage suffix like `qpx` is rejected (#1667).
 fn parse_args(args: &str) -> Option<Vec<(f32, String)>> {
     let mut out = Vec::new();
     for token in args.split(|c: char| c == ',' || c.is_ascii_whitespace()) {

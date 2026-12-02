@@ -60,8 +60,6 @@ pub(crate) fn dequant_for(header: &FrameHeader, segment_id: usize) -> Dequant {
     }
 }
 
-/// Decodes one coefficient block; returns the position after the last non-zero
-/// coefficient (0 = empty block), matching libvpx `GetCoeffs`.
 pub(crate) fn decode_coeffs(
     bd: &mut BoolDecoder<'_>,
     probs: &[[[u8; NODES]; CONTEXTS]; BANDS],

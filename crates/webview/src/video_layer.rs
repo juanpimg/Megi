@@ -1,5 +1,3 @@
-//! Independent 60 fps video layer compositor and fullscreen letterboxer (`YT-4`).
-
 use std::collections::BTreeMap;
 
 use megi_display::Color;
@@ -7,7 +5,6 @@ use megi_raster::Pixmap;
 
 const NANOS_PER_SECOND: u64 = 1_000_000_000;
 
-/// Target integer rectangle inside a viewport `Pixmap`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct VideoLayerRect {
     x: u32,
@@ -17,7 +14,6 @@ pub struct VideoLayerRect {
 }
 
 impl VideoLayerRect {
-    /// Creates a target composition rectangle.
     #[must_use]
     pub const fn new(x: u32, y: u32, width: u32, height: u32) -> Self {
         Self {
@@ -28,7 +24,6 @@ impl VideoLayerRect {
         }
     }
 
-    /// Computes a centered, aspect-preserving letterboxed rectangle inside `(container_w, container_h)`.
     #[must_use]
     pub fn fit_aspect_contained(
         container_w: u32,
@@ -75,7 +70,6 @@ impl VideoLayerRect {
     }
 }
 
-/// Decoded RGBA8 video frame ready for zero-relayout composition.
 #[derive(Clone, Debug, PartialEq)]
 pub struct UploadedVideoFrame {
     width: u32,
@@ -85,7 +79,6 @@ pub struct UploadedVideoFrame {
 }
 
 impl UploadedVideoFrame {
-    /// Validates `rgba.len() == width * height * 4` and builds an owned frame.
     #[must_use]
     pub fn new(width: u32, height: u32, pts_secs: f64, rgba: Vec<u8>) -> Option<Self> {
         let expected = (width as usize)
@@ -123,7 +116,6 @@ impl UploadedVideoFrame {
     }
 }
 
-/// 60 fps (or configurable rate) monotonic frame pacer for video presentation.
 #[derive(Clone, Debug)]
 pub struct FramePacer {
     target_fps: u32,
@@ -134,7 +126,6 @@ pub struct FramePacer {
 }
 
 impl FramePacer {
-    /// Creates a frame pacer targeting `target_fps` Hz (clamped `1..=240`).
     #[must_use]
     pub const fn new(target_fps: u32) -> Self {
         let fps = if target_fps == 0 {
@@ -173,7 +164,6 @@ impl FramePacer {
         self.dropped_count
     }
 
-    /// Returns `true` when `now_ns` reaches or exceeds the next target vsync boundary.
     #[must_use]
     pub const fn should_present(&self, now_ns: u64) -> bool {
         match self.last_present_ns {
@@ -182,13 +172,11 @@ impl FramePacer {
         }
     }
 
-    /// Records a presented frame timestamp.
     pub fn record_presented(&mut self, now_ns: u64) {
         self.last_present_ns = Some(now_ns);
         self.presented_count = self.presented_count.saturating_add(1);
     }
 
-    /// Records a late or throttled dropped frame.
     pub fn record_dropped(&mut self) {
         self.dropped_count = self.dropped_count.saturating_add(1);
     }
@@ -200,7 +188,6 @@ struct VideoLayerEntry {
     frame: Option<UploadedVideoFrame>,
 }
 
-/// Manages active `<video>` compositor layers, 60 fps pacing, and fullscreen state.
 #[derive(Clone, Debug)]
 pub struct VideoLayerCompositor {
     layers: BTreeMap<u64, VideoLayerEntry>,
@@ -209,7 +196,6 @@ pub struct VideoLayerCompositor {
 }
 
 impl VideoLayerCompositor {
-    /// Creates an empty compositor configured for `target_fps` Hz.
     #[must_use]
     pub fn new(target_fps: u32) -> Self {
         Self {
@@ -219,7 +205,6 @@ impl VideoLayerCompositor {
         }
     }
 
-    /// Registers or updates the target viewport rectangle of `layer_id`.
     pub fn register_layer(&mut self, layer_id: u64, rect: VideoLayerRect) {
         if let Some(entry) = self.layers.get_mut(&layer_id) {
             entry.rect = rect;
@@ -229,7 +214,6 @@ impl VideoLayerCompositor {
         }
     }
 
-    /// Unregisters `layer_id` and exits fullscreen if it held focus.
     pub fn remove_layer(&mut self, layer_id: u64) {
         self.layers.remove(&layer_id);
         if self.fullscreen_layer == Some(layer_id) {
@@ -246,7 +230,6 @@ impl VideoLayerCompositor {
         true
     }
 
-    /// Switches `layer_id` into viewport fullscreen letterboxing when registered.
     pub fn enter_fullscreen(&mut self, layer_id: u64) -> bool {
         if !self.layers.contains_key(&layer_id) {
             return false;
@@ -255,30 +238,25 @@ impl VideoLayerCompositor {
         true
     }
 
-    /// Exits fullscreen back to inline layout composition.
     pub fn exit_fullscreen(&mut self) {
         self.fullscreen_layer = None;
     }
 
-    /// Active fullscreen layer identifier, if any.
     #[must_use]
     pub const fn fullscreen_layer(&self) -> Option<u64> {
         self.fullscreen_layer
     }
 
-    /// Whether any video layer is currently fullscreen.
     #[must_use]
     pub const fn is_fullscreen(&self) -> bool {
         self.fullscreen_layer.is_some()
     }
 
-    /// Read-only access to the frame pacer.
     #[must_use]
     pub const fn pacer(&self) -> &FramePacer {
         &self.pacer
     }
 
-    /// Mutable access to the frame pacer.
     pub fn pacer_mut(&mut self) -> &mut FramePacer {
         &mut self.pacer
     }

@@ -3,8 +3,6 @@
 use super::*;
 
 impl JsRuntime {
-    /// Handles a `__megi_dom_call` message. Returns `Some(result)` when the message was a
-    /// proxy call (so it must not reach the worker's `onmessage`).
     pub(crate) fn handle_dom_proxy_call(
         &mut self,
         id: u32,
@@ -73,8 +71,6 @@ impl JsRuntime {
                     JsValue::from(js_string!(text))
                 }
                 "getElementsByTagName" => {
-                    // #2155: register matched nodes in `worker_nodes` so every proxy
-                    // method resolves the exact same token space as `getElementById`.
                     let tag = arg(0);
                     let nodes = host_ref(&self.context)
                         .ok()
@@ -244,7 +240,6 @@ impl JsRuntime {
 /// Cap on worker DOM event subscriptions (anti-DoS).
 const MAX_WORKER_DOM_LISTENERS: usize = 512;
 
-/// Returns the canonical proxy token for `node` inside `worker_nodes`, appending it once.
 fn register_worker_node(worker_nodes: &mut Vec<NodeId>, node: NodeId) -> usize {
     if let Some(token) = worker_nodes.iter().position(|existing| *existing == node) {
         return token;

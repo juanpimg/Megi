@@ -22,7 +22,7 @@ fn h1_streaming_body_uses_chunked_and_backpressure_counter() {
         assert_eq!(body, b"alpha-beta-gamma");
         assert_eq!(chunks.len(), 3, "three producer chunks must stay separate");
         write_response(&mut stream, b"ok");
-        // The producer is polled once more to observe EOF.
+
         assert_eq!(server_calls.load(Ordering::Relaxed), 4);
     });
     let chunks = vec![b"alpha".to_vec(), b"-beta".to_vec(), b"-gamma".to_vec()];

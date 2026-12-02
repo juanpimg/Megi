@@ -54,7 +54,6 @@ fn base64_encode(input: &[u8]) -> String {
 
 #[test]
 fn render_video_and_audio_e2e_decodes_vp8_seeks_and_is_deterministic() {
-    // 1. Offline fixture file render_url determinism + real console metrics.
     let path = std::fs::canonicalize(FIXTURE).expect("canonical media_video.html path");
     let url = format!("file://{}", path.display());
     let viewport = Viewport::new(360, 240).expect("viewport");

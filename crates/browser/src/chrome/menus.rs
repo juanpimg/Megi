@@ -1,22 +1,18 @@
-//! Context menu: actions, state, geometry, hit-testing and painting.
-
 use megi_webview::layout::Rect;
 use megi_webview::paint::Pixmap;
 
 use super::*;
 
-/// Action of a context-menu row.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MenuAction {
-    /// Open the target link in a new tab.
     OpenLinkInNewTab,
-    /// Copy the target link to the internal clipboard.
+
     CopyLinkAddress,
-    /// Save the target image resource into the download directory.
+
     SaveImage,
-    /// Copy the image (documented no-op: no image clipboard).
+
     CopyImage,
-    /// Reload the page.
+
     Reload,
     /// Save the page as PNG (same path as Ctrl+S).
     SavePagePng,
@@ -27,31 +23,27 @@ pub enum MenuAction {
 }
 
 impl MenuAction {
-    /// Whether executing this action has an effect (copy-image is a documented no-op).
     pub const fn is_implemented(self) -> bool {
         !matches!(self, Self::CopyImage)
     }
 }
 
-/// One context-menu row.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ContextMenuItem {
-    /// Action executed when the row is chosen.
     pub action: MenuAction,
-    /// Visible label.
+
     pub label: &'static str,
 }
 
-/// Context menu state: target under the cursor, rows, selected row and anchor position.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ContextMenu {
     /// Link URL under the cursor, if any.
     pub target_link: Option<String>,
-    /// Image under the cursor, if any.
+
     pub target_image: Option<crate::images::ImageRegion>,
-    /// Menu rows (contextual first, page actions last).
+
     pub items: Vec<ContextMenuItem>,
-    /// Selected row index (keyboard/hover).
+
     pub selected: usize,
     /// Anchor position (chrome CSS coordinates).
     pub x: f32,
@@ -60,7 +52,6 @@ pub struct ContextMenu {
 }
 
 impl ContextMenu {
-    /// Builds the contextual menu for the given targets.
     pub fn new(
         target_link: Option<String>,
         target_image: Option<crate::images::ImageRegion>,
@@ -115,7 +106,6 @@ impl ContextMenu {
         }
     }
 
-    /// Moves the selection up/down with wrap-around.
     pub fn move_selection(&mut self, down: bool) -> bool {
         if self.items.is_empty() {
             return false;
@@ -130,22 +120,18 @@ impl ContextMenu {
         true
     }
 
-    /// Currently selected action.
     pub fn selected_action(&self) -> Option<MenuAction> {
         self.items.get(self.selected).map(|item| item.action)
     }
 }
 
-/// Computed context-menu geometry.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ContextMenuLayout {
-    /// Menu rectangle.
     pub rect: Rect,
-    /// Row rectangles (one per item).
+
     pub rows: Vec<Rect>,
 }
 
-/// Computes the context-menu layout anchored at the cursor and clamped to the window.
 pub fn context_menu_layout(
     menu: &ContextMenu,
     css_width: f32,
@@ -174,7 +160,6 @@ pub fn context_menu_layout(
     ContextMenuLayout { rect, rows }
 }
 
-/// Row index under a chrome point.
 pub fn context_menu_hit(layout: &ContextMenuLayout, x: f32, y: f32) -> Option<usize> {
     layout.rows.iter().position(|rect| contains(*rect, x, y))
 }
@@ -208,7 +193,6 @@ pub(crate) fn paint_context_menu(
 
 use super::drawing::{draw_text, fill_round};
 
-/// Draws the Save-as panel over the framebuffer.
 pub fn draw_save_as_dialog(
     dest: &mut [u32],
     dest_width: u32,
@@ -263,13 +247,11 @@ pub fn draw_save_as_dialog(
             continue;
         }
         if color.a == 255 {
-            // #2382: window framebuffers are 0RGB, never RRGGBBFF (convert.rs:11,36).
             dest[index] = crate::convert::rgba_to_0rgb(color.r, color.g, color.b);
         }
     }
 }
 
-/// Draws the downloads panel (F7-SAVE-AS): one line per job with the selected one highlighted.
 pub fn draw_downloads_panel(
     dest: &mut [u32],
     dest_width: u32,
@@ -341,7 +323,6 @@ pub fn draw_downloads_panel(
             continue;
         }
         if color.a == 255 {
-            // #2382: window framebuffers are 0RGB, never RRGGBBFF (convert.rs:11,36).
             dest[index] = crate::convert::rgba_to_0rgb(color.r, color.g, color.b);
         }
     }
@@ -352,13 +333,11 @@ use super::drawing::*;
 /// History-menu geometry.
 #[derive(Clone, Debug, PartialEq)]
 pub struct HistoryMenuLayout {
-    /// Menu rectangle.
     pub rect: Rect,
-    /// Rows (one per entry).
+
     pub rows: Vec<Rect>,
 }
 
-/// Computes the Ctrl+H history menu layout below the address bar.
 pub fn history_menu_layout(
     menu: &crate::history::HistoryMenu,
     css_width: f32,
@@ -382,7 +361,6 @@ pub fn history_menu_layout(
     HistoryMenuLayout { rect, rows }
 }
 
-/// Row index under a chrome point.
 pub fn history_menu_hit(layout: &HistoryMenuLayout, x: f32, y: f32) -> Option<usize> {
     layout.rows.iter().position(|rect| contains(*rect, x, y))
 }

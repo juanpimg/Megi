@@ -1,10 +1,6 @@
 use super::*;
 use crate::runtime::node_identity::node_accessor_owner_document;
 
-// ---------------------------------------------------------------------------
-// Accessor table
-// ---------------------------------------------------------------------------
-
 // Accessors: tagName, id, className, textContent, innerHTML, outerHTML, children,
 // parentNode, firstChild, nextSibling, style, classList, and the tree-traversal mixins
 // (`ParentNode` §4.2.6, `NonDocumentTypeChildNode` §4.2.7, `Node.parentElement` §4.4).
@@ -20,7 +16,6 @@ pub(crate) const ACCESSORS: [(&str, AccessorKind); 71] = [
     ("className", AccessorKind::ClassName),
     ("textContent", AccessorKind::TextContent),
     ("content", AccessorKind::Content),
-    // #1943: nodeValue/data are the CharacterData payload (Text/Comment).
     ("nodeValue", AccessorKind::NodeValue),
     ("data", AccessorKind::NodeValue),
     ("innerHTML", AccessorKind::InnerHtml),
@@ -83,7 +78,6 @@ pub(crate) const ACCESSORS: [(&str, AccessorKind); 71] = [
     ("namespaceURI", AccessorKind::NamespaceUri),
     ("localName", AccessorKind::LocalName),
     ("prefix", AccessorKind::Prefix),
-    // #1961: HTMLCanvasElement.width/height reflect the dimension attributes.
     ("width", AccessorKind::CanvasWidth),
     ("height", AccessorKind::CanvasHeight),
     ("slot", AccessorKind::Slot),

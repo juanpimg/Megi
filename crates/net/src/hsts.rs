@@ -14,7 +14,6 @@ use std::time::{Duration, Instant};
 
 use crate::url::Url;
 
-/// Maximum number of host policies retained by one [`HstsStore`].
 pub const MAX_HSTS_HOSTS: usize = 4096;
 
 /// Shared, session-scoped HSTS store handle attachable to [`crate::FetchOptions`].
@@ -23,18 +22,16 @@ pub type SharedHstsStore = Arc<Mutex<HstsStore>>;
 /// A parsed HSTS policy for one host.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HstsPolicy {
-    /// Lifetime from the time the header was observed.
     pub max_age: Duration,
-    /// Whether the policy also applies to subdomains.
+
     pub include_subdomains: bool,
-    /// Whether the `preload` token was present (recorded as metadata).
+
     pub preload: bool,
-    /// When the header was observed (used to compute expiry).
+
     pub observed_at: Instant,
 }
 
 impl HstsPolicy {
-    /// True when the policy is still valid at `now`.
     pub fn is_active(&self, now: Instant) -> bool {
         now.duration_since(self.observed_at) < self.max_age
     }
@@ -119,12 +116,10 @@ impl HstsStore {
         Self::default()
     }
 
-    /// Number of stored host entries (including any not yet pruned).
     pub fn len(&self) -> usize {
         self.hosts.len()
     }
 
-    /// Whether the store has no host entries.
     pub fn is_empty(&self) -> bool {
         self.hosts.is_empty()
     }
@@ -155,7 +150,6 @@ impl HstsStore {
         self.hosts.insert(host, policy);
     }
 
-    /// True when `host` is currently covered by an active policy (including subdomains).
     pub fn applies(&self, host: &str, now: Instant) -> bool {
         if host.is_empty() || is_ip_literal(host) {
             return false;
@@ -182,15 +176,10 @@ impl HstsStore {
         Url::parse(&upgraded).ok()
     }
 
-    /// Drops all policies (e.g. when the network/session changes).
     pub fn clear(&mut self) {
         self.hosts.clear();
     }
 }
-
-// ---------------------------------------------------------------------------
-// Process-global store used by the fetch pipeline when no session store is set.
-// ---------------------------------------------------------------------------
 
 fn global() -> &'static Mutex<HstsStore> {
     static STORE: OnceLock<Mutex<HstsStore>> = OnceLock::new();
@@ -233,7 +222,6 @@ pub fn upgrade_url(url: &Url) -> Option<Url> {
     upgrade_url_with(None, url)
 }
 
-/// Upgrades `url` to HTTPS using `custom` (or the global store).
 pub fn upgrade_url_with(custom: Option<&Mutex<HstsStore>>, url: &Url) -> Option<Url> {
     store_or_global(custom)
         .lock()
@@ -320,7 +308,6 @@ mod tests {
         assert!(store.applies("example.com", now + Duration::from_secs(59)));
         assert!(!store.applies("example.com", now + Duration::from_secs(60)));
 
-        // includeSubDomains extends to subdomains but not to superdomains.
         store.observe(
             "example.com",
             HstsPolicy {

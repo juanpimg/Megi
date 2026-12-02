@@ -1,5 +1,3 @@
-//! Shared helpers for the `state_vars_calc` integration tests.
-
 use std::collections::HashMap;
 
 use megi_core::{Attribute, Document, Namespace, NodeId};

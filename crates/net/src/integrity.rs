@@ -17,12 +17,10 @@ pub use sha::{
 
 use sha::base64_decode;
 
-/// Errors from SRI parsing/verification.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum IntegrityError {
-    /// The integrity string is malformed or names only unsupported algorithms.
     Malformed,
-    /// The computed digest did not match any accepted hash.
+
     Mismatch,
 }
 
@@ -37,12 +35,10 @@ impl core::fmt::Display for IntegrityError {
 
 impl std::error::Error for IntegrityError {}
 
-/// A single parsed SRI hash: algorithm name and expected digest bytes.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct IntegrityHash {
-    /// Lowercase algorithm token (`sha256`, `sha384`, or `sha512`).
     pub algorithm: String,
-    /// Decoded expected digest (`32`, `48`, or `64` bytes respectively).
+
     pub digest: Vec<u8>,
 }
 
@@ -55,11 +51,6 @@ fn algorithm_strength(algorithm: &str) -> u8 {
     }
 }
 
-/// Parses an `integrity` attribute into supported (`sha256`, `sha384`, `sha512`) hashes.
-///
-/// SRI allows a whitespace-separated list of `algorithm-base64 digest` tokens; any token using
-/// an unsupported algorithm or wrong digest length is ignored, and empty/malformed input yields
-/// no hashes.
 pub fn parse_integrity(value: &str) -> Vec<IntegrityHash> {
     let mut out = Vec::new();
     for token in value.split_ascii_whitespace() {
@@ -151,7 +142,7 @@ mod tests {
             hex(&sha256(b"abc")),
             "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
         );
-        // Multi-block input exercises message-schedule boundaries (NIST million-a vector).
+
         assert_eq!(
             hex(&sha256(&[b'a'; 1_000_000])),
             "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0"
@@ -184,7 +175,6 @@ mod tests {
 
     #[test]
     fn integrity_accepts_matching_sha256_sha384_sha512() {
-        // base64 of sha256("hello") = LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=
         let s256 = "sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=";
         let s384 = format!("sha384-{}", base64_encode(&sha384(b"hello")));
         let s512 = format!("sha512-{}", base64_encode(&sha512(b"hello")));
@@ -218,9 +208,9 @@ mod tests {
             Err(IntegrityError::Malformed)
         );
         let matching_256 = "sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=";
-        // Invalid digest lengths are ignored during parse_integrity.
+
         assert!(verify_integrity(b"hello", &format!("sha384-AAAA {matching_256}")).is_ok());
-        // A valid stronger algorithm (`sha512`) takes precedence over a matching weaker one.
+
         let wrong_512 = format!("sha512-{}", base64_encode(&sha512(b"other")));
         assert_eq!(
             verify_integrity(b"hello", &format!("{matching_256} {wrong_512}")),

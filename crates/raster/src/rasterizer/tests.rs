@@ -1,6 +1,3 @@
-//! Unit tests moved verbatim out of `rasterizer.rs`.
-//! Split out of `rasterizer.rs` (Task 1.2).
-
 use super::*;
 
 #[cfg(test)]
@@ -23,8 +20,6 @@ mod composite_tests {
 
     #[test]
     fn test_composite_source_over_weights_a_translucent_backdrop() {
-        // The backdrop term must carry its own alpha and the result must be divided by the
-        // output alpha: (204, 0, 51, 160) instead of the old (128, 0, 127, 160).
         let mut dest = Pixmap::new(1, 1);
         dest.pixels[0] = Color::new(0, 0, 255, 64);
         let mut src = Pixmap::new(1, 1);
@@ -68,8 +63,6 @@ mod composite_tests {
 mod text_cache_cap_tests {
     use super::*;
 
-    /// Draws `text` at `size` through the production cache path and returns the
-    /// number of non-blank glyphs actually inked.
     fn ink(cache: &mut TextCache, database: &FontDatabase, text: &str, size: f32) -> usize {
         let Some(run) = cache.shape(database, text, "sans-serif", 400, false, size) else {
             return 0;
@@ -101,8 +94,7 @@ mod text_cache_cap_tests {
     fn glyph_mask_cache_stays_bounded_and_keeps_inking_glyphs() {
         let database = crate::bundled_font_database();
         let mut cache = TextCache::default();
-        // Vary the sub-pixel size so every step produces a fresh
-        // `(face, glyph, size_bits)` key, well past the cap.
+
         let steps = MAX_TEXT_CACHE_ENTRIES + 64;
         let mut inked_total = 0usize;
         let mut inked_after_cap = 0usize;
@@ -214,7 +206,7 @@ mod geometry_sanity_tests {
     fn asymmetric_corner_uses_its_own_centre() {
         let rect = Rect::new(0.0, 0.0, 100.0, 100.0);
         let corners = [(10.0, 10.0), (10.0, 10.0), (10.0, 10.0), (40.0, 40.0)];
-        // Near the bottom-left corner: centre (40,60), not (10,90).
+
         assert!(
             !point_in_rounded_rect(rect, &corners, 5.0, 95.0),
             "the bottom-left ellipse must be tested from its own centre"
@@ -237,8 +229,6 @@ mod geometry_sanity_tests {
 
     #[test]
     fn percent_radius_shrinks_from_the_outer_box() {
-        // border-radius: 20% on a 100px box with a 10px border gives an inner
-        // radius of 10px, not 20% of the 80px padding box (16px).
         assert_eq!(
             shrink_radius(megi_display::Length::Percent(20.0), 10.0, 100.0),
             megi_display::Length::Px(10.0)
@@ -251,8 +241,6 @@ mod geometry_sanity_tests {
 
     #[test]
     fn duplicate_gradient_stops_keep_first_window_semantics() {
-        // Binary-search segment lookup must match the old linear scan when two
-        // stops share a position (#1416): the first window ending at t wins.
         let stops = [
             (0.0, Color::RED),
             (0.5, Color::GREEN),
@@ -296,8 +284,6 @@ mod geometry_sanity_tests {
 mod glyph_origin_overflow_tests {
     #[test]
     fn saturated_origin_plus_ink_offsets_cannot_overflow() {
-        // A long run saturates origin_x to i32::MAX on cast; adding a positive ink
-        // offset in i32 panicked in debug and wrapped in release (#1440).
         let origin = i32::MAX;
         let clamped = (i64::from(origin) + 1_i64).clamp(i64::from(i32::MIN), i64::from(i32::MAX));
         assert_eq!(
@@ -387,7 +373,7 @@ mod push_transform_tests {
             0.0,
             &mut budget,
         );
-        // The 5x5 red box should be shifted right by 10.
+
         assert_eq!(
             pixmap.pixels[2 * 30 + 12],
             megi_display::Color::RED,
@@ -408,8 +394,6 @@ mod push_transform_rotate_tests {
 
     #[test]
     fn push_transform_rotate_90_moves_rect() {
-        // A 10x4 box at origin rotated 90° CW about origin has AABB (0,-10,4,10).
-        // We just check that *something* is painted (transform applied, no panic).
         let mut list = DisplayList::new();
         list.push(DisplayItem::PushTransform {
             matrix: [0.0, 1.0, -1.0, 0.0, 10.0, 0.0],
@@ -437,7 +421,7 @@ mod push_transform_rotate_tests {
             0.0,
             &mut budget,
         );
-        // The rotated box should paint some red pixels.
+
         let red_count = pixmap
             .pixels
             .iter()
@@ -480,7 +464,7 @@ mod push_transform_rotate_tests {
             .iter()
             .filter(|p| **p == megi_display::Color::RED)
             .count();
-        // 5x5 scaled 2x = 10x10 = 100 pixels
+
         assert!(
             red_count >= 80,
             "scaled box must paint ~100 red pixels, got {}",

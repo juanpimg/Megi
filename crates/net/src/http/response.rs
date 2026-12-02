@@ -1,5 +1,3 @@
-//! Response parsing: status line, headers, `Content-Length`, body reading and decoding.
-
 use crate::compression::{
     AcceptEncoding, CompressionLimits, ContentEncoding, decode_body, decode_transfer_codings,
 };
@@ -27,7 +25,6 @@ pub fn parse_head_is_valid(head: &[u8]) -> bool {
     parse_head(head).is_ok()
 }
 
-/// Reads and parses the status line and header fields.
 pub(super) fn parse_head(head: &[u8]) -> Result<(u16, String, Headers), FetchError> {
     let (_, status, reason, headers) = parse_head_verbose(head)?;
     Ok((status, reason, headers))
@@ -128,8 +125,7 @@ pub(super) fn decode_response_body(
         options.compression_limits.max_ratio,
     );
     let decoded = decode_body(encoding, &body, limits)?;
-    // `max_response_bytes` also caps the decompressed representation (not just the wire
-    // bytes); exceeding it is the same typed error as an oversized identity body.
+
     if decoded.len() > options.max_response_bytes {
         return Err(FetchError::ResponseTooLarge);
     }

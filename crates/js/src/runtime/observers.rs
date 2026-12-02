@@ -1,6 +1,5 @@
 use super::*;
 
-// MutationObserver bindings (split verbatim from the former monolithic observers.rs).
 mod delivery;
 mod intersection;
 mod intersection_entry;
@@ -54,8 +53,7 @@ mod mutation_observer_delivery_tests {
             .iter()
             .find(|entry| entry.message.starts_with("counts:"))
             .expect("counts log");
-        // All 7 mutations (innerHTML, outerHTML, insertAdjacentHTML, insertAdjacentText,
-        // 2x appendChild, normalize, document.write = 8 mutations) must be seen by BOTH observers.
+
         assert_eq!(
             line.message, "counts:8:8:0:0",
             "both sibling observers must receive all 8 records without starvation: {console:?}"
@@ -183,7 +181,7 @@ mod mutation_observer_delivery_tests {
                 .expect("worker outbox")
                 .push_front("not json".to_string());
         }
-        // Before the fix this aborted on worker A, so worker B never received its reply.
+
         runtime
             .run_worker_tasks(16)
             .expect("worker pump must not abort");
@@ -242,7 +240,7 @@ mod mutation_observer_delivery_tests {
                 "observer_throw.js",
             )
             .expect("eval observer throw script");
-        // A callback throwing must be reported, not abort the delivery pass.
+
         runtime.run_microtasks().expect("microtask delivery");
         runtime
             .eval(

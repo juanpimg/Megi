@@ -1,26 +1,9 @@
-//! Arena invariant validation and iterative tree traversals.
-
 use std::collections::HashSet;
 
 use crate::{AncestorsIter, ChildrenIter, DescendantsIter, Document, NodeId, NodeKind};
 
 impl Document {
-    /// Validates the arena and tree invariants; intended for tests and debugging.
-    ///
-    /// Checks: arena bookkeeping (`live`/`occupied`/free list consistency), handle
-    /// encoding and generations, root sanity, parent/child/sibling symmetry,
-    /// first/last-child coherence, template-contents linkage and absence of cycles in the
-    /// sibling/child/parent links (detached subtrees are valid and allowed). Never panics
-    /// on a corrupted document: returns a human-readable description of the first violation
-    /// found.
-    ///
-    /// Cost: `O(live nodes * depth)` worst case for the sibling/child walks, plus one O(1)
-    /// hash lookup per node for reverse-membership. Call it from tests after mass removals,
-    /// not from hot paths.
     pub fn validate_invariants(&self) -> Result<(), String> {
-        // #1731: a set of (parent, child) edges gathered during the forward pass makes the
-        // reverse-membership check O(1) per node instead of rescanning each parent's whole
-        // sibling chain (which was O(n²) on wide, shallow trees).
         let mut child_edges: HashSet<(NodeId, NodeId)> = HashSet::new();
         if self.nodes.len() != self.generations.len() {
             return Err(format!(
@@ -80,7 +63,6 @@ impl Document {
             return Err("document root must be a Document node".to_owned());
         }
 
-        // Counters for Document/Doctype placement checks (issue #1114).
         let mut document_count = 0usize;
         let mut doctype_count = 0usize;
         let mut doctype_parent_is_root = true;
@@ -89,7 +71,7 @@ impl Document {
             if !self.occupied[slot] {
                 continue;
             }
-            // Document placement: count Document nodes and track whether any is the root.
+
             if matches!(node.kind, NodeKind::Document) {
                 document_count += 1;
             }
@@ -134,9 +116,7 @@ impl Document {
                     "slot {slot}: only one of first_child/last_child is set"
                 ));
             }
-            // Only Document, Element and DocumentFragment hold children. The public APIs
-            // already reject the rest with `CannotHaveChildren`, so a link here means the
-            // arena was corrupted (or hand-built) outside them (#385).
+
             if !matches!(
                 node.kind,
                 NodeKind::Document | NodeKind::Element(_) | NodeKind::DocumentFragment
@@ -160,7 +140,7 @@ impl Document {
                     return Err(format!("slot {slot}: next_sibling asymmetry"));
                 }
             }
-            // First/last-child chain coherence and parent back-pointers.
+
             let mut child = node.first_child;
             let mut last_child = None;
             let mut child_count = 0usize;
@@ -217,10 +197,6 @@ impl Document {
             }
         }
 
-        // Parent-chain cycle check in amortized O(live): walk from every live node up to
-        // the root or to a detached subtree root (`parent == None`, which is a valid state
-        // while the parser builds a node before inserting it). Nodes already proven
-        // acyclic are memoized, so each node is visited once overall.
         let mut resolved: HashSet<NodeId> = HashSet::new();
         let mut path: HashSet<NodeId> = HashSet::new();
         for (slot, node) in self.nodes.iter().enumerate() {
@@ -240,13 +216,13 @@ impl Document {
             }
             resolved.extend(path.iter().copied());
         }
-        // Document placement: exactly one Document node, and it is the root (slot 0).
+
         if document_count != 1 {
             return Err(format!(
                 "expected exactly one Document node, found {document_count}"
             ));
         }
-        // Doctype placement: at most one, and it must be a direct child of the Document.
+
         if doctype_count > 1 {
             return Err(format!(
                 "expected at most one Doctype, found {doctype_count}"
@@ -255,9 +231,7 @@ impl Document {
         if doctype_count == 1 && !doctype_parent_is_root {
             return Err("Doctype must be a direct child of the Document".to_owned());
         }
-        // Reverse membership: every live node that claims a parent must appear in that
-        // parent's child chain (issue #1114). The edge set gathered above answers this in
-        // O(1) per node (#1731), instead of rescanning each parent's sibling chain.
+
         for (slot, node) in self.nodes.iter().enumerate() {
             if !self.occupied[slot] {
                 continue;
@@ -278,10 +252,6 @@ impl Document {
         Ok(())
     }
 
-    /// Returns an iterator over the direct children of `parent_id` in document order.
-    ///
-    /// Iteration is safe against corrupted arenas: it stops (rather than panicking) if a
-    /// sibling link stops resolving to a live handle.
     pub fn children(&self, parent_id: NodeId) -> ChildrenIter {
         // DOM `template.childNodes` is empty: parsed content lives in the separate contents
         // fragment (`element.template_contents`), which callers reach explicitly.
@@ -291,20 +261,12 @@ impl Document {
         }
     }
 
-    /// Returns an iterative pre-order iterator over the descendants of `node_id`
-    /// (document order: children, then their children, ...; `node_id` itself is not
-    /// included — use [`Document::descendants_inclusive`] to include it).
-    ///
-    /// The iterator uses an explicit heap stack (never recursion, so 100k-level DOMs are
-    /// safe) and a visited set, so a corrupted cyclic child/sibling chain terminates
-    /// instead of hanging.
     pub fn descendants(&self, node_id: NodeId) -> DescendantsIter {
         DescendantsIter {
             nodes: self.collect_descendants(node_id).into_iter(),
         }
     }
 
-    /// Like [`Document::descendants`], but yields `node_id` itself first.
     pub fn descendants_inclusive(&self, node_id: NodeId) -> std::vec::IntoIter<NodeId> {
         let mut result = Vec::new();
         if self.try_node(node_id).is_some() {
@@ -314,16 +276,12 @@ impl Document {
         result.into_iter()
     }
 
-    /// Returns an iterator over the ancestors of `node_id` (starting with `node.parent`).
-    ///
-    /// The walk is bounded by the live-node count, so a corrupted cyclic parent chain
-    /// terminates instead of hanging.
     pub fn ancestors(&self, node_id: NodeId) -> AncestorsIter {
         let mut result = Vec::new();
         let mut next = self.try_node(node_id).and_then(|node| node.parent);
         while let Some(id) = next {
             if result.len() > self.len() {
-                break; // corrupted parent cycle
+                break;
             }
             result.push(id);
             next = self.try_node(id).and_then(|node| node.parent);

@@ -1,5 +1,3 @@
-//! The display-list contract is pure data: owned, 'static and lifetime-free.
-
 use megi_display::{DisplayItem, DisplayList, HitRegion};
 
 fn assert_owned<T: 'static>() {}

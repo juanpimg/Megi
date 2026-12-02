@@ -1,4 +1,3 @@
-//! Round 25: ES module subset (import/export, resolver/loader, graph order, errors).
 #![cfg(feature = "js")]
 
 use std::collections::HashMap;
@@ -349,8 +348,6 @@ fn side_effect_import_executes_dependency() {
 
 #[test]
 fn module_graph_depth_is_bounded() {
-    // A loader can serve an arbitrary chain of static imports; each level is one Rust stack
-    // frame, so the graph depth must be capped instead of overflowing the native stack.
     let mut runtime = JsRuntime::new().expect("runtime");
     runtime.set_module_resolver(Arc::new(|_specifier: &str, base: &str| {
         let next = base
@@ -413,7 +410,6 @@ fn async_evaluator_accepts_the_cycle_rejected_above() {
 
 #[test]
 fn multiple_export_declarations_on_one_line() {
-    // #1879: rspack/webpack bundles emit `export const a=1;export const b=2;`.
     let mut runtime = runtime_with(&Modules {
         resolver: HashMap::new(),
         sources: HashMap::new(),
@@ -431,8 +427,6 @@ fn multiple_export_declarations_on_one_line() {
     assert_eq!(values.get("b").map(String::as_str), Some("2"));
 }
 
-/// Minifiers emit `import{...}` / `export{...}` without a space. transform_module
-/// must recognize those forms (#1920 export, #1936 import).
 #[test]
 fn import_export_without_space_after_keyword() {
     let modules = Modules {
@@ -455,8 +449,6 @@ fn import_export_without_space_after_keyword() {
     );
 }
 
-/// Trailing commas in export lists and object literals are valid ES syntax;
-/// minified bundles (MDN's rspack) rely on it (#1911).
 #[test]
 fn trailing_comma_export_list_parses() {
     let modules = Modules {
@@ -481,8 +473,6 @@ fn trailing_comma_export_list_parses() {
 
 #[test]
 fn non_literal_dynamic_import_resolves_at_runtime() {
-    // F6-IMPORTMAP-SCOPES: `import(specifier)` with a runtime string must work, not just
-    // a string literal known at preprocessing time.
     let modules = fixture_modules();
     let mut runtime = runtime_with(&modules);
     runtime

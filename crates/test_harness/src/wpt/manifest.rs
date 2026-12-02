@@ -32,7 +32,6 @@ fn entries(root: &Path) -> Result<Vec<Entry>, String> {
     serde_json::from_slice(&bytes).map_err(|error| format!("invalid {}: {error}", path.display()))
 }
 
-/// Fixture paths (relative to `tests/wpt/`) adopted for a suite, sorted for determinism.
 pub fn adopted_fixtures(root: &Path, dir: &str) -> Result<Vec<String>, String> {
     wpt_dir(root, dir)?;
     let mut adopted: Vec<String> = entries(root)?
@@ -96,7 +95,6 @@ pub fn support_scripts_for(root: &Path, html: &str) -> Result<Vec<(String, Strin
         .collect())
 }
 
-/// All directories with adopted fixtures, sorted for deterministic report ordering.
 pub fn adopted_dirs(root: &Path) -> Result<Vec<String>, String> {
     let mut dirs: Vec<String> = entries(root)?
         .into_iter()
@@ -108,7 +106,6 @@ pub fn adopted_dirs(root: &Path) -> Result<Vec<String>, String> {
     Ok(dirs)
 }
 
-/// Sum of the manifest's adopted subtest counts for one suite.
 pub fn expected_subtests(root: &Path, dir: &str) -> usize {
     entries(root)
         .ok()

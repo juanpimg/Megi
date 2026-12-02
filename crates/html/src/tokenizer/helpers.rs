@@ -1,6 +1,3 @@
-//! Low-level tokenizer helpers: input consumption, source positions, errors, emission
-//! and buffer maintenance. Shared by every state group via inherent methods.
-
 use super::*;
 
 impl Tokenizer {
@@ -42,9 +39,6 @@ impl Tokenizer {
         true
     }
 
-    /// Returns the 1-based `(line, col)` of the code point at 0-based `index`; `input.len()` maps
-    /// to the EOF position (one past the last code point, or the start of the line after a
-    /// trailing newline).
     pub(super) fn line_col_at(&self, index: usize) -> (usize, usize) {
         if self.input.is_empty() {
             return (1, 1);
@@ -69,7 +63,6 @@ impl Tokenizer {
         }
     }
 
-    /// Position of the most recently consumed code point (1-based).
     pub(super) fn current_position(&self) -> (usize, usize) {
         if self.pos == 0 {
             (1, 1)
@@ -78,13 +71,10 @@ impl Tokenizer {
         }
     }
 
-    /// Position of the next code point to consume (1-based), i.e. one past the last consumed one.
     pub(super) fn next_position(&self) -> (usize, usize) {
         self.line_col_at(self.pos)
     }
 
-    /// Records a parse error at the position of the most recently consumed character, overriding
-    /// the code's default position mode (used by the numeric-character-reference parsing states).
     pub(super) fn record_error_at_current(&mut self, code: ParseErrorCode) {
         if self.errors.len() >= MAX_PARSE_ERRORS {
             return;
@@ -93,7 +83,6 @@ impl Tokenizer {
         self.errors.push(ParseError { code, line, col });
     }
 
-    /// Records a parse error at the position of the next input character (EOF position at EOF).
     pub(super) fn record_error_at_next(&mut self, code: ParseErrorCode) {
         if self.errors.len() >= MAX_PARSE_ERRORS {
             return;
@@ -147,10 +136,7 @@ impl Tokenizer {
         }
     }
 
-    /// Appends to `temp_buffer` while enforcing [`Tokenizer::max_token_bytes`] (#636).
     pub(super) fn push_temp(&mut self, cp: u32) {
-        // #1736: `temp_buffer` holds u32 code points (4 bytes each) while `max_token_bytes`
-        // is measured in bytes, like `truncate_token_value` on `String`.
         let bytes = self
             .temp_buffer
             .len()
@@ -162,7 +148,6 @@ impl Tokenizer {
         }
     }
 
-    /// Truncates a finished token value to [`Tokenizer::max_token_bytes`] on a char boundary.
     pub(super) fn truncate_token_value(&mut self, value: &mut String) {
         let limit = self.max_token_bytes;
         if value.len() <= limit {
@@ -266,7 +251,7 @@ impl Tokenizer {
     pub(super) fn emit_current_pi(&mut self) {
         let mut target = std::mem::take(&mut self.pending_pi_target);
         let mut data = std::mem::take(&mut self.pending_pi_data);
-        // One `<?` + a long run grows both buffers to input size (#636).
+
         self.truncate_token_value(&mut target);
         self.truncate_token_value(&mut data);
         self.tokens
@@ -289,8 +274,8 @@ impl Tokenizer {
     }
 
     pub(super) fn flush_temp_buffer_as_end_tag_fallback(&mut self, return_to: TokenizerState) {
-        self.emit_char(0x3C); // '<'
-        self.emit_char(0x2F); // '/'
+        self.emit_char(0x3C);
+        self.emit_char(0x2F);
         let buf = self.temp_buffer.clone();
         for cp in buf {
             self.emit_char(cp);
@@ -322,7 +307,6 @@ mod tests {
 
     #[test]
     fn push_temp_enforces_a_byte_cap_on_u32_buffers() {
-        // #1736: temp_buffer stores u32 code points (4 bytes each); the cap is in bytes.
         let mut tokenizer = Tokenizer::from_str_input("", TokenizerConfig::default());
         tokenizer.max_token_bytes = 8;
         tokenizer.push_temp('a' as u32);

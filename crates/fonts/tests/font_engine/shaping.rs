@@ -1,5 +1,3 @@
-//! Glyph shaping, ligatures, fallback and cluster handling.
-
 use crate::common::*;
 
 #[test]
@@ -31,8 +29,6 @@ fn shape_hello_matches_advances_and_keeps_byte_clusters() {
     assert_eq!(run.fonts.len(), 1, "single face used for ASCII");
     assert_eq!(run.fonts[0].family, "DejaVu Sans");
 
-    // Shaped width must be close to the unshaped advance sum for plain Latin text
-    // (only kerning can make a small difference).
     let unshaped = font.measure_text(16.0, "Hello").expect("measure Hello");
     assert!(
         (run.width - unshaped).abs() <= 2.0,
@@ -56,8 +52,7 @@ fn shape_fi_forms_a_ligature_or_at_least_keeps_a_reasonable_advance() {
     let ligature = font.shape(16.0, "fi").expect("shape fi");
     assert!(!ligature.glyphs.is_empty());
     assert!(ligature.width > 0.0);
-    // DejaVu Sans ships an `fi` ligature: either one precomposed glyph, or two
-    // glyphs whose combined advance is not wider than the unshaped pair.
+
     let unshaped = font.measure_text(16.0, "fi").expect("measure fi");
     assert!(
         (ligature.width - unshaped).abs() <= 1.0 || ligature.glyphs.len() == 1,
@@ -78,7 +73,7 @@ fn shape_falls_back_for_characters_without_glyphs_without_panicking() {
             fontdb::Stretch::Normal,
         )
         .expect("fixture family resolves");
-    // Use an unassigned code point the bundled DejaVu Sans fixture does not map.
+
     let missing = '\u{0378}';
     assert!(
         font.glyph_id(missing).is_none(),
@@ -136,8 +131,7 @@ fn glyph_id_wider_than_u16_is_a_typed_error() {
 #[test]
 fn combining_mark_stays_attached_to_base_font() {
     let db = fixture_db();
-    // "e\u{0301}" (e + combining acute accent) must shape in a single font segment
-    // when the base font supports both glyphs (#494).
+
     let run = db
         .shape(&["DejaVu Sans"], 400, FontStyle::Normal, 16.0, "e\u{0301}")
         .expect("shape combining mark");
@@ -175,10 +169,6 @@ fn repeated_fallback_queries_are_consistent() {
     assert!((w1 - w2).abs() < f32::EPSILON);
 }
 
-/// Layout hands shaping a segment already in visual order. Forcing rustybuzz to
-/// LTR keeps a Latin word intact even when an Arabic word precedes it in the
-/// same display item (#1978). Regression: shaping "RTL AR:" must yield glyph
-/// clusters in increasing order (not reversed as ":RA LTR").
 #[test]
 fn latin_after_arabic_is_shaped_ltr() {
     let db = fixture_db();
@@ -202,7 +192,6 @@ fn latin_after_arabic_is_shaped_ltr() {
 
 #[test]
 fn unknown_explicit_family_renders_with_bundled_default() {
-    // #1976: `font-family: Arial` must not degrade to the bitmap run fallback.
     let db = fixture_db();
     let run = db
         .shape(&["Arial"], 400, FontStyle::Normal, 16.0, "abc 012")
@@ -212,8 +201,6 @@ fn unknown_explicit_family_renders_with_bundled_default() {
 
 #[test]
 fn every_shaped_run_face_is_resolvable_for_rasterization() {
-    // #1977: a per-glyph fallback face from the system DB must still be rebuildable by
-    // the rasterizer's face cache, otherwise those glyphs are silently dropped.
     let db = FontDatabase::new_with_bundled_fonts();
     let run = db
         .shape(
@@ -235,7 +222,6 @@ fn every_shaped_run_face_is_resolvable_for_rasterization() {
 
 #[test]
 fn cjk_glyphs_are_real_not_tofu() {
-    // F4-CJK-FONTS: CJK text must shape to real glyphs, not `.notdef` (glyph 0).
     let db = FontDatabase::new_with_bundled_and_system_fonts();
     let text = "日本語中文한국어";
     let run = db
@@ -243,8 +229,7 @@ fn cjk_glyphs_are_real_not_tofu() {
         .expect("shape CJK text");
     assert_eq!(run.glyphs.len(), text.chars().count());
     let ids: Vec<u32> = run.glyphs.iter().map(|glyph| glyph.glyph_id).collect();
-    // CI runners do not ship CJK fonts. Where none are installed the fallback path must at
-    // least stay clean (all shaped faces resolvable); where they are, glyphs must be real.
+
     if ids.iter().all(|id| *id == 0) {
         for info in &run.fonts {
             assert!(
@@ -264,16 +249,13 @@ fn cjk_glyphs_are_real_not_tofu() {
         "distinct CJK characters must resolve to distinct glyphs: {ids:?}"
     );
 
-    // Emoji fallback (same capability): a color/emoji face must provide a real glyph.
     let emoji = "😀";
     let run = db
         .shape(&["sans-serif"], 400, FontStyle::Normal, 16.0, emoji)
         .expect("shape emoji");
     let emoji_id = run.glyphs.first().map(|glyph| glyph.glyph_id);
     if emoji_id.is_some_and(|id| id != 0) {
-        // Emoji font available: the glyph is real.
     } else {
-        // No emoji font installed in this runner; fallback faces must still resolve.
         for info in &run.fonts {
             assert!(db.font_by_ref_or_system(info).is_ok());
         }
@@ -282,9 +264,6 @@ fn cjk_glyphs_are_real_not_tofu() {
 
 #[test]
 fn complex_scripts_shape_to_real_glyphs_through_the_database() {
-    // F4-ARABIC-SHAPING / #987: the production `FontDatabase::shape` path must shape
-    // Arabic, Hebrew, Thai and Devanagari without panicking and with clusters in logical
-    // byte order (scripts may reorder/conjoin glyphs).
     let db = FontDatabase::new_with_bundled_and_system_fonts();
     for text in ["مرحبا", "שלום", "สวัสดี", "नमस्ते"] {
         let run = db
@@ -301,7 +280,7 @@ fn complex_scripts_shape_to_real_glyphs_through_the_database() {
             "{text:?} clusters must be monotonic: {clusters:?}"
         );
     }
-    // Bundled DejaVu covers Arabic and Hebrew on every runner (no system-font dependency).
+
     for text in ["مرحبا", "שלום"] {
         let run = db
             .shape(&["sans-serif"], 400, FontStyle::Normal, 20.0, text)
@@ -311,7 +290,7 @@ fn complex_scripts_shape_to_real_glyphs_through_the_database() {
             "{text:?} must not shape to .notdef"
         );
     }
-    // Thai/Devanagari depend on system fallback fonts; when present they must be real glyphs.
+
     for text in ["สวัสดี", "नमस्ते"] {
         let run = db
             .shape(&["sans-serif"], 400, FontStyle::Normal, 20.0, text)

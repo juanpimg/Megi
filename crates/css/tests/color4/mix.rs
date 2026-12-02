@@ -1,5 +1,3 @@
-//! `color-mix()` interpolation across color spaces.
-
 use crate::common::assert_color;
 use megi_css::Color;
 
@@ -97,7 +95,7 @@ fn test_color_mix_css5_interpolation_spaces() {
             "color-mix(in {space}, ...) must be accepted"
         );
     }
-    // A Lab mix must produce a real in-gamut color, not the initial-value fallback.
+
     let lab = Color::parse("color-mix(in lab, red 50%, blue)").expect("lab mix");
     assert!(
         lab.r > 40 && lab.b > 40,
@@ -107,7 +105,6 @@ fn test_color_mix_css5_interpolation_spaces() {
 
 #[test]
 fn test_color_mix_oklch_shortest_hue() {
-    // Interpolating red→blue in OKLCH follows the shorter hue arc and stays purple.
     let mixed = Color::parse("color-mix(in oklch, red 50%, blue 50%)").expect("oklch mix");
     assert!(mixed.b > 90 && mixed.r > 90, "purple-ish: {mixed:?}");
     let reversed = Color::parse("color-mix(in oklch, blue 50%, red 50%)").expect("reverse");

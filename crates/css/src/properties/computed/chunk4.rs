@@ -1,5 +1,3 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 
@@ -89,7 +87,7 @@ impl ComputedStyle {
         if val.ends_with('%') {
             return None;
         }
-        // #1671: reject NaN/infinity and negative numbers, not just `>= 0`.
+
         val.parse::<f32>()
             .ok()
             .filter(|factor| factor.is_finite() && *factor >= 0.0)
@@ -97,9 +95,7 @@ impl ComputedStyle {
 
     pub(crate) fn parse_line_height(val: &str, font_size: f32, root_font_size: f32) -> Option<f32> {
         let val = val.trim().to_ascii_lowercase();
-        // On the `compute` path `normal` is carried as the 1.2 factor from
-        // `parse_line_height_factor` so descendants re-resolve it; keep the px fallback
-        // for direct callers of this helper.
+
         if val == "normal" {
             let px = font_size * 1.2;
             return (px.is_finite() && px >= 0.0).then_some(px);
@@ -135,8 +131,6 @@ impl ComputedStyle {
     ) -> RectEdges<Length> {
         let mut edges = RectEdges::all(Length::ZERO);
 
-        // 1. Shorthand (e.g. `margin: 8px` or `margin: 10px 20px`). Shorthands are normally
-        //    expanded before the cascade; this keeps direct `compute` callers working.
         if let Some(decl) = find_declaration(entries, names.shorthand) {
             let mut parsed = [Length::ZERO; 4];
             let mut count = 0usize;
@@ -173,7 +167,6 @@ impl ComputedStyle {
             }
         }
 
-        // 2. Logical block/inline properties (e.g. `margin-block: 1em`).
         if let Some(decl) = find_declaration(entries, names.block)
             && let Some(length) = Length::parse(&decl.raw_value, font_size, root_font_size)
         {
@@ -187,7 +180,6 @@ impl ComputedStyle {
             edges.right = length;
         }
 
-        // 3. Specific longhands (e.g. `margin-top`), via a static name table.
         let mut sides = [edges.top, edges.right, edges.bottom, edges.left];
         for (index, name) in names.longhands.iter().enumerate() {
             if let Some(decl) = find_declaration(entries, name)
@@ -215,8 +207,6 @@ impl ComputedStyle {
         root_font_size: f32,
         current_color: Color,
     ) -> (Vec<FilterFunction>, MixBlendMode, Vec<FilterFunction>) {
-        // One linear scan over the cascaded declarations instead of five
-        // `find_declaration` lookups per element (R173).
         let mut filter_decl = None;
         let mut webkit_filter_decl = None;
         let mut backdrop_decl = None;

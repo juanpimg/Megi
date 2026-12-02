@@ -1,5 +1,3 @@
-//! Property-based tests for `html` parser, tokenizer, fragment parser, and serializer (#961).
-
 use megi_html::{
     Namespace, ParseOptions, Token, Tokenizer, TokenizerConfig, parse_document,
     parse_document_with_options, parse_fragment, serialize_dom_for_test, serialize_fragment,
@@ -42,7 +40,7 @@ proptest! {
     #[test]
     fn parse_document_arbitrary_utf8_never_panics(input in any::<String>()) {
         let doc = parse_document(&input, false);
-        // Even empty input produces the html/head/body skeleton, so serialization is never blank.
+
         prop_assert!(!serialize_dom_for_test(&doc).is_empty());
     }
 

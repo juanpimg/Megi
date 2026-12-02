@@ -22,7 +22,7 @@ fn navigation_pool_is_reused_by_subresources_after_redirect() {
         stream
             .set_read_timeout(Some(Duration::from_secs(3)))
             .expect("timeout");
-        // Serve three requests on one keep-alive connection: redirect, target, stylesheet.
+
         for body in [
             "HTTP/1.1 302 Found\r\nLocation: /doc\r\nContent-Length: 0\r\n\r\n",
             "HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhello",
@@ -81,7 +81,6 @@ fn load_many_reuses_warm_pool_connections() {
     let accepts = Arc::new(AtomicUsize::new(0));
     let server_accepts = Arc::clone(&accepts);
     let server = std::thread::spawn(move || {
-        // Serve every connection the client opens (the pre-fix path opens two extra ones).
         let deadline = std::time::Instant::now() + Duration::from_secs(4);
         let mut last_accept = std::time::Instant::now();
         while std::time::Instant::now() < deadline && server_accepts.load(Ordering::SeqCst) < 4 {
@@ -126,8 +125,7 @@ fn load_many_reuses_warm_pool_connections() {
 
     let options = FetchOptions::default();
     let mut navigation = ResourceLoader::with_options(options.clone());
-    // Two distinct origins so the pool actually holds two idle connections (a second
-    // sequential fetch to the same origin would reuse the first one).
+
     for host in ["127.0.0.1", "localhost"] {
         let url = Url::parse(&format!("http://{host}:{port}/nav")).expect("url");
         navigation
@@ -156,9 +154,6 @@ fn load_many_reuses_warm_pool_connections() {
 
 #[test]
 fn consumed_push_releases_its_bytes() {
-    // #640: `store_pushed` adds `bytes` to `pushed_bytes`, but `load()` used to leave the
-    // total accounting untouched on consume, so it grew monotonically and eventually every
-    // later push was rejected by `max_pushed_total`.
     use crate::http::PushedResponse;
 
     let options = FetchOptions::default();

@@ -23,16 +23,12 @@ use std::sync::{Arc, Mutex};
 use megi_js::JsRuntime;
 use megi_js::host::FetchResult;
 
-/// Counts provider invocations across a `Send + Sync` closure.
 fn call_counter() -> (Arc<Mutex<usize>>, impl Fn() -> usize) {
     let calls = Arc::new(Mutex::new(0usize));
     let reader = Arc::clone(&calls);
     (calls, move || *reader.lock().expect("counter lock"))
 }
 
-/// A provider that re-enters JavaScript: it evaluates a script in a fresh
-/// `JsRuntime` and returns the completion value. This is the seam to replace
-/// with the migrated bridge's same-realm handle.
 fn reentrant_eval(script: &str, source_name: &str) -> String {
     let mut nested = JsRuntime::new().expect("reentrant runtime");
     nested.eval(script, source_name).expect("reentrant eval")
@@ -44,10 +40,6 @@ fn provider_can_call_back_into_javascript() {
     let (calls, call_count) = call_counter();
 
     runtime.set_computed_style_provider(Arc::new(move |_document, _node| {
-        // A provider is allowed to enter JS while the outer `getComputedStyle`
-        // binding is on the stack. With a borrowed host this panics with
-        // `already borrowed: BorrowMutError`; the migrated bridge parks the host
-        // in the Boa Context so the nested call runs cleanly.
         let value = reentrant_eval("window.__called = 1; __called", "reentry.js");
         assert_eq!(
             value, "1",
@@ -124,8 +116,6 @@ fn history_provider_reentry_does_not_panic() {
     let (calls, call_count) = call_counter();
 
     runtime.set_history_provider(Arc::new(move |_action| {
-        // Dispatching an event from a provider is the re-entrant host effect the
-        // old `Rc<RefCell<Host>>` bridge could not express safely.
         let log = reentrant_eval(
             "window.__log = [];
              var n = document.createElement('div');
@@ -159,14 +149,11 @@ fn fetch_provider_can_pump_microtasks() {
     let (calls, call_count) = call_counter();
 
     runtime.set_fetch_provider(Arc::new(move |request| {
-        // `new Request('/data')` normalizes against the document base `about:blank`.
         assert_eq!(
             request.url, "about:/data",
             "provider receives the normalized request"
         );
-        // Pumping from inside a provider must deliver each queued job exactly
-        // once. A real same-realm handle would pump the runtime being called;
-        // the probe verifies the same contract on its own microtask queue.
+
         let mut nested = JsRuntime::new().expect("reentrant runtime");
         nested
             .eval(

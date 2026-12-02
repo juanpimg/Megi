@@ -18,7 +18,6 @@ use super::{
     VideoFrame,
 };
 
-/// Returns `true` when both `ffmpeg` and `ffprobe` are on `PATH`.
 pub fn available() -> bool {
     program_on_path("ffmpeg") && program_on_path("ffprobe")
 }
@@ -39,7 +38,6 @@ struct Probe {
     channels: u16,
 }
 
-/// Decodes `bytes` with the system ffmpeg/ffprobe pair.
 pub(crate) fn decode_with_ffmpeg(
     bytes: &[u8],
     limits: &MediaLimits,

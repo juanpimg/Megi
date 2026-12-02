@@ -23,7 +23,6 @@ use serde::Deserialize;
 #[cfg(feature = "js")]
 use crate::js_executor::JsScriptExecutor;
 
-/// Script execution mode directive for a tree-construction test case.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum ScriptMode {
@@ -32,7 +31,6 @@ pub enum ScriptMode {
     ScriptOn,
 }
 
-/// A parsed tree-construction test case (from either `.dat` or `.json`).
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct TreeConstructionCase {
     pub index: usize,
@@ -54,7 +52,6 @@ struct JsonTreeSuiteFile {
     pub tests: Vec<TreeConstructionCase>,
 }
 
-/// Result of running a single tree-construction test case in a given `scripting_enabled` mode.
 #[derive(Clone, Debug)]
 pub struct TreeRunResult {
     pub file_name: String,
@@ -175,7 +172,6 @@ pub fn parse_dat_str(raw: &str) -> Vec<TreeConstructionCase> {
     out
 }
 
-/// Loads tree-construction test cases from a `.dat` file.
 pub fn load_tree_dat_file(path: &Path) -> Result<Vec<TreeConstructionCase>, String> {
     let bytes =
         std::fs::read(path).map_err(|e| format!("Failed to read {}: {e}", path.display()))?;
@@ -183,7 +179,6 @@ pub fn load_tree_dat_file(path: &Path) -> Result<Vec<TreeConstructionCase>, Stri
     Ok(parse_dat_str(&raw))
 }
 
-/// Loads tree-construction test cases from an exported `.json` file.
 pub fn load_tree_json_file(path: &Path) -> Result<Vec<TreeConstructionCase>, String> {
     let content = std::fs::read_to_string(path)
         .map_err(|e| format!("Failed to read {}: {e}", path.display()))?;
@@ -243,7 +238,6 @@ pub fn execute_tree_case(
     }
 }
 
-/// Runs all test cases in a `.dat` or `.json` tree-construction file.
 pub fn run_tree_suite_file(path: &Path) -> Result<Vec<TreeRunResult>, String> {
     let file_name = path
         .file_name()

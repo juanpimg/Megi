@@ -58,8 +58,7 @@ pub mod hpack;
 
 /// Default HTTP/2 maximum frame size the client accepts (RFC 9113 §6.5.2).
 pub const MAX_FRAME_SIZE: u32 = 16_384;
-/// Maximum header block assembled from HEADERS + CONTINUATION frames.
+
 pub const MAX_HEADER_BLOCK_BYTES: usize = 65_536;
-/// Default maximum concurrent streams this client keeps open (see
-/// [`client::Limits::max_concurrent_streams`]; also advertised in SETTINGS).
+
 pub const MAX_CONCURRENT_STREAMS: usize = 8;

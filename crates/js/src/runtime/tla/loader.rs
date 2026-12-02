@@ -1,8 +1,5 @@
 use super::*;
-/// Boa 0.22's module parser reports `abrupt end` when a module ends with an
-/// `export{...}` / `import{...}` list without a trailing semicolon — a valid ASI
-/// form used by minified bundles (e.g. Stencil on european-union.europa.eu).
-/// Appending an empty statement `;` is harmless for every other module (#1919).
+
 pub(crate) fn ensure_trailing_semicolon(source: &str) -> String {
     if source.trim_end().ends_with(';') {
         return source.to_owned();
@@ -16,15 +13,9 @@ pub(crate) fn ensure_trailing_semicolon(source: &str) -> String {
     owned
 }
 
-/// Preprocesses a module source: Boa 0.22 leading-comma normalization (#2246) on top of
-/// the trailing-semicolon guard.
 fn module_source(source: &str) -> String {
     crate::source_preprocess::normalize_script(&ensure_trailing_semicolon(source)).into_owned()
 }
-
-// ---------------------------------------------------------------------------
-// Native Boa modules for real top-level await + live bindings (round 32)
-// ---------------------------------------------------------------------------
 
 pub(crate) struct MegiModuleLoader {
     pub(crate) base_url: String,
@@ -40,7 +31,6 @@ pub(crate) struct MegiModuleLoader {
 
 impl ModuleLoader for MegiModuleLoader {
     async fn load_imported_module(
-        // ARCH-EXCEPTION(#1853): Boa 0.22 ModuleLoader requires Rc<Self> for the loader; plan de reducción en #1853.
         self: Rc<Self>,
         referrer: Referrer,
         request: boa_engine::module::ModuleRequest,
@@ -57,11 +47,7 @@ impl ModuleLoader for MegiModuleLoader {
             .map(|path| path.to_string_lossy().to_string())
             .filter(|path| path.contains("://"))
             .unwrap_or_else(|| self.base_url.clone());
-        // Resolve the host from the context Boa hands us. There is no separate
-        // loader-side host slot (and no thread-local): every realm resolves its
-        // own provider/import-map state from the Context it is loading into.
-        // Clone the providers out before invoking them: a resolver or loader may
-        // re-enter JavaScript and must not observe a live host borrow.
+
         let (resolver, loader, import_map_result) = {
             let ctx_ref = context.borrow();
             let host =
@@ -69,7 +55,6 @@ impl ModuleLoader for MegiModuleLoader {
             (
                 host.module_resolver.clone(),
                 host.module_loader.clone(),
-                // Consult the import map first (like resolve_module does).
                 host.import_map
                     .as_ref()
                     .and_then(|map| map.resolve_with_base(&specifier, Some(&base))),
@@ -117,8 +102,7 @@ impl ModuleLoader for MegiModuleLoader {
         )?;
         {
             let mut cache = self.cache.borrow_mut();
-            // Never clear: dropping records would split module identity for URLs that were
-            // already handed to Boa. Past the cap new URLs simply evaluate uncached.
+
             if cache.len() < self.max_cache_entries {
                 cache.insert(url, module.clone());
             }
@@ -127,7 +111,6 @@ impl ModuleLoader for MegiModuleLoader {
     }
 
     fn init_import_meta(
-        // ARCH-EXCEPTION(#1853): Boa 0.22 ModuleLoader requires Rc<Self> for the loader; plan de reducción en #1853.
         self: Rc<Self>,
         import_meta: &JsObject,
         module: &Module,
@@ -145,12 +128,6 @@ impl ModuleLoader for MegiModuleLoader {
 }
 
 impl JsRuntime {
-    /// Evaluates an ES module with the **native Boa module system**, giving real
-    /// top-level `await` (continuations driven by host microtasks/timers) and real
-    /// **live bindings** (imports observe later `let`/`var` mutations; `const` stays
-    /// immutable). Dependency order follows the module graph; errors reject with typed
-    /// errors. Import maps are not consulted here (use [`Self::eval_module`] for the
-    /// preprocessed subset).
     pub fn eval_module_async(
         &mut self,
         source: &str,
@@ -168,11 +145,6 @@ impl JsRuntime {
         .map(|evaluated| evaluated.outcome)
     }
 
-    /// [`Self::eval_module_async`] with an explicit timer/time budget.
-    ///
-    /// The deterministic loop that drives top-level `await` pumps timers; the render event
-    /// loop passes its remaining `max_tasks`/virtual-time budget here so module evaluation
-    /// cannot overshoot the page budget.
     pub fn eval_module_async_with_budget(
         &mut self,
         source: &str,

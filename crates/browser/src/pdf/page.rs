@@ -24,7 +24,6 @@ use megi_webview::css::{
 const A4: (f32, f32) = (793.7008, 1122.5195);
 const LETTER: (f32, f32) = (816.0, 1056.0);
 
-/// Resolved page geometry in PDF units (`top, right, bottom, left` margins).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct PageGeometry {
     pub(super) width: f32,
@@ -42,13 +41,11 @@ impl PageGeometry {
         }
     }
 
-    /// Content area height used to paginate and place text baselines.
     pub(super) fn content_height(&self) -> f32 {
         (self.height - self.margin[0] - self.margin[2]).max(1.0)
     }
 }
 
-/// Finds the first `@page` rule in the document's inline stylesheets.
 pub(super) fn geometry_from_document(document: &Document, width: u32, height: u32) -> PageGeometry {
     let root = document.root();
     for node in document.descendants(root) {

@@ -1,5 +1,3 @@
-//! Per-realm `XRSession` state table for [`crate::host::Host`].
-
 use boa_engine::JsValue;
 
 use crate::host::XrSessionMode;

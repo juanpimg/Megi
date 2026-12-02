@@ -1,5 +1,3 @@
-//! Color serialization helper.
-
 use super::*;
 
 /// Serializes a color back to a CSS hex string (used by the `fillStyle`/`strokeStyle` getters).

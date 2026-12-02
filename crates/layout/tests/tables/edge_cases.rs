@@ -35,8 +35,7 @@ fn empty_cells_contribute_no_intrinsic_width_floor() {
     }
     let tree = layout_tree(&doc, &styles);
     let table_box = &tree.children[0].children[0];
-    // border-spacing separate: 4px left + 4px gap + 4px right = 12px of spacing, and each
-    // empty cell used to add its own 1px floor on top of that.
+
     let width = table_box.dimensions.border_box().width;
     assert!(
         width <= 12.5,
@@ -46,7 +45,6 @@ fn empty_cells_contribute_no_intrinsic_width_floor() {
 
 #[test]
 fn a_single_character_still_gives_the_column_a_width() {
-    // Guard against over-correcting: real content must still produce a track.
     let (mut doc, mut styles, body) = setup();
     let table = mk(&mut doc, body, "table");
     styles.insert(table, table_style(Length::Auto));
@@ -73,7 +71,7 @@ fn huge_colspans_are_capped_to_a_bounded_column_count() {
         huge, capped,
         "colspan=1000 must clamp to the 512-column cap, not allocate 1000 tracks"
     );
-    // Sanity: a span that fits under the cap is honoured as-is.
+
     let small = layout_single_colspan("3");
     assert!(
         small.0 > 0.0 && small.1 > 0.0 && small.1.is_finite(),
@@ -81,8 +79,6 @@ fn huge_colspans_are_capped_to_a_bounded_column_count() {
     );
 }
 
-/// An absolutely positioned child of a table must be laid out, not left at its provisional
-/// zero size with an unlaid subtree (#694).
 #[test]
 fn absolutely_positioned_table_child_is_laid_out() {
     let (mut doc, mut styles, body) = setup();

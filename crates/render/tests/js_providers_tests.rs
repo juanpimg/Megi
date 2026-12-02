@@ -99,7 +99,7 @@ fn history_and_location_actions_are_captured_without_navigating() {
     );
     assert_eq!(output.stats.location_actions, output.location_actions.len());
     assert_eq!(output.stats.history_actions, output.history_actions.len());
-    // The page itself still renders normally after the navigation requests.
+
     let green = count_where(&output.pixmap, |[r, g, b, _]| r < 40 && g > 200 && b < 40);
     assert!(green > 300, "page content painted, got {green} px");
 }
@@ -125,7 +125,7 @@ fn local_storage_persists_between_renders_with_shared_storage() {
     };
     let read = render_fixture_with("js_storage_read.html", &read_options);
     assert_eq!(text_content(&read, "local"), "local:ok");
-    // sessionStorage is a fresh per-render area even with shared localStorage.
+
     assert_eq!(text_content(&read, "session"), "session:isolated");
 }
 
@@ -173,7 +173,7 @@ fn host_hashchange_and_popstate_events_mutate_before_the_final_render() {
 #[test]
 fn mutation_observer_chain_reaches_the_dom_and_png() {
     let output = render_fixture("js_observer_chain.html");
-    // Observer 1 changed #observed (blue -> green) after the childList mutation of #seed.
+
     let observed = element_with_id(&output.document, "observed");
     let style = output
         .document
@@ -186,7 +186,7 @@ fn mutation_observer_chain_reaches_the_dom_and_png() {
         style.contains("0, 255, 0") || style.contains("#00ff00"),
         "observer 1 mutation missing: {style}"
     );
-    // Observer 2 saw observer 1's attribute change and mutated #second (green -> magenta).
+
     let second = element_with_id(&output.document, "second");
     let style = output
         .document
@@ -200,7 +200,6 @@ fn mutation_observer_chain_reaches_the_dom_and_png() {
         "observer chain mutation missing: {style}"
     );
 
-    // The chain is painted: seed red (40x40), observed green (20x20), second magenta.
     let red = count_where(&output.pixmap, |[r, g, b, _]| r > 200 && g < 60 && b < 60);
     let green = count_where(&output.pixmap, |[r, g, b, _]| r < 60 && g > 200 && b < 60);
     let magenta = count_where(&output.pixmap, |[r, g, b, _]| r > 200 && g < 60 && b > 200);
@@ -214,8 +213,6 @@ fn mutation_observer_chain_reaches_the_dom_and_png() {
 
 #[test]
 fn long_multibyte_host_event_name_does_not_panic() {
-    // A host event name whose byte 256 falls inside a multi-byte code point used to
-    // panic on the byte slice (#1216). It simply matches no listener.
     let options = RenderOptions {
         host_events: vec!["€".repeat(100)],
         ..options()

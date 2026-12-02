@@ -313,7 +313,6 @@ pub(crate) fn node_has_attribute(
     Ok(JsValue::from(has))
 }
 
-// #1942: Element.toggleAttribute / getAttributeNames / hasAttributes.
 pub(crate) fn node_toggle_attribute(
     this: &JsValue,
     args: &[JsValue],

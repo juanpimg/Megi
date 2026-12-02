@@ -24,7 +24,7 @@ fn render(html: &str) -> megi_render::RenderOutput {
 fn declarative_shadow_root_content_is_in_display_list() {
     let html = r#"<body style="background:white"><div><template shadowroot="open"><p style="color:red">HELLO-SHADOW</p></template></div></body>"#;
     let out = render(html);
-    // Display items carry text; count any item referencing our text via debug.
+
     let dl = format!("{:?}", out.display_list);
     eprintln!("DL={}", &dl[..dl.len().min(400)]);
     assert!(

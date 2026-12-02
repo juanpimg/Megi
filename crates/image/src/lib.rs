@@ -125,12 +125,10 @@ pub use scaled::{decode_scaled, decode_scaled_with_limits};
 /// The 8-byte PNG file signature.
 pub const PNG_SIGNATURE: [u8; 8] = [0x89, b'P', b'N', b'G', b'\r', b'\n', 0x1A, b'\n'];
 
-/// Image container formats detected by [`detect_format`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ImageFormat {
-    /// Portable Network Graphics — decoded by this crate.
     Png,
-    /// Graphics Interchange Format — first frame decoded by this crate.
+
     Gif,
     /// JPEG/JFIF baseline and progressive — decoded by this crate.
     Jpeg,
@@ -140,11 +138,10 @@ pub enum ImageFormat {
     Avif,
     /// JPEG XL naked codestream (`0xFF 0x0A`) or ISOBMFF container (`JXL `).
     Jxl,
-    /// No known image signature.
+
     Unknown,
 }
 
-/// Detects the image container format from its signature.
 pub fn detect_format(bytes: &[u8]) -> ImageFormat {
     if bytes.starts_with(&PNG_SIGNATURE) {
         return ImageFormat::Png;
@@ -175,19 +172,16 @@ pub fn detect_format(bytes: &[u8]) -> ImageFormat {
     ImageFormat::Unknown
 }
 
-/// A decoded 8-bit RGBA image (straight alpha, row-major, top-left origin).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RgbaImage {
-    /// Image width in pixels.
     pub width: u32,
-    /// Image height in pixels.
+
     pub height: u32,
-    /// `width * height * 4` bytes, row-major RGBA8.
+
     pub data: Vec<u8>,
 }
 
 impl RgbaImage {
-    /// Builds an image from raw RGBA8 bytes, validating the buffer length.
     pub fn new(width: u32, height: u32, data: Vec<u8>) -> Result<Self, ImageError> {
         let expected = rgba_len(width, height)?;
         if data.len() != expected {
@@ -202,17 +196,14 @@ impl RgbaImage {
         })
     }
 
-    /// Intrinsic dimensions `(width, height)` in pixels.
     pub const fn dimensions(&self) -> (u32, u32) {
         (self.width, self.height)
     }
 
-    /// Returns `true` when the image has no pixels.
     pub fn is_empty(&self) -> bool {
         self.width == 0 || self.height == 0 || self.data.is_empty()
     }
 
-    /// Returns the RGBA pixel at `(x, y)`, or `None` when out of bounds.
     pub fn pixel(&self, x: u32, y: u32) -> Option<[u8; 4]> {
         if x >= self.width || y >= self.height {
             return None;
@@ -225,17 +216,14 @@ impl RgbaImage {
         Some([pixel[0], pixel[1], pixel[2], pixel[3]])
     }
 
-    /// Raw RGBA8 bytes (row-major, straight alpha).
     pub fn as_rgba(&self) -> &[u8] {
         &self.data
     }
 
-    /// Number of bytes of [`RgbaImage::data`].
     pub fn len_bytes(&self) -> usize {
         self.data.len()
     }
 
-    /// Raw RGBA8 row `y`, or `None` when out of bounds.
     pub fn row(&self, y: u32) -> Option<&[u8]> {
         if y >= self.height {
             return None;
@@ -247,7 +235,6 @@ impl RgbaImage {
     }
 }
 
-/// Returns `width * height * 4`, rejecting zero or overflowing dimensions.
 pub(crate) fn rgba_len(width: u32, height: u32) -> Result<usize, ImageError> {
     if width == 0 || height == 0 {
         return Err(ImageError::InvalidDimensions { width, height });
@@ -285,8 +272,7 @@ pub fn apply_orientation(
         }
     };
     let (width, height) = (image.width, image.height);
-    // `RgbaImage`'s fields are public: a caller can build an image whose buffer
-    // does not match its dimensions. Validate before any pixel indexing (#2300).
+
     let expected = rgba_len(width, height)?;
     if image.data.len() != expected {
         return Err(ImageError::InvalidData {
@@ -356,25 +342,22 @@ pub fn decode(bytes: &[u8]) -> Result<RgbaImage, ImageError> {
     decode_with_limits(bytes, &PngLimits::default())
 }
 
-/// One composited frame of an animated image.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AnimatedFrame {
-    /// Full-canvas RGBA8 pixels for this frame.
     pub image: RgbaImage,
-    /// Display duration in milliseconds before advancing to the next frame.
+
     pub delay_ms: u32,
 }
 
-/// Decoded animated image (all frames composited onto the full canvas).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AnimatedImage {
     /// Canvas width in pixels.
     pub width: u32,
     /// Canvas height in pixels.
     pub height: u32,
-    /// Number of animation loops (`0` means infinite).
+
     pub loop_count: u16,
-    /// Ordered sequence of composited frames (at least 1).
+
     pub frames: Vec<AnimatedFrame>,
 }
 
@@ -397,15 +380,10 @@ pub fn decode_with_limits(bytes: &[u8], limits: &PngLimits) -> Result<RgbaImage,
     }
 }
 
-/// Decodes an image into all animation frames using default defensive limits.
-///
-/// Static images (or formats without multi-frame support) return a single-frame
-/// [`AnimatedImage`] with `loop_count: 1` and `delay_ms: 0`.
 pub fn decode_animated(bytes: &[u8]) -> Result<AnimatedImage, ImageError> {
     decode_animated_with_limits(bytes, &PngLimits::default())
 }
 
-/// Like [`decode_animated`], but with explicit defensive limits.
 pub fn decode_animated_with_limits(
     bytes: &[u8],
     limits: &PngLimits,

@@ -1,6 +1,3 @@
-//! Deterministic blur, filters, blend modes and effect groups.
-//! Split out of `rasterizer.rs` (Task 1.2).
-
 use super::*;
 
 mod boxblur;

@@ -40,15 +40,12 @@ fn render_file(html: &str, dir: &std::path::Path) -> megi_render::RenderOutput {
     megi_render::render_url(&format!("file://{}", document.display()), &options).expect("render")
 }
 
-/// Padding that makes the module line long, the way a bundle does (`var a = <long literal>`).
 fn long_literal() -> String {
     format!("'{}'", "abcdefghij".repeat(400))
 }
 
 #[test]
 fn minified_import_after_a_multiline_template_evaluates() {
-    // Webpack shape: the last statement of a 5 KB line is `import{...}from"./dep.js"`, and the
-    // template literal that precedes it closes on that same line.
     let dir = fixture_dir("import");
     std::fs::write(dir.join("dep.js"), "export const tag = 'dep-loaded';\n").expect("write dep");
     let html = format!(

@@ -35,8 +35,6 @@ fn eval(runtime: &mut JsRuntime, source: &str) -> String {
         .unwrap_or_else(|error| panic!("{source}: {error}"))
 }
 
-/// Reads the eleven members of `HTMLHyperlinkElementUtils` off `target` and
-/// returns them joined by `|`, in interface order.
 fn members(runtime: &mut JsRuntime, target: &str) -> String {
     eval(
         runtime,
@@ -266,9 +264,6 @@ fn area_shares_the_hyperlink_interface() {
     assert_eq!(eval(&mut runtime, "area.protocol"), "https:");
 }
 
-/// The measured defect: mdBook's own helper (`book.js` `parseURL`) builds an
-/// `<a>`, assigns `href` and then calls string methods on the parsed members.
-/// It must return data instead of throwing `TypeError`.
 #[test]
 fn mdbook_parse_url_helper_no_longer_throws() {
     let mut runtime = runtime_with("");

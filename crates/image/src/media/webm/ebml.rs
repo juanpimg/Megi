@@ -80,7 +80,6 @@ pub(super) fn read_signed_vint(
     Ok((val as i64 - bias, len))
 }
 
-/// Big-endian unsigned integer of an element's payload, truncated to its low 64 bits.
 pub(super) fn read_uint(bytes: &[u8]) -> u64 {
     let mut out = 0u64;
     for &b in bytes.iter().take(8) {
@@ -89,7 +88,6 @@ pub(super) fn read_uint(bytes: &[u8]) -> u64 {
     out
 }
 
-/// IEEE-754 float payload (4 or 8 octets); anything else reads as 0.0.
 pub(super) fn read_float(bytes: &[u8]) -> f64 {
     match bytes.len() {
         4 => f64::from(f32::from_be_bytes([bytes[0], bytes[1], bytes[2], bytes[3]])),

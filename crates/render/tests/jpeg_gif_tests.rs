@@ -63,7 +63,7 @@ fn jpeg_and_gif_images_are_decoded_in_the_pipeline() {
     // JPEG background stretched over the 100x50 box (solid teal).
     let teal = count_where(&output.pixmap, |[r, g, b, _]| r < 80 && g > 100 && b > 110);
     assert!(teal > 3_500, "JPEG background must paint, got {teal} px");
-    // The rest of the page still renders.
+
     let magenta = count_where(&output.pixmap, |[r, g, b, _]| r > 220 && g < 40 && b > 220);
     assert!(magenta > 300, "page content after the corrupt image");
 }

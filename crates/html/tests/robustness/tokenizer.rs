@@ -2,8 +2,6 @@ use super::*;
 
 #[test]
 fn tokenizer_handles_many_attributes_in_linear_time() {
-    // Audit F3: `PendingTag::finish_attribute` used a linear `.any()` scan per attribute,
-    // making a single tag with 50k attributes quadratic (~seconds of CPU).
     let mut input = String::from("<a");
     for i in 0..50_000 {
         write!(input, " b{i}").unwrap();
@@ -23,9 +21,7 @@ fn tokenizer_handles_many_attributes_in_linear_time() {
             _ => None,
         })
         .expect("start tag must be emitted");
-    // The tokenizer caps attributes at MAX_TOKENIZER_ATTRIBUTES (4096) to bound
-    // peak memory (#560); the performance regression test still covers the
-    // linear-time path up to the cap.
+
     assert_eq!(attribute_count, 4096);
     assert!(tok.errors.is_empty());
     let budget = scaled_budget(Duration::from_secs(10));
@@ -64,10 +60,6 @@ fn tokenizer_still_reports_duplicate_attributes_and_keeps_the_first() {
 
 #[test]
 fn huge_numeric_character_reference_runs_stay_linear_and_out_of_range() {
-    // #638: every digit of a numeric character reference ran a saturating multiply/add, so
-    // `&#` + millions of digits burned one arithmetic step per digit. The accumulator now stops
-    // after eight significant digits (still consuming the run to find the terminator) and
-    // reports the out-of-range error once.
     use megi_html::{ParseOptions, parse_document_with_options};
 
     let run = "9".repeat(200_000);
@@ -84,7 +76,6 @@ fn huge_numeric_character_reference_runs_stay_linear_and_out_of_range() {
     let text = paragraph_text(&outcome.document);
     assert_eq!(text, "\u{FFFD}", "an out-of-range reference becomes U+FFFD");
 
-    // Leading zeros do not consume the significant-digit budget.
     let outcome = parse_document_with_options(
         &format!("<p>&#x{}41;</p>", "0".repeat(50)),
         false,
@@ -138,8 +129,6 @@ fn token_values_are_capped_to_the_per_token_budget() {
         .expect("an href attribute");
     assert_eq!(value_len, MAX_TOKEN_BYTES, "attribute value must be capped");
 
-    // A processing instruction target accumulates while the tokenizer scans for the target
-    // delimiter, so an overlong target must be capped and still produce a PI token (#1362).
     let mut tok = Tokenizer::from_str_input(
         &format!("<?{}?>", "x".repeat(MAX_TOKEN_BYTES + 4096)),
         TokenizerConfig::default(),
@@ -153,7 +142,7 @@ fn token_values_are_capped_to_the_per_token_budget() {
             _ => None,
         })
         .expect("a processing instruction token must be emitted");
-    // #1736: temp_buffer stores u32 code points, so the byte cap allows MAX/4 characters.
+
     assert_eq!(
         target_len,
         MAX_TOKEN_BYTES / std::mem::size_of::<u32>(),
@@ -167,9 +156,6 @@ fn token_values_are_capped_to_the_per_token_budget() {
 
 #[test]
 fn active_formatting_list_is_bounded() {
-    // #643: the Noah's Ark clause only removes a fourth *identical* entry, so distinct
-    // `(tag, attributes)` pairs grew the list without bound and every character run then
-    // cloned the whole thing in `reconstruct_active_formatting_elements`.
     use megi_html::{ParseOptions, parse_document_with_options};
 
     let mut input = String::new();
@@ -196,7 +182,6 @@ fn active_formatting_list_is_bounded() {
 
 #[test]
 fn pi_data_byte_cap_holds_with_multibyte_characters() {
-    // #1738: a 4-byte code point must not push `pending_pi_data` past the byte cap.
     let cap = 1usize << 20;
     let source = format!("<?target {}?>", "é".repeat(cap));
     let mut tok = Tokenizer::from_str_input(&source, TokenizerConfig::default());
@@ -214,7 +199,6 @@ fn pi_data_byte_cap_holds_with_multibyte_characters() {
 
 #[test]
 fn non_void_self_closing_tag_reports_a_parse_error() {
-    // #1735: `<div/>` must report the trailing-solidus parse error.
     let mut tok = Tokenizer::from_str_input("<div/><span></span>", TokenizerConfig::default());
     tok.run();
     assert!(

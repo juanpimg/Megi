@@ -40,7 +40,6 @@ fn count_color(pixmap: &megi_paint::Pixmap, color: Color) -> usize {
         .count()
 }
 
-/// Placeholder boxes paint inside the viewport (they are what a reader would see).
 fn visible_placeholders(display_list: &megi_display::DisplayList) -> usize {
     display_list
         .items

@@ -107,7 +107,7 @@ fn ellipsis_width_is_measured_with_the_font_engine() {
         layout_document_with_measurer(&doc, &styles, Rect::new(0.0, 0.0, 200.0, 60.0), &measurer)
             .expect("layout");
     let (text, width) = find_text(&tree).expect("text box");
-    // 60px box, 16px ellipsis => 44px for glyphs at 10px each => 4 chars.
+
     assert_eq!(
         text, "AAAA…",
         "ellipsis width must be measured, not guessed"

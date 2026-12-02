@@ -54,7 +54,7 @@ fn send_frames(stream: &mut TcpStream, frames: &[Frame]) {
     for frame in frames {
         frame.write_to(&mut bytes);
     }
-    // Best effort: tests intentionally close the connection early in error scenarios.
+
     let _ = stream.write_all(&bytes);
     let _ = stream.flush();
 }
@@ -79,7 +79,6 @@ fn response_header_frame(
     Frame::headers(stream_id, &block, end_stream)
 }
 
-/// HEADERS (no END_STREAM) + DATA (END_STREAM); an empty body closes with HEADERS only.
 fn response_with_body(
     status: u16,
     headers: &[(&str, &str)],
@@ -95,7 +94,6 @@ fn response_with_body(
     ]
 }
 
-/// Reads client frames until a complete HEADERS block for a stream is decoded.
 fn read_request_headers(stream: &mut TcpStream) -> (u32, Vec<(String, String)>) {
     let mut assembler = HeaderAssembler::default();
     let mut decoder = Decoder::default();

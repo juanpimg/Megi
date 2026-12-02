@@ -253,7 +253,6 @@ impl TreeBuilder {
                         | "tr"
                 ) =>
             {
-                // Parse error. Ignore the token.
                 None
             }
             Token::StartTag {

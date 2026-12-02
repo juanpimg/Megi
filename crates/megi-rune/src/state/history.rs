@@ -1,17 +1,9 @@
-//! Visit history: one TSV line per visit, capped so the file cannot grow forever.
-//!
-//! Format is `unix_seconds<TAB>url<TAB>title`, oldest first, with the same
-//! escaping as the bookmark store. The cap drops the oldest entries first, which
-//! is what the panel shows last anyway.
-
 use std::path::{Path, PathBuf};
 
-/// Visits kept before the oldest ones are dropped.
 pub const MAX_ENTRIES: usize = 500;
 
 const SECONDS_PER_DAY: u64 = 86_400;
 
-/// Date bucket used to group visits inside the history panel.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HistoryGroup {
     Today,
@@ -21,7 +13,6 @@ pub enum HistoryGroup {
 }
 
 impl HistoryGroup {
-    /// Human-readable Spanish section header.
     #[must_use]
     pub const fn label(self) -> &'static str {
         match self {
@@ -41,7 +32,6 @@ pub enum ClearRange {
     All,
 }
 
-/// Current wall-clock seconds since the Unix epoch (falls back to 0).
 #[must_use]
 pub fn unix_now_secs() -> u64 {
     std::time::SystemTime::now()
@@ -50,23 +40,19 @@ pub fn unix_now_secs() -> u64 {
         .unwrap_or(0)
 }
 
-/// One recorded visit.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Visit {
-    /// Seconds since the Unix epoch.
     pub at: u64,
     pub url: String,
     pub title: String,
 }
 
-/// The visit log, oldest first.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct History {
     entries: Vec<Visit>,
 }
 
 impl History {
-    /// Reads the log, or an empty one when the file is absent.
     #[must_use]
     pub fn load(path: &Path) -> Self {
         let Ok(text) = std::fs::read_to_string(path) else {
@@ -95,7 +81,6 @@ impl History {
         Self { entries }
     }
 
-    /// Writes the log, creating the parent directory when needed.
     pub fn save(&self, path: &Path) -> std::io::Result<()> {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)?;
@@ -112,10 +97,6 @@ impl History {
         std::fs::write(path, text)
     }
 
-    /// Records a visit, newest last, dropping the oldest when full.
-    ///
-    /// A repeat of the page already at the tail only refreshes its timestamp, so
-    /// a reload does not fill the log with duplicates.
     pub fn record(&mut self, url: &str, title: &str, at: u64) {
         if url.trim().is_empty() {
             return;
@@ -154,7 +135,6 @@ impl History {
             .collect()
     }
 
-    /// Visits matching `query`, newest first within each non-empty date group.
     #[must_use]
     pub fn grouped_filtered(&self, query: &str, now_secs: u64) -> Vec<(HistoryGroup, Vec<&Visit>)> {
         let today_start = now_secs - (now_secs % SECONDS_PER_DAY);
@@ -192,7 +172,6 @@ impl History {
         out
     }
 
-    /// Removes visits within `range` relative to `now_secs`, returning the removed count.
     pub fn clear_range(&mut self, range: ClearRange, now_secs: u64) -> usize {
         let before = self.entries.len();
         match range {
@@ -210,7 +189,6 @@ impl History {
     }
 }
 
-/// Default log location: `$XDG_DATA_HOME/megi/history.tsv`.
 #[must_use]
 pub fn default_path() -> PathBuf {
     let base = std::env::var_os("XDG_DATA_HOME")

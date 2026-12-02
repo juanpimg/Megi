@@ -1,15 +1,3 @@
-//! WP-A: EventTarget/Event/CustomEvent and the timer scheduler.
-//!
-//! - Event listeners live in the **host** table; callbacks are stored in the realm's
-//!   rooted `__megi_listeners` array (Boa `JsValue`s must stay reachable from a GC root).
-//! - Dispatch: capture listeners run window→document→ancestors→target, bubble listeners
-//!   target→ancestors→document→window. `preventDefault`/`stopPropagation` state lives in
-//!   the host for the duration of the dispatch.
-//! - Timers: host-side scheduler with `(due_ms, insertion id)` ordering. `setTimeout` and
-//!   `setInterval` accept extra arguments; callbacks/arguments are stored in the rooted
-//!   `__megi_timer_callbacks`/`__megi_timer_args` arrays. The clock is injectable:
-//!   real elapsed time by default, virtual after `JsRuntime::advance`/`run_until`.
-
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
@@ -30,7 +18,6 @@ use crate::host::{
 };
 use crate::providers::providers;
 
-// EventTarget/Event/CustomEvent and timer bindings (split verbatim from the former monolithic events.rs).
 mod computed_style;
 mod core;
 mod dispatch;
@@ -97,7 +84,5 @@ mod dispatch_state_guard_tests {
     }
 }
 
-// Read-only Event IDL attribute helpers (kept at the end so the architecture
-// baseline line numbers for the legacy host test stay stable).
 mod event_fields;
 pub(crate) use event_fields::*;

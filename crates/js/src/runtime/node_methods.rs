@@ -1,6 +1,5 @@
 use super::*;
 
-// Node method bindings (split verbatim from the former monolithic node_methods.rs).
 mod attributes;
 mod dialog;
 mod forms;

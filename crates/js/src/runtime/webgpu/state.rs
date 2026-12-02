@@ -1,9 +1,6 @@
-//! Owned GPU resource tables for [`crate::host::Host`].
-
 pub const MAX_GPU_BUFFERS: usize = 256;
 pub const MAX_GPU_BUFFER_BYTES: usize = 64 * 1024 * 1024;
 
-/// Owned storage/staging buffer data (`Send`, zero unsafe/FFI).
 #[derive(Clone, Debug)]
 pub(crate) struct GpuBufferData {
     pub bytes: Vec<u8>,
@@ -21,26 +18,22 @@ impl super::wgsl::BufferBytes for GpuBufferData {
     }
 }
 
-/// Bind group entry mapping binding index `b` -> buffer handle `id`.
 #[derive(Clone, Debug)]
 pub(crate) struct BindGroupData {
     pub bindings: Vec<(u32, usize)>,
 }
 
-/// Compiled WGSL compute shader module.
 #[derive(Clone, Debug)]
 pub(crate) struct CompiledShader {
     pub program: super::wgsl::WgslProgram,
 }
 
-/// Compute pipeline binding a shader module handle.
 #[derive(Clone, Debug)]
 pub(crate) struct ComputePipelineData {
     pub shader_id: usize,
     pub entry_point: String,
 }
 
-/// Recorded GPU command inside a finished command buffer.
 #[derive(Clone, Debug)]
 pub(crate) enum RecordedCommand {
     Dispatch {

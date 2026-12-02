@@ -133,7 +133,7 @@ mod tests {
         styles.insert(div, div_style);
 
         let mut span_style = ComputedStyle::initial();
-        span_style.color = Color::new(0, 255, 0, 255); // Green text
+        span_style.color = Color::new(0, 255, 0, 255);
         styles.insert(span, span_style);
 
         let viewport = Rect::new(0.0, 0.0, 800.0, 600.0);
@@ -142,7 +142,6 @@ mod tests {
         let display_list = build_display_list(&layout_tree, viewport);
         assert!(!display_list.is_empty(), "Display list should not be empty");
 
-        // Verify that SolidColor (red bg), Border (blue), and Text ("Hello Megi") exist in display list
         let mut has_red_bg = false;
         let mut has_blue_border = false;
         let mut has_text = false;
@@ -175,22 +174,19 @@ mod tests {
     fn test_pixmap_fill_rect_and_alpha_blending() {
         let mut pixmap = Pixmap::new(100, 100);
 
-        // Fill background with opaque white
         pixmap.fill_rect(Rect::new(0.0, 0.0, 100.0, 100.0), Color::WHITE);
         assert_eq!(pixmap.pixel(0, 0), Color::WHITE);
         assert_eq!(pixmap.pixel(50, 50), Color::WHITE);
 
-        // Fill solid red rectangle at [10, 10, 20, 20]
         let red = Color::new(255, 0, 0, 255);
         pixmap.fill_rect(Rect::new(10.0, 10.0, 20.0, 20.0), red);
         assert_eq!(pixmap.pixel(15, 15), red);
-        assert_eq!(pixmap.pixel(5, 5), Color::WHITE); // Unchanged
+        assert_eq!(pixmap.pixel(5, 5), Color::WHITE);
 
-        // Fill semi-transparent black over a portion
         let semi_black = Color::new(0, 0, 0, 128);
         pixmap.fill_rect(Rect::new(10.0, 10.0, 10.0, 10.0), semi_black);
         let blended = pixmap.pixel(15, 15);
-        // Red (255, 0, 0) blended with semi-transparent black (0, 0, 0, 128)
+
         assert!(blended.r > 100 && blended.r < 150);
         assert_eq!(blended.g, 0);
         assert_eq!(blended.b, 0);
@@ -207,24 +203,23 @@ mod tests {
         let expected_header = b"P6\n4 2\n255\n";
         assert!(ppm.starts_with(expected_header));
 
-        // 4 x 2 pixels x 3 bytes (RGB) = 24 bytes of pixel data
         assert_eq!(ppm.len(), expected_header.len() + 24);
     }
 
     #[test]
     fn test_display_list_rasterization_end_to_end() {
         let mut dl = DisplayList::new();
-        // Background: 100x100 white
+
         dl.push(DisplayItem::SolidColor {
             rect: Rect::new(0.0, 0.0, 100.0, 100.0),
             color: Color::WHITE,
         });
-        // Box: 50x50 red at [10, 10]
+
         dl.push(DisplayItem::SolidColor {
             rect: Rect::new(10.0, 10.0, 50.0, 50.0),
             color: Color::RED,
         });
-        // Text: 'A' at [20, 20] in blue, real DejaVu Sans, baseline 14px.
+
         dl.push(DisplayItem::Text {
             text: "A".to_string(),
             rect: Rect::new(20.0, 20.0, 20.0, 20.0),
@@ -241,12 +236,10 @@ mod tests {
 
         let pixmap = rasterize_display_list(&dl, 100, 100);
 
-        // Outside box -> white
         assert_eq!(pixmap.pixel(0, 0), Color::WHITE);
-        // Inside box, outside text -> red
+
         assert_eq!(pixmap.pixel(12, 12), Color::RED);
-        // Inside the real 'A' glyph (baseline at 20+14=34, cap height ~12px):
-        // at least one blue-ish pixel must be painted inside the text rect.
+
         let mut painted_blue = 0;
         for y in 20..40 {
             for x in 20..40 {

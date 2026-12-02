@@ -7,7 +7,6 @@ const BLUE: u32 = 0x0000_00FF;
 const YELLOW: u32 = 0x00FF_FF00;
 
 fn four_row_frame() -> Vec<u32> {
-    // 2x4 frame: row 0 red, row 1 green, row 2 blue, row 3 yellow.
     vec![RED, RED, GREEN, GREEN, BLUE, BLUE, YELLOW, YELLOW]
 }
 
@@ -59,7 +58,7 @@ fn present_region_scales_nearest_neighbour_for_hidpi() {
 fn present_region_applies_scroll_before_scaling() {
     // 2x4 CSS frame; scroll 1 CSS row and scale 2 => rows green/blue.
     let frame = four_row_frame();
-    let mut dest = vec![0u32; 8]; // 2x4 physical
+    let mut dest = vec![0u32; 8];
     assert!(present_region(Some((&frame, 2, 4)), 1, 2, &mut dest, 2, 4));
     assert_eq!(
         dest,
@@ -77,7 +76,6 @@ fn present_region_falls_back_to_white() {
     assert!(!present_region(Some((&tiny, 2, 2)), 0, 2, &mut dest, 2, 2));
     assert!(dest.iter().all(|&pixel| pixel == WHITE_0RGB));
 
-    // Destination length mismatch is a hard error.
     let frame = four_row_frame();
     let mut short = vec![0u32; 3];
     assert!(!present_region(
@@ -139,8 +137,6 @@ fn dpr_raster_present_maps_css_scroll_to_physical_rows_and_blits_columns_1_to_1(
 
 #[test]
 fn chrome_band_pixels_scales_and_clamps_to_the_window() {
-    // F7-CHROME-OVERLAY / #1012: the page must start below the chrome band at scroll_y=0.
-    // The band scales with HiDPI and is clamped so the page always keeps at least 1 row.
     use crate::chrome::CHROME_HEIGHT;
     assert_eq!(chrome_band_pixels(1.0, 800), CHROME_HEIGHT as u32);
     assert_eq!(chrome_band_pixels(2.0, 800), (CHROME_HEIGHT * 2.0) as u32);
@@ -184,9 +180,6 @@ fn present_region_at_offsets_page_below_chrome_band() {
 
 #[test]
 fn present_region_at_scaled_offset_starts_the_physical_page_below_the_band() {
-    // The frame is already at physical resolution (raster_scale 1.25), so the
-    // page must begin exactly `dest_y_offset` physical rows down, with the
-    // reserved rows left white for the chrome band.
     const W: u32 = 200;
     const H: u32 = 200;
     const OFFSET: u32 = 8;
@@ -220,7 +213,7 @@ fn present_region_at_scaled_offset_starts_the_physical_page_below_the_band() {
             "physical row {row} samples physical raster row {expected}"
         );
     }
-    // The legacy entry point is byte-identical to the offset variant with 0.
+
     let mut legacy = vec![0u32; (W * H) as usize];
     assert!(present_region_at_scaled(
         Some((&frame, W, H)),
@@ -325,8 +318,6 @@ fn present_region_with_insets_leaves_a_full_inset_entirely_white() {
 
 #[test]
 fn present_region_with_insets_matches_present_region_at_without_insets() {
-    // With no horizontal inset and the full frame width, the new path must be
-    // byte-for-byte the old one for every scroll/chrome-band combination.
     let frame = four_row_frame();
     for scroll_y in [0, 1] {
         for dest_y_offset in [0, 1] {

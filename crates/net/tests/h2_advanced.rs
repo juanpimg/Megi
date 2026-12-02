@@ -48,7 +48,6 @@ fn response_headers(stream: &mut TcpStream, id: u32, end_stream: bool) {
     send_frame(stream, &Frame::headers(id, &block, end_stream));
 }
 
-/// Consumes the client SETTINGS and returns the first request HEADERS frame.
 fn read_client_request(stream: &mut TcpStream) -> Frame {
     let mut settings_seen = false;
     loop {
@@ -118,8 +117,6 @@ fn push_promise_is_rejected_cleanly_when_disabled() {
 #[test]
 fn push_promise_is_cancelled_and_discarded_when_enabled() {
     let authority = spawn_server(|stream| {
-        // Advertise ENABLE_PUSH=1 is not sent by servers; the client setting is checked
-        // implicitly by the successful push. Reply to the request.
         let _ = read_client_request(stream);
         response_headers(stream, 1, false);
         let promise = Encoder::new().encode(&[
@@ -129,7 +126,7 @@ fn push_promise_is_cancelled_and_discarded_when_enabled() {
             (":path".to_owned(), "/pushed".to_owned()),
         ]);
         send_frame(stream, &Frame::push_promise(1, 2, &promise));
-        // The client must cancel stream 2; send a final response DATA for stream 1.
+
         send_frame(stream, &Frame::data(1, b"ok", true));
         std::thread::sleep(Duration::from_millis(150));
     });
@@ -158,7 +155,7 @@ fn malformed_push_promise_id_is_a_typed_error() {
             (":authority".to_owned(), "example".to_owned()),
             (":path".to_owned(), "/bad".to_owned()),
         ]);
-        // Odd promised ids are invalid (server-initiated streams are even).
+
         send_frame(stream, &Frame::push_promise(1, 3, &promise));
         std::thread::sleep(Duration::from_millis(100));
     });
@@ -261,7 +258,6 @@ fn forward_dependency_does_not_fail_valid_batch() {
         }
     });
     let requests = vec![
-        // Listed first, depends on an idle/future stream id (5) while second request opens stream 1.
         H2Request::get("http", "example", "/first", &[]).with_priority(Priority {
             depends_on: 5,
             weight: 16,

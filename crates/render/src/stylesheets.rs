@@ -21,10 +21,8 @@ use megi_net::Url;
 
 use crate::error::RenderError;
 
-/// Maximum number of stylesheet sources collected from one document (#1214).
 const MAX_STYLESHEET_SOURCES: usize = 1024;
 
-/// One author stylesheet source in document order.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CssSource {
     /// Inline `<style>` element contents, its `media` attribute value (empty = all),
@@ -45,20 +43,16 @@ pub enum CssSource {
     },
 }
 
-/// Stylesheets collected from a document, plus non-fatal warnings.
 #[derive(Clone, Debug, Default)]
 pub struct CollectedStyles {
-    /// Sources in document order (cascade order).
     pub sources: Vec<CssSource>,
-    /// Non-fatal problems (invalid `<base>`/`href`, skipped media, ...).
+
     pub warnings: Vec<String>,
-    /// Number of `<style>`/`<link media>` sources skipped because their media list does
-    /// not match the render viewport.
+
     pub media_skipped: usize,
 }
 
 impl CollectedStyles {
-    /// Number of external `<link rel="stylesheet">` sources (media-matched).
     pub fn external_count(&self) -> usize {
         self.sources
             .iter()
@@ -74,7 +68,6 @@ fn html_element(doc: &Document, node_id: NodeId) -> Option<&megi_core::ElementDa
         .filter(|element| element.namespace == Namespace::Html)
 }
 
-/// Case-insensitive attribute lookup by local name in the null namespace.
 fn attr<'a>(element: &'a megi_core::ElementData, name: &str) -> Option<&'a str> {
     element
         .attributes
@@ -86,7 +79,6 @@ fn attr<'a>(element: &'a megi_core::ElementData, name: &str) -> Option<&'a str> 
         .map(|attribute| attribute.value.as_str())
 }
 
-/// Returns every node in document order (iterative pre-order traversal).
 fn nodes_in_document_order(doc: &Document) -> Vec<NodeId> {
     let mut order = Vec::new();
     let mut stack: Vec<NodeId> = Vec::new();
@@ -99,9 +91,7 @@ fn nodes_in_document_order(doc: &Document) -> Vec<NodeId> {
     for node_id in root_children.into_iter().rev() {
         stack.push(node_id);
     }
-    // Bound only by the arena size (cycle guard), not by an arbitrary 1024-node cap
-    // that hid late `<style>`/`<base>` elements (#1214). The stylesheet-source cap
-    // lives in `collect_stylesheets`.
+
     let max_nodes = doc.len();
     while let Some(node_id) = stack.pop() {
         if order.len() >= max_nodes {
@@ -121,7 +111,6 @@ fn nodes_in_document_order(doc: &Document) -> Vec<NodeId> {
     order
 }
 
-/// Concatenated text descendants of `node_id` (used for `<style>` elements).
 fn text_content(doc: &Document, node_id: NodeId) -> String {
     let mut out = String::new();
     let mut stack: Vec<NodeId> = vec![node_id];
@@ -187,8 +176,6 @@ pub fn media_matches(media: &str, context: &MediaContext) -> bool {
     evaluate_media(&query_list, context)
 }
 
-/// Collects inline and external stylesheets in document order, evaluating each source's
-/// `media` attribute against `media` (the render viewport).
 pub fn collect_stylesheets(
     doc: &Document,
     base_url: &Url,
@@ -213,9 +200,7 @@ pub fn collect_stylesheets(
             }
             continue;
         }
-        // Only stylesheet sources carry a meaningful `media` attribute: evaluating
-        // it on every element would wrongly skip (and warn about) unrelated
-        // elements such as `<meta media=...>` or `<source media=...>`.
+
         if name != "style" && name != "link" {
             continue;
         }
@@ -279,7 +264,6 @@ pub fn collect_stylesheets(
             break;
         }
         if !media_matches(sheet.media(), media) {
-            // See the `<link media>` case above: counted via `media_skipped`, not warned.
             collected.media_skipped += 1;
             continue;
         }

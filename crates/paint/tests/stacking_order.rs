@@ -71,8 +71,6 @@ fn test_positive_z_index_paints_after_in_flow_block_backgrounds() {
     let mut body = empty_box(&document, ids[1], block_style(Color::GREEN));
     set_rect(&mut body, 0.0, 0.0, 100.0, 100.0);
 
-    // Red positioned box with z-index 5, declared *before* the blue block in
-    // tree order: z-index must win over tree order.
     let mut red = empty_box(&document, ids[2], block_style(Color::RED));
     set_rect(&mut red, 10.0, 10.0, 40.0, 40.0);
     red.position = Position::Absolute;
@@ -93,9 +91,8 @@ fn test_positive_z_index_paints_after_in_flow_block_backgrounds() {
     let display_list = build_display_list(&root, viewport);
     let pixmap = render(&display_list);
 
-    // Inside the overlap the z-index 5 red box wins over the in-flow blue box.
     assert_eq!(pixmap.pixel(20, 20), Color::RED);
-    // Outside the red box the blue block background remains.
+
     assert_eq!(pixmap.pixel(55, 55), Color::BLUE);
 }
 
@@ -124,9 +121,8 @@ fn test_negative_z_index_paints_below_in_flow_block_backgrounds() {
     let display_list = build_display_list(&root, viewport);
     let pixmap = render(&display_list);
 
-    // Negative z-index is painted below the in-flow block background.
     assert_eq!(pixmap.pixel(20, 20), Color::BLUE);
-    // Outside the blue block the negative context is visible.
+
     assert_eq!(pixmap.pixel(45, 45), Color::new(255, 255, 0, 255));
 }
 
@@ -136,8 +132,6 @@ fn test_opacity_group_composites_the_subtree_once() {
     let mut root = empty_box(&document, ids[0], block_style(Color::WHITE));
     set_rect(&mut root, 0.0, 0.0, 100.0, 100.0);
 
-    // Half-transparent positioned box containing two fully opaque, overlapping
-    // children: as a group the result is "blue at 50 % over white".
     let mut group = empty_box(&document, ids[1], style_with_transparent_background());
     set_rect(&mut group, 0.0, 0.0, 30.0, 30.0);
     group.position = Position::Absolute;
@@ -157,11 +151,11 @@ fn test_opacity_group_composites_the_subtree_once() {
     let pixmap = render(&display_list);
 
     let composited = pixmap.pixel(10, 10);
-    // 50 % blue over white: r = g = 127, b = 255.
+
     assert_eq!(composited, Color::new(127, 127, 255, 255));
-    // Per-child alpha (the bug the group exists to avoid) would be (127,127,191).
+
     assert_ne!(composited, Color::new(127, 127, 191, 255));
-    // The opacity group is represented as one display item containing two fills.
+
     let groups: Vec<&DisplayItem> = display_list
         .iter()
         .filter(|item| matches!(item, DisplayItem::OpacityGroup { .. }))
@@ -200,7 +194,7 @@ fn test_replaced_image_respects_opacity() {
     let pixmap = render(&display_list);
 
     let pixel = pixmap.pixel(10, 10);
-    // 50 % red over white: r = 255, g = b = 127.
+
     assert_eq!(pixel, Color::new(255, 127, 127, 255));
 }
 

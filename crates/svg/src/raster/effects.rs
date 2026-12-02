@@ -1,8 +1,5 @@
-//! Submodule of [`super`]: clip paths, masks and the filter chain.
-
 use super::*;
 
-/// Maps a reference definition's local geometry to device pixels.
 fn effect_point(effect: &EffectRef, viewport: Transform, x: f32, y: f32) -> (f32, f32) {
     let (x, y) = if effect.units == Units::ObjectBoundingBox {
         (
@@ -16,8 +13,6 @@ fn effect_point(effect: &EffectRef, viewport: Transform, x: f32, y: f32) -> (f32
     viewport.apply(x, y)
 }
 
-/// Multiplies the layer alpha by the clip coverage of a `<clipPath>` (intersection of all
-/// its child shapes, each with its own fill rule).
 pub(crate) fn apply_clip(
     layer: &mut Canvas,
     document: &Document,
@@ -60,7 +55,6 @@ pub(crate) fn apply_clip(
     Ok(())
 }
 
-/// Multiplies the layer alpha by the luminance of a `<mask>` content rendering.
 pub(crate) fn apply_mask(
     layer: &mut Canvas,
     document: &Document,
@@ -102,7 +96,7 @@ pub(crate) fn apply_mask(
         };
         draw_shape(&mut content, shape, &shape_context)?;
     }
-    // Reference region in the element's user space, then device pixels.
+
     let region = mask_region_pixels(
         layer,
         effect,
@@ -132,7 +126,6 @@ pub(crate) fn apply_mask(
     Ok(())
 }
 
-/// Computes the device-space rectangle of a mask/filter region.
 fn mask_region_pixels(
     layer: &Canvas,
     effect: &EffectRef,
@@ -144,7 +137,6 @@ fn mask_region_pixels(
 ) -> Result<Option<(f32, f32, f32, f32)>, SvgError> {
     let bbox = effect.bbox;
     let (x, y, w, h) = if effect.units == Units::ObjectBoundingBox {
-        // In objectBoundingBox units plain numbers are fractions of the reference box.
         let fraction = |value: &crate::document::RegionLength, base: f32| -> f32 {
             match value {
                 crate::document::RegionLength::Number(number) => number * base,
@@ -198,17 +190,10 @@ fn mask_region_pixels(
     )))
 }
 
-/// Worst-case scratch bytes for a filter chain: 4 base buffers plus at most two
-/// full-layer buffers per primitive (#430).
 pub(crate) fn filter_scratch_bytes(layer_bytes: u64, primitives: usize) -> u64 {
     layer_bytes.saturating_mul(4u64.saturating_add(2u64.saturating_mul(primitives as u64)))
 }
 
-/// Applies a supported filter chain to the layer pixels.
-///
-/// Primitives are resolved in order with `in`/`in2`/`result` references
-/// (`SourceGraphic`, `SourceAlpha`, `Previous` or a named result); the last primitive's
-/// output is the filter result. The filter region clips the final result.
 pub(crate) fn apply_filter(
     layer: &mut Canvas,
     spec: &FilterSpec,
@@ -234,7 +219,7 @@ pub(crate) fn apply_filter(
     if !scale.is_finite() || scale <= 0.0 {
         return Ok(());
     }
-    // Bound worst-case scratch before cloning (#430).
+
     let layer_bytes = layer.pixels.len() as u64;
     let worst_case = filter_scratch_bytes(layer_bytes, spec.primitives.len());
     if worst_case > MAX_FILTER_SCRATCH_BYTES {
@@ -251,8 +236,7 @@ pub(crate) fn apply_filter(
     }
     let mut results: std::collections::HashMap<String, Vec<u8>> = std::collections::HashMap::new();
     let mut previous = source.clone();
-    // Filter Effects: a reference to a result that does not exist (typo, forward reference)
-    // resolves to transparent black, not to the source graphic.
+
     let transparent = vec![0u8; source.len()];
     for primitive in &spec.primitives {
         let input = |reference: &FilterInput| -> Vec<u8> {

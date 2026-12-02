@@ -1,5 +1,3 @@
-//! Core Web Worker behaviour (messages, lifecycle, caps).
-
 use super::helpers::*;
 
 #[test]
@@ -98,8 +96,7 @@ fn worker_reply_delivered_by_run_microtasks() {
 #[test]
 fn forged_worker_handle_cannot_abort_the_process() {
     let mut runtime = runtime_with_worker(SUM);
-    // The internal handle is read-only and termination ignores unknown ids. Neither
-    // a forged assignment nor a borrowed `terminate` may index past the table (#1465).
+
     runtime
         .eval(
             "window.__ok = 0; var w = new Worker('worker.js');
@@ -152,7 +149,6 @@ fn worker_onerror_getter_reflects_assigned_handler() {
 
 #[test]
 fn worker_remove_event_listener_stops_delivery() {
-    // #1745: removeEventListener must unregister by callback identity.
     let mut runtime = runtime_with_worker("onmessage = function (e) { postMessage(e.data); };");
     runtime
         .eval(
@@ -176,7 +172,6 @@ fn worker_remove_event_listener_stops_delivery() {
 
 #[test]
 fn terminated_worker_id_is_not_reused_by_a_new_worker() {
-    // #1742: a terminated Worker keeps its id so the old JS object cannot address a new one.
     let mut runtime = runtime_with_worker("onmessage = function (e) { postMessage(e.data); };");
     runtime
         .eval(

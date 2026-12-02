@@ -14,7 +14,6 @@
 //! enclosing statement delimiter; Unicode whitespace and escaped keywords are not handled;
 //! class bodies are plain blocks (member names and field initialisers are not modelled).
 
-/// Returns `true` when `text` contains a top-level `await` or a dynamic `import(...)` call.
 pub(crate) fn needs_native_module_path(text: &str) -> bool {
     Scanner::new(text.as_bytes()).run()
 }
@@ -36,7 +35,6 @@ struct Token {
     end: usize,
 }
 
-/// What a `{` opens; only distinctions that affect `await` scoping are kept.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Brace {
     Plain,
@@ -45,7 +43,6 @@ enum Brace {
     TemplateSub,
 }
 
-/// Nesting counts at which arrow scopes end.
 #[derive(Clone, Copy, PartialEq, Eq)]
 struct Depths {
     paren: usize,

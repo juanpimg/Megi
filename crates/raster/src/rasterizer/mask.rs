@@ -10,8 +10,6 @@ use megi_display::MaskImage;
 #[allow(unused_imports)]
 use super::*;
 
-/// Paints `items` into `pixmap`, multiplying each pixel's alpha by the mask's
-/// alpha sampled with a stretch fit over `rect`.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn paint_mask_group(
     pixmap: &mut Pixmap,
@@ -41,7 +39,6 @@ pub(crate) fn paint_mask_group(
     let width = (x1 - x0) as u32;
     let height = (y1 - y0) as u32;
     if !budget.enter(width, height) {
-        // Cap reached: paint contents unmasked (same fallback as rounded groups).
         budget.with_flattened(|budget| {
             paint_items(pixmap, items, cache, font_database, dx, dy, budget)
         });
@@ -61,8 +58,6 @@ pub(crate) fn paint_mask_group(
 
     let (mask_width, mask_height) = mask.dimensions();
     if mask_width > 0 && mask_height > 0 {
-        // Sample coordinates in the *unclipped* group rect so clipping does not
-        // shift the mask pattern.
         let full_x0 = rect.x.floor().max(0.0) as i64;
         let full_y0 = rect.y.floor().max(0.0) as i64;
         let full_width =

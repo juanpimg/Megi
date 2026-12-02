@@ -200,8 +200,6 @@ fn wpt_gate_reports_component_failures() {
 
 #[test]
 fn wpt_gate_fails_when_a_suite_cannot_run() {
-    // #2388: a declared suite whose fixture is missing must fail the gate instead of
-    // printing SKIP and leaving the denominator empty.
     let root = std::env::temp_dir().join(format!("megi-wpt-broken-{}", std::process::id()));
     std::fs::create_dir_all(root.join("tests/wpt/broken")).expect("temp suite");
     std::fs::write(

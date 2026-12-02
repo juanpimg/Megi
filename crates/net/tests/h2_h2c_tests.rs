@@ -103,8 +103,6 @@ fn h2c_upgrade_succeeds_and_uses_stream_one() {
                 other => panic!("unexpected frame {other} after h2c upgrade"),
             }
             if saw_settings {
-                // Old h2c clients reopened stream 1 right after SETTINGS; anything
-                // readable here (before the response) that is HEADERS is the bug.
                 stream
                     .set_read_timeout(Some(Duration::from_millis(300)))
                     .expect("timeout");
@@ -121,9 +119,7 @@ fn h2c_upgrade_succeeds_and_uses_stream_one() {
         }
         response_headers(&mut stream, 1, true);
         let _ = stream.shutdown(Shutdown::Write);
-        // The client acknowledges our SETTINGS asynchronously: read until it closes so the
-        // socket is not dropped with unread bytes (that sends RST and can discard the
-        // response frame, which surfaced as a flaky ConnectionReset).
+
         let mut sink = [0u8; 256];
         while matches!(stream.read(&mut sink), Ok(read) if read > 0) {}
     });
@@ -139,7 +135,7 @@ fn h2c_upgrade_succeeds_and_uses_stream_one() {
         .expect("h2c handshake")
         .expect("101 upgrade");
     assert_eq!(response.status, 200);
-    // Close our side so the server's drain sees EOF before we join it.
+
     drop(stream);
     let _ = handle.join();
 }

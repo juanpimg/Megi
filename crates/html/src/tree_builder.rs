@@ -32,7 +32,6 @@ mod tables;
 mod text;
 mod types;
 
-// Public API: unchanged names and paths (crate::tree_builder::*).
 pub use document::{
     parse_document, parse_document_with_options, parse_document_with_options_and_executor,
     parse_document_with_script_executor, parse_fragment, parse_fragment_into,
@@ -43,7 +42,6 @@ pub use types::{
     FormattingEntry, InsertionMode, LimitViolations, ParseOptions, ParseOutcome, TreeBuilder,
 };
 
-// Internal re-exports: let sibling submodules use `super::*` for shared definitions.
 pub(crate) use fragment::*;
 pub(crate) use quirks::*;
 pub(crate) use tables::*;
@@ -55,8 +53,6 @@ mod robustness_regression_tests {
 
     use super::*;
 
-    /// Recomputes the incremental bookkeeping from the stack and compares it with the
-    /// maintained counters/sets.
     fn assert_bookkeeping_consistent(tb: &TreeBuilder) {
         let mut expected: HashMap<String, u32> = HashMap::new();
         let mut expected_ids: HashSet<NodeId> = HashSet::new();
@@ -100,7 +96,7 @@ mod robustness_regression_tests {
 
         tb.push_open_element(div);
         tb.push_open_element(span);
-        tb.push_open_element(svg); // foreign elements are not counted by tag name
+        tb.push_open_element(svg);
         assert_bookkeeping_consistent(&tb);
         assert_eq!(tb.open_html_count("div"), 1);
         assert_eq!(tb.open_html_count("circle"), 0);
@@ -108,7 +104,6 @@ mod robustness_regression_tests {
         assert_eq!(tb.pop_open_element(), Some(svg));
         assert_bookkeeping_consistent(&tb);
 
-        // Arbitrary-position insert/remove used by the adoption agency.
         tb.insert_open_element(0, svg);
         tb.insert_open_element(1, tmpl);
         assert_bookkeeping_consistent(&tb);
@@ -118,17 +113,12 @@ mod robustness_regression_tests {
         assert_bookkeeping_consistent(&tb);
         assert!(!tb.has_open_html_element("template"));
 
-        // Drain the stack: counters must return to zero (the maps must be empty again).
         while tb.pop_open_element().is_some() {}
         assert!(tb.open_elements.is_empty());
         assert!(tb.open_ids.is_empty());
         assert!(tb.open_html_counts.is_empty());
     }
 
-    /// #2296: external consumers may only inspect parser state through read-only
-    /// accessors. The observable contract is that those accessors report the exact state
-    /// after every supported mutation, while the internal mirrors (`open_ids`,
-    /// `open_html_counts`) stay in sync with the exposed stack.
     #[test]
     fn read_only_accessors_reflect_state_and_keep_mirrors_in_sync() {
         let mut tb = TreeBuilder::new(false);
@@ -161,7 +151,6 @@ mod robustness_regression_tests {
         assert_eq!(tb.active_formatting().len(), 1);
         assert_bookkeeping_consistent(&tb);
 
-        // Arbitrary-position mutations (adoption agency) must be reflected too.
         tb.insert_open_element(0, bold);
         assert_eq!(tb.open_elements(), &[bold, div]);
         assert_bookkeeping_consistent(&tb);
@@ -173,16 +162,12 @@ mod robustness_regression_tests {
         assert_bookkeeping_consistent(&tb);
     }
 
-    /// Audit finding F2 mentioned a latent `open_elements[fmt_stack_pos - 1]` underflow in
-    /// the adoption agency: unreachable for parser-built trees (the formatting element is
-    /// never bottom-most), but a manually built/corrupted stack must not panic in release.
     #[test]
     fn test_adoption_agency_does_not_underflow_on_bottom_most_formatting_element() {
         let mut tb = TreeBuilder::new(false);
         let bold = tb.doc.create_element(Namespace::Html, "b", vec![]);
         let div = tb.doc.create_element(Namespace::Html, "div", vec![]);
-        // Pathological stack: the formatting element sits at position 0 and a special
-        // element above it forces the "furthest block" branch (`fmt_stack_pos - 1`).
+
         tb.push_open_element(bold);
         tb.push_open_element(div);
         tb.active_formatting.push(FormattingEntry::Element {
@@ -194,7 +179,6 @@ mod robustness_regression_tests {
         assert_bookkeeping_consistent(&tb);
     }
 
-    /// The scope fast paths must never disagree with an independent unbounded scan.
     #[test]
     fn test_scope_fast_paths_agree_with_full_scan() {
         let mut tb = TreeBuilder::new(false);
@@ -309,8 +293,6 @@ mod invalid_codepoint_context_tests {
 
     #[test]
     fn surrogate_is_dropped_in_table_text_and_body_alike() {
-        // A lone surrogate must not become a U+FFFD node just because the insertion
-        // mode happens to be "in table text" (#411).
         let body = text_after(&[Token::Character(0xD800), Token::Eof]);
         let table = text_after(&[start("table"), Token::Character(0xD800), Token::Eof]);
         assert!(!body.contains('\u{FFFD}'), "body path: {body:?}");
@@ -326,7 +308,7 @@ mod parser_node_cap_tests {
     #[test]
     fn formatting_reconstruction_respects_max_nodes() {
         let options = ParseOptions {
-            max_nodes: 8, // root + html + body + 4 stale entries = 7, room for 1
+            max_nodes: 8,
             ..ParseOptions::default()
         };
         let mut tb = TreeBuilder::with_options(false, options);
@@ -336,8 +318,7 @@ mod parser_node_cap_tests {
         tb.doc.append_child(html, body);
         tb.open_elements.push(html);
         tb.open_elements.push(body);
-        // Several stale formatting entries whose nodes are not open: reconstruction
-        // would clone all of them in one shot without the budget check (#412).
+
         for _ in 0..4 {
             let stale = tb.doc.create_element(Namespace::Html, "b", vec![]);
             tb.active_formatting.push(FormattingEntry::Element {
@@ -370,8 +351,6 @@ mod context_name_boundary_tests {
 
     #[test]
     fn multibyte_context_name_is_clipped_on_a_char_boundary() {
-        // 90 * U+6F22 = 270 bytes; byte 256 is inside a char. The old byte slice
-        // panicked and parse_fragment_into replaced the caller's Document (#1444).
         let name = "漢".repeat(90);
         assert!(name.len() > 256);
         let outcome = parse_fragment_with_options(
@@ -381,7 +360,7 @@ mod context_name_boundary_tests {
             false,
             &ParseOptions::default(),
         );
-        // Parsing must succeed and the caller's separate document must remain intact.
+
         let root = outcome
             .document
             .node(outcome.document.root())
@@ -418,8 +397,6 @@ mod fragment_panic_isolation_tests {
         let kept = doc.create_element(Namespace::Html, "p", vec![]);
         doc.append_child(body, kept);
 
-        // Force the parser's catch_unwind path: a 270-byte multibyte context name used
-        // to panic mid-slice and replace the caller's document with an empty one (#1454).
         let bad_name = "漢".repeat(90);
         let options = ParseOptions {
             max_text_bytes: 0,

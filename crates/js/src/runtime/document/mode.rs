@@ -41,7 +41,7 @@ pub(crate) fn document_scrolling_element(
         {
             return Some(body);
         }
-        // Step 2: otherwise the document element (itself optional).
+
         document.document_element()
     })
     .flatten();

@@ -1,5 +1,3 @@
-//! Unit tests for the `<img>` loading stage.
-
 use super::*;
 use megi_net::{FetchOptions, ResourceLoader};
 
@@ -10,8 +8,6 @@ mod cap_tests {
 
     #[test]
     fn configurable_max_images_replaces_the_hardcoded_collection_cap() {
-        // `RenderOptions::max_images` is the configurable budget: refs beyond it
-        // must be counted as capped, never silently dropped by a separate literal.
         const COUNT: usize = 1100;
         const PNG: &str = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAGUlEQVR42mP4z8DwH4SRIJoAlA8kIBhDAABiGiPd9wZR1QAAAABJRU5ErkJggg==";
         let mut html = String::from("<body>");
@@ -39,7 +35,6 @@ mod cap_tests {
 mod default_cap_tests {
     use super::*;
 
-    /// #2250: dense real pages (github 86 images, clarin 171) exceed the old 64 cap.
     #[test]
     fn default_image_cap_covers_dense_pages_without_dropping_references() {
         const { assert!(DEFAULT_MAX_IMAGES >= 256) };
@@ -146,9 +141,6 @@ mod dedup_tests {
 
     #[test]
     fn zero_area_spacer_is_not_fetched() {
-        // A zero-width `<img>` without `alt` can neither paint pixels nor expose text.
-        // HN's indentation spacer (`<img src="s.gif" width="0" height="10">`) made the
-        // image stage open an extra same-origin connection (~700 ms handshake, HN).
         let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../tests/fixtures/render/layout_aspect_ratio.png");
         let fixture = fixture.canonicalize().expect("fixture");

@@ -51,7 +51,6 @@ pub(super) fn resolve_edges(style: &ComputedStyle, cb_width: f32) -> Edges {
     }
 }
 
-/// Padding + border (no margin) of an `Edges` value on the main axis.
 pub(super) fn edges_main(edges: &Edges, row: bool) -> f32 {
     if row {
         edges.padding.left + edges.padding.right + edges.border.left + edges.border.right
@@ -157,7 +156,6 @@ pub(super) fn clamp_main_with_auto_min(
     clamp_main(style, value, row, reference, main_edges).max(auto_min.max(0.0))
 }
 
-/// Resolves the flex base size (content box) of one item on the main axis.
 pub(super) fn flex_base_main(
     style: &ComputedStyle,
     row: bool,
@@ -217,7 +215,6 @@ pub(super) fn cross_size_is_auto(
     crate::calc::length_optional(value, calc, reference).is_none()
 }
 
-/// Resolves the item's cross size where the style provides one.
 pub(super) fn explicit_cross(
     style: &ComputedStyle,
     row: bool,
@@ -245,7 +242,7 @@ pub(super) fn explicit_cross(
         0.0
     };
     let mut size = (raw - constraint_edges).max(0.0);
-    // Apply min/max clamping on the cross axis.
+
     if row {
         if let Some(min) =
             crate::calc::length_optional(style.min_height, style.calc_lengths.min_height, reference)
@@ -272,7 +269,6 @@ pub(super) fn explicit_cross(
     Some(size)
 }
 
-/// Distributes the free main-axis space of one line (grow or shrink).
 pub(super) fn resolve_flexible_lengths(
     items: &mut [Item<'_>],
     line: &[usize],

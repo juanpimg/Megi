@@ -8,7 +8,6 @@ use megi_webview::display::{DisplayItem, DisplayList};
 
 use super::{PdfTextRun, page::PageGeometry};
 
-/// One PDF text line after merging same-baseline runs.
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct PdfLine {
     text: String,
@@ -21,7 +20,6 @@ pub(super) struct PdfLine {
 const MAX_GROUP_DEPTH: u8 = 8;
 const BASELINE_TOLERANCE: f32 = 2.0;
 
-/// Collects visible text runs from the display list (including effect groups).
 pub(super) fn runs_from_display_list(list: &DisplayList) -> Vec<PdfTextRun> {
     let mut runs = Vec::new();
     for item in list.iter() {
@@ -67,7 +65,6 @@ fn collect(item: &DisplayItem, depth: u8, out: &mut Vec<PdfTextRun>) {
     }
 }
 
-/// Groups runs into lines in reading order, inserting a space across real gaps.
 fn lines(runs: &[PdfTextRun]) -> Vec<PdfLine> {
     let mut sorted: Vec<&PdfTextRun> = runs
         .iter()
@@ -109,7 +106,6 @@ fn lines(runs: &[PdfTextRun]) -> Vec<PdfLine> {
     merged
 }
 
-/// Splits lines into pages by their baseline within the `@page` content height.
 pub(super) fn paginate(runs: &[PdfTextRun], height: f32) -> Vec<Vec<PdfLine>> {
     let lines = lines(runs);
     let max_baseline = lines.last().map_or(0.0, |line| line.baseline_y.max(0.0));

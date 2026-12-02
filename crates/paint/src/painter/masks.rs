@@ -12,8 +12,6 @@
 use super::*;
 use megi_css::MaskLayer;
 
-/// Largest mask bitmap edge. Mirrors the budget of the gradient rasterization
-/// below so a hostile box cannot allocate an unbounded pixmap.
 const MAX_MASK_DIMENSION: u32 = 4096;
 
 /// Builds the composed alpha mask for a box's border box, if it has any usable
@@ -41,18 +39,12 @@ pub(super) fn mask_bitmap_for_box(
     }
 }
 
-/// Size of every bitmap generated for a box mask (its border box, capped).
 fn mask_dimensions(border: Rect) -> (u32, u32) {
     let width = border.width.ceil().clamp(1.0, MAX_MASK_DIMENSION as f32) as u32;
     let height = border.height.ceil().clamp(1.0, MAX_MASK_DIMENSION as f32) as u32;
     (width, height)
 }
 
-/// Rasterizes a `mask-image` gradient into an RGBA alpha mask.
-///
-/// Gradient alpha is what `mask-mode: alpha` masks with; the colour channels are
-/// kept so the bitmap round-trips through the same `MaskImage` type as decoded
-/// images.
 fn gradient_mask_bitmap(
     border: Rect,
     gradient: &std::sync::Arc<megi_css::Gradient>,
@@ -77,7 +69,6 @@ fn gradient_mask_bitmap(
         .map(std::sync::Arc::new)
 }
 
-/// Composites every usable layer into one alpha bitmap (`mask-composite: add`).
 fn composite_mask_bitmap(
     border: Rect,
     layers: &[MaskLayer],
@@ -115,11 +106,6 @@ fn composite_mask_bitmap(
         .map(std::sync::Arc::new)
 }
 
-/// Composites `source` over `coverage` with the source-over operator.
-///
-/// The mask is stretch-fitted to the box using the same pixel mapping as the
-/// rasterizer's `paint_mask_group`, so a multi-layer mask samples its bitmaps
-/// identically to a single-layer one.
 fn composite_source_over(
     coverage: &mut [u8],
     width: u32,

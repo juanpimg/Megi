@@ -223,12 +223,11 @@ mod source_preprocess;
 #[cfg(feature = "js")]
 mod source_scope;
 
-/// Result of evaluating an ES module graph.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ModuleOutcome {
     /// Resolved URL of the entry module.
     pub url: String,
-    /// Exported bindings of the entry module (name → stringified value).
+
     pub exports: Vec<(String, String)>,
 }
 #[cfg(feature = "js")]
@@ -254,41 +253,36 @@ pub use runtime::{
     set_external_media_codecs,
 };
 
-/// Minimal stand-in types so the stub API keeps the same signatures without Boa.
 #[cfg(not(feature = "js"))]
 pub mod runtime {
-    /// Stub budget (no engine to configure).
+
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
     pub struct Budget;
 }
 
 #[cfg(not(feature = "js"))]
 pub mod host {
-    /// Stub module resolver type (never called in the feature-less build).
+
     pub type ModuleResolver =
         Box<dyn Fn(&str, &str) -> Result<Option<String>, crate::JsError> + Send + Sync>;
-    /// Stub module loader type (never called in the feature-less build).
+
     pub type ModuleLoader = Box<dyn Fn(&str) -> Result<String, crate::JsError> + Send + Sync>;
 }
 
-/// Stub runtime used when the crate is built without the `js` feature.
 #[cfg(not(feature = "js"))]
 #[derive(Debug, Default)]
 pub struct JsRuntime;
 
 #[cfg(not(feature = "js"))]
 impl JsRuntime {
-    /// Always fails: the engine was compiled out with `--no-default-features`.
     pub fn new() -> Result<Self, JsError> {
         Err(JsError::FeatureDisabled)
     }
 
-    /// Always fails: the engine was compiled out.
     pub fn eval(&mut self, _script: &str, _source_name: &str) -> Result<String, JsError> {
         Err(JsError::FeatureDisabled)
     }
 
-    /// Always fails: ES modules are compiled out with `--no-default-features`.
     pub fn eval_module(
         &mut self,
         _source: &str,
@@ -299,21 +293,16 @@ impl JsRuntime {
         Err(JsError::FeatureDisabled)
     }
 
-    /// Accepted as a no-op in the feature-less stub.
     pub fn set_module_resolver(&mut self, _resolver: crate::host::ModuleResolver) {}
 
-    /// Accepted as a no-op in the feature-less stub.
     pub fn set_module_loader(&mut self, _loader: crate::host::ModuleLoader) {}
 
-    /// Accepted as a no-op in the feature-less stub.
     pub fn set_allow_eval(&self, _allow: bool) {}
 
-    /// Always fails: import maps are compiled out with `--no-default-features`.
     pub fn set_import_map_json(&mut self, _source: &str) -> Result<(), JsError> {
         Err(JsError::FeatureDisabled)
     }
 
-    /// Always fails: top-level await is not supported by the synchronous evaluator.
     pub fn eval_module_async(
         &mut self,
         _source: &str,

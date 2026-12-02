@@ -1,5 +1,3 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 
@@ -75,7 +73,6 @@ impl PseudoClass {
                 .iter()
                 .any(|relative| relative.matches(doc, node_id)),
             Self::Empty => {
-                // No element children and no non-empty text children.
                 let mut curr = doc.node(node_id).first_child;
                 while let Some(child_id) = curr {
                     match &doc.node(child_id).kind {
@@ -137,24 +134,21 @@ pub(crate) fn is_shadow_host(doc: &Document, node_id: NodeId) -> bool {
 }
 
 thread_local! {
-    /// Active document-wide sibling-index cache (one style resolution pass).
+
     pub(crate) static SIBLING_CACHE: RefCell<Option<SiblingCache>> = const { RefCell::new(None) };
-    /// Nesting depth of document scopes.
+
     pub(crate) static SIBLING_SCOPE_DEPTH: Cell<u32> = const { Cell::new(0) };
-    /// Test-only: how many sibling tables were built.
+
     #[cfg(test)]
     pub(crate) static SIBLING_TABLES_BUILT: Cell<usize> = const { Cell::new(0) };
 }
 
 pub(crate) struct SiblingCache {
-    /// Address of the document the cache applies to (avoids cross-document id collisions).
     pub(crate) document: usize,
     pub(crate) tables: HashMap<NodeId, SiblingTable>,
 }
 
 pub(crate) struct SiblingTable {
-    /// For each element child: (index from start, index from end, same-type index from
-    /// start, same-type index from end); all 1-based.
     pub(crate) entries: HashMap<NodeId, (usize, usize, usize, usize)>,
 }
 
@@ -204,7 +198,6 @@ impl SiblingTable {
 /// It is valid only while the DOM does not mutate (style resolution never does).
 pub(crate) struct DocumentScope;
 
-/// Opens a [`DocumentScope`]; drop it to end the scope.
 pub(crate) fn document_scope() -> DocumentScope {
     let outermost = SIBLING_SCOPE_DEPTH.with(|depth| {
         let current = depth.get();
@@ -234,7 +227,6 @@ impl Drop for DocumentScope {
     }
 }
 
-/// Cached indices for `node`, when a document scope is active for this document.
 pub(crate) fn cached_sibling_indices(
     doc: &Document,
     node: NodeId,
@@ -257,7 +249,6 @@ pub(crate) fn cached_sibling_indices(
     })
 }
 
-/// 1-based index of `node_id` among the element children of its parent, from the start.
 pub(crate) fn element_index_from_start(doc: &Document, node_id: NodeId) -> Option<usize> {
     if let Some((index, _, _, _)) = cached_sibling_indices(doc, node_id) {
         return Some(index);
@@ -277,7 +268,6 @@ pub(crate) fn element_index_from_start(doc: &Document, node_id: NodeId) -> Optio
     None
 }
 
-/// 1-based index of `node_id` among the element children of its parent, from the end.
 pub(crate) fn element_index_from_end(doc: &Document, node_id: NodeId) -> Option<usize> {
     if let Some((_, index, _, _)) = cached_sibling_indices(doc, node_id) {
         return Some(index);
@@ -297,7 +287,6 @@ pub(crate) fn element_index_from_end(doc: &Document, node_id: NodeId) -> Option<
     None
 }
 
-/// 1-based index of `node_id` among its same-type element siblings, from the start.
 pub(crate) fn type_index_from_start(doc: &Document, node_id: NodeId) -> Option<usize> {
     if let Some((_, _, index, _)) = cached_sibling_indices(doc, node_id) {
         return Some(index);
@@ -317,7 +306,6 @@ pub(crate) fn type_index_from_start(doc: &Document, node_id: NodeId) -> Option<u
     None
 }
 
-/// 1-based index of `node_id` among its same-type element siblings, from the end.
 pub(crate) fn type_index_from_end(doc: &Document, node_id: NodeId) -> Option<usize> {
     if let Some((_, _, _, index)) = cached_sibling_indices(doc, node_id) {
         return Some(index);
@@ -364,8 +352,6 @@ impl std::ops::Add for Specificity {
 
     #[inline]
     fn add(self, rhs: Self) -> Self {
-        // Cascade sums can chain arbitrarily deep selector lists (`:is(#a, #a, ...)`);
-        // saturate instead of panicking on an u32 overflow in debug builds.
         Self {
             a: self.a.saturating_add(rhs.a),
             b: self.b.saturating_add(rhs.b),
@@ -392,13 +378,11 @@ impl std::fmt::Display for Specificity {
 /// Supported CSS pseudo-elements (#1540).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum PseudoElement {
-    /// `::before` / `:before`
     Before,
-    /// `::after` / `:after`
+
     After,
 }
 
-/// A compound selector without combinators (e.g. `div#main.active[data-kind]:first-child`).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct CompoundSelector {
     pub tag_name: Option<String>,
@@ -406,10 +390,10 @@ pub struct CompoundSelector {
     pub classes: Vec<String>,
     pub attributes: Vec<AttributeSelector>,
     pub pseudo_classes: Vec<PseudoClass>,
-    /// Optional trailing pseudo-element (`::before` / `::after`).
+
     pub pseudo_element: Option<PseudoElement>,
-    /// `#a#b` with different ids can never match: an element has a single `id` attribute.
+
     pub never_matches: bool,
-    /// Number of `#id` simple selectors in the compound (specificity counts every one).
+
     pub id_count: u32,
 }

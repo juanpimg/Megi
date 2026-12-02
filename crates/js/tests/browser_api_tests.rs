@@ -1,6 +1,3 @@
-//! Browser-facing APIs (R95): matchMedia, viewport/scroll, requestAnimationFrame,
-//! `document.onerror`/`window.onerror`, readyState and console completeness.
-
 #![cfg(feature = "js")]
 
 use std::sync::Arc;
@@ -389,7 +386,6 @@ fn clear_timeout_does_not_cancel_animation_frames() {
 
 #[test]
 fn cancel_animation_frame_does_not_cancel_timeouts() {
-    // #1849: the reverse direction must also hold.
     let mut runtime = runtime();
     let base = runtime.advance(Duration::ZERO).expect("pin");
     runtime

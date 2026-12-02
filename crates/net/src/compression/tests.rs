@@ -121,9 +121,9 @@ fn gzip_optional_header_fields_are_skipped() {
     let data = b"with optional fields";
     let mut compressed = vec![0x1F, 0x8B, 0x08, 0x1C, 0, 0, 0, 0, 0x00, 0xFF];
     compressed.extend_from_slice(&3u16.to_le_bytes());
-    compressed.extend_from_slice(b"abc"); // FEXTRA
-    compressed.extend_from_slice(b"name\0"); // FNAME
-    compressed.extend_from_slice(b"comment\0"); // FCOMMENT
+    compressed.extend_from_slice(b"abc");
+    compressed.extend_from_slice(b"name\0");
+    compressed.extend_from_slice(b"comment\0");
     compressed.extend_from_slice(&deflate_stored(data));
     compressed.extend_from_slice(&crc32_ieee(data).to_le_bytes());
     compressed.extend_from_slice(&(data.len() as u32).to_le_bytes());
@@ -211,11 +211,10 @@ fn zero_output_cap_rejects_everything_non_empty() {
 #[test]
 fn ratio_cap_rejects_high_ratio_bomb() {
     let bomb = gzip_bomb_zeros_1mib();
-    // The decompressed size (1 MiB) is under the 64 MiB default cap, so the ratio
-    // cap (1000:1) must not reject it by default...
+
     let output = decode_gzip(&bomb, limits()).expect("1 MiB bomb survives default caps");
     assert_eq!(output.len(), 1_048_576);
-    // ...but a tighter ratio cap rejects it with the typed error.
+
     let tight = CompressionLimits::new(DEFAULT_MAX_DECOMPRESSED_BYTES, 100);
     assert!(matches!(
         decode_gzip(&bomb, tight),

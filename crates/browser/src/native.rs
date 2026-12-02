@@ -1,8 +1,3 @@
-//! Native OS integration facade for M11 (file picker, credentials, permissions, matrix).
-//!
-//! All native OS operations run strictly inside the privileged browser process and pass
-//! through [`PermissionBroker`]. Renderers never access host paths or plaintext secrets.
-
 mod credentials;
 mod deep_links;
 mod files;

@@ -1,5 +1,3 @@
-//! Selector matching case-sensitivity regressions (#682).
-
 use crate::common::{append, computed, document, style_of};
 
 #[test]
@@ -35,8 +33,6 @@ fn class_selectors_are_case_sensitive_in_the_cascade() {
 
 #[test]
 fn class_matching_does_not_fold_case_when_the_index_is_used() {
-    // Same rule reached through the class index: the bucket key keeps the selector's
-    // spelling, so the candidate filter cannot smuggle in a folded match.
     let (mut doc, body) = document();
     append(
         &mut doc,
@@ -71,7 +67,6 @@ fn class_matching_does_not_fold_case_when_the_index_is_used() {
 
 #[test]
 fn type_selectors_stay_ascii_case_insensitive_for_html() {
-    // Guard against over-correcting: `DIV` still matches <div> (type selector rules).
     let (mut doc, body) = document();
     append(&mut doc, body, "div", &[("id", "d")]);
     let styles = computed(&doc, "DIV { color: #123456 }");

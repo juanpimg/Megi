@@ -47,12 +47,7 @@ pub fn resolve_directory(input: &str) -> Option<Result<String, (String, String)>
     }
 }
 
-/// Resolves the input for rendering: directory listings become `data:` pages.
-///
-/// Errors are reported as `(code, message)` so callers can render [`error_html`].
 pub fn prepare_input(input: &str) -> Result<String, (String, String)> {
-    // Internal generated page: headless renders its empty deterministic state; the window
-    // fills it from the live per-tab history before requesting the render.
     if crate::history::is_history_url(input) {
         return Ok(data_url(&crate::history::history_page_html(&[])));
     }

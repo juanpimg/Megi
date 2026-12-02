@@ -1,5 +1,3 @@
-//! Public interaction methods on [`WebView`]: click, text input, keyboard, and cursor hit-testing.
-
 use crate::interact::{
     ClickOutcome, CursorKind, KeyOutcome, append_text, backspace_text, cursor_for_node,
     cycle_select, find_ancestor_tag, find_focused, input_type, is_text_input, reset_form,
@@ -58,21 +56,18 @@ impl WebView {
             return Ok(ClickOutcome::None);
         };
 
-        // Resolve <label> to its associated control when clicked.
         let target = if let Some(label_id) = find_ancestor_tag(&doc, raw_node, &["label"]) {
             resolve_label_control(&doc, label_id).unwrap_or(raw_node)
         } else {
             raw_node
         };
 
-        // Form controls take precedence over enclosing links.
         if let Some(ctrl_id) =
             find_ancestor_tag(&doc, target, &["input", "textarea", "select", "button"])
         {
             return self.handle_control_click(&mut doc, ctrl_id, &base_url);
         }
 
-        // Plain <a href> navigation.
         if let Some(href) = link_href {
             let trimmed = href.trim();
             let lower = trimmed.to_ascii_lowercase();
@@ -260,7 +255,6 @@ impl WebView {
         Ok(true)
     }
 
-    /// Dispatches a control/navigation key (`Backspace`, `Enter`, `Escape`, etc.) to the focused element.
     pub fn key_down(
         &mut self,
         key: &str,

@@ -29,7 +29,6 @@ use std::io::Read;
 
 use crate::error::FontError;
 
-/// Maximum reconstructed sfnt size accepted from one WOFF2 container.
 pub const MAX_SFNT_BYTES: usize = 64 * 1024 * 1024;
 
 /// Fixed WOFF2 header length (W3C WOFF2 §4.1).
@@ -48,7 +47,6 @@ fn be_u32(bytes: &[u8], offset: usize) -> u32 {
     ])
 }
 
-/// Reads a WOFF2 `UIntBase128` (1-5 bytes, no leading zero padding).
 fn read_base128(bytes: &[u8], position: &mut usize) -> Option<u32> {
     let mut value: u32 = 0;
     for index in 0..5 {
@@ -67,13 +65,6 @@ fn read_base128(bytes: &[u8], position: &mut usize) -> Option<u32> {
     None
 }
 
-/// Validates the WOFF2 header and table directory before the decoder allocates.
-///
-/// `woff2-patched` 0.4 trusts `totalSfntSize`, `totalCompressedSize` and the table
-/// directory: a crafted header requested a 4 GiB allocation, a single directory
-/// `origLength` of 4,000,000,000 reached `Vec::with_capacity(Σ src_length)` despite a
-/// 64 KiB `totalSfntSize`, and a directory length one byte past the compressed stream
-/// panicked on a slice range. Parse the directory and bound every declared length here.
 fn validate_woff2_header(bytes: &[u8]) -> Result<(), FontError> {
     let invalid = |reason: &str| FontError::InvalidWebFont {
         reason: reason.to_string(),
@@ -84,9 +75,7 @@ fn validate_woff2_header(bytes: &[u8]) -> Result<(), FontError> {
     if &bytes[..4] != b"wOF2" {
         return Err(invalid("bad WOFF2 signature"));
     }
-    // Collections (`ttcf`) carry an extra collection directory after the table directory,
-    // so the compressed-stream bound below would be wrong for them; they are not a web-font
-    // format served through `@font-face`, so reject them instead of validating partially.
+
     if &bytes[4..8] == b"ttcf" {
         return Err(invalid("WOFF2 font collections are not supported"));
     }
@@ -105,8 +94,7 @@ fn validate_woff2_header(bytes: &[u8]) -> Result<(), FontError> {
     if total_compressed == 0 || total_compressed > bytes.len() {
         return Err(invalid("WOFF2 totalCompressedSize exceeds the input"));
     }
-    // Table directory: sum the declared lengths (the decoder reserves Σ src_length and
-    // grows the output by orig_length), so a per-entry value cannot bypass the header caps.
+
     let mut position = WOFF2_HEADER_LEN;
     let mut source_total = 0usize;
     let mut original_total = 0usize;
@@ -133,8 +121,7 @@ fn validate_woff2_header(bytes: &[u8]) -> Result<(), FontError> {
         let orig_length = read_base128(bytes, &mut position)
             .ok_or_else(|| invalid("invalid WOFF2 table length"))?
             as usize;
-        // Mirrors the dependency's transform rule: glyf/loca use version 0xC0 for the
-        // null transform, every other table version 0x00.
+
         let null_transform = if &tag == b"glyf" || &tag == b"loca" {
             version == 0xC0
         } else {
@@ -179,15 +166,10 @@ fn validate_woff2_header(bytes: &[u8]) -> Result<(), FontError> {
     Ok(())
 }
 
-/// Returns whether `bytes` look like a WOFF2 container (magic `wOF2`).
 pub fn is_woff2(bytes: &[u8]) -> bool {
     woff2::decode::is_woff2(bytes)
 }
 
-/// Decodes WOFF2 bytes into raw sfnt (TTF/OTF) bytes.
-///
-/// Raw TTF/OTF input is returned unchanged (copy), so callers can use this as a
-/// "normalize web font data" step for mixed `src` lists.
 pub fn decode_web_font(bytes: &[u8]) -> Result<Vec<u8>, FontError> {
     if bytes.is_empty() {
         return Err(FontError::InvalidWebFont {
@@ -238,7 +220,7 @@ mod tests {
             validate_woff2_header(fixture).is_err(),
             "the short Brotli stream must be rejected before the decoder slices it"
         );
-        // The real font must still validate.
+
         validate_woff2_header(include_bytes!(
             "../tests/fixtures/OpenSans-Regular-latin.woff2"
         ))

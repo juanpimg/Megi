@@ -1,5 +1,3 @@
-//! #1544: iframes render their child document into the parent page.
-
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use megi_render::{RenderOptions, Viewport, render_url};
@@ -86,7 +84,6 @@ fn iframe_src_loads_external_document() {
 
 #[test]
 fn iframe_depth_cap_prevents_infinite_recursion() {
-    // A frame whose srcdoc contains itself must terminate at MAX_FRAME_DEPTH.
     let nested = "<iframe width='20' height='10' srcdoc='IFRAME_MARKER'></iframe>";
     let child_html = format!("<body style='margin:0;background:green'>{nested}</body>");
     let marker = "IFRAME_MARKER";
@@ -101,7 +98,7 @@ fn iframe_depth_cap_prevents_infinite_recursion() {
         "<html><body style='margin:0'><iframe width='40' height='20' srcdoc='{}'></iframe></body></html>",
         child.replace('\'', "\"")
     ));
-    // The test completing at all proves the depth cap works; green from the child is visible.
+
     let green = megi_css::Color::new(0x00, 0x80, 0x00, 0xFF);
     assert!(
         count_color(&output.pixmap, green) > 0,
@@ -121,11 +118,9 @@ fn iframe_without_srcdoc_paints_no_child_content() {
 #[test]
 #[cfg(feature = "js")]
 fn iframe_sandbox_blocks_child_scripts() {
-    // Child script sets a red background; it only runs when sandbox allows scripts.
     let script = "<script>document.body.setAttribute('style','margin:0;background:red')</script>";
     let child = format!("<body style='margin:0'>{script}</body>");
 
-    // Default sandbox (no tokens) must block scripts.
     let blocked_html = format!(
         "<html><body style='margin:0'><iframe width='40' height='20' sandbox srcdoc=\"{child}\"></iframe></body></html>"
     );
@@ -136,7 +131,6 @@ fn iframe_sandbox_blocks_child_scripts() {
         "sandboxed iframe must not execute the child script"
     );
 
-    // allow-scripts must let it run.
     let allowed_html = format!(
         "<html><body style='margin:0'><iframe width='40' height='20' sandbox='allow-scripts' srcdoc=\"{child}\"></iframe></body></html>"
     );
@@ -251,8 +245,7 @@ fn iframe_csp_frame_src_and_child_src_block_disallowed_frames() {
          <iframe width='50' height='30' src='{other_origin}/other.html'></iframe>\
          </body></html>"
     );
-    // Notice `other_origin` uses same IP 127.0.0.1 with a DIFFERENT port, so `'self'` rejects it
-    // while allowing `/same.html`.
+
     let (same_origin, same_handle) = spawn_http_routes(
         vec![
             (
@@ -292,7 +285,6 @@ fn iframe_csp_frame_src_and_child_src_block_disallowed_frames() {
         output.stats.warnings
     );
 
-    // Fallback: `child-src 'none'` blocks child frames when `frame-src` is absent.
     let (fallback_origin, fallback_handle) = spawn_http_routes(
         vec![(
             "/parent.html",

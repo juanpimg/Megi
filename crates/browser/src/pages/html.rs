@@ -2,11 +2,10 @@ use super::*;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ListingEntry {
-    /// File or directory name (unescaped, single path component).
     pub name: String,
-    /// Whether this is a directory.
+
     pub is_dir: bool,
-    /// Size in bytes for files (`None` for directories or unknown).
+
     pub size: Option<u64>,
 }
 
@@ -19,7 +18,6 @@ pub fn history_page(entries: &[crate::history::HistoryEntry]) -> String {
     history_page_with_locale(entries, crate::i18n::Locale::current())
 }
 
-/// Locale-aware variant of [`history_page`].
 pub fn history_page_with_locale(
     entries: &[crate::history::HistoryEntry],
     locale: crate::i18n::Locale,
@@ -59,8 +57,6 @@ pub fn history_page_with_locale(
     )
 }
 
-/// Builds the deterministic reader-mode page: centered 700 px column, serif fallback,
-/// escaped title/paragraphs and a source link; no scripts or timers.
 pub fn reader_page(title: &str, paragraphs: &[String], source_url: &str) -> String {
     reader_page_with_locale(
         title,
@@ -70,7 +66,6 @@ pub fn reader_page(title: &str, paragraphs: &[String], source_url: &str) -> Stri
     )
 }
 
-/// Locale-aware variant of [`reader_page`].
 pub fn reader_page_with_locale(
     title: &str,
     paragraphs: &[String],
@@ -116,7 +111,6 @@ pub fn escape_html(value: &str) -> String {
     out
 }
 
-/// Human-readable file size used by the listing (`1.2 KiB`, `3.4 MiB`, ...).
 pub fn human_size(bytes: u64) -> String {
     const KIB: u64 = 1024;
     const MIB: u64 = 1024 * KIB;

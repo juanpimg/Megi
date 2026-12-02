@@ -1,6 +1,3 @@
-//! M11#1 integration tests: native permission broker, `<input type=file>` picker,
-//! privileged credential store (opaque tokens only to renderer), and OS capability matrix.
-
 use std::path::PathBuf;
 
 use megi_browser::native::{
@@ -233,21 +230,18 @@ fn notifications_require_granted_permission_and_dispatch_via_os_backend() {
         tag: None,
     };
 
-    // Denied permission must NEVER invoke OS binary.
     let denied = notifier.dispatch(&mut broker, "https://blocked.example", &req, || {
         PermissionDecision::Deny
     });
     assert_eq!(denied, NotificationOutcome::Denied);
     assert!(!log_file.exists());
 
-    // Opaque origin must ALWAYS be denied.
     let opaque = notifier.dispatch(&mut broker, "data:text/html,x", &req, || {
         PermissionDecision::Allow
     });
     assert_eq!(opaque, NotificationOutcome::Denied);
     assert!(!log_file.exists());
 
-    // Explicit consent dispatches via OS notify-send helper.
     let sent = notifier.dispatch(&mut broker, "https://ok.example", &req, || {
         PermissionDecision::Allow
     });

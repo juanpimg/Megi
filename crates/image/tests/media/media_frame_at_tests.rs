@@ -30,7 +30,6 @@ fn media(pts: &[f64]) -> DecodedMedia {
 
 #[test]
 fn frame_at_never_returns_a_future_frame() {
-    // Decode order: a keyframe that presents at 5 s before one that presents at 0 s.
     let decoded = media(&[5.0, 0.0]);
 
     let selected = decoded.frame_at(1.0).expect("a frame at 1 s");

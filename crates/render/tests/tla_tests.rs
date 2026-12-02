@@ -1,5 +1,3 @@
-//! Round 32: top-level await in `<script type="module">` (native modules).
-
 #![cfg(feature = "js")]
 
 use megi_render::{RenderOptions, Viewport, render_url};

@@ -37,7 +37,6 @@ use super::*;
 use boa_engine::object::builtins::JsProxy;
 use boa_engine::property::PropertyKey;
 
-/// Builds the `CSSStyleDeclaration` exposed as `element.style`.
 pub(crate) fn style_object(context: &mut Context, handle: u32) -> JsResult<JsValue> {
     let methods: [(&str, usize, NativeFn); 5] = [
         ("item", 1, style_item),
@@ -81,7 +80,6 @@ pub(crate) fn style_object(context: &mut Context, handle: u32) -> JsResult<JsVal
         .map_or_else(|_| JsValue::from(fallback), JsValue::from))
 }
 
-/// Resolves the inline-style node from a `style` object receiver.
 pub(crate) fn style_node(this: &JsValue, context: &mut Context) -> JsResult<NodeId> {
     let object = this
         .as_object()
@@ -145,7 +143,6 @@ fn style_proxy_set(_this: &JsValue, args: &[JsValue], context: &mut Context) -> 
     let key = trap_key(args.get(1), context)?;
     let value = args.get(2).cloned().unwrap_or_else(JsValue::undefined);
     if target.has_property(key.property.clone(), context)? {
-        // Members keep their own semantics: `cssText` has a setter, `length` does not.
         return target
             .set(key.property, value, true, context)
             .map(JsValue::from);
@@ -187,7 +184,6 @@ fn style_proxy_has(_this: &JsValue, args: &[JsValue], context: &mut Context) -> 
     Ok(JsValue::from(css_property_name(&name).is_some()))
 }
 
-/// First argument of every proxy trap: the target object.
 fn trap_target(args: &[JsValue]) -> JsResult<JsObject> {
     args.first()
         .and_then(JsValue::as_object)

@@ -1,5 +1,4 @@
 #![forbid(unsafe_code)]
-//! Windows Low-Integrity (`S-1-16-4096`) + restricted Job Object policy builder and backend (M5).
 
 use std::path::{Component, Path, PathBuf};
 
@@ -27,7 +26,6 @@ fn sanitize_windows_path(path: &Path) -> Result<String, SandboxError> {
     Ok(raw.to_owned())
 }
 
-/// Verified sandbox policy applied to a Windows renderer process (Job Object + Low Integrity).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WindowsSandboxPolicy {
     integrity_level: &'static str,
@@ -70,7 +68,6 @@ impl WindowsSandboxPolicy {
     }
 }
 
-/// Constructs a validated Windows Low-Integrity + single-process Job Object sandbox policy.
 pub fn build_policy(
     scratch: &Path,
     allow_network: bool,

@@ -23,15 +23,10 @@ use super::state::style_dom_signature;
 use super::styles::{collect_layout_rects, layout_snapshot, resolve_base_styles_with_state};
 use crate::scripts::ScriptingHostContext;
 
-/// One forced-layout pass: the tree signature it was computed from plus every rect in it.
 pub(crate) type ForcedLayoutSnapshot = (u128, HashMap<NodeId, megi_js::host::LayoutRect>);
 
-/// How many times one script phase may rebuild the layout for a measurement. Each pass is a
-/// full cascade plus layout; real libraries need one or two, and the cap keeps a pathological
-/// read/write loop bounded.
 pub(crate) const MAX_PASSES: usize = 32;
 
-/// Installs the provider that answers geometry questions for `scripts`.
 pub(crate) fn install(
     host: &mut ScriptingHostContext,
     styles: Arc<HashMap<NodeId, megi_css::ComputedStyle>>,

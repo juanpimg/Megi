@@ -1,7 +1,5 @@
 use super::*;
 
-/// Splits the table children into rows (direct or inside row groups) and keeps the
-/// original order to rebuild the tree afterwards.
 pub(super) fn decompose_children(
     table: &mut LayoutBox,
 ) -> (Vec<RowData>, Vec<Option<LayoutBox>>, Vec<OrderEntry>) {
@@ -10,7 +8,6 @@ pub(super) fn decompose_children(
     let mut flat_cells: Vec<Option<LayoutBox>> = Vec::new();
     let mut order: Vec<OrderEntry> = Vec::new();
 
-    /// Moves a row (and its cells) into the flat storage, returning its row index.
     fn ingest_row(
         row: LayoutBox,
         rows: &mut Vec<RowData>,
@@ -64,7 +61,6 @@ pub(super) fn decompose_children(
     (rows, flat_cells, order)
 }
 
-/// Lays out the captions of a table box starting at `y`, returning the height used.
 pub(super) fn layout_captions(
     table: &mut LayoutBox,
     x: f32,
@@ -107,8 +103,6 @@ pub(super) fn layout_captions(
     total
 }
 
-/// Lays out absolutely positioned children of the table box (tables bypass the normal
-/// block contents pass).
 pub(super) fn layout_absolutely_positioned_table_children(
     table: &mut LayoutBox,
     pos: PositioningContext,
@@ -132,9 +126,7 @@ pub(super) fn layout_absolutely_positioned_table_children(
             )
         })
         .collect();
-    // An abspos child of a table is still a real box: route it through the same two-phase
-    // path the block engine uses, with the table's content box as containing block,
-    // instead of only copying the origin and leaving its subtree unlaid-out (#694).
+
     let cb = table.dimensions.content;
     let cb_height = Some(cb.height);
     for &(index, static_x, static_y) in &static_positions {

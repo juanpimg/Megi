@@ -78,7 +78,6 @@ fn large_body_waits_for_window_updates_and_completes() {
         let mut sent = 0usize;
         while sent < body.len() {
             if connection_window == 0 || stream_window == 0 {
-                // Consume WINDOW_UPDATEs from the client before sending more DATA.
                 loop {
                     let frame = read_frame(&mut tcp);
                     if frame.header.kind != kind::WINDOW_UPDATE {

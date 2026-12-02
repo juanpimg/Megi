@@ -1,5 +1,3 @@
-//! Submodule of [`super`]: shapes extracted from the document model.
-
 use super::*;
 
 impl<'a> Builder<'a> {
@@ -36,8 +34,6 @@ impl<'a> Builder<'a> {
             _ => return Ok(()),
         };
         if !matches!(name, "path" | "polyline" | "polygon") {
-            // Basic shapes have a handful of points each, but thousands of them still have
-            // to count against the document-wide budget.
             let points: usize = subpaths.iter().map(|subpath| subpath.points.len()).sum();
             self.segments_used = self.segments_used.saturating_add(points);
             if self.segments_used > limits.max_path_segments {
@@ -51,7 +47,7 @@ impl<'a> Builder<'a> {
         if subpaths.is_empty() {
             return Ok(());
         }
-        // Local (pre-transform) bounding box for `objectBoundingBox` gradients.
+
         let (mut min_x, mut min_y) = (f32::INFINITY, f32::INFINITY);
         let (mut max_x, mut max_y) = (f32::NEG_INFINITY, f32::NEG_INFINITY);
         for subpath in &subpaths {
@@ -125,7 +121,6 @@ impl<'a> Builder<'a> {
     }
 }
 
-/// Serializes and re-parses no geometry: builds a rounded rect sub-path directly.
 fn rect_subpath(element: &XmlElement) -> SubPath {
     let x = length_attr(element, "x");
     let y = length_attr(element, "y");
@@ -158,7 +153,7 @@ fn rect_subpath(element: &XmlElement) -> SubPath {
     }
     let kappa = 0.552_284_8;
     let (kx, ky) = (rx * kappa, ry * kappa);
-    // Start at the top edge after the top-left corner, clockwise.
+
     subpath.points.push((x + rx, y));
     subpath.points.push((x + width - rx, y));
     flatten_arc(
@@ -201,7 +196,6 @@ fn rect_subpath(element: &XmlElement) -> SubPath {
     subpath
 }
 
-/// Appends one quarter-circle-ish cubic arc from `from` to `to`.
 fn flatten_arc(
     points: &mut Vec<(f32, f32)>,
     from: (f32, f32),
@@ -302,9 +296,7 @@ fn polyline_subpath(
         None => return Err(SvgError::Limit("points list exceeds limit".to_owned())),
     };
     let pairs = numbers.as_chunks::<2>().0;
-    // The documented segment budget also covers `<polygon>`/`<polyline>`: the rasterizer
-    // builds one edge per vertex and scans them per sub-row, so an unbounded `points`
-    // attribute is a remote CPU DoS.
+
     let mut points: Vec<(f32, f32)> = pairs
         .iter()
         .map(|pair| (pair[0], pair[1]))
@@ -317,7 +309,7 @@ fn polyline_subpath(
     {
         points.push(first);
     }
-    // Charge the document-wide budget (including the closure vertex appended above).
+
     *segments_used = segments_used.saturating_add(points.len());
     if *segments_used > limits.max_path_segments {
         return Err(SvgError::Limit(format!(

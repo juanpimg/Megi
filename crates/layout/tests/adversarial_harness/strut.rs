@@ -10,7 +10,7 @@ fn test_adversarial_strut_empty_line_boxes_in_pre() {
     doc.append_child(doc.root(), html);
     doc.append_child(html, body);
     doc.append_child(body, pre);
-    // 3 lines: line1, empty line, line3
+
     doc.append_text(pre, "line1\n\nline3");
 
     let mut pre_style = make_block_style(Length::Px(400.0), Length::Auto);
@@ -41,12 +41,10 @@ fn test_adversarial_strut_empty_line_boxes_in_pre() {
     let line1 = &pre_box.children[1];
     let line2 = &pre_box.children[2];
 
-    // Empty line box (line1) MUST maintain the strut height (20.0px)
     assert_eq!(line0.dimensions.content.height, 20.0);
     assert_eq!(line1.dimensions.content.height, 20.0);
     assert_eq!(line2.dimensions.content.height, 20.0);
 
-    // Line positions must stack consecutively
     assert_eq!(line0.dimensions.content.y, 0.0);
     assert_eq!(line1.dimensions.content.y, 20.0);
     assert_eq!(line2.dimensions.content.y, 40.0);

@@ -1,5 +1,3 @@
-//! Layer-effect and fixture-driven effect workloads.
-
 use super::*;
 
 /// Round 26 paint-layer benchmarks: `filter`/`backdrop-filter`/`object-fit`
@@ -17,7 +15,6 @@ use super::*;
 pub(super) fn register_layer_effects(suite: &mut Suite) {
     let viewport = Rect::new(0.0, 0.0, VIEWPORT_WIDTH as f32, VIEWPORT_HEIGHT as f32);
 
-    // (a) Filter / backdrop-filter raster cost on a synthetic layer stack.
     {
         let mut items: Vec<megi_paint::DisplayItem> = Vec::new();
         items.push(megi_paint::DisplayItem::SolidColor {
@@ -85,7 +82,6 @@ pub(super) fn register_layer_effects(suite: &mut Suite) {
         ));
     }
 
-    // (b) object-fit: display list + raster of replaced images.
     {
         let mut document = Document::new();
         let html_node = document.create_element(megi_core::Namespace::Html, "html", vec![]);
@@ -152,7 +148,6 @@ pub(super) fn register_layer_effects(suite: &mut Suite) {
         ));
     }
 
-    // (c) Isolated save-png components (encode / write / both).
     {
         let mut pattern = megi_paint::Pixmap::new_with_background(
             VIEWPORT_WIDTH,

@@ -15,25 +15,12 @@ pub(super) fn pin_generic_families(db: &mut Database) {
     db.set_fantasy_family(GENERIC_FANTASY_FAMILY);
 }
 
-/// Bytes mixed from each window of a large face (see [`identity_sample`]).
 pub(super) const IDENTITY_WINDOW_BYTES: usize = 64;
 
-/// Faces up to this size are hashed whole: they are cheap, and doing so removes
-/// the theoretical window collision for them entirely.
 pub(super) const IDENTITY_FULL_BYTES: usize = 64 * 1024;
 
-/// Number of windows spread over a face larger than [`IDENTITY_FULL_BYTES`].
 pub(super) const IDENTITY_WINDOWS: usize = 24;
 
-/// Byte offsets a face contributes to [`FontDatabase::identity_digest`].
-///
-/// The digest keys the render layout cache, so it has to answer "which face
-/// files are loaded" — it is an identity fingerprint, not a checksum. Hashing
-/// every byte of every system face costs seconds on a host with ~1 200 faces
-/// (`layout` measured 4 096,5 ms with 18,2 ms of honest work), so faces above
-/// [`IDENTITY_FULL_BYTES`] contribute their length plus [`IDENTITY_WINDOWS`]
-/// windows of [`IDENTITY_WINDOW_BYTES`] spread evenly from the first byte to the
-/// last. Small faces (the bundled ones) keep the full-bytes guarantee.
 pub(super) fn identity_sample(len: usize, out: &mut Vec<usize>) -> usize {
     out.clear();
     if len <= IDENTITY_FULL_BYTES {
@@ -48,10 +35,6 @@ pub(super) fn identity_sample(len: usize, out: &mut Vec<usize>) -> usize {
     out.len()
 }
 
-/// Mixes a file-backed face's path and cheap metadata into the identity digest.
-///
-/// The path separates two installations with identical face names; `len`/`mtime` detect a
-/// replaced font file without reading its bytes.
 fn mix_file_identity(mix: &mut impl FnMut(u64), path: &std::path::Path) {
     for byte in path.as_os_str().as_encoded_bytes() {
         mix(u64::from(*byte));
@@ -104,8 +87,6 @@ impl FontDatabase {
             mix(u64::from(face.index));
             match &face.source {
                 Source::Binary(data) => {
-                    // Bundled and `@font-face` bytes are already in memory: sampling them
-                    // stays bounded and keeps the #1218 different-faces guarantee.
                     let data = data.as_ref().as_ref();
                     mix(data.len() as u64);
                     identity_sample(data.len(), &mut offsets);
@@ -120,12 +101,6 @@ impl FontDatabase {
         hash
     }
 
-    /// Loads the deterministic bundled fonts (DejaVu Sans regular + bold) from
-    /// `assets/` via `include_bytes!`.
-    ///
-    /// This is the recommended constructor for **reproducible rendering and
-    /// tests**: results do not depend on which fonts are installed on the host.
-    /// No system font is loaded.
     pub fn load_bundled() -> Result<Self, FontError> {
         let mut database = Self::new();
         for (_name, bytes) in BUNDLED_FONTS {
@@ -134,9 +109,6 @@ impl FontDatabase {
         Ok(database)
     }
 
-    /// Infallible variant of [`FontDatabase::load_bundled`]: the bundled bytes are
-    /// validated at compile time, so this degrades to an empty database instead of
-    /// failing if they could ever be corrupt.
     pub fn new_with_bundled_fonts() -> Self {
         Self::load_bundled().unwrap_or_else(|_| Self::new())
     }
@@ -150,7 +122,6 @@ impl FontDatabase {
         db
     }
 
-    /// Creates an empty database (no system fonts, no loaded bytes).
     pub fn new() -> Self {
         let mut db = Database::new();
         pin_generic_families(&mut db);
@@ -167,22 +138,12 @@ impl FontDatabase {
         }
     }
 
-    /// Creates a database pre-loaded with the fonts installed on the system.
-    ///
-    /// This scans the standard font directories and is the only potentially slow
-    /// constructor (~tens of ms). It never fails: an empty result simply means the
-    /// environment has no discoverable fonts.
     pub fn from_system() -> Self {
         let mut database = Self::new();
         database.load_system_fonts();
         database
     }
 
-    /// Loads the system font directories if they were not loaded yet.
-    ///
-    /// The parsed index is cached under `$XDG_CACHE_HOME/megi/system-fonts.idx` (or
-    /// `$HOME/.cache`). A hit only revalidates path/len/mtime metadata, so a cold page cache
-    /// does not pay for reading and parsing hundreds of MiB of font files before layout.
     pub fn load_system_fonts(&mut self) {
         if self.system_loaded {
             return;
@@ -214,10 +175,9 @@ impl FontDatabase {
         }
     }
 
-    /// Loads one font file (TTF/OTF/TTC) from disk.
     pub fn load_font_file(&mut self, path: impl AsRef<Path>) -> Result<(), FontError> {
         let path = path.as_ref();
-        // Reject non-regular files (devices, FIFOs, ...) and cap the read size.
+
         let metadata = std::fs::metadata(path).map_err(|err| FontError::Io {
             path: path.display().to_string(),
             reason: err.to_string(),
@@ -305,10 +265,6 @@ impl FontDatabase {
         Ok(ids)
     }
 
-    /// Loads font bytes (a single face or a font collection) into the database.
-    ///
-    /// The data is validated with `ttf-parser` before being registered; malformed
-    /// input returns [`FontError::InvalidFont`] and leaves the database unchanged.
     pub fn load_font_data(&mut self, data: Vec<u8>) -> Result<(), FontError> {
         self.load_font_data_inner(data).map(|_| ())
     }
@@ -377,7 +333,6 @@ impl FontDatabase {
         Ok(())
     }
 
-    /// True if the family was registered through [`Self::load_font_data_family`].
     pub fn has_alias(&self, family: &str) -> bool {
         self.aliases.contains_key(&family.to_ascii_lowercase())
     }
@@ -386,17 +341,14 @@ impl FontDatabase {
         self.order = self.db.faces().map(|face| face.id).collect();
     }
 
-    /// Number of registered faces.
     pub fn len(&self) -> usize {
         self.order.len()
     }
 
-    /// True when no face is registered.
     pub fn is_empty(&self) -> bool {
         self.order.is_empty()
     }
 
-    /// Sorted, deduplicated English family names available in the database.
     pub fn family_names(&self) -> Vec<String> {
         let mut names: BTreeSet<String> = self
             .order
@@ -429,8 +381,7 @@ impl FontDatabase {
     ) -> std::sync::MutexGuard<'_, HashMap<fontdb::ID, Arc<Vec<u8>>>> {
         match self.cache.lock() {
             Ok(guard) => guard,
-            // A poisoned lock only means another thread panicked while holding it;
-            // the cache itself is still consistent, so reuse the data.
+
             Err(poisoned) => poisoned.into_inner(),
         }
     }

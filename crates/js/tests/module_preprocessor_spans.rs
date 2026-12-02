@@ -22,8 +22,6 @@ use std::sync::Arc;
 use megi_js::JsError;
 use megi_js::runtime::{Budget, JsRuntime};
 
-/// Runtime whose module loader serves the given `(url, source)` pairs; specifiers are
-/// resolved as absolute URLs so the fixtures stay short.
 fn runtime_with(modules: &[(&str, &str)]) -> JsRuntime {
     let sources: HashMap<String, String> = modules
         .iter()
@@ -58,8 +56,7 @@ fn export<'a>(outcome: &'a megi_js::ModuleOutcome, name: &str) -> &'a str {
 #[test]
 fn import_meta_url_after_a_template_that_spans_lines() {
     let mut runtime = runtime_with(&[]);
-    // The template opens on line 1 and closes on line 2; the rest of line 2 belongs to the
-    // same (minified) line as the template's closing backtick.
+
     let outcome = evaluate(
         &mut runtime,
         "const banner = `hero\nband`;export const meta = import.meta.url;",
@@ -73,8 +70,7 @@ fn minified_static_import_after_a_template_that_spans_lines() {
         "mem://wp-runtime.js",
         "export function load(){ return 'wp'; }",
     )]);
-    // `import{...}from"spec"` with no space is what rspack emits, and it follows a
-    // multi-line template on the same line (core-*.js, line 146 of the github bundle).
+
     let outcome = evaluate(
         &mut runtime,
         "const banner = `hero\nband`;import{load as h}from\"mem://wp-runtime.js\";export const value = h();",
@@ -85,7 +81,7 @@ fn minified_static_import_after_a_template_that_spans_lines() {
 #[test]
 fn top_level_export_after_a_template_on_a_long_line() {
     let mut runtime = runtime_with(&[]);
-    // landing-pages-*.js is one 2.4 MB line; the failure must not depend on line length.
+
     let filler = "y".repeat(128 * 1024);
     let source = format!("const banner = `hero\nband`;export const value = \"{filler}\";");
     let outcome = evaluate(&mut runtime, &source);

@@ -13,9 +13,8 @@ use crate::{
     Length, RadialExtent, Radius, Rect, TextMaskRun,
 };
 
-/// Smallest accepted raster scale (guards hostile/host values).
 pub const MIN_RASTER_SCALE: f32 = 0.25;
-/// Largest accepted raster scale (covers 8x HiDPI displays).
+
 pub const MAX_RASTER_SCALE: f32 = 8.0;
 
 /// An owned CSS→raster geometry transform. `Copy`, no lifetimes, no shared mutability.
@@ -25,11 +24,8 @@ pub struct RasterScale {
 }
 
 impl RasterScale {
-    /// No scaling: every geometry value is preserved exactly.
     pub const ONE: Self = Self { factor: 1.0 };
 
-    /// Sanitizes a host-provided factor: non-finite/non-positive values fall
-    /// back to 1.0, others are clamped to [`MIN_RASTER_SCALE`]..=[`MAX_RASTER_SCALE`].
     pub fn new(factor: f32) -> Self {
         if !factor.is_finite() || factor <= 0.0 {
             Self::ONE
@@ -40,12 +36,10 @@ impl RasterScale {
         }
     }
 
-    /// The effective factor, always finite and positive.
     pub const fn factor(&self) -> f32 {
         self.factor
     }
 
-    /// Whether this transform is a byte-preserving no-op.
     pub const fn is_identity(&self) -> bool {
         self.factor == 1.0
     }
@@ -65,11 +59,6 @@ impl RasterScale {
         )
     }
 
-    /// Returns an **owned** raster-space copy of `list`.
-    ///
-    /// Identity returns a plain clone: all existing scale-1 renders stay
-    /// byte-identical (golden PNGs included). Nested groups are transformed
-    /// recursively; text, images and colors keep their payloads.
     pub fn apply(&self, list: &DisplayList) -> DisplayList {
         if self.is_identity() {
             return list.clone();
@@ -319,8 +308,7 @@ fn scale_side(side: BorderSide, factor: f32) -> BorderSide {
 fn scale_length(length: Length, factor: f32) -> Length {
     match length {
         Length::Px(px) => Length::Px(px * factor),
-        // Percentages and `auto` are resolved against the (already scaled)
-        // rectangle by the rasterizer; they must not be multiplied here.
+
         other => other,
     }
 }

@@ -1,5 +1,3 @@
-//! Fixture inventory and `.dat`/`.json` content-parity checks.
-
 use crate::common::*;
 
 #[test]

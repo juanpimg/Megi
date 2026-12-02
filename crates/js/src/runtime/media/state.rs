@@ -1,10 +1,7 @@
-//! Backing state for `<video>` / `<audio>` elements (`HTMLMediaElement`, M6#6).
-
 use std::collections::HashMap;
 
 use megi_core::NodeId;
 
-/// Metadata seeded by the resource/decode stage (`megi-render`) for a media element.
 #[derive(Clone, Debug, PartialEq)]
 pub struct MediaMetadata {
     pub current_src: String,
@@ -16,7 +13,6 @@ pub struct MediaMetadata {
     pub has_video: bool,
 }
 
-/// Read-only point-in-time snapshot exported across the JS bridge.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct MediaSnapshot {
     pub current_src: String,
@@ -37,9 +33,6 @@ pub(crate) struct MediaSnapshot {
 }
 
 impl MediaSnapshot {
-    /// The state of an element that has no backing entry: paused at 0 s, full volume, nothing
-    /// loaded. Also the honest answer when the host state is unreachable, so a JS getter
-    /// degrades to "nothing is playing" instead of aborting the call.
     pub(crate) fn idle(loop_enabled: bool) -> Self {
         Self {
             current_src: String::new(),
@@ -61,7 +54,6 @@ impl MediaSnapshot {
     }
 }
 
-/// Control mutations dispatched from `HTMLMediaElement` methods and setters.
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum MediaCommand {
     Play { now_ms: u64, has_loop_attr: bool },
@@ -108,7 +100,6 @@ impl Default for MediaElementState {
     }
 }
 
-/// Per-host registry of `HTMLMediaElement` playback and metadata state.
 #[derive(Default)]
 pub(crate) struct MediaStore {
     elements: HashMap<NodeId, MediaElementState>,
@@ -172,8 +163,6 @@ impl MediaStore {
                 // the caller reports asynchronously through `SeekComplete`.
                 entry.seeking = true;
                 if entry.ended {
-                    // Seeking to the end finishes playback: `ended` and `paused` must agree,
-                    // exactly like the natural end-of-stream path in `advance_entry`.
                     entry.paused = true;
                     entry.last_clock_ms = None;
                 } else if !entry.paused {
@@ -243,7 +232,6 @@ impl MediaStore {
         }
     }
 
-    /// Advances active media clocks up to `now_ms` and collects events to dispatch.
     pub(crate) fn advance_clock(&mut self, now_ms: u64) -> Vec<(NodeId, &'static str)> {
         let mut events = Vec::new();
         for (&node, entry) in &mut self.elements {
@@ -286,7 +274,6 @@ impl MediaStore {
         false
     }
 
-    /// Returns current playback position in seconds for each tracked media element.
     pub(crate) fn playback_positions(&self) -> HashMap<NodeId, f64> {
         self.elements
             .iter()

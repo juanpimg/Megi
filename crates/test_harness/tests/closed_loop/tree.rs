@@ -1,5 +1,3 @@
-//! Tree-construction conformance gate, including parser-inserted scripts.
-
 use crate::common::*;
 
 #[test]

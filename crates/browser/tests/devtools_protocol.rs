@@ -122,8 +122,6 @@ fn data_url(html: &str) -> String {
 
 #[test]
 fn devtools_dom_and_css_commands_read_the_live_document() {
-    // A real render produces the live arena and the computed-style snapshot; the DevTools
-    // endpoint must not fall back to an isolated realm when a document is available.
     let url = data_url("<style>#target{color:rgb(1, 2, 3)}</style><p id=target>hello</p>");
     let output = render_url(&url, &RenderOptions::default()).expect("render fixture");
     let serialized = megi_webview::html::serialize_html(&output.document);
@@ -200,8 +198,6 @@ fn devtools_network_domain_reports_a_real_document_request() {
     endpoint.attach(DevToolsPage::from_render(&output));
     let mut stream = connect_target(endpoint.addr);
 
-    // `rpc_call` reads the first TEXT frame; for a real Network domain this is the
-    // `Network.requestWillBeSent` event emitted from the loader's own observation.
     let first = rpc_call(&mut stream, 41, "Network.enable", json!({}));
     assert_eq!(first["method"], "Network.requestWillBeSent", "{first}");
     assert!(
@@ -289,8 +285,6 @@ fn devtools_endpoint_serves_discovery_and_evaluates_runtime_expression() {
 
 #[test]
 fn devtools_performance_exports_real_render_timings() {
-    // M7 profiler: the exported breakdown must be the timings of the attached render,
-    // not a synthetic waterfall. RenderTimings is the single source of truth.
     let url = data_url("<style>p{color:red}</style><p>profile</p>");
     let output = render_url(&url, &RenderOptions::default()).expect("render fixture");
     let endpoint = spawn(
@@ -377,7 +371,6 @@ fn devtools_websocket_rejects_foreign_origin() {
         "foreign Origin must be rejected with 403: {head}"
     );
 
-    // The endpoint's own loopback origin must still work for local tooling.
     let mut local = TcpStream::connect(endpoint.addr).expect("connect local");
     local
         .set_read_timeout(Some(Duration::from_secs(5)))

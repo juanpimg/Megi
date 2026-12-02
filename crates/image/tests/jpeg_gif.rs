@@ -36,9 +36,7 @@ fn decodes_baseline_jpeg_subsampling_variants() {
     for name in ["baseline_444.jpg", "baseline_422.jpg", "baseline_420.jpg"] {
         let image = decode(&fixture(&format!("jpeg/{name}"))).expect(name);
         assert_eq!(image.dimensions(), (32, 32), "{name}");
-        // Uniform quadrants: centre pixel of each quadrant is close to the source colour.
-        // Quadrants are 16x16 (MCU-aligned for 4:2:0/4:2:2) so chroma subsampling cannot
-        // bleed across the colour boundaries.
+
         let quadrants = [
             ((8, 8), [220, 30, 30, 255]),
             ((24, 8), [30, 200, 30, 255]),
@@ -78,8 +76,6 @@ fn decodes_grayscale_jpeg() {
 
 #[test]
 fn progressive_jpeg_decodes_to_the_expected_dimensions() {
-    // Full progressive (DC/AC first + successive-approximation refinement) is decoded; the
-    // colour-reference comparison against the sequential baseline lives in `exif.rs`.
     let image = decode(&fixture("jpeg/progressive.jpg")).expect("progressive JPEG");
     assert_eq!(image.dimensions(), (12, 8));
     assert!(!image.data.is_empty());
@@ -116,15 +112,14 @@ fn decodes_gif_palette_and_first_frame() {
 fn decodes_gif_transparency_and_frame_offset() {
     let image = decode(&fixture("gif/transparent.gif")).expect("transparent gif");
     assert_eq!(image.dimensions(), (20, 12));
-    // Pixels outside the frame at (0,0)-(19,11) are transparent.
+
     assert_eq!(
         image.pixel(0, 0).expect("pixel")[3],
         0,
         "outside frame is transparent"
     );
     assert_eq!(image.pixel(19, 11).expect("pixel")[3], 0);
-    // The frame at (0,0) covers the full canvas and uses a transparent palette index 0 at
-    // some pixels; those pixels must decode as alpha 0. Other palette indices are opaque.
+
     let mut saw_transparent_inside = false;
     let mut saw_opaque_inside = false;
     for y in 0..12u32 {
@@ -151,28 +146,27 @@ fn decodes_gif_transparency_and_frame_offset() {
 fn animated_gif_roundtrip_uses_the_first_frame() {
     let image = decode(&fixture("gif/animated.gif")).expect("animated gif");
     assert_eq!(image.dimensions(), (12, 8));
-    // First frame is palette index 1 (pure green in the fixture palette).
+
     assert_eq!(image.pixel(6, 4), Some([0, 255, 0, 255]));
 }
 
 fn gif_with_frame(width: u16, height: u16) -> Vec<u8> {
     let mut bytes = Vec::new();
     bytes.extend_from_slice(b"GIF89a");
-    bytes.extend_from_slice(&[1, 0, 1, 0, 0x00, 0, 0]); // 1x1 screen, no global table
-    bytes.push(0x2C); // image descriptor
+    bytes.extend_from_slice(&[1, 0, 1, 0, 0x00, 0, 0]);
+    bytes.push(0x2C);
     bytes.extend_from_slice(&[0, 0, 0, 0]);
     bytes.extend_from_slice(&width.to_le_bytes());
     bytes.extend_from_slice(&height.to_le_bytes());
-    bytes.push(0x80); // local colour table, 2 entries
+    bytes.push(0x80);
     bytes.extend_from_slice(&[0, 0, 0, 255, 255, 255]);
-    bytes.push(2); // LZW minimum code size
-    bytes.push(0); // empty data sub-block terminator
+    bytes.push(2);
+    bytes.push(0);
     bytes
 }
 
 #[test]
 fn gif_frame_dimensions_obey_the_limits() {
-    // A 1x1 screen with a huge frame must be rejected before LZW allocation.
     match decode(&gif_with_frame(5000, 5000)) {
         Err(ImageError::LimitExceeded { what, .. }) => {
             assert!(what.contains("GIF frame"), "{what}");

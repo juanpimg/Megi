@@ -1,5 +1,3 @@
-//! Fragment parser core and tokenizer driving loop.
-
 use crate::tokenizer::{Token, Tokenizer, TokenizerConfig, TokenizerState};
 use megi_core::Namespace;
 
@@ -15,8 +13,6 @@ pub(crate) fn run_fragment_parser(
     scripting_enabled: bool,
     options: &ParseOptions,
 ) -> TreeBuilder {
-    // Cap and validate the context tag name (issue #558): reject empty/whitespace/control
-    // names and bound length to prevent unbounded allocation from a huge name.
     const MAX_CONTEXT_NAME_BYTES: usize = 256;
     let trimmed = context_local_name.trim();
     let context_local_name =
@@ -81,15 +77,11 @@ pub(crate) fn run_fragment_parser(
 
     drive_tokenizer(&mut tok, &mut tb);
 
-    // Move children of the synthetic `<html>` root directly under `doc.root()` so callers
-    // can pick them up as "the new children appended after the previous last child".
     let root = tb.doc.root();
     let moved = tb.doc.reparent_children(html_root, root);
     debug_assert!(moved, "root reparent must not create a cycle");
     tb.doc.detach(html_root);
-    // The synthetic `<html>` root and the fragment context element are parser scaffolding:
-    // free their slots so repeated in-place fragment parses (`innerHTML`) do not leak arena
-    // nodes. Neither is reachable from the returned document tree.
+
     tb.doc.remove_subtree(html_root);
     if let Some(ctx_id) = tb.fragment_context_node.take() {
         tb.doc.remove_subtree(ctx_id);
@@ -114,13 +106,10 @@ pub(crate) fn push_codepoint_utf8(out: &mut Vec<u8>, cp: u32) {
 }
 
 pub(crate) fn drive_tokenizer(tok: &mut Tokenizer, tb: &mut TreeBuilder) {
-    // Reused token batch buffer: the old code allocated a `Vec` for every emitted token.
     let mut emitted: Vec<Token> = Vec::with_capacity(4);
-    // Consecutive character tokens of the "in body" mode are processed as one run.
+
     let mut char_run: Vec<u8> = Vec::new();
     loop {
-        // Fast path: plain text in the "data" state can be consumed straight into the
-        // character run without emitting/handling one `Token::Character` per code point.
         if tok.state == TokenizerState::Data
             && tb.mode == InsertionMode::InBody
             && tb.doc.len() < tb.parse_options.max_nodes
@@ -178,8 +167,7 @@ pub(crate) fn drive_tokenizer(tok: &mut Tokenizer, tb: &mut TreeBuilder) {
                 // after the token that closed the script, before the remaining input).
                 if let Some(written) = tb.take_pending_written_html() {
                     tok.insert_input(&written);
-                    // The inserted bytes must be tokenized before we stop, even if
-                    // the triggering token was EOF.
+
                     saw_eof = false;
                 }
                 tok.sync_cdata_context(

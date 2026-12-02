@@ -153,8 +153,7 @@ fn callback_error_aborts_and_closes_the_connection() {
         let _ = tcp.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 1024\r\n\r\n");
         let _ = tcp.write_all(b"first-chunk");
         let _ = tcp.flush();
-        // The client must drop the socket after the callback error: a read should
-        // observe EOF instead of waiting for the remaining 1013 bytes.
+
         let mut byte = [0u8; 1];
         if let Ok(0) = tcp.read(&mut byte) {
             saw_close_thread.fetch_add(1, Ordering::SeqCst);

@@ -1,6 +1,3 @@
-//! Top-level `<link rel=stylesheet>` transfers must be a bounded wave, not one TTFB
-//! after another. The cascade order is still declaration order; only the transfers overlap.
-
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::Arc;
@@ -143,8 +140,7 @@ fn four_stylesheets_load_in_one_wave() {
         "warnings: {:?}",
         output.stats.warnings
     );
-    // Serial fetching costs 4 * LATENCY; the wave costs one. Leave room for parsing and
-    // the debug test build while still failing the old one-at-a-time path.
+
     assert!(
         output.stats.timings.styles_pre_script < LATENCY * 2,
         "styles_pre_script {:?} should be one wave, total render {elapsed:?}",
@@ -169,8 +165,7 @@ fn four_direct_imports_load_in_one_wave() {
         "warnings: {:?}",
         output.stats.warnings
     );
-    // main.css (1 TTFB) followed by four imports in one wave (1 TTFB); the serial
-    // path costs five TTFBs.
+
     assert!(
         output.stats.timings.styles_pre_script < LATENCY * 3,
         "@import wave took {:?}, total render {elapsed:?}",

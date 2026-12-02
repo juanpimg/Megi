@@ -1,9 +1,5 @@
 use crate::*;
 
-// ---------------------------------------------------------------------------
-// Referrer-Policy
-// ---------------------------------------------------------------------------
-
 #[test]
 fn parses_all_referrer_policies() {
     let policies = [
@@ -86,7 +82,6 @@ fn referrer_policy_comma_separated_values_last_wins() {
 
 #[test]
 fn referrer_policy_ignores_unknown_tokens() {
-    // Invalid tokens are skipped, not fatal: the last *valid* one still wins.
     let comma = vec![(
         "Referrer-Policy".to_owned(),
         "not-a-policy, unsafe-url".to_owned(),
@@ -170,7 +165,7 @@ fn referrer_value_matrix() {
             "downgrade under {policy:?}"
         );
     }
-    // Non-http(s) targets and file/data sources never send a Referer.
+
     assert_eq!(
         megi_net::referer_value(ReferrerPolicy::UnsafeUrl, &doc, &url("file:///tmp/a")),
         None
@@ -218,7 +213,7 @@ fn loopback_cross_origin_referer_sends_origin_only() {
     let (base, handle) = spawn_server(vec![response("200 OK", &[], b"ok")]);
     let target = url(&format!("{base}/asset.png"));
     let mut opts = options();
-    // Different port -> different origin: the default policy trims to the origin.
+
     opts.referrer = Some(ReferrerConfig::with_policy(
         url("http://127.0.0.1:1/page.html"),
         ReferrerPolicy::StrictOriginWhenCrossOrigin,

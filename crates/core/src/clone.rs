@@ -1,13 +1,8 @@
-//! Subtree cloning and slot-releasing removal operations.
-
 use std::collections::HashSet;
 
 use crate::{Document, MAX_CLONE_NODES, MAX_SLOTS, Namespace, NodeId, NodeKind};
 
 impl Document {
-    /// Counts the nodes in the subtree rooted at `node_id` (including itself and any
-    /// `<template>` inert contents), bounded by `MAX_CLONE_NODES + 1` and guarded against
-    /// cyclic links in a corrupted arena.
     pub(crate) fn subtree_size(&self, node_id: NodeId) -> usize {
         let mut count = 0usize;
         let mut stack = vec![node_id];
@@ -34,7 +29,7 @@ impl Document {
                 stack.push(child_id);
                 child = self.try_node(child_id).and_then(|n| n.next_sibling);
             }
-            // Template contents are part of the cloned subtree when `deep` is true.
+
             if let Some(contents) = node.as_element().and_then(|el| el.template_contents) {
                 stack.push(contents);
             }
@@ -53,8 +48,6 @@ impl Document {
     /// The traversal uses an explicit heap stack, so deep trees cannot overflow the
     /// call stack.
     pub fn clone_node(&mut self, node_id: NodeId, deep: bool) -> Option<NodeId> {
-        // #1726: MAX_CLONE_NODES bounds the subtree, but the destination arena may still be
-        // too full to allocate that many slots; `alloc_slot` would panic at MAX_SLOTS.
         let budget = self.free_slots() + MAX_SLOTS.saturating_sub(self.allocated());
         self.clone_node_with_budget(node_id, deep, budget)
     }
@@ -65,7 +58,6 @@ impl Document {
         deep: bool,
         budget: usize,
     ) -> Option<NodeId> {
-        // Guard against stale/foreign handles (issue #676).
         self.try_node(node_id)?;
         // WHATWG DOM §4.4: a Document is the root of its own tree. Cloning one into the
         // arena that already owns it would allocate a second NodeKind::Document and
@@ -85,16 +77,13 @@ impl Document {
         if budget < required_slots {
             return None;
         }
-        // Bound clone amplification (issue #678 / #1111): if the subtree (including any
-        // `<template>` contents) is too large to safely clone, fall back to a shallow
-        // clone instead of risking arena exhaustion / panic.
+
         let deep = deep && self.subtree_size(node_id) <= MAX_CLONE_NODES.min(budget);
         let cloned_root = self.clone_node_shallow(node_id);
         if !deep {
             return Some(cloned_root);
         }
 
-        // Work stack of `(source, clone)` frames; only walked when `deep` is true.
         let mut allocated = 1usize;
         let mut stack: Vec<(NodeId, NodeId)> = Vec::new();
         if let Some((src_contents, clone_contents)) =
@@ -195,7 +184,7 @@ impl Document {
             let node = &self.nodes[slot];
             (node.parent, node.next_sibling)
         };
-        // Free a <template>'s inert contents (not reachable through the child chain).
+
         if let Some(fragment) = self
             .nodes
             .get(slot)
@@ -204,8 +193,7 @@ impl Document {
         {
             self.remove_subtree(fragment);
         }
-        // Re-attach the children at the removed node's position. Bound the walk against
-        // cyclic sibling chains in a corrupted arena (#1109).
+
         let max_steps = self.nodes.len();
         let mut steps = 0usize;
         let mut seen = HashSet::new();
@@ -255,7 +243,6 @@ impl Document {
         }
         self.detach(node_id);
 
-        // Collect the subtree iteratively (no recursion: supports arbitrarily deep DOMs).
         let mut pending = vec![node_id];
         let mut to_free: Vec<NodeId> = Vec::new();
         while let Some(current) = pending.pop() {
@@ -263,9 +250,7 @@ impl Document {
                 continue;
             };
             to_free.push(current);
-            // #1730: bound the sibling walk against a cyclic chain in a corrupted arena.
-            // The existing `to_free.len() > nodes.len()` check fires too late: an infinite
-            // inner loop never reaches it. Cap steps at the arena size (#1109 pattern).
+
             let max_steps = self.nodes.len();
             let mut steps = 0usize;
             let mut child = self.nodes[current_slot].first_child;
@@ -287,8 +272,6 @@ impl Document {
                 pending.push(fragment);
             }
             if to_free.len() > self.nodes.len() {
-                // A cycle/corrupt chain must be handled in release too: stop collection
-                // instead of relying on a debug-only assertion (#1467).
                 break;
             }
         }
@@ -297,7 +280,7 @@ impl Document {
             let Some(slot) = self.slot_of(node) else {
                 continue;
             };
-            // Defensive: the root must never be freed, even if a corrupt chain lists it.
+
             if slot == self.root.index() {
                 continue;
             }
@@ -314,8 +297,6 @@ mod tests {
 
     #[test]
     fn clone_falls_back_to_shallow_when_the_arena_budget_is_too_small() {
-        // #1726: a subtree within MAX_CLONE_NODES can still exceed the destination's
-        // free slots; cloning must degrade to shallow instead of panicking in alloc_slot.
         let mut doc = Document::new();
         let div = doc.create_element(Namespace::Html, "div", Vec::new());
         doc.append_child(doc.root(), div);
@@ -329,8 +310,6 @@ mod tests {
         assert!(doc.node(deep).first_child.is_some());
     }
 
-    /// Grows the arena to `MAX_SLOTS` with payload-free tombstones so the next
-    /// `alloc_slot` would panic, leaving `free` slots on the free list.
     fn exhaust_arena(doc: &mut Document, free: usize) {
         while doc.nodes.len() < MAX_SLOTS {
             let slot = doc.nodes.len();
@@ -346,7 +325,6 @@ mod tests {
 
     #[test]
     fn clone_node_returns_none_when_the_arena_is_full() {
-        // #2299: a zero budget must be reported as None, not panic in alloc_slot.
         let mut doc = Document::new();
         let div = doc.create_element(Namespace::Html, "div", Vec::new());
         exhaust_arena(&mut doc, 0);

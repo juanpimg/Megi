@@ -113,10 +113,10 @@ fn canvas_full_fixture_matches_versioned_golden() {
         "gradients and alpha blending must produce many intermediate colors"
     );
     for color in [
-        megi_css::Color::new(0xEF, 0x44, 0x44, 0xFF), // fillRect + getImageData marker
-        megi_css::Color::new(0xF9, 0x73, 0x16, 0xFF), // arc fill
-        megi_css::Color::new(0xA8, 0x55, 0xF7, 0xFF), // radial gradient center
-        megi_css::Color::new(0x0E, 0xA5, 0xE9, 0xFF), // measureText marker
+        megi_css::Color::new(0xEF, 0x44, 0x44, 0xFF),
+        megi_css::Color::new(0xF9, 0x73, 0x16, 0xFF),
+        megi_css::Color::new(0xA8, 0x55, 0xF7, 0xFF),
+        megi_css::Color::new(0x0E, 0xA5, 0xE9, 0xFF),
     ] {
         assert!(
             count_color(&first.pixmap, color) > 0,
@@ -146,7 +146,7 @@ fn canvas_paths_fixture_renders_deterministically() {
         second.png_bytes(),
         "PNG output must be deterministic"
     );
-    // Lower half-disc arc color (#ef4444) must be present while upper half stays white.
+
     let arc_red = megi_css::Color::new(0xEF, 0x44, 0x44, 0xFF);
     assert!(
         count_color(&first.pixmap, arc_red) > 400,

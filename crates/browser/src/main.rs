@@ -80,9 +80,7 @@ fn run() -> Result<(), ShellError> {
                 .to_owned(),
         ));
     }
-    // M7 foundation: opt-in DevTools endpoint, bound to loopback only. The handle lives
-    // until the process exits so requests are served while the window event loop (or a
-    // headless render) runs. `full` supplies the JS runtime used by `Runtime.evaluate`.
+
     #[cfg(feature = "full")]
     let _devtools = match args.remote_debugging_port {
         Some(port) => Some(
@@ -132,8 +130,6 @@ fn run() -> Result<(), ShellError> {
             let (css_width, css_height) =
                 zoom::zoomed_viewport(args.width, args.height, 1.0, args.zoom);
 
-            // #1689: with `--tabs`, headless renders the selected tab (0-based `--active-tab`),
-            // not always the positional first one. This makes `--tabs` meaningful in screenshots.
             let active_url = args
                 .tabs
                 .get(args.active_tab)
@@ -254,10 +250,9 @@ fn run() -> Result<(), ShellError> {
                 png.len(),
                 zoom::zoom_label(args.zoom)
             );
-            // A degraded capture must be visible to CI, not reported as clean (#1457).
+
             let violations = output.stats.limit_violations.total();
             for warning in &output.stats.warnings {
-                // #2309: warnings carry page-derived console/script text.
                 eprintln!("warning: {}", sanitize_terminal_text(warning));
             }
             if violations > 0 {
@@ -308,7 +303,6 @@ mod screenshot_diagnostics_tests {
 
     #[test]
     fn render_diagnostics_are_detected() {
-        // A screenshot with warnings or limit violations must be treated as degraded.
         let mut violations = megi_webview::html::LimitViolations::default();
         let mut warnings: Vec<String> = Vec::new();
         assert!(

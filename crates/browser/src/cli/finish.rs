@@ -1,13 +1,9 @@
 use super::*;
 
-/// Parses and validates the full CLI configuration (`--help` is an error here).
 pub fn parse_cli(args: impl Iterator<Item = String>) -> Result<CliArgs, ShellError> {
     finish_args(parse_args(args)?)
 }
 
-/// Applies defaults/validation/normalization to [`RawArgs`].
-///
-/// The binary calls [`parse_args`] first so it can handle `--help` before this step.
 pub fn finish_args(raw: RawArgs) -> Result<CliArgs, ShellError> {
     if raw.help {
         return Err(ShellError::Usage(USAGE.to_string()));
@@ -142,7 +138,6 @@ pub fn finish_args(raw: RawArgs) -> Result<CliArgs, ShellError> {
         )));
     }
     if let Some(0) = raw.refresh_ms {
-        // `--refresh-ms 0` explicitly disables auto-refresh; normalise to `None`.
         return Ok(CliArgs {
             input,
             title: raw.title.unwrap_or_else(|| DEFAULT_TITLE.to_string()),
@@ -208,7 +203,6 @@ pub fn finish_args(raw: RawArgs) -> Result<CliArgs, ShellError> {
     })
 }
 
-/// Validates the requested viewport/window dimensions.
 pub fn validate_dimensions(width: u32, height: u32) -> Result<(), ShellError> {
     if !(1..=MAX_DIMENSION).contains(&width) || !(1..=MAX_DIMENSION).contains(&height) {
         return Err(ShellError::Usage(format!(
@@ -238,8 +232,7 @@ pub fn normalize_input(input: &str) -> Result<String, ShellError> {
             "cannot resolve `{input}` as a URL or local file: {error}"
         ))
     })?;
-    // Escape `#`, `?`, `%` and spaces: a raw `file:///tmp/a#b.html` parses as path
-    // `/tmp/a` with fragment `b.html` and loads the wrong file.
+
     let url = crate::pages::file_url(&path);
     megi_webview::net::Url::parse(&url)
         .map(|parsed| parsed.as_str())

@@ -105,7 +105,6 @@ fn box_of_node(root: &LayoutBox, node: NodeId) -> Option<&LayoutBox> {
         .find_map(|child| box_of_node(child, node))
 }
 
-/// Rectangles of every painted text run whose text contains `needle`.
 fn text_rects(output: &RenderOutput, needle: &str) -> Vec<(String, megi_core::Rect)> {
     output
         .display_list

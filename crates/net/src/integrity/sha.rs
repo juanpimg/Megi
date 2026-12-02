@@ -109,7 +109,7 @@ pub fn sha256(data: &[u8]) -> [u8; 32] {
         0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
         0x5be0cd19,
     ];
-    // Message schedule.
+
     let bit_len = (data.len() as u64).wrapping_mul(8);
     let mut padded = data.to_vec();
     padded.push(0x80);
@@ -364,7 +364,6 @@ pub fn sha512(data: &[u8]) -> [u8; 64] {
     out
 }
 
-/// Minimal standard-base64 decoder (no padding required); returns `None` on invalid input.
 pub(super) fn base64_decode(input: &str) -> Option<Vec<u8>> {
     fn value(byte: u8) -> Option<u8> {
         match byte {

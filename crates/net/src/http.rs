@@ -66,7 +66,7 @@ use std::time::Duration;
 
 use crate::compression::{AcceptEncoding, CompressionLimits};
 use crate::cookies::{CookieJar, RequestSite};
-// Kept in scope for the intra-doc links on `FetchOptions`/`RedirectMode`.
+
 #[allow(unused_imports)]
 use crate::error::FetchError;
 use crate::range::{ByteRange, ContentRange};
@@ -75,38 +75,34 @@ use crate::url::Url;
 
 use transport::Transport;
 
-/// Default `User-Agent` sent by [`fetch`].
 pub const DEFAULT_USER_AGENT: &str = "Megi/0.1";
 
-/// Default connect timeout.
 pub const DEFAULT_CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
-/// Default per-read timeout.
+
 pub const DEFAULT_READ_TIMEOUT: Duration = Duration::from_secs(10);
-/// Default redirect-following limit.
+
 pub const DEFAULT_MAX_REDIRECTS: usize = 10;
-/// Default maximum response body size (16 MiB).
+
 pub const DEFAULT_MAX_RESPONSE_BYTES: usize = 16 * 1024 * 1024;
-/// Default maximum response header size (64 KiB).
+
 pub const DEFAULT_MAX_HEADER_BYTES: usize = 64 * 1024;
 
 /// How HTTP `3xx` redirects are handled by [`fetch`] and its variants (#1536).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum RedirectMode {
-    /// Follow `3xx` redirects up to [`FetchOptions::max_redirects`] (default).
     #[default]
     Follow,
-    /// Return the `3xx` redirect [`Response`] to the caller without following `Location`.
+
     Manual,
-    /// Fail with [`FetchError::RedirectDisallowed`] on any `3xx` redirect response.
+
     Error,
 }
 
-/// Configuration for [`fetch`]: timeouts and defensive limits.
 #[derive(Clone, Debug)]
 pub struct FetchOptions {
     /// TCP connect timeout per resolved address.
     pub connect_timeout: Duration,
-    /// Read timeout applied to every blocking socket read.
+
     pub read_timeout: Duration,
     /// Optional write timeout applied to blocking socket writes (#1635).
     ///
@@ -114,17 +110,15 @@ pub struct FetchOptions {
     /// and WebSocket transport falls back to [`Self::connect_timeout`] so existing
     /// defaults are preserved.
     pub write_timeout: Option<Duration>,
-    /// Maximum number of `3xx` redirects followed before returning
-    /// [`FetchError::TooManyRedirects`].
+
     pub max_redirects: usize,
-    /// Redirect handling mode for `3xx` responses (default [`RedirectMode::Follow`], #1536).
+
     pub redirect_mode: RedirectMode,
     /// Allow `https:` → `http:` redirects when not upgraded by HSTS (default `false`, #1536).
     pub allow_https_downgrade: bool,
-    /// Maximum response body size in bytes; larger bodies fail with
-    /// [`FetchError::ResponseTooLarge`].
+
     pub max_response_bytes: usize,
-    /// Maximum request body size in bytes accepted while streaming an upload.
+
     pub max_request_body: usize,
     /// Reuse HTTP/1.1 connections through the loader's per-origin keep-alive pool
     /// (plain-`http` GETs with no cookies/range/referrer, see `H1Pool`). Default `true`.
@@ -141,29 +135,23 @@ pub struct FetchOptions {
     /// Accept HTTP/2 server pushes (`PUSH_PROMISE`) and let the resource loader preload
     /// them into a per-load session cache. Default `false`.
     pub accept_push: bool,
-    /// Maximum number of server-pushed resources kept by the loader (default 8).
+
     pub max_pushed_resources: usize,
-    /// Maximum body size of a single server-pushed resource (default 1 MiB).
+
     pub max_pushed_body: usize,
-    /// Maximum total body bytes of all server-pushed resources (default 4 MiB).
+
     pub max_pushed_total: usize,
-    /// Maximum response header section size in bytes; larger headers fail with
-    /// [`FetchError::HeadersTooLarge`].
+
     pub max_header_bytes: usize,
-    /// `User-Agent` request header value.
+
     pub user_agent: String,
-    /// Optional per-origin credential store used to retry `401` challenges with Basic auth
-    /// (#1533). `None` (default) disables challenge-response authentication.
+
     pub credential_store: Option<crate::auth::SharedCredentialStore>,
     /// Optional cookie jar. When set, `Set-Cookie` response headers are stored for every
     /// hop and the matching `Cookie` request header is sent. `None` (default) means the
     /// client is cookie-less; setting a jar also enables credentialed CORS mode.
     pub cookie_jar: Option<Arc<Mutex<CookieJar>>>,
-    /// Approximate site context used to enforce cookie `SameSite` on every hop. Defaults
-    /// to [`RequestSite::SameSite`]; when a [`ReferrerConfig`] source is installed and this
-    /// field is left at its default, the client auto-classifies subresource requests as
-    /// cross-site when the source and target are on different sites (see
-    /// [`crate::cookies::RequestSite::classify`]). Set it explicitly to override.
+
     pub request_site: RequestSite,
     /// Optional CORS `Origin` header value (e.g. `https://app.example`). When set, the
     /// client sends `Origin` and validates cross-origin responses against
@@ -175,10 +163,9 @@ pub struct FetchOptions {
     /// [`AcceptEncoding::Identity`] sends no `Accept-Encoding` and leaves encoded bodies
     /// raw.
     pub accept_encoding: AcceptEncoding,
-    /// Anti-bomb caps applied when decompressing a response body.
+
     pub compression_limits: CompressionLimits,
-    /// Optional single byte range to request (`Range: bytes=...`). The response may be
-    /// `206 Partial Content`; its [`Response::content_range`] describes the slice.
+
     pub range: Option<ByteRange>,
     /// Optional `Referrer-Policy`/`Referer` configuration. When set, every hop of the
     /// request sends a `Referer` header computed from the source URL with that policy.
@@ -256,9 +243,9 @@ pub type Headers = Vec<(String, String)>;
 pub struct PushedResponse {
     /// Absolute URL reconstructed from the promise pseudo-headers.
     pub url: Url,
-    /// Response headers in wire order.
+
     pub headers: Headers,
-    /// Response body bytes (compressed body already decoded by the transport).
+
     pub body: Vec<u8>,
 }
 
@@ -267,24 +254,24 @@ pub struct PushedResponse {
 pub struct Response {
     /// HTTP status code (e.g. `200`).
     pub status: u16,
-    /// Reason phrase from the status line (may be empty).
+
     pub reason: String,
-    /// Response headers in wire order; names keep their original case.
+
     pub headers: Headers,
-    /// Response body bytes (empty for `1xx`/`204`/`304`).
+
     pub body: Vec<u8>,
     /// Final URL after following redirects.
     pub final_url: Url,
-    /// Parsed `Content-Range` header (`206 Partial Content` responses).
+
     pub content_range: Option<ContentRange>,
-    /// `true` when the server advertised `Accept-Ranges: bytes`.
+
     pub accept_ranges: bool,
     /// Trailing response headers (HTTP/2 trailer HEADERS or HTTP/1.1 chunked trailers).
     pub trailers: Headers,
     /// HTTP/2 server pushes collected while this response was in flight (empty unless
     /// [`FetchOptions::accept_push`] is enabled and the server pushed resources).
     pub pushed: Vec<PushedResponse>,
-    /// Internal: idle connection to return to the loader pool (never exposed meaningfully).
+
     pooled_stream: Option<(String, Transport)>,
 }
 
@@ -306,7 +293,6 @@ impl Clone for Response {
 }
 
 impl Response {
-    /// Case-insensitive lookup of the first header named `name`.
     pub fn header(&self, name: &str) -> Option<&str> {
         self.headers
             .iter()
@@ -314,22 +300,18 @@ impl Response {
             .map(|(_, value)| value.as_str())
     }
 
-    /// Returns the `Content-Type` header value, if present.
     pub fn content_type(&self) -> Option<&str> {
         self.header("content-type")
     }
 
-    /// Returns `true` when the status code is in the `2xx` range.
     pub const fn is_success(&self) -> bool {
         self.status >= 200 && self.status < 300
     }
 
-    /// Returns `true` for a `206 Partial Content` response.
     pub const fn is_partial(&self) -> bool {
         self.status == 206
     }
 
-    /// Returns the server's parsed `Accept-Ranges` header value, if any.
     pub fn accept_ranges_header(&self) -> Option<&str> {
         self.header("accept-ranges")
     }

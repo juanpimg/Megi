@@ -2,11 +2,6 @@ use super::*;
 
 pub(crate) type NativeFn = fn(&JsValue, &[JsValue], &mut Context) -> JsResult<JsValue>;
 
-/// Returns the shared host cell installed in `context` by `install_host_cell`.
-///
-/// The guard below needs to restore state in `Drop`, where no `&mut Context` is
-/// available; cloning the handle keeps the borrow local to the drop and lets the
-/// dispatch loop borrow the host normally through `host_cell`/`host_ref`.
 pub(crate) fn host_handle(context: &Context) -> JsResult<Rc<RefCell<Host>>> {
     context
         .get_data::<Rc<RefCell<Host>>>()
@@ -14,9 +9,6 @@ pub(crate) fn host_handle(context: &Context) -> JsResult<Rc<RefCell<Host>>> {
         .ok_or_else(|| js_error("no JavaScript host installed in this context"))
 }
 
-/// Clones a provider out of the immutable `HostProviders` slot, falling back to
-/// the legacy host mirror while the embedding runtime has not installed the slot.
-/// The returned `Arc` is owned, so callers invoke it with no active host borrow.
 pub(crate) fn provider_or_mirror<T>(
     context: &mut Context,
     from_slot: impl FnOnce(&crate::providers::HostProviders) -> Option<T>,
@@ -33,9 +25,7 @@ pub(crate) fn provider_or_mirror<T>(
 }
 
 thread_local! {
-    /// Clock snapshot for the no-`Context` `now_ms()` compatibility shim. The
-    /// context-aware clock helpers below refresh it; a slightly stale value is
-    /// harmless because `run_due_timers` uses `host.now_ms().max(deadline)`.
+
     pub(crate) static CLOCK_SNAPSHOT: Cell<u64> = const { Cell::new(0) };
 }
 
@@ -45,8 +35,6 @@ pub(crate) fn refresh_clock_snapshot(context: &Context) {
     }
 }
 
-/// Restores the stacked dispatch state on every exit path, including `?` early returns
-/// after a listener throws or exhausts a budget (#1472).
 pub(crate) struct DispatchStateGuard {
     previous: Option<DispatchState>,
     host: Rc<RefCell<Host>>,
@@ -63,77 +51,68 @@ impl DispatchStateGuard {
 
 impl Drop for DispatchStateGuard {
     fn drop(&mut self) {
-        // Never panic during unwinding: a concurrent borrow simply skips the
-        // restore, matching the previous best-effort `with_host` behaviour.
         if let Ok(mut host) = self.host.try_borrow_mut() {
             host.dispatch = self.previous;
         }
     }
 }
 
-/// Target of a synthetic event dispatched from Rust.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum JsEventTarget {
-    /// The `window` global (bubbles only within window/document capture path).
     Window,
-    /// The `document` object; with `bubbles` the event continues to `window`.
+
     Document,
     /// A DOM node, bubbling through its ancestors when requested.
     Node(megi_core::NodeId),
 }
 
-/// Kind and initialization data for a structured UI event dispatched from Rust (#1504).
 #[derive(Clone, Debug, PartialEq)]
 pub enum JsUiEventKind {
     /// Plain DOM `Event` (`change`, `submit`, etc.).
     Simple,
-    /// `KeyboardEvent` (`keydown`, `keyup`).
+
     Keyboard {
-        /// Key string (`KeyboardEvent.key`, e.g. `"a"`, `"Enter"`, `"Backspace"`).
         key: String,
-        /// Physical/logical key code (`KeyboardEvent.code`, e.g. `"KeyA"`, `"Enter"`).
+
         code: String,
-        /// Control modifier state.
+
         ctrl_key: bool,
-        /// Shift modifier state.
+
         shift_key: bool,
-        /// Alt modifier state.
+
         alt_key: bool,
-        /// Meta/Super modifier state.
+
         meta_key: bool,
-        /// Key auto-repeat flag.
+
         repeat: bool,
     },
-    /// `InputEvent` (`input`).
+
     Input {
-        /// Inserted text data (`None` for deletions such as Backspace).
         data: Option<String>,
-        /// Input operation type (`"insertText"`, `"deleteContentBackward"`, etc.).
+
         input_type: String,
     },
-    /// `FocusEvent` (`focus`, `blur`).
+
     Focus,
-    /// `CompositionEvent` (`compositionstart`, `compositionupdate`, `compositionend`).
+
     Composition {
-        /// Current composition text (`CompositionEvent.data`).
         data: String,
     },
-    /// `AnimationEvent` (`animationstart`, `animationiteration`, `animationend`).
+
     Animation {
-        /// Name of the `@keyframes` rule (`AnimationEvent.animationName`).
         animation_name: String,
-        /// Elapsed time in seconds (`AnimationEvent.elapsedTime`).
+
         elapsed_time: f64,
-        /// Pseudo-element selector or `""` (`AnimationEvent.pseudoElement`).
+
         pseudo_element: String,
     },
-    /// `TransitionEvent` (`transitionrun`, `transitionstart`, `transitionend`).
+
     Transition {
         /// CSS property name (`TransitionEvent.propertyName`).
         property_name: String,
-        /// Elapsed time in seconds (`TransitionEvent.elapsedTime`).
+
         elapsed_time: f64,
-        /// Pseudo-element selector or `""` (`TransitionEvent.pseudoElement`).
+
         pseudo_element: String,
     },
 }

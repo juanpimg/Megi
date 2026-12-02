@@ -37,8 +37,6 @@ fn host_sanitization_covers_http_file_and_data() {
 
 #[test]
 fn long_host_is_truncated_before_collapsing_dashes() {
-    // A hostile host must be bounded before the quadratic `replace("--", "-")` loop
-    // (#426); the result never exceeds the cap.
     let url = url(&format!("https://{}/", "a-".repeat(100)));
     let host = sanitize_host(&url);
     assert!(host.chars().count() <= MAX_HOST_CHARS);
@@ -74,7 +72,7 @@ fn png_download_is_valid_and_deterministic() {
     let bytes = fs::read(&first.path).expect("read");
     assert!(is_png(&bytes));
     assert_eq!(bytes.len(), first.bytes);
-    // Deterministic output: same frame → identical file (different name is fine).
+
     let second = save_png(&dir, &url, &output.png).expect("second save");
     assert_ne!(second.path, first.path);
     assert_eq!(fs::read(&second.path).expect("read"), bytes);
@@ -210,14 +208,13 @@ fn image_downloads_infer_extension_and_keep_bytes() {
 
 #[test]
 fn atomic_write_does_not_clobber_preplanted_predictable_tmp() {
-    // w2-st-1176 RED: legacy `.<name>.tmp` must not be truncated/followed.
     let dir = temp_dir("tmp-race");
     fs::create_dir_all(&dir).expect("mkdir");
     let target = dir.join("out.bin");
     let legacy = target.with_file_name(".out.bin.tmp");
     fs::write(&legacy, b"attacker-sentinel").expect("plant");
     let written = write_atomic(&target, b"new-bytes");
-    // With the fix the predictable tmp is left alone (unique tmp is used).
+
     let legacy_bytes = fs::read(&legacy).expect("read legacy tmp");
     assert_eq!(
         legacy_bytes, b"attacker-sentinel",
@@ -234,7 +231,6 @@ fn atomic_write_does_not_clobber_preplanted_predictable_tmp() {
 
 #[test]
 fn atomic_write_does_not_follow_symlink_at_predictable_tmp() {
-    // w2-st-1176 RED: a symlink planted at `.<name>.tmp` must not redirect bytes.
     let dir = temp_dir("tmp-symlink");
     fs::create_dir_all(&dir).expect("mkdir");
     let target = dir.join("out.bin");
@@ -272,8 +268,6 @@ fn unique_temporary_paths_are_distinct_and_unpredictable() {
 
 #[test]
 fn create_new_refuses_a_preexisting_temporary() {
-    // A planted file/symlink at the exact candidate must fail instead of
-    // being truncated or followed.
     let dir = temp_dir("tmp-create-new");
     fs::create_dir_all(&dir).expect("mkdir");
     let target = dir.join("out.bin");

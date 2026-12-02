@@ -10,11 +10,11 @@
 pub const FRAME_HEADER_LEN: usize = 9;
 /// Default maximum frame payload size (RFC 9113 §4.2).
 pub const DEFAULT_MAX_FRAME_SIZE: u32 = 16_384;
-/// Hard cap for an assembled header block (HEADERS + CONTINUATION).
+
 pub const MAX_HEADER_BLOCK_BYTES: usize = 65_536;
-/// Largest accepted `SETTINGS_MAX_FRAME_SIZE` we honour when sending.
+
 pub const MAX_FRAME_SIZE_LIMIT: u32 = 16_777_215;
-/// Connection preface sent by clients before any frame.
+
 pub const CONNECTION_PREFACE: &[u8] = b"PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n";
 
 /// Frame type codes (RFC 9113 §6).

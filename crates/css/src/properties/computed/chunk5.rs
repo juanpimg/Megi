@@ -1,5 +1,3 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 
@@ -31,7 +29,6 @@ impl ComputedStyle {
         let attachment_decl = find_declaration(entries, "background-attachment");
         let shorthand = find_declaration(entries, "background");
 
-        // Each comma-separated image may be a plain `url()` or a gradient.
         let image_values: Vec<(Option<String>, Option<std::sync::Arc<Gradient>>)> = image_decl
             .map(|decl| {
                 split_top_level_commas(&decl.raw_value)
@@ -53,8 +50,7 @@ impl ComputedStyle {
             .take(MAX_BACKGROUND_LAYERS)
             .collect();
         let layers_count = image_values.len().max(1);
-        // The `background` shorthand is expanded before the cascade; this fallback
-        // keeps direct `ComputedStyle::compute` callers working (single layer).
+
         let shorthand_tokens =
             shorthand.and_then(|decl| parse_background_shorthand_tokens(&decl.raw_value));
 
@@ -121,7 +117,7 @@ impl ComputedStyle {
                 .get(index.min(image_values.len().saturating_sub(1)))
                 .cloned()
                 .unwrap_or((None, None));
-            // Cap the number of gradient layers per computed style.
+
             if gradient.is_some() {
                 gradient_count += 1;
                 if gradient_count > MAX_GRADIENTS {
@@ -200,7 +196,6 @@ impl ComputedStyle {
         let mut styles = [BorderStyle::None; 4];
         let mut colors = [current_color; 4];
 
-        // 1. The four-sided `border` shorthand.
         if let Some(decl) = find_declaration(entries, "border")
             && let Some(spec) =
                 parse_border_shorthand(&decl.raw_value, font_size, root_font_size, current_color)
@@ -216,7 +211,6 @@ impl ComputedStyle {
             }
         }
 
-        // 2. One-to-four-value `border-width` / `border-style` / `border-color` shorthands.
         if let Some(decl) = find_declaration(entries, "border-width")
             && let Some(edges) =
                 parse_border_width_edges(&decl.raw_value, font_size, root_font_size)
@@ -234,7 +228,6 @@ impl ComputedStyle {
             colors = [edges.top, edges.right, edges.bottom, edges.left];
         }
 
-        // 3. Per-side shorthands and longhands (the latter win, as they are more specific).
         for (index, side) in BORDER_SIDE_PROPERTIES.iter().enumerate() {
             if let Some(decl) = find_declaration(entries, side.shorthand)
                 && let Some(spec) = parse_border_shorthand(

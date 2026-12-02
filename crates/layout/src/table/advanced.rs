@@ -8,8 +8,6 @@ use super::structure::{
     decompose_children, layout_absolutely_positioned_table_children, layout_captions,
 };
 
-/// Full grid implementation: `table-layout: fixed`, `border-collapse: collapse` and
-/// `rowspan` support.
 pub(super) fn layout_table_advanced(
     table: &mut LayoutBox,
     _cb_height: Option<f32>,
@@ -33,7 +31,6 @@ pub(super) fn layout_table_advanced(
     let table_y = table.dimensions.content.y;
     let available_width = table.dimensions.content.width;
 
-    // ---- 1. Captions above the grid -------------------------------------------
     let caption_first = style.caption_side != CaptionSide::Bottom;
     let mut grid_top = table_y;
     if caption_first {
@@ -43,7 +40,7 @@ pub(super) fn layout_table_advanced(
     if std::env::var("MEGI_DBG").is_ok() {
         eprintln!("ADV path");
     }
-    // ---- 2. Extract rows/cells so the grid algorithm can index them ------------
+
     let column_hints = collect_col_widths(table, available_width);
     let (mut rows, mut flat_cells, mut order) = decompose_children(table);
 
@@ -106,7 +103,6 @@ pub(super) fn layout_table_advanced(
         .unwrap_or(0)
         .max(1);
 
-    // ---- 4. Column widths ------------------------------------------------------
     let (table_content_width, column_widths) = if fixed_layout {
         fixed_column_widths(
             &style,
@@ -144,7 +140,6 @@ pub(super) fn layout_table_advanced(
         Vec::new()
     };
 
-    // ---- 6. Measure cell content at its final width ----------------------------
     let grid_x = table_x + spacing_h;
     let grid_width = (table_content_width - 2.0 * spacing_h).max(0.0);
     for (cell_index, cell) in cells.iter_mut().enumerate() {
@@ -179,15 +174,13 @@ pub(super) fn layout_table_advanced(
         cell.border_box_height = cell_box.dimensions.content.height + edges_v;
     }
 
-    // ---- 7. Row heights, including rowspan distribution ------------------------
     let mut row_heights = vec![0.0_f32; row_count];
     for cell in &cells {
         if cell.rowspan == 1 {
             row_heights[cell.row] = row_heights[cell.row].max(cell.border_box_height);
         }
     }
-    // Bottom-up so that spans covering already-grown rows distribute the remaining
-    // deficit evenly among their rows.
+
     for row_index in (0..row_count).rev() {
         for cell in &cells {
             if cell.row != row_index || cell.rowspan <= 1 {
@@ -207,7 +200,6 @@ pub(super) fn layout_table_advanced(
         }
     }
 
-    // ---- 8. Position rows and cells -------------------------------------------
     let mut row_top = grid_top + spacing_v;
     for row_index in 0..row_count {
         let row_height = row_heights[row_index];
@@ -269,11 +261,10 @@ pub(super) fn layout_table_advanced(
                 VerticalAlign::Bottom => {
                     (cell_box.dimensions.content.height - intrinsic_height).max(0.0)
                 }
-                // `baseline` in a table cell is approximated by top alignment.
+
                 _ => 0.0,
             };
-            // The cell content was measured at the origin; move its subtree into the
-            // final cell box position and apply the cell `vertical-align` offset.
+
             let dx = cell_box.dimensions.content.x - old_x;
             let dy = cell_box.dimensions.content.y - old_y + offset;
             if dx != 0.0 || dy != 0.0 {
@@ -285,7 +276,6 @@ pub(super) fn layout_table_advanced(
         row_top += row_height + spacing_v;
     }
 
-    // ---- 9. Row group geometry -------------------------------------------------
     for entry in &mut order {
         if let OrderEntry::Group {
             shell,
@@ -311,7 +301,6 @@ pub(super) fn layout_table_advanced(
         }
     }
 
-    // ---- 10. Rebuild the cell/row/tree children --------------------------------
     for row in &mut rows {
         let mut children = Vec::with_capacity(row.cells.len());
         for flat in &row.cells {
@@ -345,7 +334,6 @@ pub(super) fn layout_table_advanced(
     }
     table.children = new_children;
 
-    // ---- 11. Table content height + bottom captions ----------------------------
     let mut content_height = (row_top - table_y).max(0.0);
     if !caption_first {
         content_height += layout_captions(

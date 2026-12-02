@@ -25,7 +25,6 @@ fn eval(runtime: &mut JsRuntime, source: &str) -> String {
         .unwrap_or_else(|error| panic!("{source}: {error}"))
 }
 
-/// Parses `source`, drains Boa's job queue (promise reactions), returns the script value.
 fn eval_settled(runtime: &mut JsRuntime, source: &str) -> String {
     let value = eval(runtime, source);
     runtime.run_microtasks().expect("microtasks");

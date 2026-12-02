@@ -1,5 +1,3 @@
-//! `object-fit`/`object-position` and `backdrop-filter` painting (R149).
-
 use std::sync::Arc;
 
 use megi_core::{Document, Namespace};
@@ -27,7 +25,6 @@ fn base_style() -> ComputedStyle {
 }
 
 fn checker_image() -> Arc<RgbaImage> {
-    // 2x2 quadrants: red, green / blue, magenta.
     Arc::new(
         RgbaImage::new(
             2,
@@ -49,8 +46,6 @@ fn dims(rect: Rect) -> Dimensions {
     }
 }
 
-/// Builds `html > children` where each child is either a normal block or a
-/// replaced box (when `image` is Some) and paints it over a white canvas.
 struct Child {
     style: ComputedStyle,
     rect: Rect,
@@ -140,7 +135,7 @@ fn test_object_fit_contain_letterboxes() {
         object_style(ObjectFit::Contain, "center"),
         Rect::new(10.0, 10.0, 40.0, 20.0),
     )]);
-    // 2x2 image in a 40x20 box: contain => 20x20 centred at x=20.
+
     assert_eq!(pixmap.pixel(15, 20), Color::WHITE, "left letterbox bar");
     assert!(
         redish(pixmap.pixel(25, 15)),
@@ -161,8 +156,7 @@ fn test_object_fit_cover_crops() {
         object_style(ObjectFit::Cover, "center"),
         Rect::new(10.0, 10.0, 40.0, 20.0),
     )]);
-    // 2x2 image scaled to 40x40 and centred: the visible 20px band shows the
-    // middle of the image (top half red/green, bottom half blue/magenta).
+
     let top_left = pixmap.pixel(15, 12);
     let top_right = pixmap.pixel(45, 12);
     let bottom_left = pixmap.pixel(15, 28);
@@ -194,9 +188,9 @@ fn test_object_fit_none_and_positions() {
             Rect::new(40.0, 10.0, 20.0, 20.0),
         ),
     ]);
-    // top-left: 2x2 at the content origin -> red at (10,10).
+
     assert!(redish(pixmap.pixel(10, 10)));
-    // right-bottom: 2x2 at content bottom-right corner (58,28).
+
     assert_eq!(pixmap.pixel(50, 20), Color::WHITE);
     assert!(
         pixmap.pixel(59, 29).b > 150,
@@ -207,7 +201,6 @@ fn test_object_fit_none_and_positions() {
 
 #[test]
 fn test_object_fit_scale_down() {
-    // Small image (2x2) in a large box behaves like `none`.
     let (_, pixmap) = render(vec![replaced(
         object_style(ObjectFit::ScaleDown, "center"),
         Rect::new(10.0, 10.0, 40.0, 20.0),
@@ -218,7 +211,7 @@ fn test_object_fit_scale_down() {
         "centred 2x2 red: {:?}",
         pixmap.pixel(29, 19)
     );
-    // Large image (40x40) in a 40x20 box scales down like `contain` (20x20).
+
     let large = Arc::new(RgbaImage::new(40, 40, [0u8, 0, 255, 255].repeat(1600)).expect("RGBA"));
     let (_, pixmap) = render(vec![Child {
         style: object_style(ObjectFit::ScaleDown, "center"),
@@ -245,13 +238,13 @@ fn test_object_position_percent_and_pixels() {
             Rect::new(40.0, 10.0, 20.0, 20.0),
         ),
     ]);
-    // 100% 0% => top-right corner of the content box (28,10).
+
     assert!(
         pixmap.pixel(29, 10).g > 120,
         "top-right image pixel: {:?}",
         pixmap.pixel(29, 10)
     );
-    // 10px 5px offset from the content box origin.
+
     assert!(
         redish(pixmap.pixel(50, 15)),
         "offset image at (50,15): {:?}",
@@ -399,7 +392,7 @@ fn test_object_fit_contain_with_corner_position() {
     let mut style = object_style(ObjectFit::Contain, "0% 100%");
     style.background_color = Color::WHITE;
     let (_, pixmap) = render(vec![replaced(style, Rect::new(10.0, 10.0, 40.0, 20.0))]);
-    // 20x20 image aligned to the bottom-left of the 40x20 content box.
+
     assert!(
         redish(pixmap.pixel(11, 11)),
         "top-left content pixel: {:?}",
@@ -459,8 +452,7 @@ fn test_object_fit_cover_with_position_top_left() {
         object_style(ObjectFit::Cover, "0% 0%"),
         Rect::new(10.0, 10.0, 40.0, 20.0),
     )]);
-    // Cover with top-left alignment shows the image top-left quadrant at the
-    // content origin (red) and the clipped right/bottom edges.
+
     assert!(
         redish(pixmap.pixel(11, 11)),
         "top-left red: {:?}",
@@ -476,8 +468,6 @@ fn test_object_fit_cover_with_position_top_left() {
 /// CSS Images 3 §4.2: `object-fit: none` must clip to the content box (#2296).
 #[test]
 fn test_object_fit_none_clips_to_content_box() {
-    // 30x10 blue image at top-left of a 20x20 box: drawn (10,10,30,10) overflows
-    // right while the box's lower half stays uncovered by the image.
     let wide = Arc::new(RgbaImage::new(30, 10, [0u8, 0, 255, 255].repeat(300)).expect("RGBA"));
     let (items, pixmap) = render(vec![Child {
         style: object_style(ObjectFit::None, "top left"),

@@ -1,7 +1,6 @@
 #[allow(unused_imports)]
 use super::*;
 
-/// Mode of a [`StreamingInflater`] container.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum StreamMode {
     Zlib,
@@ -11,7 +10,6 @@ pub(crate) enum StreamMode {
     AutoDeflate,
 }
 
-/// Input bit/byte cursor shared by the streaming state machine.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct StreamPosition {
     pub(crate) byte: usize,
@@ -19,7 +17,7 @@ pub(crate) struct StreamPosition {
 }
 
 #[derive(Clone, Debug)]
-#[allow(clippy::large_enum_variant)] // Huffman tables are large but each inflater has one state.
+#[allow(clippy::large_enum_variant)]
 pub(crate) enum StreamState {
     Start,
     GzipStart,
@@ -99,8 +97,7 @@ pub struct StreamingInflater {
     pub(crate) checksum: StreamChecksum,
     pub(crate) failed: Option<InflateError>,
     pub(crate) total_output: usize,
-    /// Last up-to-32 KiB of decompressed data, kept for LZ77 back-references that
-    /// straddle feed boundaries.
+
     pub(crate) window: Vec<u8>,
 }
 
@@ -145,11 +142,6 @@ impl StreamingInflater {
         }
     }
 
-    /// Feeds a compressed chunk, appending decompressed bytes to `output`.
-    ///
-    /// A malformed stream returns a typed [`InflateError`]; the inflater becomes poisoned
-    /// and later calls return the same error. Truncated input is *not* an error here: it
-    /// simply waits for more bytes (call [`Self::finish`] to reject an incomplete stream).
     pub fn feed(&mut self, input: &[u8], output: &mut Vec<u8>) -> Result<(), InflateError> {
         if let Some(error) = self.failed {
             return Err(error);
@@ -198,7 +190,7 @@ impl StreamingInflater {
                 }
             }
         }
-        // Drain consumed compressed bytes to avoid pinning the full input.
+
         if self.position.bit == 0 && self.position.byte > 0 {
             let consumed = self.position.byte.min(self.input.len());
             self.input.drain(..consumed);
@@ -207,7 +199,6 @@ impl StreamingInflater {
         Ok(())
     }
 
-    /// Completes the stream: verifies the trailer and rejects truncated input.
     pub fn finish(&mut self) -> Result<(), InflateError> {
         if let Some(error) = self.failed {
             return Err(error);
@@ -215,7 +206,7 @@ impl StreamingInflater {
         if matches!(self.state, StreamState::Done) {
             return Ok(());
         }
-        // Drive until done or truncated; loop instead of recursing (#505).
+
         let mut scratch = Vec::new();
         loop {
             match drive(
@@ -247,12 +238,10 @@ impl StreamingInflater {
         }
     }
 
-    /// Returns the total number of decompressed bytes produced so far.
     pub fn output_len(&self) -> usize {
         self.total_output
     }
 
-    /// Returns `true` once the trailer was validated.
     pub fn is_done(&self) -> bool {
         matches!(self.state, StreamState::Done)
     }

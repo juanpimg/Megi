@@ -1,10 +1,4 @@
-//! Cookie-jar sharing across documents, subresources, redirects and renders.
-
 use super::common::*;
-
-// ---------------------------------------------------------------------------
-// Cookies
-// ---------------------------------------------------------------------------
 
 #[test]
 fn cookies_are_shared_between_document_and_subresources() {

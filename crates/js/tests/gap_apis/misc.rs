@@ -1,5 +1,3 @@
-//! Misc gap APIs: idle callbacks, geometry, clone.
-
 use super::helpers::*;
 
 #[test]
@@ -135,14 +133,11 @@ fn geometry_without_provider_is_zero() {
         .unwrap(),
         "0:0:0"
     );
-    assert_eq!(rt.eval("window.innerWidth", "t").unwrap(), "1280"); // documented default without a provider
+    assert_eq!(rt.eval("window.innerWidth", "t").unwrap(), "1280");
 }
 
 #[test]
 fn url_resolution_follows_the_whatwg_rules() {
-    // #668: the prelude used a single regex and `lastIndexOf(':')`, so protocol-relative URLs
-    // kept the base host, dot segments were never normalized, userinfo leaked into the
-    // hostname and `[::1]:8080` lost its port.
     let mut rt = JsRuntime::new().expect("runtime");
     let cases = [
         (
@@ -196,7 +191,6 @@ fn string_prototype_substr_is_available() {
     }
 }
 
-/// Element.prototype must expose the standard navigation/mutation methods and
 #[test]
 fn node_remove_and_replace_children() {
     // #1940: ChildNode.remove() and Element.replaceChildren() are standard WHATWG
@@ -276,7 +270,6 @@ fn child_node_before_after_and_replace_with() {
     );
 }
 
-/// HTMLElement must exist as a subclass, so `instanceof` checks work (#1915/#1876).
 #[test]
 fn element_prototype_methods_and_htmlelement() {
     let mut rt = runtime();
@@ -299,10 +292,6 @@ fn element_prototype_methods_and_htmlelement() {
     }
 }
 
-/// Analytics (Plausible) and lazy-loading libraries feature-detect these
-/// observers; a missing global aborts their initialization (#1921, #1892).
-/// `IntersectionObserver` is now a real implementation (`intersection_observer_tests`),
-/// `ResizeObserver` is still the deterministic stub of the prelude.
 #[test]
 fn resize_and_intersection_observers_exist() {
     let mut rt = runtime();
@@ -419,7 +408,6 @@ fn svg_geometry_and_table_apis() {
     }
 }
 
-/// Streaming text globals used by modern fetch pipelines (#1902).
 #[test]
 fn text_encoder_stream_exists() {
     let mut rt = runtime();
@@ -433,9 +421,6 @@ fn text_encoder_stream_exists() {
     );
 }
 
-/// Legacy sites use synchronous XHR; aborting open() with NotSupportedError
-/// kills their initialization (#1904). A deterministic empty response keeps
-/// the rest of the script running.
 #[test]
 fn synchronous_xhr_does_not_throw() {
     let mut rt = runtime();

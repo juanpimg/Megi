@@ -1,5 +1,3 @@
-//! TreeBuilder construction and stack-of-open-elements bookkeeping.
-
 use crate::fast_hash::{FastMap, FastSet};
 use crate::scripting::ScriptExecutor;
 use crate::tokenizer::Token;
@@ -12,28 +10,15 @@ impl TreeBuilder {
         Self::with_options(scripting_enabled, ParseOptions::default())
     }
 
-    /// Creates a tree builder with explicit anti-DoS [`ParseOptions`].
     pub fn with_options(scripting_enabled: bool, parse_options: ParseOptions) -> Self {
         Self::with_document(scripting_enabled, parse_options, Document::new())
     }
 
-    /// Creates a tree builder that parses into an existing [`Document`].
-    ///
-    /// Used by the in-place fragment API ([`parse_fragment_into`]) so `innerHTML`-style
-    /// operations do not need to allocate a temporary document and copy the resulting
-    /// subtree across arenas. The document's existing tree is preserved; the parser appends
-    /// its synthetic `<html>` root as the last child of `doc.root()` and moves the fragment
-    /// children there at the end.
     pub fn with_document(
         scripting_enabled: bool,
         mut parse_options: ParseOptions,
         doc: Document,
     ) -> Self {
-        // #2296: `ParseOptions` is public and unbounded, but the arena's `alloc_slot`
-        // panics once it reaches `MAX_SLOTS`. Keep the effective node/depth budgets
-        // inside the arena's index space so an oversized caller value still degrades
-        // to a counted `LimitViolations` instead of a crash. Defaults are far below
-        // `MAX_SLOTS`, so this is a no-op for them.
         parse_options.max_nodes = parse_options.max_nodes.min(MAX_SLOTS);
         parse_options.max_depth = parse_options.max_depth.min(MAX_SLOTS);
         Self {
@@ -80,7 +65,6 @@ impl TreeBuilder {
         self
     }
 
-    /// Records a tree-construction parse error up to [`crate::tokenizer::MAX_PARSE_ERRORS`].
     pub(crate) fn record_error(&mut self, message: impl Into<String>) {
         if self.parse_errors.len() < crate::tokenizer::MAX_PARSE_ERRORS {
             self.parse_errors.push(message.into());
@@ -96,15 +80,12 @@ impl TreeBuilder {
         }
     }
 
-    /// Pushes `node_id` onto the stack of open elements, keeping the O(1) scope-check
-    /// bookkeeping (`open_html_counts`, `open_ids`) in sync.
     pub(super) fn push_open_element(&mut self, node_id: NodeId) {
         self.open_elements.push(node_id);
         self.open_ids.insert(node_id);
         self.adjust_open_html_count(node_id, 1);
     }
 
-    /// Pops the topmost open element, keeping the O(1) bookkeeping in sync.
     pub(super) fn pop_open_element(&mut self) -> Option<NodeId> {
         let node_id = self.open_elements.pop()?;
         self.open_ids.remove(&node_id);
@@ -112,8 +93,6 @@ impl TreeBuilder {
         Some(node_id)
     }
 
-    /// Removes an open element at an arbitrary stack position (adoption agency), keeping
-    /// the O(1) bookkeeping in sync.
     pub(super) fn remove_open_element(&mut self, pos: usize) -> NodeId {
         let node_id = self.open_elements.remove(pos);
         self.open_ids.remove(&node_id);
@@ -121,16 +100,12 @@ impl TreeBuilder {
         node_id
     }
 
-    /// Inserts an open element at an arbitrary stack position (adoption agency), keeping
-    /// the O(1) bookkeeping in sync.
     pub(super) fn insert_open_element(&mut self, pos: usize, node_id: NodeId) {
         self.open_elements.insert(pos, node_id);
         self.open_ids.insert(node_id);
         self.adjust_open_html_count(node_id, 1);
     }
 
-    /// Replaces the open element at `pos` with `new_node_id` (adoption agency), keeping
-    /// the O(1) bookkeeping in sync. Returns the node that was replaced.
     pub(super) fn replace_open_element(&mut self, pos: usize, new_node_id: NodeId) -> NodeId {
         let old_node_id = std::mem::replace(&mut self.open_elements[pos], new_node_id);
         self.open_ids.remove(&old_node_id);
@@ -140,14 +115,6 @@ impl TreeBuilder {
         old_node_id
     }
 
-    /// Drops stale NodeIds from the open-elements stack after a host script ran.
-    ///
-    /// #2133: a `ScriptExecutor` may call the public `Document::remove_subtree` on
-    /// an ancestor that is still open. That frees the arena slot, so every later
-    /// `doc.node(id)` on the stack (scope checks, adoption agency, counters) would
-    /// panic. After a script executes we prune those ids and rebuild the mirrored
-    /// `open_ids`/`open_html_counts`/`open_foreign_count` bookkeeping from the
-    /// surviving elements, so the rest of the parser only sees live handles.
     pub(super) fn prune_stale_open_elements(&mut self) {
         let surviving: Vec<NodeId> = self
             .open_elements
@@ -164,8 +131,7 @@ impl TreeBuilder {
         self.open_foreign_count = 0;
         for &id in &self.open_elements {
             self.open_ids.insert(id);
-            // Only live ids remain, and every one was pushed via
-            // push_open_element, so the mirrored counters are rebuilt exactly.
+
             if let Some(el) = self.doc.try_node(id).and_then(|node| node.as_element()) {
                 if el.namespace != Namespace::Html {
                     self.open_foreign_count += 1;
@@ -189,7 +155,6 @@ impl TreeBuilder {
         self.open_html_count(name) > 0
     }
 
-    /// Returns `true` when `node_id` is currently on the stack of open elements.
     pub(super) fn is_open_element(&self, node_id: NodeId) -> bool {
         self.open_ids.contains(&node_id)
     }
@@ -200,10 +165,6 @@ impl TreeBuilder {
     /// checks only ever match HTML-namespace elements by local name, so the counter is a
     /// faithful mirror of the only thing they test.
     pub(super) fn adjust_open_html_count(&mut self, node_id: NodeId, delta: i32) {
-        // #2133: a host ScriptExecutor may remove an open ancestor via the public
-        // `Document::remove_subtree` while a script runs. The parser's open-elements
-        // stack then holds a stale NodeId; popping it must not panic. `try_node`
-        // tolerates that case and we simply skip the mirrored counter adjustment.
         let Some(el) = self
             .doc
             .try_node(node_id)
@@ -212,7 +173,6 @@ impl TreeBuilder {
             return;
         };
         if el.namespace != Namespace::Html {
-            // Keep the foreign-content fast path in sync (see `should_dispatch_to_foreign`).
             if delta > 0 {
                 self.open_foreign_count += 1;
             } else {
@@ -388,12 +348,6 @@ mod parse_options_clamp_tests {
     use super::*;
     use megi_core::MAX_SLOTS;
 
-    /// #2296: `ParseOptions` is public and its node/depth fields are unbounded. The
-    /// arena's `alloc_slot` panics at `MAX_SLOTS`, so an unclamped `usize::MAX` turns a
-    /// graceful `LimitViolations::nodes_exceeded` into a crash before the parser's
-    /// `doc.len() >= max_nodes` gate can ever fire. Allocating a real 1M-node document
-    /// is prohibitively expensive here, so the observable contract asserted below is
-    /// the effective configuration stored by the builder.
     #[test]
     fn effective_limits_never_exceed_arena_slots() {
         let unbounded = ParseOptions {
@@ -413,7 +367,6 @@ mod parse_options_clamp_tests {
             tb.parse_options.max_depth
         );
 
-        // The clamp must not change the documented defaults.
         let defaults = TreeBuilder::new(false).parse_options;
         assert_eq!(defaults.max_nodes, ParseOptions::DEFAULT.max_nodes);
         assert_eq!(defaults.max_depth, ParseOptions::DEFAULT.max_depth);

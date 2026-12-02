@@ -12,85 +12,74 @@
 
 use crate::properties::{Declarations, Length, find_declaration};
 
-/// `flex-direction` (initial `row`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum FlexDirection {
-    /// Items are laid out along the inline axis, left to right.
     #[default]
     Row,
-    /// Items are laid out right to left.
+
     RowReverse,
-    /// Items are stacked top to bottom.
+
     Column,
-    /// Items are stacked bottom to top.
+
     ColumnReverse,
 }
 
-/// `flex-wrap` (initial `nowrap`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum FlexWrap {
-    /// Single line, items are shrunk to fit.
     #[default]
     NoWrap,
-    /// Multiple lines when items overflow the main axis.
+
     Wrap,
     /// Multiple lines, stacked from the cross-end (CSS Flexbox 1 §6.1).
     WrapReverse,
 }
 
-/// `justify-content` (initial `flex-start`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum JustifyContent {
-    /// Pack items at the main-start edge.
     #[default]
     FlexStart,
-    /// Pack items at the main-end edge.
+
     FlexEnd,
-    /// Center the items along the main axis.
+
     Center,
-    /// First item at the start, last at the end, equal gaps between.
+
     SpaceBetween,
-    /// Equal gaps between/around, half-size edges.
+
     SpaceAround,
-    /// Equal gaps between and at the edges.
+
     SpaceEvenly,
 }
 
-/// `align-items` (initial `stretch`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum AlignItems {
-    /// Stretch items to the line cross size.
     #[default]
     Stretch,
-    /// Align item cross-start with the line cross-start.
+
     FlexStart,
-    /// Align item cross-end with the line cross-end.
+
     FlexEnd,
-    /// Center on the cross axis.
+
     Center,
-    /// Align baselines of the items in a line.
+
     Baseline,
 }
 
-/// `align-self` (initial `auto`, which defers to `align-items`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum AlignSelf {
-    /// Defer to the container's `align-items`.
     #[default]
     Auto,
-    /// Stretch to the line cross size.
+
     Stretch,
-    /// Cross-start.
+
     FlexStart,
-    /// Cross-end.
+
     FlexEnd,
-    /// Center.
+
     Center,
-    /// Baseline alignment.
+
     Baseline,
 }
 
-/// Computed flex-related values for one element.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ComputedFlex {
     pub direction: FlexDirection,
@@ -98,15 +87,15 @@ pub struct ComputedFlex {
     pub justify_content: JustifyContent,
     pub align_items: AlignItems,
     pub align_self: AlignSelf,
-    /// `row-gap` (initial `0`).
+
     pub row_gap: Length,
-    /// `column-gap` (initial `0`).
+
     pub column_gap: Length,
-    /// `flex-grow` (initial `0`).
+
     pub flex_grow: f32,
-    /// `flex-shrink` (initial `1`).
+
     pub flex_shrink: f32,
-    /// `flex-basis` (initial `auto`).
+
     pub flex_basis: Length,
 }
 
@@ -127,7 +116,6 @@ impl Default for ComputedFlex {
     }
 }
 
-/// Computes the flex values from the cascaded declarations.
 pub(crate) fn compute_flex(
     entries: &Declarations<'_>,
     font_size: f32,
@@ -254,8 +242,6 @@ fn parse_flex_basis(value: &str, font_size: f32, root_font_size: f32) -> Option<
 }
 
 fn parse_gap_pair(value: &str, font_size: f32, root_font_size: f32) -> (Length, Length) {
-    // Balanced components: `calc(1em + 5px)` contains spaces and must stay in one
-    // component (mixed calc side values are resolved by layout from `CalcLengths`).
     let parts = crate::properties::split_components(value);
     let row = parts
         .first()
@@ -270,7 +256,6 @@ fn parse_gap_pair(value: &str, font_size: f32, root_font_size: f32) -> (Length, 
     }
 }
 
-/// Parses the `flex` shorthand into `(grow, shrink, basis)`.
 fn parse_flex_shorthand(value: &str, font_size: f32, root_font_size: f32) -> (f32, f32, Length) {
     let value = value.trim();
     if value.eq_ignore_ascii_case("none") {

@@ -85,8 +85,7 @@ fn pre_newlines_follow_the_parse_and_serialize_rules() {
         stripped.contains("<pre>line</pre>"),
         "the parser strips the first newline and the serializer does not add it back: {stripped}"
     );
-    // A text node that really starts with a newline keeps it: the serializer only mirrors the
-    // character, so parse(serialize(x)) stays stable.
+
     let kept = roundtrip("<pre>\n\nline</pre>");
     assert!(
         kept.contains("<pre>\nline</pre>"),

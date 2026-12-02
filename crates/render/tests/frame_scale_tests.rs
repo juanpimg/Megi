@@ -43,7 +43,6 @@ fn iframe_survives_non_identity_raster_scale() {
         "frame must be physical"
     );
 
-    // #2373: the child must not be discarded as a raster mismatch.
     assert!(
         !output
             .stats
@@ -54,9 +53,6 @@ fn iframe_survives_non_identity_raster_scale() {
         output.stats.warnings
     );
 
-    // The frame image payload stays logical-sized (40x20); only its rect is
-    // scaled by the parent pipeline. `object-fit: fill` keeps the rect equal to
-    // the content box, so the image dimensions are the contract here.
     let frame_images: Vec<&DisplayItem> = output
         .display_list
         .items
@@ -79,7 +75,6 @@ fn iframe_survives_non_identity_raster_scale() {
             .collect::<Vec<_>>()
     );
 
-    // Child content is painted (red background from srcdoc).
     assert!(
         count_color(&output.pixmap, RED) > 100,
         "child red background must paint at DPR 2"

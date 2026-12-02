@@ -176,7 +176,7 @@ pub(super) fn extract_two_arg_js_calls(
             let previous = before.chars().next_back().unwrap();
             previous.is_alphanumeric() || previous == '_' || previous == '$'
         };
-        // Skip the `function testParsing(...)` / `function testANB(...)` declarations.
+
         let is_declaration = before.trim_end().ends_with("function");
         if is_identifier_char || is_declaration {
             search_from = func_start + func.len();
@@ -217,7 +217,6 @@ pub(super) fn code_points_to_string(code_points: &[u32]) -> String {
         .collect()
 }
 
-/// Renders a code-point sequence for test names, escaping non-printable/lone-surrogate values.
 fn display_code_points(code_points: &[u32]) -> String {
     let mut out = String::from("\"");
     for cp in code_points {
@@ -237,7 +236,6 @@ pub fn run_wpt_declarations_trim_whitespace(wpt_dir: &Path) -> Result<Vec<CssTes
     // Parse the test HTML file with Megi's HTML engine (scripting disabled)
     let doc = megi_html::parse_document(&content, false);
 
-    // Find the style element text
     let mut style_text = String::new();
     let mut stack = vec![doc.root()];
     while let Some(node_id) = stack.pop() {
@@ -365,11 +363,6 @@ pub(super) fn format_an_plus_b(anb: megi_css::AnPlusB) -> String {
     out
 }
 
-/// Runs a curated subset of `anb-parsing.html` validated against the upstream expectations.
-///
-/// Each curated input is located in the vendored fixture, its expected `selectorText` is decoded
-/// from upstream, and the engine's [`megi_css::AnPlusB`] is canonicalized to the same textual form before
-/// comparison. Missing inputs are an error (fixture drift), never a silent skip.
 pub fn run_wpt_anb_parsing(wpt_dir: &Path) -> Result<Vec<CssTestResult>, String> {
     let content = read_wpt_fixture(wpt_dir, "anb-parsing.html")?;
     let calls = extract_two_arg_js_calls(&content, "testANB")?;
@@ -411,7 +404,6 @@ pub fn run_wpt_anb_parsing(wpt_dir: &Path) -> Result<Vec<CssTestResult>, String>
             ));
         }
 
-        // Extract the engine's parsed An+B from a :nth-child() selector.
         let selector_str = format!(":nth-child({formula})");
         let list = megi_css::parse_selectors(&selector_str);
         let mut matched_anb = None;

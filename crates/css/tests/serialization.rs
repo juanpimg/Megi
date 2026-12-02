@@ -30,8 +30,6 @@ fn serialization_trims_only_css_whitespace() {
     assert_eq!(serialize_component_values(&only_whitespace), "");
 }
 
-/// Nested blocks and functions serialize into the same buffer; the text must stay
-/// identical to the previous recursive implementation.
 #[test]
 fn serialization_keeps_nested_structure() {
     let nested = ComponentValue::Function(FunctionCall {
@@ -63,7 +61,6 @@ fn serialization_keeps_nested_structure() {
     assert_eq!(serialize_component_values(&[block]), "[hidden]");
 }
 
-/// Plain identifiers take the escaping fast path but must escape exactly like before.
 #[test]
 fn serialization_fast_path_matches_escaping_rules() {
     for (input, expected) in [

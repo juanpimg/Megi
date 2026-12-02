@@ -34,7 +34,6 @@ fn png(parts: &[(&[u8; 4], &[u8])]) -> Vec<u8> {
     out
 }
 
-/// IHDR payload and concatenated IDAT payload of the 4x3 grayscale fixture.
 fn gray_fixture() -> (Vec<u8>, Vec<u8>) {
     let source: &[u8] = include_bytes!("fixtures/png/gray8.png");
     let mut ihdr = Vec::new();
@@ -69,9 +68,7 @@ fn valid_trns_still_decodes() {
         (b"IEND", &[]),
     ]);
     let image = decode(&data).expect("a single tRNS decodes");
-    // tRNS value 1 is absent from the gray8 samples (0, 17, 31, …), so transparency has no
-    // visible effect and the pixels must match the fixture's oracle byte-for-byte (#1439).
-    // Comparing just `decode(...).expect(...)` let a decoder that returned wrong pixels pass.
+
     assert_eq!(
         image.as_rgba(),
         &include_bytes!("fixtures/png/gray8.rgba")[..],
@@ -82,7 +79,7 @@ fn valid_trns_still_decodes() {
 #[test]
 fn trns_transparent_sample_produces_alpha_zero() {
     let (ihdr, idat) = gray_fixture();
-    // Gray value 0 is the first pixel of the fixture; tRNS value 0 must make only it transparent.
+
     let data = png(&[
         (b"IHDR", &ihdr),
         (b"tRNS", &[0, 0]),
@@ -92,7 +89,7 @@ fn trns_transparent_sample_produces_alpha_zero() {
     let image = decode(&data).expect("tRNS for gray sample 0");
     let base = include_bytes!("fixtures/png/gray8.rgba");
     let mut expected = base.to_vec();
-    expected[3] = 0; // first pixel (gray 0) alpha -> transparent; RGB preserved by the decoder
+    expected[3] = 0;
     assert_eq!(
         image.as_rgba(),
         &expected[..],
@@ -140,7 +137,7 @@ fn out_of_range_trns_sample_is_rejected() {
     let (ihdr, idat) = gray_fixture();
     let data = png(&[
         (b"IHDR", &ihdr),
-        (b"tRNS", &[0x01, 0x2C]), // 300 > 255 for 8-bit samples
+        (b"tRNS", &[0x01, 0x2C]),
         (b"IDAT", &idat),
         (b"IEND", &[]),
     ]);

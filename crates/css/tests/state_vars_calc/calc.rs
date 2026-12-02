@@ -1,5 +1,3 @@
-//! `calc()` arithmetic and the public evaluator API.
-
 use crate::common::{append, computed, document, style_of};
 use megi_css::{CalcContext, evaluate_calc, with_calc_viewport};
 
@@ -53,13 +51,12 @@ fn calc_mixed_stores_components_and_invalid_falls_back_to_auto() {
         "div { width: calc(100% - 20px); height: calc(10px +) }",
     );
     let style = style_of(&styles, &doc, "d");
-    // Mixed percentage+length is supported since R119 (task-122): the components are kept
-    // in `calc_lengths` and the `Length` fallback keeps the absolute part for legacy users.
+
     let width = style.calc_lengths.width.expect("mixed width components");
     assert_eq!(width.percent, 100.0);
     assert_eq!(width.px, -20.0);
     assert_eq!(style.width, megi_css::Length::Px(-20.0));
-    // Invalid expression → initial `auto` and no calc components.
+
     assert_eq!(style.height, megi_css::Length::Auto);
     assert!(style.calc_lengths.height.is_none());
 }
@@ -131,7 +128,6 @@ fn calc_in_background_position() {
     assert_eq!(style.background_position.y, megi_css::Length::Px(20.0));
 }
 
-// Helper used by `calc_negative_and_integer_division`.
 trait LengthPx {
     fn top_px(&self) -> f32;
 }

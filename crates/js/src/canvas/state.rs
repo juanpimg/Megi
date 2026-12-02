@@ -5,10 +5,8 @@
 
 use super::*;
 
-/// Maximum saved context states on the `save()`/`restore()` stack.
 pub const MAX_CANVAS_STATE_STACK: usize = 64;
 
-/// Maximum gradients retained per canvas surface.
 pub const MAX_CANVAS_GRADIENTS: usize = 256;
 
 /// 2D affine transformation matrix `[a c e; b d f; 0 0 1]` (WHATWG HTML §4.12.5.1.2).
@@ -77,7 +75,6 @@ impl Affine2D {
     }
 }
 
-/// Snapshot of drawing state saved/restored by `save()` / `restore()`.
 #[derive(Clone, Debug)]
 pub struct CanvasState {
     pub fill_style: Rgba,
@@ -106,7 +103,6 @@ impl CanvasSurface {
         });
     }
 
-    /// Pops and restores the most recently saved drawing state.
     pub fn restore(&mut self) {
         let Some(state) = self.state_stack.pop() else {
             return;
@@ -185,7 +181,6 @@ impl CanvasSurface {
         Some(id)
     }
 
-    /// Creates a radial gradient; returns `None` on invalid radii or capacity limits.
     pub fn create_radial_gradient(
         &mut self,
         x0: f64,
@@ -238,7 +233,6 @@ impl CanvasSurface {
         grad.sample(ux, uy)
     }
 
-    /// Blits a sub-rectangle from `src` onto `self` respecting `transform` and `global_alpha`.
     #[allow(clippy::too_many_arguments)]
     pub fn draw_surface(
         &mut self,

@@ -26,7 +26,6 @@ mod container;
 mod lossless;
 mod lossy;
 
-/// Extracts a chunk payload from a RIFF/WEBP container by FourCC.
 fn find_chunk_payload<'a>(bytes: &'a [u8], id: &[u8; 4]) -> Option<&'a [u8]> {
     let mut offset = 12usize;
     while offset + 8 <= bytes.len() {
@@ -64,7 +63,6 @@ fn vp8_payload(bytes: &[u8]) -> &[u8] {
     panic!("fixture has no VP8 chunk");
 }
 
-/// Builds a RIFF/WEBP container around `(chunk id, payload)` pairs.
 fn riff_container(chunks: &[(&[u8; 4], &[u8])]) -> Vec<u8> {
     let mut body = Vec::from(*b"WEBP");
     for (id, payload) in chunks {
@@ -81,8 +79,6 @@ fn riff_container(chunks: &[(&[u8; 4], &[u8])]) -> Vec<u8> {
     bytes
 }
 
-/// Compares two RGBA8 buffers (alpha ignored) and returns (max, mean) absolute error
-/// over the RGB channels.
 fn compare_rgba(decoded: &[u8], oracle: &[u8]) -> (i32, f64) {
     assert_eq!(decoded.len(), oracle.len());
     let mut max = 0i32;
@@ -144,7 +140,7 @@ fn build_animated_webp(
 ) -> Vec<u8> {
     let mut body = Vec::from(*b"WEBP");
     let mut vp8x = [0u8; 10];
-    vp8x[0] = 0x12; // alpha + animation
+    vp8x[0] = 0x12;
     vp8x[4..7].copy_from_slice(&encode_u24_le(canvas_w - 1));
     vp8x[7..10].copy_from_slice(&encode_u24_le(canvas_h - 1));
     push_riff_chunk(&mut body, b"VP8X", &vp8x);

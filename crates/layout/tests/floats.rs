@@ -54,7 +54,6 @@ fn assert_close(actual: f32, expected: f32, what: &str) {
     );
 }
 
-/// Builds `<html><body><div id=container>` with a 200px wide container.
 fn setup_container() -> (Document, HashMap<NodeId, ComputedStyle>, NodeId) {
     let (mut doc, mut styles, _html, body) = setup_document();
     let container = make_div(&mut doc, body);
@@ -79,7 +78,6 @@ fn test_float_left_shortens_following_block() {
     let float_layout = &container_box.children[0];
     let following_layout = &container_box.children[1];
 
-    // The float is out of flow: it does not advance the block flow.
     assert_close(float_layout.dimensions.content.x, 0.0, "float x");
     assert_close(float_layout.dimensions.content.y, 0.0, "float y");
     assert_close(
@@ -87,7 +85,7 @@ fn test_float_left_shortens_following_block() {
         0.0,
         "following block y",
     );
-    // The following block is narrowed to the float edge (line boxes are shortened).
+
     assert_close(
         following_layout.dimensions.content.x,
         50.0,
@@ -98,7 +96,7 @@ fn test_float_left_shortens_following_block() {
         150.0,
         "following block width",
     );
-    // A non-BFC container does not enclose its floats: height comes from in-flow content.
+
     assert_close(
         container_box.dimensions.content.height,
         10.0,
@@ -160,7 +158,6 @@ fn test_two_left_floats_stack_horizontally() {
 
 #[test]
 fn test_float_shrink_to_fit_from_text() {
-    // DefaultTextMeasurer: 8px per character at font-size 16px => "Hi" = 16px.
     let (mut doc, mut styles, container) = setup_container();
     let float_box = make_div(&mut doc, container);
     doc.append_text(float_box, "Hi");
@@ -224,7 +221,7 @@ fn test_clear_both_moves_box_below_float() {
     let cleared_layout = &container_box.children[1];
     assert_close(cleared_layout.dimensions.content.y, 30.0, "cleared box y");
     assert_close(cleared_layout.dimensions.content.x, 0.0, "cleared box x");
-    // Below the float, the box is no longer narrowed.
+
     assert_close(
         cleared_layout.dimensions.content.width,
         200.0,
@@ -250,13 +247,12 @@ fn test_clear_left_ignores_right_float() {
     let tree = layout_doc(&doc, &styles);
     let container_box = &tree.children[0].children[0];
     let cleared_layout = &container_box.children[1];
-    // `clear: left` must not move below a right float.
+
     assert_close(cleared_layout.dimensions.content.y, 0.0, "cleared box y");
 }
 
 #[test]
 fn test_float_context_isolated_per_formatting_context() {
-    // A float inside an inner BFC must not affect blocks outside it.
     let (mut doc, mut styles, container) = setup_container();
     let inner = make_div(&mut doc, container);
     let float_box = make_div(&mut doc, inner);
@@ -273,13 +269,13 @@ fn test_float_context_isolated_per_formatting_context() {
     let container_box = &tree.children[0].children[0];
     let inner_box = &container_box.children[0];
     let sibling_box = &container_box.children[1];
-    // The inner BFC (overflow: hidden) encloses its float: 30px tall.
+
     assert_close(
         inner_box.dimensions.content.height,
         30.0,
         "inner BFC height",
     );
-    // The next sibling starts below the inner BFC and is not narrowed by its float.
+
     assert_close(sibling_box.dimensions.content.y, 30.0, "sibling y");
     assert_close(
         sibling_box.dimensions.content.x,
@@ -295,8 +291,6 @@ fn test_float_context_isolated_per_formatting_context() {
 
 #[test]
 fn test_float_with_a_nan_margin_terminates() {
-    // A NaN margin made the fit test false forever while `next_top` stayed NaN: the
-    // placement loop never made progress (true hang).
     let (mut doc, mut styles, container) = setup_container();
     let float_box = make_div(&mut doc, container);
     let mut float_style = make_float_style(Float::Left, 50.0, 30.0);
@@ -313,8 +307,6 @@ fn test_float_with_a_nan_margin_terminates() {
 
 #[test]
 fn test_over_wide_float_is_placed_at_the_flow_position() {
-    // 300px float in a 200px container: it can never fit next to anything, so it must be
-    // placed at the flow position and overflow instead of moving down for ~2^24 steps.
     let (mut doc, mut styles, container) = setup_container();
     let float_box = make_div(&mut doc, container);
     let inner = make_div(&mut doc, float_box);
@@ -352,8 +344,6 @@ fn test_over_wide_float_is_placed_below_earlier_floats() {
 
 #[test]
 fn test_right_over_wide_float_hangs_off_the_left_edge() {
-    // A right float wider than the container keeps its right edge at the containing
-    // block's right edge (x is negative); it used to be clamped to x = cb.x.
     let (mut doc, mut styles, container) = setup_container();
     let float_box = make_div(&mut doc, container);
     styles.insert(float_box, make_float_style(Float::Right, 300.0, 30.0));
@@ -369,11 +359,6 @@ fn test_right_over_wide_float_hangs_off_the_left_edge() {
 
 #[test]
 fn many_floats_and_blocks_complete_correctly() {
-    // #691: every in-flow child scanned every placed float twice (left and right limits), so N
-    // floats plus N blocks cost O(N²). The query is now a single pass that short-circuits once
-    // the flow has passed the last float, which is the shape of this document. Correctness is
-    // asserted here; wall-clock budgets are flaky under load and cannot prove linearity from one
-    // N (see #1383).
     let (mut doc, mut styles, container) = setup_container();
     styles.insert(container, make_block_style(Length::Px(800.0), Length::Auto));
     const COUNT: usize = 2_000;

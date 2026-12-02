@@ -1,9 +1,6 @@
 //! UAX #9 bidirectional reordering of inline token runs.
 use super::*;
 
-/// IFC layout with the inherited positioning context (needed to lay out atomic
-/// inline-level boxes and their absolutely positioned descendants).
-/// Finds an LRO/RLO control anywhere in this formatting context's text (#1448).
 pub(crate) fn bidi_control_direction(box_node: &LayoutBox) -> Option<megi_css::Direction> {
     match &box_node.box_type {
         BoxType::TextNode(text) => crate::bidi::forced_direction_from_controls(text),
@@ -27,8 +24,7 @@ pub(crate) fn reorder_line_tokens_bidi(
     if tokens.is_empty() {
         return;
     }
-    // A paragraph-level bidi-override forces every character, including Latin text,
-    // into the container direction; per-word style indices are not reliable here.
+
     let forced_all = match container_style.unicode_bidi {
         megi_css::UnicodeBidi::BidiOverride | megi_css::UnicodeBidi::IsolateOverride => {
             Some(match container_style.direction {
@@ -36,15 +32,13 @@ pub(crate) fn reorder_line_tokens_bidi(
                 megi_css::Direction::Rtl => BidiClass::R,
             })
         }
-        // LRO/RLO embedded in the text also force the run (#1448).
+
         _ => control_direction.map(|direction| match direction {
             megi_css::Direction::Ltr => BidiClass::L,
             megi_css::Direction::Rtl => BidiClass::R,
         }),
     };
 
-    // Group balanced `BoxStart .. BoxEnd` spans as single reorderable units so
-    // inline box nesting stays well-formed; flat tokens are singleton units.
     let mut groups: Vec<Vec<InlineToken>> = Vec::with_capacity(tokens.len());
     let mut depth = 0usize;
     for tok in tokens.drain(..) {

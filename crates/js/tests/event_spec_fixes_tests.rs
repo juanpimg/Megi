@@ -1,5 +1,3 @@
-//! Regression tests for JS event/document specs (#1619, #1620, #1621).
-
 #![cfg(feature = "js")]
 
 use megi_js::runtime::JsRuntime;
@@ -19,7 +17,6 @@ fn custom_event_is_not_cancelable_by_default() {
 
 #[test]
 fn writeln_appends_a_newline() {
-    // #1620: document.writeln must append a newline, unlike write.
     let mut runtime = JsRuntime::new().expect("runtime");
     let out = runtime
         .eval(
@@ -32,7 +29,6 @@ fn writeln_appends_a_newline() {
 
 #[test]
 fn event_without_type_throws_type_error() {
-    // #1621: new Event() with no type must throw TypeError, not coerce to "undefined".
     let mut runtime = JsRuntime::new().expect("runtime");
     let out = runtime
         .eval(
@@ -71,7 +67,6 @@ fn document_title_setter_updates_dom_title() {
 
 #[test]
 fn worker_error_does_not_leak_local_paths() {
-    // #1646: errors delivered to page scripts must not echo absolute file:// paths.
     let mut runtime = JsRuntime::new().expect("runtime");
     let out = runtime
         .eval(
@@ -89,9 +84,6 @@ fn worker_error_does_not_leak_local_paths() {
 
 #[test]
 fn only_one_xmlhttprequest_definition_is_installed() {
-    // #1770: assert on the runtime, not on the source text. xhr.rs installs the
-    // constructor with the full standard surface; a second PRELUDE install used to
-    // overwrite it with a divergent, incomplete shim (#1624).
     let mut runtime = JsRuntime::new().expect("runtime");
     let out = runtime
         .eval(
@@ -115,7 +107,6 @@ fn only_one_xmlhttprequest_definition_is_installed() {
 
 #[test]
 fn docs_no_longer_list_fetch_xhr_as_gaps() {
-    // #1623: fetch/XHR are implemented; the crate docs must not call them gaps.
     let source = std::fs::read_to_string(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/lib.rs"),
     )
@@ -160,9 +151,6 @@ fn debug_event_properties() {
 
 #[test]
 fn new_event_subclasses_keep_the_internal_event_marker() {
-    // Regression after #1806: `Base.call(this, ...)` discarded the object
-    // returned by the native constructor, leaving subclasses without the
-    // `__megi_event` marker required by dispatchEvent's type check.
     let mut runtime = JsRuntime::new().expect("runtime");
     let out = runtime
         .eval(
@@ -218,7 +206,6 @@ fn once_listener_keeps_a_listener_added_inside_its_callback() {
 
 #[test]
 fn bare_add_event_listener_is_bound_to_window() {
-    // #1894: search.brave.com calls `addEventListener('error', o)` without a qualifier.
     let mut runtime = JsRuntime::new().expect("runtime");
     let out = runtime
         .eval(
@@ -287,7 +274,6 @@ fn prevent_default_ignored_on_non_cancelable_event() {
 
 #[test]
 fn native_constructor_prototypes_are_sealed() {
-    // #1972: scripts feature-detect `writable`/`configurable` on `prototype`.
     let mut runtime = JsRuntime::new().expect("runtime");
     let out = runtime
         .eval(
@@ -326,8 +312,6 @@ fn composition_event_constructor_and_dispatch() {
 
 #[test]
 fn abort_signal_cancels_signalled_listeners_and_dispatches_a_real_event() {
-    // F6: `addEventListener(type, fn, { signal })` must remove the listener on abort,
-    // and the `abort` event must be a real Event instance.
     let mut runtime = JsRuntime::new().expect("runtime");
     let out = runtime
         .eval(
@@ -363,7 +347,6 @@ fn abort_signal_notifies_listeners_added_after_abort() {
 
 #[test]
 fn derived_event_constructors_require_type_argument() {
-    // #2150: CustomEvent, MessageEvent, and CompositionEvent require `type`.
     let mut runtime = JsRuntime::new().expect("runtime");
     for ctor in ["CustomEvent", "MessageEvent", "CompositionEvent"] {
         let code = format!(
@@ -379,7 +362,6 @@ fn derived_event_constructors_require_type_argument() {
 
 #[test]
 fn dispatch_event_handles_parent_cycle_without_hanging() {
-    // #2149: A cycle in `parent` pointers must not hang `propagation_path`.
     let mut runtime = JsRuntime::new().expect("runtime");
     runtime
         .eval(
@@ -410,7 +392,6 @@ fn dispatch_event_handles_parent_cycle_without_hanging() {
 
 #[test]
 fn resolve_url_handles_scheme_relative_urls() {
-    // #2151: `//host/path` must inherit the base scheme, not become `https://example.com//host/path`.
     let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
     let seen_clone = std::sync::Arc::clone(&seen);
     let mut runtime = JsRuntime::new().expect("runtime");

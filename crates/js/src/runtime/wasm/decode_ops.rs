@@ -12,7 +12,6 @@ fn read_mem_arg(cursor: &mut Cursor<'_>) -> Result<MemArg, WasmError> {
     Ok(MemArg { _align, offset })
 }
 
-/// Decodes a Wasm expression terminated by its matching top-level `end` (`0x0b`).
 pub(crate) fn decode_expr(cursor: &mut Cursor<'_>) -> Result<Vec<Op>, WasmError> {
     let mut ops = Vec::new();
     let mut depth: usize = 0;

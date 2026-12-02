@@ -1,5 +1,3 @@
-//! Tab collection actions, popup menu clamping, and best-effort OS clipboard copy.
-
 use std::sync::Arc;
 
 use megi_webview::WebView;
@@ -10,23 +8,20 @@ use super::scroll::upload_visible_slice;
 use super::urls::{display_url, title_from_url};
 use super::worker::{FrameParts, InteractiveRegion, PAGE_H, start_page_data, start_url};
 
-/// Maximum number of concurrent tabs.
 pub const MAX_TABS: usize = 12;
 
-/// Menu dimensions in logical points shared by viewport clamping and hit dismissal.
 pub const CONTEXT_MENU_W: f32 = 200.0;
 pub const CONTEXT_MENU_H: f32 = 88.0;
 pub const MENU_4_H: f32 = 156.0;
 const EDGE_GAP: f32 = 8.0;
 
-/// Single browser tab owning cached rendered pixels, hit links, scroll state, and address bar.
 pub struct Tab {
     pub id: u64,
     pub title: String,
     pub page: Pixels,
-    /// 16x16 tab icon, or `None` while the page has none (the strip draws the dot).
+
     pub favicon: Option<Pixels>,
-    /// Fallback dot colour for the tab icon.
+
     pub favicon_color: [u8; 3],
     pub page_w: u32,
     pub page_h: u32,
@@ -82,7 +77,6 @@ impl Tab {
         self.nav_error = None;
     }
 
-    /// Stores the decoded 16x16 tab icon; an empty payload keeps the fallback dot.
     pub(super) fn set_favicon(&mut self, rgba: &[u8], color: [u8; 3]) {
         self.favicon_color = color;
         if rgba.len() != 16 * 16 * 4 {
@@ -176,8 +170,6 @@ impl State {
         (x.clamp(0.0, max_x), y.clamp(0.0, max_y))
     }
 
-    /// The shell laid the window out at `root` (`x, y, w, h`): record the box the
-    /// popups must stay inside, and pull any open popup back in if it shrank.
     pub fn on_window_layout(&mut self, root: [f32; 4]) {
         self.viewport_w = root[2];
         self.viewport_h = root[3];
@@ -207,8 +199,6 @@ impl State {
         self.clear_hover();
     }
 
-    /// Opens `url` in a fresh tab. Returns `false` when the tab cap is reached and
-    /// nothing was opened, so callers never navigate over the current page.
     pub fn new_tab_with_url(&mut self, url: &str) -> bool {
         let before = self.tabs.len();
         self.new_tab();
@@ -338,7 +328,6 @@ impl State {
         }
     }
 
-    /// Activates the tab at `index`; out-of-range indices are ignored.
     pub fn select_tab_at(&mut self, index: usize) {
         if index >= self.tabs.len() || index == self.active_tab {
             return;
@@ -347,7 +336,6 @@ impl State {
         self.clear_hover();
     }
 
-    /// Moves tab `from` to slot `to`, preserving the active tab's identity.
     pub fn move_tab(&mut self, from: usize, to: usize) -> bool {
         if from >= self.tabs.len() || to >= self.tabs.len() || from == to {
             return false;
@@ -364,7 +352,6 @@ impl State {
         true
     }
 
-    /// Moves the active tab by `delta` positions, wrapping around the strip.
     pub fn cycle_tab(&mut self, delta: isize) {
         let count = self.tabs.len() as isize;
         if count < 2 || delta == 0 {

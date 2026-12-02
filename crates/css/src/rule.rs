@@ -10,13 +10,10 @@ pub struct Declaration {
     /// Property name (ASCII lowercase for standard properties).
     pub name: String,
 
-    /// Parsed component values comprising the declaration value.
     pub value: Vec<ComponentValue>,
 
-    /// Whether the `!important` flag was specified.
     pub important: bool,
 
-    /// Normalized string representation of the declaration's value.
     pub raw_value: String,
 }
 
@@ -38,26 +35,19 @@ impl Declaration {
     }
 }
 
-/// An at-rule (`@media`, `@import`, `@keyframes`, etc.).
 #[derive(Clone, Debug, PartialEq)]
 pub struct AtRule {
-    /// Name of the at-rule without `@` (e.g. `"media"`, `"import"`).
     pub name: String,
 
-    /// Prelude component values before the block or semicolon.
     pub prelude: Vec<ComponentValue>,
 
-    /// Optional block attached to this at-rule.
     pub block: Option<SimpleBlock>,
 }
 
-/// A qualified style rule (`selector { declarations }`).
 #[derive(Clone, Debug, PartialEq, Default)]
 pub struct StyleRule {
-    /// Prelude component values representing selector(s).
     pub prelude: Vec<ComponentValue>,
 
-    /// Declarations contained inside the rule's block.
     pub declarations: Vec<Declaration>,
 
     /// Child rules (for CSS Nesting).
@@ -80,12 +70,11 @@ pub enum Rule {
 pub struct FontFaceRule {
     /// CSS family name from `font-family` (quotes removed, trimmed).
     pub family: String,
-    /// `src` entries in authored order as `(url, format)`; `format` is empty when the
-    /// `format()` function is absent.
+
     pub sources: Vec<(String, String)>,
-    /// Normalized `font-weight` ("400" when absent; "normal"→"400", "bold"→"700").
+
     pub weight: String,
-    /// Normalized `font-style` ("normal" when absent).
+
     pub style: String,
     /// Parsed `unicode-range` descriptor (CSS Fonts 4 §4.5) as inclusive
     /// `(start, end)` codepoint intervals, in authored order.
@@ -122,7 +111,7 @@ pub struct ImportRule {
     /// `supports(<condition>)` gating the import (CSS Cascading 4 §6.4.4), kept as the
     /// condition's component values so it is evaluated with the normal `@supports` parser.
     pub supports: Option<Vec<ComponentValue>>,
-    /// Media query list gating the imported sheet; empty means "all media".
+
     pub media: crate::media::MediaQueryList,
 }
 
@@ -133,11 +122,10 @@ pub struct ImportRule {
 /// required by the spec. Resolving the URLs is the consumer's responsibility (no I/O here).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Stylesheet {
-    /// `@import` rules found at the beginning of the stylesheet, in order.
     pub imports: Vec<ImportRule>,
-    /// `@font-face` rules found in the stylesheet, in document order.
+
     pub font_faces: Vec<FontFaceRule>,
-    /// `@keyframes` rules found in the stylesheet, in document order.
+
     pub keyframes: Vec<KeyframesRule>,
     pub rules: Vec<Rule>,
 }
@@ -145,20 +133,16 @@ pub struct Stylesheet {
 /// One keyframe selector (`from`, `to` or `<percentage>`) block (CSS Animations 1 §3).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Keyframe {
-    /// Normalized offsets in `0.0..=1.0` (`from` = 0, `to` = 1); a selector list yields
-    /// several offsets for the same declarations.
     pub offsets: Vec<f32>,
-    /// Declarations of this keyframe (shorthands kept as authored; expanded by the cascade
-    /// consumer when the animation is applied).
+
     pub declarations: Vec<Declaration>,
 }
 
 /// An `@keyframes <name>` rule (CSS Animations 1 §3).
 #[derive(Clone, Debug, PartialEq)]
 pub struct KeyframesRule {
-    /// Animation name (quotes stripped, trimmed).
     pub name: String,
-    /// Keyframes in authored order.
+
     pub frames: Vec<Keyframe>,
 }
 

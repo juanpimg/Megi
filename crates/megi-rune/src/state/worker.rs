@@ -1,5 +1,3 @@
-//! Background render worker and Megi `WebView` communication channel.
-
 use std::collections::HashMap;
 use std::sync::OnceLock;
 use std::sync::mpsc::{Receiver, Sender};
@@ -13,7 +11,6 @@ use megi_webview::{
 
 use super::urls::extract_document_title;
 
-/// Default engine viewport dimensions when a tab opens.
 pub const PAGE_W: u32 = 1120;
 pub const PAGE_H: u32 = 820;
 
@@ -28,9 +25,6 @@ pub(crate) fn start_url() -> String {
     )
 }
 
-/// What the shell keeps from one rendered frame: its identity, its pixels, and
-/// the regions it hit-tests. Owned on purpose: the engine lends the frame only
-/// for the call that renders it, so everything drawn from it is pulled out here.
 pub(crate) struct FrameParts {
     pub url: String,
     pub title: Option<String>,
@@ -42,7 +36,6 @@ pub(crate) struct FrameParts {
 }
 
 impl FrameParts {
-    /// Projects the frame `web` is lending inside [`WebView::with_frame`].
     pub(crate) fn read(web: &WebView, frame: &WebFrame) -> Self {
         FrameParts {
             url: frame.url.clone(),
@@ -56,7 +49,6 @@ impl FrameParts {
     }
 }
 
-/// Renders the built-in start page once and caches its pixels and interactive regions.
 pub(crate) fn start_page_data() -> &'static FrameParts {
     static CACHE: OnceLock<FrameParts> = OnceLock::new();
     CACHE.get_or_init(|| {
@@ -80,7 +72,6 @@ pub struct LinkRegion {
     pub href: String,
 }
 
-/// A non-link interactive element region (input, button, checkbox, etc.) for cursor feedback.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct InteractiveRegion {
     pub x: f32,
@@ -90,7 +81,6 @@ pub struct InteractiveRegion {
     pub cursor: CursorKind,
 }
 
-/// Collects `<a href>` painted rectangles from a rendered `WebFrame`.
 pub(crate) fn links_from_frame(frame: &megi_webview::WebFrame) -> Vec<LinkRegion> {
     let doc = &frame.document;
     let regions = &frame.hit_regions;
@@ -138,8 +128,6 @@ pub(crate) fn links_from_frame(frame: &megi_webview::WebFrame) -> Vec<LinkRegion
     links
 }
 
-/// Collects interactive control rectangles (`<input>`, `<button>`, `<select>`, `<textarea>`, `onclick`)
-/// from a rendered `WebFrame` so the UI thread can update the cursor without blocking on the worker.
 pub(crate) fn controls_from_frame(
     web: &WebView,
     frame: &megi_webview::WebFrame,
@@ -190,12 +178,10 @@ pub(crate) enum NavTarget {
     Close,
 }
 
-/// Outcome of a download request.
 #[derive(Clone, Debug)]
 pub enum DownloadPayload {
-    /// The bytes and the file name to save them under.
     Ready { name: String, bytes: Vec<u8> },
-    /// Why the transfer did not produce a file.
+
     Failed { reason: String },
 }
 
@@ -221,18 +207,17 @@ pub(crate) struct NavResult {
     pub web_input_focused: bool,
     pub reset_scroll: bool,
     pub error: Option<String>,
-    /// Tab icon: RGBA8 16x16 pixels and the fallback dot colour.
+
     pub favicon: Option<(Vec<u8>, [u8; 3])>,
     /// Find-in-page hits as `(x, y, width, height)` in CSS pixels.
     pub find_matches: Vec<[f32; 4]>,
-    /// Payload of a requested download: name, bytes, or the failure reason.
+
     pub download: Option<DownloadPayload>,
-    /// Observability data of the frame that just committed.
+
     pub devtools: Option<super::report::DevToolsReport>,
 }
 
 impl NavTarget {
-    /// True when processing this target replaces the document the tab is waiting for.
     fn supersedes(&self) -> bool {
         matches!(
             self,
@@ -241,7 +226,6 @@ impl NavTarget {
     }
 }
 
-/// Cloneable handle used by UI callbacks to enqueue async renders on the worker.
 #[derive(Clone)]
 pub struct NavSender {
     pub(crate) tx: Arc<Mutex<Sender<NavRequest>>>,
@@ -253,8 +237,7 @@ impl NavSender {
         let generation = {
             let mut map = self.generations.lock().expect("generation mutex poisoned");
             let counter = map.entry(tab_id).or_insert(0);
-            // Only a navigation supersedes what came before it; a click, a keystroke or
-            // a resize must not invalidate the document a navigation is about to deliver.
+
             if target.supersedes() {
                 *counter += 1;
             }
@@ -269,7 +252,6 @@ impl NavSender {
         }
     }
 
-    /// Newest generation already enqueued for `tab_id`; results older than it are stale.
     pub fn current(&self, tab_id: u64) -> u64 {
         self.generations
             .lock()
@@ -293,8 +275,7 @@ impl NavSender {
     pub fn resize(&self, tab_id: u64, width: u32, height: u32) {
         self.send(tab_id, NavTarget::Resize(width, height));
     }
-    /// Asks the worker to search the committed document of `tab_id`.
-    /// Fetches `href` for the shell to save.
+
     pub fn download(&self, tab_id: u64, href: String) {
         self.send(tab_id, NavTarget::Download(href));
     }
@@ -335,8 +316,6 @@ impl NavSender {
 pub(crate) fn spawn_worker(results: Sender<NavResult>, requests: Receiver<NavRequest>) {
     thread::Builder::new()
         .name("megi-render".to_owned())
-        // The engine's layout/JS recursion needs more than the 2 MiB default
-        // thread stack (megi-js tests run with 64 MiB for the same reason).
         .stack_size(64 * 1024 * 1024)
         .spawn(move || {
             let mut views: HashMap<u64, WebView> = HashMap::new();
@@ -388,8 +367,6 @@ pub(crate) fn spawn_worker(results: Sender<NavResult>, requests: Receiver<NavReq
                             height: *h,
                         });
                         if web.has_focused_input() {
-                            // Re-rendering would drop the caret and the text typed into
-                            // the page; the resize is applied by the next render instead.
                             (false, false, None)
                         } else {
                             (web.reload().is_some(), false, None)

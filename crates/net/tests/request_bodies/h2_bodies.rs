@@ -79,9 +79,6 @@ fn h2_response_trailers_are_exposed() {
         H2Request::get("http", "example", "/trailers", &[]),
         Limits::default(),
         move |stream| {
-            // Drain the request before answering: closing a socket with unread bytes makes
-            // the kernel send RST, which can discard the trailers before the client reads
-            // them (BrokenPipe / "connection closed before all responses completed").
             let _ = collect_request_body(stream);
             response_headers(stream, 1, "200", false);
             send_frame(stream, &Frame::data(1, b"payload", false));
@@ -113,7 +110,6 @@ fn h2_100_continue_delays_the_body() {
         ),
         Limits::default(),
         move |stream| {
-            // HEADERS must arrive first (skip the client SETTINGS), without DATA.
             let mut frame;
             loop {
                 frame = read_frame(stream);
@@ -128,7 +124,7 @@ fn h2_100_continue_delays_the_body() {
                 }
             }
             assert_eq!(frame.header.flags & flags::END_STREAM, 0);
-            // Interim 100 response unlocks the body.
+
             let block = Encoder::new().encode(&[(":status".to_owned(), "100".to_owned())]);
             send_frame(stream, &Frame::headers(1, &block, false));
             let (body, end_seen, _) = collect_request_body(stream);
@@ -167,8 +163,7 @@ fn h2_rst_stream_while_sending_body_is_a_typed_stream_error() {
                 }
             }
             send_frame(stream, &Frame::rst_stream(1, frame::error_code::CANCEL));
-            // Keep the connection open briefly so the client can read the RST instead
-            // of racing a BrokenPipe on its DATA writes.
+
             std::thread::sleep(std::time::Duration::from_millis(500));
         },
     )
@@ -207,7 +202,7 @@ fn h2_truncated_body_is_a_typed_error() {
         Limits::default(),
         move |stream| {
             response_headers(stream, 1, "200", false);
-            // Declare a DATA frame but write only part of it, then close.
+
             stream
                 .write_all(&[0, 0, 5, 0x00, 0x01, 0, 0, 0, 1])
                 .expect("frame head");

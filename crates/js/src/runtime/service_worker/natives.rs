@@ -11,7 +11,6 @@ use super::ops::{
 
 const MAX_SW_HEADERS: usize = 64;
 
-/// Flattens the JS-side `Response` shim into a host-owned stored response.
 fn response_from_args(
     args: &[JsValue],
     start: usize,

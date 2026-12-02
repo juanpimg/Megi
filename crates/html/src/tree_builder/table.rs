@@ -1,5 +1,3 @@
-//! "In table" and "in table text" insertion modes.
-
 use crate::tokenizer::{Token, TokenizerState};
 use megi_core::Namespace;
 
@@ -22,15 +20,8 @@ impl TreeBuilder {
         match token {
             Token::Character(0x00) => None,
             Token::Character(ch) => {
-                // Characters buffered while in "in table text" are re-dispatched later, so a
-                // long table text run lives in a `Vec<char>` (4 B each) until the next
-                // non-character token. Bound it by the text budget instead of the input cap
-                // (#642).
-                // Drop non-characters to match `insert_character`'s body path (#411).
-                // Buffering them as U+FFFD would re-insert them on replay, producing a
-                // different tree for the same input solely because of the insertion mode.
                 let character = char::from_u32(ch)?;
-                // #1737: the budget is measured in encoded bytes, not `char` count.
+
                 let width = character.len_utf8();
                 if self.pending_table_char_bytes + width > self.parse_options.max_text_bytes {
                     self.limit_violations.text_bytes_dropped += width as u64;
@@ -187,7 +178,6 @@ impl TreeBuilder {
             Token::EndTag { ref name, .. } if name == "template" => self.process_in_head(token),
             Token::Eof => self.process_in_body(Token::Eof),
             other => {
-                // Foster parenting for anything else in table!
                 let prev = self.foster_parenting;
                 self.foster_parenting = true;
                 let res = self.process_in_body(other);

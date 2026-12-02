@@ -1,11 +1,5 @@
-//! Explicit origin-scoped permission broker for M11 native OS capabilities.
-//!
-//! Enforces explicit user consent before invoking any privileged native backend
-//! and rejects opaque/untrusted origins (`data:`, `javascript:`, `about:`).
-
 use std::collections::HashMap;
 
-/// Privileged OS capabilities governed by [`PermissionBroker`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Capability {
     FilePicker,
@@ -17,7 +11,6 @@ pub enum Capability {
 }
 
 impl Capability {
-    /// Complete catalogue of M11 native capabilities.
     pub const ALL: [Self; 6] = [
         Self::FilePicker,
         Self::Credentials,
@@ -27,7 +20,6 @@ impl Capability {
         Self::Printing,
     ];
 
-    /// Stable snake_case identifier used in the native capability matrix.
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::FilePicker => "file_picker",
@@ -40,7 +32,6 @@ impl Capability {
     }
 }
 
-/// Implementation guarantee reported per OS in the native capability matrix.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CapabilityStatus {
     Enforced,
@@ -49,7 +40,6 @@ pub enum CapabilityStatus {
 }
 
 impl CapabilityStatus {
-    /// Lowercase wire/TOML label for `docs/status/native-matrix.toml`.
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Enforced => "enforced",
@@ -78,7 +68,6 @@ impl PermissionState {
     }
 }
 
-/// Interactive decision returned by a host permission prompt callback.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PermissionDecision {
     Allow,
@@ -86,7 +75,6 @@ pub enum PermissionDecision {
     Dismiss,
 }
 
-/// Auditable record emitted whenever a permission request resolves.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PermissionAuditEntry {
     pub origin: String,
@@ -124,7 +112,6 @@ pub fn is_origin_allowed_for(origin: &str, cap: Capability) -> bool {
     }
 }
 
-/// Browser-owned permission broker gating every native capability invocation.
 #[derive(Debug, Default)]
 pub struct PermissionBroker {
     grants: HashMap<(String, Capability), PermissionState>,
@@ -132,12 +119,10 @@ pub struct PermissionBroker {
 }
 
 impl PermissionBroker {
-    /// Creates an empty broker (all eligible capabilities default to [`PermissionState::Prompt`]).
     pub fn new() -> Self {
         Self::default()
     }
 
-    /// Queries the current permission state without prompting the user.
     pub fn state(&self, origin: &str, capability: Capability) -> PermissionState {
         if !is_origin_allowed_for(origin, capability) {
             return PermissionState::Denied;
@@ -148,7 +133,6 @@ impl PermissionBroker {
             .unwrap_or(PermissionState::Prompt)
     }
 
-    /// Explicitly sets a persisted permission state (returns `false` if origin is ineligible).
     pub fn set_state(
         &mut self,
         origin: &str,
@@ -163,7 +147,6 @@ impl PermissionBroker {
         true
     }
 
-    /// Evaluates or prompts for `capability` on `origin`, persisting Allow/Deny decisions.
     pub fn request(
         &mut self,
         origin: &str,
@@ -195,7 +178,6 @@ impl PermissionBroker {
         outcome
     }
 
-    /// Chronological audit trail of permission resolutions in the browser process.
     pub fn audit_log(&self) -> &[PermissionAuditEntry] {
         &self.audit
     }

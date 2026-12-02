@@ -8,7 +8,6 @@ use std::fmt::Write as _;
 
 use crate::runner::{BenchResult, RunOutcome, Throughput};
 
-/// Prints the human-readable suite report.
 pub fn print_table(outcome: &RunOutcome) {
     let meta = &outcome.meta;
     println!(
@@ -107,7 +106,6 @@ fn throughput_label(result: &BenchResult) -> String {
     format!("{amount} {unit}/s")
 }
 
-/// Prints the machine-readable report (`--json`).
 pub fn print_json(outcome: &RunOutcome) {
     let meta = &outcome.meta;
     let mut json = String::with_capacity(4096);
@@ -235,7 +233,6 @@ fn push_json_string(out: &mut String, value: &str) {
     out.push('"');
 }
 
-/// Prints one benchmark name per line (`--list`).
 pub fn print_list(names: &[&str]) {
     for name in names {
         println!("{name}");

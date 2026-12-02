@@ -23,7 +23,6 @@ impl std::fmt::Display for WasmError {
     }
 }
 
-/// Scalar value carried across Wasm frames and the JS boundary.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum WasmValue {
     I32(i32),
@@ -32,10 +31,8 @@ pub enum WasmValue {
     F64(f64),
 }
 
-/// Export metadata item exposed during JS instantiation (`name, kind, memory_id, global_val`).
 pub type ExportSummary = (String, ExternKind, Option<u32>, Option<WasmValue>);
 
-/// Resource limits preventing runaway computation or OOM inside Wasm modules.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WasmLimits {
     pub max_module_bytes: usize,
@@ -133,14 +130,12 @@ pub struct GlobalType {
     pub mutable: bool,
 }
 
-/// Module-defined global entry and constant initializer expression.
 #[derive(Clone, Debug)]
 pub struct GlobalDef {
     pub ty: GlobalType,
     pub init: Vec<Op>,
 }
 
-/// Export kind tag as used in binary section 7 & JS `Module.exports`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ExternKind {
     Function,
@@ -188,7 +183,6 @@ impl ImportKind {
     }
 }
 
-/// Import entry in section 2.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ImportDesc {
     pub module: String,
@@ -212,7 +206,6 @@ pub struct DataSegment {
     pub bytes: Vec<u8>,
 }
 
-/// Decoded sections bundle produced by the binary decoder.
 #[derive(Clone, Debug)]
 pub(crate) struct DecodedModule {
     pub types: Vec<FuncType>,
@@ -228,14 +221,12 @@ pub(crate) struct DecodedModule {
     pub data: Vec<DataSegment>,
 }
 
-/// Precomputed jump offsets for `Block`/`Loop`/`If`/`Else`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct JumpTarget {
     pub else_ip: Option<usize>,
     pub end_ip: usize,
 }
 
-/// Compiled local function body (locals + decoded ops + jump targets).
 #[derive(Clone, Debug)]
 pub struct FuncBody {
     pub locals: Vec<ValType>,

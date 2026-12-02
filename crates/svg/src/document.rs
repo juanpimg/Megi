@@ -33,9 +33,6 @@ mod style;
 mod text;
 mod visit;
 
-// Re-export every submodule item at this level so sibling modules (and the
-// sibling `crate::raster`/`crate::pattern`/`crate::text` modules) keep the same
-// `crate::document::*` paths as before the split.
 pub(crate) use effects::*;
 pub(crate) use model::*;
 pub(crate) use paint::*;
@@ -44,14 +41,12 @@ pub(crate) use smil::*;
 pub(crate) use smil_value::*;
 pub(crate) use style::*;
 
-/// Inheritable presentation state.
 #[derive(Clone, Debug)]
 struct Style {
-    /// The inherited `color` property; used to resolve `currentColor` (#1276).
     color: Color,
-    /// `display: none` skips the whole subtree (#37).
+
     display: bool,
-    /// Inherited `visibility`; a `visible` descendant still paints (#37).
+
     visibility: bool,
     fill: Paint,
     stroke: Paint,
@@ -85,12 +80,11 @@ struct Builder<'a> {
     masks: &'a [MaskSpec],
     filters: &'a [FilterSpec],
     limits: &'a Limits,
-    /// Caller-supplied font database for `<text>` metrics (page webfonts plus
-    /// `--system-fonts`); `None` keeps the bundled deterministic set.
+
     fonts: Option<&'a megi_fonts::FontDatabase>,
     /// Selector evaluations performed by the in-SVG stylesheet cascade.
     selector_checks_used: usize,
-    /// Path segments budget tracker.
+
     segments_used: usize,
     shapes: Vec<Shape>,
     texts: Vec<TextSpec>,
@@ -99,17 +93,13 @@ struct Builder<'a> {
     active_clips: Vec<EffectRef>,
     active_masks: Vec<EffectRef>,
     active_filter: Option<EffectRef>,
-    /// Incremental `objectBoundingBox` accumulators for the currently open
-    /// groups. Each shape is folded into every *active* frame once, instead of
-    /// rescanning the whole emitted subtree when each group closes (#442).
+
     group_bbox_stack: Vec<GroupBboxFrame>,
 }
 
-/// Accumulator for one open group's descendant bounding box.
 struct GroupBboxFrame {
-    /// Running union of the transformed descendant points, if any.
     bbox: Option<(f32, f32, f32, f32)>,
-    /// False for groups without effects, where no bbox is ever needed.
+
     active: bool,
 }
 

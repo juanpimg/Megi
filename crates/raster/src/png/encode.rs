@@ -53,8 +53,6 @@ pub fn adler32(bytes: &[u8]) -> u32 {
     for chunk in bytes.chunks(CHUNK) {
         let mut tail = chunk;
         while tail.len() >= 8 {
-            // b += 8*a + 8*b0 + 7*b1 + ... + 1*b7  (adler recurrence over 8
-            // bytes); computed in u64 then reduced per chunk as before.
             let block: &[u8; 8] = tail[..8].try_into().expect("slice of 8");
             let sum: u32 = block.iter().map(|&byte| u32::from(byte)).sum();
             let weighted: u32 = block
@@ -178,7 +176,6 @@ pub fn encode_pixels(width: u32, height: u32, pixels: &[Color]) -> Vec<u8> {
     })
 }
 
-/// Reusable row/filtered buffers for [`encode_pixels`] (R231).
 #[derive(Default)]
 pub(crate) struct EncodeScratch {
     filtered: Vec<u8>,
@@ -190,13 +187,7 @@ thread_local! {
     static ENCODE_SCRATCH: RefCell<EncodeScratch> = RefCell::new(EncodeScratch::default());
 }
 
-/// Filters one scanline and appends its filter byte + bytes to `filtered`.
 pub(crate) fn filter_row(row: &[u8], previous: &[u8], stride: usize, filtered: &mut Vec<u8>) {
-    // Fast path: an identical row makes the `Up` filter all-zero. For a
-    // non-zero row the heuristic then chooses `Up` without computing the
-    // remaining candidates (None/Sub have positive cost), and for an all-zero
-    // row `None` already has cost 0 and wins the index tie-break. Both cases
-    // produce exactly the same filter byte as the general path.
     if row == previous {
         if row.iter().all(|&byte| byte == 0) {
             filtered.push(0);
@@ -206,19 +197,13 @@ pub(crate) fn filter_row(row: &[u8], previous: &[u8], stride: usize, filtered: &
         filtered.resize(filtered.len() + stride, 0);
         return;
     }
-    // Fast path: an all-zero row always wins the tie-break with filter `None` (cost 0,
-    // first in selection order), even when the previous row is not zero. Skipping the
-    // five-candidate score scan is byte-safe: the emitted filter byte is still 0.
+
     if row.iter().all(|&byte| byte == 0) {
         filtered.push(0);
         filtered.resize(filtered.len() + stride, 0);
         return;
     }
 
-    // General path, pass 1: candidate costs in a single scan. Each score is
-    // accumulated with exactly the same per-byte operations and order as the
-    // separate `*_score` helpers, so the chosen filter byte is unchanged; only
-    // the number of scans over the row drops from five to one (R181).
     let (none_score, sub_score, up_score, average_score, paeth_score) =
         row_filter_scores(row, previous);
     let mut best_filter = 0usize;
@@ -239,7 +224,6 @@ pub(crate) fn filter_row(row: &[u8], previous: &[u8], stride: usize, filtered: &
     }
     let _ = best_score;
 
-    // Pass 2: write the chosen filter byte + filtered row directly.
     filtered.push(best_filter as u8);
     let start = filtered.len();
     filtered.resize(start + stride, 0);
@@ -253,9 +237,6 @@ pub(crate) fn filter_row(row: &[u8], previous: &[u8], stride: usize, filtered: &
 /// selected filter and the resulting PNG bytes do not change.
 #[inline]
 pub(crate) fn row_filter_scores(row: &[u8], previous: &[u8]) -> (u64, u64, u64, u64, u64) {
-    // u32 accumulators are enough (a row of 4-byte pixels times 127 is far below
-    // u32::MAX) and the split loops hoist the `x >= 4` left-pixel branch out of the
-    // hot loop (R213; the summed values and therefore the chosen filter are identical).
     let mut none_score = 0u32;
     let mut sub_score = 0u32;
     let mut up_score = 0u32;
@@ -297,7 +278,6 @@ pub(crate) fn row_filter_scores(row: &[u8], previous: &[u8]) -> (u64, u64, u64, 
     )
 }
 
-/// Writes the filtered bytes of `filter` into `output` (same length as `row`).
 #[inline]
 pub(crate) fn apply_filter(filter: usize, row: &[u8], previous: &[u8], output: &mut [u8]) {
     let stride = row.len();
@@ -373,8 +353,6 @@ pub(crate) fn finalize_png(width: u32, height: u32, filtered: &[u8]) -> Vec<u8> 
     let mut out = Vec::with_capacity(compressed.len() + 128);
     out.extend_from_slice(&PNG_SIGNATURE);
 
-    // IHDR: width, height, bit depth 8, color type 6 (RGBA), compression 0,
-    // filter 0, interlace 0.
     let mut ihdr = [0u8; 13];
     ihdr[0..4].copy_from_slice(&width.to_be_bytes());
     ihdr[4..8].copy_from_slice(&height.to_be_bytes());

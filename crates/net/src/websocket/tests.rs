@@ -30,7 +30,7 @@ fn rfc6455_masked_text_frame_vector() {
             0x81, 0x85, 0x12, 0x34, 0x56, 0x78, 0x5a, 0x51, 0x3a, 0x14, 0x7d,
         ]
     );
-    // Decoding a server frame (unmasked) with the same payload round-trips.
+
     let plain = Frame {
         fin: true,
         opcode: Opcode::Text,
@@ -38,7 +38,7 @@ fn rfc6455_masked_text_frame_vector() {
         payload: b"Hello".to_vec(),
     };
     let server_bytes = encode_frame(&plain, [0; 4]);
-    // encode_frame always masks; build the unmasked server form manually.
+
     let mut unmasked = vec![0x81, 0x05];
     unmasked.extend_from_slice(b"Hello");
     assert_eq!(server_bytes[0], unmasked[0]);
@@ -50,7 +50,7 @@ fn rfc6455_masked_text_frame_vector() {
 
 #[test]
 fn decode_extended_lengths() {
-    let mut bytes = vec![0x82, 0x7E, 0x01, 0x00]; // binary, 16-bit length 256
+    let mut bytes = vec![0x82, 0x7E, 0x01, 0x00];
     bytes.extend(std::iter::repeat_n(7u8, 256));
     let decoded = decode_frame(&bytes, 1024).expect("decode");
     assert_eq!(decoded.frame.payload.len(), 256);
@@ -80,7 +80,7 @@ fn decode_rejects_bad_frames() {
 #[test]
 fn decode_frames_handles_stream_and_remainder() {
     let mut stream = vec![0x81, 0x01, b'a', 0x81, 0x01, b'b'];
-    stream.extend_from_slice(&[0x81]); // partial next frame
+    stream.extend_from_slice(&[0x81]);
     let (frames, rest) = decode_frames(&stream, 1024).expect("frames");
     assert_eq!(frames.len(), 2);
     assert_eq!(frames[0].payload, b"a");
@@ -102,11 +102,11 @@ fn non_minimal_lengths_are_rejected() {
     // 0x7E with a 16-bit value < 126 must be rejected.
     let short_16 = [0x81u8, 0x7E, 0x00, 0x05, b'h', b'e', b'l', b'l', b'o'];
     assert!(decode_frame(&short_16, 1024).is_err());
-    // 0x7F with a 64-bit value <= u16::MAX must be rejected.
+
     let mut short_64 = vec![0x81u8, 0x7F, 0, 0, 0, 0, 0, 0, 0, 5];
     short_64.extend_from_slice(b"hello");
     assert!(decode_frame(&short_64, 1024).is_err());
-    // Minimal encodings still work.
+
     let minimal = [0x81u8, 0x05, b'h', b'e', b'l', b'l', b'o'];
     assert_eq!(
         decode_frame(&minimal, 1024).expect("valid").frame.payload,
@@ -116,13 +116,12 @@ fn non_minimal_lengths_are_rejected() {
 
 #[test]
 fn incoming_close_codes_are_validated() {
-    // #1631: reserved close codes (1005/1006/1015) must be rejected on the wire.
-    let reserved = [0x88u8, 0x02, 0x03, 0xED]; // 1005
+    let reserved = [0x88u8, 0x02, 0x03, 0xED];
     assert!(
         decode_frame(&reserved, 1024).is_err(),
         "1005 must be rejected"
     );
-    let valid = [0x88u8, 0x02, 0x03, 0xE8]; // 1000
+    let valid = [0x88u8, 0x02, 0x03, 0xE8];
     assert!(decode_frame(&valid, 1024).is_ok(), "1000 must be accepted");
 }
 
@@ -134,13 +133,12 @@ fn invalid_utf8_text_frames_are_rejected() {
         "invalid UTF-8 text frame must be a protocol error"
     );
     assert!(decode_frame(&[0x81, 0x02, b'h', b'i'], 1024).is_ok());
-    // Binary frames may carry arbitrary bytes.
+
     assert!(decode_frame(&[0x82, 0x02, 0xFF, 0xFE], 1024).is_ok());
 }
 
 #[test]
 fn reserved_bits_are_rejected() {
-    // #1625: RSV1/2/3 must be zero when no extension negotiated them.
     assert!(decode_frame(&[0xC1, 0x00], 1024).is_err(), "RSV1 set");
     assert!(decode_frame(&[0xA1, 0x00], 1024).is_err(), "RSV2 set");
     assert!(decode_frame(&[0x91, 0x00], 1024).is_err(), "RSV3 set");
@@ -164,7 +162,6 @@ fn close_payload_must_be_zero_or_at_least_two_bytes() {
 
 #[test]
 fn encode_frame_respects_masked_flag() {
-    // #1637: an unmasked frame must not carry a masking key or XORed payload.
     let frame = Frame {
         fin: true,
         opcode: Opcode::Text,
@@ -181,7 +178,6 @@ fn encode_frame_respects_masked_flag() {
 
 #[test]
 fn close_code_validation_is_exposed() {
-    // #1627: reserved close codes must never be sent on the wire.
     assert!(close_code::is_valid_outgoing(close_code::NORMAL));
     assert!(!close_code::is_valid_outgoing(1005));
     assert!(!close_code::is_valid_outgoing(1006));
@@ -190,7 +186,6 @@ fn close_code_validation_is_exposed() {
 
 #[test]
 fn constant_time_eq_and_random_key() {
-    // #1633: accept comparison must be exact; handshake keys must be unpredictable.
     assert!(constant_time_eq("abc", "abc"));
     assert!(!constant_time_eq("abc", "abd"));
     assert!(!constant_time_eq("abc", "ab"));
@@ -207,7 +202,6 @@ fn close_codes_validation() {
     assert!(!close_code::is_valid_outgoing(1004));
 }
 
-// w2-net-002 + w2-net-d01 (RED): strict handshake status + Upgrade/Connection checks.
 fn serve_handshake_with(
     build: impl FnOnce(String) -> String + Send + 'static,
 ) -> (Url, std::thread::JoinHandle<()>) {
@@ -243,7 +237,7 @@ fn serve_handshake_with(
         let response = build(crate::websocket::accept_value(&key));
         let _ = stream.write_all(response.as_bytes());
         let _ = stream.flush();
-        // Keep the socket briefly so a successful handshake can return.
+
         std::thread::sleep(std::time::Duration::from_millis(300));
     });
     let url = Url::parse(&format!("http://127.0.0.1:{port}/chat")).expect("url");
@@ -260,7 +254,6 @@ fn test_options() -> FetchOptions {
 
 #[test]
 fn handshake_rejects_200_with_embedded_101() {
-    // `status_line.contains(" 101")` wrongly accepts `200 OK ( 101 reasons)`.
     let (url, server) = serve_handshake_with(|accept| {
         format!(
             "HTTP/1.1 200 OK ( 101 reasons)\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {accept}\r\n\r\n"
@@ -340,7 +333,6 @@ fn handshake_accepts_rfc_valid_response() {
 
 #[test]
 fn client_masks_are_unpredictable() {
-    // w2-net-003: the fixed `[0x12,0x34,0x56,0x78]` mask makes keystreams predictable.
     let first = client_mask();
     let second = client_mask();
     assert_ne!(first, second, "consecutive client masks must differ");
@@ -372,7 +364,6 @@ fn fresh_mask_still_masks_frames() {
 
 #[test]
 fn decode_frames_rejects_malformed_headers_without_waiting_for_payload() {
-    // #1628 & #1642: truncated payloads after invalid headers must error immediately.
     assert!(
         decode_frames(&[0x81, 0x85], 1024).is_err(),
         "masked server frame header must fail immediately"

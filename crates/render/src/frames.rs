@@ -1,10 +1,3 @@
-//! Nested browsing contexts (`<iframe>`, #1544).
-//!
-//! Each `<iframe>` is rendered as an independent document into its own viewport and the
-//! resulting pixels are blitted into the parent's replaced-element image store, so the existing
-//! layout/paint path draws it like any other replaced box. Rendering is bounded by depth, count
-//! and pixel caps so a self-referential frame tree cannot exhaust memory or hang the pipeline.
-
 use std::collections::HashMap;
 
 use megi_core::NodeId;
@@ -12,29 +5,19 @@ use megi_net::Url;
 
 use crate::{FrameRenderContext, RenderError, RenderOptions, Viewport};
 
-/// Global per-page frame budget shared across the whole recursion tree.
-///
-/// `MAX_FRAMES_PER_PAGE` used to be enforced per level (`out.len()` in
-/// `collect_frames`), so a 4-wide self-nested tree rendered
-/// 1 + 4 + 16 + 64 + 256 = 341 documents. The budget below is created once per
-/// top-level page and threaded by `&mut` through `render_url_inner` and
-/// `collect_frames`, so the total number of frame renders is bounded.
 pub struct FrameBudget {
     remaining: usize,
 }
 
 impl FrameBudget {
-    /// Creates a budget allowing up to `limit` frame renders.
     pub fn new(limit: usize) -> Self {
         Self { remaining: limit }
     }
 
-    /// Frames still available.
     pub fn remaining(&self) -> usize {
         self.remaining
     }
 
-    /// Consumes one frame slot. Returns `false` when exhausted.
     pub fn try_consume(&mut self) -> bool {
         if self.remaining == 0 {
             return false;
@@ -43,32 +26,27 @@ impl FrameBudget {
         true
     }
 }
-/// Maximum nesting depth of frames (a frame at this depth renders no children).
+
 pub const MAX_FRAME_DEPTH: usize = 4;
-/// Maximum number of frames rendered per page render.
+
 pub const MAX_FRAMES_PER_PAGE: usize = 16;
-/// Maximum pixels per frame viewport.
+
 pub const MAX_FRAME_PIXELS: u64 = 4_000_000;
 
-/// Pre-scripted child `<iframe>` state captured from the parent `JsRuntime` (#1544).
 #[cfg(feature = "js")]
 pub type PreScriptedFrameMap =
     HashMap<NodeId, (megi_core::Document, megi_js::SandboxFlags, String)>;
 #[cfg(not(feature = "js"))]
 pub type PreScriptedFrameMap = HashMap<NodeId, ()>;
 
-/// A rendered frame ready to be inserted into the parent's image store.
 pub struct FrameRender {
-    /// The `<iframe>` element node in the parent document.
     pub node: NodeId,
-    /// Rasterized child document.
+
     pub image: megi_image::RgbaImage,
     /// Intrinsic size in CSS px (the frame box size).
     pub size: (f32, f32),
 }
 
-/// Renders every `<iframe>` in `document` into an image, resolving `srcdoc`/`src` against
-/// `base_url`. Failures are non-fatal warnings: the frame stays a gray placeholder.
 pub fn collect_frames(
     document: &megi_core::Document,
     base_url: &Url,
@@ -212,9 +190,7 @@ pub fn collect_frames_with_context(
                 ));
                 continue;
             }
-            // #1827: script-injected (pre-scripted) frames must consume the same global
-            // budget as normal frames; otherwise N injected `<iframe>`s render N children
-            // even after `MAX_FRAMES_PER_PAGE`, bypassing the anti-DoS cap.
+
             if !budget.try_consume() {
                 warnings.push(format!(
                     "page has more than {MAX_FRAMES_PER_PAGE} iframes; remaining frames are not rendered (cap)"
@@ -232,7 +208,7 @@ pub fn collect_frames_with_context(
                 &child_options,
                 depth + 1,
                 child_ctx,
-                budget, // share the global per-page frame budget (#1632)
+                budget,
             ) {
                 Ok(child) => {
                     let bytes = child.pixmap.to_rgba_bytes();
@@ -287,7 +263,7 @@ pub fn collect_frames_with_context(
                 }
             }
         } else {
-            continue; // about:blank — nothing to render
+            continue;
         };
 
         if !budget.try_consume() {
@@ -307,7 +283,7 @@ pub fn collect_frames_with_context(
             None,
             depth + 1,
             child_ctx,
-            budget, // share the global per-page frame budget across the recursion (#1632)
+            budget,
         ) {
             Ok(child) => {
                 let bytes = child.pixmap.to_rgba_bytes();
@@ -366,10 +342,6 @@ fn frame_size(
 mod prescripted_budget_tests {
     use super::*;
 
-    /// #1827: pre-scripted `<iframe>` documents must consume the same global
-    /// `FrameBudget` as normal frames. Before the fix this branch did `continue`
-    /// without `try_consume()`, so N script-injected frames rendered N children
-    /// even after the cap, bypassing `MAX_FRAMES_PER_PAGE`.
     #[test]
     fn prescripted_iframes_consume_the_global_frame_budget() {
         let document = megi_html::parse_document(
@@ -399,7 +371,7 @@ mod prescripted_budget_tests {
         };
         let styles = HashMap::new();
         let mut warnings = Vec::new();
-        // Only one slot: with the fix, exactly one child renders and the cap warns.
+
         let mut budget = FrameBudget::new(1);
         let frames = collect_frames_with_context(
             &document,

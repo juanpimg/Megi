@@ -1,26 +1,9 @@
-//! GIF (87a/89a) first-frame decoder — `std` only, no `unsafe`.
-//!
-//! ## Supported subset
-//!
-//! - `GIF87a`/`GIF89a`, logical screen descriptor, global/local colour tables;
-//! - LZW-compressed image data (interlaced and non-interlaced), first frame only;
-//! - Graphic Control Extension transparency (`transparent index` -> alpha 0);
-//! - the returned image is the **logical screen**: the first frame is placed at its
-//!   descriptor offset and pixels outside it are transparent (documented; partial frames are
-//!   rare in icon/photo usage);
-//! - animated GIFs decode their first frame and stop (the rest is ignored, documented).
-//!
-//! Rejections are typed [`ImageError`]s (truncated data, bad LZW codes, dimensions over
-//! [`PngLimits`]) and never panic. GIF87a has no transparency extension, so alpha is 255.
-
 use crate::RgbaImage;
 use crate::error::ImageError;
 use crate::png::PngLimits;
 
-/// Maximum LZW dictionary size (12-bit codes).
 const MAX_LZW_CODES: usize = 4096;
 
-/// Decodes the first frame of a GIF stream into an RGBA image (logical screen size).
 pub(crate) fn decode_gif(bytes: &[u8], limits: &PngLimits) -> Result<RgbaImage, ImageError> {
     if bytes.len() < 13 {
         return Err(ImageError::Truncated {
@@ -73,7 +56,6 @@ pub(crate) fn decode_gif(bytes: &[u8], limits: &PngLimits) -> Result<RgbaImage, 
         index += 1;
         match block {
             0x21 => {
-                // Extension introducer: label + sub-blocks.
                 if metadata_bytes > MAX_GIF_METADATA_BYTES {
                     return Err(ImageError::LimitExceeded {
                         what: "GIF metadata",
@@ -86,7 +68,6 @@ pub(crate) fn decode_gif(bytes: &[u8], limits: &PngLimits) -> Result<RgbaImage, 
                 })?;
                 index += 1;
                 if label == 0xF9 {
-                    // Graphic Control Extension (4-byte payload + terminator).
                     let size = *bytes
                         .get(index)
                         .ok_or(ImageError::Truncated { context: "GIF GCE" })?;
@@ -111,7 +92,6 @@ pub(crate) fn decode_gif(bytes: &[u8], limits: &PngLimits) -> Result<RgbaImage, 
                 }
             }
             0x2C => {
-                // Image descriptor.
                 let descriptor = bytes.get(index..index + 9).ok_or(ImageError::Truncated {
                     context: "GIF image descriptor",
                 })?;
@@ -127,8 +107,7 @@ pub(crate) fn decode_gif(bytes: &[u8], limits: &PngLimits) -> Result<RgbaImage, 
                         height: frame_height,
                     });
                 }
-                // The frame is decoded in full before clipping to the screen, so it must
-                // obey the same dimension/pixel budgets as the screen (issue #874).
+
                 if frame_width > limits.max_dimension || frame_height > limits.max_dimension {
                     return Err(ImageError::LimitExceeded {
                         what: "GIF frame dimension",
@@ -169,9 +148,7 @@ pub(crate) fn decode_gif(bytes: &[u8], limits: &PngLimits) -> Result<RgbaImage, 
                         actual: frame_pixels as u64,
                     });
                 }
-                // Cap buffered LZW data against a multiple of the frame pixel
-                // count so a 1-pixel frame cannot carry megabytes of payload
-                // (#618). LZW data is never larger than a few bytes per pixel.
+
                 let max_image_data = frame_pixels
                     .saturating_mul(4)
                     .saturating_add(65_536)
@@ -186,8 +163,6 @@ pub(crate) fn decode_gif(bytes: &[u8], limits: &PngLimits) -> Result<RgbaImage, 
                 for (source_row, target_row) in row_order.iter().enumerate() {
                     let y = *target_row;
                     if y >= screen_height as usize {
-                        // #1766: interlaced row order is not monotonic; later rows may still
-                        // fall inside the logical screen, so skip this row, do not stop.
                         continue;
                     }
                     for x in 0..frame_width as usize {
@@ -219,7 +194,7 @@ pub(crate) fn decode_gif(bytes: &[u8], limits: &PngLimits) -> Result<RgbaImage, 
                         canvas[offset + 3] = alpha;
                     }
                 }
-                // First frame only (GIF animation is out of scope).
+
                 return RgbaImage::new(screen_width, screen_height, canvas);
             }
             0x3B => {
@@ -314,7 +289,6 @@ fn interlaced_rows(height: usize) -> Vec<usize> {
     rows
 }
 
-/// LSB-first bit reader for the LZW stream (GIF packs codes least-significant-bit first).
 struct LzwBits<'a> {
     data: &'a [u8],
     bit: usize,
@@ -322,7 +296,6 @@ struct LzwBits<'a> {
 
 impl<'a> LzwBits<'a> {
     fn read(&mut self, count: u8) -> Result<u16, ImageError> {
-        // GIF packs LZW codes least-significant-bit first across the byte stream.
         let mut value = 0u16;
         for shift in 0..count {
             let byte_index = self.bit / 8;
@@ -337,7 +310,6 @@ impl<'a> LzwBits<'a> {
     }
 }
 
-/// Decompresses GIF LZW image data into palette indices.
 fn lzw_decode(min_code_size: u8, data: &[u8], pixel_count: usize) -> Result<Vec<u8>, ImageError> {
     if !(2..=8).contains(&min_code_size) {
         return Err(ImageError::InvalidData {
@@ -379,7 +351,6 @@ fn lzw_decode(min_code_size: u8, data: &[u8], pixel_count: usize) -> Result<Vec<
         if code < dictionary.len() as u16 {
             emit_code(code, &dictionary, &mut stack, &mut output, pixel_count)?;
         } else if code == dictionary.len() as u16 {
-            // KwKwK case: previous string plus its own first byte.
             emit_code(
                 previous_code,
                 &dictionary,
@@ -418,15 +389,14 @@ fn lzw_decode(min_code_size: u8, data: &[u8], pixel_count: usize) -> Result<Vec<
 
 fn reset_dictionary(dictionary: &mut Vec<(u16, u8)>, clear: u16) {
     dictionary.clear();
-    dictionary.push((u16::MAX, 0)); // code 0 is the first literal
+    dictionary.push((u16::MAX, 0));
     for value in 1..clear {
         dictionary.push((u16::MAX, value as u8));
     }
-    dictionary.push((u16::MAX, 0)); // clear code placeholder (never emitted)
-    dictionary.push((u16::MAX, 0)); // end code placeholder
+    dictionary.push((u16::MAX, 0));
+    dictionary.push((u16::MAX, 0));
 }
 
-/// Emits the string for `code` into `output`, keeping its first byte at `stack.last()`.
 fn emit_code(
     code: u16,
     dictionary: &[(u16, u8)],
@@ -453,7 +423,7 @@ fn emit_code(
             });
         }
     }
-    // Bound the emitted bytes so a single code cannot overshoot pixel_count.
+
     let emitted = stack.len();
     if output.len() + emitted > pixel_count {
         let remaining = pixel_count.saturating_sub(output.len());
@@ -474,8 +444,6 @@ mod tests {
 
     #[test]
     fn interlaced_row_order_is_not_monotonic() {
-        // #1766: passes are 0,4,2,6,1,3,5,7 — a `break` on the first out-of-canvas row
-        // would skip later in-canvas rows, so the decode loop must `continue` instead.
         assert_eq!(interlaced_rows(8), vec![0, 4, 2, 6, 1, 3, 5, 7]);
     }
 }

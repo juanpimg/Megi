@@ -20,8 +20,7 @@ pub(super) fn build_box_for_node(
     node_id: NodeId,
     styles: &HashMap<NodeId, ComputedStyle>,
     pseudo_styles: Option<&PseudoStyles>,
-    // Inherited style for generated boxes: the anonymous style derived once from the
-    // parent element (shared `Arc`), used directly by text and anonymous boxes.
+
     inherited_style: Option<&Arc<ComputedStyle>>,
     replaced_sizes: Option<&HashMap<NodeId, (f32, f32)>>,
     has_overflow_clip: &mut bool,
@@ -36,14 +35,11 @@ pub(super) fn build_box_for_node(
     match &node.kind {
         NodeKind::Element(_) => {
             let style = styles.get(&node_id);
-            // display: none elements generate no boxes and suppress descendant boxes
+
             if style.is_some_and(|style| style.display == Display::None) {
                 return None;
             }
 
-            // `<br>` is a forced line break: a formatting artifact with no box decoration.
-            // It is handled before requiring a resolved style so a missing style entry
-            // cannot silently drop an explicit line break.
             if is_html_br(node) {
                 return Some(LayoutBox::new(BoxType::LineBreak, None));
             }
@@ -140,14 +136,8 @@ pub(super) fn build_box_for_node(
                 }
             };
 
-            // The element's own style handle (one deep clone per element box) and the
-            // **shared** anonymous style for its generated descendants. The latter is
-            // derived once per parent instead of once per text/anonymous box, which is
-            // the dominant source of `ComputedStyle` clones on text-heavy pages.
             let own_style = style_cache.intern(style);
-            // The shared anonymous style for generated descendants is built lazily:
-            // most element boxes have only element children (no generated boxes), so
-            // `ComputedStyle::initial() + inherit_from` is skipped for them.
+
             let mut child_style: Option<Arc<ComputedStyle>> = None;
 
             if pseudo_styles.is_some() {
@@ -272,7 +262,7 @@ pub(super) fn build_box_for_node(
                     }
                     has_block && has_inline
                 }
-                // Table fixups may need anonymous row-group/row/cell wrappers.
+
                 BoxType::Table(_)
                 | BoxType::InlineTable(_)
                 | BoxType::TableRowGroup(_)
@@ -298,7 +288,7 @@ pub(super) fn build_box_for_node(
                     row_group_fixup_children(raw_children, child_style.as_ref())
                 }
                 BoxType::TableRow(_) => row_fixup_children(raw_children, child_style.as_ref()),
-                // Inline/atomic/replaced/column boxes keep their children as-is.
+
                 _ => raw_children,
             };
 
@@ -317,7 +307,7 @@ pub(super) fn build_box_for_node(
                         .map(|text| generated_text_box(text, &child_style, &own_style, style_cache))
                 });
             let mut layout_box = LayoutBox::with_shared_style(box_type.clone(), Some(own_style));
-            // Data contract consumed by `paint` (stacking/clip metadata).
+
             layout_box.position = style.position;
             layout_box.z_index = if style.position == Position::Static {
                 0
@@ -348,23 +338,21 @@ pub(super) fn build_box_for_node(
             if style.clips() {
                 *has_overflow_clip = true;
             }
-            if matches!(box_type, BoxType::TableCell(_)) {
-                // Fast path: most cells have no attributes at all.
-                if let Some(element) = node
+            if matches!(box_type, BoxType::TableCell(_))
+                && let Some(element) = node
                     .as_element()
                     .filter(|element| !element.attributes.is_empty())
-                {
-                    layout_box.colspan = element
-                        .get_attribute("colspan")
-                        .and_then(|value| value.trim().parse::<usize>().ok())
-                        .unwrap_or(1)
-                        .clamp(1, 1000) as u16;
-                    // HTML §table.attr.rowspan: 0 is treated as 1; upper bound 65534.
-                    layout_box.rowspan = element
-                        .get_attribute("rowspan")
-                        .and_then(|value| value.trim().parse::<usize>().ok())
-                        .map_or(1, |value| value.clamp(1, 65534) as u16);
-                }
+            {
+                layout_box.colspan = element
+                    .get_attribute("colspan")
+                    .and_then(|value| value.trim().parse::<usize>().ok())
+                    .unwrap_or(1)
+                    .clamp(1, 1000) as u16;
+                // HTML §table.attr.rowspan: 0 is treated as 1; upper bound 65534.
+                layout_box.rowspan = element
+                    .get_attribute("rowspan")
+                    .and_then(|value| value.trim().parse::<usize>().ok())
+                    .map_or(1, |value| value.clamp(1, 65534) as u16);
             }
             if matches!(box_type, BoxType::Replaced(_)) {
                 let from_api = replaced_sizes.and_then(|sizes| {
@@ -420,13 +408,10 @@ pub(super) fn build_box_for_node(
             Some(layout_box)
         }
         NodeKind::Text(txt) => {
-            // An empty text node generates no inline content.
             if txt.is_empty() {
                 return None;
             }
-            // Text boxes are formatting artifacts: they must only carry inherited
-            // properties, never the parent's margins/borders/background (F-02). The
-            // anonymous style is computed once per parent element and shared (`Arc`).
+
             Some(LayoutBox::with_shared_style(
                 BoxType::TextNode(txt.clone()),
                 inherited_style.cloned(),

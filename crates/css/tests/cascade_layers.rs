@@ -114,8 +114,7 @@ fn nested_layer_rules_are_orderable() {
          }
          @layer outer.inner { .x { width: 20px; } }",
     );
-    // `outer.inner` is declared after the direct rule in `outer`, so it wins; the direct
-    // rule is approximated as part of `outer` itself (documented MVP limitation).
+
     assert_eq!(style.width, Length::Px(20.0));
 }
 

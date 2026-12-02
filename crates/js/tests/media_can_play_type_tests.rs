@@ -1,9 +1,3 @@
-//! TDD test for the JS mirror of the `canPlayType` table (`crates/js/src/runtime/media/ops.rs`).
-//!
-//! The crates are DAG siblings, so the table is duplicated rather than imported; both copies
-//! must answer identically to what the decoder pipeline actually does, otherwise script is
-//! told a different story than the renderer.
-
 #![cfg(feature = "js")]
 
 use megi_html::parse_document;

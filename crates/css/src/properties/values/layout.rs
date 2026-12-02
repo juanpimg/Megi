@@ -1,5 +1,3 @@
-//! Keyword value types for box layout, positioning and tables.
-
 /// CSS `display` property values.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum Display {
@@ -99,12 +97,11 @@ impl Position {
 /// CSS `float` property values (CSS 2.2 §9.5.1).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum Float {
-    /// `float: none` (initial value).
     #[default]
     None,
-    /// `float: left` — the box floats to the left edge of its containing block.
+
     Left,
-    /// `float: right` — the box floats to the right edge of its containing block.
+
     Right,
 }
 
@@ -122,14 +119,13 @@ impl Float {
 /// CSS `clear` property values (CSS 2.2 §9.5.2).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum Clear {
-    /// `clear: none` (initial value).
     #[default]
     None,
-    /// `clear: left`
+
     Left,
-    /// `clear: right`
+
     Right,
-    /// `clear: both`
+
     Both,
 }
 
@@ -168,10 +164,9 @@ impl BoxSizing {
 /// Not inherited; initial value `separate`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum BorderCollapse {
-    /// `border-collapse: separate` (initial value): each cell keeps its own borders.
     #[default]
     Separate,
-    /// `border-collapse: collapse`: adjacent borders are collapsed into one.
+
     Collapse,
 }
 
@@ -190,10 +185,9 @@ impl BorderCollapse {
 /// Not inherited; initial value `auto`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum TableLayout {
-    /// `table-layout: auto` (initial value): column widths depend on content.
     #[default]
     Auto,
-    /// `table-layout: fixed`: column widths come from the first row and the table width.
+
     Fixed,
 }
 
@@ -212,10 +206,9 @@ impl TableLayout {
 /// Not inherited; initial value `top`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum CaptionSide {
-    /// `caption-side: top` (initial value).
     #[default]
     Top,
-    /// `caption-side: bottom`.
+
     Bottom,
 }
 
@@ -234,10 +227,9 @@ impl CaptionSide {
 /// Not inherited; initial value `show`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum EmptyCells {
-    /// `empty-cells: show` (initial value): borders and background are drawn.
     #[default]
     Show,
-    /// `empty-cells: hide`: no borders/background for cells with no content.
+
     Hide,
 }
 

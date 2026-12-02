@@ -1,8 +1,6 @@
 use std::process::Command;
 
 fn main() {
-    // Capture the compiler banner at build time so the reported version always
-    // matches the toolchain that built this binary (#1210).
     let rustc = Command::new("rustc")
         .arg("--version")
         .output()

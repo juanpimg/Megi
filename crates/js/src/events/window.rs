@@ -1,8 +1,6 @@
 use super::*;
 
 pub(crate) fn viewport_info(context: &mut Context) -> ViewportInfo {
-    // Providers live in an immutable slot independent of the host cell, so cloning
-    // the Arc lets us call it with no active host borrow (it may re-enter JS).
     let provider = provider_or_mirror(
         context,
         |slot| slot.viewport.clone(),
@@ -76,7 +74,7 @@ pub(crate) fn match_media(
     context: &mut Context,
 ) -> JsResult<JsValue> {
     let query = arg_string(args, 0, context)?;
-    // Clone the Arc from the immutable provider slot so it runs with no host borrow.
+
     let provider = provider_or_mirror(
         context,
         |slot| slot.media.clone(),
@@ -105,8 +103,6 @@ pub(crate) fn match_media(
     Ok(JsValue::from(init.build()))
 }
 
-/// `MediaQueryList` listener registration is accepted but does not fire `change` events
-/// until the host re-evaluates the page (documented limitation, like a one-shot render).
 pub(crate) fn noop_listener(
     _this: &JsValue,
     _args: &[JsValue],
@@ -165,9 +161,6 @@ pub(crate) fn scroll_by(
     Ok(JsValue::undefined())
 }
 
-/// Reports an uncaught script exception: invokes `window.onerror`/`document.onerror`
-/// (when installed) with `(message, source, lineno, colno, error)` and records the error
-/// in the console capture buffer.
 pub(crate) fn report_uncaught(
     context: &mut Context,
     message: &str,
@@ -279,11 +272,6 @@ pub(crate) fn report_unhandled_rejections(context: &mut Context) -> Result<(), C
     Ok(())
 }
 
-/// Formats a settled promise's rejection reason for the console report.
-///
-/// Boa's `display` never runs page code (it walks the object graph), so this is safe at
-/// a checkpoint; the `stack` property is read opportunistically and dropped if the
-/// reason is a primitive or an error without a stack.
 fn rejection_reason(
     context: &mut Context,
     promise: &JsObject<boa_engine::builtins::promise::Promise>,
@@ -309,7 +297,3 @@ fn rejection_reason(
         _ => text,
     }
 }
-
-// ---------------------------------------------------------------------------
-// getComputedStyle
-// ---------------------------------------------------------------------------

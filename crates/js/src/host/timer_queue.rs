@@ -30,7 +30,6 @@ struct LiveTimer {
     animation: bool,
 }
 
-/// Min-heap timer queue ordered by `(due_ms, id)` with O(1) deferred cancellation (#2180).
 #[derive(Clone, Debug, Default)]
 pub(crate) struct TimerQueue {
     heap: BinaryHeap<Reverse<TimerHeapItem>>,
@@ -39,17 +38,14 @@ pub(crate) struct TimerQueue {
 }
 
 impl TimerQueue {
-    /// Number of active (non-cancelled) timers.
     pub(crate) fn len(&self) -> usize {
         self.live.len()
     }
 
-    /// Number of active `requestAnimationFrame` callbacks.
     pub(crate) fn animation_len(&self) -> usize {
         self.animation_count
     }
 
-    /// Enqueues a newly scheduled timer in O(log n) amortized time.
     pub(crate) fn push(&mut self, entry: TimerEntry) {
         let is_new = self
             .live
@@ -74,7 +70,6 @@ impl TimerQueue {
         }
     }
 
-    /// Cancels `id` if it belongs to the requested timer family (`animation`).
     pub(crate) fn cancel(&mut self, id: u64, animation: bool) -> bool {
         let matches = self
             .live
@@ -90,9 +85,6 @@ impl TimerQueue {
         true
     }
 
-    /// Pops the earliest live timer due at or before `effective_ms`.
-    ///
-    /// Repeating intervals are immediately rescheduled at `due_ms + interval_ms`.
     pub(crate) fn pop_due(&mut self, effective_ms: u64) -> Option<TimerEntry> {
         loop {
             let item = self.heap.peek()?.0;

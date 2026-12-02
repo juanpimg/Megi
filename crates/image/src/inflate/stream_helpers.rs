@@ -36,8 +36,6 @@ pub(crate) fn append_output(
 }
 
 pub(crate) fn trim_window(window: &mut Vec<u8>) {
-    // Only compact when the window exceeds twice the target size, so the O(n) memmove
-    // happens at most once per WINDOW_SIZE bytes instead of once per output byte.
     if window.len() > 2 * WINDOW_SIZE {
         let excess = window.len() - WINDOW_SIZE;
         window.drain(..excess);

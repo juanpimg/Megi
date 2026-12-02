@@ -30,7 +30,6 @@ fn set_bool_attr_in_place(
     }
 }
 
-/// Clears `data-megi-focused` and/or `data-megi-active` on `node_id` in O(1).
 pub fn clear_node_markers(
     document: &mut Document,
     node_id: NodeId,
@@ -132,7 +131,6 @@ pub fn patch_select_node(document: &mut Document, select_id: NodeId, option_inde
     changed
 }
 
-/// Updates `<option selected>` attributes directly under multi-select `select_id` (O(options)).
 pub fn patch_multi_select_node(
     document: &mut Document,
     select_id: NodeId,
@@ -141,7 +139,6 @@ pub fn patch_multi_select_node(
     apply_option_selection_nodes(document, select_id, |index| selected.contains(&index))
 }
 
-/// Display label shown locally inside a native form control overlay.
 pub fn control_display_text(control: &FormControl) -> &str {
     if control.kind == FormControlKind::Select {
         if let Some(selected) = control.options.iter().find(|opt| opt.selected) {

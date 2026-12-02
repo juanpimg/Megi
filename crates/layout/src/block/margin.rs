@@ -26,8 +26,7 @@ pub(crate) fn collapses_with_last_child(layout_box: &LayoutBox) -> bool {
         None => true,
     }
 }
-/// Returns the used top margin of a box, already collapsed with the top margins of its
-/// first in-flow block-level descendants when they are adjoining.
+
 pub(crate) fn collapsed_top_margin(layout_box: &LayoutBox, cb_width: f32) -> f32 {
     let Some(style) = layout_box.style.as_ref() else {
         return 0.0;
@@ -42,8 +41,7 @@ pub(crate) fn collapsed_top_margin(layout_box: &LayoutBox, cb_width: f32) -> f32
         None => own_margin,
     }
 }
-/// Returns the used bottom margin of a box, already collapsed with the bottom margins of
-/// its last in-flow block-level descendants when they are adjoining.
+
 pub(crate) fn collapsed_bottom_margin(layout_box: &LayoutBox, cb_width: f32) -> f32 {
     let Some(style) = layout_box.style.as_ref() else {
         return 0.0;
@@ -93,7 +91,7 @@ pub(crate) fn establishes_independent_formatting_context(layout_box: &LayoutBox)
     layout_box.style.as_ref().is_some_and(|style| {
         (style.display == Display::Flex || style.is_inline_flex)
             || (style.display == Display::Grid || style.is_inline_grid)
-            // CSS 2.2 §9.4.1: inline-blocks establish a new block formatting
+                        // CSS 2.2 §9.4.1: inline-blocks establish a new block formatting
             // context, so their children's margins must not collapse outward
             // (Wikipedia's .central-textlogo-wrapper / .central-textlogo, #1884).
             || style.display == Display::InlineBlock
@@ -101,14 +99,14 @@ pub(crate) fn establishes_independent_formatting_context(layout_box: &LayoutBox)
                 style.display,
                 Display::Table | Display::TableRow | Display::TableCell
             )
-            // CSS 2.2 §9.4.1: floats, absolutely positioned boxes, and boxes with
+                        // CSS 2.2 §9.4.1: floats, absolutely positioned boxes, and boxes with
             // `overflow` other than `visible` establish a new block formatting context.
             || style.float != Float::None
             || style.position != Position::Static
             || style.clips()
     })
 }
-/// Returns `true` when a child participates in an IFC as inline-level content.
+
 pub(crate) fn is_inline_level(child: &LayoutBox) -> bool {
     child.is_inline() && !is_block_level_replaced(child)
 }
@@ -121,8 +119,7 @@ pub(crate) fn is_block_level_replaced(child: &LayoutBox) -> bool {
             .as_ref()
             .is_some_and(|style| style.display == Display::Block)
 }
-/// Returns `true` when the child participates in the normal block flow (i.e. it is
-/// neither a float nor absolutely positioned).
+
 pub(crate) fn is_in_flow(child: &LayoutBox) -> bool {
     if child.is_float {
         return false;

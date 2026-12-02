@@ -53,18 +53,9 @@ impl PartialEq for Font {
 const MAX_FONT_SIZE_PX: f32 = 1_000_000.0;
 const MAX_RASTERIZE_SIZE_PX: f32 = 4096.0;
 
-/// Maximum pixels of one rasterized glyph mask.
-///
-/// `font-size` can be a large finite number, and a glyph's device bounds grow with it; the
-/// mask (`width * height` bytes) and the rasterizer's f32 grid are allocated before the
-/// destination clip is consulted, so a single glyph must be bounded here.
 const MAX_GLYPH_MASK_PIXELS: usize = 16 * 1024 * 1024;
 
 impl Font {
-    /// Parses the font bytes, computes `units_per_em` and returns a handle.
-    ///
-    /// Used internally by [`crate::FontDatabase`]; the data is validated by the
-    /// database before this constructor is reached.
     pub(crate) fn new(
         data: Arc<Vec<u8>>,
         index: u32,
@@ -111,11 +102,6 @@ impl Font {
         self
     }
 
-    /// Identity of this face inside a fallback chain: the font bytes plus the
-    /// `unicode-range` set that selected it.
-    ///
-    /// Two entries with the same key describe the same rendering path, so a
-    /// chain builder can drop the duplicate without comparing whole range lists.
     pub(crate) fn chain_identity(&self) -> (usize, usize) {
         (
             std::sync::Arc::as_ptr(&self.data) as usize,
@@ -123,29 +109,24 @@ impl Font {
         )
     }
 
-    /// Face identity (family, weight, style).
     pub fn info(&self) -> &FontRefInfo {
         &self.info
     }
 
-    /// English family name of the face.
     pub fn family_name(&self) -> &str {
         &self.info.family
     }
 
-    /// `head.unitsPerEm` of the face (1000 or 2048 for the common formats).
     pub fn units_per_em(&self) -> u16 {
         self.units_per_em
     }
 
-    /// Number of glyphs in the face.
     pub fn num_glyphs(&self) -> u16 {
         self.ttf_face()
             .map(|face| face.number_of_glyphs())
             .unwrap_or(0)
     }
 
-    /// Validation shared by every size-taking method.
     pub(crate) fn validate_size(size_px: f32) -> Result<(), FontError> {
         if size_px.is_finite() && size_px > 0.0 && size_px <= MAX_FONT_SIZE_PX {
             Ok(())
@@ -176,7 +157,6 @@ impl Font {
         })
     }
 
-    /// Uses `fallback` when a font-reported metric is absent, non-finite or negative (#1237).
     fn sanitize_metric(value: Option<f32>, fallback: f32) -> f32 {
         value
             .filter(|value| value.is_finite() && *value >= 0.0)
@@ -196,8 +176,7 @@ impl Font {
         // `descender` is negative in OpenType; expose the magnitude as positive.
         let descent = (-f32::from(face.descender()) * scale).max(0.0);
         let line_gap = (f32::from(face.line_gap()) * scale).max(0.0);
-        // A hostile/odd font can report metrics that scale to non-finite or negative
-        // values; fall back to the em-derived defaults instead of poisoning layout (#1237).
+
         let x_height =
             Self::sanitize_metric(face.x_height().map(|v| f32::from(v) * scale), size_px * 0.5);
         let cap_height = Self::sanitize_metric(
@@ -214,26 +193,18 @@ impl Font {
         })
     }
 
-    /// Glyph index for `ch`, or `None` when the face has no glyph for it.
     pub fn glyph_id(&self, ch: char) -> Option<u16> {
         let face = self.ttf_face().ok()?;
         face.glyph_index(ch).map(|id| id.0)
     }
 
-    /// True if the face provides a glyph for `ch`.
     pub fn has_glyph(&self, ch: char) -> bool {
         self.glyph_id(ch).is_some()
     }
 
-    /// Horizontal advance of `glyph_id` at `size_px`, in pixels.
-    ///
-    /// `glyph_id` is `u32` so callers need not narrow attacker-controlled ids: an id wider
-    /// than `u16` returns [`FontError::UnsupportedGlyphId`] (#1409). Returns `0.0` for ids
-    /// without an `hmtx` entry (external glyphs).
     pub fn glyph_advance(&self, glyph_id: u32, size_px: f32) -> Result<f32, FontError> {
         Self::validate_size(size_px)?;
-        // The rasterizer represents glyph ids as u16; reject wider ids with a typed error
-        // instead of letting callers narrow them into another glyph (#1409).
+
         let glyph_id =
             u16::try_from(glyph_id).map_err(|_| FontError::UnsupportedGlyphId { glyph_id })?;
         let face = self.ttf_face()?;
@@ -279,23 +250,12 @@ impl Font {
         Ok(width)
     }
 
-    /// Shapes `text` with this single face (no fallback), returning positioned
-    /// glyphs in LTR/HarfBuzz visual order.
-    ///
-    /// Guesses the shaping direction from the first strong character.
-    ///
-    /// Layout has already reordered the run visually (#1978); rustybuzz still needs
-    /// the direction to pick contextual Arabic/Hebrew forms.
     pub(crate) fn run_direction(text: &str) -> rustybuzz::Direction {
         text.chars()
             .find_map(Self::strong_direction)
             .unwrap_or(rustybuzz::Direction::LeftToRight)
     }
 
-    /// Splits `text` into contiguous runs of the same strong direction.
-    ///
-    /// Neutral characters (spaces, digits, punctuation) inherit the previous run's
-    /// direction, so a mixed run keeps its contextual Arabic/Hebrew forms.
     pub(crate) fn direction_runs(text: &str) -> Vec<(usize, &str)> {
         let mut runs = Vec::new();
         let mut start = 0usize;
@@ -318,7 +278,6 @@ impl Font {
         runs
     }
 
-    /// Strong directional class of `ch`, or `None` for neutral characters.
     pub(crate) fn strong_direction(ch: char) -> Option<rustybuzz::Direction> {
         let code = ch as u32;
         if matches!(code, 0x0590..=0x08FF | 0xFB1D..=0xFDFF | 0xFE70..=0xFEFF) {
@@ -337,15 +296,13 @@ impl Font {
     pub fn shape(&self, size_px: f32, text: &str) -> Result<ShapedRun, FontError> {
         Self::validate_size(size_px)?;
         let metrics = self.metrics(size_px)?;
-        // Layout reorders the whole run visually, but shaping still needs the
-        // direction of each contiguous strong run: a mixed Latin/Arabic string
-        // shaped as one LTR buffer keeps Arabic contextual forms isolated.
+
         let mut glyphs = Vec::new();
         for (base, segment) in Self::direction_runs(text) {
             glyphs.extend(self.shape_segment(size_px, segment, base as u32, 0)?);
         }
         let width = glyphs.iter().map(|g| g.x_advance).sum();
-        // `shape_segment` sets `glyph.font = 0`; keep it consistent with `fonts`.
+
         for glyph in &mut glyphs {
             glyph.font = 0;
         }
@@ -418,20 +375,11 @@ impl Font {
         }
     }
 
-    /// Rasterizes `glyph_id` at `size_px` into an 8-bit alpha coverage mask.
-    ///
-    /// `glyph_id` is `u32`; an id wider than `u16` returns
-    /// [`FontError::UnsupportedGlyphId`] instead of being silently narrowed (#1409).
-    /// The mask uses **y-down pixel coordinates relative to the pen origin on the
-    /// baseline**: its top-left pixel sits at `(pen_x + left, baseline_y + top)`.
-    /// Glyphs without an outline (e.g. spaces) return an empty mask with the
-    /// correct `advance`.
     pub fn rasterize_glyph(&self, size_px: f32, glyph_id: u32) -> Result<GlyphMask, FontError> {
         if !size_px.is_finite() || size_px <= 0.0 || size_px > MAX_RASTERIZE_SIZE_PX {
             return Err(FontError::InvalidSize { size_px });
         }
-        // The rasterizer represents glyph ids as u16; reject wider ids with a typed error
-        // instead of silently narrowing them to a different glyph (#1409).
+
         let glyph_id =
             u16::try_from(glyph_id).map_err(|_| FontError::UnsupportedGlyphId { glyph_id })?;
         let num_glyphs = self.num_glyphs();
@@ -504,7 +452,6 @@ impl Font {
     }
 }
 
-/// Test-only counter of raw sfnt parses; `measure_text` must not re-parse a face per glyph.
 #[cfg(test)]
 pub(crate) static TTF_PARSE_COUNT: std::sync::atomic::AtomicUsize =
     std::sync::atomic::AtomicUsize::new(0);

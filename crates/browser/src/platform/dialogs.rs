@@ -1,16 +1,8 @@
-//! Native OS file-picker and alert/confirm dialogs with headless-safe fallback (M5#5).
-//!
-//! Pure safe `std` implementation (`#![forbid(unsafe_code)]`) invoking desktop portals/helpers:
-//! - Linux desktop (`WAYLAND_DISPLAY` or `DISPLAY`): `zenity` or `kdialog` via pure argv
-//! - macOS: `osascript` with `on run argv`
-//! - Windows: `powershell` WinForms with `MEGI_DLG_*` environment variables (zero interpolation)
-
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
 use super::clipboard::{find_executable, has_env};
 
-/// Active OS dialog helper backend detected at startup or injected by tests.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DialogBackendKind {
     Zenity,
@@ -20,14 +12,12 @@ pub enum DialogBackendKind {
     Unavailable,
 }
 
-/// File extension filter passed to native Open/Save dialogs.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FileFilter {
     pub label: String,
     pub extensions: Vec<String>,
 }
 
-/// Request parameters for a native "Save File" dialog.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SaveFileRequest {
     pub title: String,
@@ -36,7 +26,6 @@ pub struct SaveFileRequest {
     pub filters: Vec<FileFilter>,
 }
 
-/// Request parameters for a native "Open File" dialog.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OpenFileRequest {
     pub title: String,
@@ -45,14 +34,12 @@ pub struct OpenFileRequest {
     pub filters: Vec<FileFilter>,
 }
 
-/// Request parameters for a native alert/confirmation dialog.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MessageDialogRequest {
     pub title: String,
     pub message: String,
 }
 
-/// Outcome of a native file dialog invocation.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum NativeDialogOutcome {
     Selected(PathBuf),
@@ -61,7 +48,6 @@ pub enum NativeDialogOutcome {
     Unavailable,
 }
 
-/// Outcome of a native yes/no confirmation dialog.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NativeConfirmOutcome {
     Accepted,
@@ -69,7 +55,6 @@ pub enum NativeConfirmOutcome {
     Unavailable,
 }
 
-/// Native desktop dialog dispatcher.
 #[derive(Clone, Debug)]
 pub struct OsDialogs {
     backend: DialogBackendKind,
@@ -77,7 +62,6 @@ pub struct OsDialogs {
 }
 
 impl OsDialogs {
-    /// Detects an OS dialog backend only when a graphical session is active.
     pub fn detect() -> Self {
         #[cfg(target_os = "linux")]
         {
@@ -105,7 +89,6 @@ impl OsDialogs {
         Self::unavailable()
     }
 
-    /// Returns a non-interactive stub that always yields `Unavailable`.
     pub fn unavailable() -> Self {
         Self {
             backend: DialogBackendKind::Unavailable,
@@ -113,17 +96,14 @@ impl OsDialogs {
         }
     }
 
-    /// Creates a dispatcher targeting a specific binary path (used by offline tests).
     pub fn with_backend_binary(backend: DialogBackendKind, binary: PathBuf) -> Self {
         Self { backend, binary }
     }
 
-    /// Returns the detected or configured backend kind.
     pub const fn backend(&self) -> DialogBackendKind {
         self.backend
     }
 
-    /// Opens a native "Save File" dialog.
     pub fn save_file(&self, req: &SaveFileRequest) -> NativeDialogOutcome {
         let initial = initial_save_path(req.default_dir.as_deref(), &req.default_name);
         match self.backend {
@@ -167,7 +147,6 @@ impl OsDialogs {
         }
     }
 
-    /// Opens a native "Open File" dialog (single or multi-select).
     pub fn open_file(&self, req: &OpenFileRequest) -> NativeDialogOutcome {
         match self.backend {
             DialogBackendKind::Unavailable => NativeDialogOutcome::Unavailable,
@@ -223,7 +202,6 @@ impl OsDialogs {
         }
     }
 
-    /// Opens a native yes/no confirmation prompt.
     pub fn confirm(&self, req: &MessageDialogRequest) -> NativeConfirmOutcome {
         let title = sanitize_text(&req.title, 128);
         let msg = sanitize_text(&req.message, 512);
@@ -274,7 +252,6 @@ impl OsDialogs {
         }
     }
 
-    /// Opens a native informational alert; returns `true` if acknowledged by user.
     pub fn alert(&self, req: &MessageDialogRequest) -> bool {
         let title = sanitize_text(&req.title, 128);
         let msg = sanitize_text(&req.message, 512);

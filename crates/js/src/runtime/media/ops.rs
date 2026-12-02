@@ -4,7 +4,6 @@ use boa_engine::Context;
 
 use super::state::MediaSnapshot;
 
-/// Input operation sent across `MediaOps::mutate` without leaking clock/state details.
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum MediaAction {
     Play,
@@ -114,7 +113,6 @@ pub(crate) fn can_play_type_mime(mime: &str) -> &'static str {
     }
 }
 
-/// Narrow `Copy` capability table stored in `HostDefined` (installed by `globals::media_ops`).
 #[derive(Clone, Copy)]
 pub(crate) struct MediaOps {
     pub(crate) snapshot: fn(&mut Context, u32) -> MediaSnapshot,

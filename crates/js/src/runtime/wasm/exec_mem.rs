@@ -50,7 +50,6 @@ fn mem_slice(mem: &WasmMemory, base: i32, arg: MemArg, len: usize) -> Result<usi
     Ok(ea as usize)
 }
 
-/// Executes a single memory load/store/size/grow instruction against linear memory.
 pub(crate) fn exec_memory_op(
     mem: &mut WasmMemory,
     op: &Op,

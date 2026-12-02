@@ -91,7 +91,7 @@ fn csp_unsafe_inline_allows_inline_script() {
 fn csp_meta_tag_and_multiple_header_intersection() {
     let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
     let url = format!("http://{}/page.html", listener.local_addr().expect("addr"));
-    // Header allows 'unsafe-inline', but <meta> intersects with script-src 'none'.
+
     let page = r#"<html><head>
         <meta http-equiv="Content-Security-Policy" content="script-src 'none'">
     </head><body><script>document.body.setAttribute('data-hacked','1')</script></body></html>"#;

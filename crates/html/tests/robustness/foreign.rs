@@ -19,12 +19,11 @@ fn foreign_mismatched_end_tag_records_parse_error() {
     );
     assert!(outcome.parse_errors[0].contains("</ellipse>"));
     assert!(outcome.parse_errors[1].contains("</svg>"));
-    // Tree construction still recovers cleanly and closes <svg> on </svg>.
+
     let dump = megi_html::serialize_dom_for_test(&outcome.document);
     assert!(dump.contains("<svg svg>"), "{dump}");
     assert!(dump.contains("<svg circle>"), "{dump}");
 
-    // When <circle> is properly closed first, only </ellipse> triggers a parse error.
     let single = parse_document_with_options(
         "<svg><circle></circle></ellipse></svg>",
         false,

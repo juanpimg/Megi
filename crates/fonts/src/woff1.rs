@@ -17,7 +17,6 @@ fn invalid_woff1(reason: &str) -> FontError {
     }
 }
 
-/// Returns whether `bytes` start with the WOFF1 magic `wOFF`.
 pub fn is_woff1(bytes: &[u8]) -> bool {
     bytes.len() >= 4 && &bytes[..4] == b"wOFF"
 }
@@ -35,7 +34,6 @@ fn u32be(bytes: &[u8], offset: usize) -> u32 {
     ])
 }
 
-/// Decodes WOFF1 bytes into the wrapped sfnt (TTF/OTF) byte stream.
 pub fn decode_woff1(bytes: &[u8]) -> Result<Vec<u8>, FontError> {
     if bytes.len() < WOFF1_HEADER_LEN {
         return Err(invalid_woff1("WOFF1 header truncated"));
@@ -121,7 +119,6 @@ pub fn decode_woff1(bytes: &[u8]) -> Result<Vec<u8>, FontError> {
         });
     }
 
-    // Reconstruct the sfnt: 12-byte header, 16-byte records sorted by tag, padded table data.
     let mut out = Vec::with_capacity(total_sfnt);
     out.extend_from_slice(&flavor.to_be_bytes());
     out.extend_from_slice(&(num_tables as u16).to_be_bytes());

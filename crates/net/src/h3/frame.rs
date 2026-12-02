@@ -38,7 +38,6 @@ pub struct H3AltSvc {
     pub max_age_secs: Option<u64>,
 }
 
-/// Parses an `Alt-Svc` header value and returns the first valid `h3` service endpoint.
 pub fn parse_alt_svc_h3(header_value: &str) -> Option<H3AltSvc> {
     if header_value.trim().eq_ignore_ascii_case("clear") {
         return None;

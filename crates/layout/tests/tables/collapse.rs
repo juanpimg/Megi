@@ -19,7 +19,7 @@ fn test_border_collapse_resolves_shared_border_width() {
 
     let tree = layout_tree(&doc, &styles);
     let table_box = &tree.children[0].children[0];
-    // Collapse ignores border-spacing: the row starts at the table content top.
+
     let row_box = &table_box.children[0];
     assert!(
         (row_box.dimensions.content.y - table_box.dimensions.content.y).abs() < 0.01,
@@ -27,13 +27,13 @@ fn test_border_collapse_resolves_shared_border_width() {
     );
     let cell0_box = &row_box.children[0];
     let cell1_box = &row_box.children[1];
-    // Shared edge: max(2, 4) = 4 on both cells.
+
     assert!(
         (cell0_box.dimensions.border.right - 4.0).abs() < 0.01,
         "adjacent borders collapse to the widest one"
     );
     assert!((cell1_box.dimensions.border.left - 4.0).abs() < 0.01);
-    // Outer edges have no table border: cells keep their own (0) border.
+
     assert!((cell0_box.dimensions.border.left - 0.0).abs() < 0.01);
     assert!((cell1_box.dimensions.border.right - 0.0).abs() < 0.01);
 }
@@ -58,14 +58,13 @@ fn test_border_collapse_hidden_wins() {
 
     let tree = layout_tree(&doc, &styles);
     let row_box = &tree.children[0].children[0].children[0];
-    // hidden wins over any width: the shared edge resolves to 0 on both sides.
+
     assert!((row_box.children[0].dimensions.border.right - 0.0).abs() < 0.01);
     assert!((row_box.children[1].dimensions.border.left - 0.0).abs() < 0.01);
 }
 
 #[test]
 fn test_border_collapse_ignores_spacing_vs_separate() {
-    // Same table border-spacing: separate inserts 4px between cells, collapse does not.
     let (mut doc, mut styles, body) = setup();
     let table = mk(&mut doc, body, "table");
     let mut separate_table_style = table_style(Length::Px(200.0));

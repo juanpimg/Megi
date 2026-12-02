@@ -6,7 +6,6 @@ use boa_engine::{
     },
 };
 
-/// Copies `[offset..offset + len]` bytes from an `ArrayBuffer` or `SharedArrayBuffer`.
 pub(crate) fn slice_backing_buffer(buffer: &JsValue, offset: usize, len: usize) -> Option<Vec<u8>> {
     let buffer_obj = buffer.as_object()?;
     let end = offset.saturating_add(len);
@@ -57,8 +56,6 @@ pub(crate) fn extract_buffer_source_bytes(
     Ok(None)
 }
 
-/// Copies up to `max_len` bytes directly from a `Uint8ClampedArray` or `Uint8Array` backing
-/// buffer in linear time without per-index JS property lookups (#2183).
 pub(crate) fn extract_u8_typed_array_bytes(
     object: &JsObject,
     max_len: usize,

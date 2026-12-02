@@ -90,7 +90,6 @@ fn input_size_attribute_drives_width_without_author_css() {
     );
 }
 
-/// A larger `size` must produce a proportionally wider control than a small one.
 #[test]
 fn input_width_scales_with_size_attribute() {
     let small = control_rect(
@@ -124,8 +123,6 @@ fn input_author_width_wins_over_size_attribute() {
     );
 }
 
-/// An authored height must be kept: a one-line control must not collapse to
-/// the UA `1.6em` default when the page asks for more room.
 #[test]
 fn input_author_height_is_kept() {
     let rect = control_rect(
@@ -172,8 +169,6 @@ fn button_author_size_is_kept_and_label_is_present() {
     );
 }
 
-/// The same authored geometry applies to `<select>` (an atomic inline) while
-/// the disclosure arrow stays inside its border box.
 #[test]
 fn select_author_size_is_kept() {
     let rect = control_rect(

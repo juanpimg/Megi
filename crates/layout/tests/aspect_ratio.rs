@@ -50,7 +50,6 @@ fn close(actual: f32, expected: f32) {
     );
 }
 
-/// Root box -> html -> body -> first child.
 fn first_child(tree: &LayoutBox) -> &LayoutBox {
     &tree.children[0].children[0]
 }
@@ -127,13 +126,12 @@ fn replaced_intrinsic_and_explicit_ratio() {
     )
     .expect("layout");
     let replaced = first_child(&tree).clone();
-    // The explicit ratio overrides the intrinsic 3:2? No: explicit 3/2 equals 120/80,
-    // so use a distinguishable ratio in the next assertion set.
+
     drop(replaced);
 
     let mut styles2 = styles.clone();
     let mut img_style = style(Length::Px(60.0), Length::Auto, ratio(4.0 / 1.0, false));
-    // Rebuild the document because styles are keyed by node id.
+
     img_style.display = Display::Block;
     styles2.insert(img, img_style);
     let tree = layout_document_with_replaced_sizes(
@@ -145,7 +143,7 @@ fn replaced_intrinsic_and_explicit_ratio() {
     .expect("layout");
     let replaced = first_child(&tree);
     close(replaced.dimensions.content.width, 60.0);
-    close(replaced.dimensions.content.height, 15.0); // 60 / (4/1), not intrinsic 40
+    close(replaced.dimensions.content.height, 15.0);
 }
 
 #[test]
@@ -187,7 +185,7 @@ fn replaced_explicit_ratio_both_auto_uses_intrinsic_width_as_base() {
     .expect("layout");
     let replaced = first_child(&tree);
     close(replaced.dimensions.content.width, 120.0);
-    close(replaced.dimensions.content.height, 30.0); // 120 / 4
+    close(replaced.dimensions.content.height, 30.0);
 }
 
 #[test]

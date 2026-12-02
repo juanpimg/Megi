@@ -90,14 +90,14 @@ fn placeholder_shown_border_requires_an_empty_value() {
 #[test]
 fn not_composites_paint_for_unchecked_enabled_controls() {
     let output = render_fixture("css_state.html");
-    // `button:not(:disabled):not(:checked)` paints exactly the enabled button blue.
+
     let blue = count_color(&output.pixmap, BLUE);
     assert!(
         blue > 700,
         "compound :not() selector must paint the enabled button, got {blue} px"
     );
     assert!(blue < 1_600, "compound :not() must not leak, got {blue} px");
-    // `div:checked` paints the data-megi-checked div dark green.
+
     assert!(
         count_color(&output.pixmap, DARK_GREEN) > 700,
         "data-megi-checked div must match :checked and paint"

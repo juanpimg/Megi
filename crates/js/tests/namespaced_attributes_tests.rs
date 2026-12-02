@@ -18,7 +18,6 @@ fn svg_xlink_href_is_visible_through_the_dom_bridge() {
             "ns-attrs.js",
         )
         .expect("eval");
-    // removeAttribute returns undefined in this engine (its JS return is not the old
-    // value); what matters is that the namespaced attribute stops being visible.
+
     assert_eq!(out, "#icon|true||false");
 }

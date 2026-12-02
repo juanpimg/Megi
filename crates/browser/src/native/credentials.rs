@@ -1,9 +1,3 @@
-//! Privileged OS credential manager with opaque renderer tokens.
-//!
-//! Passwords stay inside the browser process (and optional OS keyring backends:
-//! Linux `secret-tool`, macOS `security`, Windows `powershell` vault). Renderers
-//! receive only [`OpaqueCredentialToken`] + username metadata scoped to the exact origin.
-
 use std::collections::HashMap;
 use std::fmt;
 use std::io::Write;
@@ -15,7 +9,6 @@ use super::permissions::{
 };
 use crate::platform::{find_executable, has_env};
 
-/// Active OS credential vault backend.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CredentialBackendKind {
     SecretTool,
@@ -24,12 +17,10 @@ pub enum CredentialBackendKind {
     MemoryIsolated,
 }
 
-/// Opaque handle returned to unprivileged callers (never exposes the underlying secret).
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub struct OpaqueCredentialToken(String);
 
 impl OpaqueCredentialToken {
-    /// Returns the opaque identifier string (e.g. `"tok-1"`).
     pub fn as_str(&self) -> &str {
         &self.0
     }
@@ -41,7 +32,6 @@ impl fmt::Debug for OpaqueCredentialToken {
     }
 }
 
-/// Non-secret metadata safe to share with the matching origin's UI/renderer.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CredentialMeta {
     pub origin: String,
@@ -49,7 +39,6 @@ pub struct CredentialMeta {
     pub token: OpaqueCredentialToken,
 }
 
-/// Errors returned by [`CredentialStore`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CredentialError {
     PermissionDenied,
@@ -77,7 +66,6 @@ struct StoredEntry {
     secret: String,
 }
 
-/// Browser-owned credential vault backed by OS keyring when available and isolated in-process.
 pub struct CredentialStore {
     backend: CredentialBackendKind,
     binary: Option<PathBuf>,
@@ -86,8 +74,6 @@ pub struct CredentialStore {
 }
 
 impl CredentialStore {
-    /// Detects the active OS keyring backend when a desktop session is active, otherwise falls
-    /// back to an isolated in-process store for headless/CI operation.
     pub fn detect() -> Self {
         #[cfg(target_os = "linux")]
         {
@@ -118,7 +104,6 @@ impl CredentialStore {
         Self::in_memory()
     }
 
-    /// Creates an isolated in-process vault without invoking external OS keyring tools.
     pub fn in_memory() -> Self {
         Self {
             backend: CredentialBackendKind::MemoryIsolated,
@@ -128,7 +113,6 @@ impl CredentialStore {
         }
     }
 
-    /// Constructs a store bound to an explicit backend binary (for tests and custom portals).
     pub fn with_backend_binary(backend: CredentialBackendKind, binary: PathBuf) -> Self {
         Self {
             backend,
@@ -138,12 +122,10 @@ impl CredentialStore {
         }
     }
 
-    /// Active credential backend kind.
     pub const fn backend_kind(&self) -> CredentialBackendKind {
         self.backend
     }
 
-    /// Saves a credential after verifying origin security and explicit user consent via `broker`.
     pub fn save(
         &mut self,
         broker: &mut PermissionBroker,
@@ -180,7 +162,6 @@ impl CredentialStore {
         Ok(token)
     }
 
-    /// Lists non-secret metadata (`origin`, `username`, `token`) for `origin`.
     pub fn list_for_origin(&self, origin: &str) -> Vec<CredentialMeta> {
         let mut out: Vec<CredentialMeta> = self
             .entries
@@ -196,7 +177,6 @@ impl CredentialStore {
         out
     }
 
-    /// Privileged-only lookup resolving the secret for exact `(origin, token)` match.
     pub fn resolve_secret_privileged(
         &self,
         origin: &str,
@@ -211,7 +191,6 @@ impl CredentialStore {
         })
     }
 
-    /// Removes the stored credential for `(origin, username)`.
     pub fn delete(&mut self, origin: &str, username: &str) -> Result<bool, CredentialError> {
         let removed = self
             .entries

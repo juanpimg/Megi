@@ -1,5 +1,3 @@
-//! Shared helpers for the `@import`, media-query and showcase-golden tests.
-
 pub(crate) use std::collections::HashMap;
 pub(crate) use std::sync::{Arc, Mutex};
 

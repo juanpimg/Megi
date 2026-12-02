@@ -1,5 +1,3 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 
@@ -21,12 +19,10 @@ pub(crate) fn parse_angle_degrees(value: &str) -> Option<f32> {
     } else {
         None
     };
-    // `1e400` parses to infinity in Rust; a non-finite angle would poison gradients
-    // and filters downstream, so reject it like every other length parser (#audit).
+
     degrees.filter(|angle| angle.is_finite())
 }
 
-/// Parses the optional `radial-gradient()` prefix: `[<shape> || <size>]? [at <position>]?`.
 pub(crate) fn parse_radial_prefix(
     value: &str,
     font_size: f32,
@@ -156,12 +152,11 @@ fn unescape_css_string(value: &str) -> String {
             } else {
                 out.push('\u{fffd}');
             }
-            // One whitespace after a numeric escape is consumed as a delimiter.
+
             if chars.peek().is_some_and(|ch| ch.is_ascii_whitespace()) {
                 chars.next();
             }
         } else if next == '\n' {
-            // Escaped newline is a line continuation: emit nothing.
         } else {
             out.push(next);
         }
@@ -214,7 +209,6 @@ mod wiki_header_tests {
     }
 }
 
-/// Parses a `<color>` component, resolving the `currentColor` keyword to the element color.
 pub(crate) fn parse_color_component(component: &str, current_color: Color) -> Option<Color> {
     let component = component.trim();
     if component.eq_ignore_ascii_case("currentcolor") {
@@ -299,7 +293,6 @@ pub(crate) fn parse_border_color_edges(
     expand_four(&colors)
 }
 
-/// Partially specified border side produced by parsing a `border`/`border-{side}` shorthand.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct BorderSpec {
     pub(crate) width: Option<f32>,

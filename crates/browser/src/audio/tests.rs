@@ -1,5 +1,3 @@
-//! Unit tests for OS audio sink, s16le quantization, and `AvMasterClock` (`YT-3`).
-
 use std::time::Duration;
 
 use super::{
@@ -76,7 +74,6 @@ fn memory_audio_sink_quantizes_clamps_and_counts_frames() {
 
 #[test]
 fn system_audio_sink_probe_recognizes_host_audio_tools() {
-    // On this Linux desktop pw-cat / paplay / aplay exist; validate non-panicking probe + arg builder.
     if let Some((kind, _path)) = SystemAudioSink::probe_available_backend() {
         let spec = AudioSpec::new(48_000, 2).expect("spec");
         let args = kind.cli_args(spec);

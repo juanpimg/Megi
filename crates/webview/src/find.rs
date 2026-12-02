@@ -8,10 +8,8 @@
 use megi_core::{Document, NodeId};
 use megi_display::{HitKind, HitRegion};
 
-/// One occurrence of the query in the painted page.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct FindMatch {
-    /// Text node that holds the occurrence.
     pub node: NodeId,
     /// Painted rectangle of the line that holds it, in viewport CSS pixels.
     ///
@@ -21,10 +19,6 @@ pub struct FindMatch {
     pub rect: megi_core::geometry::Rect,
 }
 
-/// Collects the occurrences of `query` in `document`, in reading order.
-///
-/// Matching is case-insensitive and literal (no regular expressions), which is
-/// what the shell's find bar offers.
 pub fn find_matches(document: &Document, regions: &[HitRegion], query: &str) -> Vec<FindMatch> {
     let needle = query.trim().to_lowercase();
     if needle.is_empty() {
@@ -37,9 +31,7 @@ pub fn find_matches(document: &Document, regions: &[HitRegion], query: &str) -> 
             continue;
         }
         let text = document.text_content(node).to_lowercase();
-        // Hit regions name the element that painted the run, not the text node
-        // (`HitRegion::node_id` documents that), so the line boxes hang off the
-        // nearest element ancestor.
+
         let Some(owner) = owning_element(document, node) else {
             continue;
         };
@@ -49,8 +41,7 @@ pub fn find_matches(document: &Document, regions: &[HitRegion], query: &str) -> 
         let mut offset = 0;
         while let Some(position) = text[offset..].find(&needle) {
             let index = offset + position;
-            // Later occurrences on the same node reuse the line boxes in order,
-            // so a wrapped paragraph highlights each line once per occurrence.
+
             let rect = rects[(found_in_node(&text, &needle, index)).min(rects.len() - 1)];
             found.push(FindMatch { node, rect });
             offset = index + needle.len();
@@ -64,7 +55,6 @@ pub fn find_matches(document: &Document, regions: &[HitRegion], query: &str) -> 
     found
 }
 
-/// Nearest element ancestor of `node`, which is the id the hit regions carry.
 fn owning_element(document: &Document, node: NodeId) -> Option<NodeId> {
     let mut current = document.node(node).parent?;
     loop {
@@ -76,12 +66,10 @@ fn owning_element(document: &Document, node: NodeId) -> Option<NodeId> {
     }
 }
 
-/// Index of the occurrence that starts at `offset`, used to pick a line box.
 fn found_in_node(text: &str, needle: &str, offset: usize) -> usize {
     text[..offset].matches(needle).count()
 }
 
-/// Painted line rectangles per text node, ordered top to bottom.
 fn line_rects(
     regions: &[HitRegion],
 ) -> std::collections::HashMap<NodeId, Vec<megi_core::geometry::Rect>> {

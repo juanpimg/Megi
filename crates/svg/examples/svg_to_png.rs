@@ -61,7 +61,7 @@ fn encode_png(width: u32, height: u32, rgba: &[u8]) -> Vec<u8> {
     let stride = width as usize * 4;
     let mut raw = Vec::with_capacity((stride + 1) * height as usize);
     for row in 0..height as usize {
-        raw.push(0); // filter: none
+        raw.push(0);
         raw.extend_from_slice(&rgba[row * stride..(row + 1) * stride]);
     }
     let mut zlib = Vec::with_capacity(raw.len() + 16);

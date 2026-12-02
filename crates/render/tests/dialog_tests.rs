@@ -1,5 +1,3 @@
-//! End-to-end render tests for `<dialog>`, `showModal()`, `::backdrop`, and top-layer painting.
-
 #![cfg(feature = "js")]
 
 use megi_render::{RenderOptions, RenderOutput, Viewport, render_url};
@@ -48,21 +46,18 @@ fn render_modal_dialog_shows_backdrop_and_centered_box_above_clip_and_z_index() 
     .expect("render dialog");
     let _ = std::fs::remove_file(&path);
 
-    // Backdrop blends 50% red over white canvas at corner (180, 100) -> ~(255, 128, 128, 255).
     let bg = pixel_at(&output, 180, 100);
     assert!(
         bg.r >= 240 && bg.g < 160 && bg.b < 160,
         "expected red-tinted backdrop at corner, got {bg:?}"
     );
 
-    // Backdrop also dims the high-z-index green blocker at (10, 10).
     let blocker = pixel_at(&output, 10, 10);
     assert!(
         blocker.r >= 100 && blocker.g >= 100 && blocker.b < 30,
         "expected red backdrop over green blocker, got {blocker:?}"
     );
 
-    // Centered 80x40 blue dialog covers center pixel (100, 60) cleanly without being clipped to 40px.
     let center = pixel_at(&output, 100, 60);
     assert_eq!(
         center,

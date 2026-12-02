@@ -2,12 +2,6 @@ use super::common::*;
 
 #[test]
 fn test_adversarial_boundary_breaks_punctuation_and_hyphens() {
-    // Test if line breaker breaks at hyphens or punctuation
-    // Container width = 40px, font monospace 10px (6px per char).
-    // Fits max 6 chars (36px).
-    // Word "auto-test" has 9 chars (54px > 40px).
-    // "auto-" is 5 chars (30px <= 40px).
-    // "test" is 4 chars (24px <= 40px).
     let text = "auto-test";
     let mut p_style = make_block_style(Length::Px(40.0), Length::Auto);
     p_style.font_family = "monospace".to_string();
@@ -32,11 +26,8 @@ fn test_adversarial_boundary_breaks_punctuation_and_hyphens() {
 
 #[test]
 fn test_adversarial_soft_hyphen_wrap_opportunity() {
-    // Soft hyphen \u{00AD} should allow line breaking when container width is exceeded
     let text = "super\u{00AD}cali";
-    // Monospace 10px -> 6px per char.
-    // Container width 40px fits max 6 chars (36px).
-    // "super" + hyphen is 6 chars (36px <= 40px), "cali" is 4 chars (24px <= 40px).
+
     let mut p_style = make_block_style(Length::Px(40.0), Length::Auto);
     p_style.font_family = "monospace".to_string();
     p_style.font_size = 10.0;
@@ -56,7 +47,6 @@ fn test_adversarial_soft_hyphen_wrap_opportunity() {
 
 #[test]
 fn test_adversarial_zero_width_container_with_hyphens_and_shy() {
-    // Zero-width container with hyphens and soft hyphens
     let text = "alpha-beta\u{00AD}gamma";
     let mut p_style = make_block_style(Length::Px(0.0), Length::Auto);
     p_style.font_family = "monospace".to_string();
@@ -68,10 +58,6 @@ fn test_adversarial_zero_width_container_with_hyphens_and_shy() {
     let tree = layout_document(&doc, &styles, viewport).expect("layout should succeed");
     let p_box = &tree.children[0].children[0];
 
-    // In a 0px container, each soft wrap segment must wrap onto its own line:
-    // Line 1: "alpha-"
-    // Line 2: "beta\u{00AD}"
-    // Line 3: "gamma"
     assert_eq!(
         p_box.children.len(),
         3,
@@ -82,7 +68,6 @@ fn test_adversarial_zero_width_container_with_hyphens_and_shy() {
 
 #[test]
 fn test_adversarial_hyphen_nowrap_mode_preserves_compound() {
-    // Under WhiteSpace::Nowrap, hyphens must NOT allow line wrapping
     let text = "auto-test-compound-word";
     let mut p_style = make_block_style(Length::Px(40.0), Length::Auto);
     p_style.font_family = "monospace".to_string();
@@ -105,7 +90,6 @@ fn test_adversarial_hyphen_nowrap_mode_preserves_compound() {
 
 #[test]
 fn test_adversarial_hyphen_unbroken_when_sufficient_width() {
-    // When container width is ample, hyphenated words must stay on 1 line and coalesce
     let text = "auto-test";
     let mut p_style = make_block_style(Length::Px(200.0), Length::Auto);
     p_style.font_family = "monospace".to_string();

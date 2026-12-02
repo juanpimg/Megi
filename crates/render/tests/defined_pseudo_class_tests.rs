@@ -52,7 +52,6 @@ fn count_color(output: &RenderOutput, color: megi_css::Color) -> usize {
         .count()
 }
 
-/// Every built-in element is defined, whether or not a script ever runs.
 #[test]
 fn builtin_elements_match_defined_without_any_script() {
     let output = render_fixture("defined_pseudo_class_undefined.html");
@@ -64,8 +63,6 @@ fn builtin_elements_match_defined_without_any_script() {
     assert!(count_color(&output, BLUE) > 0, "the blue glyphs must paint");
 }
 
-/// The pattern from the spec example: a custom element stays in its `:not(:defined)` state
-/// until the definition exists.
 #[test]
 fn an_undefined_custom_element_matches_not_defined() {
     let output = render_fixture("defined_pseudo_class_undefined.html");
@@ -81,8 +78,6 @@ fn an_undefined_custom_element_matches_not_defined() {
     );
 }
 
-/// After `customElements.define()` the name has a definition, so `:defined` matches and
-/// `:not(:defined)` stops matching — the definition has to survive the trip out of the realm.
 #[test]
 fn defining_the_custom_element_flips_defined_and_not_defined() {
     let output = render_fixture("defined_pseudo_class_defined.html");

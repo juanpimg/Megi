@@ -1,49 +1,42 @@
-//! Typed errors for the Megi JavaScript runtime.
-
 use std::fmt;
 
 /// Everything that can go wrong evaluating JavaScript or using the DOM bindings.
 #[derive(Debug)]
 pub enum JsError {
-    /// The crate was built without the `js` feature (`--no-default-features`).
     FeatureDisabled,
-    /// The script did not parse (`SyntaxError`).
+
     Syntax(String),
-    /// A JavaScript exception escaped `eval`.
+
     Runtime(String),
-    /// The configured anti-DoS budget was exhausted (loop iterations, recursion or
-    /// Boa runtime limits).
+
     Budget(String),
     /// A DOM operation failed (stale `NodeId`, hierarchy violation, ...).
     Dom(String),
-    /// Internal bridge failure (missing host context, GC/runtime setup).
+
     Internal(String),
     /// ES module resolution failed (specifier could not be mapped to a URL).
     ModuleNotFound(String),
-    /// ES module syntax/export shape not supported by the subset preprocessor.
+
     ModuleSyntax(String),
-    /// A requested import is not exported by the dependency module.
+
     ModuleExport(String),
-    /// Circular ES module dependency (documented limitation).
+
     ModuleCycle(String),
-    /// The static module graph nests deeper than the supported maximum.
+
     ModuleDepth(String),
-    /// The static module graph exceeds the supported module count.
+
     ModuleBudget(String),
     /// Invalid import map (JSON syntax or unsupported shape).
     ImportMap(String),
-    /// The import map explicitly maps the specifier to `null` (blocked in browsers).
+
     ImportMapBlocked(String),
-    /// Dynamic `import()` with a non-literal argument (subset limitation).
+
     DynamicImport(String),
-    /// Top-level `await` is not supported by the synchronous module evaluator.
+
     TopLevelAwait(String),
 }
 
 impl JsError {
-    /// Maps a Boa error message to a typed error: budget limits, syntax errors and
-    /// everything else as a runtime exception. Lives with the type so the
-    /// classification is not a separate item that knows `JsError` (#2303).
     #[cfg(feature = "js")]
     pub(crate) fn classify(message: &str) -> Self {
         let lower = message.to_ascii_lowercase();

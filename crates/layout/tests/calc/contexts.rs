@@ -4,7 +4,6 @@ use super::*;
 fn definite_height_threaded_into_float_inline_block_and_grid_item() {
     let (mut doc, mut styles, html) = setup();
 
-    // 1. Float inside a 200px-tall container.
     let container_f = add(
         &mut doc,
         html,
@@ -15,7 +14,6 @@ fn definite_height_threaded_into_float_inline_block_and_grid_item() {
     float_style.float = megi_css::Float::Left;
     let float_node = add(&mut doc, container_f, &mut styles, float_style);
 
-    // 2. Inline-block inside a 200px-tall container.
     let container_ib = add(
         &mut doc,
         html,
@@ -28,7 +26,6 @@ fn definite_height_threaded_into_float_inline_block_and_grid_item() {
     ib_style.height = Length::Percent(25.0);
     let ib_node = add(&mut doc, container_ib, &mut styles, ib_style);
 
-    // 3. Grid item child with percentage height inside a 200px-tall grid.
     let mut grid_style = block(Length::Px(400.0), Length::Px(200.0));
     grid_style.display = Display::Grid;
     let container_g = add(&mut doc, html, &mut styles, grid_style);
@@ -70,7 +67,7 @@ fn inline_span_resolves_calc_margin_and_padding() {
 
     let mut span_style = ComputedStyle::initial();
     span_style.display = Display::Inline;
-    // 10% of 400 + 5 = 45px margin-left, 5% of 400 + 10 = 30px padding-left.
+
     span_style.calc_lengths.margin_left = Some(megi_css::calc::CalcValue {
         percent: 10.0,
         px: 5.0,
@@ -121,7 +118,7 @@ fn table_with_calc_width_uses_specified_width() {
     let mut table_style = ComputedStyle::initial();
     table_style.display = Display::Table;
     table_style.border_spacing = (2.0, 2.0);
-    // calc(50% + 20px) = 220px
+
     table_style.calc_lengths.width = Some(megi_css::calc::CalcValue {
         percent: 50.0,
         px: 20.0,

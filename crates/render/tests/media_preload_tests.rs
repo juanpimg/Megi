@@ -15,7 +15,6 @@ use std::time::Duration;
 
 use megi_render::{RenderOptions, Viewport, render_url};
 
-/// Paths the server was asked for, in arrival order.
 type Requests = Arc<Mutex<Vec<String>>>;
 
 #[test]

@@ -1,8 +1,5 @@
-//! Submodule of [`super`]: stroke decomposition and sub-pixel stamping.
-
 use super::*;
 
-/// Stroke parameters shared by every stamped piece.
 pub(crate) struct StrokeStyle {
     pub(crate) width: f32,
     pub(crate) cap: LineCap,
@@ -10,7 +7,6 @@ pub(crate) struct StrokeStyle {
     pub(crate) miter_limit: f32,
 }
 
-/// Stamps the stroke outline of a flattened polyline into the coverage buffer.
 pub(crate) fn stamp_stroke(
     subpaths: &[SubPath],
     style: StrokeStyle,
@@ -42,7 +38,7 @@ pub(crate) fn stamp_stroke(
         } else {
             points.len() - 1
         };
-        // Segment bodies.
+
         for index in 0..segment_count {
             let a = points[index];
             let b = points[(index + 1) % points.len()];
@@ -81,7 +77,7 @@ pub(crate) fn stamp_stroke(
                 stamp_polygon(&quad, canvas_width, canvas_height, coverage);
             }
         }
-        // Joins.
+
         let join_count = if closed {
             points.len()
         } else {
@@ -103,7 +99,7 @@ pub(crate) fn stamp_stroke(
                 coverage,
             );
         }
-        // Caps on open paths.
+
         if !closed {
             if cap == LineCap::Round {
                 if let Some(first) = points.first() {
@@ -113,13 +109,11 @@ pub(crate) fn stamp_stroke(
                     stamp_disc(*last, half, canvas_width, canvas_height, coverage);
                 }
             } else if cap == LineCap::Square {
-                // The extension is already part of the end segment quads.
             }
         }
     }
 }
 
-/// Stamps one line join (both sides) at `vertex`.
 #[allow(clippy::too_many_arguments)]
 fn stamp_join(
     previous: (f32, f32),
@@ -157,7 +151,7 @@ fn stamp_join(
             for side in [1.0f32, -1.0] {
                 let n0 = (-d0.1 * side, d0.0 * side);
                 let n1 = (-d1.1 * side, d1.0 * side);
-                // Intersect v + n0*t with v + n1*u (unit normals, both at `half` distance).
+
                 let denominator = n0.0 * n1.1 - n0.1 * n1.0;
                 let tip = if denominator.abs() < 1e-6 {
                     None
@@ -191,7 +185,6 @@ fn stamp_join(
     }
 }
 
-/// Unit direction from `a` to `b`, or `None` for a degenerate segment.
 fn direction(a: (f32, f32), b: (f32, f32)) -> Option<(f32, f32)> {
     let dx = b.0 - a.0;
     let dy = b.1 - a.1;
@@ -199,7 +192,6 @@ fn direction(a: (f32, f32), b: (f32, f32)) -> Option<(f32, f32)> {
     (length > 1e-6 && length.is_finite()).then(|| (dx / length, dy / length))
 }
 
-/// Stamps a convex polygon with 4×4 supersampling, unioned with `max`.
 pub(crate) fn stamp_polygon(
     points: &[(f32, f32)],
     width: usize,
@@ -221,8 +213,7 @@ pub(crate) fn stamp_polygon(
         max_y = max_y.max(y);
     }
     let first_x = (min_x.floor().max(0.0) as usize).min(width);
-    // A finite coordinate above `usize::MAX` saturates on the cast, and the following `+1`
-    // would then overflow (panic with overflow checks, wrap to 0 in release).
+
     let last_x = ((max_x.ceil().max(0.0) as usize).saturating_add(1)).min(width);
     let first_y = (min_y.floor().max(0.0) as usize).min(height);
     let last_y = ((max_y.ceil().max(0.0) as usize).saturating_add(1)).min(height);
@@ -253,7 +244,6 @@ pub(crate) fn stamp_polygon(
     }
 }
 
-/// Stamps a filled disc with 4×4 supersampling, unioned with `max`.
 pub(crate) fn stamp_disc(
     center: (f32, f32),
     radius: f32,
@@ -295,7 +285,6 @@ pub(crate) fn stamp_disc(
     }
 }
 
-/// Even-odd point-in-polygon test (used for stroke primitive stamping).
 fn point_in_polygon(points: &[(f32, f32)], x: f32, y: f32) -> bool {
     let mut inside = false;
     let count = points.len();

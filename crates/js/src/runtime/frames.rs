@@ -1,6 +1,5 @@
 use super::*;
 
-// Nested browsing context bindings (split verbatim from the former monolithic frames.rs).
 mod accessors;
 mod bridge;
 mod runtime_impl;

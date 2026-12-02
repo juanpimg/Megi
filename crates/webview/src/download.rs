@@ -16,28 +16,20 @@
 use crate::net::{ResourceLoader, Url};
 use crate::render::RenderOptions;
 
-/// Largest payload a single download may carry (64 MiB).
 pub const MAX_DOWNLOAD_BYTES: usize = 64 * 1024 * 1024;
 
-/// A fetched resource ready to be written to disk.
 #[derive(Debug)]
 pub struct Download {
     /// Final URL after redirects.
     pub url: String,
     /// Sanitised file name suggested by the URL.
     pub name: String,
-    /// Resolved content type (e.g. `application/pdf`).
+
     pub content_type: String,
-    /// Raw bytes.
+
     pub bytes: Vec<u8>,
 }
 
-/// Fetches `url` with the page's fetch options.
-///
-/// # Errors
-///
-/// Returns a human-readable reason when the scheme is unsupported, the transfer fails, or
-/// the payload exceeds [`MAX_DOWNLOAD_BYTES`].
 pub fn fetch(url: &Url, options: &RenderOptions) -> Result<Download, String> {
     if !matches!(
         url.scheme(),
@@ -67,7 +59,6 @@ pub fn fetch(url: &Url, options: &RenderOptions) -> Result<Download, String> {
     })
 }
 
-/// File name to offer for `url`: the last path segment, sanitised.
 #[must_use]
 pub fn suggested_name(url: &Url) -> String {
     let path = crate::net::url::percent_decode(url.path());

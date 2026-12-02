@@ -1,12 +1,3 @@
-//! Robustness regression tests for the core-engine audit (`F1`, `F3`, `F10`-style API
-//! hardening) and the anti-DoS parsing limits.
-//!
-//! The historical failure mode being guarded here is a **process abort** (SIGABRT from a
-//! Rust stack overflow), not a recoverable panic, so the deep-input cases run inside a
-//! worker thread with a deliberately small stack: if the implementation regresses to
-//! recursion, the `join()` below fails the test instead of silently passing on the main
-//! thread's 8 MiB stack.
-
 use std::fmt::Write as _;
 use std::time::{Duration, Instant};
 
@@ -21,13 +12,10 @@ mod parse_limits;
 mod scripting;
 mod tokenizer;
 
-/// Budget multiplier from `MEGI_PERF_BUDGET_SCALE` (default `1.0`), shared with
-/// `crates/html/tests/perf.rs` so CI-loaded runs can scale wall-clock budgets.
 fn budget_scale() -> f64 {
     parse_budget_scale(std::env::var("MEGI_PERF_BUDGET_SCALE").ok().as_deref())
 }
 
-/// Parses the scale: finite and positive, capped at 1000; anything else means `1.0`.
 fn parse_budget_scale(raw: Option<&str>) -> f64 {
     raw.and_then(|value| value.trim().parse::<f64>().ok())
         .filter(|scale| scale.is_finite() && *scale > 0.0)
@@ -87,7 +75,6 @@ fn collect_text_bytes(
     }
 }
 
-/// Text of the first `<p>` in a parsed document (`text_content` on the root does not descend).
 fn paragraph_text(document: &megi_core::Document) -> String {
     document
         .get_elements_by_tag_name("p")

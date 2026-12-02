@@ -22,7 +22,7 @@ use crate::url::{Scheme, Url};
 pub struct DataUrl {
     /// Resolved MIME type, e.g. `text/html` or `text/css;charset=utf-8`.
     pub mime_type: String,
-    /// Decoded payload bytes.
+
     pub bytes: Vec<u8>,
 }
 
@@ -33,7 +33,6 @@ impl DataUrl {
     }
 }
 
-/// Decodes a parsed `data:` [`Url`].
 pub fn decode_data_url(url: &Url) -> Result<DataUrl, FetchError> {
     if url.scheme() != Scheme::Data {
         return Err(FetchError::UnsupportedScheme(
@@ -43,7 +42,6 @@ pub fn decode_data_url(url: &Url) -> Result<DataUrl, FetchError> {
     decode_data_payload(url.path())
 }
 
-/// Decodes a raw payload (everything after `data:`, without the fragment).
 const MAX_DATA_URL_PAYLOAD_BYTES: usize = 16 * 1024 * 1024;
 
 pub fn decode_data_payload(payload: &str) -> Result<DataUrl, FetchError> {
@@ -64,7 +62,6 @@ pub fn decode_data_payload(payload: &str) -> Result<DataUrl, FetchError> {
     } else if first.contains('/') {
         first.to_ascii_lowercase()
     } else {
-        // No `/` in the first segment: it is already a parameter, default the type.
         "text/plain".to_owned()
     };
     let mut base64 = false;
@@ -99,7 +96,6 @@ pub fn decode_data_payload(payload: &str) -> Result<DataUrl, FetchError> {
     Ok(DataUrl { mime_type, bytes })
 }
 
-/// Decodes `%HH` escapes into raw bytes; invalid escapes are kept literally.
 pub fn percent_decode_bytes(input: &str) -> Vec<u8> {
     let bytes = input.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());

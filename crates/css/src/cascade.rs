@@ -55,9 +55,6 @@ pub(crate) fn document_element_id(doc: &Document) -> Option<NodeId> {
     None
 }
 
-/// Media environment used to evaluate `@media` rules and imported stylesheet media lists.
-///
-/// Re-exported from [`crate::media`], which owns the full media query parser/evaluator.
 pub use crate::media::MediaContext;
 
 mod chunk1;

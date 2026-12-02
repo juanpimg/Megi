@@ -10,11 +10,6 @@
 /// 4–16 KiB; this bounds the work/allocation a hostile file can request).
 pub const MAX_THUMBNAIL_BYTES: usize = 64 * 1024;
 
-/// Reads a little/big-endian `u16` from `tiff` at `offset`.
-///
-/// Offsets come from the file, so the addition is checked: a hostile TIFF can point an entry
-/// at `u32::MAX`, which on a 32-bit `usize` would otherwise wrap (or panic in debug builds) in
-/// `offset + 2` instead of returning `None` (#359).
 fn read_u16(tiff: &[u8], offset: usize, little: bool) -> Option<u16> {
     let raw = tiff.get(offset..offset.checked_add(2)?)?;
     Some(if little {
@@ -24,7 +19,6 @@ fn read_u16(tiff: &[u8], offset: usize, little: bool) -> Option<u16> {
     })
 }
 
-/// Reads a little/big-endian `u32` from `tiff` at `offset`; see [`read_u16`].
 fn read_u32(tiff: &[u8], offset: usize, little: bool) -> Option<u32> {
     let raw = tiff.get(offset..offset.checked_add(4)?)?;
     Some(if little {
@@ -90,7 +84,7 @@ fn tiff_thumbnail(tiff: &[u8]) -> Option<&[u8]> {
     if count0 > 512 {
         return None;
     }
-    // The next-IFD pointer follows the IFD0 entries.
+
     let next_ifd_offset = ifd0.checked_add(2 + count0.checked_mul(12)?)?;
     let ifd1 = read_u32(next_ifd_offset)? as usize;
     if ifd1 == 0 {
@@ -155,7 +149,7 @@ pub fn orientation(bytes: &[u8]) -> Option<u8> {
             return None; // EOI / start of scan: no EXIF before the image data.
         }
         if (0xD0..=0xD7).contains(&marker) || marker == 0x01 {
-            continue; // standalone markers have no length.
+            continue;
         }
         let length_bytes = bytes.get(index..index + 2)?;
         let length = usize::from(u16::from_be_bytes([length_bytes[0], length_bytes[1]]));
@@ -186,7 +180,7 @@ fn parse_tiff_orientation(tiff: &[u8]) -> Option<u8> {
     let ifd0 = read_u32(4)? as usize;
     let count = read_u16(ifd0)? as usize;
     if count > 512 {
-        return None; // hostile entry count
+        return None;
     }
     for entry in 0..count {
         let offset = ifd0.checked_add(2 + entry * 12)?;
@@ -196,8 +190,7 @@ fn parse_tiff_orientation(tiff: &[u8]) -> Option<u8> {
         }
         let kind = read_u16(offset.checked_add(2)?)?;
         let quantity = read_u32(offset.checked_add(4)?)?;
-        // SHORT (3): values are inline only when count*2 <= 4 (count 1-2). For
-        // count >= 3 the value field is an offset to the data (TIFF-6.0).
+
         if kind == 3 {
             if (1..=2).contains(&quantity) {
                 let value = read_u16(offset.checked_add(8)?)?;
@@ -231,24 +224,22 @@ mod tests {
 
     #[test]
     fn exif_orientation_count3_follows_offset() {
-        // IFD0 entry tag=0x0112 kind=3 count=3 value-field=6 (offset) pointing
-        // at bytes [42, 0] → invalid orientation → None.
         let mut tiff = Vec::new();
         tiff.extend_from_slice(b"II");
         tiff.extend_from_slice(&42u16.to_le_bytes());
-        // IFD offset = 8
+
         tiff.extend_from_slice(&8u32.to_le_bytes());
-        tiff.extend_from_slice(&1u16.to_le_bytes()); // 1 IFD entry
-        tiff.extend_from_slice(&0x0112u16.to_le_bytes()); // Orientation
-        tiff.extend_from_slice(&3u16.to_le_bytes()); // SHORT
-        tiff.extend_from_slice(&3u32.to_le_bytes()); // count = 3
-        // value field = 26 (offset to data), pointing at bytes after IFD
+        tiff.extend_from_slice(&1u16.to_le_bytes());
+        tiff.extend_from_slice(&0x0112u16.to_le_bytes());
+        tiff.extend_from_slice(&3u16.to_le_bytes());
+        tiff.extend_from_slice(&3u32.to_le_bytes());
+
         tiff.extend_from_slice(&26u32.to_le_bytes());
-        // padding to offset 26
+
         while tiff.len() < 26 {
             tiff.push(0);
         }
-        tiff.extend_from_slice(&42u16.to_le_bytes()); // invalid orientation
+        tiff.extend_from_slice(&42u16.to_le_bytes());
         tiff.extend_from_slice(&0u16.to_le_bytes());
         tiff.extend_from_slice(&7u16.to_le_bytes());
         assert_eq!(parse_tiff_orientation(&tiff), None);
@@ -256,7 +247,6 @@ mod tests {
 
     #[test]
     fn exif_orientation_count1_inline() {
-        // count=1 value=6 → Some(6)
         let mut tiff = Vec::new();
         tiff.extend_from_slice(b"II");
         tiff.extend_from_slice(&42u16.to_le_bytes());
@@ -272,14 +262,12 @@ mod tests {
 
     #[test]
     fn hostile_offsets_never_panic() {
-        // Offsets come from the file: on a 32-bit `usize` `u32::MAX + 4` used to wrap (and
-        // panic in debug builds) before the range was checked (#359).
         let tiff = b"II*\0\x08\0\0\0";
         assert_eq!(read_u16(tiff, usize::MAX - 1, true), None);
         assert_eq!(read_u16(tiff, usize::MAX, true), None);
         assert_eq!(read_u32(tiff, usize::MAX - 3, true), None);
         assert_eq!(read_u32(tiff, usize::MAX, true), None);
-        // Bounds still behave for offsets around the end of the buffer.
+
         assert_eq!(read_u16(tiff, tiff.len(), true), None);
         assert_eq!(read_u16(tiff, tiff.len() - 1, true), None);
         assert_eq!(read_u16(tiff, tiff.len() - 2, true), Some(0));
@@ -287,8 +275,6 @@ mod tests {
 
     #[test]
     fn hostile_data_offset_yields_none() {
-        // IFD0 entry asks for a SHORT array (count 3, so the value field is an offset) whose
-        // offset is `u32::MAX`: reading it must return `None`, not panic.
         let mut tiff = Vec::new();
         tiff.extend_from_slice(b"II");
         tiff.extend_from_slice(&42u16.to_le_bytes());
@@ -303,17 +289,16 @@ mod tests {
 
     #[test]
     fn reads_webp_exif_orientation_chunk() {
-        // Minimal TIFF little-endian IFD0 with orientation tag 0x0112 = 6 (Rotate 90 CW).
         let mut tiff = Vec::new();
         tiff.extend_from_slice(b"II");
         tiff.extend_from_slice(&42u16.to_le_bytes());
         tiff.extend_from_slice(&8u32.to_le_bytes());
-        tiff.extend_from_slice(&1u16.to_le_bytes()); // 1 IFD entry
-        tiff.extend_from_slice(&0x0112u16.to_le_bytes()); // Orientation
-        tiff.extend_from_slice(&3u16.to_le_bytes()); // SHORT
-        tiff.extend_from_slice(&1u32.to_le_bytes()); // count = 1
-        tiff.extend_from_slice(&6u16.to_le_bytes()); // value = 6
-        tiff.extend_from_slice(&0u16.to_le_bytes()); // padding
+        tiff.extend_from_slice(&1u16.to_le_bytes());
+        tiff.extend_from_slice(&0x0112u16.to_le_bytes());
+        tiff.extend_from_slice(&3u16.to_le_bytes());
+        tiff.extend_from_slice(&1u32.to_le_bytes());
+        tiff.extend_from_slice(&6u16.to_le_bytes());
+        tiff.extend_from_slice(&0u16.to_le_bytes());
 
         let mut webp = Vec::new();
         webp.extend_from_slice(b"RIFF");

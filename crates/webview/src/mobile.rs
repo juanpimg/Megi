@@ -1,9 +1,3 @@
-//! Mobile platform adapter over [`crate::WebView`] for Android & iOS (M10#5).
-//!
-//! Translates physical-pixel touch gestures using device pixel ratio, safe-area insets,
-//! soft-keyboard commits, and app lifecycle signals (`Background`/`LowMemory`/`Foreground`)
-//! onto the shared platform-agnostic [`WebView`] engine without windowing dependencies.
-
 use megi_render::Viewport;
 
 use crate::{ClickOutcome, WebError, WebEvent, WebView, WebViewOptions};
@@ -126,7 +120,6 @@ struct ActivePointer {
     dragged: bool,
 }
 
-/// Mobile-oriented wrapper sharing [`WebView`] across Android (JNI) and iOS (Swift/FFI).
 pub struct MobileWebView {
     platform: MobilePlatform,
     viewport: MobileViewport,

@@ -39,7 +39,7 @@ use megi_layout::{FontTextMeasurer, Rect, layout_document_with_measurer};
 
 const DEFAULT_WIDTH: u32 = 800;
 const DEFAULT_HEIGHT: u32 = 600;
-/// Upper bound to avoid absurd allocations from typo'd arguments.
+
 const MAX_DIMENSION: u32 = 8192;
 
 const USAGE: &str = "\
@@ -77,7 +77,7 @@ fn run() -> Result<(), String> {
     let styles = megi_paint::resolve_embedded_styles(&doc);
 
     let viewport = Rect::new(0.0, 0.0, options.width as f32, options.height as f32);
-    // Deterministic real typography: bundled DejaVu Sans, no system fonts.
+
     let measurer = FontTextMeasurer::bundled()
         .map_err(|error| format!("cannot load bundled fonts: {error}"))?;
     let layout_root = layout_document_with_measurer(&doc, &styles, viewport, &measurer)
@@ -117,10 +117,6 @@ fn run() -> Result<(), String> {
     Ok(())
 }
 
-/// Parses the CLI arguments.
-///
-/// Positional arguments are, in order: `<input.html> <output.png> [width]
-/// [height]`. `--rgba <path>` and `-h`/`--help` are the only flags.
 fn parse_options(args: impl Iterator<Item = String>) -> Result<Options, String> {
     let mut positionals: Vec<String> = Vec::new();
     let mut rgba_dump = None;

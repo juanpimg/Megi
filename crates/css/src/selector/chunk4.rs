@@ -1,9 +1,6 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 
-/// Matches `compounds[index]` relative to `current` through `combinator`, recursing forward.
 pub(crate) fn relative_chain_matches(
     doc: &Document,
     current: NodeId,
@@ -17,9 +14,6 @@ pub(crate) fn relative_chain_matches(
     let (compound, next) = &compounds[index];
     let is_last = index + 1 == compounds.len();
 
-    // Test each candidate as it is visited (lazy DFS): this spends the match budget once
-    // per candidate instead of once per call, and removes the old fixed 10,000-node cut
-    // that silently produced false negatives on large documents (#1133).
     let check = |candidate: NodeId| -> bool {
         if !spend_match_step() {
             return false;
@@ -99,7 +93,6 @@ pub(crate) fn relative_chain_matches(
     false
 }
 
-/// A comma-separated list of complex selectors (`h1, h2, .title`).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SelectorList {
     pub selectors: Vec<ComplexSelector>,
@@ -114,10 +107,7 @@ impl SelectorList {
         self.selectors.iter().any(|sel| sel.matches(doc, node_id))
     }
 
-    /// If this selector list matches the given element, returns the maximum specificity
-    /// among all the complex selectors in the list that matched.
     pub fn matching_specificity(&self, doc: &Document, node_id: NodeId) -> Option<Specificity> {
-        // Share one budget across the alternative selectors of the list.
         let _scope = match_scope();
         self.selectors
             .iter()
@@ -126,7 +116,6 @@ impl SelectorList {
             .max()
     }
 
-    /// Calculates the maximum specificity among all selectors in this list.
     pub fn max_specificity(&self) -> Specificity {
         self.selectors
             .iter()
@@ -151,8 +140,7 @@ pub fn parse_selectors(input: &str) -> SelectorList {
     if input.trim().is_empty() {
         return SelectorList::default();
     }
-    // Functional pseudo-class arguments recurse through this same entry point; past the cap
-    // the list is dropped as invalid, which also invalidates the declaration that uses it.
+
     let Some(_nesting) = ParserNestingGuard::enter() else {
         return SelectorList::default();
     };
@@ -172,7 +160,7 @@ pub fn parse_selectors(input: &str) -> SelectorList {
 pub(crate) fn consume_escape(chars: &mut std::iter::Peekable<std::str::Chars<'_>>) -> Option<char> {
     match chars.peek().copied() {
         None => Some('\u{FFFD}'),
-        // A newline after the backslash is not a valid escape: do not consume it.
+
         Some(c) if c == '\n' || c == '\r' || c == '\u{c}' => Some('\u{FFFD}'),
         Some(c) if c.is_ascii_hexdigit() => {
             let mut value: u32 = 0;
@@ -185,7 +173,7 @@ pub(crate) fn consume_escape(chars: &mut std::iter::Peekable<std::str::Chars<'_>
                 value = value * 16 + h.to_digit(16).unwrap_or(0);
                 digits += 1;
             }
-            // One whitespace character terminates the hex escape and is consumed.
+
             if chars.peek().is_some_and(|c| c.is_whitespace()) {
                 chars.next();
             }
@@ -227,7 +215,6 @@ pub(crate) fn read_identifier(
     if out.is_empty() { None } else { Some(out) }
 }
 
-/// Splits a selector list on top-level commas, ignoring commas nested in blocks or strings.
 pub(crate) fn split_top_level_commas(input: &str) -> Vec<String> {
     let mut parts = Vec::new();
     let mut current = String::new();
@@ -272,8 +259,6 @@ pub(crate) fn split_top_level_commas(input: &str) -> Vec<String> {
     parts
 }
 
-/// Forward-only cursor over selector parts. `Vec::remove(0)` shifts every
-/// remaining `String` header, making an n-part selector O(n²) (#1414).
 pub(crate) struct SelectorTokens {
     pub(crate) parts: Vec<String>,
     pub(crate) pos: usize,
@@ -295,7 +280,6 @@ impl SelectorTokens {
     }
 }
 
-/// Parses a single complex selector string.
 pub(crate) fn parse_complex_selector(input: &str) -> Option<ComplexSelector> {
     let mut tokens = SelectorTokens::new(tokenize_selector_parts(input));
     let mut compounds = Vec::new();
@@ -306,7 +290,7 @@ pub(crate) fn parse_complex_selector(input: &str) -> Option<ComplexSelector> {
             compounds.push((compound, None));
             break;
         }
-        // Pseudo-elements are only valid on the originating (rightmost) compound.
+
         if compound.pseudo_element.is_some() {
             return None;
         }
@@ -323,7 +307,6 @@ pub(crate) fn parse_complex_selector(input: &str) -> Option<ComplexSelector> {
     Some(ComplexSelector { compounds })
 }
 
-/// Appends the currently accumulated selector chunk to `parts`, if it is not blank.
 pub(crate) fn push_selector_chunk(parts: &mut Vec<String>, current: &mut String) {
     let trimmed = current.trim();
     if !trimmed.is_empty() {
@@ -334,14 +317,6 @@ pub(crate) fn push_selector_chunk(parts: &mut Vec<String>, current: &mut String)
     }
 }
 
-/// Splits a complex selector into compound-selector chunks and combinator tokens.
-///
-/// Whitespace becomes an explicit `" "` descendant-combinator token; `>`, `+` and `~` become
-/// combinator tokens. Whitespace and combinators nested in `[...]`, `(...)` or strings stay
-/// inside their chunk, so attribute values such as `[title="Hello, world"]` survive intact
-/// (F15).
-/// Anti-DoS caps for a single selector: beyond these the selector is rejected
-/// instead of spending O(n²) time in the old `Vec::remove(0)` parser (#1414).
 pub(crate) const MAX_SELECTOR_BYTES: usize = 8 * 1024;
 
 pub(crate) const MAX_SELECTOR_PARTS: usize = 64;

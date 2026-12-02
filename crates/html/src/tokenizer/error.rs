@@ -147,7 +147,6 @@ impl ParseErrorCode {
     }
 }
 
-/// Recorded parse error with 1-based line and column numbers.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ParseError {
     pub code: ParseErrorCode,
@@ -205,7 +204,6 @@ pub(super) fn xml_coerce_comment(text: &str) -> String {
 /// How html5lib-tests expects the position of a given parse error to be encoded.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum ErrorPositionMode {
-    /// Position of the most recently consumed character (Megi's historical behaviour).
     Current,
     /// Position of the next input character (EOF / character-reference / lookahead families,
     /// which html5lib records after advancing past the character that triggered the error).
@@ -219,7 +217,6 @@ pub(super) enum ErrorPositionMode {
 pub(super) const fn error_position_mode(code: ParseErrorCode) -> ErrorPositionMode {
     use ParseErrorCode::*;
     match code {
-        // End-of-file errors are reported at the position the parser would read next.
         EofBeforeTagName
         | EofInCdata
         | EofInComment
@@ -227,15 +224,13 @@ pub(super) const fn error_position_mode(code: ParseErrorCode) -> ErrorPositionMo
         | EofInProcessingInstruction
         | EofInScriptHtmlCommentLikeText
         | EofInTag => ErrorPositionMode::Next,
-        // Character-reference errors raised by the numeric-reference end state are reported after
-        // the reference's terminator was read; the numeric parsing states report at the offending
-        // character and override the mode with `record_error_at_current`.
+
         ControlCharacterReference
         | MissingSemicolonAfterCharacterReference
         | NoncharacterCharacterReference
         | NullCharacterReference
         | SurrogateCharacterReference => ErrorPositionMode::Next,
-        // Raised while leaving the markup-declaration-open state, after the lookahead char.
+
         IncorrectlyOpenedComment => ErrorPositionMode::Next,
         _ => ErrorPositionMode::Current,
     }

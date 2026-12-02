@@ -1,13 +1,9 @@
-//! Positioning contexts, edges and relative offsets.
-
 use super::*;
 use crate::box_tree::LayoutBox;
 use crate::inline::TextMeasurer;
 use megi_css::calc::CalcValue;
 use megi_css::{BoxSizing, ComputedStyle, Length, Position};
 
-/// Returns the positioning context inherited by the absolute descendants of `layout_box`:
-/// its own padding box when the box is positioned, or the inherited one otherwise.
 pub(crate) fn self_positioning_context(
     layout_box: &LayoutBox,
     inherited: PositioningContext,
@@ -62,9 +58,7 @@ pub(crate) fn resolve_vertical_edges(layout_box: &mut LayoutBox, cb_width: f32) 
         cb_width,
     );
 }
-/// Returns the box's used content height when it is definite, i.e. when `height` is a
-/// length or a percentage of a definite containing block height. Min/max-height are
-/// applied in the box dimension selected by `box-sizing`.
+
 #[inline]
 pub(crate) fn definite_content_height(
     layout_box: &LayoutBox,
@@ -95,8 +89,7 @@ pub(crate) fn definite_content_height(
         border_box_height
     })
 }
-/// Returns the declared content height of a box when its `height` is definite
-/// (px, or percentage against a definite containing block height).
+
 pub(crate) fn defined_content_height(
     layout_box: &LayoutBox,
     cb_height: Option<f32>,
@@ -156,7 +149,7 @@ pub(crate) fn resolve_max_height(
         Length::Auto => None,
     }
 }
-/// Resolves the used `height` (including mixed `calc()`) against the containing block.
+
 #[inline]
 pub(crate) fn specified_height(style: &ComputedStyle, cb_height: Option<f32>) -> Option<f32> {
     if let Some(calc) = style.calc_lengths.height {
@@ -185,7 +178,6 @@ pub(crate) fn apply_relative_offset(
     cb_width: f32,
     cb_height: Option<f32>,
 ) {
-    // Borrow the style instead of cloning it: this runs for every in-flow box.
     let (left, right, top, bottom) = {
         let Some(style) = layout_box.style.as_ref() else {
             return;
@@ -214,7 +206,7 @@ pub(crate) fn apply_relative_offset(
         translate_box(layout_box, dx, dy);
     }
 }
-/// Translates a box and its whole subtree by `(dx, dy)` in absolute coordinates.
+
 pub(crate) fn translate_box(layout_box: &mut LayoutBox, dx: f32, dy: f32) {
     let mut stack = vec![layout_box];
     while let Some(current) = stack.pop() {
@@ -225,9 +217,7 @@ pub(crate) fn translate_box(layout_box: &mut LayoutBox, dx: f32, dy: f32) {
         }
     }
 }
-/// Resolves a positioning offset (`top|right|bottom|left`) into pixels.
-///
-/// `None` stands for `auto` (and percentages against an indefinite dimension).
+
 #[inline]
 pub(crate) fn resolve_offset(
     length: Length,
@@ -244,7 +234,6 @@ pub(crate) fn resolve_offset(
     }
 }
 
-/// Lays out absolutely (and fixed) positioned children once the parent height is known.
 pub(crate) fn layout_out_of_flow_children(
     layout_box: &mut LayoutBox,
     pos: PositioningContext,

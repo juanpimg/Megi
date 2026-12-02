@@ -137,12 +137,9 @@ const HUFFMAN: [(u32, u8); 257] = [
 
 /// HPACK dynamic table entry overhead (RFC 7541 §4.1).
 const ENTRY_OVERHEAD: usize = 32;
-/// Default cap for a decoded header list (`name + value + 32` per field).
-///
-/// A 64 KiB compressed block can expand into gigabytes through repeated indexed
-/// references, so the decoded list is bounded independently of the block size.
+
 pub const DEFAULT_MAX_HEADER_LIST_SIZE: usize = 256 * 1024;
-/// Hard cap for the dynamic table regardless of what `SETTINGS` advertises.
+
 pub const MAX_DYNAMIC_TABLE_SIZE: usize = 65_536;
 
 use crate::error::FetchError;

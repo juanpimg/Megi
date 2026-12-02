@@ -1,8 +1,3 @@
-//! Settings panel: the preferences the shell honours, toggled in place.
-//!
-//! Each row either cycles a value (the search engine) or flips a switch (the loading bar), and
-//! every change is written to disk immediately, so there is no Save button to forget.
-
 use rune::tok::type_;
 use rune::{Color, El, col, el, row, text};
 
@@ -12,7 +7,6 @@ use super::tokens::{
 };
 use crate::state::State;
 
-/// The floating settings list, shown while the panel is open.
 pub(super) fn panel(s: &State) -> El {
     let on = if s.settings.show_loading_bar {
         "Sí"

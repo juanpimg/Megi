@@ -26,17 +26,12 @@ use std::time::{Duration, Instant};
 
 use megi_core::{Document, NodeId};
 
-// Provider aliases now live in [`crate::providers`] as immutable `Arc<dyn Fn…>` closures.
-// They are re-exported here to type the legacy host-side mirror fields (and so downstream
-// `use crate::host::…` paths keep working); the authoritative slot is the `HostProviders`
-// installed in the Boa context.
 pub use crate::providers::{
     ComputedStyleProvider, CookieGetFn, CookieSetFn, FetchProvider, FrameLoader, HistoryProvider,
     LayoutProvider, LocationProvider, MediaProvider, ModuleLoader, ModuleResolver, StorageLoadFn,
     StorageSaveFn, ViewportProvider, WebSocketProvider, WorkerLoader,
 };
 
-// Host state and Boa-bridge types (split verbatim from the former monolithic host.rs).
 mod context;
 mod impl_host;
 mod intersection_types;
@@ -53,7 +48,6 @@ mod context_host_tests {
     use super::*;
     use boa_engine::Context;
 
-    /// A standalone host cell installed into a fresh context.
     fn demo_host() -> ContextHost {
         Rc::new(RefCell::new(Host::new(
             Document::new(),
@@ -126,8 +120,7 @@ mod storage_and_console_tests {
             message: "€".repeat(10_000),
         });
         let entry = host.take_console().pop().expect("entry");
-        // 8 KiB is not a multiple of the 3 bytes of `€`, so the last code point
-        // must be dropped rather than cut in half (#2310).
+
         assert_eq!(entry.message.len(), 8190);
         assert!(entry.message.chars().all(|character| character == '€'));
     }
@@ -334,7 +327,6 @@ mod frame_node_handle_tests {
         Host::new(Document::new(), "about:blank".into())
     }
 
-    /// `frame_node` wrappers carry an opaque numeric handle; allocation belongs to the host.
     #[test]
     fn next_frame_node_handle_is_monotonic_from_one() {
         let mut host = fresh_host();
@@ -354,8 +346,6 @@ mod frame_node_handle_tests {
 
     #[test]
     fn next_frame_node_handle_preserves_js_observed_handles() {
-        // The `__megi_frame_node` values JS reads back must match the legacy
-        // seed-1 / `wrapping_add(1)` sequence, including the wraparound point.
         let mut host = fresh_host();
         let node = NodeId::from_index(0);
         let observed: Vec<u32> = (0..3)

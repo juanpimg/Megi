@@ -44,8 +44,7 @@ fn test_multiple_layers_are_painted_bottom_to_top() {
         &backgrounds,
     );
     let tiles = images(&display_list);
-    // Bottom layer (checker repeat, 40x20 / 2x2 = 200 tiles) comes first, then
-    // the single top layer image.
+
     assert_eq!(tiles.len(), 201);
     assert_eq!(
         tiles.last().copied(),
@@ -85,7 +84,7 @@ fn test_origin_content_box_is_the_positioning_area() {
         &ImageStore::new(),
         &backgrounds,
     );
-    // Content box is (8,8,40,20); 50% size is 20x10 positioned at its origin.
+
     assert_eq!(images(&display_list), vec![Rect::new(8.0, 8.0, 20.0, 10.0)]);
 }
 
@@ -120,9 +119,9 @@ fn test_clip_content_box_and_fixed_attachment() {
         &ImageStore::new(),
         &backgrounds,
     );
-    // Fixed attachment positions against the viewport: tile at (0,0,20,20).
+
     assert_eq!(images(&display_list), vec![Rect::new(0.0, 0.0, 20.0, 20.0)]);
-    // Clip is the content box (8,8,40,20).
+
     assert!(display_list.iter().any(|item| matches!(
         item,
         DisplayItem::PushClip { rect } if *rect == Rect::new(8.0, 8.0, 40.0, 20.0)

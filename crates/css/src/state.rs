@@ -1,44 +1,19 @@
-//! Interaction/document state for dynamic pseudo-classes (`:focus`, `:hover`, `:checked`, ...).
-//!
-//! The state is supplied by the host (shell/render) explicitly through [`StateContext`], and
-//! is also read from `data-megi-*` attributes so static documents and golden fixtures can model
-//! interaction without a live session:
-//!
-//! | pseudo-class | host model |
-//! |---|---|
-//! | `:focus`, `:focus-visible` | `data-megi-focused` / `data-megi-focus-visible` (or context) |
-//! | `:hover`, `:active` | `data-megi-hover` / `data-megi-active` (or context) |
-//! | `:checked` | `checked` attribute on `input`/`option`, or `data-megi-checked` |
-//! | `:disabled`/`:enabled` | form control + `disabled`/`data-megi-disabled` attribute |
-//! | `:read-only`/`:read-write` | form control + `readonly`/`data-megi-readonly` attribute |
-//! | `:required` | form control + `required` attribute |
-//! | `:placeholder-shown` | `input`/`textarea` + `placeholder` and empty value, or `data-megi-placeholder-shown` |
-//! | `:visited` | hyperlink with `data-megi-visited` (host history state) |
-//!
-//! The context is stored per thread while resolving/matching (so the existing selector API is
-//! unchanged); [`with_state`] scopes it, and [`matches_with_state`](crate::query::matches_with_state)
-//! wraps the common case. `hover`/`active` have no meaning in a headless render without a
-//! pointer: the host must set the `data-megi-*` attributes or the context.
-
 use std::cell::Cell;
 
 use megi_core::{Document, NodeId};
 
-/// Interaction state supplied by the host for dynamic pseudo-class matching.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct StateContext {
-    /// Element that currently has focus (`:focus`).
     pub focused: Option<NodeId>,
-    /// Element that should show a focus ring (`:focus-visible`; falls back to `focused`).
+
     pub focus_visible: Option<NodeId>,
-    /// Element under the pointer (`:hover`); `None` in headless rendering.
+
     pub hovered: Option<NodeId>,
-    /// Element being pressed (`:active`); `None` in headless rendering.
+
     pub active: Option<NodeId>,
 }
 
 impl StateContext {
-    /// Empty state (no element is focused/hovered/active).
     pub const fn new() -> Self {
         Self {
             focused: None,
@@ -53,12 +28,10 @@ thread_local! {
     static CURRENT: Cell<StateContext> = const { Cell::new(StateContext::new()) };
 }
 
-/// Returns the state active on this thread (empty by default).
 pub fn current() -> StateContext {
     CURRENT.with(Cell::get)
 }
 
-/// Runs `f` with `state` as the current interaction state, restoring the previous value.
 pub fn with_state<T>(state: StateContext, f: impl FnOnce() -> T) -> T {
     let previous = CURRENT.with(|cell| cell.replace(state));
     struct Restore(StateContext);
@@ -71,7 +44,6 @@ pub fn with_state<T>(state: StateContext, f: impl FnOnce() -> T) -> T {
     f()
 }
 
-/// Scoped state guard: use [`with_state`] unless RAII is more convenient.
 pub struct StateGuard(StateContext);
 
 impl StateGuard {
@@ -154,16 +126,13 @@ fn placeholder_shown(doc: &Document, node: NodeId) -> bool {
         .is_none_or(str::is_empty)
 }
 
-/// `:focus`
 pub(crate) fn is_focused(doc: &Document, node: NodeId) -> bool {
     match current().focused {
-        // An explicit host focus is authoritative; attributes model state in static docs.
         Some(focused) => focused == node,
         None => has_attribute(doc, node, "data-megi-focused"),
     }
 }
 
-/// `:focus-visible` (falls back to `:focus`).
 pub(crate) fn is_focus_visible(doc: &Document, node: NodeId) -> bool {
     let state = current();
     match state.focus_visible {
@@ -175,7 +144,6 @@ pub(crate) fn is_focus_visible(doc: &Document, node: NodeId) -> bool {
     }
 }
 
-/// `:hover` — no pointer in headless rendering; host marks `data-megi-hover`/context.
 pub(crate) fn is_hovered(doc: &Document, node: NodeId) -> bool {
     match current().hovered {
         Some(hovered) => hovered == node,
@@ -183,7 +151,6 @@ pub(crate) fn is_hovered(doc: &Document, node: NodeId) -> bool {
     }
 }
 
-/// `:active` — no pointer in headless rendering; host marks `data-megi-active`/context.
 pub(crate) fn is_active(doc: &Document, node: NodeId) -> bool {
     match current().active {
         Some(active) => active == node,
@@ -204,22 +171,18 @@ pub(crate) fn is_visited(doc: &Document, node: NodeId) -> bool {
     is_link && has_attribute(doc, node, "data-megi-visited")
 }
 
-/// `:checked`
 pub(crate) fn is_checked(doc: &Document, node: NodeId) -> bool {
     checked_attr(doc, node)
 }
 
-/// `:disabled`
 pub(crate) fn is_disabled(doc: &Document, node: NodeId) -> bool {
     is_form_control(doc, node) && is_disabled_attr(doc, node)
 }
 
-/// `:enabled`
 pub(crate) fn is_enabled(doc: &Document, node: NodeId) -> bool {
     is_form_control(doc, node) && !is_disabled_attr(doc, node)
 }
 
-/// `:read-only`
 pub(crate) fn is_read_only(doc: &Document, node: NodeId) -> bool {
     if editable_control(doc, node) {
         read_only_attr(doc, node)
@@ -229,17 +192,14 @@ pub(crate) fn is_read_only(doc: &Document, node: NodeId) -> bool {
     }
 }
 
-/// `:read-write`
 pub(crate) fn is_read_write(doc: &Document, node: NodeId) -> bool {
     editable_control(doc, node) && !read_only_attr(doc, node)
 }
 
-/// `:required`
 pub(crate) fn is_required(doc: &Document, node: NodeId) -> bool {
     is_form_control(doc, node) && required_attr(doc, node)
 }
 
-/// `:placeholder-shown`
 pub(crate) fn is_placeholder_shown(doc: &Document, node: NodeId) -> bool {
     placeholder_shown(doc, node)
 }

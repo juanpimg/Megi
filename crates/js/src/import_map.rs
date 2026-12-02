@@ -79,7 +79,6 @@ fn parse_mapping_table(
     Ok(table)
 }
 
-/// Parsed import map supporting top-level `imports`, longest-prefix `scopes`, and `integrity`.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ImportMap {
     imports: MappingTable,
@@ -155,15 +154,10 @@ impl ImportMap {
         Ok(map)
     }
 
-    /// Resolves `specifier` with no referrer scope (top-level `imports` only):
-    /// `Some(Some(url))` when mapped, `Some(None)` when explicitly blocked,
-    /// `None` when the map has no entry.
     pub fn resolve(&self, specifier: &str) -> Option<Option<String>> {
         self.resolve_with_base(specifier, None)
     }
 
-    /// Resolves `specifier` using any matching `scopes` entry (longest prefix match on
-    /// `base_url`) before falling back to top-level `imports`.
     pub fn resolve_with_base(
         &self,
         specifier: &str,
@@ -190,34 +184,28 @@ impl ImportMap {
         self.imports.resolve(specifier)
     }
 
-    /// Returns the integrity metadata string associated with `url`, if any (#1527).
     pub fn integrity_for(&self, url: &str) -> Option<&str> {
         self.integrity.get(url).map(String::as_str)
     }
 
-    /// Iterates `(url, integrity_metadata)` entries declared in the import map (#1527).
     pub fn integrity_entries(&self) -> impl Iterator<Item = (&str, &str)> {
         self.integrity
             .iter()
             .map(|(url, sri)| (url.as_str(), sri.as_str()))
     }
 
-    /// Number of exact mappings.
     pub fn exact_len(&self) -> usize {
         self.imports.exact.len()
     }
 
-    /// Number of prefix mappings.
     pub fn prefix_len(&self) -> usize {
         self.imports.prefixes.len()
     }
 
-    /// Number of scoped overrides.
     pub fn scopes_len(&self) -> usize {
         self.scopes.len()
     }
 
-    /// Number of integrity mappings.
     pub fn integrity_len(&self) -> usize {
         self.integrity.len()
     }

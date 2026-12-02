@@ -453,7 +453,6 @@ pub fn build_test_fmp4_media_segment(
     tfdt.extend_from_slice(&base_decode_time.to_be_bytes());
     let tfdt_box = wrap_box(b"tfdt", &tfdt);
 
-    // flags = duration (0x100) | size (0x200) | sample_flags (0x400)
     let mut trun = Vec::with_capacity(8 + samples.len() * 12);
     trun.extend_from_slice(&[0x00, 0x00, 0x07, 0x00]);
     trun.extend_from_slice(&(samples.len() as u32).to_be_bytes());

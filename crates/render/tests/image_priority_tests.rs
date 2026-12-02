@@ -26,13 +26,10 @@ fn options(max_images: usize) -> RenderOptions {
     }
 }
 
-/// Whether `rect` covers any pixel of the `width`x`height` viewport at the origin.
 fn intersects_viewport(rect: megi_display::Rect, width: f32, height: f32) -> bool {
     rect.x < width && rect.x + rect.width > 0.0 && rect.y < height && rect.y + rect.height > 0.0
 }
 
-/// Counts, in the display list, the images drawn and the placeholders drawn inside the
-/// viewport, plus every placeholder the list still carries (paint culls to the viewport).
 fn drawn(output: &megi_render::RenderOutput, width: f32, height: f32) -> (usize, usize, usize) {
     let (mut images, mut visible_placeholders, mut placeholders) = (0, 0, 0);
     for item in &output.display_list.items {
@@ -66,7 +63,6 @@ fn count_color(pixmap: &megi_paint::Pixmap, color: megi_css::Color) -> usize {
 
 #[test]
 fn max_images_budget_keeps_the_viewport_image_over_document_order() {
-    // Three references, two of them 1400px below the 800x600 viewport, one on screen.
     let output = render_url(&fixture_url("image_priority.html"), &options(1)).expect("render");
 
     assert_eq!(
@@ -134,8 +130,6 @@ fn the_same_document_and_viewport_always_load_the_same_images() {
 
 #[test]
 fn a_page_that_fits_its_budget_loads_every_image_in_document_order() {
-    // No cap pressure: both the ranking pass and any reordering are skipped, so the third
-    // reference (offscreen) is loaded as well.
     let output = render_url(&fixture_url("image_priority.html"), &options(64)).expect("render");
 
     assert_eq!(output.stats.images_loaded, 3);
@@ -149,9 +143,6 @@ fn a_page_that_fits_its_budget_loads_every_image_in_document_order() {
 
 #[test]
 fn a_64_reference_cap_keeps_every_visible_image() {
-    // Six offscreen references precede the 64 visible ones. With a 64-reference budget,
-    // document order would spend six slots on the offscreen images and leave six visible
-    // placeholders; the viewport ranking must spend all 64 on the visible grid.
     let first = render_url(&fixture_url("image_priority_64.html"), &options(64)).expect("render");
     assert_eq!(
         first.stats.images_loaded, 64,

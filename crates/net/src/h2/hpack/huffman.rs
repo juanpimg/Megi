@@ -4,12 +4,10 @@ use crate::error::FetchError;
 
 use super::{HUFFMAN, h2_error};
 
-/// One node of the Huffman decoding trie.
 #[derive(Clone, Copy, Default)]
 struct HuffNode {
-    /// Child node indices for bits 0 and 1; `-1` means absent.
     child: [i32; 2],
-    /// Decoded symbol when this node is a leaf (`u16::MAX` otherwise).
+
     symbol: u16,
 }
 
@@ -82,7 +80,7 @@ pub fn huffman_decode(input: &[u8]) -> Result<Vec<u8>, FetchError> {
             }
         }
     }
-    // Padding must be at most 7 bits and all ones (a prefix of EOS).
+
     if node != 0 && (trailing_bits > 7 || trailing_ones != trailing_bits) {
         return Err(h2_error("invalid HPACK Huffman padding"));
     }

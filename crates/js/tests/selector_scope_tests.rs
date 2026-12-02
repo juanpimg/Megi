@@ -20,7 +20,6 @@ fn runtime() -> JsRuntime {
     runtime
 }
 
-/// Builds a 1x3 header table and returns the header row as the last expression value.
 const BUILD_TABLE: &str = "var table = document.createElement('table'); \
      var thead = document.createElement('thead'); \
      var tr = document.createElement('tr'); \
@@ -83,8 +82,6 @@ fn invalid_selector_list_throws_syntax_error() {
     assert_eq!(out, "SyntaxError:true/SyntaxError");
 }
 
-/// The DataTables pattern: a grouped selector with an element context. jQuery rewrites it to a
-/// `:scope`-prefixed list and reads `this.colSpan` per cell.
 #[test]
 fn jquery_group_selector_with_element_context_finds_cells() {
     std::thread::Builder::new()

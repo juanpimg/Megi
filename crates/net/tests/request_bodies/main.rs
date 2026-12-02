@@ -67,7 +67,6 @@ fn trailer_headers(stream: &mut TcpStream, id: u32, trailers: &[(&str, &str)]) {
     send_frame(stream, &Frame::headers(id, &block, true));
 }
 
-/// Reads client frames until a DATA frame with END_STREAM or a HEADERS with END_STREAM.
 fn collect_request_body(stream: &mut TcpStream) -> (Vec<u8>, bool, Vec<(String, String)>) {
     let mut body = Vec::new();
     let mut decoder = Decoder::new(4096);

@@ -1,6 +1,5 @@
 use super::*;
 
-/// Extracts a child argument (wrapper → node id).
 pub(crate) fn argument_node(
     args: &[JsValue],
     index: usize,
@@ -30,8 +29,7 @@ pub(crate) fn node_clone_node(
 ) -> JsResult<JsValue> {
     let node_id = this_node(this, context)?;
     let deep = args.first().and_then(JsValue::as_boolean).unwrap_or(false);
-    // `cloneNode(true)` doubles the arena in one call, so the subtree size is charged before
-    // the clone is allocated (#657).
+
     let allowed = with_context_host(context, |host| {
         let extra = if deep {
             host.document.descendants(node_id).count().max(1)
@@ -181,7 +179,7 @@ pub(crate) fn node_replace_with(
         return Ok(JsValue::undefined());
     };
     let parent_connected = is_connected(context, parent);
-    // Convert arguments to nodes (strings become text nodes).
+
     let mut new_nodes: Vec<NodeId> = Vec::with_capacity(args.len());
     for arg in args {
         if let Some(text) = arg.as_string() {
@@ -195,7 +193,7 @@ pub(crate) fn node_replace_with(
             new_nodes.push(node);
         }
     }
-    // Insert each new node before `this`.
+
     for node in &new_nodes {
         let _ = with_context_host(context, |host| {
             host.document
@@ -203,7 +201,7 @@ pub(crate) fn node_replace_with(
                 .is_ok()
         });
     }
-    // Remove `this`.
+
     let _ = with_context_host(context, |host| {
         host.document.remove_child(parent, this_id).is_ok()
     });

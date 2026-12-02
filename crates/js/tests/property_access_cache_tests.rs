@@ -44,8 +44,6 @@ fn accessor_can_be_redefined_as_a_data_property() {
     assert_eq!(out, "getter|2");
 }
 
-/// Control for the case below: a getter that leaves its own property alone must
-/// keep working across repeated accesses from the same call site.
 #[test]
 fn getter_that_leaves_its_property_alone_stays_readable() {
     let mut runtime = runtime();

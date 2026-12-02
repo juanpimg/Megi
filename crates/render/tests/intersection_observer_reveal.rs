@@ -53,7 +53,6 @@ fn render_fixture() -> RenderOutput {
     render_url(&url, &options).expect("render intersection observer fixture")
 }
 
-/// Fraction of pixels inside `rect` that differ from the top-left canvas pixel.
 fn ink_ratio(out: &RenderOutput, x0: u32, y0: u32, x1: u32, y1: u32) -> f64 {
     let pixmap = &out.pixmap;
     let background = pixmap.pixels[0];
@@ -84,7 +83,6 @@ fn intersection_observer_callback_reveals_the_hero_band() {
     let card_2 = find_element(&out.document, "card-2");
     let band_off = find_element(&out.document, "band-off");
 
-    // (a) The callback ran, once, with one entry per observed target.
     assert_eq!(
         attribute(&out.document, body, "data-io-calls").as_deref(),
         Some("1"),
@@ -101,7 +99,6 @@ fn intersection_observer_callback_reveals_the_hero_band() {
         "the default threshold list is [0]"
     );
 
-    // The ratio is computed against the measured viewport, not assumed.
     for (node, label) in [(band_a, "band-a"), (band_b, "band-b"), (card_2, "card-2")] {
         assert_eq!(
             attribute(&out.document, node, "data-ratio").as_deref(),
@@ -125,14 +122,12 @@ fn intersection_observer_callback_reveals_the_hero_band() {
         "a block laid out outside the viewport is not intersecting"
     );
 
-    // (b) Ink appears in the band the stub left completely blank.
     let band_ink = ink_ratio(&out, 0, 200, 1024, 700);
     assert!(
         band_ink > 0.9,
         "the revealed hero band (y=200..700) must be painted, got {band_ink:.4} ink"
     );
-    // The target the callback left hidden stays transparent: it is outside the
-    // viewport, so nothing of it can reach the canvas either.
+
     assert_eq!(
         attribute(&out.document, band_off, "style").as_deref(),
         Some("opacity: 0;"),

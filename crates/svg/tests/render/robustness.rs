@@ -36,7 +36,7 @@ fn test_malformed_inputs_return_errors_without_panicking() {
     assert!(render_svg(b"<html/>", &SvgOptions::default()).is_err());
     assert!(render_svg(b"<svg><path d='M0'/></svg>", &SvgOptions::default()).is_err());
     assert!(render_svg(b"<svg><path d='M0 0 Q'/></svg>", &SvgOptions::default()).is_err());
-    // Numeric edge cases are tolerated (ignored) rather than panicking.
+
     let nan = render_svg(
         b"<svg width='4' height='4'><rect width='4' height='4' fill='red' transform='translate(nan,1)'/></svg>",
         &SvgOptions::default(),
@@ -105,7 +105,7 @@ fn test_mini_fuzz_never_panics() {
             let byte = (next() % 256) as u8;
             mutated[index] = byte;
         }
-        // Must never panic; any Result is acceptable.
+
         let _ = render_svg(&mutated, &SvgOptions::default());
         let _ = intrinsic_size(&mutated);
     }

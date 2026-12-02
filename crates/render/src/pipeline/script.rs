@@ -1,8 +1,3 @@
-//! Scripting stage: pre-script styles, script execution and the bounded event loop.
-//!
-//! The stage body is moved verbatim from `lib.rs`; only the surrounding function
-//! signature and the state (un)packing were added to keep the file within size caps.
-
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -22,11 +17,7 @@ use super::styles::{
 use crate::{RenderError, ScriptingMode};
 use crate::{frames, scripts, stylesheets, webfonts};
 
-#[allow(unused_variables)] // input fields are threaded unchanged to the next stage
-/// How many times a script phase may rebuild the layout for a `getBoundingClientRect`-style
-/// question. Each pass is a full cascade plus layout; the cap keeps a measurement loop (or a
-/// pathological resize handler) from turning scripting into an unbounded layout thrash, while
-/// staying far above what real libraries need (DataTables measures once per table).
+#[allow(unused_variables)]
 pub(crate) fn run_script_stage<'a>(
     input: ParsedDocumentInput<'a>,
 ) -> Result<(ParsedDocumentInput<'a>, ScriptContext, ScriptStats), RenderError> {
@@ -72,13 +63,10 @@ pub(crate) fn run_script_stage<'a>(
         stylesheets::find_base_url(&document, override_base.as_ref().unwrap_or(&document_url));
     warnings.extend(base_warnings);
     if override_base.is_some() && base_url == document_url {
-        // `--base` should win over a missing `<base>`; keep the explicit value.
         base_url = override_base.clone().unwrap_or(document_url.clone());
     }
     let csp = document_csp(document_headers, &document);
 
-    // Media context shared by the stylesheet cascade, the pre-script style snapshot and
-    // the script `matchMedia`/viewport providers (same viewport as layout).
     let media_context = megi_css::MediaContext::with_viewport(
         options.viewport.width as f32,
         options.viewport.height as f32,
@@ -231,8 +219,7 @@ pub(crate) fn run_script_stage<'a>(
             media_context.clone(),
             (options.viewport.width, options.viewport.height),
         );
-        // The real device scale comes from the host (winit in the window path); without
-        // it every page sees DPR 1.0 on HiDPI displays.
+
         host_context.device_pixel_ratio = options.device_pixel_ratio;
         #[cfg(feature = "js")]
         for iframe in document.get_elements_by_tag_name("iframe") {

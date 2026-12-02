@@ -24,7 +24,6 @@ fn test_viewbox_scaling_and_default_intrinsic_size() {
 
 #[test]
 fn test_preserve_aspect_ratio_meet_and_none() {
-    // meet (default): 10×10 viewBox inside 20×10 viewport stays square and centred.
     let meet = render_at(
         "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'>\
          <rect width='10' height='10' fill='black'/></svg>",
@@ -34,7 +33,7 @@ fn test_preserve_aspect_ratio_meet_and_none() {
     assert_eq!(pixel(&meet, 5, 5), [0, 0, 0, 255]);
     assert_eq!(pixel(&meet, 1, 5), [0, 0, 0, 0]);
     assert_eq!(pixel(&meet, 19, 5), [0, 0, 0, 0]);
-    // none: stretches to the full viewport.
+
     let stretch = render_at(
         "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' preserveAspectRatio='none'>\
          <rect width='10' height='10' fill='black'/></svg>",

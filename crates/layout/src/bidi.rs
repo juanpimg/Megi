@@ -9,29 +9,27 @@ use megi_css::{Direction, UnicodeBidi};
 /// Simplified UAX #9 directional character classes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BidiClass {
-    /// Left-to-Right (Latin, Greek, Cyrillic, CJK, LRM).
     L,
-    /// Right-to-Left (Hebrew, NKo, RLM).
+
     R,
-    /// Right-to-Left Arabic (Arabic, Syriac, Thaana, ALM).
+
     AL,
     /// European Number (ASCII digits `0..=9`).
     EN,
-    /// Arabic Number (`U+0660..=U+0669`, `U+06F0..=U+06F9`).
+
     AN,
-    /// European Number Separator (`+`, `-`).
+
     ES,
-    /// European Number Terminator (`%`, `$`, `#`, currency).
+
     ET,
-    /// Common Number Separator (`,`, `.`, `:`, `/`, NBSP).
+
     CS,
-    /// Whitespace (` `, `\t`, etc.).
+
     WS,
-    /// Other Neutrals (punctuation, brackets, symbols).
+
     ON,
 }
 
-/// Returns `true` if `ch` is an RTL or explicit bidi formatting character.
 #[inline]
 pub fn is_rtl_or_bidi_char(ch: char) -> bool {
     matches!(
@@ -44,7 +42,6 @@ pub fn is_rtl_or_bidi_char(ch: char) -> bool {
     )
 }
 
-/// Explicit bidi formatting controls (LRM/RLM, LRE/RLE, LRO/RLO, LRI/RLI/PDI).
 pub fn is_bidi_control(ch: char) -> bool {
     matches!(
         ch,
@@ -54,8 +51,6 @@ pub fn is_bidi_control(ch: char) -> bool {
     )
 }
 
-/// Simplified X1–X8: LRO/RLO force the whole run's direction. Controls are omitted
-/// from the visible text by the tokenizer, but their direction must still apply (#1448).
 pub fn forced_direction_from_controls(text: &str) -> Option<Direction> {
     for ch in text.chars() {
         match ch {
@@ -67,7 +62,6 @@ pub fn forced_direction_from_controls(text: &str) -> Option<Direction> {
     None
 }
 
-/// Returns `true` if any character in `text` requires bidi processing.
 #[inline]
 pub fn contains_rtl_or_bidi(text: &str) -> bool {
     text.chars().any(is_rtl_or_bidi_char)
@@ -100,7 +94,6 @@ pub fn char_bidi_class(ch: char) -> BidiClass {
     }
 }
 
-/// Resolves the paragraph base embedding level (`0` = LTR, `1` = RTL).
 pub fn paragraph_base_level(
     direction: Direction,
     unicode_bidi: UnicodeBidi,
@@ -131,7 +124,6 @@ pub fn resolve_levels(input: &[BidiClass], base_level: u8) -> Vec<u8> {
         BidiClass::R
     };
 
-    // W2 & W3: AL -> R, and EN preceded by AL -> AN.
     let mut last_strong = base_dir;
     for cls in &mut classes {
         match *cls {
@@ -148,7 +140,6 @@ pub fn resolve_levels(input: &[BidiClass], base_level: u8) -> Vec<u8> {
         }
     }
 
-    // W4: single ES between ENs -> EN; single CS between same number types -> that type.
     for i in 1..classes.len().saturating_sub(1) {
         if classes[i] == BidiClass::ES
             && classes[i - 1] == BidiClass::EN
@@ -163,7 +154,6 @@ pub fn resolve_levels(input: &[BidiClass], base_level: u8) -> Vec<u8> {
         }
     }
 
-    // W5: sequences of ET adjacent to EN -> EN.
     let mut i = 0;
     while i < classes.len() {
         if classes[i] == BidiClass::ET {
@@ -183,14 +173,12 @@ pub fn resolve_levels(input: &[BidiClass], base_level: u8) -> Vec<u8> {
         }
     }
 
-    // W6: remaining separators/terminators become ON.
     for cls in &mut classes {
         if matches!(*cls, BidiClass::ES | BidiClass::ET | BidiClass::CS) {
             *cls = BidiClass::ON;
         }
     }
 
-    // W7: EN preceded by strong L -> L.
     let mut strong = base_dir;
     for cls in &mut classes {
         match *cls {
@@ -201,8 +189,6 @@ pub fn resolve_levels(input: &[BidiClass], base_level: u8) -> Vec<u8> {
         }
     }
 
-    // N1 & N2: resolve neutrals (WS / ON) between identical strong directions,
-    // otherwise fall back to the paragraph embedding direction.
     let mut i = 0;
     while i < classes.len() {
         if matches!(classes[i], BidiClass::WS | BidiClass::ON) {
@@ -239,7 +225,6 @@ pub fn resolve_levels(input: &[BidiClass], base_level: u8) -> Vec<u8> {
         }
     }
 
-    // I1 & I2: implicit levels.
     let mut levels = Vec::with_capacity(classes.len());
     let even_base = base_level.is_multiple_of(2);
     for cls in classes {
@@ -337,12 +322,6 @@ fn is_nonspacing_mark(ch: char) -> bool {
     )
 }
 
-/// Reorders a single word's characters into left-to-right visual glyph order
-/// when its resolved embedding level is odd (RTL).
-///
-/// A blanket `chars().rev()` was wrong for mixed runs: digits (EN/AN) and Latin letters
-/// receive an even (LTR) implicit level and must keep their order inside the RTL word,
-/// while nonspacing marks must stay attached to their base (W1, #1447).
 pub fn word_to_visual(text: &str, level: u8, forced_class: Option<BidiClass>) -> String {
     word_to_visual_with_base(text, level, level, forced_class)
 }
@@ -369,10 +348,10 @@ pub fn word_to_visual_with_base(
         return text.to_string();
     }
     let mut classes: Vec<BidiClass> = match forced_class {
-        Some(class) => vec![class; chars.len()], // bidi-override forces every character
+        Some(class) => vec![class; chars.len()],
         None => chars.iter().map(|&ch| char_bidi_class(ch)).collect(),
     };
-    // W1: nonspacing marks inherit the class of the preceding character (ON at word start).
+
     for index in 0..classes.len() {
         if forced_class.is_none() && is_nonspacing_mark(chars[index]) {
             classes[index] = if index == 0 {
@@ -382,8 +361,7 @@ pub fn word_to_visual_with_base(
             };
         }
     }
-    // #1978: a word with no RTL characters is an LTR run embedded in an RTL paragraph:
-    // only its position changes, never the order of its letters ("RTL AR:" stays as-is).
+
     if forced_class.is_none()
         && !classes
             .iter()
@@ -407,7 +385,6 @@ pub fn word_to_visual_with_base(
         .collect()
 }
 
-/// Returns the dominant [`BidiClass`] for a word token (first strong character, or `ON`).
 pub fn word_bidi_class(text: &str) -> BidiClass {
     for ch in text.chars() {
         let cls = char_bidi_class(ch);

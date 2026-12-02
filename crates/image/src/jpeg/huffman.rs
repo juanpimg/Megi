@@ -1,13 +1,11 @@
 #[allow(unused_imports)]
 use super::*;
 
-/// Quantization table (`DQT`).
 #[derive(Clone)]
 pub(crate) struct QuantTable {
     pub(crate) values: [u16; BLOCK_LEN],
 }
 
-/// Canonical Huffman table (`DHT`) in the T.81 F.2.2.3 decoding form.
 #[derive(Clone)]
 pub(crate) struct HuffmanTable {
     pub(crate) min_code: [u16; MAX_HUFFMAN_LEN + 1],
@@ -21,8 +19,7 @@ impl HuffmanTable {
         let mut min_code = [0u16; MAX_HUFFMAN_LEN + 1];
         let mut max_code = [-1i32; MAX_HUFFMAN_LEN + 1];
         let mut value_index = [0usize; MAX_HUFFMAN_LEN + 1];
-        // T.81 F.2.2.3: canonical code assignment. `code` is the first code of the current
-        // length; after each length it shifts left for the next (shorter/higher) length.
+
         let mut code: i32 = 0;
         let mut index = 0usize;
         for length in 1..=MAX_HUFFMAN_LEN {
@@ -80,7 +77,6 @@ impl<'a> BitReader<'a> {
         }
     }
 
-    /// Reads one entropy byte (removing `0xFF 0x00` stuffing) into the bit buffer.
     pub(crate) fn fill_byte(&mut self) -> Result<(), ImageError> {
         let byte = *self.data.get(self.pos).ok_or(ImageError::Truncated {
             context: "entropy-coded JPEG segment",
@@ -123,9 +119,7 @@ impl<'a> BitReader<'a> {
         Ok((self.buffer >> self.bits) & ((1u32 << count) - 1))
     }
 
-    /// Consumes a `RSTn` marker after aligning to a byte boundary.
     pub(crate) fn expect_restart(&mut self, expected: u8) -> Result<(), ImageError> {
-        // Entropy-coded segments are padded to a byte boundary before each RST marker.
         self.bits = 0;
         self.buffer = 0;
         let byte = *self.data.get(self.pos).ok_or(ImageError::Truncated {

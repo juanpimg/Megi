@@ -143,7 +143,7 @@ fn https_document_blocks_http_script() {
     );
 
     page_server.join().expect("page server");
-    // The script server may not have been contacted; drop the listener thread by connecting once.
+
     let _ = std::net::TcpStream::connect(("127.0.0.1", script_port));
     let _ = script_server.join();
 }

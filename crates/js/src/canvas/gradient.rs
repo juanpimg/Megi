@@ -133,7 +133,6 @@ impl RadialGradient {
         add_gradient_stop(&mut self.stops, offset, color)
     }
 
-    /// Paints the first cone circle containing `(x, y)`; outside the cone is transparent.
     pub fn sample(&self, x: f64, y: f64) -> Rgba {
         let px = x - self.x0;
         let py = y - self.y0;
@@ -144,7 +143,7 @@ impl RadialGradient {
         let dx = self.x1 - self.x0;
         let dy = self.y1 - self.y0;
         let dr = self.r1 - self.r0;
-        // Solve |P - C(t)| = r(t) for the cone's circle at t (quadratic in t).
+
         let a = dx * dx + dy * dy - dr * dr;
         let b = -2.0 * (dx * px + dy * py + self.r0 * dr);
         let disc = b * b - 4.0 * a * (d0_sq - self.r0 * self.r0);

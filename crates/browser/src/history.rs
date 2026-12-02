@@ -12,19 +12,17 @@
 
 use crate::pages;
 
-/// Maximum entries kept in one tab's history log.
 pub const MAX_TAB_HISTORY: usize = 64;
-/// Maximum entries kept in the global recent list / history menu.
+
 pub const MAX_RECENT_HISTORY: usize = 10;
 
-/// One recorded history entry.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HistoryEntry {
     /// Document title (fallback: URL).
     pub title: String,
     /// Absolute URL.
     pub url: String,
-    /// Logical timestamp: number of entries recorded before this one.
+
     pub logical_time: u64,
 }
 
@@ -35,7 +33,6 @@ pub struct HistoryLog {
 }
 
 impl HistoryLog {
-    /// Creates an empty log.
     pub const fn new() -> Self {
         Self {
             entries: Vec::new(),
@@ -67,17 +64,14 @@ impl HistoryLog {
         }
     }
 
-    /// Entries, oldest first.
     pub fn entries(&self) -> &[HistoryEntry] {
         &self.entries
     }
 
-    /// Number of entries.
     pub fn len(&self) -> usize {
         self.entries.len()
     }
 
-    /// Whether the log is empty.
     pub fn is_empty(&self) -> bool {
         self.entries.is_empty()
     }
@@ -91,13 +85,11 @@ impl HistoryLog {
         log
     }
 
-    /// Entries, newest first.
     pub fn recent(&self) -> Vec<HistoryEntry> {
         self.entries.iter().rev().cloned().collect()
     }
 }
 
-/// Global recent-history list (newest first, bounded, consecutive duplicates collapsed).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct RecentHistory {
     entries: Vec<HistoryEntry>,
@@ -105,7 +97,6 @@ pub struct RecentHistory {
 }
 
 impl RecentHistory {
-    /// Creates an empty list.
     pub const fn new() -> Self {
         Self {
             entries: Vec::new(),
@@ -113,7 +104,6 @@ impl RecentHistory {
         }
     }
 
-    /// Records a visit and returns its logical timestamp.
     pub fn record(&mut self, title: &str, url: &str) -> u64 {
         let logical_time = self.next_time;
         self.next_time = self.next_time.saturating_add(1);
@@ -141,12 +131,10 @@ impl RecentHistory {
         logical_time
     }
 
-    /// Newest-first entries.
     pub fn entries(&self) -> &[HistoryEntry] {
         &self.entries
     }
 
-    /// Last [`MAX_RECENT_HISTORY`] entries (menu contents).
     pub fn menu_entries(&self) -> Vec<HistoryEntry> {
         self.entries
             .iter()
@@ -155,7 +143,6 @@ impl RecentHistory {
             .collect()
     }
 
-    /// Rebuilds the list from persisted entries (keeps their logical times).
     pub fn from_entries(entries: Vec<HistoryEntry>) -> Self {
         let next_time = entries
             .iter()
@@ -169,12 +156,10 @@ impl RecentHistory {
     }
 }
 
-/// Open `Ctrl+H` history menu state.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct HistoryMenu {
-    /// Entries shown (newest first).
     pub entries: Vec<HistoryEntry>,
-    /// Selected row.
+
     pub selected: usize,
     /// Anchor position in chrome CSS coordinates.
     pub x: f32,
@@ -183,7 +168,6 @@ pub struct HistoryMenu {
 }
 
 impl HistoryMenu {
-    /// Opens the menu with `entries` at the address-bar anchor.
     pub fn open(entries: Vec<HistoryEntry>, x: f32, y: f32) -> Self {
         Self {
             entries,
@@ -193,7 +177,6 @@ impl HistoryMenu {
         }
     }
 
-    /// Moves the selection up/down with wrap-around.
     pub fn move_selection(&mut self, down: bool) -> bool {
         if self.entries.is_empty() {
             return false;
@@ -208,13 +191,11 @@ impl HistoryMenu {
         true
     }
 
-    /// Selected entry, if any.
     pub fn selected_entry(&self) -> Option<&HistoryEntry> {
         self.entries.get(self.selected)
     }
 }
 
-/// Whether `url` is the generated internal history page (`about:history`/`megi://history`).
 pub fn is_history_url(url: &str) -> bool {
     matches!(
         url.trim().to_ascii_lowercase().as_str(),
@@ -222,7 +203,6 @@ pub fn is_history_url(url: &str) -> bool {
     )
 }
 
-/// Generates the internal history page (`about:history`) from `entries` (newest first).
 pub fn history_page_html(entries: &[HistoryEntry]) -> String {
     pages::history_page(entries)
 }
@@ -319,7 +299,7 @@ mod tests {
         }
         assert_eq!(recent.entries().len(), MAX_RECENT_HISTORY);
         assert_eq!(recent.entries()[0].url, "https://example.com/14");
-        // Round-trip via persisted entries keeps logical times.
+
         let restored = RecentHistory::from_entries(recent.entries().to_vec());
         assert_eq!(restored.menu_entries().len(), MAX_RECENT_HISTORY);
         assert!(restored.entries()[0].logical_time >= restored.entries()[1].logical_time);

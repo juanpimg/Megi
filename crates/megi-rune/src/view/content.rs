@@ -1,5 +1,3 @@
-//! Page viewport, scrollbar indicator, status pill, error banner, and toast.
-
 use megi_webview::CursorKind;
 use rune::tok::type_;
 use rune::{Color, El, col, el, row, text, text_input};
@@ -144,29 +142,22 @@ pub(super) fn content_pane(s: &State) -> El {
         page = page.child(super::bookmarks_panel::panel(s));
     }
 
-    // Downloads panel (plan 2.3): the files the shell has written, newest first.
     if s.downloads_open {
         page = page.child(downloads_panel::panel(s));
     }
 
-    // Settings panel (plan 2.6): every switch saves as it flips.
     if s.settings_open {
         page = page.child(settings_panel::panel(s));
     }
 
-    // Devtools panel (plan 2.7): the timings and warnings of the frame on screen.
     if s.devtools_open {
         page = page.child(devtools_panel::panel(s));
     }
 
-    // Shortcut reference (plan 2.8): the keyboard map, on Ctrl+? or from the app menu.
     if s.help_open {
         page = page.child(help_panel::panel(s));
     }
 
-    // Loading indicator (plan 1.6): a 2px bar across the top of the page while the
-    // worker renders. Static rather than animated, so it needs no reduced-motion
-    // branch and never steals attention from the content.
     if s.tab().loading && s.settings.show_loading_bar {
         page = page.child(
             el().key("loading-bar")
@@ -176,8 +167,6 @@ pub(super) fn content_pane(s: &State) -> El {
         );
     }
 
-    // Loading placeholder (plan 1.6): centered "Cargando..." text while the page renders,
-    // so an empty viewport never looks like a broken page.
     if s.tab().loading {
         page = page.child(
             el().key("loading-placeholder")
@@ -188,8 +177,6 @@ pub(super) fn content_pane(s: &State) -> El {
         );
     }
 
-    // Find-in-page highlights: pinned over the page at the same scale it is
-    // drawn with, so they line up without touching the rendered pixels.
     if s.find_bar_open && !s.find_matches.is_empty() {
         for (index, hit) in s.find_matches.iter().enumerate() {
             let Some(rect) = s.css_rect(*hit) else {
@@ -216,7 +203,6 @@ pub(super) fn content_pane(s: &State) -> El {
         .min_h(0.0)
         .child(page);
     if let Some((thumb_y, thumb_h)) = s.scrollbar_metrics() {
-        // Pinned so the bar never takes width away from the page.
         stage = stage.child(
             col()
                 .key("scrollbar")
@@ -244,7 +230,6 @@ pub(super) fn content_pane(s: &State) -> El {
         .padding(8.0)
         .gap(6.0);
 
-    // Find-in-page bar overlay.
     if s.find_bar_open {
         pane = pane.child(
             row()
@@ -322,7 +307,6 @@ pub(super) fn content_pane(s: &State) -> El {
     pane
 }
 
-/// "n de m" for the find bar, or an empty label when nothing matched.
 fn find_counter(s: &State) -> String {
     if s.find_query.trim().is_empty() {
         return String::new();

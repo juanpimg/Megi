@@ -1,5 +1,3 @@
-//! Responsive images integration tests (`srcset` / `sizes` / `<picture>` / `<source>`, #1543).
-
 use megi_css::Color;
 use megi_render::images::{
     SrcsetCandidate, SrcsetDescriptor, parse_srcset, resolve_sizes, select_image_candidate,

@@ -14,11 +14,9 @@ mod tests;
 pub(crate) use flatten::{flatten_cubic, flatten_quadratic};
 pub(crate) use parser::parse_path_data;
 
-/// One flattened sub-path (a polyline, optionally closed).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct SubPath {
-    /// Points in user space, in order.
     pub points: Vec<(f32, f32)>,
-    /// `true` when the sub-path is explicitly closed (`Z`).
+
     pub closed: bool,
 }

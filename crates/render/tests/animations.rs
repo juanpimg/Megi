@@ -57,7 +57,6 @@ fn animation_frames_render_at_the_requested_time() {
 
 #[test]
 fn animations_without_keyframes_leave_the_page_unchanged() {
-    // No `@keyframes` rule: the animation-name resolves to nothing and the box stays red.
     let html = PAGE.replace(
         "@keyframes fade { from { opacity: 0 } to { opacity: 1 } }",
         "",
@@ -344,7 +343,6 @@ box.addEventListener('animationend', (e) => {
         "external @keyframes in <link> stylesheet must trigger animation timeline events"
     );
 
-    // Also verify when a script injects a new `<style>` element referencing external `@keyframes`.
     let dir2 = std::env::temp_dir().join(format!("megi-ext-keyframes-dyn-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir2);
     std::fs::create_dir_all(&dir2).expect("mkdir2");

@@ -25,29 +25,28 @@
 /// A coarse MIME hint inferred from payload bytes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum MimeHint {
-    /// `text/html`
     Html,
-    /// `application/xml`
+
     Xml,
-    /// `image/svg+xml`
+
     Svg,
-    /// `text/css`
+
     Css,
-    /// `application/json` (heuristic)
+
     Json,
-    /// `image/png`
+
     Png,
-    /// `image/jpeg`
+
     Jpeg,
-    /// `image/gif`
+
     Gif,
-    /// `image/webp`
+
     Webp,
-    /// `application/pdf`
+
     Pdf,
-    /// `text/plain`
+
     Text,
-    /// `application/octet-stream`
+
     Binary,
 }
 
@@ -84,8 +83,7 @@ pub fn sniff(bytes: &[u8]) -> MimeHint {
     if bytes.is_empty() {
         return MimeHint::Text;
     }
-    // Strip BOM/whitespace once so image/PDF signatures behind padding are still
-    // detected (issue #523).
+
     let start = skip_bom_and_whitespace(bytes, 1024);
     let head = &start[..start.len().min(1024)];
     if let Some(image) = image_signature(head) {
@@ -132,11 +130,6 @@ pub fn resolve_content_type(headers: &[(String, String)], body: &[u8]) -> String
     }
 }
 
-// ---------------------------------------------------------------------------
-// Internal helpers
-// ---------------------------------------------------------------------------
-
-/// Matches the image/document signatures supported by the engine.
 fn image_signature(bytes: &[u8]) -> Option<MimeHint> {
     const PNG: &[u8] = b"\x89PNG\r\n\x1a\n";
     if bytes.starts_with(PNG) {

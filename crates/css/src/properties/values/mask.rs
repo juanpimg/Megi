@@ -15,6 +15,6 @@ pub enum MaskLayer {
     /// `url(...)` layer; holds the raw (unresolved) URL, exactly like
     /// [`BackgroundLayer::image`](super::BackgroundLayer::image).
     Image(String),
-    /// `linear-gradient()`/`radial-gradient()`/`conic-gradient()` layer.
+
     Gradient(Arc<Gradient>),
 }

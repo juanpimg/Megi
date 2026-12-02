@@ -17,7 +17,7 @@ pub struct VertexAttribPointer {
     pub normalized: bool,
     pub stride: usize,
     pub offset: usize,
-    /// Index into `WebGLState::buffers` captured when the pointer was set.
+
     pub buffer: usize,
 }
 
@@ -53,7 +53,6 @@ impl VertexAttribPointer {
         })
     }
 
-    /// Number of complete vertices readable from `buffer`.
     pub fn vertex_count(&self, buffer: &WebGLBuffer) -> usize {
         if buffer.deleted {
             return 0;

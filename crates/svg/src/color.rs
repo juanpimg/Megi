@@ -1,27 +1,24 @@
 //! Colour parsing for SVG paints: hex, `rgb()`/`rgba()`, named colours.
 
-/// An 8-bit straight-alpha RGBA colour.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Color {
-    /// Red channel (0-255).
     pub r: u8,
-    /// Green channel (0-255).
+
     pub g: u8,
-    /// Blue channel (0-255).
+
     pub b: u8,
-    /// Alpha channel (0-255).
+
     pub a: u8,
 }
 
 impl Color {
-    /// Fully opaque black.
     pub const BLACK: Self = Self {
         r: 0,
         g: 0,
         b: 0,
         a: 255,
     };
-    /// Fully transparent.
+
     pub const TRANSPARENT: Self = Self {
         r: 0,
         g: 0,
@@ -29,12 +26,10 @@ impl Color {
         a: 0,
     };
 
-    /// Creates a colour from its channels.
     pub const fn rgba(r: u8, g: u8, b: u8, a: u8) -> Self {
         Self { r, g, b, a }
     }
 
-    /// Multiplies the colour alpha by `factor` (0.0-1.0), clamping the result.
     pub fn with_opacity(self, factor: f32) -> Self {
         let alpha = (f32::from(self.a) * factor.clamp(0.0, 1.0)).round();
         Self {
@@ -229,8 +224,7 @@ fn named_color(name: &str) -> Option<Color> {
         "aqua" | "cyan" => Color::rgba(0, 255, 255, 255),
         "orange" => Color::rgba(255, 165, 0, 255),
         "transparent" => Color::TRANSPARENT,
-        // `currentcolor` is handled by parse_paint, which resolves it against the
-        // inherited `color` property (#1276).
+
         "currentcolor" => return None,
         // Remaining CSS Color Module Level 4 named colors (#1655). Values are the normative
         // sRGB hex definitions; synonyms map to the same color.

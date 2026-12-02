@@ -1,11 +1,5 @@
 use super::*;
 
-// ---------------------------------------------------------------------------
-// document methods/accessors
-// ---------------------------------------------------------------------------
-
-/// `document.readyState` — `loading` during evaluation; the host updates it with
-/// [`JsRuntime::set_ready_state`].
 pub(crate) fn document_ready_state(
     _this: &JsValue,
     _args: &[JsValue],
@@ -30,7 +24,6 @@ pub(crate) fn document_default_view(
     Ok(JsValue::from(context.global_object()))
 }
 
-/// `document.close()` — no-op kept for script compatibility (parsing is host-driven).
 pub(crate) fn document_close(
     _this: &JsValue,
     _args: &[JsValue],
@@ -39,13 +32,6 @@ pub(crate) fn document_close(
     Ok(JsValue::undefined())
 }
 
-/// Charges `bytes` of markup parsing against the document's cumulative budget.
-///
-/// `document.write`, `innerHTML`, `outerHTML` and `insertAdjacentHTML` all parse
-/// attacker-controlled markup; each parse is bounded per call, but a script loop could
-/// otherwise force thousands of large parses. The byte budget is shared with the node cap
-/// enforced by the parser ([`Host::max_document_write_nodes`]). Returns `false` when the
-/// assignment must be ignored.
 pub(crate) fn charge_document_parse(host: &mut Host, bytes: usize, sink: &str) -> bool {
     let total = host.document_write_bytes.saturating_add(bytes);
     if total > host.max_document_write_bytes || host.document.len() >= host.max_document_write_nodes
@@ -90,11 +76,6 @@ pub(crate) fn document_get_elements_by_tag_name(
     node_list(context, nodes)
 }
 
-/// `document.styleSheets` — a minimal `StyleSheetList`-like array for React/Next
-/// hydration, which iterates it looking for the sheet whose `ownerNode` matches a
-/// `<style>`/`<link>` element. Each entry is a plain object exposing
-/// `ownerNode` (and `disabled`/`href`/`type`) so the lookup succeeds; full
-/// CSSStyleSheet semantics (cssRules, insertRule) are not modelled here.
 pub(crate) fn document_style_sheets_get(
     _this: &JsValue,
     _args: &[JsValue],
@@ -240,7 +221,7 @@ fn upgrade_candidates(host: &Host, name: &str) -> Vec<NodeId> {
         {
             candidates.push(node_id);
         }
-        // LIFO: push light children first so shadow trees are visited before them.
+
         for child in host
             .document
             .children(node_id)
@@ -265,9 +246,6 @@ fn upgrade_candidates(host: &Host, name: &str) -> Vec<NodeId> {
     candidates
 }
 
-/// `customElements.define(name, constructor)` (#1541): registers a constructor for a custom tag.
-/// The name must contain a hyphen (Custom Elements spec). The constructor is stored on the global
-/// object under an opaque key so `createElement` can invoke it to upgrade new instances.
 pub(crate) fn custom_elements_define(
     _this: &JsValue,
     args: &[JsValue],
@@ -363,13 +341,11 @@ pub(crate) fn custom_elements_define(
         // connected element enqueues `connectedCallback`.
         crate::runtime::custom_elements::enqueue_connected(context, node);
     }
-    // Invoking the reactions here matches browsers: `customElements.define()` invokes the
-    // queued upgrade reactions synchronously before it returns.
+
     crate::runtime::custom_elements::flush_custom_elements(context)?;
     Ok(JsValue::undefined())
 }
 
-/// `customElements.get(name)` — returns the registered constructor or `undefined`.
 pub(crate) fn custom_elements_get(
     _this: &JsValue,
     args: &[JsValue],

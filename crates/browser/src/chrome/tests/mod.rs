@@ -1,5 +1,3 @@
-//! Unit tests for the chrome module, organised by feature.
-
 use crate::chrome::*;
 use megi_webview::layout::Rect;
 use megi_webview::paint::Color;
@@ -49,15 +47,12 @@ fn buffer(width: u32, height: u32) -> Vec<u32> {
     vec![0x00FF_FFFF; (width * height) as usize]
 }
 
-/// Packs a palette token into the `0RGB` word used by the framebuffer tests.
-/// Assertions reference tokens so a palette refresh cannot leave stale hex behind.
 fn rgb(color: Color) -> u32 {
     (u32::from(color.r) << 16) | (u32::from(color.g) << 8) | u32::from(color.b)
 }
 
 #[test]
 fn save_as_dialog_paints_a_centered_panel() {
-    // F7-SAVE-AS / #988: the dialog must be a visible overlay, not an invisible state.
     let mut dest = vec![0u32; 400 * 200];
     draw_save_as_dialog(&mut dest, 400, 200, 1.0, "report.html", "HTML");
     let painted = dest.iter().filter(|&&pixel| pixel != 0).count();
@@ -65,7 +60,7 @@ fn save_as_dialog_paints_a_centered_panel() {
         painted > 1000,
         "the dialog panel must paint visible pixels: {painted}"
     );
-    // The top-left corner stays untouched (the panel is centered, not full-screen).
+
     assert_eq!(
         dest[0], 0,
         "dialog must not overwrite the whole framebuffer"
@@ -74,8 +69,6 @@ fn save_as_dialog_paints_a_centered_panel() {
 
 #[test]
 fn native_widget_overlay_only_touches_its_patch_region() {
-    // The overlay must not allocate or scan a full-framebuffer pixmap: pixels outside the
-    // widget's expanded box must remain exactly as they were.
     let (width, height) = (400u32, 300u32);
     let mut dest = vec![0xDEAD_BEEFu32; (width * height) as usize];
     let rect = crate::links::CssRect::new(10.0, 10.0, 20.0, 20.0);
@@ -112,8 +105,6 @@ fn native_widget_overlay_only_touches_its_patch_region() {
 
 #[test]
 fn native_widget_overlay_packs_0rgb_not_rrggbbff() {
-    // #2382: the window framebuffer is 0RGB (byte 0 must stay zero). A widget
-    // painted with an exact RGB must land in the low 24 bits, not in the high byte.
     let (width, height) = (200u32, 200u32);
     let mut dest = vec![0u32; (width * height) as usize];
     let visual = crate::forms::WidgetVisual {

@@ -33,7 +33,7 @@ fuzz_target!(|data: &[u8]| {
         "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\">\
          <path d=\"{path}\" fill=\"#345\" stroke=\"#000\" stroke-width=\"1\"/></svg>"
     );
-    // Parse-only pass reports path errors through `SvgError::Invalid` without rasterizing.
+    
     let limits = megi_svg::Limits {
         max_input_bytes: MAX_FUZZ_INPUT + 4 * 1024,
         max_depth: 16,

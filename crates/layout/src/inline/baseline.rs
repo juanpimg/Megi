@@ -44,10 +44,6 @@ pub(crate) fn align_extents(
     }
 }
 
-/// Anchor of a `vertical-align: top|bottom` inline box inside the line box.
-///
-/// `(top, baseline, height)` are absolute layout coordinates: the top of the aligned
-/// subtree, the absolute y of its baseline, and its height (ascent + descent).
 pub(crate) fn anchor_for_style(
     style: &ComputedStyle,
     measurer: &dyn TextMeasurer,

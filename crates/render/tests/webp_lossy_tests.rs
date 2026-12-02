@@ -49,7 +49,7 @@ fn lossy_webp_decodes_and_paints_non_fatally() {
         "decoded lossy WebP must not warn: {:?}",
         output.stats.warnings
     );
-    // The rest of the page still renders.
+
     let magenta = count_where(&output.pixmap, |[r, g, b, _]| r > 220 && g < 40 && b > 220);
     assert!(
         magenta > 200,
@@ -59,9 +59,6 @@ fn lossy_webp_decodes_and_paints_non_fatally() {
 
 #[test]
 fn lossy_webp_paints_within_decoder_tolerance() {
-    // Render the same 64x48 PIL q75 fixture at its intrinsic size so paint's 1:1
-    // sampling returns the decoded pixels unchanged, then compare against the
-    // PIL/libwebp RGBA oracle stored next to the `image` fixture.
     let source = image_fixtures_dir().join("photo_lossy_q75.webp");
     let oracle =
         std::fs::read(image_fixtures_dir().join("photo_lossy_q75.rgba")).expect("PIL RGBA oracle");

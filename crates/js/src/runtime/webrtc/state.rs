@@ -1,5 +1,3 @@
-//! Per-realm `RTCPeerConnection` and `RTCDataChannel` state table for [`crate::host::Host`].
-
 use boa_engine::JsValue;
 
 const MAX_PEER_CONNECTIONS: usize = 32;
@@ -203,7 +201,6 @@ impl WebRtcStore {
                 incoming_tracks = rp.local_tracks.clone();
             }
 
-            // Deliver any DataChannels originated by either side once the peer link is established.
             let target_ids = [pc_id, rid];
             for receiver_id in target_ids {
                 let sender_id = if receiver_id == pc_id { rid } else { pc_id };

@@ -1,5 +1,3 @@
-//! Per-pass text cache, glyph masks and text drawing.
-
 #[allow(unused_imports)]
 use super::*;
 
@@ -35,7 +33,6 @@ impl GlyphMaskEntry {
 }
 
 impl TextCache {
-    /// Resolves (and caches) the face of a shaped-run font reference.
     pub(crate) fn face_index(
         &mut self,
         database: &FontDatabase,
@@ -53,10 +50,7 @@ impl TextCache {
         if let Some(&index) = self.face_ids.get(&key) {
             return (index != u32::MAX).then_some(index);
         }
-        // Bound both maps (issue #656). Face indices are pre-resolved per run
-        // and reused for every glyph, so the face list must never be cleared
-        // mid-pass; instead new faces are refused once the cap is reached and
-        // the failure is cached so the font database is not re-queried.
+
         if self.face_ids.len() >= MAX_FACES {
             return None;
         }
@@ -76,7 +70,6 @@ impl TextCache {
         (resolved != u32::MAX).then_some(resolved)
     }
 
-    /// Returns the cached shaped run, shaping it on first use.
     pub(crate) fn shape(
         &mut self,
         database: &FontDatabase,
@@ -99,8 +92,6 @@ impl TextCache {
         }
 
         if self.families.len() >= MAX_FAMILY_LISTS {
-            // Family lists are cheap to re-parse; drop the cache instead of
-            // letting distinct family strings grow without bound (#656).
             self.families.clear();
         }
         let families = self
@@ -126,15 +117,12 @@ impl TextCache {
         let run = Arc::new(run);
         self.stats.shaped_runs += 1;
         if self.shaped.len() >= MAX_SHAPED_RUNS {
-            // Returned runs are `Arc`s, so clearing only drops the cache hits
-            // for already-rendered text (issue #656).
             self.shaped.clear();
         }
         self.shaped.insert(key, Arc::clone(&run));
         Some(run)
     }
 
-    /// Returns the cached glyph mask, rasterizing it on first use.
     pub(crate) fn mask(
         &mut self,
         face_index: u32,
@@ -153,9 +141,6 @@ impl TextCache {
                 self.stats.glyph_masks_rasterized += 1;
             }
             if self.masks.len() >= MAX_TEXT_CACHE_ENTRIES {
-                // Clear instead of skipping the insert: a missing mask would
-                // make `draw_text_cached` silently drop the glyph, so the cap
-                // must cost cache hits, never ink (issue #656).
                 self.masks.clear();
             }
             self.masks.insert(key, entry);
@@ -166,8 +151,6 @@ impl TextCache {
     }
 }
 
-/// Per-character alpha lookup table for a text color: `lut[coverage]` is the
-/// effective source alpha of a mask texel with that coverage.
 pub(crate) fn alpha_lut(color_alpha: u8) -> [u8; 256] {
     let mut lut = [0u8; 256];
     for (coverage, slot) in lut.iter_mut().enumerate() {
@@ -176,28 +159,19 @@ pub(crate) fn alpha_lut(color_alpha: u8) -> [u8; 256] {
     lut
 }
 
-/// Upper bound for a rasterized glyph size, mirroring the painter's ceiling (#672).
 pub(crate) const MAX_RASTERIZED_FONT_SIZE: f32 = 1024.0;
 
-/// Returns the process-wide bundled [`FontDatabase`] (DejaVu Sans regular and
-/// bold), loading and parsing the bundled faces only once.
-///
-/// The Phase 4 pipeline must not depend on host-installed fonts, so the
-/// database is deterministic; caching it also removes the font-file parsing
-/// from every rasterization pass in the benchmark loop.
 pub fn bundled_font_database() -> &'static FontDatabase {
     static DATABASE: OnceLock<FontDatabase> = OnceLock::new();
     DATABASE.get_or_init(|| match FontDatabase::load_bundled() {
         Ok(database) => database,
         Err(error) => {
-            // A broken bundle used to render all text blank with no diagnostic (#1461).
             eprintln!("megi: bundled fonts failed to load: {error}; text may be blank");
             FontDatabase::default()
         }
     })
 }
 
-/// Compact built-in 8x8 font bitmaps for common characters (fallback to filled box).
 pub(crate) fn get_glyph_bitmap(ch: char) -> [u8; 8] {
     match ch {
         'A' | 'a' => [
@@ -248,7 +222,7 @@ pub(crate) fn get_glyph_bitmap(ch: char) -> [u8; 8] {
             0b00000000, 0b00000000, 0b00000000, 0b00000000, 0b00000000, 0b00110000, 0b00110000,
             0b00000000,
         ],
-        // Default solid glyph outline
+
         _ => [
             0b01111110, 0b01000010, 0b01011010, 0b01011010, 0b01011010, 0b01000010, 0b01111110,
             0b00000000,

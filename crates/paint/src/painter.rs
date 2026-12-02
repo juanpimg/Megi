@@ -97,8 +97,6 @@ use megi_display::{
 };
 use megi_display::{HitKind, HitRegion, RegionCollector};
 
-// Cohesive submodules of the display-list painter. Declared here (not in
-// `lib.rs`) so the crate's public surface stays a single `painter` module.
 mod backgrounds;
 mod blocks;
 mod display_list;
@@ -112,7 +110,6 @@ mod parallel;
 mod stacking;
 mod text;
 
-// Keep the crate-public entry points at `painter::*` (unchanged public API).
 pub use display_list::{
     build_display_list, build_display_list_and_hit_regions, build_display_list_parallel,
     build_display_list_with_hit_regions, build_display_list_with_hit_regions_and_alt_texts,
@@ -122,8 +119,6 @@ pub use display_list::{
 };
 pub use parallel::default_parallel_threads;
 
-// Private re-exports: every submodule does `use super::*`, so these names are
-// visible to all siblings without widening the crate's public API.
 use backgrounds::{paint_background_border, paint_canvas_background};
 use blocks::{paint_block_backgrounds, paint_floats};
 use effects::{
@@ -140,20 +135,15 @@ use masks::mask_bitmap_for_box;
 use stacking::{index_stacking_contexts, paint_stacking_context};
 use text::{is_list_item, paint_marker, paint_text_decorations, paint_text_run};
 
-/// Background color propagated from the root element or `body` to the canvas.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum CanvasBackground {
-    /// Nothing to propagate; the renderer default canvas color applies.
     None,
-    /// `html` paints the canvas; the root box must skip its own background.
+
     Root(Color),
-    /// `html` is transparent and `body` paints the canvas; `body` must skip its
-    /// own background.
+
     Body { color: Color, node: NodeId },
 }
 
-/// Whether the root/`body` background painting should be skipped for an
-/// already-propagated background.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct PaintSkip {
     root_background: bool,
@@ -169,28 +159,17 @@ struct PaintSkip {
 struct PaintResources<'a> {
     images: &'a ImageStore,
     backgrounds: &'a BackgroundImages,
-    /// Optional hit-testing sink; `None` for the classic painting entry points,
-    /// which must stay allocation- and output-identical.
+
     regions: Option<&'a RefCell<RegionCollector>>,
-    /// Render viewport; used by `background-attachment: fixed` layers.
+
     viewport: Rect,
-    /// True when any box in the layout tree authors `filter`/`mix-blend-mode`.
-    ///
-    /// Precomputed once per pass so the hot `phase()` classification can skip
-    /// per-box style checks when the whole document has no effects (R141).
+
     effects_present: bool,
-    /// Worker budget for parallel traversal passes (`1` = sequential).
+
     parallel_threads: usize,
-    /// `background-clip: text` collector slots claimed by this pass (#2296).
-    ///
-    /// State lives on the pass-owned resources, never in a process-wide static:
-    /// concurrent passes must not share (or reset) each other's budget.
+
     text_mask_collectors: AtomicUsize,
-    /// Alt text for replaced elements that failed to load, keyed by node id.
-    ///
-    /// Paint has no document of its own, so the render stage hands it this
-    /// side table; a missing entry (or an empty alt) keeps the historical
-    /// gray placeholder.
+
     alt_texts: Option<&'a HashMap<megi_core::NodeId, String>>,
 }
 
@@ -204,7 +183,6 @@ impl PaintResources<'_> {
         self.text_mask_collectors.fetch_add(1, Ordering::Relaxed) < MAX_TEXT_MASK_COLLECTORS
     }
 
-    /// Records a painted primitive for hit-testing (no-op when regions are off).
     #[inline]
     fn record(&self, rect: Rect, node_id: Option<megi_core::NodeId>, kind: HitKind) {
         if let Some(collector) = self.regions {
@@ -225,41 +203,27 @@ impl PaintResources<'_> {
     }
 }
 
-/// Appendix E phase a box belongs to inside its nearest stacking context.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Phase {
-    /// In-flow, non-positioned: steps 4 (blocks) and 6 (inline).
     InFlow,
-    /// Non-positioned float: step 5.
+
     Float,
-    /// Stacking context with a negative `z-index`: step 3.
+
     Negative,
-    /// Positioned `z-index: auto/0` or `z-index: 0` context: step 7.
+
     Zero,
-    /// Stacking context with a positive `z-index`: step 8.
+
     Positive,
-    /// Top-layer modal element rendered after the entire document stacking tree (#1546).
+
     TopLayer,
 }
 
-/// Maximum nesting of stacking contexts the painter recurses into.
-///
-/// Deeper contexts are painted as flat in-flow content (their own visual box is
-/// still painted) instead of recursing further. This bounds stack usage for
-/// hostile documents. 256 levels is far beyond any real page (browsers cap
-/// `z-index`/nesting behaviour long before that).
 pub const MAX_STACKING_CONTEXT_DEPTH: usize = 256;
 
-/// Maximum nesting of floats the painter follows recursively (see
-/// [`MAX_STACKING_CONTEXT_DEPTH`]; floats beyond this depth are painted as
-/// in-flow content).
 pub const MAX_FLOAT_DEPTH: usize = 64;
 
-/// Fill color used for a replaced element (`<img>`) whose image was not
-/// decoded (missing file, unsupported format, network disabled/capped).
 pub const IMAGE_PLACEHOLDER: Color = Color::new(0xD9, 0xD9, 0xD9, 255);
 
-/// Appendix E phase of `layout_box` inside its nearest stacking context.
 #[inline]
 fn phase(layout_box: &LayoutBox, effects_present: bool) -> Phase {
     if layout_box.is_top_layer {
@@ -295,7 +259,6 @@ fn phase(layout_box: &LayoutBox, effects_present: bool) -> Phase {
     }
 }
 
-/// Applies `alpha_scale` to a color's alpha (flat-opacity fallback).
 #[inline]
 fn scaled(color: Color, alpha_scale: f32) -> Color {
     if alpha_scale >= 1.0 {
@@ -340,7 +303,6 @@ pub(super) fn effective_hidden(layout_box: &LayoutBox, inherited_hidden: bool) -
     }
 }
 
-/// Union of the painted bounds of `items` (clip items ignored).
 fn items_bounds(items: &[DisplayItem]) -> Option<Rect> {
     let mut bounds: Option<Rect> = None;
     for item in items {

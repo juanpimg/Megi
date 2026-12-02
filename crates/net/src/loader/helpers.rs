@@ -1,8 +1,5 @@
-//! Helpers shared by the loader impl blocks: range slicing and cache-entry updates.
-
 use super::*;
 
-/// Slices `bytes` with `range`, mapping unsatisfiable ranges to [`FetchError::InvalidRange`].
 pub(super) fn slice_bytes(bytes: &[u8], range: ByteRange) -> Result<Vec<u8>, FetchError> {
     let Some((start, end)) = range.resolve(bytes.len() as u64) else {
         return Err(FetchError::InvalidRange(format!(
@@ -24,14 +21,12 @@ pub(super) fn resource_from_response(response: Response) -> Resource {
     }
 }
 
-/// Recomputes a cache entry after a `304 Not Modified`, keeping the stored body.
 pub(super) fn updated_entry(
     mut entry: CachedEntry,
     policy: &CachePolicy,
     user_agent: String,
 ) -> CachedEntry {
     if policy.no_store {
-        // A `304` with `no-store` invalidates the stored representation.
         entry.freshness = Duration::ZERO;
         entry.no_cache = true;
     } else {

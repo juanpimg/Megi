@@ -127,7 +127,7 @@ impl<'a> JsonParser<'a> {
 
     pub(crate) fn parse_object(&mut self) -> Result<JsonValue, String> {
         self.depth += 1;
-        self.position += 1; // '{'
+        self.position += 1;
         let mut entries = Vec::new();
         self.skip_whitespace();
         if self.peek() == Some(b'}') {
@@ -157,7 +157,7 @@ impl<'a> JsonParser<'a> {
 
     pub(crate) fn parse_array(&mut self) -> Result<JsonValue, String> {
         self.depth += 1;
-        self.position += 1; // '['
+        self.position += 1;
         let mut values = Vec::new();
         self.skip_whitespace();
         if self.peek() == Some(b']') {

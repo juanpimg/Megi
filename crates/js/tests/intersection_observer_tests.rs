@@ -35,7 +35,6 @@ fn find_element(doc: &Document, id: &str) -> NodeId {
         .expect("element with id")
 }
 
-/// Creates `#a`, `#b`, `#c` in the body and installs the given geometry for them.
 fn document_with_boxes(rt: &mut JsRuntime, boxes: &[(&str, LayoutRect)]) {
     rt.eval(
         "document.body.innerHTML = '<div id=\"a\"></div><div id=\"b\"></div><div id=\"c\"></div>'",
@@ -291,7 +290,6 @@ fn intersection_observer_root_element_and_margin_clip_the_target() {
     );
 }
 
-/// A callback that throws is reported once; the other observers still get their turn.
 #[test]
 fn intersection_observer_callback_errors_do_not_starve_others() {
     let mut rt = runtime();

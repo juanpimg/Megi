@@ -19,8 +19,6 @@ fn test_render_basic_html_produces_expected_canvas_size() {
 
 #[test]
 fn test_canvas_default_is_white() {
-    // No `html`/`body` background: the rasterizer canvas default must be an
-    // opaque white canvas, not transparent (audit finding F-08).
     let (pixmap, _) = render(
         "<!doctype html><html><body><p>plain</p></body></html>",
         200,
@@ -97,8 +95,7 @@ fn test_body_background_propagates_when_root_transparent() {
             "canvas corner ({x}, {y}) must use the propagated body background"
         );
     }
-    // Exactly one canvas item in the body color: the propagation, not an extra
-    // fill of the body box.
+
     assert_eq!(
         count_canvas_items(&display_list, body_color, 320, 200),
         1,
@@ -108,8 +105,6 @@ fn test_body_background_propagates_when_root_transparent() {
 
 #[test]
 fn test_body_background_not_painted_twice_when_propagated() {
-    // rgba(0, 0, 255, 0.5) over the opaque white canvas blends to
-    // (127, 127, 255, 255). Painting it twice would produce (63, 63, 255, 255).
     let (pixmap, display_list) = render(
         "<!doctype html><html><body style=\"background-color:#0000ff80;margin:0\">\
          <p>text</p></body></html>",
@@ -201,7 +196,6 @@ fn test_text_advance_matches_layout_text_box_width() {
         "painted advance {advance} must equal layout box width / chars {expected_advance}"
     );
 
-    // The painted glyphs must stay inside the text box reserved by layout.
     let band_y0 = text_rect.y.max(0.0) as u32;
     let band_y1 = ((text_rect.y + text_rect.height).ceil() as u32).min(pixmap.height);
     let mut painted_min_x = u32::MAX;
@@ -359,8 +353,6 @@ fn presentational_hints_render_centered_colored_table() {
     let (pixmap, _) = render(source, 400, 100);
     let orange = Color::parse("#ff6600").expect("valid hex color");
 
-    // body margin 8px => center content box 384px; a 50% table is 192px wide and
-    // starts at 8 + (384 - 192) / 2 = 104px.
     assert_eq!(
         pixmap.pixel(120, 20),
         orange,

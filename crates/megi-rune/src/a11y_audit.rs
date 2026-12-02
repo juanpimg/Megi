@@ -1,11 +1,3 @@
-//! Accessibility audit of the shell's own chrome.
-//!
-//! The engine's a11y work is tested in `megi-webview`; this file checks the part the shell owns:
-//! every interactive element it paints must reach the accessibility tree with a name, so a
-//! screen reader announces "Recargar" instead of "botón". The tree comes from Rune's own
-//! `accessibility_json`, which is what the OS bridge feeds, so the test cannot drift from what a
-//! real client sees.
-
 #[cfg(test)]
 mod tests {
     use rune::{Cx, Env, Runtime};
@@ -14,7 +6,6 @@ mod tests {
     use crate::state::State;
     use crate::view::view;
 
-    /// Roles a screen reader treats as controls: they must carry a name.
     const INTERACTIVE: [&str; 9] = [
         "button",
         "link",
@@ -42,7 +33,6 @@ mod tests {
         tree_of(State::default())
     }
 
-    /// Walks the dump and returns `role @ key` for every unnamed control.
     fn unnamed(node: &Value, out: &mut Vec<String>) {
         if let Some(role) = node["role"].as_str()
             && INTERACTIVE.contains(&role)
@@ -58,7 +48,6 @@ mod tests {
         }
     }
 
-    /// Fails listing every control the tree exposes without a name.
     fn assert_named(tree: &Value, where_: &str) {
         let mut missing = Vec::new();
         unnamed(tree, &mut missing);
@@ -68,7 +57,6 @@ mod tests {
         );
     }
 
-    /// Collects the names of every `status` node (the polite live regions).
     fn status_names(node: &Value, out: &mut Vec<String>) {
         if node["role"].as_str() == Some("status")
             && let Some(name) = node["name"].as_str()

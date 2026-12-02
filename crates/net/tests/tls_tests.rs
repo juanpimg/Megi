@@ -43,7 +43,6 @@ fn test_certificate(sans: &[&str]) -> TestCertificate {
     }
 }
 
-/// Client config trusting exactly the given test certificate as a root.
 fn client_config_trusting(cert: CertificateDer<'static>) -> Arc<ClientConfig> {
     let mut roots = RootCertStore::empty();
     roots.add(cert).expect("add test certificate to root store");
@@ -90,7 +89,7 @@ fn spawn_tls_server(
                 return;
             };
             let mut stream = rustls::StreamOwned::new(connection, tcp);
-            // Read the request head; ignore malformed/aborted handshakes.
+
             let mut request = Vec::new();
             let mut buffer = [0u8; 1024];
             loop {
@@ -136,7 +135,7 @@ fn unknown_issuer_is_rejected_with_typed_tls_error() {
     let certificate = test_certificate(&["localhost"]);
     let (port, server) = spawn_tls_server(&certificate, b"HTTP/1.1 200 OK\r\n\r\n".to_vec(), 1);
     let url = Url::parse(&format!("https://localhost:{port}/")).expect("https URL");
-    // No custom config: the built-in webpki-roots cannot validate the self-signed cert.
+
     let error = fetch(&url, &options(None)).expect_err("untrusted certificate must fail");
     match error {
         FetchError::Tls(reason) => assert!(!reason.is_empty(), "TLS error needs a reason"),
@@ -147,7 +146,6 @@ fn unknown_issuer_is_rejected_with_typed_tls_error() {
 
 #[test]
 fn hostname_mismatch_is_rejected_with_typed_tls_error() {
-    // Certificate valid only for `localhost`; connecting by IP must fail name checks.
     let certificate = test_certificate(&["localhost"]);
     let (port, server) = spawn_tls_server(&certificate, b"HTTP/1.1 200 OK\r\n\r\n".to_vec(), 1);
     let url = Url::parse(&format!("https://127.0.0.1:{port}/")).expect("https URL");

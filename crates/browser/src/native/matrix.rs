@@ -1,10 +1,7 @@
-//! Real-time OS capability matrix builder for M11.
-
 use super::credentials::{CredentialBackendKind, CredentialStore};
 use super::permissions::{Capability, CapabilityStatus};
 use crate::platform::{DialogBackendKind, OsDialogs, find_executable};
 
-/// Single row of the OS native capability matrix.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CapabilityMatrixEntry {
     pub capability: Capability,
@@ -13,7 +10,6 @@ pub struct CapabilityMatrixEntry {
     pub note: String,
 }
 
-/// Measured capabilities on the host operating system.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NativeCapabilityMatrix {
     os: &'static str,
@@ -21,18 +17,15 @@ pub struct NativeCapabilityMatrix {
 }
 
 impl NativeCapabilityMatrix {
-    /// Target OS identifier (`"linux"`, `"macos"`, `"windows"`, ...).
     pub const fn os(&self) -> &'static str {
         self.os
     }
 
-    /// Measured entries for all 6 capabilities in [`Capability::ALL`].
     pub fn entries(&self) -> &[CapabilityMatrixEntry] {
         &self.entries
     }
 }
 
-/// Probes installed OS integration backends and builds the honest capability matrix.
 pub fn current_os_matrix() -> NativeCapabilityMatrix {
     let dialogs = OsDialogs::detect();
     let (picker_status, picker_backend) = match dialogs.backend() {

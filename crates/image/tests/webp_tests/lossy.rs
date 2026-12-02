@@ -11,8 +11,6 @@ fn decodes_large_lossy_webp_and_scaled_path() {
     assert!(max <= 12, "1024x768: max channel error {max}");
     assert!(mean < 1.0, "1024x768: mean channel error {mean:.3}");
 
-    // decode_scaled uses nearest row/column subsampling after the full decode:
-    // output (ox, oy) comes from source (ox * 4, oy * 4) for a 1024px -> 256px scale.
     let scaled = megi_image::decode_scaled(&bytes, 256).expect("scaled 1024x768");
     assert_eq!(scaled.dimensions(), (256, 192));
     let mut max = 0i32;
@@ -28,7 +26,6 @@ fn decodes_large_lossy_webp_and_scaled_path() {
     }
     assert!(max <= 12, "scaled 256px: max channel error {max}");
 
-    // Deterministic: decoding the same bytes twice yields identical pixels.
     let again = decode(&bytes).expect("second decode");
     assert_eq!(
         image.data, again.data,
@@ -38,8 +35,6 @@ fn decodes_large_lossy_webp_and_scaled_path() {
 
 #[test]
 fn decodes_small_lossy_solid_fixture() {
-    // 16x16 solid RGB(30, 160, 90) encoded by PIL at quality 80: lossy, so the
-    // reconstructed pixels are close to (but not exactly) the source colour.
     let image = decode(&fixture("lossy.webp")).expect("16x16 VP8 keyframe");
     assert_eq!(image.dimensions(), (16, 16));
     for pixel in image.data.as_chunks::<4>().0 {
@@ -53,8 +48,6 @@ fn decodes_small_lossy_solid_fixture() {
 
 #[test]
 fn parses_real_pil_lossy_webp_keyframe_headers() {
-    // The public header parser stays useful for tooling: dimensions/version/partition
-    // size are validated before decoding, and `decode` now returns the pixels.
     for (name, width, height) in [
         ("photo_lossy_q75", 64u32, 48u32),
         ("photo_lossy_q90", 64, 48),
@@ -83,7 +76,7 @@ fn lossy_vp8_dimension_caps_are_enforced() {
         matches!(error, ImageError::LimitExceeded { .. }),
         "{error:?}"
     );
-    // The pixel decoder enforces the same caps (before allocating the RGBA buffer).
+
     let error = megi_image::decode_with_limits(&fixture("photo_lossy_q75.webp"), &limits)
         .expect_err("decode dimension cap");
     assert!(
@@ -95,7 +88,7 @@ fn lossy_vp8_dimension_caps_are_enforced() {
 #[test]
 fn corrupt_lossy_webp_is_a_typed_error() {
     let bytes = fixture("photo_lossy_q75.webp");
-    // Container/header prefixes are rejected by the header parser.
+
     for length in [0, 4, 12, 20] {
         let error = megi_image::vp8::lossy_info(
             &bytes[..length.min(bytes.len())],

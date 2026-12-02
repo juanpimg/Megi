@@ -16,7 +16,6 @@ pub const LINE_HEIGHT: u32 = 24;
 /// renderer limit is the effective one).
 pub const MAX_CONTENT_HEIGHT: u32 = megi_webview::render::MAX_VIEWPORT_DIMENSION;
 
-/// Clamped vertical scroll state of the window.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ScrollState {
     offset: u32,
@@ -25,7 +24,6 @@ pub struct ScrollState {
 }
 
 impl ScrollState {
-    /// Creates a state clamped to `[0, content_height - viewport_height]`.
     pub fn new(content_height: u32, viewport_height: u32) -> Self {
         let mut state = Self {
             offset: 0,
@@ -36,7 +34,6 @@ impl ScrollState {
         state
     }
 
-    /// Largest valid offset for the current content/viewport sizes.
     pub fn max_offset(&self) -> u32 {
         self.content_height.saturating_sub(self.viewport_height)
     }
@@ -56,7 +53,6 @@ impl ScrollState {
         self.viewport_height
     }
 
-    /// Scroll position as an integer percentage (`0..=100`) for the window title.
     pub fn percent(&self) -> u32 {
         let max = self.max_offset();
         if max == 0 {
@@ -66,7 +62,6 @@ impl ScrollState {
         }
     }
 
-    /// Clamps the offset into `[0, max_offset]`; returns whether it changed.
     pub fn clamp(&mut self) -> bool {
         let clamped = self.offset.min(self.max_offset());
         let changed = clamped != self.offset;
@@ -74,13 +69,11 @@ impl ScrollState {
         changed
     }
 
-    /// Updates the content height and re-clamps; returns whether the offset changed.
     pub fn set_content_height(&mut self, content_height: u32) -> bool {
         self.content_height = content_height;
         self.clamp()
     }
 
-    /// Updates the viewport height and re-clamps; returns whether the offset changed.
     pub fn set_viewport_height(&mut self, viewport_height: u32) -> bool {
         self.viewport_height = viewport_height;
         self.clamp()
@@ -96,7 +89,6 @@ impl ScrollState {
         changed
     }
 
-    /// Scrolls to an absolute offset (clamped).
     pub fn scroll_to(&mut self, offset: u32) -> bool {
         let new = offset.min(self.max_offset());
         let changed = new != self.offset;
@@ -104,27 +96,22 @@ impl ScrollState {
         changed
     }
 
-    /// Scrolls up by one page (90 % of the viewport, at least one line).
     pub fn page_up(&mut self) -> bool {
         self.scroll_by(-self.page_step())
     }
 
-    /// Scrolls down by one page (90 % of the viewport, at least one line).
     pub fn page_down(&mut self) -> bool {
         self.scroll_by(self.page_step())
     }
 
-    /// Scrolls `lines` wheel lines (positive = user scrolls down).
     pub fn scroll_lines(&mut self, lines: i32) -> bool {
         self.scroll_by(i64::from(lines) * i64::from(LINE_HEIGHT))
     }
 
-    /// Jumps to the top.
     pub fn home(&mut self) -> bool {
         self.scroll_to(0)
     }
 
-    /// Jumps to the bottom.
     pub fn end(&mut self) -> bool {
         self.scroll_to(u32::MAX)
     }
@@ -134,15 +121,11 @@ impl ScrollState {
     }
 }
 
-/// Converts a winit line delta (positive = content moves down, i.e. scroll up)
-/// into a scroll offset delta (positive = go down the page).
 pub fn wheel_line_delta(lines: f64) -> i64 {
     let scaled = (lines * f64::from(LINE_HEIGHT)).clamp(i64::MIN as f64, i64::MAX as f64);
     (scaled.round() as i64).saturating_neg()
 }
 
-/// Converts a winit pixel delta (positive = content moves down) into a scroll
-/// offset delta (positive = go down the page).
 pub fn wheel_pixel_delta(pixels: f64) -> i64 {
     let clamped = pixels.clamp(i64::MIN as f64, i64::MAX as f64);
     (clamped.round() as i64).saturating_neg()
@@ -169,20 +152,13 @@ mod unit_tests {
 
     #[test]
     fn restored_scroll_survives_window_creation_1823() {
-        // #1823: the session restores a scroll offset with a synthetic content
-        // height of `offset + 1` and a 1px viewport. Window creation must keep
-        // that offset while adopting the real viewport, until the first frame
-        // reports the real content height.
         let restored_offset = 450u32;
         let viewport = 800u32;
-        // A restored session carries the saved offset; `new` starts at 0 and only
-        // clamps downward, so the saved offset is applied with `scroll_to`.
 
         let mut session = ScrollState::new(restored_offset + 1, 1);
         session.scroll_to(restored_offset);
         assert_eq!(session.offset(), restored_offset);
 
-        // ensure_window rebuild pattern (frontend.rs).
         let mut scroll = ScrollState::new(session.offset().saturating_add(viewport), viewport);
         scroll.scroll_to(session.offset());
         assert_eq!(
@@ -191,12 +167,9 @@ mod unit_tests {
             "offset survived window creation"
         );
 
-        // First frame reports the real content height: the offset is reclamped
-        // against it, not reset to zero.
         scroll.set_content_height(3000);
         assert_eq!(scroll.offset(), restored_offset);
 
-        // A short page clamps the restored offset down to the new maximum.
         let mut short = ScrollState::new(restored_offset + viewport, viewport);
         short.scroll_to(restored_offset);
         short.set_content_height(900);
@@ -225,13 +198,13 @@ mod unit_tests {
         let mut state = ScrollState::new(2000, 800);
         assert_eq!(state.percent(), 0);
         assert!(state.page_down());
-        assert_eq!(state.offset(), 720); // 90 % of 800
+        assert_eq!(state.offset(), 720);
         assert!(state.end());
         assert_eq!(state.offset(), 1200);
         assert_eq!(state.percent(), 100);
         assert!(state.home());
         assert_eq!(state.offset(), 0);
-        // Content shorter than the viewport never scrolls.
+
         let mut short = ScrollState::new(300, 400);
         assert_eq!(short.max_offset(), 0);
         assert!(!short.page_down());
@@ -274,10 +247,10 @@ mod unit_tests {
         let mut state = ScrollState::new(1000, 300);
         state.scroll_to(700);
         assert_eq!(state.offset(), 700);
-        // Growing the viewport reduces the maximum offset and re-clamps.
+
         assert!(state.set_viewport_height(500));
         assert_eq!(state.offset(), 500);
-        // Shrinking the content clamps further.
+
         assert!(state.set_content_height(600));
         assert_eq!(state.offset(), 100);
         assert!(!state.set_content_height(600));

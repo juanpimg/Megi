@@ -50,7 +50,7 @@ pub(crate) fn encode_frames(frames: &[QuicFrame], out: &mut Vec<u8>) -> Result<(
                 out.push(0x02);
                 encode_varint(*largest, out)?;
                 encode_varint(*delay, out)?;
-                encode_varint(0, out)?; // ack_range_count
+                encode_varint(0, out)?;
                 encode_varint(*first_range, out)?;
             }
             QuicFrame::Crypto { offset, data } => {
@@ -65,7 +65,7 @@ pub(crate) fn encode_frames(frames: &[QuicFrame], out: &mut Vec<u8>) -> Result<(
                 fin,
                 data,
             } => {
-                let mut kind = 0x08 | 0x02; // always LEN bit
+                let mut kind = 0x08 | 0x02;
                 if *offset > 0 {
                     kind |= 0x04;
                 }
@@ -93,7 +93,7 @@ pub(crate) fn encode_frames(frames: &[QuicFrame], out: &mut Vec<u8>) -> Result<(
             QuicFrame::ConnectionClose { error_code, reason } => {
                 out.push(0x1c);
                 encode_varint(*error_code, out)?;
-                encode_varint(0, out)?; // frame type
+                encode_varint(0, out)?;
                 let rb = reason.as_bytes();
                 encode_varint(rb.len() as u64, out)?;
                 out.extend_from_slice(rb);

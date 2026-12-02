@@ -10,7 +10,6 @@ mod ebml;
 
 use self::ebml::{payload_range, read_float, read_uint, read_vint_id, read_vint_len};
 
-/// Supported video codecs recognized inside WebM containers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum VideoCodec {
     Vp8,
@@ -19,7 +18,6 @@ pub enum VideoCodec {
     H264,
 }
 
-/// One decoded video frame at presentation timestamp `pts_secs`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct VideoFrame {
     pub pts_secs: f64,
@@ -34,8 +32,7 @@ pub(crate) struct WebmTrackInfo {
     pub duration_secs: f64,
     pub frames: Vec<VideoFrame>,
     pub audio: Option<AudioTrack>,
-    /// The container declares at least one audio track (even if this demuxer does not
-    /// decode it), so an external decoder is needed for the authored resource.
+
     pub has_audio: bool,
 }
 
@@ -65,7 +62,6 @@ pub(crate) fn decode_webm(bytes: &[u8], limits: &MediaLimits) -> Result<WebmTrac
             continue;
         }
         if id == 0x1853_8067 {
-            // Segment container: parse children sequentially.
             let mut seg = payload;
             while !seg.is_empty() {
                 let (sid, sid_len) = read_vint_id(seg)?;
@@ -342,7 +338,7 @@ pub fn mux_webm_vp8(width: u32, height: u32, duration_ms: u64, frames: &[(u64, &
     let mut track_entry = Vec::new();
     push_ebml_elem(&mut track_entry, &[0xD7], &[1]);
     push_ebml_elem(&mut track_entry, &[0x73, 0xC5], &[1]);
-    push_ebml_elem(&mut track_entry, &[0x83], &[1]); // TrackType = Video
+    push_ebml_elem(&mut track_entry, &[0x83], &[1]);
     push_ebml_elem(&mut track_entry, &[0x86], b"V_VP8");
     push_ebml_elem(&mut track_entry, &[0xE0], &vid_settings);
 
@@ -357,9 +353,9 @@ pub fn mux_webm_vp8(width: u32, height: u32, duration_ms: u64, frames: &[(u64, &
         let mut cluster = Vec::new();
         push_ebml_elem(&mut cluster, &[0xE7], &ts_ms.to_be_bytes());
         let mut block = Vec::with_capacity(4 + payload.len());
-        block.push(0x81); // track 1
+        block.push(0x81);
         block.extend_from_slice(&0i16.to_be_bytes());
-        block.push(0x80); // keyframe flag
+        block.push(0x80);
         block.extend_from_slice(payload);
         push_ebml_elem(&mut cluster, &[0xA3], &block);
         push_ebml_elem(&mut segment, &[0x1F, 0x43, 0xB6, 0x75], &cluster);

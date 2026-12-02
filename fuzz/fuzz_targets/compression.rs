@@ -11,8 +11,7 @@ use megi_net::compression::{
 };
 
 fuzz_target!(|data: &[u8]| {
-    // Bound output to avoid OOM on decompression bombs while still exercising
-    // the parser/limit paths (64 KiB output, 1000:1 ratio).
+    
     let limits = CompressionLimits::new(64 * 1024, 1000);
     let _ = decode_gzip(data, limits);
     let _ = decode_deflate(data, limits);

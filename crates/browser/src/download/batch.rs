@@ -1,8 +1,5 @@
-//! Batch resource download planning (F7-SAVE-AS / #988).
-
 use super::{DownloadKind, MAX_HOST_CHARS};
 
-/// One planned resource download.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BatchItem {
     pub url: String,
@@ -10,7 +7,6 @@ pub struct BatchItem {
     pub filename: String,
 }
 
-/// A bounded plan: at most `max` items; extras are counted as skipped.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BatchDownloadPlan {
     pub items: Vec<BatchItem>,
@@ -18,7 +14,6 @@ pub struct BatchDownloadPlan {
 }
 
 impl BatchDownloadPlan {
-    /// Number of planned downloads.
     pub fn len(&self) -> usize {
         self.items.len()
     }
@@ -58,7 +53,6 @@ pub fn resource_kind(url: &str) -> Option<DownloadKind> {
     }
 }
 
-/// Builds a bounded plan from absolute or base-relative resource URLs.
 pub fn plan_batch_downloads(urls: &[String], base: Option<&str>, max: usize) -> BatchDownloadPlan {
     let mut items = Vec::new();
     let mut skipped = 0usize;

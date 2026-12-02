@@ -1,5 +1,3 @@
-//! Round 31: fetch() subset with a host provider (Headers/Request/Response).
-
 #![cfg(feature = "js")]
 
 use std::sync::{Arc, Mutex};
@@ -38,7 +36,7 @@ fn headers_are_case_insensitive() {
         "application/json"
     );
     assert_eq!(runtime.eval("h.has('x-a')", "t").unwrap(), "true");
-    // Fetch: `append` combines values with a comma-space separator (unlike `set`).
+
     assert_eq!(runtime.eval("h.get('X-A')", "t").unwrap(), "1, 2");
 }
 
@@ -208,9 +206,7 @@ fn fetch_rejects_forbidden_and_injected_headers() {
         )
         .expect("fetch");
     runtime.run_microtasks().expect("microtasks");
-    // The CRLF is rejected before the headers are serialized, so the injected line never
-    // becomes a `Host` header at all (#664). The forbidden-list path is exercised separately
-    // below with a real `Host` header.
+
     let error = runtime.eval("__err", "t").unwrap();
     assert!(
         error.contains("TypeError") && error.contains("header"),
@@ -259,8 +255,7 @@ fn fetch_rejects_invalid_header_names_and_values() {
             .expect("fetch");
         runtime.run_microtasks().expect("microtasks");
         let error = runtime.eval("__err", "t").unwrap();
-        // The prelude now rejects the value before it is serialized (#664), so the error can
-        // be the prelude's TypeError instead of the native "invalid request header" path.
+
         assert!(
             (error.contains("invalid") && error.contains("header"))
                 || error.contains("invalid value"),
@@ -299,8 +294,6 @@ fn fetch_still_sends_valid_custom_headers() {
 
 #[test]
 fn header_values_reject_newline_injection() {
-    // #664: the prelude serialized headers as `name:value\n`, so a value containing a newline
-    // forged an extra header on the native side.
     let (mut runtime, calls) = mock_runtime(ok_result());
     let rejected = runtime
         .eval(
@@ -326,7 +319,6 @@ fn header_values_reject_newline_injection() {
         .expect("eval");
     assert_eq!(bad_name, "TypeError", "a colon in a name must throw");
 
-    // The happy path still reaches the provider with exactly one header.
     runtime
         .eval("fetch('data.json', { headers: { 'X-A': 'ok' } });", "t")
         .expect("fetch");

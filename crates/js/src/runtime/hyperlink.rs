@@ -23,8 +23,6 @@
 use super::*;
 use crate::runtime::url::{self, Url};
 
-/// `<a>`/`<area>` members beyond `href`, in interface order. `origin` is
-/// readonly, hence the `None` setter for it.
 const MEMBERS: [(&str, NativeFn, Option<NativeFn>); 10] = [
     ("origin", hyperlink_origin_get, None),
     (
@@ -86,7 +84,6 @@ fn reinitialize(this: &JsValue, context: &mut Context) -> JsResult<Option<Href>>
         return Ok(None);
     };
     let Some(attribute) = href_attribute(context, node_id) else {
-        // "If the `href` attribute is not present, then return the empty string."
         return Ok(None);
     };
     let base = document_url(context).and_then(|base| url::parse(&base, None));
@@ -193,7 +190,6 @@ pub(crate) fn hyperlink_href_get(
     context: &mut Context,
 ) -> JsResult<JsValue> {
     if hyperlink_node(this, context)?.is_none() {
-        // `<link>`, `<image>`, … keep the plain attribute reflection.
         return string_attribute_get(this, "href", context);
     }
     let Some(href) = reinitialize(this, context)? else {

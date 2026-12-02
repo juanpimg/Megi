@@ -1,15 +1,9 @@
-//! Tab icons are fetched once per origin: reloading a page must not re-download its icon.
-//!
-//! The server is a loopback listener on an ephemeral port; it logs every request path so the
-//! test can assert on what actually crossed the socket (no mocks, no sleeps).
-
 use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::sync::{Arc, Mutex};
 
 use megi_webview::{WebView, WebViewOptions};
 
-/// Serves `page.html` and `favicon.ico`, logging each request path.
 fn spawn_server(log: Arc<Mutex<Vec<String>>>) -> String {
     let listener = TcpListener::bind("127.0.0.1:0").expect("bind loopback");
     let address = listener.local_addr().expect("address");

@@ -1,12 +1,6 @@
-//! Draining the worker: the shell side of the channel.
-//!
-//! Kept out of `state.rs` so the state module stays under the file cap; everything here is a
-//! method on `State` and reaches its fields directly.
-
 use super::*;
 
 impl State {
-    /// Drains the worker's finished navigations into the shell state.
     pub fn poll_navigation(&mut self) -> bool {
         let mut changed = false;
         let mut find_hits: Option<Vec<[f32; 4]>> = None;
@@ -31,8 +25,6 @@ impl State {
             };
             let tab = &mut self.tabs[pos];
             if superseded {
-                // An older frame must never replace the document a newer navigation is
-                // about to deliver, but the focus ring still tracks the live view.
                 tab.web_input_focused = result.web_input_focused;
                 continue;
             }

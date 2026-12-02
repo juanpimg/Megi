@@ -40,10 +40,8 @@ pub struct DebugTarget {
     pub url: String,
 }
 
-/// Handle for the running endpoint. Dropping it signals the accept loop to stop.
 #[derive(Debug)]
 pub struct DebugEndpoint {
-    /// Actual bound address (`127.0.0.1:<port>`); port 0 selects an ephemeral port.
     pub addr: SocketAddr,
     stop: Option<Sender<()>>,
     page: SharedPage,
@@ -66,7 +64,6 @@ pub fn spawn(port: u16, target: DebugTarget) -> Result<DebugEndpoint, String> {
     spawn_with_page(port, target, None)
 }
 
-/// Starts the endpoint with an already loaded page attached.
 pub fn spawn_with_page(
     port: u16,
     target: DebugTarget,
@@ -110,7 +107,6 @@ pub fn spawn_with_page(
 }
 
 impl DebugEndpoint {
-    /// Attaches a loaded page (or replaces the previous attachment after a navigation).
     pub fn attach(&self, page: DevToolsPage) {
         *lock_page(&self.page) = Some(page);
     }

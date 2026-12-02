@@ -105,7 +105,7 @@ fn http_proxy_pool_is_keyed_by_proxy_origin() {
     });
     let mut pool = H1Pool::new(4, Duration::from_secs(10));
     let proxy = Url::parse(&format!("http://127.0.0.1:{proxy_port}/")).expect("proxy url");
-    // Different target origins share the proxy connection (pool key is the proxy origin).
+
     let first = fetch_pooled(
         &Url::parse("http://a.test/").expect("a"),
         &options(proxy.clone()),
@@ -209,8 +209,6 @@ fn pooled_path_rejects_crlf_in_user_agent() {
 
 #[test]
 fn pooled_path_enforces_max_header_bytes_cap() {
-    // #1856: a tiny max_header_bytes must be honoured on the pooled path too,
-    // not just the non-pooled `fetch_once` path.
     let (port, server) = spawn(move |listener| {
         let (mut tcp, _) = listener.accept().expect("accept");
         let _ = read_head(&mut tcp);
@@ -219,7 +217,7 @@ fn pooled_path_enforces_max_header_bytes_cap() {
     });
     let target = Url::parse(&format!("http://127.0.0.1:{port}/")).expect("target");
     let options = FetchOptions {
-        max_header_bytes: 16, // far below a minimal GET head
+        max_header_bytes: 16,
         ..FetchOptions::default()
     };
     let mut pool = H1Pool::new(4, Duration::from_secs(2));

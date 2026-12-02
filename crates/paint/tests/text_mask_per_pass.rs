@@ -1,9 +1,3 @@
-//! Per-pass state for `background-clip: text` collector slots (#2296).
-//!
-//! A single paint pass may collect at most `MAX_TEXT_MASK_COLLECTORS` glyph
-//! masks (#658). That budget must belong to the pass: a process-global counter
-//! shared by concurrent `build_display_list` calls loses groups (#2296).
-
 use std::sync::{Arc, Barrier, Mutex};
 
 use megi_core::{Document, Namespace};
@@ -38,9 +32,6 @@ fn sized_box(box_type: BoxType, style: ComputedStyle, rect: Rect) -> LayoutBox {
     layout_box
 }
 
-/// A tree whose 128 `background-clip: text` boxes request far more collector
-/// slots than the per-pass budget (32, `painter/effects.rs::MAX_TEXT_MASK_COLLECTORS`).
-/// Every pass must nevertheless emit exactly the budget's worth of groups.
 fn clip_text_stress_tree(node: megi_core::NodeId) -> LayoutBox {
     let mut root_style = block_style();
     root_style.background_color = Color::WHITE;
@@ -132,15 +123,13 @@ fn test_text_mask_collector_budget_is_per_pass() {
             &BackgroundImages::new(),
         )
     };
-    // Self-calibrating baseline: one isolated pass must fill the whole budget.
+
     let expected = count_text_mask_groups(&build());
     assert_eq!(
         expected, 32,
         "baseline should hit the per-pass collector cap"
     );
 
-    // Concurrent passes must each get the same budget; a process-global counter
-    // is reset and shared by all of them, so at least one loses its groups.
     const PASSES: usize = 16;
     const ROUNDS: usize = 16;
     let barrier = Arc::new(Barrier::new(PASSES));

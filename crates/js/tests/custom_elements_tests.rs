@@ -1,5 +1,3 @@
-//! #1541: custom elements registry and upgrade on createElement.
-
 #![cfg(feature = "js")]
 
 use megi_js::runtime::JsRuntime;

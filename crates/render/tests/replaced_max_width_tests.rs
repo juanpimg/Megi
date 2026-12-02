@@ -33,9 +33,6 @@ fn render(html: &str) -> megi_render::RenderOutput {
     .expect("render")
 }
 
-/// Border-box width of the single replaced box (the `<input>`) in the laid-out
-/// tree. The UA stylesheet sets `box-sizing:border-box` on form controls, so
-/// the authored `width:496px` is the border box, not the content box.
 fn replaced_border_width(box_node: &LayoutBox) -> Option<f32> {
     if matches!(box_node.box_type, BoxType::Replaced(_)) {
         return Some(box_node.dimensions.border_box().width);
@@ -68,9 +65,6 @@ fn ua_max_width_cap_does_not_clip_atomic_inline_author_width() {
     );
 }
 
-/// Guard: an *author* `max-width:100%` is not the UA cap and must keep
-/// applying, even on the same atomic inline. Dropping every `100%` cap would
-/// be an over-broad fix.
 #[test]
 fn author_max_width_100_percent_still_caps_atomic_inline() {
     let width = input_width(

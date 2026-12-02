@@ -1,7 +1,6 @@
 #[allow(unused_imports)]
 use super::*;
 
-/// Locates a chunk `id` inside a RIFF/WEBP container and returns its payload.
 pub(crate) const MAX_ANIMATION_FRAMES: usize = 4096;
 
 /// Aggregate decoded-frame byte budget for animated WebP (#1150). Each frame stores a
@@ -10,7 +9,6 @@ pub(crate) const MAX_ANIMATION_FRAMES: usize = 4096;
 pub(crate) const MAX_ANIMATED_FRAME_BYTES: usize = 256 * 1024 * 1024;
 pub(crate) type RiffChunk<'a> = (&'a [u8; 4], &'a [u8]);
 
-/// Parses a sequence of RIFF chunks `(fourcc, payload)` from an arbitrary chunk stream.
 pub(crate) fn parse_chunks_in_slice(mut data: &[u8]) -> Result<Vec<RiffChunk<'_>>, ImageError> {
     let mut chunks = Vec::new();
     while data.len() >= 8 {
@@ -27,8 +25,6 @@ pub(crate) fn parse_chunks_in_slice(mut data: &[u8]) -> Result<Vec<RiffChunk<'_>
         chunks.push((chunk_id, &data[8..payload_end]));
         let padded_end = payload_end + (length & 1);
         if padded_end > data.len() {
-            // Trailing padding byte missing on odd-length final chunk: tolerate if payload fit,
-            // otherwise stop cleanly at end of slice.
             break;
         }
         data = &data[padded_end..];
@@ -36,15 +32,12 @@ pub(crate) fn parse_chunks_in_slice(mut data: &[u8]) -> Result<Vec<RiffChunk<'_>
     Ok(chunks)
 }
 
-/// Validates the top-level RIFF/WEBP container and returns all top-level chunks.
 pub(crate) fn top_level_chunks(bytes: &[u8]) -> Result<Vec<RiffChunk<'_>>, ImageError> {
     if bytes.len() < RIFF_HEADER_LEN || !bytes.starts_with(b"RIFF") || &bytes[8..12] != b"WEBP" {
         return Err(ImageError::InvalidSignature);
     }
     let declared = u32::from_le_bytes([bytes[4], bytes[5], bytes[6], bytes[7]]) as usize;
     if declared != bytes.len() - 8 {
-        // Trailing bytes after the container (or a lying size field) would otherwise be
-        // ignored silently, letting distinct files decode identically (issue #879).
         return Err(ImageError::InvalidData {
             reason: "WebP RIFF size does not match the file length",
         });
@@ -64,7 +57,6 @@ pub(crate) fn find_chunk<'a>(bytes: &'a [u8], id: &[u8; 4]) -> Result<&'a [u8], 
     })
 }
 
-/// Locates the `VP8L` chunk (lossless) and returns its payload.
 pub(crate) fn find_vp8l_chunk(bytes: &[u8]) -> Result<&[u8], ImageError> {
     find_chunk(bytes, b"VP8L")
 }
@@ -79,7 +71,6 @@ pub(crate) fn find_exif_chunk(bytes: &[u8]) -> Option<&[u8]> {
     find_chunk(bytes, b"EXIF").ok()
 }
 
-/// Parsed `VP8X` extended-container header.
 pub(crate) struct Vp8xHeader {
     pub(crate) width: u32,
     pub(crate) height: u32,
@@ -119,13 +110,10 @@ fn unfilter_alpha_plane(alpha: &mut [u8], width: usize, height: usize, filtering
         for col in 0..width {
             let index = row * width + col;
             let predictor = if row == 0 {
-                // HorizontalUnfilter_C: only the left neighbour is available.
                 if col == 0 { 0 } else { alpha[index - 1] }
             } else if filtering == 2 {
-                // VerticalUnfilter_C: the row above, already reconstructed.
                 alpha[index - width]
             } else {
-                // GradientPredictor_C: clip(A + B - C).
                 let a = if col == 0 { 0 } else { alpha[index - 1] };
                 let b = alpha[index - width];
                 let c = if col == 0 {
@@ -162,7 +150,6 @@ pub(crate) fn unfilter_alpha_horizontal(alpha: &mut [u8], width: usize) {
     }
 }
 
-/// Applies an uncompressed `ALPH` alpha plane to a decoded lossy image.
 pub(crate) fn apply_alpha_plane(
     image: &mut RgbaImage,
     payload: &[u8],
@@ -308,7 +295,6 @@ pub(crate) fn read_u24_le(bytes: &[u8]) -> u32 {
     u32::from(bytes[0]) | (u32::from(bytes[1]) << 8) | (u32::from(bytes[2]) << 16)
 }
 
-/// Ensures the retained decoded frames stay within the aggregate byte budget (#1150).
 pub(crate) fn check_animated_frame_budget(
     frames_so_far: usize,
     canvas_len: usize,
@@ -330,8 +316,6 @@ mod tests {
 
     #[test]
     fn alpha_vertical_filter_uses_reconstructed_neighbours() {
-        // #1765: true alpha [[10,20],[30,40]] encoded with vertical filtering yields
-        // residuals [10,10,20,20] (row 0 horizontal, row 1 relative to row 0).
         let mut alpha = [10u8, 10, 20, 20];
         unfilter_alpha_plane(&mut alpha, 2, 2, 2);
         assert_eq!(alpha, [10, 20, 30, 40]);
@@ -339,7 +323,6 @@ mod tests {
 
     #[test]
     fn alpha_horizontal_filter_seeds_each_row_from_the_row_above() {
-        // #1764: true alpha [[10,20],[30,40]] with filtering 1 yields residuals [10,10,20,10].
         let mut alpha = [10u8, 10, 20, 10];
         unfilter_alpha_horizontal(&mut alpha, 2);
         assert_eq!(alpha, [10, 20, 30, 40]);
@@ -347,7 +330,6 @@ mod tests {
 
     #[test]
     fn alpha_gradient_filter_uses_clip_a_plus_b_minus_c() {
-        // Row 0 is horizontal; row 1 uses A + B - C from reconstructed samples.
         let mut alpha = [5u8, 5, 5, 0];
         unfilter_alpha_plane(&mut alpha, 2, 2, 3);
         assert_eq!(alpha, [5, 10, 10, 15]);

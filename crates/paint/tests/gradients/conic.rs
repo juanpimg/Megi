@@ -1,7 +1,5 @@
 use super::common::*;
 
-// --- R118: conic gradients, color hints and interpolation spaces ------------
-
 #[test]
 fn test_conic_gradient_quadrants() {
     let gradient = conic_gradient(
@@ -40,7 +38,7 @@ fn test_conic_gradient_from_angle_rotates() {
         Rect::new(0.0, 0.0, 20.0, 20.0),
         vec![],
     );
-    // With from 90deg the gradient starts on the right and ends on the top.
+
     let right = pixmap.pixel(19, 10);
     let top = pixmap.pixel(10, 0);
     assert!(right.r > right.b, "right is the start color: {right:?}");
@@ -56,8 +54,7 @@ fn test_repeating_conic_gradient() {
         Rect::new(0.0, 0.0, 20.0, 20.0),
         vec![],
     );
-    // At 0deg the pattern starts red; ~20deg in it is blue-ish, and after the
-    // 36deg (10% of the turn) pattern length it restarts red again.
+
     let start = pixmap.pixel(10, 0);
     let middle = pixmap.pixel(13, 1);
     let later = pixmap.pixel(16, 1);
@@ -117,13 +114,13 @@ fn test_conic_at_position_offsets_center() {
         Rect::new(0.0, 0.0, 20.0, 20.0),
         vec![],
     );
-    // Center is at (5, 15): straight above it is the red start of the turn.
+
     let above_center = pixmap.pixel(5, 5);
     assert!(
         above_center.r > above_center.b,
         "above the offset center: {above_center:?}"
     );
-    // Below the center the opposite side of the turn is painted.
+
     let below_center = pixmap.pixel(5, 19);
     assert!(
         below_center.b >= below_center.r,
@@ -160,7 +157,7 @@ fn test_conic_hard_stops_and_alpha() {
         hints: Vec::new(),
         interpolation: megi_css::InterpolationSpace::Srgb,
     };
-    // Half-transparent gradient over a white canvas: colors are lightened.
+
     let pixmap = render(
         gradient_style(gradient),
         Rect::new(0.0, 0.0, 20.0, 20.0),
@@ -186,8 +183,7 @@ fn test_conic_from_180deg_flips_the_turn() {
         Rect::new(0.0, 0.0, 20.0, 20.0),
         vec![],
     );
-    // With `from 180deg` the turn starts at the bottom and grows clockwise, so
-    // the bottom-left area is still near the red start and the right side is later.
+
     let start = pixmap.pixel(2, 15);
     let later = pixmap.pixel(19, 10);
     assert!(
@@ -202,8 +198,6 @@ fn test_conic_from_180deg_flips_the_turn() {
 
 #[test]
 fn test_conic_stop_cap_no_panic() {
-    // Keep the first 64 stops red and place green stops only after the cap; sampling the far side
-    // of the turn proves truncated stops do not affect rendering.
     let mut stops = Vec::new();
     for index in 0..64u8 {
         stops.push(GradientStop {
@@ -234,7 +228,6 @@ fn test_conic_stop_cap_no_panic() {
         vec![],
     );
 
-    // 270deg (left of center) is ~75% around the turn, beyond the last kept stop (63%).
     let left = pixmap.pixel(2, 10);
     assert!(
         left.r > 180 && left.g < 80,

@@ -31,7 +31,6 @@ mod comma_break;
 
 pub(crate) use comma_break::join_line_breaks_before_commas;
 
-/// Keywords after which a `/` starts a regular expression literal, not a division.
 const REGEX_KEYWORDS: &[&[u8]] = &[
     b"return",
     b"typeof",
@@ -73,12 +72,10 @@ enum Mode {
     RegexClass,
 }
 
-/// Which bytes are executable code, and where the top-level statements end.
 struct Scan {
     code: Vec<bool>,
     ends: Vec<usize>,
-    /// Comment spans as `(start, end, is_block)`; `end` is exclusive, and for a line
-    /// comment it is the index of the terminating line feed.
+
     comments: Vec<(usize, usize, bool)>,
 }
 
@@ -172,7 +169,7 @@ fn scan(source: &str) -> Scan {
                     b'}' => {
                         if template_braces.last() == Some(&brace) {
                             template_braces.pop();
-                            // The `}` only closes a `${`: template text resumes.
+
                             mode = Mode::Template;
                         } else {
                             brace = brace.saturating_sub(1);
@@ -193,7 +190,7 @@ fn scan(source: &str) -> Scan {
                     pos = (pos + 2).min(src.len());
                 } else if byte == b'`' {
                     mode = Mode::Code;
-                    // A template literal is a complete expression.
+
                     prev_ends = true;
                     pos += 1;
                 } else if byte == b'$' && src.get(pos + 1) == Some(&b'{') {
@@ -210,11 +207,10 @@ fn scan(source: &str) -> Scan {
                     pos = (pos + 2).min(src.len());
                 } else if byte == quote {
                     mode = Mode::Code;
-                    // A string literal is a complete expression.
+
                     prev_ends = true;
                     pos += 1;
                 } else if byte == b'\n' {
-                    // Unterminated string: the statement ends at the line terminator.
                     mode = Mode::Code;
                 } else {
                     pos += 1;
@@ -256,10 +252,9 @@ fn scan(source: &str) -> Scan {
                         pos += 1;
                     }
                     mode = Mode::Code;
-                    // A regex literal is a complete expression.
+
                     prev_ends = true;
                 } else if byte == b'\n' {
-                    // Not a regex after all (mis-guessed division): resume code.
                     mode = Mode::Code;
                     pos += 1;
                 } else {
@@ -312,7 +307,7 @@ fn regex_allowed(prev: Option<u8>, prev_prev: Option<u8>, word: Option<&[u8]>) -
 fn token_ends_statement(byte: u8, prev: Option<u8>) -> bool {
     match byte {
         b')' | b']' | b'}' | b';' => true,
-        // `a++` ends the statement; a lone binary `+` cannot.
+
         b'+' | b'-' => prev == Some(byte),
         b',' | b':' | b'?' | b'.' | b'=' | b'(' | b'[' | b'{' | b'*' | b'%' | b'&' | b'|'
         | b'^' | b'!' | b'~' | b'<' | b'>' | b'/' => false,
@@ -320,7 +315,6 @@ fn token_ends_statement(byte: u8, prev: Option<u8>) -> bool {
     }
 }
 
-/// Top-level statements of `source`, in order.
 pub(crate) fn statements(source: &str) -> Vec<&str> {
     let scan = scan(source);
     let mut out = Vec::new();
@@ -371,7 +365,6 @@ pub(crate) fn rewrite_import_meta(source: &str) -> String {
     out
 }
 
-/// End offset of `import` + trivia + `.` + trivia + `meta` starting at `from`.
 fn import_meta_end(src: &[u8], from: usize) -> Option<usize> {
     let mut index = from;
     while src.get(index).is_some_and(|byte| is_whitespace(*byte)) {
@@ -394,9 +387,6 @@ fn import_meta_end(src: &[u8], from: usize) -> Option<usize> {
     Some(end)
 }
 
-/// Replaces the contents of strings, template literals, regex literals and comments with
-/// spaces, preserving byte length and newlines. Textual module scans then only see
-/// executable code, so `await` or `import(` inside one of them cannot be misdetected (#1145).
 pub(crate) fn mask_js_literals(source: &str) -> String {
     let scan = scan(source);
     let mut bytes = source.as_bytes().to_vec();
@@ -439,23 +429,17 @@ mod tests {
 
     #[test]
     fn asi_keeps_a_declaration_together_across_a_license_comment() {
-        // #2246: a minified bundle ends one declarator with `})(t):t`, then a license
-        // comment, then the next declarator starts with `,`. The line break before the
-        // comment is not a statement boundary because the `,` continues the declaration.
         let source = "const a=1,b={x:2}\n/**\n * @license\n */,{x:c}=b;";
         assert_eq!(statements(source), vec![source]);
     }
 
     #[test]
     fn asi_keeps_a_statement_together_after_a_binary_operator() {
-        // A line break after a binary operator cannot end the statement.
         assert_eq!(statements("let x = 1 +\n2;"), vec!["let x = 1 +\n2;"]);
     }
 
     #[test]
     fn asi_still_splits_complete_statements() {
-        // The newline after a complete expression is an ASI point. The second slice keeps
-        // its leading newline: `statements` splits at the terminator byte.
         assert_eq!(statements("a=1\nb=2"), vec!["a=1", "\nb=2"]);
     }
 

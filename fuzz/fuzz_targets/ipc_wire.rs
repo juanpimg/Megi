@@ -1,5 +1,4 @@
 #![no_main]
-//! Fuzz target: versioned and legacy IPC wire framing decoders.
 
 use libfuzzer_sys::fuzz_target;
 use megi_browser::ipc::{IpcRenderRequest, read_framed_envelope, read_message_checked};

@@ -1,9 +1,6 @@
-//! Gradient stop resolution and geometry.
-
 #[allow(unused_imports)]
 use super::*;
 
-/// Resolves color-hint positions to normalized `0..=1` values.
 pub(crate) fn resolve_gradient_hints(
     hints: &[Option<megi_display::Length>],
     line_length: f32,
@@ -93,8 +90,6 @@ pub(crate) fn resolve_gradient_stops(
     resolved
 }
 
-/// Samples a resolved gradient at normalized position `t`, applying color hints
-/// and the requested interpolation space.
 pub(crate) fn sample_gradient(
     stops: &[(f32, Color)],
     hints: &[Option<f32>],
@@ -111,8 +106,6 @@ pub(crate) fn sample_gradient(
     if repeating && stops.len() > 1 {
         let length = last - first;
         if length > 1e-6 {
-            // A repeating gradient tiles in BOTH directions; clamping values below the
-            // first stop made them stick to the first colour instead of wrapping.
             t = first + ((t - first) / length).rem_euclid(1.0) * length;
         }
     }
@@ -125,10 +118,7 @@ pub(crate) fn sample_gradient(
     if !t.is_finite() {
         return last_color;
     }
-    // Stop positions are ordered, so locate the segment in O(log n) instead of
-    // scanning up to MAX_GRADIENT_STOPS entries for every covered pixel (#1416).
-    // `partition_point(< t)` yields the first segment whose end is >= t, matching
-    // the previous `windows(2)` scan even with duplicate stop positions.
+
     let index = stops
         .partition_point(|&(position, _)| position < t)
         .saturating_sub(1);
@@ -163,7 +153,6 @@ pub(crate) fn sample_gradient(
     last_color
 }
 
-/// Linear gradient geometry: `(center_x, center_y, dir_x, dir_y, line_length)`.
 pub(crate) fn linear_gradient_axis(
     rect: Rect,
     direction: megi_display::LinearDirection,
@@ -212,7 +201,6 @@ pub(crate) fn resolve_gradient_position(
     }
 }
 
-/// Radial gradient geometry: `(center_x, center_y, radius_x, radius_y)`.
 pub(crate) fn radial_gradient_geometry(
     rect: Rect,
     radial: &megi_display::RadialGradient,

@@ -1,12 +1,9 @@
-//! Syncable browser profile (bookmarks, preferences, installed extensions) with LWW merge (M10#4).
-
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
 use super::crypto::{EncryptedSyncEnvelope, SyncError};
 
-/// Timestamped sync record supporting tombstones and commutative LWW merge.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SyncEntry {
     value: String,
@@ -25,7 +22,6 @@ impl SyncEntry {
     }
 }
 
-/// Encrypted-at-rest user profile snapshot synchronized across devices.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SyncProfile {
     account_id: String,
@@ -110,7 +106,6 @@ impl SyncProfile {
             .and_then(SyncEntry::active_value)
     }
 
-    /// Merges `other` into `self` deterministically via last-writer-wins timestamps.
     pub fn merge(&mut self, other: &Self) {
         if self.account_id != other.account_id {
             return;

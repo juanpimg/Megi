@@ -11,13 +11,9 @@ use super::{
     read_framed_envelope, write_framed_envelope,
 };
 
-/// Entry point for `--megi-ipc-worker`: serves framed requests until stdin closes.
 pub fn run_ipc_worker() -> Result<(), IpcError> {
-    // M3#4: restrict this process before any untrusted IPC frame is read. The parent only
-    // prepares the scratch cwd; the child decides its own mode, so no unsafe pre_exec is used.
     let scratch = std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
-    // #2390: deny by default. The launcher's explicit "1" is the only grant; a
-    // missing variable must never give a sandboxed renderer full network access.
+
     let allow_network = super::sandbox::allow_network_from_env(
         std::env::var("MEGI_SANDBOX_ALLOW_NETWORK").ok().as_deref(),
     );
@@ -29,8 +25,6 @@ pub fn run_ipc_worker() -> Result<(), IpcError> {
     run_ipc_worker_stream(&mut reader, &mut writer)
 }
 
-/// Stream-based worker loop: serves framed requests until EOF. Testable in memory, which
-/// gives the per-site process backend real protocol E2E coverage without a display server.
 pub fn run_ipc_worker_stream<R: Read, W: Write>(
     reader: &mut R,
     writer: &mut W,
@@ -38,7 +32,6 @@ pub fn run_ipc_worker_stream<R: Read, W: Write>(
     run_ipc_worker_stream_with(reader, writer, crate::worker::render_document_with_options)
 }
 
-/// Injectable renderer variant of [`run_ipc_worker_stream`] used by protocol tests.
 pub fn run_ipc_worker_stream_with<R: Read, W: Write, F>(
     reader: &mut R,
     writer: &mut W,
@@ -51,13 +44,10 @@ where
     ) -> Result<crate::worker::RenderFrame, String>,
 {
     loop {
-        // #2308: validate the wire envelope before deserializing a request. The kind and
-        // request id are echoed back in the response so the parent can bind a reply to its
-        // request and reject a renderer that answers the wrong slot.
         let (header, request): (super::WireHeader, IpcRenderRequest) =
             match read_framed_envelope(reader)? {
                 Some(frame) => frame,
-                None => return Ok(()), // parent closed stdin: clean shutdown
+                None => return Ok(()),
             };
         if header.kind != IPC_KIND_REQUEST {
             return Err(IpcError::InvalidPayload(format!(
@@ -76,7 +66,7 @@ where
             find_query: request.find_query.clone(),
             host_events: Vec::new(),
             host_dom_events: Vec::new(),
-            // #2392: the POST body is part of the main document request, not host state.
+
             form_post: request.form_post.clone(),
         };
         let options = request.options.to_render_options();
@@ -135,7 +125,7 @@ where
                         .collect(),
                     document_html: crate::download::serialize_document(&frame.document),
                     error: None,
-                    // #2392: script navigations only exist inside the child realm.
+
                     location_actions: frame
                         .location_actions
                         .iter()
@@ -172,8 +162,7 @@ where
                 sandbox_mode: super::sandbox::reported_sandbox_mode().to_owned(),
             },
         };
-        // Echo the caller's request id and site token: the parent refuses any response
-        // whose header does not match the slot that sent the request (#2308).
+
         write_framed_envelope(
             writer,
             IPC_KIND_RESPONSE,

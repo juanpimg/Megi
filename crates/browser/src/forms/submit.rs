@@ -1,13 +1,12 @@
 use super::*;
 
-/// A form's submission parameters (#1538).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FormSubmission {
     /// Resolved destination URL (the form's `action`, or the document URL when absent).
     pub action: String,
-    /// Submitted method, lowercased (`get` or `post`).
+
     pub method: String,
-    /// `application/x-www-form-urlencoded` body (empty when there are no successful controls).
+
     pub body: String,
 }
 
@@ -50,7 +49,6 @@ pub fn form_submission(
     form_node: NodeId,
     controls: &[FormControl],
 ) -> Option<FormSubmission> {
-    // The form node itself, or its nearest ancestor, must be a <form>.
     let form_elements: Vec<NodeId> = std::iter::once(form_node)
         .chain(document.ancestors(form_node))
         .filter(|&id| {
@@ -71,7 +69,6 @@ pub fn form_submission(
     let mut owned = controls.to_vec();
     owned.retain(|control| {
         if !form_elements.contains(&control.node_id) {
-            // A control belongs to the form when the form is its ancestor.
             return document
                 .ancestors(control.node_id)
                 .any(|ancestor| form_elements.contains(&ancestor));
@@ -125,11 +122,6 @@ pub fn form_urlencode(value: &str) -> String {
     out
 }
 
-/// Builds an `application/x-www-form-urlencoded` body from the successful controls (#1538).
-///
-/// A control is successful when it has a non-empty `name`, is not disabled, is not a
-/// submit/reset/button, and (for checkboxes/radios) is checked. `select` contributes the value
-/// of its selected option. Pairs are emitted in document order, joined by `&`.
 pub fn form_urlencoded(controls: &[FormControl]) -> String {
     let mut pairs: Vec<String> = Vec::new();
     for control in controls {

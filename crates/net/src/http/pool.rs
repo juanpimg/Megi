@@ -37,7 +37,6 @@ struct PooledH1 {
 }
 
 impl H1Pool {
-    /// Creates a pool with `max_per_origin` idle connections and an idle timeout.
     pub fn new(max_per_origin: usize, idle_timeout: Duration) -> Self {
         Self {
             entries: std::collections::HashMap::new(),
@@ -65,16 +64,15 @@ impl H1Pool {
 
     fn put(&mut self, origin: String, stream: Transport) {
         self.prune_expired();
-        if !self.entries.contains_key(&origin) && self.entries.len() >= MAX_POOLED_ORIGINS {
-            // Evict the origin whose oldest connection has been idle the longest.
-            if let Some(oldest_origin) = self
+        if !self.entries.contains_key(&origin)
+            && self.entries.len() >= MAX_POOLED_ORIGINS
+            && let Some(oldest_origin) = self
                 .entries
                 .iter()
                 .min_by_key(|(_, list)| list.first().map(|p| p.last_used))
                 .map(|(k, _)| k.clone())
-            {
-                self.entries.remove(&oldest_origin);
-            }
+        {
+            self.entries.remove(&oldest_origin);
         }
         let entries = self.entries.entry(origin).or_default();
         if entries.len() >= self.max_per_origin {
@@ -86,7 +84,6 @@ impl H1Pool {
         });
     }
 
-    /// Drops expired idle connections.
     pub fn prune_expired(&mut self) {
         let timeout = self.idle_timeout;
         let now = Instant::now();
@@ -96,13 +93,10 @@ impl H1Pool {
         self.entries.retain(|_, entries| !entries.is_empty());
     }
 
-    /// Number of idle connections currently pooled (tests/diagnostics).
     pub fn idle_connections(&self) -> usize {
         self.entries.values().map(Vec::len).sum()
     }
 
-    /// Idle connections available for `url`'s origin, so a batch can spend exactly the
-    /// connections a previous navigation earned without serialising extra requests on them.
     pub(crate) fn idle_for_url(&self, url: &Url) -> usize {
         self.entries.get(&origin_key(url)).map_or(0, Vec::len)
     }
@@ -314,8 +308,7 @@ fn fetch_pooled_inner(
                 request.push_str("Connection: keep-alive\r\n");
             }
             request.push_str("\r\n");
-            // #1856: the request head is framed before the socket write; enforce the same
-            // total-size cap the non-pooled path applies via validate_request_headers.
+
             if request.len() > options.max_header_bytes {
                 return Err(FetchError::HeadersTooLarge);
             }
@@ -397,7 +390,7 @@ fn fetch_pooled_inner(
                     (has_length || is_chunked) && !connection_close
                 };
                 if reader.position < reader.buffer.len() {
-                    keep_alive = false; // unexpected pipelined bytes: do not reuse
+                    keep_alive = false;
                 }
                 Ok(Response {
                     status,
@@ -433,7 +426,7 @@ fn fetch_pooled_inner(
         }
         break;
     }
-    // Redirects/encoded responses/races fall back to the buffered fetch (semantics first).
+
     let is_pooled_redirect = matches!(
         &last_error,
         Some(FetchError::InvalidResponse(msg)) if msg == "redirect in pooled fetch"

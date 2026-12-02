@@ -24,8 +24,7 @@ fn create_element_lowercases_html_names() {
             "create.js",
         )
         .expect("createElement");
-    // Lowercase `template` gets its inert content fragment, so the element itself has no
-    // children (an uppercase name would have kept the parsed <p> as a direct child).
+
     assert_eq!(
         runtime
             .eval("templateChildren", "create.js")
@@ -110,7 +109,7 @@ fn insert_adjacent_rejects_unknown_positions_with_syntax_error() {
             "every invalid position must throw SyntaxError: {entry}"
         );
     }
-    // Nothing was detached, created or moved by the failing calls.
+
     assert_eq!(
         runtime.eval("childCount", "positions.js").expect("count"),
         "1",
@@ -143,8 +142,6 @@ fn insert_adjacent_accepts_positions_case_insensitively() {
 
 #[test]
 fn clone_node_respects_the_dom_node_budget() {
-    // #657: `cloneNode(true)` doubled the arena without any accounting; the per-eval loop
-    // budget does not bound allocation.
     let mut runtime = JsRuntime::new().expect("runtime");
     runtime.set_max_dom_nodes(64);
 
@@ -329,7 +326,6 @@ fn webidl_coercions_and_storage_key_order() {
 
 #[test]
 fn element_get_elements_by_tag_name_is_available() {
-    // #1875: jQuery calls `element.getElementsByTagName("*")` during capability detection.
     let mut runtime = runtime();
     let out = runtime
         .eval(
@@ -346,7 +342,6 @@ fn element_get_elements_by_tag_name_is_available() {
 
 #[test]
 fn element_constructor_and_instanceof_are_available() {
-    // #1877: `Element is not defined` breaks Wikipedia and python.org scripts.
     let mut runtime = runtime();
     let out = runtime
         .eval(
@@ -361,7 +356,6 @@ fn element_constructor_and_instanceof_are_available() {
 
 #[test]
 fn standard_dom_globals_are_exposed() {
-    // #1882: `self`, `EventTarget`, `Image` and `HTMLLinkElement` are used by real sites.
     let mut runtime = runtime();
     let out = runtime
         .eval(
@@ -377,7 +371,6 @@ fn standard_dom_globals_are_exposed() {
 
 #[test]
 fn accessibility_snapshot_exposes_named_nodes() {
-    // F7-A11Y (partial): deterministic accessibility snapshot for embedders.
     let mut runtime = runtime();
     let out = runtime
         .eval(
@@ -391,7 +384,6 @@ fn accessibility_snapshot_exposes_named_nodes() {
 
 #[test]
 fn text_and_comment_node_value_is_data() {
-    // #1943: CharacterData.nodeValue reflects the node's data for Text and Comment nodes.
     let mut runtime = runtime();
     let out = runtime
         .eval(
@@ -432,7 +424,6 @@ fn input_idl_value_and_checked_do_not_overwrite_attributes() {
 
 #[test]
 fn html_collections_are_iterable_with_for_of() {
-    // #1937: `for (let e of document.getElementsByTagName('a'))` must work.
     let mut runtime = runtime();
     let out = runtime
         .eval(

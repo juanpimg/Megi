@@ -1,5 +1,3 @@
-//! Unit tests for O(1), zero-clone live form editing and debounced JS event coalescing (#2199).
-
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 

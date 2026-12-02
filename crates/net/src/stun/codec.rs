@@ -66,12 +66,10 @@ pub fn xor_address(address: SocketAddr, transaction_id: &[u8; 12]) -> Vec<u8> {
     value
 }
 
-/// Decodes `XOR-MAPPED-ADDRESS` value bytes (IPv4, or IPv6 with `transaction_id`).
 pub fn decode_xor_address(value: &[u8], transaction_id: &[u8; 12]) -> Option<SocketAddr> {
     decode_address_with_mask(value, true, transaction_id)
 }
 
-/// Decodes legacy `MAPPED-ADDRESS` value bytes.
 pub fn decode_address(value: &[u8]) -> Option<SocketAddr> {
     decode_address_with_mask(value, false, &[0u8; 12])
 }

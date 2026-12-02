@@ -1,5 +1,3 @@
-//! Task/virtual-time budget enforcement for timers and module loops.
-
 use super::common::*;
 
 #[test]
@@ -79,8 +77,6 @@ fn a_timer_beyond_the_virtual_time_budget_stays_pending_without_mutating() {
 
 #[test]
 fn timer_task_budget_caps_a_single_batch() {
-    // 100 zero-delay timers with `max_tasks = 10`: the loop must stop at the budget and
-    // report it, instead of running a whole 100k batch inside one `run_until`.
     let html = "<html><body><script>window.__n = 0;\
                 for (var i = 0; i < 100; i++) { setTimeout(function () { window.__n++; }, 0); }\
                 </script><p id=\"out\">x</p></body></html>";
@@ -122,9 +118,6 @@ fn timer_task_budget_caps_a_single_batch() {
 
 #[test]
 fn top_level_await_respects_the_timer_budget() {
-    // A module with top-level await drives timers while it waits. Those callbacks must
-    // count against `max_tasks` and leave the rest pending; before the fix the module loop
-    // drained up to 100,000 timers and reported none.
     let html = "<html><body>\
                 <script>for (var i = 0; i < 200; i++) { setTimeout(function () {}, 0); }</script>\
                 <script type=\"module\">await new Promise(function () {});</script>\
@@ -171,9 +164,6 @@ fn top_level_await_respects_the_timer_budget() {
 
 #[test]
 fn timer_callbacks_use_the_configured_loop_budget() {
-    // The inline script gets a tiny grant from `total_loop_iterations`; the event loop must
-    // then apply the (large) fresh budget to the timer callback instead of inheriting the
-    // tiny limit left in the VM by the last eval (#1215).
     let html = "<html><body><script>\
         window.__done = 0;\
         setTimeout(function () {\

@@ -117,34 +117,28 @@ use std::fmt;
 /// Anti-DoS limits applied while parsing and rasterizing an SVG image.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Limits {
-    /// Largest accepted input document, in bytes.
     pub max_input_bytes: usize,
     /// Maximum XML element nesting depth.
     pub max_depth: usize,
     /// Maximum number of XML elements in the document.
     pub max_elements: usize,
-    /// Maximum number of attributes per element.
+
     pub max_attributes: usize,
-    /// Maximum number of flattened path segments (across the document).
+
     pub max_path_segments: usize,
-    /// Maximum raster width, in pixels.
+
     pub max_dimension: u32,
-    /// Maximum raster height, in pixels.
+
     pub max_height: u32,
-    /// Maximum total raster pixels (`width * height`).
+
     pub max_pixels: u64,
-    /// Maximum `<use>` expansion depth (cycle guard).
+
     pub max_use_depth: usize,
-    /// Maximum number of `<use>` expansions across the document (DoS guard
-    /// against exponential fan-out).
+
     pub max_use_expansions: usize,
-    /// Maximum number of flattened shapes in the document (DoS guard against
-    /// exponential `<use>` fan-out).
+
     pub max_shapes: usize,
-    /// Maximum selector evaluations across the document (rules × selectors × elements).
-    ///
-    /// The default allows ~100 evaluations per element at [`Limits::max_elements`]; a
-    /// stylesheet/element combination past it fails with [`SvgError::Limit`].
+
     pub max_selector_checks: usize,
 }
 
@@ -170,26 +164,22 @@ impl Default for Limits {
 /// Options controlling SVG rasterization.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct SvgOptions {
-    /// Force the output width (in pixels). When only one of width/height is set
-    /// the other one is derived from the intrinsic aspect ratio.
     pub width: Option<u32>,
-    /// Force the output height (in pixels).
+
     pub height: Option<u32>,
 }
 
 /// A rasterized SVG image with straight (non-premultiplied) 8-bit RGBA pixels.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SvgImage {
-    /// Image width in pixels.
     pub width: u32,
-    /// Image height in pixels.
+
     pub height: u32,
-    /// `width * height * 4` bytes of straight RGBA pixels, row-major.
+
     pub data: Vec<u8>,
 }
 
 impl SvgImage {
-    /// Returns the straight RGBA pixel at `(x, y)`, or `None` when out of bounds.
     pub fn pixel(&self, x: u32, y: u32) -> Option<[u8; 4]> {
         if x >= self.width || y >= self.height {
             return None;
@@ -200,7 +190,6 @@ impl SvgImage {
             .map(|p| [p[0], p[1], p[2], p[3]])
     }
 
-    /// Converts the image into an [`megi_image::RgbaImage`].
     pub fn into_rgba_image(self) -> Result<megi_image::RgbaImage, SvgError> {
         megi_image::RgbaImage::new(self.width, self.height, self.data)
             .map_err(|error| SvgError::Internal(format!("invalid raster buffer: {error}")))
@@ -210,17 +199,16 @@ impl SvgImage {
 /// Errors produced while parsing or rendering an SVG image.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SvgError {
-    /// The input is empty or contains no root `<svg>` element.
     Empty,
     /// Malformed XML (truncated tags, unclosed elements, bad entities, ...).
     Xml(String),
-    /// A value (length, colour, transform, path data, ...) could not be parsed.
+
     Invalid(String),
-    /// A configured anti-DoS limit was exceeded.
+
     Limit(String),
-    /// A supported feature was requested with unsupported syntax.
+
     Unsupported(String),
-    /// Internal invariant violation (never expected for arbitrary input).
+
     Internal(String),
 }
 
@@ -248,10 +236,6 @@ pub fn render_svg(bytes: &[u8], options: &SvgOptions) -> Result<SvgImage, SvgErr
     render_svg_with_limits(bytes, options, &Limits::default())
 }
 
-/// Like [`render_svg`] but evaluates the deterministic SMIL subset at `svg_time`
-/// seconds (default rendering uses `t = 0`; `t = 0.5 * dur` is the documented
-/// midpoint of `from`/`to` animations). Without animation elements the output is
-/// byte-identical to [`render_svg`].
 pub fn render_svg_with_time(
     bytes: &[u8],
     options: &SvgOptions,
@@ -260,7 +244,6 @@ pub fn render_svg_with_time(
     render_svg_with_limits_and_time(bytes, options, &Limits::default(), svg_time)
 }
 
-/// Like [`render_svg`] but with explicit anti-DoS [`Limits`].
 pub fn render_svg_with_limits(
     bytes: &[u8],
     options: &SvgOptions,
@@ -269,7 +252,6 @@ pub fn render_svg_with_limits(
     render_svg_with_limits_and_time(bytes, options, limits, 0.0)
 }
 
-/// Like [`render_svg_with_limits`] but with an explicit deterministic SMIL time.
 pub fn render_svg_with_limits_and_time(
     bytes: &[u8],
     options: &SvgOptions,
@@ -295,8 +277,6 @@ pub fn render_svg_with_limits_and_fonts(
     render_svg_inner(bytes, options, limits, 0.0, fonts)
 }
 
-/// Shared implementation: parses, builds the model and rasterizes the document,
-/// threading the optional font database down to `<text>` metrics and glyphs.
 fn render_svg_inner(
     bytes: &[u8],
     options: &SvgOptions,
@@ -325,7 +305,6 @@ pub fn intrinsic_size(bytes: &[u8]) -> Result<(f32, f32), SvgError> {
     intrinsic_size_with_limits(bytes, &Limits::default())
 }
 
-/// Like [`intrinsic_size`] but with explicit anti-DoS [`Limits`].
 pub fn intrinsic_size_with_limits(bytes: &[u8], limits: &Limits) -> Result<(f32, f32), SvgError> {
     if bytes.is_empty() {
         return Err(SvgError::Empty);
@@ -338,7 +317,6 @@ pub fn intrinsic_size_with_limits(bytes: &[u8], limits: &Limits) -> Result<(f32,
     Ok((doc.width, doc.height))
 }
 
-/// Resolves the output pixel size from explicit options and the document size.
 fn resolve_output_size(
     doc: &document::Document,
     options: &SvgOptions,

@@ -1,5 +1,3 @@
-//! Realm-owned arena of compiled Wasm modules, live instances, and linear memories.
-
 use std::sync::Arc;
 
 use super::decode::decode_module;
@@ -7,7 +5,6 @@ use super::memory::WasmMemory;
 use super::model::{ResolvedImports, WasmCallState, WasmInstance, WasmModule};
 use super::ops::{ExportDesc, ExportSummary, ImportDesc, Limits, ValType, WasmError, WasmLimits};
 
-/// Encapsulated per-realm arena stored on `Host` for compiled/instantiated Wasm state.
 #[derive(Default)]
 pub struct WasmRegistry {
     limits: WasmLimits,

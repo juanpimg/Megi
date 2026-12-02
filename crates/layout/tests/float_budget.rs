@@ -33,7 +33,6 @@ fn make_div(doc: &mut Document, parent: NodeId) -> NodeId {
     id
 }
 
-/// Builds `<html><body><div id=container>` with a 200px wide container.
 fn setup_container() -> (Document, HashMap<NodeId, ComputedStyle>, NodeId) {
     let mut doc = Document::new();
     let html = doc.create_element(Namespace::Html, "html", vec![]);
@@ -61,13 +60,10 @@ fn assert_close(actual: f32, expected: f32, what: &str) {
     );
 }
 
-/// The container box lives at `html > body > div`.
 fn container_box(tree: &LayoutBox) -> &LayoutBox {
     &tree.children[0].children[0]
 }
 
-/// A formatting context with more floats than the cap still lays out, and the excess is
-/// in flow instead of out of flow: it advances the block flow by its own height.
 #[test]
 fn floats_past_the_cap_are_laid_out_in_flow() {
     let (mut doc, mut styles, container) = setup_container();
@@ -82,11 +78,8 @@ fn floats_past_the_cap_are_laid_out_in_flow() {
     let container_box = container_box(&tree);
     let probe_layout = container_box.children.last().expect("probe box");
 
-    // The first MAX_FLOATS_PER_CONTEXT floats are out of flow and do not move the probe;
-    // the five excess floats are in flow (10px tall each), so the probe starts at 50px.
     assert_close(probe_layout.dimensions.content.y, 50.0, "probe y");
-    // The excess floats are in flow: they advance the block flow (10px each), so the
-    // probe starts at 50px and the container's automatic height reaches the probe bottom.
+
     assert_close(probe_layout.dimensions.content.y, 50.0, "probe y");
     assert_close(
         container_box.dimensions.content.height,
@@ -95,7 +88,6 @@ fn floats_past_the_cap_are_laid_out_in_flow() {
     );
 }
 
-/// Exactly at the cap nothing changes: every float is still placed out of flow.
 #[test]
 fn floats_at_the_cap_are_still_placed_out_of_flow() {
     let (mut doc, mut styles, container) = setup_container();
@@ -110,7 +102,7 @@ fn floats_at_the_cap_are_still_placed_out_of_flow() {
     let container_box = container_box(&tree);
     let probe_layout = container_box.children.last().expect("probe box");
     assert_close(probe_layout.dimensions.content.y, 0.0, "probe y");
-    // Floats do not advance the block flow, so the only in-flow child is the probe.
+
     assert_close(
         container_box.dimensions.content.height,
         10.0,
@@ -118,7 +110,6 @@ fn floats_at_the_cap_are_still_placed_out_of_flow() {
     );
 }
 
-/// The single-pass placement keeps the geometry of small float sets unchanged.
 #[test]
 fn small_float_sets_keep_their_geometry() {
     let (mut doc, mut styles, container) = setup_container();
@@ -146,8 +137,6 @@ fn small_float_sets_keep_their_geometry() {
     );
 }
 
-/// A hostile document with 5,000 floats completes with bounded work: the cap keeps only
-/// `MAX_FLOATS_PER_CONTEXT` of them tracked.
 #[test]
 fn five_thousand_floats_lay_out() {
     let (mut doc, mut styles, container) = setup_container();
@@ -158,7 +147,7 @@ fn five_thousand_floats_lay_out() {
 
     let tree = layout_doc(&doc, &styles);
     let container_box = container_box(&tree);
-    // 5,000 - MAX_FLOATS_PER_CONTEXT floats are in flow, 10px tall each.
+
     let in_flow = 5_000 - MAX_FLOATS_PER_CONTEXT;
     assert_close(
         container_box.dimensions.content.height,

@@ -1,5 +1,3 @@
-//! Parsed-fragment insertion test suite.
-
 use crate::*;
 
 fn container_children(document: &Document, parent: NodeId) -> Vec<String> {
@@ -64,10 +62,9 @@ fn self_reference_insert_validates_parent_before_noop() {
         doc.insert_node(text_parent, child, Some(child)),
         Err(DomError::CannotHaveChildren(_))
     ));
-    // A valid parent yields a successful no-op.
+
     assert_eq!(doc.insert_node(body, child, Some(child)), Ok(vec![]));
 
-    // (b) insert_before_child with reference == node is a successful no-op, not HierarchyRequest.
     assert_eq!(doc.insert_before_child(body, child, Some(child)), Ok(child));
     assert_eq!(doc.children(body).collect::<Vec<_>>(), vec![child]);
     assert!(doc.validate_invariants().is_ok());

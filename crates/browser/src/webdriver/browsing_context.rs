@@ -6,7 +6,6 @@ use serde_json::{Value, json};
 
 use super::{BiDiContext, BiDiSession};
 
-/// Allows safe browser navigation schemes only (`http`, `https`, `file`, `data`, `about`).
 pub(crate) fn is_allowed_url(url: &str) -> bool {
     url.starts_with("http://")
         || url.starts_with("https://")

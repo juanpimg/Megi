@@ -99,7 +99,6 @@ pub(crate) fn simple_vertical_edge(
     simple_vertical_edge_rows(plane, stride, x, y, blimit, 16);
 }
 
-/// Simple vertical MB-edge filter over `rows` pixels (16 for luma, 8 for chroma).
 pub(crate) fn simple_vertical_edge_rows(
     plane: &mut [u8],
     stride: usize,
@@ -145,7 +144,6 @@ pub(crate) fn simple_horizontal_edge(
     simple_horizontal_edge_cols(plane, stride, x, y, blimit, 16);
 }
 
-/// Simple horizontal MB-edge filter over `cols` pixels (16 for luma, 8 for chroma).
 pub(crate) fn simple_horizontal_edge_cols(
     plane: &mut [u8],
     stride: usize,
@@ -201,13 +199,8 @@ pub(crate) fn signed_clamp(value: i32) -> i32 {
     value.clamp(-128, 127)
 }
 
-/// "Should any filter be applied at all" mask (libvpx `vp8_filter_mask`).
-///
-/// `w` holds `[p3, p2, p1, p0, q0, q1, q2, q3]` around the edge.
 #[inline]
 pub(crate) fn filter_mask(limit: u8, blimit: u8, w: &[u8; 8]) -> i32 {
-    // Scalar early-exit: the mask is "apply" only when *every* condition holds, so a
-    // single failing comparison returns immediately (libvpx ORs the SIMD lanes).
     let abs = |a: u8, b: u8| u8::abs_diff(a, b);
     if abs(w[0], w[1]) > limit
         || abs(w[1], w[2]) > limit
@@ -222,7 +215,6 @@ pub(crate) fn filter_mask(limit: u8, blimit: u8, w: &[u8; 8]) -> i32 {
     -1
 }
 
-/// High-edge-variance mask (libvpx `vp8_hevmask`).
 #[inline]
 pub(crate) fn hev_mask(thresh: u8, w: &[u8; 8]) -> i32 {
     let mut hev = 0;
@@ -240,8 +232,6 @@ pub(crate) fn signed_xor(value: u8) -> i32 {
     ((value ^ 0x80) as i8) as i32
 }
 
-/// 4-tap filter around an internal edge: returns `[p1, p0, q0, q1]`
-/// (libvpx `vp8_filter`).
 #[inline]
 pub(crate) fn filter_pixels(mask: i32, hev: i32, w: &[u8; 8]) -> [u8; 4] {
     let ps1 = signed_xor(w[2]);
@@ -263,8 +253,6 @@ pub(crate) fn filter_pixels(mask: i32, hev: i32, w: &[u8; 8]) -> [u8; 4] {
     [p1, p0, q0, q1]
 }
 
-/// Macroblock-edge filter: 6 pixels around the edge, returns `[p2, p1, p0, q0, q1, q2]`
-/// (libvpx `vp8_mbfilter`).
 #[inline]
 pub(crate) fn mb_filter_pixels(mask: i32, hev: i32, w: &[u8; 8]) -> [u8; 6] {
     let ps2 = signed_xor(w[1]);
@@ -335,7 +323,6 @@ pub(crate) fn filter_limits(level: i32, sharpness: i32, keyframe: bool) -> Filte
     }
 }
 
-/// Vertical edge filter: `count * 8` rows, `w = plane[base-4..base+4]`.
 pub(crate) fn vertical_edge(
     plane: &mut [u8],
     stride: usize,
@@ -367,8 +354,6 @@ pub(crate) fn vertical_edge(
     }
 }
 
-/// Horizontal edge filter: `count * 8` columns, strided window
-/// `w = [plane[base-4s], ..., plane[base+3s]]`.
 pub(crate) fn horizontal_edge(
     plane: &mut [u8],
     stride: usize,

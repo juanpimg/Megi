@@ -18,15 +18,12 @@ use megi_core::{Document, NodeId};
 
 use crate::selector::{ScopeRootScope, SelectorList, parse_selectors};
 
-/// Error returned by the fallible query helpers when the selector list does not parse or uses
-/// unsupported syntax (unknown pseudo-class, namespaces, ...).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SelectorParseError {
     selector: String,
 }
 
 impl SelectorParseError {
-    /// Returns the offending selector text.
     pub fn selector(&self) -> &str {
         &self.selector
     }
@@ -44,7 +41,6 @@ impl std::fmt::Display for SelectorParseError {
 
 impl std::error::Error for SelectorParseError {}
 
-/// Parses `selector_list`, rejecting empty/invalid/unsupported selector lists.
 fn parse_selector_list(selector_list: &str) -> Result<SelectorList, SelectorParseError> {
     let selectors = parse_selectors(selector_list);
     if selectors.selectors.is_empty() {
@@ -55,31 +51,18 @@ fn parse_selector_list(selector_list: &str) -> Result<SelectorList, SelectorPars
     Ok(selectors)
 }
 
-/// Returns the first element matching `selector_list` in document (tree) order.
-///
-/// An invalid or unsupported selector list matches nothing; see [`try_query_selector`] for the
-/// fallible variant.
 pub fn query_selector(doc: &Document, selector_list: &str) -> Option<NodeId> {
     try_query_selector(doc, selector_list).ok().flatten()
 }
 
-/// Returns every element matching `selector_list`, in document (pre-order) order.
-///
-/// An invalid or unsupported selector list yields an empty vector; see
-/// [`try_query_selector_all`] for the fallible variant.
 pub fn query_selector_all(doc: &Document, selector_list: &str) -> Vec<NodeId> {
     try_query_selector_all(doc, selector_list).unwrap_or_default()
 }
 
-/// Returns whether `node` matches `selector_list`.
-///
-/// An invalid or unsupported selector list matches nothing; see [`try_matches`] for the
-/// fallible variant.
 pub fn matches(doc: &Document, node: NodeId, selector_list: &str) -> bool {
     try_matches(doc, node, selector_list).unwrap_or(false)
 }
 
-/// Fallible [`query_selector()`]: returns `Err` when the selector list is invalid.
 pub fn try_query_selector(
     doc: &Document,
     selector_list: &str,
@@ -89,7 +72,6 @@ pub fn try_query_selector(
     Ok(first_match(doc, &selectors))
 }
 
-/// Fallible [`query_selector_all()`]: returns `Err` when the selector list is invalid.
 pub fn try_query_selector_all(
     doc: &Document,
     selector_list: &str,
@@ -102,11 +84,6 @@ pub fn try_query_selector_all(
         .collect())
 }
 
-/// Returns whether `node` matches `selector_list` under an explicit interaction state.
-///
-/// Dynamic pseudo-classes (`:focus`, `:hover`, `:checked`, ...) are evaluated against the
-/// supplied [`crate::StateContext`] plus the `data-megi-*`/form attributes; see
-/// [`crate::state`] for the mapping.
 pub fn matches_with_state(
     doc: &Document,
     node: NodeId,
@@ -116,7 +93,6 @@ pub fn matches_with_state(
     try_matches_with_state(doc, node, selector_list, state).unwrap_or(false)
 }
 
-/// Fallible [`matches_with_state()`]: returns `Err` when the selector list is invalid.
 pub fn try_matches_with_state(
     doc: &Document,
     node: NodeId,
@@ -128,7 +104,6 @@ pub fn try_matches_with_state(
     Ok(is_element(doc, node) && crate::state::with_state(*state, || selectors.matches(doc, node)))
 }
 
-/// Fallible [`matches()`]: returns `Err` when the selector list is invalid.
 pub fn try_matches(
     doc: &Document,
     node: NodeId,
@@ -170,7 +145,6 @@ pub fn query_selector_all_from(doc: &Document, root: NodeId, selector_list: &str
     try_query_selector_all_from(doc, root, selector_list).unwrap_or_default()
 }
 
-/// Fallible `query_selector_from()`.
 pub fn try_query_selector_from(
     doc: &Document,
     root: NodeId,
@@ -183,7 +157,6 @@ pub fn try_query_selector_from(
         .find(|&node| is_element(doc, node) && selectors.matches(doc, node)))
 }
 
-/// Fallible `query_selector_all_from()`.
 pub fn try_query_selector_all_from(
     doc: &Document,
     root: NodeId,
@@ -254,7 +227,6 @@ mod tests {
             query_selector(&doc, "div#main.app").expect("compound")
         );
 
-        // First match in tree (pre-order) order.
         let first_p = query_selector(&doc, "p").expect("first p");
         assert_eq!(
             doc.node(first_p)
@@ -263,7 +235,7 @@ mod tests {
                 .get_attribute("class"),
             Some("first")
         );
-        // Nested descendant selector.
+
         assert_eq!(
             query_selector(&doc, "body #main span").expect("descendant"),
             query_selector(&doc, "#main > span").expect("child")
@@ -272,10 +244,10 @@ mod tests {
             query_selector(&doc, ".panel p").expect("nested"),
             query_selector(&doc, "#main .panel p").expect("nested descendant")
         );
-        // Missing matches.
+
         assert_eq!(query_selector(&doc, "article"), None);
         assert_eq!(query_selector(&doc, ".missing"), None);
-        // Invalid selectors match nothing (non-fallible API).
+
         assert_eq!(query_selector(&doc, "p:unknown-pseudo"), None);
         assert_eq!(query_selector(&doc, ""), None);
     }
@@ -296,7 +268,6 @@ mod tests {
             .collect();
         assert_eq!(classes, vec![Some("first"), Some("second"), None]);
 
-        // `div` appears before its descendants and document order is preserved.
         let divs = query_selector_all(&doc, "div");
         assert_eq!(divs.len(), 2);
         let main = query_selector_all(&doc, "#main");
@@ -306,7 +277,6 @@ mod tests {
         assert!(query_selector_all(&doc, ".missing").is_empty());
         assert!(query_selector_all(&doc, "p:unknown-pseudo").is_empty());
 
-        // Every returned node really matches.
         for node in paragraph_nodes(&doc) {
             assert!(matches(&doc, node, "p"));
         }
@@ -319,24 +289,24 @@ mod tests {
     #[test]
     fn test_query_selector_functional_pseudos() {
         let doc = build_document();
-        // `:first-child`: the first paragraph is the first element child of #main.
+
         assert_eq!(
             query_selector(&doc, "p:first-child").expect("p:first-child"),
             query_selector(&doc, ".first").expect(".first")
         );
-        // `:is()` / `:not()`.
+
         assert_eq!(
             query_selector(&doc, ":is(.first, .second)").expect(":is"),
             query_selector(&doc, ".first").expect(".first")
         );
         let not_first = query_selector_all(&doc, "p:not(.first)");
         assert_eq!(not_first.len(), 2);
-        // `:has()`: a div that contains a span.
+
         assert_eq!(
             query_selector(&doc, "div:has(span)").expect(":has"),
             query_selector(&doc, "#main").expect("#main")
         );
-        // Compound with attribute selector.
+
         assert_eq!(
             query_selector(&doc, "div[id][class~=\"layout\"]").expect("attributes"),
             query_selector(&doc, "#main").expect("#main")
@@ -356,7 +326,6 @@ mod tests {
         assert!(!matches(&doc, first, ".second"));
         assert!(matches(&doc, nested_p, "#main .panel p"));
 
-        // Roots: the document element itself is queryable and matchable.
         assert_eq!(query_selector(&doc, ":root"), query_selector(&doc, "html"));
         assert!(matches(
             &doc,
@@ -364,7 +333,6 @@ mod tests {
             ":root"
         ));
 
-        // Fallible variants report parse/unsupported errors.
         assert!(try_query_selector(&doc, "p").is_ok());
         assert!(try_query_selector_all(&doc, "p").is_ok());
         assert!(try_matches(&doc, main, "div").is_ok());
@@ -386,14 +354,12 @@ mod tests {
         let main = query_selector(&doc, "#main").expect("#main");
         let first = query_selector(&doc, ".first").expect(".first");
 
-        // Document-level queries scope `:scope` to the document element.
         assert_eq!(query_selector(&doc, ":scope"), Some(html));
         assert_eq!(
             query_selector_all(&doc, ":scope > body"),
             query_selector_all(&doc, "html > body")
         );
 
-        // Element-level queries scope it to the root of the search.
         assert_eq!(
             try_query_selector_all_from(&doc, main, ":scope > p").expect(":scope > p"),
             vec![first, query_selector(&doc, ".second").expect(".second")]
@@ -402,23 +368,19 @@ mod tests {
             try_query_selector_all_from(&doc, main, ":scope p").expect(":scope p"),
             query_selector_all(&doc, "#main p")
         );
-        // The scoping root itself is not a candidate of its own query.
+
         assert!(
             try_query_selector_all_from(&doc, main, ":scope")
                 .expect(":scope")
                 .is_empty()
         );
 
-        // `matches()` scopes `:scope` to the element under test: a compound `:scope` matches it,
-        // and a descendant/child combinator steps away from it (`main` is not a `p`).
         assert!(matches(&doc, main, ":scope"));
         assert!(!matches(&doc, main, ":scope > p"));
-        // `:scope` is the element under test, so it always matches there (like `el.matches(':scope')`).
+
         assert!(matches(&doc, first, ":scope"));
     }
 
-    /// A nested query issued from a selector-driven loop keeps its own scope: the guard
-    /// restores the previous contextual reference element instead of leaking it.
     #[test]
     fn test_scope_does_not_leak_between_queries() {
         let doc = build_document();

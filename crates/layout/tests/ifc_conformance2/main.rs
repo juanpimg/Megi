@@ -18,10 +18,6 @@ use megi_core::{Document, Namespace, NodeId};
 use megi_css::{ComputedStyle, Display, Length, TextAlign, VerticalAlign, WhiteSpace};
 use megi_layout::{BoxType, LayoutBox, Rect, layout_document};
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
 fn make_block_style(width: Length, height: Length) -> ComputedStyle {
     let mut style = ComputedStyle::initial();
     style.display = Display::Block;
@@ -36,7 +32,6 @@ fn make_inline_style() -> ComputedStyle {
     style
 }
 
-/// Deterministic monospace metrics: 10px font-size → 6px per character, line-height 20.
 fn mono_style(is_block: bool, width: Length) -> ComputedStyle {
     let mut style = if is_block {
         make_block_style(width, Length::Auto)
@@ -49,7 +44,6 @@ fn mono_style(is_block: bool, width: Length) -> ComputedStyle {
     style
 }
 
-/// Creates `<html><body>` with zeroed styles.
 fn setup_document() -> (Document, HashMap<NodeId, ComputedStyle>, NodeId, NodeId) {
     let mut doc = Document::new();
     let html = doc.create_element(Namespace::Html, "html", vec![]);
@@ -73,12 +67,10 @@ fn layout_doc(doc: &Document, styles: &HashMap<NodeId, ComputedStyle>) -> Layout
     layout_document(doc, styles, Rect::new(0.0, 0.0, 800.0, 600.0)).expect("layout must succeed")
 }
 
-/// Returns the `<p>` box for a document built as `<html><body><p>…</p></body></html>`.
 fn paragraph_box(tree: &LayoutBox) -> &LayoutBox {
     &tree.children[0].children[0]
 }
 
-/// Concatenates the text of every `TextNode` descendant of a line box, in visual order.
 fn line_text(line: &LayoutBox) -> String {
     let mut text = String::new();
     collect_text(line, &mut text);
@@ -96,7 +88,6 @@ fn collect_text(node: &LayoutBox, out: &mut String) {
     }
 }
 
-/// Collects every `TextNode` box of a line box, in visual order.
 fn text_fragments<'a>(node: &'a LayoutBox, out: &mut Vec<&'a LayoutBox>) {
     if matches!(node.box_type, BoxType::TextNode(_)) {
         out.push(node);
@@ -107,7 +98,6 @@ fn text_fragments<'a>(node: &'a LayoutBox, out: &mut Vec<&'a LayoutBox>) {
     }
 }
 
-/// Collects only the visible (non-space) text fragments of a line box, in visual order.
 fn word_fragments<'a>(node: &'a LayoutBox, out: &mut Vec<&'a LayoutBox>) {
     let mut all = Vec::new();
     text_fragments(node, &mut all);

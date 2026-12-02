@@ -23,9 +23,8 @@ use megi_core::Document;
 use megi_html::{ScriptExecution, ScriptExecutor};
 use megi_js::{Budget, JsRuntime};
 
-/// Marker element id used to hand the captured `document.write` output back to Rust.
 const WRITES_MARKER_ID: &str = "__megi_parser_writes__";
-/// Marker element id used to hand a non-fatal script error back to Rust.
+
 const ERROR_MARKER_ID: &str = "__megi_parser_error__";
 
 /// JS prelude: parser-time DOM adapters (see the module docs).
@@ -55,7 +54,6 @@ const PRELUDE: &str = r#"
 })();
 "#;
 
-/// JS epilogue: publishes writes/errors in marker nodes the Rust side can read.
 const EPILOGUE: &str = r#"
 (function () {
   var element = document.documentElement;
@@ -75,7 +73,6 @@ const EPILOGUE: &str = r#"
 })();
 "#;
 
-/// Executes parser-inserted scripts for the conformance harness using Boa.
 #[derive(Debug, Default)]
 pub struct JsScriptExecutor {
     budget: Budget,
@@ -83,7 +80,6 @@ pub struct JsScriptExecutor {
 }
 
 impl JsScriptExecutor {
-    /// Creates a fresh executor with the conservative [`Budget::SMALL`] anti-DoS budget.
     pub fn new() -> Self {
         Self {
             budget: Budget::SMALL,
@@ -91,17 +87,14 @@ impl JsScriptExecutor {
         }
     }
 
-    /// Number of scripts executed so far (diagnostics only).
     pub const fn executed(&self) -> usize {
         self.executed
     }
 
-    /// Extracts and removes the text of a marker element with the given id.
     fn take_marker(document: &mut Document, id: &str) -> Option<String> {
         let node = document.get_element_by_id(id)?;
         let text = document.text_content(node);
-        // `remove_node` re-parents children; `remove_subtree` frees the marker and its
-        // text child without leaving stray text behind.
+
         document.remove_subtree(node);
         Some(text)
     }

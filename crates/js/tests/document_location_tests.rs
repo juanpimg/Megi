@@ -1,5 +1,3 @@
-//! #2245: document.location must be available (paywall scripts read .protocol).
-
 #![cfg(feature = "js")]
 
 use megi_js::JsRuntime;

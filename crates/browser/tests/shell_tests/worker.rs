@@ -57,14 +57,13 @@ fn worker_render_document_exposes_links_title_and_final_url() {
     );
     let links: Vec<&megi_browser::LinkRegion> =
         frame.links.iter().filter(|l| !l.is_blocker).collect();
-    // An anchor can paint multiple primitives (text run + UA underline): assert on the
-    // distinct target rather than the primitive count.
+
     let mut hrefs: Vec<&str> = links.iter().map(|l| l.href.as_str()).collect();
     hrefs.sort();
     hrefs.dedup();
     assert_eq!(hrefs, vec!["next.html"], "links: {:?}", frame.links);
     assert!(links[0].rect.width > 0.0);
-    // The stored hit map answers the same question the window asks on click.
+
     let page =
         megi_webview::net::Url::parse("https://example.com/docs/page.html").expect("page URL");
     let center_x = links[0].rect.x + links[0].rect.width / 2.0;
@@ -77,7 +76,6 @@ fn worker_render_document_exposes_links_title_and_final_url() {
 
 #[test]
 fn click_navigation_sequence_pushes_and_back_returns() {
-    // Pure end-to-end of the click path: resolve href -> navigate -> back.
     let page =
         megi_webview::net::Url::parse("https://example.com/docs/page.html").expect("page URL");
     let regions = vec![megi_browser::LinkRegion {
@@ -185,7 +183,6 @@ fn file_fixture_links_are_hittable_and_navigable() {
         "href-less anchors must not become link regions"
     );
 
-    // Simulate a click on the middle of the first link region.
     let page_url = megi_webview::net::Url::parse(&frame.document_url).expect("frame URL");
     let region = frame
         .links

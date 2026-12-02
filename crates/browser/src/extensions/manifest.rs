@@ -1,5 +1,3 @@
-//! Manifest V3 (`manifest_version: 3`) parser and origin/permission matcher (M10#4).
-
 use core::fmt;
 use serde::Deserialize;
 

@@ -1,14 +1,9 @@
 use super::*;
 
-// ---------------------------------------------------------------------------
-// Nested browsing contexts (`<iframe>`, sandbox, same-origin, postMessage, #1544)
-// ---------------------------------------------------------------------------
-
 pub(crate) const MAX_FRAME_DEPTH: usize = 4;
 pub(crate) const MAX_FRAMES_PER_PAGE: usize = 16;
 pub(crate) const MAX_FRAME_MESSAGES: usize = 256;
 
-/// Live child browsing context owned by a parent `Host` for one `<iframe>` element.
 pub(crate) struct IframeState {
     pub node_id: NodeId,
     pub runtime: JsRuntime,
@@ -252,8 +247,6 @@ pub(crate) fn bridge_decode_to_parent(
 pub(crate) fn get_iframe_rc(
     frame_id: u32,
     context: &mut Context,
-    // ARCH-EXCEPTION(#1853): shares the child iframe realm with the frame bridge.
-    // Plan: #1853 — return a NodeId and resolve via host on each access.
 ) -> Option<Rc<RefCell<IframeState>>> {
     with_context_host(context, |host| {
         host.frames

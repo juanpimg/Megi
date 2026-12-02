@@ -38,7 +38,6 @@ fn test_pop_clip_on_empty_stack_is_safe() {
 
 #[test]
 fn test_pixmap_rejects_absurd_dimensions() {
-    // Oversized dimensions yield an empty pixmap instead of panicking (issue #667).
     let pixmap = Pixmap::new(u32::MAX, u32::MAX);
     assert_eq!(pixmap.width, 0);
     assert_eq!(pixmap.height, 0);

@@ -1,18 +1,12 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 
 impl ComputedStyle {
-    /// Computes values given the cascaded declarations for an element and its parent's style.
     pub fn compute(
         cascaded: &HashMap<String, &Declaration>,
         parent: Option<&ComputedStyle>,
         root_style: Option<&ComputedStyle>,
     ) -> Self {
-        // Custom properties are lazy: documents without `--*`/`var()` skip the resolver
-        // entirely, borrow the cascaded declarations and share the parent's `Arc<HashMap>`
-        // as-is, keeping style resolution allocation-free in the common case.
         let inherited_custom = parent.and_then(|style| style.custom_properties.clone());
         let needs_resolution = crate::custom::needs_resolution(cascaded);
         let mut resolved_declarations: Vec<(String, Declaration)> = Vec::new();
@@ -40,14 +34,12 @@ impl ComputedStyle {
         let root_font_size = root_style.map_or(16.0, |r| r.font_size);
         let parent_font_size = parent.map_or(16.0, |p| p.font_size);
 
-        // 1. Compute font-size first because em units depend on it
         let font_size = if let Some(decl) = find_declaration(&entries, "font-size") {
             Self::compute_font_size(&decl.raw_value, parent_font_size, root_font_size)
         } else {
             parent_font_size
         };
 
-        // 2. Inherited properties
         let color = if let Some(decl) = find_declaration(&entries, "color") {
             Color::parse(&decl.raw_value)
                 .unwrap_or_else(|| parent.map_or(Color::BLACK, |p| p.color))
@@ -174,7 +166,6 @@ impl ComputedStyle {
             parent.map_or(ListStyleType::Disc, |p| p.list_style_type)
         };
 
-        // 3. Non-inherited properties
         let vertical_align = find_declaration(&entries, "vertical-align")
             .and_then(|d| VerticalAlign::parse(&d.raw_value))
             .unwrap_or(VerticalAlign::Baseline);
@@ -241,9 +232,7 @@ impl ComputedStyle {
         };
 
         let background_color = Self::compute_background_color(&entries, color);
-        // Images are not inherited; `none`, gradients and invalid values compute to `None`.
-        // The scalar fields mirror the first (top-most) background layer so the
-        // existing single-image render loader keeps working unchanged.
+
         let (background_layers, background_geometry_explicit, mask_layers) =
             Self::compute_background_layers(&entries, font_size, root_font_size, color);
         let (filter, mix_blend_mode, backdrop_filter) =
@@ -331,8 +320,6 @@ impl ComputedStyle {
         // CSS Overflow 3 §3 (#2327): independent axes; `overflow` mirrors the inline one.
         let (overflow_x, overflow_y, overflow) = super::wide::overflow_axes(&entries);
 
-        // #1670: `NaN.clamp(0,1)` stays NaN, which would poison paint/alpha blending. Reject
-        // all non-finite values before clamping.
         let opacity = find_declaration(&entries, "opacity")
             .and_then(|d| d.raw_value.trim().parse::<f32>().ok())
             .filter(|val| val.is_finite())
@@ -359,7 +346,6 @@ impl ComputedStyle {
         let animations = crate::animation::parse_animations(&entries);
         let transitions = crate::animation::parse_transitions(&entries);
 
-        // Generated content (`::before`/`::after`, #1540). Not inherited.
         let content = find_declaration(&entries, "content")
             .and_then(|d| Content::parse(&d.raw_value))
             .unwrap_or(Content::Normal);
@@ -370,11 +356,9 @@ impl ComputedStyle {
             .map(|d| parse_counter_list(&d.raw_value, 1))
             .unwrap_or_default();
 
-        // Margins & Paddings
         let margin = Self::compute_edges(&entries, &MARGIN_PROPERTIES, font_size, root_font_size);
         let padding = Self::compute_edges(&entries, &PADDING_PROPERTIES, font_size, root_font_size);
 
-        // Borders
         let (border_width, border_color, border_style) =
             Self::compute_borders(&entries, font_size, root_font_size, color);
 
@@ -396,7 +380,7 @@ impl ComputedStyle {
             height,
             min_width,
             max_width,
-            max_width_from_ua: false, // set by the cascade, which knows the declaration origin
+            max_width_from_ua: false,
             min_height,
             max_height,
             margin,

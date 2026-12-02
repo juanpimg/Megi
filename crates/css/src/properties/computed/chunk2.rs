@@ -1,5 +1,3 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 
@@ -136,30 +134,20 @@ impl ComputedStyle {
         }
     }
 
-    /// Sets `backdrop_color` and refreshes the cached style fingerprint.
     pub fn set_backdrop_color(&mut self, color: Option<Color>) {
         self.backdrop_color = color;
         self.style_fingerprint = StyleFingerprint::new(self.compute_fingerprint());
     }
 
-    /// Recomputes and caches the layout-interning style fingerprint after mutating fields.
     pub fn refresh_fingerprint(&mut self) {
         self.style_fingerprint = StyleFingerprint::new(self.compute_fingerprint());
     }
 
-    /// Returns the cached value fingerprint used by layout's style interning.
-    ///
-    /// `0` means "not computed" (hand-built styles); layout then calls
-    /// [`ComputedStyle::compute_fingerprint`]. The value is only a bucket selector:
-    /// interning verifies exact equality before sharing, so collisions are safe.
     #[inline]
     pub fn fingerprint(&self) -> u64 {
         self.style_fingerprint.0
     }
 
-    /// Computes the cheap value fingerprint that layout's style interning uses as a bucket
-    /// key. [`ComputedStyle::compute`] caches it in the returned style, so the layout tree
-    /// builder never has to re-hash the (large) style struct per element.
     #[inline]
     pub fn compute_fingerprint(&self) -> u64 {
         fn mix(hash: &mut u64, value: u64) {
@@ -365,7 +353,6 @@ impl ComputedStyle {
         self.overflow_y.clips()
     }
 
-    /// `true` when either axis clips its content.
     pub fn clips(&self) -> bool {
         self.clips_x() || self.clips_y()
     }
@@ -376,13 +363,11 @@ impl ComputedStyle {
         self.overflow_x.establishes_bfc() || self.overflow_y.establishes_bfc()
     }
 
-    /// The used 2D transform matrix (identity when `transform` is `none`).
     pub fn transform_matrix(&self) -> crate::transform::Transform {
         self.transform
             .unwrap_or(crate::transform::Transform::IDENTITY)
     }
 
-    /// Stores a 2D matrix, normalizing the identity back to `none`.
     pub fn set_transform_matrix(&mut self, matrix: crate::transform::Transform) {
         self.transform = (matrix != crate::transform::Transform::IDENTITY).then_some(matrix);
     }

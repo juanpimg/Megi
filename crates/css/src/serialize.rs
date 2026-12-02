@@ -12,10 +12,6 @@ use std::fmt::Write as _;
 
 use crate::component_value::ComponentValue;
 
-/// Serializes an identifier so that re-tokenizing the output yields the same decoded value
-/// (CSSOM "serialize an identifier"). The cascade re-serializes style-rule preludes and
-/// re-parses the resulting text as selectors, so an author's escapes (`.md\:flex`) must
-/// survive that round-trip; without them the identifier decays into a different token run.
 fn push_serialized_ident(out: &mut String, ident: &str) {
     if is_plain_ident(ident) {
         out.push_str(ident);
@@ -43,9 +39,6 @@ fn push_serialized_ident(out: &mut String, ident: &str) {
     }
 }
 
-/// Serializes the value of a hash token (`#id`). Unlike an identifier, a hash name may start
-/// with a digit (`#00ff00`), so only the characters that would terminate the hash token are
-/// escaped; leading digits stay intact.
 fn push_serialized_hash_value(out: &mut String, value: &str) {
     for ch in value.chars() {
         match ch {
@@ -60,7 +53,6 @@ fn push_serialized_hash_value(out: &mut String, value: &str) {
     }
 }
 
-/// Writes `\XXXX ` (hex code point plus the terminating space) as CSSOM requires.
 fn push_hex_escape(out: &mut String, code: u32) {
     out.push('\\');
     let _ = write!(out, "{code:X}");
@@ -89,7 +81,7 @@ fn is_plain_ident(ident: &str) -> bool {
     let Some(&first) = body.first() else {
         return false;
     };
-    // A leading digit (also after a `-`) would start a number token instead of an identifier.
+
     if !(first.is_ascii_alphabetic() || first == b'_') {
         return false;
     }
@@ -97,15 +89,7 @@ fn is_plain_ident(ident: &str) -> bool {
         .all(|&byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
 }
 
-/// Helper to serialize component values to a compact string.
-///
-/// The buffer is built once and trimmed in place: the previous version allocated a temporary
-/// `String` per nested block/function plus a second allocation for `trim().to_string()`, which
-/// dominated `Declaration::new` (every declaration serializes its raw value) and the per-rule
-/// selector prelude on large stylesheets.
 pub fn serialize_component_values(values: &[ComponentValue]) -> String {
-    // A rough capacity estimate: most component values serialize to a handful of bytes, and
-    // over-reserving a little is far cheaper than the reallocation chain it avoids.
     let mut out = String::with_capacity(values.len().saturating_mul(8));
     serialize_into(&mut out, values);
     let bytes = out.as_bytes();
@@ -128,7 +112,6 @@ pub fn serialize_component_values(values: &[ComponentValue]) -> String {
     out
 }
 
-/// Appends the serialization of `values` to `out` (no intermediate buffers).
 fn serialize_into(out: &mut String, values: &[ComponentValue]) {
     use crate::token::CssToken;
     for cv in values {
@@ -141,8 +124,6 @@ fn serialize_into(out: &mut String, values: &[ComponentValue]) {
                     push_serialized_ident(out, s);
                 }
                 CssToken::AtKeyword(s) => {
-                    // Preserve the at-keyword marker so nested at-rules (e.g. `@media` inside
-                    // `@layer`) round-trip through `parse_stylesheet`.
                     out.push('@');
                     push_serialized_ident(out, s);
                 }
@@ -151,11 +132,8 @@ fn serialize_into(out: &mut String, values: &[ComponentValue]) {
                     push_serialized_hash_value(out, value);
                 }
                 CssToken::String(s) => {
-                    // The token value is already escape-decoded: re-escape it so the
-                    // serialized form parses back to the same string (quotes, backslashes
-                    // and control characters must not leak out of the string context).
                     out.push('"');
-                    // Copy straight through when nothing needs escaping (the common case).
+
                     if !s
                         .bytes()
                         .any(|byte| matches!(byte, b'\\' | b'"' | b'\n' | b'\r' | 0x0c))
@@ -184,8 +162,7 @@ fn serialize_into(out: &mut String, values: &[ComponentValue]) {
                 }
                 CssToken::BadUrl => out.push_str("url()"),
                 CssToken::Delim(c) => out.push(*c),
-                // `write!` formats straight into the buffer: `value.to_string()` allocated a
-                // temporary `String` for every number, percentage and dimension.
+
                 CssToken::Number { value, .. } => {
                     let _ = write!(out, "{value}");
                 }
@@ -253,7 +230,7 @@ mod selector_escape_tests {
             })]),
             r"#a\:b"
         );
-        // Re-tokenizing must recover the original decoded identifier.
+
         let reparsed = crate::tokenizer::tokenize(r"md\:flex");
         let idents: Vec<&str> = reparsed
             .iter()

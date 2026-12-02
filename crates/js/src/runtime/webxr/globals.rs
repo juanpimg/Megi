@@ -1,5 +1,3 @@
-//! Boa JS bindings for `navigator.xr`, `XRSession`, `XRReferenceSpace`, `XRFrame`, `XRViewerPose` (M10#2).
-
 use std::sync::Arc;
 
 use boa_engine::object::FunctionObjectBuilder;

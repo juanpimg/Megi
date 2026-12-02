@@ -13,12 +13,10 @@ use crate::document::Paint;
 use crate::path::SubPath;
 use crate::transform::Transform;
 
-/// Anti-DoS: maximum number of `<text>` elements in one document.
 pub(crate) const MAX_TEXTS: usize = 1_000;
-/// Anti-DoS: maximum number of characters per `<text>`.
+
 pub(crate) const MAX_TEXT_CHARS: usize = 10_000;
 
-/// Horizontal anchoring (`text-anchor`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub(crate) enum TextAnchor {
     #[default]
@@ -37,23 +35,16 @@ impl TextAnchor {
     }
 }
 
-/// Flattened path used by `<textPath>` (root user space; no rotation of glyphs).
 #[derive(Clone, Debug)]
 pub(crate) struct TextPathSpec {
     pub subpaths: Vec<SubPath>,
-    /// `startOffset`: absolute user units (`percent == false`) or fraction of path length.
+
     pub start_offset: f32,
     pub percent: bool,
-    /// `side="right"`: baseline shifted to the right of the path direction.
+
     pub side_right: bool,
 }
 
-/// One positioned `<tspan>` inside a `<text>` run.
-///
-/// `start` is the character offset of the tspan's first character in [`TextSpec::text`];
-/// the coordinate lists hold parsed user units in document order (`x`/`y` are absolute,
-/// `dx`/`dy` are cumulative relative offsets). A list value applies to the glyph at the
-/// same ordinal inside the segment; a missing value leaves the cursor untouched.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct TextSegment {
     pub start: usize,
@@ -63,8 +54,6 @@ pub(crate) struct TextSegment {
     pub dy: Vec<f32>,
 }
 
-/// One parsed `<text>` element (contents flattened; `<tspan>` positioning is captured in
-/// [`TextSpec::segments`]).
 #[derive(Clone, Debug)]
 pub(crate) struct TextSpec {
     pub text: String,
@@ -72,8 +61,7 @@ pub(crate) struct TextSpec {
     pub y: f32,
     pub dx: f32,
     pub dy: f32,
-    /// Positioned `<tspan>` children, in document order (empty when none sets
-    /// positioning attributes, which keeps the legacy advance-only renderer).
+
     pub segments: Vec<TextSegment>,
     pub anchor: TextAnchor,
     pub font_family: String,
@@ -88,9 +76,9 @@ pub(crate) struct TextSpec {
     pub stroke_width: f32,
     pub opacity: f32,
     pub transform: Transform,
-    /// Local bounding box (`x, y, width, height`) used by gradient `objectBoundingBox`.
+
     pub bbox: (f32, f32, f32, f32),
-    /// Optional `<textPath>` geometry (glyphs advance along the flattened path).
+
     pub text_path: Option<TextPathSpec>,
     /// SVG `textLength` (user units) and whether `lengthAdjust="spacingAndGlyphs"`.
     pub text_length: Option<f32>,
@@ -130,7 +118,6 @@ impl TextSpec {
     }
 }
 
-/// Bundled deterministic font database shared by every text render (read-only).
 pub(crate) fn bundled_database() -> Option<&'static megi_fonts::FontDatabase> {
     static DATABASE: OnceLock<Option<megi_fonts::FontDatabase>> = OnceLock::new();
     DATABASE

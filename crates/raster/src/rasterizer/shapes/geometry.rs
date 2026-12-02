@@ -1,10 +1,6 @@
-//! Geometry helpers for dashes, corners and rounded shapes.
-
 #[allow(unused_imports)]
 use super::*;
 
-/// Splits `[start, end)` into painted segments of `dash` length separated by
-/// `gap` length, with the pattern phase anchored at `origin`.
 pub(crate) fn dash_segments(
     start: f32,
     end: f32,
@@ -23,12 +19,12 @@ pub(crate) fn dash_segments(
     if period <= 0.0 {
         return segments;
     }
-    // Position of `start` inside the pattern, anchored at `origin`.
+
     let mut phase = (start - origin) % period;
     if phase < 0.0 {
         phase += period;
     }
-    let mut cursor = start - phase; // pattern segment start at or before `start`
+    let mut cursor = start - phase;
     const MAX_DASH_SEGMENTS: usize = 4096;
     while cursor < end && segments.len() < MAX_DASH_SEGMENTS {
         let segment_start = cursor.max(start);
@@ -41,7 +37,6 @@ pub(crate) fn dash_segments(
     segments
 }
 
-/// Which corner of the border box is being mitred.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Corner {
     TopLeft,
@@ -51,11 +46,6 @@ pub(crate) enum Corner {
 }
 
 impl Corner {
-    /// Coverage fraction of the *first* adjacent side (`top` for the top
-    /// corners, `bottom` for the bottom ones) at device point `(px, py)`.
-    ///
-    /// The corner square is partitioned by the diagonal from the outer corner
-    /// to the inner corner of the two border bands.
     pub(crate) fn fraction(self, px: f32, py: f32, rect: Rect) -> f32 {
         let x0 = rect.x;
         let y0 = rect.y;
@@ -73,7 +63,7 @@ impl Corner {
         if length <= f32::EPSILON {
             return if horizontal_first { 1.0 } else { 0.0 };
         }
-        // Normal pointing towards the first side's region.
+
         let (nx, ny) = match self {
             Self::TopLeft => (vy, -vx),
             Self::TopRight => (-vy, -vx),
@@ -85,10 +75,6 @@ impl Corner {
     }
 }
 
-/// Bilinear RGB(A) sample of `image` at image-space position `(u, v)`.
-///
-/// Positions are clamped to the image bounds before sampling (clamp-to-edge),
-/// which keeps the outermost pixels intact when scaling up.
 pub(crate) fn bilinear_sample(image: &megi_display::RgbaImage, u: f32, v: f32) -> Option<[u8; 4]> {
     if image.is_empty() {
         return None;
@@ -107,9 +93,7 @@ pub(crate) fn bilinear_sample(image: &megi_display::RgbaImage, u: f32, v: f32) -
     let p10 = image.pixel(x1, y0)?;
     let p01 = image.pixel(x0, y1)?;
     let p11 = image.pixel(x1, y1)?;
-    // #1718: interpolate premultiplied samples. Interpolating straight RGBA
-    // darkens a colour towards the RGB of a fully transparent neighbour,
-    // leaving a halo once the result is composited.
+
     let premultiply = |pixel: [u8; 4]| -> [f32; 4] {
         let alpha = f32::from(pixel[3]) / 255.0;
         [
@@ -140,7 +124,6 @@ pub(crate) fn bilinear_sample(image: &megi_display::RgbaImage, u: f32, v: f32) -
     Some(out)
 }
 
-/// Point-in-marker test for the 4×4 supersampled marker rasterizer.
 pub(crate) fn marker_sample_inside(rect: Rect, px: f32, py: f32, kind: MarkerKind) -> bool {
     let cx = rect.x + rect.width / 2.0;
     let cy = rect.y + rect.height / 2.0;
@@ -161,8 +144,6 @@ pub(crate) fn marker_sample_inside(rect: Rect, px: f32, py: f32, kind: MarkerKin
     }
 }
 
-/// Resolved per-corner radii in px: `[(x, y); 4]` in top-left, top-right,
-/// bottom-right, bottom-left order.
 pub(crate) fn resolve_corner_radii(rect: Rect, radii: BorderRadii) -> [(f32, f32); 4] {
     let resolve = |length: megi_display::Length, area: f32| -> f32 {
         match length {
@@ -218,7 +199,6 @@ pub(crate) fn resolve_corner_radii(rect: Rect, radii: BorderRadii) -> [(f32, f32
     corners
 }
 
-/// Point-in-rounded-rect test (used by 4×4 supersampled coverage).
 pub(crate) fn point_in_rounded_rect(
     rect: Rect,
     corners: &[(f32, f32); 4],
@@ -228,9 +208,7 @@ pub(crate) fn point_in_rounded_rect(
     if px < rect.x || py < rect.y || px >= rect.x + rect.width || py >= rect.y + rect.height {
         return false;
     }
-    // Pick the corner ellipse AND its centre from the same corner: with asymmetric
-    // radii using TL/TR for x and TL/BR for y tests the wrong ellipse (e.g. a large
-    // bottom-left radius with small top corners).
+
     let (rx, ry, corner) = if px < rect.x + corners[0].0 && py < rect.y + corners[0].1 {
         (corners[0].0, corners[0].1, 0)
     } else if px > rect.x + rect.width - corners[1].0 && py < rect.y + corners[1].1 {
@@ -256,7 +234,6 @@ pub(crate) fn point_in_rounded_rect(
     qx * qx + qy * qy <= 1.0
 }
 
-/// Antialiased coverage of an axis-aligned rounded rectangle (4×4 supersampling).
 pub(crate) fn rounded_rect_coverage(rect: Rect, radii: BorderRadii, px: f32, py: f32) -> f32 {
     let corners = resolve_corner_radii(rect, radii);
     rounded_rect_coverage_with_corners(rect, &corners, px, py)
@@ -284,7 +261,6 @@ pub(crate) fn rounded_rect_coverage_with_corners(
     inside as f32 / 16.0
 }
 
-/// Shrinks a radius by a border width, resolving percentages against the outer box first.
 pub(crate) fn shrink_radius(
     radius: megi_display::Length,
     width: f32,
@@ -304,8 +280,6 @@ mod bilinear_tests {
 
     #[test]
     fn bilinear_interpolates_in_premultiplied_alpha() {
-        // #1718: interpolating straight RGBA between opaque red and fully
-        // transparent black produces dark red at 50% alpha (a halo).
         let image = megi_display::RgbaImage::new(2, 1, vec![255, 0, 0, 255, 0, 0, 0, 0])
             .expect("2x1 image");
         let sample = bilinear_sample(&image, 0.5, 0.0).expect("sample");

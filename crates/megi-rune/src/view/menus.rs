@@ -1,5 +1,3 @@
-//! Shared popup menu shell and items for link, tab, and app menus.
-
 use rune::{Color, El, col, el, oklcha, text};
 
 use super::tokens::*;

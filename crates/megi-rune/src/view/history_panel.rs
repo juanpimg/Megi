@@ -26,7 +26,6 @@ fn range_button(key: &'static str, label: &'static str, range: ClearRange) -> El
         .child(text(label).font(type_::LABEL).color(muted()))
 }
 
-/// Renders the floating history panel when `s.history_open` is true.
 pub(super) fn panel(s: &State, search_input: El) -> El {
     let groups = s.history_groups(unix_now_secs());
     let mut list = col()

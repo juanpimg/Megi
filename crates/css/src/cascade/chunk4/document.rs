@@ -1,9 +1,6 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 
-/// Per-thread scratch buffers and style caches for cascade resolution.
 pub(crate) struct StyleResolutionScratch {
     pub(crate) styles: HashMap<NodeId, crate::properties::ComputedStyle>,
     pub(crate) pseudo_styles: PseudoStyles,
@@ -11,7 +8,7 @@ pub(crate) struct StyleResolutionScratch {
     pub(crate) style_seen: HashMap<u128, u8, FastBuildHasher>,
     pub(crate) style_keys: HashMap<NodeId, u128, FastBuildHasher>,
     pub(crate) candidates: Vec<Candidate>,
-    /// Candidates that may style `::before`/`::after` on the element being resolved.
+
     pub(crate) pseudo_candidates: Vec<Candidate>,
 }
 
@@ -29,7 +26,6 @@ impl StyleResolutionScratch {
     }
 }
 
-/// Shared read-only context passed into element cascade resolution.
 #[derive(Clone, Copy)]
 pub(crate) struct StyleResolveCtx<'a> {
     pub(crate) doc: &'a Document,
@@ -104,10 +100,7 @@ pub(crate) fn resolve_single_element(
             .get(&element)
             .or_else(|| shared_styles.and_then(|s| s.get(&element)))
     });
-    // Inline `style="..."` and presentational-hint declarations live in a
-    // per-element buffer whose memory could be reused by the next element, so
-    // they are excluded from the cache (both are rare); everything else lives
-    // in the immutable StyleCollection, where declaration addresses are stable.
+
     let is_modal = crate::state::is_modal(doc, node_id);
     let cacheable = inline_decls.is_none() && hints.is_empty() && !is_modal;
     let parent_key = parent_id
@@ -137,9 +130,6 @@ pub(crate) fn resolve_single_element(
             ));
         }
         if cacheable {
-            // Only repeated declaration sets are cached; unique elements pay a
-            // cheap hash/counter instead of a full ComputedStyle clone, and the
-            // miss path never clones (the computed value moves into `styles`).
             let seen = scratch.style_seen.entry(cache_key).or_insert(0);
             *seen = seen.saturating_add(1);
             if *seen >= 2 && scratch.style_cache.len() < 1024 {
@@ -203,17 +193,14 @@ pub(crate) fn resolve_document_styles_from_collection_inner(
     HashMap<NodeId, crate::properties::ComputedStyle>,
     PseudoStyles,
 ) {
-    // One sibling-index cache for the whole pass: `:nth-*` matching becomes O(1) per element
-    // instead of scanning the sibling chain.
     let _sibling_scope = crate::selector::document_scope();
 
     let mut scratch = StyleResolutionScratch::new();
     let check_pseudos = include_pseudos && collection.may_have_pseudo_rules();
     let root = doc.root();
-    // `rem` resolves against the document element, not the Document node (#rem-root).
+
     let root_element = document_element_id(doc);
 
-    // Collect elements in top-down pre-order traversal
     let mut stack = Vec::new();
     let mut curr = doc.node(root).first_child;
     while let Some(child_id) = curr {
@@ -232,8 +219,6 @@ pub(crate) fn resolve_document_styles_from_collection_inner(
     while let Some(node_id) = stack.pop() {
         resolve_single_element(ctx, node_id, &mut scratch);
 
-        // Push children in reverse order (last child first) so the first child is popped
-        // first; this avoids a temporary allocation per node on the hot resolution path.
         let mut child = doc.node(node_id).last_child;
         while let Some(c) = child {
             stack.push(c);

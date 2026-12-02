@@ -1,5 +1,3 @@
-//! Renderer-process session and frame conversion (ADR-004).
-
 use super::*;
 
 /// A rendered frame returned by a renderer process, with the DOM restored locally so the
@@ -103,8 +101,7 @@ impl ProcessFrame {
                 .copied()
                 .map(IpcRect::into_rect)
                 .collect(),
-            // #1828/#2392: the child's JS realm records script navigations; the
-            // parent consumes them with the same code path as in-process frames.
+
             location_actions: self
                 .response
                 .location_actions
@@ -130,7 +127,7 @@ pub struct ProcessRenderSession {
     document: Option<megi_webview::core::Document>,
     last_viewport: Option<(u32, u32)>,
     last_options: Option<IpcRenderOptions>,
-    /// Last generation accepted from this renderer; patches must use `last + 1` (#2308).
+
     last_generation: u64,
 }
 
@@ -173,7 +170,6 @@ impl ProcessRenderSession {
         let patch = DomPatch::from_document(document, base_url);
         let (css_width, css_height) = self.last_viewport.unwrap_or((800, 600));
         Ok(IpcRenderRequest {
-            // #2308: reuse of generation 0 would be rejected by the parent's validation.
             generation: self.last_generation.saturating_add(1),
             input: patch.input,
             css_width,
@@ -223,7 +219,6 @@ mod tests {
         assert_eq!((req.css_width, req.css_height), (800, 600));
         assert_eq!(req.generation, 5, "a patch must advance the generation");
 
-        // An error response must not overwrite the cached document.
         let err_resp = IpcRenderResponse {
             generation: 5,
             png_bytes: Vec::new(),

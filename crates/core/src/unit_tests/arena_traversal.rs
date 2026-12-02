@@ -1,5 +1,3 @@
-//! Iterator, invariant, lookups, attributes and text-content tests.
-
 use crate::*;
 
 #[test]
@@ -27,7 +25,7 @@ fn test_iterators_terminate_on_corrupted_cycles() {
     let b = doc.create_element(Namespace::Html, "span", vec![]);
     doc.append_child(root, a);
     doc.append_child(a, b);
-    // Corrupt the parent chain into a cycle b -> a -> b.
+
     doc.nodes[a.index()].parent = Some(b);
     assert!(doc.validate_invariants().is_err());
     assert!(doc.ancestors(b).count() <= doc.len() + 1);
@@ -44,25 +42,21 @@ fn test_validate_invariants_detects_corruption() {
     doc.append_child(a, b);
     assert!(doc.validate_invariants().is_ok());
 
-    // Sibling asymmetry + broken last_child chain.
     doc.nodes[a.index()].next_sibling = Some(b);
     assert!(doc.validate_invariants().is_err());
     doc.nodes[a.index()].next_sibling = None;
     assert!(doc.validate_invariants().is_ok());
 
-    // Child does not point back to its parent.
     doc.nodes[b.index()].parent = Some(root);
     assert!(doc.validate_invariants().is_err());
     doc.nodes[b.index()].parent = Some(a);
     assert!(doc.validate_invariants().is_ok());
 
-    // A detached node (parent == None) is a valid intermediate state for the parser.
     let detached = doc.create_element(Namespace::Html, "p", vec![]);
     assert!(doc.validate_invariants().is_ok());
     doc.append_child(root, detached);
     assert!(doc.validate_invariants().is_ok());
 
-    // Broken free-list bookkeeping: a freed slot marked occupied again.
     let victim = doc.create_element(Namespace::Html, "em", vec![]);
     doc.append_child(root, victim);
     assert!(doc.remove_node(victim));
@@ -82,8 +76,6 @@ fn test_validate_invariants_rejects_children_under_non_containers() {
     doc.append_child(root, text);
     assert!(doc.validate_invariants().is_ok());
 
-    // The public APIs reject this (`CannotHaveChildren`), so build the corruption the way
-    // a broken arena import would: link a child under a Text node (#385).
     doc.nodes[text.index()].first_child = Some(child);
     doc.nodes[text.index()].last_child = Some(child);
     doc.nodes[child.index()].parent = Some(text);
@@ -196,7 +188,7 @@ fn test_document_element_head_body_and_lookups() {
         vec![svg],
         "foreign tags match exactly"
     );
-    // `"*"` matches every element in any namespace, in document order (#688).
+
     assert_eq!(
         doc.get_elements_by_tag_name("*"),
         vec![html, head, body, nav, p, svg],
@@ -214,7 +206,7 @@ fn test_document_element_head_body_and_lookups() {
     assert_eq!(nav_element.get_attribute("class"), Some("top primary"));
     let mut probe = ElementData::new(Namespace::Html, "div");
     probe.attributes.push(Attribute::new("id", "lower"));
-    // `set_attribute` returns true when it inserted, false when it overwrote.
+
     assert!(!probe.set_attribute(Attribute::new("id", "lower"), true));
     assert!(
         !probe.set_attribute(Attribute::new("ID", "upper"), true),
@@ -335,7 +327,7 @@ fn text_content_character_data_and_noop_setters() {
         public_id: String::new(),
         system_id: String::new(),
     });
-    // A Doctype must be a direct child of the Document to keep invariants valid.
+
     doc.append_child(doc.root(), doctype);
 
     assert_eq!(doc.text_content(comment), "a comment");
@@ -348,7 +340,6 @@ fn text_content_character_data_and_noop_setters() {
         .expect("PI data setter");
     assert_eq!(doc.text_content(pi), "href=new.xsl");
 
-    // Document and Doctype setters are silent no-ops.
     doc.set_text_content(doc.root(), "ignored")
         .expect("Document textContent is a no-op");
     doc.set_text_content(doctype, "ignored")
@@ -359,12 +350,10 @@ fn text_content_character_data_and_noop_setters() {
 
 #[test]
 fn text_content_truncates_on_utf8_boundary() {
-    // Regression test: a byte-count truncation could slice through a multi-byte
-    // code point and panic (issue #1105).
     let mut doc = Document::new();
     let div = doc.create_element(Namespace::Html, "div", vec![]);
     doc.append_child(doc.root(), div);
-    let _ = doc.append_text(div, "a"); // shift `remaining` to an odd byte offset
+    let _ = doc.append_text(div, "a");
     let span = doc.create_element(Namespace::Html, "span", vec![]);
     doc.append_child(div, span);
     let mut big = String::new();
@@ -373,7 +362,6 @@ fn text_content_truncates_on_utf8_boundary() {
     }
     let _ = doc.append_text(span, &big);
 
-    // Before the fix this panicked with "end byte index ... is not a char boundary".
     let text = doc.text_content(div);
     assert!(text.len() <= Document::MAX_TEXT_CONTENT_BYTES);
     assert_eq!(&text[..1], "a");
@@ -394,7 +382,7 @@ fn text_content_returns_on_cyclic_sibling_chain() {
     let div = doc.create_element(Namespace::Html, "div", vec![]);
     doc.append_child(doc.root(), div);
     cyclic_text_children(&mut doc, div);
-    // Before the fix this hung forever on the cyclic sibling chain (#1107).
+
     let _ = doc.text_content(div);
 }
 
@@ -404,7 +392,7 @@ fn normalize_returns_on_cyclic_child_chain() {
     let div = doc.create_element(Namespace::Html, "div", vec![]);
     doc.append_child(doc.root(), div);
     cyclic_text_children(&mut doc, div);
-    // Before the fix this hung forever (#1108).
+
     let _ = doc.normalize(div);
 }
 
@@ -414,7 +402,7 @@ fn remove_node_returns_on_cyclic_child_chain() {
     let div = doc.create_element(Namespace::Html, "div", vec![]);
     doc.append_child(doc.root(), div);
     cyclic_text_children(&mut doc, div);
-    // Before the fix this hung forever (#1109).
+
     assert!(doc.remove_node(div));
 }
 
@@ -432,7 +420,7 @@ fn reparent_children_returns_on_cyclic_parent_chain() {
     let (ai, bi) = (a.index(), b.index());
     doc.nodes[ai].parent = Some(b);
     doc.nodes[bi].parent = Some(a);
-    // Before the fix is_ancestor_of(d, a) looped forever here (#1110).
+
     assert!(!doc.reparent_children(c, a));
 }
 

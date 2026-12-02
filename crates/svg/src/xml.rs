@@ -12,16 +12,14 @@ use crate::{Limits, SvgError};
 /// A parsed XML element.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct XmlElement {
-    /// Tag name including any namespace prefix.
     pub name: String,
-    /// Raw attributes in document order (values entity-decoded).
+
     pub attributes: Vec<(String, String)>,
-    /// Child nodes in document order.
+
     pub children: Vec<XmlNode>,
 }
 
 impl XmlElement {
-    /// Returns the value of the first attribute with the given local name.
     pub fn attribute(&self, local: &str) -> Option<&str> {
         self.attributes
             .iter()
@@ -29,13 +27,11 @@ impl XmlElement {
             .map(|(_, value)| value.as_str())
     }
 
-    /// Returns the element's local name (namespace prefix stripped, lowercased).
     pub fn local_name_lower(&self) -> String {
         local_name(&self.name).to_ascii_lowercase()
     }
 }
 
-/// A child node: either an element or non-whitespace text.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum XmlNode {
     Element(XmlElement),
@@ -50,7 +46,6 @@ pub(crate) fn local_name(name: &str) -> &str {
     }
 }
 
-/// Parses the document bytes and returns the root element.
 pub(crate) fn parse_document(bytes: &[u8], limits: &Limits) -> Result<XmlElement, SvgError> {
     let text = std::str::from_utf8(bytes)
         .map_err(|error| SvgError::Xml(format!("input is not valid UTF-8: {error}")))?;
@@ -127,7 +122,6 @@ impl<'a> Parser<'a> {
         )))
     }
 
-    /// Skips whitespace, comments, processing instructions and the prolog/DOCTYPE.
     fn skip_misc(&mut self) -> Result<(), SvgError> {
         loop {
             self.skip_whitespace();
@@ -146,7 +140,6 @@ impl<'a> Parser<'a> {
     }
 
     fn skip_markup_declaration(&mut self) -> Result<(), SvgError> {
-        // `<!DOCTYPE ...>` (possibly with an internal subset) or another `<!...>`.
         self.position += 2;
         if self.starts_with("[CDATA[") {
             self.position += 7;
@@ -196,7 +189,7 @@ impl<'a> Parser<'a> {
             attributes: Vec::new(),
             children: Vec::new(),
         };
-        // Attributes.
+
         loop {
             self.skip_whitespace();
             match self.peek() {
@@ -259,7 +252,7 @@ impl<'a> Parser<'a> {
                 }
             }
         }
-        // Children until the matching end tag.
+
         loop {
             if self.position >= self.chars.len() {
                 return Err(SvgError::Xml(format!(
@@ -314,7 +307,7 @@ impl<'a> Parser<'a> {
                 element.children.push(XmlNode::Element(child));
                 continue;
             }
-            // Text content.
+
             let mut raw = String::new();
             loop {
                 match self.peek() {

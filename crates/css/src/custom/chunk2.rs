@@ -1,23 +1,11 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 use super::*;
 
-/// Merges inherited/cascaded custom properties and expands `var()` in all declarations.
-///
-/// Returns the owned, name-sorted declarations used by
-/// [`crate::properties::ComputedStyle::compute`] plus the element's custom-property map for
-/// descendants. The map is `None` when the element (and its ancestors) declare no custom
-/// properties; otherwise it is shared through [`Arc`] (copy-on-write only when this element
-/// adds/removes its own `--*` declarations). Callers must use
-/// [`needs_resolution`] first and skip this function entirely for the common case.
 pub(crate) fn resolve_declarations(
     cascaded: &HashMap<String, &Declaration>,
     inherited: Option<&Arc<HashMap<String, String>>>,
 ) -> ResolvedDeclarations {
     let own_custom = cascaded.keys().any(|name| name.starts_with("--"));
-    // Copy-on-write: clone the inherited map only when the element declares custom props.
-    // Bound the amplification (issue #687): a map beyond MAX_CUSTOM_PROPERTIES is not
-    // carried forward, so a single document cannot force quadratic clone work.
+
     let mut custom_owned: Option<HashMap<String, String>> = own_custom.then(|| match inherited {
         Some(map) if map.len() <= MAX_CUSTOM_PROPERTIES => (**map).clone(),
         _ => HashMap::new(),
@@ -43,8 +31,6 @@ pub(crate) fn resolve_declarations(
     let empty_map = HashMap::new();
     let lookup_map = lookup.unwrap_or(&empty_map);
 
-    // 2. Substitute var() in normal declarations. Keep unexpanded shorthands for a second
-    //    pass so a shorthand containing var() expands after substitution.
     let mut names: Vec<&String> = cascaded.keys().collect();
     names.sort();
     let mut resolved: Vec<(String, Declaration)> = Vec::with_capacity(cascaded.len());
@@ -57,7 +43,7 @@ pub(crate) fn resolve_declarations(
         let value = declaration.raw_value.trim();
         if contains_var(value) {
             let Some(expanded) = expand_variables(value, lookup_map) else {
-                continue; // invalid at computed-value time
+                continue;
             };
             let expanded_declaration = Declaration {
                 name: name.clone(),
@@ -111,9 +97,6 @@ pub(crate) mod tests {
 
     #[test]
     fn escaped_quote_inside_a_fallback_keeps_the_comma_split_intact() {
-        // #684: the fallback string contains an escaped quote, so the quoting state must
-        // not close early — otherwise the comma lands inside the string and the whole
-        // declaration is dropped as invalid.
         let mut custom = HashMap::new();
         custom.insert("--x".to_string(), "1".to_string());
         let double = r#"var(--missing, "a\"b,c")"#;
@@ -136,8 +119,6 @@ pub(crate) mod tests {
 
     #[test]
     fn escaped_paren_inside_a_fallback_does_not_end_the_var_function() {
-        // The parenthesis scan has the same escape rule: `\)` is literal text, not the
-        // closing paren of `var(`.
         let mut custom = HashMap::new();
         custom.insert("--x".to_string(), "1".to_string());
         let value = r#"var(--missing, "a\)b") var(--x)"#;

@@ -1,5 +1,3 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 
@@ -37,7 +35,6 @@ impl CompoundSelector {
         self.matches_inner(doc, node_id, true)
     }
 
-    /// Matches this compound selector as a pseudo-element rule for `pseudo` on `node_id`.
     pub fn matches_for_pseudo(
         &self,
         doc: &Document,
@@ -111,29 +108,23 @@ impl CompoundSelector {
     }
 }
 
-/// Combinator joining two compound selectors.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Combinator {
-    /// Descendant combinator (space)
     Descendant,
-    /// Child combinator (`>`)
+
     Child,
-    /// Next-sibling combinator (`+`)
+
     NextSibling,
-    /// Subsequent-sibling combinator (`~`)
+
     SubsequentSibling,
 }
 
-/// A complex selector chain (e.g. `body > div.main p + span`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ComplexSelector {
-    /// Compound selectors from left to right with their following combinators.
-    /// The last compound selector has `None` as combinator and matches the target element.
     pub compounds: Vec<(CompoundSelector, Option<Combinator>)>,
 }
 
 impl ComplexSelector {
-    /// Returns `true` when this selector targets the `::backdrop` pseudo-element on its subject.
     pub fn has_backdrop(&self) -> bool {
         self.compounds.last().is_some_and(|(compound, _)| {
             compound
@@ -143,7 +134,6 @@ impl ComplexSelector {
         })
     }
 
-    /// Matches the `::backdrop` pseudo-element whose originating element is `node_id`.
     pub fn matches_backdrop(&self, doc: &Document, node_id: NodeId) -> bool {
         with_match_budget(|| self.matches_backdrop_inner(doc, node_id))
     }
@@ -162,17 +152,14 @@ impl ComplexSelector {
         self.matches_from_right(doc, node_id, last_idx)
     }
 
-    /// Returns the pseudo-element targeted by this selector, if any.
     pub fn pseudo_element(&self) -> Option<PseudoElement> {
         self.compounds.last().and_then(|(c, _)| c.pseudo_element)
     }
 
-    /// Matches the target element `node_id` against this complex selector.
     pub fn matches(&self, doc: &Document, node_id: NodeId) -> bool {
         with_match_budget(|| self.matches_inner(doc, node_id))
     }
 
-    /// Matches the `pseudo` pseudo-element of `originating` against this complex selector.
     pub fn matches_for_pseudo(
         &self,
         doc: &Document,
@@ -187,7 +174,6 @@ impl ComplexSelector {
             return false;
         }
 
-        // Rightmost compound must match node_id
         let last_idx = self.compounds.len() - 1;
         if !self.compounds[last_idx].0.matches(doc, node_id) {
             return false;
@@ -303,18 +289,12 @@ impl ComplexSelector {
 /// by a complex selector (Selectors Level 4 §4.2).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RelativeSelector {
-    /// Combinator between the anchor element and the first compound (`Descendant` by default).
     pub leading: Combinator,
-    /// Complex selector whose subject must be reachable from the anchor element.
+
     pub selector: ComplexSelector,
 }
 
 impl RelativeSelector {
-    /// Returns whether `anchor` has a descendant/child/sibling matching this relative selector.
-    ///
-    /// Limitation: the matcher only supports combinators *after* the first compound when they
-    /// are ordinary descendant/child/sibling combinators; it does not evaluate `:scope` and
-    /// does not implement the full relative-selector anchoring rules with backtracking budgets.
     pub fn matches(&self, doc: &Document, anchor: NodeId) -> bool {
         with_match_budget(|| self.matches_inner(doc, anchor))
     }

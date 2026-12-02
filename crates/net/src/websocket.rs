@@ -3,7 +3,6 @@
 //! The frame codec itself is pure and unit-testable; the JS `WebSocket` class is layered over a
 //! host provider that drives the client from a pump thread.
 
-/// Default maximum payload accepted for a single WebSocket message.
 pub const DEFAULT_MAX_MESSAGE_BYTES: usize = 8 * 1024 * 1024;
 
 mod client;

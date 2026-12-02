@@ -1,14 +1,7 @@
 use super::*;
 
-// ---------------------------------------------------------------------------
-// 1. F-09: line breaks only at valid soft wrap opportunities
-// ---------------------------------------------------------------------------
-
 #[test]
 fn test_adjacent_inline_boxes_without_space_are_unbreakable() {
-    // p width 40px; mono 10px (6px/char); each span holds 5 chars = 30px.
-    // "aaaaabbbbb" is a single word: there is no soft wrap opportunity between the
-    // two spans, so it must stay on one (overflowing) line box (F-09).
     let (mut doc, mut styles, _html, body) = setup_document();
     let p = make_element(&mut doc, body, "p");
     let span1 = make_element(&mut doc, p, "span");
@@ -29,7 +22,7 @@ fn test_adjacent_inline_boxes_without_space_are_unbreakable() {
     );
     let line = &p_box.children[0];
     assert_eq!(line_text(line), "aaaaabbbbb");
-    // Both inline fragments stay on the same line.
+
     assert_eq!(
         line.children.len(),
         2,
@@ -45,7 +38,7 @@ fn test_adjacent_inline_boxes_without_space_are_unbreakable() {
         30.0,
         "span2 width",
     );
-    // The line overflows the 40px container instead of breaking (60px of text).
+
     let mut fragments = Vec::new();
     text_fragments(line, &mut fragments);
     assert_close(fragments[0].dimensions.content.x, 0.0, "first span x");
@@ -59,8 +52,6 @@ fn test_adjacent_inline_boxes_without_space_are_unbreakable() {
 
 #[test]
 fn test_line_break_at_space_between_inline_boxes() {
-    // Same content but with a real space: the space is a soft wrap opportunity, so the
-    // line breaks there (only there; the words themselves are not split).
     let (mut doc, mut styles, _html, body) = setup_document();
     let p = make_element(&mut doc, body, "p");
     let span1 = make_element(&mut doc, p, "span");
@@ -86,7 +77,6 @@ fn test_line_break_at_space_between_inline_boxes() {
 
 #[test]
 fn test_word_split_across_nested_inline_boxes_is_not_broken() {
-    // <b>aaa</b><i>bbb</i>: word split by inline markup must wrap only at spaces.
     let (mut doc, mut styles, _html, body) = setup_document();
     let p = make_element(&mut doc, body, "p");
     let bold = make_element(&mut doc, p, "b");
@@ -101,18 +91,13 @@ fn test_word_split_across_nested_inline_boxes_is_not_broken() {
 
     let tree = layout_doc(&doc, &styles);
     let p_box = paragraph_box(&tree);
-    // "aaabbb" (36px) + space (6px) + "ccc" (18px) = 60px: fits exactly on one line.
+
     assert_eq!(p_box.children.len(), 1);
     assert_eq!(line_text(&p_box.children[0]), "aaabbb ccc");
 }
 
-// ---------------------------------------------------------------------------
-// 2. F-15: soft hyphen is invisible unless the line breaks at it
-// ---------------------------------------------------------------------------
-
 #[test]
 fn test_soft_hyphen_invisible_when_line_is_not_broken() {
-    // Wide container: the soft hyphen must contribute zero width and no glyph.
     let (mut doc, mut styles, _html, body) = setup_document();
     let p = make_element(&mut doc, body, "p");
     doc.append_text(p, "super\u{00AD}cali");
@@ -127,7 +112,7 @@ fn test_soft_hyphen_invisible_when_line_is_not_broken() {
         "supercali",
         "soft hyphen must not be painted when the line is not broken"
     );
-    // 9 visible characters * 6px = 54px (no extra width for the SHY).
+
     let mut fragments = Vec::new();
     text_fragments(line, &mut fragments);
     let total_width: f32 = fragments.iter().map(|f| f.dimensions.content.width).sum();
@@ -136,7 +121,6 @@ fn test_soft_hyphen_invisible_when_line_is_not_broken() {
 
 #[test]
 fn test_soft_hyphen_renders_hyphen_only_when_broken() {
-    // 40px container: "super" + a rendered "-" is 6 chars = 36px (fits), "cali" = 24px.
     let (mut doc, mut styles, _html, body) = setup_document();
     let p = make_element(&mut doc, body, "p");
     doc.append_text(p, "super\u{00AD}cali");
@@ -164,7 +148,6 @@ fn test_soft_hyphen_renders_hyphen_only_when_broken() {
 
 #[test]
 fn test_soft_hyphen_invisible_under_nowrap() {
-    // `white-space: nowrap` disables wrapping: the SHY cannot produce a hyphen.
     let (mut doc, mut styles, _html, body) = setup_document();
     let p = make_element(&mut doc, body, "p");
     doc.append_text(p, "super\u{00AD}cali");
@@ -180,7 +163,6 @@ fn test_soft_hyphen_invisible_under_nowrap() {
 
 #[test]
 fn test_soft_hyphen_invisible_under_pre() {
-    // `white-space: pre` preserves text but disables wrapping: the SHY is invisible.
     let (mut doc, mut styles, _html, body) = setup_document();
     let p = make_element(&mut doc, body, "p");
     doc.append_text(p, "a\u{00AD}b");

@@ -1,15 +1,5 @@
 #![cfg(feature = "js")]
 
-//! The pre-script stage reports its own work, not the origin's latency.
-//!
-//! `styles_pre_script` feeds a [performance budget](megi_render::PerformanceBudget) whose
-//! 200 ms threshold is meant to catch regressions in *our* style pipeline. Charging the
-//! loader wait to the same bucket makes the budget a network-speed test: a sheet served
-//! 300 ms away would fail a render that spends microseconds on the cascade. The stage
-//! therefore reports the cascade as `styles_pre_script` and the acquisition as
-//! `styles_fetch`, and this test pins that split with a loopback server that deliberately
-//! stalls the stylesheet.
-
 use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::sync::Arc;
@@ -18,7 +8,6 @@ use std::time::Duration;
 
 use megi_render::{RenderOptions, Viewport, render_url};
 
-/// How long the server stalls before answering the stylesheet request.
 const STALL: Duration = Duration::from_millis(300);
 
 #[test]
@@ -46,7 +35,6 @@ fn stylesheet_latency_is_reported_separately_from_the_cascade() {
                     let _ = stream.read(&mut buffer);
                     let request = String::from_utf8_lossy(&buffer).to_ascii_lowercase();
                     let (content_type, body) = if request.contains("slow.css") {
-                        // The stall is the point: acquisition must land in `styles_fetch`.
                         std::thread::sleep(STALL);
                         ("text/css", "p { color: #cc0000; }".to_owned())
                     } else {

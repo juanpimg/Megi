@@ -226,8 +226,7 @@ pub(crate) fn layout_absolutely_positioned(
     child.dimensions.content.x = content_x;
     child.dimensions.content.y = initial_content_y;
     child.dimensions.content.width = content_width;
-    // Width edges were already resolved; overwrite the used width after the shrink-to-fit
-    // calculation above.
+
     child.dimensions.padding.left = padding_left;
     child.dimensions.padding.right = padding_right;
     child.dimensions.border.left = border_left;
@@ -299,6 +298,4 @@ pub(crate) fn layout_absolutely_positioned(
     if dy != 0.0 {
         translate_box(child, 0.0, dy);
     }
-    // Out-of-flow boxes took an early return in the shared block path, so their
-    // `transform` (and percentage translation, #2322) must be applied here.
 }

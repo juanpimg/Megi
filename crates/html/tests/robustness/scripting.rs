@@ -2,9 +2,6 @@ use super::*;
 
 #[test]
 fn self_writing_script_loops_are_fuelled() {
-    // #639: a parser-inserted script can `document.write` another `<script>`, which executes in
-    // turn and may write again — without a fuel cap the parse never finishes. Each execution and
-    // each written byte must be budgeted.
     use megi_core::Document;
     use megi_html::scripting::{ScriptExecution, ScriptExecutor};
     use megi_html::{ParseOptions, parse_document_with_options_and_executor};
@@ -77,8 +74,7 @@ fn many_small_document_writes_stay_linear() {
                 };
             }
             self.remaining -= 1;
-            // A short write with a line break, repeated: the pathological shape for the old
-            // per-write line-table shift.
+
             ScriptExecution {
                 written_html: "<script>x</script>\n<p>y</p>\n".to_string(),
                 error: None,

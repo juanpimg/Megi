@@ -1,23 +1,13 @@
-//! Locale selection and the built-in-page strings table (#1523).
-//!
-//! The generated `about:`/error/directory pages no longer hardcode a mix of Spanish and
-//! English. `Locale::current()` reads `MEGI_LANG` (or `LANG`/`LC_MESSAGES`) so a host can
-//! choose `es` or `en`; the default stays Spanish for backwards compatibility.
-
 use std::env;
 
-/// UI locales supported by the built-in pages.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Locale {
-    /// English UI strings.
     En,
-    /// Spanish UI strings (the historical default).
+
     Es,
 }
 
 impl Locale {
-    /// Resolves the locale from `MEGI_LANG`, `LANG` or `LC_MESSAGES`; unknown values and
-    /// the C/POSIX default fall back to Spanish.
     pub fn current() -> Self {
         for key in ["MEGI_LANG", "LANG", "LC_MESSAGES"] {
             let Ok(value) = env::var(key) else {
@@ -34,7 +24,6 @@ impl Locale {
         Self::Es
     }
 
-    /// The `lang` attribute value for generated pages.
     pub fn html_lang(self) -> &'static str {
         match self {
             Self::En => "en",
@@ -43,7 +32,6 @@ impl Locale {
     }
 }
 
-/// All user-visible strings of the generated pages and shell chrome for one locale.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Strings {
     pub error_loading: &'static str,
@@ -64,13 +52,13 @@ pub struct Strings {
     pub directory: &'static str,
     pub file: &'static str,
     pub truncated: &'static str,
-    /// Short label for an empty history menu in the chrome UI.
+
     pub no_history_menu: &'static str,
-    /// Fallback title for a blank/new tab.
+
     pub new_tab: &'static str,
-    /// Noun used in local workspace labels (`Workspace 1`) and accessibility names.
+
     pub workspace: &'static str,
-    // Context menu / chrome labels.
+
     pub open_link_in_new_tab: &'static str,
     pub copy_link_address: &'static str,
     pub save_image: &'static str,
@@ -79,33 +67,32 @@ pub struct Strings {
     pub save_page_as_png: &'static str,
     pub save_page_as_html: &'static str,
     pub save_page_resources: &'static str,
-    /// Marker appended to the window title when the page was clipped.
+
     pub capped_marker: &'static str,
-    /// Singular warning label in the window title.
+
     pub warning: &'static str,
-    /// Plural warning label in the window title.
+
     pub warnings: &'static str,
-    /// Singular script-error label in the window title.
+
     pub script_error: &'static str,
-    /// Plural script-error label in the window title.
+
     pub script_errors: &'static str,
-    /// Honest provenance note on generated `about:` diagnostics pages.
+
     pub about_snapshot_note: &'static str,
-    /// Label for diagnostics that are not measured in this build.
+
     pub about_not_available: &'static str,
-    /// Title and section headings of the generated `megi://settings` page.
+
     pub settings: &'static str,
     pub settings_zen_features: &'static str,
     pub settings_diagnostics: &'static str,
-    /// Accessible labels of the three live shell toggles.
+
     pub settings_vertical_rail: &'static str,
     pub settings_compact_mode: &'static str,
     pub settings_reduced_motion: &'static str,
-    /// Note explaining that the settings switches change the window state immediately.
+
     pub settings_toggle_note: &'static str,
 }
 
-/// Returns the strings table for `locale`.
 pub fn strings(locale: Locale) -> Strings {
     match locale {
         Locale::En => Strings {

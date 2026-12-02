@@ -3,10 +3,8 @@
 use super::*;
 
 impl Tokenizer {
-    /// Comment start/body/end states.
     pub(super) fn step_comment_states(&mut self) -> bool {
         match self.state {
-            // 13.2.5.43 Comment start state
             TokenizerState::CommentStart => match self.consume_next() {
                 Some(0x2D) => {
                     self.state = TokenizerState::CommentStartDash;
@@ -22,7 +20,6 @@ impl Tokenizer {
                 }
             },
 
-            // 13.2.5.44 Comment start dash state
             TokenizerState::CommentStartDash => match self.consume_next() {
                 Some(0x2D) => {
                     self.state = TokenizerState::CommentEnd;
@@ -44,7 +41,6 @@ impl Tokenizer {
                 }
             },
 
-            // 13.2.5.45 Comment state
             TokenizerState::Comment => match self.consume_next() {
                 Some(0x3C) => {
                     self.pending_comment.push('<');
@@ -67,7 +63,6 @@ impl Tokenizer {
                 }
             },
 
-            // 13.2.5.46 Comment less-than sign state
             TokenizerState::CommentLessThanSign => match self.consume_next() {
                 Some(0x21) => {
                     self.pending_comment.push('!');
@@ -82,7 +77,6 @@ impl Tokenizer {
                 }
             },
 
-            // 13.2.5.47 Comment less-than sign bang state
             TokenizerState::CommentLessThanSignBang => match self.consume_next() {
                 Some(0x2D) => {
                     self.state = TokenizerState::CommentLessThanSignBangDash;
@@ -93,7 +87,6 @@ impl Tokenizer {
                 }
             },
 
-            // 13.2.5.48 Comment less-than sign bang dash state
             TokenizerState::CommentLessThanSignBangDash => match self.consume_next() {
                 Some(0x2D) => {
                     self.state = TokenizerState::CommentLessThanSignBangDashDash;
@@ -104,7 +97,6 @@ impl Tokenizer {
                 }
             },
 
-            // 13.2.5.49 Comment less-than sign bang dash dash state
             TokenizerState::CommentLessThanSignBangDashDash => match self.consume_next() {
                 Some(0x3E) | None => {
                     self.reconsume = true;
@@ -117,7 +109,6 @@ impl Tokenizer {
                 }
             },
 
-            // 13.2.5.50 Comment end dash state
             TokenizerState::CommentEndDash => match self.consume_next() {
                 Some(0x2D) => {
                     self.state = TokenizerState::CommentEnd;
@@ -134,7 +125,6 @@ impl Tokenizer {
                 }
             },
 
-            // 13.2.5.51 Comment end state
             TokenizerState::CommentEnd => match self.consume_next() {
                 Some(0x3E) => {
                     self.state = TokenizerState::Data;
@@ -158,7 +148,6 @@ impl Tokenizer {
                 }
             },
 
-            // 13.2.5.52 Comment end bang state
             TokenizerState::CommentEndBang => match self.consume_next() {
                 Some(0x2D) => {
                     self.pending_comment.push_str("--!");

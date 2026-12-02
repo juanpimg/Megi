@@ -1,16 +1,6 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 
-// ---------------------------------------------------------------------------
-// List-style shorthand
-// ---------------------------------------------------------------------------
-
-/// Expands `list-style` to the modelled `list-style-type` and `list-style-image` longhands.
-///
-/// `none` resets both longhands to `none`; omitted components reset to their initial values
-/// (`disc` / `none`). `list-style-position` is not modelled and is ignored.
 pub(crate) fn expand_list_style(value: &str) -> Option<Vec<(String, String)>> {
     let components = split_components(value);
     if components.is_empty() {
@@ -32,7 +22,6 @@ pub(crate) fn expand_list_style(value: &str) -> Option<Vec<(String, String)>> {
                 return Some(Vec::new());
             }
         } else if lower == "inside" || lower == "outside" {
-            // `list-style-position` is not modelled yet.
         } else {
             return Some(Vec::new());
         }
@@ -88,13 +77,11 @@ pub(crate) mod tests {
 
     #[test]
     fn test_expand_border_defaults_and_invalid() {
-        // Omitted components reset to their initial values (medium / none / currentColor).
         let expanded = expand("border: solid;");
         assert_eq!(get(&expanded, "border-top-width"), Some("medium"));
         assert_eq!(get(&expanded, "border-top-style"), Some("solid"));
         assert_eq!(get(&expanded, "border-top-color"), Some("currentColor"));
 
-        // Duplicated slot invalidates the shorthand: every longhand is dropped.
         assert!(expand("border: 1px solid red green;").is_empty());
     }
 
@@ -111,7 +98,6 @@ pub(crate) mod tests {
         assert_eq!(get(&expanded, "padding-bottom"), Some("2em"));
         assert_eq!(get(&expanded, "padding-left"), None);
 
-        // `padding: auto` / negative padding are invalid and drop the declaration.
         assert!(expand("padding: auto;").is_empty());
         assert!(expand("padding: -2px;").is_empty());
     }
@@ -128,14 +114,12 @@ pub(crate) mod tests {
             Some("\"Helvetica Neue\", Arial, sans-serif")
         );
 
-        // Reset semantics: omitted slots become their initial value.
         let expanded = expand("font: 12px serif;");
         assert_eq!(get(&expanded, "font-style"), Some("normal"));
         assert_eq!(get(&expanded, "font-weight"), Some("normal"));
         assert_eq!(get(&expanded, "line-height"), Some("normal"));
         assert_eq!(get(&expanded, "font-family"), Some("serif"));
 
-        // Invalid shorthands (missing family, system fonts) are dropped.
         assert!(expand("font: 12px;").is_empty());
         assert!(expand("font: menu;").is_empty());
     }
@@ -154,8 +138,6 @@ pub(crate) mod tests {
         assert_eq!(get(&expanded, "background-color"), Some("transparent"));
         assert_eq!(get(&expanded, "background-image"), Some("none"));
 
-        // #1840: `looks_like_length` matched `em` before `rem`, so `2rem` failed to parse
-        // and background position/size in rem were silently dropped by the shorthand.
         let expanded = expand("background: url(x.png) 2rem 1rem / 3rem 4rem;");
         assert_eq!(get(&expanded, "background-image"), Some("url(x.png)"));
         assert_eq!(get(&expanded, "background-position"), Some("2rem 1rem"));
@@ -213,9 +195,8 @@ pub(crate) mod tests {
 
     #[test]
     fn invalid_timeline_shorthands_are_dropped() {
-        // Three times in one entry is invalid grammar.
         assert!(expand("animation: 1s 2s 3s fade;").is_empty());
-        // An unknown component cannot be both name and property.
+
         assert!(expand("transition: opacity transform 1s;").is_empty());
     }
 }

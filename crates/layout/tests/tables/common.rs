@@ -62,7 +62,6 @@ pub(crate) fn layout_tree(doc: &Document, styles: &HashMap<NodeId, ComputedStyle
     layout_document(doc, styles, Rect::new(0.0, 0.0, 800.0, 600.0)).expect("layout")
 }
 
-/// Builds a 2x2 table with cells "aa" (12px), "bb", "cc", "dd".
 pub(crate) fn build_2x2(width: Length) -> (Document, HashMap<NodeId, ComputedStyle>, NodeId) {
     let (mut doc, mut styles, body) = setup();
     let table = mk(&mut doc, body, "table");
@@ -80,7 +79,6 @@ pub(crate) fn build_2x2(width: Length) -> (Document, HashMap<NodeId, ComputedSty
     (doc, styles, table)
 }
 
-/// Adds a row to `table` and returns it.
 pub(crate) fn add_row(
     doc: &mut Document,
     styles: &mut HashMap<NodeId, ComputedStyle>,
@@ -91,7 +89,6 @@ pub(crate) fn add_row(
     row
 }
 
-/// Adds a cell to `row` with `word` text and optional intrinsic height.
 pub(crate) fn add_cell(
     doc: &mut Document,
     styles: &mut HashMap<NodeId, ComputedStyle>,
@@ -120,7 +117,6 @@ pub(crate) fn collapse_cell_style() -> ComputedStyle {
 
 pub(crate) use megi_layout::Rect as LayoutRect;
 
-/// Recursively collects `(text, content rect)` of every TextNode under `node`.
 pub(crate) fn collect_text_boxes(node: &LayoutBox, out: &mut Vec<(String, LayoutRect)>) {
     if let BoxType::TextNode(text) = &node.box_type {
         out.push((text.clone(), node.dimensions.content));
@@ -130,7 +126,6 @@ pub(crate) fn collect_text_boxes(node: &LayoutBox, out: &mut Vec<(String, Layout
     }
 }
 
-/// Finds the `index`-th row of a table (direct rows or inside row groups).
 pub(crate) fn table_row(table: &LayoutBox, index: usize) -> &LayoutBox {
     let mut rows = Vec::new();
     for child in &table.children {
@@ -155,8 +150,6 @@ pub(crate) fn rect_contains(outer: LayoutRect, inner: LayoutRect) -> bool {
         && inner.y + inner.height <= outer.y + outer.height + 0.01
 }
 
-/// `colspan` amplification (#690): the effective span is capped, so a `colspan=1000` cell and
-/// a `colspan=512` cell lay out identically instead of allocating 1000 tracks.
 pub(crate) fn layout_single_colspan(colspan: &str) -> (f32, f32, f32) {
     let (mut doc, mut styles, body) = setup();
     let table = mk(&mut doc, body, "table");

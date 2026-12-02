@@ -17,7 +17,7 @@ use megi_core::Namespace;
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {
-    // The HTML parser takes UTF-8; decode lossily so every fuzzer mutation is accepted and
+        // The HTML parser takes UTF-8; decode lossily so every fuzzer mutation is accepted and
     // lone-surrogate/replacement-character handling is exercised too.
     let text = String::from_utf8_lossy(data);
 
@@ -33,8 +33,7 @@ fuzz_target!(|data: &[u8]| {
     let _ = megi_html::serialize_dom_for_test(&document.document);
     let _ = megi_html::serialize_html(&document.document);
 
-    // Fragment parsing with a context derived from the first byte(s): this covers the
-    // insertion-mode reset and foreign-content paths that full documents rarely reach.
+    
     const CONTEXTS: &[(&str, Namespace)] = &[
         ("div", Namespace::Html),
         ("body", Namespace::Html),

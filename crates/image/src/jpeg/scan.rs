@@ -1,8 +1,6 @@
 #[allow(unused_imports)]
 use super::*;
 
-/// Parsed `SOS` header: components in scan order, their table selectors and the
-/// progressive spectral-selection/successive-approximation parameters.
 pub(crate) struct ScanHeader {
     pub(crate) components: Vec<(u8, usize, usize)>,
     pub(crate) ss: u8,
@@ -93,7 +91,6 @@ pub(crate) fn parse_sos(
     })
 }
 
-/// Per-scan component metadata resolved before the MCU loop.
 pub(crate) struct ScanComponentMeta {
     pub(crate) index: usize,
     pub(crate) h: usize,
@@ -103,7 +100,6 @@ pub(crate) struct ScanComponentMeta {
     pub(crate) ac: usize,
 }
 
-/// Decodes the single baseline scan into the component planes.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn decode_scan(
     bytes: &[u8],
@@ -218,7 +214,6 @@ pub(crate) fn decode_scan(
     Ok(())
 }
 
-/// Decodes one 8x8 block of zig-zag coefficients (DC differential + AC run-length).
 pub(crate) fn decode_block(
     reader: &mut BitReader<'_>,
     dc_table: &HuffmanTable,
@@ -255,7 +250,7 @@ pub(crate) fn decode_block(
                 position += 16;
                 continue;
             }
-            break; // EOB
+            break;
         }
         position += run;
         if position >= BLOCK_LEN {
@@ -275,7 +270,6 @@ pub(crate) fn dequantize(
     quant: &QuantTable,
 ) -> Result<(), ImageError> {
     for (coefficient, quant_value) in coefficients.iter_mut().zip(quant.values.iter()) {
-        // A 16-bit DQT value times a large AC coefficient can exceed i32 (#1441).
         let product = i64::from(*coefficient) * i64::from(*quant_value);
         *coefficient = i32::try_from(product).map_err(|_| ImageError::InvalidData {
             reason: "JPEG dequantized coefficient overflow",
@@ -284,14 +278,13 @@ pub(crate) fn dequantize(
     Ok(())
 }
 
-/// Naive separable 8x8 inverse DCT (float; deterministic, no unsafe).
 pub(crate) fn inverse_dct(
     coefficients: &[i32; BLOCK_LEN],
     cosine: &[[f32; 8]; 8],
     out: &mut [u8; BLOCK_LEN],
 ) {
     let mut intermediate = [0f32; BLOCK_LEN];
-    // Rows: reconstruct vertically reversed? `coefficients` is in natural row-major order.
+
     for v in 0..8 {
         for x in 0..8 {
             let mut sum = 0f32;
@@ -312,9 +305,6 @@ pub(crate) fn inverse_dct(
     }
 }
 
-/// Cosine basis for a reduced `sample x sample` IDCT: each output sample is evaluated
-/// at the centre of its `8/sample` pixel group in the original 8x8 block (approximates
-/// the box downsampling of libjpeg's scaled IDCT; tolerance documented in the crate).
 pub(crate) fn reduced_cosine_table(scale: usize) -> Vec<[f32; 8]> {
     let sample = (8 / scale.clamp(1, 8)).max(1);
     let mut basis = Vec::with_capacity(sample);
@@ -335,8 +325,6 @@ pub(crate) fn reduced_cosine_table(scale: usize) -> Vec<[f32; 8]> {
     basis
 }
 
-/// Reduced separable IDCT: produces `sample x sample` samples from the 8x8
-/// dequantized coefficients (higher AC coefficients are discarded by the basis).
 pub(crate) fn inverse_dct_reduced(
     coefficients: &[i32; BLOCK_LEN],
     basis: &[[f32; 8]],

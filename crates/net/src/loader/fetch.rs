@@ -1,5 +1,3 @@
-//! Network fetch, revalidation, cache storage and range loads.
-
 use super::helpers::{resource_from_response, slice_bytes, updated_entry};
 use super::*;
 
@@ -12,15 +10,12 @@ impl ResourceLoader {
         &mut self,
         url: &Url,
     ) -> Result<(Resource, Option<Headers>, Option<u16>), FetchError> {
-        // M7 Network domain: record the loader's own observation of every real fetch.
         let started = Instant::now();
         match url.scheme() {
             Scheme::Http | Scheme::Https => {
                 let mut response =
                     crate::http::fetch_pooled(url, &self.options, &mut self.h1_pool)?;
                 if response.status == 304 {
-                    // Reached only when no conditional request was sent (no cached
-                    // representation): a server bug must be a typed error.
                     return Err(FetchError::UnconditionalNotModified);
                 }
                 let status = response.status;
@@ -52,7 +47,6 @@ impl ResourceLoader {
                 Ok((resource, None, None))
             }
             Scheme::Data => {
-                // Handled before the cache lookup in `load`; defensive fallback.
                 let data = decode_data_url(url)?;
                 let resource = Resource {
                     status: 200,
@@ -71,7 +65,6 @@ impl ResourceLoader {
         }
     }
 
-    /// Conditional revalidation of a stale entry with `If-None-Match`/`If-Modified-Since`.
     pub(super) fn revalidate(
         &mut self,
         url: &Url,
@@ -79,7 +72,6 @@ impl ResourceLoader {
         entry: CachedEntry,
     ) -> Result<Arc<Resource>, LoadError> {
         if !matches!(url.scheme(), Scheme::Http | Scheme::Https) {
-            // `file://` has no conditional requests: refetch normally.
             self.cache_misses += 1;
             let (resource, headers, _) = self.fetch_resource(url)?;
             let resource = Arc::new(resource);
@@ -132,7 +124,6 @@ impl ResourceLoader {
         Ok(resource)
     }
 
-    /// Stores a freshly fetched success response according to its cache policy.
     pub(super) fn store(
         &mut self,
         _url: &Url,
@@ -156,9 +147,7 @@ impl ResourceLoader {
                     .unwrap_or(HEURISTIC_FRESHNESS);
                 (policy, freshness)
             }
-            // `file://` (and synthetic) resources: heuristic freshness, no validators.
-            // Refuse to cache a body above the response cap so a single large file cannot
-            // pin an unbounded amount of memory in the cache HashMap (#637).
+
             None => {
                 if resource.bytes.len() > self.options.max_response_bytes {
                     return;
@@ -180,7 +169,7 @@ impl ResourceLoader {
                 .cache_bytes
                 .saturating_sub(previous.resource.bytes.len());
         }
-        // Evict entries when the entry count or aggregate byte cap is reached (#455).
+
         while cache.len() >= MAX_CACHE_ENTRIES
             || self.cache_bytes.saturating_add(entry_bytes) > MAX_CACHE_BYTES
         {
@@ -209,11 +198,6 @@ impl ResourceLoader {
         );
     }
 
-    /// Fetches `url` with an arbitrary method and a streaming [`crate::RequestBody`].
-    ///
-    /// Streaming bodies are single-shot (no cache); byte bodies delegate to
-    /// [`Self::fetch_with_method`] so the GET cache path is unchanged. Redirects that
-    /// would replay a stream return a typed error.
     pub fn fetch_with_request_body(
         &mut self,
         url: &Url,
@@ -231,13 +215,11 @@ impl ResourceLoader {
         Ok(Arc::new(resource_from_response(response)))
     }
 
-    /// Parses `url` and loads it; convenience wrapper for callers holding strings.
     pub fn load_str(&mut self, url: &str) -> Result<Arc<Resource>, LoadError> {
         let parsed = Url::parse(url)?;
         self.load(&parsed)
     }
 
-    /// Like [`Self::load_str`] but applies the mixed-content policy (#1528).
     pub fn load_str_checked(
         &mut self,
         url: &str,
@@ -278,17 +260,10 @@ impl ResourceLoader {
         self.options.referrer = referrer;
     }
 
-    /// Returns the currently installed referrer configuration, if any.
     pub fn referrer(&self) -> Option<&ReferrerConfig> {
         self.options.referrer.as_ref()
     }
 
-    /// Performs a one-shot byte-range fetch of `url` (not cached).
-    ///
-    /// For `http(s)` the request carries `Range: bytes=...` and the returned bytes are the
-    /// server's partial body (the status/`Content-Range` are available through
-    /// [`crate::http::fetch`] when needed). `file:`/`data:` payloads are sliced locally.
-    /// Invalid/unsatisfiable ranges are [`crate::FetchError::InvalidRange`].
     pub fn load_range(&mut self, url: &Url, range: ByteRange) -> Result<Resource, LoadError> {
         self.check_file_access(url)?;
         match url.scheme() {
@@ -329,14 +304,12 @@ impl ResourceLoader {
         }
     }
 
-    /// Returns `true` when a successful load for `url` (without fragment) is cached.
     pub fn is_cached(&self, url: &Url) -> bool {
         self.cache
             .as_ref()
             .is_some_and(|cache| cache.contains_key(&url.cache_key()))
     }
 
-    /// Drops every cached resource, including PAC decisions (#1475).
     pub fn clear_cache(&mut self) {
         if let Some(cache) = &mut self.cache {
             cache.clear();
@@ -351,17 +324,14 @@ impl ResourceLoader {
         self.cache.as_ref().map_or(0, HashMap::len)
     }
 
-    /// Number of loads served from the cache (fresh hit or successful revalidation).
     pub const fn cache_hits(&self) -> u64 {
         self.cache_hits
     }
 
-    /// Number of loads that had to hit the network/filesystem for a new body.
     pub const fn cache_misses(&self) -> u64 {
         self.cache_misses
     }
 
-    /// Number of stale entries successfully revalidated with `304 Not Modified`.
     pub const fn cache_revalidations(&self) -> u64 {
         self.cache_revalidations
     }

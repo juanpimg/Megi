@@ -1,5 +1,3 @@
-//! Dialog UA styling (#1546): a `<dialog>` without `open` is `display: none`.
-
 use megi_core::{Attribute, Document, Namespace};
 use megi_css::{Display, resolve_document_styles};
 

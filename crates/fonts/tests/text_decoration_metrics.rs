@@ -7,7 +7,6 @@
 
 use megi_fonts::{FontDatabase, FontStyle};
 
-/// Bundled DejaVu faces use a 2048-unit em.
 const BUNDLED_UPEM: f32 = 2048.0;
 
 #[test]
@@ -18,8 +17,6 @@ fn bundled_dejavu_exposes_post_and_os2_decoration_metrics() {
         .expect("face resolution must succeed")
         .expect("DejaVu Sans ships post and OS/2 tables");
 
-    // `post.underlinePosition = -40` is the distance to the *top* edge of the bar;
-    // convert it to the centre like FreeType/Skia do: `position - thickness / 2`.
     assert!(
         (metrics.underline_position - (-85.0 / BUNDLED_UPEM)).abs() < 1e-5,
         "underline_position = {}",
@@ -31,7 +28,6 @@ fn bundled_dejavu_exposes_post_and_os2_decoration_metrics() {
         metrics.underline_thickness
     );
 
-    // `OS/2.yStrikeoutPosition = 530` (top edge, positive up) and `yStrikeoutSize = 102`.
     assert!(
         (metrics.line_through_position - (479.0 / BUNDLED_UPEM)).abs() < 1e-5,
         "line_through_position = {}",
@@ -54,8 +50,6 @@ fn bundled_dejavu_exposes_post_and_os2_decoration_metrics() {
 
 #[test]
 fn bold_face_reports_the_same_decoration_geometry_as_regular() {
-    // Bold DejaVu carries the same `post`/`OS/2` values, which makes weight changes
-    // invisible to decoration placement (like in browsers).
     let db = FontDatabase::load_bundled().expect("bundled fonts must load");
     let regular = db
         .text_decoration_metrics(&["DejaVu Sans"], 400, FontStyle::Normal)

@@ -1,5 +1,3 @@
-//! Round 29: `<textPath>` and SMIL values/keyTimes/keySplines + colour animation.
-
 use megi_svg::{SvgImage, SvgOptions, render_svg_with_time};
 
 fn render(bytes: &[u8], width: u32, height: u32, time: f32) -> SvgImage {
@@ -119,7 +117,7 @@ fn text_path_curved_path_ink_follows_curve() {
         <textPath href="#curve">CURVE</textPath>
       </text></svg>"##;
     let image = render(svg, 200, 120, 0.0);
-    // Ink follows the quadratic arc's early section (path start at x=20).
+
     assert!(
         dark_count(&image, 15, 35, 90, 95) > 5,
         "bounds {:?}",
@@ -147,7 +145,7 @@ fn animate_values_key_times_three_values() {
       <rect width="10" height="10" fill="#f00">
         <animate attributeName="x" values="0;10;20" keyTimes="0;0.5;1" dur="2s"/>
       </rect></svg>"##;
-    let image = render(svg, 120, 20, 0.5); // progress 0.25 -> x=5
+    let image = render(svg, 120, 20, 0.5);
     assert_eq!(image.pixel(7, 2).expect("x5")[0], 255);
     assert_eq!(image.pixel(2, 2).expect("x0 clear")[3], 0);
 }
@@ -158,8 +156,8 @@ fn animate_calc_mode_discrete() {
       <rect width="10" height="10" fill="#f00">
         <animate attributeName="x" values="0;100" keyTimes="0;0.5" calcMode="discrete" dur="2s"/>
       </rect></svg>"##;
-    let early = render(svg, 120, 20, 0.8); // progress 0.4 -> value 0
-    let late = render(svg, 120, 20, 1.2); // progress 0.6 -> value 100
+    let early = render(svg, 120, 20, 0.8);
+    let late = render(svg, 120, 20, 1.2);
     assert_eq!(early.pixel(2, 2).expect("x0")[0], 255);
     assert_eq!(late.pixel(2, 2).expect("x0 clear")[3], 0);
     assert_eq!(late.pixel(102, 2).expect("x100")[0], 255);
@@ -172,7 +170,7 @@ fn animate_spline_easing() {
         <animate attributeName="x" values="0;100" keyTimes="0;1" calcMode="spline"
                  keySplines="0.42 0 0.58 1" dur="2s"/>
       </rect></svg>"##;
-    let mid = render(svg, 120, 20, 1.0); // symmetric ease -> ~50
+    let mid = render(svg, 120, 20, 1.0);
     assert_eq!(mid.pixel(52, 2).expect("x50")[0], 255);
 }
 

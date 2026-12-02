@@ -12,7 +12,7 @@ use libfuzzer_sys::fuzz_target;
 fuzz_target!(|data: &[u8]| {
     let text = String::from_utf8_lossy(data);
 
-    // Parser entry points for the declaration values; arbitrary text is expected to fail.
+    
     let stylesheet = megi_css::parse_stylesheet(&text);
     let _ = stylesheet.keyframes.len();
     let _ = megi_css::parse_list_of_declarations(&text).len();
@@ -30,7 +30,7 @@ fuzz_target!(|data: &[u8]| {
         let _ = megi_css::animation_runtime::evaluate_timing_function_before(&timing, x, true);
     }
 
-    // A tiny DOM plus the fuzzed stylesheet, so @keyframes are compiled into the collection
+        // A tiny DOM plus the fuzzed stylesheet, so @keyframes are compiled into the collection
     // and the runtime actually walks animation/transition declarations at derived times.
     let mut doc = megi_core::Document::new();
     let html = doc.create_element(megi_core::Namespace::Html, "html", vec![]);

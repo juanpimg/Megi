@@ -4,10 +4,6 @@
 //! size; every other supported format goes through the in-tree `image` decoder.
 //! Both paths are fallible and return `None` for unsupported or corrupt bytes.
 
-/// Largest payload accepted by [`decode_image_with_svg`] (1 MiB).
-///
-/// Favicons are capped further by the shell at 64 KiB; this bound protects the
-/// direct render API from parsing or rasterizing arbitrarily large documents.
 const MAX_SVG_IMAGE_BYTES: usize = 1024 * 1024;
 
 /// Decodes `bytes` into straight-RGBA pixels, rasterizing SVG at `size`×`size`.
@@ -26,10 +22,7 @@ pub fn decode_image_with_svg(bytes: &[u8], size: u32) -> Option<megi_image::Rgba
             height: Some(size),
         };
         let limits = megi_svg::Limits::default();
-        // No page font context exists here (favicons are decoded outside a document), so the
-        // bundled deterministic database is the only sensible choice; it also keeps the
-        // output byte-stable across hosts (#1665). In-page SVGs go through
-        // `svg_assets::render` with the page database instead (#2314).
+
         return megi_svg::render_svg_with_limits(bytes, &options, &limits)
             .ok()?
             .into_rgba_image()

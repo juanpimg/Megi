@@ -62,8 +62,6 @@ pub fn collect_style_text(doc: &Document) -> String {
     let mut css = String::new();
     let mut stack: Vec<NodeId> = Vec::new();
 
-    // Depth-first pre-order traversal, so style elements are appended in
-    // document order (the cascade relies on that for equal-specificity rules).
     let mut child = doc.node(doc.root()).first_child;
     let mut first_children = Vec::new();
     while let Some(node_id) = child {
@@ -90,7 +88,7 @@ pub fn collect_style_text(doc: &Document) -> String {
                 break;
             }
             css.push('\n');
-            // Text content was already consumed; no need to visit descendants.
+
             continue;
         }
 
@@ -108,7 +106,6 @@ pub fn collect_style_text(doc: &Document) -> String {
     css
 }
 
-/// Appends the concatenated text descendants of `node_id` to `out`.
 fn collect_text_content(doc: &Document, node_id: NodeId, out: &mut String) {
     let mut stack = vec![node_id];
     while let Some(current) = stack.pop() {
@@ -141,7 +138,6 @@ mod tests {
     use super::*;
     use megi_core::Document;
 
-    /// Builds `<html><head><style>..</style><style>..</style></head><body/></html>`.
     fn document_with_styles(sheets: &[&str]) -> Document {
         let mut doc = Document::new();
         let html = doc.create_element(megi_core::Namespace::Html, "html", vec![]);
@@ -183,7 +179,7 @@ mod tests {
         let styles = resolve_embedded_styles(&doc);
         let body_style = styles.get(&body).expect("body computed style");
         assert_eq!(body_style.color, megi_css::Color::new(1, 2, 3, 255));
-        // The user-agent stylesheet is still applied.
+
         assert_eq!(body_style.display, megi_css::Display::Block);
     }
 

@@ -208,8 +208,6 @@ pub fn decode_jxl(bytes: &[u8], limits: &PngLimits) -> Result<RgbaImage, ImageEr
         });
     }
 
-    // Consume ImageMetadata fast flag (`all_default`). Non-default full VarDCT/ANS streams are
-    // rejected cleanly with UnsupportedFeature rather than misinterpreting bits.
     let all_default = br.read_bits(1, "jxl ImageMetadata.all_default")?;
     if all_default != 1 {
         return Err(ImageError::UnsupportedFeature {

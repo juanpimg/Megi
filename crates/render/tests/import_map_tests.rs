@@ -1,4 +1,3 @@
-//! R187 E2E: `<script type="importmap">` remapping, dynamic `import()` and invalid maps.
 #![cfg(feature = "js")]
 
 use std::path::PathBuf;

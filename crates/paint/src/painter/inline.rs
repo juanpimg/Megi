@@ -1,6 +1,5 @@
 use super::*;
 
-/// Explicit-stack task for the iterative inline-content traversal.
 enum InlineTask<'a> {
     Visit {
         layout_box: &'a LayoutBox,
@@ -8,16 +7,13 @@ enum InlineTask<'a> {
         inherited_decoration: TextDecoration,
         alpha: f32,
         ordinal: u32,
-        /// Nearest element `NodeId` (for text/decoration hit regions).
+
         owner: Option<megi_core::NodeId>,
     },
     PopClip,
     PopRoundedGroup,
 }
-/// Paints in-flow inline content (step 6): inline boxes, text runs with their
-/// decorations and list markers, in tree order.
-///
-/// Iterative: explicit stack, so deep inline nesting cannot overflow the stack.
+
 pub(super) fn paint_inline_content(
     layout_box: &LayoutBox,
     list: &mut DisplayList,
@@ -142,8 +138,7 @@ fn run_inline_stack<'a>(
                         .as_ref()
                         .map_or(TextDecoration::NONE, |style| style.text_decoration);
                 let hidden = effective_hidden(child, inherited_hidden);
-                // #1713: the box's own background/border is not clipped by its
-                // own overflow; emit it before the clip that restricts descendants.
+
                 if !hidden
                     && matches!(
                         child.box_type,
@@ -177,8 +172,7 @@ fn run_inline_stack<'a>(
                                 alpha,
                                 context_width,
                             );
-                            // `text-decoration` is empty for the vast majority of
-                            // runs; skip the decoration helper entirely (R129).
+
                             let decoration = parent_decoration
                                 | child
                                     .style
@@ -272,11 +266,7 @@ fn run_inline_stack<'a>(
                             );
                         }
                     }
-                    // Table internals and inline-block wrappers: backgrounds and
-                    // borders are emitted by the block-background pass, but their
-                    // inline content (line boxes, text runs, decorations) must be
-                    // visited here as well or table cells' text never paints
-                    // (reported by the layout lane, task-53).
+
                     BoxType::InlineBlock(_)
                     | BoxType::Table(_)
                     | BoxType::TableRowGroup(_)
@@ -318,13 +308,7 @@ fn run_inline_stack<'a>(
         }
     }
 }
-/// Pushes the inline tasks of `parent`'s children (reversed, so the stack pops
-/// them in tree order), computing per-box hidden/decoration/alpha state and
-/// `list-item` ordinals.
-///
-/// Allocation-free: a single backwards pass derives the ordinals directly
-/// instead of collecting intermediate task vectors (this hot path runs for
-/// every box of the layout tree).
+
 fn push_inline_children<'a>(
     parent: &'a LayoutBox,
     inherited_hidden: bool,
@@ -339,15 +323,11 @@ fn push_inline_children<'a>(
             .style
             .as_ref()
             .map_or(TextDecoration::NONE, |style| style.text_decoration);
-    // 1-based ordinal of the last list item in this parent, decremented while
-    // walking the children backwards.
+
     let mut next_ordinal = parent
         .children
         .iter()
-        .filter(|child| {
-            // Cheap flag first: `phase()` only needs to run for list items here.
-            is_list_item(child) && phase(child, effects_present) == Phase::InFlow
-        })
+        .filter(|child| is_list_item(child) && phase(child, effects_present) == Phase::InFlow)
         .count() as u32;
 
     for child in parent.children.iter().rev() {

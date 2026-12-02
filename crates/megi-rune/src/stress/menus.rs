@@ -1,5 +1,3 @@
-//! Menu, history-gating, <title>, hover status-pill, error banner, and Esc-restore tests.
-
 use rune::{Key, KeyEvent, Mods};
 
 use super::rt;
@@ -59,7 +57,7 @@ fn tab_context_menu_close_others_and_fourth_item_close_right() {
     rt.secondary_down(cx, cy);
     rt.secondary_up(cx, cy);
     rt.frame(1.0 / 60.0);
-    // 4th item sits around y > 110px inside the menu; must trigger without dismissal bug.
+
     let (ix, iy) = rt.find("tctx-close-right").unwrap();
     rt.pointer_down(ix, iy);
     rt.pointer_up(ix, iy);
@@ -141,7 +139,6 @@ fn menu_button_opens_app_menu_and_fourth_item_works() {
     assert!(rt.find("am-reopen").is_some());
     assert!(rt.find("am-share").is_some());
 
-    // 4th item click must succeed without menu_shell MENU_4_H rejecting it.
     let (sx, sy) = rt.find("am-share").unwrap();
     rt.pointer_down(sx, sy);
     rt.pointer_up(sx, sy);
@@ -193,7 +190,6 @@ fn document_title_and_hover_status_pill_and_error_banner_work() {
     rt.frame(1.0 / 60.0);
     assert_eq!(rt.state.tab().title, "Mi Página Real");
 
-    // Hovering link surfaces bottom-left status-pill; leaving clears it.
     let link = rt.state.tab().links[0].clone();
     let [px, py, pw, ph] = rt.state.page_rect;
     let (sw, sh) = (rt.state.tab().page_w as f32, rt.state.tab().page_h as f32);
@@ -213,7 +209,6 @@ fn document_title_and_hover_status_pill_and_error_banner_work() {
     assert!(rt.state.hover_url.is_none());
     assert!(rt.find("status-pill").is_none());
 
-    // Error banner exposes retry and dismiss buttons.
     rt.update(|s, _| s.tab_mut().nav_error = Some("timeout".to_owned()));
     rt.frame(1.0 / 60.0);
     assert!(rt.find("error-banner").is_some());
@@ -251,8 +246,7 @@ fn escape_restores_edited_url_bar_and_max_tabs_fit_in_strip() {
 #[test]
 fn escape_closes_every_floating_panel() {
     let mut rt = rt((1280.0, 800.0));
-    // `Runtime::key` only reaches `on_key` through the focus owner, so give the page the focus
-    // first; otherwise every key is dropped and this test would prove nothing.
+
     rt.update(|_, tx| tx.focus("page", false));
     rt.frame(1.0 / 60.0);
     let escape = || KeyEvent::from(Key::Escape);
@@ -297,7 +291,6 @@ fn tab_walks_the_toolbar_in_order_and_enter_presses_the_focused_control() {
     rt.update(|_, tx| tx.focus("page", false));
     rt.frame(1.0 / 60.0);
 
-    // Walk with Tab, remembering every key that takes focus.
     let mut seen = Vec::new();
     let focus = |rt: &mut rune::Runtime<crate::state::State>| {
         rt.update(|s, tx| s.focus_probe = tx.focused().map(str::to_owned));
@@ -322,7 +315,6 @@ fn tab_walks_the_toolbar_in_order_and_enter_presses_the_focused_control() {
         "the toolbar must be visited left to right, got {seen:?}"
     );
 
-    // Stop on the bookmark button and press Enter: it must toggle the bookmark.
     for _ in 0..14 {
         if focus(&mut rt).as_deref() == Some("bookmark") {
             break;

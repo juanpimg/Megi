@@ -1,10 +1,7 @@
-//! Cross-crate safe OS audio sink (`pw-cat` / `paplay` / `aplay`) and deterministic memory sink.
-
 use std::fmt;
 use std::io::Write;
 use std::process::{Child, ChildStdin, Command, Stdio};
 
-/// Typed errors returned by audio sink setup and PCM submission.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AudioError {
     UnsupportedConfig(String),
@@ -24,7 +21,6 @@ impl fmt::Display for AudioError {
 
 impl std::error::Error for AudioError {}
 
-/// Validated sample rate and channel count for interleaved `f32` PCM output.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AudioSpec {
     sample_rate: u32,
@@ -32,7 +28,6 @@ pub struct AudioSpec {
 }
 
 impl AudioSpec {
-    /// Builds a validated `AudioSpec` (`8000..=192000` Hz, `1..=8` channels).
     pub fn new(sample_rate: u32, channels: u16) -> Result<Self, AudioError> {
         if !(8_000..=192_000).contains(&sample_rate) {
             return Err(AudioError::UnsupportedConfig(format!(
@@ -50,20 +45,17 @@ impl AudioSpec {
         })
     }
 
-    /// Sample rate in Hz.
     #[must_use]
     pub const fn sample_rate(&self) -> u32 {
         self.sample_rate
     }
 
-    /// Number of interleaved channels per frame.
     #[must_use]
     pub const fn channels(&self) -> u16 {
         self.channels
     }
 }
 
-/// Converts normalized `f32` PCM samples (`-1.0..=1.0`) into `s16le` byte frames.
 #[must_use]
 pub fn f32_samples_to_s16le(samples: &[f32]) -> Vec<u8> {
     let mut out = Vec::with_capacity(samples.len().saturating_mul(2));
@@ -79,23 +71,20 @@ pub fn f32_samples_to_s16le(samples: &[f32]) -> Vec<u8> {
     out
 }
 
-/// Abstract audio output sink receiving interleaved `f32` PCM frames.
 pub trait AudioSink {
-    /// Output stream configuration.
     fn spec(&self) -> AudioSpec;
-    /// Writes interleaved `f32` samples (`len % channels == 0`) and returns frames accepted.
+
     fn write_pcm(&mut self, samples: &[f32]) -> Result<usize, AudioError>;
-    /// Flushes buffered audio frames to the underlying device or buffer.
+
     fn flush(&mut self) -> Result<(), AudioError>;
-    /// Pauses output submission (writes while paused drop cleanly without advancing clock).
+
     fn pause(&mut self);
-    /// Resumes output submission.
+
     fn resume(&mut self);
-    /// Returns `true` when paused.
+
     fn is_paused(&self) -> bool;
 }
 
-/// Deterministic in-memory PCM sink used for automated tests and headless sessions.
 #[derive(Clone, Debug)]
 pub struct MemoryAudioSink {
     spec: AudioSpec,
@@ -106,7 +95,6 @@ pub struct MemoryAudioSink {
 }
 
 impl MemoryAudioSink {
-    /// Creates an empty memory sink configured for `spec`.
     #[must_use]
     pub const fn new(spec: AudioSpec) -> Self {
         Self {
@@ -118,19 +106,16 @@ impl MemoryAudioSink {
         }
     }
 
-    /// Raw little-endian signed 16-bit PCM bytes recorded so far.
     #[must_use]
     pub fn pcm_bytes(&self) -> &[u8] {
         &self.pcm_bytes
     }
 
-    /// Total PCM frames accepted while unpaused.
     #[must_use]
     pub const fn frames_written(&self) -> u64 {
         self.frames_written
     }
 
-    /// Number of explicit `flush` calls observed.
     #[must_use]
     pub const fn flush_count(&self) -> u64 {
         self.flush_count
@@ -179,7 +164,6 @@ impl AudioSink for MemoryAudioSink {
     }
 }
 
-/// Supported zero-dep Linux audio backends invoked over standard PCM pipes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AudioBackendKind {
     PipeWireCat,
@@ -188,7 +172,6 @@ pub enum AudioBackendKind {
 }
 
 impl AudioBackendKind {
-    /// Returns the candidate OS executable paths in priority order.
     #[must_use]
     pub const fn candidate_paths(self) -> &'static [&'static str] {
         match self {
@@ -198,7 +181,6 @@ impl AudioBackendKind {
         }
     }
 
-    /// Formats CLI arguments to read raw `s16le` PCM frames from stdin.
     #[must_use]
     pub fn cli_args(self, spec: AudioSpec) -> Vec<String> {
         let rate = spec.sample_rate.to_string();
@@ -235,7 +217,6 @@ impl AudioBackendKind {
     }
 }
 
-/// Live OS PCM sink backed by PipeWire (`pw-cat`), PulseAudio (`paplay`), or ALSA (`aplay`).
 pub struct SystemAudioSink {
     spec: AudioSpec,
     backend: AudioBackendKind,
@@ -245,7 +226,6 @@ pub struct SystemAudioSink {
 }
 
 impl SystemAudioSink {
-    /// Probes installed audio player binaries in order: PipeWire -> PulseAudio -> ALSA.
     #[must_use]
     pub fn probe_available_backend() -> Option<(AudioBackendKind, &'static str)> {
         let order = [
@@ -263,7 +243,6 @@ impl SystemAudioSink {
         None
     }
 
-    /// Spawns the highest-priority available OS audio backend streaming raw `s16le` PCM.
     pub fn open(spec: AudioSpec) -> Result<Self, AudioError> {
         let Some((backend, program)) = Self::probe_available_backend() else {
             return Err(AudioError::Unavailable(
@@ -291,7 +270,6 @@ impl SystemAudioSink {
         })
     }
 
-    /// Active OS audio backend kind.
     #[must_use]
     pub const fn backend(&self) -> AudioBackendKind {
         self.backend

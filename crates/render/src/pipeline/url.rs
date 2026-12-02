@@ -44,7 +44,6 @@ pub fn render_url(input: &str, options: &RenderOptions) -> Result<RenderOutput, 
     render_url_inner(input, options, None, 0, &mut budget)
 }
 
-/// Like [`render_url`], but reuses a caller-owned [`RenderCache`] for layout trees.
 pub fn render_url_cached(
     input: &str,
     options: &RenderOptions,
@@ -118,7 +117,7 @@ pub(crate) fn render_url_with_context(
     };
     let mut document_fetch_options = options.fetch_options.clone();
     document_fetch_options.cookie_jar = cookie_jar.clone();
-    // The top-level navigation request carries no `Origin` header.
+
     document_fetch_options.origin = None;
     document_fetch_options.accept_push |= options.accept_server_push;
     let mut document_loader = ResourceLoader::with_options(document_fetch_options.clone());
@@ -164,16 +163,14 @@ pub(crate) fn render_url_with_context(
     let mut subresource_fetch_options = document_fetch_options.clone();
     subresource_fetch_options.origin = subresource_origin;
     let mut loader = ResourceLoader::with_options(subresource_fetch_options);
-    // A remote (or data:) document must not read the local filesystem through a
-    // subresource; only file: documents may load file: URLs.
+
     loader.set_allow_file(loaded.url.is_file());
-    // Mixed content (#1528): enforce the document's scheme on every subresource load.
+
     loader.set_mixed_content_context(Some(loaded.url.scheme()));
-    // Push promises received while fetching the document belong to the same load session:
-    // transfer them to the subresource loader that serves images/stylesheets/scripts.
+
     loader.absorb_pushes_from(&mut document_loader);
     loader.absorb_pool_from(&mut document_loader);
-    // The navigation request and its subresources share one DevTools waterfall.
+
     loader.absorb_network_events_from(&mut document_loader);
     let fetch_time = fetch_start.elapsed();
     if loaded.bytes.len() > options.max_document_bytes {
@@ -217,14 +214,11 @@ pub(crate) fn render_url_with_context(
         options.scripting_enabled(),
         &options.parse_options,
     );
-    // #2285: expand declarative shadow roots so their content participates in
-    // layout/paint (MDN and other modern sites use <template shadowroot>).
+
     let _ = crate::shadow_dom::expand_declarative_shadow_roots(&mut parse.document);
     let source_mentions_svg = contains_ascii_case_insensitive(decoded.text.as_bytes(), b"<svg");
     let decode_parse_time = decode_start.elapsed();
 
-    // #1632/frame budget: reuse the shared budget threaded through the recursion instead of
-    // creating a fresh one per document (which broke the global per-page cap).
     render_parsed_document_inner(ParsedDocumentInput {
         budget,
         document: parse.document,
@@ -276,12 +270,12 @@ fn error_page_warning(bytes: &[u8]) -> Option<String> {
 
 pub(crate) struct LoadedDocument {
     pub(crate) bytes: Vec<u8>,
-    /// Non-fatal diagnostic for a body that looks like a CDN error page (#2249).
+
     pub(crate) warning: Option<String>,
     pub(crate) url: Url,
     pub(crate) content_type: String,
     pub(crate) status: Option<u16>,
-    /// Main-document response headers (empty for `file:`/`data:` navigations).
+
     pub(crate) headers: Vec<(String, String)>,
     /// Main-document `Content-Encoding`, if any (body already decoded by `net`).
     pub(crate) content_encoding: Option<String>,
@@ -298,14 +292,8 @@ fn load_document(
 ) -> Result<LoadedDocument, RenderError> {
     match url.scheme() {
         Scheme::Http | Scheme::Https => {
-            // `RenderOptions::stream_responses` routes the document fetch through the
-            // streaming entry point (#1390). The callback receives the decoded body in
-            // chunks (the returned `Response::body` is empty on that path), so accumulate
-            // it here to keep the deterministic pipeline byte-identical to the buffered
-            // path. Status/headers/redirects/pushes come from the same response.
             let mut streamed_body = Vec::new();
             let mut response = if let Some((content_type, body)) = form_post {
-                // Form POST navigation (#1538): send the urlencoded body with its content type.
                 megi_net::fetch_with_method(
                     url,
                     fetch_options,

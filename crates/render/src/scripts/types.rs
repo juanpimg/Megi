@@ -1,5 +1,3 @@
-//! Public data types, defensive budgets and host context for the scripting stage.
-
 use std::sync::{Arc, Mutex};
 
 use crate::{HistoryAction, LocationAction};
@@ -7,73 +5,57 @@ use crate::{HistoryAction, LocationAction};
 use megi_core::{Document, NodeId};
 use megi_css::ComputedStyle;
 
-/// Default maximum size of one script source (16 MiB, accommodating large SPA bundles).
 pub const DEFAULT_MAX_SCRIPT_BYTES: usize = 16 * 1024 * 1024;
-/// Default total script byte budget per page (32 MiB).
+
 pub const DEFAULT_MAX_TOTAL_SCRIPT_BYTES: usize = 32 * 1024 * 1024;
-/// Default maximum number of scripts executed per page.
+
 pub const DEFAULT_MAX_SCRIPTS: usize = 256;
-/// Maximum script fetch attempts (successful or not) per page.
+
 const DEFAULT_MAX_SCRIPT_ATTEMPTS: usize = 256;
-/// Maximum module-graph fetches (including nested imports) per page.
+
 const DEFAULT_MAX_MODULE_FETCHES: usize = 1024;
-/// Maximum number of `fetch()` calls a page's scripts may make (successful or not).
+
 const DEFAULT_MAX_FETCH_CALLS: usize = 64;
-/// Maximum total bytes a page's scripts may pull through `fetch()` (#660).
+
 const DEFAULT_MAX_FETCH_BYTES: usize = 32 * 1024 * 1024;
-/// Default cap on live WebSocket connections per document (#2311).
+
 const DEFAULT_MAX_WEBSOCKETS: usize = 16;
-/// Hard ceiling: callers may tighten the WebSocket budget but never raise it (#2311).
+
 const HARD_MAX_WEBSOCKETS: usize = DEFAULT_MAX_WEBSOCKETS;
-/// Default total loop-iteration budget across all scripts of the page.
+
 pub const DEFAULT_MAX_TOTAL_LOOP_ITERATIONS: u64 = 1_000_000;
-/// Default maximum number of timer callbacks pumped after the scripts.
+
 pub const DEFAULT_MAX_TASKS: usize = 10_000;
-/// Default virtual-time budget of the event loop (milliseconds).
+
 pub const DEFAULT_MAX_VIRTUAL_TIME_MS: u64 = 1_000;
-/// Hard anti-DoS ceilings for real-site budgets (#1881). `for_real_sites()` and caller-supplied
-/// limits are clamped to these regardless of how large a site's scripts request.
+
 pub const HARD_MAX_TOTAL_LOOP_ITERATIONS: u64 = 50_000_000;
 pub const HARD_MAX_TASKS: usize = 200_000;
 pub const HARD_MAX_VIRTUAL_TIME_MS: u64 = 10_000;
 
-/// Real-site defaults (10x the conservative ones) for `megi-render` on complex pages.
-/// Still bounded by the hard ceilings above; the deterministic test harness keeps the
-/// conservative `ScriptingLimits::default()`.
 pub const REAL_SITE_MAX_TOTAL_LOOP_ITERATIONS: u64 = 10_000_000;
 pub const REAL_SITE_MAX_TASKS: usize = 50_000;
 pub const REAL_SITE_MAX_VIRTUAL_TIME_MS: u64 = 5_000;
-/// Real wall-clock settle time for open WebSockets in the real-site profile (#2376).
+
 pub const REAL_SITE_WEBSOCKET_SETTLE_MS: u64 = 500;
-/// Hard cap for the opt-in WebSocket settle window (milliseconds).
+
 pub const HARD_MAX_WEBSOCKET_SETTLE_MS: u64 = 2_000;
 
-/// Virtual clock step used between timer batches (milliseconds).
 pub const VIRTUAL_TIME_STEP_MS: u64 = 1;
-/// Absolute virtual-time origin used for script execution.
-///
-/// The js host clock is monotonic and its `run_until` setter uses `max(real elapsed, deadline)`,
-/// so starting at 0 would leak a few milliseconds of real startup time into timer/rAF due
-/// times and make `script_virtual_time_ms` machine-speed dependent (CI flake). Pinning a
-/// large fixed origin (16 min) before any script runs gives every callback a stable absolute
-/// timestamp; the reported virtual time is relative to this origin.
+
 #[cfg(feature = "js")]
 pub(crate) const VIRTUAL_EPOCH_MS: u64 = 1_000_000;
 
-/// Per-script execution budget (mirrors the `js` crate's `Budget` without requiring the
-/// feature to be compiled in, so [`ScriptingLimits`] is part of the stable render API).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ScriptBudget {
-    /// Maximum loop iterations for one script.
     pub loop_iterations: u64,
-    /// Maximum JS call recursion depth.
+
     pub recursion_limit: usize,
-    /// Boa VM stack-size limit (abstract units).
+
     pub stack_size_limit: usize,
 }
 
 impl ScriptBudget {
-    /// Conservative budget for small pages and tests (same values as `megi_js::Budget::SMALL`).
     pub const SMALL: Self = Self {
         loop_iterations: 100_000,
         recursion_limit: 256,
@@ -87,44 +69,36 @@ impl Default for ScriptBudget {
     }
 }
 
-/// Defensive caps and budgets applied by the scripting stage.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ScriptingLimits {
-    /// Maximum number of scripts executed.
     pub max_scripts: usize,
-    /// Maximum number of script fetch attempts (successful or not).
+
     pub max_script_attempts: usize,
-    /// Maximum number of module-graph fetches (including nested imports).
+
     pub max_module_fetches: usize,
-    /// Maximum number of `fetch()` calls a page's scripts may make (#660). The per-call loader
-    /// caps bound one response, but nothing bounded the number of calls.
+
     pub max_fetch_calls: usize,
-    /// Maximum total bytes fetched through `fetch()` per page (#660).
+
     pub max_fetch_bytes: usize,
-    /// Maximum number of simultaneously open WebSockets per document (#2311). Each open
-    /// owns a socket and a pump thread; the js runtime enforces this before the provider.
+
     pub max_websockets: usize,
-    /// Maximum size of one script source (bytes).
+
     pub max_script_bytes: usize,
-    /// Maximum total script bytes per page (inline + external, bytes).
+
     pub max_total_bytes: usize,
-    /// Per-script execution budget.
+
     pub budget: ScriptBudget,
-    /// Total loop-iteration budget shared by all scripts of the page.
+
     pub total_loop_iterations: u64,
-    /// Maximum number of timer callbacks pumped after execution.
+
     pub max_tasks: usize,
-    /// Maximum virtual time the event loop may advance (milliseconds). Timers whose delay
-    /// would need more virtual time are left pending and the run is marked limited.
+
     pub max_virtual_time_ms: u64,
-    /// Opt-in wall-clock window (milliseconds) to settle open WebSockets before the
-    /// render finishes. `0` (the deterministic default) never sleeps; the real-site
-    /// profile uses `REAL_SITE_WEBSOCKET_SETTLE_MS` (crate-private, #2376).
+
     pub websocket_settle_ms: u64,
 }
 
 impl ScriptingLimits {
-    /// Budgets for real-world sites (#1881): 10x the conservative defaults, bounded by hard caps.
     pub fn for_real_sites() -> Self {
         Self {
             total_loop_iterations: REAL_SITE_MAX_TOTAL_LOOP_ITERATIONS,
@@ -140,7 +114,6 @@ impl ScriptingLimits {
         }
     }
 
-    /// Clamps any caller-supplied limits to the hard anti-DoS ceilings (#1881).
     pub fn clamped(mut self) -> Self {
         self.total_loop_iterations = self
             .total_loop_iterations
@@ -173,58 +146,51 @@ impl Default for ScriptingLimits {
     }
 }
 
-/// A `<script>` element found in the document (before loading).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ScriptCandidate {
-    /// `<script>` element handle.
     pub element: NodeId,
-    /// Inline source text, when the script has no `src`.
+
     pub inline_text: Option<String>,
-    /// Raw `src` attribute, when present.
+
     pub src: Option<String>,
-    /// `defer` attribute (recorded; execution is always after parsing).
+
     pub deferred: bool,
-    /// `async` attribute (recorded; ordering is document order, see module docs).
+
     pub is_async: bool,
-    /// `<script type="module">` (ES module evaluated with the js crate's module subset).
+
     pub is_module: bool,
-    /// `integrity` attribute (Subresource Integrity); verified against the fetched bytes before
-    /// execution (#1527). Inline scripts are not subject to SRI.
+
     pub integrity: Option<String>,
     /// `nonce` attribute, used by CSP `script-src 'nonce-…'` (#1526).
     pub nonce: Option<String>,
-    /// `crossorigin` attribute; classic scripts without it fetch in `no-cors` mode (#1537).
+
     pub crossorigin: bool,
-    /// `charset` attribute of an external script, used to decode legacy bytes (#1910).
+
     pub charset: Option<String>,
 }
 
-/// A script ready to be evaluated.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LoadedScript {
-    /// `<script>` element this source came from (`document.currentScript`, #1887).
     pub element: megi_core::NodeId,
-    /// JavaScript source text.
+
     pub text: String,
     /// Source name used in diagnostics (`inline-script-N` or the resolved URL).
     pub source_name: String,
-    /// Source size in bytes (for the byte budget).
+
     pub bytes: usize,
-    /// `true` for `<script type="module">`.
+
     pub is_module: bool,
     /// Module base URL used for relative imports (external `src` URL or the document URL for
     /// inline modules); `None` for classic scripts.
     pub module_url: Option<String>,
 }
 
-/// Result of the discovery + loading stage.
 #[derive(Clone, Debug, Default)]
 pub struct ScriptLoadReport {
-    /// Scripts ready to execute, in document order.
     pub scripts: Vec<LoadedScript>,
-    /// Bytes accepted by the caps (inline + external).
+
     pub script_bytes: usize,
-    /// Candidates dropped before execution (unsupported type, cap, duplicate, fetch error).
+
     pub skipped: usize,
 }
 
@@ -239,8 +205,7 @@ pub struct ScriptLoadReport {
 pub struct RenderStorage {
     /// `localStorage` entries for non-HTTP(S) documents (single-origin compatibility).
     pub local: Vec<(String, String)>,
-    /// Per-origin `localStorage` entries; the key is the serialized tuple origin.
-    /// Prevents a page on origin A from reading/writing origin B's storage (#1476).
+
     pub by_origin: std::collections::HashMap<String, Vec<(String, String)>>,
 }
 
@@ -253,41 +218,38 @@ pub struct RenderStorage {
 /// layout/paint are recomputed afterwards from the mutated DOM. `matchMedia` and
 /// `innerWidth`/`innerHeight` use the same viewport as the stylesheet cascade and layout.
 pub struct ScriptingHostContext {
-    /// Snapshot of the computed styles (pre-script) used by `getComputedStyle`.
     pub styles: Option<Arc<std::collections::HashMap<NodeId, ComputedStyle>>>,
-    /// Media context (viewport + screen medium) used to evaluate `matchMedia` queries.
+
     pub media: megi_css::MediaContext,
     /// Viewport size in CSS pixels (`window.innerWidth`/`innerHeight`).
     pub viewport: (u32, u32),
-    /// Device pixel ratio exposed as `window.devicePixelRatio` (`RenderOptions::device_pixel_ratio`).
+
     pub device_pixel_ratio: f32,
-    /// Shared `localStorage` (see [`RenderStorage`]); `None` = per-render memory only.
+
     pub storage: Option<Arc<Mutex<RenderStorage>>>,
     /// Shared cookie jar backing `document.cookie` (and HTTP requests); `None` = per-render jar.
     pub cookie_jar: Option<Arc<Mutex<megi_net::CookieJar>>>,
-    /// Fetch configuration used by the ES module loader (`http(s)` imports share the same
-    /// timeouts/caps/cookie jar as the rest of the render).
+
     pub fetch_options: megi_net::FetchOptions,
-    /// `--no-network`: `http(s)` module imports fail with a non-fatal warning.
+
     pub no_network: bool,
-    /// Enable deterministic cooperative Web Workers (file:// scripts).
+
     pub enable_workers: bool,
     /// Events dispatched on `window` by the host after `load` (e.g. `hashchange`,
     /// `popstate`) so their listeners can mutate the DOM before the final re-render.
     pub host_events: Vec<String>,
     #[cfg(feature = "js")]
     pub frame_documents: Vec<(megi_core::NodeId, megi_core::Document)>,
-    /// Optional Content Security Policy enforced across `fetch`/`XHR`, modules, and `eval` (#1526).
+
     pub csp: Option<megi_net::csp::ContentSecurityPolicy>,
     /// Structured DOM/UI events forwarded from the host UI into the live JS realm (#1504).
     pub host_dom_events: Vec<crate::HostDomEvent>,
-    /// Pre-script layout geometry (`NodeId → viewport rects`) installed into the JS
-    /// runtime so scripts can measure the initial layout (viewport coords, scroll = 0).
+
     #[cfg(feature = "js")]
     pub layout: Option<
         std::sync::Arc<std::collections::HashMap<megi_core::NodeId, megi_js::host::LayoutRect>>,
     >,
-    /// Lazy pre-script layout resolver invoked only if a script queries geometry (#534).
+
     #[cfg(feature = "js")]
     pub layout_provider: Option<
         Arc<
@@ -296,25 +258,24 @@ pub struct ScriptingHostContext {
                 + Sync,
         >,
     >,
-    /// Direct node-rect lookup used by the render pipeline so repeated geometry queries
-    /// reuse a single lazy snapshot without cloning the full rect map (#2163).
+
     #[cfg(feature = "js")]
     pub(crate) layout_lookup: Option<megi_js::host::LayoutProvider>,
-    /// Optional `<iframe sandbox>` flags applied when this document is a framed subdocument (#1544).
+
     #[cfg(feature = "js")]
     pub sandbox_flags: Option<megi_js::SandboxFlags>,
-    /// Current nesting depth in the frame tree (`0` for top-level document).
+
     pub frame_depth: usize,
-    /// Deterministic animation/transition timeline timestamp (`RenderOptions::time_ms`).
+
     #[cfg(feature = "js")]
     pub animation_time_ms: f64,
-    /// Lazy post-script animation/transition event resolver invoked only when listeners exist (#941).
+
     #[cfg(feature = "js")]
     pub timeline_events_provider: Option<TimelineEventsProvider>,
-    /// Pre-decoded `<video>` / `<audio>` metadata seeded into `JsRuntime` before scripts run (M6#6).
+
     #[cfg(feature = "js")]
     pub media_metadata: std::collections::HashMap<NodeId, megi_js::runtime::MediaMetadata>,
-    /// Host-seeded `(name, state)` permission grants for `navigator.permissions` / `Notification` (M11#2).
+
     #[cfg(feature = "js")]
     pub permission_grants: Vec<(String, String)>,
     /// True when `ExecutionProfile::Performance` is active (enables WebGPU, M10#1).
@@ -330,24 +291,21 @@ pub type TimelineEventsProvider = Arc<dyn Fn(&Document, f32) -> Vec<TimelineEven
 #[cfg(feature = "js")]
 #[derive(Clone, Debug)]
 pub struct TimelineEvent {
-    /// Element receiving the event.
     pub target: NodeId,
     /// DOM event type (`"animationstart"`, `"animationend"`, `"transitionend"`, ...).
     pub event_type: &'static str,
-    /// Typed event payload.
+
     pub kind: TimelineEventKind,
 }
 
-/// Typed payload for [`TimelineEvent`].
 #[cfg(feature = "js")]
 #[derive(Clone, Debug)]
 pub enum TimelineEventKind {
-    /// `AnimationEvent` payload.
     Animation {
         animation_name: String,
         elapsed_time_secs: f64,
     },
-    /// `TransitionEvent` payload.
+
     Transition {
         property_name: String,
         elapsed_time_secs: f64,
@@ -355,7 +313,6 @@ pub enum TimelineEventKind {
 }
 
 impl ScriptingHostContext {
-    /// Creates the host context for a render.
     pub fn new(
         styles: Option<Arc<std::collections::HashMap<NodeId, ComputedStyle>>>,
         media: megi_css::MediaContext,
@@ -398,8 +355,6 @@ impl ScriptingHostContext {
         }
     }
 
-    /// Empty context for direct `execute_scripts` callers: no style snapshot, default media
-    /// and a 800x600 viewport (matches the pipeline default).
     pub fn empty() -> Self {
         Self {
             styles: None,
@@ -439,58 +394,54 @@ impl ScriptingHostContext {
     }
 }
 
-/// A captured `console.*` call (level + already-stringified message).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ConsoleMessage {
-    /// `log`, `info`, `warn` or `error`.
     pub level: String,
-    /// Space-joined stringification of the arguments.
+
     pub message: String,
 }
 
-/// Result of the execution stage: the mutated document plus observability data.
 #[derive(Clone, Debug)]
 pub struct ScriptExecution {
-    /// Document after all scripts, microtasks and timer callbacks have run.
     pub document: Document,
     /// Canvas 2D surfaces created/filled by scripts (#1545), keyed by `<canvas>` node.
     /// Only available when the `js` feature is enabled (no canvas without scripts).
     #[cfg(feature = "js")]
     pub canvas_surfaces:
         std::collections::HashMap<megi_core::NodeId, megi_js::canvas::CanvasSurface>,
-    /// Final `<video>` / `<audio>` playback positions (`currentTime` seconds) per node (M6#6).
+
     #[cfg(feature = "js")]
     pub media_positions: std::collections::HashMap<megi_core::NodeId, f64>,
-    /// Mutated/initialized child `<iframe>` documents captured during scripting (#1544).
+
     #[cfg(feature = "js")]
     pub frame_documents: Vec<(NodeId, Document, megi_js::SandboxFlags, String)>,
-    /// Scripts evaluated without an error.
+
     pub executed: usize,
-    /// Scripts that raised an exception or exhausted a budget.
+
     pub failed: usize,
-    /// Captured `console.*` entries in execution order.
+
     pub console: Vec<ConsoleMessage>,
-    /// Number of timer callbacks pumped.
+
     pub tasks_ran: usize,
-    /// `true` when the total loop-iteration budget or the timer budget ran out.
+
     pub limited: bool,
-    /// Event-loop iterations (timer batches + virtual-time steps).
+
     pub loop_iterations: usize,
-    /// Virtual time advanced by the event loop (milliseconds).
+
     pub virtual_time_ms: u64,
-    /// Timers still pending when the event loop stopped.
+
     pub timers_pending: usize,
-    /// `location.assign/replace/reload` actions requested by scripts, in order.
+
     pub location_actions: Vec<LocationAction>,
-    /// `history.pushState/replaceState/back/forward/go` actions, in order.
+
     pub history_actions: Vec<HistoryAction>,
     /// Notifications emitted by `new Notification(...)` when permission was `"granted"` (M11#2).
     pub notifications: Vec<crate::RenderNotification>,
-    /// True if page scripts invoked `window.print()` (M11#3).
+
     pub print_requested: bool,
-    /// Lifecycle events successfully dispatched (`DOMContentLoaded`, `load`).
+
     pub events_dispatched: usize,
-    /// Wall-clock duration of the event-loop stage (microtasks + events + timers).
+
     pub event_loop: std::time::Duration,
 }
 

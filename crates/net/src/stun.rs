@@ -22,23 +22,23 @@ pub const MAGIC_COOKIE: u32 = 0x2112_A442;
 pub const HEADER_LEN: usize = 20;
 /// Maximum datagram size a STUN message may claim (RFC 5389 §7.2.2 recommends UDP).
 pub const MAX_MESSAGE_LEN: usize = 65_535;
-/// `MESSAGE-INTEGRITY` attribute type.
+
 pub const ATTR_MESSAGE_INTEGRITY: u16 = 0x0008;
-/// `FINGERPRINT` attribute type.
+
 pub const ATTR_FINGERPRINT: u16 = 0x8028;
-/// `XOR-MAPPED-ADDRESS` attribute type.
+
 pub const ATTR_XOR_MAPPED_ADDRESS: u16 = 0x0020;
-/// `MAPPED-ADDRESS` attribute type.
+
 pub const ATTR_MAPPED_ADDRESS: u16 = 0x0001;
-/// `USERNAME` attribute type.
+
 pub const ATTR_USERNAME: u16 = 0x0006;
-/// `ERROR-CODE` attribute type.
+
 pub const ATTR_ERROR_CODE: u16 = 0x0009;
-/// `REALM` attribute type.
+
 pub const ATTR_REALM: u16 = 0x0014;
-/// `NONCE` attribute type.
+
 pub const ATTR_NONCE: u16 = 0x0015;
-/// `SOFTWARE` attribute type.
+
 pub const ATTR_SOFTWARE: u16 = 0x8022;
 /// `PRIORITY` attribute type (ICE, RFC 8445).
 pub const ATTR_PRIORITY: u16 = 0x0024;
@@ -58,13 +58,12 @@ pub const ATTR_LIFETIME: u16 = 0x000D;
 /// STUN message class (RFC 5389 §6).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Class {
-    /// Request (0b00).
     Request,
-    /// Indication (0b01).
+
     Indication,
-    /// Success response (0b10).
+
     Success,
-    /// Error response (0b11).
+
     Error,
 }
 
@@ -90,7 +89,7 @@ impl Class {
 
 /// STUN methods used by ICE and TURN (RFC 5389 §18, RFC 8656).
 pub mod method {
-    /// Binding (0x001).
+
     pub const BINDING: u16 = 0x001;
     /// Allocate (TURN, 0x003).
     pub const ALLOCATE: u16 = 0x003;
@@ -111,15 +110,13 @@ pub mod method {
 pub struct Attribute {
     /// Attribute type (RFC 5389 registry).
     pub kind: u16,
-    /// Raw value bytes (without the four-byte padding).
+
     pub value: Vec<u8>,
-    /// Original padding bytes after `value` (ignored by the spec, preserved for exact
-    /// round-trips and `MESSAGE-INTEGRITY`, which hashes the wire bytes).
+
     pub padding: Vec<u8>,
 }
 
 impl Attribute {
-    /// Builds an attribute from raw bytes.
     pub fn new(kind: u16, value: impl Into<Vec<u8>>) -> Self {
         Self {
             kind,
@@ -133,7 +130,6 @@ impl Attribute {
         self.kind < 0x8000
     }
 
-    /// The value as a big-endian `u32`, when the length is exactly four.
     pub fn as_u32(&self) -> Option<u32> {
         (self.value.len() == 4).then(|| {
             u32::from_be_bytes([self.value[0], self.value[1], self.value[2], self.value[3]])
@@ -149,18 +145,16 @@ impl Attribute {
 /// A decoded STUN message.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Message {
-    /// Method (e.g. [`method::BINDING`]).
     pub method: u16,
-    /// Message class.
+
     pub class: Class,
-    /// 96-bit transaction ID.
+
     pub transaction_id: [u8; 12],
-    /// Attributes in wire order.
+
     pub attributes: Vec<Attribute>,
 }
 
 impl Message {
-    /// Builds a Binding request with a fresh transaction ID.
     pub fn binding_request(transaction_id: [u8; 12]) -> Self {
         Self {
             method: method::BINDING,
@@ -170,7 +164,6 @@ impl Message {
         }
     }
 
-    /// Builds a Binding success response for `request`.
     pub fn binding_success(request: &Message, mapped: SocketAddr) -> Self {
         let mut message = Self {
             method: method::BINDING,
@@ -185,21 +178,18 @@ impl Message {
         message
     }
 
-    /// Returns the first attribute of `kind`.
     pub fn get(&self, kind: u16) -> Option<&Attribute> {
         self.attributes
             .iter()
             .find(|attribute| attribute.kind == kind)
     }
 
-    /// Returns all attributes of `kind`.
     pub fn get_all(&self, kind: u16) -> impl Iterator<Item = &Attribute> {
         self.attributes
             .iter()
             .filter(move |attribute| attribute.kind == kind)
     }
 
-    /// Sets (replacing) the first attribute of `kind`, appending when absent.
     pub fn set(&mut self, attribute: Attribute) {
         if let Some(existing) = self
             .attributes
@@ -212,7 +202,6 @@ impl Message {
         }
     }
 
-    /// The decoded `XOR-MAPPED-ADDRESS` (or legacy `MAPPED-ADDRESS`) if present.
     pub fn mapped_address(&self) -> Option<SocketAddr> {
         self.get(ATTR_XOR_MAPPED_ADDRESS)
             .and_then(|attribute| decode_xor_address(&attribute.value, &self.transaction_id))
@@ -222,13 +211,11 @@ impl Message {
             })
     }
 
-    /// The `ERROR-CODE` as `(code, reason)`.
     pub fn error_code(&self) -> Option<(u16, String)> {
         let attribute = self.get(ATTR_ERROR_CODE)?;
         decode_error_code(&attribute.value)
     }
 
-    /// Encodes the message without integrity/fingerprint.
     pub fn encode(&self) -> Vec<u8> {
         let mut attributes = Vec::new();
         for attribute in &self.attributes {
@@ -321,7 +308,6 @@ impl Message {
             .push(Attribute::new(ATTR_FINGERPRINT, fingerprint.to_be_bytes()));
     }
 
-    /// Verifies the `MESSAGE-INTEGRITY` attribute with `key`.
     pub fn verify_integrity(&self, key: &[u8]) -> bool {
         let Some(index) = self
             .attributes
@@ -337,7 +323,6 @@ impl Message {
             .eq_ignore_ascii_case(&expected)
     }
 
-    /// Verifies the `FINGERPRINT` attribute.
     pub fn verify_fingerprint(&self) -> bool {
         let Some(index) = self
             .attributes
@@ -394,15 +379,14 @@ impl Message {
 /// Errors produced while decoding a STUN message.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StunError {
-    /// Fewer than 20 bytes.
     Truncated,
-    /// The message claims more than the datagram carries.
+
     InvalidLength,
     /// The top two type bits are set (not a STUN message).
     InvalidType,
-    /// The magic cookie is not `0x2112A442`.
+
     BadMagicCookie,
-    /// The datagram exceeds [`MAX_MESSAGE_LEN`].
+
     TooLarge,
 }
 

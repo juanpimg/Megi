@@ -76,7 +76,7 @@ fn test_stroke_width_caps_and_joins() {
         12,
         12,
     );
-    // A round cap covers most of (9,6) but its outer corner is partially covered.
+
     assert!(pixel(&round, 9, 6)[3] >= 230);
     let miter = render_at(
         &svg_doc(

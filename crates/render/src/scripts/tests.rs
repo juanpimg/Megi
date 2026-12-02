@@ -1,5 +1,3 @@
-//! Unit tests for the scripting stage.
-
 use super::*;
 
 #[cfg(feature = "js")]
@@ -53,8 +51,7 @@ mod unit_tests {
         );
         let mut warnings = Vec::new();
         let candidates = discover_scripts(&doc, &mut warnings, MAX_DISCOVERED_SCRIPTS);
-        // Classic scripts + the inline module are candidates; `application/json`,
-        // `nomodule` and unsupported types are skipped.
+
         assert_eq!(candidates.len(), 4);
         assert_eq!(candidates[0].src.as_deref(), Some("a.js"));
         assert_eq!(candidates[1].inline_text.as_deref(), Some("x()"));
@@ -88,8 +85,6 @@ mod unit_tests {
     #[cfg(feature = "js")]
     #[test]
     fn console_warnings_have_no_terminal_control_bytes() {
-        // #2309: `console.warn` text comes from the page and is mirrored into
-        // `RenderStats::warnings`; ESC/BEL must never reach the operator's stderr.
         let script_text = "console.warn('ready \\u001b[31mBOOM\\u0007 \\u009b1mESC');";
         let document = document_with(&format!(
             "<!DOCTYPE html><body><script>{script_text}</script></body>"
@@ -131,8 +126,6 @@ mod unit_tests {
     #[cfg(feature = "js")]
     #[test]
     fn huge_console_messages_are_bounded_in_entries_and_warnings() {
-        // #2310: a single page-controlled message is copied into `console`,
-        // `warnings` and finally the serialized render stats. Cap it at the source.
         let script_text = "console.warn('€'.repeat(10000));";
         let document = document_with(&format!(
             "<!DOCTYPE html><body><script>{script_text}</script></body>"
@@ -207,7 +200,7 @@ mod unit_tests {
             true,
             &mut warnings,
         );
-        // /a.js is skipped (missing file) and the duplicate/newtork script too; only inline runs.
+
         assert_eq!(report.scripts.len(), 1);
         assert_eq!(report.scripts[0].text, "x()");
         assert_eq!(report.scripts[0].source_name, "inline-script-3");
@@ -234,7 +227,7 @@ mod unit_tests {
         assert!(file_fetch_allowed(&base, &inside));
         assert!(!file_fetch_allowed(&base, &outside));
         assert!(!file_fetch_allowed(&base, &system));
-        // A `..` traversal that resolves outside the directory is denied too.
+
         let traversal = Url::parse(&format!("file://{}/site/../secret.txt", root.display()))
             .expect("traversal");
         assert!(!file_fetch_allowed(&base, &traversal));
@@ -279,9 +272,6 @@ mod layout_provider_freshness_tests {
 
     #[test]
     fn layout_provider_is_not_frozen_after_the_first_query() {
-        // Drive Megi's real geometry bridge (#1470): JS `getBoundingClientRect()` must
-        // re-invoke the installed LayoutProvider on every query, so later measurements
-        // observe fresh geometry instead of a one-shot cached rect.
         use megi_js::host::LayoutRect;
         let mut runtime = megi_js::JsRuntime::new().expect("runtime");
         let calls = Arc::new(AtomicUsize::new(0));
@@ -323,9 +313,6 @@ mod fetch_failure_tests {
 
     #[test]
     fn loader_failures_reject_instead_of_resolving_404() {
-        // Drive Megi's real fetch bridge (#1456): an Err from the host FetchProvider
-        // must reject the fetch() promise (a TypeError), never resolve as a synthetic
-        // successful 404 that scripts could inspect with `response.ok`.
         let mut runtime = megi_js::JsRuntime::new().expect("runtime");
         runtime.set_fetch_provider(Arc::new(|_| {
             Err(megi_js::JsError::Runtime("permission denied".to_owned()))
@@ -451,7 +438,6 @@ mod current_script_tests {
 
     #[test]
     fn current_script_exposes_the_running_script_element() {
-        // #1887: analytics scripts read `document.currentScript.getAttribute(...)`.
         let script_text = "var s = document.currentScript; \
              document.body.setAttribute('data-current', s ? s.getAttribute('data-id') : 'null');";
         let html =

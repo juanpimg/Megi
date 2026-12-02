@@ -8,16 +8,10 @@
 
 use crate::convert::WHITE_0RGB;
 
-/// Fills `dest` with opaque white.
 pub fn fill_white(dest: &mut [u32]) {
     dest.fill(WHITE_0RGB);
 }
 
-/// Copies the visible `view_width x view_height` region starting at row
-/// `scroll_y` out of `frame` (1:1 pixels).
-///
-/// Rows/columns outside the frame are filled with opaque white so the caller
-/// always receives a full buffer.
 pub fn viewport_slice(
     frame: &[u32],
     frame_width: u32,
@@ -52,9 +46,6 @@ pub fn viewport_slice(
     out
 }
 
-/// Physical-pixel height of the browser chrome band that must be reserved above the page
-/// (F7-CHROME-OVERLAY / #1012). The band scales with HiDPI and is clamped so the page always
-/// keeps at least one physical row. Pure so the wiring can be tested without a window.
 pub fn chrome_band_pixels(scale: f64, dest_height: u32) -> u32 {
     chrome_band_pixels_for(scale, crate::chrome::CHROME_HEIGHT, dest_height)
 }
@@ -65,7 +56,6 @@ pub fn chrome_band_pixels_for(scale: f64, band_css_height: f32, dest_height: u32
         .min(dest_height.saturating_sub(1))
 }
 
-/// Physical-pixel width of the expanded vertical tab rail, clamped so the page keeps one column.
 pub fn chrome_rail_pixels(scale: f64, dest_width: u32) -> u32 {
     chrome_rail_pixels_for(scale, crate::chrome::RAIL_EXPANDED_WIDTH, dest_width)
 }
@@ -99,8 +89,6 @@ pub fn present_region(
     )
 }
 
-/// Like [`present_region`], but starts painting the page below `dest_y_offset`
-/// physical rows (leaving rows `0..dest_y_offset` white for the browser chrome).
 pub fn present_region_at(
     frame: Option<(&[u32], u32, u32)>,
     scroll_y: u32,
@@ -110,7 +98,6 @@ pub fn present_region_at(
     dest_width: u32,
     dest_height: u32,
 ) -> bool {
-    // Legacy path: the frame itself defines the source width (scale 1).
     let css_viewport_width = frame.map_or(0, |(_, width, _)| width);
     present_region_with_insets_scaled(
         frame,
@@ -186,12 +173,6 @@ pub fn present_region_at_scaled(
     )
 }
 
-/// Like [`present_region_at_scaled`], but reserves the first `dest_y_offset`
-/// physical rows for browser chrome (F7-CHROME-OVERLAY / #1012). The page is
-/// mapped into the remaining rows; the reserved rows are filled with white.
-///
-/// `u32::MAX` makes the source width resolve to the frame width: a physical
-/// frame presented into a same-sized physical window is a 1:1 blit.
 #[allow(clippy::too_many_arguments)]
 pub fn present_region_at_scaled_offset(
     frame: Option<(&[u32], u32, u32)>,
@@ -250,7 +231,7 @@ pub fn present_region_with_insets_scaled(
         fill_white(dest);
         return false;
     }
-    // Defensive: a hostile/host scale must not poison the row arithmetic.
+
     let scale = if raster_scale.is_finite() && raster_scale > 0.0 {
         raster_scale
     } else {

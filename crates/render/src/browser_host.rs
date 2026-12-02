@@ -101,8 +101,7 @@ pub fn computed_style_pairs(style: &ComputedStyle) -> Vec<(String, String)> {
         );
     }
     push("opacity", format_f32(style.opacity));
-    // Animation/transition/effect properties: the deterministic renderer does
-    // not animate, but CSSOM must still expose their initial values (#1980).
+
     for (name, value) in [
         ("animation-name", "none"),
         ("animation-duration", "0s"),
@@ -119,9 +118,6 @@ pub fn computed_style_pairs(style: &ComputedStyle) -> Vec<(String, String)> {
     pairs
 }
 
-/// Returns the computed-style pairs for `node_id`, falling back to the inline `style`
-/// declarations when the node has no computed style (e.g. non-elements or nodes created
-/// after the snapshot).
 pub(crate) fn computed_style_for(
     styles: &HashMap<NodeId, ComputedStyle>,
     document: &Document,
@@ -173,7 +169,6 @@ impl ComputedStyleCache {
         }
     }
 
-    /// Returns the cached pairs for `node_id`, serializing on the first read only.
     pub(crate) fn get(&self, document: &Document, node_id: NodeId) -> Vec<(String, String)> {
         if let Some(pairs) = self
             .cached
@@ -193,7 +188,6 @@ impl ComputedStyleCache {
         pairs
     }
 
-    /// Number of nodes serialized so far (diagnostics/tests).
     #[cfg(test)]
     pub(crate) fn serializations(&self) -> usize {
         self.serializations
@@ -232,7 +226,6 @@ fn fallback_style_pairs(
     pairs
 }
 
-/// Evaluates a `matchMedia` query string against the render's media context.
 pub(crate) fn media_matches(media: &megi_css::MediaContext, query: &str) -> bool {
     let list = megi_css::parse_media_query_list(query);
     megi_css::evaluate_media(&list, media)
@@ -352,8 +345,6 @@ mod tests {
     use super::*;
     use megi_core::{Attribute, Namespace};
 
-    /// CSSOM must expose animation/transition/effect properties with their
-    /// initial values so feature-detection sees a string, not undefined (#1980).
     #[test]
     fn computed_style_pairs_include_effect_properties() {
         let pairs = computed_style_pairs(&ComputedStyle::initial());
@@ -405,7 +396,6 @@ mod used_value_tests {
 
     #[test]
     fn computed_style_uses_layout_dimensions_for_width_and_height() {
-        // #1963: getComputedStyle must report used px sizes, not `auto`.
         let mut doc = Document::new();
         let div = doc.create_element(megi_core::Namespace::Html, "div", Vec::new());
         doc.append_child(doc.root(), div);
@@ -437,8 +427,6 @@ mod style_cache_tests {
 
     #[test]
     fn computed_style_cache_serializes_each_node_only_once() {
-        // #1868: getComputedStyle used to build 42 String pairs on every call. The cache
-        // must serialize a node once and reuse the result for repeated reads.
         let mut doc = Document::new();
         let html = doc.create_element(Namespace::Html, "html", vec![]);
         let div = doc.create_element(Namespace::Html, "div", vec![Attribute::new("id", "x")]);
@@ -458,7 +446,6 @@ mod style_cache_tests {
         );
         assert!(first.iter().any(|(name, _)| name == "color"));
 
-        // A different node serializes once more (no cross-node contamination).
         cache.get(&doc, html);
         assert_eq!(cache.serializations(), 2);
     }

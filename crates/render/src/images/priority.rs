@@ -30,10 +30,6 @@ use megi_layout::{LayoutBox, Rect};
 /// the document index, so no two candidates ever compare equal.
 pub(crate) type RankKey = (u8, u32, u32);
 
-/// Ranks one candidate by the distance from `rect` to `viewport`.
-///
-/// `doc_index` is appended as the final tie-break, which makes the key a total order and
-/// therefore the sorted selection independent of the sort implementation.
 pub(crate) fn rank(doc_index: u32, rect: Option<Rect>, viewport: Rect) -> RankKey {
     let Some(rect) = rect else {
         return (2, 0, doc_index);
@@ -54,7 +50,6 @@ pub(crate) fn rank(doc_index: u32, rect: Option<Rect>, viewport: Rect) -> RankKe
     (class, pixels(dy.hypot(dx)), doc_index)
 }
 
-/// Distance between a `[start, end]` interval and another one, `0` when they overlap.
 fn axis_distance(start: f32, end: f32, view_start: f32, view_end: f32) -> f32 {
     if !start.is_finite() || !end.is_finite() {
         return f32::MAX;
@@ -68,7 +63,6 @@ fn axis_distance(start: f32, end: f32, view_start: f32, view_end: f32) -> f32 {
     }
 }
 
-/// Quantises a pixel distance for the rank key. Non-finite geometry sorts last.
 fn pixels(distance: f32) -> u32 {
     if !distance.is_finite() {
         return u32::MAX;
@@ -122,11 +116,6 @@ pub(crate) fn within_band(rect: Option<Rect>, viewport: Rect, margin: f32) -> bo
     dx == 0.0 && dy == 0.0
 }
 
-/// Collects the content rect of every laid-out box whose node is in `wanted`.
-///
-/// The walk is iterative and bounded by the box tree the caller already holds; boxes with
-/// no `NodeId` (anonymous blocks, line boxes, text fragments) are skipped. A `<img>` that
-/// appears more than once keeps its first box, which is the one paint draws.
 pub(crate) fn laid_out_rects(root: &LayoutBox, wanted: &HashSet<NodeId>) -> HashMap<NodeId, Rect> {
     let mut rects = HashMap::with_capacity(wanted.len());
     let mut stack = vec![root];
@@ -166,7 +155,7 @@ mod tests {
         let near = rank(5, Some(Rect::new(0.0, 640.0, 40.0, 40.0)), viewport());
         let far = rank(0, Some(Rect::new(0.0, 9000.0, 40.0, 40.0)), viewport());
         assert!(near < far, "{near:?} < {far:?}");
-        // 640 is 40px below the viewport bottom (600).
+
         assert_eq!(near, (1, 40, 5));
     }
 
@@ -179,7 +168,7 @@ mod tests {
         let right = rank(1, Some(Rect::new(1100.0, 0.0, 10.0, 10.0)), viewport());
         assert_eq!(below.1, right.1);
         assert!(below < right, "{below:?} < {right:?}");
-        // A nearer box always wins over a farther one, whichever axis separates them.
+
         let near_below = rank(9, Some(Rect::new(0.0, 700.0, 10.0, 10.0)), viewport());
         assert!(near_below < right, "{near_below:?} < {right:?}");
     }

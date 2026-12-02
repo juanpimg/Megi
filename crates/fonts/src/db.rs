@@ -97,14 +97,10 @@ const GENERIC_MONOSPACE_FAMILY: &str = "DejaVu Sans Mono";
 const GENERIC_CURSIVE_FAMILY: &str = "Comic Sans MS";
 const GENERIC_FANTASY_FAMILY: &str = "Impact";
 
-/// Maximum number of same-weight faces added to the per-glyph fallback chain
-/// when the requested family list has a single entry.
 const MAX_EXTRA_FALLBACKS: usize = 8;
 
-/// Maximum number of faces loaded via `load_font_data` / `load_font_data_family` (#497).
 const MAX_LOADED_FONT_FACES: usize = 256;
 
-/// Maximum aggregate bytes loaded via `load_font_data` / `load_font_data_family` (#497).
 const MAX_LOADED_FONT_BYTES: usize = 64 * 1024 * 1024;
 
 fn fnv1a_64(bytes: &[u8]) -> u64 {
@@ -164,8 +160,6 @@ pub(crate) struct AliasFace {
     pub(crate) unicode_ranges: Arc<[(u32, u32)]>,
 }
 
-/// The `unicode-range` value for the initial descriptor `U+0-10FFFF`: the face
-/// covers every codepoint (used when the descriptor is absent or invalid).
 pub(crate) fn all_codepoints() -> Arc<[(u32, u32)]> {
     Arc::from([])
 }
@@ -198,7 +192,7 @@ pub struct FontDatabase {
     /// regardless of the families in the font's own `name` table. Each entry keeps the
     /// rule's `unicode-range` so selection can filter faces per codepoint.
     aliases: HashMap<String, Vec<AliasFace>>,
-    /// Content-dedup map: `(byte_len, fnv1a_64)` → registered `fontdb::ID` lists (#497).
+
     loaded_hashes: HashMap<(usize, u64), Vec<Vec<fontdb::ID>>>,
     loaded_bytes: usize,
     loaded_faces: usize,
@@ -220,9 +214,6 @@ impl Default for FontDatabase {
     }
 }
 
-/// Bundled deterministic fonts used for reproducible rendering and tests:
-/// `(file_name, bytes)` for DejaVu Sans regular + bold (Bitstream Vera / DejaVu
-/// license in `assets/LICENSE-DejaVu.txt`).
 pub const BUNDLED_FONTS: &[(&str, &[u8])] = &[
     ("DejaVuSans.ttf", include_bytes!("../assets/DejaVuSans.ttf")),
     (
@@ -231,19 +222,12 @@ pub const BUNDLED_FONTS: &[(&str, &[u8])] = &[
     ),
 ];
 
-/// Internal marker prepended to family names that were quoted in the source. Quoted
-/// names are always literal family names, never generic keywords (#1239); the marker
-/// keeps that distinction through the `&[&str]` font-database API.
 const QUOTED_FAMILY_PREFIX: &str = "\u{1}";
 
-/// Returns the literal name of a possibly marked family string.
 fn unmark_family(name: &str) -> &str {
     name.strip_prefix(QUOTED_FAMILY_PREFIX).unwrap_or(name)
 }
 
-/// Lazily-loaded system font database used for per-glyph fallback scripts
-/// (CJK, Arabic, emoji). Shared by the fallback scan and by `font_by_ref`, so a
-/// face selected during shaping can be rebuilt during rasterization (#1977).
 pub(crate) fn system_fallback_db() -> &'static FontDatabase {
     static SYSTEM_FALLBACK_DB: std::sync::OnceLock<FontDatabase> = std::sync::OnceLock::new();
     SYSTEM_FALLBACK_DB.get_or_init(FontDatabase::from_system)
@@ -276,7 +260,7 @@ pub fn ensure_generic_fallback(families: &mut Vec<String>) {
 pub fn parse_font_families(font_family: &str) -> Vec<String> {
     const MAX_FAMILIES: usize = 256;
     const MAX_ENTRY_LEN: usize = 256;
-    // Split on top-level commas, respecting quoted strings.
+
     let mut parts: Vec<String> = Vec::new();
     let mut current = String::new();
     let mut in_single = false;
@@ -351,7 +335,6 @@ pub fn parse_font_families(font_family: &str) -> Vec<String> {
                     if let Some(next) = chars.next() {
                         unescaped.push(next);
                     } else {
-                        // Trailing backslash: keep it.
                         unescaped.push(ch);
                     }
                 } else {
@@ -359,8 +342,6 @@ pub fn parse_font_families(font_family: &str) -> Vec<String> {
                 }
             }
             let name = if unescaped.len() > MAX_ENTRY_LEN {
-                // Truncate on a char boundary to avoid panicking on multi-byte
-                // code points straddling the cap (#1228).
                 let mut end = MAX_ENTRY_LEN;
                 while end > 0 && !unescaped.is_char_boundary(end) {
                     end -= 1;
@@ -369,7 +350,7 @@ pub fn parse_font_families(font_family: &str) -> Vec<String> {
             } else {
                 &unescaped
             };
-            // Mark quoted names so generic-keyword detection skips them (#1239).
+
             families.push(if was_quoted {
                 format!("{QUOTED_FAMILY_PREFIX}{name}")
             } else {

@@ -10,14 +10,8 @@
 use std::collections::{HashMap, HashSet};
 use std::hash::{BuildHasherDefault, Hasher};
 
-// Randomized per-process seed to defeat hash-flooding on attacker-controlled
-// tag-name keys (#561). Initialized lazily from the system clock; the value is
-// not secret, only non-deterministic across runs.
 static SEED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
-/// Mixes a clock reading into a seed. The `| 1` is essential: a zero seed would make every
-/// `mix` multiplication collapse to 0, turning every internal map into a single bucket
-/// (issue #1122). Forcing an odd value guarantees a non-zero seed for every input.
 fn mixed_seed(now: u64) -> u64 {
     now.wrapping_mul(0x9e37_79b9_7f4a_7c15)
         .wrapping_add(0x517c_c1b7_2722_0a95)
@@ -30,13 +24,13 @@ fn seed() -> u64 {
     if current != 0 {
         return current;
     }
-    // Mix a few entropy sources; not cryptographic, just non-constant.
+
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_nanos() as u64)
         .unwrap_or(0x9e37_79b9_7f4a_7c15);
     let mixed = mixed_seed(now);
-    // CAS to avoid races; losers use the winner's value.
+
     let _ = SEED.compare_exchange(0, mixed, Ordering::Relaxed, Ordering::Relaxed);
     SEED.load(Ordering::Relaxed)
 }
@@ -95,9 +89,8 @@ impl Hasher for FastHasher {
     }
 }
 
-/// `HashMap` keyed with [`FastHasher`].
 pub(crate) type FastMap<K, V> = HashMap<K, V, BuildHasherDefault<FastHasher>>;
-/// `HashSet` keyed with [`FastHasher`].
+
 pub(crate) type FastSet<T> = HashSet<T, BuildHasherDefault<FastHasher>>;
 
 #[cfg(test)]
@@ -107,9 +100,6 @@ mod tests {
 
     #[test]
     fn mixed_seed_is_never_zero() {
-        // This clock reading makes the raw mix overflow to exactly 0. Without the `| 1`,
-        // it would store a zero SEED and collapse every internal map to a single bucket
-        // (issue #1122).
         assert_eq!(
             0x32f8442f0f1f8b7fu64
                 .wrapping_mul(0x9e37_79b9_7f4a_7c15)
@@ -137,7 +127,6 @@ mod tests {
         assert_ne!(a, 0);
         assert_ne!(b, 0);
 
-        // BuildHasherDefault must route through FastHasher and stay non-degenerate.
         let build = BuildHasherDefault::<FastHasher>::default();
         let ha = build.hash_one(b"a");
         assert_ne!(ha, 0);

@@ -1,11 +1,5 @@
-//! Bounded download manager with pause/resume/cancel and deterministic progress (F7-SAVE-AS / #988).
-//!
-//! Pure state machine: no I/O, no wall clock. The shell feeds byte counts into it and uses
-//! its state to decide whether a resource fetch may continue, be paused, resumed or canceled.
-
 use super::DownloadKind;
 
-/// Lifecycle of one download job.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DownloadState {
     Queued,
@@ -16,7 +10,6 @@ pub enum DownloadState {
     Failed,
 }
 
-/// One tracked download job.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DownloadJob {
     pub id: u64,
@@ -29,7 +22,6 @@ pub struct DownloadJob {
 }
 
 impl DownloadJob {
-    /// Short status name for UI display.
     pub fn state_name(&self) -> &'static str {
         match self.state {
             DownloadState::Queued => "queued",
@@ -42,12 +34,10 @@ impl DownloadJob {
     }
 }
 
-/// Default caps for the shell's download manager.
 pub const DEFAULT_MAX_JOBS: usize = 64;
 pub const DEFAULT_MAX_ACTIVE: usize = 4;
 pub const DEFAULT_MAX_BYTES: u64 = 256 * 1024 * 1024;
 
-/// Bounded, deterministic download manager.
 #[derive(Clone, Debug)]
 pub struct DownloadManager {
     jobs: Vec<DownloadJob>,
@@ -68,7 +58,6 @@ impl DownloadManager {
         }
     }
 
-    /// Queues a job; rejects when the job cap is reached.
     pub fn enqueue(
         &mut self,
         url: impl Into<String>,
@@ -92,7 +81,6 @@ impl DownloadManager {
         Ok(id)
     }
 
-    /// Starts a queued job, respecting the concurrent-active cap.
     pub fn start(&mut self, id: u64) -> Result<(), String> {
         let (active, max_active) = (self.active_count(), self.max_active);
         let job = self.job_mut(id)?;
@@ -106,7 +94,6 @@ impl DownloadManager {
         Ok(())
     }
 
-    /// Records received bytes; rejects progress on non-downloading jobs or past the byte cap.
     pub fn progress(&mut self, id: u64, bytes: u64) -> Result<(), String> {
         let max_bytes = self.max_bytes;
         let job = self.job_mut(id)?;
@@ -189,7 +176,6 @@ impl DownloadManager {
             .count()
     }
 
-    /// Deterministic progress text in the status bar (percent from received/total).
     pub fn progress_text(&self, id: u64) -> Option<String> {
         let job = self.get(id)?;
         let prefix = match job.state {

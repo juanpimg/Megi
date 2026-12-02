@@ -82,8 +82,7 @@ mod document_write_node_budget_tests {
     #[test]
     pub(crate) fn document_write_node_budget_is_enforced_and_warned_once() {
         let mut runtime = JsRuntime::new().expect("runtime");
-        // The parser must use the host's node cap, not the 1M default: 100 elements with a
-        // 64-node budget leave ~62 nodes.
+
         host_cell(&mut runtime.context)
             .expect("host installed")
             .max_document_write_nodes = 64;
@@ -95,8 +94,7 @@ mod document_write_node_budget_tests {
             after_first <= 64,
             "the write parser stops at the host node cap: {after_first} nodes"
         );
-        // Host-side rejection: a cap below the current size rejects every write; the
-        // warning must appear exactly once.
+
         host_cell(&mut runtime.context)
             .expect("host installed")
             .max_document_write_nodes = 1;

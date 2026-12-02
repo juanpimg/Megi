@@ -1,5 +1,3 @@
-//! WP-A tests: EventTarget/Event/CustomEvent and the injected-clock timer scheduler.
-
 #![cfg(feature = "js")]
 
 use std::time::Duration;
@@ -11,10 +9,6 @@ fn runtime() -> JsRuntime {
     runtime.set_budget(Budget::SMALL);
     runtime
 }
-
-// ---------------------------------------------------------------------------
-// Events
-// ---------------------------------------------------------------------------
 
 #[test]
 fn click_bubbles_from_child_to_parent_and_window() {
@@ -168,10 +162,6 @@ fn custom_event_carries_detail() {
     assert_eq!(runtime.eval("got", "custom.js").expect("detail"), "42");
 }
 
-// ---------------------------------------------------------------------------
-// Timers
-// ---------------------------------------------------------------------------
-
 #[test]
 fn zero_timeout_runs_when_pumped() {
     let mut runtime = runtime();
@@ -268,9 +258,7 @@ fn clear_timeout_prevents_the_callback() {
 #[test]
 fn timers_run_in_due_then_insertion_order() {
     let mut runtime = runtime();
-    // Pin the virtual clock and use the returned base: the real elapsed time at pinning
-    // may be a few milliseconds, so absolute deadlines must be relative to it (this used
-    // to be flaky under load when the base was > 0).
+
     let base = runtime.advance(Duration::ZERO).expect("pin clock");
     runtime
         .eval(
@@ -389,7 +377,6 @@ fn pending_timer_cap_is_enforced() {
 
 #[test]
 fn timeout_with_string_delay_applies_to_number() {
-    // #1622: setTimeout(fn, "100") must coerce the delay with ToNumber, not fire at 0ms.
     use std::time::Duration;
     let mut runtime = runtime();
     let base = runtime
@@ -413,8 +400,6 @@ fn timeout_with_string_delay_applies_to_number() {
 
 #[test]
 fn draining_max_pending_timers_scales_subquadratically() {
-    // #2180: draining MAX_PENDING_TIMERS (4096) timers and polling with pending future
-    // timers must use an O(log n) priority queue rather than scanning a Vec in O(n^2).
     let mut future_rt = JsRuntime::new().expect("runtime");
     future_rt.set_budget(Budget {
         loop_iterations: 100_000,

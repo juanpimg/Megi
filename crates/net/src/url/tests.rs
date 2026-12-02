@@ -10,7 +10,6 @@ fn percent_decode_roundtrip_for_ascii_and_utf8() {
 
 #[test]
 fn oversized_hosts_are_rejected_quickly() {
-    // 10k labels used to make the PSL/cookie/referrer walks take ~100 s (#1284).
     let host = "a.".repeat(10_000);
     let input = format!("http://{host}test/");
     let start = std::time::Instant::now();
@@ -33,10 +32,9 @@ fn normalize_path_resolves_dot_segments() {
 
 #[test]
 fn only_2e_escapes_are_dot_segments() {
-    // #1404: `%2E`/`%2e` are traversal, every other `%?E` must stay literal.
     assert_eq!(normalize_path("/a/%2e%2e/b"), "/b");
     assert_eq!(normalize_path("/a/%2E/b"), "/a/b");
-    // The real `%2E` still decodes, but the resulting `%3E.` is not a dot segment.
+
     assert_eq!(normalize_path("/secret/%3E%2E/x"), "/secret/%3E./x");
     assert_eq!(normalize_path("/%5E/x"), "/%5E/x");
     assert_eq!(normalize_path("/%7Ealice/"), "/%7Ealice/");

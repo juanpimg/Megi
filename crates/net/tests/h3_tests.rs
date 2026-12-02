@@ -130,7 +130,6 @@ fn h3_single_get_and_post_over_quic_v1_udp() {
     let endpoint = H3ServerEndpoint::bind_loopback(server_tls).expect("bind h3 UDP endpoint");
     let addr = endpoint.local_addr();
     let server_handle = thread::spawn(move || {
-        // Serve 2 sequential connections (GET then POST).
         for _ in 0..2 {
             endpoint
                 .serve_one(Duration::from_secs(3), |req| {

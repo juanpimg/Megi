@@ -118,9 +118,6 @@ fn chrome_compact_band_is_explicit_and_default_stays_byte_identical() {
 
 #[test]
 fn headless_chrome_reserves_the_band_and_composites_the_page_below_it() {
-    // The top-most page row carries an unmistakable colour. A real browser
-    // shrinks the viewport by the chrome band, so that row must appear just
-    // below the band, not be painted over by the chrome.
     let input = megi_browser::cli::normalize_input(
         "data:text/html,<style>html,body{margin:0;padding:0}</style>\
          <div style=\"height:40px;background:rgb(255,102,0)\"></div>",
@@ -218,7 +215,6 @@ fn plain_render_still_encodes_eagerly_and_skips_on_request() {
 
 #[test]
 fn rail_wiring_headless_default_chrome_golden() {
-    // The rail is off by default: headless --chrome must keep its existing bytes.
     let fixture =
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/render/basic.html");
     let input =

@@ -1,9 +1,3 @@
-//! Integration tests for real typography in layout (WP-4.4 phase 2).
-//!
-//! These tests use the deterministic bundled fonts from `crates/fonts/assets/`
-//! through [`megi_layout::FontTextMeasurer`], so they do not depend on the fonts
-//! installed on the host.
-
 use std::collections::HashMap;
 
 use megi_core::{Document, Namespace};
@@ -58,10 +52,6 @@ fn collect_text_fragments(layout_box: &LayoutBox, out: &mut Vec<(String, f32, f3
     }
 }
 
-/// An explicit but unavailable family (e.g. `Arial`) must fall back to the UA
-/// default face, exactly like a generic family (#1976). Before the fix the
-/// measurer returned ratio-based fallback metrics, which disagreed with the
-/// rasterizer and broke lowercase glyphs.
 #[test]
 fn unknown_explicit_family_falls_back_to_bundled_face_metrics() {
     let measurer = FontTextMeasurer::bundled().expect("bundled DejaVu fonts load");
@@ -85,7 +75,7 @@ fn unknown_explicit_family_falls_back_to_bundled_face_metrics() {
 fn font_text_measurer_returns_real_opentype_metrics() {
     let measurer = FontTextMeasurer::bundled().expect("bundled DejaVu fonts load");
     let metrics = measurer.font_metrics("sans-serif", 16.0, None);
-    // DejaVu Sans: upem 2048, hhea ascender 1901, descender -483, line gap 0.
+
     assert!(
         (metrics.ascent - 14.851_562).abs() < 0.02,
         "ascent {} not from DejaVu hhea metrics",
@@ -106,11 +96,9 @@ fn font_text_measurer_returns_real_opentype_metrics() {
     let with_lh = measurer.font_metrics("sans-serif", 16.0, Some(24.0));
     assert_eq!(with_lh.line_height, 24.0);
 
-    // Family list parsing: quotes, spaces and fallbacks all resolve to DejaVu Sans.
     let quoted = measurer.font_metrics("'Missing Font', \"sans-serif\"", 16.0, None);
     assert!((quoted.ascent - metrics.ascent).abs() < 0.01);
 
-    // Real advances instead of the historical 0.5 em ratio.
     let real = measurer.measure_text("Hello", "sans-serif", 16.0);
     let ratio = crate::DefaultTextMeasurerProbe::ratio("Hello", 16.0);
     assert!(real > 0.0);
@@ -120,13 +108,10 @@ fn font_text_measurer_returns_real_opentype_metrics() {
     );
 }
 
-/// Keeps the comparison against the deterministic ratio fallback explicit without
-/// exposing internals from the `layout` crate in this test file.
 struct DefaultTextMeasurerProbe;
 
 impl DefaultTextMeasurerProbe {
     fn ratio(text: &str, size: f32) -> f32 {
-        // 0.5 em per char is the documented `DefaultTextMeasurer` proportional advance.
         text.chars().count() as f32 * 0.5 * size
     }
 }
@@ -159,7 +144,6 @@ fn layout_with_real_fonts_propagates_baseline_and_line_boxes() {
     assert!(*baseline > 0.0 && *baseline < *height);
     assert!(*y >= 0.0);
 
-    // The single line box exposes the same baseline.
     let line = root
         .children
         .first()
@@ -176,8 +160,6 @@ fn layout_with_real_fonts_propagates_baseline_and_line_boxes() {
 
 #[test]
 fn real_advances_match_shaped_glyph_widths_in_layout() {
-    // "MMMM" advances are much wider than the 0.5em ratio; the text box must get
-    // the real measured width from `crates/fonts`.
     let (doc, styles) = text_doc("MMMM", 16.0);
     let measurer = FontTextMeasurer::bundled().expect("bundled fonts");
     let viewport = Rect::new(0.0, 0.0, 400.0, 200.0);
@@ -202,8 +184,6 @@ fn real_advances_match_shaped_glyph_widths_in_layout() {
 
 #[test]
 fn default_layout_entry_point_remains_deterministic_without_fonts() {
-    // `layout_document` keeps the historical ratio measurer for unit tests; the
-    // real typography is opt-in through `layout_document_with_measurer`.
     let (doc, styles) = text_doc("Hello", 16.0);
     let viewport = Rect::new(0.0, 0.0, 400.0, 200.0);
     let ratio_root = layout_document(&doc, &styles, viewport).expect("ratio layout");

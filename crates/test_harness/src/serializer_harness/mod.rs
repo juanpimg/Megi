@@ -30,7 +30,6 @@ use optional::{
 };
 use serialize::serialize_tokens;
 
-/// One attribute in a fixture token. `namespace` is always `null` in the vendored fixtures.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SerializerAttr {
     pub namespace: Option<String>,
@@ -90,7 +89,6 @@ impl SerializerToken {
     }
 }
 
-/// Raw serializer fixture case (`serializer/*.test`).
 #[derive(Clone, Debug, Deserialize)]
 pub struct RawSerializerCase {
     pub description: String,
@@ -121,7 +119,6 @@ pub struct SerializerFixtureOptions {
     pub strip_whitespace: Option<bool>,
 }
 
-/// Result of running one serializer fixture case.
 #[derive(Clone, Debug)]
 pub struct SerializerRunResult {
     pub file_name: String,
@@ -130,7 +127,7 @@ pub struct SerializerRunResult {
     pub passed: bool,
     pub expected: Vec<String>,
     pub actual: String,
-    /// Whether the fixture case also ships an `xhtml` alternative (not exercised).
+
     pub has_xhtml: bool,
 }
 
@@ -224,7 +221,6 @@ fn parse_attrs(value: Option<&Value>) -> Result<Vec<SerializerAttr>, String> {
     Ok(attrs)
 }
 
-/// Parses one fixture input token array into a [`SerializerToken`].
 pub fn parse_serializer_token(value: &Value) -> Result<SerializerToken, String> {
     let array = value
         .as_array()
@@ -357,7 +353,6 @@ pub fn run_serializer_case(
     })
 }
 
-/// Runs every case in a `serializer/*.test` file.
 pub fn run_serializer_suite_file(path: &Path) -> Result<Vec<SerializerRunResult>, String> {
     let file_name = path
         .file_name()

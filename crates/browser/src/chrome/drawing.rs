@@ -10,7 +10,6 @@ use megi_webview::paint::{Color, Pixmap};
 
 use super::*;
 
-/// Uniform corner radii in **device** pixels (`paint` works in device space).
 pub(crate) fn uniform_radii(px: f32) -> BorderRadii {
     let radius = Radius::circular(Length::Px(px.max(0.0)));
     BorderRadii {
@@ -21,7 +20,6 @@ pub(crate) fn uniform_radii(px: f32) -> BorderRadii {
     }
 }
 
-/// Rounded top corners only: browser tabs meet the address strip flush at the bottom.
 pub(crate) fn top_radii(px: f32) -> BorderRadii {
     let radius = Radius::circular(Length::Px(px.max(0.0)));
     BorderRadii {
@@ -37,7 +35,6 @@ pub(crate) fn fill_round(pixmap: &mut Pixmap, rect: Rect, scale: f32, radius: f3
     pixmap.fill_rounded_rect(scaled(rect, scale), uniform_radii(radius * scale), color);
 }
 
-/// Paints a floating panel: a deterministic soft shadow, a 1 px border and a surface.
 pub(crate) fn paint_panel(
     pixmap: &mut Pixmap,
     rect: Rect,
@@ -57,7 +54,6 @@ pub(crate) fn paint_panel(
     fill_round(pixmap, inner, scale, (radius - 1.0).max(0.0), surface);
 }
 
-/// Highlights a selected menu row with a rounded surface and a slim accent marker.
 pub(crate) fn paint_menu_selection(pixmap: &mut Pixmap, row: Rect, scale: f32) {
     fill_round(
         pixmap,
@@ -82,7 +78,6 @@ pub(crate) fn paint_menu_selection(pixmap: &mut Pixmap, row: Rect, scale: f32) {
     );
 }
 
-/// Paints a decoded 16x16 tab icon, or its deterministic color-dot fallback.
 pub(crate) fn paint_favicon(
     pixmap: &mut Pixmap,
     icon: &crate::favicon::Favicon,
@@ -115,8 +110,6 @@ pub(crate) fn paint_favicon(
             }
         }
     } else {
-        // Fallback is a rounded accent tile with a solid accent core, matching
-        // the active-tab underline instead of a bare square dot.
         let tile = Color::new(ACCENT.r, ACCENT.g, ACCENT.b, 0x44);
         fill_round(
             pixmap,
@@ -135,8 +128,6 @@ pub(crate) fn paint_favicon(
     }
 }
 
-/// Stamps a straight line from overlapping square pixels. The paint crate only
-/// exposes rect fills, so chrome icons stay dependency-free and deterministic.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn stroke_line(
     pixmap: &mut Pixmap,
@@ -166,7 +157,6 @@ pub(crate) fn stroke_line(
     }
 }
 
-/// Draws a chevron inside `rect`; `left` selects the pointing direction.
 pub(crate) fn paint_chevron(pixmap: &mut Pixmap, rect: Rect, scale: f32, left: bool, color: Color) {
     let cy = rect.y + rect.height / 2.0;
     let tip = rect.x + rect.width * if left { 0.30 } else { 0.70 };
@@ -176,8 +166,6 @@ pub(crate) fn paint_chevron(pixmap: &mut Pixmap, rect: Rect, scale: f32, left: b
     stroke_line(pixmap, tip, cy, outer, cy + dy, 2.2, color, scale);
 }
 
-/// Paints a three-row soft shadow immediately below the chrome band. Each row
-/// fades out; the shadow is pure geometry, no GPU or animation.
 pub(crate) fn paint_band_shadow(pixmap: &mut Pixmap, scale: f32, width: f32, band_css: f32) {
     let top = (band_css * scale).round();
     for (row, alpha) in [0x2A, 0x16, 0x0A].into_iter().enumerate() {
@@ -226,7 +214,6 @@ pub(crate) fn measure_text_width(text: &str, font_size_css: f32) -> f32 {
     text.chars().count() as f32 * font_size_css * 0.6
 }
 
-/// Draws shaped text (falling back to the built-in bitmap font) into the pixmap.
 pub(crate) fn draw_text(
     pixmap: &mut Pixmap,
     text: &str,
@@ -267,7 +254,6 @@ fn corner_outside(x: f32, y: f32, page: Rect, radius: f32, scale: f32) -> bool {
     x < (page.x + radius) * scale && y < (page.y + radius) * scale && dx * dx + dy * dy > r * r
 }
 
-/// Masks the page's top-left corner into the dark chrome after compositing.
 pub fn mask_page_corner_pixmap(pixmap: &mut Pixmap, scale: f32, page: Rect, radius: f32) {
     let max_x = ((page.x + radius) * scale).ceil().min(pixmap.width as f32) as u32;
     let max_y = ((page.y + radius) * scale).ceil().min(pixmap.height as f32) as u32;
@@ -280,7 +266,6 @@ pub fn mask_page_corner_pixmap(pixmap: &mut Pixmap, scale: f32, page: Rect, radi
     }
 }
 
-/// `0RGB` framebuffer variant of [`mask_page_corner_pixmap`] for the window path.
 pub fn mask_page_corner_0rgb(
     dest: &mut [u32],
     dest_width: u32,

@@ -1,7 +1,3 @@
-//! w3-css-001: `border-spacing` with more than two lengths must not panic.
-//! `parse_border_spacing` wrote `lengths[count]` before checking the bound,
-//! so `border-spacing: 1px 2px 3px` panicked from an untrusted stylesheet.
-
 use megi_core::{Attribute, Document, Namespace};
 use megi_css::resolve_document_styles;
 

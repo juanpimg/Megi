@@ -2,7 +2,6 @@
 
 use super::*;
 
-/// Builds the `performance` host object (User Timing Level 2, #2245).
 pub(crate) fn build_performance(context: &mut Context) -> JsObject {
     let timing = build_performance_timing(context);
     let navigation = ObjectInitializer::new(context)

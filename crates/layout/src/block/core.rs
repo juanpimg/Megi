@@ -1,5 +1,3 @@
-//! Block formatting context core: entry points, child flow and format dispatch.
-
 use super::table_center::center_auto_width_table;
 use super::*;
 use crate::box_tree::{BoxType, LayoutBox};
@@ -10,10 +8,8 @@ use megi_css::{Clear, Display, Float, Length, Position};
 /// Positioning context inherited down the box tree (CSS 2.2 §9.6, §10.1).
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct PositioningContext {
-    /// Padding box of the nearest positioned ancestor: containing block for
-    /// `position: absolute` descendants (or the initial containing block).
     pub(crate) abs_cb: Rect,
-    /// Definite height of `abs_cb`, if known (for `bottom` and percentage heights).
+
     pub(crate) abs_cb_height: Option<f32>,
     /// Viewport rectangle: containing block for `position: fixed` (CSS 2.2 §10.1).
     pub(crate) viewport: Rect,
@@ -25,8 +21,6 @@ pub(crate) struct PositioningContext {
 }
 
 impl PositioningContext {
-    /// Positioning context rooted at a containing block (used when the IFC is invoked
-    /// outside the normal block layout flow, e.g. by tests).
     pub(crate) fn from_containing_block(content: Rect) -> Self {
         Self {
             abs_cb: content,
@@ -49,7 +43,6 @@ pub(crate) fn swap_layout_depth(new_depth: usize) -> usize {
     LAYOUT_DEPTH.with(|cell| cell.replace(new_depth))
 }
 
-/// Entry point with an explicit viewport and parallel worker budget.
 pub(crate) fn layout_block_with_viewport_parallel(
     layout_box: &mut LayoutBox,
     containing_block: &Dimensions,
@@ -110,11 +103,7 @@ pub(crate) fn layout_block_with_viewport(
     layout_box_contents(layout_box, Some(cb.height), true, measurer, self_pos);
     apply_relative_offset(layout_box, cb.width, Some(cb.height));
 }
-/// Lays out a block-level child inside its parent's content box.
-///
-/// `border_top_y` is the used position of the child's border box top (already resolved
-/// by the parent's vertical stacking with collapsed margins). `parent_definite_height`
-/// is the parent's used content height when definite; `None` when its height is auto.
+
 pub(crate) fn layout_child_box(
     child: &mut LayoutBox,
     cb: Rect,
@@ -136,8 +125,7 @@ pub(crate) fn layout_child_box(
         + child.dimensions.padding.left;
     child.dimensions.content.y =
         border_top_y + child.dimensions.border.top + child.dimensions.padding.top;
-    // `aspect-ratio` with a definite height derives the automatic width before the
-    // contents are laid out (their available width changes).
+
     if let Some(style) = child.style.as_ref()
         && style.width == Length::Auto
         && style.height != Length::Auto
@@ -247,19 +235,17 @@ pub(crate) fn layout_box_contents(
         measurer,
     );
 }
-/// Layout results of a block container's children needed to finish the box.
+
 #[derive(Default)]
 pub(crate) struct ChildrenLayout {
     /// Bottom edge of the floats in this formatting context, as an offset from the
     /// content box top (CSS 2.2 §10.6.7).
     float_extent: Option<f32>,
-    /// Static positions recorded for absolutely positioned children:
-    /// `(child index, content x, content y)`.
+
     absolute_static_positions: Vec<(usize, f32, f32)>,
 }
 
 impl ChildrenLayout {
-    /// Records the float extent reported by an inline formatting context.
     pub(crate) fn set_float_extent(&mut self, extent: Option<f32>) {
         self.float_extent = extent;
     }
@@ -298,15 +284,13 @@ pub(crate) fn layout_block_children(
     let mut flow = 0.0_f32;
     let mut previous_bottom_margin: Option<f32> = None;
     let mut floats: Vec<PlacedFloat> = Vec::new();
-    // Lowest bottom edge of any placed float; once the flow passes it, no float can exclude
-    // anything and the per-child scan is skipped entirely (#691).
+
     let mut floats_bottom = f32::NEG_INFINITY;
 
     let parallel_workers = super::parallel::active_parallel_threads();
     let total_children = layout_box.children.len();
     let mut index = 0usize;
     while index < total_children {
-        // Fan out contiguous runs of parallel-safe in-flow children once no float excludes them.
         if parallel_workers > 1 && floats_bottom <= cb.y + flow {
             let run_start = index;
             let mut run_end = run_start;
@@ -383,8 +367,6 @@ pub(crate) fn layout_block_children(
             .as_ref()
             .map_or(Position::Static, |style| style.position);
 
-        // Out of flow: absolutely positioned boxes are laid out after the parent height
-        // is known (their static position is recorded here).
         if matches!(position, Position::Absolute | Position::Fixed) {
             let (margin_left, margin_top) = child.style.as_ref().map_or((0.0, 0.0), |style| {
                 (
@@ -401,10 +383,6 @@ pub(crate) fn layout_block_children(
             continue;
         }
 
-        // Floats are out of flow: they do not advance the block flow. Placement scans the
-        // floats already placed, so a formatting context stops placing floats past
-        // `MAX_FLOATS_PER_CONTEXT` and lays the excess out in flow; that keeps layout
-        // linear in the number of floats (issue #1417).
         if child.is_float && floats.len() < MAX_FLOATS_PER_CONTEXT {
             let (placed, bottom) =
                 place_float(child, cb, definite_height, flow, &floats, measurer, pos);
@@ -420,10 +398,6 @@ pub(crate) fn layout_block_children(
             continue;
         }
         if child.is_float {
-            // Cap reached (issue #1417): demote the overflow to a normal in-flow block.
-            // Clearing the flag makes the rest of this function treat it as in flow (flow
-            // advance, parent height, `clear` of later siblings); the box still renders in
-            // document order instead of stacking below every tracked float.
             child.is_float = false;
         }
 

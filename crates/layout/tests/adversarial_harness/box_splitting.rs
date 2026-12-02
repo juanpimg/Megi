@@ -16,20 +16,9 @@ fn test_adversarial_deeply_nested_box_splitting_across_lines() {
     doc.append_child(p, span);
     doc.append_child(span, b);
     doc.append_child(b, i);
-    // 4 words, each 5 chars (30px monospace at 10px font).
-    // Word1 Word2 Word3 Word4
+
     doc.append_text(i, "word1 word2 word3 word4");
 
-    // Container width = 60px.
-    // Monospace 10px -> 6px per char. "word1" = 30px.
-    // Span left edges: margin 2, border 3, padding 4 = 9px.
-    // B left edges: margin 1, border 2, padding 3 = 6px.
-    // I left edges: margin 1, border 1, padding 1 = 3px.
-    // Total left edges on line 1 = 18px.
-    // 18 + 30 = 48px <= 60px -> word1 fits on line 1.
-    // word2 cannot fit on line 1 -> wraps to line 2.
-    // word3 cannot fit on line 2 -> wraps to line 3.
-    // word4 cannot fit on line 3 -> wraps to line 4.
     let mut p_style = make_block_style(Length::Px(60.0), Length::Auto);
     p_style.font_family = "monospace".to_string();
     p_style.font_size = 10.0;
@@ -82,7 +71,7 @@ fn test_adversarial_deeply_nested_box_splitting_across_lines() {
 
     for (line_idx, line) in p_box.children.iter().enumerate() {
         println!("Checking line {}", line_idx);
-        // Each line should have span -> b -> i -> text
+
         assert_eq!(line.children.len(), 1);
         let span_frag = &line.children[0];
         assert_eq!(span_frag.box_type, BoxType::InlineNode(span));
@@ -94,7 +83,6 @@ fn test_adversarial_deeply_nested_box_splitting_across_lines() {
         assert_eq!(i_frag.box_type, BoxType::InlineNode(i));
 
         if line_idx == 0 {
-            // Line 1: Left edges only
             assert_eq!(span_frag.dimensions.margin.left, 2.0);
             assert_eq!(span_frag.dimensions.border.left, 3.0);
             assert_eq!(span_frag.dimensions.padding.left, 4.0);
@@ -116,7 +104,6 @@ fn test_adversarial_deeply_nested_box_splitting_across_lines() {
             assert_eq!(i_frag.dimensions.border.right, 0.0);
             assert_eq!(i_frag.dimensions.padding.right, 0.0);
         } else if line_idx == 3 {
-            // Line 4 (last line): Right edges only
             assert_eq!(span_frag.dimensions.margin.left, 0.0);
             assert_eq!(span_frag.dimensions.border.left, 0.0);
             assert_eq!(span_frag.dimensions.padding.left, 0.0);
@@ -138,7 +125,6 @@ fn test_adversarial_deeply_nested_box_splitting_across_lines() {
             assert_eq!(i_frag.dimensions.border.right, 1.0);
             assert_eq!(i_frag.dimensions.padding.right, 2.0);
         } else {
-            // Intermediate lines (1 and 2): ZERO border, margin, padding on both sides!
             assert_eq!(span_frag.dimensions.margin.left, 0.0);
             assert_eq!(span_frag.dimensions.border.left, 0.0);
             assert_eq!(span_frag.dimensions.padding.left, 0.0);
@@ -177,11 +163,6 @@ fn test_adversarial_text_align_right_multiline_box_splitting_edges() {
     doc.append_child(p, span);
     doc.append_text(span, "AAA BBB");
 
-    // Monospace 10px -> 6px/char. "AAA" = 18px. "BBB" = 18px.
-    // Span border-left = 10px, border-right = 20px.
-    // Container width = 45px.
-    // Line 1: left border 10px + "AAA" 18px = 28px <= 45px.
-    // With space (6px) + "BBB" (18px) + border-right (20px), total = 72px > 45px -> wraps to Line 2!
     let mut p_style = make_block_style(Length::Px(45.0), Length::Auto);
     p_style.text_align = TextAlign::Right;
     p_style.font_family = "monospace".to_string();
@@ -212,11 +193,6 @@ fn test_adversarial_text_align_right_multiline_box_splitting_edges() {
     let span_frag1 = &line1.children[0];
     let span_frag2 = &line2.children[0];
 
-    // Line 1: Left border = 10.0, Right border = 0.0.
-    // line_content_width = 10.0 + 18.0 = 28.0px.
-    // Remaining = 45.0 - 28.0 = 17.0px.
-    // span content.x = 17.0 + 10.0 = 27.0px.
-    // Rightmost point of text on line 1 = 27.0 + 18.0 = 45.0px (flush with container width!).
     assert_eq!(span_frag1.dimensions.border.left, 10.0);
     assert_eq!(span_frag1.dimensions.border.right, 0.0);
     assert_eq!(span_frag1.dimensions.content.x, 27.0);
@@ -226,11 +202,6 @@ fn test_adversarial_text_align_right_multiline_box_splitting_edges() {
         45.0
     );
 
-    // Line 2: Left border = 0.0, Right border = 20.0.
-    // line_content_width = 18.0 + 20.0 = 38.0px.
-    // Remaining = 45.0 - 38.0 = 7.0px.
-    // span content.x = 7.0 + 0.0 = 7.0px.
-    // Right border edge = 7.0 + 18.0 + 20.0 = 45.0px (flush with container width!).
     assert_eq!(span_frag2.dimensions.border.left, 0.0);
     assert_eq!(span_frag2.dimensions.border.right, 20.0);
     assert_eq!(span_frag2.dimensions.content.x, 7.0);

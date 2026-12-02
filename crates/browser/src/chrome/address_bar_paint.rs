@@ -1,5 +1,3 @@
-//! Painting for the address bar and the history button that shares its strip.
-
 use megi_webview::layout::Rect;
 use megi_webview::paint::{Color, Pixmap};
 
@@ -23,15 +21,14 @@ pub(crate) fn paint_address_bar(
         ),
         COLOR_ADDRESS_STRIP,
     );
-    // One-pixel separators give the taller band clear top and bottom edges.
+
     for y in [TAB_STRIP_HEIGHT, CHROME_HEIGHT - 1.0] {
         pixmap.fill_rect(
             Rect::new(0.0, y * scale, width * scale, scale),
             COLOR_BORDER,
         );
     }
-    // Rounded pill: a soft shadow behind a 1 px border makes the field distinct
-    // from the strip without adding a second accent or a GPU effect.
+
     let shadow = Rect::new(bar.x + 1.0, bar.y + 2.0, bar.width, bar.height);
     fill_round(pixmap, shadow, scale, PILL_RADIUS, COLOR_SHADOW);
     fill_round(pixmap, bar, scale, PILL_RADIUS, COLOR_BORDER);
@@ -47,8 +44,7 @@ pub(crate) fn paint_address_bar(
         (PILL_RADIUS - 1.0).max(0.0),
         COLOR_ADDRESS_BG,
     );
-    // Inset highlight and a 1 px bottom rule give the pill a bevel instead of a
-    // flat dark rectangle. Both are pure fill operations in the same palette.
+
     pixmap.fill_rect(
         Rect::new(
             (bar.x + 3.0) * scale,
@@ -87,7 +83,6 @@ pub(crate) fn paint_address_bar(
         let caret_x = text_x + measure_text_width(before, ADDRESS_TEXT_SIZE);
         let mut after_x = caret_x;
         if !preedit.is_empty() {
-            // IME composition: paint preedit at the insertion point and move caret/text after it.
             let preedit_width = measure_text_width(preedit, ADDRESS_TEXT_SIZE);
             draw_text(
                 pixmap,
@@ -98,7 +93,7 @@ pub(crate) fn paint_address_bar(
                 ADDRESS_TEXT_SIZE,
                 COLOR_ADDRESS_TEXT,
             );
-            // Underline marks the active composition range (#1519).
+
             let underline_y = ((bar.y + bar.height - 5.0) * scale).round();
             let underline_h = (1.5 * scale).round().max(1.0);
             pixmap.fill_rect(
@@ -133,7 +128,6 @@ pub(crate) fn paint_address_bar(
             COLOR_CARET,
         );
     } else {
-        // Scheme and path are secondary; the authority (site) is what people scan for.
         let (scheme, authority, path) = split_url_for_display(view.fallback_url);
         let mut x = text_x;
         if !scheme.is_empty() {
@@ -201,10 +195,6 @@ pub(crate) fn paint_history_button(pixmap: &mut Pixmap, scale: f32, view: &Chrom
     );
 }
 
-/// Compact-band geometry and transient peek timing (Zen-inspired UI plan, Phase 2).
-///
-/// Kept beside the address-bar painter because compact mode moves that strip up
-/// without shrinking any hit target.
 pub mod compact {
     use megi_webview::paint::{Color, Pixmap};
 
@@ -215,7 +205,7 @@ pub mod compact {
 
     /// Smallest accepted chrome hit target, in CSS pixels.
     pub const MIN_HIT_TARGET_CSS: f32 = 24.0;
-    /// Duration of the hover-peek width transition, in milliseconds.
+
     pub const PEEK_ANIMATION_MS: u32 = 120;
 
     /// CSS height of the top band for the given mode.
@@ -228,7 +218,6 @@ pub mod compact {
         }
     }
 
-    /// Physical rows reserved by the top band, clamped like `present::chrome_band_pixels`.
     #[must_use]
     pub fn band_pixels(compact: bool, scale: f64, dest_height: u32) -> u32 {
         let scale = if scale.is_finite() && scale > 0.0 {
@@ -262,7 +251,6 @@ pub mod compact {
         RAIL_COLLAPSED_WIDTH + (RAIL_PEEK_WIDTH - RAIL_COLLAPSED_WIDTH) * progress
     }
 
-    /// Whether tab labels are legible at this point of the peek transition.
     #[must_use]
     pub fn peek_labels_visible(
         peek: bool,
@@ -274,9 +262,6 @@ pub mod compact {
             || peek_width_css(peek, expanded, elapsed_ms, reduced_motion) >= RAIL_EXPANDED_WIDTH
     }
 
-    /// Moves the painted address strip up into the compact band and clears the rows
-    /// it vacated. The tab strip is already skipped by the painters; "hide before
-    /// shrink" keeps every remaining hit target at its original size.
     pub(crate) fn shift_band_up(layer: &mut Pixmap, scale: f32) {
         let width = layer.width as usize;
         if width == 0 {
@@ -285,8 +270,7 @@ pub mod compact {
         let address_start =
             ((TAB_STRIP_HEIGHT * scale).round() as usize).min(layer.height as usize);
         let band_end = ((CHROME_HEIGHT * scale).ceil() as usize).min(layer.height as usize);
-        // The hidden surface is exactly the tab strip: moving the address strip up
-        // by its height lands it at row 0, with no gap and no page overflow.
+
         let shift = (TAB_STRIP_HEIGHT * scale).round() as usize;
         let rows = band_end.saturating_sub(address_start);
         if rows == 0 || shift == 0 || shift > address_start {

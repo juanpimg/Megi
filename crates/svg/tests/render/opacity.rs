@@ -14,7 +14,7 @@ fn test_opacity_and_antialiasing_intermediate_values() {
     let center = pixel(&image, 4, 4);
     assert_eq!(center[0], 255);
     assert_near(center[3], 128, 1);
-    // A diagonal edge yields partially covered pixels.
+
     let diagonal = render_at(
         &svg_doc(8.0, 8.0, "<polygon points='0,0 8,0 0,8' fill='black'/>"),
         8,

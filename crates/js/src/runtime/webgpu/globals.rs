@@ -398,7 +398,6 @@ pub(crate) fn build_navigator_gpu(context: &mut Context) -> JsObject {
     init.build()
 }
 
-/// Installs global `GPUBufferUsage` and `GPUMapMode` bitmask objects.
 pub(crate) fn install_webgpu_constants(context: &mut Context) -> Result<(), JsError> {
     let usage_obj = {
         let mut usage = ObjectInitializer::new(context);

@@ -20,11 +20,9 @@ pub use state::{Affine2D, CanvasState};
 pub mod webgl;
 pub use webgl::{ContextMode, WebGLState};
 
-/// Maximum surface dimension and pixel count (DoS bound; a 4096×4096 surface is 64 MiB).
 pub const MAX_CANVAS_DIM: u32 = 4096;
 pub const MAX_CANVAS_PIXELS: u64 = 16_777_216;
 
-/// A parsed RGBA color.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Rgba {
     pub r: u8,
@@ -33,8 +31,6 @@ pub struct Rgba {
     pub a: u8,
 }
 
-/// Bounds check for a canvas rectangle with JS-sourced coordinates (#1773).
-/// `checked_add` prevents the `i64::MAX + 1` overflow that previously wrapped past the guard.
 fn rect_fits(width: u32, height: u32, x: i64, y: i64, w: u32, h: u32) -> bool {
     w != 0
         && h != 0
@@ -139,7 +135,6 @@ impl Rgba {
     }
 }
 
-/// A bounded RGBA drawing surface.
 #[derive(Clone, Debug)]
 pub struct CanvasSurface {
     pub width: u32,
@@ -150,22 +145,21 @@ pub struct CanvasSurface {
     /// Global alpha multiplier applied to every source-over drawing operation
     /// (WHATWG HTML §4.12.5.1.12 `globalAlpha`, #1961). `putImageData` bypasses it.
     pub global_alpha: f32,
-    /// Number of pixel blends performed (bounded by the surface area after clipping). Useful
-    /// for budget accounting and regression tests (#1618).
+
     pub operations: u64,
     /// Current path subpaths in surface space (#1959, M2 Canvas 2D).
     pub subpaths: Vec<Subpath>,
     /// Line width for `stroke()` (WHATWG HTML §4.12.5.1.18).
     pub line_width: f64,
-    /// Current 2D affine transformation matrix.
+
     pub transform: Affine2D,
-    /// Saved drawing states (`save()` / `restore()`).
+
     pub state_stack: Vec<CanvasState>,
-    /// Gradients created via `createLinearGradient()` / `createRadialGradient()`.
+
     pub gradients: Vec<Gradient>,
-    /// Active fill gradient index (overrides `fill_style` when `Some`).
+
     pub fill_gradient: Option<usize>,
-    /// Active stroke gradient index (overrides `stroke_style` when `Some`).
+
     pub stroke_gradient: Option<usize>,
     /// First context type requested for this canvas (WHATWG HTML §4.12.5).
     pub context_mode: ContextMode,
@@ -173,13 +167,8 @@ pub struct CanvasSurface {
     pub webgl: WebGLState,
 }
 
-/// Maximum number of path primitives retained by a canvas context (#1959).
 pub const MAX_CANVAS_PATH_ITEMS: usize = 4096;
 
-/// A `fillStyle`/`strokeStyle` value: either a solid color or a gradient handle.
-///
-/// Bindings pass the parsed value here; the surface decides how it is stored
-/// (a solid paint replaces any active gradient).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PaintStyle {
     Color(Rgba),
@@ -187,7 +176,6 @@ pub enum PaintStyle {
 }
 
 impl CanvasSurface {
-    /// Creates a transparent surface, or `None` when dimensions exceed the caps.
     pub fn new(width: u32, height: u32) -> Option<Self> {
         if width == 0
             || height == 0
@@ -270,10 +258,7 @@ impl CanvasSurface {
         }
     }
 
-    /// Blends a pixel into the surface using straight-alpha source-over compositing.
     fn blend(&mut self, x: i64, y: i64, color: Rgba) {
-        // Count every attempted blend (before the bounds check) so `operations` measures the
-        // work the loop actually performs — this is what the DoS budget must bound (#1618).
         self.operations += 1;
         if x < 0 || y < 0 || x >= self.width as i64 || y >= self.height as i64 {
             return;
@@ -333,9 +318,6 @@ impl CanvasSurface {
         }
     }
 
-    /// Clamps a requested rectangle to the surface bounds (#1618). Without this, an oversized
-    /// `fillRect` iterates the whole requested area even though `blend` discards out-of-bounds
-    /// pixels — a per-script DoS that bypasses the surface-area budget.
     fn clip_rect(&self, x: f64, y: f64, w: f64, h: f64) -> Option<(i64, i64, i64, i64)> {
         if !x.is_finite() || !y.is_finite() || !w.is_finite() || !h.is_finite() {
             return None;
@@ -344,7 +326,7 @@ impl CanvasSurface {
             return None;
         }
         let (x0, y0) = (x.round() as i64, y.round() as i64);
-        // Saturating end computation prevents wraparound for huge (but finite) coordinates.
+
         let x1 = x0.saturating_add(w.round() as i64);
         let y1 = y0.saturating_add(h.round() as i64);
         let width = self.width as i64;
@@ -391,8 +373,6 @@ impl CanvasSurface {
 
     /// Returns a copy of a rectangular region as RGBA bytes (CSS `getImageData`).
     pub fn get_image_data(&self, x: i64, y: i64, w: u32, h: u32) -> Option<Vec<u8>> {
-        // #1773: JS number → i64 saturates at i64::MAX; a plain `x + w` overflows in debug
-        // and wraps in release, defeating the bounds check. Checked addition rejects both.
         if !rect_fits(self.width, self.height, x, y, w, h) {
             return None;
         }
@@ -425,7 +405,6 @@ impl CanvasSurface {
     }
 }
 
-/// All live canvas surfaces, keyed by the `<canvas>` node id.
 #[derive(Default)]
 pub struct CanvasStore {
     surfaces: HashMap<NodeId, CanvasSurface>,
@@ -436,8 +415,6 @@ impl CanvasStore {
         Self::default()
     }
 
-    /// Returns the surface for `node`, creating it with the element's `width`/`height` attributes
-    /// (clamped by the caps) on first use. `None` when the element cannot back a canvas.
     pub fn surface_for(
         &mut self,
         node: NodeId,
@@ -455,12 +432,10 @@ impl CanvasStore {
         self.surfaces.get(&node)
     }
 
-    /// Clones a single surface snapshot (used by `drawImage`).
     pub fn snapshot_surface(&self, node: NodeId) -> Option<CanvasSurface> {
         self.surfaces.get(&node).cloned()
     }
 
-    /// Runs `f` with a mutable borrow of an existing surface, if any.
     pub fn with_surface_mut(&mut self, node: NodeId, f: impl FnOnce(&mut CanvasSurface)) {
         if let Some(surface) = self.surfaces.get_mut(&node) {
             f(surface);
@@ -471,7 +446,6 @@ impl CanvasStore {
         self.surfaces
     }
 
-    /// Clones all surfaces (used by `JsRuntime::canvas_surfaces`).
     pub fn clone_surfaces(&self) -> HashMap<NodeId, CanvasSurface> {
         self.surfaces.clone()
     }

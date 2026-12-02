@@ -103,8 +103,7 @@ pub(crate) fn deliver_mutation_records(context: &mut Context) -> Result<(), JsEr
             if matches!(typed, JsError::Budget(_)) {
                 return Err(typed);
             }
-            // A throwing callback must be reported, but must not abort delivery to
-            // the remaining observers (#1136).
+
             crate::events::report_uncaught(context, &message, "<mutation-observer>")?;
         }
     }

@@ -112,9 +112,6 @@ fn corrupt_svg_is_a_warning_and_the_page_still_renders() {
 
 #[test]
 fn oversized_svg_is_clamped_to_the_render_cap() {
-    // A 20000x20000 viewBox no longer exhausts the 16 Mpx cap: the raster is
-    // clamped to 1024px while layout keeps the intrinsic size, so real browser
-    // logos with huge viewBoxes still paint (#1922).
     let url = file_url(&fixture_dir().join("assets/svg_huge.svg"));
     let output = render_url(&url, &options()).expect("oversized SVG must still render");
     assert_eq!(output.stats.svgs_rendered, 1);

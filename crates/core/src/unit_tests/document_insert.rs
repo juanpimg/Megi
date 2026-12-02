@@ -12,7 +12,6 @@ fn doctype(document: &mut Document) -> NodeId {
 
 #[test]
 fn document_rejects_text_children() {
-    // A Text node must never become a child of a Document via the browser-style API.
     let mut document = Document::new();
     let text = document.create_text_node("x");
     assert!(
@@ -28,7 +27,6 @@ fn document_rejects_text_children() {
 
 #[test]
 fn document_rejects_a_second_element() {
-    // The parser may only have one document element. A second one must be rejected.
     let mut document = Document::new();
     let html = document.create_element(Namespace::Html, "html", vec![]);
     let other = document.create_element(Namespace::Html, "other", vec![]);
@@ -57,7 +55,7 @@ fn document_rejects_a_second_doctype() {
         ),
         "a second doctype under Document must fail"
     );
-    // Only the first doctype is attached: the rejected one stays a live, unattached node.
+
     let attached: Vec<_> = document.children(document.root()).collect();
     assert_eq!(attached, vec![first]);
 }

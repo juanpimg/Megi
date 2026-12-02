@@ -1,13 +1,9 @@
-// ---------------------------------------------------------------------------
-// ES modules (round 25 subset preprocessor + host resolver/loader)
-// ---------------------------------------------------------------------------
-
 #[derive(Clone, Debug)]
 pub(crate) enum ImportBinding {
     SideEffect,
     Default(String),
     Namespace(String),
-    Named(Vec<(String, String)>), // local, exported
+    Named(Vec<(String, String)>),
 }
 
 #[derive(Clone, Debug)]
@@ -20,9 +16,8 @@ pub(crate) struct ImportSpec {
 pub(crate) struct ParsedModule {
     pub(crate) imports: Vec<ImportSpec>,
     pub(crate) body: String,
-    pub(crate) exports: Vec<(String, String)>, // exported name, local expression
-    /// Literal specifiers of dynamic `import()` calls (evaluated with the graph; the
-    /// returned Promise resolves immediately — documented subset).
+    pub(crate) exports: Vec<(String, String)>,
+
     pub(crate) dynamic_imports: Vec<String>,
 }
 
@@ -49,10 +44,8 @@ pub(crate) fn module_quote(value: &str) -> String {
 }
 
 pub(crate) fn import_specifier(rest: &str) -> Option<(String, String)> {
-    // Returns (binding head, specifier). Import declarations must be single-line.
     let rest = rest.trim().trim_end_matches(';').trim();
-    // `from` followed directly by a quote is legal and emitted by minifiers
-    // (`import*as ns from"spec"`, `import{x}from"spec"`). #2242/#1936.
+
     let split = rest.rsplit_once(" from ").or_else(|| {
         let bytes = rest.as_bytes();
         let mut found = None;
@@ -124,9 +117,7 @@ pub(crate) fn export_declared_names(decl: &str) -> Vec<String> {
         .or_else(|| decl.strip_prefix("let "))
         .or_else(|| decl.strip_prefix("var "))
         .unwrap_or(decl);
-    // Split declarators on top-level commas only: object/array literals may
-    // legally contain trailing commas (#1911), and splitting inside them used
-    // to produce bogus export names like `}`.
+
     let declarators = split_top_level_commas(rest);
     declarators
         .iter()
@@ -144,7 +135,6 @@ pub(crate) fn export_declared_names(decl: &str) -> Vec<String> {
         .collect()
 }
 
-/// Splits on commas at bracket/brace depth 0, ignoring quoted strings.
 fn split_top_level_commas(input: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut current = String::new();

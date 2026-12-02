@@ -51,7 +51,6 @@ fn options() -> RenderOptions {
     }
 }
 
-/// Deep-first search for the layout box generated from element `id`.
 fn find_box(root: &LayoutBox, id: NodeId) -> Option<&LayoutBox> {
     if matches!(
         &root.box_type,

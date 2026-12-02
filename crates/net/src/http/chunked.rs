@@ -1,5 +1,3 @@
-//! Chunked transfer coding: request-body framing and the buffered chunked reader.
-
 use std::io::{self, Read, Write};
 
 use crate::body::RequestBody;
@@ -80,7 +78,6 @@ impl ConnReader {
         }
     }
 
-    /// Ensures at least one buffered byte is available. Returns `false` on clean EOF.
     pub(super) fn fill(&mut self) -> Result<bool, FetchError> {
         if self.position < self.buffer.len() {
             return Ok(true);
@@ -112,7 +109,6 @@ impl ConnReader {
         Ok(Some(byte))
     }
 
-    /// Reads response headers up to and including the terminating empty line.
     pub(super) fn read_head(&mut self, max_bytes: usize) -> Result<Vec<u8>, FetchError> {
         let mut head = Vec::with_capacity(1024);
         loop {
@@ -131,8 +127,6 @@ impl ConnReader {
         }
     }
 
-    /// Reads one CRLF-terminated line (returns its content without the line terminator).
-    /// Returns `None` when the stream ends before any byte of the line.
     pub(super) fn read_line(&mut self, max_bytes: usize) -> Result<Option<Vec<u8>>, FetchError> {
         let mut line = Vec::new();
         loop {
@@ -215,8 +209,6 @@ impl ConnReader {
                 FetchError::InvalidResponse(format!("invalid chunk size `{size_text}`"))
             })?;
             if size == 0 {
-                // Trailer headers followed by a terminating empty line, capped like the
-                // response head so a peer cannot grow the trailer list without limit.
                 let mut trailers = Vec::new();
                 let mut trailer_bytes = 0usize;
                 loop {
@@ -289,8 +281,6 @@ pub(super) fn stream_chunked_body(
             FetchError::InvalidResponse(format!("invalid chunk size `{size_text}`"))
         })?;
         if size == 0 {
-            // Streaming path: the trailer section must be capped like the buffered one,
-            // otherwise a `fetch_streaming` consumer can be fed unbounded memory.
             let mut trailers = Vec::new();
             let mut trailer_bytes = 0usize;
             loop {

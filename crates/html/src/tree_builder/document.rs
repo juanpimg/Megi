@@ -1,5 +1,3 @@
-//! Public document and fragment parsing entry points.
-
 use crate::scripting::ScriptExecutor;
 use crate::tokenizer::{Tokenizer, TokenizerConfig};
 use megi_core::{Document, Namespace};
@@ -48,10 +46,6 @@ pub fn parse_document_with_options_and_executor(
 
     drive_tokenizer(&mut tok, &mut tb);
 
-    // Ensure `<html>`, `<head>`, and `<body>` exist if parsing ended before `InBody`.
-    // If a parser-inserted script detached the document element during the parse, the
-    // synthetic skeleton must NOT be re-created (`scripted_foster01`): the fixture expects
-    // the post-script document (e.g. a lone detached table at the document root).
     let root = tb.doc.root();
     let has_html = tb.doc.children(root).any(|id| tb.node_in_html(id, "html"));
     if !tb.html_element_seen
@@ -104,8 +98,6 @@ pub fn parse_document_with_options_and_executor(
     }
 }
 
-/// Convenience wrapper for [`parse_document_with_options_and_executor`] using the default
-/// anti-DoS [`ParseOptions`].
 pub fn parse_document_with_script_executor(
     input: &str,
     scripting_enabled: bool,

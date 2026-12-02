@@ -14,7 +14,7 @@ fn large_request_headers_are_fragmented_into_continuations() {
     let (port, server) = spawn_server(move |mut tcp| {
         read_preface(&mut tcp);
         send_settings(&mut tcp, &[]);
-        // Read frames until END_HEADERS, counting HEADERS + CONTINUATION fragments.
+
         let mut assembler = HeaderAssembler::default();
         let mut fragments = 0usize;
         let request_headers: Vec<(String, String)> = loop {
@@ -67,9 +67,6 @@ fn peer_max_concurrent_streams_is_respected() {
         let (first, _) = read_request_headers(&mut tcp);
         assert_eq!(first, 1);
 
-        // Before answering stream 1, no second HEADERS may already be in flight: the peer cap is 1
-        // and stream 1 is still open. Drain immediately-available frames non-blocking so a violating
-        // eager send is caught deterministically, without a negative timing window (#1350).
         tcp.set_nonblocking(true).expect("nonblocking");
         loop {
             match FrameReader::new(&mut tcp, frame::DEFAULT_MAX_FRAME_SIZE).read_frame() {
@@ -112,7 +109,7 @@ fn client_acknowledges_peer_settings() {
     let (port, server) = spawn_server(|mut tcp| {
         read_preface(&mut tcp);
         send_settings(&mut tcp, &[]);
-        // Read until the first request HEADERS, recording the SETTINGS ACK sent by the client.
+
         let mut assembler = HeaderAssembler::default();
         let mut decoder = Decoder::default();
         let mut saw_ack = false;

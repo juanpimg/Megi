@@ -1,6 +1,5 @@
 use super::*;
 
-/// Explicit-stack task for the iterative block-background traversal.
 enum BlockTask<'a> {
     Visit {
         layout_box: &'a LayoutBox,
@@ -10,10 +9,7 @@ enum BlockTask<'a> {
     PopClip,
     PopRoundedGroup,
 }
-/// Paints background and borders of in-flow block-level descendants (step 4).
-///
-/// Iterative: uses an explicit stack instead of recursion so deeply nested
-/// documents cannot overflow the native stack.
+
 pub(super) fn paint_block_backgrounds(
     layout_box: &LayoutBox,
     list: &mut DisplayList,
@@ -148,9 +144,7 @@ fn push_block_children<'a>(
         });
     }
 }
-/// Paints non-positioned floats (step 5), in tree order.
-///
-/// Iterative; nested floats recurse only up to [`MAX_FLOAT_DEPTH`].
+
 pub(super) fn paint_floats(
     layout_box: &LayoutBox,
     list: &mut DisplayList,
@@ -184,8 +178,7 @@ pub(super) fn paint_floats(
         }
     }
 }
-/// Paints one float: its background/border and its in-flow content (a float
-/// behaves like a stacking context for painting purposes).
+
 fn paint_float(
     layout_box: &LayoutBox,
     list: &mut DisplayList,
@@ -197,7 +190,7 @@ fn paint_float(
 ) {
     let hidden = effective_hidden(layout_box, inherited_hidden);
     let alpha = alpha_scale * layout_box.opacity.clamp(0.0, 1.0);
-    // #1713: own background before the clip (see Visit above).
+
     if !hidden {
         let bg_clip = own_background_clip(layout_box);
         if let Some(rect) = bg_clip {

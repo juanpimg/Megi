@@ -1,13 +1,6 @@
-//! Effect groups, drop shadows and backdrop filters.
-
 #[allow(unused_imports)]
 use super::*;
 
-/// Deterministic separable box blur over the RGBA channels (3 passes).
-///
-/// Planar scratch buffers are reused across calls (thread-local) so filtered
-/// elements do not pay four fresh `Vec` allocations each (R166); the arithmetic
-/// is unchanged and deterministic.
 pub(crate) fn blur_rgba(buf: &mut Pixmap, blur: f32) {
     let radius = ((blur * 0.5).round() as usize).min(64);
     if radius == 0 || buf.width == 0 || buf.height == 0 {
@@ -23,9 +16,7 @@ pub(crate) fn blur_rgba(buf: &mut Pixmap, blur: f32) {
         for index in 0..3 {
             planes[index].resize(width * height, 0.0);
         }
-        // Fill RGB and detect uniform alpha in the same pass (common backdrop
-        // case: fully opaque region); only non-uniform regions get a fourth
-        // planar pass. The planes and arithmetic are unchanged (R231).
+
         let mut first_alpha = None;
         let mut uniform_alpha = true;
         for (index, pixel) in buf.pixels.iter().enumerate() {
@@ -94,7 +85,6 @@ pub(crate) fn blur_rgba(buf: &mut Pixmap, blur: f32) {
     });
 }
 
-/// Paints a drop-shadow layer behind the current offscreen content.
 pub(crate) fn apply_drop_shadow(
     buf: &mut Pixmap,
     offset_x: f32,
@@ -146,7 +136,6 @@ pub(crate) fn apply_drop_shadow(
     DROP_SHADOW_MASK.with(|slot| *slot.borrow_mut() = mask);
 }
 
-/// Composites an effect-group buffer over the destination using `blend`.
 pub(crate) fn composite_effect(
     pixmap: &mut Pixmap,
     buffer: &Pixmap,
@@ -178,7 +167,7 @@ pub(crate) fn composite_effect(
                 let cb = f32::from(backdrop) / 255.0;
                 let cs = f32::from(source) / 255.0;
                 let blended = blend_channel(blend, cb, cs);
-                // Co = (1 - αb) * Cs + αb * B(Cb, Cs)
+
                 (1.0 - dest_alpha) * cs + dest_alpha * blended
             };
             // Porter-Duff source-over (Compositing and Blending 1 §5):
@@ -205,7 +194,6 @@ pub(crate) fn composite_effect(
     }
 }
 
-/// Renders an `EffectGroup`: offscreen buffer → filters → blend composite.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn paint_effect_group(
     pixmap: &mut Pixmap,
@@ -242,7 +230,6 @@ pub(crate) fn paint_effect_group(
     let width = (x1 - x0) as u32;
     let height = (y1 - y0) as u32;
     if !budget.enter(width, height) {
-        // Depth/total-pixel cap: paint the contents unfiltered (documented DoS bound).
         budget.with_flattened(|budget| {
             paint_items(pixmap, items, cache, font_database, dx, dy, budget)
         });
@@ -274,12 +261,6 @@ pub(crate) fn paint_effect_group(
 // CSS backdrop-filter (R149)
 // ---------------------------------------------------------------------------
 
-/// Applies a `backdrop-filter` to the already-painted destination inside `rect`.
-///
-/// Color-only filter chains are applied **in place** (no copy or offscreen
-/// buffer); spatial filters (blur/drop-shadow) use a reused thread-local pixmap
-/// for the intersected region only (R166). Groups larger than the documented
-/// area cap are left untouched (DoS bound).
 pub(crate) fn paint_backdrop_filter(
     pixmap: &mut Pixmap,
     rect: Rect,
@@ -318,7 +299,6 @@ pub(crate) fn paint_backdrop_filter(
         .collect();
     let stride = pixmap.width as usize;
 
-    // Fast path: color-only chains mutate the destination region in place.
     if filters.iter().all(is_color_filter) {
         for y in y0..y1 {
             let row = y as usize * stride;
@@ -333,7 +313,6 @@ pub(crate) fn paint_backdrop_filter(
         return;
     }
 
-    // Spatial filters need an offscreen copy of the intersected backdrop.
     let mut buffer = BACKDROP_BUFFER.with(|slot| {
         slot.borrow_mut()
             .take()
@@ -366,7 +345,7 @@ pub(crate) fn paint_backdrop_filter(
             };
         }
     }
-    // Shrink the stashed buffer if it is much larger than the current region.
+
     if buffer.pixels.capacity() > (width * height * 4) as usize * 4 {
         buffer.pixels.shrink_to((width * height * 4) as usize);
     }

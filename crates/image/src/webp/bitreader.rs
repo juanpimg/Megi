@@ -1,7 +1,6 @@
 #[allow(unused_imports)]
 use super::*;
 
-/// LSB-first bit reader for the VP8L bitstream.
 pub(crate) struct BitReader<'a> {
     pub(crate) data: &'a [u8],
     pub(crate) bit: usize,
@@ -35,11 +34,9 @@ impl<'a> BitReader<'a> {
     }
 }
 
-/// A canonical prefix code. `single` decodes without consuming bits; `codes`
-/// maps `(bit_length, canonical_code)` to the symbol.
 pub(crate) struct Huffman {
     pub(crate) single: Option<u16>,
-    /// Indexed by code length - 1; values are `(canonical_code, symbol)`.
+
     pub(crate) codes: [Vec<(u32, u16)>; 16],
 }
 
@@ -228,7 +225,6 @@ pub(crate) fn read_huffman_code(
 mod tests {
     use super::*;
 
-    // Writes LSB-first bits into bytes, mirroring BitReader::read_bit/read_bits.
     fn pack_bits(bits: &[u32]) -> Vec<u8> {
         let mut bytes = vec![0u8; bits.len().div_ceil(8)];
         for (index, &bit) in bits.iter().enumerate() {
@@ -244,11 +240,7 @@ mod tests {
         // A 2-symbol simple code on an alphabet of 40. The first symbol (9) is
         // inside the alphabet; the second (248) is beyond it but is still a
         // legal simple-code symbol per RFC 9649 §3.7.2.1.1 and libwebp.
-        let mut bits = vec![
-            1, // simple = 1
-            1, // num_symbols - 1 = 1 -> 2 symbols
-            1, // first_len_code = 1 -> first is 8 bits
-        ];
+        let mut bits = vec![1, 1, 1];
         for index in 0..8 {
             bits.push((9 >> index) & 1);
         }
@@ -259,7 +251,7 @@ mod tests {
         let mut reader = BitReader::new(&bytes);
         let huffman = read_huffman_code(&mut reader, 40)
             .expect("simple code with out-of-alphabet symbol must be accepted");
-        // Only symbol 9 is in range, so the table has exactly one symbol.
+
         assert_eq!(huffman.single, Some(9));
     }
 }

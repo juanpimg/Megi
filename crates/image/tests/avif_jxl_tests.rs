@@ -51,17 +51,17 @@ impl BitWriter {
 /// and an uncompressed Modular literal RGB/RGBA payload.
 fn build_jxl_codestream(width: u32, height: u32, rgba: &[u8]) -> Vec<u8> {
     let mut bw = BitWriter::new();
-    // SizeHeader: small=0, ysize (U32), ratio=0, xsize (U32)
+
     bw.write_bits(0, 1);
     bw.write_u32_dim(height);
     bw.write_bits(0, 3);
     bw.write_u32_dim(width);
-    // ImageMetadata: all_default=1 (sRGB 8-bit 3ch), bit_depth=8
+
     bw.write_bits(1, 1);
 
     let mut out = vec![0xFF, 0x0A];
     out.extend_from_slice(&bw.finish_bytes());
-    // Byte-aligned uncompressed Modular frame header: magic=0x00, channels=4 (RGBA literal)
+
     out.push(0x00);
     out.push(4);
     out.extend_from_slice(rgba);
@@ -70,17 +70,17 @@ fn build_jxl_codestream(width: u32, height: u32, rgba: &[u8]) -> Vec<u8> {
 
 fn wrap_jxl_isobmff(codestream: &[u8]) -> Vec<u8> {
     let mut out = Vec::new();
-    // Signature box
+
     out.extend_from_slice(&[
         0x00, 0x00, 0x00, 0x0C, b'J', b'X', b'L', b' ', 0x0D, 0x0A, 0x87, 0x0A,
     ]);
-    // ftyp box: len 20
+
     out.extend_from_slice(&20u32.to_be_bytes());
     out.extend_from_slice(b"ftyp");
     out.extend_from_slice(b"jxl ");
     out.extend_from_slice(&0u32.to_be_bytes());
     out.extend_from_slice(b"jxl ");
-    // jxlc box
+
     let box_len = (8 + codestream.len()) as u32;
     out.extend_from_slice(&box_len.to_be_bytes());
     out.extend_from_slice(b"jxlc");
@@ -105,10 +105,7 @@ fn detects_avif_and_jxl_naked_and_isobmff_signatures() {
 #[test]
 fn decodes_jxl_naked_codestream_and_isobmff_container_into_rgba() {
     let pixels = vec![
-        255, 0, 0, 255, // red
-        0, 255, 0, 255, // green
-        0, 0, 255, 255, // blue
-        255, 255, 0, 128, // yellow translucent
+        255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 0, 128,
     ];
     let naked = build_jxl_codestream(2, 2, &pixels);
     let decoded = decode_jxl(&naked, &PngLimits::default()).expect("decode naked jxl");
@@ -133,10 +130,8 @@ fn avif_and_jxl_enforce_antidos_limits_and_never_panic_on_corrupt_streams() {
         Err(ImageError::LimitExceeded { .. })
     ));
 
-    // Truncated & unknown-feature JXL streams return typed errors
     assert!(decode_jxl(&[0xFF, 0x0A], &PngLimits::default()).is_err());
 
-    // AVIF defensive size cap & corrupt payload
     let mut oversized_avif = vec![0u8; 32];
     let small_limits = PngLimits::new(16, 16, 8, 8);
     oversized_avif.resize(20 * 1024 * 1024, 0);

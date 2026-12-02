@@ -100,7 +100,6 @@ fn media_interfaces_expose_webidl_to_string_tag() {
 
 #[test]
 fn buffered_does_not_claim_undecoded_data() {
-    // HAVE_METADATA: the container header was parsed, nothing has been decoded yet.
     let mut rt = seeded(1);
     let text = rt
         .eval(
@@ -122,7 +121,6 @@ fn buffered_does_not_claim_undecoded_data() {
     assert!(text.contains(r#""seekable":1"#), "{text}");
     assert!(text.contains(r#""seekableEnd":4"#), "{text}");
 
-    // HAVE_ENOUGH_DATA: the frames are decoded, so the buffered range is real.
     let mut rt = seeded(4);
     let text = rt
         .eval(

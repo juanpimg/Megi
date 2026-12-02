@@ -1,10 +1,7 @@
-//! Rounded rects, borders, shadows and clip groups.
-
 #[allow(unused_imports)]
 use super::*;
 
 impl Pixmap {
-    /// Blends `color` with `alpha` (0–1) over the pixel, respecting the clip stack.
     pub(crate) fn blend_coverage(&mut self, x: i64, y: i64, color: Color, alpha: f32) {
         if x < 0 || y < 0 || x >= i64::from(self.width) || y >= i64::from(self.height) {
             return;
@@ -26,7 +23,6 @@ impl Pixmap {
         self.pixels[idx] = blend_over(self.pixels[idx], src);
     }
 
-    /// Fills an antialiased rounded rectangle, clipped by the active clip stack.
     pub fn fill_rounded_rect(&mut self, rect: Rect, radii: BorderRadii, color: Color) {
         if color.a == 0 || rect.width <= 0.0 || rect.height <= 0.0 {
             return;
@@ -67,7 +63,6 @@ impl Pixmap {
         }
     }
 
-    /// Draws an antialiased rounded border ring for solid sides.
     pub fn draw_rounded_border(&mut self, rect: Rect, sides: [BorderSide; 4], radii: BorderRadii) {
         let visible = sides.iter().filter(|side| side.is_visible()).count();
         if visible == 0 {
@@ -93,8 +88,7 @@ impl Pixmap {
             (rect.width - left.width - right.width).max(0.0),
             (rect.height - top.width - bottom.width).max(0.0),
         );
-        // Percent radii must be resolved against the OUTER box before subtracting the
-        // border; re-resolving them against the padding box changes the curve (#audit).
+
         let inner_radii = BorderRadii {
             top_left: megi_display::Radius {
                 x: shrink_radius(radii.top_left.x, left.width, rect.width),
@@ -155,7 +149,6 @@ impl Pixmap {
         }
     }
 
-    /// Draws one `box-shadow` layer (outer or inset) with a deterministic blur.
     pub(crate) fn draw_box_shadow(
         &mut self,
         rect: Rect,
@@ -169,7 +162,7 @@ impl Pixmap {
         let blur = shadow.blur.clamp(0.0, MAX_SHADOW_BLUR);
         let spread = shadow.spread;
         let pad = shadow_padding(blur);
-        // Silhouette rectangle in device space.
+
         let shape = if shadow.inset {
             rect
         } else {
@@ -208,11 +201,9 @@ impl Pixmap {
         let width = (x1 - x0) as usize;
         let height = (y1 - y0) as usize;
         if width.saturating_mul(height) > MAX_ROUNDED_GROUP_PIXELS {
-            // Defensive cap: skip pathological shadow regions (documented).
             return;
         }
-        // The mask and the blur scratch are charged to the pass budget; past it the
-        // decoration is dropped rather than allocating per layer (#1415).
+
         let Some(_scratch) = budget.reserve_shadow(width.saturating_mul(height)) else {
             return;
         };
@@ -272,7 +263,6 @@ impl Pixmap {
             for (local_x, x) in (x0..x1).enumerate() {
                 let mut alpha = mask[local_y * width + local_x];
                 if shadow.inset {
-                    // Keep the inset shadow inside the border box shape.
                     alpha *= rounded_rect_coverage(rect, radii, x as f32 + 0.5, y as f32 + 0.5);
                 }
                 self.blend_coverage(x, y, shadow.color, alpha.min(1.0));
@@ -280,8 +270,6 @@ impl Pixmap {
         }
     }
 
-    /// Applies a rounded-clip group: renders `items` offscreen and composites
-    /// them through an antialiased rounded mask.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn composite_rounded_group(
         &mut self,
@@ -309,7 +297,6 @@ impl Pixmap {
     }
 }
 
-/// Paints a rounded clip group's nested items through its rounded mask.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn paint_rounded_group(
     pixmap: &mut Pixmap,
@@ -339,7 +326,6 @@ pub(crate) fn paint_rounded_group(
     let width = (x1 - x0) as u32;
     let height = (y1 - y0) as u32;
     if !budget.enter(width, height) {
-        // Depth/total-pixel cap: fall back to unmasked painting (documented).
         budget.with_flattened(|budget| {
             paint_items(pixmap, items, cache, font_database, dx, dy, budget)
         });

@@ -1,9 +1,5 @@
-//! Layout/paint and feature end-to-end workloads.
-
 use super::*;
 
-/// Layout and painting workloads share one realistic fixture: the document is
-/// parsed, styled and laid out once, and each benchmark re-runs only its stage.
 pub(super) fn register_layout_and_paint(suite: &mut Suite, scale: f64) {
     let target_bytes = generators::scale(generators::REALISTIC_TARGET_BYTES, scale);
     let realistic = generators::realistic_document(target_bytes);
@@ -27,7 +23,6 @@ pub(super) fn register_layout_and_paint(suite: &mut Suite, scale: f64) {
         return;
     };
 
-    // Two independent display lists so each paint benchmark can own one.
     let display_list_raster = megi_paint::build_display_list(&layout_root, viewport);
     let display_list_png = megi_paint::build_display_list(&layout_root, viewport);
     let display_items = display_list_raster.items.len();
@@ -38,7 +33,6 @@ pub(super) fn register_layout_and_paint(suite: &mut Suite, scale: f64) {
     };
     let png_mib = png_bytes as f64 / (1024.0 * 1024.0);
 
-    // Layout (fixture pre-parsed and pre-styled outside the timed window).
     suite.add(
         BenchEntry::new(
             "layout/realistic-1mb",
@@ -54,7 +48,6 @@ pub(super) fn register_layout_and_paint(suite: &mut Suite, scale: f64) {
         .with_units(styled_elements as f64, "elements"),
     );
 
-    // Display list generation from the pre-built layout tree.
     suite.add(BenchEntry::new(
         "paint/build-display-list",
         "paint",
@@ -154,7 +147,6 @@ pub(super) fn register_layout_and_paint(suite: &mut Suite, scale: f64) {
 pub(super) fn register_feature_e2e(suite: &mut Suite, scale: f64) {
     let viewport = Rect::new(0.0, 0.0, VIEWPORT_WIDTH as f32, VIEWPORT_HEIGHT as f32);
 
-    // Gradients pipeline.
     let gradient_boxes = generators::scale(generators::GRADIENT_BOXES, scale);
     let gradients_html = generators::gradients_page(gradient_boxes);
     add_feature_pipeline(
@@ -165,7 +157,6 @@ pub(super) fn register_feature_e2e(suite: &mut Suite, scale: f64) {
         viewport,
     );
 
-    // Grid pipeline.
     let grid_html = generators::grid_page();
     add_feature_pipeline(
         suite,
@@ -178,7 +169,6 @@ pub(super) fn register_feature_e2e(suite: &mut Suite, scale: f64) {
         viewport,
     );
 
-    // Custom properties + calc in the cascade.
     {
         let nodes = generators::scale(generators::VARS_CALC_NODES, scale);
         let markup = generators::element_document(nodes);
@@ -215,7 +205,6 @@ pub(super) fn register_feature_e2e(suite: &mut Suite, scale: f64) {
         viewport,
     );
 
-    // Sticky positioning + text-transform layout (round 20 model).
     {
         let target_bytes = generators::scale(generators::STICKY_TEXT_TARGET_BYTES, scale);
         let markup = generators::sticky_text_page(target_bytes);

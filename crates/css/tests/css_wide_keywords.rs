@@ -20,7 +20,6 @@ fn element(doc: &mut Document, parent: NodeId, name: &str, attrs: &[(&str, &str)
     node
 }
 
-/// `html > body > div.parent > div.child` with `parent_css` and `child_css`.
 fn pair(parent_css: &str, child_css: &str) -> (NodeId, HashMap<NodeId, ComputedStyle>) {
     let mut doc = Document::new();
     let root = doc.root();
@@ -53,7 +52,6 @@ fn unset_resets_non_inherited_properties_to_initial() {
 
 #[test]
 fn all_unset_resets_declarations_from_weaker_rules() {
-    // The later `all: unset` must beat the earlier border declaration.
     let mut doc = Document::new();
     let root = doc.root();
     let html = element(&mut doc, root, "html", &[]);

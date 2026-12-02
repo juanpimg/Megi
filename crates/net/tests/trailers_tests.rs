@@ -1,5 +1,3 @@
-//! R195: request trailers (h2 final HEADERS with END_STREAM; h1 chunked trailers).
-
 use std::io::{Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
 use std::thread::JoinHandle;
@@ -38,7 +36,6 @@ fn write_ok(stream: &mut TcpStream) {
     let _ = stream.flush();
 }
 
-/// Reads one chunked body including trailers; returns (body, trailers).
 fn read_chunked_with_trailers(stream: &mut TcpStream) -> (Vec<u8>, Vec<(String, String)>) {
     let mut body = Vec::new();
     let mut trailers = Vec::new();
@@ -78,7 +75,7 @@ fn read_chunked_with_trailers(stream: &mut TcpStream) -> (Vec<u8>, Vec<(String, 
         let mut chunk = vec![0u8; size];
         stream.read_exact(&mut chunk).ok();
         body.extend_from_slice(&chunk);
-        read_line(stream, &mut line); // trailing CRLF
+        read_line(stream, &mut line);
     }
     loop {
         if !read_line(stream, &mut line) {
@@ -234,20 +231,16 @@ fn h2_read_request_frames(stream: &mut TcpStream) -> (u32, bool, Vec<(String, St
                     let is_trailers =
                         got_data && headers.iter().all(|(name, _)| !name.starts_with(':'));
                     if is_trailers {
-                        // Return the parsed END_STREAM flag instead of a hardcoded `true`,
-                        // so the test actually verifies trailers close the stream (#1347).
                         return (stream_id, end_stream, headers);
                     }
                     if end_stream {
                         return (stream_id, false, Vec::new());
                     }
-                    // Initial request HEADERS: continue reading DATA/END_STREAM.
                 }
             }
             kind::DATA => {
                 got_data = true;
                 if frame.header.flags & flags::END_STREAM != 0 {
-                    // No trailers followed: report the DATA frame's END_STREAM flag (#1347).
                     return (stream_id, true, Vec::new());
                 }
             }
@@ -262,9 +255,7 @@ fn h2_request_trailers_are_a_final_headers_block_with_end_stream() {
         h2_read_preface(&mut tcp);
         h2_send_settings(&mut tcp);
         let (stream_id, end_stream, trailers) = h2_read_request_frames(&mut tcp);
-        // The helper only returns once it has seen a trailers block, so reaching here with
-        // these headers proves trailers were sent; the parsed flag must also show they closed
-        // the stream (#1347).
+
         assert!(end_stream, "final trailers HEADERS must carry END_STREAM");
         assert_eq!(
             trailers,

@@ -36,7 +36,6 @@ mod content_type_tests {
     }
 }
 
-/// Finds `charset` only where it starts an attribute, not inside another attribute's value.
 #[cfg(test)]
 mod unit_tests {
     use super::super::*;
@@ -50,9 +49,6 @@ mod unit_tests {
 
     #[test]
     fn invalid_bytes_after_bom_decode_lossily_without_the_bom() {
-        // #1647: the charset fuzz oracle used to assert that a BOM input never starts
-        // with U+FFFD, but lossy decoding of invalid bytes *after* a stripped BOM must
-        // legitimately produce U+FFFD. The BOM itself must still be gone (U+FEFF).
         let decoded = decode_html(b"\xEF\xBB\xBF\xFF\xFE<p>hi</p>", "text/html").expect("decode");
         assert_eq!(decoded.charset, "utf-8");
         assert!(
@@ -67,7 +63,6 @@ mod unit_tests {
 
     #[test]
     fn unterminated_meta_tag_does_not_panic() {
-        // A truncated `<meta` used to slice one byte past the prescan window (#1212).
         let decoded = decode_html(b"<!DOCTYPE html><meta charset=utf-8", "text/html")
             .expect("truncated meta must not panic");
         assert_eq!(decoded.charset, "utf-8");
@@ -151,7 +146,6 @@ mod unit_tests {
 
     #[test]
     fn gbk_alias_decodes_chinese_bytes() {
-        // GB2312 bytes for 中文 (D6 D0 CE C4)
         let decoded = decode_html(
             b"<html>\xD6\xD0\xCE\xC4</html>",
             "text/html; charset=gb2312",

@@ -1,10 +1,6 @@
-//! Server-push bookkeeping and stream completion.
-
 use super::*;
 
 impl<'a, S: Read + Write> Session<'a, S> {
-    /// Completes an accepted pushed stream and stores its response (body caps were checked
-    /// while receiving DATA).
     pub(super) fn finish_pushed(&mut self, stream_id: u32) {
         let Some(pushed) = self.pushed_streams.remove(&stream_id) else {
             return;
@@ -25,7 +21,6 @@ impl<'a, S: Read + Write> Session<'a, S> {
         });
     }
 
-    /// Sorts complete pushes by descending declared weight (FIFO for ties).
     pub(super) fn sort_pushed_results(&mut self) {
         if self.limits.pushed_priority == PushPriority::ServerWeights {
             self.pushed_results.sort_by(|a, b| {
@@ -36,7 +31,6 @@ impl<'a, S: Read + Write> Session<'a, S> {
         }
     }
 
-    /// Cancels a pushed stream (cap exceeded, unwanted, or connection ending).
     pub(super) fn discard_pushed(&mut self, stream_id: u32) {
         self.pushed_streams.remove(&stream_id);
         self.pushed_discarded += 1;

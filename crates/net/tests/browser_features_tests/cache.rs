@@ -1,9 +1,5 @@
 use crate::*;
 
-// ---------------------------------------------------------------------------
-// Cache-Control improvements
-// ---------------------------------------------------------------------------
-
 #[test]
 fn cache_control_shared_and_age_directives() {
     let now = UNIX_EPOCH + Duration::from_secs(1_700_000_000);
@@ -19,7 +15,7 @@ fn cache_control_shared_and_age_directives() {
     assert_eq!(policy.age, Some(30));
     assert!(policy.must_revalidate);
     assert!(!policy.no_cache);
-    // `s-maxage` is shared-cache-only: this private cache has no explicit lifetime (#1343).
+
     assert_eq!(policy.freshness_lifetime(now), None);
     assert!(!policy.requires_revalidation());
 }
@@ -43,8 +39,7 @@ fn cache_control_no_cache_vs_must_revalidate() {
         must_revalidate.explicit_lifetime(now),
         Some(Duration::from_secs(60))
     );
-    // `must-revalidate` does not mean "always revalidate" (#1344): freshness is
-    // decided by the cache entry's `is_fresh()` using max-age and storage time.
+
     assert!(!must_revalidate.requires_revalidation());
 }
 
@@ -83,8 +78,6 @@ fn loader_revalidates_must_revalidate_entries() {
 
 #[test]
 fn loader_serves_fresh_must_revalidate_entries_from_cache() {
-    // #1344: `must-revalidate` forbids serving *stale* responses, it does not
-    // disable freshness. A max-age=60 response must be a cache hit on immediate reuse.
     let responses = vec![response(
         "200 OK",
         &[
@@ -111,9 +104,6 @@ fn loader_serves_fresh_must_revalidate_entries_from_cache() {
 
 #[test]
 fn referrer_source_auto_classifies_cross_site_cookies() {
-    // The Lax cookie is stored for 127.0.0.1; a request with a referrer source on a
-    // different site must be treated as a cross-site subresource (no Cookie header), even
-    // though FetchOptions::request_site keeps its default.
     let responses = vec![
         response(
             "200 OK",

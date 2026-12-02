@@ -1,6 +1,5 @@
 use super::*;
 
-/// Sets/clears the `open` attribute on a dialog element (#1546).
 pub(crate) fn dialog_open(this: &JsValue, open: bool, context: &mut Context) -> JsResult<()> {
     let node_id = this_node(this, context)?;
     with_context_host(context, |host| {
@@ -19,9 +18,6 @@ pub(crate) fn dialog_open(this: &JsValue, open: bool, context: &mut Context) -> 
     Ok(())
 }
 
-/// `HTMLDialogElement.show()` / `showModal()` (#1546). The engine has no separate top-layer yet,
-/// so both reveal the dialog by setting `open`; `showModal()` additionally records the modal
-/// state on the element so scripts and the shell can observe which dialog is modal.
 pub(crate) fn node_dialog_show(
     this: &JsValue,
     _args: &[JsValue],
@@ -52,8 +48,6 @@ pub(crate) fn node_dialog_show_modal(
     Ok(JsValue::undefined())
 }
 
-/// `HTMLDialogElement.close(returnValue)` (#1546): hides the dialog, stores its return value and
-/// fires a `close` event.
 pub(crate) fn node_dialog_close(
     this: &JsValue,
     args: &[JsValue],
@@ -179,7 +173,7 @@ pub(crate) fn node_value_set(
                 .and_then(|el| el.get_attribute("value").map(str::to_owned));
             host.initial_control_values.insert(node_id, initial);
         }
-        // Keep the content attribute untouched: `defaultValue` and form.reset() rely on it.
+
         host.idl_values.insert(node_id, value);
         Ok(())
     });

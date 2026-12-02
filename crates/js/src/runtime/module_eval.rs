@@ -12,7 +12,6 @@ pub(crate) fn apply_budget(context: &mut Context, budget: &Budget) {
         .set_stack_size_limit(budget.stack_size_limit);
 }
 
-/// Maximum nesting of the static module graph (each level is one Rust stack frame).
 pub(crate) const MAX_MODULE_DEPTH: usize = 128;
 pub(crate) const MAX_MODULE_COUNT: usize = 1024;
 
@@ -37,13 +36,12 @@ pub(crate) fn eval_module_graph(
     if !visiting.insert(url.to_string()) {
         return Err(JsError::ModuleCycle(url.to_string()));
     }
-    // Static imports recurse through this function: an unbounded chain (a loader can serve
-    // any depth) would overflow the native stack.
+
     if depth >= MAX_MODULE_DEPTH {
         visiting.remove(url);
         return Err(JsError::ModuleDepth(url.to_string()));
     }
-    // Cap total module count to prevent memory blowup from wide graphs.
+
     let evaluated = host_ref(context).map_or(0, |host| host.module_registry.len());
     if evaluated + visiting.len() > MAX_MODULE_COUNT {
         visiting.remove(url);
@@ -116,7 +114,7 @@ pub(crate) fn eval_module_graph(
             }
         }
     }
-    // Literal dynamic imports are evaluated with the graph (documented eager subset).
+
     for (index, specifier) in parsed.dynamic_imports.iter().enumerate() {
         let dep_url = resolve_module(context, specifier, url)?;
         let dep_source = load_module(context, &dep_url)?;
@@ -200,9 +198,6 @@ pub(crate) fn eval_module_graph(
 }
 
 impl JsRuntime {
-    /// Installs the layout geometry provider used by `getBoundingClientRect`,
-    /// `offsetWidth/offsetHeight` and `clientWidth/clientHeight`. Without a provider those
-    /// APIs return zeros (documented gap); render installs the real layout before scripts.
     pub fn set_layout_provider(&mut self, provider: crate::host::LayoutProvider) {
         if let Some(slot) = crate::providers::providers_mut(&mut self.context) {
             slot.layout = Some(provider.clone());
@@ -222,7 +217,6 @@ impl JsRuntime {
             .module_resolver = Some(resolver);
     }
 
-    /// Installs the ES module loader (`url → source text`; `js` performs no I/O itself).
     pub fn set_module_loader(&mut self, loader: crate::host::ModuleLoader) {
         if let Some(slot) = crate::providers::providers_mut(&mut self.context) {
             slot.module_loader = Some(loader.clone());
@@ -328,8 +322,7 @@ pub(crate) fn dynamic_import_native(
         .transpose()?
         .map(|text| text.to_std_string_escaped())
         .unwrap_or_default();
-    // #2184: inherit the active runtime limits from the execution context rather than
-    // resetting to `Budget::default()`, and propagate budget exhaustion uncatchably.
+
     let limits = context.runtime_limits();
     let active_budget = Budget {
         loop_iterations: limits.loop_iteration_limit(),

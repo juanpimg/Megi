@@ -45,33 +45,26 @@ pub use validated::{
 };
 pub use worker_stream::{run_ipc_worker, run_ipc_worker_stream, run_ipc_worker_stream_with};
 
-/// Maximum accepted IPC payload (32 MiB cap for control and frame messages).
 pub const MAX_IPC_PAYLOAD: usize = 32 * 1024 * 1024;
 
-/// A renderer that has not answered within this deadline is killed (plan Task 3 / T5).
 pub const RENDER_WATCHDOG_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
 
-/// Errors from the IPC framing layer.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum IpcError {
-    /// The peer closed before a complete header/payload arrived.
     Truncated,
-    /// The declared length is larger than [`MAX_IPC_PAYLOAD`].
+
     TooLarge(usize),
     /// The payload is not valid UTF-8 or not valid JSON.
     InvalidPayload(String),
-    /// An underlying I/O error.
+
     Io(String),
-    /// The watchdog killed a renderer that did not answer in [`RENDER_WATCHDOG_TIMEOUT`].
+
     Watchdog(u64),
-    /// A response failed wire-header or semantic validation (#2308). The peer is
-    /// untrustworthy from this point on, so the slot must be retired.
+
     Validation(String),
 }
 
 impl IpcError {
-    /// True when this error means the renderer process is gone (EOF, broken pipe or a
-    /// watchdog kill) and the pool must drop the slot and spawn a fresh process.
     pub fn is_fatal(&self) -> bool {
         matches!(
             self,
@@ -120,15 +113,11 @@ pub fn read_message<R: Read, T: serde::de::DeserializeOwned>(
     read_message_checked(reader)?.ok_or(IpcError::Truncated)
 }
 
-/// Reads a message, distinguishing a clean EOF (`Ok(None)`) from a peer that died
-/// mid-frame (`Err(Truncated)`). The worker loop needs that distinction to report a
-/// crashed renderer instead of treating it as a normal shutdown.
 pub fn read_message_checked<R: Read, T: serde::de::DeserializeOwned>(
     reader: &mut R,
 ) -> Result<Option<T>, IpcError> {
     let mut header = [0u8; 4];
-    // Read the first byte separately: zero bytes means the peer closed cleanly, while
-    // 1-3 bytes means a frame was cut short by a crash.
+
     let first = reader
         .read(&mut header[..1])
         .map_err(|error| IpcError::Io(error.to_string()))?;
@@ -171,14 +160,11 @@ pub struct IpcRenderRequest {
     pub find_query: Option<String>,
     #[serde(default)]
     pub options: IpcRenderOptions,
-    /// #1538/#2392: `(Content-Type, body)` of a form POST main request. `None` for
-    /// navigations without a body; older peers omit the field entirely.
+
     #[serde(default)]
     pub form_post: Option<(String, Vec<u8>)>,
 }
 
-/// Wire mirror of `megi_webview::render::LocationAction` (#2392). The render crate
-/// stays serde-free; the browser owns the transport representation and conversion.
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum IpcLocationAction {
@@ -208,7 +194,6 @@ impl From<IpcLocationAction> for megi_webview::render::LocationAction {
     }
 }
 
-/// Wire mirror of `megi_webview::render::HistoryAction` (#2392).
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum IpcHistoryAction {
@@ -275,12 +260,12 @@ pub struct IpcRenderResponse {
     pub find_rects: Vec<IpcRect>,
     /// Post-script serialized DOM, so the parent can build further patches (ADR-004 phase 3).
     pub document_html: String,
-    /// Render failure text (`Some` means the other fields are defaults).
+
     pub error: Option<String>,
-    /// Enforcement level obtained by this renderer before reading IPC (`M3#4`).
+
     #[serde(default)]
     pub sandbox_mode: String,
-    /// #1828/#2392: script `location.*` requests from the child's JS realm.
+
     #[serde(default)]
     pub location_actions: Vec<IpcLocationAction>,
     /// #1828/#2392: script History API requests from the child's JS realm.
@@ -297,8 +282,6 @@ pub struct DomPatch {
 }
 
 impl DomPatch {
-    /// Builds a patch from a parent-side document (the same snapshot strategy used by the
-    /// in-process form editor).
     pub fn from_document(document: &megi_webview::core::Document, base_url: &str) -> Self {
         let html = crate::download::serialize_document(document);
         Self {

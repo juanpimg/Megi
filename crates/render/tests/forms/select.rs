@@ -68,7 +68,6 @@ fn select_width_tracks_longest_option() {
     );
 }
 
-/// The UA `max-width:100%` cap still confines the intrinsic width to its container.
 #[test]
 fn select_width_is_capped_by_container() {
     let rect = select_border_box(
@@ -84,7 +83,6 @@ fn select_width_is_capped_by_container() {
     );
 }
 
-/// The selected option's text is the control's only native content.
 #[test]
 fn select_paints_selected_option_text() {
     let out = render(
@@ -101,7 +99,6 @@ fn select_paints_selected_option_text() {
     );
 }
 
-/// The arrow is drawn analytically, inside the control, not as a grey image placeholder.
 #[test]
 fn select_draws_arrow_inside_control() {
     let html = "<!doctype html><body style='margin:0'>\
@@ -135,8 +132,6 @@ fn select_draws_arrow_inside_control() {
     );
 }
 
-/// `overflow:visible` on the control means no clip item around it, and the
-/// neighbouring CTA keeps its own text and is never covered by the select.
 #[test]
 fn select_does_not_clip_neighbor_cta() {
     let out = render(

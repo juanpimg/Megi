@@ -1,5 +1,3 @@
-//! Delayed, zero-delay and interval timers plus `load`-event timers.
-
 use super::common::*;
 
 #[test]

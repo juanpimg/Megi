@@ -6,12 +6,6 @@
 
 use megi_core::Document;
 
-/// Computes a content-and-attribute signature of stylesheet-producing elements (`<base>`,
-/// `<style>`, and `<link>`).
-///
-/// The post-script style pass can reuse the pre-script collection only when scripts did
-/// not add, remove, reorder, or mutate any `<style>`, `<link>`, or `<base>` element,
-/// including `<style>` text content and `<link>`/`<base>` attributes (#462).
 pub(crate) fn stylesheet_signature(document: &Document) -> u64 {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     let mix = |hash: &mut u64, bytes: &[u8]| {
@@ -19,7 +13,7 @@ pub(crate) fn stylesheet_signature(document: &Document) -> u64 {
             *hash ^= u64::from(byte);
             *hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
         }
-        // Record delimiter so adjacent fields cannot collide.
+
         *hash ^= 0xff;
         *hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
     };

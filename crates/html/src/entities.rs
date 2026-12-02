@@ -22,9 +22,6 @@ const LEN_D: usize = 450;
 const LEN_E: usize = 431;
 const TOTAL: usize = LEN_A + LEN_B + LEN_C + LEN_D + LEN_E;
 
-/// Concatenate the generated chunks into one flat array, preserving order.
-///
-/// Runs entirely during const evaluation, so this has no runtime cost.
 const fn assemble(
     a: [Entry; LEN_A],
     b: [Entry; LEN_B],

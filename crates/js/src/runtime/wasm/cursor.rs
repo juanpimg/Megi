@@ -5,7 +5,6 @@ use super::ops::{BlockType, GlobalType, Limits, ValType, WasmError};
 const MAX_LEB_BYTES_U32: usize = 5;
 const MAX_LEB_BYTES_U64: usize = 10;
 
-/// Safe, bounds-checked byte cursor over a Wasm binary slice.
 pub(crate) struct Cursor<'a> {
     bytes: &'a [u8],
     pos: usize,

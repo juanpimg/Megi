@@ -24,9 +24,8 @@
 
 use libfuzzer_sys::fuzz_target;
 
-/// Hard cap on the fuzzer-provided document size (the render caps are stricter).
 const MAX_FUZZ_INPUT: usize = 256 * 1024;
-/// Below this size the harness is willing to pay for the default caps and for scripting.
+
 const CHEAP_INPUT: usize = 32 * 1024;
 
 fuzz_target!(|data: &[u8]| {
@@ -40,7 +39,7 @@ fuzz_target!(|data: &[u8]| {
     );
 
     let flag = |index: usize| data.get(index).copied().unwrap_or(0);
-    let width = 32 + u32::from(flag(0) % 225); // 32..=256
+    let width = 32 + u32::from(flag(0) % 225); 
     let height = 32 + u32::from(flag(1) % 225);
     let Ok(viewport) = megi_render::Viewport::new(width, height) else {
         return;
@@ -48,7 +47,7 @@ fuzz_target!(|data: &[u8]| {
 
     let cheap = data.len() <= CHEAP_INPUT;
     let mut options = if cheap && flag(4) & 1 == 0 {
-        // Production defaults: maximal budgets, real scripting mode.
+        
         megi_render::RenderOptions {
             viewport,
             ..megi_render::RenderOptions::default()
@@ -74,8 +73,7 @@ fuzz_target!(|data: &[u8]| {
         options
     };
 
-    // Scripting integration only for cheap documents: Boa is the expensive part and
-    // `js_eval`/`js_module` already fuzz the engine itself.
+    
     if cheap && flag(2) & 1 == 1 {
         options.scripting = megi_render::ScriptingMode::Enabled;
     }

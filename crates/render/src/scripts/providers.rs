@@ -1,5 +1,3 @@
-//! Browser-facing JS API providers: frames, computed style, navigation, storage and cookies.
-
 use std::sync::{Arc, Mutex};
 
 use megi_net::{ResourceLoader, Scheme, Url};
@@ -9,11 +7,10 @@ use crate::{HistoryAction, LocationAction};
 use super::modules::file_fetch_allowed;
 use super::types::ScriptingHostContext;
 
-/// Shared queue of `location.*` actions requested by page scripts.
 pub(crate) type LocationActionQueue = Arc<Mutex<Vec<LocationAction>>>;
-/// Shared queue of `history.*` actions requested by page scripts.
+
 pub(crate) type HistoryActionQueue = Arc<Mutex<Vec<HistoryAction>>>;
-/// The pair of queues returned by the navigation provider installer.
+
 pub(crate) type NavigationActionQueues = (LocationActionQueue, HistoryActionQueue);
 
 #[cfg(feature = "js")]
@@ -24,7 +21,6 @@ pub(crate) fn storage_origin_key(url: &Url) -> Option<String> {
         .map(|origin| format!("{}://{}:{}", origin.scheme, origin.host, origin.port))
 }
 
-/// Installs frame loading, sandbox flags and pre-seeded frame documents.
 pub(crate) fn install_frame_providers(
     runtime: &mut megi_js::JsRuntime,
     document_url: &Url,
@@ -100,15 +96,10 @@ pub(crate) fn install_import_map(
     import_map_integrity
 }
 
-/// Installs the pre-script computed-style, media-query and viewport providers.
 pub(crate) fn install_style_providers(
     runtime: &mut megi_js::JsRuntime,
     host: &ScriptingHostContext,
 ) {
-    // Browser-facing host providers (R96): getComputedStyle reads the pre-script snapshot,
-    // matchMedia evaluates with the render's MediaContext (same viewport as the cascade),
-    // and innerWidth/innerHeight/devicePixelRatio come from the real viewport and the
-    // host-supplied device scale (winit's scale_factor in the window path).
     if let Some(styles) = host.styles.clone() {
         let layout = host.layout.clone();
         // F6-GETCOMPUTEDSTYLE-PERF (#1868): serialize each node's 42 CSS pairs once,
@@ -132,7 +123,6 @@ pub(crate) fn install_style_providers(
     runtime.set_viewport_provider(Arc::new(move || viewport_info));
 }
 
-/// Installs the pre-script layout-geometry provider (cached or lazy).
 pub(crate) fn install_layout_provider(
     runtime: &mut megi_js::JsRuntime,
     host: &ScriptingHostContext,
@@ -145,9 +135,6 @@ pub(crate) fn install_layout_provider(
     } else if let Some(lookup) = host.layout_lookup.clone() {
         runtime.set_layout_provider(lookup);
     } else if let Some(provider) = host.layout_provider.clone() {
-        // No OnceLock: a one-shot cache froze the very first measurement for the whole
-        // render (#1470). Re-evaluate the provider on every query so later checkpoints see
-        // fresh geometry (the pipeline installs `layout_lookup` for its frozen snapshot).
         runtime.set_layout_provider(Arc::new(move |_document: &megi_core::Document, node_id| {
             provider().get(&node_id).copied()
         }));
@@ -205,8 +192,6 @@ pub(crate) fn install_storage_providers(
     document_url: &Url,
     host: &ScriptingHostContext,
 ) {
-    // A tuple origin scopes localStorage so pages from different origins sharing a
-    // RenderStorage cannot read or overwrite each other's entries (#1476).
     let origin_key = storage_origin_key(document_url);
     let per_render_local: Arc<Mutex<Vec<(String, String)>>> = Arc::new(Mutex::new(Vec::new()));
     let per_render_session: Arc<Mutex<Vec<(String, String)>>> = Arc::new(Mutex::new(Vec::new()));

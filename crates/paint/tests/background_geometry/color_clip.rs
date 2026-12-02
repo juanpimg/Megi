@@ -21,7 +21,7 @@ fn clip_color_box(clip: BackgroundClip, padding: EdgeSizes, border_color: Color)
 
     let (_document, ids) = node_ids(2);
     let mut root_style = block_style();
-    root_style.background_color = Color::WHITE; // keep canvas propagation on root
+    root_style.background_color = Color::WHITE;
     let mut root = LayoutBox::new(BoxType::BlockNode(ids[0]), Some(root_style));
     root.dimensions.content = VIEWPORT;
     let mut child = box_with_style(ids[1], style, Rect::new(10.0, 10.0, 40.0, 20.0), padding);
@@ -38,8 +38,6 @@ fn clip_color_box(clip: BackgroundClip, padding: EdgeSizes, border_color: Color)
 
 #[test]
 fn test_background_clip_padding_box_clips_color_outside_padding_edge() {
-    // 4px translucent red border (255,0,0,128) over a blue background colour.
-    // Border box (6,6,48,28); padding box (10,10,40,20).
     let pixmap = clip_color_box(
         BackgroundClip::PaddingBox,
         EdgeSizes::ZERO,
@@ -60,8 +58,6 @@ fn test_background_clip_padding_box_clips_color_outside_padding_edge() {
 
 #[test]
 fn test_background_clip_content_box_clips_color_outside_content_edge() {
-    // Content (10,10,40,20), 5px padding, 4px opaque red border: the padding
-    // band at y in [5,10) is not covered by the border and must stay canvas.
     let pixmap = clip_color_box(
         BackgroundClip::ContentBox,
         EdgeSizes::new(5.0, 5.0, 5.0, 5.0),
@@ -80,8 +76,6 @@ fn test_background_clip_content_box_clips_color_outside_content_edge() {
 
 #[test]
 fn test_background_clip_padding_box_keeps_opaque_border_red() {
-    // Regression guard: fixing the colour rect must never paint the colour
-    // over an opaque border.
     let pixmap = clip_color_box(BackgroundClip::PaddingBox, EdgeSizes::ZERO, Color::RED);
     assert_eq!(pixmap.pixel(30, 8), Color::RED, "border pixel stays red");
     assert_eq!(pixmap.pixel(30, 15), Color::BLUE, "padding keeps colour");

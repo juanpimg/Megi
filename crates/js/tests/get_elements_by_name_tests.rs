@@ -102,9 +102,6 @@ fn get_elements_by_name_matches_the_attribute_exactly() {
 
 #[test]
 fn get_elements_by_name_supports_the_hash_fragment_lookup_from_core_js() {
-    // The exact shape of `r` in `core-de8e12660f6e97e8.js:136:3564`: the id lookup wins,
-    // the name lookup is the fallback, and a `#fragment` naming nothing falls through both
-    // lookups to `undefined` (`null || undefined`), which is what GitHub's callers test for.
     let observed = observe(
         r#"(function () {
             function r(e, t) {

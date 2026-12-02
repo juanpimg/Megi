@@ -68,7 +68,6 @@ fn pseudo_element_backgrounds_and_html_before_paint_in_png() {
         "#box::after must paint its 30x30 green box, got {green} px"
     );
 
-    // Clicking inside #box::after maps hit region back to the originating #box element.
     let box_id = output.document.get_element_by_id("box").expect("#box");
     let hit = megi_paint::hit_test(&output.hit_regions, 10.0, 35.0);
     assert_eq!(hit, Some(box_id));

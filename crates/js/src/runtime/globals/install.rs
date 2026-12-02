@@ -1,10 +1,6 @@
 use super::*;
 use boa_engine::Source;
 
-// ---------------------------------------------------------------------------
-// Global installation
-// ---------------------------------------------------------------------------
-
 pub(crate) fn native(
     f: fn(&JsValue, &[JsValue], &mut Context) -> JsResult<JsValue>,
 ) -> NativeFunction {
@@ -18,17 +14,6 @@ pub(crate) fn accessor_fn(
     FunctionObjectBuilder::new(context.realm(), native(f)).build()
 }
 
-/// Borrows the host attached to `context` for the duration of `f`.
-///
-/// This is the single access path for native bindings. It keeps the `Option<R>`
-/// shape so each call site's fallback (`unwrap_or`, `ok_or_else`, …) is concise;
-/// the underlying [`host_cell`] borrow is a `RefMut` dropped as soon as `f`
-/// returns, so no borrow survives a call back into JavaScript. Re-entry is a
-/// typed Boa error (mapped to `None` here) instead of a panic. A mapped `None`
-/// means a re-entrant call was rejected; bindings keep their pre-existing
-/// fallback semantics because `Option` already encoded "host unavailable"
-/// before this migration. A future task should split the two cases into a
-/// typed error for mutating bindings.
 pub(crate) fn with_context_host<R>(
     context: &mut Context,
     f: impl FnOnce(&mut Host) -> R,
@@ -36,12 +21,6 @@ pub(crate) fn with_context_host<R>(
     host_cell(context).ok().map(|mut host| f(&mut host))
 }
 
-/// Clones a provider out of the context's immutable [`crate::providers::HostProviders`]
-/// slot, falling back to the legacy host mirror when no slot was installed.
-///
-/// The clone is an `Arc`, so a binding can drop its host borrow *before* invoking the
-/// callback. A provider is allowed to re-enter JavaScript; calling it while a `RefMut`
-/// of the host is alive would otherwise panic with `already borrowed`.
 pub(crate) fn ctx_or_mirror<T>(
     context: &mut Context,
     from_slot: impl FnOnce(&crate::providers::HostProviders) -> Option<T>,
@@ -82,7 +61,6 @@ pub(crate) fn install_bare_worker_globals(context: &mut Context) -> Result<(), J
     Ok(())
 }
 
-/// Installs `window`, `console`, `document`, `setTimeout`/`setInterval` and helpers.
 pub(crate) fn install_globals(context: &mut Context) -> Result<(), JsError> {
     let global = context.global_object();
     let window_value = JsValue::from(global.clone());
@@ -215,8 +193,7 @@ pub(crate) fn install_globals(context: &mut Context) -> Result<(), JsError> {
                 ))
                 .map_err(|error| error.to_string())?;
             install_gap_apis(realm).map_err(|error| error.to_string())?;
-            // The prelude calls `__megi_sw_script_url`, so the capability slot
-            // must be live before it is evaluated.
+
             SwOps::install(realm, ops);
             crate::runtime::service_worker::setup_worker_scope(realm)
                 .map_err(|error| error.to_string())?;
@@ -403,15 +380,14 @@ pub(crate) fn install_globals(context: &mut Context) -> Result<(), JsError> {
             context,
         )
         .map_err(|error| JsError::Internal(error.to_string()))?;
-    // The JS layer needs the native registry to exist before it can wrap define/get.
+
     context
         .eval(boa_engine::Source::from_bytes(include_str!(
             "../gap_apis/ce_registry.js"
         )))
         .map(|_| ())
         .map_err(|error| JsError::Internal(error.to_string()))?;
-    // #1972: browsers expose native constructors' `prototype` as non-writable and
-    // non-configurable; instrumentation scripts branch on that descriptor.
+
     context
         .eval(Source::from_bytes(
             r#"["Event", "CustomEvent", "MessageEvent", "Element", "EventTarget",

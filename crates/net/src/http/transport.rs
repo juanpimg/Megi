@@ -52,7 +52,6 @@ pub(super) fn connect_tcp(
     Ok(tcp_stream)
 }
 
-/// Absolute-form request target used by `http:` requests through a proxy.
 pub(super) fn absolute_request_target(url: &Url, host_header: &str) -> String {
     format!(
         "{}://{}{}",

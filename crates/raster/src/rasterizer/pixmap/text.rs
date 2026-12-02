@@ -1,5 +1,3 @@
-//! Pixmap text-drawing entry points.
-
 #[allow(unused_imports)]
 use super::*;
 
@@ -7,23 +5,6 @@ use crate::rasterizer::text::cache::{MAX_RASTERIZED_FONT_SIZE, alpha_lut};
 use crate::rasterizer::text::{GlyphMaskEntry, TextCache};
 
 impl Pixmap {
-    /// Renders text into the pixmap using the **real font engine**.
-    ///
-    /// Shapes `text` with `rustybuzz` through `megi_fonts::FontDatabase`, resolves
-    /// each shaped glyph to its face (handles per-glyph fallback), rasterizes the
-    /// antialiased alpha mask with `ab_glyph` and blends it over the canvas using
-    /// the text `color` at the propagated `baseline` (`rect.y + baseline` is the
-    /// glyph baseline in device pixels).
-    ///
-    /// This entry point builds a throw-away `TextCache`, so it still deduplicates
-    /// faces/masks *within the call* but not across display-list items. The
-    /// display-list rasterizer shares one cache for the whole pass; prefer
-    /// [`rasterize_display_list`] for pages.
-    ///
-    /// Returns `false` when the font engine cannot shape/render the run (empty
-    /// database, malformed font face); the caller must then fall back to
-    /// [`Pixmap::draw_text_run_fallback`], which keeps the historical 8×8 bitmap
-    /// stub as a documented last resort.
     #[allow(clippy::too_many_arguments)]
     pub fn draw_text_shaped(
         &mut self,
@@ -52,12 +33,6 @@ impl Pixmap {
         )
     }
 
-    /// Last-resort fallback used only when the real font engine is unavailable
-    /// (empty/malformed [`FontDatabase`]): renders the historical 8×8 bitmap
-    /// glyphs scaled to `font_size` with a uniform per-character `advance`.
-    ///
-    /// This path is **not** used by the deterministic pipeline (which bundles
-    /// DejaVu Sans); it exists so paint degrades instead of panicking.
     pub fn draw_text_run_fallback(
         &mut self,
         text: &str,
@@ -70,9 +45,8 @@ impl Pixmap {
             return;
         }
 
-        // Vertical scale relative to the baseline 8x8 bitmap font.
         let line_scale = (font_size / 8.0).max(0.0);
-        // Horizontal scale makes the 8 glyph columns fit the measured advance.
+
         let column_width = advance / 8.0;
         let mut cursor_x = rect.x;
 
@@ -100,14 +74,10 @@ impl Pixmap {
         }
     }
 
-    /// Legacy bitmap-font entry point kept for API compatibility; prefer
-    /// [`Pixmap::draw_text_shaped`]. Uses the historical 0.6 em advance.
     pub fn draw_text(&mut self, text: &str, rect: Rect, color: Color, font_size: f32) {
         self.draw_text_run_fallback(text, rect, color, font_size, 0.6 * font_size);
     }
 
-    /// Legacy bitmap-font run entry point kept for API compatibility; prefer
-    /// [`Pixmap::draw_text_shaped`].
     pub fn draw_text_run(
         &mut self,
         text: &str,
@@ -121,7 +91,6 @@ impl Pixmap {
 }
 
 impl Pixmap {
-    /// Paints one shaped text run using (and filling) the per-pass cache.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn draw_text_cached(
         &mut self,
@@ -174,8 +143,7 @@ impl Pixmap {
         if color.a == 0 || text.is_empty() {
             return true;
         }
-        // Defence in depth (#672): the painter clamps at the item boundary, but a hand-built
-        // display list can still hand this a hostile size, and a mask is allocated per glyph.
+
         if !font_size.is_finite() || font_size <= 0.0 {
             return true;
         }
@@ -196,7 +164,6 @@ impl Pixmap {
         };
         cache.stats.text_items += 1;
 
-        // Pre-resolve every face of the run once (usually one or two).
         let face_indices: Vec<Option<u32>> = run
             .fonts
             .iter()
@@ -233,10 +200,7 @@ impl Pixmap {
                 pen_x += advance + spacing;
                 continue;
             };
-            // Device origin of the glyph mask. `fonts` documents the mask top-left
-            // pixel at `(pen_x + left, baseline_y + top)`, so both placement offsets
-            // must be applied here (omitting them top-aligns every glyph's ink box,
-            // which lifts periods and shifts text). Round once to the pixel grid.
+
             let mut drawn = false;
             if let Some(entry) = cache.mask(face_index, glyph_id, size_bits, font_size)
                 && !entry.is_blank()
@@ -350,8 +314,6 @@ impl Pixmap {
         true
     }
 
-    // One argument per display-item field; splitting them into a struct would
-    // only move the tuple along.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn draw_rotated_180_text_cached(
         &mut self,
@@ -440,8 +402,6 @@ impl Pixmap {
         true
     }
 
-    /// Blends one glyph mask rotated 90 degrees clockwise: destination
-    /// `(x, y)` samples source `(y, height - 1 - x)`.
     fn blend_rotated_glyph_mask(
         &mut self,
         entry: &GlyphMaskEntry,
@@ -457,7 +417,7 @@ impl Pixmap {
         if width == 0 || height == 0 {
             return;
         }
-        // Rotated ink bounds inside the rotated mask (90° clockwise).
+
         let dx0 = height - entry.y1 as i32;
         let dx1 = height - entry.y0 as i32;
         let dy0 = entry.x0 as i32;
@@ -493,7 +453,6 @@ impl Pixmap {
         }
     }
 
-    /// Blends one glyph mask flipped 180° (upside-down) at `(origin_x, origin_y)`.
     fn blend_rotated_180_glyph_mask(
         &mut self,
         entry: &GlyphMaskEntry,
@@ -552,8 +511,6 @@ impl Pixmap {
         }
     }
 
-    /// Blends one antialiased glyph mask at `(origin_x, origin_y)` device
-    /// pixels, restricted to the mask's ink bounds and the clip intersection.
     pub(crate) fn blend_glyph_mask(
         &mut self,
         entry: &GlyphMaskEntry,
@@ -564,9 +521,7 @@ impl Pixmap {
         clip: (i32, i32, i32, i32),
     ) {
         let mask = &entry.mask;
-        // A long unbreakable run can saturate the origin on cast. Add the positive
-        // ink offsets in i64 and clamp before narrowing so neither debug overflow checks
-        // nor release wraparound can corrupt the destination rectangle (#1440).
+
         let dst_x0 = (i64::from(origin_x) + i64::from(entry.x0))
             .clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32;
         let dst_y0 = (i64::from(origin_y) + i64::from(entry.y0))

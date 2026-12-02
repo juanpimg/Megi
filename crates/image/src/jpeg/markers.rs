@@ -1,11 +1,6 @@
 #[allow(unused_imports)]
 use super::*;
 
-/// Advances from the end of an entropy-coded segment to the next real marker.
-///
-/// Progressive scans can end before the last entropy byte is consumed (an
-/// end-of-band run may cover the remaining blocks); the skipped bytes are
-/// padding/stuffing of the current segment, never marker data.
 pub(crate) fn skip_to_next_marker(bytes: &[u8], mut index: usize) -> Result<usize, ImageError> {
     while index < bytes.len() {
         if bytes[index] == 0xFF {
@@ -15,7 +10,6 @@ pub(crate) fn skip_to_next_marker(bytes: &[u8], mut index: usize) -> Result<usiz
             }
             match bytes.get(next) {
                 Some(0x00) => {
-                    // Stuffed data byte: skip and keep scanning.
                     index = next + 1;
                     continue;
                 }
@@ -75,8 +69,6 @@ pub(crate) fn read_segment<'a>(bytes: &'a [u8], index: &mut usize) -> Result<&'a
     Ok(payload)
 }
 
-/// Parses `SOF0` (baseline) or `SOF2` (progressive) and allocates the component
-/// planes/coefficient storage (dimension limits enforced here).
 pub(crate) fn parse_sof(
     bytes: &[u8],
     index: &mut usize,
@@ -167,9 +159,7 @@ pub(crate) fn parse_sof(
             dc_pred: 0,
         });
     }
-    // Allocate component planes now so a corrupt later segment cannot trigger huge work.
-    // With a reduced IDCT each 8x8 block yields `sample x sample` samples (`sample =
-    // 8 / scale`), so the planes and the output are correspondingly smaller.
+
     let sample = (8 / scale.clamp(1, 8)).max(1);
     for component in &mut components {
         let plane_width = div_ceil(width as usize * component.h as usize, max_h as usize);
@@ -198,8 +188,7 @@ pub(crate) fn parse_sof(
                 limit: limits.max_pixels,
                 actual: pixels,
             })?;
-        // Planes are lazily written; only the full-resolution luma can be as large as the
-        // image, chroma planes are smaller. Total allocation stays bounded by ~2x pixels.
+
         if plane_len as u64 > pixels.saturating_mul(4) {
             return Err(ImageError::InvalidData {
                 reason: "JPEG component plane larger than expected",
@@ -225,7 +214,6 @@ pub(crate) fn div_ceil(value: usize, divisor: usize) -> usize {
     value.div_ceil(divisor)
 }
 
-/// Parses `DQT` quantization tables.
 pub(crate) fn parse_dqt(
     bytes: &[u8],
     index: &mut usize,
@@ -270,7 +258,6 @@ pub(crate) fn parse_dqt(
     Ok(())
 }
 
-/// Parses `DHT` Huffman tables (DC class 0, AC class 1).
 pub(crate) fn parse_dht(
     bytes: &[u8],
     index: &mut usize,

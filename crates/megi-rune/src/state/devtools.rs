@@ -11,33 +11,27 @@
 use super::State;
 use super::report::DevToolsReport;
 
-/// Which devtools tab is showing.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum DevToolsTab {
-    /// Pipeline timings and counters.
     #[default]
     Performance,
-    /// Renderer warnings.
+
     Console,
 }
 
 impl State {
-    /// Shows or hides the devtools panel.
     pub fn toggle_devtools(&mut self) {
         self.devtools_open = !self.devtools_open;
     }
 
-    /// Closes the devtools panel.
     pub fn close_devtools(&mut self) {
         self.devtools_open = false;
     }
 
-    /// Switches the devtools tab.
     pub fn set_devtools_tab(&mut self, tab: DevToolsTab) {
         self.devtools_tab = tab;
     }
 
-    /// Stores the report of the frame that just committed.
     pub fn apply_devtools(&mut self, report: DevToolsReport) {
         self.devtools = Some(report);
     }

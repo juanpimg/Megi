@@ -1,5 +1,3 @@
-//! Shared helpers for the offline `render`-pipeline integration tests.
-
 pub(crate) use std::collections::HashMap;
 pub(crate) use std::sync::Arc;
 
@@ -178,7 +176,6 @@ fn write_response(stream: &mut TcpStream, response: &RouteResponse) {
     let _ = stream.shutdown(Shutdown::Write);
 }
 
-/// Port with no listener (connection refused) for deterministic fetch errors.
 pub(crate) fn closed_port() -> u16 {
     let listener = TcpListener::bind("127.0.0.1:0").expect("bind spare listener");
     let port = listener.local_addr().expect("address").port();

@@ -28,7 +28,6 @@ fn effective_domain(url: &str, opaque: bool) -> String {
     }
 }
 
-/// `document.domain` getter: the effective domain, or the value installed by the setter.
 pub(crate) fn document_domain_get(
     _this: &JsValue,
     _args: &[JsValue],
@@ -43,7 +42,6 @@ pub(crate) fn document_domain_get(
     Ok(JsValue::from(js_string!(domain)))
 }
 
-/// `document.domain` setter: only a parent-domain relaxation is allowed.
 pub(crate) fn document_domain_set(
     _this: &JsValue,
     args: &[JsValue],
@@ -67,7 +65,7 @@ pub(crate) fn document_domain_set(
             "SecurityError: document.domain cannot be set on an opaque origin",
         ));
     }
-    // Step 5: the new value must be a domain suffix of the effective domain.
+
     let is_parent = requested == current
         || (current.len() > requested.len()
             && current.ends_with(&requested)

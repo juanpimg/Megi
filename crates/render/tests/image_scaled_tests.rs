@@ -24,8 +24,6 @@ fn render(name: &str, max_image_dim: Option<u32>) -> megi_render::RenderOutput {
         .unwrap_or_else(|error| panic!("render {name}: {error}"))
 }
 
-/// Performance-budget warnings are timing-dependent and must not fail a
-/// functional image-decoding test; keep asserting on real render warnings.
 fn functional_warnings(output: &megi_render::RenderOutput) -> Vec<&str> {
     output
         .stats
@@ -46,8 +44,7 @@ fn scaled_image_decode_keeps_the_painted_result() {
         let warnings = functional_warnings(output);
         assert!(warnings.is_empty(), "unexpected warnings: {warnings:?}");
     }
-    // The image is painted at (0,0) 128x96 on a white page; both decodes must match
-    // within nearest-vs-full bilinear resampling noise on a smooth gradient.
+
     let mut max_diff = 0u8;
     for y in 0..96 {
         for x in 0..128 {
@@ -60,7 +57,7 @@ fn scaled_image_decode_keeps_the_painted_result() {
         }
     }
     assert!(max_diff <= 8, "scaled image differs too much: {max_diff}");
-    // Determinism: the same options produce the exact same pixels.
+
     let again = render("image_scaled.html", Some(256));
     assert_eq!(again.pixmap.pixels, scaled.pixmap.pixels);
 }

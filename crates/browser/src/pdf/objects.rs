@@ -4,7 +4,6 @@
 //! classic cross-reference table that maps object numbers to byte offsets.
 //! Keeping the writer here lets the text layer share one deterministic xref.
 
-/// Accumulates a PDF 1.4 file and the byte offset of every indirect object.
 pub(super) struct PdfWriter {
     out: Vec<u8>,
     offsets: Vec<usize>,
@@ -21,7 +20,6 @@ impl PdfWriter {
         }
     }
 
-    /// Appends an object body and returns its 1-based object number.
     pub(super) fn object(&mut self, body: &[u8]) -> u32 {
         self.offsets.push(self.out.len());
         let number = self.offsets.len() as u32;
@@ -32,7 +30,6 @@ impl PdfWriter {
         number
     }
 
-    /// Appends a stream object; `/Length` counts the stream bytes, not the dictionary.
     pub(super) fn stream(&mut self, dict: &str, data: &[u8]) -> u32 {
         let mut body = format!("{dict}\nstream\n").into_bytes();
         body.extend_from_slice(data);

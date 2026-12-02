@@ -1,6 +1,5 @@
 use super::*;
 
-/// Parses raw arguments (no normalization, no defaults applied).
 pub fn parse_args(args: impl Iterator<Item = String>) -> Result<RawArgs, ShellError> {
     let arguments: Vec<String> = args.collect();
     let mut raw = RawArgs::default();
@@ -126,11 +125,6 @@ pub fn parse_args(args: impl Iterator<Item = String>) -> Result<RawArgs, ShellEr
                 })?);
             }
             "--refresh-ms" => {
-                // Optional value: use the next argument when it is a bare integer, otherwise
-                // fall back to the default interval without consuming it. A present but
-                // unparseable value is an error (not silently swallowed). Values are
-                // bounded to [16, 60000] ms to avoid overflow in Instant addition
-                // (issue #594).
                 if let Some(value) = arguments.get(index) {
                     match value.parse::<u64>() {
                         Ok(interval) => {
@@ -168,7 +162,6 @@ pub fn parse_args(args: impl Iterator<Item = String>) -> Result<RawArgs, ShellEr
     Ok(raw)
 }
 
-/// Consumes the value of a CLI flag.
 pub(crate) fn next_value(
     arguments: &[String],
     index: &mut usize,
@@ -182,7 +175,6 @@ pub(crate) fn next_value(
     Ok(value)
 }
 
-/// Consumes and parses a `u32` CLI flag value.
 pub(crate) fn parse_value_u32(
     arguments: &[String],
     index: &mut usize,

@@ -1,7 +1,5 @@
 use super::*;
 
-/// Maximum pending timers and animation frames (anti-DoS cap; browsers also bound them
-/// indirectly through nesting/frequency limits).
 pub(crate) const MAX_PENDING_TIMERS: usize = 4096;
 
 pub(crate) fn timer_globals() -> [(&'static str, usize, NativeFn); 4] {
@@ -41,8 +39,6 @@ pub(crate) fn schedule_timer(
         _ => None,
     };
     let delay = if animation {
-        // `requestAnimationFrame` is queued on the host scheduler with a fixed 16 ms
-        // frame budget so render's deterministic event loop can pump it.
         16
     } else {
         // #1622: apply the ECMAScript ToNumber coercion (setTimeout's delay is `long`, so a
@@ -101,7 +97,6 @@ pub(crate) fn set_interval(
     schedule_timer(args, context, true, false)
 }
 
-/// `requestAnimationFrame(callback)` — scheduled 16 ms ahead on the injected clock.
 pub(crate) fn request_animation_frame(
     _this: &JsValue,
     args: &[JsValue],
@@ -110,7 +105,6 @@ pub(crate) fn request_animation_frame(
     schedule_timer(args, context, false, true)
 }
 
-/// `cancelAnimationFrame(id)`.
 pub(crate) fn cancel_animation_frame(
     _this: &JsValue,
     args: &[JsValue],
@@ -148,14 +142,11 @@ pub(crate) fn clear_timer(
     Ok(JsValue::undefined())
 }
 
-/// Drops the rooted callback/arguments of a timer so completed/cancelled timers do not keep
-/// their closures alive in the `__megi_timer_*` arrays.
 pub(crate) fn release_timer_slots(context: &mut Context, id: u64) {
     let _ = array_put(context, "__megi_timer_callbacks", id, JsValue::undefined());
     let _ = array_put(context, "__megi_timer_args", id, JsValue::undefined());
 }
 
-/// Runs due timers up to `deadline_ms` in `(due, id)` order; returns how many ran.
 pub(crate) fn run_due_timers(
     context: &mut Context,
     deadline_ms: u64,
@@ -182,7 +173,6 @@ pub(crate) fn run_due_timers(
                 .map_err(|error| CrateJsError::Runtime(error.to_string()))?
                 .now_ms();
             let arguments = if animation {
-                // rAF callbacks receive the virtual timestamp in milliseconds.
                 vec![JsValue::from(timestamp as f64)]
             } else {
                 array_get(context, "__megi_timer_args", id)
@@ -230,12 +220,10 @@ pub(crate) fn run_due_timers(
     Ok(executed)
 }
 
-/// Advances the virtual clock and runs due timers.
 pub(crate) fn advance_clock(context: &mut Context, delta: Duration) -> Result<u64, CrateJsError> {
     advance_clock_pumping(context, delta, 100_000).map(|(now, _)| now)
 }
 
-/// [`advance_clock`] that runs at most `max_steps` timers and reports how many ran.
 pub(crate) fn advance_clock_pumping(
     context: &mut Context,
     delta: Duration,
@@ -249,7 +237,6 @@ pub(crate) fn advance_clock_pumping(
     Ok((now, executed))
 }
 
-/// Sets the virtual clock to `deadline_ms` and runs due timers, at most `max_steps` of them.
 pub(crate) fn run_until(
     context: &mut Context,
     deadline_ms: u64,
@@ -262,15 +249,6 @@ pub(crate) fn run_until(
     run_due_timers(context, effective, max_steps)
 }
 
-/// Current scheduler time (virtual or real).
-///
-/// Compatibility helper for callers that do not carry a `Context` (the runtime's
-/// task pump). Event bindings themselves read the clock from the host attached
-/// to the `Context` they already receive.
 pub(crate) fn now_ms() -> u64 {
-    // TLS_PENDING(crates/js/src/events.rs:1988): the no-`Context` shim reads a clock
-    // snapshot refreshed by the context-aware helpers above. The legacy thread-local
-    // host bridge is gone; the clean fix is for runtime.rs callers to pass a `Context`
-    // (or for host.rs to expose a `host_from_context` helper) and drop this shim.
     CLOCK_SNAPSHOT.with(|cell| cell.get())
 }

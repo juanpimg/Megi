@@ -2,28 +2,21 @@ use super::*;
 
 use super::names::{GridNames, PlacementRequest, placement_request};
 
-// Test-only accumulator for occupancy probes across a `place_items` call (#1418).
 #[cfg(test)]
 thread_local! {
     static PLACE_PROBES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
-/// Bit-packed occupancy matrix: one bit per grid cell.
-///
-/// The placement code only needs one bit per cell, but `Vec<Vec<bool>>` uses one byte and
-/// the audit measured ~1 GiB for a pathological 1M-row × 1K-column grid; bits keep the same
-/// layout with 8× less memory and a constant-width invariant for every row.
 #[derive(Default)]
 struct Occupancy {
     rows: Vec<Vec<u64>>,
     width: usize,
-    /// Number of `get` probes, used by unit tests to assert placement stays linear (#1418).
+
     #[cfg(test)]
     probes: std::cell::Cell<usize>,
 }
 
 impl Occupancy {
-    /// Grows the matrix to at least `rows` × `columns` (never shrinks).
     fn ensure(&mut self, rows: usize, columns: usize) {
         if self.width < columns {
             self.width = columns;
@@ -40,7 +33,6 @@ impl Occupancy {
         }
     }
 
-    /// Returns whether `(row, column)` is occupied (out-of-range cells are free).
     fn get(&self, row: usize, column: usize) -> bool {
         #[cfg(test)]
         {
@@ -53,7 +45,6 @@ impl Occupancy {
             .is_some_and(|word| word & (1u64 << (column % 64)) != 0)
     }
 
-    /// Marks `(row, column)` as occupied (the caller ensured the bounds).
     fn set(&mut self, row: usize, column: usize) {
         if let Some(bits) = self.rows.get_mut(row)
             && let Some(word) = bits.get_mut(column / 64)
@@ -63,9 +54,6 @@ impl Occupancy {
     }
 }
 
-/// Flow-aware free-rectangle search. Row flow scans row-major within a fixed column
-/// count; column flow scans column-major within a fixed row count. `limit ==
-/// usize::MAX` means that axis grows implicitly.
 fn find_free_spot_flow(
     grid: &mut Occupancy,
     cursor: (usize, usize),
@@ -76,8 +64,7 @@ fn find_free_spot_flow(
     column_flow: bool,
 ) -> (usize, usize) {
     let (mut row, mut column) = cursor;
-    // Row flow: a span wider than the implicit track count must widen the limit; otherwise
-    // `columns_exceeded` is always true and the loop never reaches the free-spot check.
+
     let column_limit = if column_flow {
         column_limit
     } else {
@@ -133,9 +120,6 @@ fn mark_occupied(grid: &mut Occupancy, placement: Placement, columns: usize) {
     }
 }
 
-/// Places all items in order (explicit first, then automatic placement). The
-/// automatic axis follows `grid-auto-flow` (row or column) and the dense variants
-/// restart the search from the origin to fill earlier gaps.
 pub(super) fn place_items(
     specs: &[Spec],
     initial_columns: usize,
@@ -152,7 +136,7 @@ pub(super) fn place_items(
     for spec in specs {
         let request = placement_request(&spec.style, columns, rows, names);
         requests.push(request);
-        // Widen the explicit grid for fixed line/end positions.
+
         if let Some(start) = request.column_start {
             columns = columns.max(start + request.column_span);
         }
@@ -168,7 +152,6 @@ pub(super) fn place_items(
     }
     let mut occupancy = Occupancy::default();
 
-    // Explicitly placed items first (both axes or one axis with a fixed start).
     for (index, request) in requests.iter().enumerate() {
         if let Some(row_start) = request.row_start
             && let Some(column_start) = request.column_start
@@ -193,15 +176,11 @@ pub(super) fn place_items(
             placements[index] = Some(placement);
         }
     }
-    // Auto-placement for the rest, skipping occupied cells. Items with one explicit
-    // axis are pinned on that axis and auto-placed on the other.
+
     let column_flow = matches!(flow, GridAutoFlow::Column | GridAutoFlow::ColumnDense);
     let dense = matches!(flow, GridAutoFlow::RowDense | GridAutoFlow::ColumnDense);
     let mut cursor = (0usize, 0usize);
-    // Next free row per pinned column and next free column per pinned row (#1418). Without
-    // these, N items pinned to one column re-probe rows 0..N (1+2+…+N = O(N²)); the cursor
-    // makes each pinned scan start where the last one left off. Dense flows still start at 0
-    // because they deliberately backfill earlier gaps.
+
     let mut column_next_row: Vec<usize> = Vec::new();
     let mut row_next_column: Vec<usize> = Vec::new();
     for (index, request) in requests.iter().enumerate() {
@@ -227,8 +206,6 @@ pub(super) fn place_items(
             .unwrap_or(request.row_span)
             .max(1);
         let (row, column) = if let Some(column_start) = request.column_start {
-            // Pinned column: scan rows for a free rectangle at that column, starting from the
-            // per-column cursor instead of row 0 (#1418).
             if column_next_row.len() <= column_start {
                 column_next_row.resize(column_start + 1, 0);
             }
@@ -249,8 +226,6 @@ pub(super) fn place_items(
                 row += 1;
             }
         } else if let Some(row_start) = request.row_start {
-            // Pinned row: scan columns for a free rectangle at that row, starting from the
-            // per-row cursor instead of column 0 (#1418).
             if row_next_column.len() <= row_start {
                 row_next_column.resize(row_start + 1, 0);
             }
@@ -268,7 +243,6 @@ pub(super) fn place_items(
         } else {
             let mut used_cursor = if dense { (0, 0) } else { cursor };
             if let Some(end) = request.column_end {
-                // End-aligned auto item: scan for a free rectangle ending at `end`.
                 let start_column = end
                     .saturating_sub(column_span)
                     .min(columns.saturating_sub(column_span));
@@ -297,9 +271,7 @@ pub(super) fn place_items(
         columns = columns.max(column + column_span);
         rows = rows.max(row + row_span);
         mark_occupied(&mut occupancy, placement, columns);
-        // Advance the pinned-axis cursors so the next item on the same line starts past this
-        // one (#1418). Never move a cursor backwards (dense backfills must not regress later
-        // forward placements).
+
         if column_next_row.len() <= column {
             column_next_row.resize(column + 1, 0);
         }
@@ -327,16 +299,13 @@ mod placement_probe_tests {
     use super::*;
     use megi_css::{GridAutoFlow, GridLine};
 
-    /// N items pinned to the same column must not re-probe rows 0..N for each item (#1418).
-    /// With the old from-zero scan the probe count is ~N²/2; with a per-column cursor it stays
-    /// linear. A budget of `4 * N` comfortably separates the two.
     #[test]
     fn pinned_column_placement_is_linear_not_quadratic() {
         let n = 200usize;
         let mut specs = Vec::with_capacity(n);
         for i in 0..n {
             let mut style = ComputedStyle::initial();
-            style.grid_column_start = GridLine::Line(1); // column 0 for all items
+            style.grid_column_start = GridLine::Line(1);
             specs.push(Spec {
                 style: Arc::new(style),
                 order: 0,
@@ -344,18 +313,11 @@ mod placement_probe_tests {
             });
         }
         let names = GridNames::default();
-        let (placements, columns, rows) = place_items(
-            &specs,
-            1, // initial columns
-            0, // initial rows
-            GridAutoFlow::Row,
-            &names,
-        );
+        let (placements, columns, rows) = place_items(&specs, 1, 0, GridAutoFlow::Row, &names);
         assert_eq!(placements.len(), n);
         assert_eq!(rows, n, "each pinned item must occupy its own row");
         assert_eq!(columns, 1, "all items share column 0");
-        // `place_items` builds its own Occupancy internally; expose the probe total through a
-        // thread-local so this test can observe it without changing the public API.
+
         let probes = PLACE_PROBES.with(|cell| cell.get());
         assert!(
             probes <= 4 * n,

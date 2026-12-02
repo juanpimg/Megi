@@ -13,14 +13,9 @@ fn test_adversarial_text_align_right_center_fractional_multiline() {
     doc.append_child(body, p_right);
     doc.append_child(body, p_center);
 
-    // 3 words: "AAAA BBBB CCCC"
     doc.append_text(p_right, "AAAA BBBB CCCC");
     doc.append_text(p_center, "AAAA BBBB CCCC");
 
-    // Fractional container width = 125.5px
-    // Monospace 10px -> 6px per char. "AAAA" = 24px.
-    // Line 1: "AAAA" (24px). Cannot fit "AAAA BBBB" (24 + 6 + 24 = 54 <= 125.5).
-    // Let's make container width = 50.5px so "AAAA" (24px) fits, but "AAAA BBBB" (54px) wraps!
     let mut right_style = make_block_style(Length::Px(50.5), Length::Auto);
     right_style.text_align = TextAlign::Right;
     right_style.font_family = "monospace".to_string();
@@ -49,9 +44,6 @@ fn test_adversarial_text_align_right_center_fractional_multiline() {
     assert_eq!(right_box.children.len(), 3);
     assert_eq!(center_box.children.len(), 3);
 
-    // Container width = 50.5. Each word = 24.0px.
-    // Remaining = 50.5 - 24.0 = 26.5px.
-    // For right align: offset = 26.5px. Right edge = 26.5 + 24.0 = 50.5px!
     for (i, line) in right_box.children.iter().enumerate() {
         let text_box = &line.children[0];
         println!(
@@ -62,7 +54,6 @@ fn test_adversarial_text_align_right_center_fractional_multiline() {
         assert_eq!(text_box.dimensions.content.width, 24.0);
     }
 
-    // For center align: remaining = 26.5px. Offset = 26.5 / 2.0 = 13.25px!
     for (i, line) in center_box.children.iter().enumerate() {
         let text_box = &line.children[0];
         println!(
@@ -88,12 +79,6 @@ fn test_adversarial_text_align_right_with_styled_span() {
     doc.append_child(p, span);
     doc.append_text(span, "Hello");
 
-    // Container width = 200.0px.
-    // "Hello" monospace 10px = 30.0px.
-    // Span: border-left 10px, border-right 20px. Total span width = 10 + 30 + 20 = 60.0px.
-    // Expected right alignment offset: 200 - 60 = 140.0px.
-    // Span content.x should be 140 + 10 = 150.0px.
-    // Right border edge = 150 + 30 + 20 = 200.0px (flush with right container edge).
     let mut p_style = make_block_style(Length::Px(200.0), Length::Auto);
     p_style.text_align = TextAlign::Right;
     p_style.font_family = "monospace".to_string();
@@ -130,8 +115,6 @@ fn test_adversarial_text_align_right_with_styled_span() {
     println!("Text content.x = {}", text_box.dimensions.content.x);
     println!("Span right edge = {}, container_width = 200.0", right_edge);
 
-    // If right_edges are properly included in line_content_width, right_edge == 200.0.
-    // If right_edges were omitted from line_content_width, right_edge == 220.0 (overflow!).
     assert_eq!(
         right_edge, 200.0,
         "Span right edge should be flush with container width (200.0), but got {}",
@@ -169,7 +152,7 @@ fn test_adversarial_text_align_right_nested_styled_spans() {
     outer_style.border_width.left = 3.0;
     outer_style.border_width.right = 3.0;
     outer_style.padding.left = Length::Px(7.0);
-    outer_style.padding.right = Length::Px(7.0); // outer edges = 15.0 left, 15.0 right
+    outer_style.padding.right = Length::Px(7.0);
 
     let mut inner_style = make_inline_style();
     inner_style.font_family = "monospace".to_string();
@@ -179,7 +162,7 @@ fn test_adversarial_text_align_right_nested_styled_spans() {
     inner_style.border_width.left = 2.0;
     inner_style.border_width.right = 2.0;
     inner_style.padding.left = Length::Px(6.0);
-    inner_style.padding.right = Length::Px(6.0); // inner edges = 12.0 left, 12.0 right
+    inner_style.padding.right = Length::Px(6.0);
 
     let mut styles = HashMap::new();
     styles.insert(html, make_block_style(Length::Auto, Length::Auto));
@@ -197,13 +180,6 @@ fn test_adversarial_text_align_right_nested_styled_spans() {
     let inner_box = &outer_box.children[0];
     let text_box = &inner_box.children[0];
 
-    // "Nested" monospace 10px = 6 chars * 6.0 = 36.0px.
-    // Total content width = 15.0 (outer left) + 12.0 (inner left) + 36.0 + 12.0 (inner right) + 15.0 (outer right) = 90.0px.
-    // Remaining width = 200.0 - 90.0 = 110.0px.
-    // Outer content.x = 110.0 + 15.0 = 125.0px.
-    // Inner content.x = 125.0 + 12.0 = 137.0px.
-    // Text content.x = 137.0px.
-    // Outer right border edge = 125.0 + (12.0 + 36.0 + 12.0) + 3.0 = 188.0 + 7.0 (padding) + 5.0 (margin) = 200.0px.
     let outer_right_edge = outer_box.dimensions.content.x
         + outer_box.dimensions.content.width
         + outer_box.dimensions.padding.right

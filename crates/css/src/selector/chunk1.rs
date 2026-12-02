@@ -1,10 +1,6 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 
-/// Maximum selector-match steps for one element resolution (cascade) or one top-level
-/// match (direct API use).
 pub const MAX_MATCH_STEPS: u32 = 200_000;
 
 /// Maximum selector-match steps for one whole style pass over a document.
@@ -24,11 +20,6 @@ pub const MAX_PASS_MATCH_STEPS: u32 = 50_000_000;
 /// that marker. The value is the shadow root's mode (`open`/`closed`).
 pub const SHADOW_HOST_ATTRIBUTE: &str = "data-megi-shadow-host";
 
-/// Maximum nesting depth of functional pseudo-class arguments while parsing: `:is(:is(…))`.
-///
-/// The selector grammar is recursive (`:is()`/`:where()`/`:not()` arguments are selector
-/// lists), so a stylesheet of `:is(` repeated tens of thousands of times used to overflow the
-/// host stack before any declaration was validated (#376).
 pub const MAX_SELECTOR_NESTING: usize = 32;
 
 thread_local! {
@@ -37,7 +28,7 @@ thread_local! {
     pub(crate) static MATCH_PASS_DEPTH: Cell<u32> = const { Cell::new(0) };
     pub(crate) static MATCH_EXHAUSTED: Cell<bool> = const { Cell::new(false) };
     pub(crate) static PARSER_NESTING: Cell<usize> = const { Cell::new(0) };
-    /// Contextual reference element of `:scope` (Selectors Level 4 §3.5).
+        /// Contextual reference element of `:scope` (Selectors Level 4 §3.5).
     pub(crate) static SCOPE_ROOT: Cell<Option<NodeId>> = const { Cell::new(None) };
 }
 
@@ -54,7 +45,6 @@ pub struct ScopeRootScope {
 }
 
 impl ScopeRootScope {
-    /// Makes `root` the contextual reference element until the returned guard is dropped.
     pub(crate) fn enter(root: Option<NodeId>) -> Self {
         let previous = SCOPE_ROOT.with(|cell| cell.replace(root));
         Self { previous }
@@ -68,17 +58,13 @@ impl Drop for ScopeRootScope {
     }
 }
 
-/// Returns the contextual reference element installed by [`ScopeRootScope`], if any.
 pub(crate) fn scope_root() -> Option<NodeId> {
     SCOPE_ROOT.with(Cell::get)
 }
 
-/// Tracks the [`MAX_SELECTOR_NESTING`] recursion depth of [`parse_selectors`].
 pub(crate) struct ParserNestingGuard;
 
 impl ParserNestingGuard {
-    /// Returns `None` once the nesting limit is reached, so the caller can reject the
-    /// selector instead of recursing further.
     pub(crate) fn enter() -> Option<Self> {
         PARSER_NESTING.with(|depth| {
             if depth.get() >= MAX_SELECTOR_NESTING {
@@ -129,8 +115,7 @@ pub(crate) struct MatchScope {
 
 pub(crate) fn match_scope() -> MatchScope {
     MATCH_DEPTH.with(|depth| depth.set(depth.get() + 1));
-    // Only reset the step budget outside a style pass: a per-element reset is exactly the
-    // quadratic blow-up #1413 describes.
+
     if MATCH_PASS_DEPTH.with(|depth| depth.get()) == 0 {
         MATCH_STEPS.with(|steps| steps.set(MAX_MATCH_STEPS));
         MATCH_EXHAUSTED.with(|flag| flag.set(false));
@@ -140,11 +125,6 @@ pub(crate) fn match_scope() -> MatchScope {
     }
 }
 
-/// Scope for resolving the styles of a whole document: every element resolution inside it
-/// shares one [`MAX_PASS_MATCH_STEPS`] budget instead of resetting it per element.
-///
-/// Nesting is allowed and only the outermost scope installs the budget, so wrapping an
-/// already-scoped resolution (the renderer styles a document in several passes) is harmless.
 pub struct StylePassScope {
     pub(crate) _guard: MatchPassGuard,
 }
@@ -157,7 +137,6 @@ impl Drop for MatchPassGuard {
     }
 }
 
-/// Returns a nested style-pass scope; see [`StylePassScope`].
 #[must_use]
 pub fn style_pass_scope() -> StylePassScope {
     let outermost = MATCH_PASS_DEPTH.with(|depth| {
@@ -187,24 +166,21 @@ pub(crate) fn spend_match_step() -> bool {
     })
 }
 
-/// Operator for attribute selectors (`[attr=value]`, `[attr~=value]`, etc.).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AttrOperator {
-    /// Exact equality `[attr=val]`
     Exact,
-    /// Whitespace-separated word list `[attr~=val]`
+
     Includes,
-    /// Dash-separated match `[attr|=val]` (`val` or `val-*`)
+
     DashMatch,
-    /// Prefix match `[attr^=val]`
+
     Prefix,
-    /// Suffix match `[attr$=val]`
+
     Suffix,
-    /// Substring match `[attr*=val]`
+
     Substring,
 }
 
-/// An attribute selector requirement.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AttributeSelector {
     pub name: String,
@@ -233,7 +209,7 @@ impl AttributeSelector {
         };
 
         let Some(op) = self.operator else {
-            return true; // Simple existence check `[attr]`
+            return true;
         };
 
         let expected = self.value.as_deref().unwrap_or_default();
@@ -282,7 +258,6 @@ impl AttributeSelector {
     }
 }
 
-/// Formula $An+B$ for `:nth-child(An+B)` pseudo-classes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AnPlusB {
     pub a: i32,
@@ -294,8 +269,7 @@ impl AnPlusB {
         if self.a == 0 {
             return index_1_based == self.b;
         }
-        // Widen to i64 so neither the subtraction nor the division can overflow or panic
-        // (issue #674: `:nth-child(-1n-2147483648)` previously panicked in debug).
+
         let diff = index_1_based as i64 - self.b as i64;
         let a = self.a as i64;
         diff % a == 0 && diff / a >= 0
@@ -315,12 +289,10 @@ pub fn parse_an_plus_b(s: &str) -> Option<AnPlusB> {
         return Some(AnPlusB { a: 2, b: 0 });
     }
 
-    // Integer only `B`
     if let Ok(b) = s.parse::<i32>() {
         return Some(AnPlusB { a: 0, b });
     }
 
-    // Must contain 'n' or 'N'
     let n_idx = s.find(['n', 'N'])?;
     let (prefix, suffix) = (&s[..n_idx], &s[n_idx + 1..]);
 
@@ -373,42 +345,42 @@ pub enum PseudoClass {
     NthOfType(AnPlusB),
     NthLastChild(AnPlusB),
     NthLastOfType(AnPlusB),
-    /// `:is(<selector-list>)`.
+
     Is(SelectorList),
-    /// `:where(<selector-list>)`; matches like `:is()` but contributes zero specificity.
+
     Where(SelectorList),
-    /// `:not(<selector-list>)`.
+
     Not(SelectorList),
-    /// `:has(<relative-selector-list>)`; basic descendant/child/sibling support.
+
     Has(Vec<RelativeSelector>),
     /// `:host` / `:host(<compound-selector>)` — the element hosting a shadow root
     /// (CSS Scoping Level 1 §3). It matches the element carrying
     /// [`SHADOW_HOST_ATTRIBUTE`]; the optional argument further constrains it with the
     /// specificity of a compound selector.
     Host(Option<SelectorList>),
-    /// `:focus` — host state or `data-megi-focused`.
+
     Focus,
-    /// `:focus-visible` — focus-visible state or `data-megi-focus-visible`, falling back to `:focus`.
+
     FocusVisible,
-    /// `:hover` — host state or `data-megi-hover` (no pointer in headless rendering).
+
     Hover,
-    /// `:active` — host state or `data-megi-active` (no pointer in headless rendering).
+
     Active,
-    /// `:checked` — `checked` attribute on form controls or `data-megi-checked`.
+
     Checked,
-    /// `:disabled` — disabled form control (`disabled`/`data-megi-disabled`).
+
     Disabled,
-    /// `:enabled` — form control that is not disabled.
+
     Enabled,
-    /// `:read-only` — non-editable element or read-only form control.
+
     ReadOnly,
-    /// `:read-write` — editable, non-read-only form control.
+
     ReadWrite,
-    /// `:required` — form control with a `required` attribute.
+
     Required,
-    /// `:placeholder-shown` — editable control with a placeholder and an empty value.
+
     PlaceholderShown,
-    /// `:modal` — `<dialog open>` opened modally into the top layer (`data-megi-modal`).
+
     Modal,
     /// `:defined` — a built-in element, or a custom element whose name has a definition
     /// (Selectors Level 4 §5.4; WHATWG HTML §4.13.5). Defined custom names are carried by
@@ -422,8 +394,8 @@ pub enum PseudoClass {
     /// `:lang(<range-list>)` — nearest ancestor-or-self `lang` matching any range by
     /// prefix on a hyphen boundary (Selectors 4 §12.3, RFC 4647 §3.3.1 basic filtering).
     Lang(Vec<String>),
-    /// `::backdrop` — pseudo-element behind a top-layer modal `<dialog>`.
+
     Backdrop,
-    /// Known pseudo-class/pseudo-element whose state this engine cannot observe.
+
     Never,
 }

@@ -48,8 +48,7 @@ fn test_diagonal_angle() {
         Rect::new(0.0, 0.0, 20.0, 20.0),
         vec![],
     );
-    // A 45deg gradient runs from bottom-left to top-right; the top-left and
-    // bottom-right corners sit on the midline and blend.
+
     let bottom_left = pixmap.pixel(0, 19);
     let top_right = pixmap.pixel(19, 0);
     assert!(
@@ -129,7 +128,7 @@ fn test_repeating_linear_gradient() {
         Rect::new(0.0, 0.0, 20.0, 10.0),
         vec![],
     );
-    // Pattern length is 25% of the 20px line = 5px.
+
     let first = pixmap.pixel(1, 5);
     let middle = pixmap.pixel(4, 5);
     let repeat = pixmap.pixel(6, 5);
@@ -263,8 +262,6 @@ fn test_gradient_rendering_is_deterministic() {
 
 #[test]
 fn test_many_stops_are_capped_and_do_not_panic() {
-    // 100 authored stops exceed the painter/rasterizer cap (64). Keep the first 64 stops as a
-    // red->blue ramp and place conflicting stops after the cap so rendering proves truncation.
     let mut stops = Vec::new();
     for index in 0..64u8 {
         let t = index as f32 / 63.0;
@@ -300,7 +297,6 @@ fn test_many_stops_are_capped_and_do_not_panic() {
         vec![],
     );
 
-    // Samples inside the rendered 20px gradient rect (top-left of the 60x40 canvas).
     let left = pixmap.pixel(0, 5);
     let middle = pixmap.pixel(10, 5);
     let right = pixmap.pixel(19, 5);

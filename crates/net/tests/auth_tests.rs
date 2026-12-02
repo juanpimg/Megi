@@ -1,5 +1,3 @@
-//! #1533: a `401` + `WWW-Authenticate: Basic` challenge retries once with stored credentials.
-
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::{Arc, Mutex, mpsc};
@@ -28,7 +26,6 @@ fn read_head(stream: &mut TcpStream) -> String {
     String::from_utf8_lossy(&head).into_owned()
 }
 
-/// Serves two requests: the first challenges with Basic, the second accepts any request.
 fn serve_challenge(listener: TcpListener, heads: mpsc::Sender<String>) {
     for attempt in 0..2 {
         let (mut stream, _) = listener.accept().expect("accept");

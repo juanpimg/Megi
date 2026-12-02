@@ -1,5 +1,3 @@
-//! TDD & byte-identical E2E parity tests for `ExecutionProfile::Performance` (M8).
-
 use std::fmt::Write as _;
 
 use megi_render::{ExecutionProfile, RenderOptions, Viewport, render_url};

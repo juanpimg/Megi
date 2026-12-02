@@ -183,7 +183,7 @@ fn test_block_level_replaced_box() {
     )
     .expect("layout");
     let p_box = &tree.children[0].children[0];
-    // Block-level replaced box participates in the normal block flow directly.
+
     let replaced = &p_box.children[0];
     assert!(matches!(replaced.box_type, BoxType::Replaced(_)));
     assert!((replaced.dimensions.content.width - 40.0).abs() < 0.001);
@@ -319,8 +319,6 @@ fn ua_max_width_cap_is_ignored_for_atomic_inline_with_author_width() {
     );
 }
 
-/// The same `max-width:100%` authored by the page is a different declaration
-/// origin and must keep capping the atomic inline.
 #[test]
 fn author_max_width_100_percent_still_caps_atomic_inline() {
     let mut doc = Document::new();
@@ -344,7 +342,7 @@ fn author_max_width_100_percent_still_caps_atomic_inline() {
         let mut style = ComputedStyle::initial();
         style.width = Length::Px(496.0);
         style.max_width = Length::Percent(100.0);
-        // max_width_from_ua stays false: this is the author's declaration.
+
         style
     });
 
@@ -356,8 +354,6 @@ fn author_max_width_100_percent_still_caps_atomic_inline() {
     );
 }
 
-/// The UA cap is legitimate for block-level form controls: percentages resolve
-/// against the real containing block there, so it must not be dropped.
 #[test]
 fn ua_max_width_cap_still_caps_block_level_replaced() {
     let (mut doc, mut styles, p) = setup();
@@ -391,8 +387,7 @@ fn floated_replaced_box_uses_its_intrinsic_aspect_ratio_height() {
     let body = doc.create_element(Namespace::Html, "body", vec![]);
     let wrapper = doc.create_element(Namespace::Html, "div", vec![]);
     let img = doc.create_element(Namespace::Html, "img", vec![]);
-    // A block sibling forces the block formatting context path (mixed block/inline
-    // children), where floats are placed by `block::place_float`.
+
     let block = doc.create_element(Namespace::Html, "div", vec![]);
     doc.append_child(doc.root(), html);
     doc.append_child(html, body);

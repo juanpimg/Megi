@@ -24,7 +24,6 @@ fn named(name: &str, kind: FormControlKind, value: &str) -> FormControl {
 
 #[test]
 fn form_submission_reads_action_method_and_serializes_controls() {
-    // #1538: a form's submission collects its successful controls and its action/method.
     let mut document = Document::new();
     let html = document.create_element(Namespace::Html, "html", vec![]);
     document.append_child(document.root(), html);
@@ -90,7 +89,6 @@ fn form_urlencode_follows_whatwg_rules() {
 
 #[test]
 fn form_urlencoded_skips_unsuccessful_controls() {
-    // #1538: only successful controls contribute to the submitted body.
     let mut text = named("user", FormControlKind::TextInput, "alice");
     let mut checked = named("remember", FormControlKind::Checkbox, "1");
     checked.checked = true;
@@ -100,7 +98,7 @@ fn form_urlencoded_skips_unsuccessful_controls() {
     let unnamed = named("", FormControlKind::TextInput, "ignored");
     let submit = named("go", FormControlKind::Submit, "Go");
     let controls = [text.clone(), checked, unchecked, disabled, unnamed, submit];
-    text.name.clear(); // sanity: mutation isolated
+    text.name.clear();
     let body = form_urlencoded(&controls);
     assert_eq!(body, "user=alice&remember=1", "body={body}");
 }
@@ -120,7 +118,6 @@ fn form_urlencoded_checkbox_default_and_select() {
 
 #[test]
 fn ime_state_tracks_composition_lifecycle() {
-    // #1519: preedit accumulates composing text and commit returns the final text.
     let mut ime = ImeState::new();
     assert!(!ime.is_enabled());
     ime.enable();
@@ -417,15 +414,13 @@ fn caret_blink_is_deterministic() {
     assert!(!caret_visible(11));
     assert!(!caret_visible(20));
     assert!(caret_visible(21));
-    // Same logical tick always yields the same visibility (no wall clock).
+
     for tick in 0..100u64 {
         assert_eq!(caret_visible(tick), caret_visible(tick + 21));
     }
 }
 #[test]
 fn form_ids_survive_hostile_page_values() {
-    // `u32::MAX` used to panic on `id + 1`; duplicates and duplicates of the counter
-    // made several controls share an id.
     let mut document = megi_webview::html::parse_document(
         "<body><input data-megi-form-id='4294967295'>\
          <input data-megi-form-id='4294967294'>\
@@ -450,8 +445,6 @@ fn form_ids_survive_hostile_page_values() {
 
 #[test]
 fn ime_commit_ends_composition_so_keys_insert_once() {
-    // #1722: committing (the `Ime::Commit` path uses commit(), not commit_events())
-    // must end composition, otherwise the KeyboardInput guard swallows later keys.
     let mut ime = ImeState::new();
     ime.enable();
     ime.preedit_events("に".to_owned());

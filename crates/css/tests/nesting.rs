@@ -55,7 +55,7 @@ fn nested_descendant_selector_is_hoisted_with_the_parent() {
 #[test]
 fn nesting_selector_composes_with_pseudo_classes_and_classes() {
     let (card, _title, _outside, styles) = page(".card { &:hover { color: blue; } }");
-    // No pointer state: the :hover rule must not match by itself.
+
     assert_eq!(styles[&card].color, Color::BLACK);
 
     let mut doc = Document::new();

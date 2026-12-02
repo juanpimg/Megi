@@ -1,6 +1,3 @@
-//! Minified ES namespace imports (`import*as ns from"spec"`), as emitted by
-//! GitHub's rspack bundles (#2242).
-
 #![cfg(feature = "js")]
 
 use megi_js::runtime::JsRuntime;
@@ -41,7 +38,7 @@ fn runtime_with_modules() -> (
 #[test]
 fn minified_namespace_import_parses_specifier() {
     let (mut rt, _m) = runtime_with_modules();
-    // No space after `import`, no space before `from`, no space before the quote.
+
     let source = "import*as React from\"react\"; globalThis.__v = React.version;";
     let result = rt.eval_module(source, "app.js", "file:///app.js", &Default::default());
     if let Err(ref e) = result {

@@ -40,8 +40,6 @@ pub(crate) fn import_map_source(
     }
     let source = maps.into_iter().next()?;
     if source.len() > max_bytes {
-        // Import maps bypassed the classic/inline script caps: reject an oversized map
-        // before parsing it (issue #465).
         warnings.push(format!(
             "import map is {} bytes, larger than the {max_bytes}-byte script cap; ignored",
             source.len()
@@ -57,10 +55,6 @@ pub(crate) fn import_map_source(
     }
 }
 
-/// Whether a `file://` fetch stays inside the document's directory.
-///
-/// Canonicalising both paths also rejects symlinks that escape the directory; a missing
-/// document or target path denies the request (the loader then surfaces its usual 404).
 #[cfg(feature = "js")]
 pub(crate) fn file_fetch_allowed(base: &Url, requested: &Url) -> bool {
     let Ok(base_path) = megi_net::file::path_from_file_url(base) else {
@@ -81,8 +75,6 @@ pub(crate) fn file_fetch_allowed(base: &Url, requested: &Url) -> bool {
     requested_path.starts_with(&directory)
 }
 
-/// Resolves a Web Worker script for the host under the same local-file policy as every
-/// other subresource, bounded by the per-script byte cap.
 #[cfg(feature = "js")]
 pub(crate) fn load_worker_source(
     url: &str,
@@ -109,7 +101,6 @@ pub(crate) fn load_worker_source(
         .map_err(|_| megi_js::JsError::Runtime("worker script is not UTF-8".to_owned()))
 }
 
-/// Installs the host ES module resolver/loader (R162) when the page needs one.
 pub(crate) fn install_module_providers(
     runtime: &mut megi_js::JsRuntime,
     document_url: &Url,
@@ -160,8 +151,7 @@ pub(crate) fn install_module_providers(
         // so a shared dependency is downloaded/integrity-checked once (#1899).
         let module_source_cache: Arc<Mutex<std::collections::HashMap<String, String>>> =
             Arc::new(Mutex::new(std::collections::HashMap::new()));
-        // The module graph is fetched by the JS module loader, outside `load_scripts`: an
-        // unbounded graph of tiny/empty modules would otherwise bypass the attempt cap.
+
         let module_fetches = Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let max_module_fetches = limits.max_module_fetches;
         runtime.set_module_loader(Arc::new(

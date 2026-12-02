@@ -69,7 +69,7 @@ fn absolute_units_convert_to_px() {
 fn font_relative_units_resolve_against_font_metrics() {
     assert_eq!(Length::parse("2em", 20.0, 16.0), Some(Length::Px(40.0)));
     assert_eq!(Length::parse("2rem", 20.0, 16.0), Some(Length::Px(32.0)));
-    // ch/ex/cap/ic/lh are approximations of real font metrics in the headless engine.
+
     assert_eq!(Length::parse("2ch", 20.0, 16.0), Some(Length::Px(20.0)));
     assert_eq!(Length::parse("2ex", 20.0, 16.0), Some(Length::Px(20.0)));
     assert_eq!(Length::parse("1cap", 20.0, 16.0), Some(Length::Px(14.0)));
@@ -83,7 +83,7 @@ fn viewport_relative_units_resolve_against_viewport() {
     megi_css::with_calc_viewport(1000.0, 500.0, || {
         assert_eq!(Length::parse("10vmin", 16.0, 16.0), Some(Length::Px(50.0)));
         assert_eq!(Length::parse("10vmax", 16.0, 16.0), Some(Length::Px(100.0)));
-        // Dynamic/small/large viewports share the static viewport in headless layout.
+
         assert_eq!(Length::parse("10dvh", 16.0, 16.0), Some(Length::Px(50.0)));
         assert_eq!(Length::parse("10svh", 16.0, 16.0), Some(Length::Px(50.0)));
         assert_eq!(Length::parse("10lvh", 16.0, 16.0), Some(Length::Px(50.0)));

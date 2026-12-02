@@ -35,10 +35,6 @@ use megi_core::AdoptedStyleSheet;
 pub(super) const SHEET_SLOT: &str = "__megi_sheet";
 pub(super) const RULES: &str = "rules";
 
-// ---------------------------------------------------------------------------
-// Registry plumbing
-// ---------------------------------------------------------------------------
-
 pub(super) fn registry(context: &mut Context) -> JsResult<JsObject> {
     context
         .global_object()

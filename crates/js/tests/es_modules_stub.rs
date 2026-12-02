@@ -1,5 +1,3 @@
-//! The ES module API also exists (as `FeatureDisabled`) in the no-default-features stub.
-
 #[cfg(not(feature = "js"))]
 #[test]
 fn module_api_is_disabled_without_the_js_feature() {

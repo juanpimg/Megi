@@ -40,7 +40,6 @@ impl H3ServerEndpoint {
         Ok(Self { socket, tls_config })
     }
 
-    /// Socket address this server is listening on.
     pub fn local_addr(&self) -> SocketAddr {
         self.socket.local_addr().expect("UDP server local_addr")
     }

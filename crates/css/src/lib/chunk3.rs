@@ -1,5 +1,3 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 
@@ -58,7 +56,6 @@ pub(crate) mod tests_part2 {
             }
         );
 
-        // A duplicated slot invalidates the whole shorthand instead of partially applying it.
         let invalid = style_with_inline("div", "border: 1px solid red green;");
         assert_eq!(invalid.border_width, RectEdges::all(0.0));
     }
@@ -91,7 +88,7 @@ pub(crate) mod tests_part2 {
             style_with_inline("div", "background: none;").background_color,
             Color::TRANSPARENT
         );
-        // The `background-color` longhand still wins over the shorthand.
+
         assert_eq!(
             style_with_inline("div", "background: red; background-color: blue;").background_color,
             Color::BLUE
@@ -115,7 +112,6 @@ pub(crate) mod tests_part2 {
         assert_eq!(initial.overflow, Overflow::Visible);
         assert_eq!(initial.visibility, Visibility::Visible);
 
-        // `overflow: <x> <y>` is stored as its first (block-start) value for now.
         assert_eq!(
             style_with_inline("div", "overflow: hidden auto;").overflow,
             Overflow::Hidden
@@ -136,7 +132,6 @@ pub(crate) mod tests_part2 {
         assert_eq!(parent.list_style_type, ListStyleType::Square);
         assert_eq!(parent.text_decoration, TextDecoration::UNDERLINE);
 
-        // `visibility` and `list-style-type` are inherited...
         assert_eq!(child.visibility, Visibility::Hidden);
         assert_eq!(child.list_style_type, ListStyleType::Square);
         // ...but `text-decoration` is not (CSS Text Decoration 3 §2).
@@ -161,7 +156,7 @@ pub(crate) mod tests_part2 {
 
         assert_eq!(TextDecoration::parse("none underline"), None);
         assert_eq!(TextDecoration::parse("blink"), None);
-        // Unmodelled decoration components are ignored so the line keyword is not lost.
+
         assert_eq!(
             TextDecoration::parse("underline red").map(|d| d.bits()),
             Some(TextDecoration::UNDERLINE.bits())
@@ -172,7 +167,6 @@ pub(crate) mod tests_part2 {
 
     #[test]
     fn test_list_style_type_values_and_ua_defaults() {
-        // UA stylesheet: `ul` => disc (also the initial value), `ol` => decimal.
         assert_eq!(
             style_with_inline("ul", "").list_style_type,
             ListStyleType::Disc
@@ -189,7 +183,7 @@ pub(crate) mod tests_part2 {
             style_with_inline("ul", "list-style-type: none;").list_style_type,
             ListStyleType::None
         );
-        // `list-style` shorthand fallback for elements without a UA longhand.
+
         assert_eq!(
             style_with_inline("div", "list-style: circle;").list_style_type,
             ListStyleType::Circle
@@ -287,11 +281,9 @@ pub(crate) mod tests_part2 {
             );
         }
 
-        // Pseudo-elements never match the originating element, but keep the rest of the
-        // selector list valid.
         assert!(!parse_selectors("a::before").matches(&doc, a));
         assert!(parse_selectors("a::before, a").matches(&doc, a));
-        // Legacy single-colon pseudo-element syntax is handled the same way.
+
         assert!(!parse_selectors("a:before").matches(&doc, a));
         assert!(parse_selectors("a:first-line, a").matches(&doc, a));
     }
@@ -307,16 +299,15 @@ pub(crate) mod tests_part2 {
         assert_eq!(parse_selectors("p:unknown-pseudo").selectors.len(), 0);
         // One invalid selector invalidates the whole list (CSS Syntax 3 §5.4.4).
         assert_eq!(parse_selectors("p, p:unknown-pseudo").selectors.len(), 0);
-        // Functional pseudo-classes are supported now: they parse and match correctly.
+
         assert_eq!(parse_selectors("p:not(.x)").selectors.len(), 1);
         assert!(parse_selectors("p:not(.x)").matches(&doc, p));
         assert!(!parse_selectors("p:is(.x)").matches(&doc, p));
         assert!(!parse_selectors("p:where(.x)").matches(&doc, p));
-        // An empty or invalid argument still invalidates the selector.
+
         assert_eq!(parse_selectors("p:is()").selectors.len(), 0);
         assert_eq!(parse_selectors("p:not(:unknown-pseudo)").selectors.len(), 0);
 
-        // The cascade drops rules whose selector list is invalid instead of over-matching.
         let styles = resolve_document_styles(&doc, Some("p:unknown-pseudo { color: red; }"));
         assert_eq!(styles.get(&p).expect("p style").color, Color::BLACK);
     }
@@ -331,24 +322,19 @@ pub(crate) mod tests_part2 {
         );
         doc.append_child(doc.root(), p);
 
-        // F15: the comma inside the quoted value must not split the selector list.
         let list = parse_selectors("[title=\"Hello, world\"]");
         assert_eq!(list.selectors.len(), 1);
         assert!(list.matches(&doc, p));
 
-        // Top-level commas still split, one quoted selector at a time.
         let list = parse_selectors("span, [title=\"Hello, world\"]");
         assert_eq!(list.selectors.len(), 2);
         assert!(list.matches(&doc, p));
 
-        // Case-sensitivity flag and unquoted values keep working.
         assert!(parse_selectors("[title=\"hello, world\" i]").matches(&doc, p));
         assert!(!parse_selectors("[title=\"hello, world\"]").matches(&doc, p));
         assert!(parse_selectors("[title^=\"Hello\"]").matches(&doc, p));
         assert!(parse_selectors("[title]").matches(&doc, p));
 
-        // The full cascade path (stylesheet parsing -> component-value serialization ->
-        // selector list parsing) also keeps the comma inside the attribute value.
         let styles =
             resolve_document_styles(&doc, Some("[title=\"Hello, world\"] { color: red; }"));
         assert_eq!(styles.get(&p).expect("p style").color, Color::RED);
@@ -385,16 +371,7 @@ pub(crate) mod tests_part2 {
         assert!(parse_selectors("DIV").matches(&doc, div));
         assert!(!parse_selectors("CIRCLE").matches(&doc, circle));
 
-        // The cascade now produces computed styles for foreign elements too.
         let styles = resolve_document_styles(&doc, Some("circle { color: red; }"));
         assert_eq!(styles.get(&circle).expect("circle style").color, Color::RED);
     }
-
-    // ---------------------------------------------------------------------------------------
-
-    // Round 2: Selectors Level 4 functional/structural pseudo-classes, shorthand expansion in
-
-    // the cascade and the `font` shorthand.
-
-    // ---------------------------------------------------------------------------------------
 }

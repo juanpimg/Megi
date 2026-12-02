@@ -1,5 +1,3 @@
-//! Unit tests for the font database.
-
 use super::*;
 
 mod quoted_family_tests {
@@ -16,7 +14,6 @@ mod quoted_family_tests {
         assert_eq!(with_generic.len(), 2);
         assert_eq!(with_generic.last().map(String::as_str), Some("serif"));
 
-        // A quoted generic is a literal family name, so the fallback is still needed.
         let mut quoted = parse_font_families("\"serif\"");
         ensure_generic_fallback(&mut quoted);
         assert_eq!(quoted.len(), 2);
@@ -70,7 +67,7 @@ mod system_ui_tests {
     fn system_load_pins_coarse_generics_to_deterministic_families() {
         let db = FontDatabase::from_system();
         if db.is_empty() {
-            return; // fontless CI container: nothing to pin
+            return;
         }
         assert_eq!(
             db.db.family_name(&Family::SansSerif),
@@ -97,7 +94,7 @@ mod system_ui_tests {
     fn system_ui_and_sans_serif_use_the_system_default() {
         let db = FontDatabase::from_system();
         if db.is_empty() {
-            return; // fontless CI container: constructor must simply not panic
+            return;
         }
         let family_for = |families: &[&str]| -> String {
             let id = db
@@ -128,10 +125,7 @@ mod system_ui_tests {
             first_named(SANS_FALLBACKS).expect("a documented sans family must be installed"),
             "sans-serif must use the first named fallback"
         );
-        // `system-ui` and `sans-serif` are different generics in Chrome: the first is
-        // the platform UI face, the second its `sans_serif_font_family` setting. They
-        // may name the same face on a host where both resolve to it, but nothing may
-        // force them together (#live-parity).
+
         assert!(
             SYSTEM_UI_FALLBACKS.contains(&ui.as_str()),
             "a fontconfig alias leaked into system-ui: {ui}"
@@ -140,7 +134,7 @@ mod system_ui_tests {
             SANS_FALLBACKS.contains(&sans.as_str()),
             "a fontconfig alias leaked into sans-serif: {sans}"
         );
-        // A fresh database must agree: earlier queries must not mutate fallbacks.
+
         let fresh = FontDatabase::from_system();
         let fresh_id = fresh
             .query_face(&["sans-serif"], 400, FontStyle::Normal, Stretch::Normal)
@@ -160,7 +154,7 @@ mod system_ui_tests {
     fn sans_serif_uses_the_chrome_default_family() {
         let db = FontDatabase::from_system();
         if db.is_empty() {
-            return; // fontless CI container: constructor must simply not panic
+            return;
         }
         let sans = db
             .query_face(&["sans-serif"], 400, FontStyle::Normal, Stretch::Normal)
@@ -210,8 +204,6 @@ mod system_ui_tests {
         );
     }
 
-    /// The render pipeline uses a bundled-only DB; the generic must still find
-    /// the system face there, while a quoted name stays a literal family (#1239).
     #[test]
     fn bundled_database_resolves_system_ui_but_not_quoted_generic() {
         let db = FontDatabase::new_with_bundled_fonts();
@@ -228,7 +220,7 @@ mod system_ui_tests {
 
         let system = system_fallback_db();
         if system.is_empty() {
-            return; // fontless CI container: bundled fallback is the best we can do
+            return;
         }
         let ui = db
             .font(&["system-ui"], 400, FontStyle::Normal, Stretch::Normal)
@@ -282,7 +274,7 @@ mod generic_serif_tests {
     fn bundled_database_resolves_serif_generic_from_system_fonts() {
         let system = system_fallback_db();
         if system.is_empty() {
-            return; // fontless CI container: bundled fallback is the best we can do
+            return;
         }
         let db = FontDatabase::new_with_bundled_fonts();
         let quoted = |name: &str| format!("{QUOTED_FAMILY_PREFIX}{name}");
@@ -323,9 +315,6 @@ mod generic_serif_tests {
         assert_eq!(sans.family_name(), "DejaVu Sans");
     }
 
-    /// A database with no faces must keep its documented contract: an unresolved
-    /// generic reports `NoFontAvailable` instead of borrowing a system face
-    /// (`crates/fonts/tests/font_engine/database.rs`).
     #[test]
     fn empty_database_does_not_borrow_system_generic_faces() {
         let db = FontDatabase::new();
@@ -358,16 +347,8 @@ mod identity_digest_tests {
         );
     }
 
-    /// A host with ~1 200 system faces made `layout` spend 4 096,5 ms of a
-    /// 4 114,7 ms stage hashing every byte of every face. The digest only has to
-    /// identify *which* faces are loaded, so large faces contribute a bounded
-    /// sample: length is mixed by the caller through the offsets, and the windows
-    /// must still reach the first and the last byte.
     #[test]
     fn file_backed_faces_change_the_digest_without_reading_their_bytes() {
-        // System faces are `Source::File`. The digest uses path + (len, mtime), so
-        // replacing the file at the same path must change the cache key even though the
-        // face metadata (family, PostScript name, weight) stays identical.
         let dir = std::env::temp_dir().join(format!("megi-font-identity-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("temp dir");
         let path = dir.join("face.ttf");

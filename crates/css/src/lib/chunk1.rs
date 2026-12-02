@@ -1,5 +1,3 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 
@@ -12,7 +10,6 @@ pub struct SimpleSelector {
 }
 
 impl SimpleSelector {
-    /// Evaluates whether the element at `node_id` in `doc` matches this selector.
     pub fn matches(&self, doc: &megi_core::Document, node_id: megi_core::NodeId) -> bool {
         let compound = CompoundSelector {
             tag_name: self.tag_name.clone(),
@@ -36,7 +33,7 @@ pub(crate) mod lib_tests_helpers {
     use super::*;
     #[allow(unused_imports)]
     use megi_core::{Attribute, Document, Namespace};
-    /// Computes the style of `body > <tag style="...">` and returns it.
+
     pub(crate) fn style_with_inline(tag: &str, inline: &str) -> ComputedStyle {
         let mut doc = Document::new();
         let body = doc.create_element(Namespace::Html, "body", vec![]);
@@ -48,7 +45,6 @@ pub(crate) mod lib_tests_helpers {
         styles.get(&element).cloned().expect("computed style")
     }
 
-    /// Computes the styles of `body > div[style=parent] > p[style=child]`.
     pub(crate) fn style_pair(
         parent_inline: &str,
         child_inline: &str,

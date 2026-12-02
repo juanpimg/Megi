@@ -1,6 +1,3 @@
-//! Pass configuration and per-pass rendering telemetry.
-//! Split out of `rasterizer.rs` (Task 1.2).
-
 use super::*;
 
 /// Configuration for a rasterization pass.
@@ -14,13 +11,11 @@ use super::*;
 pub struct RenderConfig {
     /// Canvas color used when [`transparent`](Self::transparent) is `false`.
     pub background: Color,
-    /// If `true`, the pixmap starts fully transparent and `background` is
-    /// ignored.
+
     pub transparent: bool,
 }
 
 impl RenderConfig {
-    /// Opaque white canvas (the default rendering configuration).
     pub const OPAQUE_WHITE: Self = Self {
         background: Color::WHITE,
         transparent: false,
@@ -33,26 +28,20 @@ impl Default for RenderConfig {
     }
 }
 
-/// Telemetry about the text cache of a rasterization pass.
-///
-/// Exposed for tests and benchmark diagnostics. Counts are per pass and never
-/// affect rendering: the same display list with a warm cache must produce
-/// byte-identical pixels.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct RasterStats {
-    /// Number of text items that reached the real font engine.
     pub text_items: u64,
-    /// Text runs actually shaped (cache misses).
+
     pub shaped_runs: u64,
-    /// Text runs served from the shaped-run cache.
+
     pub shaped_run_hits: u64,
-    /// Glyph masks actually rasterized (cache misses).
+
     pub glyph_masks_rasterized: u64,
-    /// Glyph masks served from the mask cache.
+
     pub glyph_mask_hits: u64,
-    /// Glyph masks that were blank (e.g. spaces) and never rasterized.
+
     pub blank_glyph_masks: u64,
-    /// Shaped glyphs painted (whether the mask was cached or not).
+
     pub glyphs_drawn: u64,
 }
 

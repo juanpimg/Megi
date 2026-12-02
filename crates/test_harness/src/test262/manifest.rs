@@ -5,22 +5,19 @@ use std::path::{Path, PathBuf};
 /// One curated Test262-style case as declared in `tests/test262/MANIFEST.json`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Case {
-    /// Path relative to `tests/test262/` (also the report `subtest`).
     pub path: String,
     /// Exact SHA-256 of the fixture bytes, verified by the Python report generator.
     pub sha256: String,
-    /// Expected byte length, verified by the Python report generator.
+
     pub bytes: usize,
     /// Group used for the `--- Test262 <dir> Suites ---` sections.
     pub dir: String,
 }
 
-/// Root of the curated fixtures.
 pub fn test262_root(root: &Path) -> PathBuf {
     root.join("tests").join("test262")
 }
 
-/// Load cases in manifest order. A malformed or empty manifest is a harness error.
 pub fn load_cases(root: &Path) -> Result<Vec<Case>, String> {
     let path = test262_root(root).join("MANIFEST.json");
     let bytes =

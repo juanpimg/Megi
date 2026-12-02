@@ -1,25 +1,22 @@
 //! 2D affine transforms (SVG `transform` attribute) and helpers.
 
-/// Maximum chained transform functions in one `transform` attribute (anti-DoS).
 pub const MAX_TRANSFORM_FUNCTIONS: usize = 32;
 
-/// Maximum numbers accepted in one transform function's argument list.
 pub const MAX_TRANSFORM_VALUES: usize = 64;
 
 /// A 2D affine transform matrix in SVG order (`a b c d e f`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Transform {
-    /// `x' = a*x + c*y + e`
     pub a: f32,
-    /// `x' = a*x + c*y + e`
+
     pub b: f32,
-    /// `x' = a*x + c*y + e`
+
     pub c: f32,
-    /// `y' = b*x + d*y + f`
+
     pub d: f32,
-    /// Translation along x.
+
     pub e: f32,
-    /// Translation along y.
+
     pub f: f32,
 }
 
@@ -30,7 +27,6 @@ impl Default for Transform {
 }
 
 impl Transform {
-    /// The identity transform.
     pub const IDENTITY: Self = Self {
         a: 1.0,
         b: 0.0,
@@ -40,7 +36,6 @@ impl Transform {
         f: 0.0,
     };
 
-    /// Translation.
     pub fn translate(tx: f32, ty: f32) -> Self {
         Self {
             e: tx,
@@ -49,7 +44,6 @@ impl Transform {
         }
     }
 
-    /// Scale.
     pub fn scale(sx: f32, sy: f32) -> Self {
         Self {
             a: sx,
@@ -58,7 +52,6 @@ impl Transform {
         }
     }
 
-    /// Rotation by `angle` radians around `(cx, cy)`.
     pub fn rotate(angle: f32, cx: f32, cy: f32) -> Self {
         let (sin, cos) = angle.sin_cos();
         Self {
@@ -71,7 +64,6 @@ impl Transform {
         }
     }
 
-    /// Skew along x.
     pub fn skew_x(angle: f32) -> Self {
         Self {
             c: angle.tan(),
@@ -79,7 +71,6 @@ impl Transform {
         }
     }
 
-    /// Skew along y.
     pub fn skew_y(angle: f32) -> Self {
         Self {
             b: angle.tan(),
@@ -87,7 +78,6 @@ impl Transform {
         }
     }
 
-    /// Returns `self * other` (apply `other` first, then `self`).
     pub fn then(self, other: Self) -> Self {
         Self {
             a: self.a * other.a + self.c * other.b,
@@ -99,7 +89,6 @@ impl Transform {
         }
     }
 
-    /// Applies the transform to a point.
     pub fn apply(self, x: f32, y: f32) -> (f32, f32) {
         (
             self.a * x + self.c * y + self.e,
@@ -107,8 +96,6 @@ impl Transform {
         )
     }
 
-    /// Returns the inverse transform, or `None` when the matrix is degenerate
-    /// (non-invertible or non-finite).
     pub fn inverse(self) -> Option<Self> {
         let determinant = self.a * self.d - self.b * self.c;
         if !determinant.is_finite() || determinant.abs() <= f32::EPSILON {
@@ -126,7 +113,6 @@ impl Transform {
         inverse.is_finite().then_some(inverse)
     }
 
-    /// Returns `true` when every component is a finite number.
     pub fn is_finite(self) -> bool {
         self.a.is_finite()
             && self.b.is_finite()
@@ -223,7 +209,6 @@ pub(crate) fn parse_number_list(raw: &str) -> Option<Vec<f32>> {
     parse_number_list_limited(raw, 100_000)
 }
 
-/// [`parse_number_list`] with a maximum element count, checked before allocating more.
 fn parse_number_list_limited(raw: &str, limit: usize) -> Option<Vec<f32>> {
     let mut numbers = Vec::new();
     let mut rest = raw;

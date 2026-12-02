@@ -1,9 +1,6 @@
-//! Document position comparison and text-content accessors.
-
 use crate::*;
 
 impl Document {
-    /// Implements the `compareDocumentPosition` bit mask subset (same document).
     pub fn compare_document_position(&self, a: NodeId, b: NodeId) -> u16 {
         const DISCONNECTED: u16 = 1;
         const PRECEDING: u16 = 2;
@@ -14,8 +11,7 @@ impl Document {
         if a == b {
             return 0;
         }
-        // One walk per node, capped by the arena size: a corrupted parent link can no longer
-        // make this loop forever (the sibling APIs already cap their walks the same way).
+
         let max_steps = self.nodes.len() + 1;
         let mut a_chain: Vec<NodeId> = Vec::new();
         let mut node = a;
@@ -35,16 +31,14 @@ impl Document {
             b_chain.push(parent);
             node = parent;
         }
-        // `a` is an ancestor of `b`: `b` is contained by it and follows it.
+
         if b_chain.contains(&a) {
             return CONTAINED_BY | FOLLOWING;
         }
         if a_chain.contains(&b) {
             return CONTAINS | PRECEDING;
         }
-        // Both chains run leaf -> root, so the shared ancestors form a suffix: walk them from
-        // the root end and keep the last node that matches. O(depth_a + depth_b), versus the
-        // O(depth^2) `iter().find(|a| b.contains(a))` this used to do (#681).
+
         let mut index_a = a_chain.len();
         let mut index_b = b_chain.len();
         let mut common: Option<NodeId> = None;
@@ -63,8 +57,7 @@ impl Document {
             // so consumers masking `(PRECEDING | FOLLOWING)` get a non-zero answer (#1822).
             return DISCONNECTED | IMPLEMENTATION_SPECIFIC | PRECEDING;
         };
-        // The child of `common` on each path: the chain entry just below it, or the node
-        // itself when it *is* a direct child of `common`.
+
         let child_a = if index_a == 0 {
             a
         } else {
@@ -109,8 +102,7 @@ impl Document {
         let Some(node) = self.try_node(node_id) else {
             return String::new();
         };
-        // #2141: the 16 MiB cap promised by this API must also apply to a
-        // CharacterData root (Text/Comment/PI), not only to descendant walks.
+
         let capped = |data: &str| -> String {
             if data.len() <= Self::MAX_TEXT_CONTENT_BYTES {
                 return data.to_owned();
@@ -135,7 +127,7 @@ impl Document {
         }
         let max_nodes = self.nodes.len();
         let mut text = String::new();
-        // Bound sibling walks and total visited nodes against cyclic arenas (#1107).
+
         let (mut pending, _) = self.bounded_children_vec(node_id);
         pending.reverse();
         let mut visited = 0usize;

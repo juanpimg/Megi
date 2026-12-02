@@ -8,28 +8,24 @@
 
 use megi_webview::render::MAX_VIEWPORT_DIMENSION;
 
-/// Smallest accepted device scale factor.
 pub const MIN_SCALE: f64 = 0.25;
-/// Largest accepted device scale factor (covers 8x HiDPI displays).
+
 pub const MAX_SCALE: f64 = 8.0;
 
 /// Physical/window and CSS/render dimensions for one scale factor.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct WindowMetrics {
-    /// Window buffer width in physical pixels.
     pub physical_width: u32,
-    /// Window buffer height in physical pixels.
+
     pub physical_height: u32,
     /// Render width in CSS pixels (`physical_width / scale`, clamped to the render cap).
     pub css_width: u32,
     /// Render height in CSS pixels (`physical_height / scale`, clamped to the render cap).
     pub css_height: u32,
-    /// Device scale factor actually used (sanitized input).
+
     pub scale: f64,
 }
 
-/// Sanitizes a device scale factor (non-finite/zero values fall back to 1.0 and
-/// out-of-range values are clamped to [`MIN_SCALE`]..=[`MAX_SCALE`]).
 pub fn sanitize_scale(scale_factor: f64) -> f64 {
     if !scale_factor.is_finite() || scale_factor <= 0.0 {
         1.0
@@ -126,8 +122,8 @@ mod unit_tests {
     #[test]
     fn fractional_scales_round_to_nearest_pixel() {
         let metrics = window_metrics(1100, 700, 1.5);
-        assert_eq!(metrics.css_width, 733); // 1100 / 1.5 = 733.33
-        assert_eq!(metrics.css_height, 467); // 700 / 1.5 = 466.67
+        assert_eq!(metrics.css_width, 733);
+        assert_eq!(metrics.css_height, 467);
         assert_eq!(logical_to_physical(733, 1.5), 1100);
         assert_eq!(physical_to_logical(1100, 1.5), 733);
     }
@@ -148,7 +144,7 @@ mod unit_tests {
         let metrics = window_metrics(8192, 8192, 0.5);
         assert_eq!(metrics.css_width, MAX_VIEWPORT_DIMENSION);
         assert_eq!(metrics.css_height, MAX_VIEWPORT_DIMENSION);
-        // Degenerate sizes never produce a zero-sized viewport.
+
         let metrics = window_metrics(0, 0, 1.0);
         assert_eq!((metrics.physical_width, metrics.physical_height), (1, 1));
         assert_eq!((metrics.css_width, metrics.css_height), (1, 1));

@@ -49,15 +49,12 @@ use fontdb::{FaceInfo, ID, Source, Stretch, Style, Weight};
 
 mod language_ids;
 
-/// Current index version; bump it (and the layout note above) on any format change.
 const MAGIC: &[u8; 8] = b"MEGIFNT2";
 const MAX_CACHE_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_FACES: u32 = 200_000;
 const MAX_STRING_BYTES: u32 = 1 << 20;
 const MAX_ROOTS: u32 = 4096;
 
-/// Cache file used by the process. `MEGI_FONT_CACHE` is an explicit override (tests,
-/// sandboxes); otherwise use the XDG cache home and finally `$HOME/.cache`.
 pub(super) fn default_path() -> Option<PathBuf> {
     if let Some(path) = std::env::var_os("MEGI_FONT_CACHE") {
         return Some(PathBuf::from(path));
@@ -68,7 +65,6 @@ pub(super) fn default_path() -> Option<PathBuf> {
     Some(base.join("megi").join("system-fonts.idx"))
 }
 
-/// Reads a cache file and returns its faces after revalidating the font tree.
 pub(super) fn load(path: &Path) -> Option<Vec<FaceInfo>> {
     let bytes = std::fs::read(path).ok()?;
     if bytes.len() as u64 > MAX_CACHE_BYTES {
@@ -139,8 +135,6 @@ pub(super) fn load(path: &Path) -> Option<Vec<FaceInfo>> {
     Some(faces)
 }
 
-/// Serializes `faces` and the roots that fingerprint them. Errors are ignored by the
-/// caller: a read-only cache directory must not break rendering.
 pub(super) fn store(path: &Path, roots: &[PathBuf], faces: &[FaceInfo]) {
     let roots: Vec<PathBuf> = dedup_roots(roots);
     let stamp = fingerprint(&roots);
@@ -192,8 +186,6 @@ pub(super) fn store(path: &Path, roots: &[PathBuf], faces: &[FaceInfo]) {
     }
 }
 
-/// Roots that identify the host scan: standard font directories, the parents of the
-/// loaded faces (covers extra fontconfig dirs) and the config files that can add dirs.
 pub(super) fn cache_roots(faces: impl Iterator<Item = FaceInfo>) -> Vec<PathBuf> {
     let mut roots = standard_roots();
     for face in faces {
@@ -238,8 +230,7 @@ fn dedup_roots(roots: &[PathBuf]) -> Vec<PathBuf> {
     let mut roots: Vec<PathBuf> = roots.to_vec();
     roots.sort();
     roots.dedup();
-    // A standard root already covers every face directory below it; walking both would
-    // stat and hash the same files twice on every cache validation.
+
     let mut kept: Vec<PathBuf> = Vec::with_capacity(roots.len());
     for root in roots {
         if kept.iter().any(|parent| root.starts_with(parent)) {
@@ -250,10 +241,6 @@ fn dedup_roots(roots: &[PathBuf]) -> Vec<PathBuf> {
     kept
 }
 
-/// Metadata fingerprint of every font file under `roots`, plus each root's own state.
-///
-/// A cache hit must not parse fonts, but it can afford `stat` calls: missing/added files,
-/// a reinstall with a new length/mtime, or a newly created root all change the hash.
 fn fingerprint(roots: &[PathBuf]) -> u64 {
     let mut entries: Vec<(PathBuf, u64, u64, u32)> = Vec::new();
     for root in roots {

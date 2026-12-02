@@ -258,8 +258,7 @@ fn corrupt_hpack_block_is_a_typed_error() {
         let (mut tcp, _) = listener.accept().expect("accept");
         let mut preface = [0u8; frame::CONNECTION_PREFACE.len()];
         tcp.read_exact(&mut preface).expect("preface");
-        // Drain client frames until HEADERS so the response write cannot race the
-        // client's request writes (a plain close would surface as BrokenPipe).
+
         loop {
             let frame = FrameReader::new(&mut tcp, frame::DEFAULT_MAX_FRAME_SIZE)
                 .read_frame()
@@ -301,7 +300,7 @@ fn truncated_frame_is_a_typed_error_and_does_not_panic() {
         let mut preface = [0u8; frame::CONNECTION_PREFACE.len()];
         tcp.read_exact(&mut preface).expect("preface");
         let _ = FrameReader::new(&mut tcp, frame::DEFAULT_MAX_FRAME_SIZE).read_frame();
-        // Frame header claims 8 payload bytes but only 2 are sent before EOF.
+
         let mut header = vec![0u8; frame::FRAME_HEADER_LEN];
         header[2] = 8;
         header[3] = kind::DATA;

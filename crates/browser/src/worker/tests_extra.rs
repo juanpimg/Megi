@@ -1,7 +1,5 @@
 use super::*;
 
-/// Debounced "session needs saving" state. Extracted from the winit handler so the
-/// autosave trigger is testable headlessly (#36).
 #[derive(Clone, Debug)]
 pub struct SessionAutosave {
     dirty: bool,
@@ -16,7 +14,6 @@ impl SessionAutosave {
         }
     }
 
-    /// Marks the session dirty and (re)arms the debounce; returns the new deadline.
     pub fn mark_dirty(&mut self, now: Instant) -> Instant {
         self.dirty = true;
         self.debounce.schedule(now)
@@ -26,7 +23,6 @@ impl SessionAutosave {
         self.dirty
     }
 
-    /// Fires exactly once when dirty and due.
     pub fn take_due(&mut self, now: Instant) -> bool {
         self.dirty && self.debounce.take_due(now)
     }
@@ -35,7 +31,6 @@ impl SessionAutosave {
         self.dirty = false;
     }
 
-    /// Pending save deadline, or `None` when clean.
     pub const fn deadline(&self) -> Option<Instant> {
         if self.dirty {
             self.debounce.deadline()
@@ -62,7 +57,6 @@ mod session_autosave_tests {
         assert_eq!(state.deadline(), Some(deadline));
         assert!(!state.take_due(start + Duration::from_millis(599)));
 
-        // A second change re-arms the debounce.
         let deadline2 = state.mark_dirty(start + Duration::from_millis(500));
         assert_eq!(deadline2, start + Duration::from_millis(1100));
         assert!(!state.take_due(deadline));
@@ -143,8 +137,7 @@ mod worker_panic_isolation_tests {
                 message,
             } => {
                 assert_eq!(generation, 1);
-                // The panic payload may not be recoverable across the AssertUnwindSafe
-                // boundary; the important invariant is that the worker survives.
+
                 let _ = message;
             }
             other => panic!("expected Failed, got {other:?}"),
@@ -181,8 +174,6 @@ mod worker_panic_isolation_tests {
 mod render_budget_warning_tests {
     #[test]
     fn script_limited_and_limit_violations_become_warnings() {
-        // Mirrors the frame-building logic: both budget fields must reach the caller's
-        // warning channel even when the render itself succeeded (#1458).
         let base_warnings: Vec<String> = Vec::new();
         let script_limited = true;
         let violations: u64 = 3;

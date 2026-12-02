@@ -1,5 +1,3 @@
-//! Tokenizer conformance and parse-error annotation gates.
-
 use crate::common::*;
 
 #[test]
@@ -105,8 +103,6 @@ fn test_closed_loop_tokenizer_parse_errors_gate() {
                 continue;
             }
             if !run.errors_passed {
-                // #1735: `<div/>`-style runs emit one documented extra trailing-solidus error;
-                // exact matches are listed in KNOWN_TOKENIZER_ERROR_MULTISET_GAPS.
                 if !is_known_tokenizer_multiset_gap(
                     suite_name,
                     run.index,
@@ -150,8 +146,7 @@ fn test_closed_loop_tokenizer_parse_errors_gate() {
         "Run-level tokenizer parse-error expectation count changed (annotations are checked once \
          per initial state)"
     );
-    // #1735: each documented multiset gap emits one extra trailing-solidus error; xmlViolation
-    // contributes the one spec-mandated noncharacter error verified above.
+
     assert_eq!(
         actual_total,
         expected_total + 1 + KNOWN_TOKENIZER_ERROR_MULTISET_GAPS.len(),

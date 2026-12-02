@@ -48,7 +48,6 @@ fn inner_html_table_context_wraps_rows() {
     assert_eq!(element_names(&doc, tbody), vec!["tr", "tr"]);
     assert_eq!(text(&doc, tbody), "12");
 
-    // Setting the <table> itself in table context synthesises a <tbody>.
     let table = doc.get_element_by_id("t").expect("table present");
     set_inner_html(&mut doc, table, "<tr><td>3</td></tr>").expect("table content");
     assert_eq!(element_names(&doc, table), vec!["tbody"]);
@@ -135,9 +134,7 @@ fn inner_html_is_idempotent_and_reuses_arena_slots() {
     let div = doc.get_element_by_id("x").expect("div present");
     let payload = "<p>one</p><p>two</p><span>three</span>";
     set_inner_html(&mut doc, div, payload).expect("first innerHTML");
-    // The parse runs before the previous children are freed (so a limit hit cannot wipe the
-    // element, #646), which means the first write needs one extra batch of slots. From then on
-    // the freed slots feed every parse: what must hold is that repeats do not grow the arena.
+
     set_inner_html(&mut doc, div, payload).expect("second innerHTML");
     let allocated_after_second = doc.allocated();
     for _ in 0..25 {
@@ -243,8 +240,6 @@ fn malformed_payloads_never_panic() {
 
 #[test]
 fn inner_html_keeps_previous_children_when_the_parse_hits_a_limit() {
-    // #646: the old order freed the element's children first, so a limit hit left it wiped even
-    // though the caller got the violations back, with nothing to roll back to.
     let mut doc = parse("<html><body><div id=\"x\"><p>keep me</p></div></body></html>");
     let div = doc.get_element_by_id("x").expect("div present");
     let options = ParseOptions {
@@ -267,8 +262,6 @@ fn inner_html_keeps_previous_children_when_the_parse_hits_a_limit() {
 
 #[test]
 fn outer_html_rejects_skeleton_elements_and_leaves_the_tree_untouched() {
-    // Replacing `<html>`/`<head>`/`<body>` would leave the document without its skeleton and
-    // corrupt every downstream stage (#562), so the setter must refuse before touching the tree.
     let mut doc = parse(
         "<html><head><title>t</title></head><body><div id=\"x\"></div><p>sibling</p></body></html>",
     );
@@ -298,8 +291,6 @@ fn outer_html_rejects_skeleton_elements_and_leaves_the_tree_untouched() {
 
 #[test]
 fn outer_html_rejects_a_non_element_reference() {
-    // The document node is not an element: the fragment context lookup must fail cleanly
-    // instead of replacing the document.
     let mut doc = parse("<html><body><p>x</p></body></html>");
     let root = doc.root();
     let error = set_outer_html(&mut doc, root, "<p>y</p>")

@@ -2,11 +2,6 @@ use super::*;
 
 use boa_engine::{Context, JsError as BoaError, JsNativeError, JsResult};
 
-/// The shared handle stored in Boa's `HostDefined` map.
-///
-/// This is the single owner of the host cell: the `Context` keeps it alive, and
-/// every native function borrows it from the `Context` it receives. There is no
-/// thread-local "current host" and no second owner on `JsRuntime`.
 pub(crate) type ContextHost = Rc<RefCell<Host>>;
 
 pub(crate) fn missing_host() -> BoaError {
@@ -15,12 +10,10 @@ pub(crate) fn missing_host() -> BoaError {
         .into()
 }
 
-/// Installs the shared `host` handle in `context`'s `HostDefined` data.
 pub(crate) fn install_host(context: &mut Context, host: ContextHost) {
     context.insert_data(host);
 }
 
-/// Mutably borrows the host attached to `context`; re-entry is a typed error.
 pub(crate) fn host_cell(context: &mut Context) -> JsResult<RefMut<'_, Host>> {
     let cell = context
         .host_defined_mut()
@@ -33,7 +26,6 @@ pub(crate) fn host_cell(context: &mut Context) -> JsResult<RefMut<'_, Host>> {
     })
 }
 
-/// Immutably borrows the host attached to `context`.
 pub(crate) fn host_ref(context: &Context) -> JsResult<Ref<'_, Host>> {
     let cell = context.get_data::<ContextHost>().ok_or_else(missing_host)?;
     cell.try_borrow().map_err(|error| {

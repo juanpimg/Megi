@@ -1,8 +1,5 @@
-//! Scaled-decoding helpers for the image crate (see [`crate::decode_scaled`]).
-
 use super::*;
 
-/// Nearest-neighbour resize to exact `(target_width, target_height)` dimensions.
 pub(crate) fn resize_nearest_dims(
     image: &RgbaImage,
     target_width: u32,
@@ -60,7 +57,6 @@ pub fn decode_scaled(bytes: &[u8], max_dim: u32) -> Result<RgbaImage, ImageError
     decode_scaled_with_limits(bytes, &PngLimits::default(), max_dim)
 }
 
-/// Like [`decode_scaled`], but with explicit defensive limits.
 pub fn decode_scaled_with_limits(
     bytes: &[u8],
     limits: &PngLimits,
@@ -100,7 +96,6 @@ fn decode_jpeg_scaled(
     if scale > 1
         && let Some(thumbnail) = exif::thumbnail(bytes)
         && let Ok(decoded) = {
-            // Derive thumbnail limits from caller limits (clamp to hardcoded caps).
             let thumb_limits = PngLimits::new(
                 limits.max_dimension.min(2048),
                 limits.max_pixels.min(4 * 1024 * 1024),
@@ -115,7 +110,6 @@ fn decode_jpeg_scaled(
         return apply_orientation(resized, exif::orientation(bytes));
     }
     if progressive {
-        // Documented limitation: no reduced progressive decode; full decode + resize.
         let image = decode_with_limits(bytes, limits)?;
         let resized = resize_nearest_dims(&image, target_width, target_height)?;
         return apply_orientation(resized, exif::orientation(bytes));

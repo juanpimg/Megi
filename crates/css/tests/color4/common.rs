@@ -1,5 +1,3 @@
-//! Shared color assertion helper.
-
 use megi_css::Color;
 
 pub(crate) fn assert_color(

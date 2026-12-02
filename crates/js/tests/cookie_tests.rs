@@ -1,5 +1,3 @@
-//! Tests for `document.cookie` backed by an injectable `CookieProvider` and fallback store.
-
 #![cfg(feature = "js")]
 
 use std::sync::{Arc, Mutex};
@@ -111,7 +109,6 @@ fn fallback_cookie_path_scopes_the_jar() {
     );
 }
 
-// #2341: Domain must domain-match the document host.
 #[test]
 fn fallback_cookie_domain_must_match_the_document_host() {
     let mut runtime = runtime_at("https://www.example.test/");
@@ -135,7 +132,6 @@ fn fallback_cookie_domain_must_match_the_document_host() {
     );
 }
 
-// #2341: a Secure cookie cannot be set from an insecure origin.
 #[test]
 fn fallback_secure_cookie_requires_https() {
     let mut http = runtime_at("http://example.test/");
@@ -160,7 +156,6 @@ fn fallback_secure_cookie_requires_https() {
     assert_eq!(secure, "s=1", "Secure cookie accepted over https");
 }
 
-// #2341: Expires and Max-Age control persistence instead of being ignored.
 #[test]
 fn fallback_cookie_expiry_attributes_are_honoured() {
     let mut runtime = runtime_at("https://example.test/");

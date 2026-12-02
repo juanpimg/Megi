@@ -1,10 +1,7 @@
-//! Download fetching from the shell's point of view.
-
 use megi_webview::download;
 use megi_webview::net::Url;
 use megi_webview::render::RenderOptions;
 
-/// Names a download after the last path segment, sanitised.
 #[test]
 fn suggested_name_uses_the_last_path_segment() {
     let url = Url::parse("https://example.com/files/informe%20final.pdf").expect("url");

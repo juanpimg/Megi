@@ -23,7 +23,7 @@ impl TreeBuilder {
             if outer_loop_counter >= 8 {
                 return;
             }
-            // The adoption agency clones elements internally; gate those too (#412).
+
             if !self.parser_node_budget_allows() {
                 return;
             }
@@ -85,10 +85,7 @@ impl TreeBuilder {
             };
 
             let furthest_block_id = self.open_elements[furthest_block_pos];
-            // `fmt_stack_pos == 0` cannot happen for trees built by the parser (the
-            // formatted element is never the bottom-most open element), but a manually
-            // built `TreeBuilder`/corrupted stack would underflow here (the old
-            // `fmt_stack_pos - 1` panicked or wrapped in release). Bail out cleanly.
+
             let Some(common_ancestor_id) = fmt_stack_pos
                 .checked_sub(1)
                 .and_then(|pos| self.open_elements.get(pos).copied())

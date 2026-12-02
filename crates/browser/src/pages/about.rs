@@ -1,20 +1,9 @@
-//! Honest, script-free `about:` diagnostics pages.
-//!
-//! Six internal URLs are generated through the normal `data:` pipeline so the engine
-//! renders them with the same path as any other document. They show build-time facts and
-//! real configuration limits only. Anything not measured in this build (memory,
-//! performance, crashes) is labeled explicitly; no timings, p95 or PASS markers are
-//! presented as live measurements.
-
 use super::*;
 use crate::i18n::{Locale, strings};
 
-/// Embedded, generated status snapshot. Provenance is shown verbatim on `about:megi`;
-/// the snapshot is never presented as a live measurement.
 const PROGRESS_SNAPSHOT: &str = include_str!("../../../../docs/status/progress.toml");
 const SNAPSHOT_SOURCE: &str = "docs/status/progress.toml";
 
-/// The six supported diagnostics URLs.
 const ABOUT_PAGES: [&str; 6] = [
     "about:megi",
     "about:history",
@@ -33,12 +22,10 @@ pub fn is_about_page_url(input: &str) -> bool {
     ABOUT_PAGES.contains(&normalized.as_str())
 }
 
-/// Generates an `about:` page with the current locale.
 pub fn about_page_html(input: &str) -> String {
     about_page_html_with_locale(input, Locale::current())
 }
 
-/// Locale-aware variant of [`about_page_html`].
 pub fn about_page_html_with_locale(input: &str, locale: Locale) -> String {
     let normalized = input.trim().to_ascii_lowercase();
     if normalized == "about:history" {
@@ -66,7 +53,6 @@ pub fn about_shell(title: &str, body: &str) -> String {
     about_shell_with_locale(title, body, Locale::En)
 }
 
-/// Builds one escaped key/value row for an `about:` diagnostics table.
 pub fn about_kv_row(key: &str, value: &str) -> String {
     format!(
         "<tr><td>{}</td><td>{}</td></tr>",
@@ -75,7 +61,6 @@ pub fn about_kv_row(key: &str, value: &str) -> String {
     )
 }
 
-/// Locale-aware variant of [`about_shell`].
 pub fn about_shell_with_locale(title: &str, body: &str, locale: Locale) -> String {
     let title = escape_html(title);
     let lang = locale.html_lang();

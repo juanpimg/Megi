@@ -1,7 +1,3 @@
-//! #1360: direct tests for the cascade core that were previously exercised only indirectly
-//! through layout/render: numeric specificity, Selectors-4 pseudo-classes, and the
-//! `animation-*`/`transition-*` longhands.
-
 use std::collections::HashMap;
 
 use megi_core::{Attribute, Document, Namespace, NodeId};
@@ -116,7 +112,6 @@ fn style_collection_records_rules_for_each_group() {
     assert_eq!(collection.rules[1].declarations[0].name, "width");
     assert_eq!(collection.rules[1].declarations[0].raw_value, "2px");
 
-    // Parsing a stylesheet is independent from recording rules into a collection.
     let stylesheet = megi_css::parse_stylesheet("div { color: red; }");
     assert_eq!(stylesheet.rules.len(), 1);
 }
@@ -128,8 +123,7 @@ fn lang_pseudo_class_matches_inherited_language_and_prefix_ranges() {
     let html = append(&mut doc, root, "html", &[("lang", "en-GB")]);
     let body = append(&mut doc, html, "body", &[]);
     let target = append(&mut doc, body, "p", &[]);
-    // `:lang(en)` matches the inherited `en-GB`; `:lang(en-GB)` matches exactly;
-    // `:lang(fr)` does not match.
+
     for (selector, expected) in [
         (":lang(en)", true),
         (":lang(en-gb)", true),
@@ -201,9 +195,6 @@ fn link_pseudo_class_only_matches_hyperlinks() {
 
 #[test]
 fn standalone_viewport_units_resolve_in_computed_width() {
-    // #1927: a standalone vw/vh length must reach the computed style resolved against
-    // the viewport, not fall back to `auto`. The render pipeline wraps style collection
-    // in with_calc_viewport; mirror that here so the thread-local viewport is set.
     let mut doc = Document::new();
     let root = doc.root();
     let html = append(&mut doc, root, "html", &[]);
@@ -511,7 +502,7 @@ fn presentational_align_on_cell_maps_to_text_align() {
     let styles = megi_css::resolve_document_styles(&doc, Some(".authored { text-align: center; }"));
     assert_eq!(styles[&right].text_align, TextAlign::Right);
     assert_eq!(styles[&upper].text_align, TextAlign::Center);
-    // The hint outranks the UA `th { text-align: center }`.
+
     assert_eq!(styles[&justify].text_align, TextAlign::Justify);
     assert_eq!(styles[&invalid].text_align, TextAlign::Left);
     assert_eq!(styles[&empty].text_align, TextAlign::Left);
@@ -538,6 +529,6 @@ fn presentational_align_does_not_leak_into_nested_table() {
     let styles = megi_css::resolve_document_styles(&doc, Some(""));
     assert_eq!(styles[&outer_td].text_align, TextAlign::Right);
     assert_eq!(styles[&inner_td].text_align, TextAlign::Left);
-    // The UA `th { text-align: center }` still applies inside the nested table.
+
     assert_eq!(styles[&inner_th].text_align, TextAlign::Center);
 }

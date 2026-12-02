@@ -28,7 +28,6 @@ fn cell_with_percent(percent: f32) -> ComputedStyle {
     style
 }
 
-/// Builds `table > tr > td(25%) td(div 200) td(div 100)` with no border spacing.
 fn percent_table(available_is_800: bool) -> (Document, HashMap<NodeId, ComputedStyle>) {
     let (mut doc, mut styles, body) = setup();
     let table = mk(&mut doc, body, "table");
@@ -88,7 +87,7 @@ fn cell_widths(root: &LayoutBox) -> Vec<f32> {
 fn percentage_cell_grows_the_auto_table() {
     let (doc, styles) = percent_table(true);
     let root = layout_tree(&doc, &styles);
-    // 300px of fixed content must fill the remaining 75%: the table is 400px.
+
     assert!(
         (table_content_width(&root) - 400.0).abs() < 0.5,
         "auto table width must grow to 300/0.75 = 400px; got {}",
@@ -119,8 +118,7 @@ fn percentage_cell_is_clamped_by_the_available_width() {
     styles.insert(inner, sized_block(100.0));
     doc.append_text(inner, "x");
     let root = layout_tree(&doc, &styles);
-    // 100px is 25% of 400px, so the table stops at 400px, far below the 800px
-    // containing block: a percentage column does not stretch an auto table.
+
     assert!(
         (table_content_width(&root) - 400.0).abs() < 0.5,
         "auto table width must stop at 400px; got {}",

@@ -1,5 +1,3 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 
@@ -42,7 +40,6 @@ pub(crate) mod tests {
         element.get_attribute("style").map(parse_inline_style)
     }
 
-    /// Every `(rule, selector)` pair: the unindexed reference behaviour.
     fn all_candidates(collection: &StyleCollection) -> Vec<Candidate> {
         let mut candidates = Vec::new();
         for (rule_index, rule) in collection.rules.iter().enumerate() {
@@ -111,7 +108,6 @@ pub(crate) mod tests {
         resolve_with_candidates(doc, collection, &all_candidates(collection))
     }
 
-    /// Document with ids, classes, child/sibling structure and inline styles.
     fn build_document() -> Document {
         let mut doc = Document::new();
         let html = doc.create_element(Namespace::Html, "html", vec![]);
@@ -152,8 +148,6 @@ pub(crate) mod tests {
 
     #[test]
     fn test_rule_index_matches_unindexed_cascade() {
-        // Several rule orders and selector shapes: id/class/tag/universal, combinators,
-        // selector lists, functional pseudo-classes (slow bucket) and shorthand expansion.
         let sheets = [
             "div { color: red; } .a { color: green; } #target { color: blue; }",
             "#target { color: blue; } div { color: red; } .a { color: green; }",
@@ -184,7 +178,7 @@ pub(crate) mod tests {
                     "indexed cascade differs for node {node_id:?} with css: {css}"
                 );
             }
-            // The public end-to-end API must also agree with the brute-force reference.
+
             let public = resolve_document_styles(&doc, Some(css));
             assert_eq!(
                 public.len(),
@@ -212,12 +206,10 @@ pub(crate) mod tests {
             .and_then(|section| doc.node(section).next_sibling)
             .expect("target div");
 
-        // Lower specificity tag rule after a higher specificity class rule must lose.
         let collection = collection_with(".a { color: green; } div { color: red; }");
         let styles = resolve_indexed(&doc, &collection);
         assert_eq!(styles.get(&target).expect("style").color, Color::GREEN);
 
-        // Later rule with equal specificity wins.
         let collection = collection_with("div { color: red; } div { color: blue; }");
         let styles = resolve_indexed(&doc, &collection);
         assert_eq!(styles.get(&target).expect("style").color, Color::BLUE);
@@ -245,7 +237,7 @@ pub(crate) mod tests {
             .map(|rule| rule.selectors.selectors.len())
             .sum();
         assert!(candidates.len() < total, "the index must prune candidates");
-        // div.hit (class bucket), the slow `*` selector and `div:is(.hit)` (tag bucket).
+
         assert_eq!(candidates.len(), 3);
         let names: Vec<&str> = candidates
             .iter()
@@ -262,7 +254,6 @@ pub(crate) mod tests {
         assert!(names.contains(&"hit"));
         assert!(!names.contains(&"miss"));
 
-        // The indexed and brute-force results still agree.
         assert_eq!(
             resolve_indexed(&doc, &collection),
             resolve_bruteforce(&doc, &collection)
@@ -273,7 +264,7 @@ pub(crate) mod tests {
     fn test_stale_index_falls_back_to_brute_force() {
         let mut collection = StyleCollection::new();
         collection.add_css("div { color: red; }", Origin::Author);
-        // Mutate the public `rules` vector directly, bypassing index maintenance.
+
         collection.rules.push(CompiledRule {
             selectors: parse_selectors("div"),
             declarations: vec![Declaration {
@@ -296,7 +287,7 @@ pub(crate) mod tests {
         let indexed = resolve_indexed(&doc, &collection);
         let bruteforce = resolve_bruteforce(&doc, &collection);
         assert_eq!(indexed, bruteforce);
-        // The directly-appended rule has the highest source order and must win.
+
         assert_eq!(indexed.get(&div).expect("style").color, Color::BLUE);
     }
     #[test]
@@ -365,11 +356,9 @@ pub(crate) mod tests {
 
     #[test]
     fn oversized_inline_style_with_multibyte_char_at_cap_does_not_panic() {
-        // Regression test for issue #1126: truncating an inline `style` attribute at byte
-        // 64*1024 used to slice through a multi-byte code point and panic (remote DoS).
         let prefix = "color: red; ";
         let mut style = String::from(prefix);
-        // Pad so the two-byte 'é' starts at byte 65535 and straddles the 65536 cap.
+
         style.push_str(&" ".repeat(64 * 1024 - prefix.len() - 1));
         style.push('é');
         assert_eq!(style.len(), 64 * 1024 + 1);
@@ -382,7 +371,6 @@ pub(crate) mod tests {
         doc.append_child(doc.root(), html);
         doc.append_child(html, target);
 
-        // Before the fix this call panicked with "end byte index 65536 is not a char boundary".
         let styles = resolve_document_styles(&doc, None);
         let computed = styles.get(&target).expect("computed style for target");
         assert_eq!(
@@ -437,7 +425,6 @@ pub(crate) mod tests {
     /// blank: a hidden dropdown's style leaked into unrelated article containers.
     #[test]
     fn test_style_cache_key_must_not_alias_distinct_parent_keys() {
-        // Same XOR of halves, different 128-bit parent keys: these currently alias.
         let p1 = 0x1111_1111_1111_1111_2222_2222_2222_2222u128;
         let p2 = 0x2222_2222_2222_2222_1111_1111_1111_1111u128;
         assert_ne!(p1, p2);

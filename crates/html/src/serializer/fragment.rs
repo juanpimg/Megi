@@ -39,13 +39,11 @@ pub struct HtmlSerializeOptions {
     /// Whether scripting is enabled (HTML §13.3: `<noscript>` content is serialized as raw text
     /// when scripting is enabled).
     pub scripting_enabled: bool,
-    /// Ceiling for the produced string ([`MAX_SERIALIZED_BYTES`] by default). Past it the
-    /// serializer appends `<!-- output truncated -->` and stops (#647).
+
     pub max_output_bytes: usize,
 }
 
 impl HtmlSerializeOptions {
-    /// Options matching a page with scripting disabled (the parser default used by `parse_*`).
     pub const fn scripting_disabled() -> Self {
         Self {
             scripting_enabled: false,
@@ -53,13 +51,11 @@ impl HtmlSerializeOptions {
         }
     }
 
-    /// Returns these options with a different output ceiling.
     pub const fn with_max_output_bytes(mut self, limit: usize) -> Self {
         self.max_output_bytes = limit;
         self
     }
 
-    /// Options matching a page with scripting enabled.
     pub const fn scripting_enabled() -> Self {
         Self {
             scripting_enabled: true,
@@ -142,7 +138,6 @@ fn is_rawtext_element(el: &megi_core::ElementData, options: HtmlSerializeOptions
     el.local_name == "noscript" && options.scripting_enabled
 }
 
-/// Appends a single text node, escaping unless the parent is a raw-text element.
 fn serialize_text_node(text: &str, rawtext_context: bool, out: &mut String) {
     if rawtext_context {
         out.push_str(text);
@@ -153,18 +148,19 @@ fn serialize_text_node(text: &str, rawtext_context: bool, out: &mut String) {
 
 /// One unit of pending DOM serialization work.
 enum HtmlSerializeWork {
-    /// Serialize `node_id` (element open/close, or leaf node) in the given context.
     Node {
         node_id: NodeId,
         rawtext_context: bool,
     },
-    /// Serialize the siblings starting at `next` in the given context.
+
     ChildList {
         next: Option<NodeId>,
         rawtext_context: bool,
     },
-    /// Append the element end tag (unless void); children are queued between open and close.
-    CloseElement { node_id: NodeId },
+
+    CloseElement {
+        node_id: NodeId,
+    },
 }
 
 /// Appends the serialization of the children of `parent_id` (WHATWG HTML §13.3 fragment
@@ -201,7 +197,6 @@ pub fn serialize_fragment(doc: &Document, root: NodeId) -> String {
     serialize_fragment_with_options(doc, root, HtmlSerializeOptions::scripting_disabled())
 }
 
-/// [`serialize_fragment`] with an explicit [`HtmlSerializeOptions`].
 pub fn serialize_fragment_with_options(
     doc: &Document,
     root: NodeId,
@@ -215,7 +210,6 @@ pub fn serialize_fragment_with_options(
     out
 }
 
-/// Returns whether the children of `node_id` must be serialized as raw text.
 fn is_rawtext_element_node(doc: &Document, node_id: NodeId, options: HtmlSerializeOptions) -> bool {
     doc.try_node(node_id)
         .and_then(|node| node.as_element())
@@ -233,7 +227,6 @@ fn run_serialization(
     let max_steps = doc.len().saturating_mul(16).max(64);
     let mut steps = 0usize;
     while let Some(work) = stack.pop() {
-        // Terminate on a corrupt sibling cycle instead of growing the stack forever (#32).
         if steps >= max_steps {
             break;
         }
@@ -285,7 +278,6 @@ pub fn serialize_html(doc: &Document) -> String {
     serialize_fragment(doc, doc.root())
 }
 
-/// [`serialize_html`] with an explicit [`HtmlSerializeOptions`].
 pub fn serialize_html_with_options(doc: &Document, options: HtmlSerializeOptions) -> String {
     serialize_fragment_with_options(doc, doc.root(), options)
 }
@@ -295,7 +287,6 @@ pub fn serialize_outer_html(doc: &Document, node_id: NodeId) -> String {
     serialize_outer_html_with_options(doc, node_id, HtmlSerializeOptions::scripting_disabled())
 }
 
-/// [`serialize_outer_html`] with an explicit [`HtmlSerializeOptions`].
 pub fn serialize_outer_html_with_options(
     doc: &Document,
     node_id: NodeId,
@@ -317,7 +308,6 @@ pub fn serialize_outer_html_with_options(
     out
 }
 
-/// Serializes one node into `out`, pushing follow-up work (children/close tag) onto `stack`.
 fn serialize_node_into(
     doc: &Document,
     node_id: NodeId,

@@ -1,6 +1,3 @@
-//! `overflow: hidden` + `border-radius` content clipping and
-//! `background-clip: text` (R106).
-
 use std::sync::Arc;
 
 use megi_core::{Document, Namespace};
@@ -66,7 +63,6 @@ fn red_style() -> ComputedStyle {
     style
 }
 
-/// Builds `html > div.container > children...` and paints it over a white canvas.
 fn render_container(
     container_style: ComputedStyle,
     container_rect: Rect,
@@ -122,11 +118,11 @@ fn test_overflow_hidden_radius_clips_child_background() {
             .iter()
             .any(|item| matches!(item, DisplayItem::PushRoundedGroup { .. }))
     );
-    // Inside the rounded box the overflowing child is painted.
+
     assert_eq!(pixmap.pixel(20, 20), Color::RED);
-    // Outside the container's rounded box the child does not leak.
+
     assert_eq!(pixmap.pixel(35, 10), Color::WHITE);
-    // The rounded corner is clipped (antialiased against the white canvas).
+
     let corner = pixmap.pixel(10, 10);
     assert_ne!(corner, Color::RED, "corner must be clipped: {corner:?}");
 }
@@ -188,8 +184,7 @@ fn test_overflow_visible_does_not_clip() {
         &BackgroundImages::new(),
         &ImageStore::new(),
     );
-    // Only the background's own rounded group is present (R99); overflow: visible
-    // must not add a second group clipping the descendants.
+
     let rounded_groups = list
         .items
         .iter()
@@ -261,7 +256,7 @@ fn test_overflow_hidden_radius_clips_text() {
         &BackgroundImages::new(),
         &ImageStore::new(),
     );
-    // The glyph must not paint outside the rounded container.
+
     for y in 0..80 {
         for x in 0..100 {
             let inside = (10..30).contains(&x) && (10..30).contains(&y);
@@ -312,9 +307,7 @@ fn test_background_clip_text_masks_color_through_glyphs() {
             .iter()
             .any(|item| matches!(item, DisplayItem::PushTextMaskGroup { .. }))
     );
-    // Count inside the 60x50 container at (10,10) only. The old test counted white over the
-    // whole 100x80 canvas, so a mask that was ignored (~3,000 red pixels in the container,
-    // ~5,000 white outside it) still passed (#1363).
+
     let mut red_pixels = 0;
     let mut white_pixels = 0;
     for y in 10..60 {

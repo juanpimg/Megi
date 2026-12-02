@@ -21,7 +21,6 @@ fn wait_for_worker(
     panic!("the render worker did not settle in time");
 }
 
-/// Lets the debounced resize land so page geometry is final before a test measures it.
 fn settle(rt: &mut rune::Runtime<crate::state::State>) {
     for _ in 0..3 {
         rt.frame(0.3);
@@ -137,7 +136,7 @@ fn status_pill_and_toast_float_over_the_page_without_reflow() {
         "data:text/html,<title>T</title>\
          <a href='https://example.org/dest' style='font-size:48px'>GO</a>",
     );
-    // The scrollbar overlay appears on the second frame; settle before measuring.
+
     rt.frame(1.0 / 60.0);
     rt.frame(2.0 / 60.0);
     let before = rt.state.page_rect;

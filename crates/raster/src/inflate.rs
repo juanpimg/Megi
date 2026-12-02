@@ -14,8 +14,6 @@
 
 use crate::png::adler32;
 
-/// Maximum decoded output accepted by [`inflate_zlib`], to bound allocations
-/// when decoding hostile input in tests (64 MiB).
 const MAX_OUTPUT: usize = 64 * 1024 * 1024;
 
 /// Decodes a zlib stream produced by [`crate::deflate::zlib_compress`].
@@ -110,8 +108,6 @@ impl<'a> BitReader<'a> {
         Ok(value)
     }
 
-    /// Reads one bit into the low end of `code` (Huffman codes are packed
-    /// most-significant bit first).
     fn read_huffman_bit(&mut self) -> Result<u32, &'static str> {
         self.read_bits(1)
     }
@@ -142,7 +138,6 @@ fn inflate_stored_block(
     Ok(())
 }
 
-/// Decodes one symbol from the fixed literal/length Huffman table.
 fn read_fixed_literal(reader: &mut BitReader<'_>) -> Result<u16, &'static str> {
     let mut code = 0u32;
     for bits_read in 1..=9u32 {
@@ -158,7 +153,6 @@ fn read_fixed_literal(reader: &mut BitReader<'_>) -> Result<u16, &'static str> {
     Err("invalid fixed Huffman literal")
 }
 
-/// Reads a fixed 5-bit distance code (canonical value, MSB first).
 fn read_fixed_distance(reader: &mut BitReader<'_>) -> Result<usize, &'static str> {
     let mut code = 0usize;
     for _ in 0..5 {
@@ -208,7 +202,6 @@ fn inflate_fixed_block(
     }
 }
 
-/// Length base value and extra-bit count for a length symbol (257..=285).
 fn length_from_symbol(symbol: u16) -> Result<(usize, u32), &'static str> {
     const TABLE: [(usize, u32); 29] = [
         (3, 0),
@@ -247,7 +240,6 @@ fn length_from_symbol(symbol: u16) -> Result<(usize, u32), &'static str> {
         .ok_or("invalid length symbol")
 }
 
-/// Distance base value and extra-bit count for a distance code (0..=29).
 fn distance_from_symbol(symbol: usize) -> Result<(usize, u32), &'static str> {
     const TABLE: [(usize, u32); 30] = [
         (1, 0),

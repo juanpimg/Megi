@@ -1,10 +1,7 @@
 //! Line breaking at soft wrap opportunities (CSS 2.2 §16.6.1).
 use super::*;
 
-/// A formatted line produced by [`break_into_lines`].
 pub(crate) struct Line {
-    /// Tokens that belong to this line (inline box fragments are split later by
-    /// [`format_line`]).
     pub(crate) tokens: Vec<InlineToken>,
     /// `true` when the line ended at a soft wrap opportunity (and is therefore a
     /// candidate for `text-align: justify`; the last line and lines before a forced
@@ -12,16 +9,13 @@ pub(crate) struct Line {
     pub(crate) justified: bool,
 }
 
-/// How a soft wrap opportunity materializes when the line is broken.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum SoftWrapKind {
-    /// Break after a space or after an explicit hyphen (nothing extra is rendered).
     AtSpace,
-    /// Break at a soft hyphen: a rendered `-` is appended to the line.
+
     AtSoftHyphen,
 }
 
-/// Advance contributed by a token to the current line width.
 pub(crate) fn token_advance(
     token: &InlineToken,
     styles: &[Arc<ComputedStyle>],
@@ -62,10 +56,6 @@ pub(crate) fn token_advance(
 }
 
 fn trim_trailing_collapsible_spaces(line: &mut Vec<InlineToken>) {
-    // Box ends and soft-hyphen markers are invisible and stay on the line; only
-    // collapsible spaces are removed. Removing them from the back one by one shifted the
-    // invisible suffix after every removal (quadratic on `word + (shy^n + space)^m`); find
-    // the last visible token and drop the trailing spaces in one retain pass.
     let last_visible = line.iter().rposition(|token| {
         !matches!(
             token,
@@ -96,9 +86,6 @@ fn trim_trailing_collapsible_spaces(line: &mut Vec<InlineToken>) {
 /// Trims leading and trailing collapsible spaces from a line before it is committed
 /// (CSS Text 3 §4.1: collapsible spaces at the start/end of a line are removed).
 pub(crate) fn finalize_line(mut line: Vec<InlineToken>) -> Vec<InlineToken> {
-    // Drain the leading run once instead of removing from the front one by one: a long
-    // run of soft hyphens (or collapsible spaces) is a single zero-width line, and the
-    // repeated `remove(0)` was quadratic.
     let leading = line
         .iter()
         .take_while(|token| {
@@ -116,22 +103,12 @@ pub(crate) fn finalize_line(mut line: Vec<InlineToken>) -> Vec<InlineToken> {
     line
 }
 
-/// Finds the last soft wrap opportunity in `current` that leaves visible content on
-/// the line, returning `(token index, kind, style)`.
-/// Finds the last soft wrap opportunity in `current` that leaves visible content on
-/// the line, returning `(token index, kind)`.
-///
-/// `first_visible` is the index of the first token that produces visible content
-/// (word or atomic box), maintained incrementally by [`break_into_lines`], so the
-/// visible-content check is O(1) instead of rescanning the line prefix.
 fn last_soft_wrap(
     current: &std::collections::VecDeque<InlineToken>,
     first_visible: Option<usize>,
 ) -> Option<(usize, SoftWrapKind)> {
     for index in (0..current.len()).rev() {
         if !first_visible.is_some_and(|first| first < index) {
-            // No visible content before this index; continue only while there could
-            // still be an earlier visible token.
             first_visible?;
             continue;
         }
@@ -150,7 +127,6 @@ fn last_soft_wrap(
     None
 }
 
-/// Returns the index of the first visible token in `line`.
 fn first_visible_token(line: &std::collections::VecDeque<InlineToken>) -> Option<usize> {
     line.iter().position(|token| match token {
         InlineToken::Word { start, end, .. } => end > start,
@@ -198,7 +174,7 @@ pub(crate) fn split_long_words(
             out.push(token);
             continue;
         }
-        // Own the text before touching the pool: the original slice borrows it.
+
         let word = text_pool[*start..*end].to_owned();
         let boundaries: Vec<usize> = word
             .char_indices()
@@ -217,7 +193,6 @@ pub(crate) fn split_long_words(
             {
                 word.len()
             } else {
-                // Longest character boundary whose prefix still fits.
                 let mut lo = chunk_start_idx + 1;
                 let mut hi = boundaries.len() - 1;
                 while lo < hi {
@@ -233,8 +208,6 @@ pub(crate) fn split_long_words(
                 boundaries[lo]
             };
             if !first {
-                // A zero-width break opportunity lets `last_soft_wrap` end the
-                // previous line here instead of pushing the chunk past the edge.
                 out.push(InlineToken::Space {
                     text: '\0',
                     width: 0.0,
@@ -303,7 +276,6 @@ pub(crate) fn break_into_lines(
     let mut first_visible: Option<usize> = None;
 
     for token in tokens {
-        // A forced break always ends the current line, even if it overflows.
         if matches!(token, InlineToken::ForcedBreak) {
             let line_tokens = finalize_line(std::mem::take(&mut current).into());
             lines.push(Line {
@@ -326,7 +298,6 @@ pub(crate) fn break_into_lines(
         current_width += token_advance(&token, styles, container_width);
         current.push_back(token);
 
-        // Wrap greedily at the last valid soft wrap opportunity when the line overflows.
         while current_width > container_width {
             let Some((break_index, kind)) = last_soft_wrap(&current, first_visible) else {
                 break;
@@ -344,7 +315,6 @@ pub(crate) fn break_into_lines(
             };
             removed_width += token_advance(&opportunity, styles, container_width);
             if kind == SoftWrapKind::AtSoftHyphen {
-                // Materialize the soft hyphen as a rendered '-' at the end of the line.
                 if let InlineToken::HyphenationPoint { style } = opportunity {
                     let start = text_pool.len();
                     text_pool.push('-');
@@ -387,8 +357,7 @@ pub(crate) fn break_into_lines(
                 tokens: line_tokens,
                 justified: true,
             });
-            // Update the first visible token index after removing `break_index + 1`
-            // tokens from the front of `current`.
+
             let removed_count = break_index + 1;
             first_visible = match first_visible {
                 Some(index) if index >= removed_count => Some(index - removed_count),

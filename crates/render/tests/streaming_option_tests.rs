@@ -1,8 +1,3 @@
-//! R185: `RenderOptions::stream_responses` routes the main `http(s)` document through
-//! `megi_net::fetch_streaming`. The buffered and streaming paths must render byte-identically
-//! (#1390): the old test used a `file://` fixture, which never reaches the streaming path,
-//! so it certified a no-op option.
-
 use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::sync::Arc;
@@ -38,7 +33,6 @@ impl Server {
             while stop_thread.load(Ordering::Relaxed) == 0 && Instant::now() < deadline {
                 match listener.accept() {
                     Ok((mut stream, _)) => {
-                        // Read the request headers so the peer sees a complete exchange.
                         let mut buf = [0u8; 4096];
                         let _ = stream.read(&mut buf);
                         let body = HTML.as_bytes();

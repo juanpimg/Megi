@@ -65,12 +65,8 @@ fn preserves_newlines(white_space: &str) -> bool {
     )
 }
 
-/// Depth cap for the recursive walk: a hostile tree must not exhaust the JS stack. Deeper
-/// subtrees are skipped, which is a limit of this subset and is named in the module docs.
 const MAX_INNER_TEXT_DEPTH: u32 = 256;
 
-/// What the walk needs from one node, copied out of the arena so the document borrow is not
-/// held while the style of the node is resolved.
 enum NodeShape {
     Text(String),
     Element {
@@ -103,8 +99,6 @@ fn shape_of(node_id: NodeId, context: &mut Context) -> Option<NodeShape> {
     .flatten()
 }
 
-/// The three properties the rendered text collection reads, resolved through the provider,
-/// then the inline `style`, then the UA defaults.
 fn style_triplet(
     node_id: NodeId,
     tag: &str,
@@ -156,8 +150,6 @@ fn is_rendered(node_id: NodeId, context: &mut Context) -> bool {
     true
 }
 
-/// Line accumulator for the rendered text collection: collapsible whitespace becomes a
-/// single space, block boundaries and hard breaks end a line.
 #[derive(Default)]
 struct RenderedText {
     lines: Vec<String>,
@@ -181,14 +173,11 @@ impl RenderedText {
         });
     }
 
-    /// A block boundary: closes the line only when it has content, so two stacked blocks do
-    /// not emit an empty line between them.
     fn break_line(&mut self, trim: bool) {
         self.trailing_hard_break = false;
         self.flush(trim, false);
     }
 
-    /// A `<br>` or a preserved newline: always closes the line, even when it is empty.
     fn hard_break(&mut self, trim: bool) {
         self.flush(trim, true);
         self.trailing_hard_break = true;
@@ -334,7 +323,7 @@ pub(crate) fn node_inner_text_set(
     let node_id = this_node(this, context)?;
     let value = arg_string(args, 0, context)?;
     let lines = value.split('\n').count();
-    // `n` text nodes plus `n - 1` `<br>` elements.
+
     let extra = lines.saturating_mul(2).saturating_sub(1);
     let removed: Vec<NodeId> =
         with_context_host(context, |host| host.document.children(node_id).collect())

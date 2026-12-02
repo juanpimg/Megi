@@ -1,8 +1,6 @@
 use super::{RgbaImage, apply_orientation};
 use crate::ImageError;
 
-/// 4x2 image whose red channel encodes the source index, so every transform
-/// can be checked against its exact destination pixel.
 fn indexed_image() -> RgbaImage {
     let mut data = Vec::new();
     for y in 0..2u8 {
@@ -20,7 +18,6 @@ fn reds(image: &RgbaImage) -> Vec<u8> {
 
 #[test]
 fn applies_all_eight_orientations() {
-    // Source indices: [0 1 2 3 / 4 5 6 7]
     let cases: &[(u8, u32, u32, &[u8])] = &[
         (1, 4, 2, &[0, 1, 2, 3, 4, 5, 6, 7]),
         (2, 4, 2, &[3, 2, 1, 0, 7, 6, 5, 4]),

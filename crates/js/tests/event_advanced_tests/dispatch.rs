@@ -162,8 +162,7 @@ fn budgets_stop_loops_inside_listeners_and_report_to_console_without_propagating
          el.dispatchEvent(new Event('spin'));",
         "budget-listener.js",
     );
-    // Boa 0.22 reports the listener budget error to the console instead of propagating
-    // it out of dispatchEvent, so eval succeeds but the console records the budget error.
+
     assert!(
         result.is_ok(),
         "Boa 0.22 reports listener budget errors to the console instead of propagating them: {result:?}"
@@ -224,8 +223,7 @@ fn duplicate_listener_registration_is_a_no_op() {
             "dup.js",
         )
         .expect("duplicate listeners");
-    // First dispatch: one deduplicated callback (+1). Second: same callback plus the
-    // distinct one (+1 +10).
+
     assert_eq!(runtime.eval("count", "dup.js").expect("count"), "12");
 }
 

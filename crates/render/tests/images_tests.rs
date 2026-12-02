@@ -1,9 +1,3 @@
-//! `<img>` end-to-end tests for the render pipeline (WP-5.7).
-//!
-//! Network tests use a tiny one-shot `TcpListener` loopback server (no external
-//! network); the offline fixture test renders `tests/fixtures/render/images.html`
-//! from `file:` URLs.
-
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -176,7 +170,7 @@ fn test_fixture_image_is_loaded_layouted_and_painted() {
     ] {
         assert!(count > 100, "{name} quadrant must paint, got {count} px");
     }
-    // The missing image leaves a documented gray placeholder.
+
     let placeholder = count_color(&output.pixmap, megi_paint::IMAGE_PLACEHOLDER);
     assert!(
         placeholder > 100,
@@ -314,7 +308,7 @@ fn test_max_images_cap_limits_fetches() {
         "/img.png".to_string(),
         Response::ok("image/png", fixture_bytes("assets/px.png")),
     );
-    // Page + exactly one image fetch: the cap stops before the other two.
+
     let server = TestServer::spawn(routes, 2);
 
     let mut render_options = options();
@@ -390,9 +384,6 @@ fn test_max_total_decoded_pixels_cap() {
 
 #[test]
 fn cap_discarded_images_are_reported_as_telemetry() {
-    // #2250: images dropped by the `max_images` cap are only visible in free-form warning
-    // text. Expose the count as structured telemetry so `--json` consumers can detect
-    // silent content loss without parsing warnings.
     let page = "<!doctype html><html><body style=\"margin:0\">\
                 <img src=\"/img.png\" style=\"width:10px;height:10px\">\
                 <img src=\"/img.png\" style=\"width:10px;height:10px\">\
@@ -413,7 +404,7 @@ fn cap_discarded_images_are_reported_as_telemetry() {
     render_options.max_images = 1;
     let output = render_url(&server.url("/page.html"), &render_options).expect("render");
     assert_eq!(output.stats.images_loaded, 1);
-    // Three distinct <img> referenced, only one loaded: two discarded by the cap.
+
     assert_eq!(
         output.stats.images_capped, 2,
         "structured telemetry must report images dropped by the cap (warnings {:?})",
@@ -423,11 +414,9 @@ fn cap_discarded_images_are_reported_as_telemetry() {
 
 #[test]
 fn image_byte_budget_counts_every_skipped_image() {
-    // #1666: when the total byte budget is exhausted, every subsequent image must be counted
-    // as failed (telemetry), not silently abandoned by a `break`.
     let fixture = fixture_dir().join("images.html");
     let mut opts = options();
-    // 1 byte total: the first real image exceeds it and each later one is skipped too.
+
     opts.max_total_image_bytes = 1;
     let output = render_url(&file_url(&fixture), &opts).expect("render with tight budget");
     assert!(
@@ -440,8 +429,6 @@ fn image_byte_budget_counts_every_skipped_image() {
 
 #[test]
 fn avif_image_is_loaded_and_painted() {
-    // #1895: a real AVIF `<img>` must decode and paint instead of being discarded as
-    // `ImageFormat::Unknown` (the old behavior on ecosia.org).
     let avif = std::fs::read(
         Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../crates/image/tests/fixtures/lossless-sub8x8-palette.avif"),

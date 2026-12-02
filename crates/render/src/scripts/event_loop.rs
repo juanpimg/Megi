@@ -1,11 +1,8 @@
-//! Deterministic virtual-time event loop and host-event target resolution.
-
 use megi_core::{Document, NodeId};
 
 use super::types::ScriptingLimits;
 use super::{VIRTUAL_EPOCH_MS, VIRTUAL_TIME_STEP_MS};
 
-/// Progress of one event-loop drain (shared by the initial timers and the `load` pass).
 #[cfg(feature = "js")]
 #[derive(Default)]
 pub(crate) struct EventLoopState {
@@ -117,13 +114,6 @@ pub(crate) fn resolve_host_dom_target(
     }
 }
 
-/// Runs due timers until the queue is empty or the task/virtual-time budgets are exhausted.
-///
-/// Order: pending microtasks are drained before each batch, then every timer due at the
-/// current virtual time runs in `(due, id)` order; when nothing is due the clock advances
-/// [`VIRTUAL_TIME_STEP_MS`] and the timers that just became due run. The clock never
-/// exceeds `max_virtual_time_ms` and the callbacks never exceed `max_tasks`; hitting either
-/// cap sets [`EventLoopState::limited`] and leaves the remaining timers pending.
 #[cfg(feature = "js")]
 pub(crate) fn run_event_loop(
     runtime: &mut megi_js::JsRuntime,
@@ -132,13 +122,8 @@ pub(crate) fn run_event_loop(
     warnings: &mut Vec<String>,
 ) {
     loop {
-        // #1534: deliver any pending WebSocket events before running timers. When sockets are
-        // still open but no timer is due, pump briefly so a response can arrive before the
-        // render finalizes (bounded to keep the pipeline deterministic and non-hanging).
         runtime.poll_websockets();
-        // #1826: frame/postMessage deliveries consume the same task budget as timers,
-        // otherwise a self-reposting message handler could run unbounded. Also surface
-        // delivery errors instead of silently dropping them.
+
         match runtime.run_frame_tasks(limits.max_tasks.saturating_sub(state.tasks).min(64)) {
             Ok(delivered) => state.tasks = state.tasks.saturating_add(delivered),
             Err(error) => {
@@ -158,11 +143,7 @@ pub(crate) fn run_event_loop(
             }
             return;
         }
-        // Only run timers that are due on the *virtual* clock. `run_tasks`
-        // follows the wall clock, so on a slow host it can fire a timer before
-        // its delay has elapsed on the virtual timeline, making the number of
-        // executed callbacks depend on machine speed (this was caught by CI:
-        // the same render produced different task counts on different runs).
+
         match runtime.run_until_with_budget(state.virtual_time_ms, remaining) {
             Ok(0) => {}
             Ok(ran) => {
@@ -178,9 +159,6 @@ pub(crate) fn run_event_loop(
         }
         if runtime.pending_timers() == 0 {
             if runtime.has_websockets() {
-                // #2376: never sleep in the deterministic profile (settle = 0); the
-                // real-site profile opts into a bounded wall-clock window so real sockets
-                // can deliver open/message events during the render.
                 let deadline = std::time::Instant::now()
                     + std::time::Duration::from_millis(limits.websocket_settle_ms);
                 loop {
@@ -212,8 +190,7 @@ pub(crate) fn run_event_loop(
             Ok(ran) => {
                 state.tasks += ran;
                 state.iterations += 1;
-                // The loop advances the virtual clock by exactly one step, so
-                // the timeline does not depend on how long the host took.
+
                 state.virtual_time_ms = next;
             }
             Err(error) => {
@@ -241,8 +218,6 @@ mod tests {
         fn close(&mut self) {}
     }
 
-    // #2376: an open WebSocket must not turn the deterministic loop into wall-clock
-    // sleeping (it used to block up to 500 ms per drain).
     #[test]
     fn open_websockets_do_not_sleep_on_the_wall_clock() {
         let doc = megi_html::parse_document("<!doctype html><html><body></body></html>", false);
@@ -273,9 +248,6 @@ mod tests {
         );
     }
 
-    /// #1826: a self-`postMessage` handler that re-posts must consume the `max_tasks`
-    /// budget. Without counting `run_frame_tasks` deliveries, the loop spins delivering
-    /// frame messages without ever exhausting the task budget.
     #[test]
     fn frame_messages_consume_the_task_budget() {
         let doc = megi_html::parse_document("<!doctype html><html><body></body></html>", false);

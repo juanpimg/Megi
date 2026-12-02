@@ -1,8 +1,5 @@
-//! Submodule of [`super`]: RGBA canvas, coverage compositing and patterns.
-
 use super::*;
 
-/// RGBA canvas with a reusable coverage buffer.
 pub(crate) struct Canvas {
     pub(crate) width: usize,
     pub(crate) height: usize,
@@ -15,7 +12,6 @@ impl Canvas {
         self.coverage.fill(0.0);
     }
 
-    /// Composites the current coverage buffer with a resolved paint.
     pub(crate) fn composite_paint(
         &mut self,
         paint: &PreparedPaint<'_>,
@@ -36,8 +32,6 @@ impl Canvas {
         }
     }
 
-    /// Tiles a pattern over the current coverage (clipped by it), rendering the pattern
-    /// content once per tile. Tile count is capped by [`MAX_PATTERN_TILES`].
     fn composite_pattern(
         &mut self,
         spec: &PatternSpec,
@@ -52,7 +46,7 @@ impl Canvas {
             return Ok(());
         }
         let content = spec.content_transform(context.bbox);
-        // Pattern space → device pixels (patternTransform applies to the whole pattern).
+
         let base = context
             .viewport
             .then(context.shape_transform)
@@ -79,13 +73,7 @@ impl Canvas {
             max_x = max_x.max(px_space);
             max_y = max_y.max(py_space);
         }
-        // Compute the tile span in f64: a huge but finite `patternTransform` can exceed
-        // i64, and clamping the absolute index would silently move (or drop) a valid
-        // pattern whose phase is beyond the tile budget. Reject only over-budget spans.
-        // Compute the span in f64: a huge but finite `patternTransform` can exceed i64, and
-        // clamping the absolute index (or adding 1 to a saturated cast) would either panic
-        // or silently move a valid pattern whose phase is beyond the tile budget. Only an
-        // over-budget *span* is rejected.
+
         let i0f = ((min_x - px) / width).floor();
         let i1f = ((max_x - px) / width).ceil();
         let j0f = ((min_y - py) / height).floor();
@@ -100,9 +88,7 @@ impl Canvas {
         if columns <= 0.0 || rows <= 0.0 {
             return Ok(());
         }
-        // Charge the whole tile grid against the *global* budget before doing any
-        // work (#439). The per-paint cap above is still useful as a fast reject,
-        // but only this shared counter bounds tiles^depth across nested patterns.
+
         let tiles = (columns.ceil() as u64).saturating_mul(rows.ceil() as u64);
         let mut left = context.budget.get();
         if tiles > left.tiles {
@@ -121,7 +107,7 @@ impl Canvas {
                 let origin =
                     Transform::translate(px + column as f32 * width, py + row as f32 * height);
                 let content_to_device = base.then(origin).then(content);
-                // Tile quad in device pixels for clipping/canvas sizing.
+
                 let quad = base.then(origin);
                 let mut tile_min_x = f32::INFINITY;
                 let mut tile_min_y = f32::INFINITY;
@@ -173,7 +159,7 @@ impl Canvas {
                     };
                     draw_shape(&mut tile, shape, &shape_context)?;
                 }
-                // Composite the tile only where the main shape coverage is positive.
+
                 for ty in 0..tile_height {
                     for tx in 0..tile_width {
                         let main_x = x0 as usize + tx;
@@ -217,7 +203,6 @@ impl Canvas {
         }
     }
 
-    /// Composites another canvas's straight-RGBA pixels over this one (source-over).
     pub(crate) fn composite_layer(&mut self, layer: &Canvas) {
         for (index, pixel) in layer.pixels.as_chunks::<4>().0.iter().enumerate() {
             let alpha = f32::from(pixel[3]) / 255.0;
@@ -234,8 +219,6 @@ impl Canvas {
         }
     }
 
-    /// Adds a glyph coverage mask at the given device position (max coverage).
-    /// Adds a glyph mask rotated by `angle` radians around its baseline origin `(x, y)`.
     pub(crate) fn add_mask_rotated(
         &mut self,
         x: f32,
@@ -290,8 +273,6 @@ impl Canvas {
     }
 
     pub(crate) fn add_mask(&mut self, x: f32, y: f32, mask: &megi_fonts::GlyphMask) {
-        // A far-off-canvas glyph origin (e.g. `x='1e38'`) saturated the i64 cast and then
-        // overflowed when adding the glyph offsets (debug panic / release divergence).
         if !x.is_finite() || !y.is_finite() {
             return;
         }
@@ -374,8 +355,6 @@ impl Canvas {
         stroke
     }
 
-    /// Composites a gradient: evaluates the gradient at each covered pixel centre
-    /// (deterministic, no sampling).
     fn composite_gradient(
         &mut self,
         spec: &GradientSpec,
@@ -404,7 +383,6 @@ impl Canvas {
         }
     }
 
-    /// Composites the current coverage buffer with `color` (source-over, straight alpha).
     pub(crate) fn composite(&mut self, color: Color, alpha: f32) {
         let pixels = &mut self.pixels;
         for (index, coverage) in self.coverage.iter().enumerate() {

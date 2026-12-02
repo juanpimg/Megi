@@ -9,7 +9,6 @@ use megi_core::{Attribute, Document, NodeId};
 use megi_css::Position;
 use megi_layout::LayoutBox;
 
-/// Cursor shape requested for a point over the rendered document.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum CursorKind {
     #[default]
@@ -21,26 +20,23 @@ pub enum CursorKind {
 /// Result of dispatching a primary click at `(x, y)` in CSS pixels.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ClickOutcome {
-    /// No document loaded or nothing changed.
     None,
     /// The DOM/frame updated in place (e.g. checkbox toggled, JS click ran).
     Updated,
-    /// A text input or `<textarea>` now holds focus and accepts keyboard input.
+
     FocusedInput,
-    /// User clicked an `<a href>`; the host decides whether to navigate here or in a new tab.
+
     NavigateLink(String),
     /// A form submission or JS `location` redirect navigated the WebView to this URL.
     Navigated(String),
 }
 
-/// Result of dispatching a key press to a focused page control.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum KeyOutcome {
-    /// No editable control was focused or the key was not handled.
     Ignored,
-    /// The focused control's value or focus state changed and the frame re-rendered.
+
     Updated,
-    /// Pressing `Enter` submitted a `<form>` or JS redirected the WebView.
+
     Navigated(String),
 }
 
@@ -63,7 +59,6 @@ pub(crate) fn scrollable_content_height(root: &LayoutBox) -> f32 {
     max_bottom.max(0.0)
 }
 
-/// Iterates all element `NodeId`s in document order without recursion.
 pub(crate) fn all_elements(doc: &Document) -> Vec<NodeId> {
     let mut out = Vec::new();
     let mut stack = vec![doc.root()];

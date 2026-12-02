@@ -18,7 +18,7 @@ fn chrome_paints_tab_strip_and_address_bar() {
         rgb(COLOR_ADDRESS_BG),
         "address pill surface"
     );
-    // The page below the chrome is untouched.
+
     assert_eq!(pixel(300, 200), 0x00FF_FFFF);
     assert_visual_refresh_text_measures_wider_than_the_legacy_scale();
     assert_favicon_fallback_is_a_rounded_accent_tile();
@@ -26,8 +26,6 @@ fn chrome_paints_tab_strip_and_address_bar() {
 }
 
 fn assert_favicon_fallback_is_a_rounded_accent_tile() {
-    // A bare square dot is not a favicon: the fallback must be a rounded tile
-    // carrying the single-accent identity.
     let mut pixmap = Pixmap::new(24, 24);
     let icon = crate::favicon::Favicon::fallback("tile");
     crate::chrome::drawing::paint_favicon(&mut pixmap, &icon, 4.0, 4.0, 1.0);
@@ -204,7 +202,7 @@ fn chrome_paints_navigation_buttons() {
     let view = view(&address, None, &tabs);
     draw_chrome(&mut dest, 480, 200, 1.0, &view);
     let buttons = navigation_buttons(480.0);
-    // The enabled reload glyph paints dark text pixels inside its box.
+
     let mut dark = 0usize;
     for y in buttons.reload.y as usize..(buttons.reload.y + buttons.reload.height) as usize {
         for x in buttons.reload.x as usize..(buttons.reload.x + buttons.reload.width) as usize {
@@ -219,7 +217,6 @@ fn chrome_paints_navigation_buttons() {
 }
 
 fn assert_navigation_icons_are_drawn(dest: &[u32], buttons: &NavigationButtons) {
-    // Drawn chevrons cover noticeably more pixels than the old 14 px text glyph.
     let ink = |rect: Rect| -> usize {
         let mut count = 0;
         for y in rect.y as usize..(rect.y + rect.height) as usize {
@@ -317,7 +314,7 @@ fn history_menu_paints_domain_badges() {
     let row = layout.rows[0];
     let (_, color) = crate::history::domain_badge(&entries[0].url);
     let expected = (u32::from(color[0]) << 16) | (u32::from(color[1]) << 8) | u32::from(color[2]);
-    // The badge is drawn a few pixels inside the row; scan for its color.
+
     let start = (row.y as u32 + 4) * 480 + row.x as u32 + 4;
     assert!(
         dest[start as usize..(start + 30) as usize].contains(&expected),
@@ -351,7 +348,6 @@ fn draw_chrome_without_rail_keeps_legacy_pixels() {
     assert_eq!(legacy[(2 * 640 + 620) as usize], rgb(COLOR_TAB_STRIP));
     assert_eq!(legacy[(200 * 640 + 300) as usize], 0x00FF_FFFF);
 
-    // Painting a rail must leave every non-rail pixel of the legacy frame intact.
     let labels = vec!["Megi".to_string()];
     let mut rail_view = view(&address, None, &tabs);
     rail_view.rail = Some(RailView {
@@ -399,8 +395,6 @@ fn draw_rail_over_pixmap_is_noop_when_rail_is_none() {
 }
 
 fn assert_visual_refresh_palette_is_bright_and_high_contrast() {
-    // The refreshed chrome text reads as near-white on the dark surfaces and the
-    // secondary tokens stay comfortably above the background luminance.
     let luminance = |color: Color| {
         0.2126 * f32::from(color.r) + 0.7152 * f32::from(color.g) + 0.0722 * f32::from(color.b)
     };
@@ -424,8 +418,6 @@ fn assert_visual_refresh_palette_is_bright_and_high_contrast() {
 }
 
 fn assert_visual_refresh_text_measures_wider_than_the_legacy_scale() {
-    // Observable font-metric consequence of the larger type scale: the same
-    // strings occupy measurably more width than with the old 11/13 px sizes.
     let width = crate::chrome::drawing::measure_text_width;
     let title = width("Megi", ADDRESS_TEXT_SIZE);
     let legacy_title = width("Megi", 11.0);

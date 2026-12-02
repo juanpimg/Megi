@@ -1,43 +1,39 @@
 use super::*;
 
-/// A serializable accessibility node with identity and tree relationships (#1516).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SnapshotNode {
     /// DOM node id (stable within the document snapshot).
     pub id: NodeId,
-    /// Parent snapshot node, if it is also exposed.
+
     pub parent: Option<NodeId>,
     pub role: String,
     pub name: String,
     pub disabled: bool,
     pub hidden: bool,
-    /// Whether the node is reachable by keyboard Tab traversal.
+
     pub focusable: bool,
-    /// Checkbox/radio state from `checked` or `aria-checked`.
+
     pub checked: Option<bool>,
-    /// Toggle-button state from `aria-pressed`.
+
     pub pressed: Option<bool>,
-    /// Disclosure state from `aria-expanded`.
+
     pub expanded: Option<bool>,
-    /// Heading level (h1..h6) or `aria-level`.
+
     pub level: Option<u8>,
-    /// Current control value (`value` attribute or `aria-valuetext`).
+
     pub value: Option<String>,
-    /// ARIA live-region politeness; `None` when the node is not a live region.
+
     pub live: Option<LivePoliteness>,
-    /// Accessible description resolved from `aria-describedby`.
+
     pub description: String,
 }
 
-/// Builds a complete accessibility snapshot: visible, role-bearing nodes in document order with
-/// parent links and focusability. This is the consumable form of the tree a screen-reader bridge
-/// (or a diagnostic tool) walks; hidden subtrees and closed dialogs are excluded (#1516).
 pub fn snapshot(document: &Document, root: NodeId) -> Vec<SnapshotNode> {
     let focusable: std::collections::HashSet<NodeId> =
         focus_order(document, root).into_iter().collect();
     let scope = top_modal_dialog(document, root);
     let mut out: Vec<SnapshotNode> = Vec::new();
-    // Walk the same subtree `collect()` uses (modal dialog when one is open).
+
     let walk_root = scope.unwrap_or(root);
     // Map from DOM id to its nearest exposed ancestor by walking the DOM parent chain.
     for node in document.descendants_inclusive(walk_root) {
@@ -81,7 +77,6 @@ pub fn snapshot(document: &Document, root: NodeId) -> Vec<SnapshotNode> {
 fn bool_attr(document: &Document, node: NodeId, names: &[&str]) -> Option<bool> {
     for name in names {
         if let Some(value) = attribute(document, node, name) {
-            // A bare boolean attribute (`<input checked>`) has an empty value and means true.
             return Some(value.is_empty() || value.eq_ignore_ascii_case("true"));
         }
     }
@@ -151,9 +146,6 @@ pub(crate) fn escape_json(value: &str) -> String {
     out
 }
 
-/// Deterministic Tab order: focusable, enabled, visible elements with a role, in document
-/// order (`tabindex` is only used through its presence; negative values are skipped).
-/// When an open modal `<dialog>` is active, focus is trapped within the topmost modal dialog.
 pub fn focus_order(document: &Document, root: NodeId) -> Vec<NodeId> {
     let mut out = Vec::new();
     let scope = top_modal_dialog(document, root).unwrap_or(root);
@@ -187,7 +179,6 @@ pub fn focus_order(document: &Document, root: NodeId) -> Vec<NodeId> {
     out
 }
 
-/// Resolves `aria-live` with the implicit politeness of alert/status/log roles.
 fn live_politeness(document: &Document, node: NodeId, role: &str) -> Option<LivePoliteness> {
     if let Some(value) = attribute(document, node, "aria-live") {
         let politeness = match value.trim().to_ascii_lowercase().as_str() {

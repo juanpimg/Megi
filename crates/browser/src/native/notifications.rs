@@ -1,9 +1,3 @@
-//! Native OS desktop notification dispatcher (M11#2).
-//!
-//! Pure safe `std` implementation invoking OS notification helpers (`notify-send` on Linux,
-//! `osascript` on macOS, `powershell` WinRT Toast on Windows) strictly via argv/env after
-//! verifying explicit consent through [`PermissionBroker`].
-
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
@@ -13,7 +7,6 @@ use crate::platform::{find_executable, has_env};
 const MAX_TITLE_BYTES: usize = 128;
 const MAX_BODY_BYTES: usize = 512;
 
-/// Active OS notification helper backend.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NotificationBackendKind {
     NotifySend,
@@ -22,7 +15,6 @@ pub enum NotificationBackendKind {
     HeadlessLog,
 }
 
-/// Sanitized desktop notification request passed to [`OsNotifications::dispatch`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NotificationRequest {
     pub title: String,
@@ -30,7 +22,6 @@ pub struct NotificationRequest {
     pub tag: Option<String>,
 }
 
-/// Outcome of a notification dispatch attempt.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NotificationOutcome {
     Sent,
@@ -38,7 +29,6 @@ pub enum NotificationOutcome {
     Unavailable,
 }
 
-/// Privileged OS notification dispatcher.
 #[derive(Clone, Debug)]
 pub struct OsNotifications {
     backend: NotificationBackendKind,
@@ -46,7 +36,6 @@ pub struct OsNotifications {
 }
 
 impl OsNotifications {
-    /// Detects the active OS notification backend when a graphical session is active.
     pub fn detect() -> Self {
         #[cfg(target_os = "linux")]
         {
@@ -72,7 +61,6 @@ impl OsNotifications {
         Self::headless()
     }
 
-    /// Headless backend used in CI and environments without a desktop notification daemon.
     pub const fn headless() -> Self {
         Self {
             backend: NotificationBackendKind::HeadlessLog,
@@ -80,7 +68,6 @@ impl OsNotifications {
         }
     }
 
-    /// Explicit backend binary constructor (used by tests and portal overrides).
     pub const fn with_backend_binary(backend: NotificationBackendKind, binary: PathBuf) -> Self {
         Self {
             backend,
@@ -88,12 +75,10 @@ impl OsNotifications {
         }
     }
 
-    /// Active notification backend kind.
     pub const fn backend_kind(&self) -> NotificationBackendKind {
         self.backend
     }
 
-    /// Verifies permission on `origin` via `broker` and dispatches the notification if granted.
     pub fn dispatch(
         &self,
         broker: &mut PermissionBroker,
@@ -116,7 +101,7 @@ impl OsNotifications {
                 let Some(bin) = &self.binary else {
                     return NotificationOutcome::Unavailable;
                 };
-                // `--` prevents a leading `-` in title/body from being parsed as a flag.
+
                 let status = Command::new(bin)
                     .args(["--app-name=Megi", "--", &title, &body])
                     .stdin(Stdio::null())

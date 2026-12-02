@@ -59,16 +59,16 @@ fn to_js_byte_array(bytes: &[u8]) -> String {
 
 fn answer_module_bytes() -> Vec<u8> {
     let mut m = wasm_header();
-    // Type: () -> i32
+
     push_section(&mut m, 1, &[1, 0x60, 0, 1, 0x7f]);
-    // Function: [type 0]
+
     push_section(&mut m, 3, &[1, 0]);
-    // Export: "answer" -> func 0
+
     let mut exp = vec![1];
     push_str(&mut exp, "answer");
     exp.extend_from_slice(&[0x00, 0x00]);
     push_section(&mut m, 7, &exp);
-    // Code: locals=0, i32.const 42, end
+
     let mut body = vec![0x00, 0x41];
     push_i32_leb(&mut body, 42);
     body.push(0x0b);
@@ -81,13 +81,13 @@ fn answer_module_bytes() -> Vec<u8> {
 
 fn add_and_fib_bytes() -> Vec<u8> {
     let mut m = wasm_header();
-    // Type 0: (i32, i32) -> i32; Type 1: (i32) -> i32
+
     push_section(
         &mut m,
         1,
         &[2, 0x60, 2, 0x7f, 0x7f, 1, 0x7f, 0x60, 1, 0x7f, 1, 0x7f],
     );
-    // Func 0 -> type 0, Func 1 -> type 1
+
     push_section(&mut m, 3, &[2, 0, 1]);
     let mut exp = vec![2];
     push_str(&mut exp, "add");
@@ -97,17 +97,10 @@ fn add_and_fib_bytes() -> Vec<u8> {
     push_section(&mut m, 7, &exp);
 
     let body_add = vec![0x00, 0x20, 0x00, 0x20, 0x01, 0x6a, 0x0b];
-    // if (n < 2) n else fib(n-1) + fib(n-2)
+
     let body_fib = vec![
-        0x00, 0x20, 0x00, 0x41, 0x02, 0x48, // local.get 0; i32.const 2; i32.lt_s
-        0x04, 0x7f, // if (result i32)
-        0x20, 0x00, // local.get 0
-        0x05, // else
-        0x20, 0x00, 0x41, 0x01, 0x6b, 0x10, 0x01, // fib(n - 1)
-        0x20, 0x00, 0x41, 0x02, 0x6b, 0x10, 0x01, // fib(n - 2)
-        0x6a, // i32.add
-        0x0b, // end if
-        0x0b, // end func
+        0x00, 0x20, 0x00, 0x41, 0x02, 0x48, 0x04, 0x7f, 0x20, 0x00, 0x05, 0x20, 0x00, 0x41, 0x01,
+        0x6b, 0x10, 0x01, 0x20, 0x00, 0x41, 0x02, 0x6b, 0x10, 0x01, 0x6a, 0x0b, 0x0b,
     ];
     let mut code = vec![2];
     for body in [&body_add, &body_fib] {
@@ -120,15 +113,15 @@ fn add_and_fib_bytes() -> Vec<u8> {
 
 fn memory_module_bytes() -> Vec<u8> {
     let mut m = wasm_header();
-    // Type 0: (i32) -> i32; Type 1: (i32, i32) -> ()
+
     push_section(
         &mut m,
         1,
         &[2, 0x60, 1, 0x7f, 1, 0x7f, 0x60, 2, 0x7f, 0x7f, 0],
     );
-    // Func 0: sum4 (t0), Func 1: store_u32 (t1), Func 2: grow (t0)
+
     push_section(&mut m, 3, &[3, 0, 1, 0]);
-    // Memory: min 1, max 4
+
     push_section(&mut m, 5, &[1, 0x01, 1, 4]);
     let mut exp = vec![4];
     push_str(&mut exp, "memory");
@@ -142,12 +135,8 @@ fn memory_module_bytes() -> Vec<u8> {
     push_section(&mut m, 7, &exp);
 
     let sum4 = vec![
-        0x00, // locals
-        0x20, 0x00, 0x2d, 0x00, 0x00, // i32.load8_u offset=0
-        0x20, 0x00, 0x2d, 0x00, 0x01, 0x6a, // + byte[1]
-        0x20, 0x00, 0x2d, 0x00, 0x02, 0x6a, // + byte[2]
-        0x20, 0x00, 0x2d, 0x00, 0x03, 0x6a, // + byte[3]
-        0x0b,
+        0x00, 0x20, 0x00, 0x2d, 0x00, 0x00, 0x20, 0x00, 0x2d, 0x00, 0x01, 0x6a, 0x20, 0x00, 0x2d,
+        0x00, 0x02, 0x6a, 0x20, 0x00, 0x2d, 0x00, 0x03, 0x6a, 0x0b,
     ];
     let store_u32 = vec![0x00, 0x20, 0x00, 0x20, 0x01, 0x36, 0x02, 0x00, 0x0b];
     let grow = vec![0x00, 0x20, 0x00, 0x40, 0x00, 0x0b];
@@ -157,7 +146,7 @@ fn memory_module_bytes() -> Vec<u8> {
         code.extend_from_slice(body);
     }
     push_section(&mut m, 10, &code);
-    // Data: 1 segment in mem 0 at offset 0: "Megi"
+
     let mut data = vec![1, 0x00, 0x41, 0x00, 0x0b];
     push_str(&mut data, "Megi");
     push_section(&mut m, 11, &data);
@@ -166,7 +155,7 @@ fn memory_module_bytes() -> Vec<u8> {
 
 fn import_and_start_bytes() -> Vec<u8> {
     let mut m = wasm_header();
-    // Type 0: (i32) -> i32; Type 1: () -> (); Type 2: () -> i32
+
     push_section(
         &mut m,
         1,
@@ -175,20 +164,20 @@ fn import_and_start_bytes() -> Vec<u8> {
     let mut imp = vec![1];
     push_str(&mut imp, "env");
     push_str(&mut imp, "scale");
-    imp.extend_from_slice(&[0x00, 0x00]); // func type 0 => func idx 0
+    imp.extend_from_slice(&[0x00, 0x00]);
     push_section(&mut m, 2, &imp);
-    // Local Func 1 -> type 1 (start), Func 2 -> type 2 (compute)
+
     push_section(&mut m, 3, &[2, 1, 2]);
-    // Global 0: mutable i32 init 5
+
     push_section(&mut m, 6, &[1, 0x7f, 0x01, 0x41, 0x05, 0x0b]);
     let mut exp = vec![1];
     push_str(&mut exp, "compute");
     exp.extend_from_slice(&[0x00, 0x02]);
     push_section(&mut m, 7, &exp);
-    // Start section: func 1
+
     push_section(&mut m, 8, &[1]);
-    let start_fn = vec![0x00, 0x41, 0x0a, 0x24, 0x00, 0x0b]; // global 0 = 10
-    let compute_fn = vec![0x00, 0x23, 0x00, 0x10, 0x00, 0x0b]; // call env.scale(global 0)
+    let start_fn = vec![0x00, 0x41, 0x0a, 0x24, 0x00, 0x0b];
+    let compute_fn = vec![0x00, 0x23, 0x00, 0x10, 0x00, 0x0b];
     let mut code = vec![2];
     for body in [&start_fn, &compute_fn] {
         push_u32_leb(&mut code, body.len() as u32);
@@ -288,7 +277,7 @@ fn wasm_linear_memory_and_js_buffer_interop() {
             "wasm_mem",
         )
         .expect("eval memory");
-    // 'M'(77)+'e'(101)+'g'(103)+'i'(105) = 386
+
     assert_eq!(out, "Megi|386|10|1|1|131072|-1");
 }
 

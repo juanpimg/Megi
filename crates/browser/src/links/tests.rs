@@ -45,8 +45,6 @@ fn find_link_at_returns_topmost_region() {
 
 #[test]
 fn find_link_at_stops_at_an_opaque_non_link_region() {
-    // #1723: a painted non-link overlay above an anchor must swallow the
-    // click; returning the anchor underneath is intra-page clickjacking.
     let regions = vec![
         region(0.0, 0.0, 100.0, 100.0, "https://example.com/underneath"),
         region(10.0, 10.0, 50.0, 50.0, ""),
@@ -175,9 +173,6 @@ fn link_url_at_ignores_unparsable_hrefs() {
 
 #[test]
 fn zoomed_metrics_drive_page_coordinates() {
-    // Exercises the pure mapping with the effective scale (device scale × page zoom).
-    // The window call sites are covered by CI build/tests only; this pins the unit
-    // contract the fix relies on.
     let metrics = crate::scale::window_metrics_zoomed(800, 600, 1.0, 2.0);
     assert_eq!((metrics.css_width, metrics.css_height), (400, 300));
     assert_eq!(
@@ -190,7 +185,7 @@ fn zoomed_metrics_drive_page_coordinates() {
 fn physical_to_page_applies_scale_and_scroll() {
     assert_eq!(physical_to_page(100.0, 200.0, 2.0, 50), (50.0, 150.0));
     assert_eq!(physical_to_page(10.0, 10.0, 1.0, 0), (10.0, 10.0));
-    // Degenerate scale factors fall back to 1.0 instead of dividing by zero.
+
     assert_eq!(physical_to_page(10.0, 10.0, 0.0, 5), (10.0, 15.0));
     assert_eq!(physical_to_page(10.0, 10.0, f64::NAN, 0), (10.0, 10.0));
 }
@@ -204,11 +199,9 @@ fn collect_link_regions_finds_anchors_in_a_rendered_page() {
     )
     .expect("data URL renders");
     let regions = collect_link_regions(&output);
-    // #1723: regions now also contain opaque non-link blockers; the links are
-    // the ones with a non-empty href.
+
     let links: Vec<&LinkRegion> = regions.iter().filter(|r| !r.is_blocker).collect();
-    // One anchor can paint several primitives (e.g. its text run and the UA underline);
-    // they all share the href. What matters for hit-testing is the distinct target.
+
     let mut hrefs: Vec<&str> = links.iter().map(|r| r.href.as_str()).collect();
     hrefs.sort();
     hrefs.dedup();
@@ -227,8 +220,6 @@ fn collect_link_regions_finds_anchors_in_a_rendered_page() {
 
 #[test]
 fn dedup_keeps_first_occurrence_order_and_canonical_zero() {
-    // #1867: the O(n) HashSet dedup must preserve the exact semantics of the old linear scan:
-    // one region per (node, rect), first occurrence kept, -0.0 equal to +0.0.
     use std::collections::HashSet;
 
     let mut regions: Vec<LinkRegion> = Vec::new();
@@ -244,7 +235,7 @@ fn dedup_keeps_first_occurrence_order_and_canonical_zero() {
             is_blocker: false,
         },
     );
-    // Exact duplicate of (node=None, rect) — with signed zeros to prove canonicalisation.
+
     push_unique(
         &mut regions,
         &mut seen,

@@ -17,7 +17,6 @@ fn computed(css: &str) -> ComputedStyle {
 
 #[test]
 fn opacity_rejects_non_finite_values() {
-    // #1670: NaN must not be stored; the declaration is ignored (initial 1.0).
     let nan = computed("p { opacity: NaN }");
     assert!(
         nan.opacity.is_finite(),
@@ -36,7 +35,6 @@ fn opacity_rejects_non_finite_values() {
 
 #[test]
 fn line_height_rejects_non_finite_and_negative() {
-    // #1671: NaN/infinity/negative numbers and negative lengths/percentages/calc() must be ignored.
     for value in [
         "NaN",
         "1e999",
@@ -49,8 +47,7 @@ fn line_height_rejects_non_finite_and_negative() {
         "calc(10px - 30px)",
     ] {
         let style = computed(&format!("p {{ font-size: 16px; line-height: {value} }}"));
-        // Invalid values are dropped (None => initial used) or resolve to a finite, non-negative
-        // value; NaN/infinity/negative must never be stored.
+
         assert!(
             style
                 .line_height
@@ -89,7 +86,6 @@ fn font_weight_out_of_range_is_ignored() {
 
 #[test]
 fn calc_and_length_share_the_magnitude_cap() {
-    // #1669: calc() must apply the same |x| > 1e6 cap as Length::parse.
     let plain = computed("p { width: 99999999px }");
     let calc = computed("p { width: calc(99999999px) }");
     assert_eq!(
@@ -110,7 +106,6 @@ fn calc_and_length_share_the_magnitude_cap() {
         "calc oversized em must be rejected"
     );
 
-    // #1669: arithmetic results exceeding 1e6 must also be rejected, not just single literals.
     for expr in [
         "calc(1000000px * 1000)",
         "calc(999999px + 999999px)",
@@ -155,7 +150,6 @@ fn calc_and_length_share_the_magnitude_cap() {
 
 #[test]
 fn vertical_align_rejects_oversized_lengths() {
-    // #1677: same 1e6 magnitude cap; negatives remain valid.
     let huge = computed("p { vertical-align: 999999999px }");
     assert_eq!(huge.vertical_align, megi_css::VerticalAlign::Baseline);
     let valid = computed("p { vertical-align: -4px }");
@@ -164,7 +158,6 @@ fn vertical_align_rejects_oversized_lengths() {
 
 #[test]
 fn background_repeat_invalid_list_component_rejects_declaration() {
-    // #1672: a comma-separated list with an invalid component must fall back entirely.
     let style = computed("p { background-repeat: no-repeat, bogus }");
     assert_eq!(
         style.background_repeat,

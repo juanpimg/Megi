@@ -1,9 +1,5 @@
 use crate::*;
 
-// ---------------------------------------------------------------------------
-// Reduced PSL / sites
-// ---------------------------------------------------------------------------
-
 #[test]
 fn reduced_psl_recognises_public_suffixes() {
     for suffix in ["com", "org", "co.uk", "com.ar", "github.io", "pages.dev"] {
@@ -38,7 +34,7 @@ fn registrable_domain_uses_longest_listed_suffix() {
     assert_eq!(registrable_domain("github.io"), None);
     assert_eq!(registrable_domain("127.0.0.1"), None);
     assert_eq!(registrable_domain("localhost"), None);
-    // Last-label fallback for unknown TLDs.
+
     assert_eq!(
         registrable_domain("www.example.unknown-tld").as_deref(),
         Some("example.unknown-tld")

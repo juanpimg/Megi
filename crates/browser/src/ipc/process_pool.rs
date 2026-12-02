@@ -1,9 +1,3 @@
-//! Per-site pooled renderer processes with non-blocking response draining (ADR-004 phase 3).
-//!
-//! Each effective site gets its own OS process. A reader thread per process turns stdout into
-//! an mpsc channel, so the event loop never blocks waiting for a reply — unlike the original
-//! synchronous `ProcessRenderSession`. A bounded LRU evicts the least-recently-used site.
-
 use super::process::ValidatedResponse;
 use super::*;
 use crate::site::SiteKey;
@@ -13,14 +7,10 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::Instant;
 
-/// Max simultaneous renderer processes (mirrors the thread pool cap).
 pub const MAX_PROCESS_RENDERERS: usize = 8;
 
-/// Monotonic slot-instance counter used to derive a fresh token on every spawn (#2308).
 static SLOT_TOKEN_COUNTER: AtomicU64 = AtomicU64::new(0);
 
-/// Every slot instance (including a respawn after a crash) gets a distinct token, so a
-/// response from a retired renderer cannot authenticate against the replacement (#2308).
 fn derive_slot_token(site: &SiteKey) -> [u8; 32] {
     crate::site::derive_renderer_token(site, SLOT_TOKEN_COUNTER.fetch_add(1, Ordering::Relaxed))
 }
@@ -77,7 +67,6 @@ impl SlotBackend {
         }
     }
 
-    /// Kills the whole renderer process group when the watchdog expires (T5).
     fn kill_group(&mut self) {
         match self {
             Self::Process(renderer) => renderer.kill_group(),
@@ -97,12 +86,12 @@ impl SlotBackend {
 
 struct Slot {
     site: SiteKey,
-    /// Unforgeable-per-instance correlation tag stamped on request envelopes (#2308).
+
     site_token: [u8; 32],
     backend: SlotBackend,
     responses: Receiver<ValidatedResponse>,
     pending: VecDeque<u64>,
-    /// Send time for each `pending` generation, in the same order (T5 watchdog).
+
     sent_at: VecDeque<(u64, Instant)>,
     last_used: u64,
 }
@@ -157,7 +146,6 @@ impl Slot {
     }
 }
 
-/// A bounded pool of per-site renderer processes.
 pub struct ProcessRenderPool {
     slots: Vec<Slot>,
     max: usize,
@@ -165,9 +153,9 @@ pub struct ProcessRenderPool {
     evictions: usize,
     recoveries: usize,
     retired_events: Vec<TaggedResponse>,
-    /// Explicit renderer executable (integration tests); `None` uses `current_exe()`.
+
     executable: Option<std::path::PathBuf>,
-    /// Explicit renderer argv; defaults to `--megi-ipc-worker`.
+
     args: Vec<String>,
 }
 
@@ -176,12 +164,10 @@ impl ProcessRenderPool {
         Self::with_executable(max, None)
     }
 
-    /// Pool whose renderers are spawned from `executable` (real-binary E2E tests).
     pub fn with_executable(max: usize, executable: Option<std::path::PathBuf>) -> Self {
         Self::with_executable_and_args(max, executable, vec!["--megi-ipc-worker".to_owned()])
     }
 
-    /// Like [`Self::with_executable`] with explicit argv (real non-responding children).
     pub fn with_executable_and_args(
         max: usize,
         executable: Option<std::path::PathBuf>,
@@ -252,14 +238,13 @@ impl ProcessRenderPool {
         }
     }
 
-    /// Queues a request to the process for its site, spawning one on first use.
     pub fn send(&mut self, request: IpcRenderRequest) -> Result<(), IpcError> {
         let site = request_process_site(&request);
         let allow_network = request_sandbox_allows_network(&request);
         let read_path = request_sandbox_read_path(&request);
         self.clock = self.clock.saturating_add(1);
         let existing = self.slots.iter().position(|slot| slot.site == site);
-        // A child that exited (crash or killed renderer) must be replaced before reuse.
+
         if let Some(index) = existing
             && !self.slots[index].backend.is_alive()
         {
@@ -324,11 +309,7 @@ impl ProcessRenderPool {
         Ok(())
     }
 
-    /// Drains all available responses and terminal failure notifications tagged with their
-    /// in-flight request `generation` without blocking (#2191).
     pub fn drain_tagged(&mut self) -> Vec<TaggedResponse> {
-        // T5 watchdog: a request older than the deadline kills its renderer's whole
-        // process group and fails every in-flight generation before normal draining.
         let now = Instant::now();
         let mut timed_out = Vec::new();
         for (index, slot) in self.slots.iter().enumerate() {
@@ -364,7 +345,6 @@ impl ProcessRenderPool {
         out
     }
 
-    /// Drains all available validated responses without blocking.
     pub fn drain(&mut self) -> Vec<ValidatedResponse> {
         self.drain_tagged()
             .into_iter()
@@ -388,18 +368,14 @@ impl ProcessRenderPool {
         self.evictions
     }
 
-    /// Number of crashed renderers replaced so far (diagnostics/tests).
     pub fn recoveries(&self) -> usize {
         self.recoveries
     }
 
-    /// PIDs of the live renderer children, in site insertion order (E2E diagnostics).
     pub fn pids(&self) -> Vec<u32> {
         self.slots.iter().map(|slot| slot.backend.id()).collect()
     }
 
-    /// Kills the renderer serving `site` without dropping its slot, so the next `send()`
-    /// exercises the crash-recovery path (E2E).
     pub fn kill_child(&mut self, site: &SiteKey) -> bool {
         if let Some(slot) = self.slots.iter_mut().find(|slot| &slot.site == site) {
             slot.backend.kill();
@@ -409,7 +385,6 @@ impl ProcessRenderPool {
         }
     }
 
-    /// Terminates every process (called on shutdown).
     pub fn join(self) {
         for slot in self.slots {
             drop(slot.backend);

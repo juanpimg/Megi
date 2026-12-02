@@ -23,7 +23,7 @@ fn flex_item_padding_is_not_double_counted_in_base_size() {
     let mut ids = Vec::new();
     for _ in 0..8 {
         let li = add_element(&mut doc, ul, &mut styles, item.clone());
-        // DefaultTextMeasurer: 7 chars * 0.5 * 16px = 56px of text.
+
         let text = doc.create_text_node("Install");
         assert!(doc.append_child(li, text));
         ids.push(li);
@@ -58,16 +58,14 @@ fn auto_width_nested_wrapping_flex_row_uses_max_content_base_size() {
     nav_style.flex_wrap = FlexWrap::Wrap;
     let mut ul_style = flex_container_style(Length::Auto, Length::Auto);
     ul_style.flex_grow = 0.0;
-    ul_style.flex_shrink = 0.0; // `flex: none` in the real stylesheet
+    ul_style.flex_shrink = 0.0;
     ul_style.flex_wrap = FlexWrap::Wrap;
     ul_style.padding.left = Length::Px(24.0);
     ul_style.padding.right = Length::Px(24.0);
     let mut item = item_style(Length::Auto, Length::Auto);
     item.padding.left = Length::Px(24.0);
     item.padding.right = Length::Px(24.0);
-    // DefaultTextMeasurer advances 0.5em per char. At 24px the eight labels
-    // total 57 * 12 = 684px of text plus 8 * 48px padding = 1068px, which is
-    // wider than the 968px nav: only max-content sizing keeps one row.
+
     item.font_size = 24.0;
     let labels = [
         "Install",
@@ -169,8 +167,7 @@ fn fractional_advances_keep_wrapping_flex_row_on_one_line() {
     .expect("layout result");
 
     let ul_width = find_box(&root, ul).dimensions.content.width;
-    // Raw text sum is 550.05px; per-item ceil makes the row need 938px including
-    // padding. The container must reserve that same 938px, not 934.05px.
+
     assert!(
         (ul_width - 938.0).abs() < 1.0,
         "max-content must include rounded item bases: expected 938, got {ul_width}"

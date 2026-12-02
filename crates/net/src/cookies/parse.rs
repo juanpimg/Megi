@@ -98,8 +98,6 @@ pub fn parse_set_cookie(
                 if let Some(instant) = parse_http_date(raw_attribute_value) {
                     expires = Some(instant);
                 } else {
-                    // Pre-epoch (or otherwise unrepresentable) dates mean "already
-                    // expired" (#1291): treat as delete-now rather than no expiry.
                     let year = raw_attribute_value
                         .split_whitespace()
                         .nth(3)
@@ -116,7 +114,6 @@ pub fn parse_set_cookie(
                 if !trimmed.starts_with('+')
                     && let Ok(seconds) = trimmed.parse::<i64>()
                 {
-                    // `Max-Age` is relative to the current clock; 0 or negative means "now".
                     let delta = Duration::from_secs(seconds.unsigned_abs());
                     max_age = Some(if seconds > 0 {
                         now.checked_add(delta).unwrap_or(now)
@@ -149,7 +146,7 @@ pub fn parse_set_cookie(
                         raw_attribute_value.to_owned(),
                     ));
                 }
-                // Super-cookie protection: a `Domain` cookie may not name a public suffix.
+
                 if psl::is_public_suffix(&domain) {
                     return Err(SetCookieError::PublicSuffixDomain(domain));
                 }
@@ -159,12 +156,10 @@ pub fn parse_set_cookie(
                 if raw_attribute_value.starts_with('/') {
                     parsed.path = Some(raw_attribute_value.to_owned());
                 }
-                // Non-absolute paths are ignored and the default path is used (#1263).
             }
             "secure" => parsed.secure = true,
             "httponly" => parsed.http_only = true,
             "samesite" => {
-                // Unknown values are ignored (browser behaviour): the default Lax applies.
                 if let Some(same_site) = SameSite::parse(raw_attribute_value) {
                     parsed.same_site = same_site;
                 }
@@ -202,7 +197,6 @@ pub fn domain_matches(host: &str, domain: &str) -> bool {
         && prefix.ends_with('.')
         && !prefix.is_empty()
     {
-        // A domain cookie matches subdomains; host-only cookies are checked separately.
         return true;
     }
     false

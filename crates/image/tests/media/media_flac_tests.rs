@@ -8,12 +8,12 @@ use crate::media_tests::flac_stream;
 #[test]
 fn flac_rejects_partition_order_smaller_than_predictor_order() {
     let bytes = flac_stream(16, |w| {
-        w.put(12 << 1, 8); // subframe: fixed predictor, order 4
+        w.put(12 << 1, 8);
         for _ in 0..4 {
-            w.put_signed(0, 16); // warm-up samples
+            w.put_signed(0, 16);
         }
-        w.put(0b00, 2); // residual: partitioned Rice, 4-bit parameters
-        w.put(4, 4); // partition order 4 -> 1 sample per partition, below order
+        w.put(0b00, 2);
+        w.put(4, 4);
     });
     let err = decode_media(&bytes, &MediaLimits::default()).unwrap_err();
     assert_eq!(
@@ -28,12 +28,12 @@ fn flac_rejects_partition_order_smaller_than_predictor_order() {
 #[test]
 fn flac_rejects_reserved_residual_coding_method() {
     let bytes = flac_stream(16, |w| {
-        w.put(8 << 1, 8); // subframe: fixed predictor, order 0
-        w.put(0b10, 2); // reserved coding method
-        w.put(0, 4); // partition order 0
-        w.put(0, 5); // 5-bit Rice parameter 0, as if the method were 0b01
+        w.put(8 << 1, 8);
+        w.put(0b10, 2);
+        w.put(0, 4);
+        w.put(0, 5);
         for _ in 0..16 {
-            w.put(1, 1); // folded residual 0
+            w.put(1, 1);
         }
     });
     let err = decode_media(&bytes, &MediaLimits::default()).unwrap_err();
@@ -49,16 +49,16 @@ fn flac_rejects_reserved_residual_coding_method() {
 #[test]
 fn flac_rejects_negative_lpc_shift() {
     let bytes = flac_stream(16, |w| {
-        w.put(32 << 1, 8); // subframe: LPC, order 1
-        w.put_signed(1, 16); // warm-up sample
-        w.put(2, 4); // predictor coefficient precision: 3 bits
-        w.put_signed(-1, 5); // negative prediction right shift
-        w.put_signed(2, 3); // predictor coefficient 2
-        w.put(0b00, 2); // residual: partitioned Rice, 4-bit parameters
-        w.put(0, 4); // partition order 0
-        w.put(0, 4); // Rice parameter 0
+        w.put(32 << 1, 8);
+        w.put_signed(1, 16);
+        w.put(2, 4);
+        w.put_signed(-1, 5);
+        w.put_signed(2, 3);
+        w.put(0b00, 2);
+        w.put(0, 4);
+        w.put(0, 4);
         for _ in 0..15 {
-            w.put(1, 1); // folded residual 0
+            w.put(1, 1);
         }
     });
     let err = decode_media(&bytes, &MediaLimits::default()).unwrap_err();
@@ -71,12 +71,12 @@ fn flac_rejects_negative_lpc_shift() {
 #[test]
 fn truncated_and_mutated_flac_streams_never_panic() {
     let valid = flac_stream(16, |w| {
-        w.put(33 << 1, 8); // subframe: LPC, order 2
-        w.put_signed(1, 16); // warm-up sample
-        w.put_signed(1, 16); // warm-up sample
-        w.put(2, 4); // coefficient precision: 3 bits
-        w.put_signed(0, 5); // shift 0
-        w.put_signed(1, 3); // coefficients 1 and 1: Fibonacci growth, still in range
+        w.put(33 << 1, 8);
+        w.put_signed(1, 16);
+        w.put_signed(1, 16);
+        w.put(2, 4);
+        w.put_signed(0, 5);
+        w.put_signed(1, 3);
         w.put_signed(1, 3);
         w.put(0b00, 2);
         w.put(0, 4);

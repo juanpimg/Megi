@@ -73,10 +73,6 @@ fn zoom_and_refresh_flags_are_documented_in_help() {
     assert!(megi_browser::cli::USAGE.contains("zoom in"));
 }
 
-/// A page with `setInterval` leaves page timers pending after the render's virtual-time
-/// event loop: the refresh policy must ask for repaints, repeated worker renders must be
-/// deterministic (same virtual clock) and the frame must expose the counters the window
-/// uses to drive auto-refresh.
 #[cfg(feature = "full")]
 #[test]
 fn pending_timers_enable_auto_refresh_and_renders_are_deterministic() {

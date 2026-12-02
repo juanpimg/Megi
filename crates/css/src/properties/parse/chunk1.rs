@@ -1,15 +1,10 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 
-/// Hard cap on the number of `box-shadow` layers kept in a computed style.
 pub const MAX_BOX_SHADOWS: usize = 32;
 
-/// Hard cap on the number of `text-shadow` layers kept in a computed style.
 pub const MAX_TEXT_SHADOWS: usize = 32;
 
-/// Parses `border-radius`: 1–4 values, optionally followed by `/ 1–4` vertical values.
 pub(crate) fn parse_border_radius_shorthand(
     value: &str,
     font_size: f32,
@@ -54,7 +49,6 @@ pub(crate) fn parse_border_radius_shorthand(
     })
 }
 
-/// Splits a `border-radius` value at the top-level `/` separator.
 pub(crate) fn split_border_radius_value(value: &str) -> (String, Option<String>) {
     let mut depth = 0usize;
     for (index, ch) in value.char_indices() {

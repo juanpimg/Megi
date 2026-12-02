@@ -95,13 +95,12 @@ pub(super) fn same_origin(a: &Url, b: &Url) -> bool {
 /// without an explicit scheme to inherit that scheme (with the http→https upgrade).
 pub(super) fn source_matches_host(source: &str, url: &Url, document_url: &Url) -> bool {
     if source.starts_with('\'') {
-        // Unrecognised quoted keyword (e.g. `'strict-dynamic'`, `'unsafe-eval'`) never matches URLs.
         return false;
     }
     if source == "*" {
         return matches!(url.scheme(), Scheme::Http | Scheme::Https);
     }
-    // Scheme-only sources: `https:`, `http:`, `data:`, `file:`.
+
     if let Some(scheme_only) = source.strip_suffix(':') {
         return match scheme_only.to_ascii_lowercase().as_str() {
             "https" => url.scheme() == Scheme::Https,
@@ -261,7 +260,6 @@ fn path_part_matches(expected: &str, actual: &str) -> bool {
         || (expected.ends_with('/') && actual.starts_with(&expected))
 }
 
-/// Minimal attribute extractor for `<meta ...>` tags (single-quoted, double-quoted, or unquoted).
 pub(super) fn attribute_value<'a>(tag: &'a str, attr: &str) -> Option<&'a str> {
     let lower = tag.to_ascii_lowercase();
     let needle = format!("{attr}=");

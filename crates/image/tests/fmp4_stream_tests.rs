@@ -64,7 +64,6 @@ fn streaming_media_buffer_tracks_merged_buffered_ranges_remove_and_caps() {
     let sample = buf.sample_at(1.25).expect("sample in second segment");
     assert_eq!(sample.data(), b"f2");
 
-    // Non-contiguous gap `[4.0, 5.0]` stays distinct until filled
     let seg4 = build_test_fmp4_media_segment(1, 4000, &[(1000, b"f4", true)]);
     buf.append_segment(&seg4).expect("append seg4");
     assert_eq!(buf.buffered_ranges(), vec![(0.0, 2.0), (4.0, 5.0)]);

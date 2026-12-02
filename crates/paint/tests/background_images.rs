@@ -66,7 +66,6 @@ fn box_with_rect(
     layout_box
 }
 
-/// 2x2 quadrant image: red, green / blue, magenta.
 fn quadrants() -> Arc<RgbaImage> {
     Arc::new(
         RgbaImage::new(
@@ -121,7 +120,7 @@ fn test_background_image_is_stretched_to_padding_box() {
         1
     );
     let pixmap = render(&display_list);
-    // Padding box: x 8..52, y 8..32; quadrants are 22 x 12.
+
     assert_eq!(pixmap.pixel(9, 9), Color::RED, "top-left");
     assert_eq!(pixmap.pixel(50, 9), Color::new(0, 255, 0, 255), "top-right");
     assert_eq!(
@@ -140,7 +139,7 @@ fn test_background_image_is_stretched_to_padding_box() {
 fn test_background_color_paints_behind_the_image() {
     let (_document, ids) = node_ids(2);
     let mut root_style = block_style();
-    root_style.background_color = Color::WHITE; // keep canvas propagation on root
+    root_style.background_color = Color::WHITE;
     let mut root = LayoutBox::new(BoxType::BlockNode(ids[0]), Some(root_style));
     root.dimensions.content = VIEWPORT;
     let mut style = block_style();
@@ -153,8 +152,6 @@ fn test_background_color_paints_behind_the_image() {
     };
     root.children.push(child);
 
-    // Left pixel opaque red, right pixel fully transparent: the blue color shows
-    // through on the right half.
     let image =
         Arc::new(RgbaImage::new(2, 1, vec![255, 0, 0, 255, 0, 0, 0, 0]).expect("valid RGBA"));
     let backgrounds = backgrounds(&[("half.png", image)]);
@@ -181,12 +178,12 @@ fn test_body_background_image_tiles_over_the_canvas() {
     let (_document, ids) = node_ids(3);
     let mut root = LayoutBox::new(BoxType::BlockNode(ids[0]), Some(block_style()));
     root.dimensions.content = VIEWPORT;
-    // `body`: the canvas background and its images come from here.
+
     let mut body_style = block_style();
     body_style.background_color = Color::BLACK;
     body_style.background_image = Some("bg.png".to_string());
     let mut body = box_with_rect(ids[1], body_style, 0.0, 0.0, 20.0, 20.0);
-    // Content far outside the body box: the canvas is still covered.
+
     body.children
         .push(box_with_rect(ids[2], block_style(), 60.0, 60.0, 10.0, 10.0));
     root.children.push(body);
@@ -207,7 +204,7 @@ fn test_body_background_image_tiles_over_the_canvas() {
         "a repeating canvas background tiles across the viewport, got {tiles} tiles"
     );
     let pixmap = render(&display_list);
-    // The 2x2 quadrants tile from the body origin: the far corner is painted, not black.
+
     assert_ne!(
         pixmap.pixel(90, 90),
         Color::BLACK,
@@ -327,7 +324,7 @@ fn test_list_style_image_paints_a_marker_image() {
     let center_x = (marker.0.x + marker.0.width / 2.0) as u32;
     let center_y = (marker.0.y + marker.0.height / 2.0) as u32;
     assert_ne!(pixmap.pixel(center_x, center_y), Color::WHITE);
-    // No geometric Marker item: the image replaced disc/decimal.
+
     assert!(
         !display_list
             .iter()
@@ -420,8 +417,6 @@ fn test_existing_entry_point_without_backgrounds_still_works() {
     root.children
         .push(box_with_rect(ids[1], style, 0.0, 0.0, 20.0, 20.0));
 
-    // `build_display_list_with_images` keeps its signature and ignores
-    // background images (documented).
     let display_list = build_display_list_with_images(&root, VIEWPORT, &empty_images());
     assert!(
         !display_list

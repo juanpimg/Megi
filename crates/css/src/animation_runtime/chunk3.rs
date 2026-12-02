@@ -40,8 +40,6 @@ pub struct ScheduledTransitionEvent {
     pub kind: TransitionEventKind,
 }
 
-/// Maximum `animationiteration` events emitted per animation spec so huge `time_ms` / tiny
-/// durations stay bounded.
 const MAX_ITERATION_EVENTS_PER_ANIM: usize = 32;
 
 /// Returns deterministic CSS animation events (`animationstart`, `animationiteration`,
@@ -96,7 +94,6 @@ pub fn collect_animation_events(
         if duration_ms > 0.0 && iterations > 1.0 && active_elapsed >= duration_ms {
             let max_completed = (active_elapsed / duration_ms).floor();
             let capped_last_iter = if iterations.is_finite() {
-                // `animationiteration` does not fire on the iteration that finishes the animation.
                 let last_interior = (iterations - f32::EPSILON).floor();
                 max_completed.min(last_interior)
             } else {

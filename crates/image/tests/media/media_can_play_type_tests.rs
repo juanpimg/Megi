@@ -23,7 +23,7 @@ fn webm_codecs_without_an_in_tree_decoder_are_honest() {
             can_play_type("video/webm; codecs=\"av01.0.05M.08\""),
             "probably"
         );
-        // H.264 is not a valid WebM video codec even with ffmpeg available.
+
         assert_eq!(can_play_type("video/webm; codecs=\"avc1.42E01E\""), "");
     } else {
         assert_eq!(can_play_type("video/webm; codecs=\"vp8, opus\""), "");

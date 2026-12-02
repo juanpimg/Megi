@@ -11,8 +11,7 @@ pub fn overlay_highlights_pixmap(
     current: usize,
 ) -> usize {
     let mut painted = 0usize;
-    // Several hits in one layout fragment share a rectangle; dedupe by bit pattern in a
-    // set instead of scanning the seen list (quadratic for many fragments).
+
     let current_key = rects.get(current).map(rect_key);
     let mut seen: std::collections::HashSet<(u32, u32, u32, u32)> =
         std::collections::HashSet::new();
@@ -21,8 +20,7 @@ pub fn overlay_highlights_pixmap(
         if !seen.insert(key) {
             continue;
         }
-        // Hits in one fragment share a rectangle: the current one must use the strong alpha
-        // even when its duplicate occurrence would be skipped by the dedupe.
+
         let alpha = if Some(key) == current_key {
             HIGHLIGHT_CURRENT_ALPHA
         } else {
@@ -79,11 +77,7 @@ pub fn overlay_highlights_dest(
     )
 }
 
-/// Like [`overlay_highlights_dest`], but maps page X into the columns to the
-/// right of `dest_x_offset` and page Y below `dest_y_offset`, matching
-/// `present_region_with_insets_scaled`: the rail owns the left columns and the
-/// chrome band owns the top physical rows (#2383).
-#[allow(clippy::too_many_arguments)] // same blit geometry as present_region_with_insets_scaled
+#[allow(clippy::too_many_arguments)]
 pub fn overlay_highlights_dest_with_offset(
     dest: &mut [u32],
     dest_width: u32,

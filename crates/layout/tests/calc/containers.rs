@@ -12,7 +12,7 @@ fn flex_gap_calc_em_plus_px() {
     let mut second_style = block(Length::Px(50.0), Length::Px(10.0));
     second_style.display = Display::Block;
     let second = add(&mut doc, container, &mut styles, second_style);
-    // Store the mixed gap directly on the container style before layout.
+
     let mut styles2 = styles;
     let mut s = styles2.get(&container).cloned().expect("style");
     s.calc_lengths.column_gap = Some(megi_css::calc::CalcValue {
@@ -76,7 +76,7 @@ fn grid_column_gap_calc_mixed() {
         block(Length::Auto, Length::Px(10.0)),
     );
     let root = layout_document(&doc, &styles, Rect::new(0.0, 0.0, 800.0, 600.0)).expect("layout");
-    // Two explicit 100px columns with a 10% + 5px = 25px gap between them.
+
     let first_x = dimensions(find_box(&root, first)).x;
     let second_x = dimensions(find_box(&root, second)).x;
     assert!((first_x).abs() < 0.01, "{first_x:?}");
@@ -100,7 +100,6 @@ fn flex_item_width_calc_mixed() {
     assert!((dims.width - 140.0).abs() < 0.01, "{dims:?}");
 }
 
-/// Hostile lengths must not reach box geometry as `inf`/`NaN` (#693).
 #[test]
 fn infinite_and_nan_lengths_are_clamped_to_finite_geometry() {
     for (width, height, padding) in [
@@ -134,9 +133,7 @@ fn infinite_and_nan_lengths_are_clamped_to_finite_geometry() {
                     && rect.height.is_finite(),
                 "hostile length reached geometry: {rect:?}"
             );
-            // Each edge is clamped to 1e8, so a box can reach roughly 3x that once the
-            // padding/border/margin layers are added on both sides — still finite and far
-            // below the `f32 -> i32` overflow that used to fire in paint.
+
             assert!(
                 rect.width.abs() <= 4.0e8 && rect.height.abs() <= 4.0e8,
                 "hostile length was not bounded: {rect:?}"
@@ -155,7 +152,6 @@ fn float_shrink_to_fit_clamps_min_and_max_width() {
         block(Length::Px(400.0), Length::Auto),
     );
 
-    // Float with calc(50% + 50px) = 250px clamped by max-width: 180px.
     let mut float_max_style = block(Length::Auto, Length::Px(20.0));
     float_max_style.float = megi_css::Float::Left;
     float_max_style.calc_lengths.width = Some(megi_css::calc::CalcValue {
@@ -165,7 +161,6 @@ fn float_shrink_to_fit_clamps_min_and_max_width() {
     float_max_style.max_width = Length::Px(180.0);
     let float_max = add(&mut doc, container, &mut styles, float_max_style);
 
-    // Float with width: 40px clamped up by min-width: 120px.
     let mut float_min_style = block(Length::Px(40.0), Length::Px(20.0));
     float_min_style.float = megi_css::Float::Left;
     float_min_style.min_width = Length::Px(120.0);
@@ -191,7 +186,7 @@ fn replaced_element_respects_calc_and_min_max_constraints() {
     doc.append_child(container, img);
     let mut img_style = ComputedStyle::initial();
     img_style.display = Display::Block;
-    // calc(50% + 100px) = 300px, clamped by max-width: 160px -> height should scale to 80px.
+
     img_style.calc_lengths.width = Some(megi_css::calc::CalcValue {
         percent: 50.0,
         px: 100.0,

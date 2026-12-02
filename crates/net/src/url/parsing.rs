@@ -5,10 +5,6 @@ use crate::error::UrlError;
 use super::Scheme;
 use super::encoding::{encode_userinfo, hex_value};
 
-// ---------------------------------------------------------------------------
-// Internal parsing helpers
-// ---------------------------------------------------------------------------
-
 /// Strips surrounding whitespace/C0 controls and removes embedded tab/LF/CR (§4.4 prelude).
 pub(super) fn clean_input(input: &str) -> String {
     input
@@ -31,7 +27,6 @@ pub(super) fn replace_path_backslashes(input: &str) -> String {
     out
 }
 
-/// Splits `scheme:rest` when `input` starts with a syntactically valid scheme.
 pub(super) fn split_scheme(input: &str) -> Option<(&str, &str)> {
     let mut chars = input.char_indices();
     let (_, first) = chars.next()?;
@@ -48,7 +43,6 @@ pub(super) fn split_scheme(input: &str) -> Option<(&str, &str)> {
     None
 }
 
-/// Splits the authority from the remainder (`/path?query#fragment`).
 pub(super) fn split_authority(input: &str) -> (&str, &str) {
     let end = input.find(['/', '?', '#']).unwrap_or(input.len());
     (&input[..end], &input[end..])
@@ -70,7 +64,6 @@ pub(super) fn split_path_query_fragment(input: &str) -> (&str, Option<&str>, Opt
     (path, query, fragment)
 }
 
-/// Parses `[userinfo@]host[:port]` into its normalized components.
 pub(super) fn parse_authority(
     scheme: Scheme,
     authority: &str,
@@ -125,7 +118,6 @@ pub(super) fn parse_authority(
     Ok((username, password, host, port))
 }
 
-/// Splits a serialized `host[:port]` string, handling bracketed IPv6 hosts.
 pub(super) fn split_host_port(input: &str) -> Result<(&str, Option<&str>), UrlError> {
     if let Some(rest) = input.strip_prefix('[') {
         let Some(close) = rest.find(']') else {
@@ -141,9 +133,7 @@ pub(super) fn split_host_port(input: &str) -> Result<(&str, Option<&str>), UrlEr
         };
         return Ok((host, Some(port)));
     }
-    // A bare IPv6 literal is not a valid authority: `::1` and `::1:8080` are ambiguous with
-    // `host:port`, so the standard requires brackets. Reject them instead of mis-splitting
-    // (#645).
+
     if input.matches(':').count() > 1 {
         return Err(UrlError::InvalidHost(input.to_owned()));
     }
@@ -153,7 +143,6 @@ pub(super) fn split_host_port(input: &str) -> Result<(&str, Option<&str>), UrlEr
     }
 }
 
-/// Validates and normalizes the host component.
 pub(super) fn normalize_host(scheme: Scheme, raw: &str) -> Result<String, UrlError> {
     if raw.is_empty() {
         return if scheme == Scheme::File {
@@ -198,8 +187,7 @@ pub(super) fn normalize_host(scheme: Scheme, raw: &str) -> Result<String, UrlErr
     if host.chars().all(|ch| ch.is_ascii_digit() || ch == '.') {
         return parse_ipv4(&host);
     }
-    // Empty labels (e.g. `a..b`) are invalid domains in the full standard; this subset
-    // only rejects entirely empty hosts, which was handled above.
+
     Ok(host)
 }
 
@@ -211,7 +199,6 @@ pub(super) fn is_forbidden_host_char(ch: char) -> bool {
         )
 }
 
-/// Rejects a dot-separated host unless it is four decimal octets (`0..=255`).
 pub(super) fn parse_ipv4(host: &str) -> Result<String, UrlError> {
     let parts: Vec<&str> = host.split('.').collect();
     if parts.len() != 4 {
@@ -242,7 +229,7 @@ pub(super) fn decode_dot_escapes(input: &str) -> String {
     while index < bytes.len() {
         if bytes[index] == b'%'
             && index + 2 < bytes.len()
-            // WHATWG URL §4.4 decodes only `%2E`; matching the low nibble alone
+                        // WHATWG URL §4.4 decodes only `%2E`; matching the low nibble alone
             // would also turn `%3E`, `%4E`, `%5E`, … into dot segments (#1404).
             && hex_value(bytes[index + 1]) == Some(0x2)
             && hex_value(bytes[index + 2]) == Some(0xE)

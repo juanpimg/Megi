@@ -35,22 +35,18 @@ use std::fmt;
 
 use crate::error::FetchError;
 
-/// Default maximum decompressed body size (64 MiB).
 pub const DEFAULT_MAX_DECOMPRESSED_BYTES: usize = 64 * 1024 * 1024;
-/// Default maximum compression ratio: decompressed / compressed (1000:1).
+
 pub const DEFAULT_MAX_COMPRESSION_RATIO: u64 = 1000;
 
-/// Defensive limits applied while decoding a compressed response body.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CompressionLimits {
-    /// Hard cap on the decompressed size in bytes.
     pub max_output: usize,
-    /// Hard cap on `decompressed_len / compressed_len`.
+
     pub max_ratio: u64,
 }
 
 impl CompressionLimits {
-    /// Limits with explicit caps.
     pub const fn new(max_output: usize, max_ratio: u64) -> Self {
         Self {
             max_output,
@@ -91,7 +87,6 @@ impl AcceptEncoding {
 /// A parsed `Content-Encoding` header value supported by this crate.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ContentEncoding {
-    /// No content coding (`identity` or an absent header).
     Identity,
     /// RFC 1952 gzip wrapper.
     Gzip,
@@ -157,7 +152,6 @@ pub fn crc32_ieee(data: &[u8]) -> u32 {
     !crc
 }
 
-/// Decodes `body` according to a parsed [`ContentEncoding`], enforcing `limits`.
 pub fn decode_body(
     encoding: ContentEncoding,
     body: &[u8],
@@ -253,7 +247,6 @@ pub(crate) mod testing {
     pub const GZIP_BOMB_ZEROS_1MIB: &str =
         include_str!("../tests/fixtures/gzip_bomb_zeros_1mib.hex");
 
-    /// Decodes the embedded hex bomb fixture into bytes.
     pub fn gzip_bomb_zeros_1mib() -> Vec<u8> {
         let hex = GZIP_BOMB_ZEROS_1MIB.trim();
         assert!(hex.len().is_multiple_of(2));

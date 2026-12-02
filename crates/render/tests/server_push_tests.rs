@@ -90,7 +90,6 @@ fn read_preface<S: Read>(stream: &mut S) {
     assert_eq!(&preface, frame::CONNECTION_PREFACE);
 }
 
-/// Reads the next request path on an h2 connection.
 fn read_request_path<S: Read + Write>(stream: &mut S, settings_sent: &mut bool) -> String {
     if !*settings_sent {
         let mut bytes = Vec::new();

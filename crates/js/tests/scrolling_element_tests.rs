@@ -52,8 +52,6 @@ fn standards_mode_scrolls_the_document_element() {
     );
 }
 
-/// The mdBook pattern verbatim: a numeric `scrollTop` read through
-/// `document.scrollingElement` must not throw.
 #[test]
 fn scrolling_element_exposes_the_scroll_offset() {
     let mut runtime = runtime_with(

@@ -1,23 +1,17 @@
-//! Shell actions over the bookmark store: toggle the current page, open the
-//! panel, follow an entry.
-
 use super::State;
 use super::bookmarks::{Bookmarks, default_path};
 
 impl State {
-    /// Loads the store from its default location once at start-up.
     pub(crate) fn load_bookmarks(&mut self) {
         self.bookmarks_path = default_path();
         self.bookmarks = Bookmarks::load(&self.bookmarks_path);
     }
 
-    /// True when the page the tab shows is saved.
     #[must_use]
     pub fn current_is_bookmarked(&self) -> bool {
         self.bookmarks.contains(&self.tab().loaded_url)
     }
 
-    /// Saves the current page, or forgets it when already saved.
     pub fn toggle_bookmark(&mut self) {
         let url = self.tab().loaded_url.clone();
         if url.trim().is_empty() {
@@ -28,17 +22,14 @@ impl State {
         self.persist_bookmarks();
     }
 
-    /// Opens or closes the panel.
     pub fn toggle_bookmarks_panel(&mut self) {
         self.bookmarks_open = !self.bookmarks_open;
     }
 
-    /// Closes the panel.
     pub fn close_bookmarks_panel(&mut self) {
         self.bookmarks_open = false;
     }
 
-    /// Follows the entry at `index`.
     pub fn open_bookmark(&mut self, index: usize) {
         let Some(entry) = self.bookmarks.entries().get(index) else {
             return;
@@ -48,27 +39,23 @@ impl State {
         self.navigate(&url);
     }
 
-    /// Removes the entry at `index`.
     pub fn forget_bookmark(&mut self, index: usize) {
         self.bookmarks.remove(index);
         self.persist_bookmarks();
     }
 
-    /// Moves bookmark `index` one slot earlier in display order.
     pub fn move_bookmark_up(&mut self, index: usize) {
         if index > 0 && self.bookmarks.move_entry(index, index - 1) {
             self.persist_bookmarks();
         }
     }
 
-    /// Moves bookmark `index` one slot later in display order.
     pub fn move_bookmark_down(&mut self, index: usize) {
         if self.bookmarks.move_entry(index, index + 1) {
             self.persist_bookmarks();
         }
     }
 
-    /// Exports bookmarks to `bookmarks.html` alongside the store and notifies.
     pub fn export_bookmarks_html(&mut self) {
         let html = self.bookmarks.export_netscape_html();
         let target = self
@@ -82,7 +69,6 @@ impl State {
         }
     }
 
-    /// Imports bookmarks from `bookmarks.html` next to the store without duplicating URLs.
     pub fn import_bookmarks_html(&mut self) {
         let source = self
             .bookmarks_path
@@ -99,7 +85,6 @@ impl State {
         self.show_toast(&format!("Importados {added} marcadores"), 0.0, 2.5);
     }
 
-    /// Cycles or sets a bookmark's folder (`""` → `"Lectura"` → `"Dev"` → `""`).
     pub fn cycle_bookmark_folder(&mut self, index: usize) {
         let Some(entry) = self.bookmarks.entries().get(index) else {
             return;
@@ -115,7 +100,6 @@ impl State {
         }
     }
 
-    /// Snapshot of `(title, url, folder)` rows for rendering without leaking store internals.
     #[must_use]
     pub fn bookmark_rows(&self) -> Vec<(String, String, String)> {
         self.bookmarks
@@ -125,7 +109,6 @@ impl State {
             .collect()
     }
 
-    /// Writes the store, ignoring a failure: a read-only home must not break browsing.
     fn persist_bookmarks(&mut self) {
         let path = self.bookmarks_path.clone();
         let _ = self.bookmarks.save(&path);

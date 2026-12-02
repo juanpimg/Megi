@@ -11,14 +11,8 @@ use megi_net::{ResourceLoader, Scheme, Url};
 use super::types::{ScriptExecution, ScriptingHostContext, ScriptingLimits};
 use super::{event_loop, modules};
 
-/// Maximum insertion waves drained for one document.
-///
-/// A bundle that appends a script per chunk is bounded by the page's own task budget, but
-/// the *waves* of "script inserts script" need an explicit cap so a pathological page cannot
-/// keep the render alive forever.
 pub(crate) const MAX_SCRIPT_WAVES: usize = 16;
 
-/// Runs every `<script>` a script inserted, in insertion order, until the queue drains.
 pub(crate) fn run_pending_scripts(
     runtime: &mut megi_js::JsRuntime,
     document_url: &Url,
@@ -50,7 +44,7 @@ pub(crate) fn run_pending_scripts(
                 },
                 None => document_url.as_str().to_owned(),
             };
-            // Skip third-party consent/CMP scripts that recurse beyond budget.
+
             let lower = source_name.to_ascii_lowercase();
             if lower.contains("wrappermessaging")
                 || lower.contains("privacy-mgmt")
@@ -83,8 +77,6 @@ pub(crate) fn run_pending_scripts(
                     }
                 }
             } else {
-                // An inline script is capped like a parsed one (#465): the insert path must
-                // not become a way around `max_script_bytes`.
                 let text = script.text;
                 if text.len() > limits.max_script_bytes {
                     execution.failed += 1;

@@ -9,7 +9,6 @@ use libfuzzer_sys::fuzz_target;
 use megi_css::resolve_document_styles_with_viewport;
 use megi_layout::{Rect, layout_document};
 
-/// Tight input cap: pathological selector/style combinations are not linear in input bytes.
 const MAX_FUZZ_INPUT: usize = 64 * 1024;
 
 fuzz_target!(|data: &[u8]| {
@@ -17,7 +16,7 @@ fuzz_target!(|data: &[u8]| {
         return;
     }
 
-    // 32..=256 viewport instead of the previous 1..=1023² production-like render (#2420).
+    
     let vw = 32.0 + f32::from(data[0] % 225);
     let vh = 32.0 + f32::from(data[1] % 225);
 
@@ -27,7 +26,7 @@ fuzz_target!(|data: &[u8]| {
         None => (text.as_ref(), None),
     };
 
-    // Deterministic calc()/clamp() rule derived from input bytes reaches length and
+        // Deterministic calc()/clamp() rule derived from input bytes reaches length and
     // constraint resolution even when the supplied CSS contains no math function (#2420).
     let a = u32::from(data[2]) % 256;
     let b = u32::from(data[3]) % 101;

@@ -83,7 +83,6 @@ fn symlink_escape_is_rejected() {
     let table = FileGrantTable::new();
     let grant = table.grant_for(&allowed).expect("grant allowed");
 
-    // realpath(3) resolves the link to <root>/secret.txt, which is outside the grant.
     assert_eq!(
         table.resolve_within(&grant, Path::new("link.txt")),
         Err(GrantError::OutsideGrant)

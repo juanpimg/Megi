@@ -28,9 +28,6 @@ fn fixture_html(items: usize) -> String {
     html
 }
 
-/// One-off setup for the engine variant, evaluated before the timed window.
-/// Keeping the shim allocation out of the loop is what makes the paired rows
-/// comparable: both variants select their `items` collection per evaluation.
 fn engine_setup_script(items: usize) -> String {
     format!(
         "var __shims = new Array({items});\
@@ -40,7 +37,6 @@ fn engine_setup_script(items: usize) -> String {
     )
 }
 
-/// Engine-only variant: identical loop and method calls on plain JS objects.
 fn engine_script(items: usize, reps: usize) -> String {
     format!(
         "(function () {{\
@@ -68,7 +64,6 @@ fn bindings_script(items: usize, reps: usize) -> String {
     )
 }
 
-/// Extracts the single inline script from a committed corpus fixture.
 fn inline_script(html: &'static str) -> &'static str {
     let start = html
         .find("<script>")
@@ -82,8 +77,6 @@ fn inline_script(html: &'static str) -> &'static str {
     &html[start..end]
 }
 
-/// Registers the three JS workloads. Runtime creation and script compilation
-/// happen here, outside the timed window, as in the rest of the suite.
 pub(super) fn register_js_hot(suite: &mut Suite, scale: f64) {
     let items = generators::scale(ITEMS, scale);
     let reps = generators::scale(REPS, scale);
@@ -110,7 +103,6 @@ pub(super) fn register_js_hot(suite: &mut Suite, scale: f64) {
     )
     .expect("JS runtime with corpus document");
 
-    // Fail at setup, not silently inside a timed sample.
     engine
         .eval(&engine_setup, "js_hot_setup")
         .expect("engine setup");

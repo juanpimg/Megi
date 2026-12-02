@@ -54,8 +54,7 @@ fn attributes_are_iterable_with_for_of_and_spread() {
 #[test]
 fn document_element_attributes_are_iterable() {
     let mut runtime = JsRuntime::new().expect("runtime");
-    // The exact shape github.com runs: a spread of the root element's attributes
-    // must produce one entry per attribute (an empty map is still iterable).
+
     assert_eq!(
         eval(
             &mut runtime,

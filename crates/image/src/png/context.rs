@@ -2,7 +2,6 @@
 use super::*;
 
 impl Context<'_> {
-    /// Converts one unfiltered scanline from its native layout to RGBA8.
     #[inline(always)]
     pub(crate) fn render_row(
         &self,
@@ -14,9 +13,7 @@ impl Context<'_> {
         image: &mut [u8],
     ) -> Result<(), ImageError> {
         let header = self.header;
-        // Fast path for the common non-interlaced full-byte layouts: compute the row
-        // destination once and convert in tight chunks instead of doing checked index
-        // arithmetic per pixel.
+
         if x0 == 0 && dx == 1 {
             let row_start = (y as usize)
                 .checked_mul(header.width as usize)
@@ -84,7 +81,6 @@ impl Context<'_> {
         Ok(())
     }
 
-    /// Reads pixel `index` of an unfiltered scanline and converts it to RGBA8.
     #[inline(always)]
     pub(crate) fn pixel_from_row(&self, row: &[u8], index: u32) -> Result<[u8; 4], ImageError> {
         let header = self.header;

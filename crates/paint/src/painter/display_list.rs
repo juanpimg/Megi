@@ -3,12 +3,7 @@ use super::*;
 pub fn build_display_list(root: &LayoutBox, viewport: Rect) -> DisplayList {
     build_display_list_with_images(root, viewport, &ImageStore::new())
 }
-/// Builds a deterministic [`DisplayList`] from a laid-out [`LayoutBox`] tree,
-/// painting decoded `<img>` replaced boxes from `images`.
-///
-/// A [`BoxType::Replaced`] box whose node is not present in the store is
-/// painted as a gray placeholder box ([`IMAGE_PLACEHOLDER`]); image loading and
-/// decoding are the caller's responsibility (see the `render` crate).
+
 pub fn build_display_list_with_images(
     root: &LayoutBox,
     viewport: Rect,
@@ -45,7 +40,6 @@ pub fn build_display_list_with_images_and_backgrounds(
     build_display_list_inner(root, viewport, images, backgrounds, None, 1, None).0
 }
 
-/// Parallel variant of [`build_display_list`].
 pub fn build_display_list_parallel(
     root: &LayoutBox,
     viewport: Rect,
@@ -56,7 +50,6 @@ pub fn build_display_list_parallel(
     build_display_list_inner(root, viewport, &images, &backgrounds, None, threads, None).0
 }
 
-/// Parallel variant of [`build_display_list_with_hit_regions`].
 pub fn build_display_list_with_hit_regions_parallel(
     root: &LayoutBox,
     viewport: Rect,
@@ -76,11 +69,6 @@ pub fn build_display_list_with_hit_regions_parallel(
     )
 }
 
-/// Variant of [`build_display_list_with_images_and_backgrounds`] that also
-/// returns the [`HitRegion`] list used by the shell for clicks/hover.
-///
-/// The display list is byte-identical to the one produced without hit regions;
-/// the regions are an additive side-channel in painting order.
 pub fn build_display_list_with_hit_regions(
     root: &LayoutBox,
     viewport: Rect,
@@ -98,9 +86,7 @@ pub fn build_display_list_with_hit_regions(
         None,
     )
 }
-/// Variant of [`build_display_list_with_hit_regions`] that also hands the painter a
-/// side table of alt text for broken images, so the placeholder can paint the text
-/// instead of only a gray box.
+
 pub fn build_display_list_with_hit_regions_and_alt_texts(
     root: &LayoutBox,
     viewport: Rect,
@@ -120,7 +106,6 @@ pub fn build_display_list_with_hit_regions_and_alt_texts(
     )
 }
 
-/// Parallel variant of [`build_display_list_with_hit_regions_and_alt_texts`].
 pub fn build_display_list_with_hit_regions_parallel_and_alt_texts(
     root: &LayoutBox,
     viewport: Rect,
@@ -141,7 +126,6 @@ pub fn build_display_list_with_hit_regions_parallel_and_alt_texts(
     )
 }
 
-/// Convenience hit-region variant without decoded images/backgrounds.
 pub fn build_display_list_and_hit_regions(
     root: &LayoutBox,
     viewport: Rect,
@@ -176,14 +160,12 @@ fn build_display_list_inner(
         viewport,
         effects_present,
         parallel_threads: parallel_threads.max(1),
-        // Fresh budget per pass: no global static to reset or share (#2296).
+
         text_mask_collectors: AtomicUsize::new(0),
         alt_texts,
     };
     let canvas = canvas_background(root, effects_present);
-    // Reserve a modest starting capacity: the painter emits roughly one item per
-    // text run plus one per painted box, and `DisplayItem` is a large enum, so a
-    // few reallocations are expensive on text-heavy pages (R129).
+
     let mut list = DisplayList::with_capacity(20480);
 
     match canvas {
@@ -219,8 +201,6 @@ fn build_display_list_inner(
         },
     };
     if resources.regions.is_some() {
-        // The canvas background is the bottom-most hit region: any click on the
-        // page background reports the root element.
         resources.record(viewport, root.node_id(), HitKind::Background);
     }
     let (contexts, mut top_layer) = index_stacking_contexts(root, resources.effects_present);
@@ -228,7 +208,6 @@ fn build_display_list_inner(
     top_layer.sort_by_key(|dialog_box| dialog_box.top_layer_order);
     for dialog_box in top_layer {
         if resources.regions.is_some() {
-            // The ::backdrop intercepts pointer hit-testing over the entire viewport.
             resources.record(viewport, dialog_box.node_id(), HitKind::Background);
         }
         let backdrop_color = dialog_box
@@ -250,7 +229,7 @@ fn build_display_list_inner(
     };
     (list, regions)
 }
-/// Returns the first block-level child of the root box, interpreted as `body`.
+
 fn first_body_box(root: &LayoutBox, effects_present: bool) -> Option<&LayoutBox> {
     root.children.iter().find(|child| {
         !child.is_pseudo

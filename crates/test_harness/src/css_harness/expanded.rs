@@ -25,7 +25,6 @@ const UNIMPLEMENTED_ANB_INPUTS: &[&str] = &[
     "+ n", "+ n-5", "+ n +5", "n 5", "-n 5", "+ n- 5", "+ n + 5", "2 n + 2", "+2 n",
 ];
 
-/// Canonical `An+B` serialization produced by the engine for a `:nth-child(<formula>)` selector.
 fn roundtrip_anb(formula: &str) -> String {
     let selector = format!(":nth-child({formula})");
     let list = megi_css::parse_selectors(&selector);
@@ -44,11 +43,6 @@ fn roundtrip_anb(formula: &str) -> String {
         .unwrap_or_else(|| "parse error".to_string())
 }
 
-/// Runs the adopted `testANB(input, expected)` calls of one vendored fixture.
-///
-/// The upstream case count is an exact invariant: fixture drift is a loud error, never a silent
-/// reduction of the denominator. Every excluded input must still be present upstream with the
-/// `parse error` expectation, so an upstream change cannot quietly widen the exclusion.
 fn run_anb_fixture(
     wpt_dir: &Path,
     file_name: &str,
@@ -94,12 +88,10 @@ fn run_anb_fixture(
     Ok(results)
 }
 
-/// 58 executed checks from the 67 upstream `anb-parsing.html` assertions.
 pub fn run_wpt_anb_parsing_supported(wpt_dir: &Path) -> Result<Vec<CssTestResult>, String> {
     run_anb_fixture(wpt_dir, "anb-parsing.html", 67, UNIMPLEMENTED_ANB_INPUTS)
 }
 
-/// All 20 upstream `anb-serialization.html` assertions.
 pub fn run_wpt_anb_serialization(wpt_dir: &Path) -> Result<Vec<CssTestResult>, String> {
     run_anb_fixture(wpt_dir, "anb-serialization.html", 20, &[])
 }

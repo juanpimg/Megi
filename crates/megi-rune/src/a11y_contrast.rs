@@ -14,12 +14,10 @@ mod tests {
 
     use crate::view::tokens::{self, ThemeMode};
 
-    /// WCAG 2.2 relative luminance of a linear-sRGB colour.
     fn luminance(color: Color) -> f32 {
         0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b
     }
 
-    /// Composes `fg` over `bg` (straight alpha, in linear light).
     fn over(fg: Color, bg: Color) -> Color {
         let a = fg.a.clamp(0.0, 1.0);
         Color {
@@ -30,14 +28,12 @@ mod tests {
         }
     }
 
-    /// WCAG 2.2 contrast ratio between two opaque colours.
     fn ratio(fg: Color, bg: Color) -> f32 {
         let (l1, l2) = (luminance(over(fg, bg)), luminance(bg));
         let (hi, lo) = if l1 > l2 { (l1, l2) } else { (l2, l1) };
         (hi + 0.05) / (lo + 0.05)
     }
 
-    /// Every pair the chrome actually paints, with the threshold it must clear.
     fn pairs() -> Vec<(&'static str, Color, Color, f32)> {
         vec![
             (
@@ -134,7 +130,6 @@ mod tests {
 mod typography {
     use crate::view::tokens;
 
-    /// The scale the plan fixes, so a stray size cannot creep into the chrome.
     #[test]
     fn the_scale_matches_the_plan() {
         assert_eq!(tokens::TEXT_TAB.size, 13.0, "tab titles");

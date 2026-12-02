@@ -48,8 +48,6 @@ fn test_radial_gradient_center_and_edge() {
 
 #[test]
 fn test_gradient_units_and_gradient_transform() {
-    // userSpaceOnUse gradient translated by (10, 0): x<10 clamps the first stop,
-    // x in 10..20 interpolates and x>20 clamps the last stop.
     let image = render_at(
         &svg_doc(
             30.0,
@@ -138,7 +136,7 @@ fn test_gradient_cycles_and_malformed_definitions_do_not_paint_or_panic() {
         6,
     );
     assert!(unknown.data.iter().all(|byte| *byte == 0));
-    // Oversized stop lists are capped without panicking.
+
     let mut stops = String::new();
     for index in 0..400 {
         stops.push_str(&format!(

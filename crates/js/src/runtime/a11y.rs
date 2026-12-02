@@ -6,10 +6,8 @@
 
 use megi_core::{Document, NodeId};
 
-/// Maximum number of accessible nodes in one snapshot (anti-DoS).
 pub(crate) const MAX_A11Y_NODES: usize = 4096;
 
-/// One node of the accessibility tree.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct A11yNode {
     pub role: String,
@@ -23,7 +21,6 @@ pub(crate) struct A11yNode {
     pub dom_id: NodeId,
 }
 
-/// A flat, indexed accessibility tree with a root list.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct AccessibilityTree {
     pub nodes: Vec<A11yNode>,
@@ -31,7 +28,6 @@ pub(crate) struct AccessibilityTree {
 }
 
 impl AccessibilityTree {
-    /// Serializes a plain-text outline — handy for diagnostics and snapshot tests.
     #[cfg(test)]
     pub fn outline(&self) -> String {
         fn visit(tree: &AccessibilityTree, index: usize, depth: usize, out: &mut String) {
@@ -129,7 +125,6 @@ fn input_role(element: &megi_core::ElementData) -> Option<(&'static str, Option<
     )
 }
 
-/// Explicit ARIA roles that map to a supported accessibility role.
 fn explicit_role(role: &str) -> Option<(&'static str, Option<u8>)> {
     Some(match role.to_ascii_lowercase().as_str() {
         "button" => ("button", None),
@@ -252,7 +247,7 @@ pub(crate) fn build_accessibility_tree(
     focused: Option<NodeId>,
 ) -> AccessibilityTree {
     let mut tree = AccessibilityTree::default();
-    // An `aria-hidden`/`hidden` ancestor hides its entire subtree from the accessibility tree.
+
     let mut hidden: std::collections::HashSet<NodeId> = std::collections::HashSet::new();
     for node in document.descendants(document.root()) {
         if let Some(element) = document.try_node(node).and_then(|n| n.as_element())
@@ -301,7 +296,7 @@ pub(crate) fn build_accessibility_tree(
             children: Vec::new(),
             dom_id: node,
         };
-        // Avoid a `document` node whose name is the entire page text.
+
         if a11y_node.role == "document" && a11y_node.name.len() > 256 {
             a11y_node.name.truncate(256);
         }

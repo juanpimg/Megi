@@ -1,15 +1,8 @@
-//! Fetching and decoding one external stylesheet body.
-//!
-//! Moved verbatim from `lib.rs`.
-
 use megi_net::{ResourceLoader, Scheme, Url};
 
 use crate::charset;
 use crate::{RenderError, RenderOptions};
 
-/// Loads one stylesheet body honouring `--no-network`, optional SRI, and the per-sheet size cap.
-///
-/// Missing/unreachable sheets (or SRI mismatches) are non-fatal (browser behaviour) and reported as warnings.
 pub(crate) fn load_stylesheet_text(
     url: &Url,
     integrity: Option<&str>,
@@ -27,7 +20,6 @@ pub(crate) fn load_stylesheet_text(
     match loader.load_with_mode_checked(url, true, use_cors) {
         Ok(resource) => {
             if resource.bytes.len() > options.max_css_bytes_per_sheet {
-                // #654: skip the sheet with a warning instead of failing the render.
                 warnings.push(format!(
                     "skipping stylesheet {url}: {} bytes exceeds the {} byte cap",
                     resource.bytes.len(),

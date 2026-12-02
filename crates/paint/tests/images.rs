@@ -1,11 +1,3 @@
-//! Replaced-element (`<img>`) painting tests (WP-4.9b/WP-5.7).
-//!
-//! Synthetic `LayoutBox` trees pin the paint-side contract independently of the
-//! render/network layers: `DisplayItem::Image` is emitted for a
-//! `BoxType::Replaced` node present in the [`megi_paint::ImageStore`], scaled with
-//! bilinear filtering, alpha-blended, clipped and deterministic; a missing
-//! image becomes the documented gray placeholder.
-
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -51,7 +43,6 @@ fn replaced_style() -> ComputedStyle {
     style
 }
 
-/// Root block containing one `<img>` replaced box with the given content rect.
 fn tree_with_image(document: &Document, image_id: megi_core::NodeId, rect: Rect) -> LayoutBox {
     let root_id = document
         .children(document.root())
@@ -102,7 +93,7 @@ fn render(display_list: &DisplayList) -> Pixmap {
 fn test_scaled_image_paints_quadrant_corners() {
     let (document, ids) = node_ids(1);
     let root = tree_with_image(&document, ids[0], Rect::new(10.0, 10.0, 20.0, 20.0));
-    // 2x2: red, green / blue, magenta.
+
     let store = store_with(
         ids[0],
         2,
@@ -143,7 +134,7 @@ fn test_scaled_image_paints_quadrant_corners() {
 fn test_bilinear_scaling_produces_intermediate_pixels() {
     let (document, ids) = node_ids(1);
     let root = tree_with_image(&document, ids[0], Rect::new(0.0, 0.0, 40.0, 10.0));
-    // 2x1 image: red then blue, stretched to 40x10.
+
     let store = store_with(ids[0], 2, 1, vec![255, 0, 0, 255, 0, 0, 255, 255]);
     let pixmap = render(&build_display_list_with_images(&root, VIEWPORT, &store));
     let left = pixmap.pixel(5, 5);
@@ -153,7 +144,7 @@ fn test_bilinear_scaling_produces_intermediate_pixels() {
         right.b > 200 && right.r < 80,
         "right is blue-ish: {right:?}"
     );
-    // The transition band contains blended pixels (this is bilinear, not nearest).
+
     let blended = (15..=25).any(|x| {
         let pixel = pixmap.pixel(x, 5);
         pixel.r > 60 && pixel.r < 200 && pixel.b > 60 && pixel.b < 200
@@ -212,7 +203,7 @@ fn test_missing_image_paints_gray_placeholder() {
     );
     let pixmap = render(&display_list);
     assert_eq!(pixmap.pixel(10, 10), IMAGE_PLACEHOLDER);
-    // `build_display_list` (no store) also yields the placeholder.
+
     let plain = build_display_list(&root, VIEWPORT);
     assert_eq!(render(&plain).pixel(10, 10), IMAGE_PLACEHOLDER);
 }

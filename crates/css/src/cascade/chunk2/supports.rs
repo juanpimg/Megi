@@ -10,7 +10,6 @@ use crate::component_value::ComponentValue;
 use crate::rule::Declaration;
 use crate::token::CssToken;
 
-/// Evaluates an `@supports` prelude; a malformed or partially consumed condition is false.
 pub(crate) fn condition(values: &[ComponentValue]) -> bool {
     eval_or(values).is_some_and(|(result, used)| {
         result && values[used..].iter().all(ComponentValue::is_whitespace)
@@ -184,7 +183,7 @@ fn declaration_supported(declaration: &Declaration) -> bool {
                 )
         }
         _ if KEYWORD.contains(&name) => keyword_value_supported(name, value),
-        // Both spellings are supported at the syntax level, as in current browsers.
+
         "mask-image" | "-webkit-mask-image" => {
             value.eq_ignore_ascii_case("none")
                 || value.contains("url(")
@@ -195,7 +194,6 @@ fn declaration_supported(declaration: &Declaration) -> bool {
     }
 }
 
-/// Validates a value for a property with a dedicated keyword/value parser.
 fn keyword_value_supported(name: &str, value: &str) -> bool {
     match name {
         "position" => crate::Position::parse(value).is_some(),
@@ -221,11 +219,8 @@ fn keyword_value_supported(name: &str, value: &str) -> bool {
     }
 }
 
-/// Validates a value for a property this engine models, using the same parsers as the
-/// cascade where available and a conservative syntactic check otherwise (#2329).
 fn known_value_supported(name: &str, value: &str) -> bool {
     match name {
-        // Identifier-valued properties accept any custom name.
         "font-family"
         | "cursor"
         | "grid-area"
@@ -401,7 +396,6 @@ fn generic_value_supported(value: &str) -> bool {
         .all(|token| IDENT_VALUE_KEYWORDS.contains(&token))
 }
 
-/// Bare identifiers that are valid values in at least one modelled property.
 const IDENT_VALUE_KEYWORDS: &[&str] = &[
     "none",
     "auto",

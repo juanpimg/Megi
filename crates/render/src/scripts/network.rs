@@ -1,5 +1,3 @@
-//! Network-backed JS API providers: `fetch`, `WebSocket` and cooperative Workers.
-
 use std::sync::Arc;
 
 use megi_net::{ResourceLoader, Scheme, Url};
@@ -16,12 +14,8 @@ pub(crate) fn install_network_providers(
     host: &ScriptingHostContext,
     limits: ScriptingLimits,
 ) {
-    // #2311: bound live WebSockets for every document, even in the no-worker mode,
-    // before any provider can open a socket and start its receive thread.
     runtime.set_max_websockets(limits.max_websockets);
-    // #1534: connect the JS WebSocket class to the real net WebSocket client. A pump
-    // thread handles receives; the transport is polled by the runtime's event loop. This
-    // is independent of worker support (WebSocket works in ordinary pages) — #2375.
+
     let ws_options = host.fetch_options.clone();
     let ws_no_network = host.no_network;
     let ws_csp = host.csp.clone();
@@ -32,8 +26,7 @@ pub(crate) fn install_network_providers(
                 "WebSocket blocked: --no-network prevents opening {raw_url}"
             )));
         }
-        // #1641 & #1644: reject whitespace explicitly and match ws:// / wss://
-        // case-insensitively without altering path/query/userinfo/fragment case.
+
         if raw_url.chars().any(char::is_whitespace) {
             return Err(megi_js::JsError::Runtime(format!(
                 "WebSocket URL {raw_url}: surrounding or embedded whitespace"
@@ -90,8 +83,7 @@ pub(crate) fn install_network_providers(
             }
             let no_network = host.no_network;
             let fetch_csp = host.csp.clone();
-            // `fetch` volume is budgeted per page: the per-call loader caps bound one response,
-            // but a script could still issue thousands of calls (#660).
+
             let fetch_calls = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
             let fetch_bytes = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
             let max_fetch_calls = limits.max_fetch_calls;
@@ -135,9 +127,7 @@ pub(crate) fn install_network_providers(
                         "CORS: cross-origin fetch denied".to_string(),
                     ));
                 }
-                // `file://` reads are confined to the document's directory. Answer any
-                // out-of-directory request with the same synthetic 404 as a missing file,
-                // so scripts cannot read (or probe the existence of) arbitrary local files.
+
                 if matches!(url.scheme(), Scheme::File) && !file_fetch_allowed(&base, &url) {
                     return Ok(megi_js::host::FetchResult {
                         status: 404,
@@ -148,7 +138,6 @@ pub(crate) fn install_network_providers(
                     });
                 }
                 if matches!(url.scheme(), Scheme::Data) {
-                    // Decode data: URLs like the loader does (#1224).
                     let data = megi_net::decode_data_url(&url)
                         .map_err(|error| megi_js::JsError::Runtime(format!("data url: {error}")))?;
                     charge(&data.bytes)?;
@@ -231,9 +220,7 @@ pub(crate) fn install_network_providers(
                             body: resource.bytes.clone(),
                         })
                     }
-                    // A real loader failure (permission, oversized response, unsupported
-                    // scheme) must reject the fetch promise, not resolve as a 404 (#1456).
-                    // Out-of-directory file access is handled above with a synthetic 404.
+
                     Err(error) => Err(megi_js::JsError::Runtime(format!("fetch failed: {error}"))),
                 }
             }));
@@ -251,8 +238,6 @@ mod ws_budget_tests {
     use super::*;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
-    /// A transport that allocates no socket or thread: this test only checks the
-    /// connection budget installed by the render stage.
     struct EmptyTransport;
 
     impl megi_js::host::WebSocketTransport for EmptyTransport {
@@ -265,8 +250,6 @@ mod ws_budget_tests {
         fn close(&mut self) {}
     }
 
-    /// #2311: `ScriptingLimits::max_websockets` must reach the js runtime, which
-    /// checks live transports before invoking the (possibly eager) provider.
     #[test]
     fn websocket_cap_from_scripting_limits_is_enforced_before_the_provider() {
         let mut runtime = megi_js::JsRuntime::new().expect("runtime");
@@ -348,14 +331,12 @@ mod cors_preflight_tests {
     use std::net::TcpListener;
     use std::time::Duration;
 
-    /// Real loopback peer: it records the `OPTIONS` preflight and the real `PUT`, answering
-    /// the preflight with 403 so a request that skipped it would still hit the server.
     fn failing_preflight_server() -> (u16, std::thread::JoinHandle<(usize, usize, bool)>) {
         let listener = TcpListener::bind("127.0.0.1:0").expect("bind loopback");
         let port = listener.local_addr().expect("local addr").port();
         let server = std::thread::spawn(move || {
             let (mut options, mut puts, mut asked_method) = (0, 0, false);
-            // Exactly one request reaches the peer: `OPTIONS` after the fix, `PUT` before it.
+
             for _ in 0..1 {
                 let Ok((mut stream, _)) = listener.accept() else {
                     break;
@@ -402,7 +383,7 @@ mod cors_preflight_tests {
     #[test]
     fn non_simple_cross_origin_fetch_preflights_before_the_real_request() {
         let (port, server) = failing_preflight_server();
-        // The document lives on 127.0.0.2, the target peer on 127.0.0.1: distinct origins.
+
         let document_url =
             Url::parse(&format!("http://127.0.0.2:{port}/app.html")).expect("document url");
         let mut runtime = megi_js::JsRuntime::new().expect("runtime");
@@ -435,8 +416,6 @@ mod cors_preflight_tests {
         );
     }
 
-    /// XHR dispatches through the same `__megi_fetch_native` provider, so it must abort
-    /// its real request on a failed preflight as well (#2296).
     #[test]
     fn xhr_non_simple_cross_origin_request_preflights_too() {
         let (port, server) = failing_preflight_server();

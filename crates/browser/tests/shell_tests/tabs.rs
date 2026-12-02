@@ -109,8 +109,7 @@ fn chrome_overlay_paints_dark_shell_surfaces() {
         chromed.dimensions(),
         "chrome is an overlay"
     );
-    // The reference shell replaced the legacy tab strip/address band with a dark
-    // top bar and sidebar; assert those measured surfaces instead (UI-TARGET.md).
+
     let tab_strip = megi_browser::chrome::ShellPalette::DARK.top;
     let address = megi_browser::chrome::ShellPalette::DARK.sidebar;
     let count = |output: &megi_webview::render::RenderOutput, color: megi_webview::paint::Color| {
@@ -124,10 +123,7 @@ fn chrome_overlay_paints_dark_shell_surfaces() {
     assert_eq!(count(&plain, tab_strip), 0, "plain renders have no chrome");
     assert!(count(&chromed, tab_strip) > 1000, "tab strip painted");
     assert!(count(&chromed, address) > 1000, "address bar painted");
-    // This fixture has no content in the sampled row: the chrome band no longer
-    // covers page content, so the row below it is plain page background.
-    // The dark shell insets the page beside the sidebar; compare a row inside that
-    // inset page, past the rounded window margin, where content is unaffected.
+
     let inset = (megi_browser::chrome::sidebar_width(640.0).ceil() as usize) + 40;
     let offset = ((megi_browser::chrome::CHROME_HEIGHT as u32 + 10) * 640) as usize + inset;
     assert_eq!(
@@ -289,8 +285,7 @@ fn chrome_geometry_scales_with_the_device_scale() {
         .filter(|pixel| **pixel != 0x00FF_FFFF)
         .count();
     assert!(band > 1000, "scaled chrome painted: {band}");
-    // A three-row soft shadow (6 physical rows at scale 2) now sits below the
-    // band; the page starts clean only after it.
+
     assert_ne!(
         dest[(158 * 640) as usize],
         0x00FF_FFFF,
@@ -369,8 +364,6 @@ fn single_workspace_chrome_render_is_byte_identical_to_legacy_inputs() {
 
 #[test]
 fn ipc_render_renders_the_selected_tab_from_the_process_backend() {
-    // F7-ISOLATION E2E: a multi-tab headless render through the real renderer child must
-    // select the same tab as the in-process path.
     let first = "data:text/html,%3Ch1%3EFirst%20tab%3C%2Fh1%3E";
     let second = "data:text/html,%3Ch1%3ESecond%20tab%3C%2Fh1%3E";
     let process_png = temp_path("tabs-ipc.png");
@@ -421,8 +414,6 @@ fn ipc_render_renders_the_selected_tab_from_the_process_backend() {
 
 #[test]
 fn ipc_render_rejects_flags_that_need_the_in_process_renderer() {
-    // The process backend cannot compose chrome/find overlays (they need the parent's
-    // display list); it must say so instead of silently returning a different image.
     let output = std::process::Command::new(env!("CARGO_BIN_EXE_megi-native"))
         .args([
             "data:text/html,%3Ch1%3Ehi%3C%2Fh1%3E",

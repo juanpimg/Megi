@@ -1,5 +1,3 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 
@@ -64,8 +62,6 @@ pub(crate) fn cycle_property_list<T: Clone>(
     count: usize,
     default: T,
 ) -> Vec<T> {
-    // #1672: every component of a comma-separated list must parse. Silently dropping an
-    // invalid component would cycle the valid ones and misalign multi-layer backgrounds.
     let parsed: Vec<T> = declaration
         .and_then(|decl| {
             let components = split_top_level_commas(&decl.raw_value);
@@ -103,8 +99,6 @@ pub(crate) struct BackgroundShorthandTokens {
     pub attachment: Option<String>,
 }
 
-/// Splits `value` at the first top-level `,` (only the first background layer is
-/// modelled) and returns the part before it.
 pub(crate) fn first_background_layer(value: &str) -> &str {
     let mut depth = 0usize;
     let mut quote: Option<char> = None;
@@ -133,7 +127,6 @@ pub(crate) fn first_background_layer(value: &str) -> &str {
     value
 }
 
-/// Splits a background layer at the top-level `/` separator (`<position> / <size>`).
 pub(crate) fn split_background_layer_at_slash(value: &str) -> (&str, Option<&str>) {
     let mut depth = 0usize;
     let mut quote: Option<char> = None;
@@ -162,7 +155,6 @@ pub(crate) fn split_background_layer_at_slash(value: &str) -> (&str, Option<&str
     (value, None)
 }
 
-/// Classification helpers shared by the `background` shorthand parser.
 pub(crate) fn is_background_repeat_keyword(token: &str) -> bool {
     matches!(
         token.trim().to_ascii_lowercase().as_str(),
@@ -191,7 +183,6 @@ pub(crate) fn is_background_position_keyword(token: &str) -> bool {
     )
 }
 
-/// Heuristic `<length-percentage>` test used only for shorthand token classification.
 pub(crate) fn looks_like_length(token: &str) -> bool {
     let token = token.trim().to_ascii_lowercase();
     if token.is_empty() {
@@ -290,8 +281,7 @@ pub(crate) fn parse_background_shorthand_tokens(value: &str) -> Option<Backgroun
                     next.trim().to_ascii_lowercase().as_str(),
                     "repeat-x" | "repeat-y"
                 );
-                // Only consume the next token as the second repeat axis value when
-                // it was not already classified as a position/size component.
+
                 if repeat_pair_like
                     && !(index + 1 >= before.len()
                         && matches!(

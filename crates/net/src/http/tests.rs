@@ -80,8 +80,7 @@ mod write_timeout_tests {
         };
         let stream = connect_tcp("127.0.0.1", port, &custom).expect("connect");
         assert_eq!(stream.read_timeout().unwrap(), Some(Duration::from_secs(9)));
-        // Socket timeouts are rounded up to the OS clock granularity, so an
-        // exact comparison is flaky (observed 152 ms for a 150 ms request).
+
         let write_timeout = stream
             .write_timeout()
             .unwrap()
@@ -112,8 +111,6 @@ mod write_timeout_tests {
 
     #[test]
     fn http_streaming_upload_aborts_on_write_timeout_not_read_timeout() {
-        // #1635: a slow peer that never drains its receive buffer must trigger write_timeout
-        // quickly even when connect_timeout and read_timeout are much longer.
         let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
         let port = listener.local_addr().expect("addr").port();
         let (done_tx, done_rx) = std::sync::mpsc::channel::<()>();

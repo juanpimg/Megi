@@ -4,8 +4,7 @@ pub(crate) fn target_key(this: &JsValue, context: &mut Context) -> JsResult<Targ
     let object = this
         .as_object()
         .ok_or_else(|| js_error("receiver is not an event target"))?;
-    // `document` carries both markers (it is a Node); its dedicated target key
-    // must win so inline handlers registered on it stay discoverable (#1905).
+
     if prop(&object, "__megi_document", context)
         .ok()
         .and_then(|value| value.as_boolean())
@@ -38,10 +37,6 @@ pub(crate) fn target_key(this: &JsValue, context: &mut Context) -> JsResult<Targ
 pub(crate) fn node_id_of(context: &Context, handle: u32) -> JsResult<NodeId> {
     host_ref(context)?.node_for_handle(handle).map_err(js_error)
 }
-
-// ---------------------------------------------------------------------------
-// Event objects
-// ---------------------------------------------------------------------------
 
 pub(crate) fn build_event(
     context: &mut Context,
@@ -112,8 +107,6 @@ pub(crate) fn build_event(
     JsValue::from(object)
 }
 
-/// Initializes an event object in place, used by the native `Event` constructor when called
-/// via `new` (including from the JS subclass prelude, e.g. `KeyboardEvent`).
 pub(crate) fn init_event_object(
     context: &mut Context,
     object: &JsObject,
@@ -189,7 +182,6 @@ pub(crate) fn event_constructor(
     args: &[JsValue],
     context: &mut Context,
 ) -> JsResult<JsValue> {
-    // #1621: the type argument is required; `undefined` must not be coerced to "undefined".
     let event_type = require_event_type(args, context)?;
     let options = args.get(1).and_then(|value| value.as_object());
     let bubbles = options
@@ -208,8 +200,7 @@ pub(crate) fn event_constructor(
                 .map(|v| v.to_boolean())
         })
         .unwrap_or(false);
-    // Boa passes `new_target` (the constructor function itself) as `this` for `new Event(...)`;
-    // only reuse `this` when a non-callable instance is explicitly passed (#2182).
+
     if let Some(object) = this.as_object().filter(|object| !object.is_callable()) {
         init_event_object(
             context,
@@ -219,8 +210,7 @@ pub(crate) fn event_constructor(
             cancelable,
             JsValue::undefined(),
         );
-        // #1740/#1806: `new Event(...)` must use the constructor's prototype
-        // so `instanceof Event` holds.
+
         set_event_prototype(context, &object, "Event");
         return Ok(JsValue::from(object));
     }
@@ -352,7 +342,6 @@ pub(crate) fn message_event_constructor(
     ))
 }
 
-/// Dispatches a `message` event (`MessageEvent`) directly on `window`.
 pub(crate) fn dispatch_message_event(
     target: &JsValue,
     data: JsValue,
@@ -427,9 +416,7 @@ pub(crate) fn event_prevent_default(
     if !cancelable || passive {
         return Ok(JsValue::undefined());
     }
-    // #1952: reflect the canceled flag on the event object itself so callers can
-    // observe it via `defaultPrevented` even outside an active dispatch (the
-    // dispatch path also derives it from `dispatch.prevent_default` on completion).
+
     set_event_field(&object, "defaultPrevented", JsValue::from(true), context);
     if let Some(dispatch) = &mut host_cell(context)?.dispatch {
         dispatch.prevent_default = true;
@@ -460,7 +447,3 @@ pub(crate) fn event_stop_immediate(
     }
     Ok(JsValue::undefined())
 }
-
-// ---------------------------------------------------------------------------
-// EventTarget methods
-// ---------------------------------------------------------------------------

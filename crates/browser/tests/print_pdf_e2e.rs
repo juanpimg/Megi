@@ -16,8 +16,6 @@ fn find(haystack: &[u8], needle: &[u8]) -> Option<usize> {
         .position(|window| window == needle)
 }
 
-/// `/var/tmp` is explicit: the CI harness pins `TMPDIR=/var/tmp` and the
-/// evidence paths must not depend on a possibly shorter-lived `/tmp`.
 fn pdf_path(stem: &str) -> PathBuf {
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)

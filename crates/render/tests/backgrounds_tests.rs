@@ -154,10 +154,6 @@ fn write_response(stream: &mut TcpStream, response: &RouteResponse) {
     let _ = stream.flush();
 }
 
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
 #[test]
 fn fixture_backgrounds_and_list_images_are_painted_from_file_urls() {
     let url = file_url(&fixture_dir().join("backgrounds.html"));
@@ -183,19 +179,18 @@ fn fixture_backgrounds_and_list_images_are_painted_from_file_urls() {
         output.stats.warnings
     );
 
-    // Stretched checker pattern: interiors of the enlarged quadrants keep pure colours.
     assert!(
         count_color(&output.pixmap, ORANGE) > 1_000,
         "orange checker"
     );
     assert!(count_color(&output.pixmap, BLUE) > 1_000, "blue checker");
-    // list-style-image magenta diamond replaces the disc markers.
+
     assert!(
         count_color(&output.pixmap, MAGENTA) > 20,
         "list-style-image marker painted, got {}",
         count_color(&output.pixmap, MAGENTA)
     );
-    // Missing background falls back to the background color (green); color-only div is red.
+
     assert!(count_color(&output.pixmap, GREEN) > 1_000, "green fallback");
     assert!(count_color(&output.pixmap, RED) > 1_000, "color-only box");
     assert!(output.png.len() > 1_000);
@@ -261,7 +256,7 @@ fn no_network_blocks_remote_backgrounds() {
         "expected --no-network warning: {:?}",
         output.stats.warnings
     );
-    // The background color still paints.
+
     assert!(count_color(&output.pixmap, GREEN) > 500);
 }
 
@@ -269,7 +264,6 @@ fn no_network_blocks_remote_backgrounds() {
 fn background_caps_are_enforced() {
     let url = file_url(&fixture_dir().join("backgrounds.html"));
 
-    // Distinct-image cap: only the first of the three referenced URLs is attempted.
     let capped = RenderOptions {
         max_backgrounds: 1,
         ..options()
@@ -287,7 +281,6 @@ fn background_caps_are_enforced() {
             .any(|warning| warning.contains("(cap)"))
     );
 
-    // Per-image byte cap: the 93-byte pattern is refused.
     let byte_capped = RenderOptions {
         max_background_bytes: 10,
         ..options()
@@ -302,7 +295,6 @@ fn background_caps_are_enforced() {
             .any(|warning| warning.contains("max_background_bytes"))
     );
 
-    // Total byte cap: the pattern fits (93), the bullet (92) pushes the total over 100.
     let total_capped = RenderOptions {
         max_total_background_bytes: 100,
         ..options()
@@ -351,8 +343,6 @@ fn non_png_background_is_skipped_with_a_warning() {
 
 #[test]
 fn private_background_viewport_is_respected() {
-    // The fixture boxes are on the document flow; a small viewport must not panic or
-    // produce an empty image, even when part of the pattern is clipped.
     let url = file_url(&fixture_dir().join("backgrounds.html"));
     let options = RenderOptions {
         viewport: Viewport::new(180, 120).expect("viewport"),

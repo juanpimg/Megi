@@ -1,19 +1,11 @@
-/// Deterministic download progress text shown in the status bar.
-///
-/// Downloads are synchronous in this shell, so the UI cannot animate; the state machine
-/// still exposes the transient `guardando… <name>` phase for tests and paints the last
-/// completed download afterwards. No wall-clock component: the same operations always
-/// produce the same strings.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct DownloadProgress {
-    /// Name of the download currently being written, if any.
     saving: Option<String>,
-    /// Name of the last completed download.
+
     last: Option<String>,
 }
 
 impl DownloadProgress {
-    /// Creates the empty state.
     pub const fn new() -> Self {
         Self {
             saving: None,
@@ -21,25 +13,21 @@ impl DownloadProgress {
         }
     }
 
-    /// Marks a download as started (deterministic `guardando…` indicator).
     pub fn begin(&mut self, name: impl Into<String>) {
         self.saving = Some(name.into());
     }
 
-    /// Finishes the current download with its actual saved file name.
     pub fn complete(&mut self, name: impl Into<String>) {
         self.saving = None;
         self.last = Some(name.into());
     }
 
-    /// Marks the current download as finished and remembers it as the last one.
     pub fn finish(&mut self) {
         if let Some(name) = self.saving.take() {
             self.last = Some(name);
         }
     }
 
-    /// Status-bar text: the in-flight download wins over the last completed one.
     pub fn status_text(&self) -> Option<String> {
         if let Some(name) = &self.saving {
             Some(format!("guardando… {name}"))
@@ -50,7 +38,6 @@ impl DownloadProgress {
         }
     }
 
-    /// Last completed download name, if any.
     pub fn last(&self) -> Option<&str> {
         self.last.as_deref()
     }

@@ -1,8 +1,3 @@
-//! Parent/child envelope-binding tests for the live IPC path (#2308).
-//!
-//! The validated envelope existed as dead code; these tests prove that a renderer reply is
-//! accepted only when it answers the exact request of the exact slot, in generation order.
-
 use super::process::decode_validated_response;
 use super::{
     IPC_KIND_REQUEST, IPC_KIND_RESPONSE, IPC_VERSION, IpcError, IpcRenderRequest,
@@ -70,10 +65,8 @@ fn header(kind: u16, request_id: u64, site_token: [u8; 32]) -> WireHeader {
 
 #[test]
 fn worker_stream_answers_with_request_id_and_site_token_from_the_request() {
-    // E2E (in-memory child): the response envelope must carry the caller's binding fields.
     let mut input = Vec::new();
-    // The parent uses the render generation as the request id, so the reply's id must
-    // round-trip unchanged and stay correlated with the frame's generation.
+
     write_framed_envelope(&mut input, IPC_KIND_REQUEST, 1, TOKEN_A, &request(1))
         .expect("write request envelope");
     let mut output = Vec::new();
@@ -132,7 +125,6 @@ fn response_with_wrong_request_id_is_rejected() {
 
 #[test]
 fn response_with_wrong_site_token_is_rejected() {
-    // A renderer from another site must not be able to answer this slot.
     let bad = header(IPC_KIND_RESPONSE, 1, TOKEN_B);
     let error = decode_validated_response(&bad, wire_response(1), &TOKEN_A, 0)
         .expect_err("foreign site token must be rejected");

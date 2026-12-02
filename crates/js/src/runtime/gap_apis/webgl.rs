@@ -56,7 +56,6 @@ fn write_u8_array(destination: &JsObject, bytes: &[u8], context: &mut Context) -
     true
 }
 
-/// Builds the `WebGLRenderingContext` wrapper for a canvas node.
 pub(crate) fn build_webgl_context(handle: u32, context: &mut Context) -> JsObject {
     let mut init = ObjectInitializer::new(context);
     init.property(
@@ -217,7 +216,6 @@ pub(crate) fn webgl_read_pixels(
     Ok(JsValue::undefined())
 }
 
-/// Returns the current clip-space vertices as a flat JS array.
 pub(crate) fn webgl_vertices_get(
     this: &JsValue,
     _args: &[JsValue],
@@ -233,7 +231,6 @@ pub(crate) fn webgl_vertices_get(
     Ok(JsValue::from(array))
 }
 
-/// Accepts a flat array/typed array of clip-space `[x, y, ...]` pairs.
 pub(crate) fn webgl_vertices_set(
     this: &JsValue,
     args: &[JsValue],

@@ -262,7 +262,6 @@ fn process_requests_route_to_their_effective_site() {
 
 #[test]
 fn fatal_ipc_errors_trigger_process_respawn() {
-    // A crashed renderer produces Truncated or Io; a malformed payload does not kill it.
     assert!(IpcError::Truncated.is_fatal());
     assert!(IpcError::Io("broken pipe".to_owned()).is_fatal());
     assert!(!IpcError::InvalidPayload("bad json".to_owned()).is_fatal());
@@ -275,8 +274,6 @@ fn fatal_ipc_errors_trigger_process_respawn() {
 
 #[test]
 fn worker_stream_serves_requests_from_distinct_sites() {
-    // E2E of the child-side protocol: two navigations to distinct origins produce two framed
-    // responses with their own document URLs, without any real process/display.
     let mut input = Vec::new();
     for (generation, url) in [
         (1u64, "data:text/html,<title>First</title><p>one</p>"),
@@ -316,8 +313,6 @@ fn worker_stream_serves_requests_from_distinct_sites() {
 
 #[test]
 fn worker_stream_detects_a_truncated_request_from_a_dead_peer() {
-    // E2E crash signal: a peer that dies mid-frame yields Truncated, which the pool classifies
-    // as fatal and uses to respawn the renderer process.
     let mut frame = Vec::new();
     write_request_frame(
         &mut frame,
@@ -416,7 +411,6 @@ fn indexed_region_translation_maps_large_dom_linearly_with_parity() {
         assert_eq!(restored_control.node_id, *el);
     }
 
-    // Spot-check parity with single-shot helpers on deep tail nodes + invalid ordinal sentinel.
     let tail = link_nodes[4_999].0;
     let single = IpcLinkRegion::from_region(
         &crate::links::LinkRegion {

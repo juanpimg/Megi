@@ -1,5 +1,3 @@
-//! Redirect target resolution and 3xx classification shared by every fetch path.
-
 use crate::error::FetchError;
 use crate::url::Scheme;
 

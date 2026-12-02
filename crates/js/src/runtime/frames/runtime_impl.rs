@@ -1,14 +1,12 @@
 use super::*;
 
 impl JsRuntime {
-    /// Marks this runtime as having an opaque origin (`sandbox` without `allow-same-origin`, #1544).
     pub fn set_opaque_origin(&mut self, opaque: bool) {
         host_cell(&mut self.context)
             .expect("JavaScript host installed in context")
             .opaque_origin = opaque;
     }
 
-    /// Configures `<iframe sandbox>` capability flags (`allow_forms`, `allow_popups`, `allow_same_origin`, #1544).
     pub fn set_sandbox_flags(&mut self, flags: SandboxFlags) {
         let mut host = host_cell(&mut self.context).expect("JavaScript host installed in context");
         host.opaque_origin = !flags.allow_same_origin;
@@ -16,7 +14,6 @@ impl JsRuntime {
         host.allow_popups = flags.allow_popups;
     }
 
-    /// Installs a host loader for `<iframe src="...">` child documents (#1544).
     pub fn set_frame_loader(&mut self, loader: crate::host::FrameLoader) {
         if let Some(slot) = crate::providers::providers_mut(&mut self.context) {
             slot.frame_loader = Some(loader.clone());
@@ -26,15 +23,12 @@ impl JsRuntime {
             .frame_loader = Some(loader);
     }
 
-    /// Sets the current nesting depth of this document's browsing context (#1544).
     pub fn set_frame_depth(&mut self, depth: usize) {
         host_cell(&mut self.context)
             .expect("JavaScript host installed in context")
             .frame_depth = depth;
     }
 
-    /// Ensures every connected `<iframe>` in the document has initialized its nested browsing
-    /// context and executed its inline scripts (if allowed by `sandbox`), bounded by caps.
     pub fn init_connected_frames(&mut self) {
         let iframe_nodes: Vec<NodeId> = {
             let host = host_ref(&self.context).expect("JavaScript host installed in context");
@@ -52,13 +46,11 @@ impl JsRuntime {
         }
     }
 
-    /// Delivers queued `window.postMessage` events across the parent/child frame tree (#1544).
     pub fn run_frame_tasks(&mut self, max_steps: usize) -> Result<usize, JsError> {
         let mut delivered = 0usize;
         for _ in 0..max_steps {
             let mut progressed = false;
 
-            // 1) Self-targeted `window.postMessage(...)` on the parent window.
             let self_msg = host_cell(&mut self.context)
                 .expect("JavaScript host installed in context")
                 .self_messages
@@ -78,7 +70,6 @@ impl JsRuntime {
                 }
             }
 
-            // 2) Child frame queues (self, parent -> child, and child -> parent).
             let count = host_ref(&self.context)
                 .expect("JavaScript host installed in context")
                 .frames
@@ -93,7 +84,6 @@ impl JsRuntime {
                     continue;
                 };
 
-                // Deliver self-targeted `window.postMessage(...)` inside child frame.
                 loop {
                     let next_self = {
                         let mut st = state_rc.borrow_mut();
@@ -121,7 +111,6 @@ impl JsRuntime {
                     let _ = state.runtime.run_microtasks();
                 }
 
-                // Deliver parent -> child messages.
                 loop {
                     let next_msg = state_rc.borrow_mut().to_child.pop_front();
                     let Some((json, origin)) = next_msg else {
@@ -148,7 +137,6 @@ impl JsRuntime {
                     let _ = state.runtime.run_microtasks();
                 }
 
-                // Drain child -> parent messages.
                 loop {
                     let next_reply = {
                         let mut st = state_rc.borrow_mut();
@@ -216,7 +204,6 @@ impl JsRuntime {
         Ok(delivered)
     }
 
-    /// Snapshots initialized/mutated child `<iframe>` documents keyed by host element `NodeId` (#1544).
     pub fn snapshot_frame_documents(&self) -> Vec<(NodeId, Document, SandboxFlags, String)> {
         let host = host_ref(&self.context).expect("JavaScript host installed in context");
         let mut out = Vec::new();

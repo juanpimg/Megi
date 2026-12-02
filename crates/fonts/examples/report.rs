@@ -1,8 +1,3 @@
-//! Prints the measured metrics of the deterministic test font (DejaVu Sans) at
-//! 16 px, so layout/paint integrators can sanity-check their numbers.
-//!
-//! Run with `cargo run -p megi-fonts --example report`.
-
 use megi_fonts::{FontDatabase, FontStyle};
 
 const DEJAVU_SANS: &[u8] = include_bytes!("../assets/DejaVuSans.ttf");

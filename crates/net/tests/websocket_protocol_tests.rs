@@ -76,8 +76,6 @@ fn read_client_frame(stream: &mut std::net::TcpStream) -> Option<(u8, Vec<u8>)> 
 
 #[test]
 fn recv_fails_immediately_on_malformed_headers_instead_of_timing_out() {
-    // #1628 & #1642: peer sends invalid header bytes without payload and stalls; recv must fail
-    // well below `read_timeout` rather than hanging until timeout.
     for (label, bytes) in [
         ("masked-server-frame", [0x81u8, 0x85].as_slice()),
         (
@@ -120,10 +118,9 @@ fn recv_fails_immediately_on_malformed_headers_instead_of_timing_out() {
 
 #[test]
 fn unexpected_initial_continuation_frame_is_rejected() {
-    // #1632: a Continuation frame without a preceding FIN=0 Text/Binary fragment is illegal.
     for frame in [
-        [0x80u8, 0x02, b'h', b'i'].as_slice(), // FIN=1 Continuation
-        [0x00u8, 0x02, b'h', b'i'].as_slice(), // FIN=0 Continuation
+        [0x80u8, 0x02, b'h', b'i'].as_slice(),
+        [0x00u8, 0x02, b'h', b'i'].as_slice(),
     ] {
         let (port, server) = serve_ws_bytes(frame, Duration::from_millis(50));
         let url = parse_ws_url(&format!("ws://127.0.0.1:{port}/")).expect("url");
@@ -156,8 +153,6 @@ fn unexpected_initial_continuation_frame_is_rejected() {
 
 #[test]
 fn ping_produces_exactly_one_pong_in_wrapper() {
-    // #1638: WebSocketClient::recv auto-pongs; WebSocket::recv_text/recv_bytes must not send
-    // a second Pong frame.
     let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
     let port = listener.local_addr().expect("addr").port();
     let server = std::thread::spawn(move || {
@@ -167,7 +162,7 @@ fn ping_produces_exactly_one_pong_in_wrapper() {
             .ok();
         let req = read_request_head(&mut stream);
         let _ = stream.write_all(handshake_101(&req).as_bytes());
-        // Send Ping("hi"), then Text("ok"), then wait briefly for client pongs/close.
+
         let _ = stream.write_all(&[0x89, 0x02, b'h', b'i']);
         let _ = stream.write_all(&[0x81, 0x02, b'o', b'k']);
         let _ = stream.flush();
@@ -193,7 +188,6 @@ fn ping_produces_exactly_one_pong_in_wrapper() {
     );
     assert_eq!(pongs[0].1, b"hi", "Pong must echo Ping payload");
 
-    // Verify recv_bytes path also sends exactly one Pong per Ping.
     let listener2 = TcpListener::bind("127.0.0.1:0").expect("bind");
     let port2 = listener2.local_addr().expect("addr").port();
     let server2 = std::thread::spawn(move || {
@@ -231,7 +225,6 @@ fn ping_produces_exactly_one_pong_in_wrapper() {
 
 #[test]
 fn parse_ws_url_preserves_path_and_query_case() {
-    // #1644: case-insensitive scheme matching must not lowercase path/query/userinfo/fragment.
     let parsed = parse_ws_url("WS://User:Secret@Example.Test/Chat?Token=AbCdEf#Frag")
         .expect("uppercase ws URL");
     assert_eq!(
@@ -241,15 +234,12 @@ fn parse_ws_url_preserves_path_and_query_case() {
     let mixed = parse_ws_url("Wss://Example.Test/Room/42?Key=XyZ").expect("mixed-case wss URL");
     assert_eq!(mixed.as_str(), "https://example.test/Room/42?Key=XyZ");
 
-    // #1641: whitespace must still be rejected by both parse_ws_url and WebSocket::connect.
     assert!(WebSocket::connect("  ws://example.test/x  ").is_err());
     assert!(WebSocket::connect("\tws://example.test/x").is_err());
 }
 
 #[test]
 fn websocket_send_honors_write_timeout_independently() {
-    // #1635: a slow peer that stops reading after the handshake must abort sends at
-    // `write_timeout` rather than waiting for `read_timeout` or `connect_timeout`.
     let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
     let port = listener.local_addr().expect("addr").port();
     let (done_tx, done_rx) = std::sync::mpsc::channel::<()>();
@@ -260,7 +250,7 @@ fn websocket_send_honors_write_timeout_independently() {
         let req = read_request_head(&mut stream);
         let _ = stream.write_all(handshake_101(&req).as_bytes());
         let _ = stream.flush();
-        // Hold socket without reading until client finishes testing write_timeout.
+
         let _ = done_rx.recv_timeout(Duration::from_secs(6));
     });
 

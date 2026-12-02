@@ -65,7 +65,7 @@ pub(crate) fn calculate_block_height(
 
     layout_box.dimensions.content.height = content_height.max(0.0);
 }
-/// Returns the content height of a block container whose `height` is `auto`.
+
 pub(crate) fn intrinsic_content_height(layout_box: &LayoutBox, is_root: bool) -> f32 {
     if layout_box.children.is_empty() {
         return 0.0;

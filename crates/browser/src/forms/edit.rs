@@ -1,30 +1,25 @@
 use super::*;
 
-/// Focus model over the rendered controls (no display needed).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct FocusState {
     focused: Option<usize>,
 }
 
 impl FocusState {
-    /// Creates an unfocused model.
     pub const fn new() -> Self {
         Self { focused: None }
     }
 
-    /// Creates a model already focused on `index` (out-of-range clears focus).
     pub fn at(index: usize, total: usize) -> Self {
         Self {
             focused: if index < total { Some(index) } else { None },
         }
     }
 
-    /// Currently focused control index, if any.
     pub const fn focused(&self) -> Option<usize> {
         self.focused
     }
 
-    /// Focuses the control at `index` (must be in range).
     pub fn focus(&mut self, index: usize, total: usize) -> bool {
         if index >= total {
             return false;
@@ -33,12 +28,10 @@ impl FocusState {
         true
     }
 
-    /// Clears focus.
     pub fn blur(&mut self) {
         self.focused = None;
     }
 
-    /// Moves focus to the next control (wrapping), starting at the first when unfocused.
     pub fn next(&mut self, total: usize) -> bool {
         if total == 0 {
             self.focused = None;
@@ -51,7 +44,6 @@ impl FocusState {
         true
     }
 
-    /// Moves focus to the previous control (wrapping), starting at the last when unfocused.
     pub fn previous(&mut self, total: usize) -> bool {
         if total == 0 {
             self.focused = None;
@@ -65,10 +57,6 @@ impl FocusState {
     }
 }
 
-/// State of an active Input Method Editor composition (#1519).
-///
-/// Tracks whether the IME is enabled and the current preedit (composing) text. A `Commit`
-/// replaces the preedit with final text; the caller inserts that text into the focused editor.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ImeState {
     enabled: bool,
@@ -102,8 +90,6 @@ impl ImeState {
         self.enabled = true;
     }
 
-    /// Disables the IME and clears any preedit, returning it so callers can cancel a pending
-    /// composition that had been inserted as placeholder text.
     pub fn disable(&mut self) -> String {
         self.enabled = false;
         self.composing = false;
@@ -114,14 +100,10 @@ impl ImeState {
         self.enabled
     }
 
-    /// Whether an IME composition is currently in progress (#1722). While this is true,
-    /// backends must not insert composing bytes from `KeyboardInput` — only `Ime::Commit`
-    /// writes to the editor, so the text is inserted exactly once.
     pub fn is_composing(&self) -> bool {
         self.composing
     }
 
-    /// Sets the current preedit text (empty string clears it).
     pub fn set_preedit(&mut self, text: String) {
         self.preedit = text;
     }
@@ -149,7 +131,6 @@ impl ImeState {
         events
     }
 
-    /// Composition events for a final commit: `compositionend` with the committed text.
     pub fn commit_events(&mut self, text: String) -> Vec<CompositionEventSpec> {
         self.preedit.clear();
         self.composing = false;
@@ -159,11 +140,6 @@ impl ImeState {
         }]
     }
 
-    /// Commits the composition: returns the final text and clears the preedit.
-    ///
-    /// #1722: this is the path `Ime::Commit` uses (not `commit_events`), so it must also
-    /// end the composing state. Otherwise the `KeyboardInput` guard keeps swallowing
-    /// every subsequent keystroke after an address-bar commit.
     pub fn commit(&mut self, text: String) -> String {
         self.preedit.clear();
         self.composing = false;
@@ -171,7 +147,6 @@ impl ImeState {
     }
 }
 
-/// A minimal text editor: value plus a caret index (byte offset on char boundaries).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TextEdit {
     value: String,
@@ -179,7 +154,6 @@ pub struct TextEdit {
 }
 
 impl TextEdit {
-    /// Creates an editor for `value` with the caret at the end.
     pub fn new(value: &str) -> Self {
         Self {
             value: value.to_owned(),
@@ -187,17 +161,14 @@ impl TextEdit {
         }
     }
 
-    /// Current value.
     pub fn value(&self) -> &str {
         &self.value
     }
 
-    /// Caret byte offset.
     pub const fn caret(&self) -> usize {
         self.caret
     }
 
-    /// Inserts `text` at the caret (caret moves to the end of the inserted text).
     pub fn insert(&mut self, text: &str) -> bool {
         if text.is_empty() {
             return false;
@@ -207,7 +178,6 @@ impl TextEdit {
         true
     }
 
-    /// Clears all text and resets caret to `0`; returns `true` if text changed.
     pub fn clear(&mut self) -> bool {
         if self.value.is_empty() {
             return false;
@@ -217,7 +187,6 @@ impl TextEdit {
         true
     }
 
-    /// Deletes the character before the caret (no-op at the start).
     pub fn backspace(&mut self) -> bool {
         if self.caret == 0 {
             return false;
@@ -232,7 +201,6 @@ impl TextEdit {
         }
     }
 
-    /// Moves the caret one character left/right.
     pub fn move_caret(&mut self, right: bool) -> bool {
         if right {
             if self.caret >= self.value.len() {
@@ -258,14 +226,6 @@ impl TextEdit {
     }
 }
 
-/// Applies one editing patch to `document` and returns whether anything changed.
-///
-/// Sets/removes `value`, `checked`, the focus marker (`data-megi-focused` on `form_id`
-/// only) and the active marker (`data-megi-active`). The same attributes are read back by
-/// [`collect_controls`] and by the UA stylesheet, so a re-render shows the new state.
-/// Removes the focus marker (`data-megi-focused`) from every element in `document`.
-///
-/// Used when keyboard focus moves to a link so no stale control keeps its ring (#1517).
 pub fn clear_focus_markers(document: &mut Document) -> bool {
     let mut changed = false;
     for node_id in element_ids(document) {
@@ -295,11 +255,10 @@ pub fn clear_focus_markers(document: &mut Document) -> bool {
 /// `form_id` and therefore cannot go through [`patch_control`] (#1517). Returns whether the
 /// DOM changed.
 pub fn patch_focus_node(document: &mut Document, node_id: NodeId, focus: bool) -> bool {
-    let Some(element) = document.try_node_mut(node_id).and_then(|node| {
-        // `try_node_mut` borrows the document; clone the element to release the borrow, then
-        // replace it below so the mutation goes through the usual node API.
-        node.as_element().cloned()
-    }) else {
+    let Some(element) = document
+        .try_node_mut(node_id)
+        .and_then(|node| node.as_element().cloned())
+    else {
         return false;
     };
     let mut next = element;
@@ -397,7 +356,6 @@ pub fn patch_control(
     changed
 }
 
-/// Replaces the text nodes of `node_id` with `text` (textarea rendering source).
 pub(crate) fn set_text_content(document: &mut Document, node_id: NodeId, text: &str) -> bool {
     let mut children = Vec::new();
     let mut child = document.node(node_id).first_child;

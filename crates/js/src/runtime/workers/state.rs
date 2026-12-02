@@ -1,10 +1,5 @@
 use super::*;
 
-// ---------------------------------------------------------------------------
-// Deterministic cooperative Web Workers (round 30; no threads)
-// ---------------------------------------------------------------------------
-
-/// One live worker realm plus its FIFO queues and main-side callbacks.
 pub(crate) struct WorkerState {
     pub runtime: JsRuntime,
     pub terminated: bool,
@@ -31,7 +26,6 @@ impl JsRuntime {
             .max_dom_nodes = max_nodes;
     }
 
-    /// Registers a same-origin framed document for an `<iframe>` (#1544).
     pub fn set_frame_document(&mut self, iframe: NodeId, document: megi_core::Document) -> u32 {
         let mut host = host_cell(&mut self.context).expect("JavaScript host installed in context");
         let handle = host.frame_next_handle;
@@ -41,7 +35,6 @@ impl JsRuntime {
         handle
     }
 
-    /// Whether any live WebSocket transports remain (#1534).
     pub fn has_websockets(&self) -> bool {
         !host_ref(&self.context)
             .expect("JavaScript host installed in context")
@@ -49,13 +42,10 @@ impl JsRuntime {
             .is_empty()
     }
 
-    /// Delivers pending WebSocket transport events to JS handlers (#1534).
-    /// Returns the number of instances that received events.
     pub fn poll_websockets(&mut self) -> usize {
         crate::websocket::poll(&mut self.context)
     }
 
-    /// Installs the WebSocket transport provider (the host owns the socket).
     pub fn set_websocket_provider(&mut self, provider: crate::host::WebSocketProvider) {
         if let Some(slot) = crate::providers::providers_mut(&mut self.context) {
             slot.websocket = Some(provider.clone());
@@ -65,17 +55,12 @@ impl JsRuntime {
             .websocket_provider = Some(provider);
     }
 
-    /// Sets the per-document WebSocket connection cap (#2311). Values above the
-    /// hard ceiling are clamped: an embedder may tighten the budget but never
-    /// raise it past [`crate::host::MAX_WEBSOCKETS`].
     pub fn set_max_websockets(&mut self, limit: usize) {
         host_cell(&mut self.context)
             .expect("JavaScript host installed in context")
             .max_websockets = limit.min(crate::host::MAX_WEBSOCKETS);
     }
 
-    /// Installs the `fetch()` provider (the host owns all network/filesystem I/O).
-    /// Without a provider `fetch()` rejects with a typed error (documented).
     pub fn set_fetch_provider(&mut self, provider: crate::host::FetchProvider) {
         if let Some(slot) = crate::providers::providers_mut(&mut self.context) {
             slot.fetch = Some(provider.clone());
@@ -85,7 +70,6 @@ impl JsRuntime {
             .fetch_provider = Some(provider);
     }
 
-    /// Installs the worker script loader (`url → source text`; the host owns all I/O).
     pub fn set_worker_loader(&mut self, loader: crate::host::WorkerLoader) {
         if let Some(slot) = crate::providers::providers_mut(&mut self.context) {
             slot.worker_loader = Some(loader.clone());
@@ -109,9 +93,6 @@ impl JsRuntime {
         Ok(runtime)
     }
 
-    /// Drains the deterministic worker queues: main→worker messages are delivered first,
-    /// then worker→main replies/errors invoke `onmessage`/`onerror`/listeners on the main
-    /// runtime. Returns the number of messages delivered.
     pub fn run_worker_tasks(&mut self, max_steps: usize) -> Result<usize, JsError> {
         let mut delivered = 0usize;
         for _ in 0..max_steps {
@@ -132,7 +113,6 @@ impl JsRuntime {
                     continue;
                 };
                 if worker.terminated {
-                    // Free the slot so a new worker can reuse it (#1138).
                     host_cell(&mut self.context)
                         .expect("JavaScript host installed in context")
                         .workers[*id] = None;
@@ -175,8 +155,7 @@ impl JsRuntime {
                 if let Some(json) = reply {
                     progressed = true;
                     delivered += 1;
-                    // One worker's failing delivery must not starve the remaining
-                    // workers in this pass (#1140).
+
                     if let Err(error) = self.deliver_worker_reply(*id as u32, &json) {
                         self.report_worker_delivery_error(error, "<worker message>");
                     }
@@ -201,8 +180,6 @@ impl JsRuntime {
         Ok(delivered)
     }
 
-    /// Reports a worker-delivery failure like any other uncaught error so the pump can
-    /// continue with the other workers (#1140).
     pub(crate) fn report_worker_delivery_error(&mut self, error: JsError, source: &str) {
         let message = format!("{source}: {}", error);
         let _ = crate::events::report_uncaught(&mut self.context, &message, source);
@@ -247,8 +224,6 @@ impl JsRuntime {
                     &mut self.context,
                 )
             {
-                // Exceptions in worker message handlers must be reported, not
-                // silently swallowed (#1460).
                 self.report_worker_delivery_error(
                     JsError::Runtime(error.to_string()),
                     "<worker onmessage>",
@@ -320,8 +295,6 @@ impl WorkerState {
         }
     }
 
-    /// Enqueues `message` into the worker's inbox, enforcing [`MAX_WORKER_MESSAGES`]
-    /// and rejecting terminated workers (#2157).
     pub(crate) fn push_to_worker(&mut self, message: String) -> bool {
         if self.terminated || self.to_worker.len() >= MAX_WORKER_MESSAGES {
             return false;

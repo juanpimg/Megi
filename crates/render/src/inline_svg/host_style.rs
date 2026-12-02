@@ -30,16 +30,15 @@ use megi_css::{ComputedStyle, Origin};
 
 /// Upper bound on author CSS text collected from `<style>` elements (defensive, non-fatal).
 const MAX_STYLE_TEXT_BYTES: usize = 256 * 1024;
-/// Upper bound on the number of `<style>` elements collected (defensive, non-fatal).
+
 const MAX_STYLE_ELEMENTS: usize = 128;
 
-/// What the synthetic `<img>` inherits from the inline `<svg>` it replaced.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub(super) struct HostStyle {
     /// `#rrggbb[aa]` for the `color` presentation attribute of the serialized SVG, when the
     /// host's computed color is not the rasterizer's default.
     pub color: Option<String>,
-    /// Inline declarations reproducing the author's box on the substitute element.
+
     pub declarations: String,
 }
 
@@ -82,7 +81,6 @@ pub(super) fn resolve(
     resolve_from_collection(document, svg_ids, collection)
 }
 
-/// UA stylesheet plus author `<style>` text, for callers without a cascade pool.
 fn standalone_collection(document: &Document) -> megi_css::StyleCollection {
     let mut author_css = String::new();
     let mut style_elements = 0usize;
@@ -180,7 +178,6 @@ fn has_own_color(document: &Document, svg_id: NodeId) -> bool {
         .is_some_and(style_declares_color)
 }
 
-/// Detects a `color:` declaration without matching `background-color:` or `currentColor`.
 fn style_declares_color(style: &str) -> bool {
     let lower = style.to_ascii_lowercase();
     let bytes = lower.as_bytes();
@@ -219,7 +216,6 @@ mod tests {
     use super::*;
     use megi_core::NodeKind;
 
-    /// A multibyte character starting exactly at the remaining-byte boundary must not panic.
     #[test]
     fn resolve_does_not_split_a_multibyte_character_at_the_style_byte_cap() {
         let mut document = Document::new();
@@ -255,8 +251,6 @@ mod tests {
     }
     #[test]
     fn truncated_inline_style_never_cuts_a_utf8_codepoint() {
-        // The byte budget can end inside a multibyte character; a raw byte slice
-        // would panic on a hostile document instead of degrading non-fatally.
         let prefix = "a{color:red}/*";
         let padding = "x".repeat(MAX_STYLE_TEXT_BYTES - prefix.len() - 3);
         let style_text = format!("{prefix}{padding}*/🦀");
@@ -269,7 +263,6 @@ mod tests {
         assert!(hosts.is_empty() || hosts.len() == svg_ids.len());
     }
 
-    /// The box of a styled inline `<svg>` reaches its host style through the real cascade.
     #[test]
     fn a_type_selector_box_is_resolved_for_the_svg_element() {
         let html = "<html><head><style>svg { width: 1em; height: 2em; margin-left: 3px }\
@@ -285,8 +278,6 @@ mod tests {
         assert_eq!(host.color, None);
     }
 
-    /// Descendant selectors targeting an inline `<svg>` (e.g. mdBook's `.fa-svg svg`)
-    /// must also resolve the box, otherwise the icon falls back to its intrinsic size.
     #[test]
     fn a_descendant_selector_box_is_resolved_for_the_svg_element() {
         let html = "<html><head><style>.fa-svg svg { width: 1em; height: 1em }</style></head>\
@@ -299,7 +290,6 @@ mod tests {
         assert_eq!(host.color, None);
     }
 
-    /// No author styling means no declarations: the substitute stays as it was.
     #[test]
     fn an_unstyled_svg_resolves_to_no_host_style() {
         let html = "<html><body><svg></svg></body></html>";

@@ -1,9 +1,5 @@
 use super::*;
 
-// ---------------------------------------------------------------------------
-// fetch() subset (round 31): host provider, Headers/Request/Response prelude
-// ---------------------------------------------------------------------------
-
 pub(crate) const MAX_FETCH_HEADERS: usize = 64;
 
 /// Per-entry cap for `history.pushState`/`replaceState` state, matching the Web Storage quota.
@@ -12,7 +8,6 @@ pub(crate) const MAX_FETCH_HEADERS: usize = 64;
 pub(crate) const MAX_HISTORY_STATE_BYTES: usize = 1024 * 1024;
 pub(crate) const MAX_FETCH_BODY: usize = 16 * 1024 * 1024;
 
-/// Request headers the browser owns; page scripts must not set them through `fetch()`.
 pub(crate) const FORBIDDEN_FETCH_HEADERS: &[&str] = &[
     "host",
     "content-length",
@@ -128,8 +123,6 @@ pub(crate) fn fetch_native(
         .is_some_and(|value| value.as_boolean().unwrap_or(false));
     let body = if !body_text.is_empty() && method != "GET" && method != "HEAD" {
         if is_binary {
-            // Each char was produced by String.fromCharCode(byte) on the JS side,
-            // so it is in 0..=255. Reject anything else rather than truncate.
             let mut bytes = Vec::with_capacity(body_text.len());
             for ch in body_text.chars() {
                 bytes
@@ -208,9 +201,7 @@ pub(crate) fn fetch_native(
             .map_err(|error| js_error(error.to_string()))?;
     }
     let body_text = String::from_utf8_lossy(&result.body).to_string();
-    // Expose the body as a packed Uint8Array backed by a single byte block. The old
-    // per-byte JsArray allocated ~8M JsValues and did 8M property sets at the
-    // MAX_FETCH_BODY cap, from untrusted network input (#1143).
+
     let block = AlignedVec::from_iter(0, result.body.iter().copied());
     let buffer = JsArrayBuffer::from_byte_block(block, context)
         .map_err(|error| js_error(error.to_string()))?;

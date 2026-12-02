@@ -60,7 +60,7 @@ pub const POINT_COLOR: Rgba = Rgba {
     b: 255,
     a: 255,
 };
-/// DoS bound on vertices consumed by one `drawArrays` call.
+
 pub const MAX_DRAW_VERTICES: usize = 65_536;
 
 /// Which context type a canvas was first asked for (WHATWG HTML §4.12.5): a
@@ -81,9 +81,9 @@ pub struct WebGLState {
     pub viewport: (i32, i32, i32, i32),
     /// `DEPTH_TEST` enable bit (WebGL 1.0 §5.14); no depth buffer yet.
     pub depth_test: bool,
-    /// Clip-space `(x, y)` vertices supplied through the `vertices` property.
+
     pub vertices: Vec<(f32, f32)>,
-    /// Named buffer objects and the currently bound `ARRAY_BUFFER`.
+
     pub buffers: Vec<WebGLBuffer>,
     pub bound_array_buffer: Option<usize>,
     /// Generic attribute arrays installed by `vertexAttribPointer` (WebGL 1.0 §5.9).
@@ -114,12 +114,10 @@ impl WebGLState {
 }
 
 impl super::CanvasSurface {
-    /// Returns a snapshot of the clip-space vertices fed to `drawArrays`.
     pub fn webgl_vertices(&self) -> Vec<(f32, f32)> {
         self.webgl.vertices.clone()
     }
 
-    /// Replaces the clip-space vertex array (bounded by [`MAX_DRAW_VERTICES`]).
     pub fn set_webgl_vertices(&mut self, vertices: Vec<(f32, f32)>) {
         self.webgl.vertices = vertices;
     }

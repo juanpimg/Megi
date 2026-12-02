@@ -17,7 +17,6 @@ fn scaled_px(raw: &str, mul: f32, div: f32) -> Option<Length> {
     (px.is_finite() && px.abs() <= crate::calc::MAX_LENGTH_MAGNITUDE).then_some(Length::Px(px))
 }
 
-/// Longest unit first so `rem` wins over `em`, `vmin` over `in`, and `mm` over `m`.
 pub(crate) const LENGTH_UNITS: [&str; 25] = [
     "vmin", "vmax", "dvh", "svh", "lvh", "dvw", "svw", "lvw", "rlh", "rem", "cap", "ch", "cm",
     "em", "ex", "ic", "in", "lh", "mm", "pc", "pt", "px", "q", "vh", "vw",
@@ -110,20 +109,6 @@ impl Length {
     }
 }
 
-/// Mixed `calc()` side values (`percentage + absolute length`) for properties that
-/// accept a `<length-percentage>`.
-///
-/// `Length` itself intentionally stays `Px`/`Percent`/`Auto` (paint/render match it
-/// exhaustively); when a declaration computes to a *mixed* `calc()` value the plain
-/// `Length` stores the absolute component as a fallback and the full value is kept
-/// here. Layout resolves `percent * basis / 100 + px` (percentage part is `0` when the
-/// axis basis is indefinite, documented approximation).
-///
-/// Limitations: `font-size` only accepts absolute lengths (mixed `calc()` there stays
-/// invalid); grid track sizes (`grid-template-*`/`minmax()`) still take pure lengths;
-/// `background-position`/`background-size`/`border-radius` are computed here but the
-/// paint crate keeps consuming the plain `Length` fields, so mixed calc there is parsed
-/// and stored but not yet painted (documented, paint out of this task's scope).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct CalcLengths {
     pub width: Option<crate::calc::CalcValue>,
@@ -146,12 +131,12 @@ pub struct CalcLengths {
     pub left: Option<crate::calc::CalcValue>,
     pub row_gap: Option<crate::calc::CalcValue>,
     pub column_gap: Option<crate::calc::CalcValue>,
-    /// First background layer `background-position` x/y components.
+
     pub background_position_x: Option<crate::calc::CalcValue>,
     pub background_position_y: Option<crate::calc::CalcValue>,
-    /// First background layer `background-size` width/height components.
+
     pub background_size_width: Option<crate::calc::CalcValue>,
     pub background_size_height: Option<crate::calc::CalcValue>,
-    /// `border-radius` corners as `[tl_x, tl_y, tr_x, tr_y, br_x, br_y, bl_x, bl_y]`.
+
     pub border_radius: Option<[crate::calc::CalcValue; 8]>,
 }

@@ -1,7 +1,3 @@
-//! `LayoutBox::style` is shared through `Arc<ComputedStyle>`: element boxes own their
-//! handle once and generated boxes (text fragments, anonymous blocks, line boxes) re-use
-//! the parent's `Arc` instead of deep-cloning a whole `ComputedStyle`.
-
 use std::collections::HashMap;
 
 use megi_core::{Document, Namespace, NodeId};
@@ -46,11 +42,9 @@ fn test_sibling_text_boxes_share_the_parent_anonymous_style_arc() {
     let p = element(&mut doc, body, "p");
     styles.insert(p, block(p));
     text(&mut doc, p, "hola");
-    // A styled inline element between the two text runs keeps them as separate
-    // fragments (adjacent same-style text would be coalesced into one fragment).
+
     let span = element(&mut doc, p, "span");
-    // Give the span a distinct inherited style so its generated text run derives a
-    // different anonymous style (equal styles are interned and may share an `Arc`).
+
     let mut span_style = block(span);
     span_style.font_size = 20.0;
     styles.insert(span, span_style);
@@ -65,7 +59,7 @@ fn test_sibling_text_boxes_share_the_parent_anonymous_style_arc() {
     assert_eq!(text_boxes.len(), 3, "hola + x + mundo");
     let first = text_boxes[0];
     let last = text_boxes[2];
-    // The anonymous/inherited style is derived once per parent and shared.
+
     assert!(
         std::sync::Arc::ptr_eq(
             first.style.as_ref().expect("text box has a style"),
@@ -73,13 +67,13 @@ fn test_sibling_text_boxes_share_the_parent_anonymous_style_arc() {
         ),
         "sibling text boxes must share the parent's anonymous style Arc"
     );
-    // Element boxes keep their own resolved style handle.
+
     assert!(!std::sync::Arc::ptr_eq(
         p_box.style.as_ref().unwrap(),
         first.style.as_ref().unwrap(),
     ));
     assert!(p_box.style().is_some());
-    // The span has a different (own) style, so its text run must not share the Arc.
+
     let x_box = text_boxes[1];
     assert!(!std::sync::Arc::ptr_eq(
         first.style.as_ref().unwrap(),
@@ -87,7 +81,6 @@ fn test_sibling_text_boxes_share_the_parent_anonymous_style_arc() {
     ));
 }
 
-/// Collects every text box under `node` (tree order).
 fn collect_text_boxes<'a>(
     node: &'a megi_layout::LayoutBox,
     out: &mut Vec<&'a megi_layout::LayoutBox>,
@@ -108,7 +101,7 @@ fn test_anonymous_block_shares_the_inherited_style_arc() {
     let mut body_style = block(body);
     body_style.display = Display::Block;
     styles.insert(body, body_style);
-    // Mixed content forces an anonymous block around the inline run.
+
     text(&mut doc, body, "leading text");
     let div = element(&mut doc, body, "div");
     styles.insert(div, block(div));
@@ -137,8 +130,7 @@ fn test_equal_element_styles_share_the_interned_arc() {
     let (mut doc, mut styles) = setup();
     let body = doc.children(doc.root()).next().unwrap();
     let body = doc.children(body).next().unwrap();
-    // Two sibling blocks with identical computed styles: the tree builder interns
-    // equal styles to avoid one deep `ComputedStyle` clone per element box.
+
     let first = element(&mut doc, body, "div");
     let second = element(&mut doc, body, "div");
     styles.insert(first, block(first));
@@ -155,7 +147,6 @@ fn test_equal_element_styles_share_the_interned_arc() {
     assert_eq!(first_style.as_ref(), second_style.as_ref());
 }
 
-/// Finds the layout box for a node id (tree order).
 fn find_box(root: &megi_layout::LayoutBox, id: NodeId) -> Option<&megi_layout::LayoutBox> {
     if matches!(root.box_type, BoxType::BlockNode(node) | BoxType::InlineBlock(node) if node == id)
     {

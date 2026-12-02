@@ -24,9 +24,7 @@ pub(crate) fn idct4x4_add(
         let temp1 = ip(1) + ((ip(1) * COSPI8SQRT2MINUS1) >> 16);
         let temp2 = (ip(3) * SINPI8SQRT2) >> 16;
         let d1 = temp1 + temp2;
-        // libvpx vp8/common/idctllm.c `vp8_short_idct4x4llm_c` stores the
-        // first pass in `short output[16]`, so these sums wrap to i16 before
-        // the second pass multiplies them by SINPI8SQRT2.
+
         tmp[column] = (a1 + d1) as i16 as i32;
         tmp[12 + column] = (a1 - d1) as i16 as i32;
         tmp[4 + column] = (b1 + c1) as i16 as i32;
@@ -65,7 +63,6 @@ pub(crate) fn dc_only_idct_add(dc: i32, plane: &mut [u8], stride: usize, x: usiz
     }
 }
 
-/// Y2 inverse Walsh-Hadamard transform (libvpx `vp8_short_inv_walsh4x4_c`).
 pub(crate) fn iwht4x4(coefficients: &[i32; 16]) -> [i32; 16] {
     let mut tmp = [0i32; 16];
     for column in 0..4 {
@@ -100,9 +97,6 @@ pub(crate) fn iwht4x4_dc(coefficients: &[i32; 16]) -> i32 {
 mod tests {
     use super::*;
 
-    /// Mirrors libvpx: `vp8_dequantize_b_c` stores into `short` and
-    /// `vp8_short_idct4x4llm_c` stores the first pass into `short output[16]`.
-    /// i64 intermediates keep the reference itself free of overflow.
     fn libvpx_reference(q: &[i32; 16], dc: i32, ac: i32) -> [u8; 16] {
         let mut dq = [0i64; 16];
         dq[0] = (i64::from(q[0]) * i64::from(dc)) as i16 as i64;
@@ -173,8 +167,6 @@ mod tests {
 
     #[test]
     fn idct4x4_add_wraps_first_pass_intermediates() {
-        // All inputs are already within libvpx's i16 coefficient range; the
-        // first-pass sum (93312) still exceeds i16 before the mandatory wrap.
         let mut q = [0i32; 16];
         q[1] = i16::MAX as i32;
         q[5] = i16::MAX as i32;

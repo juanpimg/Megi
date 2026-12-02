@@ -11,17 +11,14 @@
 //! [`MIN_ZOOM`]..=[`MAX_ZOOM`] and the levels are the fixed ladder in [`ZOOM_LEVELS`]
 //! (deterministic steps, no accumulation drift).
 
-/// Smallest accepted zoom factor (50 %).
 pub const MIN_ZOOM: f64 = 0.5;
-/// Largest accepted zoom factor (300 %).
+
 pub const MAX_ZOOM: f64 = 3.0;
-/// Default zoom factor (100 %).
+
 pub const DEFAULT_ZOOM: f64 = 1.0;
-/// Fixed zoom ladder used by the keyboard shortcuts and `--zoom`.
+
 pub const ZOOM_LEVELS: [f64; 8] = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0];
 
-/// Sanitizes a zoom factor: non-finite/non-positive values fall back to
-/// [`DEFAULT_ZOOM`], everything else is clamped to `MIN_ZOOM..=MAX_ZOOM`.
 pub fn sanitize_zoom(zoom: f64) -> f64 {
     if !zoom.is_finite() || zoom <= 0.0 {
         DEFAULT_ZOOM
@@ -30,7 +27,6 @@ pub fn sanitize_zoom(zoom: f64) -> f64 {
     }
 }
 
-/// Next zoom level above `current` (stops at [`MAX_ZOOM`]).
 pub fn zoom_in(current: f64) -> f64 {
     let current = sanitize_zoom(current);
     ZOOM_LEVELS
@@ -40,7 +36,6 @@ pub fn zoom_in(current: f64) -> f64 {
         .unwrap_or(MAX_ZOOM)
 }
 
-/// Previous zoom level below `current` (stops at [`MIN_ZOOM`]).
 pub fn zoom_out(current: f64) -> f64 {
     let current = sanitize_zoom(current);
     ZOOM_LEVELS
@@ -51,18 +46,14 @@ pub fn zoom_out(current: f64) -> f64 {
         .unwrap_or(MIN_ZOOM)
 }
 
-/// Resets the zoom factor to 100 %.
 pub const fn zoom_reset() -> f64 {
     DEFAULT_ZOOM
 }
 
-/// Formats the zoom factor for the window title (`100%`, `125%`, `300%`).
 pub fn zoom_label(zoom: f64) -> String {
     format!("{}%", (sanitize_zoom(zoom) * 100.0).round() as u32)
 }
 
-/// Returns `true` when `zoom` is a value the CLI accepts verbatim
-/// (`0.5..=3.0`, finite). Keyboard adjustments clamp instead of failing.
 pub fn is_valid_cli_zoom(zoom: f64) -> bool {
     zoom.is_finite() && (MIN_ZOOM..=MAX_ZOOM).contains(&zoom)
 }
@@ -115,8 +106,6 @@ mod unit_tests {
 
     #[test]
     fn non_ladder_values_step_to_the_next_level() {
-        // A `--zoom 1.1` starts from a non-ladder value but the keyboard still walks the
-        // deterministic ladder (no drift from repeated multiplication).
         assert_eq!(zoom_in(1.1), 1.25);
         assert_eq!(zoom_out(1.1), 1.0);
     }
@@ -148,16 +137,13 @@ mod unit_tests {
         assert_eq!(zoomed_viewport(800, 600, 2.0, 1.0), (400, 300));
         // HiDPI and zoom compose: 800 physical at scale 2 and zoom 2 = 200 CSS px.
         assert_eq!(zoomed_viewport(800, 600, 2.0, 2.0), (200, 150));
-        // Never returns a zero viewport, even with absurd factors.
+
         assert_eq!(zoomed_viewport(0, 0, 1.0, 3.0), (1, 1));
     }
 }
 
-/// Maximum number of persisted per-origin zoom entries.
 pub const MAX_SITE_ZOOMS: usize = 64;
 
-/// Returns the origin key used for per-site zoom (`scheme://host[:port]` for http(s), and
-/// the scheme for `file:`); `None` for ephemeral/data URLs.
 pub fn site_origin(url: &str) -> Option<String> {
     let parsed = megi_webview::net::Url::parse(url).ok()?;
     match parsed.scheme() {
@@ -176,7 +162,6 @@ pub fn site_origin(url: &str) -> Option<String> {
     }
 }
 
-/// Looks up a persisted zoom for `url`'s origin (newest entry wins).
 pub fn site_zoom(entries: &[(String, f64)], url: &str) -> Option<f64> {
     let origin = site_origin(url)?;
     entries
@@ -200,7 +185,6 @@ pub fn zoom_after_navigation(
     site_zoom(entries, url).map(|stored| (stored, (stored - current).abs() >= f64::EPSILON))
 }
 
-/// Records/updates the zoom for `url`'s origin (newest first, capped, deduplicated).
 pub fn record_site_zoom(entries: &mut Vec<(String, f64)>, url: &str, zoom: f64) {
     let Some(origin) = site_origin(url) else {
         return;
@@ -211,8 +195,6 @@ pub fn record_site_zoom(entries: &mut Vec<(String, f64)>, url: &str, zoom: f64) 
     entries.truncate(MAX_SITE_ZOOMS);
 }
 
-/// Tolerant normalization of persisted site zooms: valid origins, sanitized zoom values,
-/// newest-first order preserved, duplicates collapsed, capped at [`MAX_SITE_ZOOMS`].
 pub fn normalize_site_zooms(entries: Vec<(String, f64)>) -> Vec<(String, f64)> {
     let mut out: Vec<(String, f64)> = Vec::new();
     for (origin, zoom) in entries {
@@ -300,7 +282,6 @@ mod site_zoom_tests {
         assert_eq!(at_old.css_width, 1600);
         assert_eq!(at_new.css_width, 800); // 200% zoom shows half as many CSS px
 
-        // No persisted zoom for the origin → nothing to apply.
         assert_eq!(
             zoom_after_navigation(&entries, "https://other.example/", 1.0),
             None

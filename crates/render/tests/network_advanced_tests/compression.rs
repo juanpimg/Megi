@@ -2,10 +2,6 @@
 
 use super::common::*;
 
-// ---------------------------------------------------------------------------
-// Compression
-// ---------------------------------------------------------------------------
-
 #[test]
 fn gzip_document_and_stylesheet_are_decoded_end_to_end() {
     let page = "<!DOCTYPE html><html><head><link rel=stylesheet href=/style.css>\

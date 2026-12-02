@@ -4,10 +4,8 @@ use super::*;
 use crate::input_stream::is_ascii_whitespace;
 
 impl Tokenizer {
-    /// DOCTYPE states through the public identifier.
     pub(super) fn step_doctype_states(&mut self) -> bool {
         match self.state {
-            // 13.2.5.53 DOCTYPE state
             TokenizerState::Doctype => match self.consume_next() {
                 Some(cp) if is_ascii_whitespace(cp) => {
                     self.state = TokenizerState::BeforeDoctypeName;
@@ -32,7 +30,6 @@ impl Tokenizer {
                 }
             },
 
-            // 13.2.5.54 Before DOCTYPE name state
             TokenizerState::BeforeDoctypeName => match self.consume_next() {
                 Some(cp) if is_ascii_whitespace(cp) => {}
                 Some(cp) if (0x41..=0x5A).contains(&cp) => {
@@ -79,7 +76,6 @@ impl Tokenizer {
                 }
             },
 
-            // 13.2.5.55 DOCTYPE name state
             TokenizerState::DoctypeName => match self.consume_next() {
                 Some(cp) if is_ascii_whitespace(cp) => {
                     self.state = TokenizerState::AfterDoctypeName;
@@ -120,7 +116,6 @@ impl Tokenizer {
                 }
             },
 
-            // 13.2.5.56 After DOCTYPE name state
             TokenizerState::AfterDoctypeName => match self.consume_next() {
                 Some(cp) if is_ascii_whitespace(cp) => {}
                 Some(0x3E) => {
@@ -136,7 +131,6 @@ impl Tokenizer {
                     self.tokens.push(Token::Eof);
                 }
                 Some(_) => {
-                    // Rewind 1 code point to check 6-char PUBLIC or SYSTEM
                     let saved_pos = self.pos - 1;
                     self.pos = saved_pos;
                     if self.peek_slice_ascii_eq("PUBLIC", true) {
@@ -157,7 +151,6 @@ impl Tokenizer {
                 }
             },
 
-            // 13.2.5.57 After DOCTYPE public keyword state
             TokenizerState::AfterDoctypePublicKeyword => match self.consume_next() {
                 Some(cp) if is_ascii_whitespace(cp) => {
                     self.state = TokenizerState::BeforeDoctypePublicIdentifier;
@@ -202,7 +195,6 @@ impl Tokenizer {
                 }
             },
 
-            // 13.2.5.58 Before DOCTYPE public identifier state
             TokenizerState::BeforeDoctypePublicIdentifier => match self.consume_next() {
                 Some(cp) if is_ascii_whitespace(cp) => {}
                 Some(0x22) => {
@@ -243,7 +235,6 @@ impl Tokenizer {
                 }
             },
 
-            // 13.2.5.59 DOCTYPE public identifier (double-quoted) state
             TokenizerState::DoctypePublicIdentifierDoubleQuoted => match self.consume_next() {
                 Some(0x22) => {
                     self.state = TokenizerState::AfterDoctypePublicIdentifier;
@@ -281,7 +272,6 @@ impl Tokenizer {
                 }
             },
 
-            // 13.2.5.60 DOCTYPE public identifier (single-quoted) state
             TokenizerState::DoctypePublicIdentifierSingleQuoted => match self.consume_next() {
                 Some(0x27) => {
                     self.state = TokenizerState::AfterDoctypePublicIdentifier;

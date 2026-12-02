@@ -1,9 +1,5 @@
-//! Fast RGBA viewport slicing and clamped vertical scroll helpers for `megi-rune`.
-
 use rune::Pixels;
 
-/// Extracts the visible `[scroll_y .. scroll_y + viewport_h]` RGBA slice from a full-page buffer
-/// and uploads it to `Pixels`, returning the uploaded `(width, height)`.
 pub(crate) fn upload_visible_slice(
     target: &Pixels,
     full_rgba: &[u8],
@@ -45,7 +41,7 @@ mod tests {
     fn slice_clamps_scroll_and_extracts_exact_rows() {
         let w = 2u32;
         let h = 4u32;
-        // Each row has a distinct red channel = row index.
+
         let mut rgba = Vec::with_capacity((w * h * 4) as usize);
         for row in 0..h {
             for _ in 0..w {
@@ -56,10 +52,9 @@ mod tests {
         let (sw, sh) = upload_visible_slice(&px, &rgba, w, h, 2, 1.0);
         assert_eq!((sw, sh), (2, 2));
         let (_, _, bytes) = px.to_rgba().unwrap();
-        assert_eq!(bytes[0], 1); // row 1
-        assert_eq!(bytes[8], 2); // row 2
+        assert_eq!(bytes[0], 1);
+        assert_eq!(bytes[8], 2);
 
-        // Over-scrolling clamps to max_y = 2 (rows 2 and 3).
         let (sw, sh) = upload_visible_slice(&px, &rgba, w, h, 2, 999.0);
         assert_eq!((sw, sh), (2, 2));
         let (_, _, bytes) = px.to_rgba().unwrap();

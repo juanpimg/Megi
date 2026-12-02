@@ -17,9 +17,7 @@
 
 use crate::FetchError;
 
-/// A pull-based request-body producer (`max` bytes at most per call).
 pub trait BodyProducer: Send {
-    /// Returns up to `max` bytes, or `None`/empty for end of stream.
     fn next_chunk(&mut self, max: usize) -> Result<Option<Vec<u8>>, FetchError>;
 }
 
@@ -32,7 +30,6 @@ where
     }
 }
 
-/// Request body: bytes or a streaming producer.
 pub enum RequestBody {
     /// In-memory body (`Content-Length` on HTTP/1.1, normal DATA frames on HTTP/2).
     Bytes(Vec<u8>),
@@ -41,17 +38,14 @@ pub enum RequestBody {
 }
 
 impl RequestBody {
-    /// Bytes helper.
     pub fn bytes(bytes: impl Into<Vec<u8>>) -> Self {
         Self::Bytes(bytes.into())
     }
 
-    /// Wraps a pull-based producer.
     pub fn stream(producer: impl BodyProducer + 'static) -> Self {
         Self::Stream(Box::new(producer))
     }
 
-    /// Total length when known (`None` for streams).
     pub fn len(&self) -> Option<usize> {
         match self {
             Self::Bytes(bytes) => Some(bytes.len()),
@@ -59,12 +53,10 @@ impl RequestBody {
         }
     }
 
-    /// Returns `true` when the body is known to be empty.
     pub fn is_empty(&self) -> bool {
         matches!(self, Self::Bytes(bytes) if bytes.is_empty())
     }
 
-    /// Clones only in-memory bodies (streams are single-shot).
     pub(crate) fn try_clone(&self) -> Option<Self> {
         match self {
             Self::Bytes(bytes) => Some(Self::Bytes(bytes.clone())),

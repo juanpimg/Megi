@@ -94,19 +94,15 @@ pub(crate) fn consume_qualified_rule_at(
             return None;
         }
         if next == &CssToken::LeftBrace {
-            stream.consume(); // '{'
+            stream.consume();
             let (declarations, child_rules) = if depth + 1 >= MAX_RULE_NESTING {
-                // #1412: past the cap, drop the deep block iteratively instead of recursing.
-                // `stream` is just after '{'; skip_to_matching consumes through the matching '}'.
-                // The rule at the cap is still emitted (empty), so at most MAX_RULE_NESTING
-                // rule levels are retained.
                 skip_to_matching(stream, b'}');
                 (Vec::new(), Vec::new())
             } else {
                 consume_block_contents_at(stream, depth + 1)
             };
             if stream.peek() == &CssToken::RightBrace {
-                stream.consume(); // '}'
+                stream.consume();
             }
             return Some(Rule::Style(StyleRule {
                 prelude,

@@ -9,9 +9,8 @@ use megi_webview::image::RgbaImage;
 use megi_webview::layout::Rect;
 use megi_webview::paint::{Color, Pixmap};
 
-/// Intrinsic raster size, in pixels, of every embedded glyph.
 const ICON_SIZE: u32 = 20;
-/// Hard cap per embedded document, matching the shell favicon budget.
+
 const MAX_SVG_BYTES: usize = 64 * 1024;
 
 const BACK: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><path d="M15 18 9 12l6-6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>"##;
@@ -29,41 +28,38 @@ const PEOPLE: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24
 const HELP: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="9" fill="none" stroke="#fff" stroke-width="2"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2c-.9.7-1.5 1.2-1.5 2.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17" r="1" fill="#fff"/></svg>"##;
 const USER: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="8" r="4" fill="none" stroke="#fff" stroke-width="2"/><path d="M4 21a8 8 0 0 1 16 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>"##;
 
-/// Semantic shell glyphs. The order is part of the public atlas contract.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Icon {
-    /// Navigate to the previous history entry.
     Back,
-    /// Navigate to the next history entry.
+
     Forward,
-    /// Reload the current document.
+
     Reload,
-    /// Show or hide the sidebar.
+
     ToggleSidebar,
-    /// Open browser settings.
+
     Gear,
-    /// Share the current page.
+
     Share,
-    /// Create a new tab.
+
     Plus,
-    /// Open the main menu.
+
     Menu,
-    /// Focus the search field.
+
     Search,
-    /// Represent a web origin.
+
     Globe,
-    /// Represent a folder or file location.
+
     Folder,
-    /// Represent contacts or profiles.
+
     People,
-    /// Open help content.
+
     Help,
-    /// Represent the current user.
+
     User,
 }
 
 impl Icon {
-    /// Every shell icon, in the order `Icon::ALL` promises to callers.
     pub const ALL: &'static [Self] = &[
         Self::Back,
         Self::Forward,
@@ -81,7 +77,6 @@ impl Icon {
         Self::User,
     ];
 
-    /// Position of this icon in the rasterized mask table.
     const fn index(self) -> usize {
         match self {
             Self::Back => 0,
@@ -101,7 +96,6 @@ impl Icon {
         }
     }
 
-    /// The embedded document for this glyph.
     const fn svg(self) -> &'static str {
         match self {
             Self::Back => BACK,
@@ -122,10 +116,6 @@ impl Icon {
     }
 }
 
-/// Pre-rasterized alpha masks for every [`Icon`].
-///
-/// Construction is fallible internally: a glyph that fails to decode is simply
-/// absent and [`IconAtlas::paint`] writes nothing for it.
 #[derive(Debug)]
 pub struct IconAtlas {
     masks: Vec<Option<RgbaImage>>,
@@ -138,7 +128,6 @@ impl Default for IconAtlas {
 }
 
 impl IconAtlas {
-    /// Rasterizes all embedded SVGs at `ICON_SIZE` pixels each.
     pub fn new() -> Self {
         let masks = Icon::ALL
             .iter()
@@ -205,8 +194,7 @@ impl IconAtlas {
         if right <= left || bottom <= top {
             return 0;
         }
-        // Values are clamped to the destination before conversion, so the cast
-        // can never truncate a coordinate outside the pixmap.
+
         let first_x = left.floor() as u32;
         let last_x = right.ceil() as u32;
         let first_y = top.floor() as u32;
@@ -217,7 +205,6 @@ impl IconAtlas {
         let mask_height = mask.height;
         let mut painted = 0usize;
         for dest_y in first_y..last_y {
-            // Sample at pixel centers so fractional scales keep the glyph aligned.
             let source_y = ((f64::from(dest_y - first_y) + 0.5) * f64::from(mask_height) / span_y)
                 .floor()
                 .clamp(0.0, f64::from(mask_height - 1)) as usize;
@@ -239,8 +226,7 @@ impl IconAtlas {
                 if pixel.len() != 4 {
                     continue;
                 }
-                // Straight-alpha mask: keep its coverage, replace its RGB with
-                // the requested tint (Porter-Duff source-over).
+
                 let alpha = u16::from(pixel[3]) * u16::from(color.a) / 255;
                 if alpha == 0 {
                     continue;

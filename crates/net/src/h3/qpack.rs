@@ -191,7 +191,6 @@ fn decode_qpack_str(input: &[u8], prefix_bits: u8) -> Result<(String, usize), Fe
 
 /// Encodes `(name, value)` header pairs into an RFC 9204 QPACK header block (`RIC = 0`).
 pub fn encode_header_block(headers: &[(String, String)]) -> Result<Vec<u8>, FetchError> {
-    // Prefix: Required Insert Count = 0, Delta Base = 0.
     let mut out = vec![0x00, 0x00];
     for (name, value) in headers {
         let lower = name.to_ascii_lowercase();
@@ -200,18 +199,15 @@ pub fn encode_header_block(headers: &[(String, String)]) -> Result<Vec<u8>, Fetc
             .enumerate()
             .find(|&(_, &(sn, sv))| sn == lower && sv == value)
         {
-            // Indexed Field Line (Static T=1): 1 | 1 | Index(6+)
             encode_prefixed_int(idx as u64, 6, 0b1100_0000, &mut out);
         } else if let Some((idx, _)) = STATIC_TABLE
             .iter()
             .enumerate()
             .find(|&(_, &(sn, _))| sn == lower)
         {
-            // Literal Field Line with Name Reference (Static T=1): 01 | N=0 | T=1 | Index(4+)
             encode_prefixed_int(idx as u64, 4, 0b0101_0000, &mut out);
             encode_literal_str(value.as_bytes(), 7, 0x80, 0x00, &mut out);
         } else {
-            // Literal Field Line with Literal Name: 001 | N=0 | H=0 | NameLen(3+)
             encode_literal_str(lower.as_bytes(), 3, 0x08, 0b0010_0000, &mut out);
             encode_literal_str(value.as_bytes(), 7, 0x80, 0x00, &mut out);
         }

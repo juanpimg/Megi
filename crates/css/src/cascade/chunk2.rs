@@ -1,5 +1,3 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 #[path = "chunk2/nesting.rs"]
@@ -7,8 +5,6 @@ mod nesting;
 #[path = "chunk2/supports.rs"]
 mod supports;
 
-/// Compiles one style rule (selectors + expanded declarations) without assigning a source
-/// order; callers set `source_order` before inserting it.
 pub(crate) fn compile_style_rule(
     style_rule: &crate::rule::StyleRule,
     origin: Origin,
@@ -17,7 +13,6 @@ pub(crate) fn compile_style_rule(
     compile_rule_from_text(&selector_str, &style_rule.declarations, origin)
 }
 
-/// Compiles a rule's selector text and declarations into a cascade entry.
 fn compile_rule_from_text(
     selector_str: &str,
     declarations: &[crate::rule::Declaration],
@@ -45,18 +40,10 @@ impl StyleCollection {
         Self::default()
     }
 
-    /// Adds a stylesheet to the collection with the given origin.
-    ///
-    /// Declarations are shorthand-expanded before they are stored, so every rule contributes
-    /// longhand declarations to the cascade (see [`crate::shorthand::expand_declarations`]).
-    /// `@media` rules are evaluated against [`StyleCollection::media`] and `@supports`
-    /// conditions against the declarations this engine parses; other at-rules
-    /// (`@import`, `@font-face`, ...) are still ignored.
     pub fn add_stylesheet(&mut self, stylesheet: &Stylesheet, origin: Origin) {
         self.add_stylesheet_in_layer(stylesheet, origin, &[], UNLAYERED_LAYER);
     }
 
-    /// Adds a stylesheet into an explicit cascade layer (used by `@import ... layer()`).
     fn add_stylesheet_in_layer(
         &mut self,
         stylesheet: &Stylesheet,
@@ -71,7 +58,6 @@ impl StyleCollection {
                 .iter_mut()
                 .find(|existing| existing.name == rule.name)
             {
-                // Later definitions of the same name replace earlier ones (source order).
                 Some(existing) => *existing = rule.clone(),
                 None => self.keyframes.push(rule.clone()),
             }
@@ -83,7 +69,6 @@ impl StyleCollection {
         self.keyframes.iter().find(|rule| rule.name == name)
     }
 
-    /// Registers a layer path (first appearance wins the rank) and returns its rank.
     pub(crate) fn register_layer(&mut self, path: Vec<String>) -> u32 {
         if let Some(&rank) = self.layer_index.get(&path) {
             return rank;
@@ -94,7 +79,6 @@ impl StyleCollection {
         rank
     }
 
-    /// Composes a possibly dotted layer name relative to the current layer path.
     pub(crate) fn compose_layer_path(current: &[String], name: &str) -> Vec<String> {
         let mut path = current.to_vec();
         for segment in name.split('.') {
@@ -106,7 +90,6 @@ impl StyleCollection {
         path
     }
 
-    /// Returns the global layer rank for a path (0-based, first appearance order).
     pub fn layer_rank(&self, path: &[String]) -> Option<u32> {
         self.layer_index.get(path).copied()
     }
@@ -156,7 +139,6 @@ impl StyleCollection {
                     let prelude = serialize_component_values(&at_rule.prelude);
                     let prelude = prelude.trim();
                     match &at_rule.block {
-                        // `@layer name;` / `@layer a, b;`: declaration only.
                         None => {
                             for name in prelude.split(',') {
                                 let name = name.trim();
@@ -205,8 +187,6 @@ impl StyleCollection {
         }
     }
 
-    /// Compiles the style rules inside an `@container` block (nested `@container`/`@layer`
-    /// at-rules are not supported; `@media` inside is evaluated immediately).
     pub(crate) fn add_container_rules(
         &mut self,
         rules: &[Rule],
@@ -263,7 +243,6 @@ impl StyleCollection {
         }
     }
 
-    /// Registers a compiled rule (splitting `::backdrop` selectors into their bucket).
     fn push_compiled(&mut self, mut compiled: CompiledRule, layer_rank: u32) {
         compiled.source_order = self.next_source_order;
         compiled.layer_rank = layer_rank;
@@ -303,27 +282,18 @@ impl StyleCollection {
         self.rules.push(compiled);
     }
 
-    /// Returns true if pseudo-element rules may be present (or `rules` was mutated directly).
     pub fn may_have_pseudo_rules(&self) -> bool {
         self.has_pseudo_rules || self.index.indexed_rules != self.rules.len()
     }
 
-    /// Returns true if any rule may declare `animation*` properties (or `rules` was mutated directly).
     pub fn may_have_animations(&self) -> bool {
         self.has_animations || self.index.indexed_rules != self.rules.len()
     }
 
-    /// Returns true if any rule may declare `transition*` properties (or `rules` was mutated directly).
     pub fn may_have_transitions(&self) -> bool {
         self.has_transitions || self.index.indexed_rules != self.rules.len()
     }
 
-    /// Returns the candidate selectors that can possibly match `node_id`, in ascending
-    /// (source) order.
-    ///
-    /// The result is a superset of the matching selectors: rules keyed by id/class/tag whose
-    /// key the element does not carry are skipped, while universal/slow selectors are always
-    /// included.
     pub(crate) fn candidate_selectors(
         &self,
         doc: &Document,
@@ -331,7 +301,6 @@ impl StyleCollection {
         out: &mut Vec<Candidate>,
     ) {
         if self.index.indexed_rules != self.rules.len() {
-            // `rules` was mutated outside the `add_*` API: brute-force to stay correct.
             out.clear();
             for (rule_index, rule) in self.rules.iter().enumerate() {
                 for selector_index in 0..rule.selectors.selectors.len() {
@@ -347,11 +316,6 @@ impl StyleCollection {
         self.index.collect_candidates(doc, node_id, out);
     }
 
-    /// Selects the pseudo-element candidates that may apply to `node_id` into `out`.
-    ///
-    /// Falls back to the element candidate list when the index is stale (the public `rules`
-    /// vector was mutated directly): that list is a superset of the pseudo ones, so the result
-    /// stays correct, just slower.
     pub(crate) fn pseudo_candidate_selectors(
         &self,
         doc: &Document,
@@ -397,7 +361,6 @@ impl StyleCollection {
         }
         let (layer_path, layer_rank) = match &import.layer {
             Some(path) if path.is_empty() => {
-                // Anonymous layer: one unique path per `@import ... layer`.
                 let path = vec![format!("<anonymous-import-{}>", self.layers.len())];
                 let rank = self.register_layer(path.clone());
                 (path, rank)
@@ -450,8 +413,6 @@ pub fn resolve_cascaded_properties<'a>(
     owned_declarations(best)
 }
 
-/// Resolves the cascaded property declarations for a pseudo-element (`::before`/`::after`)
-/// targeting originating element `node_id`.
 pub fn resolve_pseudo_cascaded_properties<'a>(
     doc: &Document,
     node_id: NodeId,

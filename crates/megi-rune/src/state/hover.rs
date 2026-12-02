@@ -1,5 +1,3 @@
-//! Hit testing for links and form controls under the pointer.
-
 use super::*;
 
 impl State {
@@ -30,7 +28,6 @@ impl State {
             .map_or(CursorKind::Default, |c| c.cursor)
     }
 
-    /// Updates cursor/status-pill hover state without reallocating unless the hovered link changes.
     pub fn update_hover_local(&mut self, local_x: f32, local_y: f32) {
         let control_cursor = self.hit_control_cursor(local_x, local_y);
         let idx = self.hit_link_index(local_x, local_y);

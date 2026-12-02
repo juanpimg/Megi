@@ -160,8 +160,7 @@ pub(crate) fn worker_constructor(
     })
     .ok_or_else(|| js_error("no active JavaScript host"))?;
     let mut init = ObjectInitializer::new(context);
-    // Internal identity must not be writable by page scripts: a forged id used to
-    // index host.workers out of bounds and abort the process (#1465).
+
     init.property(
         js_string!("__megi_worker"),
         JsValue::from(f64::from(id)),
@@ -227,10 +226,6 @@ pub(crate) fn worker_terminate(
 ) -> JsResult<JsValue> {
     let id = worker_handle(this, context)?;
     with_context_host(context, |host| {
-        // #1742: keep the slot occupied after termination. `Worker.__megi_worker` is an
-        // immutable id on the JS object, so recycling the slot would give a new Worker the
-        // old object's id and cross-deliver messages. The `terminated` flag disables it.
-        // Never index directly: a forged/mismatched handle must be a no-op, not a panic.
         if let Some(worker) = host.workers.get_mut(id as usize).and_then(Option::as_mut) {
             worker.terminated = true;
         }
@@ -263,7 +258,6 @@ pub(crate) fn worker_remove_listener(
     args: &[JsValue],
     context: &mut Context,
 ) -> JsResult<JsValue> {
-    // #1745: EventTarget.removeEventListener must stop delivery by callback identity.
     let id = worker_handle(this, context)?;
     let event_type = arg_string(args, 0, context)?;
     if event_type != "message" {

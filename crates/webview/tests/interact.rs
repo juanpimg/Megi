@@ -43,7 +43,6 @@ fn click_input_focuses_and_typing_updates_dom_value() {
     assert_eq!(val, "meg");
 }
 
-/// The `value` attribute of `#id` in the frame `view` currently shows.
 fn value_of(view: &WebView, id: &str) -> String {
     view.with_frame(|frame| {
         let doc = &frame.document;

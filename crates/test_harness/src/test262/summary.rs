@@ -1,12 +1,8 @@
-//! Print the focused `--test262` summary consumed by `tools/test262_report.py`.
-
 use std::path::Path;
 
 use super::manifest::{self, Case};
 use super::runner;
 
-/// Emit one `[PASS]/[FAIL]` line per case and one total per declared directory.
-/// Returns gate failure messages; the allowlist is empty while all adopted cases pass.
 pub fn print_test262_suites(root: &Path) -> Vec<String> {
     let cases = match manifest::load_cases(root) {
         Ok(cases) => cases,
@@ -68,7 +64,6 @@ pub fn print_test262_suites(root: &Path) -> Vec<String> {
     failures
 }
 
-/// Gate reporting for the real workspace root.
 pub fn test262_failures_for_workspace() -> Vec<String> {
     print_test262_suites(&crate::workspace_root())
 }

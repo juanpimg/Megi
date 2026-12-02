@@ -37,11 +37,9 @@ mod token;
 mod tokenize_text;
 mod tokens;
 
-// Public API (also re-exported from the crate root).
 pub use ifc::{layout_inline_formatting_context, layout_inline_formatting_context_with_measurer};
 pub use text::{DefaultTextMeasurer, FontMetrics, TextMeasurer};
 
-// Crate-internal API used by other layout modules and shared by the submodules.
 pub(crate) use baseline::{align_extents, anchor_for_style, line_box_extents};
 pub(crate) use bidi::{bidi_control_direction, reorder_line_tokens_bidi};
 pub(crate) use float_flow::{FloatFlow, FloatLineBreaker};

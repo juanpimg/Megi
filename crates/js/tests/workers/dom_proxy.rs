@@ -212,7 +212,6 @@ fn worker_receives_dom_events_from_a_proxied_element() {
 
 #[test]
 fn worker_onmessage_setter_preserves_add_event_listener() {
-    // #2156: Assigning `worker.onmessage` must not clear `addEventListener('message', ...)` listeners.
     let mut runtime = JsRuntime::new().expect("runtime");
     runtime.set_worker_loader(Arc::new(|_url| Ok("self.postMessage('hi');".to_string())));
     runtime
@@ -232,8 +231,6 @@ fn worker_onmessage_setter_preserves_add_event_listener() {
 
 #[test]
 fn worker_dom_event_is_delivered_only_to_subscribed_workers() {
-    // #2148: forward_dom_event_to_workers must route each subscription only to its
-    // owning worker_id (and deduplicate per worker), never broadcast to every worker.
     let mut runtime = JsRuntime::new().expect("runtime");
     runtime.set_worker_loader(Arc::new(|url| {
         if url.ends_with("w1.js") {
@@ -328,8 +325,6 @@ fn worker_dom_event_escapes_control_characters_in_event_type() {
 
 #[test]
 fn worker_dom_event_forwarding_respects_max_worker_messages() {
-    // #2157: forward_dom_event_to_workers and dom_proxy must enforce MAX_WORKER_MESSAGES
-    // (256) on the worker inbox instead of letting unbounded events overflow the outbox.
     let mut runtime = runtime_with_worker(
         "document.getElementById('x').then(function (el) { \
            el.addEventListener('click', function (e) { postMessage(e.type); }); \
@@ -373,8 +368,6 @@ fn worker_dom_event_forwarding_respects_max_worker_messages() {
 
 #[test]
 fn worker_get_elements_by_tag_name_returns_valid_node_tokens() {
-    // #2155: getElementsByTagName must register matched nodes in worker_nodes and
-    // return those proxy tokens, matching getElementById so element operations work.
     let mut runtime = runtime_with_worker(
         "Promise.all([document.getElementById('a'), document.getElementsByTagName('p')]).then(function (pair) { \
            var byId = pair[0]; \

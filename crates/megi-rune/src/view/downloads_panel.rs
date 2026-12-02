@@ -1,8 +1,3 @@
-//! Downloads panel: the files the shell has written, newest first.
-//!
-//! Split out of `content.rs` when the page module crossed the 500-line cap; the panel is
-//! self-contained, so it moves without touching the page viewport around it.
-
 use rune::tok::type_;
 use rune::{Color, El, col, el, row, text};
 
@@ -12,7 +7,6 @@ use super::tokens::{
 use super::{tokens::panel as panel_fill, truncate_chars};
 use crate::state::State;
 
-/// The floating downloads list, shown while the panel is open.
 pub(super) fn panel(s: &State) -> El {
     let mut list = col()
         .key("downloads-panel")

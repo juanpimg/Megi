@@ -1,5 +1,3 @@
-//! Bit writer and greedy LZ77 fixed-Huffman compressor.
-
 #[allow(unused_imports)]
 use super::*;
 
@@ -26,7 +24,6 @@ impl BitWriter {
         }
     }
 
-    /// Writes the low `count` bits of `value`, least-significant bit first.
     #[inline(always)]
     pub(crate) fn write_bits(&mut self, value: u32, count: u32) {
         debug_assert!(count <= 32);
@@ -39,8 +36,6 @@ impl BitWriter {
         }
     }
 
-    /// Writes a canonical Huffman `code` of `length` bits, most-significant bit
-    /// of the code first (reverse the code then use the LSB-first writer).
     pub(crate) fn write_huffman(&mut self, code: u32, length: u32) {
         debug_assert!(length > 0 && length <= 16);
         let reversed = code.reverse_bits() >> (32 - length);
@@ -85,13 +80,12 @@ pub(crate) fn deflate_fixed(data: &[u8]) -> Vec<u8> {
 
     let output = {
         let mut writer = BitWriter::with_capacity(data.len() / 8 + 64);
-        // BFINAL=1, BTYPE=01 (fixed Huffman codes).
+
         writer.write_bits(1, 1);
         writer.write_bits(1, 2);
 
         let DeflateScratch { hashes, head, prev } = &mut scratch;
-        // Sequential hash prefill (kept from R181): the vectorized pass is cheaper than
-        // recomputing each hash during the greedy inserts, especially for flat UI rows.
+
         let mut position = 0usize;
         while position + MIN_MATCH <= data.len() {
             hashes[position] = hash3(data, position) as u16;
@@ -124,9 +118,7 @@ pub(crate) fn deflate_fixed(data: &[u8]) -> Vec<u8> {
                     if distance > WINDOW_SIZE {
                         break;
                     }
-                    // Cheap rejection (R213): a candidate whose first MIN_MATCH bytes differ
-                    // cannot yield a match, so skip `match_length` for it. This preserves
-                    // the exact greedy parse (a <3-byte match never changes the output).
+
                     if best_length < MIN_MATCH
                         && data[candidate_position..candidate_position + MIN_MATCH]
                             != data[position..position + MIN_MATCH]
@@ -139,9 +131,7 @@ pub(crate) fn deflate_fixed(data: &[u8]) -> Vec<u8> {
                         budget -= 1;
                         continue;
                     }
-                    // Fast rejection: to beat `best_length` the candidate must match
-                    // through byte `best_length` as well. This preserves the exact
-                    // greedy parse (a shorter match would not change the output).
+
                     if best_length > 0
                         && (best_length >= max_length
                             || data[candidate_position + best_length]
@@ -164,7 +154,7 @@ pub(crate) fn deflate_fixed(data: &[u8]) -> Vec<u8> {
                         }
                     }
                     let next = prev[candidate_position % WINDOW_SIZE];
-                    // Defensive: a chain that does not strictly decrease would loop.
+
                     if next == u32::MAX || next as usize >= candidate_position {
                         break;
                     }
@@ -191,8 +181,7 @@ pub(crate) fn deflate_fixed(data: &[u8]) -> Vec<u8> {
                     position = end;
                 }
                 position += 1;
-                // Hoist the window guard out of the hot insert loop: only the last two
-                // positions of the buffer need it (R213; same table contents).
+
                 let safe_end = end.min(data.len().saturating_sub(MIN_MATCH - 1));
                 while position < safe_end {
                     insert_known_hash(head, prev, hashes[position] as usize, position);
@@ -213,7 +202,6 @@ pub(crate) fn deflate_fixed(data: &[u8]) -> Vec<u8> {
             }
         }
 
-        // End-of-block symbol.
         write_fixed_literal(&mut writer, 256);
         writer.finish()
     };
@@ -225,8 +213,6 @@ pub(crate) fn deflate_fixed(data: &[u8]) -> Vec<u8> {
     output
 }
 
-/// Length of the common prefix of `data[candidate..]` and `data[position..]`,
-/// limited to `max_length`; compares 8 bytes at a time and finishes byte-wise.
 #[inline]
 pub(crate) fn match_length(
     data: &[u8],

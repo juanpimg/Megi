@@ -3,7 +3,6 @@
 use super::*;
 use crate::input_stream::is_ascii_whitespace;
 
-/// Appends a code point to PI data only if its encoded width fits the byte cap (#1738).
 fn push_pi_data_bounded(data: &mut String, cp: u32, cap: usize) {
     let ch = char::from_u32(cp).unwrap_or('\u{FFFD}');
     if data.len() + ch.len_utf8() <= cap {
@@ -12,10 +11,8 @@ fn push_pi_data_bounded(data: &mut String, cp: u32, cap: usize) {
 }
 
 impl Tokenizer {
-    /// CDATA section and processing instruction states.
     pub(super) fn step_markup_states(&mut self) -> bool {
         match self.state {
-            // 13.2.5.69 CDATA section state
             TokenizerState::CdataSection => match self.consume_next() {
                 Some(0x5D) => {
                     self.state = TokenizerState::CdataSectionBracket;
@@ -27,7 +24,6 @@ impl Tokenizer {
                 Some(cp) => self.emit_char(cp),
             },
 
-            // 13.2.5.70 CDATA section bracket state
             TokenizerState::CdataSectionBracket => match self.consume_next() {
                 Some(0x5D) => {
                     self.state = TokenizerState::CdataSectionEnd;
@@ -39,7 +35,6 @@ impl Tokenizer {
                 }
             },
 
-            // 13.2.5.71 CDATA section end state
             TokenizerState::CdataSectionEnd => match self.consume_next() {
                 Some(0x5D) => {
                     self.emit_char(0x5D);
@@ -55,7 +50,6 @@ impl Tokenizer {
                 }
             },
 
-            // 13.2.5.72 Processing instruction open state
             TokenizerState::ProcessingInstructionOpen => match self.consume_next() {
                 Some(cp) if ((cp as u8).is_ascii_alphabetic() && cp <= 0x7F) || cp == 0x5F => {
                     self.reconsume = true;
@@ -75,7 +69,6 @@ impl Tokenizer {
                 }
             },
 
-            // 13.2.5.73 Processing instruction target state
             TokenizerState::ProcessingInstructionTarget => match self.consume_next() {
                 Some(0x09 | 0x0A | 0x0C | 0x20 | 0x3F | 0x3E) => {
                     let mut target = String::new();
@@ -116,7 +109,6 @@ impl Tokenizer {
                 }
             },
 
-            // 13.2.5.74 After processing instruction target state
             TokenizerState::AfterProcessingInstructionTarget => match self.consume_next() {
                 Some(cp) if is_ascii_whitespace(cp) => {}
                 _ => {
@@ -125,7 +117,6 @@ impl Tokenizer {
                 }
             },
 
-            // 13.2.5.75 Processing instruction data state
             TokenizerState::ProcessingInstructionData => match self.consume_next() {
                 Some(0x3F) => {
                     self.state = TokenizerState::ProcessingInstructionQuestionable;
@@ -141,7 +132,6 @@ impl Tokenizer {
                 Some(cp) => push_pi_data_bounded(&mut self.pending_pi_data, cp, MAX_PI_DATA_BYTES),
             },
 
-            // 13.2.5.76 Processing instruction questionable state
             TokenizerState::ProcessingInstructionQuestionable => match self.consume_next() {
                 Some(0x3E) => {
                     self.state = TokenizerState::Data;
@@ -169,9 +159,8 @@ mod tests {
 
     #[test]
     fn pi_data_never_overshoots_the_byte_cap() {
-        // #1738: a 4-byte code point at cap-1 must not push the buffer past the cap.
         let cap = 7;
-        let mut data = "abcd".to_string(); // cap - 3: a 4-byte char would overshoot
+        let mut data = "abcd".to_string();
         push_pi_data_bounded(&mut data, '😀' as u32, cap);
         assert!(data.len() <= cap, "overshot: {}", data.len());
         assert_eq!(data, "abcd", "the 4-byte code point must be dropped");

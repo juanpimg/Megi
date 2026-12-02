@@ -1,12 +1,8 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 
 #[cfg(test)]
 pub(crate) mod background_layers_tests {
-    //! `background-origin`/`clip`/`attachment`, multi-layer lists and layered
-    //! `background` shorthand (R94).
 
     use super::*;
     use megi_core::{Attribute, Document, Namespace};
@@ -79,7 +75,7 @@ pub(crate) mod background_layers_tests {
             style.background_layers[1].image,
             Some("bottom.png".to_string())
         );
-        // Single-valued lists repeat to every layer.
+
         assert_eq!(
             style.background_layers[0].repeat,
             BackgroundRepeat::NO_REPEAT
@@ -96,12 +92,12 @@ pub(crate) mod background_layers_tests {
             style.background_layers[1].origin,
             BackgroundOrigin::ContentBox
         );
-        // Multi-valued lists are consumed per layer.
+
         assert_eq!(style.background_layers[0].size, BackgroundSize::Cover);
         assert_eq!(style.background_layers[1].size, BackgroundSize::Contain);
         assert_eq!(style.background_layers[0].position.x, Length::Percent(50.0));
         assert!(style.background_geometry_explicit);
-        // The legacy scalar view mirrors the first (top) layer.
+
         assert_eq!(style.background_image, Some("top.png".to_string()));
         assert_eq!(style.background_size, BackgroundSize::Cover);
     }
@@ -127,8 +123,6 @@ pub(crate) mod background_layers_tests {
         assert!(style.background_geometry_explicit);
     }
 
-    /// The shorthand maps a single box keyword to both origin and clip; both are
-    /// represented by the same keyword string, so the clip enum mirrors it.
     fn expected_clip_for_origin(origin: BackgroundOrigin) -> BackgroundClip {
         match origin {
             BackgroundOrigin::ContentBox => BackgroundClip::ContentBox,
@@ -156,7 +150,6 @@ pub(crate) mod background_layers_tests {
 
 #[cfg(test)]
 pub(crate) mod decoration_tests {
-    //! `border-radius`, `box-shadow` and `text-shadow` (R99).
 
     use super::*;
     use crate::properties::MAX_BOX_SHADOWS;

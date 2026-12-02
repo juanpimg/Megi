@@ -10,11 +10,8 @@ use super::*;
 
 mod input;
 
-/// Space reserved inside the content box for the disclosure arrow (px).
 const ARROW_GUTTER: f32 = 18.0;
 
-/// Intercepts replaced-element painting for `<select>`; every other replaced
-/// element keeps the historical image/placeholder path in `images.rs`.
 pub(super) fn paint_replaced_element(
     layout_box: &LayoutBox,
     node_id: megi_core::NodeId,
@@ -31,8 +28,6 @@ pub(super) fn paint_replaced_element(
     }
 }
 
-/// The generated text child is both the label and the `<select>` marker: no
-/// other replaced element generates one.
 fn select_label(layout_box: &LayoutBox) -> Option<&str> {
     if !matches!(layout_box.box_type, BoxType::Replaced(_)) {
         return None;
@@ -90,8 +85,6 @@ fn paint_select(
     paint_arrow(rect, list, alpha_scale);
 }
 
-/// A stepped downward triangle built from analytic scanlines: no glyph, no
-/// font fallback, deterministic pixels at every viewport scale.
 fn paint_arrow(rect: Rect, list: &mut DisplayList, alpha_scale: f32) {
     if rect.width <= ARROW_GUTTER + 4.0 {
         return;

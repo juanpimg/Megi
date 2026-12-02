@@ -16,9 +16,6 @@ use megi_net::h2::hpack::Encoder;
 
 const MAX_FRAME_SIZE: u32 = 16_384;
 
-/// Picks a header value length so the HPACK block of a minimal GET plus one custom
-/// header is exactly `target` bytes. The encoder adds a 3-byte length prefix for
-/// values of this size, so the block length is monotonic in the value length.
 fn pad_value_for_block(target: usize) -> String {
     let base: Vec<(String, String)> = vec![
         (":method".to_owned(), "GET".to_owned()),
@@ -101,7 +98,6 @@ fn headers_with_priority_respect_peer_max_frame_size() {
             }
         }
 
-        // Let the client finish cleanly.
         let block = Encoder::new().encode(&[(":status".to_owned(), "200".to_owned())]);
         write_frame(&mut stream, &Frame::headers(1, &block, true));
         std::thread::sleep(Duration::from_millis(100));

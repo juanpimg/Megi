@@ -1,5 +1,3 @@
-//! Shared helpers for the Web Worker integration tests.
-
 #![cfg(feature = "js")]
 
 pub(super) use megi_js::runtime::JsRuntime;

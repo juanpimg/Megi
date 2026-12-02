@@ -93,7 +93,6 @@ impl Tokenizer {
         }
     }
 
-    /// Runs the tokenizer until `Token::Eof` is emitted.
     pub fn run(&mut self) {
         while !matches!(self.tokens.last(), Some(Token::Eof)) {
             self.step();
@@ -106,12 +105,6 @@ impl Tokenizer {
         self.errors.sort_by_key(|error| (error.line, error.col));
     }
 
-    /// Fast path for the "data" state: consumes consecutive ordinary characters (anything
-    /// but `&`, `<` and NUL) and appends their code points to `out`, returning how many were
-    /// consumed. The caller (the tree builder) batches those characters exactly like the
-    /// individual `Token::Character` emissions they would otherwise produce, so the
-    /// observable token/tree output is unchanged; only the per-character token plumbing is
-    /// skipped for plain text runs.
     pub(crate) fn consume_data_run(&mut self, out: &mut Vec<u8>) -> usize {
         if self.state != TokenizerState::Data || self.reconsume {
             return 0;
@@ -158,7 +151,7 @@ impl Tokenizer {
         if inserted.is_empty() {
             return;
         }
-        // A reconsume request means the next character to process is already at `pos - 1`.
+
         let insert_at = if self.reconsume {
             self.pos.saturating_sub(1)
         } else {
@@ -167,13 +160,6 @@ impl Tokenizer {
         .min(self.input.len());
         let inserted_len = inserted.len();
 
-        // Merge the inserted text's line starts in one pass. Shifting every existing entry and
-        // then inserting `partition_point`-located entries is O(lines) inserts of O(n) memmoves
-        // per call — quadratic for the normal `document.write` pattern of many small writes
-        // (#639).
-        // Keep the synthetic line start at offset 0 (and any start exactly at the insertion
-        // point): a strict `<` drops the former when inserting at 0, making `line_col_at(0)`
-        // underflow and shifting a line start that the inserted text may already supply.
         let split = self
             .line_starts
             .partition_point(|&start| (start as usize) <= insert_at);
@@ -262,7 +248,6 @@ impl Tokenizer {
     /// Data, RCDATA, RAWTEXT, script data and PLAINTEXT states (§13.2.5.1–5).
     pub(super) fn step_data_states(&mut self) -> bool {
         match self.state {
-            // 13.2.5.1 Data state
             TokenizerState::Data => match self.consume_next() {
                 Some(0x26) => {
                     self.return_state = TokenizerState::Data;
@@ -279,7 +264,6 @@ impl Tokenizer {
                 None => self.tokens.push(Token::Eof),
             },
 
-            // 13.2.5.2 RCDATA state
             TokenizerState::Rcdata => match self.consume_next() {
                 Some(0x26) => {
                     self.return_state = TokenizerState::Rcdata;
@@ -296,7 +280,6 @@ impl Tokenizer {
                 None => self.tokens.push(Token::Eof),
             },
 
-            // 13.2.5.3 RAWTEXT state
             TokenizerState::Rawtext => match self.consume_next() {
                 Some(0x3C) => {
                     self.state = TokenizerState::RawtextLessThanSign;
@@ -309,7 +292,6 @@ impl Tokenizer {
                 None => self.tokens.push(Token::Eof),
             },
 
-            // 13.2.5.4 Script data state
             TokenizerState::ScriptData => match self.consume_next() {
                 Some(0x3C) => {
                     self.state = TokenizerState::ScriptDataLessThanSign;
@@ -322,7 +304,6 @@ impl Tokenizer {
                 None => self.tokens.push(Token::Eof),
             },
 
-            // 13.2.5.5 PLAINTEXT state
             TokenizerState::Plaintext => match self.consume_next() {
                 Some(0x00) => {
                     self.record_error(ParseErrorCode::UnexpectedNullCharacter);

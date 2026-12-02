@@ -1,5 +1,3 @@
-//! Form POST and script-navigation parity for process renderers (#2392, #1538, #1828).
-
 use super::*;
 use crate::worker::can_patch_same_document;
 use std::sync::{Arc, Mutex};
@@ -60,8 +58,6 @@ fn wire_request_carries_form_post_body() {
 
 #[test]
 fn wire_response_carries_script_navigation_actions() {
-    // #1828/#2392: location.* and history.* requests are produced by the child's
-    // JS realm, so they have to travel back over the wire for the shell to apply them.
     let mut response = IpcRenderResponse {
         generation: 1,
         png_bytes: Vec::new(),
@@ -99,7 +95,6 @@ fn wire_response_carries_script_navigation_actions() {
     assert_eq!(back.location_actions, response.location_actions);
     assert_eq!(back.history_actions, response.history_actions);
 
-    // The wire types convert into the exact host-side actions the shell consumes.
     let location: Vec<megi_webview::render::LocationAction> = back
         .location_actions
         .iter()
@@ -134,8 +129,6 @@ fn wire_response_carries_script_navigation_actions() {
 
 #[test]
 fn process_frame_restores_script_navigation_actions() {
-    // #2392: the parent must hand the child's requests to the same
-    // `apply_script_navigation` path used by in-process frames.
     let png = megi_webview::paint::Pixmap::new(1, 1).to_png();
     let response = IpcRenderResponse {
         generation: 1,
@@ -223,8 +216,6 @@ fn worker_stream_forwards_form_post_and_navigation_actions() {
 
 #[test]
 fn same_document_shortcut_works_with_process_renderer() {
-    // #1503/#2392: back/forward with only a fragment changed must dispatch
-    // hashchange/popstate even when there is no in-process worker pool.
     assert!(can_patch_same_document(true, false, true, true, true));
     assert!(can_patch_same_document(false, true, true, true, true));
     assert!(!can_patch_same_document(false, false, true, true, true));

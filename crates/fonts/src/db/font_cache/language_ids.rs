@@ -18,8 +18,6 @@
 
 use fontdb::Language;
 
-/// Windows language ID of `language`, or 0 (`Language::Unknown`) when the value is not
-/// in the list fontdb 0.24 can produce.
 pub(super) fn code(language: Language) -> u16 {
     TABLE
         .iter()
@@ -27,8 +25,6 @@ pub(super) fn code(language: Language) -> u16 {
         .map_or(0, |(code, _)| *code)
 }
 
-/// [`Language`] of the Windows language ID `code`; unknown IDs degrade to
-/// `Language::Unknown` instead of failing the whole cache read.
 pub(super) fn language(code: u16) -> Language {
     TABLE
         .iter()

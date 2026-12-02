@@ -13,22 +13,18 @@ pub enum MixedContentAction {
     Allow,
     /// Load the equivalent `https:` URL instead (upgradeable content on an HTTPS document).
     Upgrade(String),
-    /// Refuse the request (active mixed content on an HTTPS document).
+
     Block,
 }
 
-/// Mixed-content policy attached to a subresource request or redirect chain (#1528).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MixedContentPolicy {
-    /// Scheme of the initiator document (only [`Scheme::Https`] triggers restrictions).
     pub document_scheme: Scheme,
-    /// `true` for blockable active content (scripts, styles, XHR/fetch, fonts), `false` for
-    /// upgradeable passive content (images, media).
+
     pub active: bool,
 }
 
 impl MixedContentPolicy {
-    /// Builds a mixed-content policy for `document_scheme` and content class `active`.
     pub const fn new(document_scheme: Scheme, active: bool) -> Self {
         Self {
             document_scheme,
@@ -36,7 +32,6 @@ impl MixedContentPolicy {
         }
     }
 
-    /// Evaluates the policy against `resource`.
     pub fn decide(&self, resource: &Url) -> MixedContentAction {
         decide(self.document_scheme, resource, self.active)
     }

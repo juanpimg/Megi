@@ -33,7 +33,6 @@ use crate::FetchError;
 use crate::data::base64_encode;
 use crate::url::{Scheme, Url, percent_decode};
 
-/// One resolved proxy hop / failover route for a request.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ProxyRoute {
     Direct,
@@ -48,14 +47,12 @@ pub enum ProxyRoute {
 /// installs it for a fetch or [`crate::ResourceLoader::set_proxy`] for a loader.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ProxyConfig {
-    /// Proxy used for `http:` target URLs (`http_proxy`/`HTTP_PROXY`).
     pub http: Option<Url>,
-    /// Proxy used for `https:` target URLs (`https_proxy`/`HTTPS_PROXY`).
+
     pub https: Option<Url>,
-    /// Bypass entries for `no_proxy`/`NO_PROXY` (hosts, suffixes, IPs, `host:port`, `*`).
+
     pub no_proxy: Vec<String>,
-    /// Optional SOCKS5 proxy (`socks5://[user:pass@]host:port`), used for both schemes
-    /// unless `no_proxy` bypasses the target. Takes precedence over `http`/`https`.
+
     pub socks: Option<crate::socks::SocksProxy>,
     /// Optional PAC/WPAD script URL for proxy auto-configuration. Requires the `pac`
     /// feature (JavaScript runtime); without it PAC is ignored and direct/static proxies
@@ -65,11 +62,6 @@ pub struct ProxyConfig {
 }
 
 impl ProxyConfig {
-    /// Builds a config from the conventional environment variables.
-    ///
-    /// Lowercase variables take precedence over uppercase ones; empty values are
-    /// ignored. Invalid proxy URLs are skipped (the corresponding scheme then connects
-    /// directly). `no_proxy`/`NO_PROXY` split on commas and whitespace.
     pub fn from_env() -> Self {
         let read = |lower: &str, upper: &str| {
             std::env::var(lower)
@@ -92,7 +84,6 @@ impl ProxyConfig {
         config
     }
 
-    /// Pure helper behind [`Self::from_env`] (deterministic, used by tests).
     pub fn from_vars(
         http_proxy: Option<&str>,
         https_proxy: Option<&str>,
@@ -115,8 +106,6 @@ impl ProxyConfig {
         }
     }
 
-    /// Returns the proxy to use for `url`, or `None` when no proxy is configured for
-    /// its scheme or `no_proxy` bypasses the target host.
     pub fn proxy_for(&self, url: &Url) -> Option<&Url> {
         let proxy = match url.scheme() {
             Scheme::Http => self.http.as_ref(),
@@ -130,7 +119,6 @@ impl ProxyConfig {
         }
     }
 
-    /// Ordered failover route returned by PAC (`FindProxyForURL`) or static proxy config.
     pub fn routes_for_url(&self, url: &Url) -> Vec<ProxyRoute> {
         if !matches!(url.scheme(), Scheme::Http | Scheme::Https)
             || self.bypasses(url.host(), url.port_or_default())
@@ -161,11 +149,6 @@ impl ProxyConfig {
         vec![ProxyRoute::Direct]
     }
 
-    /// Resolves the effective proxy for `url`: PAC (when configured and the `pac` feature
-    /// is enabled) first, then the static `http`/`https` field. `no_proxy` bypasses both.
-    ///
-    /// PAC evaluation errors fall back to the static configuration/direct connection (the
-    /// page must not fail just because the auto-config script is unavailable).
     pub fn proxy_for_url(&self, url: &Url) -> Option<Url> {
         if !matches!(url.scheme(), Scheme::Http | Scheme::Https)
             || self.bypasses(url.host(), url.port_or_default())
@@ -176,13 +159,11 @@ impl ProxyConfig {
         if let Some(pac_url) = &self.pac_url
             && let Ok(result) = crate::pac::resolve(url, pac_url)
         {
-            // DIRECT is terminal: no proxy, no fallback to the static config (#1257).
             return result;
         }
         self.proxy_for(url).cloned()
     }
 
-    /// Returns the SOCKS5 proxy to use for `url`, unless `no_proxy` bypasses it.
     pub fn socks_for(&self, url: &Url) -> Option<&crate::socks::SocksProxy> {
         let socks = self.socks.as_ref()?;
         if !matches!(url.scheme(), Scheme::Http | Scheme::Https) {
@@ -195,7 +176,6 @@ impl ProxyConfig {
         }
     }
 
-    /// Whether the `no_proxy` list bypasses `host` (and `port`, when an entry names one).
     pub fn bypasses(&self, host: &str, port: Option<u16>) -> bool {
         let host = normalize_host(host);
         self.no_proxy
@@ -216,34 +196,31 @@ fn normalize_host(host: &str) -> String {
 /// Parses a proxy URL, accepting only `http:`/`https:` proxies.
 fn parse_proxy_url(value: &str) -> Option<Url> {
     let url = Url::parse(value.trim()).ok()?;
-    // Reject proxy URLs with non-empty path/query/fragment (fail-closed).
+
     if url.path() != "/" || url.query().is_some() || url.fragment().is_some() {
         return None;
     }
     matches!(url.scheme(), Scheme::Http | Scheme::Https).then_some(url)
 }
 
-/// Matches one `no_proxy` entry against the target host/port.
 fn no_proxy_entry_matches(entry: &str, host: &str, port: Option<u16>) -> bool {
     let mut entry = entry.trim().to_ascii_lowercase();
     if entry == "*" {
         return true;
     }
-    // Accept and ignore an explicit scheme on the entry.
+
     if let Some(rest) = entry.strip_prefix("http://") {
         entry = rest.to_owned();
     } else if let Some(rest) = entry.strip_prefix("https://") {
         entry = rest.to_owned();
     }
-    // Split an optional `:port` from the host (IPv6 literals keep their brackets).
+
     let (entry_host, entry_port) = if let Some(rest) = entry.strip_prefix('[') {
         match rest.split_once(']') {
             Some((host, tail)) => {
                 let port = if tail.is_empty() {
                     None
                 } else if let Some(value) = tail.strip_prefix(':') {
-                    // An explicit but unparseable port must not silently drop the
-                    // constraint (#514): treat the entry as non-matching.
                     match value.parse::<u16>() {
                         Ok(p) => Some(p),
                         Err(_) => return false,
@@ -293,7 +270,6 @@ fn no_proxy_entry_matches(entry: &str, host: &str, port: Option<u16>) -> bool {
 }
 
 impl fmt::Display for ProxyConfig {
-    /// Renders the configuration without credentials (for logs).
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let render = |url: &Option<Url>| match url {
             Some(proxy) => format!(
@@ -357,13 +333,10 @@ pub fn proxy_authorization(proxy: &Url) -> Option<String> {
     Some(format!("Basic {}", base64_encode(credentials.as_bytes())))
 }
 
-/// Builds the `Proxy-Authorization` header **value** for the proxy that would serve
-/// `url` (or `None` when there is no proxy / no credentials).
 pub fn proxy_authorization_for(config: &ProxyConfig, url: &Url) -> Option<String> {
     config.proxy_for(url).and_then(proxy_authorization)
 }
 
-/// Returns the typed error for a proxy that answered with `407`.
 pub(crate) fn auth_required_error(proxy: &Url) -> FetchError {
     FetchError::ProxyAuthRequired(format!(
         "{}:{}",
@@ -411,7 +384,7 @@ mod tests {
     fn no_proxy_host_port_and_wildcard() {
         let config = ProxyConfig::from_vars(None, Some("http://proxy:1"), Some("host.test:8080,*"));
         assert!(config.bypasses("host.test", Some(8080)));
-        // A different explicit port does not match; `*` still bypasses everything.
+
         assert!(config.bypasses("host.test", Some(9090)));
         let wildcard = ProxyConfig::from_vars(None, Some("http://proxy:1"), Some("*"));
         assert!(wildcard.bypasses("anything.test", None));

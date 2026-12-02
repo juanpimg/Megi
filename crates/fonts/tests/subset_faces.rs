@@ -14,8 +14,7 @@ const GREEK_LATIN: &[u8] = include_bytes!("fixtures/DejaVu-greek-latin-subset.wo
 
 fn database() -> FontDatabase {
     let mut database = FontDatabase::new_with_bundled_fonts();
-    // Registration order matters: the wider subset goes first, so a name-only
-    // lookup always finds it before the face the run was shaped with.
+
     database
         .load_font_data_family(
             "Split Broad",

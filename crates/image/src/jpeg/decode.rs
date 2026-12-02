@@ -125,7 +125,7 @@ pub(crate) fn decode_jpeg_with_scale(
                             reason: "JPEG ended before the baseline scan",
                         });
                     }
-                    // Check that at least one scan was decoded.
+
                     if frame.components.iter().all(|c| c.coeffs.is_none()) {
                         return Err(ImageError::InvalidData {
                             reason: "progressive JPEG has no scans",

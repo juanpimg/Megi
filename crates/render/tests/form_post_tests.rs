@@ -1,8 +1,3 @@
-//! #1538: form POST navigation sends the urlencoded body through the net loader.
-//!
-//! A loopback server captures the full request (head + body) and echoes it into the rendered
-//! document, so the test proves the method/Content-Type/body reached the wire.
-
 use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::sync::{Arc, Mutex};
@@ -23,7 +18,7 @@ fn spawn_echo() -> (String, Arc<Mutex<Vec<u8>>>, JoinHandle<()>) {
         };
         let mut request = Vec::new();
         let mut buffer = [0u8; 512];
-        // Read until we have headers + the 11-byte body, with a bounded number of reads.
+
         for _ in 0..16 {
             match stream.read(&mut buffer) {
                 Ok(0) => break,
@@ -105,7 +100,6 @@ fn page_js_form_data_fetch_posts_multipart_to_server() {
     let seen = Arc::clone(&captured);
 
     let server = std::thread::spawn(move || {
-        // Request 1: GET /page.html; Request 2: POST /submit
         for _ in 0..2 {
             let Ok((mut stream, _)) = listener.accept() else {
                 break;

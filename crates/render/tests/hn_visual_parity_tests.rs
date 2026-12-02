@@ -22,7 +22,6 @@ fn fixture(name: &str) -> std::path::PathBuf {
         .join(name)
 }
 
-/// Mean absolute RGB-channel difference, matching `tools/check_window_ui.py`.
 fn mae(a: &RgbaImage, b: &RgbaImage) -> f64 {
     assert_eq!(
         (a.width, a.height),
@@ -52,8 +51,6 @@ fn render_hn_snapshot() -> RgbaImage {
 
 #[test]
 fn hn_snapshot_visual_parity_is_within_the_gate_limit() {
-    // The real Chromium 1000x700 capture of the fixture, versioned here as a golden
-    // so the regression is reproducible in CI without the untracked chrome/ui refs.
     let reference = decode_png(
         include_bytes!("golden/hn_chrome_reference.png"),
         &PngLimits::default(),

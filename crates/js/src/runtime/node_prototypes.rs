@@ -56,7 +56,6 @@ pub(crate) fn html_interface_name(tag: &str) -> String {
     name
 }
 
-/// The interface name a wrapper of this node kind must inherit from.
 pub(crate) fn interface_prototype_name(
     is_shadow_root: bool,
     element_name: Option<&str>,

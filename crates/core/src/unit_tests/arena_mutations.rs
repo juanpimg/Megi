@@ -1,5 +1,3 @@
-//! Corrupt-arena guards, cloning and browser-style child mutation tests.
-
 use crate::*;
 
 #[test]
@@ -8,7 +6,7 @@ fn shallow_clone_of_oversized_template_stays_bounded() {
     let template = doc.create_element(Namespace::Html, "template", vec![]);
     doc.append_child(doc.root(), template);
     let contents = doc.template_contents_target(template);
-    // Separate nodes: append_text() would coalesce them into a single text node.
+
     for _ in 0..=MAX_CLONE_NODES {
         let text = doc.create_text_node("x");
         doc.append_child(contents, text);
@@ -19,13 +17,12 @@ fn shallow_clone_of_oversized_template_stays_bounded() {
         .as_element()
         .and_then(|el| el.template_contents)
         .expect("clone has its own template contents");
-    // The oversized contents are skipped instead of cloned without a cap (#1111).
+
     assert_eq!(doc.node(clone_contents).first_child, None);
 }
 
 #[test]
 fn text_content_terminates_on_parent_child_and_self_template_cycles() {
-    // Parent-child cycle must terminate cleanly.
     let mut doc = Document::new();
     let outer = doc.create_element(Namespace::Html, "div", vec![]);
     let inner = doc.create_element(Namespace::Html, "span", vec![]);
@@ -33,7 +30,6 @@ fn text_content_terminates_on_parent_child_and_self_template_cycles() {
     doc.nodes[inner.index()].first_child = Some(outer);
     let _ = doc.text_content(outer);
 
-    // Self-referential `<template>` contents must not recurse forever on the call stack.
     let mut tmpl_doc = Document::new();
     let tmpl = tmpl_doc.create_element(Namespace::Html, "template", vec![]);
     if let Some(el) = tmpl_doc.node_mut(tmpl).as_element_mut() {
@@ -54,7 +50,6 @@ fn normalize_rejects_cycles_without_mutating_corrupted_siblings() {
     assert_eq!(doc.normalize(container), 0);
     assert_eq!(doc.node(t1).as_text(), Some("a"));
 
-    // Parent-child cycle must also terminate cleanly.
     let mut cycle_doc = Document::new();
     let outer = cycle_doc.create_element(Namespace::Html, "div", vec![]);
     let inner = cycle_doc.create_element(Namespace::Html, "span", vec![]);
@@ -97,8 +92,7 @@ fn compare_document_position_terminates_on_cyclic_siblings() {
     doc.append_child(doc.root(), common);
     doc.append_child(common, c1);
     doc.append_child(common, c2);
-    // Point orphan_a/orphan_b parent to common without linking them into c1 -> c2 chain,
-    // and turn c1 <-> c2 into a sibling cycle.
+
     doc.nodes[orphan_a.index()].parent = Some(common);
     doc.nodes[orphan_b.index()].parent = Some(common);
     doc.nodes[c2.index()].next_sibling = Some(c1);
@@ -178,19 +172,18 @@ fn test_remove_insert_and_replace_children() {
     doc.append_child(div, a);
     doc.append_child(div, b);
 
-    // insertBefore with a valid reference.
     doc.insert_before_child(div, c, Some(b))
         .expect("insert before b");
     assert_eq!(doc.children(div).collect::<Vec<_>>(), vec![a, c, b]);
-    // Appending moves the node.
+
     doc.insert_before_child(div, a, None).expect("append a");
     assert_eq!(doc.children(div).collect::<Vec<_>>(), vec![c, b, a]);
-    // Invalid reference is rejected.
+
     assert!(matches!(
         doc.insert_before_child(div, c, Some(div)),
         Err(DomError::NotAChild { .. })
     ));
-    // removeChild detaches but keeps the node alive.
+
     assert_eq!(doc.remove_child(div, c), Ok(c));
     assert_eq!(doc.node(c).parent, None);
     assert!(doc.owns(c));
@@ -198,7 +191,7 @@ fn test_remove_insert_and_replace_children() {
         doc.remove_child(div, c),
         Err(DomError::NotAChild { .. })
     ));
-    // replaceChildren detaches the old children and keeps them alive.
+
     let d = doc.create_element(Namespace::Html, "u", vec![]);
     doc.replace_all_children(div, &[d])
         .expect("replace children");
@@ -267,13 +260,12 @@ fn test_clone_node_into_another_document() {
     assert!(target.owns(imported_contents));
     assert!(!source.owns(imported_contents));
     assert_eq!(target.children(imported_contents).count(), 1);
-    // #2320: the imported template's textContent excludes its inert contents, but the
-    // fragment itself still holds the cloned text.
+
     assert_eq!(target.text_content(imported_template), "");
     assert_eq!(target.text_content(imported_contents), "inert text");
     assert!(target.validate_invariants().is_ok());
     assert!(source.validate_invariants().is_ok());
-    // The source tree is untouched.
+
     assert_eq!(source.text_content(source_div), "");
     let source_template = source
         .children(source_div)
@@ -308,7 +300,7 @@ fn test_browser_api_respects_stale_handles() {
         doc.insert_before_child(body, victim, None),
         Err(DomError::UnknownNode(_))
     ));
-    // Lookups keep working after removals.
+
     assert_eq!(doc.body(), Some(body));
     assert_eq!(doc.get_elements_by_tag_name("div"), Vec::<NodeId>::new());
     assert!(doc.validate_invariants().is_ok());
@@ -316,8 +308,6 @@ fn test_browser_api_respects_stale_handles() {
 
 #[test]
 fn remove_subtree_terminates_on_cyclic_siblings() {
-    // #1730: a corrupt arena with a cyclic sibling chain must not hang or grow `pending`
-    // without bound. Free the outer subtree; the walk must be capped at the arena size.
     let mut doc = Document::new();
     let root = doc.root();
     let parent = doc.create_element(Namespace::Html, "div", vec![]);
@@ -326,9 +316,9 @@ fn remove_subtree_terminates_on_cyclic_siblings() {
     doc.append_child(root, parent);
     doc.append_child(parent, a);
     doc.append_child(parent, b);
-    // Make b's next_sibling point back to a (cycle).
+
     doc.nodes[b.index()].next_sibling = Some(a);
-    // Must terminate and free at most the number of live nodes.
+
     let freed = doc.remove_subtree(parent);
     assert!((1..=4).contains(&freed), "freed {freed}");
     assert!(doc.try_node(parent).is_none());
@@ -336,8 +326,6 @@ fn remove_subtree_terminates_on_cyclic_siblings() {
 
 #[test]
 fn clone_node_into_terminates_on_cyclic_siblings_in_source() {
-    // #1730: import_shallow walks the source sibling chain with no cycle guard; a corrupt
-    // source arena must be rejected (NodeLimitExceeded), not loop forever.
     let mut source = Document::new();
     let parent = source.create_element(Namespace::Html, "div", vec![]);
     let a = source.create_element(Namespace::Html, "span", vec![]);
@@ -349,7 +337,7 @@ fn clone_node_into_terminates_on_cyclic_siblings_in_source() {
 
     let mut dest = Document::new();
     let result = dest.clone_node_into(&source, parent, true);
-    // Either an error or a bounded clone is acceptable — the key is termination.
+
     if let Ok(id) = result {
         assert!(dest.subtree_size(id) <= MAX_CLONE_NODES);
     }

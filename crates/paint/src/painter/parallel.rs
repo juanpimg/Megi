@@ -1,21 +1,13 @@
-//! Leaf parallel execution helpers for display-list construction (M8).
-//!
-//! Pure leaf module (never imports `blocks`, `inline`, `stacking`, or
-//! `display_list`), keeping the `painter` module graph strictly acyclic.
-
 use std::cell::RefCell;
 use std::sync::atomic::AtomicUsize;
 
 use super::PaintResources;
 use megi_display::{DisplayList, HitRegion, RegionCollector};
 
-/// Minimum sibling items/boxes required to spawn parallel paint workers.
 pub(crate) const MIN_PARALLEL_PAINT_ITEMS: usize = 16;
 
-/// Upper bound on parallel worker threads for one paint pass.
 pub(crate) const DEFAULT_MAX_PARALLEL_WORKERS: usize = 8;
 
-/// Returns the default worker count clamped to `1..=DEFAULT_MAX_PARALLEL_WORKERS`.
 pub fn default_parallel_threads() -> usize {
     std::thread::available_parallelism()
         .map(|count| count.get())
@@ -23,9 +15,6 @@ pub fn default_parallel_threads() -> usize {
         .clamp(1, DEFAULT_MAX_PARALLEL_WORKERS)
 }
 
-/// Runs `paint_item` across contiguous chunks of `items` in `std::thread::scope`,
-/// appending each worker's [`DisplayList`] and [`HitRegion`]s into `list` and
-/// `resources.regions` in exact slice order `0..workers`.
 pub(crate) fn run_parallel_paint<T, F>(
     items: &[T],
     list: &mut DisplayList,
@@ -88,7 +77,7 @@ pub(crate) fn run_parallel_paint<T, F>(
                     regions: collector.as_ref(),
                     viewport,
                     effects_present,
-                    // Workers execute their assigned subtrees sequentially.
+
                     parallel_threads: 1,
                     text_mask_collectors: AtomicUsize::new(0),
                     alt_texts: None,

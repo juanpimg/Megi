@@ -18,7 +18,6 @@ impl State {
         self.apply_zoom();
     }
 
-    /// Re-requests the engine viewport for the current zoom and persists host override.
     fn apply_zoom(&mut self) {
         if let Some(host) = host_of_url(&self.tab().loaded_url).map(str::to_owned) {
             self.settings.set_zoom_for_host(&host, self.zoom);
@@ -30,7 +29,6 @@ impl State {
         }
     }
 
-    /// Applies any saved zoom override when navigating to `url`.
     pub(crate) fn apply_host_zoom(&mut self, url: &str) {
         if let Some(host) = host_of_url(url)
             && let Some(saved) = self.settings.zoom_for_host(host)

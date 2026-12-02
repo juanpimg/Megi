@@ -31,9 +31,8 @@ use super::*;
 /// detection that probes those members reports capabilities the interface does not have.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum IterationKind {
-    /// Idl: indexed property getter only (e.g. `CSSStyleDeclaration`, `DOMRectList`).
     Indexed,
-    /// Idl: `iterable<T>`, which subsumes the indexed getter (e.g. `DOMTokenList`).
+
     Valued,
 }
 
@@ -75,8 +74,6 @@ pub(crate) fn define_iteration_methods(
     Ok(())
 }
 
-/// `DefineMethodProperty(object, key, %Array.prototype%[member], false)`:
-/// writable, non-enumerable, configurable, and the very same intrinsic function object.
 fn define_member(
     object: &JsObject,
     key: PropertyKey,

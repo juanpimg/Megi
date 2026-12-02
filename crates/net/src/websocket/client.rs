@@ -1,5 +1,3 @@
-//! `ws://`/`wss://` transport and the frame-oriented WebSocketClient.
-
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpStream, ToSocketAddrs};
 #[cfg(feature = "tls")]
@@ -100,11 +98,11 @@ fn default_wss_config() -> Result<Arc<rustls::ClientConfig>, FetchError> {
 pub struct WebSocketClient {
     stream: WsTransport,
     max_message: usize,
-    /// Bytes read from the stream but not yet fully decoded into a frame (#1632).
+
     pending: Vec<u8>,
-    /// Accumulated payload of an in-progress fragmented message (#1632).
+
     fragments: Vec<u8>,
-    /// Opcode of the first fragment (Text or Binary) of the in-progress message.
+
     fragment_opcode: Option<Opcode>,
     /// Complete frames already decoded from `pending` but not yet returned (a single TCP read
     /// can carry several frames; returning early must not discard the rest).
@@ -155,8 +153,7 @@ impl WebSocketClient {
         })?;
         tcp.set_read_timeout(Some(options.read_timeout))
             .map_err(FetchError::Io)?;
-        // #1635: honor dedicated write_timeout when set; when None, fall back to
-        // connect_timeout so a long read_timeout does not force a long write deadline.
+
         let write_timeout = options.write_timeout.unwrap_or(options.connect_timeout);
         tcp.set_write_timeout(Some(write_timeout))
             .map_err(FetchError::Io)?;
@@ -181,8 +178,7 @@ impl WebSocketClient {
                     rustls::ClientConnection::new(config, server_name).map_err(|error| {
                         FetchError::Tls(format!("cannot create TLS client: {error}"))
                     })?;
-                // Complete the handshake eagerly (SNI + certificate validation) before the WS
-                // upgrade; socket read/write timeouts are already configured above.
+
                 while connection.is_handshaking() {
                     connection
                         .complete_io(&mut tcp)
@@ -201,8 +197,6 @@ impl WebSocketClient {
 
         let key = handshake_key(random_key_bytes());
 
-        // #1636: the Host header must omit the port when it is the scheme's default — strict
-        // virtual hosts compare the literal header value.
         let host_header = if (secure && port == 443) || (!secure && port == 80) {
             host.to_owned()
         } else {
@@ -229,7 +223,6 @@ impl WebSocketClient {
             .map_err(FetchError::Io)?;
         stream.flush().map_err(FetchError::Io)?;
 
-        // Read the handshake response headers (bounded).
         let mut response = Vec::new();
         let mut buffer = [0u8; 1024];
         while !response.windows(4).any(|w| w == b"\r\n\r\n") {
@@ -262,8 +255,6 @@ impl WebSocketClient {
         })
     }
 
-    /// Adjusts the socket read timeout. A short timeout lets a pump thread poll for incoming
-    /// frames without blocking the JS event loop, while the handshake keeps its original budget.
     pub fn set_read_timeout(&mut self, timeout: Duration) -> Result<(), FetchError> {
         self.stream
             .set_read_timeout(timeout)
@@ -275,12 +266,10 @@ impl WebSocketClient {
         self.send(Opcode::Text, text.as_bytes())
     }
 
-    /// Sends binary data as a single masked frame.
     pub fn send_bytes(&mut self, data: &[u8]) -> Result<(), FetchError> {
         self.send(Opcode::Binary, data)
     }
 
-    /// Sends a raw frame with the given opcode and payload (masked, as required for clients).
     pub fn send(&mut self, opcode: Opcode, payload: &[u8]) -> Result<(), FetchError> {
         if payload.len() > self.max_message {
             return Err(protocol("message exceeds cap"));
@@ -297,12 +286,10 @@ impl WebSocketClient {
         self.stream.flush().map_err(FetchError::Io)
     }
 
-    /// Sends a ping control frame.
     pub fn ping(&mut self) -> Result<(), FetchError> {
         self.send(Opcode::Ping, b"")
     }
 
-    /// Sends a pong control frame in reply to a ping.
     pub fn pong(&mut self) -> Result<(), FetchError> {
         self.send(Opcode::Pong, b"")
     }
@@ -316,8 +303,7 @@ impl WebSocketClient {
             if let Some(frame) = self.frame_queue.pop_front() {
                 return Ok(frame);
             }
-            // #1628: propagate protocol errors from a malformed buffered frame immediately
-            // instead of swallowing them and blocking until the read timeout.
+
             let (frames, rest) = decode_frames(&self.pending, self.max_message)?;
             let rest_owned = rest.to_vec();
             self.pending.clear();
@@ -343,16 +329,13 @@ impl WebSocketClient {
         }
     }
 
-    /// Feeds one frame into the fragmentation state machine, returning a complete message when
-    /// the final fragment arrives. Control frames pass through unchanged (#1632).
     fn reassemble(&mut self, frame: Frame) -> Result<Option<Frame>, FetchError> {
-        // #1638: keepalive must work for users of the raw API too, not only `recv_text`.
         if frame.opcode == Opcode::Ping {
             self.send(Opcode::Pong, &frame.payload)?;
-            return Ok(Some(frame)); // still surface the ping to the caller
+            return Ok(Some(frame));
         }
         if !frame.opcode.is_data() {
-            return Ok(Some(frame)); // Ping/Pong/Close are never fragmented
+            return Ok(Some(frame));
         }
         if self.fragment_opcode.is_none() {
             // #1632 / RFC 6455 §5.4: an initial Continuation without an open fragment is invalid.
@@ -362,14 +345,14 @@ impl WebSocketClient {
                 ));
             }
             if frame.fin {
-                return Ok(Some(frame)); // unfragmented message
+                return Ok(Some(frame));
             }
-            // First fragment of a fragmented message.
+
             self.fragment_opcode = Some(frame.opcode);
             self.fragments = frame.payload;
             return Ok(None);
         }
-        // Subsequent fragments MUST be Continuation with FIN only on the last one.
+
         if frame.opcode != Opcode::Continuation {
             return Err(protocol(
                 "expected Continuation frame in fragmented message",
@@ -402,9 +385,7 @@ impl WebSocketClient {
         self.max_message.saturating_mul(2).max(64 * 1024)
     }
 
-    /// Sends a Close frame with the given status code.
     pub fn close(&mut self, code: u16) -> Result<(), FetchError> {
-        // #1627: reserved close codes (1005/1006/1015, ...) must never reach the wire.
         if !close_code::is_valid_outgoing(code) {
             return Err(protocol("reserved WebSocket close code"));
         }

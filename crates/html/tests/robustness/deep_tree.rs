@@ -2,8 +2,6 @@ use super::*;
 
 #[test]
 fn deeply_nested_divs_do_not_abort_the_process_with_default_limits() {
-    // Audit F1: ~100k nested `<div>` used to abort in `update_selectedcontent_elements`
-    // because that post-processing pass recursed once per nesting level on every parse.
     for nesting in [100_000usize, 200_000] {
         let input = "<div>".repeat(nesting);
         let outcome = in_thread_with_stack(SMALL_STACK, move || {
@@ -23,9 +21,6 @@ fn deeply_nested_divs_do_not_abort_the_process_with_default_limits() {
 
 #[test]
 fn select_postprocessing_is_iterative_on_deep_trees() {
-    // Audit F1 attribution: the overflow happened while walking the tree for
-    // `<selectedcontent>`, even without a `<select>`. Keep a `<select>` so the pass runs,
-    // then nest 12k elements below it (a recursive walk overflows a 512 KiB stack).
     let mut input = String::from("<select><option selected>One</option></select>");
     input.push_str(&"<span>".repeat(12_000));
     let options = ParseOptions {
@@ -50,7 +45,7 @@ fn selectedcontent_fixup_still_populates_selected_option_content() {
         "<select><selectedcontent></selectedcontent><option selected>One</option><option>Two</option></select>",
         false,
     );
-    // Find `<selectedcontent>` and read its text.
+
     let mut stack = vec![doc.root()];
     let mut selected_content_text = None;
     while let Some(current) = stack.pop() {
@@ -76,9 +71,6 @@ fn selectedcontent_fixup_still_populates_selected_option_content() {
 
 #[test]
 fn serializer_handles_deep_dom_iteratively() {
-    // Audit F6 (`serializer.rs`): the recursive serializer aborted on deep DOMs. Parse a
-    // 4000-level chain with relaxed depth, then serialize it on a 512 KiB stack. The
-    // indentation is inherently O(depth^2) in bytes, hence 4000 (≈16 MB of output).
     let input = "<span>".repeat(4_000);
     let options = ParseOptions {
         max_depth: 10_000,
@@ -88,8 +80,7 @@ fn serializer_handles_deep_dom_iteratively() {
     let (line_count, starts_with_html, ends_with_span) =
         in_thread_with_stack(SMALL_STACK, move || {
             let outcome = parse_document_with_options(&input, false, &options);
-            // Lift the byte ceiling: this test is about stack safety on a 16 MB dump, not
-            // about the truncation behaviour (covered by the budget tests below).
+
             let dump = megi_html::serializer::serialize_dom_for_test_with_limit(
                 &outcome.document,
                 64 * 1024 * 1024,
@@ -100,7 +91,7 @@ fn serializer_handles_deep_dom_iteratively() {
                 dump.ends_with("<span>"),
             )
         });
-    // `html > head > body > 4000 nested spans`: one line per element.
+
     assert_eq!(line_count, 3 + 4_000);
     assert!(starts_with_html);
     assert!(ends_with_span, "unexpected dump tail");
@@ -133,7 +124,6 @@ fn serialization_has_an_output_budget_and_reports_truncation() {
         &out[out.len().saturating_sub(48)..]
     );
 
-    // The default ceiling is high enough that ordinary documents are untouched.
     let small = megi_html::serialize_html(&doc);
     assert!(small.contains("<div>"));
     assert!(!small.contains("truncated"));
@@ -141,8 +131,6 @@ fn serialization_has_an_output_budget_and_reports_truncation() {
 
 #[test]
 fn deep_serialization_does_not_allocate_per_node_indent() {
-    // The canonical tree dump used `"  ".repeat(depth)` per node (O(n·depth) bytes). A 4k-deep
-    // chain must still serialize, quickly, and mark truncation at the byte cap.
     let mut doc = megi_core::Document::new();
     let root = doc.root();
     let body = doc.create_element(megi_core::Namespace::Html, "body", Vec::new());

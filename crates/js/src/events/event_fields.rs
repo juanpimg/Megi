@@ -2,7 +2,6 @@
 
 use super::*;
 
-/// Hidden storage key for an Event IDL attribute.
 pub(crate) fn event_field_name(field: &str) -> String {
     format!("__megi_ev_{field}")
 }

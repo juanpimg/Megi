@@ -56,7 +56,7 @@ mod lines;
 mod minimum;
 
 pub(crate) use layout::layout_flex_children;
-/// Resolved box-model edges of one flex item.
+
 #[derive(Clone, Copy, Debug, Default)]
 struct Edges {
     margin: EdgeSizes,
@@ -64,32 +64,30 @@ struct Edges {
     border: EdgeSizes,
 }
 
-/// One participating flex item.
 struct Item<'a> {
     child: &'a mut LayoutBox,
     style: Arc<ComputedStyle>,
     edges: Edges,
     flex_grow: f32,
     flex_shrink: f32,
-    /// Flex base size (content box) on the main axis.
+
     base_main: f32,
-    /// Used main size (content box) after grow/shrink.
+
     used_main: f32,
     /// Min-content main size (content box) of the item's contents, uncapped.
     /// CSS Flexbox 1 §4.5: content-based automatic minimum size.
     min_content_main: f32,
-    /// Automatic minimum main size after capping it to the line's free space.
+
     auto_min_main: f32,
-    /// Used cross size (content box) after measure/stretch.
+
     used_cross: f32,
-    /// Index of the line this item belongs to.
+
     line: usize,
-    /// Main-axis offset of the margin box inside its line.
+
     main_offset: f32,
-    /// Cross-axis offset of the margin box inside its line.
+
     cross_offset: f32,
-    /// Distance from the item's margin-box top to its first line baseline (row
-    /// baseline alignment).
+
     baseline_from_margin_top: Option<f32>,
 }
 
@@ -138,7 +136,6 @@ impl Item<'_> {
         self.outer_cross(row) - self.used_cross
     }
 
-    /// Padding + border (no margin) on the main axis, in pixels.
     fn edges_main(&self, row: bool) -> f32 {
         helpers::edges_main(&self.edges, row)
     }

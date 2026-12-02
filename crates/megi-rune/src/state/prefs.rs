@@ -1,20 +1,7 @@
-//! Desktop preferences the shell honours but the framework does not expose.
-//!
-//! Rune has no accessibility API, so the shell reads the animation preference itself and
-//! maps it to the design tokens: `prefers-reduced-motion` becomes [`Spring::INSTANT`],
-//! which the WCAG 2.3.3 guidance requires for non-essential motion.
-//!
-//! Order of precedence:
-//! 1. `MEGI_REDUCED_MOTION=1|0` — explicit override, also used by the tests.
-//! 2. `GTK_ANIMATIONS=0` — GTK's own switch, honoured by most GTK apps.
-//! 3. `gsettings get org.gnome.desktop.interface enable-animations` — GNOME/KDE default.
-//! 4. Animations on.
-
 use std::process::Command;
 
 use rune::Spring;
 
-/// True when the desktop asks for reduced motion.
 pub(crate) fn reduced_motion() -> bool {
     decide(
         std::env::var("MEGI_REDUCED_MOTION").ok().as_deref(),
@@ -23,8 +10,6 @@ pub(crate) fn reduced_motion() -> bool {
     )
 }
 
-/// The precedence rule, separated from the environment so it can be tested without
-/// mutating process state (`std::env::set_var` is unsafe and this crate forbids unsafe).
 fn decide(
     override_value: Option<&str>,
     gtk_animations: Option<&str>,
@@ -41,7 +26,6 @@ fn decide(
     !gnome()
 }
 
-/// `gsettings` answer, or `true` (animated) when the schema or the binary is missing.
 fn gnome_animations_enabled() -> bool {
     let Ok(output) = Command::new("gsettings")
         .args(["get", "org.gnome.desktop.interface", "enable-animations"])
@@ -58,10 +42,6 @@ fn gnome_animations_enabled() -> bool {
     )
 }
 
-/// The spring the chrome should animate with.
-///
-/// Cached: the probe spawns `gsettings`, so it must run once per process, not once per
-/// element (the view asks for it while building every button).
 pub(crate) fn motion() -> Spring {
     static MOTION: std::sync::OnceLock<Spring> = std::sync::OnceLock::new();
     *MOTION.get_or_init(|| {

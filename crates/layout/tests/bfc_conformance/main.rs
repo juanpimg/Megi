@@ -14,10 +14,6 @@ use megi_core::{Document, Namespace, NodeId};
 use megi_css::{BoxSizing, Color, ComputedStyle, Display, Length, RectEdges};
 use megi_layout::{BoxType, Rect, layout_document};
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
 fn make_block_style(width: Length, height: Length) -> ComputedStyle {
     let mut style = ComputedStyle::initial();
     style.display = Display::Block;
@@ -36,7 +32,6 @@ fn margin_all(px: f32) -> Length {
     Length::Px(px)
 }
 
-/// Creates a `Document` with `<html><body>` and zeroed UA styles, returning the ids.
 fn setup_document() -> (Document, HashMap<NodeId, ComputedStyle>, NodeId, NodeId) {
     let mut doc = Document::new();
     let html = doc.create_element(Namespace::Html, "html", vec![]);
@@ -50,8 +45,6 @@ fn setup_document() -> (Document, HashMap<NodeId, ComputedStyle>, NodeId, NodeId
     (doc, styles, html, body)
 }
 
-/// Creates a `Document` with a single `<html>` root (no `<body>`), so tests can put
-/// their own block structure directly under the root element.
 fn setup_html_only() -> (Document, HashMap<NodeId, ComputedStyle>, NodeId) {
     let mut doc = Document::new();
     let html = doc.create_element(Namespace::Html, "html", vec![]);

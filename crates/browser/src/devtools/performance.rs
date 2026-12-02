@@ -1,21 +1,10 @@
-//! M7 profiler: exports the wall-clock breakdown measured by the render pipeline.
-//!
-//! `RenderTimings` is the only source of values here. The DevTools page carries a copy of
-//! the timings captured for the attached render, so a profile cannot drift from the page
-//! it describes. Durations are microseconds (CDP-style) and the trace uses complete
-//! events (`ph = "X"`), which a flamegraph viewer can stack directly.
-
 use std::time::Duration;
 
 use megi_webview::render::RenderTimings;
 use serde_json::{Value, json};
 
-/// One exported phase: stable label plus the measured duration.
 type Phase = (&'static str, Duration);
 
-/// Returns the real phases of `timings`, including the pipeline total.
-///
-/// Keeping the label/Duration pairs in one table makes metrics and trace exports agree.
 fn phases(timings: &RenderTimings) -> Vec<Phase> {
     vec![
         ("Fetch", timings.fetch),
@@ -40,7 +29,6 @@ fn micros(duration: Duration) -> u64 {
     u64::try_from(duration.as_micros()).unwrap_or(u64::MAX)
 }
 
-/// `Performance.getMetrics`: phase breakdown in microseconds from the attached render.
 pub(super) fn get_metrics(timings: &RenderTimings, id: Value) -> String {
     let metrics: Vec<Value> = phases(timings)
         .into_iter()
@@ -49,7 +37,6 @@ pub(super) fn get_metrics(timings: &RenderTimings, id: Value) -> String {
     json!({ "id": id, "result": { "metrics": metrics } }).to_string()
 }
 
-/// `Performance.getTrace`: complete-event phase trace, ready to render as a flamegraph.
 pub(super) fn get_trace(timings: &RenderTimings, id: Value) -> String {
     let trace_events: Vec<Value> = phases(timings)
         .into_iter()

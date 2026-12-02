@@ -8,10 +8,8 @@ use megi_render::{HostDomEvent, HostEventTarget, HostUiEventKind, LocationAction
 
 use crate::interact::{all_elements, find_ancestor_tag, input_type};
 
-/// `(content_type, body)` payload for a `POST` form submission.
 pub(crate) type FormPostBody = (String, Vec<u8>);
 
-/// `(target_url, optional_post_body)` returned by [`build_form_submission`].
 pub(crate) type FormSubmission = (String, Option<FormPostBody>);
 
 /// Serializes a `<form>` into `(target_url, optional_post_body)` per WHATWG HTML §4.10.21.3.

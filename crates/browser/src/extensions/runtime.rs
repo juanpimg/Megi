@@ -1,5 +1,3 @@
-//! Extension sandbox host enforcing origin consent, isolated storage, and audit trail (M10#4).
-
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use super::manifest::{ExtensionError, ExtensionManifest, ExtensionPermission};
@@ -10,7 +8,6 @@ struct LoadedExtension {
     storage: BTreeMap<String, String>,
 }
 
-/// Privileged host managing installed MV3 extensions with per-extension storage and origin boundaries.
 #[derive(Default)]
 pub struct ExtensionHost {
     extensions: HashMap<String, LoadedExtension>,
@@ -41,7 +38,6 @@ impl ExtensionHost {
         Ok(())
     }
 
-    /// Grants explicit user consent for extension `id` to run on `origin`.
     pub fn grant_origin_consent(&mut self, id: &str, origin: &str) {
         if let Some(ext) = self.extensions.get_mut(id) {
             ext.consented_origins
@@ -50,7 +46,6 @@ impl ExtensionHost {
         }
     }
 
-    /// Resolves content scripts allowed to run for `id` on navigation target `url`.
     pub fn scripts_for_navigation(
         &mut self,
         id: &str,
@@ -87,7 +82,6 @@ impl ExtensionHost {
         Ok(ext.manifest.matching_scripts(url))
     }
 
-    /// Writes `key = value` inside extension `id`'s isolated storage namespace.
     pub fn set_storage(&mut self, id: &str, key: &str, value: &str) -> Result<(), ExtensionError> {
         let Some(ext) = self.extensions.get_mut(id) else {
             return Err(ExtensionError::UnknownExtension(id.to_owned()));
@@ -104,7 +98,6 @@ impl ExtensionHost {
         Ok(())
     }
 
-    /// Reads `key` strictly from extension `id`'s isolated storage namespace.
     pub fn get_storage(&mut self, id: &str, key: &str) -> Result<Option<String>, ExtensionError> {
         let Some(ext) = self.extensions.get(id) else {
             return Err(ExtensionError::UnknownExtension(id.to_owned()));

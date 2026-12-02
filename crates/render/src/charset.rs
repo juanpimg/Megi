@@ -18,13 +18,11 @@ use crate::error::RenderError;
 
 mod charset_gbk;
 
-/// Maximum number of leading bytes scanned for a `<meta charset>` declaration.
 const META_PRESCAN_BYTES: usize = 1024;
 
 /// Decoded HTML text plus the encoding label that was used.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DecodedHtml {
-    /// Decoded document text.
     pub text: String,
     /// Encoding actually used, normalized to `utf-8` or `windows-1252`.
     pub charset: String,
@@ -32,7 +30,6 @@ pub struct DecodedHtml {
 
 /// Decodes `bytes` into HTML text using the documented encoding subset.
 pub fn decode_html(bytes: &[u8], content_type: &str) -> Result<DecodedHtml, RenderError> {
-    // 1. BOM detection wins over any declaration.
     if let Some(rest) = bytes.strip_prefix(b"\xEF\xBB\xBF") {
         return Ok(DecodedHtml {
             text: String::from_utf8_lossy(rest).into_owned(),
@@ -43,7 +40,6 @@ pub fn decode_html(bytes: &[u8], content_type: &str) -> Result<DecodedHtml, Rend
         return Err(RenderError::UnsupportedCharset("utf-16".to_owned()));
     }
 
-    // 2. Content-Type charset, then 3. `<meta charset>` prescan.
     let declared = charset_from_content_type(content_type)
         .or_else(|| charset_from_meta(bytes))
         .unwrap_or_else(|| "utf-8".to_owned());
@@ -61,7 +57,6 @@ pub fn decode_html(bytes: &[u8], content_type: &str) -> Result<DecodedHtml, Rend
     })
 }
 
-/// Normalizes an encoding label into `utf-8` or `windows-1252`.
 pub(crate) fn normalize_charset_label(label: &str) -> Result<String, RenderError> {
     let label = label
         .trim()
@@ -109,10 +104,8 @@ fn charset_from_parameters(value: &str, skip_media_type: bool) -> Option<String>
     None
 }
 
-/// Decoded stylesheet text plus the encoding label that was used.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DecodedStylesheet {
-    /// Decoded stylesheet text.
     pub text: String,
     /// Encoding actually used, normalized to `utf-8` or `windows-1252`.
     pub charset: String,
@@ -129,7 +122,6 @@ pub fn decode_stylesheet(
     bytes: &[u8],
     content_type: &str,
 ) -> Result<DecodedStylesheet, RenderError> {
-    // The decode algorithm gives precedence to a BOM over the fallback encoding.
     if let Some(rest) = bytes.strip_prefix(b"\xEF\xBB\xBF") {
         return Ok(DecodedStylesheet {
             text: String::from_utf8_lossy(rest).into_owned(),
@@ -201,7 +193,6 @@ fn find_attribute(tag: &str, name: &str) -> Option<usize> {
     None
 }
 
-/// Reads an attribute value from a lowercased tag, accepting quoted and unquoted values.
 fn attribute_value<'tag>(tag: &'tag str, name: &str) -> Option<&'tag str> {
     let index = find_attribute(tag, name)?;
     let rest = tag[index + name.len()..].trim_start();
@@ -218,13 +209,11 @@ fn attribute_value<'tag>(tag: &'tag str, name: &str) -> Option<&'tag str> {
     }
 }
 
-/// Prescans the first 1024 bytes for `<meta charset>` / `<meta http-equiv>` charset.
 fn charset_from_meta(bytes: &[u8]) -> Option<String> {
     let window = &bytes[..bytes.len().min(META_PRESCAN_BYTES)];
     let lower: Vec<u8> = window.to_ascii_lowercase();
     let haystack = String::from_utf8_lossy(&lower);
-    // Only scan inside real `<meta>` tags, skipping comments and tag-like names such as
-    // `<metadata>` so a commented-out declaration cannot win over a later real one (#1450).
+
     let mut search_start = 0;
     loop {
         if let Some(comment_pos) = haystack[search_start..].find("<!--") {
@@ -246,8 +235,7 @@ fn charset_from_meta(bytes: &[u8]) -> Option<String> {
             search_start = meta_start + 5;
             continue;
         }
-        // A `<meta` without a closing `>` is truncated input: stop scanning instead of
-        // slicing one byte past the end of the window (#1212).
+
         let Some(i) = haystack[meta_start..].find('>') else {
             break;
         };
@@ -257,7 +245,7 @@ fn charset_from_meta(bytes: &[u8]) -> Option<String> {
         if let Some(charset_pos) = find_attribute(tag, "charset") {
             let rest = &tag[charset_pos + "charset".len()..];
             let rest = rest.trim_start();
-            // A `charset` substring without `=` is not a declaration.
+
             if let Some(rest) = rest.strip_prefix('=') {
                 let rest = rest.trim_start_matches([' ', '"', '\'']);
                 let label: String = rest
@@ -284,7 +272,6 @@ fn charset_from_meta(bytes: &[u8]) -> Option<String> {
     None
 }
 
-/// Windows-1252 decode table for the `0x80..=0x9F` range (the rest matches Latin-1).
 const WINDOWS_1252_C1: [u16; 32] = [
     0x20AC, 0x0081, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021, 0x02C6, 0x2030, 0x0160, 0x2039,
     0x0152, 0x008D, 0x017D, 0x008F, 0x0090, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014,
@@ -305,8 +292,6 @@ pub(crate) fn decode_windows_1252(bytes: &[u8]) -> String {
     out
 }
 
-/// Decodes GB2312 (the common subset of GBK) using the embedded level-1 table.
-/// Bytes outside the table map to U+FFFD rather than aborting the render (#1910).
 pub fn decode_gbk(bytes: &[u8]) -> String {
     let mut out = String::with_capacity(bytes.len());
     let mut i = 0;
@@ -340,14 +325,14 @@ pub fn decode_gbk(bytes: &[u8]) -> String {
 /// kept as their Unicode code points (WHATWG Encoding: replacement for unmapped).
 fn decode_iso_8859_15(bytes: &[u8]) -> String {
     const REPLACEMENTS: [(u8, u32); 8] = [
-        (0xA4, 0x20AC), // EURO SIGN
-        (0xA6, 0x0160), // LATIN CAPITAL LETTER S WITH CARON
-        (0xA8, 0x0161), // LATIN SMALL LETTER S WITH CARON
-        (0xB4, 0x017D), // LATIN CAPITAL LETTER Z WITH CARON
-        (0xB8, 0x017E), // LATIN SMALL LETTER Z WITH CARON
-        (0xBC, 0x0152), // LATIN CAPITAL LIGATURE OE
-        (0xBD, 0x0153), // LATIN SMALL LIGATURE OE
-        (0xBE, 0x0178), // LATIN CAPITAL LETTER Y WITH DIAERESIS
+        (0xA4, 0x20AC),
+        (0xA6, 0x0160),
+        (0xA8, 0x0161),
+        (0xB4, 0x017D),
+        (0xB8, 0x017E),
+        (0xBC, 0x0152),
+        (0xBD, 0x0153),
+        (0xBE, 0x0178),
     ];
     let mut out = String::with_capacity(bytes.len());
     for &byte in bytes {

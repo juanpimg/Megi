@@ -86,7 +86,6 @@ fn sandboxed_iframe_without_allow_same_origin_has_opaque_origin() {
         .expect("eval");
     assert_eq!(blocked, "true|true");
 
-    // Verify sandbox state when JsRuntime itself runs directly as a sandboxed document.
     let child_doc = megi_html::parse_document(
         "<!doctype html><html><body><form id='fm'></form></body></html>",
         false,
@@ -188,7 +187,6 @@ fn same_origin_iframe_supports_bidirectional_post_message_and_srcdoc_reload() {
     rt.run_frame_tasks(16).expect("deliver");
     assert_eq!(rt.eval("window.__got", "read").expect("read"), "42");
 
-    // Changing srcdoc invalidates cached frame state and reloads.
     let updated = rt
         .eval(
             "var f = document.getElementById('so');\

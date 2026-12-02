@@ -21,10 +21,6 @@ pub(super) fn same_property(left: &str, right: &str) -> bool {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Reflected `style` attribute
-// ---------------------------------------------------------------------------
-
 pub(super) fn inline_declarations(doc: &Document, node_id: NodeId) -> Vec<megi_css::Declaration> {
     doc.try_node(node_id)
         .and_then(|node| node.as_element())

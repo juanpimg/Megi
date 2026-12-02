@@ -25,10 +25,8 @@ mod chroma_upsampling_tests {
 
     #[test]
     fn chroma_is_interpolated_in_420() {
-        // ITU-T T.81 / libjpeg fancy upsampling: a 2x1 chroma edge must produce
-        // intermediate samples instead of two hard 2-pixel steps (#2366).
         let y = plane(1, 2, 2, 6, &[128; 24]);
-        // Three chroma columns, both rows identical so only horizontal filtering matters.
+
         let cb = plane(2, 1, 1, 3, &[110, 170, 140, 110, 170, 140]);
         let cr = plane(3, 1, 1, 3, &[128; 6]);
         let image = render_components(6, 4, &[y, cb, cr], 2, 2, None).expect("render");
@@ -83,10 +81,6 @@ fn interlaced_multi_component_dc_refinement_is_decoded() {
     assert!(image.width > 0 && image.height > 0);
 }
 
-/// Real-world progressive JPEGs (GNU/Debian sites) must decode (#1888).
-///
-/// Both files contain AC successive-approximation refinement scans whose EOB
-/// runs carry buffered correction bits for already-significant coefficients.
 #[test]
 fn decodes_real_progressive_jpegs() {
     for (name, bytes) in [
@@ -171,10 +165,10 @@ fn push_sos(out: &mut Vec<u8>, comps: &[(u8, u8)], ss: u8, se: u8, ah: u8, al: u
 #[cfg(test)]
 fn build_24x17_420_header(progressive: bool) -> Vec<u8> {
     let mut out = vec![0xFF, 0xD8];
-    // DQT: table 0, 8-bit, all 1s.
+
     out.extend_from_slice(&[0xFF, 0xDB, 0x00, 0x43, 0x00]);
     out.extend_from_slice(&[1u8; 64]);
-    // SOF0 or SOF2: 24x17, 3 components (4:2:0).
+
     out.extend_from_slice(&[
         0xFF,
         if progressive { 0xC2 } else { 0xC0 },
@@ -185,12 +179,12 @@ fn build_24x17_420_header(progressive: bool) -> Vec<u8> {
     out.extend_from_slice(&17u16.to_be_bytes());
     out.extend_from_slice(&24u16.to_be_bytes());
     out.extend_from_slice(&[3, 1, 0x22, 0, 2, 0x11, 0, 3, 0x11, 0]);
-    // DC table 0: code `0` -> cat 0; code `10` -> cat 5 (magnitude +16 is `10000`).
+
     let mut dc_counts = [0u8; 16];
     dc_counts[0] = 1;
     dc_counts[1] = 1;
     push_dht(&mut out, 0x00, dc_counts, &[0, 5]);
-    // AC table 0: code `0` -> EOB (0x00).
+
     let mut ac_counts = [0u8; 16];
     ac_counts[0] = 1;
     push_dht(&mut out, 0x10, ac_counts, &[0x00]);
@@ -202,18 +196,8 @@ fn build_24x17_420_header(progressive: bool) -> Vec<u8> {
 /// refinement bit positions stay synchronized with the bitstream (ITU-T T.81 §A.2.3).
 #[test]
 fn interleaved_progressive_dc_dummy_blocks_preserve_prediction_and_refine_sync() {
-    // 24x17, 4:2:0 => 2x2 MCUs of 16x16. Y has 3x3 valid blocks and 7 dummy blocks
-    // (where block_col == 3 or block_row == 3). Give dummy Y blocks a +16 DC diff
-    // (code `10` + bits `10000`) and all valid blocks a 0 DC diff (code `0`).
-    let mcu_layout = [
-        // (mcu_x, mcu_y)
-        (0usize, 0usize),
-        (1, 0),
-        (0, 1),
-        (1, 1),
-    ];
+    let mcu_layout = [(0usize, 0usize), (1, 0), (0, 1), (1, 1)];
 
-    // 1) Baseline (SOF0) reference.
     let mut base = build_24x17_420_header(false);
     push_sos(&mut base, &[(1, 0x00), (2, 0x00), (3, 0x00)], 0, 63, 0, 0);
     let mut bw = TestBitWriter::new();
@@ -223,15 +207,15 @@ fn interleaved_progressive_dc_dummy_blocks_preserve_prediction_and_refine_sync()
                 let col = mx * 2 + bx;
                 let row = my * 2 + by;
                 if col >= 3 || row >= 3 {
-                    bw.write_bits(0b10, 2); // DC cat 5
-                    bw.write_bits(0b10000, 5); // +16
+                    bw.write_bits(0b10, 2);
+                    bw.write_bits(0b10000, 5);
                 } else {
-                    bw.write_bits(0, 1); // DC cat 0
+                    bw.write_bits(0, 1);
                 }
-                bw.write_bits(0, 1); // AC EOB
+                bw.write_bits(0, 1);
             }
         }
-        // Cb, Cr: DC cat 0 + AC EOB.
+
         bw.write_bits(0, 1);
         bw.write_bits(0, 1);
         bw.write_bits(0, 1);
@@ -240,7 +224,6 @@ fn interleaved_progressive_dc_dummy_blocks_preserve_prediction_and_refine_sync()
     base.extend_from_slice(&bw.finish());
     base.extend_from_slice(&[0xFF, 0xD9]);
 
-    // 2) Progressive (SOF2) with interleaved DC first (Ss=0, Se=0, Ah=0, Al=0).
     let mut prog = build_24x17_420_header(true);
     push_sos(&mut prog, &[(1, 0x00), (2, 0x00), (3, 0x00)], 0, 0, 0, 0);
     let mut pw = TestBitWriter::new();
@@ -257,15 +240,15 @@ fn interleaved_progressive_dc_dummy_blocks_preserve_prediction_and_refine_sync()
                 }
             }
         }
-        pw.write_bits(0, 1); // Cb DC
-        pw.write_bits(0, 1); // Cr DC
+        pw.write_bits(0, 1);
+        pw.write_bits(0, 1);
     }
     prog.extend_from_slice(&pw.finish());
     for &(comp_id, blocks) in &[(1u8, 9usize), (2, 4), (3, 4)] {
         push_sos(&mut prog, &[(comp_id, 0x00)], 1, 63, 0, 0);
         let mut aw = TestBitWriter::new();
         for _ in 0..blocks {
-            aw.write_bits(0, 1); // AC EOB
+            aw.write_bits(0, 1);
         }
         prog.extend_from_slice(&aw.finish());
     }
@@ -278,10 +261,6 @@ fn interleaved_progressive_dc_dummy_blocks_preserve_prediction_and_refine_sync()
         "interleaved progressive DC dummy blocks must yield identical pixels to baseline"
     );
 
-    // 3) Interleaved DC refinement (Ah=1, Al=0) also consumes 1 bit per dummy block.
-    // Encode DC shifted by Al=1 in scan 1 (0 in all blocks), then in scan 2 put 1-bit
-    // refinement = 1 ONLY on dummy blocks and 0 on valid blocks; valid pixels must stay
-    // unchanged (all zero DC -> gray 128), not pick up dummy refinement bits.
     let mut prog_ref = build_24x17_420_header(true);
     push_sos(
         &mut prog_ref,

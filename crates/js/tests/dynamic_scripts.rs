@@ -37,7 +37,6 @@ fn inserting_a_connected_script_queues_one_request() {
     );
 }
 
-/// The same element inserted twice runs once: the element keeps its "already started" flag.
 #[test]
 fn reinserting_a_script_does_not_queue_it_again() {
     let mut runtime = JsRuntime::new().expect("runtime");
@@ -61,7 +60,6 @@ fn reinserting_a_script_does_not_queue_it_again() {
     );
 }
 
-/// A detached `<script>` runs when it becomes connected, not when it is created.
 #[test]
 fn a_detached_script_is_not_queued() {
     let mut runtime = JsRuntime::new().expect("runtime");
@@ -91,7 +89,6 @@ fn nomodule_scripts_are_never_queued() {
     assert!(runtime.take_pending_scripts().is_empty());
 }
 
-/// `type="module"` is reported so the host can evaluate the file as a module graph root.
 #[test]
 fn module_scripts_are_flagged() {
     let mut runtime = JsRuntime::new().expect("runtime");

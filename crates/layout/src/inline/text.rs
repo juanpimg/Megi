@@ -2,7 +2,6 @@
 use super::*;
 use megi_fonts::TextDecorationMetrics;
 
-/// Typographic font metrics for text measurement and baseline alignment.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct FontMetrics {
     pub font_size: f32,
@@ -10,22 +9,11 @@ pub struct FontMetrics {
     pub descent: f32,
     pub x_height: f32,
     pub line_height: f32,
-    /// Text-decoration line geometry of the face measurement selected (#2369).
-    ///
-    /// `None` when the measurer has no face tables (e.g. [`DefaultTextMeasurer`]);
-    /// paint then keeps its em-derived fallback geometry. Carried here so the IFC can
-    /// stamp it on every text fragment without a second font lookup.
+
     pub text_decoration: Option<TextDecorationMetrics>,
 }
 
 impl FontMetrics {
-    /// Constructs font metrics based on font size and optional computed line height.
-    ///
-    /// Standard typographic ratios:
-    /// - `ascent = 0.8 * font_size`
-    /// - `descent = 0.2 * font_size`
-    /// - `x_height = 0.5 * font_size`
-    /// - default `line_height = 1.2 * font_size`
     pub fn new(font_size: f32, computed_line_height: Option<f32>) -> Self {
         let ascent = 0.8 * font_size;
         let descent = 0.2 * font_size;
@@ -42,12 +30,9 @@ impl FontMetrics {
     }
 }
 
-/// Abstract contract for measuring text advance and querying typographic metrics.
 pub trait TextMeasurer: Sync {
-    /// Measures the horizontal advance width of a text string in pixels.
     fn measure_text(&self, text: &str, font_family: &str, font_size: f32) -> f32;
 
-    /// Computes font metrics for a font family, size, and optional computed line height.
     fn font_metrics(
         &self,
         font_family: &str,
@@ -55,17 +40,10 @@ pub trait TextMeasurer: Sync {
         computed_line_height: Option<f32>,
     ) -> FontMetrics;
 
-    /// Optional per-worker measurer with its own uncontended cache.
     fn worker_measurer(&self) -> Option<Box<dyn TextMeasurer + '_>> {
         None
     }
 
-    /// Weight- and style-aware variant of [`TextMeasurer::measure_text`].
-    ///
-    /// The default implementation ignores the weight/style and forwards to
-    /// [`TextMeasurer::measure_text`], so existing measurers keep compiling and
-    /// behaving exactly as before. The IFC uses this variant internally so that
-    /// real font backends can honour `font-weight`/`font-style`.
     fn measure_text_styled(
         &self,
         text: &str,
@@ -77,9 +55,6 @@ pub trait TextMeasurer: Sync {
         self.measure_text(text, font_family, font_size)
     }
 
-    /// Weight- and style-aware variant of [`TextMeasurer::font_metrics`].
-    ///
-    /// Defaults to [`TextMeasurer::font_metrics`] (weight/style ignored).
     fn font_metrics_styled(
         &self,
         font_family: &str,
@@ -92,10 +67,6 @@ pub trait TextMeasurer: Sync {
     }
 }
 
-/// Measures `text` with the run's weight and style from a computed style.
-///
-/// Exposed to the block layout algorithm for intrinsic (shrink-to-fit) width
-/// calculations of floats and absolutely positioned boxes.
 #[inline]
 pub(crate) fn measure_text_width(
     measurer: &dyn TextMeasurer,
@@ -106,7 +77,6 @@ pub(crate) fn measure_text_width(
     shaped_width(measurer, &transformed, style)
 }
 
-/// Measures `text` with the run's weight and style from a computed style.
 #[inline]
 fn measure_styled(measurer: &dyn TextMeasurer, text: &str, style: &ComputedStyle) -> f32 {
     measurer.measure_text_styled(
@@ -169,15 +139,10 @@ pub(crate) fn transform_text(text: &str, transform: TextTransform) -> Cow<'_, st
     }
 }
 
-/// Measures `text` including the computed `letter-spacing`/`word-spacing`.
-///
-/// `letter-spacing` adds one spacing unit per character and `word-spacing` one per space
-/// character (`U+0020`/tab) in the run; this matches how the IFC tokens carry explicit
-/// space tokens.
 #[inline]
 pub(crate) fn shaped_width(measurer: &dyn TextMeasurer, text: &str, style: &ComputedStyle) -> f32 {
     let base = measure_styled(measurer, text, style);
-    // Fast path: no spacing overrides (the common case) skips the character scan.
+
     let letter_spacing = spacing_px(style.letter_spacing, style.font_size);
     let word_spacing = spacing_px(style.word_spacing, style.font_size);
     if letter_spacing == 0.0 && word_spacing == 0.0 {

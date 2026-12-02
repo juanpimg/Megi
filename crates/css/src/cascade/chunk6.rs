@@ -47,10 +47,6 @@ pub fn apply_animations_to_styles(
     reinstate_inheritance(doc, styles, collection, animated_roots);
 }
 
-/// Copies the animated inherited values into the descendants of `roots`.
-///
-/// A descendant keeps its own value when the cascade has a winning declaration for the
-/// property; inline `style=""` declarations count as well.
 fn reinstate_inheritance(
     doc: &Document,
     styles: &mut HashMap<NodeId, crate::properties::ComputedStyle>,
@@ -180,7 +176,7 @@ pub fn apply_transitions_to_styles(
     for (node_id, style) in transitioned {
         styles.insert(node_id, style);
     }
-    // The same re-inheritance applies to transitions of inherited properties.
+
     reinstate_inheritance(doc, styles, collection, transitioned_roots);
 }
 

@@ -1,5 +1,3 @@
-//! Fetching and decoding referenced background images into the paint map.
-
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -89,7 +87,7 @@ pub fn load_backgrounds_with_pseudos(
     // Resolve + deduplicate by resolved URL while remembering every raw CSS spelling that
     // points at it, because paint looks images up by the raw (unresolved) string.
     let mut resolved: HashMap<String, Url> = HashMap::new(); // cache key -> URL
-    let mut raw_aliases: HashMap<String, Vec<String>> = HashMap::new(); // cache key -> raw strings
+    let mut raw_aliases: HashMap<String, Vec<String>> = HashMap::new();
     let mut order: Vec<String> = Vec::new();
     let mut cap_warned = false;
     for reference in &references {
@@ -252,7 +250,7 @@ pub fn load_backgrounds_with_pseudos(
             result.images.insert(raw_url.clone(), Arc::clone(&bitmap));
         }
     }
-    // Mirror the stage warnings into the shared pipeline warning list as well.
+
     warnings.extend(result.warnings.iter().cloned());
     result
 }

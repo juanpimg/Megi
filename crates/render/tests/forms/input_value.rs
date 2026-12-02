@@ -174,7 +174,6 @@ fn input_text_is_clipped_inside_content_box() {
     );
 }
 
-/// The native select path (label + arrow, no self-clip) must stay unchanged.
 #[test]
 fn select_path_is_not_mistaken_for_input_text() {
     let out = render(

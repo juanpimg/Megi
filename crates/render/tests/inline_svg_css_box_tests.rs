@@ -29,7 +29,6 @@ fn render_fixture(name: &str) -> megi_render::RenderOutput {
     render_url(&url, &options).unwrap_or_else(|error| panic!("render {name}: {error}"))
 }
 
-/// Painted rectangles of every replaced element, in display-list order.
 fn image_rects(output: &megi_render::RenderOutput) -> Vec<megi_display::Rect> {
     output
         .display_list
@@ -52,7 +51,6 @@ fn count_color(pixmap: &megi_paint::Pixmap, color: megi_css::Color) -> usize {
 const RED: megi_css::Color = megi_css::Color::new(0xFF, 0x00, 0x00, 0xFF);
 const BLUE: megi_css::Color = megi_css::Color::new(0x00, 0x00, 0xFF, 0xFF);
 
-/// `svg { width: 1em; height: 1em }` with the default 16 px font: a 16×16 box.
 #[test]
 fn inline_svg_keeps_the_box_from_a_type_selector() {
     let output = render_fixture("svg_inline_css_box.html");
@@ -67,8 +65,6 @@ fn inline_svg_keeps_the_box_from_a_type_selector() {
         "`svg {{ width: 1em; height: 1em }}` must size the icon box, got {first:?}"
     );
 
-    // The painted ink follows the box: 16×16 = 256 px, not the 100×50 = 5000 px of the
-    // viewBox-derived intrinsic size.
     let red = count_color(&output.pixmap, RED);
     assert!(
         (200..=260).contains(&red),

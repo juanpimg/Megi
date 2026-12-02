@@ -7,10 +7,6 @@
 
 use super::common::*;
 
-// ---------------------------------------------------------------------------
-// Showcase + golden
-// ---------------------------------------------------------------------------
-
 fn showcase_routes() -> HashMap<String, RouteResponse> {
     let root = fixture_dir().join("showcase");
     let mut routes = HashMap::new();

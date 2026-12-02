@@ -62,8 +62,6 @@ pub fn layout_document(
     )
 }
 
-/// Lays out a document with pseudo-element (`::before` / `::after`) styles using the
-/// deterministic default measurer.
 pub fn layout_document_with_pseudos(
     doc: &Document,
     styles: &HashMap<NodeId, ComputedStyle>,
@@ -115,7 +113,6 @@ pub fn layout_document_with_measurer(
     layout_document_with_measurer_and_replaced_sizes(doc, styles, viewport, measurer, None)
 }
 
-/// Full pipeline entry point: explicit measurer plus optional intrinsic replaced sizes.
 pub fn layout_document_with_measurer_and_replaced_sizes(
     doc: &Document,
     styles: &HashMap<NodeId, ComputedStyle>,
@@ -134,7 +131,6 @@ pub fn layout_document_with_measurer_and_replaced_sizes(
     )
 }
 
-/// Returns the default worker count used for parallel layout passes.
 pub fn default_parallel_threads() -> usize {
     std::thread::available_parallelism()
         .map(|count| count.get())
@@ -160,8 +156,6 @@ pub fn layout_document_parallel(
     )
 }
 
-/// Full parallel pipeline entry point with pseudo-elements, explicit measurer,
-/// and optional intrinsic replaced sizes.
 pub fn layout_document_with_measurer_and_pseudos_parallel(
     doc: &Document,
     styles: &HashMap<NodeId, ComputedStyle>,
@@ -182,8 +176,6 @@ pub fn layout_document_with_measurer_and_pseudos_parallel(
     )
 }
 
-/// Full pipeline entry point with pseudo-elements (`::before` / `::after`), explicit
-/// measurer, and optional intrinsic replaced sizes.
 pub fn layout_document_with_measurer_and_pseudos(
     doc: &Document,
     styles: &HashMap<NodeId, ComputedStyle>,
@@ -239,7 +231,6 @@ fn layout_document_with_measurer_and_pseudos_inner(
     if has_overflow_clip {
         finalize_layout_metadata(&mut root_box, None, None, true);
     } else {
-        // No box clips: the only missing metadata is the root stacking context.
         root_box.establishes_stacking_context = true;
     }
     Some(root_box)
@@ -258,7 +249,6 @@ fn finalize_layout_metadata(
     containing_block_clip: Option<Rect>,
     is_root: bool,
 ) {
-    // Top-layer elements escape ancestor overflow/clipping (#1546).
     let base_clip = if node.is_top_layer {
         None
     } else {
@@ -377,7 +367,6 @@ mod tests {
         let body_box = &box_tree.children[0];
         assert_eq!(body_box.box_type, BoxType::BlockNode(body));
 
-        // The hidden element (display: none) must generate NO box
         assert_eq!(body_box.children.len(), 1);
         assert_eq!(body_box.children[0].box_type, BoxType::BlockNode(div));
     }
@@ -407,7 +396,6 @@ mod tests {
         let box_tree = build_layout_tree(&doc, &styles).expect("box tree");
         let body_box = &box_tree.children[0];
 
-        // Mixed inline (span) and block (div) children inside a block (body) must wrap span in AnonymousBlock
         assert_eq!(body_box.children.len(), 2);
         assert_eq!(body_box.children[0].box_type, BoxType::AnonymousBlock);
         assert_eq!(
@@ -426,7 +414,7 @@ mod tests {
         doc.append_child(html, div);
 
         let mut div_style = make_style(Display::Block, Length::Px(400.0), Length::Px(200.0));
-        // Auto margins center horizontally: 800 - 400 = 400 underflow -> 200px each side
+
         div_style.margin.left = Length::Auto;
         div_style.margin.right = Length::Auto;
 
@@ -472,11 +460,9 @@ mod tests {
         assert_eq!(box1.dimensions.content.y, 0.0);
         assert_eq!(box1.dimensions.content.height, 50.0);
 
-        // box2 stacks below box1: y = 50 (height) + 10 (margin-bottom) = 60.0
         assert_eq!(box2.dimensions.content.y, 60.0);
         assert_eq!(box2.dimensions.content.height, 80.0);
 
-        // html auto height = 50 + 10 + 80 = 140.0
         assert_eq!(layout_tree.dimensions.content.height, 140.0);
     }
 }

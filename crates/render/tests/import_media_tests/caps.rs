@@ -1,5 +1,3 @@
-//! Stylesheet-load caps for failed and successful imports.
-
 use super::common::*;
 
 #[test]
@@ -49,8 +47,6 @@ fn failed_import_loads_count_against_the_stylesheet_cap() {
 
 #[test]
 fn exceeding_the_stylesheet_cap_on_successful_imports_degrades_to_a_warning() {
-    // #654: the sheet cap skips further imports with a single warning instead of failing the
-    // whole render.
     let dir = std::env::temp_dir().join(format!("megi-import-error-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("mkdir");

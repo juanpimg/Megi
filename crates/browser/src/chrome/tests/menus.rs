@@ -40,7 +40,7 @@ fn context_menu_navigation_layout_and_hit() {
     let row = layout.rows[1];
     assert_eq!(context_menu_hit(&layout, row.x + 2.0, row.y + 2.0), Some(1));
     assert_eq!(context_menu_hit(&layout, 1.0, 1.0), None);
-    // Near the bottom edge the menu flips above the cursor.
+
     let flipped = ContextMenu::new(None, None, 300.0, 195.0);
     let flipped_layout = context_menu_layout(&flipped, 320.0, 200);
     assert!(flipped_layout.rect.y + flipped_layout.rect.height <= 200.0);
@@ -85,8 +85,6 @@ fn history_menu_layout_hit_and_draw() {
 
 #[test]
 fn save_as_and_downloads_panels_pack_0rgb_not_rrggbbff() {
-    // #2382: both panels composite into the 0RGB window framebuffer. The panel
-    // background (0x20, 0x24, 0x2E) must stay in the low 24 bits.
     let mut save_as = buffer(640, 400);
     draw_save_as_dialog(&mut save_as, 640, 400, 1.0, "file.txt", "png");
     assert!(

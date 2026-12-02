@@ -77,7 +77,7 @@ fn transform_function_names_are_case_insensitive() {
 #[test]
 fn transform_validates_units_and_arity() {
     use megi_css::transform::Transform;
-    // #1667: typed units and strict arity; garbage suffixes and extra args are invalid.
+
     assert!(
         Transform::parse("rotate(10%)").is_none(),
         "percent is not an angle"
@@ -98,7 +98,7 @@ fn transform_validates_units_and_arity() {
         Transform::parse("scale(2,3,4)").is_none(),
         "scale takes 1-2 args"
     );
-    // rad is a valid angle: 1.5707963rad ≈ 90deg.
+
     let rad = Transform::parse("rotate(1.5707963rad)").expect("rad angle");
     let deg = Transform::parse("rotate(90deg)").expect("deg angle");
     let p = rad.apply(1.0, 0.0);
@@ -125,19 +125,18 @@ fn translate_percentages_resolve_against_the_reference_box() {
 #[test]
 fn translate_percentages_compose_with_other_functions() {
     use megi_css::transform::Transform;
-    // rotate(90deg) translate(100%): the x percentage is rotated into +y.
+
     let t = Transform::parse("rotate(90deg) translate(100%, 0)").expect("parse");
     let (x, y) = t.resolve(40.0, 10.0).apply(0.0, 0.0);
     assert!(x.abs() < 1e-4, "x={x}");
     assert!((y - 40.0).abs() < 1e-4, "y={y}");
-    // translate3d keeps the 2D components and ignores z.
+
     let t = Transform::parse("translate3d(10%, 20px, 5px)").expect("translate3d");
     let (x, y) = t.resolve(100.0, 50.0).apply(0.0, 0.0);
     assert!((x - 10.0).abs() < 1e-4, "x={x}");
     assert!((y - 20.0).abs() < 1e-4, "y={y}");
 }
 
-// #1933: matrix() is the canonical form emitted by animation libraries.
 #[test]
 fn matrix_function_parses_with_strict_arity() {
     use megi_css::transform::Transform;
@@ -187,7 +186,7 @@ fn skew_functions_parse_and_compose() {
         Transform::parse("skewX(45)").is_none(),
         "angle requires a unit"
     );
-    // matrix() composes with the existing functions (last function applied first).
+
     let composed = Transform::parse("translate(5px) matrix(1,0,0,1,20,0)").expect("compose");
     let (x, y) = composed.apply(0.0, 0.0);
     assert!(
@@ -196,7 +195,6 @@ fn skew_functions_parse_and_compose() {
     );
 }
 
-// #1934: T(origin) · M · T(-origin) — the transform must act about the given point.
 #[test]
 fn transform_rotates_around_the_requested_origin() {
     use megi_css::transform::Transform;
@@ -257,7 +255,7 @@ fn transform_origin_parses_lengths_percentages_and_keywords() {
             y: Length::Percent(100.0),
         }
     );
-    // One component: the second defaults to `center` (50%).
+
     assert_eq!(
         style_for("#target { transform-origin: left; }").transform_origin,
         TransformOrigin {
@@ -272,7 +270,7 @@ fn transform_origin_parses_lengths_percentages_and_keywords() {
             y: Length::Px(10.0),
         }
     );
-    // Malformed values keep the initial value.
+
     assert_eq!(
         style_for("#target { transform-origin: 10px 20px 30px; }").transform_origin,
         TransformOrigin::INITIAL

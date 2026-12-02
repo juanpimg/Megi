@@ -1,33 +1,26 @@
-//! Back/forward/reload navigation buttons drawn at the left of the address bar.
-
 use megi_webview::layout::Rect;
 
 use super::drawing::*;
 use super::*;
 
-/// Back/forward/reload buttons drawn at the left of the address bar.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct NavigationButtons {
-    /// Back button.
     pub back: Rect,
-    /// Forward button.
+
     pub forward: Rect,
-    /// Reload button.
+
     pub reload: Rect,
 }
 
-/// Hit on the navigation buttons.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NavigationButton {
-    /// Go back.
     Back,
-    /// Go forward.
+
     Forward,
-    /// Reload.
+
     Reload,
 }
 
-/// Computes the navigation buttons layout (left of the address bar row).
 pub fn navigation_buttons(_width: f32) -> NavigationButtons {
     let y = TAB_STRIP_HEIGHT + 4.0;
     let step = NAV_BUTTON_SIZE + NAV_BUTTON_GAP;
@@ -54,7 +47,6 @@ pub fn navigation_buttons_in_top_bar(_width: f32, top_css: f32, margin: f32) -> 
     }
 }
 
-/// Hit-tests the navigation buttons honouring their disabled state.
 pub fn navigation_button_at(
     buttons: &NavigationButtons,
     x: f32,
@@ -74,7 +66,6 @@ pub fn navigation_button_at(
     None
 }
 
-/// Width reserved by the navigation buttons before the address bar text starts.
 pub fn navigation_buttons_width() -> f32 {
     3.0 * NAV_BUTTON_SIZE + 2.0 * NAV_BUTTON_GAP + 6.0
 }

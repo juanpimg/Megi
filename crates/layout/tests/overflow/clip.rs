@@ -74,7 +74,7 @@ fn test_overflow_hidden_bfc_height_includes_floats_and_clip() {
     container_style.overflow_x = Overflow::Hidden;
     container_style.overflow_y = Overflow::Hidden;
     container_style.overflow = Overflow::Hidden;
-    // Recompute so the container's own box keeps its width but gains overflow.
+
     styles.insert(container, container_style);
 
     let tree = layout_doc(&doc, &styles);
@@ -85,7 +85,7 @@ fn test_overflow_hidden_bfc_height_includes_floats_and_clip() {
         30.0,
         "BFC height with float",
     );
-    // Clip rectangle: the container's own padding box in absolute coordinates.
+
     let clip = container_box
         .clip
         .expect("overflow hidden must set a clip rect");
@@ -93,7 +93,7 @@ fn test_overflow_hidden_bfc_height_includes_floats_and_clip() {
     assert_close(clip.y, 0.0, "clip y");
     assert_close(clip.width, 200.0, "clip width");
     assert_close(clip.height, 30.0, "clip height");
-    // Descendants inherit the (intersected) clip.
+
     let following_clip = container_box.children[1].clip.expect("descendant clip");
     assert_close(following_clip.width, 200.0, "descendant clip width");
 }
@@ -136,7 +136,7 @@ fn test_nested_overflow_clips_intersect() {
     let inner_box = &container_box.children[0];
     let outer_clip = container_box.clip.expect("outer clip");
     let inner_clip = inner_box.clip.expect("inner clip");
-    // The inner clip is the intersection of the outer clip and the inner padding box.
+
     assert_close(
         inner_clip.x,
         outer_clip.x.max(inner_box.dimensions.padding_box().x),
@@ -162,8 +162,7 @@ fn test_overflow_hidden_prevents_margin_collapse_with_children() {
     let tree = layout_doc(&doc, &styles);
     let container_box = &tree.children[0].children[0];
     let child_box = &container_box.children[0];
-    // A BFC root does not collapse its top margin with its first child's: the 15px
-    // margin applies inside the container.
+
     assert_close(child_box.dimensions.content.y, 15.0, "child y inside BFC");
     assert_close(
         container_box.dimensions.content.height,

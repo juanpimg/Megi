@@ -21,7 +21,6 @@ mod tests {
 
     #[test]
     pub(crate) fn rejects_reserved_block_type() {
-        // BFINAL=1, BTYPE=11.
         let raw = [0x07u8];
         assert_eq!(
             inflate_deflate(&raw, InflateLimits::default()),
@@ -61,7 +60,7 @@ mod tests {
             ),
             Err(InflateError::InvalidZlibHeader)
         );
-        // FDICT set (0x78 0xbb is a valid FCHECK combination with FDICT).
+
         assert_eq!(
             inflate_zlib(
                 &[0x78, 0xbb, 0x00, 0x00, 0x00, 0x00],
@@ -75,9 +74,7 @@ mod tests {
     pub(crate) fn enforces_the_output_limit() {
         let stored = [
             0x78, 0x01, // zlib header
-            0x01, 0x05, 0x00, 0xfa, 0xff, // stored block: BFINAL+LEN/NLEN
-            b'a', b'b', b'c', b'd', b'e', // payload
-            0x05, 0xc8, 0x01, 0xf0, // Adler-32("abcde")
+            0x01, 0x05, 0x00, 0xfa, 0xff, b'a', b'b', b'c', b'd', b'e', 0x05, 0xc8, 0x01, 0xf0,
         ];
         assert_eq!(
             inflate_zlib(&stored, InflateLimits::new(4)),
@@ -92,7 +89,7 @@ mod tests {
     #[test]
     pub(crate) fn rejects_adler_mismatch() {
         let mut corrupted = [0x78, 0x01, 0x01, 0x01, 0x00, 0xfe, 0xff, b'x', 0, 0, 0, 0];
-        // Valid adler of "x" is 0x00790079.
+
         corrupted[8..12].copy_from_slice(&0x0079_0079u32.to_be_bytes());
         assert!(inflate_zlib(&corrupted, InflateLimits::default()).is_ok());
         corrupted[11] ^= 0xFF;

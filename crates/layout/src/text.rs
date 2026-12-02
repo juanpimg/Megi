@@ -19,37 +19,18 @@ use megi_fonts::FontDatabase;
 
 use crate::inline::{DefaultTextMeasurer, FontMetrics, TextMeasurer};
 
-/// [`TextMeasurer`] that uses the real typographic engine in `crates/fonts`.
-///
-/// Create it once per layout pass (it owns a [`FontDatabase`]):
-///
-/// ```no_run
-/// use megi_layout::{FontTextMeasurer, Rect, layout_document_with_measurer};
-/// # use std::collections::HashMap;
-/// # use megi_core::{Document, NodeId};
-/// # use megi_css::ComputedStyle;
-/// # fn main() -> Result<(), megi_fonts::FontError> {
-/// let measurer = FontTextMeasurer::bundled()?;
-/// # let doc = Document::new();
-/// # let styles: HashMap<NodeId, ComputedStyle> = HashMap::new();
-/// // let root = layout_document_with_measurer(&doc, &styles, Rect::new(0.0, 0.0, 800.0, 600.0), &measurer);
-/// # Ok(()) }
-/// ```
 pub struct FontTextMeasurer {
     database: FontDatabase,
-    /// Per-measurer memoisation. The database is immutable for the lifetime of the
-    /// measurer, so cached advances/metrics/family parses stay valid as long as the
-    /// measurer lives (typically one layout/render pass).
+
     cache: Mutex<MeasurerCache>,
 }
 
-/// Maximum total text bytes kept in the advance cache before it is cleared.
 const MAX_ADVANCE_CACHE_BYTES: usize = 4 * 1024 * 1024;
 /// Maximum parsed CSS font-family strings retained in the measurer cache (#416).
 const MAX_FAMILY_CACHE_ENTRIES: usize = 512;
-/// Maximum distinct font-family metrics buckets retained in the measurer cache (#416).
+
 const MAX_METRICS_CACHE_ENTRIES: usize = 1024;
-/// Maximum style signatures kept per font-family key in the metrics cache (#416).
+
 const MAX_METRICS_ENTRIES_PER_FAMILY: usize = 32;
 
 /// One cached font-metrics result (keyed by the CSS style fields that affect it).
@@ -62,7 +43,6 @@ struct MetricsEntry {
     metrics: FontMetrics,
 }
 
-/// One cached text advance (keyed by text + font family + style fields that affect it).
 #[derive(Clone, Copy)]
 struct AdvanceEntry {
     family_id: u64,
@@ -72,18 +52,17 @@ struct AdvanceEntry {
     width: f32,
 }
 
-/// Memoisation tables for [`FontTextMeasurer`].
 #[derive(Default)]
 struct MeasurerCache {
     /// Interned family ID + parsed CSS family lists, keyed by `font-family` string.
     families: HashMap<String, (u64, Vec<String>)>,
-    /// Monotonic counter so evicted family entries never collide with older advance entries.
+
     next_family_id: u64,
-    /// Metrics per family string; the inner list has one entry per style signature.
+
     metrics: HashMap<String, Vec<MetricsEntry>>,
-    /// Advances per text; the inner list has one entry per (family, style) signature.
+
     advances: HashMap<String, Vec<AdvanceEntry>>,
-    /// Total `String` bytes currently stored as advance-cache keys.
+
     advance_bytes: usize,
 }
 
@@ -106,8 +85,6 @@ impl MeasurerCache {
 }
 
 impl FontTextMeasurer {
-    /// Creates a measurer backed by the deterministic bundled fonts
-    /// (`crates/fonts/assets/DejaVuSans*.ttf`), independent of system fonts.
     pub fn bundled() -> Result<Self, megi_fonts::FontError> {
         Ok(Self {
             database: FontDatabase::load_bundled()?,
@@ -115,7 +92,6 @@ impl FontTextMeasurer {
         })
     }
 
-    /// Creates a measurer from an existing font database (system fonts or custom).
     pub fn from_database(database: FontDatabase) -> Self {
         Self {
             database,
@@ -123,7 +99,6 @@ impl FontTextMeasurer {
         }
     }
 
-    /// Read-only access to the underlying database (paint uses it for shaping).
     pub fn database(&self) -> &FontDatabase {
         &self.database
     }
@@ -152,7 +127,6 @@ pub(crate) fn style_is_italic(style: &ComputedStyle) -> bool {
     matches!(style.font_style, FontStyle::Italic | FontStyle::Oblique)
 }
 
-/// Shared text measurement using an immutable font database and caller-supplied cache.
 fn measure_text_with_db(
     database: &FontDatabase,
     cache_mutex: &Mutex<MeasurerCache>,
@@ -205,7 +179,6 @@ fn measure_text_with_db(
     width
 }
 
-/// Shared font metrics lookup using an immutable font database and caller-supplied cache.
 fn font_metrics_with_db(
     database: &FontDatabase,
     cache_mutex: &Mutex<MeasurerCache>,
@@ -241,8 +214,7 @@ fn font_metrics_with_db(
             descent: metrics.descent,
             x_height: metrics.x_height,
             line_height: computed_line_height.unwrap_or_else(|| metrics.line_height()),
-            // #2369: same face selection as the metrics above; the lookup only runs on
-            // a metrics-cache miss, so the extra face parse is amortised.
+
             text_decoration: database
                 .text_decoration_metrics(&family_refs, weight, style)
                 .ok()

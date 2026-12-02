@@ -54,7 +54,6 @@ where
     }
 }
 
-/// Runs a function on a detached [`WasmCallState`] under bounded call depth and steps.
 pub(crate) fn run_call_state<F>(
     state: &mut WasmCallState,
     func_idx: u32,

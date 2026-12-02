@@ -5,7 +5,6 @@ fn console_entry_bytes(entry: &ConsoleEntry) -> usize {
 }
 
 impl Host {
-    /// Creates the host around a document.
     pub fn new(document: Document, url: String) -> Self {
         Self {
             document,
@@ -124,7 +123,6 @@ impl Host {
         }
     }
 
-    /// Returns (and caches) the numeric JS handle for `node_id`.
     pub fn handle_for(&mut self, node_id: NodeId) -> Result<u32, String> {
         let raw = node_id.get();
         if let Some(index) = self.node_index.get(&raw) {
@@ -139,17 +137,12 @@ impl Host {
         u32::try_from(index).map_err(|_| "node handle table overflow".to_string())
     }
 
-    /// Allocates the next opaque handle for a framed-document node wrapper (#1544, #2301).
-    ///
-    /// Handle values are host-local implementation details; keep the historical seed-1
-    /// `wrapping_add` sequence so the `__megi_frame_node` values scripts observe are unchanged.
     pub(crate) fn next_frame_node_handle(&mut self) -> u32 {
         let handle = self.frame_node_next_handle;
         self.frame_node_next_handle = self.frame_node_next_handle.wrapping_add(1);
         handle
     }
 
-    /// Registers or updates an observed target for `slot`, keeping `observer_index` in sync.
     pub fn observe_target(&mut self, slot: u32, target: ObserverTarget) -> Result<(), String> {
         let Some(obs_idx) = self.observers.iter().position(|r| r.object_slot == slot) else {
             return Ok(());
@@ -185,7 +178,6 @@ impl Host {
         Ok(())
     }
 
-    /// Clears targets and queued records for `slot`, keeping the observer registration re-armable (#1135).
     pub fn disconnect_observer(&mut self, slot: u32) {
         let Some(obs_idx) = self.observers.iter().position(|r| r.object_slot == slot) else {
             return;
@@ -202,10 +194,6 @@ impl Host {
         }
     }
 
-    /// Adds a MutationObserver record to each matching observer's queue (bounded per observer).
-    ///
-    /// Walks `record.target`'s ancestor chain once against `observer_index` instead of scanning
-    /// every observer and walking ancestors per observer (`O(depth + matches)` vs `O(observers * depth)`).
     pub fn record_mutation(&mut self, record: MutationRecord) {
         if self.observer_index.is_empty() || self.observers.is_empty() {
             return;
@@ -309,7 +297,6 @@ impl Host {
         }
     }
 
-    /// Validates a JS handle and returns the live node id.
     pub fn node_for_handle(&self, handle: u32) -> Result<NodeId, String> {
         let node_id = *self
             .nodes
@@ -339,8 +326,7 @@ impl Host {
                 .console_bytes
                 .saturating_sub(console_entry_bytes(&dropped));
         }
-        // Keep every entry (never drop them to meet the byte budget): trim the
-        // oldest messages instead, on character boundaries.
+
         let excess = self
             .console_bytes
             .saturating_add(incoming)
@@ -360,7 +346,6 @@ impl Host {
         self.console.push_back(entry);
     }
 
-    /// Current scheduler time in milliseconds (virtual clock or real elapsed).
     pub fn now_ms(&self) -> u64 {
         match self.virtual_now_ms {
             Some(now) => now,
@@ -368,27 +353,20 @@ impl Host {
         }
     }
 
-    /// Advances the virtual clock by `delta`; returns the new time.
     pub fn advance_clock(&mut self, delta: Duration) -> u64 {
         let now = self.now_ms().saturating_add(delta.as_millis() as u64);
         self.virtual_now_ms = Some(now);
         now
     }
 
-    /// Sets the virtual clock (never backwards); returns the effective time.
     pub fn set_clock(&mut self, deadline_ms: u64) -> u64 {
         let now = self.now_ms().max(deadline_ms);
         self.virtual_now_ms = Some(now);
         now
     }
 
-    /// Drains captured console entries.
     pub fn take_console(&mut self) -> Vec<ConsoleEntry> {
         self.console_bytes = 0;
         std::mem::take(&mut self.console).into()
     }
 }
-
-// ---------------------------------------------------------------------------
-// Context bridge: the host cell lives in Boa's `HostDefined` data.
-// ---------------------------------------------------------------------------

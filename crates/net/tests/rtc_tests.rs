@@ -135,7 +135,6 @@ fn srtp_protect_unprotect_detects_tampering_and_replay() {
     let unprotected = receiver.unprotect_rtp(&protected).expect("unprotect");
     assert_eq!(unprotected, rtp);
 
-    // Replay of exact same packet must be rejected
     assert_eq!(
         receiver.unprotect_rtp(&protected),
         Err(RtcNetError::ReplayDetected)

@@ -1,5 +1,3 @@
-//! Dynamic state pseudo-classes (`:focus`, `:hover`, `:checked`, ...).
-
 use crate::common::{append, computed, document, style_of};
 use megi_css::{StateContext, matches_with_state, with_state};
 

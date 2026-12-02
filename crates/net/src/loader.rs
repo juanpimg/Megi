@@ -59,18 +59,12 @@ use crate::range::ByteRange;
 use crate::referrer::ReferrerConfig;
 use crate::url::{Scheme, Url};
 
-/// Heuristic freshness lifetime for responses without explicit cache metadata
-/// (`Cache-Control`/`Expires`) and for `file://` resources.
-///
-/// Browsers use a fraction of the time since `Last-Modified`; this loader keeps the
-/// previous memoization semantics with a conservative fixed five-minute window.
 pub const HEURISTIC_FRESHNESS: Duration = Duration::from_secs(300);
 const MAX_CACHE_ENTRIES: usize = 256;
 const MAX_CACHE_BYTES: usize = 64 * 1024 * 1024;
-/// Cap for the DevTools Network log (bounded memory; older events are dropped first).
+
 const MAX_NETWORK_EVENTS: usize = 256;
 
-/// A successfully loaded resource.
 #[derive(Clone, Debug)]
 pub struct Resource {
     /// Final HTTP status (200 for non-HTTP schemes and cached/pushed entries).
@@ -79,9 +73,9 @@ pub struct Resource {
     pub status: u16,
     /// Final URL (after redirects for `http:`; the requested URL otherwise).
     pub url: Url,
-    /// Raw resource bytes (identity-encoded: no decompression is applied).
+
     pub bytes: Vec<u8>,
-    /// Resolved content type (e.g. `text/html`, `image/png`).
+
     pub content_type: String,
 }
 
@@ -97,10 +91,6 @@ impl Resource {
     }
 }
 
-/// One request/response observation made by this loader (M7 DevTools Network domain).
-///
-/// DevTools emits its waterfall from these values: they are the loader's own measurements,
-/// never a snapshot invented in the protocol layer.
 #[derive(Clone, Debug)]
 pub struct NetworkEvent {
     pub url: String,
@@ -114,7 +104,6 @@ pub struct NetworkEvent {
 }
 
 impl NetworkEvent {
-    /// Builds a successful observation from the resource the loader actually returned.
     pub(super) fn from_resource(
         resource: &Resource,
         method: &str,
@@ -140,11 +129,11 @@ struct CachedEntry {
     resource: Arc<Resource>,
     stored_at: Instant,
     freshness: Duration,
-    /// `no-cache`: always revalidate before reuse.
+
     no_cache: bool,
     etag: Option<String>,
     last_modified: Option<String>,
-    /// `Vary: User-Agent` value at store time (None when the response does not vary).
+
     vary_user_agent: Option<String>,
     /// Request `Origin` at store time (`None` for no-CORS/same-origin requests) so a cached
     /// entry validated for one origin or in `no-cors` mode is never served to another (#99).
@@ -201,23 +190,21 @@ pub struct ResourceLoader {
     cache_hits: u64,
     cache_misses: u64,
     cache_revalidations: u64,
-    /// Server-pushed resources preloaded for this load session (consumed by `load`).
+
     push_cache: HashMap<String, Arc<Resource>>,
-    /// Pushed resources actually consumed by `load`.
+
     pushed_used: usize,
-    /// Pushed resources dropped (cap/count/body limits).
+
     pushed_discarded: usize,
-    /// Encoded bytes currently held in the push cache.
+
     pushed_bytes: usize,
     /// Per-origin idle HTTP/1.1 keep-alive connections (R185).
     h1_pool: crate::http::H1Pool,
-    /// Whether `file:` URLs may be loaded (default `true`; the renderer disables it for
-    /// documents that are not themselves `file:`).
+
     allow_file: bool,
-    /// Scheme of the document this loader serves (#1528). When `https:`, `http:` subresources
-    /// are blocked (active content) or upgraded (passive content) by [`Self::load_checked`].
+
     mixed_content_context: Option<Scheme>,
-    /// Real request/response observations for the DevTools Network domain.
+
     events: Vec<NetworkEvent>,
 }
 

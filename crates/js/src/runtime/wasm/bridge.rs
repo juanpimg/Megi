@@ -25,7 +25,6 @@ type InstantiateFn =
     fn(&mut Context, u32, &ResolvedImports) -> Result<(u32, Option<u32>), WasmError>;
 type FuncTargetFn = fn(&mut Context, u32, &str) -> Result<(u32, Vec<ValType>), WasmError>;
 
-/// Narrow `Copy` capability table stored in `HostDefined` (installed by `globals::install`).
 #[derive(Clone, Copy)]
 pub(crate) struct WasmOps {
     pub(crate) validate: fn(&mut Context, &[u8]) -> bool,

@@ -1,5 +1,3 @@
-//! `aspect-ratio`, `object-fit`/`object-position` and `backdrop-filter` parsing (R149).
-
 use megi_core::{Attribute, Document, Namespace};
 use megi_css::{BackgroundPosition, Length, ObjectFit, resolve_document_styles};
 
@@ -91,7 +89,7 @@ fn test_object_fit_keywords() {
         ("none", ObjectFit::None),
         ("scale-down", ObjectFit::ScaleDown),
         ("CONTAIN", ObjectFit::Contain),
-        ("stretch", ObjectFit::Fill), // invalid falls back to the initial value
+        ("stretch", ObjectFit::Fill),
     ] {
         assert_eq!(
             computed_style(&format!("object-fit: {value};")).object_fit,
@@ -122,10 +120,10 @@ fn test_backdrop_filter_parsing() {
     assert_eq!(style.backdrop_filter.len(), 3);
     let prefixed = computed_style("-webkit-backdrop-filter: invert(1);");
     assert_eq!(prefixed.backdrop_filter.len(), 1);
-    // Unprefixed wins when both are authored.
+
     let both = computed_style("-webkit-backdrop-filter: invert(1); backdrop-filter: sepia(50%);");
     assert_eq!(both.backdrop_filter.len(), 1);
-    // Invalid function lists fall back to none.
+
     assert!(
         computed_style("backdrop-filter: nope(1);")
             .backdrop_filter

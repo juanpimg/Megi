@@ -41,15 +41,14 @@ fn decodes_rfc7541_c4_2_second_request_with_dynamic_table() {
             ("cache-control".to_owned(), "no-cache".to_owned()),
         ]
     );
-    // After C.4.2 the dynamic table holds :authority (57 B) and
-    // cache-control: no-cache (53 B): 110 B total.
+
     assert_eq!(decoder.table_size(), 110);
 }
 
 #[test]
 fn rejects_a_table_size_update_above_the_advertised_maximum() {
     let mut decoder = Decoder::new(4096);
-    // Dynamic table size update to 8192 (5-bit prefix 31 + 7-bit continuation).
+
     let error = decoder
         .decode(&[0x3f, 0xe1, 0x3f])
         .expect_err("update above the advertised cap");
@@ -57,7 +56,7 @@ fn rejects_a_table_size_update_above_the_advertised_maximum() {
         error.to_string().contains("exceeds the advertised maximum"),
         "{error}"
     );
-    // Shrinking the table is valid (2048).
+
     decoder
         .decode(&[0x3f, 0xe1, 0x0f])
         .expect("2048 is allowed");
@@ -65,16 +64,14 @@ fn rejects_a_table_size_update_above_the_advertised_maximum() {
 
 #[test]
 fn caps_the_decoded_header_list() {
-    // One 3001-byte value with incremental indexing (it fits the 4096-byte table)...
     let mut block = vec![0x40, 0x01, b'a', 0x7f, 0xb9, 0x16];
     block.extend(std::iter::repeat_n(b'a', 3000));
-    // ... then index it repeatedly: 100 * (3001 + 32) exceeds the 256 KiB cap.
+
     block.extend(std::iter::repeat_n(0xbe, 100));
     let mut decoder = Decoder::new(4096);
     let error = decoder.decode(&block).expect_err("header list cap");
     assert!(error.to_string().contains("decoded header list"), "{error}");
 
-    // The same block under the cap decodes fine.
     let mut small = vec![0x40, 0x01, b'a', 0x7f, 0xb9, 0x16];
     small.extend(std::iter::repeat_n(b'a', 3000));
     small.extend(std::iter::repeat_n(0xbe, 10));
@@ -125,26 +122,24 @@ fn huffman_known_strings() {
 
 #[test]
 fn huffman_rejects_eos_truncation_and_bad_padding() {
-    // EOS (30 one bits) is not a valid symbol in a string.
     assert!(huffman_decode(&[0xff, 0xff, 0xff, 0xff]).is_err());
-    // A lone high prefix that never completes a code and is not all-ones padding.
+
     assert!(huffman_decode(&[0x00]).is_err());
 }
 
 #[test]
 fn rejects_invalid_input() {
     let mut decoder = Decoder::default();
-    assert!(decoder.decode(&[0x80]).is_err()); // index 0
-    assert!(decoder.decode(&[0xff, 0xff, 0xff, 0xff, 0xff]).is_err()); // index too large
-    assert!(decoder.decode(&[0x40, 0x01, b'A']).is_err()); // uppercase name
-    assert!(decoder.decode(&[0x00, 0x05]).is_err()); // truncated name
+    assert!(decoder.decode(&[0x80]).is_err());
+    assert!(decoder.decode(&[0xff, 0xff, 0xff, 0xff, 0xff]).is_err());
+    assert!(decoder.decode(&[0x40, 0x01, b'A']).is_err());
+    assert!(decoder.decode(&[0x00, 0x05]).is_err());
 }
 
 /// RFC 7541 §5.2: HPACK strings are octet sequences and RFC 9113 §8.2.1 permits
 /// obs-text (%x80-FF) in field values — a non-UTF-8 value must not be a COMPRESSION_ERROR.
 #[test]
 fn decodes_obs_text_field_values_without_a_compression_error() {
-    // Literal without indexing, new name "x-test", value 0xE9 0xF1 (Latin-1 "éñ").
     let block = [
         0x00, 0x06, b'x', b'-', b't', b'e', b's', b't', 0x02, 0xE9, 0xF1,
     ];

@@ -98,7 +98,6 @@ pub enum NormalizedToken {
     Character(Vec<u32>),
 }
 
-/// Result of running a single `(test_case, initial_state)` execution.
 #[derive(Clone, Debug)]
 pub struct TokenizerRunResult {
     pub file_name: String,
@@ -108,13 +107,13 @@ pub struct TokenizerRunResult {
     pub passed: bool,
     pub expected: Vec<NormalizedToken>,
     pub actual: Vec<NormalizedToken>,
-    /// Expected parse-error annotations for this `(case, initial state)` run.
+
     pub expected_errors: Vec<NormalizedParseError>,
-    /// Actual parse errors emitted by Megi for this run.
+
     pub actual_errors: Vec<NormalizedParseError>,
-    /// Whether both error multisets are equal (order-insensitive).
+
     pub errors_passed: bool,
-    /// Whether the error sequences are exactly equal (order-sensitive).
+
     pub errors_in_order: bool,
 }
 
@@ -294,7 +293,6 @@ pub fn parse_expected_token(val: &Value, double_escaped: bool) -> Result<Normali
     }
 }
 
-/// Coalesces adjacent `Character` tokens in a [` NormalizedToken `] list.
 pub fn coalesce_normalized_tokens(tokens: Vec<NormalizedToken>) -> Vec<NormalizedToken> {
     let mut out: Vec<NormalizedToken> = Vec::with_capacity(tokens.len());
     for tok in tokens {
@@ -390,7 +388,6 @@ pub fn load_tokenizer_test_file(path: &Path) -> Result<(bool, Vec<RawTokenizerCa
     }
 }
 
-/// Runs all test cases in a `tokenizer/*.test` file and returns detailed results.
 pub fn run_tokenizer_suite_file(path: &Path) -> Result<Vec<TokenizerRunResult>, String> {
     let file_name = path
         .file_name()

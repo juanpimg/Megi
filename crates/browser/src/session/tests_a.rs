@@ -208,7 +208,7 @@ fn save_and_load_roundtrip_in_a_temp_directory() {
     let loaded = load(&path);
     assert!(loaded.warning.is_none());
     assert_eq!(loaded.session, Some(sample()));
-    // Corrupt the file: load returns a warning and no session.
+
     fs::write(&path, "{broken").expect("write corrupt");
     let corrupt = load(&path);
     assert!(corrupt.session.is_none());

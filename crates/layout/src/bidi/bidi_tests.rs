@@ -6,9 +6,8 @@ mod tests {
 
     #[test]
     fn rtl_word_keeps_digits_in_ltr_order() {
-        // "שלום123": the Hebrew letters reverse visually, the Latin digits must stay "123".
         assert_eq!(word_to_visual("שלום123", 1, None), "123םולש");
-        // Arabic-Indic digits (AN) behave the same way.
+
         let arabic = word_to_visual("مرحبا١٢٣", 1, None);
         assert!(
             arabic.starts_with("١٢٣"),
@@ -18,8 +17,6 @@ mod tests {
 
     #[test]
     fn nonspacing_marks_stay_within_the_rtl_run() {
-        // W1: niqqud inherits the preceding letter's class instead of becoming L,
-        // so it stays inside the reversed RTL run adjacent to its base (#1447).
         let visual = word_to_visual("שָלום", 1, None);
         let chars: Vec<char> = visual.chars().collect();
         assert_eq!(chars.len(), 5);
@@ -33,24 +30,23 @@ mod tests {
 
     #[test]
     fn resolves_mixed_ltr_rtl_and_numbers() {
-        // LTR paragraph: "Hello שלום 123 world"
         let classes = [
-            BidiClass::L,  // Hello
-            BidiClass::WS, // ' '
-            BidiClass::R,  // שלום
-            BidiClass::WS, // ' '
-            BidiClass::EN, // 123
-            BidiClass::WS, // ' '
-            BidiClass::L,  // world
+            BidiClass::L,
+            BidiClass::WS,
+            BidiClass::R,
+            BidiClass::WS,
+            BidiClass::EN,
+            BidiClass::WS,
+            BidiClass::L,
         ];
         let levels = resolve_levels(&classes, 0);
-        // "שלום" gets level 1; "123" after R gets level 2, neutral space between R and EN resolves to R (level 1).
+
         assert_eq!(levels[0], 0);
         assert_eq!(levels[2], 1);
         assert_eq!(levels[4], 2);
         assert_eq!(levels[6], 0);
         let order = reorder_visual_indices(&levels);
-        // Visual order: Hello (0), ' '(1), 123(4), ' '(3), שלום(2), ' '(5), world(6)
+
         assert_eq!(order, vec![0, 1, 4, 3, 2, 5, 6]);
     }
 
@@ -66,7 +62,6 @@ mod tests {
 
     #[test]
     fn resolves_rtl_paragraph_with_embedded_ltr() {
-        // RTL paragraph: "שלום hello עולם"
         let classes = [
             BidiClass::R,
             BidiClass::WS,
@@ -119,7 +114,6 @@ mod bidi_ltr_inside_rtl_tests {
 
     #[test]
     fn ltr_word_inside_rtl_paragraph_keeps_character_order() {
-        // #1978: an LTR run in an RTL paragraph changes position, not its letter order.
         assert_eq!(word_to_visual("RTL AR:", 1, None), "RTL AR:");
         assert_eq!(word_to_visual("ABC123", 1, None), "ABC123");
     }

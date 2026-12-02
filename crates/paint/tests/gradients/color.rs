@@ -21,8 +21,7 @@ fn test_color_hint_shifts_interpolation_midpoint() {
         Rect::new(0.0, 0.0, 20.0, 10.0),
         vec![],
     );
-    // At 30% of the line the hinted gradient is already the 50/50 midpoint,
-    // while the plain one is still redder.
+
     let plain_pixel = plain.pixel(6, 5);
     let hinted_pixel = with_hint.pixel(6, 5);
     assert!(
@@ -76,8 +75,7 @@ fn test_srgb_linear_interpolation_brightens_midpoint() {
         vec![],
     );
     let middle = pixmap.pixel(10, 5);
-    // Linear-light interpolation of red/blue gives a much brighter magenta than
-    // the sRGB channel mix (which is 128,0,128).
+
     assert!(
         middle.r > 150 && middle.b > 150,
         "srgb-linear midpoint is brighter: {middle:?}"
@@ -118,7 +116,7 @@ fn test_radial_hint_shifts_color_ring() {
         Rect::new(0.0, 0.0, 20.0, 20.0),
         vec![],
     );
-    // At ~30% of the radius the hinted gradient is already the midpoint.
+
     let plain_pixel = plain.pixel(13, 10);
     let hinted_pixel = hinted.pixel(13, 10);
     assert!(

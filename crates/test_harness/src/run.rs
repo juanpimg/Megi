@@ -1,5 +1,3 @@
-//! CLI conformance gate implementation.
-
 use super::*;
 
 pub fn run() {
@@ -34,7 +32,6 @@ pub fn run() {
         println!("Filter: only suites matching {filter:?} are executed and gated\n");
     }
 
-    // ---------------------------------------------------------------- tokenizer
     let tok_dir = tokenizer_tests_dir();
     let mut tok_entries: Vec<_> = std::fs::read_dir(&tok_dir)
         .unwrap_or_else(|e| {
@@ -154,8 +151,6 @@ pub fn run() {
         }
     }
     if filter.is_none() {
-        // The constants are the single source of truth: a deleted, renamed or
-        // emptied suite would otherwise produce zero failures and a green gate (#1240).
         if tok_entries.len() != TOKENIZER_SUITE_COUNT {
             gate_failed = true;
             unknown_failures.push(format!(
@@ -185,7 +180,7 @@ pub fn run() {
              {tok_error_expected_total}"
         ));
     }
-    // -------------------------------------------------------- tree construction
+
     let tree_dir = tree_construction_dat_dir();
     let mut tree_entries: Vec<_> = std::fs::read_dir(&tree_dir)
         .unwrap_or_else(|e| {
@@ -443,7 +438,6 @@ pub fn run() {
         unknown_failures.extend(test262_failures);
     }
 
-    // ---------------------------------------------------------------- gate status
     println!("----------------------------------------------------------------------");
     println!("Known-failure allowlist:");
     println!(

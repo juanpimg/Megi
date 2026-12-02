@@ -1,5 +1,3 @@
-//! TDD & byte-identical equivalence tests for parallel band rasterization & blur (M8).
-
 use megi_display::{
     BorderRadii, BorderSide, BorderStyle, BoxShadow, Color, DisplayItem, DisplayList,
     FilterFunction, Length, MarkerKind, MixBlendMode, Radius, Rect,
@@ -87,7 +85,6 @@ fn parallel_band_rasterization_is_byte_identical_across_thread_counts_and_height
         );
     }
 
-    // Odd viewport height with primes to catch any off-by-one band seam.
     let exp_odd = rasterize_display_list(&dl, 800, 603);
     let act_odd = rasterize_display_list_parallel(&dl, 800, 603, 7);
     assert_eq!(exp_odd.pixels, act_odd.pixels, "odd height band mismatch");

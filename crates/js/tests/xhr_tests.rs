@@ -1,5 +1,3 @@
-//! Integration tests for `XMLHttpRequest`, `XMLHttpRequestUpload`, and `ProgressEvent` (#1532).
-
 #![cfg(feature = "js")]
 
 use std::sync::{Arc, Mutex};
@@ -249,9 +247,6 @@ fn xhr_network_error_and_timeout_fire_expected_events() {
 
 #[test]
 fn xhr_synchronous_send_exposes_real_status_2134() {
-    // #2134: the synchronous send path assigned `this.status = raw.status`,
-    // but `status`/`statusText` are getter-only accessors, so in non-strict mode
-    // the assignment was a silent no-op and status stayed 0.
     let (mut runtime, _calls) = mock_runtime(FetchResult {
         status: 200,
         status_text: "OK".into(),
@@ -294,12 +289,7 @@ fn xhr_rejects_synchronous_and_invalid_state_operations() {
             "xhr",
         )
         .expect("eval");
-    assert_eq!(
-        out,
-        // Synchronous XHR now completes with a deterministic empty response
-        // instead of rejecting (#1904); only the invalid-state checks throw.
-        "||InvalidStateError|json"
-    );
+    assert_eq!(out, "||InvalidStateError|json");
 }
 
 #[test]

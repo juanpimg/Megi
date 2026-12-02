@@ -1,12 +1,6 @@
-//! Real-page performance budgets (F4-PERF-BUDGETS / #1014).
-//!
-//! Pure thresholds over measured stages: a render that exceeds them still succeeds, but the
-//! breach is reported so real-site regressions become visible instead of silent.
-
 use super::*;
 use std::time::Duration;
 
-/// Thresholds for stages that dominated the real-page audit (#1014).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PerformanceBudget {
     pub total: Duration,
@@ -27,7 +21,6 @@ impl Default for PerformanceBudget {
 }
 
 impl PerformanceBudget {
-    /// Total elapsed time across all measured stages.
     pub fn total_of(timings: &RenderTimings) -> Duration {
         timings
             .fetch
@@ -45,7 +38,6 @@ impl PerformanceBudget {
             .saturating_add(timings.raster)
     }
 
-    /// Returns one deterministic message per exceeded budget (empty when all are met).
     pub fn check(&self, timings: &RenderTimings) -> Vec<String> {
         let mut out = Vec::new();
         let total = Self::total_of(timings);

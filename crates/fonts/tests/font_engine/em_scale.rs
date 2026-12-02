@@ -15,14 +15,13 @@
 
 use crate::common::*;
 
-/// `head.unitsPerEm` of the bundled `assets/DejaVuSans.ttf`.
 const UPM: f32 = 2048.0;
-/// `hmtx` advance of glyph `R` in font units.
+
 const R_ADVANCE_UNITS: f32 = 1423.0;
-/// `glyf` outline bounds of glyph `R` in font units: left and right ink edges.
+
 const R_INK_LEFT_UNITS: f32 = 201.0;
 const R_INK_RIGHT_UNITS: f32 = 1364.0;
-/// `glyf` outline bounds of glyph `R` in font units: ink height above the baseline.
+
 const R_INK_HEIGHT_UNITS: f32 = 1493.0;
 
 const DEJAVU: &[&str] = &["DejaVu Sans"];
@@ -37,8 +36,6 @@ fn glyph_r() -> u32 {
     u32::from(dejavu_font().glyph_id('R').expect("DejaVu Sans has 'R'"))
 }
 
-/// One em of outline must measure `size_px`, so `R`'s ink box at `size_px` is
-/// `(1364 - 201) / 2048 * size_px` wide and `1493 / 2048 * size_px` tall.
 #[test]
 fn rasterized_glyph_ink_follows_css_em_size() {
     let font = dejavu_font();
@@ -47,8 +44,8 @@ fn rasterized_glyph_ink_follows_css_em_size() {
         .rasterize_glyph(size_px, glyph_r())
         .expect("rasterize R at 128px");
 
-    let expected_width = (R_INK_RIGHT_UNITS - R_INK_LEFT_UNITS) / UPM * size_px; // 72.69
-    let expected_height = R_INK_HEIGHT_UNITS / UPM * size_px; // 93.31
+    let expected_width = (R_INK_RIGHT_UNITS - R_INK_LEFT_UNITS) / UPM * size_px;
+    let expected_height = R_INK_HEIGHT_UNITS / UPM * size_px;
     let width = mask.width as f32;
     let height = mask.height as f32;
 
@@ -66,15 +63,14 @@ fn rasterized_glyph_ink_follows_css_em_size() {
         R_INK_HEIGHT_UNITS / UPM,
         height / expected_height
     );
-    // The pen origin is the em box origin: ink starts `xMin` em right of it and
-    // rises `yMax` em above the baseline, in the y-down mask frame.
-    let expected_left = R_INK_LEFT_UNITS / UPM * size_px; // 12.56
+
+    let expected_left = R_INK_LEFT_UNITS / UPM * size_px;
     assert!(
         (mask.left - expected_left).abs() <= 1.0,
         "R ink left offset at {size_px}px must be ~{expected_left:.1}px, got {:.1}px",
         mask.left
     );
-    let expected_top = -R_INK_HEIGHT_UNITS / UPM * size_px; // -93.31
+    let expected_top = -R_INK_HEIGHT_UNITS / UPM * size_px;
     assert!(
         (mask.top - expected_top).abs() <= 1.0,
         "R ink top offset at {size_px}px must be ~{expected_top:.1}px, got {:.1}px",
@@ -101,7 +97,7 @@ fn glyph_mask_advance_and_ink_share_the_em_scale() {
             mask.advance,
             layout_advance
         );
-        let expected_advance = R_ADVANCE_UNITS / UPM * size_px; // 0.6948em
+        let expected_advance = R_ADVANCE_UNITS / UPM * size_px;
         assert!(
             (mask.advance - expected_advance).abs() <= 0.05,
             "R advance at {size_px}px must be {expected_advance:.2}px, got {:.2}px",
@@ -115,9 +111,7 @@ fn glyph_mask_advance_and_ink_share_the_em_scale() {
             "R ink width at {size_px}px must be ~{expected_width:.1}px, got {}px",
             mask.width
         );
-        // The mask width is whole pixels (ceil of the ink box) and ab_glyph's
-        // quadratic outline approximation may add a pixel, so a two-pixel step is
-        // the rounding floor at small sizes.
+
         let tolerance = 2.0 / mask.advance + 0.01;
         assert!(
             (ink_ratio - expected_ratio).abs() <= tolerance,
@@ -127,9 +121,6 @@ fn glyph_mask_advance_and_ink_share_the_em_scale() {
     }
 }
 
-/// Cross-check the rasterizer against an independent outline parser
-/// (`ttf-parser`), so the invariant holds for every printable glyph, not just
-/// `R`: rasterized ink = outline bbox scaled by `size_px / upem`.
 #[test]
 fn every_glyph_ink_box_matches_its_outline_at_em_scale() {
     let font = dejavu_font();

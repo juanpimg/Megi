@@ -2,13 +2,11 @@
 use super::*;
 use crate::block::ChildrenLayout;
 
-/// Lays out inline children inside a block container using [`DefaultTextMeasurer`].
 pub fn layout_inline_formatting_context(layout_box: &mut LayoutBox) {
     let measurer = DefaultTextMeasurer;
     layout_inline_formatting_context_with_measurer(layout_box, &measurer);
 }
 
-/// Lays out inline children inside a block container with a custom [`TextMeasurer`].
 pub fn layout_inline_formatting_context_with_measurer(
     layout_box: &mut LayoutBox,
     measurer: &dyn TextMeasurer,
@@ -144,7 +142,6 @@ pub(crate) fn layout_inline_formatting_context_with_measurer_and_pos(
             return result;
         }
 
-        // 4. Construct LineBox layout boxes and resolve baseline / vertical-align.
         for mut line in lines {
             if bidi_active {
                 reorder_line_tokens_bidi(
@@ -232,8 +229,7 @@ pub(crate) fn layout_inline_formatting_context_with_measurer_and_pos(
 
         let (placed_floats, float_extent) = flow.into_parts();
         result.set_float_extent(float_extent);
-        // Floats first: they paint in the float phase regardless of child order, and the
-        // line boxes follow in flow order.
+
         let mut children = placed_floats;
         children.append(&mut line_boxes);
         layout_box.children = children;

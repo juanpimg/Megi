@@ -1,8 +1,6 @@
 #[allow(unused_imports)]
 use super::*;
 
-/// One state-machine step. `Ok(true)` means progress was made (call again); `Ok(false)`
-/// means more input is required. The output cursor is appended in place.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn drive(
     input: &[u8],

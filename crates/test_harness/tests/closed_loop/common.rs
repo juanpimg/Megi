@@ -1,5 +1,3 @@
-//! Shared imports and fixture-directory helpers for the closed-loop gate.
-
 pub(crate) use std::path::{Path, PathBuf};
 
 pub(crate) use megi_test_harness::{
@@ -17,10 +15,6 @@ pub(crate) use megi_test_harness::{
     tree_harness::{load_tree_json_file, parse_dat_str, run_tree_suite_file},
 };
 
-/// Loads a `.dat` fixture the way the exported `.json` fixtures were generated: the exporter read
-/// the files in text mode, so CR/CRLF were normalized to LF (which is lossy for the `*-unsafe`
-/// fixtures that intentionally embed literal CR in `#data`). The conformance runner still uses the
-/// raw `.dat` bytes; this normalization is only for the content-parity test.
 pub(crate) fn load_dat_cases_json_compatible(
     path: &Path,
 ) -> Result<Vec<megi_test_harness::tree_harness::TreeConstructionCase>, String> {

@@ -15,7 +15,7 @@ fn test_explicit_column_placement_line_slash_line() {
             item_style(Length::Auto, Length::Px(20.0)),
         ],
     );
-    // `2 / 4` occupies the second and third columns (lines 2..=4).
+
     assert_eq!(case.item(0).dimensions.content.x, 100.0);
     assert_eq!(case.item(0).dimensions.content.width, 200.0);
 }
@@ -61,7 +61,7 @@ fn test_row_span_over_template_rows() {
     );
     assert_eq!(case.item(0).dimensions.content.y, 0.0);
     assert!((case.item(0).dimensions.content.height - 70.0).abs() < 0.01);
-    // The single auto item is placed in the next free row (row 3, implicit).
+
     assert!((case.item(1).dimensions.content.y - 70.0).abs() < 0.01);
 }
 
@@ -77,7 +77,7 @@ fn test_negative_line_placement() {
             (megi_css::GridLine::Auto, megi_css::GridLine::Auto),
         )],
     );
-    // `-2 / -1` is the last column (line 3 = start, line 4 = end).
+
     assert_eq!(case.item(0).dimensions.content.x, 200.0);
     assert_eq!(case.item(0).dimensions.content.width, 100.0);
 }
@@ -110,7 +110,7 @@ fn test_auto_placement_skips_explicitly_occupied_cells() {
             item_style(Length::Auto, Length::Px(10.0)),
         ],
     );
-    // Explicit item occupies the third column; auto items fill columns 1 and 2.
+
     assert_eq!(case.item(0).dimensions.content.x, 200.0);
     assert_eq!(case.item(1).dimensions.content.x, 0.0);
     assert_eq!(case.item(2).dimensions.content.x, 100.0);
@@ -139,7 +139,7 @@ fn test_repeat_auto_fill_minmax_creates_fitting_tracks() {
             item_style(Length::Auto, Length::Px(10.0)),
         ],
     );
-    // floor((200 + 10) / (60 + 10)) = 3 tracks of 60px with 10px gaps.
+
     assert!((case.item(0).dimensions.content.width - 60.0).abs() < 0.01);
     assert_eq!(case.item(1).dimensions.content.x, 70.0);
     assert_eq!(case.item(2).dimensions.content.x, 140.0);
@@ -193,7 +193,7 @@ fn test_repeat_auto_fill_fixed_tracks_wrap_items() {
             item_style(Length::Auto, Length::Px(10.0)),
         ],
     );
-    // floor((300 + 0) / 80) = 3 tracks; the fourth item wraps to the next row.
+
     assert_eq!(case.item(0).dimensions.content.x, 0.0);
     assert_eq!(case.item(1).dimensions.content.x, 80.0);
     assert_eq!(case.item(2).dimensions.content.x, 160.0);
@@ -229,7 +229,7 @@ fn test_order_reorders_grid_auto_placement() {
     let mut second = item_style(Length::Auto, Length::Px(10.0));
     second.order = 1;
     let case = layout_case(container, vec![first, second]);
-    // `order: 1` is placed first (column 0), `order: 2` second (column 1).
+
     assert_eq!(case.item(0).dimensions.content.x, 100.0);
     assert_eq!(case.item(1).dimensions.content.x, 0.0);
 }
@@ -246,8 +246,7 @@ fn test_span_content_width_uses_all_spanned_tracks() {
     );
     spanning.justify_self = megi_css::AlignSelf::Stretch;
     let case = layout_case(container, vec![spanning]);
-    // Two 100px columns plus the 10px inner gap, minus container gap layout:
-    // spans columns 1-2 => 100 + 10 + 100 = 210.
+
     assert!((case.item(0).dimensions.content.width - 210.0).abs() < 0.01);
 }
 
@@ -271,7 +270,7 @@ fn test_auto_fit_is_treated_like_auto_fill() {
             item_style(Length::Auto, Length::Px(10.0)),
         ],
     );
-    // floor((220 + 10) / (60 + 10)) = 3 tracks: x = 0, 70, 140.
+
     assert_eq!(case.item(0).dimensions.content.x, 0.0);
     assert_eq!(case.item(1).dimensions.content.x, 70.0);
     assert_eq!(case.item(2).dimensions.content.x, 140.0);

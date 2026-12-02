@@ -1,5 +1,3 @@
-//! Round 30: deterministic cooperative Web Workers (no threads).
-
 #![cfg(feature = "js")]
 
 #[path = "workers/basic.rs"]

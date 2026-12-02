@@ -1,8 +1,5 @@
-//! Submodule of [`super`]: paint extracted from the document model.
-
 use super::*;
 
-/// Collects `<pattern>` definitions in deterministic id order.
 pub(crate) fn collect_pattern_elements<'a>(
     defs: &'a HashMap<String, &'a XmlElement>,
 ) -> Vec<(String, &'a XmlElement)> {
@@ -19,7 +16,6 @@ pub(crate) fn collect_pattern_elements<'a>(
         .collect()
 }
 
-/// Builds every `<pattern>`'s child shapes in deterministic id order.
 pub(crate) fn build_patterns(
     defs: &HashMap<String, &XmlElement>,
     rules: &[StyleRule],
@@ -101,7 +97,6 @@ pub(crate) fn build_patterns(
     Ok(specs)
 }
 
-/// Resolves every gradient definition once, in deterministic id order.
 pub(crate) fn build_gradients(
     defs: &HashMap<String, &XmlElement>,
 ) -> (Vec<GradientSpec>, HashMap<String, u32>) {

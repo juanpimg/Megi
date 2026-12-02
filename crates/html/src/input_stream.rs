@@ -7,9 +7,6 @@
 
 use crate::tokenizer::{MAX_PARSE_ERRORS, ParseError, ParseErrorCode};
 
-/// Records an input-stream parse error while honoring the tokenizer's global cap (#1734).
-/// Preprocessing bypasses `record_error*`, so without this guard a stream of invalid code
-/// points (surrogates, noncharacters, control characters) can allocate millions of entries.
 #[inline]
 fn push_error(errors: &mut Vec<ParseError>, error: ParseError) {
     if errors.len() < MAX_PARSE_ERRORS {
@@ -126,8 +123,6 @@ pub fn preprocess_str(input: &str) -> (Vec<u32>, Vec<ParseError>) {
     (out, errors)
 }
 
-/// Like [`preprocess_str`], but also returns the line-start offsets (single-pass version
-/// used by [`crate::tokenizer::Tokenizer::from_str_input`]).
 pub(crate) fn preprocess_str_with_line_starts(
     input: &str,
 ) -> (Vec<u32>, Vec<ParseError>, Vec<u32>, bool) {
@@ -253,9 +248,6 @@ mod tests {
 
     #[test]
     fn test_preprocessing_parse_errors_are_capped() {
-        // #1734: preprocessing inserts ParseError directly, bypassing the
-        // MAX_PARSE_ERRORS cap applied by the tokenizer's record_error* helpers.
-        // A stream of invalid code points must not grow errors without bound.
         let control_count = crate::tokenizer::MAX_PARSE_ERRORS * 4;
         let control_stream = "\u{0007}".repeat(control_count);
         let (_, str_errors) = preprocess_str(&control_stream);

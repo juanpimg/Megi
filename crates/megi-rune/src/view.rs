@@ -1,5 +1,3 @@
-//! Minimal browser shell view: toolbar + responsive tabs + rendered page + overlays.
-
 mod bookmarks_panel;
 mod content;
 mod devtools_panel;
@@ -16,8 +14,6 @@ use rune::{Color, Cx, El, Key, Shape, col, el, oklcha, row, text, text_input};
 use tokens::*;
 
 use crate::state::{State, UrlSecurity, url_security};
-
-// Color helpers are now in tokens.rs.
 
 pub(super) fn truncate_chars(s: &str, max: usize) -> String {
     let mut chars = s.chars();
@@ -36,8 +32,6 @@ fn icon(path: &'static str, size: f32, color: Color) -> El {
     el().size(size, size).shape(shape)
 }
 
-/// The close cross, drawn rather than typed: a text glyph renders at a different weight and
-/// size per font, which is exactly what the plan's icon sizes exist to prevent.
 pub(super) fn close_glyph(size: f32, color: Color) -> El {
     icon("M7 7 L17 17 M17 7 L7 17", size, color)
 }
@@ -54,11 +48,6 @@ fn security_icon(kind: UrlSecurity) -> El {
     }
 }
 
-/// The accessible name of a chrome control, keyed by its element key.
-///
-/// The toolbar is icon-only, so the visual label cannot double as the accessible one: a screen
-/// reader would otherwise announce "botón" seven times in a row. Keys are stable, so this table
-/// is the single place that decides what each control is called.
 fn label_for(key: &str) -> &'static str {
     match key {
         "back" => "Atrás",
@@ -301,8 +290,7 @@ fn tab_strip(s: &State) -> El {
         let drop_target = s
             .tab_drag
             .is_some_and(|drag| drag.from != drag.to && drag.to == index);
-        // A tab with no title of its own (a fresh page, or one whose <title> is still
-        // empty) reads as "Nueva pestaña" in muted type instead of an empty chip.
+
         let untitled = tab.title.trim().is_empty();
         let title = if untitled {
             "Nueva pestaña".to_owned()
@@ -416,8 +404,6 @@ fn tab_strip(s: &State) -> El {
 }
 
 pub fn view(s: &State, _cx: &mut Cx<State>) -> El {
-    // One palette per frame: the tokens read the atomic, so the choice must land before any
-    // builder asks for a colour.
     tokens::set_theme(match s.settings.theme {
         crate::state::Theme::Dark => tokens::ThemeMode::Dark,
         crate::state::Theme::Light => tokens::ThemeMode::Light,

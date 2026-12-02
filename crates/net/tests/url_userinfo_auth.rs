@@ -36,7 +36,6 @@ fn read_head(stream: &mut TcpStream) -> String {
     String::from_utf8_lossy(&head).into_owned()
 }
 
-/// Serves exactly one request: replies `200` with an empty body and reports its head.
 fn serve_one(listener: TcpListener) -> String {
     let (mut stream, _) = listener.accept().expect("accept");
     let head = read_head(&mut stream);
@@ -47,7 +46,6 @@ fn serve_one(listener: TcpListener) -> String {
     head
 }
 
-/// Spawns a one-shot server and returns the port plus a receiver for its request head.
 fn one_shot() -> (u16, mpsc::Receiver<String>, JoinHandle<()>) {
     let (tx, rx) = mpsc::channel();
     let (port, handle) = spawn(move |listener| {

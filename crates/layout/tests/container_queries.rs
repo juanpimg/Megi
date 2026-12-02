@@ -1,6 +1,3 @@
-//! Container Queries MVP geometry: the resolved `@container` styles must drive exact
-//! block geometry once the layout pass runs against the predicted container size.
-
 use std::collections::HashMap;
 
 use megi_core::{Attribute, Document, Namespace, NodeId};

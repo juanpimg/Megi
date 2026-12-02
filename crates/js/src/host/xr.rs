@@ -20,7 +20,6 @@ impl XrSessionMode {
         }
     }
 
-    /// Canonical JS session mode identifier.
     #[must_use]
     pub fn as_js_name(self) -> &'static str {
         match self {
@@ -31,7 +30,6 @@ impl XrSessionMode {
     }
 }
 
-/// Rigid 3D pose (position in meters + unit quaternion orientation `[x, y, z, w]`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct XrPose {
     pub position: [f32; 3],
@@ -63,17 +61,10 @@ pub struct XrFrameData {
     pub views: Vec<XrViewSpec>,
 }
 
-/// Host XR hardware/emulation backend injected into [`crate::JsRuntime`] (M10#2).
-///
-/// When no adapter is attached, `navigator.xr` degrades cleanly:
-/// `isSessionSupported` resolves `false` and `requestSession` rejects with `NotSupportedError`.
 pub trait XrDeviceAdapter: Send + Sync {
-    /// Human-readable device name exposed by diagnostics.
     fn device_name(&self) -> &str;
 
-    /// Returns `true` when this device can run sessions in `mode`.
     fn supports_mode(&self, mode: XrSessionMode) -> bool;
 
-    /// Samples poses and views for `frame_index`. Returning `None` stops delivering poses.
     fn next_frame(&self, mode: XrSessionMode, frame_index: u64) -> Option<XrFrameData>;
 }

@@ -1,5 +1,3 @@
-//! Submodule of [`super`]: unit tests for the rasterizer.
-
 use super::*;
 
 fn canvas(width: usize, height: usize) -> Canvas {
@@ -13,8 +11,6 @@ fn canvas(width: usize, height: usize) -> Canvas {
 
 #[test]
 fn box_blur_preserves_a_constant_color() {
-    // Rounding each pass to nearest (instead of truncating) keeps a flat
-    // layer unchanged across all six passes (#1442).
     let (width, height) = (8usize, 8usize);
     let mut pixels = vec![0u8; width * height * 4];
     for pixel in pixels.as_chunks_mut::<4>().0 {
@@ -28,8 +24,6 @@ fn box_blur_preserves_a_constant_color() {
 
 #[test]
 fn test_textpath_segment_construction_and_lookup() {
-    // Production construction (the same helper `draw_text` uses) must produce
-    // contiguous segments and cumulative ends.
     let subpaths = vec![SubPath {
         points: vec![(0.0, 0.0), (3.0, 0.0), (3.0, 4.0)],
         closed: false,
@@ -42,13 +36,10 @@ fn test_textpath_segment_construction_and_lookup() {
     assert_eq!(segment_at(&segments, &ends, 3.5), Some(segments[1]));
     assert_eq!(segment_at(&segments, &ends, 7.0), Some(segments[1]));
 
-    // Out-of-range and non-finite distances never match.
     for distance in [-1.0, 7.5, f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
         assert_eq!(segment_at(&segments, &ends, distance), None, "{distance}");
     }
 
-    // Differential check against the original linear scan, including distances that
-    // decrease (negative letter spacing / anchors) and exact boundaries.
     let mut many: Vec<TextPathSegment> = Vec::new();
     let mut many_ends: Vec<f32> = Vec::new();
     let mut start = 0.0f32;

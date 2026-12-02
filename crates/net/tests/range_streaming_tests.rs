@@ -16,7 +16,6 @@ fn http_range_requests_and_206_partial_content_segments() {
     let server_payload = payload.clone();
 
     let server = std::thread::spawn(move || {
-        // Serve 2 requests: (1) http::fetch directly inspecting ContentRange, (2) ResourceLoader::load_range.
         for _ in 0..2 {
             let (mut stream, _) = listener.accept().expect("accept");
             let mut req_buf = [0u8; 2048];

@@ -1,5 +1,3 @@
-//! Round-trip tests for the persistent font index.
-
 use super::*;
 use fontdb::{Database, Language};
 
@@ -46,15 +44,12 @@ fn round_trip_preserves_faces_and_rejects_a_changed_tree() {
     }
     assert_eq!(loaded[0].id, ID::dummy());
 
-    // A new file changes the directory fingerprint: the next process must rescan.
     std::fs::copy(dir.join("face.ttf"), dir.join("new.ttf")).expect("copy second font");
     assert!(load(&cache).is_none(), "the cache must follow the tree");
     let _ = font;
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// Face metadata for a font file that does not exist on disk: the index only stores
-/// metadata, so the round trip can be checked without a real font.
 fn synthetic_face(path: PathBuf, families: &[(&str, Language)]) -> FaceInfo {
     FaceInfo {
         id: ID::dummy(),
@@ -119,7 +114,7 @@ fn scanned_face_keeps_its_language_tag_after_a_cache_hit() {
     db.load_fonts_dir(&dir);
     let faces: Vec<FaceInfo> = db.faces().cloned().collect();
     assert!(!faces.is_empty());
-    // fontdb reports the English (US) record first; a cache hit must not lose it.
+
     assert_eq!(faces[0].families[0].1, Language::English_UnitedStates);
 
     let roots = vec![dir.clone()];
@@ -130,8 +125,6 @@ fn scanned_face_keeps_its_language_tag_after_a_cache_hit() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// Index bytes in the first on-disk format (`MEGIFNT1`): one face whose family names
-/// are stored as bare strings, with no language tag.
 fn legacy_index_bytes(roots: &[PathBuf], face: &FaceInfo) -> Vec<u8> {
     let mut bytes = Vec::new();
     bytes.extend_from_slice(b"MEGIFNT1");
@@ -173,7 +166,6 @@ fn legacy_version_index_is_discarded_and_regenerated() {
         "an index written by the previous format must be discarded, not misread"
     );
 
-    // The loader regenerates: the writer emits the current version, which loads back.
     store(&cache, &roots, std::slice::from_ref(&face));
     let loaded = load(&cache).expect("regenerated index");
     assert_eq!(loaded.len(), 1);
@@ -212,7 +204,7 @@ fn language_ids_use_the_opentype_windows_language_ids() {
             "{language:?} must survive the table round trip"
         );
     }
-    // An ID fontdb 0.24 does not know degrades to `Unknown` instead of failing the read.
+
     assert_eq!(language_ids::language(0xFFFF), Language::Unknown);
 }
 

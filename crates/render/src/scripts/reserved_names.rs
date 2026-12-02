@@ -55,7 +55,6 @@ pub(crate) fn sanitize_reserved_function_names(source: &str) -> String {
     out
 }
 
-/// True when `word` starts at `index` and is not part of a larger identifier.
 fn keyword_at(source: &str, index: usize, word: &str) -> bool {
     let bytes = source.as_bytes();
     if !source[index..].starts_with(word) {
@@ -73,8 +72,6 @@ fn is_identifier_continue(byte: u8) -> bool {
     byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'$'
 }
 
-/// Matches `function <name> (` where `<name>` is a contextual reserved word.
-/// Returns `(name_start, name_end, paren_index)`.
 fn reserved_function_call(source: &str, mut index: usize) -> Option<(usize, usize, usize)> {
     let bytes = source.as_bytes();
     while index < bytes.len() && bytes[index].is_ascii_whitespace() {

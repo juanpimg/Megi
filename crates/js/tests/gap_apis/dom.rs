@@ -81,8 +81,8 @@ fn normalize_merges_text_nodes() {
 fn compare_document_position_bits() {
     let mut rt = runtime();
     rt.eval("var a = document.createElement('div'); var b = document.createElement('span'); a.appendChild(b)", "t").unwrap();
-    assert_eq!(rt.eval("a.compareDocumentPosition(b)", "t").unwrap(), "20"); // CONTAINED_BY|FOLLOWING
-    assert_eq!(rt.eval("b.compareDocumentPosition(a)", "t").unwrap(), "10"); // CONTAINS|PRECEDING
+    assert_eq!(rt.eval("a.compareDocumentPosition(b)", "t").unwrap(), "20");
+    assert_eq!(rt.eval("b.compareDocumentPosition(a)", "t").unwrap(), "10");
     assert_eq!(rt.eval("a.compareDocumentPosition(a)", "t").unwrap(), "0");
     assert_eq!(
         rt.eval("Node.DOCUMENT_POSITION_FOLLOWING", "t").unwrap(),
@@ -185,8 +185,6 @@ fn base64_roundtrip() {
 
 #[test]
 fn no_default_stub_still_compiles() {
-    // #2438: a discarded `Budget::default()` only proves the type exists. Pin the
-    // anti-DoS values so a future stub (all zeroes or an unbounded budget) fails.
     let budget = Budget::default();
     assert_eq!(
         budget,
@@ -225,7 +223,7 @@ fn document_scrolling_element_and_element_scroll_methods() {
         "true",
         "scrollingElement must alias the root element in no-quirks mode"
     );
-    // Reading `.scrollTop` on the alias is the mdBook load-time read.
+
     assert_eq!(
         rt.eval("typeof document.scrollingElement.scrollTop", "t")
             .unwrap(),

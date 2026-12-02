@@ -1,26 +1,20 @@
-//! Background image/repeat/size/position/attachment value types.
-
 use super::{Gradient, Length};
 use crate::properties::parse::split_components;
 
 /// Per-axis CSS `background-repeat` style (CSS Backgrounds 3 §2.3).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum BackgroundRepeatAxis {
-    /// Tile repeatedly on this axis (initial value).
     #[default]
     Repeat,
-    /// Do not tile on this axis.
+
     NoRepeat,
-    /// Distribute tiles with equal gaps (parsed; paint currently treats it as
-    /// [`Repeat`](Self::Repeat), documented limitation).
+
     Space,
-    /// Scale the tile so a whole number of tiles fits (parsed; paint currently
-    /// treats it as [`Repeat`](Self::Repeat), documented limitation).
+
     Round,
 }
 
 impl BackgroundRepeatAxis {
-    /// Parses one axis keyword (`repeat`, `no-repeat`, `space`, `round`).
     pub fn parse(value: &str) -> Option<Self> {
         match value.trim().to_ascii_lowercase().as_str() {
             "repeat" => Some(Self::Repeat),
@@ -35,9 +29,8 @@ impl BackgroundRepeatAxis {
 /// Computed `background-repeat` (CSS Backgrounds 3 §2.3): one style per axis.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BackgroundRepeat {
-    /// Repetition on the horizontal axis.
     pub x: BackgroundRepeatAxis,
-    /// Repetition on the vertical axis.
+
     pub y: BackgroundRepeatAxis,
 }
 
@@ -47,14 +40,12 @@ impl BackgroundRepeat {
         x: BackgroundRepeatAxis::Repeat,
         y: BackgroundRepeatAxis::Repeat,
     };
-    /// `no-repeat` on both axes.
+
     pub const NO_REPEAT: Self = Self {
         x: BackgroundRepeatAxis::NoRepeat,
         y: BackgroundRepeatAxis::NoRepeat,
     };
 
-    /// Parses `repeat`, `repeat-x`, `repeat-y`, `no-repeat`, `space`, `round`
-    /// or the two-value form `[repeat|no-repeat|space|round]{1,2}`.
     pub fn parse(value: &str) -> Option<Self> {
         let components = split_components(value);
         match components.as_slice() {
@@ -93,17 +84,15 @@ pub enum BackgroundSize {
     /// Both axes use the image's intrinsic size (CSS initial value `auto`).
     #[default]
     Auto,
-    /// Scale to cover the positioning area, preserving the aspect ratio.
+
     Cover,
-    /// Scale to fit inside the positioning area, preserving the aspect ratio.
+
     Contain,
-    /// Explicit `(width, height)`; `Length::Auto` keeps that axis proportional.
+
     Explicit(Length, Length),
 }
 
 impl BackgroundSize {
-    /// Parses `auto`, `cover`, `contain`, one length/percentage (both axes) or
-    /// two length/percentage/auto values.
     pub fn parse(value: &str, font_size: f32, root_font_size: f32) -> Option<Self> {
         let components = split_components(value);
         match components.as_slice() {
@@ -148,9 +137,8 @@ impl BackgroundSize {
 /// explicit lengths/percentages are kept as authored.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct BackgroundPosition {
-    /// Horizontal position within the positioning area.
     pub x: Length,
-    /// Vertical position within the positioning area.
+
     pub y: Length,
 }
 
@@ -167,17 +155,11 @@ impl BackgroundPosition {
         y: Length::Percent(0.0),
     };
 
-    /// Parses one or two `<position>` components.
-    ///
-    /// Keywords `left`/`center`/`right`/`top`/`bottom` are accepted in either
-    /// order; lengths and percentages are also supported. Invalid combinations
-    /// (two horizontal or two vertical keywords) are rejected.
     pub fn parse(value: &str, font_size: f32, root_font_size: f32) -> Option<Self> {
         let components = split_components(value);
         let mut x = None;
         let mut y = None;
-        // Track which axis a keyword already claimed: two horizontal or two vertical
-        // keywords are invalid even though the value slots are still free (#audit).
+
         let mut x_keyword = false;
         let mut y_keyword = false;
         for component in components.iter().take(2) {
@@ -250,17 +232,15 @@ impl BackgroundPosition {
 /// rectangle is the positioning area for `background-size`/`-position`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum BackgroundOrigin {
-    /// Position relative to the border box.
     BorderBox,
-    /// Position relative to the padding box (initial value).
+
     #[default]
     PaddingBox,
-    /// Position relative to the content box.
+
     ContentBox,
 }
 
 impl BackgroundOrigin {
-    /// Parses `border-box`, `padding-box` or `content-box`.
     pub fn parse(value: &str) -> Option<Self> {
         match value.trim().to_ascii_lowercase().as_str() {
             "border-box" => Some(Self::BorderBox),
@@ -275,22 +255,17 @@ impl BackgroundOrigin {
 /// painted background layer.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum BackgroundClip {
-    /// Clip to the border box (initial value).
     #[default]
     BorderBox,
-    /// Clip to the padding box.
+
     PaddingBox,
-    /// Clip to the content box.
+
     ContentBox,
-    /// Clip to the element's text (`background-clip: text`).
-    ///
-    /// Parsed for forward compatibility but **not implemented** by the Phase 7
-    /// painter, which falls back to the border box and documents the limitation.
+
     Text,
 }
 
 impl BackgroundClip {
-    /// Parses `border-box`, `padding-box`, `content-box` or `text`.
     pub fn parse(value: &str) -> Option<Self> {
         match value.trim().to_ascii_lowercase().as_str() {
             "border-box" => Some(Self::BorderBox),
@@ -305,18 +280,13 @@ impl BackgroundClip {
 /// Computed `background-attachment` (CSS Backgrounds 3 §2.6).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum BackgroundAttachment {
-    /// The background is fixed to the element's box (initial value).
     #[default]
     Scroll,
-    /// The background is fixed to the viewport.
-    ///
-    /// The Phase 7 renderer has no scrolling, so this is equivalent to
-    /// positioning the layer against the render viewport rectangle (documented).
+
     Fixed,
 }
 
 impl BackgroundAttachment {
-    /// Parses `scroll` or `fixed`.
     pub fn parse(value: &str) -> Option<Self> {
         match value.trim().to_ascii_lowercase().as_str() {
             "scroll" => Some(Self::Scroll),
@@ -337,19 +307,19 @@ pub struct BackgroundLayer {
     /// gradients and unsupported image types. The `render` crate loads bitmaps
     /// from this field only (gradients need no I/O).
     pub image: Option<String>,
-    /// Parsed `linear-gradient()`/`radial-gradient()` for this layer, if any.
+
     pub gradient: Option<std::sync::Arc<Gradient>>,
-    /// Repetition on each axis.
+
     pub repeat: BackgroundRepeat,
-    /// Tile sizing.
+
     pub size: BackgroundSize,
-    /// Tile position.
+
     pub position: BackgroundPosition,
-    /// Positioning-area box.
+
     pub origin: BackgroundOrigin,
-    /// Painting clip box.
+
     pub clip: BackgroundClip,
-    /// Viewport/element attachment.
+
     pub attachment: BackgroundAttachment,
 }
 

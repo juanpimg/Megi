@@ -11,7 +11,6 @@ use megi_webview::core::{Attribute, Document, NodeId};
 use super::permissions::{Capability, PermissionBroker, PermissionDecision, PermissionState};
 use crate::platform::{FileFilter, NativeDialogOutcome, OpenFileRequest, OsDialogs};
 
-/// Host descriptor for an `<input type=file>` activation.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FileInputSpec {
     pub title: String,
@@ -20,7 +19,6 @@ pub struct FileInputSpec {
     pub default_dir: Option<PathBuf>,
 }
 
-/// Verified regular file chosen by the user through the native picker.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SelectedFile {
     pub host_path: PathBuf,
@@ -29,7 +27,6 @@ pub struct SelectedFile {
     pub size_bytes: u64,
 }
 
-/// Outcome of an `<input type=file>` OS dialog flow.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum FileSelectionOutcome {
     Selected(Vec<SelectedFile>),
@@ -76,8 +73,6 @@ pub fn parse_accept_filters(accept: &str) -> Vec<FileFilter> {
     filters
 }
 
-/// Checks permission via `broker`, opens the OS file picker, validates selected regular files,
-/// and enforces the `multiple` constraint.
 pub fn select_files_for_input(
     broker: &mut PermissionBroker,
     origin: &str,

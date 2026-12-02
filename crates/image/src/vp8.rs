@@ -24,17 +24,16 @@ use crate::png::PngLimits;
 /// Parsed VP8 keyframe header (enough to validate a WebP lossy payload).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Vp8Info {
-    /// Frame width in pixels (14-bit field).
     pub width: u32,
-    /// Frame height in pixels (14-bit field).
+
     pub height: u32,
     /// VP8 bitstream version (0–3).
     pub version: u8,
-    /// Horizontal scaling hint (0–3; usually 0).
+
     pub horizontal_scale: u8,
-    /// Vertical scaling hint (0–3; usually 0).
+
     pub vertical_scale: u8,
-    /// Size in bytes of the first (compressed header + mode) partition.
+
     pub first_partition_size: usize,
 }
 
@@ -100,7 +99,7 @@ pub(crate) fn parse_keyframe(payload: &[u8], limits: &PngLimits) -> Result<Vp8In
             actual: pixels,
         });
     }
-    // The first partition must fit in the payload (the rest are token partitions).
+
     let header_and_partition =
         10usize
             .checked_add(first_partition_size)
@@ -123,10 +122,6 @@ pub(crate) fn parse_keyframe(payload: &[u8], limits: &PngLimits) -> Result<Vp8In
     })
 }
 
-/// Public helper: parses a RIFF/WEBP lossy payload and returns its header info.
-///
-/// Useful for tooling/tests that only need the intrinsic dimensions and frame-tag
-/// fields without decoding pixels; [`crate::decode`] performs the full decode.
 pub fn lossy_info(bytes: &[u8], limits: &PngLimits) -> Result<Vp8Info, ImageError> {
     let payload = crate::webp::find_vp8_chunk(bytes)?;
     parse_keyframe(payload, limits)
@@ -153,7 +148,7 @@ mod tests {
         ));
         payload[3..6].copy_from_slice(&KEYFRAME_START_CODE);
         payload[6..10].copy_from_slice(&[64, 0, 48, 0]);
-        // first_partition_size = 0 => invalid
+
         assert!(matches!(
             parse_keyframe(&payload, &limits()),
             Err(ImageError::InvalidData { .. })
@@ -163,15 +158,15 @@ mod tests {
     #[test]
     fn rejects_interframe_and_out_of_range_dimensions() {
         let mut payload = [0u8; 16];
-        payload[0] = 1; // interframe bit
+        payload[0] = 1;
         payload[3..6].copy_from_slice(&KEYFRAME_START_CODE);
         payload[6..10].copy_from_slice(&[64, 0, 48, 0]);
-        payload[10] = 0x20; // first partition size 1
+        payload[10] = 0x20;
         assert!(matches!(
             parse_keyframe(&payload, &limits()),
             Err(ImageError::UnsupportedFeature { .. })
         ));
-        // First partition size = 1 (tag bits 5..), still a valid keyframe tag.
+
         payload[0] = 0x20;
         payload[6..10].copy_from_slice(&[0, 0, 0, 0]);
         assert!(matches!(

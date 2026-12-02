@@ -44,7 +44,6 @@ fn attribute(output: &megi_render::RenderOutput, id: &str, name: &str) -> Option
         .and_then(|element| element.get_attribute(name).map(str::to_owned))
 }
 
-/// Dark pixels in the top band, i.e. the glyphs of the hero heading.
 fn dark_pixels(output: &megi_render::RenderOutput) -> usize {
     let width = output.pixmap.width as usize;
     output

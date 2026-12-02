@@ -1,6 +1,5 @@
 use super::*;
 
-// TLA module loader + node string accessors (split verbatim from the former monolithic tla.rs).
 mod accessors;
 mod loader;
 

@@ -4,8 +4,7 @@ use super::common::*;
 fn forms_fixture_renders_visible_control_borders() {
     let output = megi_browser::render_target(&forms_fixture_url(), 640, 480).expect("forms render");
     assert!(matches!(output.dimensions(), (640, 480)));
-    // The UA stylesheet draws 1px #767676 borders and #efefef buttons. 1px edges are
-    // antialiased, so count the grayscale bands around those colors instead of exact RGB.
+
     let mut border_pixels = 0usize;
     let mut button_pixels = 0usize;
     for pixel in &output.pixmap.pixels {
@@ -132,5 +131,5 @@ fn form_editor_state_and_cli_help_are_documented() {
     assert!(edit.backspace());
     assert_eq!(edit.value(), "ab");
     assert!(megi_browser::cli::USAGE.contains("Tab"));
-    assert!(megi_browser::cli::USAGE.contains("form control")); // documented control
+    assert!(megi_browser::cli::USAGE.contains("form control"));
 }

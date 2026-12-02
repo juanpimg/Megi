@@ -6,7 +6,6 @@
 use std::fmt;
 use std::path::{Path, PathBuf};
 
-/// Validated navigation target resolved from an OS deep link or file association.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DeepLinkTarget {
     Url(String),
@@ -14,7 +13,6 @@ pub enum DeepLinkTarget {
     LocalHtml(PathBuf),
 }
 
-/// Typed rejection error when resolving an untrusted deep link or CLI path.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DeepLinkError {
     UnsupportedScheme,
@@ -36,7 +34,6 @@ impl fmt::Display for DeepLinkError {
 
 impl std::error::Error for DeepLinkError {}
 
-/// Resolves a `megi://...` URI, `file://...` URI, or local `.html`/`.htm` path safely.
 pub fn parse_deep_link(input: &str) -> Result<DeepLinkTarget, DeepLinkError> {
     let trimmed = input.trim();
     if trimmed.is_empty() || trimmed.chars().any(char::is_control) {
@@ -70,7 +67,6 @@ pub fn parse_deep_link(input: &str) -> Result<DeepLinkTarget, DeepLinkError> {
     canonical_html_file(Path::new(trimmed))
 }
 
-/// Generates a freedesktop `.desktop` entry registering `.html` + `x-scheme-handler/megi`.
 pub fn desktop_entry_contents(exec_path: &str) -> String {
     let clean_exec: String = exec_path.chars().filter(|c| !c.is_control()).collect();
     format!(

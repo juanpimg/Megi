@@ -1,5 +1,3 @@
-//! Pure-Rust WGSL compute shader subset parser and deterministic CPU executor (M10#1).
-
 pub const MAX_WORKGROUPS_PER_DIM: u32 = 1024;
 pub const MAX_INVOCATIONS: u32 = 65_536;
 

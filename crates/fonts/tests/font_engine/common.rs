@@ -1,5 +1,3 @@
-//! Bundled font fixtures shared by the font-engine integration tests.
-
 pub(crate) use megi_fonts::{FontDatabase, FontError, FontStyle};
 
 pub(crate) const DEJAVU_SANS: &[u8] = include_bytes!("../../assets/DejaVuSans.ttf");

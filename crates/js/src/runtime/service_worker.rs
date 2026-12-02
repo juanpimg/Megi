@@ -71,7 +71,6 @@ pub(crate) fn install_main(context: &mut Context) -> Result<(), String> {
         .map_err(|error| error.to_string())
 }
 
-/// Installs the narrow native bridges and evaluates the SW global-scope prelude.
 pub(crate) fn setup_worker_scope(context: &mut Context) -> Result<(), String> {
     for (name, function, length) in [
         (
@@ -101,7 +100,6 @@ pub(crate) fn setup_worker_scope(context: &mut Context) -> Result<(), String> {
         .map_err(|error| error.to_string())
 }
 
-/// Fires a worker event by calling its prelude dispatcher with a payload.
 pub(crate) fn fire_event(
     context: &mut Context,
     event_type: &str,
@@ -162,7 +160,6 @@ fn headers_value(request: Option<&SwRequest>, context: &mut Context) -> JsValue 
     JsValue::from(JsArray::from_iter(pairs, context))
 }
 
-/// Runs a same-origin GET through the active worker's `fetch` event.
 pub(crate) fn try_fetch(context: &mut Context, request: &SwRequest) -> Option<CachedResponse> {
     if request.method != "GET" {
         return None;
@@ -207,8 +204,6 @@ fn dispatch_fetch(
     (ops.take_captured)(context, id)
 }
 
-/// Dispatches a GET navigation through the active worker (SW Appendix A).
-/// `None` means the worker did not respond; the caller then uses the network.
 pub(crate) fn try_navigation(context: &mut Context, url: &str) -> Option<SwNavigationResponse> {
     let request = SwRequest {
         url: url.to_owned(),

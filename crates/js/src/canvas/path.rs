@@ -4,7 +4,6 @@
 
 use super::*;
 
-/// A single contour subpath of surface-space vertices.
 #[derive(Clone, Debug, Default)]
 pub struct Subpath {
     pub points: Vec<(f64, f64)>,
@@ -53,7 +52,6 @@ impl CanvasSurface {
         });
     }
 
-    /// Connects the current point to `(x, y)` with a straight line (`lineTo`).
     pub fn line_to(&mut self, x: f64, y: f64) {
         if !x.is_finite() || !y.is_finite() {
             return;
@@ -66,7 +64,6 @@ impl CanvasSurface {
         self.push_surface_point(tx, ty);
     }
 
-    /// Marks the active subpath closed and returns to its start point (`closePath`).
     pub fn close_path(&mut self) {
         let Some(sub) = self.subpaths.last_mut() else {
             return;
@@ -83,7 +80,6 @@ impl CanvasSurface {
         }
     }
 
-    /// Adds a closed rectangular subpath (`rect`).
     pub fn rect_path(&mut self, x: f64, y: f64, w: f64, h: f64) {
         if ![x, y, w, h].into_iter().all(f64::is_finite)
             || self.total_path_vertices() + 4 > MAX_CANVAS_PATH_ITEMS
@@ -102,7 +98,6 @@ impl CanvasSurface {
         });
     }
 
-    /// Tessellates a quadratic Bézier curve from the current point (`quadraticCurveTo`).
     pub fn quadratic_curve_to(&mut self, cpx: f64, cpy: f64, x: f64, y: f64) {
         if ![cpx, cpy, x, y].into_iter().all(f64::is_finite) {
             return;
@@ -123,7 +118,6 @@ impl CanvasSurface {
         }
     }
 
-    /// Tessellates a cubic Bézier curve from the current point (`bezierCurveTo`).
     pub fn bezier_curve_to(&mut self, cp1x: f64, cp1y: f64, cp2x: f64, cp2y: f64, x: f64, y: f64) {
         if ![cp1x, cp1y, cp2x, cp2y, x, y]
             .into_iter()
@@ -208,7 +202,6 @@ impl CanvasSurface {
         }
     }
 
-    /// Draws a deterministic glyph-box approximation of `text` (#1961).
     pub fn fill_text(&mut self, x: f64, y: f64, text: &str) {
         for (index, _) in text.chars().enumerate() {
             let left = x + index as f64 * 8.0;
@@ -216,11 +209,6 @@ impl CanvasSurface {
         }
     }
 
-    /// Strokes a deterministic glyph-box outline of `text` (#2342).
-    ///
-    /// The glyph boxes are added to a temporary path so `strokeText` never disturbs
-    /// the path the script is building, and the stroke uses `stroke_style`/
-    /// `stroke_gradient` (not the fill colour).
     pub fn stroke_text(&mut self, x: f64, y: f64, text: &str) {
         let saved = std::mem::take(&mut self.subpaths);
         for (index, _) in text.chars().enumerate() {
@@ -239,12 +227,10 @@ impl CanvasSurface {
         self.subpaths = saved;
     }
 
-    /// Approximate text width: 8 px per code point (#1961).
     pub fn measure_text(text: &str) -> f64 {
         text.chars().count() as f64 * 8.0
     }
 
-    /// Fills the current path subpaths using the nonzero winding rule.
     pub fn fill_path(&mut self) {
         if self.width == 0 || self.height == 0 || self.subpaths.is_empty() {
             return;
@@ -312,7 +298,6 @@ impl CanvasSurface {
         }
     }
 
-    /// Strokes every subpath segment with `line_width` and `stroke_style`/`stroke_gradient`.
     pub fn stroke_path(&mut self) {
         if self.width == 0 || self.height == 0 || self.subpaths.is_empty() {
             return;

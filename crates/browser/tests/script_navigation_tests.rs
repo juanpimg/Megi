@@ -1,5 +1,3 @@
-//! #1828: location/history actions from page scripts reach the shell's RenderFrame.
-
 use megi_browser::worker::{RenderRequest, render_document};
 
 fn request(html: &str) -> RenderRequest {

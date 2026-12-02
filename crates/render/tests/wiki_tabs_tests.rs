@@ -123,12 +123,6 @@ fn wiki_tabs_do_not_overlap_or_cross_the_border() {
     );
 }
 
-/// Golden restamped 2026-12-02: md5 0b182ad5a69fc51a37d10f8e666910ac →
-/// 92e8139463796ba2e10436a227193c90 after the form-control chrome commits
-/// (`040608c6`, `0fc21bd0`) and the shaping segmentation (`a6651854`) changed the
-/// tab row by one pixel. Measured on a clean checkout with no local changes, and
-/// `wiki_tabs_do_not_overlap_or_cross_the_border` (the geometry contract) still
-/// passes, so this is a stale capture rather than a regression.
 #[test]
 fn wiki_tabs_png_is_byte_identical() {
     let output = render_wiki_tabs();

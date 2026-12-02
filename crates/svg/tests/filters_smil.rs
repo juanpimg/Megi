@@ -86,7 +86,7 @@ fn merge_flood_over_source() {
 #[test]
 fn composite_arithmetic_and_named_chain() {
     let image = render(include_bytes!("fixtures/blend_merge.svg"));
-    // The fixture applies lighten; arithmetic is exercised below with a named chain.
+
     assert_eq!(pixel_at(&image, 20, 20), [255, 0, 255, 255]);
     let svg =
         br##"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20">
@@ -135,7 +135,7 @@ fn smil_animate_from_to_at_times() {
         1.0,
     )
     .expect("t1");
-    // Red square starts at x=0; at t=1 (half of 2s) it should be at x=20.
+
     assert_eq!(at_zero.pixel(2, 2).expect("red at 0")[0], 255);
     assert_eq!(at_one.pixel(2, 2).expect("left clear")[3], 0);
     assert_eq!(at_one.pixel(22, 2).expect("red at 20")[0], 255);

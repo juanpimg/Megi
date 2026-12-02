@@ -1,5 +1,3 @@
-//! Node/attribute insertion, foster parenting and script execution.
-
 use crate::scripting::ScriptExecution;
 use megi_core::{Attribute, Namespace, NodeId, NodeKind};
 
@@ -82,7 +80,6 @@ impl TreeBuilder {
             }
         };
 
-        // If adjusted insertion location is inside a `<template>` element, redirect to its template_contents
         if let Some(el) = self.doc.node(loc.parent).as_element()
             && el.namespace == Namespace::Html
             && el.local_name == "template"
@@ -131,8 +128,7 @@ impl TreeBuilder {
         if has_src {
             return;
         }
-        // A self-reproducing script (one whose handler returns another `<script>`) re-enters
-        // this path forever; the execution count is the fuel (#639).
+
         if self.script_executions >= self.parse_options.max_script_executions {
             self.limit_violations.scripts_skipped =
                 self.limit_violations.scripts_skipped.saturating_add(1);
@@ -175,8 +171,6 @@ impl TreeBuilder {
             error,
         } = executor.execute(doc, &script_text, "<script>");
         if !written_html.is_empty() {
-            // `document.write` is re-tokenized in place and may write again, so the total is
-            // capped per parse; excess output is dropped and counted (#639).
             let remaining = self
                 .parse_options
                 .max_written_bytes
@@ -202,9 +196,7 @@ impl TreeBuilder {
         if let Some(error) = error {
             script_errors.push(error);
         }
-        // #2133: the host executor may have removed an ancestor that is still on
-        // the open-elements stack. Prune stale handles before the parser touches
-        // the stack again (scope checks, end tags, adoption agency, counters).
+
         self.prune_stale_open_elements();
     }
 
@@ -225,8 +217,6 @@ impl TreeBuilder {
         }
     }
 
-    /// Converts raw `(name, value)` attribute pairs into [`Attribute`]s, enforcing
-    /// [`ParseOptions::max_attributes_per_element`] and counting dropped attributes.
     pub(super) fn build_attributes(&mut self, raw_attrs: &[(String, String)]) -> Vec<Attribute> {
         let kept = self.cap_attribute_slice(raw_attrs).len();
         raw_attrs[..kept]
@@ -235,7 +225,6 @@ impl TreeBuilder {
             .collect()
     }
 
-    /// Truncates `raw_attrs` to the configured per-element limit, counting violations.
     pub(super) fn cap_attribute_slice<'a>(
         &mut self,
         raw_attrs: &'a [(String, String)],
@@ -265,8 +254,6 @@ impl TreeBuilder {
         el_id
     }
 
-    /// Checks the same `max_depth`/`max_nodes` gates as inbound tokens for elements
-    /// created internally by formatting reconstruction and the adoption agency (#412).
     pub(super) fn parser_node_budget_allows(&mut self) -> bool {
         if self.open_elements.len() >= self.parse_options.max_depth {
             self.limit_violations.depth_exceeded =

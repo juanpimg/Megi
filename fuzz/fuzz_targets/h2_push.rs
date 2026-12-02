@@ -26,18 +26,16 @@ use std::io::Cursor;
 
 use libfuzzer_sys::fuzz_target;
 
-/// Hard cap on the fuzzer-provided frame stream.
 const MAX_FUZZ_INPUT: usize = 128 * 1024;
-/// Bounded number of frames processed per iteration.
+
 const MAX_FRAMES: usize = 48;
-/// Maximum number of promised resources decoded per iteration.
+
 const MAX_PUSHES: usize = 8;
-/// Maximum number of header blocks decoded per iteration.
+
 const MAX_HEADER_BLOCKS: usize = 4;
-/// Maximum total DATA bytes buffered while following a promised stream.
+
 const MAX_PUSHED_DATA: usize = 64 * 1024;
 
-/// Legal max-frame-size settings a peer can advertise (SETTINGS_MAX_FRAME_SIZE range).
 fn frame_size_choices() -> [u32; 4] {
     [
         64,
@@ -52,8 +50,7 @@ fuzz_target!(|data: &[u8]| {
         return;
     }
 
-    // 1. Raw frame stream: PUSH_PROMISE, HEADERS/CONTINUATION and DATA all reach the same
-    //    parser/validator the network client uses, under every legal frame-size setting.
+    
     for max_frame_size in frame_size_choices() {
         let mut reader = megi_net::h2::frame::FrameReader::new(Cursor::new(data), max_frame_size);
         let mut decoder = megi_net::h2::hpack::Decoder::new(4096);
@@ -67,8 +64,7 @@ fuzz_target!(|data: &[u8]| {
             };
             match frame.header.kind {
                 megi_net::h2::frame::kind::PUSH_PROMISE => {
-                    // Stream id 0 and ids past the last-used stream are protocol errors the
-                    // parser must report, never panic on.
+                    
                     if let Ok((_promised_id, block)) = frame.parse_push_promise() {
                         pushes += 1;
                         if pushes <= MAX_PUSHES && block.len() <= megi_net::h2::MAX_HEADER_BLOCK_BYTES {
@@ -90,19 +86,19 @@ fuzz_target!(|data: &[u8]| {
                     if let Ok(payload) = frame.data_payload() {
                         pushed_data = pushed_data.saturating_add(payload.len());
                         if pushed_data > MAX_PUSHED_DATA {
-                            // The client cancels over-cap pushed bodies; stop following.
+                            
                             pushed_data = MAX_PUSHED_DATA;
                         }
                     }
                 }
                 _ => {}
             }
-            // Huffman decoding of arbitrary payloads is a separate HPACK entry point.
+            
             let _ = megi_net::h2::hpack::huffman_decode(&frame.payload);
         }
     }
 
-    // 2. Round-trip the three push frame types built from the input.
+    
     let payload = &data[..data.len().min(4096)];
     let raw_id = u32::from_be_bytes([
         *data.first().unwrap_or(&0),
@@ -110,14 +106,14 @@ fuzz_target!(|data: &[u8]| {
         *data.get(2).unwrap_or(&0),
         *data.get(3).unwrap_or(&0),
     ]);
-    // Deliberately include 0 and the reserved top bit: both are protocol errors.
+    
     let promised_id = raw_id & 0x7fff_ffff;
     let promise = megi_net::h2::frame::Frame::push_promise(1, promised_id, payload);
     for max_frame_size in frame_size_choices() {
         let _ = megi_net::h2::frame::validate_frame(&promise.header, max_frame_size);
     }
     let _ = promise.parse_push_promise();
-    // Push on stream 0 (connection-level) must be rejected as well.
+    
     let illegal = megi_net::h2::frame::Frame::push_promise(0, promised_id, payload);
     let _ = illegal.parse_push_promise();
 
@@ -126,7 +122,7 @@ fuzz_target!(|data: &[u8]| {
     let data_frame = megi_net::h2::frame::Frame::data(1, payload, data.len() % 2 == 0);
     let _ = data_frame.data_payload();
 
-    // 3. Arbitrary first 9 bytes as a frame header, validated against every cap.
+    
     if data.len() >= 9 {
         let header = megi_net::h2::frame::FrameHeader {
             length: u32::from_be_bytes([0, data[0], data[1], data[2]]),

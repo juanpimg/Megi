@@ -1,5 +1,3 @@
-//! Regression tests for root opacity parsing and visibility inheritance (#1659, #1657).
-
 use megi_svg::{SvgOptions, render_svg};
 
 fn render(source: &str) -> megi_svg::SvgImage {
@@ -12,7 +10,6 @@ fn px(image: &megi_svg::SvgImage, x: u32, y: u32) -> [u8; 4] {
 
 #[test]
 fn root_opacity_accepts_percentage() {
-    // #1659: opacity="50%" at the root must behave like opacity="0.5".
     let pct = render(
         r##"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" opacity="50%">
              <rect width="20" height="20" fill="red"/>
@@ -33,7 +30,6 @@ fn root_opacity_accepts_percentage() {
 
 #[test]
 fn visibility_inherit_keeps_parent_visibility() {
-    // #1657: visibility="inherit" on a child of a visible root must still paint.
     let image = render(
         r##"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">
              <rect width="20" height="20" fill="red" visibility="inherit"/>
@@ -45,7 +41,6 @@ fn visibility_inherit_keeps_parent_visibility() {
         "inherit must keep visible"
     );
 
-    // Explicit hidden still hides.
     let hidden = render(
         r##"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">
              <rect width="20" height="20" fill="red" visibility="hidden"/>
@@ -67,7 +62,6 @@ fn hsl_functional_colors_paint() {
 
 #[test]
 fn first_number_accepts_px_units() {
-    // #1658: x="10px" must behave like x="10" (and stdDeviation="2px" must not vanish).
     let px_attr = render(
         r##"<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20">
              <text x="10px" y="15" fill="red" font-size="8">A</text>
@@ -78,7 +72,7 @@ fn first_number_accepts_px_units() {
              <text x="10" y="15" fill="red" font-size="8">A</text>
         </svg>"##,
     );
-    // Compare the red glyph's centroid region: x=10px must match x=10.
+
     let mut different = 0;
     for y in 0..20 {
         for x in 0..40 {
@@ -115,7 +109,6 @@ fn extended_css_named_colors_paint() {
 
 #[test]
 fn oversized_font_size_reports_a_limit_error() {
-    // #1663: a <text font-size="5000"> must not be silently skipped.
     let source = r##"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">
          <text x="1" y="10" font-size="5000">A</text>
     </svg>"##;
@@ -129,8 +122,6 @@ fn oversized_font_size_reports_a_limit_error() {
 
 #[test]
 fn gradient_many_stops_binary_search_keeps_output() {
-    // #1687: replacing the per-pixel linear stop scan with partition_point must not change
-    // the rendered pixels. Compare a 4-stop and a 256-stop gradient against expected colors.
     let stops = |n: usize| -> String {
         (0..n)
             .map(|i| {

@@ -1,5 +1,3 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 
@@ -13,7 +11,6 @@ pub(crate) mod tests_part4 {
     use megi_core::{Attribute, Document, Namespace};
     #[test]
     fn test_line_height_number_factor_and_inheritance() {
-        // Parent: font-size 16px, line-height 1.5 (unitless factor, computed px 24).
         let (parent, child) = style_pair("font-size: 16px; line-height: 1.5;", "font-size: 32px;");
         assert_eq!(parent.line_height, Some(24.0));
         assert_eq!(parent.line_height_factor, Some(1.5));
@@ -23,7 +20,6 @@ pub(crate) mod tests_part4 {
         assert_eq!(child.line_height_factor, Some(1.5));
         assert_eq!(child.line_height, Some(24.0));
 
-        // Absolute lengths are not factors.
         let px = style_with_inline("div", "line-height: 24px;");
         assert_eq!(px.line_height, Some(24.0));
         assert_eq!(px.line_height_factor, None);
@@ -39,16 +35,13 @@ pub(crate) mod tests_part4 {
             style_pair("font-size: 16px; line-height: normal;", "font-size: 32px;");
         assert_eq!(normal_parent.line_height_factor, Some(1.2));
         assert_eq!(normal_child.line_height_factor, Some(1.2));
-        // The legacy computed px stays at the declaring element's 19.2; the inherited
-        // factor is what layout uses to obtain 1.2 * 32 = 38.4 for the child.
+
         assert_eq!(normal_child.line_height, Some(16.0 * 1.2));
 
-        // Percentages now compute against the element font-size (and are not a factor).
         let pct = style_with_inline("div", "font-size: 20px; line-height: 150%;");
         assert_eq!(pct.line_height, Some(30.0));
         assert_eq!(pct.line_height_factor, None);
 
-        // `inherit_from` copies the factor too.
         let mut inherited = ComputedStyle::initial();
         inherited.inherit_from(&parent);
         assert_eq!(inherited.line_height_factor, Some(1.5));
@@ -63,7 +56,6 @@ pub(crate) mod tests_part4 {
         doc.append_child(doc.root(), html);
         doc.append_child(html, body);
 
-        // Inline `!important` beats an author `!important` declaration (inline specificity).
         let important = doc.create_element(
             Namespace::Html,
             "div",
@@ -73,7 +65,6 @@ pub(crate) mod tests_part4 {
         let styles = resolve_document_styles(&doc, Some("div { color: blue !important; }"));
         assert_eq!(styles.get(&important).expect("style").color, Color::RED);
 
-        // A normal inline declaration loses against an author `!important` declaration.
         let normal = doc.create_element(
             Namespace::Html,
             "div",
@@ -83,7 +74,6 @@ pub(crate) mod tests_part4 {
         let styles = resolve_document_styles(&doc, Some("div { color: blue !important; }"));
         assert_eq!(styles.get(&normal).expect("style").color, Color::BLUE);
 
-        // `:root` matches the document element only (the non-inherited property shows it).
         let styles = resolve_document_styles(&doc, Some(":root { margin-top: 7px; }"));
         assert_eq!(
             styles.get(&html).expect("html style").margin.top,
@@ -94,7 +84,6 @@ pub(crate) mod tests_part4 {
             Length::Px(8.0)
         );
 
-        // Attribute selectors: `~=`, `|=`, `^=`, `$=` and `*=` beyond the `=` already covered.
         let element = doc.create_element(
             Namespace::Html,
             "p",
@@ -133,13 +122,7 @@ pub(crate) mod tests_part4 {
         }
     }
 
-    // ---------------------------------------------------------------------------------------
-
-    // Round 5: additive table foundations (display table-*, border-spacing, border-collapse,
-
     // table-layout, caption-side, empty-cells and the UA table rules of WHATWG HTML §15).
-
-    // ---------------------------------------------------------------------------------------
 
     #[test]
     fn test_display_table_variants_parse() {
@@ -157,7 +140,7 @@ pub(crate) mod tests_part4 {
         ] {
             assert_eq!(Display::parse(value), Some(expected), "display: {value}");
         }
-        // Existing values keep working and unknown values stay invalid.
+
         assert_eq!(Display::parse("block"), Some(Display::Block));
         assert_eq!(Display::parse("list-item"), Some(Display::ListItem));
         assert_eq!(Display::parse("table-foo"), None);
@@ -172,7 +155,6 @@ pub(crate) mod tests_part4 {
         assert_eq!(initial.caption_side, CaptionSide::Top);
         assert_eq!(initial.empty_cells, EmptyCells::Show);
 
-        // One or two lengths; font-relative lengths resolve against the font-size.
         assert_eq!(
             style_with_inline("table", "border-spacing: 3px;").border_spacing,
             (3.0, 3.0)
@@ -196,7 +178,6 @@ pub(crate) mod tests_part4 {
             (0.0, 0.0)
         );
 
-        // `div` has no UA `border-spacing`, so invalid values fall back to the initial value.
         for invalid in [
             "border-spacing: -1px;",
             "border-spacing: 10%;",
@@ -219,7 +200,6 @@ pub(crate) mod tests_part4 {
         assert_eq!(table.caption_side, CaptionSide::Bottom);
         assert_eq!(table.empty_cells, EmptyCells::Hide);
 
-        // Enum parsers.
         assert_eq!(
             BorderCollapse::parse("separate"),
             Some(BorderCollapse::Separate)
@@ -233,7 +213,6 @@ pub(crate) mod tests_part4 {
         assert_eq!(CaptionSide::parse("bottom"), Some(CaptionSide::Bottom));
         assert_eq!(EmptyCells::parse("hide"), Some(EmptyCells::Hide));
 
-        // None of the table properties are inherited.
         let (parent, child) = style_pair(
             "border-spacing: 5px; border-collapse: collapse; table-layout: fixed; \
              caption-side: bottom; empty-cells: hide;",
@@ -312,12 +291,6 @@ pub(crate) mod tests_part4 {
         assert_eq!(style(td).padding.left, Length::Px(1.0));
     }
 
-    // ---------------------------------------------------------------------------------------
-
-    // Round 6: `@import` parsing and full media query lists.
-
-    // ---------------------------------------------------------------------------------------
-
     #[test]
     fn test_parse_stylesheet_imports() {
         let sheet = parse_stylesheet(
@@ -329,7 +302,6 @@ pub(crate) mod tests_part4 {
         assert_eq!(sheet.imports[1].url, "print.css");
         assert_eq!(sheet.rules.len(), 1);
 
-        // The import media list is parsed and can be evaluated by consumers.
         let screen_context = MediaContext::default();
         let print_context = MediaContext {
             viewport: None,
@@ -341,7 +313,6 @@ pub(crate) mod tests_part4 {
         assert!(!media::evaluate(&sheet.imports[1].media, &screen_context));
         assert!(media::evaluate(&sheet.imports[1].media, &print_context));
 
-        // Unquoted url() form plus a media condition.
         let sheet = parse_stylesheet("@import url(theme.css) screen and (min-width: 600px);");
         assert_eq!(sheet.imports.len(), 1);
         assert_eq!(sheet.imports[0].url, "theme.css");
@@ -354,7 +325,6 @@ pub(crate) mod tests_part4 {
             &MediaContext::with_viewport(400.0, 600.0)
         ));
 
-        // Imports after other rules are ignored, and unsupported forms are not exposed.
         let sheet = parse_stylesheet("body { color: red; } @import \"late.css\";");
         assert!(sheet.imports.is_empty());
         assert_eq!(sheet.rules.len(), 1);
@@ -385,7 +355,6 @@ pub(crate) mod tests_part4 {
         assert!(!collection.add_import_stylesheet(&print_import, &imported, Origin::Author));
         assert_eq!(collection.rules.len(), 1);
 
-        // The added imported sheet participates in the cascade.
         let mut doc = Document::new();
         let body = doc.create_element(Namespace::Html, "body", vec![]);
         let p = doc.create_element(Namespace::Html, "p", vec![]);

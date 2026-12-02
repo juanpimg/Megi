@@ -8,14 +8,12 @@ use std::path::{Path, PathBuf};
 
 use crate::error::ShellError;
 
-/// Metadata of a written screenshot.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ScreenshotInfo {
-    /// Output file path.
     pub path: PathBuf,
-    /// Image width in pixels.
+
     pub width: u32,
-    /// Image height in pixels.
+
     pub height: u32,
     /// Size of the written PNG in bytes.
     pub png_bytes: usize,
@@ -80,7 +78,7 @@ pub fn render_target_with_options(
             let code = crate::pages::error_code(&error);
             let page =
                 crate::pages::data_url(&crate::pages::error_html(input, code, &error.to_string()));
-            // Render the error page once; if it also fails, surface the original error.
+
             match megi_webview::render::render_url(&page, &effective) {
                 Ok(output) => Ok(output),
                 Err(_) => Err(ShellError::from(error)),
@@ -133,8 +131,6 @@ pub fn render_target_with_chrome(
     chrome_compact::render_target_with_chrome_mode(input, width, height, options, find_query, false)
 }
 
-/// Like [`render_target_with_chrome`] but with a deterministic **context menu open**
-/// (`--screenshot --chrome --chrome-menu`), used by tests/screenshots of the menu.
 pub fn render_target_with_chrome_menu(
     input: &str,
     width: u32,
@@ -149,8 +145,7 @@ pub fn render_target_with_chrome_menu(
         let rects = crate::find::highlight_rects(&output.layout, query);
         crate::find::overlay_highlights_pixmap(&mut output.pixmap, &rects, 0);
     }
-    // The context menu + hover status bar can cover the whole viewport, so this
-    // path keeps the full-framebuffer conversion (only `--chrome` is band-optimised).
+
     let mut dest = crate::convert::pixmap_to_0rgb(&output.pixmap);
     let title = crate::title::document_title(&output.document).unwrap_or_else(|| input.to_string());
     let tabs = vec![crate::chrome::truncate_title(&title, 24)];
@@ -213,7 +208,6 @@ pub fn render_target_with_chrome_menu(
     Ok(output)
 }
 
-/// Headless screenshot including the shell chrome (`--screenshot --chrome`).
 pub fn screenshot_with_chrome(
     input: &str,
     width: u32,
@@ -347,7 +341,6 @@ pub fn screenshot(
     )
 }
 
-/// [`screenshot`] with explicit render options (see [`render_target_with_options`]).
 pub fn screenshot_with_options(
     input: &str,
     width: u32,
@@ -359,15 +352,11 @@ pub fn screenshot_with_options(
     save_screenshot(&output, path)
 }
 
-/// Renders an error page filled with white pixels (used by the window fallback).
-///
-/// Kept here (instead of `window`) so it is testable without a display server.
 pub fn error_frame(width: u32, height: u32) -> Vec<u32> {
     let len = crate::convert::expected_buffer_len(width, height).unwrap_or(0);
     crate::convert::blank_frame(len)
 }
 
-/// Writes raw bytes to a path, mapping I/O errors to [`ShellError::Io`].
 pub fn write_bytes(path: &Path, bytes: &[u8]) -> Result<(), ShellError> {
     let (temporary, mut file) =
         crate::download::create_new_temp_file(path).map_err(|error| ShellError::Io {
@@ -411,7 +400,6 @@ mod headless_tmp_tests {
 
     #[test]
     fn write_bytes_does_not_follow_symlink_at_predictable_tmp() {
-        // w2-st-1176 RED: symlink at `.<name>.tmp` must not redirect bytes.
         let dir = temp_dir("symlink");
         std::fs::create_dir_all(&dir).expect("mkdir");
         let target = dir.join("out.bin");

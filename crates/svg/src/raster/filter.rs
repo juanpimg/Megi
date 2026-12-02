@@ -1,5 +1,3 @@
-//! Submodule of [`super`]: filter pixel operations (compositing, blur, offset).
-
 use super::*;
 
 pub(crate) fn premultiply(pixel: &[u8]) -> [f32; 4] {
@@ -194,9 +192,6 @@ pub(crate) fn apply_color_matrix(pixels: &[u8], kind: &ColorMatrixKind) -> Vec<u
         let a = f32::from(pixels[index * 4 + 3]) / 255.0;
         let mut channels = [r, g, b, a, 1.0];
         for (row, item) in matrix.as_chunks::<5>().0.iter().enumerate().take(4) {
-            if row == 3 && !matches!(kind, ColorMatrixKind::LuminanceToAlpha) {
-                // Generic matrices keep the alpha row; luminanceToAlpha sets it below.
-            }
             channels[row] =
                 (item[0] * r + item[1] * g + item[2] * b + item[3] * a + item[4]).clamp(0.0, 1.0);
         }
@@ -213,17 +208,15 @@ pub(crate) fn apply_color_matrix(pixels: &[u8], kind: &ColorMatrixKind) -> Vec<u
     out
 }
 
-/// Deterministic separable box blur (3 passes ≈ Gaussian) on straight RGBA pixels.
 pub(crate) fn box_blur(pixels: &mut [u8], width: usize, height: usize, sigma: f32) {
     if width == 0 || height == 0 || !sigma.is_finite() || sigma <= 0.0 {
         return;
     }
-    // Three separable box passes (H+V each) approximate a Gaussian; pick the radius whose
-    // accumulated variance (6 * (2r+1)^2-1 / 12) matches sigma².
+
     let radius = (((1.0 + 2.0 * sigma * sigma).sqrt() - 1.0) * 0.5).round() as u32;
     let radius = radius.clamp(1, MAX_BLUR_RADIUS);
     let area = width.saturating_mul(height);
-    // Anti-DoS: cap the per-pass sample budget by shrinking the radius for large layers.
+
     let budget = 64_000_000u64;
     let per_pass = area as u64 * u64::from(radius) * 2;
     let radius = if per_pass == 0 {
@@ -251,7 +244,7 @@ fn blur_pass(pixels: &mut [u8], width: usize, height: usize, radius: u32, horizo
     let clamp = |index: isize| -> usize { index.clamp(0, length as isize - 1) as usize };
     for line in 0..lines {
         let mut accum = [0u32; 4];
-        // Seed the window for the first pixel (edge-clamped).
+
         for offset in -radius..=radius {
             let index = clamp(offset);
             let (x, y) = if horizontal {
@@ -272,8 +265,6 @@ fn blur_pass(pixels: &mut [u8], width: usize, height: usize, radius: u32, horizo
             };
             let pixel = (y * width + x) * 4;
             for channel in 0..4 {
-                // Round to nearest: three passes each way would otherwise
-                // truncate up to six times and bias blurred layers darker (#1442).
                 temp[pixel + channel] = ((accum[channel] + window / 2) / window) as u8;
             }
             let remove = clamp(offset as isize - radius);
@@ -297,10 +288,6 @@ fn blur_pass(pixels: &mut [u8], width: usize, height: usize, radius: u32, horizo
 }
 
 pub(crate) fn offset_pixels(pixels: &mut [u8], width: usize, height: usize, dx: i32, dy: i32) {
-    // feOffset accepts any number: the caller clamps the scaled offset to the i32
-    // range, which still allows i32::MIN, and `x - dx` overflowed on it (panic in
-    // debug, silent wrap in release). A shift at least as large as the layer moves
-    // every source pixel out of the canvas, so the result is fully transparent.
     if dx.unsigned_abs() as usize >= width || dy.unsigned_abs() as usize >= height {
         pixels.fill(0);
         return;

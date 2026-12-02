@@ -27,7 +27,6 @@ pub enum Namespace {
 }
 
 impl Namespace {
-    /// Returns the canonical namespace URI string, if any.
     pub const fn uri(self) -> Option<&'static str> {
         match self {
             Self::Html => Some("http://www.w3.org/1999/xhtml"),
@@ -46,21 +45,24 @@ impl Namespace {
 /// `Document::replace_all_children`, `Document::set_text_content`, ...).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DomError {
-    /// The handle does not belong to this document (out of range, stale or foreign).
     UnknownNode(NodeId),
-    /// The handle does not address an [`NodeKind::Element`].
+
     NotAnElement(NodeId),
     /// The node is not a child of the given parent, so DOM-style removal is impossible.
-    NotAChild { parent: NodeId, child: NodeId },
-    /// The mutation would break the tree hierarchy (self-insertion or ancestor cycle).
-    HierarchyRequest { parent: NodeId, child: NodeId },
-    /// The node kind cannot contain children (`Text`, `Comment`, `Doctype`,
-    /// `ProcessingInstruction`).
+    NotAChild {
+        parent: NodeId,
+        child: NodeId,
+    },
+
+    HierarchyRequest {
+        parent: NodeId,
+        child: NodeId,
+    },
+
     CannotHaveChildren(NodeId),
-    /// The node is detached, so an operation that needs its parent (e.g. `outerHTML`
-    /// replacement) cannot proceed.
+
     DetachedNode(NodeId),
-    /// The operation would exceed the maximum node count.
+
     NodeLimitExceeded,
 }
 
@@ -91,7 +93,6 @@ impl fmt::Display for DomError {
 
 impl std::error::Error for DomError {}
 
-/// An attribute on an [`ElementData`] node.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Attribute {
     pub namespace: Namespace,
@@ -101,7 +102,6 @@ pub struct Attribute {
 }
 
 impl Attribute {
-    /// Creates a standard attribute with no namespace or prefix.
     pub fn new(local_name: impl Into<String>, value: impl Into<String>) -> Self {
         Self {
             namespace: Namespace::None,
@@ -111,7 +111,6 @@ impl Attribute {
         }
     }
 
-    /// Creates a namespaced attribute (e.g., `xlink:href`, `xml:lang`, `xmlns:xlink`).
     pub fn with_namespace(
         namespace: Namespace,
         prefix: Option<String>,
@@ -127,7 +126,6 @@ impl Attribute {
     }
 }
 
-/// Payload specific to `NodeKind::Element`.
 pub const MAX_ATTRIBUTES_PER_ELEMENT: usize = 256;
 /// Maximum bytes kept for one attribute value (2 MiB).
 ///
@@ -138,7 +136,6 @@ pub const MAX_ATTRIBUTES_PER_ELEMENT: usize = 256;
 /// ships 50 KiB pikchr diagrams). Values above this bound are still dropped/truncated.
 pub const MAX_ATTRIBUTE_VALUE_BYTES: usize = 2 * 1024 * 1024;
 
-/// Payload specific to `NodeKind::Element`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ElementData {
     pub namespace: Namespace,
@@ -187,7 +184,6 @@ impl ElementData {
         Some(self.attributes.remove(position).value)
     }
 
-    /// Returns the names of all attributes, in insertion order.
     pub fn attribute_names(&self) -> Vec<String> {
         self.attributes
             .iter()
@@ -228,8 +224,6 @@ impl ElementData {
         }
     }
 
-    /// Finds the position of the attribute whose qualified name is `name`
-    /// (see [`ElementData::has_attribute`]).
     fn attribute_position(&self, name: &str) -> Option<usize> {
         self.attributes
             .iter()
@@ -264,8 +258,6 @@ impl ElementData {
         match position {
             Some(position) => {
                 if overwrite {
-                    // Apply the same cap as the insert path (issue #1106): scripted
-                    // setters use overwrite=true and must not bypass the anti-DoS bound.
                     if attr.value.len() > MAX_ATTRIBUTE_VALUE_BYTES {
                         return false;
                     }
@@ -314,10 +306,8 @@ pub enum NodeKind {
 /// stale [`NodeId`] handles after a slot is freed and reused.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Node {
-    /// Handle of this node, including the arena-seeded generation of its slot.
     pub id: NodeId,
-    /// Per-slot local generation (without the arena seed). Incremented when the slot is
-    /// freed so stale handles can be rejected; see [`NodeId`].
+
     pub generation: u32,
     pub parent: Option<NodeId>,
     pub first_child: Option<NodeId>,
@@ -328,7 +318,6 @@ pub struct Node {
 }
 
 impl Node {
-    /// Returns a reference to [`ElementData`] if this node is an `Element`.
     #[inline]
     pub fn as_element(&self) -> Option<&ElementData> {
         match &self.kind {
@@ -337,7 +326,6 @@ impl Node {
         }
     }
 
-    /// Returns a reference to the text string if this node is a `Text` node.
     #[inline]
     pub fn as_text(&self) -> Option<&str> {
         match &self.kind {
@@ -346,7 +334,6 @@ impl Node {
         }
     }
 
-    /// Returns a mutable reference to [`ElementData`] if this node is an `Element`.
     #[inline]
     pub fn as_element_mut(&mut self) -> Option<&mut ElementData> {
         match &mut self.kind {

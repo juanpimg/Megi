@@ -24,7 +24,6 @@ fn dynamic_expected() -> Vec<u8> {
     expected
 }
 
-/// Expected bytes of the `MAX_DISTANCE` vector: a 32 KiB window repeated.
 fn max_distance_expected() -> Vec<u8> {
     let window: Vec<u8> = (0..32_768u32)
         .map(|index| ((index * 131 + 7) & 0xFF) as u8)
@@ -35,7 +34,6 @@ fn max_distance_expected() -> Vec<u8> {
     expected
 }
 
-/// Expected bytes of the `LONG_MATCH` vector.
 fn long_match_expected() -> Vec<u8> {
     let mut expected = Vec::new();
     for _ in 0..256 {
@@ -118,8 +116,6 @@ fn inflate_output_limit_is_enforced() {
     assert!(inflate_zlib(DYNAMIC, InflateLimits::new(1 << 20)).is_ok());
 }
 
-/// Decodes a generated fixture and compares it byte-for-byte with the expected
-/// RGBA file produced by the independent Python encoder.
 macro_rules! fixture_test {
     ($name:ident) => {
         #[test]
@@ -259,27 +255,27 @@ fn every_truncation_of_a_png_is_an_error_and_never_panics() {
 #[test]
 fn defensive_limits_are_enforced() {
     let png = include_bytes!("fixtures/png/gray8.png");
-    // 4x3 image: dimension limit of 2 must fail.
+
     assert!(matches!(
         decode_with_limits(png, &PngLimits::new(2, 100, 1 << 20, 1 << 20)).unwrap_err(),
         ImageError::LimitExceeded { .. }
     ));
-    // 12 pixels but a 5-pixel budget must fail.
+
     assert!(matches!(
         decode_with_limits(png, &PngLimits::new(16_384, 5, 1 << 20, 1 << 20)).unwrap_err(),
         ImageError::LimitExceeded { .. }
     ));
-    // IHDR is 13 bytes: a 10-byte chunk limit must fail.
+
     assert!(matches!(
         decode_with_limits(png, &PngLimits::new(16_384, 1 << 20, 10, 1 << 20)).unwrap_err(),
         ImageError::LimitExceeded { .. }
     ));
-    // A 4-byte IDAT budget must fail before decompression.
+
     assert!(matches!(
         decode_with_limits(png, &PngLimits::new(16_384, 1 << 20, 1 << 20, 4)).unwrap_err(),
         ImageError::LimitExceeded { .. }
     ));
-    // The default limits accept the fixture.
+
     assert!(decode(png).is_ok());
 }
 
@@ -339,7 +335,6 @@ fn all_generated_fixtures_are_detected_as_png() {
 
 #[test]
 fn avif_fixture_decodes_to_rgba() {
-    // #1895: a real AVIF file (MIT-licensed fixture from avif-rust) must decode to RGBA8.
     let bytes = std::fs::read(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/tests/fixtures/lossless-sub8x8-palette.avif"

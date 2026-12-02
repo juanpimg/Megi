@@ -28,7 +28,6 @@ use megi_net::{ResourceLoader, Url};
 
 use crate::webfonts_fetch::{Allowance, ByteCaps, Candidate, FaceSources, Fetched};
 
-/// Maximum number of `@font-face` sources attempted per render.
 pub const MAX_WEB_FONTS: usize = 128;
 /// Maximum encoded bytes accepted for a single web font: half of
 /// [`MAX_WEB_FONT_TOTAL_BYTES`].
@@ -44,23 +43,18 @@ pub const MAX_WEB_FONTS: usize = 128;
 /// ([`megi_net::http::DEFAULT_MAX_RESPONSE_BYTES`]) must stay at or above this one or the
 /// extra allowance would be dead.
 pub const MAX_WEB_FONT_BYTES: usize = MAX_WEB_FONT_TOTAL_BYTES / 2;
-/// Maximum encoded bytes accepted for all web fonts in one render.
+
 pub const MAX_WEB_FONT_TOTAL_BYTES: usize = 32 * 1024 * 1024;
 
-// A single face may never exceed the transport's own response cap (the allowance would be
-// unreachable) and never take the whole page budget (the faces declared after it would
-// starve, #665).
 const _: () = assert!(MAX_WEB_FONT_BYTES <= megi_net::http::DEFAULT_MAX_RESPONSE_BYTES);
 const _: () = assert!(MAX_WEB_FONT_BYTES * 2 == MAX_WEB_FONT_TOTAL_BYTES);
 
-/// Defensive caps applied while loading `@font-face` web fonts (#531).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WebFontLimits {
-    /// Maximum number of `@font-face` sources attempted per render.
     pub max_web_fonts: usize,
-    /// Maximum encoded bytes accepted for a single web font.
+
     pub max_web_font_bytes: usize,
-    /// Maximum encoded bytes accepted for all web fonts in one render.
+
     pub max_total_web_font_bytes: usize,
 }
 
@@ -74,15 +68,13 @@ impl Default for WebFontLimits {
     }
 }
 
-/// Result of the web-font stage.
 pub struct LoadedWebFonts {
-    /// Bundled faces plus every successfully decoded `@font-face` alias.
     pub database: FontDatabase,
     /// Faces registered under their CSS family.
     pub loaded: usize,
-    /// Faces skipped/failed (network, caps, decode, invalid data).
+
     pub failed: usize,
-    /// Encoded bytes of the successfully loaded fonts.
+
     pub bytes: usize,
 }
 
@@ -122,7 +114,6 @@ pub fn load_webfonts_with_limits(
     load_webfonts_with_csp(faces, loader, no_network, limits, None, warnings)
 }
 
-/// Like [`load_webfonts_with_limits`] but enforces a Content Security Policy (`font-src`, #1526).
 pub fn load_webfonts_with_csp(
     faces: &[LocatedFontFace],
     loader: &mut ResourceLoader,
@@ -210,10 +201,7 @@ pub fn load_webfonts_with_system_fonts(
                 }
                 Fetched::Ready { encoded, sfnt } => (encoded, sfnt),
             };
-            // A wave fetches several faces at once, so `bytes_left` inside the
-            // fetch is a snapshot: faces that each fit the remaining budget can
-            // still add up past it. The invariant that matters is the page budget
-            // of the bytes actually registered.
+
             if bytes + encoded > limits.max_total_web_font_bytes {
                 last_warning = Some(format!(
                     "web font {} exceeds the total budget ({} bytes)",
@@ -261,7 +249,6 @@ mod supported_format_tests {
 
     #[test]
     fn woff1_is_a_supported_src_format() {
-        // #1893: woff-only faces (postgresql.org) must reach the loader, not be discarded.
         assert!(is_supported_format("woff"));
         assert!(is_supported_format("WOFF"));
         assert!(is_supported_format("woff2"));
@@ -329,8 +316,6 @@ mod supported_format_tests {
 mod legacy_variations_tests {
     use crate::webfonts_fetch::face_sources;
 
-    /// The `@font-face` captured verbatim from the stylesheet linked by <https://github.com/>
-    /// (`https://github.githubassets.com/assets/marketing-ad382621f67ac457.css`).
     const GITHUB_MONA_SANS: &str = r#"@font-face{font-family:Mona Sans;src:url(MonaSansVF-wdth-wght-opsz-7a868ff47c93bd97.woff2)format("woff2 supports variations"),url(MonaSansVF-wdth-wght-opsz-7a868ff47c93bd97.woff2)format("woff2-variations");font-weight:200 900;font-display:swap;font-synthesis:none;font-feature-settings:"liga" 0}"#;
 
     fn sources(css: &str) -> Vec<String> {
@@ -397,13 +382,12 @@ mod system_fonts_parity_tests {
         let named = render_url(&page("Arial"), &system_opts).expect("Arial render");
         let ui = render_url(&page("system-ui"), &system_opts).expect("system-ui render");
         assert!(!generic.png.is_empty() && !ui.png.is_empty(), "valid PNGs");
-        // `sans-serif` is defined as the platform default family, so it must rasterize
-        // exactly like that named family.
+
         assert_eq!(
             generic.png, named.png,
             "sans-serif must select the same face as the platform default family"
         );
-        // And it must NOT be the desktop UI face: Blink's two platform generics differ.
+
         assert_ne!(
             generic.png, ui.png,
             "sans-serif and system-ui are distinct platform generics"

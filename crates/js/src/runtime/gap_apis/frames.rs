@@ -57,7 +57,6 @@ pub(crate) fn node_attach_shadow(
     wrap_node(context, root)
 }
 
-/// `Element.shadowRoot` getter: null when the element has no root or the root is closed.
 pub(crate) fn node_shadow_root_get(
     this: &JsValue,
     _args: &[JsValue],

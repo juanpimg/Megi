@@ -2,8 +2,6 @@ use super::{MatchedDeclaration, SelectorBudget, StyleRule};
 use crate::SvgError;
 use crate::xml::XmlElement;
 
-/// Returns every declaration that applies to `element`, in cascade order
-/// (lowest specificity/order first; callers apply later entries last).
 pub(crate) fn matching_declarations<'a>(
     rules: &'a [StyleRule],
     element: &XmlElement,

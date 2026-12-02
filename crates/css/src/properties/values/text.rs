@@ -1,5 +1,3 @@
-//! Keyword value types for text, writing modes and decoration.
-
 use crate::properties::parse::split_components;
 
 /// CSS `text-align` property.
@@ -35,10 +33,6 @@ impl TextAlign {
         }
     }
 
-    /// Resolves `text-align` from a declaration and the inherited parent value.
-    ///
-    /// A parent's *default* start/end alignment must be recomputed against the child's
-    /// direction, otherwise a direction change would inherit a mismatched physical side.
     pub fn resolve_inherited(
         direction: Direction,
         raw: Option<&str>,
@@ -129,19 +123,17 @@ impl UnicodeBidi {
 /// CSS `text-transform` property (CSS Text 3 §2.1).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum TextTransform {
-    /// No transformation (initial).
     #[default]
     None,
-    /// `uppercase`.
+
     Uppercase,
-    /// `lowercase`.
+
     Lowercase,
-    /// `capitalize`: uppercase the first typographic letter of each word.
+
     Capitalize,
 }
 
 impl TextTransform {
-    /// Parses a `text-transform` value.
     pub fn parse(s: &str) -> Option<Self> {
         match s.trim().to_ascii_lowercase().as_str() {
             "none" => Some(Self::None),
@@ -203,16 +195,15 @@ impl WritingMode {
 /// CSS `overflow` property values (CSS 2.2 §11.1.1, CSS Overflow Level 3).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum Overflow {
-    /// `overflow: visible` (initial value): content is not clipped.
     #[default]
     Visible,
-    /// `overflow: hidden`: content is clipped to the padding box, no scrolling UI.
+
     Hidden,
     /// `overflow: clip`: like `hidden` but without a scroll container (CSS Overflow 3).
     Clip,
-    /// `overflow: scroll`: clipped to the padding box with scrollbars.
+
     Scroll,
-    /// `overflow: auto`: implementation-defined scrolling mechanism.
+
     Auto,
 }
 
@@ -246,12 +237,11 @@ impl Overflow {
 /// set `visibility: visible`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum Visibility {
-    /// `visibility: visible` (initial value).
     #[default]
     Visible,
-    /// `visibility: hidden`: the box is invisible but still takes up space.
+
     Hidden,
-    /// `visibility: collapse`: table-row/column semantics; treated as `hidden` for other boxes.
+
     Collapse,
 }
 
@@ -271,16 +261,15 @@ impl Visibility {
 /// Inherited, initial value `disc`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum ListStyleType {
-    /// `list-style-type: disc` (initial value).
     #[default]
     Disc,
-    /// `list-style-type: circle`
+
     Circle,
-    /// `list-style-type: square`
+
     Square,
-    /// `list-style-type: decimal`
+
     Decimal,
-    /// `list-style-type: none`
+
     None,
 }
 
@@ -306,33 +295,28 @@ impl ListStyleType {
 pub struct TextDecoration(u8);
 
 impl TextDecoration {
-    /// No decoration (`text-decoration: none`).
     pub const NONE: Self = Self(0);
-    /// `underline`
+
     pub const UNDERLINE: Self = Self(1 << 0);
-    /// `overline`
+
     pub const OVERLINE: Self = Self(1 << 1);
-    /// `line-through`
+
     pub const LINE_THROUGH: Self = Self(1 << 2);
 
     const ALL_LINES: u8 = Self::UNDERLINE.0 | Self::OVERLINE.0 | Self::LINE_THROUGH.0;
 
-    /// Returns the raw bit set.
     pub const fn bits(self) -> u8 {
         self.0
     }
 
-    /// Builds a bit set, discarding unknown bits.
     pub const fn from_bits_truncate(bits: u8) -> Self {
         Self(bits & Self::ALL_LINES)
     }
 
-    /// Returns `true` when no line is decorated.
     pub const fn is_empty(self) -> bool {
         self.0 == 0
     }
 
-    /// Returns `true` when all bits of `other` are present.
     pub const fn contains(self, other: Self) -> bool {
         (self.0 & other.0) == other.0
     }
@@ -419,7 +403,6 @@ impl VerticalAlign {
             "text-top" => Some(Self::TextTop),
             "text-bottom" => Some(Self::TextBottom),
             other => {
-                // #1677: same |x| > 1e6 cap as Length::parse; negative offsets stay valid.
                 if let Some(val) = other.strip_suffix("px") {
                     let val: f32 = val.trim().parse().ok()?;
                     if !val.is_finite() || val.abs() > 1e6 {

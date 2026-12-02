@@ -1,9 +1,6 @@
-//! The offline `testharness.js` shim embedded into the component runner.
-
 /// JavaScript prelude defining `test()` and the assertion helpers used by WPT fixtures.
 pub const TESHARNESS_SHIM: &str = include_str!("testharness_shim.js");
 
-/// Called after every fixture script: fires completion callbacks before results are read.
 pub const FLUSH: &str = "globalThis.__megi_wpt_flush__();";
 
 #[cfg(test)]

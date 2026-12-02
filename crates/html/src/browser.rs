@@ -49,7 +49,6 @@ pub fn set_inner_html(
     set_inner_html_with_options(doc, element, html, &ParseOptions::default())
 }
 
-/// [`set_inner_html`] with explicit anti-DoS [`ParseOptions`].
 pub fn set_inner_html_with_options(
     doc: &mut Document,
     element: NodeId,
@@ -60,20 +59,9 @@ pub fn set_inner_html_with_options(
     let target = content_target(doc, element);
 
     let marker = doc.try_node(doc.root()).and_then(|root| root.last_child);
-    let violations = parse_fragment_into(
-        doc,
-        html,
-        namespace,
-        &local_name,
-        /* scripting_enabled */ false,
-        options,
-    );
+    let violations = parse_fragment_into(doc, html, namespace, &local_name, false, options);
     let new_children = new_root_children(doc, marker);
 
-    // A parser that hit a limit produced a partial tree. Replacing the element with it would
-    // lose the original content with nothing to roll back to (#646), so the write is refused:
-    // the freshly parsed nodes are dropped, the element keeps its children and the caller gets
-    // the violations back.
     if !violations.is_empty() {
         for child in new_children {
             doc.remove_subtree(child);
@@ -81,9 +69,6 @@ pub fn set_inner_html_with_options(
         return Ok(violations);
     }
 
-    // Frees the previous children *after* the parse but *before* the move: the parse can reuse
-    // the slots only once they are released, and it runs before this point, so the arenas of
-    // repeated `innerHTML` writes stay flat (see `inner_html_is_idempotent_and_reuses_arena_slots`).
     let old_children: Vec<NodeId> = doc.children(target).collect();
     for child in old_children {
         doc.remove_subtree(child);
@@ -92,11 +77,6 @@ pub fn set_inner_html_with_options(
     Ok(violations)
 }
 
-/// Replaces `element` with the nodes parsed from `html` (`element.outerHTML = html`).
-///
-/// The element is used as the fragment parsing context, its siblings are preserved, and the
-/// element plus its previous subtree is freed. Detached elements are rejected with
-/// [`DomError::DetachedNode`].
 pub fn set_outer_html(
     doc: &mut Document,
     element: NodeId,
@@ -105,7 +85,6 @@ pub fn set_outer_html(
     set_outer_html_with_options(doc, element, html, &ParseOptions::default())
 }
 
-/// [`set_outer_html`] with explicit anti-DoS [`ParseOptions`].
 pub fn set_outer_html_with_options(
     doc: &mut Document,
     element: NodeId,
@@ -113,8 +92,7 @@ pub fn set_outer_html_with_options(
     options: &ParseOptions,
 ) -> Result<LimitViolations, DomError> {
     let (namespace, local_name) = fragment_context(doc, element)?;
-    // Reject replacing document-skeleton elements: doing so would leave the
-    // document without <html>/<head>/<body> and corrupt downstream stages (#562).
+
     if matches!(local_name.as_str(), "html" | "head" | "body") {
         return Err(DomError::HierarchyRequest {
             parent: doc
@@ -130,27 +108,16 @@ pub fn set_outer_html_with_options(
         .ok_or(DomError::DetachedNode(element))?;
 
     let marker = doc.try_node(doc.root()).and_then(|root| root.last_child);
-    let violations = parse_fragment_into(
-        doc,
-        html,
-        namespace,
-        &local_name,
-        /* scripting_enabled */ false,
-        options,
-    );
+    let violations = parse_fragment_into(doc, html, namespace, &local_name, false, options);
     let new_children = new_root_children(doc, marker);
-    // A parser that hit a limit produced a partial tree. Replacing the element with it would
-    // lose the original content with nothing to roll back to (#1121), so the write is refused:
-    // the freshly parsed nodes are dropped, the element keeps its place and the caller gets
-    // the violations back.
+
     if !violations.is_empty() {
         for child in new_children {
             doc.remove_subtree(child);
         }
         return Ok(violations);
     }
-    // Insert into a buffered list first and roll back on rejection: inserting one by one
-    // straight into the tree left it half-mutated when a later child was rejected (#646).
+
     let mut inserted: Vec<NodeId> = Vec::new();
     for child in new_children {
         if !doc.insert_before(element, child) {
@@ -161,25 +128,15 @@ pub fn set_outer_html_with_options(
         }
         inserted.push(child);
     }
-    // Free the replaced element and its subtree.
+
     doc.remove_subtree(element);
     Ok(violations)
 }
 
-/// Minimal `document.write(html)`: parses `html` in `<body>` context and appends the
-/// resulting nodes to the document's `<body>` element.
-///
-/// Returns the limits hit while parsing (empty when the document has no `<body>`, in which
-/// case the call is a no-op). Does not re-open the document parser or execute scripts; see
-/// the module documentation for the exact scope.
 pub fn document_write(doc: &mut Document, html: &str) -> LimitViolations {
     document_write_with_options(doc, html, false, &ParseOptions::default())
 }
 
-/// [`document_write`] with explicit scripting flag and anti-DoS [`ParseOptions`].
-///
-/// `scripting_enabled` only affects the raw-text treatment of `<noscript>` inside the
-/// written fragment; scripts themselves are never executed.
 pub fn document_write_with_options(
     doc: &mut Document,
     html: &str,
@@ -199,8 +156,7 @@ pub fn document_write_with_options(
         options,
     );
     let new_children = new_root_children(doc, marker);
-    // Appending to <body> can in principle be rejected (e.g. a cyclic child chain); drop
-    // the rejected node instead of leaking it into the document root (#1125).
+
     for child in new_children {
         if !doc.append_child(body, child) {
             doc.remove_subtree(child);
@@ -209,7 +165,6 @@ pub fn document_write_with_options(
     violations
 }
 
-/// Returns the namespace/local-name fragment-parsing context for `element`.
 fn fragment_context(
     doc: &Document,
     element: NodeId,
@@ -236,8 +191,6 @@ fn content_target(doc: &Document, element: NodeId) -> NodeId {
         .unwrap_or(element)
 }
 
-/// Collects the children appended to the document root after `marker` (all children when
-/// the root had none). These are the nodes produced by the last fragment parse.
 fn new_root_children(doc: &Document, marker: Option<NodeId>) -> Vec<NodeId> {
     let mut children = Vec::new();
     let mut current = match marker {
@@ -251,7 +204,6 @@ fn new_root_children(doc: &Document, marker: Option<NodeId>) -> Vec<NodeId> {
     children
 }
 
-/// Moves `children` (currently under the document root) under `target`, in order.
 fn move_children_under(
     doc: &mut Document,
     target: NodeId,

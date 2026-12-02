@@ -1,5 +1,3 @@
-//! Saving a page's resource to disk and remembering it in the downloads panel.
-
 use std::path::{Path, PathBuf};
 
 use super::worker::DownloadPayload;
@@ -7,14 +5,12 @@ use super::{State, downloads::DownloadEntry};
 use crate::state::downloads::Downloads;
 
 impl State {
-    /// Loads the persisted download list into the shell.
     pub fn load_downloads(&mut self) {
         self.downloads = Downloads::load(&self.downloads_path);
     }
 }
 
 impl State {
-    /// Asks the worker to fetch `href` for the active tab.
     pub fn start_download(&mut self, href: &str) {
         let tab_id = self.tab().id;
         let name = href
@@ -29,7 +25,6 @@ impl State {
 }
 
 impl State {
-    /// Downloads the page currently shown.
     pub fn download_current_page(&mut self) {
         let href = self.tab().loaded_url.clone();
         if href.is_empty() {
@@ -41,7 +36,6 @@ impl State {
 }
 
 impl State {
-    /// Writes a finished transfer to the download directory and records it.
     pub fn apply_download(&mut self, payload: DownloadPayload) {
         let active_id = self
             .downloads
@@ -106,7 +100,6 @@ impl State {
         }
     }
 
-    /// Opens a completed download with the system handler (`xdg-open`).
     pub fn open_download_file(&mut self, index: usize) {
         let Some(path) = self.downloads.entries().get(index).map(|e| e.path.clone()) else {
             return;
@@ -114,7 +107,6 @@ impl State {
         launch_xdg_open(self, Path::new(&path), "archivo");
     }
 
-    /// Opens the parent directory containing the downloaded file.
     pub fn reveal_download_folder(&mut self, index: usize) {
         let Some(parent) = self
             .downloads
@@ -127,14 +119,12 @@ impl State {
         launch_xdg_open(self, &parent, "carpeta");
     }
 
-    /// Cancels an active transfer by identifier.
     pub fn cancel_download(&mut self, id: u64) {
         if self.downloads.cancel(id) {
             self.show_toast("Descarga cancelada", 0.0, 2.0);
         }
     }
 
-    /// Count of in-progress downloads shown in the toolbar badge.
     #[must_use]
     pub fn active_downloads_count(&self) -> usize {
         self.downloads.active_count()
@@ -157,33 +147,28 @@ fn launch_xdg_open(state: &mut State, target: &Path, kind: &str) {
 }
 
 impl State {
-    /// Toggles the downloads panel.
     pub fn toggle_downloads_panel(&mut self) {
         self.downloads_open = !self.downloads_open;
     }
 }
 
 impl State {
-    /// Closes the downloads panel.
     pub fn close_downloads_panel(&mut self) {
         self.downloads_open = false;
     }
 }
 
 impl State {
-    /// Forgets the list (the files stay on disk).
     pub fn clear_downloads(&mut self) {
         self.downloads.clear();
         self.persist_downloads();
     }
 
     fn persist_downloads(&self) {
-        // A read-only home must not break the browser: the list is a convenience.
         let _ = self.downloads.save(&self.downloads_path);
     }
 }
 
-/// Writes `bytes` into `dir` under `name`, adding ` (n)` before the extension when taken.
 fn write_unique(dir: &Path, name: &str, bytes: &[u8]) -> std::io::Result<PathBuf> {
     std::fs::create_dir_all(dir)?;
     let (stem, extension) = match name.rsplit_once('.') {

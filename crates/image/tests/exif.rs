@@ -4,9 +4,6 @@
 
 use megi_image::{decode, exif_orientation};
 
-/// Corner colours of the orientation-1 fixture, read literally from its decoded pixels.
-/// These are independent of `apply_orientation`: a no-op or transposed regression in that
-/// function cannot make this oracle follow it (#1364).
 const TL: [u8; 4] = [255, 208, 28, 255];
 const TR: [u8; 4] = [0, 255, 121, 255];
 const BL: [u8; 4] = [0, 33, 255, 255];
@@ -71,8 +68,7 @@ fn decodes_all_orientations_to_the_same_upright_pixels() {
             _ => unreachable!(),
         };
         let decoded = decode(bytes).expect("EXIF fixture decodes");
-        // The stored frames are 8x12 for the transposing orientations (5..=8), but the
-        // tag rotates them back: every decoded frame must be the upright 16x16 reference.
+
         assert_eq!(
             (decoded.width, decoded.height),
             (reference.width, reference.height),
@@ -110,8 +106,7 @@ fn orientation_corners_match_literal_pixels() {
     // orientations 5-8 independently of the `apply_orientation` implementation (#1364).
     // (TL, TR, BL, BR) of the decoded image, in reference-corner terms:
     type Corners = ([u8; 4], [u8; 4], [u8; 4], [u8; 4]);
-    // Every fixture now stores pixels rotated by the inverse of its tag, so the decoded
-    // image is upright in all eight cases (#1365).
+
     let corners: [(u8, Corners, (u32, u32)); 8] = [
         (1, (TL, TR, BL, BR), (16, 16)),
         (2, (TL, TR, BL, BR), (16, 16)),

@@ -1,5 +1,3 @@
-//! Keyboard-shortcut reference overlay.
-
 use rune::tok::type_;
 use rune::{Color, El, col, el, row, text};
 
@@ -8,7 +6,6 @@ use super::tokens::{
     RADIUS_MD, SHADOW_MD_BLUR, SHADOW_MD_SPREAD, accent, border, hover, muted, muted_dim,
 };
 
-/// `(shortcut, action)` pairs shown in the reference.
 const ROWS: &[(&str, &str)] = &[
     ("Ctrl+T", "Nueva pestaña"),
     ("Ctrl+W", "Cerrar pestaña"),
@@ -32,7 +29,6 @@ const ROWS: &[(&str, &str)] = &[
     ("Esc", "Cerrar menú o panel"),
 ];
 
-/// The floating shortcut card, shown while the reference is open.
 pub(super) fn panel(_s: &crate::state::State) -> El {
     let mut list = col()
         .key("help-panel")

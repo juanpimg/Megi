@@ -1,5 +1,3 @@
-//! Gradient color spaces and stop interpolation.
-
 #[allow(unused_imports)]
 use super::*;
 

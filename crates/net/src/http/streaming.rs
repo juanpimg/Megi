@@ -13,9 +13,6 @@ use super::request::lock_jar;
 use super::response::{content_length, read_body, transfer_codings};
 use super::*;
 
-/// Buffered fallback streaming fetch: the response is fetched normally (redirects,
-/// cookies, cache validators and compression all respected by [`fetch`]), then the body is
-/// delivered to `on_data` in 16 KiB chunks. A callback error aborts with that error.
 pub fn fetch_streaming(
     url: &Url,
     options: &FetchOptions,
@@ -120,12 +117,8 @@ pub fn fetch_streaming(
     }
 }
 
-/// Streaming body callback used by [`fetch_streaming`] and the internal body readers.
 pub type StreamCallback<'a> = &'a mut dyn FnMut(&[u8]) -> Result<(), FetchError>;
 
-/// Reads the response body, streaming it to `on_data` when a callback is installed and
-/// the response is not a redirect/interim/empty status (those must be resolved before the
-/// body is exposed, so their (small) bodies are buffered as before).
 fn read_body_or_stream(
     reader: &mut ConnReader,
     status: u16,
@@ -143,7 +136,6 @@ fn read_body_or_stream(
     }
 }
 
-/// Reborrow helper so the streaming callback can be used at several call sites.
 pub(super) fn read_body_dispatch(
     reader: &mut ConnReader,
     status: u16,
@@ -234,8 +226,6 @@ fn stream_response_body(
     let encoding = if options.accept_encoding == AcceptEncoding::Identity {
         None
     } else {
-        // Propagate an unparsable encoding like the buffered path does, instead of
-        // silently streaming still-compressed bytes as identity (issue #458).
         match header_value(headers, "content-encoding") {
             Some(value) => Some(ContentEncoding::parse(value)?),
             None => None,

@@ -11,16 +11,14 @@ use megi_fonts::TextDecorationMetrics;
 
 use megi_core::geometry::{Dimensions, Rect};
 
-/// The nature of a box in the layout tree.
 #[derive(Clone, Debug, PartialEq)]
 pub enum BoxType {
-    /// A block container element (e.g. `div`, `p`, `body`).
     BlockNode(NodeId),
-    /// An inline box (e.g. `span`, `b`, `a`).
+
     InlineNode(NodeId),
     /// An anonymous block box generated to wrap inline children inside a block container (§9.2.1.1).
     AnonymousBlock,
-    /// An inline text fragment.
+
     TextNode(String),
     /// A horizontal line box generated in an IFC (CSS 2.2 §9.4.2).
     LineBox,
@@ -57,16 +55,10 @@ pub enum BoxType {
 /// A node in the CSS layout box tree.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LayoutBox {
-    /// Geometric dimensions and box-model edge thicknesses in pixels.
     pub dimensions: Dimensions,
-    /// Box classification (block, inline, anonymous, text).
+
     pub box_type: BoxType,
-    /// Computed style associated with this box (if generated from an element).
-    ///
-    /// Shared through an [`Arc`]: element boxes own one shallow handle, and generated
-    /// boxes (text fragments, anonymous blocks, line boxes) re-use their parent's `Arc`
-    /// instead of deep-cloning a whole [`ComputedStyle`] per box. Use
-    /// [`LayoutBox::style`] to borrow the underlying value.
+
     pub style: Option<Arc<ComputedStyle>>,
     /// Number of table columns spanned by a cell (`colspan` HTML attribute,
     /// CSS 2.1 §17.5.1). `1` for every other box. `u16` keeps `LayoutBox` compact.
@@ -79,18 +71,9 @@ pub struct LayoutBox {
     /// Filled by `layout_document_with_replaced_sizes` (or per-kind defaults for
     /// `<img>` et al.); only meaningful for [`BoxType::Replaced`].
     pub intrinsic_size: Option<(f32, f32)>,
-    /// Baseline offset from the top of this box's content box, in px.
-    ///
-    /// For text fragments (`BoxType::TextNode`) this is the distance from
-    /// `dimensions.content.y` down to the glyph baseline, so paint can place
-    /// glyphs at `content.y + baseline`. Non-text boxes carry `0.0` unless a
-    /// future formatting context defines a meaningful baseline.
+
     pub baseline: f32,
-    /// Text-decoration line geometry of the face used to lay out this text fragment
-    /// (#2369); `None` for non-text boxes and for measurers without face tables.
-    ///
-    /// Paint scales these em ratios by the used font size instead of guessing the
-    /// underline/overline/line-through geometry from `font-size`.
+
     pub text_decoration_metrics: Option<TextDecorationMetrics>,
     /// Used CSS `position` (CSS 2.2 §9.3). Headless render has no scroll container, so
     /// `sticky` boxes stay in their normal-flow slot and are displaced by their
@@ -100,10 +83,9 @@ pub struct LayoutBox {
     ///
     /// Paint consumes the resulting absolute geometry; see `block::apply_relative_offset`.
     pub position: Position,
-    /// Used `z-index`; `auto` is normalized to `0`. Only meaningful for positioned boxes
-    /// (static boxes always carry `0`).
+
     pub z_index: i32,
-    /// Used `opacity` (1.0 = fully opaque).
+
     pub opacity: f32,
     /// `true` when this box establishes a new stacking context (CSS 2.2 Appendix E):
     /// the root element, a positioned box with a non-`auto` `z-index`, a `fixed` box,
@@ -123,26 +105,22 @@ pub struct LayoutBox {
     pub inherited_clip: Option<Rect>,
     /// `true` when the box is a float (`float: left|right`, CSS 2.2 §9.5).
     pub is_float: bool,
-    /// Used `float` side (`Float::None` for non-floated boxes).
+
     pub float_side: Float,
     /// `true` when this element participates in the HTML top layer (e.g. `<dialog>` opened
     /// via `showModal()`).
     pub is_top_layer: bool,
-    /// Insertion order in the top-layer stack (`data-megi-modal`), used by paint to sort
-    /// stacked modal dialogs deterministically.
+
     pub top_layer_order: u32,
-    /// Resolved `::backdrop` background color for top-layer modal dialogs.
+
     pub backdrop_color: Option<megi_css::Color>,
     /// `true` when this box was generated for a CSS pseudo-element (`::before`/`::after`).
     pub is_pseudo: bool,
-    /// Child boxes in layout order.
+
     pub children: Vec<LayoutBox>,
 }
 
 impl Drop for LayoutBox {
-    /// Explicitly iterative drop: a deep layout tree (thousands of nested boxes) would
-    /// otherwise overflow the stack while the compiler-generated recursive drop walks
-    /// the `children` vectors.
     fn drop(&mut self) {
         if self.children.is_empty() {
             return;
@@ -155,21 +133,14 @@ impl Drop for LayoutBox {
 }
 
 impl LayoutBox {
-    /// Borrows the computed style of this box, if any.
     pub fn style(&self) -> Option<&ComputedStyle> {
         self.style.as_deref()
     }
 
-    /// Creates a new layout box with zero dimensions and empty children.
-    ///
-    /// The style is wrapped in an [`Arc`] so the box owns a cheap shared handle;
-    /// callers that already hold a shared style (the hot box-tree construction path)
-    /// should use [`LayoutBox::with_shared_style`] to avoid an extra clone.
     pub fn new(box_type: BoxType, style: Option<ComputedStyle>) -> Self {
         Self::with_shared_style(box_type, style.map(Arc::new))
     }
 
-    /// Creates a new layout box from an already-shared computed style.
     pub fn with_shared_style(box_type: BoxType, style: Option<Arc<ComputedStyle>>) -> Self {
         Self {
             dimensions: Dimensions::default(),
@@ -215,7 +186,6 @@ impl LayoutBox {
         )
     }
 
-    /// Returns `true` if this box participates in an inline formatting context.
     #[inline]
     pub fn is_inline(&self) -> bool {
         matches!(
@@ -229,8 +199,6 @@ impl LayoutBox {
         )
     }
 
-    /// Returns `true` for atomic inline-level boxes (inline-block and replaced boxes):
-    /// they participate in the line as a single unbreakable unit.
     #[inline]
     pub fn is_atomic_inline(&self) -> bool {
         matches!(
@@ -256,13 +224,11 @@ impl LayoutBox {
         )
     }
 
-    /// Returns `true` if this box is an anonymous block box.
     #[inline]
     pub fn is_anonymous(&self) -> bool {
         matches!(self.box_type, BoxType::AnonymousBlock)
     }
 
-    /// Returns `true` if this box is a line box.
     #[inline]
     pub fn is_line_box(&self) -> bool {
         matches!(self.box_type, BoxType::LineBox)

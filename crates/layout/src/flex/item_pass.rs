@@ -22,7 +22,6 @@ pub(super) fn set_cross(child: &mut LayoutBox, row: bool, value: f32) {
     }
 }
 
-/// Container geometry shared by every item of the first layout pass.
 #[derive(Clone, Copy)]
 pub(super) struct Frame {
     pub(super) origin_x: f32,
@@ -33,8 +32,6 @@ pub(super) struct Frame {
     pub(super) container_align: AlignItems,
 }
 
-/// Lays out one flex item at a provisional origin (the container's content box
-/// origin) with its main size fixed; the cross size is measured from its content.
 pub(super) fn layout_item_at(item: &mut Item<'_>, frame: Frame, measurer: &dyn TextMeasurer) {
     let Frame {
         origin_x,
@@ -128,8 +125,7 @@ pub(super) fn layout_item_at(item: &mut Item<'_>, frame: Frame, measurer: &dyn T
                 edges_main(&edges, false),
             );
         }
-        // `layout_box_contents` recomputed the item's height from its content; when the
-        // column main size is definite or flexed, it is authoritative.
+
         child.dimensions.content.height = item.used_main.max(0.0);
     }
     item.baseline_from_margin_top = first_line_baseline(child).map(|baseline| {

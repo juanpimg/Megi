@@ -20,10 +20,8 @@ use boa_engine::{
 
 use super::*;
 
-/// Handle field of the target object; the traps resolve it back to a node.
 const NODE_FIELD: &str = "__megi_node";
 
-/// Builds the live `DOMStringMap` for `node_id`.
 pub(crate) fn dataset_object(handle: u32, context: &mut Context) -> JsResult<JsValue> {
     let mut init = boa_engine::object::ObjectInitializer::new(context);
     init.property(js_string!(NODE_FIELD), f64::from(handle), Attribute::all());
@@ -43,8 +41,6 @@ pub(crate) fn dataset_object(handle: u32, context: &mut Context) -> JsResult<JsV
 // Name mapping (HTML §3.2.6.6, steps 1-3)
 // ---------------------------------------------------------------------------
 
-/// `data-foo-bar` → `fooBar`. Returns `None` for names that are not `data-*` or whose
-/// tail is empty, which are exactly the attributes the map does not expose.
 pub(crate) fn map_key_from_attribute(name: &str) -> Option<String> {
     let tail = name.strip_prefix("data-")?;
     if tail.is_empty() {
@@ -206,17 +202,12 @@ fn dataset_get_own_property(
     Ok(JsValue::from(init.build()))
 }
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
 fn trap_target(args: &[JsValue]) -> JsResult<JsObject> {
     args.first()
         .and_then(JsValue::as_object)
         .ok_or_else(|| js_error("dataset receiver is not an object"))
 }
 
-/// `None` for symbol keys: symbols never name a `data-*` attribute.
 fn trap_key(value: Option<JsValue>, context: &mut Context) -> JsResult<Option<String>> {
     let value = value.unwrap_or_else(JsValue::undefined);
     if value.as_symbol().is_some() {

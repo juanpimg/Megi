@@ -11,10 +11,6 @@ use std::sync::Arc;
 use megi_core::{Document, NodeId};
 use megi_css::ComputedStyle;
 
-/// Evaluates a console-style expression in a fresh, budgeted, isolated JS realm.
-///
-/// No page document, host providers or navigation state are attached: this is the
-/// fallback for headless/no-document DevTools targets.
 pub fn evaluate_expression(source: &str) -> Result<String, String> {
     let mut runtime = megi_js::JsRuntime::new().map_err(|error| error.to_string())?;
     runtime

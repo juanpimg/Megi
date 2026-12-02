@@ -8,8 +8,6 @@
 
 use super::*;
 
-/// Fills `min_content_main` (uncapped) and `auto_min_main` (capped) for every
-/// eligible item in each line.
 pub(super) fn resolve_automatic_minimums(
     items: &mut [Item<'_>],
     lines: &[Vec<usize>],

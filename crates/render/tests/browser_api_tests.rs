@@ -1,7 +1,3 @@
-//! Browser-facing APIs wired into the render pipeline (R96): real `getComputedStyle`,
-//! `matchMedia`/viewport, `requestAnimationFrame` on the virtual event loop, `onerror` and
-//! console capture. Offline fixtures only.
-
 #![cfg(feature = "js")]
 
 use std::path::{Path, PathBuf};
@@ -119,8 +115,6 @@ fn match_media_and_viewport_use_the_render_viewport() {
 
 #[test]
 fn device_pixel_ratio_comes_from_render_options() {
-    // A HiDPI window forwards its real scale through `RenderOptions`; the JS
-    // provider must expose that value instead of the hardcoded 1.0.
     let mut opts = options();
     opts.device_pixel_ratio = 1.25;
     let output = render_url(&fixture_path("browser_api.html"), &opts)
@@ -148,7 +142,7 @@ fn request_animation_frame_runs_on_the_virtual_event_loop() {
         "three rAF frames must run on the deterministic virtual clock"
     );
     assert_eq!(attribute(&output, "frames", "data-done"), "yes");
-    // The last frame paints the tile green through the normal layout/paint recomputation.
+
     let green = output
         .pixmap
         .pixels
@@ -183,7 +177,7 @@ fn uncaught_timer_error_reaches_onerror_and_warnings() {
         "uncaught error must be a warning: {:?}",
         output.stats.warnings
     );
-    // The rest of the page is still painted.
+
     let magenta = output
         .pixmap
         .pixels

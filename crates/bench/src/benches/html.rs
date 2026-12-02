@@ -4,7 +4,6 @@ use super::*;
 
 /// HTML tokenizer + tree construction workloads.
 pub(super) fn register_html(suite: &mut Suite, scale: f64) {
-    // (a) Realistic ~1 MiB page (headings, paragraphs, inline formatting, lists, tables).
     let target_bytes = generators::scale(generators::REALISTIC_TARGET_BYTES, scale);
     let realistic = generators::realistic_document(target_bytes);
     let size_mib = realistic.html.len() as f64 / (1024.0 * 1024.0);
@@ -22,7 +21,6 @@ pub(super) fn register_html(suite: &mut Suite, scale: f64) {
         );
     }
 
-    // (b) Deeply nested `<div>` (the classic quadratic-tree-builder trigger).
     for (base_depth, name) in [
         (generators::NESTED_DEPTHS[0], "html/nested-div-10k"),
         (generators::NESTED_DEPTHS[1], "html/nested-div-32k"),
@@ -44,8 +42,7 @@ pub(super) fn register_html(suite: &mut Suite, scale: f64) {
             },
         )
         .with_units(mib, "MiB");
-        // 32k/64k are the expensive probes: keep their iteration count low.
-        // Classify on the scaled depth so --scale changes the sample regime (#1208).
+
         suite.add(if depth >= 32_000 {
             entry.heavy()
         } else {
@@ -53,7 +50,6 @@ pub(super) fn register_html(suite: &mut Suite, scale: f64) {
         });
     }
 
-    // (b') Same input with production anti-DoS limits, for the guard's cost.
     {
         let depth = generators::scale(generators::NESTED_DEPTHS[2], scale);
         let input = generators::nested_divs(depth);
@@ -78,7 +74,6 @@ pub(super) fn register_html(suite: &mut Suite, scale: f64) {
         ));
     }
 
-    // (c) Massive stray `</p>` end tags.
     {
         let count = generators::scale(generators::END_P_TAGS, scale);
         let input = generators::massive_end_p(count);
@@ -96,7 +91,6 @@ pub(super) fn register_html(suite: &mut Suite, scale: f64) {
         );
     }
 
-    // (d) Massive formatting elements: every close runs the adoption agency.
     {
         let count = generators::scale(generators::FORMATTING_BLOCKS, scale);
         let input = generators::massive_formatting(count);
@@ -114,7 +108,6 @@ pub(super) fn register_html(suite: &mut Suite, scale: f64) {
         );
     }
 
-    // (e) One element carrying 40k attributes.
     {
         let count = generators::scale(generators::ATTRIBUTE_COUNT, scale);
         let input = generators::tag_with_attributes(count);
@@ -137,7 +130,6 @@ pub(super) fn register_html(suite: &mut Suite, scale: f64) {
         );
     }
 
-    // (f) Pretty-printed document (5k indented blocks).
     {
         let blocks = generators::scale(generators::PRETTY_BLOCKS, scale);
         let input = generators::pretty_printed(blocks);
@@ -158,7 +150,6 @@ pub(super) fn register_html(suite: &mut Suite, scale: f64) {
 
 /// CSS parsing, cascade/style resolution and selector matching.
 pub(super) fn register_css(suite: &mut Suite, scale: f64) {
-    // Stylesheet parsing.
     {
         let rules = generators::scale(generators::CSS_RULES, scale);
         let sheet = generators::stylesheet_rules(rules);
@@ -176,7 +167,6 @@ pub(super) fn register_css(suite: &mut Suite, scale: f64) {
         );
     }
 
-    // Cascade + computed style resolution over 2k and 10k element documents.
     for (base_nodes, name) in [
         (generators::STYLE_NODES[0], "css/resolve-styles-2k-nodes"),
         (generators::STYLE_NODES[1], "css/resolve-styles-10k-nodes"),
@@ -203,7 +193,6 @@ pub(super) fn register_css(suite: &mut Suite, scale: f64) {
         );
     }
 
-    // Selector matching: simple compounds and descendant combinators.
     let markup = generators::element_document(generators::scale(generators::SELECTOR_NODES, scale));
     {
         let document = megi_html::parse_document(&markup, false);

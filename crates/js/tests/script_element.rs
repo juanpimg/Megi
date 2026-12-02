@@ -14,7 +14,6 @@ fn eval(runtime: &mut JsRuntime, source: &str) -> String {
         .unwrap_or_else(|error| panic!("{source}: {error}"))
 }
 
-/// `type` and the other `DOMString` attributes reflect their content attribute.
 #[test]
 fn string_attributes_reflect() {
     let mut runtime = JsRuntime::new().expect("runtime");
@@ -35,8 +34,6 @@ fn string_attributes_reflect() {
     );
 }
 
-/// The reflection is per interface: `<div>` has no `.type`, so a framework that writes
-/// `div.type = 'x'` gets a plain expando instead of a content attribute.
 #[test]
 fn non_script_elements_do_not_expose_the_script_interface() {
     let mut runtime = JsRuntime::new().expect("runtime");
@@ -73,8 +70,6 @@ fn boolean_attributes_toggle_the_content_attribute() {
     );
 }
 
-/// `text` is the element's text content: reading joins the children and writing replaces
-/// them, so `s.text = 'code'` is the inline counterpart of `s.src = 'file.js'`.
 #[test]
 fn text_is_the_script_body() {
     let mut runtime = JsRuntime::new().expect("runtime");

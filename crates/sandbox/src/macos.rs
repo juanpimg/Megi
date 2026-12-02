@@ -1,5 +1,4 @@
 #![forbid(unsafe_code)]
-//! macOS Seatbelt (`sandbox-exec` / SBPL) policy builder and enforcement backend (M5).
 
 use std::fmt::Write as _;
 use std::path::{Component, Path, PathBuf};
@@ -29,9 +28,6 @@ fn sanitize_sbpl_path(path: &Path) -> Result<String, SandboxError> {
     Ok(raw.to_owned())
 }
 
-/// Builds a strict `(version 1) (deny default)` Seatbelt SBPL policy restricting writes to
-/// `scratch`, reads to `reads` plus minimal system runtime paths, and network access unless
-/// `allow_network` is `true`.
 pub fn build_sbpl_profile(
     scratch: &Path,
     allow_network: bool,

@@ -1,14 +1,7 @@
-//! Shell design tokens: one source for the palette, radii and spacing.
-//!
-//! `chrome.rs` re-exports every token under its original name, so the shell keeps
-//! using `crate::chrome::*` paths. The defaults encode the 2026-11-25 visual
-//! refresh: brighter text, a taller calmer band and roomier hit targets.
-
 use super::drawing::{fill_round, measure_text_width};
 use megi_webview::layout::Rect;
 use megi_webview::paint::{Color, Pixmap};
 
-/// Accent used for focus, active tabs, caret and loading feedback.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Palette {
     pub accent: Color,
@@ -40,7 +33,6 @@ pub struct Palette {
 }
 
 impl Palette {
-    /// Refreshed chrome palette: one accent, near-white text and legible muted tones.
     pub const DEFAULT: Self = {
         let accent = Color::new(0x7C, 0x9C, 0xFF, 0xFF);
         let tab_strip = Color::new(0x15, 0x17, 0x1B, 0xFF);
@@ -50,7 +42,7 @@ impl Palette {
             accent,
             tab_strip,
             tab: Color::new(0x1E, 0x21, 0x26, 0xFF),
-            // The active tab reads as a raised surface above its neighbours.
+
             tab_active: Color::new(0x3E, 0x45, 0x52, 0xFF),
             tab_separator: Color::new(0x0D, 0x0F, 0x12, 0xFF),
             text: Color::new(0xF5, 0xF7, 0xFB, 0xFF),
@@ -88,8 +80,7 @@ impl Default for Palette {
 const fn mix_channel(base: u8, overlay: u8, percent: u16) -> u8 {
     let percent = if percent > 100 { 100 } else { percent };
     let value = (base as u16 * (100 - percent) + overlay as u16 * percent + 50) / 100;
-    // A convex combination of two u8 values is at most 255, so this cast cannot
-    // truncate; it keeps the token usable in const contexts.
+
     value as u8
 }
 
@@ -110,17 +101,15 @@ const fn mix(base: Color, overlay: Color, percent: u16) -> Color {
 /// against the dark shell top bar.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct StatePalette {
-    /// Pointer-over affordance: text tinted with 8% accent.
     pub hover: Color,
     /// Keyboard focus ring, bright enough for WCAG 2.2 §1.4.3 on `SHELL.top`.
     pub focus: Color,
-    /// Pressed affordance: accent darkened toward the raised tab surface.
+
     pub pressed: Color,
-    /// Non-interactive affordance, reusing the legacy disabled token.
+
     pub disabled: Color,
 }
 
-/// Concrete state colors derived from [`Palette::DEFAULT`].
 pub const STATE: StatePalette = StatePalette {
     hover: mix(Palette::DEFAULT.text, Palette::DEFAULT.accent, 8),
     focus: mix(Palette::DEFAULT.accent, Color::WHITE, 25),
@@ -128,41 +117,34 @@ pub const STATE: StatePalette = StatePalette {
     disabled: Palette::DEFAULT.disabled,
 };
 
-/// Dark shell palette for the reference UI (`docs/UI-TARGET.md`).
-///
-/// These tokens are the measured surfaces of the macOS-style shell: charcoal
-/// top bar, near-black sidebar, gray address pill and the three traffic lights.
-/// Kept separate from [`Palette`] so legacy chrome pixels are untouched.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ShellPalette {
-    /// Light desktop backdrop visible around the rounded window.
     pub backdrop: Color,
-    /// Top bar surface (`#3a3a3c` in the reference).
+
     pub top: Color,
-    /// Sidebar content surface (`#25272b`).
+
     pub sidebar: Color,
-    /// Narrow icon-only rail inside the sidebar.
+
     pub rail: Color,
-    /// Raised rows and circular workspace buttons (`#35373b`).
+
     pub surface: Color,
-    /// Address pill (`#4a4a4c`).
+
     pub pill: Color,
-    /// Primary shell text.
+
     pub text: Color,
-    /// Secondary shell text.
+
     pub text_muted: Color,
-    /// Icon stroke color.
+
     pub icon: Color,
-    /// Lock glyph inside the address pill.
+
     pub lock: Color,
-    /// Close/minimise/maximise dots.
+
     pub traffic: [Color; 3],
-    /// Soft window/page shadow.
+
     pub shadow: Color,
 }
 
 impl ShellPalette {
-    /// Measured dark palette. See `docs/UI-TARGET.md` for the source image.
     pub const DARK: Self = Self {
         backdrop: Color::new(0xE8, 0xEC, 0xF2, 0xFF),
         top: Color::new(0x3A, 0x3A, 0x3C, 0xFF),
@@ -192,7 +174,6 @@ pub struct Radius {
 }
 
 impl Radius {
-    /// Softer corners for a calmer, less utilitarian shell.
     pub const DEFAULT: Self = Self {
         tab: 8.0,
         pill: 10.0,
@@ -218,8 +199,6 @@ pub struct Spacing {
 }
 
 impl Spacing {
-    /// Roomier chrome geometry: a 40 px tab strip, a 38 px address strip and
-    /// navigation targets that clear the 24 px minimum.
     pub const DEFAULT: Self = Self {
         tab_strip_height: 40.0,
         address_bar_height: 38.0,
@@ -247,13 +226,10 @@ pub const WINDOW_RADIUS: f32 = 20.0;
 pub(crate) const SHELL: ShellPalette = ShellPalette::DARK;
 pub(crate) const HISTORY_ROW: f32 = 32.0;
 
-/// Number of columns of `pitch`-wide cells that fit in a sidebar content column.
-/// The shell is responsive: a narrow window shows fewer tiles instead of clipping.
 pub(crate) fn sidebar_columns(content_w: f32, pitch: f32) -> usize {
     ((content_w + 9.0) / pitch).floor().clamp(1.0, 4.0) as usize
 }
 
-/// Y coordinate of the first history row, derived from the responsive tile rows.
 pub(crate) fn sidebar_history_top(sidebar_y: f32, content_w: f32) -> f32 {
     let columns = sidebar_columns(content_w, 52.0);
     let rows = 8_usize.div_ceil(columns);
@@ -264,47 +240,45 @@ pub fn sidebar_width(width: f32) -> f32 {
 }
 #[derive(Clone, Copy, Debug)]
 pub struct ShellView<'a> {
-    /// Visible tab titles (workspace-filtered by the caller).
     pub labels: &'a [String],
-    /// Real decoded favicons of those tabs.
+
     pub favicons: &'a [Option<crate::favicon::Favicon>],
     /// URL shown in the centred pill.
     pub url: &'a str,
-    /// Enabled state of the back/forward buttons in the unified top bar.
+
     pub can_go_back: bool,
     pub can_go_forward: bool,
-    /// Index of the active tab.
+
     pub active: usize,
     /// Height of the top band in CSS pixels.
     pub top_css: f32,
-    /// Whether the sidebar column is painted.
+
     pub sidebar: bool,
-    /// Control under the pointer, used to tint its icon with the hover state.
+
     pub hover: Option<ShellHit>,
-    /// Keyboard-focused control, used to tint its icon with the focus state.
+
     pub focus: Option<ShellHit>,
 }
 #[derive(Clone, Debug, PartialEq)]
 pub struct ShellLayout {
-    /// Rounded window rectangle.
     pub window: Rect,
-    /// Top bar rectangle.
+
     pub top: Rect,
-    /// Traffic-light centres.
+
     pub dots: [Rect; 3],
-    /// Back/forward/reload in the same top-bar row.
+
     pub nav: super::NavigationButtons,
-    /// Sidebar-toggle icon box.
+
     pub toggle: Rect,
-    /// Centered address pill.
+
     pub pill: Rect,
-    /// Right-hand action icon boxes (settings, share, new tab, menu).
+
     pub actions: [Rect; 4],
-    /// Sidebar surface, empty when hidden.
+
     pub sidebar: Rect,
-    /// In-page icon rail, empty when hidden.
+
     pub rail: Rect,
-    /// Page rectangle inset beside the sidebar.
+
     pub page: Rect,
 }
 pub fn layout_shell(width: f32, height: f32, _scale: f32, view: &ShellView<'_>) -> ShellLayout {
@@ -318,7 +292,7 @@ pub fn layout_shell(width: f32, height: f32, _scale: f32, view: &ShellView<'_>) 
         (height - 2.0 * WINDOW_MARGIN).max(1.0),
     );
     let dot_size = if top >= 60.0 { 11.0 } else { 8.0 };
-    // Every top-bar control shares one row, centred vertically (UI-TARGET).
+
     let dot_y = (top - dot_size) * 0.5;
     let dots = std::array::from_fn(|index| {
         Rect::new(
@@ -375,13 +349,12 @@ pub fn layout_shell(width: f32, height: f32, _scale: f32, view: &ShellView<'_>) 
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ShellHit {
-    /// Toggle the sidebar (same action as the rail toggle).
     ToggleSidebar,
-    /// Activate one of the visible tabs.
+
     Activate(usize),
-    /// Open a new tab.
+
     NewTab,
-    /// One of the navigation buttons in the unified top bar.
+
     Nav(super::NavigationButton),
 }
 pub fn shell_hit(
@@ -396,8 +369,7 @@ pub fn shell_hit(
     if super::drawing::contains(layout.toggle, x, y) {
         return Some(ShellHit::ToggleSidebar);
     }
-    // The shell paints navigation inside the single top bar, so hit-testing must
-    // use the very same rectangles (and disabled state) as the painter.
+
     let nav = super::navigation_buttons_in_top_bar(width, layout.top.height, WINDOW_MARGIN);
     if let Some(button) =
         super::navigation_button_at(&nav, x, y, view.can_go_back, view.can_go_forward)

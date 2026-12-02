@@ -1,9 +1,5 @@
-//! Image decoding and full render-pipeline workloads.
-
 use super::*;
 
-/// Work unit for the `render/html-to-png` row: the 800x600 viewport area in
-/// megapixels (0.48 MPix). Was 0.096 MPix, understating throughput 5x (#1684).
 pub(crate) const HTML_TO_PNG_MPIX: f64 =
     VIEWPORT_WIDTH as f64 * VIEWPORT_HEIGHT as f64 / 1_000_000.0;
 
@@ -27,8 +23,6 @@ pub(crate) const HTML_TO_PNG_MPIX: f64 =
 /// Reference medians (release, 5 iterations / heavy cap 3, idle host) are in
 /// `docs/PERFORMANCE.md`; treat a reproducible >15 % regression as a finding.
 pub(super) fn register_image(suite: &mut Suite) {
-    // (name, fixture, label, heavy). Heavy rows get fewer timed iterations; the tiny
-    // 64×48 lossy rows keep the default iteration count so their median is stable.
     for (name, bytes, label, heavy) in [
         ("image/decode-png-800x600", PNG_800X600, "PNG", true),
         ("image/decode-jpeg-800x600", JPEG_800X600, "JPEG", true),
@@ -89,8 +83,6 @@ pub(super) fn register_image(suite: &mut Suite) {
         }
     }
 
-    // Scaled-decode companion row: integer box downscale (800×600 → 400×300) while
-    // unfiltering, so the scaled path cannot silently regress against the full decode.
     let scaled_label = "PNG 800x600 → box downscale ×2 (400x300), decode escalado";
     suite.add(
         BenchEntry::new(
@@ -168,10 +160,8 @@ mod tests {
 
     #[test]
     fn html_to_png_work_unit_matches_the_viewport_area() {
-        // #1684: the row rendered an 800x600 viewport (0.48 MPix) but declared
-        // 0.096 MPix, understating throughput by 5x.
         assert_eq!(HTML_TO_PNG_MPIX, 0.48);
-        // Guards against a literal regression to the old 0.096 value.
+
         assert!((HTML_TO_PNG_MPIX - 0.096).abs() > f64::EPSILON);
     }
 }

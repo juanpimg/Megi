@@ -277,7 +277,6 @@ pub(crate) fn window_open(
     _args: &[JsValue],
     _context: &mut Context,
 ) -> JsResult<JsValue> {
-    // When `allow-popups` is absent (or in headless single-tab mode), `window.open` returns `null`.
     Ok(JsValue::null())
 }
 

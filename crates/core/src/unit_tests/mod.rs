@@ -1,5 +1,3 @@
-//! Unit tests for the document-owned arena.
-
 mod arena_core;
 mod arena_mutations;
 mod arena_traversal;

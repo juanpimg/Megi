@@ -2,13 +2,12 @@ use super::*;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AccessNode {
-    /// Explicit `role` or the implicit role for the tag.
     pub role: String,
-    /// Accessible name (may be empty for unnamed controls).
+
     pub name: String,
-    /// `aria-disabled`/`disabled`.
+
     pub disabled: bool,
-    /// `aria-hidden`/`hidden`/`inert` (hidden nodes are excluded from focus order).
+
     pub hidden: bool,
 }
 
@@ -20,7 +19,6 @@ pub(crate) fn attribute(document: &Document, node: NodeId, name: &str) -> Option
         .map(str::to_owned)
 }
 
-/// Implicit ARIA role of a tag (subset relevant to the shell's controls and content).
 pub fn implicit_role(tag: &str) -> Option<&'static str> {
     Some(match tag {
         "a" | "area" => "link",
@@ -45,7 +43,6 @@ pub fn implicit_role(tag: &str) -> Option<&'static str> {
     })
 }
 
-/// Accessible role of one element (explicit `role` wins).
 pub fn role(document: &Document, node: NodeId) -> Option<String> {
     let tag = document
         .try_node(node)
@@ -79,8 +76,6 @@ pub fn role(document: &Document, node: NodeId) -> Option<String> {
         .or_else(|| implicit_role(&tag).map(str::to_owned))
 }
 
-/// Accessible name: `aria-label`, then the first `aria-labelledby` target's text, then the
-/// element's text content or `title`/`alt`/`value` fallbacks.
 pub fn name(document: &Document, node: NodeId) -> String {
     if let Some(label) =
         attribute(document, node, "aria-label").filter(|value| !value.trim().is_empty())
@@ -114,8 +109,6 @@ pub fn name(document: &Document, node: NodeId) -> String {
         .join(" ")
 }
 
-/// Accessible description (`aria-describedby`): text of all referenced elements, joined in
-/// document order with single spaces. Unresolved or empty references are skipped.
 pub fn description(document: &Document, node: NodeId) -> String {
     let Some(ids) = attribute(document, node, "aria-describedby") else {
         return String::new();
@@ -155,7 +148,6 @@ pub(crate) fn modal_dialog_order(document: &Document, node: NodeId) -> Option<u3
     None
 }
 
-/// Returns the topmost visible modal `<dialog>` under `root`, if one is currently active.
 pub fn top_modal_dialog(document: &Document, root: NodeId) -> Option<NodeId> {
     let mut best: Option<(u32, NodeId)> = None;
     for node in document.descendants_inclusive(root) {
@@ -187,8 +179,6 @@ fn hides_subtree(document: &Document, node: NodeId) -> bool {
         || is_closed_dialog(document, node)
 }
 
-/// Whether the node or one of its ancestors is hidden from assistive tech
-/// (`aria-hidden`, `hidden`, `inert`, or a closed `<dialog>`), so hidden subtrees are excluded as a whole.
 pub fn is_hidden(document: &Document, node: NodeId) -> bool {
     if hides_subtree(document, node) {
         return true;
@@ -203,15 +193,12 @@ pub fn is_hidden(document: &Document, node: NodeId) -> bool {
     false
 }
 
-/// Disabled state (`disabled` or `aria-disabled="true"`).
 pub fn is_disabled(document: &Document, node: NodeId) -> bool {
     attribute(document, node, "disabled").is_some()
         || attribute(document, node, "aria-disabled")
             .is_some_and(|value| value.eq_ignore_ascii_case("true"))
 }
 
-/// Snapshot of every element under `root` with a role (excluding `aria-hidden` subtrees
-/// and background content behind an active modal `<dialog>`).
 pub fn collect(document: &Document, root: NodeId) -> Vec<AccessNode> {
     let mut out = Vec::new();
     let nodes: Vec<NodeId> = match top_modal_dialog(document, root) {

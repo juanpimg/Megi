@@ -4,8 +4,6 @@ use crate::*;
 
 #[test]
 fn set_attribute_overwrite_respects_value_byte_cap() {
-    // Regression test for #1106: the overwrite path used by scripted setters
-    // bypassed MAX_ATTRIBUTE_VALUE_BYTES.
     let mut element = ElementData::new(Namespace::Html, "div");
     assert!(element.set_attribute(Attribute::new("id", "x"), false));
     assert!(
@@ -16,7 +14,7 @@ fn set_attribute_overwrite_respects_value_byte_cap() {
         "an oversized overwrite must be rejected"
     );
     assert_eq!(element.get_attribute("id"), Some("x"));
-    // A value within the cap still overwrites normally.
+
     let allowed = "y".repeat(MAX_ATTRIBUTE_VALUE_BYTES);
     assert!(!element.set_attribute(Attribute::new("id", allowed.clone()), true));
     assert_eq!(element.get_attribute("id"), Some(allowed.as_str()));
@@ -24,7 +22,6 @@ fn set_attribute_overwrite_respects_value_byte_cap() {
 
 #[test]
 fn create_element_enforces_attribute_limits() {
-    // #1733: embedders must not bypass the caps enforced by `set_attribute`.
     let mut doc = Document::new();
     let oversized: Vec<Attribute> = (0..MAX_ATTRIBUTES_PER_ELEMENT + 10)
         .map(|_| Attribute::new("a", "x"))

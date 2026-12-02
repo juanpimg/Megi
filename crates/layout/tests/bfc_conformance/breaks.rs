@@ -22,7 +22,6 @@ fn test_br_generates_forced_line_break() {
     let tree = layout_doc(&doc, &styles, Rect::new(0.0, 0.0, 800.0, 600.0));
     let p_box = &tree.children[0].children[0];
 
-    // `<br>` creates a second line box instead of an invisible inline box.
     assert_eq!(
         p_box.children.len(),
         2,
@@ -63,7 +62,6 @@ fn test_br_generates_forced_line_break() {
         .expect("second line text");
     assert_eq!(second_text, "line2");
 
-    // `<br>` never generates an element box in the layout tree.
     assert!(
         !p_box.children.iter().any(|line| line
             .children
@@ -100,7 +98,7 @@ fn test_br_inside_inline_element_forces_line_break() {
         2,
         "br inside span must split the line"
     );
-    // Both line fragments keep the inline box open/closed around the break.
+
     assert_eq!(p_box.children[0].box_type, BoxType::LineBox);
     assert_eq!(p_box.children[1].box_type, BoxType::LineBox);
     assert_close(p_box.dimensions.content.height, 40.0, "paragraph height");

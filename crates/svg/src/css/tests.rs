@@ -55,7 +55,6 @@ fn test_child_combinator_and_selector_part_cap() {
     assert_eq!(rules.len(), 1);
     assert_eq!(rules[0].selectors[0].parts.len(), 3);
 
-    // Over-long selector (> MAX_SELECTOR_PARTS) is rejected without truncating.
     let long_selector = vec!["g"; MAX_SELECTOR_PARTS + 1].join(" > ");
     let css = format!("{long_selector} {{ fill: blue }}");
     assert!(parse_stylesheet(&css).is_empty());
@@ -87,7 +86,7 @@ fn test_descendant_combinator_requires_ancestor() {
         .expect("cascade")
         .is_empty()
     );
-    // Without the `g` ancestor the selector must not match.
+
     let root2 = element("<svg><rect class='a'/></svg>");
     let rect2 = match &root2.children[0] {
         crate::xml::XmlNode::Element(element) => element,

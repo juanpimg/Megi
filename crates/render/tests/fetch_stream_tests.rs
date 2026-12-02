@@ -1,5 +1,3 @@
-//! Round 33: AbortController and Response.body stream in the render pipeline.
-
 #![cfg(feature = "js")]
 
 use megi_render::{RenderOptions, Viewport, render_url};

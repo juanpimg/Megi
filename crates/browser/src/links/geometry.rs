@@ -11,7 +11,6 @@ pub struct CssRect {
 }
 
 impl CssRect {
-    /// Creates a rectangle.
     pub const fn new(x: f32, y: f32, width: f32, height: f32) -> Self {
         Self {
             x,
@@ -21,45 +20,37 @@ impl CssRect {
         }
     }
 
-    /// Returns `true` when `(x, y)` lies inside the half-open rectangle.
     pub fn contains(&self, x: f32, y: f32) -> bool {
         x >= self.x && y >= self.y && x < self.x + self.width && y < self.y + self.height
     }
 
-    /// Right edge (exclusive).
     pub fn right(&self) -> f32 {
         self.x + self.width
     }
 
-    /// Bottom edge (exclusive).
     pub fn bottom(&self) -> f32 {
         self.y + self.height
     }
 }
 
-/// One clickable `<a href>` region in page coordinates.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LinkRegion {
-    /// Page-space rectangle covered by the anchor's border box.
     pub rect: CssRect,
-    /// Raw `href` attribute value (not resolved).
+
     pub href: String,
     /// DOM node of the anchor (`None` when it could not be recovered from the hit layer).
     ///
     /// Keyboard focus and the focus ring key off this node so that one anchor is one focus
     /// target even when several painted primitives cover it.
     pub node: Option<megi_webview::core::NodeId>,
-    /// True for an opaque painted primitive that is not a link: it stops the
-    /// click instead of letting it reach an anchor painted underneath (#1723).
+
     pub is_blocker: bool,
 }
 
-/// Errors produced by [`resolve_href`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum LinkError {
-    /// The `href` was empty after trimming.
     Empty,
-    /// The `href` exceeded [`MAX_HREF_LEN`] characters.
+
     TooLong,
     /// The URL resolver rejected the `href` (malformed or unsupported).
     Invalid(megi_webview::net::UrlError),
@@ -77,10 +68,8 @@ impl std::fmt::Display for LinkError {
 
 impl std::error::Error for LinkError {}
 
-/// Maximum accepted `href` length (defensive cap; real links are far shorter).
 pub const MAX_HREF_LEN: usize = 4096;
 
-/// Returns `true` for the schemes the shell is allowed to navigate to.
 pub fn is_navigable(url: &megi_webview::net::Url) -> bool {
     matches!(
         url.scheme(),
@@ -118,10 +107,7 @@ pub fn resolve_href(
     }
 }
 
-/// Returns the topmost region containing `(x, y)` (reverse paint order).
 pub fn find_link_at(regions: &[LinkRegion], x: f32, y: f32) -> Option<&LinkRegion> {
-    // #1723: the topmost painted region wins even when it is not a link.
-    // A region with an empty href is an opaque blocker, not a click-through.
     regions
         .iter()
         .rev()

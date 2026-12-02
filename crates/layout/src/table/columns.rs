@@ -38,7 +38,7 @@ pub(super) fn auto_column_widths(
             columns[cell.column].1 = columns[cell.column].1.max(maximum);
         }
     }
-    // Spanning cells widen the spanned column sum.
+
     for cell in cells {
         if cell.colspan <= 1 {
             continue;
@@ -199,7 +199,7 @@ pub(super) fn fixed_column_widths(
     for (index, hint) in column_hints.iter().enumerate().take(column_count) {
         columns[index] = *hint;
     }
-    // 2. First-row cell widths (divided equally over their colspan).
+
     for cell in cells {
         if cell.row != 0 {
             continue;
@@ -275,15 +275,13 @@ pub(super) fn collect_col_widths(table: &LayoutBox, available_width: f32) -> Vec
     widths
 }
 
-/// Resolves the horizontal/vertical padding and border edges of a table cell.
 pub(super) fn resolve_cell_edges(cell: &mut LayoutBox, cb_width: f32) {
     resolve_vertical_edges(cell, cb_width);
     resolve_horizontal_edges(cell, cb_width);
-    // Cell margins do not apply in the table model.
+
     cell.dimensions.margin = EdgeSizes::ZERO;
 }
 
-/// Min/max content widths of a cell, including its own horizontal decoration.
 pub(super) fn cell_intrinsic_widths(
     cell: &LayoutBox,
     available_width: f32,

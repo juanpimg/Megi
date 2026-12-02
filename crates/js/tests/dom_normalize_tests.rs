@@ -1,7 +1,5 @@
 #![cfg(feature = "js")]
 
-//! `normalize()` must keep removed text nodes usable for existing JS references.
-
 use megi_js::{Budget, JsRuntime};
 
 #[test]

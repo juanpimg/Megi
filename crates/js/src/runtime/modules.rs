@@ -13,11 +13,9 @@ pub(crate) fn transform_module(source: &str, url: &str) -> Result<ParsedModule, 
     let mut imports = Vec::new();
     let mut exports = Vec::new();
     let mut body_lines: Vec<String> = Vec::new();
-    // #1879: bundled modules often put several statements on one line
-    // (`export const a=1;export const b=2;`). Process each top-level statement.
+
     let rewritten = module_scan::rewrite_import_meta(source);
-    // #2246: Boa rejects a line terminator before `,` inside a `const`/`let`
-    // declaration, so flatten those breaks before splitting the statements.
+
     let flattened = module_scan::join_line_breaks_before_commas(&rewritten);
     for statement in module_scan::statements(&flattened) {
         let trimmed = statement.trim();
@@ -126,19 +124,13 @@ pub(crate) fn transform_module(source: &str, url: &str) -> Result<ParsedModule, 
     })
 }
 
-/// Rewrites literal `import("specifier")` calls into `__MEGI_DYNAMIC_k__` placeholders and
-/// returns the literal specifiers. Non-literal arguments are rewritten to a native
-/// `__megiDynamicImport(expr, base_url)` call resolved at runtime (F6).
 pub(crate) fn rewrite_dynamic_imports(
     body: &mut String,
     url: &str,
 ) -> Result<Vec<String>, JsError> {
     let mut specifiers: Vec<String> = Vec::new();
     let mut output = String::with_capacity(body.len());
-    // #1850: search a masked copy, where strings/template literals and comments are
-    // spaces, so an `import(...)` written inside one of them is not mistaken for a
-    // real dynamic import. `module_scan::mask_js_literals` preserves byte length, so every
-    // offset found here maps directly onto the original source.
+
     let masked = module_scan::mask_js_literals(body);
     let mut cursor = 0usize;
     while let Some(relative) = masked[cursor..].find("import") {
@@ -206,8 +198,6 @@ pub(crate) fn rewrite_dynamic_imports(
     Ok(specifiers)
 }
 
-/// Finds the index of the `)` matching the first `(` in `expression` (which starts just
-/// after the opening paren), honouring nested brackets and quoted strings.
 fn matching_paren(expression: &str) -> Option<usize> {
     let mut depth = 1usize;
     let mut quote: Option<char> = None;
@@ -233,7 +223,6 @@ fn matching_paren(expression: &str) -> Option<usize> {
     None
 }
 
-/// Detects top-level `await` (the synchronous module evaluator cannot suspend).
 pub(crate) fn module_has_top_level_await(body: &str) -> bool {
     let masked = module_scan::mask_js_literals(body);
     let mut depth = 0i32;
@@ -266,8 +255,6 @@ pub(crate) fn resolve_module(
     specifier: &str,
     base: &str,
 ) -> Result<String, JsError> {
-    // Clone the Arc provider out of the borrow before invoking it: a resolver may
-    // re-enter JavaScript, which must not borrow the host again.
     let (import_target, resolver) = {
         let host = host_ref(context).map_err(|error| JsError::Internal(error.to_string()))?;
         (

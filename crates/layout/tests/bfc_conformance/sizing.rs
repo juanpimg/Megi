@@ -16,7 +16,7 @@ fn test_box_sizing_border_box_reduces_content_box() {
 
     let tree = layout_doc(&doc, &styles, Rect::new(0.0, 0.0, 800.0, 600.0));
     let box_ = &tree.children[0];
-    // width: 200px includes padding (2*10) and border (2*5).
+
     assert_close(
         box_.dimensions.content.width,
         170.0,
@@ -77,7 +77,6 @@ fn test_min_max_width_clamp_used_width() {
         "min-width wins",
     );
 
-    // width: 300px clamped by max-width: 100px.
     let (mut doc, mut styles, html) = setup_html_only();
     let div = make_div(&mut doc, html);
     let mut style = make_block_style(Length::Px(300.0), Length::Auto);
@@ -91,7 +90,6 @@ fn test_min_max_width_clamp_used_width() {
         "max-width clamps",
     );
 
-    // width: 100px clamped by min-width: 500px.
     let (mut doc, mut styles, html) = setup_html_only();
     let div = make_div(&mut doc, html);
     let mut style = make_block_style(Length::Px(100.0), Length::Auto);
@@ -126,7 +124,6 @@ fn test_max_width_with_auto_margins_centers() {
 
 #[test]
 fn test_min_max_height_clamp_used_height() {
-    // height: 10px raised by min-height: 50px.
     let (mut doc, mut styles, html) = setup_html_only();
     let div = make_div(&mut doc, html);
     let mut style = make_block_style(Length::Auto, Length::Px(10.0));
@@ -140,7 +137,6 @@ fn test_min_max_height_clamp_used_height() {
         "min-height",
     );
 
-    // Auto height of a 100px-tall child clamped by max-height: 30px.
     let (mut doc, mut styles, html) = setup_html_only();
     let wrapper = make_div(&mut doc, html);
     let child = make_div(&mut doc, wrapper);
@@ -156,7 +152,6 @@ fn test_min_max_height_clamp_used_height() {
         "auto height clamped by max-height",
     );
 
-    // border-box min-height constrains the border box.
     let (mut doc, mut styles, html) = setup_html_only();
     let div = make_div(&mut doc, html);
     let mut style = make_block_style(Length::Auto, Length::Px(10.0));
@@ -190,7 +185,7 @@ fn test_overconstrained_ltr_ignores_margin_right() {
 
     let tree = layout_doc(&doc, &styles, Rect::new(0.0, 0.0, 800.0, 600.0));
     let box_ = &tree.children[0];
-    // 20 + 400 + margin-right = 800 => margin-right is solved as 380 (LTR).
+
     assert_close(box_.dimensions.margin.left, 20.0, "margin-left");
     assert_close(box_.dimensions.margin.right, 380.0, "margin-right solved");
     assert_close(box_.dimensions.content.x, 20.0, "content x");

@@ -21,20 +21,18 @@ use crate::{CachedDocument, RenderError, RenderOptions, Viewport, render_url};
 const DOCUMENT_URL: &str = "https://offline.test/sw_offline.html";
 const CACHE_NAME: &str = "sw-offline-demo-v1";
 
-/// Evidence produced by one first-load → network-cut → reload cycle.
 #[derive(Debug)]
 pub struct OfflineReload {
     /// Deterministic PNG of the reloaded document.
     pub png: Vec<u8>,
-    /// Response the worker served for the document navigation.
+
     pub cached: CachedDocument,
-    /// Provider invocations for the reload itself (must be zero).
+
     pub provider_calls_after_cut: usize,
-    /// Whether a request outside the cache failed after the cut.
+
     pub network_cut_verified: bool,
 }
 
-/// Registers the SW, cuts the network and renders a cached document reload.
 pub fn render_sw_offline(html: &str, viewport: Viewport) -> Result<OfflineReload, RenderError> {
     let mut runtime = JsRuntime::with_document(Document::new(), DOCUMENT_URL.to_owned())
         .map_err(|_| failure())?;
@@ -77,7 +75,6 @@ pub fn render_sw_offline(html: &str, viewport: Viewport) -> Result<OfflineReload
         return Err(failure());
     }
 
-    // Cut the provider and prove it: a request outside the cache must fail.
     cut.store(true, Ordering::SeqCst);
     runtime
         .eval(
@@ -91,7 +88,6 @@ pub fn render_sw_offline(html: &str, viewport: Viewport) -> Result<OfflineReload
         .map_err(|_| failure())?;
     let network_cut_verified = cut_state == "failed";
 
-    // The document reload itself must be answered by the worker alone.
     calls.store(0, Ordering::SeqCst);
     let response = runtime
         .service_worker_navigation(DOCUMENT_URL)
@@ -124,7 +120,6 @@ fn failure() -> RenderError {
     }
 }
 
-/// Worker source: cache the document during install, serve it on every GET.
 fn worker_source(html: &str) -> String {
     format!(
         r#"
@@ -154,7 +149,6 @@ self.addEventListener('fetch', function (event) {{
     )
 }
 
-/// Escapes a Rust string as a JavaScript double-quoted literal.
 fn js_literal(text: &str) -> String {
     let mut out = String::from("\"");
     for ch in text.chars() {

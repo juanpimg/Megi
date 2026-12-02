@@ -1,5 +1,3 @@
-//! TDD tests for M6#6 pure-Rust free-codec media containers & decoders.
-
 use megi_image::media::{
     AudioCodec, MediaError, MediaFormat, MediaLimits, VideoCodec, can_play_type, decode_media,
     detect_media_format, external, mux_webm_vp8,
@@ -82,7 +80,7 @@ fn build_ogg_page(flags: u8, granule: u64, serial: u32, seq: u32, packets: &[&[u
     }
     let mut page = Vec::new();
     page.extend_from_slice(b"OggS");
-    page.push(0); // stream_structure_version
+    page.push(0);
     page.push(flags);
     page.extend_from_slice(&granule.to_le_bytes());
     page.extend_from_slice(&serial.to_le_bytes());
@@ -162,7 +160,6 @@ fn can_play_type_classifies_free_and_unsupported_codecs() {
 
 #[test]
 fn decodes_wav_pcm_8_16_24_and_32f_with_exact_duration() {
-    // 16-bit LE mono @ 48000 Hz, 4800 samples = 0.1s
     let mut pcm16 = Vec::with_capacity(4800 * 2);
     for i in 0..4800 {
         let s: i16 = if i % 2 == 0 { 16384 } else { -16384 };
@@ -180,7 +177,6 @@ fn decodes_wav_pcm_8_16_24_and_32f_with_exact_duration() {
     assert!((a16.samples[0] - 0.5).abs() < 1e-3);
     assert!((a16.samples[1] + 0.5).abs() < 1e-3);
 
-    // 8-bit unsigned stereo @ 8000 Hz
     let wav8 = build_wav(8000, 2, 8, 1, &[128, 255, 0, 128]);
     let a8 = decode_media(&wav8, &MediaLimits::default())
         .expect("wav8 decode")
@@ -189,8 +185,7 @@ fn decodes_wav_pcm_8_16_24_and_32f_with_exact_duration() {
     assert_eq!(a8.samples.len(), 4);
     assert!(a8.samples[1] > 0.99 && a8.samples[2] < -0.99);
 
-    // 24-bit signed LE + 32-bit IEEE float
-    let wav24 = build_wav(44_100, 1, 24, 1, &[0x00, 0x00, 0x40]); // +0.5
+    let wav24 = build_wav(44_100, 1, 24, 1, &[0x00, 0x00, 0x40]);
     let a24 = decode_media(&wav24, &MediaLimits::default())
         .expect("wav24 decode")
         .audio
@@ -213,13 +208,13 @@ fn decodes_flac_native_verbatim_and_constant_frames() {
     // Block size = 16, sample rate = 16000, channels = 1, bps = 16, total samples = 16.
     let mut flac = Vec::new();
     flac.extend_from_slice(b"fLaC");
-    // Metadata header: is_last=1 (0x80) | type=0 (STREAMINFO), len = 34
+
     flac.push(0x80);
     flac.extend_from_slice(&[0x00, 0x00, 0x22]);
     let mut si = [0u8; 34];
-    si[0..2].copy_from_slice(&16u16.to_be_bytes()); // min block
-    si[2..4].copy_from_slice(&16u16.to_be_bytes()); // max block
-    // bytes 10..18 packed: sr(20b)=16000, ch-1(3b)=0, bps-1(5b)=15, total(36b)=16
+    si[0..2].copy_from_slice(&16u16.to_be_bytes());
+    si[2..4].copy_from_slice(&16u16.to_be_bytes());
+
     let packed: u64 = (16_000u64 << 44) | (15u64 << 36) | 16u64;
     si[10..18].copy_from_slice(&packed.to_be_bytes());
     flac.extend_from_slice(&si);
@@ -234,8 +229,6 @@ fn decodes_flac_native_verbatim_and_constant_frames() {
     let crc8 = flac_crc8(&hdr);
     hdr.push(crc8);
 
-    // Subframe header: zero_pad(1)=0 | type(6)=000000 (CONSTANT) | wasted(1)=0 -> 0x00
-    // Sample value (16-bit BE): 8192 (0.25 of 32768)
     let mut frame = hdr;
     frame.push(0x00);
     frame.extend_from_slice(&8192i16.to_be_bytes());
@@ -259,12 +252,12 @@ fn decodes_ogg_opus_and_vorbis_containers() {
     // Ogg/Opus: OpusHead BOS page + EOS page at granule 96000 (2.0s @ 48kHz)
     let mut opus_head = Vec::new();
     opus_head.extend_from_slice(b"OpusHead");
-    opus_head.push(1); // version
-    opus_head.push(2); // channels
-    opus_head.extend_from_slice(&312u16.to_le_bytes()); // pre-skip
-    opus_head.extend_from_slice(&48_000u32.to_le_bytes()); // orig rate
-    opus_head.extend_from_slice(&0i16.to_le_bytes()); // gain
-    opus_head.push(0); // mapping
+    opus_head.push(1);
+    opus_head.push(2);
+    opus_head.extend_from_slice(&312u16.to_le_bytes());
+    opus_head.extend_from_slice(&48_000u32.to_le_bytes());
+    opus_head.extend_from_slice(&0i16.to_le_bytes());
+    opus_head.push(0);
 
     let mut ogg_opus = build_ogg_page(0x02, 0, 1, 0, &[&opus_head]);
     ogg_opus.extend_from_slice(&build_ogg_page(
@@ -282,12 +275,11 @@ fn decodes_ogg_opus_and_vorbis_containers() {
     assert_eq!(a_opus.sample_rate, 48_000);
     assert!((d_opus.duration_secs - 2.0).abs() < 1e-3);
 
-    // Ogg/Vorbis: identification header BOS + EOS at granule 44100 (1.0s @ 44.1kHz)
     let mut vorbis_id = Vec::new();
     vorbis_id.push(1);
     vorbis_id.extend_from_slice(b"vorbis");
     vorbis_id.extend_from_slice(&0u32.to_le_bytes());
-    vorbis_id.push(2); // channels
+    vorbis_id.push(2);
     vorbis_id.extend_from_slice(&44_100u32.to_le_bytes());
     vorbis_id.extend_from_slice(&[0u8; 15]);
     let mut ogg_vorb = build_ogg_page(0x02, 0, 2, 0, &[&vorbis_id]);
@@ -383,21 +375,21 @@ impl BitWriter {
 pub(crate) fn flac_stream(block_size: u32, subframe: impl Fn(&mut BitWriter)) -> Vec<u8> {
     let mut out = Vec::new();
     out.extend_from_slice(b"fLaC");
-    out.extend_from_slice(&[0x80, 0x00, 0x00, 34]); // STREAMINFO, last block
+    out.extend_from_slice(&[0x80, 0x00, 0x00, 34]);
     out.extend_from_slice(&(block_size as u16).to_be_bytes());
     out.extend_from_slice(&(block_size as u16).to_be_bytes());
-    out.extend_from_slice(&[0; 6]); // min/max frame size, unknown
+    out.extend_from_slice(&[0; 6]);
     let packed = (16_000u64 << 44) | (15u64 << 36) | u64::from(block_size);
     out.extend_from_slice(&packed.to_be_bytes());
-    out.extend_from_slice(&[0; 16]); // MD5, unchecked
+    out.extend_from_slice(&[0; 16]);
     let mut w = BitWriter::new();
-    w.put(0x3ffe, 14).put(0, 2); // frame sync, reserved, fixed blocking strategy
-    w.put(6, 4); // block size: 8-bit field follows
-    w.put(0, 4); // sample rate: from STREAMINFO
-    w.put(0, 4); // channels: mono
-    w.put(0, 3); // bit depth: from STREAMINFO
-    w.put(0, 1); // reserved
-    w.put(0, 8); // frame number 0
+    w.put(0x3ffe, 14).put(0, 2);
+    w.put(6, 4);
+    w.put(0, 4);
+    w.put(0, 4);
+    w.put(0, 3);
+    w.put(0, 1);
+    w.put(0, 8);
     w.put(u64::from(block_size - 1), 8);
     w.put(0, 8); // CRC-8
     subframe(&mut w);

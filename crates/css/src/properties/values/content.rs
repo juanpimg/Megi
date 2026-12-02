@@ -12,7 +12,7 @@ pub enum ContentItem {
     Attr(String),
     /// `counter(<name>)` evaluated against the current CSS counter scope.
     Counter(String),
-    /// `open-quote` (`true`) or `close-quote` (`false`).
+
     Quote(bool),
     /// `url(<url>)` image content (raw CSS URL as authored).
     Url(String),
@@ -21,12 +21,11 @@ pub enum ContentItem {
 /// Computed value of the CSS `content` property (`::before` / `::after`, #1540).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub enum Content {
-    /// Initial value `normal` (generates no box on `::before`/`::after`).
     #[default]
     Normal,
-    /// `none` (generates no box on `::before`/`::after`).
+
     None,
-    /// Ordered list of content items (even `""` generates a box).
+
     Items(Vec<ContentItem>),
 }
 
@@ -90,7 +89,7 @@ impl Content {
                                     code = code * 16 + h.to_digit(16).unwrap_or(0);
                                     digits += 1;
                                 }
-                                // Optional single whitespace terminates hex escape.
+
                                 if chars
                                     .peek()
                                     .is_some_and(|&(_, ws)| ws.is_ascii_whitespace())
@@ -120,7 +119,6 @@ impl Content {
                 continue;
             }
 
-            // Read keyword or function token (`attr(...)`, `counter(...)`, `url(...)`, `open-quote`, ...).
             let start = i;
             let mut has_paren = false;
             while i < bytes.len() && !bytes[i].is_ascii_whitespace() && bytes[i] != b'/' {
@@ -198,12 +196,10 @@ impl Content {
         }
     }
 
-    /// Returns `true` if this `content` generates a pseudo-element box (i.e. neither `normal` nor `none`).
     pub fn generates_box(&self) -> bool {
         matches!(self, Self::Items(_))
     }
 
-    /// Returns the first `url(...)` item in `content`, if any.
     pub fn image_url(&self) -> Option<&str> {
         let Self::Items(items) = self else {
             return None;
@@ -250,7 +246,6 @@ impl Content {
     }
 }
 
-/// Parses `counter-reset` / `counter-increment` declaration values (`none` or `<name> [<integer>]`).
 pub(crate) fn parse_counter_list(raw: &str, default_value: i32) -> Vec<(String, i32)> {
     let trimmed = raw.trim();
     if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("none") {

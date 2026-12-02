@@ -203,11 +203,6 @@ pub(crate) fn storage_kind(this: &JsValue, context: &mut Context) -> JsResult<St
     })
 }
 
-/// Runs `f` with a borrow of the selected storage map (#1411).
-///
-/// The old implementation cloned the entire `StorageMap` on every read and discarded `f`
-/// (`let _ = f;`), making every `getItem`/`key`/`length` O(n) over a session. Borrowing through
-/// `host_ref` keeps lookups O(1) as documented.
 pub(crate) fn storage_read<T>(
     this: &JsValue,
     context: &mut Context,
@@ -365,9 +360,6 @@ mod storage_borrow_tests {
     use super::*;
     use std::cell::Cell;
 
-    /// `storage_read` must actually invoke the caller's closure on a borrow of the selected
-    /// map (#1411). The old implementation cloned the whole map and discarded `f`
-    /// (`let _ = f;`), so this cell would never be set.
     #[test]
     pub(crate) fn storage_read_applies_the_closure_without_cloning() {
         let mut runtime = JsRuntime::new().expect("runtime");

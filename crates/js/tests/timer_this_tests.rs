@@ -1,5 +1,3 @@
-//! #2344 — timer and animation-frame callbacks receive `this === globalThis`.
-
 #![cfg(feature = "js")]
 
 use std::time::Duration;

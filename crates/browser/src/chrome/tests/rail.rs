@@ -1,5 +1,3 @@
-//! Unit tests for the pure vertical tab rail (Phase 1 visual slice).
-
 use super::*;
 use megi_webview::layout::Rect;
 
@@ -86,7 +84,6 @@ fn rail_layout_collapses_and_expands() {
     let (_, first_tab_y) = center(expanded.tabs[0].rect);
     assert!(toggle_y < first_tab_y, "toggle is the first row");
 
-    // A fractional scale still yields >= 22 physical px per row.
     let half_scale = layout_rail(
         640.0,
         400.0,
@@ -98,7 +95,6 @@ fn rail_layout_collapses_and_expands() {
         "row height honours the physical-pixel floor"
     );
 
-    // A viewport shorter than the band must not produce negative geometry.
     let tiny = layout_rail(8.0, 30.0, 1.0, &rail_view(&labels, 0, true, 220.0));
     assert!(tiny.rect.width >= 0.0 && tiny.rect.height >= 0.0);
     assert!(tiny.rect.width <= 8.0, "rail is clamped to the viewport");

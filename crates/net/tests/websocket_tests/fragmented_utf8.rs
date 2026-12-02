@@ -41,7 +41,7 @@ fn fragmented_utf8_sequence_split_across_frames_reassembles_to_text() {
                 megi_net::websocket::accept_value(&key)
             );
             let _ = stream.write_all(response.as_bytes());
-            // Text(FIN=0, [C3]) + Continuation(FIN=1, [A9]) = "é".
+
             let _ = stream.write_all(&[0x01, 0x01, 0xC3, 0x80, 0x01, 0xA9]);
             let _ = stream.flush();
         });

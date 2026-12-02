@@ -1,5 +1,3 @@
-//! Submodule of [`super`]: build extracted from the document model.
-
 use super::*;
 
 impl Document {
@@ -47,9 +45,7 @@ impl Document {
         let clip_ids = id_map(&clip_elements);
         let mask_ids = id_map(&mask_elements);
         let filter_ids = id_map(&filter_elements);
-        // One document-wide selector budget: the clip/mask/pattern builders below each use
-        // their own `Builder`, and without sharing the counter a page could stack thousands
-        // of them under one stylesheet.
+
         let mut selector_checks = 0usize;
         let clip_paths = build_clip_paths(
             &defs,
@@ -107,7 +103,7 @@ impl Document {
             &pattern_ids,
             &mut selector_budget,
         )?;
-        // #1659: the root must accept percentage opacity like every other element.
+
         let root_opacity = root
             .attribute("opacity")
             .and_then(parse_opacity)
@@ -148,7 +144,6 @@ impl Document {
     }
 }
 
-/// Collects every element that has an `id` for `<use>` resolution.
 fn collect_defs(root: &XmlElement) -> HashMap<String, &XmlElement> {
     let mut defs = HashMap::new();
     let mut stack = vec![root];

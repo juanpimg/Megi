@@ -1,9 +1,4 @@
 #![forbid(unsafe_code)]
-//! Renderer sandbox policy selector (M3#4).
-//!
-//! The parent process never uses `pre_exec`: enforcement is applied by the renderer itself,
-//! immediately after `execve` and before any untrusted IPC message is read. On Linux this is
-//! backed by Landlock; macOS and Windows report `Unsupported` until M5.
 
 use std::fmt;
 use std::path::{Path, PathBuf};
@@ -17,19 +12,16 @@ pub mod windows;
 pub use macos::build_sbpl_profile as build_macos_sbpl_profile;
 pub use windows::{WindowsSandboxPolicy, build_policy as build_windows_policy};
 
-/// Enforcement level actually obtained by the renderer (never inferred from the target OS).
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SandboxMode {
-    /// Every requested restriction was accepted by the kernel.
     Enforced,
-    /// Some restrictions were dropped by kernel compatibility handling.
+
     BestEffort,
-    /// No OS enforcement is available in this build/target.
+
     Unsupported,
 }
 
 impl SandboxMode {
-    /// Stable lowercase token used in IPC reports and generated evidence.
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Enforced => "enforced",
@@ -45,21 +37,18 @@ impl fmt::Display for SandboxMode {
     }
 }
 
-/// Why the renderer could not obtain a real sandbox. Displayable in reports.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SandboxError {
     message: String,
 }
 
 impl SandboxError {
-    /// Creates an error carrying a human-readable cause.
     pub fn new(message: impl Into<String>) -> Self {
         Self {
             message: message.into(),
         }
     }
 
-    /// Returns the cause text.
     pub fn message(&self) -> &str {
         &self.message
     }
@@ -85,9 +74,6 @@ pub fn apply_renderer_sandbox(
     apply_renderer_sandbox_with_reads(scratch, allow_network, &[])
 }
 
-/// Like [`apply_renderer_sandbox`] with explicit read-only document paths supplied by the
-/// parent. They are exact files, never whole directories, so other renderer scratch dirs
-/// stay unreachable.
 pub fn apply_renderer_sandbox_with_reads(
     scratch: &Path,
     allow_network: bool,
@@ -112,10 +98,6 @@ pub fn apply_renderer_sandbox_with_reads(
     }
 }
 
-/// Whether this kernel can deny `connect(2)` to an AF_UNIX path via Landlock.
-///
-/// This needs `AccessFs::ResolveUnix` (Landlock ABI V9+). On older kernels the restriction
-/// is not expressible, so negative probes must report `unsupported` instead of failing.
 pub fn unix_socket_connect_restriction_supported() -> bool {
     #[cfg(target_os = "linux")]
     {
@@ -127,7 +109,6 @@ pub fn unix_socket_connect_restriction_supported() -> bool {
     }
 }
 
-/// Static, serde-friendly security matrix published in reports.
 pub fn render_security_matrix() -> &'static str {
     "linux: enforced; macos: enforced; windows: enforced"
 }

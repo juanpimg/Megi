@@ -1,5 +1,3 @@
-//! Mixed `calc()` (`<percentage> + <length>`) side values on `ComputedStyle`.
-
 use std::collections::HashMap;
 
 use megi_core::{Attribute, Document, Namespace, NodeId};
@@ -40,7 +38,7 @@ fn width_height_store_mixed_calc_components() {
     let height = style.calc_lengths.height.expect("mixed height");
     assert_eq!(height.percent, 50.0);
     assert_eq!(height.px, 16.0);
-    // The plain `Length` fallback keeps the absolute component for legacy consumers.
+
     assert!(matches!(style.width, megi_css::Length::Px(px) if px == -20.0));
 }
 
@@ -186,7 +184,7 @@ fn margin_and_padding_shorthands_expand_mixed_calc() {
     let (_doc, styles, target) =
         computed("#target { margin: calc(10% - 2px); padding: calc(1em + 3px) calc(2% + 1px); }");
     let style = style_of(&styles, target);
-    // 1-value margin shorthand: all four sides identical.
+
     for side in [
         style.calc_lengths.margin_top,
         style.calc_lengths.margin_right,
@@ -196,8 +194,7 @@ fn margin_and_padding_shorthands_expand_mixed_calc() {
         let side = side.expect("margin side");
         assert_eq!((side.percent, side.px), (10.0, -2.0));
     }
-    // 2-value padding shorthand: top/bottom first (pure `calc(1em + 3px)` stays in
-    // the plain `Length`), right/left second (mixed, stored in the side table).
+
     assert_eq!(style.calc_lengths.padding_top, None);
     assert_eq!(style.calc_lengths.padding_bottom, None);
     let right = style.calc_lengths.padding_right.expect("padding right");
@@ -291,12 +288,9 @@ fn math_functions_clamp_min_max_resolve_lengths() {
     let max = megi_css::calc::evaluate("max(100px, 2em, 4rem)", &ctx).expect("max");
     assert_eq!(max.to_length(), Some(megi_css::Length::Px(100.0)));
 
-    // A pure-percentage min() keeps its percentage semantics so layout can resolve
-    // it against the real containing block.
     let percent = megi_css::calc::evaluate("min(50%, 80%)", &ctx).expect("percent min");
     assert_eq!(percent.to_length(), Some(megi_css::Length::Percent(50.0)));
 
-    // Nested math functions compose.
     let nested =
         megi_css::calc::evaluate("clamp(10px, min(200px, 50vw), 150px)", &ctx).expect("nested");
     assert_eq!(nested.to_length(), Some(megi_css::Length::Px(150.0)));
@@ -304,13 +298,10 @@ fn math_functions_clamp_min_max_resolve_lengths() {
 
 #[test]
 fn clamp_min_max_work_in_computed_width() {
-    // #1928: end-to-end through the cascade: width:clamp(...) must produce a Length,
-    // not be discarded to `auto`. The render pipeline sets the viewport thread-local,
-    // which evaluate_length() uses as the percentage basis.
     megi_css::with_calc_viewport(1024.0, 768.0, || {
         let (_doc, styles, target) = computed("#target { width: clamp(100px, 50vw, 300px); }");
         let style = style_of(&styles, target);
-        // 50vw = 512px -> clamped down to the 300px max.
+
         assert!(matches!(style.width, megi_css::Length::Px(px) if px == 300.0));
 
         let (_doc, styles, target) = computed("#target { width: min(50vw, 200px); }");
@@ -340,7 +331,7 @@ fn math_function_prefix_never_panics_on_utf8_boundaries() {
         // Wrap in calc() so parsing reaches Parser::factor() -> math_function(), where
         // a leading ASCII letter followed by a multi-byte char used to panic (#1928).
         let css = format!("#target {{ width: calc({expr}); }}");
-        // Must not panic, regardless of parse success.
+
         let _ = computed(&css);
     }
 }

@@ -1,8 +1,3 @@
-//! R212: server-push prioritization by PUSH_PROMISE PRIORITY weight.
-//!
-//! Differs from `h2_push_tests.rs` only in that promises carry a PRIORITY section and
-//! the client cap must keep the highest-weight promises (RST_STREAM(CANCEL) the rest).
-
 use std::io::{Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
 use std::thread::JoinHandle;
@@ -97,8 +92,6 @@ fn main_response(stream_id: u32, body: &[u8]) -> Vec<Frame> {
     ]
 }
 
-/// Reads client frames for up to `window`, collecting `(stream id, error code)` of every
-/// RST_STREAM. The code is returned so callers can assert the policy emits `CANCEL` (#1351).
 fn collect_rst_streams(stream: &mut TcpStream, window: Duration) -> Vec<(u32, u32)> {
     let mut cancelled = Vec::new();
     let start = Instant::now();
@@ -119,7 +112,6 @@ fn collect_rst_streams(stream: &mut TcpStream, window: Duration) -> Vec<(u32, u3
 }
 
 fn three_priority_promises(main_stream: u32, with_priority: bool) -> Vec<Frame> {
-    // (promised stream, path, weight): stream 2=10, stream 4=200, stream 6=50.
     let promises = [
         (2u32, "/low.css", 10u16),
         (4, "/high.css", 200),

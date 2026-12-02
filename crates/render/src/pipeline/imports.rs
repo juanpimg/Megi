@@ -1,7 +1,3 @@
-//! Recursive `@import` loading, cascade ordering and stylesheet signatures.
-//!
-//! Moved verbatim from `lib.rs`.
-
 use std::collections::HashMap;
 
 use megi_net::{ResourceLoader, Url};
@@ -11,15 +7,12 @@ use super::styles::{StyleSummary, account_css_bytes};
 use crate::{RenderError, RenderOptions};
 use crate::{stylesheets, webfonts};
 
-/// Pre-parsed external `<link>` sheets (with their resolved `@import`s in cascade order)
-/// keyed by `Url::cache_key()`.
 pub(crate) use super::stylesheet_signature::stylesheet_signature;
 
 #[cfg_attr(not(feature = "js"), allow(dead_code))]
 pub(crate) type ExternalSheetCache =
     HashMap<String, Vec<(Option<megi_css::ImportRule>, megi_css::Stylesheet)>>;
 
-/// Mutable state shared by the recursive `@import` walk.
 struct ImportWalk<'a> {
     loader: &'a mut ResourceLoader,
     options: &'a RenderOptions,
@@ -29,29 +22,21 @@ struct ImportWalk<'a> {
     warnings: &'a mut Vec<String>,
     visited: std::collections::HashSet<String>,
     loaded: usize,
-    /// Loads attempted (successful or not), bounded by `max_stylesheets`.
+
     attempts: usize,
-    /// Whether the attempt-cap warning was already pushed (one per walk).
+
     cap_warned: bool,
     /// Whether the CSS byte-budget warning was already pushed (one per walk, #654).
     budget_warned: bool,
-    /// Total @import entries processed (including skipped), bounded to prevent
-    /// unbounded CPU on trivial imports (#524).
+
     total_imports: usize,
     skipped: usize,
     max_depth: usize,
     css_bytes: &'a mut usize,
-    /// Wall time spent inside the resource loader for these sheets. Kept apart from the
-    /// parsing/cascade cost so `styles_pre_script` reports our own work: a sheet served
-    /// from a slow origin would otherwise decide whether the budget passes.
+
     fetch_time: &'a mut std::time::Duration,
 }
 
-/// Loads one sheet through the walk's loader, charging the wall time to `fetch_time`.
-///
-/// The body is identical to calling [`load_stylesheet_text`] directly; the split exists so
-/// the pre-script budget can subtract network latency while the fetch stays visible in
-/// [`crate::RenderTimings::styles_fetch`].
 fn load_timed(
     walk: &mut ImportWalk<'_>,
     url: &Url,
@@ -71,11 +56,6 @@ fn load_timed(
     loaded
 }
 
-/// The author sheets plus what acquiring them cost.
-///
-/// `fetch_time` is kept out of [`megi_css::StyleCollection`] on purpose: the pre-script
-/// budget measures the engine's own work, so a slow origin cannot decide whether the
-/// style stage passes ([`crate::RenderTimings::styles_pre_script`]).
 pub(crate) struct AuthorsCollected {
     pub(crate) collection: megi_css::StyleCollection,
     pub(crate) summary: StyleSummary,
@@ -225,7 +205,6 @@ pub(crate) fn build_author_stylesheet_collection(
                 summary.external_stylesheets += 1;
                 let total_sheets = summary.external_stylesheets + walk.loaded;
                 if total_sheets > options.max_stylesheets {
-                    // #654: degrade instead of failing the whole render.
                     if !summary.sheets_capped {
                         summary.sheets_capped = true;
                         walk.warnings.push(format!(
@@ -291,7 +270,7 @@ pub(crate) fn build_author_stylesheet_collection(
             }
         }
     }
-    // css_bytes is shared with walk.
+
     summary.imports_loaded = walk.loaded;
     summary.imports_skipped = walk.skipped;
     summary.max_import_depth = walk.max_depth;
@@ -332,8 +311,6 @@ fn walk_imports(
     );
 
     'imports: for import in &sheet.imports {
-        // Bound total import entries (including skipped) to prevent unbounded
-        // CPU on a sheet with thousands of trivial @imports (#524).
         const MAX_TOTAL_IMPORTS: usize = 10_000;
         if walk.total_imports >= MAX_TOTAL_IMPORTS {
             if !walk.cap_warned {
@@ -389,7 +366,7 @@ fn walk_imports(
             walk.skipped += 1;
             continue;
         }
-        // #654: the sheet cap skips further imports instead of failing the render.
+
         if walk.loaded + 1 > max_total_sheets {
             walk.skipped += 1;
             if !walk.cap_warned {
@@ -439,7 +416,7 @@ fn walk_imports(
                 .cloned()
                 .map(|face| (url.clone(), face)),
         );
-        // Imported sheet's own imports first, then its rules at this cascade position.
+
         walk_imports(
             collection,
             &imported,

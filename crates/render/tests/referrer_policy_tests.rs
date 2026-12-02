@@ -47,8 +47,6 @@ impl RouteResponse {
     }
 }
 
-/// Loopback server: answers `expected` requests from a path→response map and records the
-/// raw request heads in connection order.
 struct TestServer {
     base: String,
     requests: Arc<Mutex<Vec<Vec<u8>>>>,
@@ -120,7 +118,6 @@ impl TestServer {
         format!("{}{}", self.base, path)
     }
 
-    /// Joins the server thread and returns the captured request heads (connection order).
     fn collect_requests(&mut self) -> Vec<Vec<u8>> {
         if let Some(handle) = self.handle.take() {
             let _ = handle.join();
@@ -264,7 +261,6 @@ fn meta_referrer_policy_is_used_without_header() {
 
 #[test]
 fn same_site_strict_cookie_is_not_sent_on_cross_site_image() {
-    // `file:` documents have no tuple origin/site, so their images are cross-site.
     let mut routes = HashMap::new();
     routes.insert(
         "/img.png",
@@ -314,7 +310,6 @@ fn same_site_strict_cookie_is_not_sent_on_cross_site_image() {
 
 #[test]
 fn same_site_strict_cookie_is_sent_on_same_site_image() {
-    // Same-site control: both the document and the image are on http://127.0.0.1.
     let mut routes = HashMap::new();
     routes.insert(
         "/page.html",

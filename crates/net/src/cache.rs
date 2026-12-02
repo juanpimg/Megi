@@ -27,43 +27,39 @@
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-/// Parsed `Cache-Control` freshness policy for one response.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct CachePolicy {
-    /// `no-store`: never persist the response in the cache.
     pub no_store: bool,
-    /// `no-cache`: store, but always revalidate before reuse (even if fresh).
+
     pub no_cache: bool,
-    /// `must-revalidate`: once stale the entry may not be served without revalidation.
+
     pub must_revalidate: bool,
-    /// `max-age` in seconds, if valid.
+
     pub max_age: Option<u64>,
-    /// `s-maxage` in seconds, if valid (shared-cache lifetime; used here only as a fallback
-    /// for a private cache when `max-age` is absent — documented approximation).
+
     pub s_maxage: Option<u64>,
-    /// `Age` response header in seconds, if valid (time already spent in intermediate caches).
+
     pub age: Option<u64>,
-    /// Absolute expiry from `Expires`, if valid and in the future at parse time.
+
     pub expires_at: Option<SystemTime>,
     /// An `Expires` header was present but malformed/pre-epoch: RFC 9111 §4.2.1 requires
     /// treating it as a date in the past instead of falling back to heuristic freshness (#1749).
     pub expires_invalid: bool,
-    /// `ETag` validator (quoted string preserved).
+
     pub etag: Option<String>,
-    /// `Last-Modified` validator (raw header value).
+
     pub last_modified: Option<String>,
-    /// `Vary` policy.
+
     pub vary: Vary,
 }
 
-/// Which request headers select the cached variant (`Vary`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Vary {
     /// `Vary: Accept-Encoding`.
     pub accept_encoding: bool,
-    /// `Vary: User-Agent`.
+
     pub user_agent: bool,
-    /// `Vary: *` (or an unsupported header combination): never reusable.
+
     pub star: bool,
 }
 
@@ -108,20 +104,15 @@ impl CachePolicy {
         self.no_cache
     }
 
-    /// True when the response must not be stored at all.
     pub const fn uncacheable(&self) -> bool {
         self.no_store || self.vary.star
     }
 
-    /// True when conditional revalidation is possible.
     pub fn has_validators(&self) -> bool {
         self.etag.is_some() || self.last_modified.is_some()
     }
 }
 
-/// Parses cache-relevant response headers into a [`CachePolicy`].
-///
-/// `now` is used to decide whether a valid `Expires` date is in the future.
 pub fn parse_cache_policy(headers: &[(String, String)], now: SystemTime) -> CachePolicy {
     let mut policy = CachePolicy::default();
     let mut vary_values: Vec<String> = Vec::new();
@@ -162,7 +153,6 @@ pub fn parse_cache_policy(headers: &[(String, String)], now: SystemTime) -> Cach
         } else if token.eq_ignore_ascii_case("user-agent") {
             policy.vary.user_agent = true;
         } else if !token.is_empty() {
-            // Unsupported Vary header: be conservative and never reuse the entry.
             policy.vary.star = true;
         }
     }
@@ -236,7 +226,7 @@ pub fn parse_http_date(value: &str) -> Option<SystemTime> {
     if !zone.eq_ignore_ascii_case("GMT") {
         return None;
     }
-    // Reject trailing garbage (strict IMF-fixdate).
+
     if parts.next().is_some() {
         return None;
     }
@@ -257,8 +247,6 @@ pub fn parse_http_date(value: &str) -> Option<SystemTime> {
     }
     let days = days_from_civil(year, month, day);
     if days < 0 {
-        // Dates before the Unix epoch are "already expired"; the cache treats them as no
-        // explicit freshness, which is the behaviour this parser has always had.
         return None;
     }
     let seconds = u64::try_from(days)
@@ -283,7 +271,6 @@ fn is_leap_year(year: i64) -> bool {
     (year % 4 == 0 && year % 100 != 0) || year % 400 == 0
 }
 
-/// Days since 1970-01-01 for a Gregorian civil date (Howard Hinnant's algorithm).
 fn days_from_civil(year: i64, month: u32, day: u32) -> i64 {
     let year = if month <= 2 { year - 1 } else { year };
     let era = if year >= 0 { year } else { year - 399 } / 400;
@@ -308,13 +295,11 @@ mod unit_tests {
 
     #[test]
     fn rejects_years_outside_the_four_digit_range() {
-        // A huge year used to overflow the seconds computation (panic in debug, bogus
-        // far-future instant in release); the format only allows four digits.
         assert!(parse_http_date("Sun, 06 Nov 999999999999 08:49:37 GMT").is_none());
         assert!(parse_http_date("Sun, 06 Nov 10000 08:49:37 GMT").is_none());
         assert!(parse_http_date("Sun, 06 Nov 999 08:49:37 GMT").is_none());
         assert!(parse_http_date("Sun, 06 Nov 0 08:49:37 GMT").is_none());
-        // Pre-epoch dates stay rejected (already expired); in-range years still parse.
+
         assert!(parse_http_date("Sun, 06 Nov 1000 08:49:37 GMT").is_none());
         assert!(parse_http_date("Sun, 06 Nov 1972 08:49:37 GMT").is_some());
         assert!(parse_http_date("Sun, 06 Nov 9999 08:49:37 GMT").is_some());

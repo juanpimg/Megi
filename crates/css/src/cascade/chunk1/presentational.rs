@@ -30,8 +30,6 @@ pub(crate) fn presentational_declarations(doc: &Document, node_id: NodeId) -> Ve
         && let Some(value) = element.get_attribute("bgcolor")
         && let Some(colour) = crate::properties::Color::parse(value)
     {
-        // Canonical `#rrggbb` keeps the generated declaration independent of the
-        // attribute spelling (`#abc`, named colours, ...).
         let css = format!(
             "background-color: #{:02x}{:02x}{:02x}",
             colour.r, colour.g, colour.b
@@ -49,8 +47,6 @@ pub(crate) fn presentational_declarations(doc: &Document, node_id: NodeId) -> Ve
             .map(str::trim)
             .filter(|value| !value.is_empty())
         {
-            // The attribute is page data: escape it so it cannot close the `url()` string
-            // and inject declarations (`background="x") ; color: red`).
             let escaped = value
                 .replace('\\', "\\\\")
                 .replace('"', "\\\"")
@@ -336,8 +332,7 @@ fn strong_direction(ch: char) -> Option<&'static str> {
 /// text, so the attribute cannot inject extra declarations.
 fn presentational_align(value: &str) -> Option<&'static str> {
     let value = value.trim();
-    // `justify` is the longest keyword (seven bytes); reject hostile values before
-    // allocating the lowercased copy.
+
     if value.len() > 7 {
         return None;
     }
@@ -377,7 +372,7 @@ fn cell_align_from_ancestor_row(doc: &Document, node_id: NodeId) -> Option<&'sta
                     return Some(align);
                 }
             }
-            // Cells only inherit the hint from the table they belong to.
+
             "table" => return None,
             _ => {}
         }
@@ -385,7 +380,6 @@ fn cell_align_from_ancestor_row(doc: &Document, node_id: NodeId) -> Option<&'sta
     None
 }
 
-/// Accepts the legacy length forms of `width` (a number of pixels or a percentage).
 fn presentational_length(value: &str) -> Option<String> {
     let value = value.trim();
     if value.is_empty() || value.len() > 32 {
@@ -442,10 +436,6 @@ fn cellpadding_from_ancestor_table(doc: &Document, node_id: NodeId) -> Option<f3
     None
 }
 
-/// Inserts presentational hints into the cascade winner map before inline styles.
-///
-/// The dedicated origin tier (between UA and user/author) makes author declarations and
-/// `!important` win without touching specificity or inline-style ordering.
 pub(crate) fn apply_presentational_hints<'a>(
     hints: &'a [Declaration],
     best: &mut HashMap<&'a str, MatchedDeclaration<'a>, FastBuildHasher>,

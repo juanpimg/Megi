@@ -59,7 +59,7 @@ macro_rules! inline_handler_accessors {
             }
         )+
 
-        /// Name/getter/setter triples for the supported inline handlers (#1504).
+
         pub(crate) fn inline_handler_accessors() -> Vec<(&'static str, NativeFn, NativeFn)> {
             vec![$(($property, $get as NativeFn, $set as NativeFn)),+]
         }
@@ -142,16 +142,10 @@ inline_handler_accessors!(
     ),
 );
 
-/// Inline handler accessor pairs shared with node/document wrappers.
 pub(crate) fn inline_node_accessors() -> Vec<(&'static str, NativeFn, NativeFn)> {
     inline_handler_accessors()
 }
 
-/// Runs the inline `on<event>` handler registered on `target`, if any (#2297).
-///
-/// The `stopImmediatePropagation()` gate lives in `dispatch::deliver`, right before this
-/// call: an inline handler is a same-target listener, so only the immediate flag may
-/// suppress it — never the plain propagation flag.
 pub(crate) fn deliver_inline_handler(
     context: &mut Context,
     target: TargetKey,

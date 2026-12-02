@@ -33,7 +33,7 @@ pub(crate) fn decode_frame(
     }
     let mut above_contexts = vec![[0u8; 9]; mb_cols];
     let mut infos = vec![MbInfo::default(); mb_cols * mb_rows];
-    // Fail fast on truncated input before the expensive MB loop (#511).
+
     if mode_bd.truncated() {
         return Err(ImageError::Truncated {
             context: "VP8 mode partition",
@@ -47,7 +47,6 @@ pub(crate) fn decode_frame(
         }
     }
     for mb_row in 0..mb_rows {
-        // Bail out early if the mode/token partitions are exhausted (#511).
         if mode_bd.truncated() {
             return Err(ImageError::Truncated {
                 context: "VP8 mode partition",
@@ -165,9 +164,7 @@ pub(crate) fn decode_frame(
             }
             above_contexts[mb_col] = above_context;
             left_context = left;
-            // libvpx recomputes `mb_skip_coeff` from the decoded EOBs (decodeframe.c):
-            // the loop filter skips internal edges when *no* coefficient survived,
-            // not only when the bitstream signalled the skip flag.
+
             let no_coeffs = eobs.iter().all(|&eob| eob == 0);
             infos[mb_row * mb_cols + mb_col] = MbInfo {
                 mode,
@@ -180,7 +177,7 @@ pub(crate) fn decode_frame(
             let mb_y = mb_row * 16;
             let above_available = mb_row > 0;
             let left_available = mb_col > 0;
-            // Chroma prediction is shared by Y16 and B_PRED.
+
             predict_large(
                 &mut u_plane,
                 c_stride,
@@ -236,8 +233,6 @@ pub(crate) fn decode_frame(
                     }
                 }
             } else {
-                // B_PRED: extend the above-right border and reconstruct each 4x4
-                // block in raster order (prediction sees previous blocks).
                 let above_right_row = mb_y * y_stride;
                 let above_right_column = mb_x + 16 + 1;
                 let source: Vec<u8> = (0..4)
@@ -289,8 +284,7 @@ pub(crate) fn decode_frame(
                 }
             }
         }
-        // Extend the right border by replicating each row's last pixel, matching
-        // libvpx's frame-border extension used by 4x4 prediction at the right edge.
+
         for y in (mb_row * 16)..((mb_row + 1) * 16).min(y_height) {
             let value = y_plane[plane_offset(y_stride, y_width - 1, y)];
             for pad in 0..8 {

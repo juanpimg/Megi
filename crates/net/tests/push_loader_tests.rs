@@ -152,7 +152,7 @@ fn spawn_push_server(
         let _ = stream.flush();
         let _ = stream.sock.shutdown(Shutdown::Write);
         drop(stream);
-        // Any further connection is a violation of the "pushed resource needs no request".
+
         listener.set_nonblocking(true).expect("nonblocking");
         let mut extra_connections = 0usize;
         for _ in 0..10 {
@@ -221,8 +221,7 @@ fn loader_discards_pushes_over_its_caps() {
     let main_url = Url::parse(&format!("https://localhost:{port}/main.html")).expect("url");
     loader.load(&main_url).expect("main document");
     assert_eq!(loader.pushed_used(), 0);
-    // The h2 client enforces the same body cap before handing pushes to the loader, so the
-    // oversized resource is dropped at one of the two layers and never cached.
+
     assert!(loader.pushed_discarded() <= 1);
     // The oversized push is not in the preload cache: a same-URL lookup misses (no
     // connection is attempted here to keep the offline test deterministic).

@@ -1,5 +1,3 @@
-//! OS PCM audio output sinks and A/V master clock synchronization (`YT-3`).
-
 pub mod clock;
 pub mod sink;
 #[cfg(test)]

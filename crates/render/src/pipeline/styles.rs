@@ -12,7 +12,6 @@ use super::imports::build_author_stylesheet_collection;
 use crate::stylesheets;
 use crate::{RenderError, RenderOptions};
 
-/// Author stylesheet summary for [`RenderStats`].
 pub(crate) struct StyleSummary {
     pub(crate) external_stylesheets: usize,
     pub(crate) inline_stylesheets: usize,
@@ -21,7 +20,7 @@ pub(crate) struct StyleSummary {
     pub(crate) imports_skipped: usize,
     pub(crate) max_import_depth: usize,
     pub(crate) media_skipped: usize,
-    /// The `max_stylesheets` cap was hit and the warning already pushed (#654).
+
     pub(crate) sheets_capped: bool,
     /// Pre-parsed external `<link>` sheets (including their `@import`s) keyed by URL cache key,
     /// so timeline evaluation can reconstruct external `@keyframes` even if scripts add `<style>` (#2160).
@@ -62,12 +61,6 @@ pub(crate) fn document_csp(
     (!combined.is_empty()).then_some(combined)
 }
 
-/// Builds the author [`megi_css::StyleCollection`] in cascade order, resolving `@import`
-/// directives recursively (depth-limited, deduplicated, media-gated, non-fatal errors).
-/// Collects the author stylesheets and builds the cascade collection for `document`.
-///
-/// Shared by the pre-script style pass (for `getComputedStyle`) and the post-script pass
-/// that feeds layout/paint, so both use exactly the same cascade order and media context.
 pub(crate) fn collect_styles(
     document: &Document,
     base_url: &Url,
@@ -122,8 +115,6 @@ pub(crate) fn resolve_styles_with_state(
     time_ms: f64,
     viewport: (f32, f32),
 ) -> (HashMap<NodeId, ComputedStyle>, megi_css::PseudoStyles) {
-    // `calc()` uses a thread-local viewport for vw/vh; install the real one so
-    // `calc(50vw)` resolves against the render viewport, not a 1280x720 default (#1469).
     megi_css::with_calc_viewport(viewport.0, viewport.1, || {
         megi_css::state::with_state(state, || {
             resolve_styles_with_collection(doc, collection, time_ms, None)
@@ -131,7 +122,6 @@ pub(crate) fn resolve_styles_with_state(
     })
 }
 
-/// Resolves styles with an optional previous-frame style snapshot and worker budget.
 pub(crate) fn resolve_styles_with_state_and_transitions(
     doc: &Document,
     collection: &megi_css::StyleCollection,
@@ -187,8 +177,6 @@ pub(crate) fn layout_snapshot(
     megi_layout::layout_document_with_pseudos(doc, styles, pseudos, viewport)
 }
 
-/// Resolves base cascaded styles without applying `::backdrop`, `<img>` hints,
-/// transitions, or `@keyframes` animations.
 pub(crate) fn resolve_base_styles_with_state(
     doc: &Document,
     collection: &megi_css::StyleCollection,
@@ -203,8 +191,6 @@ pub(crate) fn resolve_base_styles_with_state(
     })
 }
 
-/// Applies post-cascade fixups (`::backdrop`, `<img>` hints, transitions, animations)
-/// onto already-resolved base styles.
 pub(crate) fn finalize_resolved_styles(
     doc: &Document,
     collection: &megi_css::StyleCollection,
@@ -275,8 +261,6 @@ fn resolve_styles_with_collection_inner(
     transition_from: Option<&HashMap<NodeId, ComputedStyle>>,
     threads: usize,
 ) -> (HashMap<NodeId, ComputedStyle>, megi_css::PseudoStyles) {
-    // One shared selector-matching budget for the whole document: a per-element budget would
-    // grow the total cost with the element count (#1413).
     let _pass = megi_css::style_pass_scope();
     let (mut styles, mut pseudo_styles) =
         resolve_document_cascade_parallel(doc, collection, threads);
@@ -297,7 +281,6 @@ pub(crate) fn collect_layout_rects(
     layout_box: &megi_layout::LayoutBox,
     rects: &mut std::collections::HashMap<NodeId, megi_js::host::LayoutRect>,
 ) {
-    // Iterative traversal to avoid stack overflow on deep trees.
     let mut stack = vec![layout_box];
     let mut visited = 0usize;
     while let Some(current) = stack.pop() {

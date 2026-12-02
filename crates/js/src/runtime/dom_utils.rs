@@ -4,26 +4,19 @@ use super::*;
 // DOM utilities: NodeList, matches/closest, insertAdjacent*
 // ---------------------------------------------------------------------------
 
-/// #1851: hard cap on native `forEach` iterations so a tampered length cannot
-/// turn a snapshot walk into an unbudgeted billion-call loop.
 const MAX_NODE_LIST_ITERATIONS: u64 = 1_000_000;
 
-/// Deterministic accessibility snapshot (F7-A11Y, partial): a flat list of named
-/// `{role, name}` nodes in document order. Platform/AT integration is out of scope here.
 pub(crate) fn accessibility_tree_snapshot(
     _this: &JsValue,
     _args: &[JsValue],
     context: &mut Context,
 ) -> JsResult<JsValue> {
-    // F7-A11Y: expose the structured tree (role, name, states, parent/children) so a
-    // platform backend can consume the same snapshot that is used by tests.
     let tree = with_context_host(context, |host| {
         build_accessibility_tree(&host.document, host.active_element)
     })
     .unwrap_or_default();
     let mut objects = Vec::with_capacity(tree.nodes.len());
     for node in &tree.nodes {
-        // Build arrays before `init` borrows `context` mutably (#borrow rules).
         let states = JsValue::from(JsArray::from_iter(
             node.states
                 .iter()
@@ -77,7 +70,6 @@ pub(crate) fn accessibility_tree_snapshot(
     Ok(JsValue::from(JsArray::from_iter(objects, context)))
 }
 
-/// Snapshot `NodeList` object (`length`, numeric indices, `item`, `forEach`).
 pub(crate) fn node_list(context: &mut Context, nodes: Vec<NodeId>) -> JsResult<JsValue> {
     let mut wrappers = Vec::with_capacity(nodes.len());
     for node in nodes {
@@ -138,7 +130,6 @@ pub(crate) fn node_list(context: &mut Context, nodes: Vec<NodeId>) -> JsResult<J
     Ok(JsValue::from(object.clone()))
 }
 
-/// `namedItem(name)`: first element whose `id` or `name` matches.
 pub(crate) fn node_list_named_item(
     this: &JsValue,
     args: &[JsValue],
@@ -227,8 +218,7 @@ pub(crate) fn node_list_for_each(
     let object = this
         .as_object()
         .ok_or_else(|| js_error("invalid NodeList receiver"))?;
-    // #1851: use the real snapshot length, never the public `length` property,
-    // which scripts may have tampered with. Fall back for foreign node-lists.
+
     let length = object
         .get(js_string!("__megi_node_list_length"), context)
         .ok()
@@ -240,7 +230,7 @@ pub(crate) fn node_list_for_each(
                 .and_then(|value| value.as_number())
         })
         .unwrap_or(0.0) as u64;
-    // Guard against absurd lengths even if a foreign list exposes a bogus value.
+
     let length = length.min(MAX_NODE_LIST_ITERATIONS);
     for index in 0..length {
         let item = object
@@ -284,7 +274,7 @@ pub(crate) fn node_closest(
 ) -> JsResult<JsValue> {
     let node = this_node(this, context)?;
     let selector = arg_string(args, 0, context)?;
-    // Parse once, up front: `closest()` throws before walking when the list is invalid.
+
     if let Some(Err(error)) = with_context_host(context, |host| {
         megi_css::query::try_matches(&host.document, node, &selector)
     }) {
@@ -314,7 +304,6 @@ pub(crate) fn node_get_elements_by_tag_name(
     args: &[JsValue],
     context: &mut Context,
 ) -> JsResult<JsValue> {
-    // #1875: Element.getElementsByTagName scopes the collection to descendants of `this`.
     let node = this_node(this, context)?;
     let name = arg_string(args, 0, context)?;
     let nodes = with_context_host(context, |host| {
@@ -425,8 +414,6 @@ pub(crate) fn insert_relative(
     Ok(())
 }
 
-/// Validates the `position` argument of `insertAdjacent*`, throwing `SyntaxError` for
-/// anything outside the four defined values (#653).
 pub(crate) fn adjacent_position(
     args: &[JsValue],
     context: &mut Context,
@@ -523,7 +510,6 @@ pub(crate) fn node_insert_adjacent_text(
     Ok(JsValue::undefined())
 }
 
-// #1942: insertAdjacentElement — insert an existing element at an adjacent position.
 pub(crate) fn node_insert_adjacent_element(
     this: &JsValue,
     args: &[JsValue],

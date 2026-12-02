@@ -20,7 +20,6 @@ fn child_elements(document: &megi_core::Document, parent: NodeId, names: &[&str]
 }
 
 fn table_rows_in(document: &megi_core::Document, root: NodeId) -> Vec<NodeId> {
-    // Direct `tr` children of `table`, or of each `thead`/`tbody`/`tfoot` section.
     let direct = child_elements(document, root, &["tr"]);
     if !direct.is_empty() {
         return direct;
@@ -36,7 +35,6 @@ fn first_named_child(document: &megi_core::Document, parent: NodeId, name: &str)
     child_elements(document, parent, &[name]).into_iter().next()
 }
 
-/// `table.rows` / `section.rows` — HTMLCollection of `tr` elements (#1974).
 pub(crate) fn node_table_rows(
     this: &JsValue,
     _args: &[JsValue],
@@ -48,7 +46,6 @@ pub(crate) fn node_table_rows(
     node_list(context, rows)
 }
 
-/// `row.cells` — HTMLCollection of `td`/`th` elements (#1974).
 pub(crate) fn node_row_cells(
     this: &JsValue,
     _args: &[JsValue],
@@ -62,7 +59,6 @@ pub(crate) fn node_row_cells(
     node_list(context, cells)
 }
 
-/// `table.tBodies` — HTMLCollection of `tbody` elements (#1974).
 pub(crate) fn node_table_t_bodies(
     this: &JsValue,
     _args: &[JsValue],
@@ -132,7 +128,6 @@ fn index_argument(args: &[JsValue], context: &mut Context) -> JsResult<i64> {
     })
 }
 
-/// `table.insertRow(index)` — appends when index is -1 or out of range (#1974).
 pub(crate) fn node_table_insert_row(
     this: &JsValue,
     args: &[JsValue],
@@ -149,7 +144,6 @@ pub(crate) fn node_table_insert_row(
                 matches!(element.local_name.as_str(), "thead" | "tbody" | "tfoot")
             });
         if is_section {
-            // HTMLTableSectionElement.insertRow() inserts directly into the section.
             let rows = child_elements(document, table, &["tr"]);
             let before = if index < 0 || index as usize >= rows.len() {
                 None
@@ -166,7 +160,7 @@ pub(crate) fn node_table_insert_row(
         } else {
             Some(rows[index as usize])
         };
-        // Rows always live in a section. Use the existing row's parent, or create/find a tbody.
+
         let section = insert_before
             .and_then(|row| document.try_node(row).and_then(|node| node.parent))
             .or_else(|| first_named_child(document, table, "tbody"))
@@ -186,7 +180,6 @@ pub(crate) fn node_table_insert_row(
     wrap_node(context, row)
 }
 
-/// `table.deleteRow(index)` — removes the row at the given index (#1974).
 pub(crate) fn node_table_delete_row(
     this: &JsValue,
     args: &[JsValue],
@@ -215,7 +208,6 @@ pub(crate) fn node_table_delete_row(
     Ok(JsValue::undefined())
 }
 
-/// `table.createTBody()` — creates and appends an empty `<tbody>` (#1974).
 pub(crate) fn node_table_create_t_body(
     this: &JsValue,
     _args: &[JsValue],
@@ -234,7 +226,6 @@ pub(crate) fn node_table_create_t_body(
     wrap_node(context, body)
 }
 
-/// `row.insertCell(index)` — appends a `<td>` when out of range (#1974).
 pub(crate) fn node_row_insert_cell(
     this: &JsValue,
     args: &[JsValue],

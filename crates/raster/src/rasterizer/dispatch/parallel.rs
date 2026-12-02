@@ -1,27 +1,13 @@
-//! Multi-threaded horizontal band rasterization (M8).
-//!
-//! Splits safe display lists into horizontal viewport bands rendered concurrently
-//! with per-band `TextCache` and assembled in top-to-bottom row order, yielding
-//! byte-identical RGBA buffers to [`rasterize_display_list`]. Display lists
-//! containing cross-band spatial effects (blur shadows, backdrop-filter, rounded
-//! or luminance masks) fall back cleanly to sequential item order while running
-//! multi-channel box blurs concurrently.
-
 use super::*;
 
-/// Upper bound on worker threads spawned for one rasterization pass.
 pub const DEFAULT_MAX_PARALLEL_WORKERS: usize = 8;
 
-/// Minimum viewport height (pixels) for multi-band rasterization.
 const MIN_PARALLEL_HEIGHT: u32 = 64;
 
-/// Minimum rows allocated per worker band so spawn overhead never dominates.
 const MIN_BAND_ROWS: u32 = 32;
 
-/// Minimum display-list length before splitting across bands.
 const MIN_PARALLEL_ITEMS: usize = 32;
 
-/// Returns the default worker count clamped to `1..=DEFAULT_MAX_PARALLEL_WORKERS`.
 pub fn default_parallel_threads() -> usize {
     std::thread::available_parallelism()
         .map(|count| count.get())
@@ -29,8 +15,6 @@ pub fn default_parallel_threads() -> usize {
         .clamp(1, DEFAULT_MAX_PARALLEL_WORKERS)
 }
 
-/// Returns `true` when every primitive in `items` can be evaluated independently
-/// inside horizontal bands clipped to `[y0, y1)` with exact row equivalence.
 pub(crate) fn is_band_safe(items: &[DisplayItem]) -> bool {
     for item in items {
         match item {
@@ -55,8 +39,6 @@ pub(crate) fn is_band_safe(items: &[DisplayItem]) -> bool {
     true
 }
 
-/// Executes `dl` into a [`Pixmap`] across up to `threads` worker threads using
-/// the default [`RenderConfig`] and bundled font database.
 pub fn rasterize_display_list_parallel(
     dl: &DisplayList,
     width: u32,
@@ -74,8 +56,6 @@ pub fn rasterize_display_list_parallel(
     .0
 }
 
-/// Executes `dl` into a [`Pixmap`] across up to `threads` worker threads with an
-/// explicit [`RenderConfig`] and [`FontDatabase`], returning aggregated text stats.
 pub fn rasterize_display_list_with_font_database_parallel(
     dl: &DisplayList,
     width: u32,

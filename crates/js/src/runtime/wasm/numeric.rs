@@ -30,7 +30,6 @@ fn pop_f64(stack: &mut Vec<WasmValue>) -> Result<f64, WasmError> {
     }
 }
 
-/// Evaluates one Wasm numeric/comparison/conversion opcode (`0x45..=0xbf`).
 pub(crate) fn eval_numeric(opcode: u8, stack: &mut Vec<WasmValue>) -> Result<(), WasmError> {
     match opcode {
         0x45..=0x4f => eval_i32_cmp(opcode, stack),

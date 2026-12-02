@@ -1,10 +1,7 @@
-//! Bounds regressions for box-shadow painting.
-
 use super::*;
 
 #[test]
 fn box_shadow_bounds_cover_spread() {
-    // #2143: spread expands the painted rect; culling must use the same geometry.
     let item = DisplayItem::BoxShadow {
         rect: Rect::new(-40.0, 0.0, 20.0, 20.0),
         radii: BorderRadii::default(),
@@ -39,7 +36,7 @@ fn box_shadow_bounds_cover_three_pass_support() {
         },
     };
     let bounds = item.bounds().expect("box shadow bounds");
-    // #1716: three passes with radius blur/2 reach ~1.5 * blur, not blur.
+
     assert!(
         (bounds.x + 96.0).abs() < 0.001,
         "bounds must include the full blur support, got {bounds:?}"

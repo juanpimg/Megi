@@ -48,7 +48,6 @@ pub(crate) fn parse_path_data(
             scanner.position += 1;
             command
         } else if let Some(previous) = last_command {
-            // Implicit repetition: `M`/`m` become line commands, others repeat.
             match previous {
                 'M' => 'L',
                 'm' => 'l',
@@ -243,17 +242,14 @@ pub(crate) fn parse_path_data(
                 return Err(SvgError::Invalid(format!("unknown path command {other:?}")));
             }
         }
-        // Enforce the budget as points accumulate: checking only when a sub-path is
-        // flushed lets one `d` attribute grow unbounded (a single cubic can flatten to
-        // 4,097 points, so a few hundred curves would allocate gigabytes before the check).
+
         if used.saturating_add(current.len()) > limits.max_path_segments {
             return Err(SvgError::Limit(format!(
                 "document exceeds {} flattened segments",
                 limits.max_path_segments
             )));
         }
-        // `Z` consumes no input; letting it be implicitly repeated turns `d="M0 0Z1"`
-        // into an infinite loop (the scanner position never advances).
+
         last_command = match command {
             'Z' | 'z' => None,
             other => Some(other),
@@ -270,7 +266,6 @@ pub(crate) fn parse_path_data(
     Ok(subpaths)
 }
 
-/// Byte scanner for path data.
 struct Scanner<'a> {
     text: &'a str,
     bytes: &'a [u8],

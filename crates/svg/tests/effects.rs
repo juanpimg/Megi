@@ -1,5 +1,3 @@
-//! `<clipPath>`, `<mask>` and basic filter coverage.
-
 use megi_svg::{SvgOptions, render_svg};
 
 fn render(source: &str) -> megi_svg::SvgImage {
@@ -63,7 +61,7 @@ fn cyclic_clip_references_do_not_panic() {
             <rect width="20" height="20" fill="red" clip-path="url(#a)"/>
         </svg>"##,
     );
-    // The cycle is dropped: the clip has no geometry, so nothing is painted.
+
     assert_eq!(px(&image, 10, 10)[3], 0);
 }
 
@@ -118,9 +116,6 @@ fn gaussian_blur_softens_edges() {
 
 #[test]
 fn fe_offset_with_extreme_values_does_not_overflow() {
-    // The scaler clamps the offset to the i32 range, which still includes i32::MIN;
-    // `x - dx` used to panic there ("attempt to subtract with overflow"). Any shift
-    // that large moves the whole layer out of the canvas, so the result is empty.
     let image = render(
         r##"<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20">
             <defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="40" height="20">
@@ -204,8 +199,7 @@ fn fixtures_render_with_effects() {
     assert!(px(&clip, 60, 40)[3] > 0);
     let mask = render(std::str::from_utf8(include_bytes!("fixtures/mask.svg")).unwrap());
     assert_eq!((mask.width, mask.height), (120, 80));
-    // The dark side of the gradient mask lets the white background through, while the
-    // bright side shows the masked red rectangle.
+
     assert!(px(&mask, 2, 40)[1] > px(&mask, 117, 40)[1]);
     let filter = render(std::str::from_utf8(include_bytes!("fixtures/filter_blur.svg")).unwrap());
     assert_eq!((filter.width, filter.height), (120, 80));
@@ -215,8 +209,6 @@ fn fixtures_render_with_effects() {
 
 #[test]
 fn clip_rule_evenodd_controls_clip_fill_rule() {
-    // Two nested subpaths with the same winding: even-odd must leave the inner square
-    // transparent while nonzero fills it (#1279).
     let source = |rule: &str| {
         format!(
             r##"<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40">

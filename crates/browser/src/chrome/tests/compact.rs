@@ -36,7 +36,7 @@ fn compact_band_pixels_follow_scale_and_clamp_to_frame() {
     assert_eq!(band_pixels(false, 1.0, 600), 78);
     assert_eq!(band_pixels(true, 1.0, 600), 38);
     assert_eq!(band_pixels(true, 2.0, 600), 76);
-    // Same clamp as `present::chrome_band_pixels`: the page keeps at least one row.
+
     assert_eq!(band_pixels(true, 2.0, 30), 29);
 }
 
@@ -57,13 +57,10 @@ fn compact_paint_shifts_address_rows_and_drops_tab_strip() {
         &view(&address, None, &tabs),
     );
     crate::chrome::draw_chrome(&mut compact_dest, width, height, 1.0, &compact_view);
-    // "Hide before shrink": the 40 px tab strip disappears entirely and the
-    // address strip (legacy 40..78) moves up to rows 0..38. Because the compact
-    // band equals the address strip height, no empty row is left at the top.
+
     let shift = (CHROME_HEIGHT - COMPACT_CHROME_HEIGHT) as usize;
     assert_eq!(shift, 40);
-    // Compare the address pill and buttons, skipping the two border rows where
-    // the legacy strip antialiases its top edge.
+
     for y in 2..COMPACT_CHROME_HEIGHT as usize {
         for x in 0..width as usize {
             assert_eq!(

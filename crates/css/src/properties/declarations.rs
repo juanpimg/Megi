@@ -10,16 +10,11 @@ use std::collections::HashMap;
 use crate::hash::FastBuildHasher;
 use crate::rule::Declaration;
 
-/// Cascaded declarations of one element, indexed by property name.
 pub(crate) struct Declarations<'a> {
     by_name: HashMap<&'a str, &'a Declaration, FastBuildHasher>,
 }
 
 impl<'a> Declarations<'a> {
-    /// Indexes `entries`.
-    ///
-    /// The cascaded map already holds one declaration per property. A repeated name keeps the
-    /// first declaration, matching the linear `find` this index replaced.
     pub(crate) fn new(entries: impl IntoIterator<Item = (&'a str, &'a Declaration)>) -> Self {
         let entries = entries.into_iter();
         let mut by_name = HashMap::with_capacity_and_hasher(entries.size_hint().0, FastBuildHasher);
@@ -29,12 +24,10 @@ impl<'a> Declarations<'a> {
         Self { by_name }
     }
 
-    /// The declaration that won `name`, if the element cascades one.
     pub(crate) fn get(&self, name: &str) -> Option<&'a Declaration> {
         self.by_name.get(name).copied()
     }
 
-    /// Iterates the declarations in unspecified order.
     pub(crate) fn iter(&self) -> impl Iterator<Item = (&'a str, &'a Declaration)> + '_ {
         self.by_name
             .iter()

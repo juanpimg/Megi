@@ -50,8 +50,6 @@ fn render_fixture() -> RenderOutput {
     render_url(&url, &options).expect("render grid span fixture")
 }
 
-/// Ink bounding box (rows/columns whose pixel differs from the top-left canvas
-/// pixel) restricted to `rect`, or `None` when nothing is painted there.
 fn ink_bbox(out: &RenderOutput, rect: megi_display::Rect) -> Option<(u32, u32)> {
     let pixmap = &out.pixmap;
     let background = pixmap.pixels[0];
@@ -103,7 +101,6 @@ fn spanning_grid_items_are_painted_where_layout_puts_them() {
         block_rect.height
     );
 
-    // Paint side: the block's text must exist in the display list at the layout rect.
     let painted = out
         .display_list
         .iter()
@@ -123,7 +120,6 @@ fn spanning_grid_items_are_painted_where_layout_puts_them() {
         "expected the block's label and value in the display list, got {painted}"
     );
 
-    // Raster side: ink inside the block rect starts on the block's first text row.
     let (ink_top, _) = ink_bbox(&out, block_rect).expect("the spanning item must paint ink");
     let first_text = out
         .display_list

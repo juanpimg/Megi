@@ -1,7 +1,5 @@
 #![cfg(feature = "js")]
 
-//! jQuery 3.5.1 compatibility (#1880).
-
 use megi_js::{Budget, JsRuntime};
 
 fn runtime() -> JsRuntime {
@@ -11,7 +9,6 @@ fn runtime() -> JsRuntime {
     runtime
 }
 
-/// jQuery's support-detection calls `createElement('fieldset')` on `document`.
 #[test]
 fn jquery_style_create_element_fieldset() {
     let mut runtime = runtime();
@@ -27,7 +24,6 @@ fn jquery_style_create_element_fieldset() {
     assert_eq!(out.unwrap(), "object");
 }
 
-/// jQuery's support-detection compares `compareDocumentPosition` on a created div.
 #[test]
 fn jquery_style_compare_document_position() {
     let mut runtime = runtime();
@@ -44,7 +40,6 @@ fn jquery_style_compare_document_position() {
     );
 }
 
-/// Full jQuery 3.5.1 must initialize without throwing (#1880).
 #[test]
 fn jquery_351_initializes() {
     std::thread::Builder::new()
@@ -62,7 +57,6 @@ fn jquery_351_initializes() {
         .unwrap();
 }
 
-/// jQuery's support.sortDetached: compareDocumentPosition with a fieldset argument.
 #[test]
 fn jquery_sort_detached_pattern() {
     let mut runtime = runtime();
@@ -74,7 +68,6 @@ fn jquery_sort_detached_pattern() {
     assert!(out.is_ok(), "sortDetached pattern failed: {:?}", out.err());
 }
 
-/// jQuery captures `slice.call(document.childNodes)` during Sizzle init (#1880).
 #[test]
 fn document_child_nodes_is_array_like() {
     let mut runtime = runtime();
@@ -87,7 +80,6 @@ fn document_child_nodes_is_array_like() {
     assert_eq!(out.unwrap(), "object|1|1");
 }
 
-/// jQuery's UMD wrapper reads `window.document` (not the bare `document` global).
 #[test]
 fn window_document_is_the_document() {
     let mut runtime = runtime();
@@ -99,7 +91,6 @@ fn window_document_is_the_document() {
     assert_eq!(out.unwrap(), "object|true");
 }
 
-/// jQuery's setDocument requires `document.nodeType === 9` and a documentElement.
 #[test]
 fn document_node_type_and_document_element() {
     let mut runtime = runtime();
@@ -111,7 +102,6 @@ fn document_node_type_and_document_element() {
     assert_eq!(out.unwrap(), "9|HTML");
 }
 
-/// jQuery's support detection calls document.implementation.createHTMLDocument().
 #[test]
 fn document_implementation_exists() {
     let mut runtime = runtime();

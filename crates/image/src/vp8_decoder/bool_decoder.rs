@@ -104,7 +104,6 @@ impl<'a> BoolDecoder<'a> {
     }
 }
 
-/// `vp8_norm` is the number of leading zeros of the 8-bit range.
 pub(crate) fn vp8_norm(range: u32) -> u32 {
     if range == 0 {
         0

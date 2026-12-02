@@ -1,5 +1,3 @@
-//! Paired sequential vs parallel benchmarks for Style, Layout, Paint, and Raster (M8).
-
 use super::*;
 
 fn build_style_collection(author_css: &str) -> megi_css::StyleCollection {
@@ -76,8 +74,6 @@ fn build_dense_raster_display_list(
     dl
 }
 
-/// Registers sequential vs multi-threaded benchmark pairs for style, layout, paint, raster,
-/// and the combined realistic pipeline.
 pub(super) fn register_parallel(suite: &mut Suite, scale: f64) {
     let threads = megi_css::default_parallel_threads();
 
@@ -123,7 +119,6 @@ pub(super) fn register_parallel(suite: &mut Suite, scale: f64) {
         );
     }
 
-    // 2 & 3 & 5. Realistic ~1 MiB document: layout, display list, and end-to-end pipeline.
     let target_bytes = generators::scale(generators::REALISTIC_TARGET_BYTES, scale);
     let realistic = generators::realistic_document(target_bytes);
     let size_mib = realistic.html.len() as f64 / (1024.0 * 1024.0);
@@ -194,7 +189,6 @@ pub(super) fn register_parallel(suite: &mut Suite, scale: f64) {
         ));
     }
 
-    // 4. Dense high-resolution band rasterization (1600x1200, cards filling full viewport).
     {
         let width = 1600u32;
         let height = 1200u32;
@@ -231,7 +225,6 @@ pub(super) fn register_parallel(suite: &mut Suite, scale: f64) {
         );
     }
 
-    // 5. Combined style + layout + paint + raster on realistic 1 MiB document (1280x1024).
     {
         let pipe_vp = Rect::new(0.0, 0.0, 1280.0, 1024.0);
         let doc_seq = Arc::clone(&document);

@@ -1,8 +1,3 @@
-//! `@font-face` / WOFF2 pipeline integration tests (offline, deterministic).
-//!
-//! Fixtures use a bundled Open Sans Regular latin subset (SIL OFL 1.1, see
-//! `tests/fixtures/render/OFL-OpenSans.txt`), downloaded from Google Fonts.
-
 use std::path::PathBuf;
 
 use megi_paint::DisplayItem;
@@ -67,7 +62,6 @@ fn webfont_loads_and_changes_rendering_versus_fallback() {
         "fallback page has no @font-face"
     );
 
-    // The web-font text is shaped with Open Sans, so pixels differ from DejaVu Sans.
     assert_ne!(
         web.png, fallback.png,
         "webfont PNG must differ from fallback"
@@ -103,7 +97,7 @@ fn corrupt_webfont_warns_and_falls_back() {
         "warnings={:?}",
         output.stats.warnings
     );
-    // The page still renders (fallback font) instead of failing.
+
     assert!(!output.png.is_empty());
     assert_eq!(output.stats.fonts_failed, 1);
 }
@@ -139,8 +133,6 @@ fn webfont_rendering_is_deterministic() {
 
 #[test]
 fn unusable_faces_do_not_starve_later_valid_faces() {
-    // #665: eight rules with no usable source used to consume the eight face slots and stop
-    // the loop, so the valid rule declared after them never loaded.
     let output = render_fixture("webfont-starvation.html");
     assert_eq!(
         output.stats.fonts_loaded, 1,
@@ -157,8 +149,6 @@ fn unusable_faces_do_not_starve_later_valid_faces() {
 
 #[test]
 fn a_face_falls_back_to_the_next_source() {
-    // #665: only one source per face was tried, so a corrupt WOFF2 lost the whole face even
-    // with a valid candidate declared right after it.
     let output = render_fixture("webfont-multisource.html");
     assert_eq!(
         output.stats.fonts_loaded, 1,

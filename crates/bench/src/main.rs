@@ -1,13 +1,3 @@
-//! Megi benchmark runner.
-//!
-//! ```text
-//! cargo run --release -p megi-bench -- [--json] [--scale F] [--iterations N] ...
-//! ```
-//!
-//! The binary has no external dependencies (beyond the engine's own workspace
-//! crates) and uses `std::time::Instant` so it can run in any CI environment
-//! without `criterion`, `hyperfine` or additional tooling.
-
 #![forbid(unsafe_code)]
 
 mod benches;
@@ -53,8 +43,6 @@ fn main() -> ExitCode {
             return ExitCode::SUCCESS;
         }
         Parsed::List => {
-            // Building the fixtures is part of registration; `--list` is a
-            // convenience for humans, so paying the setup cost once is fine.
             let mut suite = runner::Suite::new();
             benches::register(&mut suite, &Options::default());
             report::print_list(&suite.names());

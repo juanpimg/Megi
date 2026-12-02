@@ -27,7 +27,6 @@ fn render_url_cached_reuses_layout_and_produces_byte_identical_png() {
     assert_eq!(first.png, second.png);
     assert_eq!(cold.png, second.png);
 
-    // Changing viewport misses the cache.
     let opts2 = RenderOptions {
         viewport: Viewport::new(500, 300).unwrap(),
         ..opts

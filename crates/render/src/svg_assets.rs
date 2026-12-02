@@ -38,7 +38,7 @@ pub const MAX_RENDERED_SVG_PIXELS: u64 = 16 * 1024 * 1024;
 pub(crate) struct RenderedSvg {
     /// Intrinsic size in CSS px (may be fractional), for layout's replaced sizes.
     pub intrinsic: (f32, f32),
-    /// Rasterized straight-RGBA bitmap at `ceil(intrinsic)` pixels.
+
     pub raster: megi_image::RgbaImage,
 }
 
@@ -98,7 +98,6 @@ pub(crate) fn sniff_svg(bytes: &[u8]) -> bool {
     false
 }
 
-/// Returns `true` when a `<svg` element opener appears in the first 1 KiB of `head`.
 fn contains_svg_tag(head: &[u8]) -> bool {
     let window_len = head.len().min(1024);
     head[..window_len]
@@ -195,7 +194,6 @@ mod tests {
 mod huge_viewbox_tests {
     use super::*;
 
-    /// Browser logos with a huge viewBox but displayed tiny must still rasterize (#1922).
     #[test]
     fn huge_viewbox_svg_rasterizes_within_cap() {
         let svg = br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 27600 27600"><rect width="27600" height="27600" fill="red"/></svg>"#;

@@ -1,5 +1,3 @@
-//! Lifecycle/host event dispatch and finalization after the script evaluation loop.
-
 use megi_core::terminal_text::sanitize_terminal_text;
 
 use super::VIRTUAL_EPOCH_MS;
@@ -9,8 +7,6 @@ use super::event_loop::{
 use super::providers::{HistoryActionQueue, LocationActionQueue};
 use super::types::{ConsoleMessage, ScriptExecution, ScriptingHostContext, ScriptingLimits};
 
-// Verbatim move of the finalization stage out of `execute_scripts`: keeping the original
-// argument list avoids reshaping the moved code and preserves its call ordering exactly.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn run_lifecycle_events(
     runtime: &mut megi_js::JsRuntime,
@@ -24,8 +20,7 @@ pub(crate) fn run_lifecycle_events(
     warnings: &mut Vec<String>,
 ) {
     let event_loop_start = std::time::Instant::now();
-    // Lifecycle events and timers run with a fresh budget: the per-script loop budget must
-    // not be exhausted by the last script when its `DOMContentLoaded` listener fires.
+
     runtime.set_budget(megi_js::Budget {
         loop_iterations: limits.budget.loop_iterations,
         recursion_limit: limits.budget.recursion_limit,
@@ -33,7 +28,6 @@ pub(crate) fn run_lifecycle_events(
     });
 
     let mut loop_state = EventLoopState {
-        // Timer callbacks already spent driving top-level `await` count against the budget.
         tasks: module_tasks,
         virtual_time_ms: VIRTUAL_EPOCH_MS.saturating_add(module_virtual_ms),
         ..EventLoopState::default()
@@ -41,21 +35,17 @@ pub(crate) fn run_lifecycle_events(
     drain_microtasks(runtime, warnings);
 
     runtime.set_ready_state("interactive");
-    // 1. `DOMContentLoaded` (after scripts, before timers), dispatched at the real
-    // `document` target with bubbling: `document.addEventListener('DOMContentLoaded', ...)`
-    // listeners fire, then capture/bubble visitors and (with `bubbles: true`) the single
-    // bubble leg to `window`, exactly like a browser.
+
     match runtime.dispatch_event(megi_js::JsEventTarget::Document, "DOMContentLoaded", true) {
         Ok(_) => execution.events_dispatched += 1,
         Err(error) => warnings.push(format!("dispatching DOMContentLoaded failed: {error}")),
     }
     drain_microtasks(runtime, warnings);
 
-    // 2. Timers (delays included) on the virtual clock, bounded by max_tasks/max_virtual_time.
     run_event_loop(runtime, limits, &mut loop_state, warnings);
 
     runtime.set_ready_state("complete");
-    // 3. `load` on `window`, then timers scheduled by `load` listeners (same budget).
+
     match runtime.dispatch_event(megi_js::JsEventTarget::Window, "load", true) {
         Ok(_) => execution.events_dispatched += 1,
         Err(error) => warnings.push(format!("dispatching load failed: {error}")),
@@ -145,12 +135,8 @@ pub(crate) fn run_lifecycle_events(
         drain_microtasks(runtime, warnings);
         run_event_loop(runtime, limits, &mut loop_state, warnings);
     }
-    // 5. Deterministic cooperative workers and cross-frame postMessage delivery (#1544):
-    // drain main<->worker and parent<->child iframe queues, then pump timers/microtasks.
+
     if host.enable_workers {
-        // Worker deliveries get only the *remaining* task budget and are deliberately not
-        // added to `loop_state.tasks`: that counter is the documented "timer callbacks"
-        // stat, and counting deliveries there starves timers and inflates it (#1221).
         let worker_budget = limits.max_tasks.saturating_sub(loop_state.tasks);
         match runtime.run_worker_tasks(worker_budget) {
             Ok(_) => {}
@@ -241,8 +227,6 @@ pub(crate) fn run_lifecycle_events(
     execution.timers_pending = runtime.pending_timers();
 
     for entry in runtime.take_console() {
-        // #2309: console text is page-controlled and is mirrored into warnings
-        // printed to the operator's stderr; strip terminal controls at the source.
         let message = ConsoleMessage {
             level: sanitize_terminal_text(&entry.level),
             message: sanitize_terminal_text(&entry.message),

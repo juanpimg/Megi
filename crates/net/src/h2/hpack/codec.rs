@@ -1,5 +1,3 @@
-//! HPACK integer/string coding, decoder with dynamic table, and minimal encoder.
-
 use std::collections::VecDeque;
 
 use crate::error::FetchError;
@@ -9,7 +7,6 @@ use super::{
     DEFAULT_MAX_HEADER_LIST_SIZE, ENTRY_OVERHEAD, MAX_DYNAMIC_TABLE_SIZE, STATIC_TABLE, h2_error,
 };
 
-/// Reads an HPACK integer with a `prefix`-bit prefix from `input[*pos..]`.
 fn decode_integer(input: &[u8], pos: &mut usize, prefix: u8) -> Result<usize, FetchError> {
     let Some(&first) = input.get(*pos) else {
         return Err(h2_error("truncated HPACK integer"));
@@ -66,7 +63,6 @@ fn decode_string(input: &[u8], pos: &mut usize) -> Result<String, FetchError> {
     Ok(bytes.iter().map(|&byte| byte as char).collect())
 }
 
-/// Encodes an integer with a `prefix`-bit prefix (used by the minimal encoder).
 fn encode_integer(value: usize, prefix: u8, out: &mut Vec<u8>, first_byte: u8) {
     let mask = (1usize << prefix) - 1;
     if value < mask {
@@ -82,13 +78,11 @@ fn encode_integer(value: usize, prefix: u8, out: &mut Vec<u8>, first_byte: u8) {
     out.push(remaining as u8);
 }
 
-/// Encodes a raw (non-Huffman) HPACK string.
 fn encode_string(value: &str, out: &mut Vec<u8>) {
     encode_integer(value.len(), 7, out, 0);
     out.extend_from_slice(value.as_bytes());
 }
 
-/// Looks up an exact `(name, value)` pair in the static table (1-based index).
 fn static_index(name: &str, value: &str) -> Option<u64> {
     STATIC_TABLE
         .iter()
@@ -96,7 +90,6 @@ fn static_index(name: &str, value: &str) -> Option<u64> {
         .map(|index| index as u64 + 1)
 }
 
-/// Looks up a static-table name for literal field names (1-based index).
 fn static_name_index(name: &str) -> Option<usize> {
     STATIC_TABLE
         .iter()
@@ -111,11 +104,10 @@ pub struct Decoder {
     /// Ceiling a dynamic table size update may raise the table to: the value this decoder
     /// advertised in `SETTINGS_HEADER_TABLE_SIZE` (RFC 7541 §4.2).
     settings_max_table_size: usize,
-    /// Cap for the decoded header list (`name + value + 32` per field).
+
     max_header_list_size: usize,
     table_size: usize,
-    /// Set once a dynamic table size update is seen; further updates are allowed
-    /// only before the first header field of the block.
+
     seen_field: bool,
 }
 
@@ -126,7 +118,6 @@ impl Default for Decoder {
 }
 
 impl Decoder {
-    /// Creates a decoder whose dynamic table can grow up to `max_table_size`.
     pub fn new(max_table_size: usize) -> Self {
         let max_table_size = max_table_size.min(MAX_DYNAMIC_TABLE_SIZE);
         Self {
@@ -150,12 +141,10 @@ impl Decoder {
         self.evict();
     }
 
-    /// Caps the decoded header list size (`name + value + 32` bytes per field).
     pub fn set_max_header_list_size(&mut self, limit: usize) {
         self.max_header_list_size = limit;
     }
 
-    /// Current dynamic-table byte size (entries + 32 bytes each).
     pub fn table_size(&self) -> usize {
         self.table_size
     }
@@ -197,7 +186,6 @@ impl Decoder {
             .ok_or_else(|| h2_error(format!("HPACK index {index} outside dynamic table")))
     }
 
-    /// Decodes a complete header block into `(name, value)` pairs.
     pub fn decode(&mut self, block: &[u8]) -> Result<Vec<(String, String)>, FetchError> {
         // Size updates are allowed at the start of *every* header block, not just the first
         // one (RFC 7541 §4.2); reset the per-block state here.
@@ -208,7 +196,6 @@ impl Decoder {
         while pos < block.len() {
             let byte = block[pos];
             if byte & 0x80 != 0 {
-                // Indexed header field.
                 let index = decode_integer(block, &mut pos, 7)?;
                 let (name, value) = self.lookup(index)?;
                 if !name.is_ascii() || name.bytes().any(|b| b.is_ascii_uppercase()) {
@@ -223,7 +210,6 @@ impl Decoder {
                 )?;
                 self.seen_field = true;
             } else if byte & 0x40 != 0 {
-                // Literal header field with incremental indexing.
                 let index = decode_integer(block, &mut pos, 6)?;
                 let name = if index == 0 {
                     decode_string(block, &mut pos)?
@@ -244,7 +230,6 @@ impl Decoder {
                 )?;
                 self.seen_field = true;
             } else if byte & 0x20 != 0 {
-                // Dynamic table size update.
                 if self.seen_field {
                     return Err(h2_error("HPACK table size update after header fields"));
                 }
@@ -259,7 +244,6 @@ impl Decoder {
                 self.max_table_size = size;
                 self.evict();
             } else {
-                // Literal without indexing (0000) or never indexed (0001).
                 let index = decode_integer(block, &mut pos, 4)?;
                 let name = if index == 0 {
                     decode_string(block, &mut pos)?
@@ -284,7 +268,6 @@ impl Decoder {
     }
 }
 
-/// Appends one decoded field, enforcing the decoded header-list cap.
 fn push_header(
     headers: &mut Vec<(String, String)>,
     decoded_size: &mut usize,
@@ -304,9 +287,6 @@ fn push_header(
     Ok(())
 }
 
-/// Minimal HPACK encoder: static-table indexed fields where possible and raw
-/// literals without indexing otherwise (no Huffman, no dynamic table). Suitable
-/// for tests and the in-process loopback server.
 #[derive(Default)]
 pub struct Encoder;
 
@@ -315,7 +295,6 @@ impl Encoder {
         Self
     }
 
-    /// Encodes `headers` (names must already be lowercase).
     pub fn encode(&self, headers: &[(String, String)]) -> Vec<u8> {
         let mut out = Vec::new();
         for (name, value) in headers {

@@ -1,5 +1,3 @@
-//! End-to-end render tests for filter and backdrop-filter fixtures (#1437).
-
 use std::path::Path;
 
 use megi_render::{RenderOptions, Viewport, render_url};
@@ -29,7 +27,6 @@ fn filter_effects_fixture_renders_expected_filtered_colors() {
     };
     let output = render_url(&fixture_url("filter_effects.html"), &options).expect("render");
 
-    // Row 1, box 1: grayscale(red) -> dark gray.
     let gray = pixel(&output, 36, 24);
     assert!(
         near(gray.r, gray.g, 6) && near(gray.g, gray.b, 6),
@@ -37,21 +34,18 @@ fn filter_effects_fixture_renders_expected_filtered_colors() {
     );
     assert!(near(gray.r, 54, 12), "grayscale luma: {gray:?}");
 
-    // Row 1, box 4: invert(red) -> cyan.
     let invert = pixel(&output, 222, 24);
     assert!(
         invert.r < 20 && invert.g > 235 && invert.b > 235,
         "invert(red): {invert:?}"
     );
 
-    // Row 1, box 5: opacity(50%) red over white -> pink.
     let opacity = pixel(&output, 284, 24);
     assert!(
         opacity.r > 240 && near(opacity.g, 128, 12) && near(opacity.b, 128, 12),
         "opacity(50%): {opacity:?}"
     );
 
-    // Row 1, box 6: sepia(red) -> warm brownish tone (~100,89,69).
     let sepia = pixel(&output, 346, 24);
     assert!(
         sepia.r > sepia.g && sepia.g > sepia.b && near(sepia.r, 100, 12) && near(sepia.g, 89, 12),
@@ -67,7 +61,6 @@ fn backdrop_filter_fixture_renders_overlays() {
     };
     let output = render_url(&fixture_url("backdrop_filter.html"), &options).expect("render");
 
-    // Plain solid overlay remains #336699.
     let plain = pixel(&output, 60, 96);
     assert_eq!(
         (plain.r, plain.g, plain.b),
@@ -75,7 +68,6 @@ fn backdrop_filter_fixture_renders_overlays() {
         "plain overlay: {plain:?}"
     );
 
-    // Dim/backdrop-filter overlays should affect pixels (not plain background color).
     let dim = pixel(&output, 165, 40);
     assert!(
         dim != plain,

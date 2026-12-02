@@ -1,5 +1,3 @@
-//! Caption/column-group/table-body/row/cell insertion modes.
-
 use crate::tokenizer::{Token, TokenizerState};
 
 use super::*;

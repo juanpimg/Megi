@@ -1,5 +1,3 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 
@@ -31,23 +29,17 @@ impl std::hash::BuildHasher for FastBuildHasher {
     }
 }
 
-/// Computed styles for generated pseudo-elements (`::before` / `::after`), keyed by
-/// `(originating_element, pseudo_element)`.
 pub type PseudoStyles = HashMap<(NodeId, PseudoElement), crate::properties::ComputedStyle>;
 
-/// Layer rank for declarations that do not belong to any `@layer`. Normal unlayered
-/// declarations outrank every layer; important unlayered declarations are the lowest
-/// (the order is inverted for `!important`).
 pub const UNLAYERED_LAYER: u32 = u32::MAX;
 
 /// Origin of a CSS declaration per W3C Cascading and Inheritance Level 4 §6.1.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Origin {
-    /// Browser default User-Agent stylesheet.
     UserAgent,
-    /// User personal stylesheet or accessibility overrides.
+
     User,
-    /// Author stylesheet (`<style>`, `<link>`, or `style="..."` attribute).
+
     Author,
 }
 
@@ -86,17 +78,15 @@ impl CascadeOriginImportance {
     }
 }
 
-/// A matched declaration along with its cascade priority metadata.
 #[derive(Clone, Debug, PartialEq)]
 pub struct MatchedDeclaration<'a> {
     pub declaration: &'a Declaration,
     pub origin_importance: CascadeOriginImportance,
-    /// Global cascade-layer rank (0 = first declared layer; [`UNLAYERED_LAYER`] = no layer).
+
     pub layer_rank: u32,
     pub specificity: Specificity,
     pub source_order: u32,
-    /// Position of the declaration inside its rule (or inline block). Later declarations win
-    /// over earlier ones with the same origin, importance, specificity and source order.
+
     pub declaration_order: u32,
 }
 
@@ -118,8 +108,7 @@ impl<'a> Ord for MatchedDeclaration<'a> {
                 | CascadeOriginImportance::UserImportant
                 | CascadeOriginImportance::UserAgentImportant
         );
-        // Normal declarations: later layers win (unlayered is the implicit last layer).
-        // Important declarations: the layer order is inverted.
+
         let layer_order = if important {
             other.layer_rank.cmp(&self.layer_rank)
         } else {
@@ -141,51 +130,41 @@ pub struct CompiledRule {
     pub declarations: Vec<Declaration>,
     pub origin: Origin,
     pub source_order: u32,
-    /// Cascade-layer rank (see [`UNLAYERED_LAYER`]).
+
     pub layer_rank: u32,
 }
 
-/// One compiled `@container` rule: query + nested style rule (selectors/declarations).
 #[derive(Clone, Debug)]
 pub struct ContainerRule {
     pub query: crate::container::ContainerQuery,
     pub rule: CompiledRule,
 }
 
-/// A collection of compiled stylesheets ready for cascade resolution.
 #[derive(Clone, Debug, Default)]
 pub struct StyleCollection {
-    /// Compiled rules in source order. Mutate only through `add_stylesheet`/`add_css`; a direct
-    /// mutation makes `index` stale, in which case resolution falls back to evaluating every
-    /// rule (correct, just slower).
     pub rules: Vec<CompiledRule>,
     pub next_source_order: u32,
-    /// Media environment used when compiling `@media` rules; set it before adding stylesheets.
+
     pub media: MediaContext,
-    /// Compiled `@container` rules (added in source order; evaluated per node during the
-    /// cascade against the nearest ancestor query container).
+
     pub container_rules: Vec<ContainerRule>,
-    /// `@keyframes` rules in source order (the animation engine resolves them by name;
-    /// later definitions win, as in the cascade).
+
     pub keyframes: Vec<crate::rule::KeyframesRule>,
-    /// Declared cascade layers in first-appearance order (each path is relative: `["a","b"]`
-    /// for `@layer a.b`). Anonymous layers get a unique `"<anonymous N>"` path segment.
+
     pub layers: Vec<Vec<String>>,
-    /// Map from layer path to its global rank; used by `@layer` registration.
+
     pub(crate) layer_index: HashMap<Vec<String>, u32>,
-    /// `::backdrop` rules compiled from stylesheets (applied to top-layer modal elements).
+
     pub backdrop_rules: Vec<CompiledRule>,
-    /// Rule index by rightmost-compound key. Maintained by the `add_*` methods; if the public
-    /// `rules` vector is mutated directly, resolution falls back to evaluating every rule.
+
     pub(crate) index: RuleIndex,
-    /// Whether any compiled declaration uses the `revert-layer` value. When false (the
-    /// common case) the per-element revert-layer scan is skipped entirely.
+
     pub(crate) has_revert_layer: bool,
-    /// Whether any compiled selector targets a pseudo-element (`::before`/`::after`).
+
     pub(crate) has_pseudo_rules: bool,
-    /// Whether any compiled rule declares an `animation*` property.
+
     pub(crate) has_animations: bool,
-    /// Whether any compiled rule declares a `transition*` property.
+
     pub(crate) has_transitions: bool,
 }
 
@@ -195,12 +174,6 @@ pub(crate) use presentational::apply_presentational_hints;
 #[allow(unused_imports)]
 pub(crate) use presentational::presentational_declarations;
 
-/// Resolves the colour of `node_id`'s nearest ancestor `<body>` legacy link hint.
-///
-/// `link` is the default for unvisited links, `vlink` applies to visited links and
-/// `alink` while the link is active. Megi has no live browsing history, so the host
-/// models those states with `data-megi-visited` / `data-megi-active` (the same
-/// model used for `:visited` and `:active`); without them `link` applies.
 pub(crate) fn body_link_color(doc: &Document, node_id: NodeId) -> Option<crate::properties::Color> {
     for ancestor in doc.ancestors(node_id) {
         let Some(node) = doc.try_node(ancestor) else {
@@ -256,12 +229,6 @@ pub(crate) fn presentational_valign(value: &str) -> Option<&'static str> {
     }
 }
 
-/// Returns the `vertical-align` keyword of the nearest ancestor row or row group
-/// carrying a valid `valign` attribute.
-///
-/// Mirrors [`cell_align_from_ancestor_row`]: the hint belongs to the carrying
-/// element, and a cell resolves the ancestor hint explicitly because Megi resolves
-/// hints per node. The walk stops at the enclosing `<table>`.
 pub(crate) fn cell_valign_from_ancestor_row(
     doc: &Document,
     node_id: NodeId,
@@ -285,7 +252,7 @@ pub(crate) fn cell_valign_from_ancestor_row(
                     return Some(valign);
                 }
             }
-            // Cells only inherit the hint from the table they belong to.
+
             "table" => return None,
             _ => {}
         }

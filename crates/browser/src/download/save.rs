@@ -1,8 +1,5 @@
 use super::*;
 
-/// Writes `bytes` atomically via a unique sibling temporary (`create_new`, same
-/// filesystem), so a crash/interruption never leaves a half-written download and a
-/// pre-planted `.<name>.tmp` symlink/file is never followed or truncated.
 pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> Result<usize, String> {
     if let Some(parent) = path.parent()
         && !parent.as_os_str().is_empty()
@@ -28,11 +25,6 @@ pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> Result<usize, String> {
     Ok(bytes.len())
 }
 
-/// Returns a unique, unpredictable sibling temporary path for `path` (same
-/// filesystem, so the final rename stays atomic).
-///
-/// `.‍<name>.<pid>.<nanos>.<counter>.tmp` can neither be guessed by a local
-/// attacker nor collide between two concurrent/sequential writers.
 pub(crate) fn unique_temporary_path(path: &Path) -> PathBuf {
     use std::sync::atomic::{AtomicU64, Ordering};
     static COUNTER: AtomicU64 = AtomicU64::new(0);
@@ -51,9 +43,6 @@ pub(crate) fn unique_temporary_path(path: &Path) -> PathBuf {
     ))
 }
 
-/// Creates a fresh temporary file next to `path` with `create_new` (fails when
-/// the candidate already exists, so a planted symlink/file is never followed).
-/// Retries on `AlreadyExists` collisions.
 pub(crate) fn create_new_temp_file(path: &Path) -> std::io::Result<(PathBuf, fs::File)> {
     for _ in 0..16 {
         let candidate = unique_temporary_path(path);
@@ -125,7 +114,6 @@ pub fn image_extension(bytes: &[u8], url: &megi_webview::net::Url) -> &'static s
     "img"
 }
 
-/// Saves fetched image bytes as a download `megi-<host>-<n>.<ext>` (atomic, no re-encode).
 pub fn save_image(
     dir: &Path,
     url: &megi_webview::net::Url,
@@ -196,13 +184,10 @@ pub fn save_html(
     })
 }
 
-/// Convenience path helpers used by tests/docs.
 pub fn download_file_name(host: &str, number: u32, extension: &str) -> String {
     format!("{DOWNLOAD_PREFIX}-{host}-{number}.{extension}")
 }
 
-/// Unused guard used by docs to describe page rectangles; keeps the module's exported
-/// geometry type visible for callers building download overlays in the future.
 pub type PageRect = CssRect;
 
 /// Returns the PNG signature check used by tests/docs.

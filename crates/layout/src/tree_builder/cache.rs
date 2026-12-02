@@ -1,16 +1,6 @@
 use super::*;
 
-/// Builds the layout tree and reports whether any box establishes `overflow` clipping.
-///
-/// The information lets `layout_document` skip the clip-propagation post-pass for
-/// documents without clipping boxes (the common case).
-/// Per-layout-call cache that interns equal `ComputedStyle` values so that the
-/// 28k boxes of a text-heavy document share the (few hundred) distinct styles
-/// instead of deep-cloning one style per element. Equality is always checked on a
-/// bucket hit, so the key (a cached value fingerprint) can never change semantics.
-/// One cached anonymous-style derivation, keyed by the parent's value fingerprint.
 struct AnonymousStyle {
-    /// The parent style whose derivation this is (kept to verify fingerprint collisions).
     parent: Arc<ComputedStyle>,
     derived: Arc<ComputedStyle>,
 }
@@ -23,10 +13,6 @@ pub(super) struct StyleCache {
 
 impl StyleCache {
     pub(super) fn intern(&mut self, style: &ComputedStyle) -> Arc<ComputedStyle> {
-        // Styles produced by the cascade carry their value fingerprint (computed once in
-        // `ComputedStyle::compute`), so interning does not re-hash the whole style per
-        // element. Hand-built styles (tests, `initial()`: fingerprint `0`) fall back to
-        // computing it on demand so equal hand-built styles still share.
         let cached = style.fingerprint();
         let key = if cached == 0 {
             style.compute_fingerprint()
@@ -45,12 +31,7 @@ impl StyleCache {
         arc
     }
 
-    /// Anonymous (generated-box) style derived from a parent style. Parents that
-    /// share an interned style share the derived anonymous style too.
     pub(super) fn anonymous_for(&mut self, parent: &Arc<ComputedStyle>) -> Arc<ComputedStyle> {
-        // Key by the parent's value fingerprint, not its Arc address (#1156): distinct
-        // allocations with equal styles must share the derived anonymous style. Equality
-        // is checked on a bucket hit, so a fingerprint collision cannot change semantics.
         let cached = parent.fingerprint();
         let key = if cached == 0 {
             parent.compute_fingerprint()
@@ -130,7 +111,7 @@ mod style_cache_tests {
     #[test]
     fn equal_parent_styles_share_anonymous_derivation() {
         let mut cache = StyleCache::default();
-        // Two distinct Arc allocations holding equal styles.
+
         let a = Arc::new(megi_css::ComputedStyle::initial());
         let b = Arc::new(megi_css::ComputedStyle::initial());
         assert!(!Arc::ptr_eq(&a, &b));

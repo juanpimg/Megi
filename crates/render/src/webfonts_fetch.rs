@@ -56,21 +56,14 @@ fn base_format(format: &str) -> Option<&'static str> {
         .map(|(_, base)| *base)
 }
 
-/// Whether a `format()` value names a format the engine can decode (or no hint at all).
 pub(crate) fn is_supported_format(format: &str) -> bool {
     base_format(format).is_some()
 }
 
-/// Whether a `format()` value names WOFF2 (including the legacy `woff2-variations` spelling).
 fn base_format_is_woff2(format: &str) -> bool {
     base_format(format) == Some("woff2")
 }
 
-/// Candidate sources for one `@font-face`, in the order they must be tried.
-///
-/// WOFF2 comes first (smallest transfer), then WOFF1, then the remaining supported formats in authored
-/// order. Trying the alternatives matters: a broken or rejected WOFF2 used to kill the whole
-/// face even when a `truetype` fallback was declared right after it (#665).
 pub(crate) fn face_sources(face: &FontFaceRule) -> Vec<&str> {
     let woff2 = face
         .sources
@@ -87,70 +80,55 @@ pub(crate) fn face_sources(face: &FontFaceRule) -> Vec<&str> {
 
 /// One candidate source of a `@font-face`, after URL resolution and policy checks.
 enum PlannedSource {
-    /// Reaches the loader: counts toward the page's `max_web_fonts` budget.
     Fetch(Url),
-    /// Rejected before any request; carries the warning it must produce.
+
     Skip(String),
-    /// Same file *and* descriptors as an earlier candidate: ignored silently (#665).
+
     Duplicate,
 }
 
-/// A `@font-face` and its candidates, in the order they must be tried.
 struct PlannedFace {
     family: String,
     sources: Vec<PlannedSource>,
 }
 
-/// What one candidate source produced.
 pub(crate) enum Fetched {
-    /// Encoded byte count plus the decoded sfnt bytes.
     Ready { encoded: usize, sfnt: Vec<u8> },
-    /// The candidate cannot be used; carries the warning it must produce.
+
     Rejected(String),
 }
 
-/// The candidate the caller is about to consume.
 pub(crate) enum Candidate<'a> {
-    /// Needs a request; the caller counts the attempt before [`FaceSources::fetch`].
     Fetch,
-    /// Ignored with this warning.
+
     Warning(&'a str),
-    /// Ignored silently: duplicate source for the same descriptors.
+
     Duplicate,
 }
 
-/// The byte caps the caller applies.
-///
-/// These mirror the page's `WebFontLimits`; the attempt cap lives in [`Allowance`] because the
-/// caller owns the counting and this layer only spends it.
 #[derive(Clone, Copy)]
 pub(crate) struct ByteCaps {
-    /// Maximum encoded bytes accepted for a single file.
     pub per_source: usize,
-    /// Maximum encoded bytes accepted for the whole page (used in the warning text).
+
     pub page_total: usize,
 }
 
-/// What the caller may still spend on this render.
 #[derive(Clone, Copy)]
 pub(crate) struct Allowance {
-    /// Attempts left under the page's `max_web_fonts` budget.
     pub attempts_left: usize,
-    /// Encoded bytes left under the page's `max_total_web_font_bytes` budget.
+
     pub bytes_left: usize,
 }
 
-/// The candidates of every face of one page plus the results fetched so far.
 pub(crate) struct FaceSources {
     planned: Vec<PlannedFace>,
-    /// `slots[face][candidate]`: fetched, not yet consumed by the caller.
+
     slots: Vec<Vec<Option<Fetched>>>,
-    /// First candidate of each face that has not been requested yet.
+
     cursor: Vec<usize>,
 }
 
 impl FaceSources {
-    /// Resolves, filters and deduplicates every candidate of every face. No I/O.
     pub(crate) fn plan(
         faces: &[LocatedFontFace],
         no_network: bool,
@@ -179,17 +157,14 @@ impl FaceSources {
         }
     }
 
-    /// Whether the face declared no supported `src` at all.
     pub(crate) fn is_empty(&self, face: usize) -> bool {
         self.planned[face].sources.is_empty()
     }
 
-    /// Number of candidates declared by the face, including the ignored ones.
     pub(crate) fn candidates(&self, face: usize) -> usize {
         self.planned[face].sources.len()
     }
 
-    /// How the caller must treat candidate `candidate` of `face`.
     pub(crate) fn candidate(&self, face: usize, candidate: usize) -> Candidate<'_> {
         match &self.planned[face].sources[candidate] {
             PlannedSource::Fetch(_) => Candidate::Fetch,
@@ -208,11 +183,6 @@ impl FaceSources {
         }
     }
 
-    /// Fetches candidate `candidate` of `face` and decodes it.
-    ///
-    /// The transfer piggybacks the first candidates of the faces ahead of `face`, so one
-    /// wave covers `MAX_BATCH_CONCURRENCY` faces; results are stored per candidate and
-    /// handed out in the order the caller asks for them.
     pub(crate) fn fetch(
         &mut self,
         face: usize,
@@ -225,9 +195,7 @@ impl FaceSources {
         if let Some(fetched) = self.slots[face][candidate].take() {
             return fetched;
         }
-        // One request for this candidate, then the faces ahead: a wave never asks for
-        // more than the attempts the caller still has, so a page that hits
-        // `max_web_fonts` cannot make the prefetch read past the cap.
+
         let wave_limit = MAX_BATCH_CONCURRENCY.min(allowance.attempts_left.saturating_add(1));
         let mut wave = vec![(face, candidate)];
         for ahead in face + 1..self.planned.len() {
@@ -260,7 +228,6 @@ impl FaceSources {
             .expect("the wave filled the requested candidate")
     }
 
-    /// First not-yet-requested candidate of `face`, advancing past the ignored ones.
     fn pending_candidate(&mut self, face: usize) -> Option<usize> {
         let mut candidate = self.cursor[face];
         loop {
@@ -301,8 +268,7 @@ fn plan_source(
             "skipping @font-face \"{family}\" source {url}: blocked by Content-Security-Policy"
         ));
     }
-    // Two rules may point at the same file for different descriptors (a common
-    // unicode-range / weight split), so the key keeps the descriptors (#665).
+
     let key = format!(
         "{}|{}|{}|{}|{:?}",
         url.cache_key(),

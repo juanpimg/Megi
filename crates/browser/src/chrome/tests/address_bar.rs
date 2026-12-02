@@ -9,7 +9,7 @@ fn address_bar_selects_all_on_open_and_edits() {
     assert!(bar.is_editing());
     assert!(bar.has_selection(), "Ctrl+L selects the URL");
     assert_eq!(bar.selection_range(), 0.."https://example.com/a".len());
-    // Typing replaces the selection.
+
     assert!(bar.insert("x"));
     assert_eq!(bar.text(), "x");
     assert!(!bar.has_selection());
@@ -46,13 +46,13 @@ fn address_bar_selection_copy_cut_paste_and_word_delete() {
     assert_eq!(bar.text(), "");
     assert!(bar.paste());
     assert_eq!(bar.text(), "one two three");
-    // Cut the selection, then paste it back.
+
     bar.select_all();
     assert!(bar.cut());
     assert_eq!(bar.text(), "");
     assert!(bar.paste());
     assert_eq!(bar.text(), "one two three");
-    // Shift+arrow extends selection, Delete removes it.
+
     bar.move_home(false);
     bar.move_caret(true, true);
     bar.move_caret(true, true);

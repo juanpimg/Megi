@@ -1,9 +1,3 @@
-//! Layout-tree contract for generated native-control text.
-//!
-//! Replaces the early `diag.rs` print-only probe with assertions that keep the
-//! select path and unsupported input types from regressing when the input path
-//! started generating text children.
-
 use megi_layout::{BoxType, LayoutBox};
 use megi_render::{RenderOptions, RenderOutput, Viewport, render_url};
 
@@ -107,7 +101,6 @@ fn select_label_stays_unmarked_and_unrelated_controls_generate_no_text() {
     }
 }
 
-/// Walks the tree for the replaced input whose element has `id`.
 fn replaced_input_by_id<'a>(
     node: &'a LayoutBox,
     id: &str,
@@ -168,7 +161,7 @@ fn submit_reset_and_button_inputs_paint_their_label() {
         None,
         "number keeps no generated label"
     );
-    // The intrinsic width must fit the label (8px/char), otherwise the text clips.
+
     let submit = replaced_input_by_id(&out.layout, "s", &out).expect("submit box");
     assert!(
         submit.dimensions.content.width >= 17.0 * 8.0,

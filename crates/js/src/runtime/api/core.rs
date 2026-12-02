@@ -4,7 +4,7 @@ impl JsRuntime {
     /// Creates a runtime for an empty HTML document.
     pub fn new() -> Result<Self, JsError> {
         let mut document = Document::new();
-        // Provide a minimal document shell so bindings always have html/head/body.
+
         let html = document.create_element(Namespace::Html, "html", vec![]);
         let head = document.create_element(Namespace::Html, "head", vec![]);
         let body = document.create_element(Namespace::Html, "body", vec![]);
@@ -14,7 +14,6 @@ impl JsRuntime {
         Self::with_document(document, "about:blank".to_string())
     }
 
-    /// Creates a runtime around an existing document (single realm).
     pub fn with_document(document: Document, url: String) -> Result<Self, JsError> {
         Self::with_document_realm(document, url, false)
     }
@@ -24,8 +23,6 @@ impl JsRuntime {
         url: String,
         is_worker: bool,
     ) -> Result<Self, JsError> {
-        // ARCH-EXCEPTION(#1853): Boa 0.22 ModuleLoader is stored as Rc<dyn ModuleLoader>.
-        // Plan: #1853 — swap to arena handle if/when Boa accepts an owned loader.
         let module_loader = Rc::new(MegiModuleLoader {
             base_url: url.clone(),
             cache: RefCell::new(HashMap::new()),
@@ -41,13 +38,12 @@ impl JsRuntime {
             }))
             .build()
             .map_err(|error| JsError::Internal(error.to_string()))?;
-        // The Context is the single owner of the host cell; no thread-local mirror.
+
         crate::host::install_host(
             &mut context,
-            // ARCH-EXCEPTION(#1853): the sole documented ContextHost owner of JS state.
             Rc::new(RefCell::new(Host::new(document, url))),
         );
-        // Make the immutable provider slot reachable from every binding.
+
         crate::providers::install_providers(
             &mut context,
             crate::providers::HostProviders::default(),
@@ -65,38 +61,29 @@ impl JsRuntime {
         })
     }
 
-    /// Controls whether dynamic code evaluation (`eval`, `new Function`) is permitted (#1526).
     pub fn set_allow_eval(&self, allow: bool) {
         self.allow_eval.set(allow);
     }
 
-    /// Replaces the execution budget used by subsequent `eval` calls.
     pub fn set_budget(&mut self, budget: Budget) {
         self.budget = budget;
         apply_budget(&mut self.context, &budget);
     }
 
-    /// Returns the current budget.
     pub const fn budget(&self) -> Budget {
         self.budget
     }
 
-    /// Read-only access to the document.
     pub fn document(&self) -> std::cell::Ref<'_, Document> {
-        // The host is installed in the Context at construction, so the outer
-        // borrow cannot fail; `borrow()` on the old cell only panicked on
-        // re-entry, which this path never does.
         let host = host_ref(&self.context).expect("JavaScript host installed in context");
         std::cell::Ref::map(host, |host| &host.document)
     }
 
-    /// Mutable access to the document, borrowed from the context's host cell.
     pub fn document_mut(&mut self) -> std::cell::RefMut<'_, Document> {
         let host = host_cell(&mut self.context).expect("JavaScript host installed in context");
         std::cell::RefMut::map(host, |host| &mut host.document)
     }
 
-    /// Snapshot of the canvas 2D surfaces created by scripts (#1545), keyed by `<canvas>` node.
     pub fn canvas_surfaces(
         &self,
     ) -> std::collections::HashMap<megi_core::NodeId, crate::canvas::CanvasSurface> {
@@ -105,28 +92,24 @@ impl JsRuntime {
             .unwrap_or_default()
     }
 
-    /// Seeds decoded media metadata onto a `<video>` or `<audio>` node (`HTMLMediaElement`, M6#6).
     pub fn seed_media_metadata(&mut self, node: NodeId, metadata: crate::runtime::MediaMetadata) {
         let _ = with_context_host(&mut self.context, |host| {
             host.media.seed_metadata(node, metadata);
         });
     }
 
-    /// Current playback timestamp (`currentTime` seconds) per active `<video>`/`<audio>` node (M6#6).
     pub fn media_playback_positions(&self) -> HashMap<NodeId, f64> {
         host_ref(&self.context)
             .map(|host| host.media.playback_positions())
             .unwrap_or_default()
     }
 
-    /// Seeds origin-scoped permission states for `navigator.permissions` and `Notification` (M11#2).
     pub fn set_permission_grants(&mut self, grants: Vec<crate::host::PermissionGrant>) {
         let _ = with_context_host(&mut self.context, |host| {
             host.permission_grants = grants;
         });
     }
 
-    /// Drains notifications queued by `new Notification(...)` while permission was `"granted"`.
     pub fn take_notifications(&mut self) -> Vec<crate::host::HostNotification> {
         with_context_host(&mut self.context, |host| {
             std::mem::take(&mut host.notifications)
@@ -148,7 +131,6 @@ impl JsRuntime {
         });
     }
 
-    /// Attaches a host [`crate::host::XrDeviceAdapter`] to back `navigator.xr` (M10#2).
     pub fn set_xr_device_adapter(
         &mut self,
         adapter: std::sync::Arc<dyn crate::host::XrDeviceAdapter>,
@@ -158,7 +140,6 @@ impl JsRuntime {
         });
     }
 
-    /// Drains the captured `console.*` entries.
     pub fn take_console(&mut self) -> Vec<ConsoleEntry> {
         with_context_host(&mut self.context, |host| host.take_console()).unwrap_or_default()
     }
@@ -175,19 +156,14 @@ impl JsRuntime {
         .unwrap_or_default()
     }
 
-    /// Sets `document.title`.
     pub fn set_title(&mut self, title: impl Into<String>) {
         let _ = with_context_host(&mut self.context, |host| host.title = title.into());
     }
 
-    /// Returns the last JS exception message, if any.
     pub fn last_error(&self) -> Option<&str> {
         self.last_error.as_deref()
     }
 
-    /// Evaluates `script` and returns the completion value as a string (diagnostics).
-    ///
-    /// `source_name` is used for stack traces only (bounded to avoid huge source URLs).
     pub fn eval(&mut self, script: &str, source_name: &str) -> Result<String, JsError> {
         if script.len() > MAX_JS_SOURCE_BYTES {
             return Err(JsError::Budget("script source exceeds byte cap".to_owned()));
@@ -203,7 +179,7 @@ impl JsRuntime {
             .set_stack_size_limit(self.budget.stack_size_limit);
 
         let name: String = source_name.chars().take(MAX_SOURCE_NAME).collect();
-        // Boa 0.22 rejects a line-leading comma in a declarator list; normalize user code.
+
         let normalized = crate::source_preprocess::normalize_script(script);
         let source =
             Source::from_bytes(normalized.as_bytes()).with_path(std::path::Path::new(&name));
@@ -244,10 +220,7 @@ impl JsRuntime {
     /// global object property is truthy where Chrome reports `undefined`.
     pub(crate) fn mirror_declared_globals(&mut self, names: &[String]) {
         let global = self.context.global_object();
-        // One probe for every name in the script: `typeof` on a name in its temporal
-        // dead zone throws, so the whole probe is wrapped per name inside a single
-        // program. Compiling one program per declaration used to cost a parse of the
-        // script again for every `class`/`let`/`const` it declared.
+
         let mut probe = String::from("(function(){var r=[];");
         for name in names {
             probe.push_str("try{r.push(typeof ");
@@ -263,8 +236,6 @@ impl JsRuntime {
             .map(|text| text.to_std_string_escaped())
             .unwrap_or_default();
         for (index, name) in names.iter().enumerate() {
-            // `typeof` answers "undefined" for a missing binding and "!" for a name in
-            // its temporal dead zone; neither should become a global property.
             if probed.split(',').nth(index).unwrap_or("!") == "!" {
                 continue;
             }
@@ -301,7 +272,6 @@ impl JsRuntime {
         }
     }
 
-    /// Executes timers whose due time has arrived (real clock by default).
     pub fn run_tasks(&mut self, max_steps: usize) -> Result<usize, JsError> {
         let deadline = crate::events::now_ms();
         let result = crate::events::run_due_timers(&mut self.context, deadline, max_steps);
@@ -326,12 +296,6 @@ impl JsRuntime {
             .computed_style_provider = Some(provider);
     }
 
-    /// Installs the provider used by `window.matchMedia(query).matches`.
-    ///
-    /// The provider receives the raw media-query string and returns whether it currently
-    /// matches the host viewport. Without a provider every query reports `matches: false`.
-    /// `change` events are not fired automatically (the host re-evaluates and can re-run
-    /// scripts); `addListener`/`addEventListener` are accepted as no-ops.
     pub fn set_media_provider(&mut self, provider: crate::host::MediaProvider) {
         if let Some(slot) = crate::providers::providers_mut(&mut self.context) {
             slot.media = Some(provider.clone());
@@ -341,12 +305,7 @@ impl JsRuntime {
             .media_provider = Some(provider);
     }
 
-    /// Installs the provider used by `window.innerWidth/innerHeight/devicePixelRatio`
-    /// (and the base for `pageXOffset/pageYOffset`). Without a provider the documented
-    /// default is 1280×720 at DPR 1.0.
     pub fn set_viewport_provider(&mut self, provider: crate::host::ViewportProvider) {
-        // The provider's scroll offsets are the initial scroll position; `scrollTo`/
-        // `scrollBy` then move the host-controlled offsets (exposed as pageX/YOffset).
         let initial = provider();
         if let Some(slot) = crate::providers::providers_mut(&mut self.context) {
             slot.viewport = Some(provider.clone());
@@ -368,7 +327,6 @@ impl JsRuntime {
             .history_provider = Some(provider);
     }
 
-    /// Installs the `location.assign/replace/reload` provider.
     pub fn set_location_provider(&mut self, provider: crate::host::LocationProvider) {
         if let Some(slot) = crate::providers::providers_mut(&mut self.context) {
             slot.location = Some(provider.clone());
@@ -392,7 +350,6 @@ impl JsRuntime {
         host.storage_provider = Some(provider);
     }
 
-    /// Installs the host cookie jar provider used by `document.cookie`.
     pub fn set_cookie_provider(&mut self, provider: crate::host::CookieProvider) {
         if let Some(slot) = crate::providers::providers_mut(&mut self.context) {
             slot.cookie_get = Some(provider.get.clone());

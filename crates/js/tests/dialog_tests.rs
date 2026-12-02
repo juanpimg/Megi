@@ -1,5 +1,3 @@
-//! #1546: HTMLDialogElement show/showModal/close and the `open` / `returnValue` API.
-
 #![cfg(feature = "js")]
 
 use megi_js::runtime::JsRuntime;

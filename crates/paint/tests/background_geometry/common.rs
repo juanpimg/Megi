@@ -67,14 +67,13 @@ pub(crate) fn box_with_style(
     layout_box
 }
 
-/// Builds `html > div` with a patterned background and paints it.
 pub(crate) fn render_background(
     style: ComputedStyle,
     image: Arc<RgbaImage>,
 ) -> (megi_paint::DisplayList, Pixmap) {
     let (_document, ids) = node_ids(2);
     let mut root_style = block_style();
-    root_style.background_color = Color::WHITE; // keep canvas propagation on root
+    root_style.background_color = Color::WHITE;
     let mut root = LayoutBox::new(BoxType::BlockNode(ids[0]), Some(root_style));
     root.dimensions.content = VIEWPORT;
     root.children.push(box_with_style(
@@ -110,17 +109,12 @@ pub(crate) fn checker() -> Arc<RgbaImage> {
             2,
             2,
             vec![
-                255, 0, 0, 255, // red
-                0, 255, 0, 255, // green
-                0, 0, 255, 255, // blue
-                255, 0, 255, 255, // magenta
+                255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 0, 255, 255,
             ],
         )
         .expect("valid RGBA"),
     )
 }
-
-// --- R94: origin/clip/attachment, multiple layers and space/round -------------
 
 pub(crate) use megi_css::{
     BackgroundAttachment, BackgroundClip, BackgroundLayer, BackgroundOrigin,

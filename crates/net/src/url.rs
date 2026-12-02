@@ -44,18 +44,16 @@ use crate::error::UrlError;
 /// URL schemes supported by this bootstrap.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Scheme {
-    /// `http:` (default port 80).
     Http,
     /// `https:` (default port 443; fetching requires the future TLS stack).
     Https,
     /// `file:` (local filesystem, parsed but not fetched over TCP).
     File,
-    /// `data:` (inline bytes; opaque, no host or port).
+
     Data,
 }
 
 impl Scheme {
-    /// Returns the lowercase scheme name (`"http"`, `"https"`, `"file"` or `"data"`).
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Http => "http",
@@ -94,7 +92,6 @@ impl Scheme {
         matches!(self, Self::Http | Self::Https | Self::File)
     }
 
-    /// Whether this scheme has a network/file authority (`data:` has none).
     pub const fn has_authority(self) -> bool {
         matches!(self, Self::Http | Self::Https | Self::File)
     }
@@ -110,11 +107,10 @@ pub struct Url {
     scheme: Scheme,
     username: String,
     password: String,
-    /// Serialized host: lowercase domain, dotted-decimal IPv4 or bracketed IPv6.
-    /// Empty for `file:///...` URLs (empty host).
+
     host: String,
     port: Option<u16>,
-    /// Serialized, normalized path (always starts with `/`).
+
     path: String,
     query: Option<String>,
     fragment: Option<String>,
@@ -171,12 +167,11 @@ impl Url {
                 .ok_or_else(|| UrlError::UnsupportedScheme(scheme_str.to_ascii_lowercase()))?;
             return Self::parse_after_scheme(scheme, rest);
         }
-        // `data:` URLs are opaque and cannot act as a base for relative references.
+
         if self.scheme == Scheme::Data {
             return Err(UrlError::UnsupportedScheme("data".to_owned()));
         }
-        // Backslashes are path separators for special schemes, but a `?` or `#` ends the
-        // path state: a backslash in the query or fragment is literal data.
+
         let relative = if self.scheme.is_special() {
             replace_path_backslashes(&cleaned)
         } else {
@@ -209,7 +204,6 @@ impl Url {
         })
     }
 
-    /// Parses the part after `scheme:` (which may start with `//authority`).
     fn parse_after_scheme(scheme: Scheme, rest: &str) -> Result<Self, UrlError> {
         if scheme == Scheme::Data {
             // WHATWG URL: `data:` is an opaque path. The payload keeps its raw
@@ -240,7 +234,6 @@ impl Url {
             // `file:/path` is accepted as an empty-authority file URL.
             ("", rest.as_str())
         } else {
-            // `http:host/path` is treated like `http://host/path`.
             split_authority(rest.as_str())
         };
 
@@ -266,17 +259,14 @@ impl Url {
         self.scheme
     }
 
-    /// Returns the normalized username (empty when absent).
     pub fn username(&self) -> &str {
         &self.username
     }
 
-    /// Returns the normalized password (empty when absent).
     pub fn password(&self) -> &str {
         &self.password
     }
 
-    /// Returns the serialized host (brackets included for IPv6; empty for `file:///...`).
     pub fn host(&self) -> &str {
         &self.host
     }
@@ -289,27 +279,22 @@ impl Url {
             .unwrap_or(&self.host)
     }
 
-    /// Returns the explicit, non-default port if one was present.
     pub const fn port(&self) -> Option<u16> {
         self.port
     }
 
-    /// Returns the effective port, falling back to the scheme's default.
     pub fn port_or_default(&self) -> Option<u16> {
         self.port.or_else(|| self.scheme.default_port())
     }
 
-    /// Returns the normalized, percent-encoded path (always starts with `/`).
     pub fn path(&self) -> &str {
         &self.path
     }
 
-    /// Returns the percent-encoded query string (without the leading `?`).
     pub fn query(&self) -> Option<&str> {
         self.query.as_deref()
     }
 
-    /// Returns the percent-encoded fragment (without the leading `#`).
     pub fn fragment(&self) -> Option<&str> {
         self.fragment.as_deref()
     }
@@ -326,7 +311,7 @@ impl Url {
     pub fn cache_key(&self) -> String {
         let mut url = self.clone();
         url.fragment = None;
-        // Strip credentials so they never leak into cache keys (#1296).
+
         url.username = String::new();
         url.password = String::new();
         url.as_str()

@@ -30,8 +30,6 @@ pub struct DevToolsPage {
 }
 
 impl DevToolsPage {
-    /// Creates a page snapshot from an owned arena, its style snapshot and the real
-    /// loader observations and phase timings collected while rendering it.
     pub fn new(
         document: Document,
         styles: HashMap<NodeId, ComputedStyle>,
@@ -60,7 +58,6 @@ impl DevToolsPage {
     }
 }
 
-/// Page state shared between the accept loop and the per-connection RPC threads.
 pub(super) type SharedPage = Arc<Mutex<Option<DevToolsPage>>>;
 
 /// Dispatches one JSON-RPC request into the WebSocket frames to send back.

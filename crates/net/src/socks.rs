@@ -9,7 +9,6 @@ use std::net::TcpStream;
 
 use crate::FetchError;
 
-/// A parsed `socks5://[user:pass@]host:port` proxy endpoint.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SocksProxy {
     pub host: String,
@@ -23,7 +22,7 @@ impl SocksProxy {
     /// alias). Returns `None` for other schemes or malformed URLs.
     pub fn parse(value: &str) -> Option<Self> {
         let value = value.trim();
-        // Scheme matching is case-insensitive (#460).
+
         let lower = value.to_ascii_lowercase();
         let scheme_len = if lower.starts_with("socks5h://") {
             "socks5h://".len()
@@ -35,7 +34,7 @@ impl SocksProxy {
             return None;
         };
         let rest = &value[scheme_len..];
-        // Reject non-empty path/query/fragment (fail-closed).
+
         if rest.contains('/') || rest.contains('?') || rest.contains('#') {
             return None;
         }
@@ -73,17 +72,11 @@ impl SocksProxy {
         })
     }
 
-    /// Returns `true` when username/password authentication is configured.
     pub fn requires_auth(&self) -> bool {
         self.username.is_some() || self.password.is_some()
     }
 }
 
-/// Performs the SOCKS5 greeting, optional auth and CONNECT to `target_host:target_port`.
-///
-/// On success the stream is positioned after the CONNECT reply and can be used as a raw
-/// byte tunnel. Errors are typed `FetchError::ProxyConnect` (malformed/unsupported proxy
-/// reply) or `FetchError::Io` for socket failures.
 pub fn connect(
     stream: &mut TcpStream,
     proxy: &SocksProxy,
@@ -152,9 +145,9 @@ pub fn connect(
 
     let mut request = Vec::with_capacity(7 + target_host.len());
     request.extend_from_slice(&[0x05, 0x01, 0x00]);
-    // Strip brackets from IPv6 literals (e.g. "[::1]" -> "::1").
+
     let host = target_host.trim_start_matches('[').trim_end_matches(']');
-    // Try to parse as an IP literal first.
+
     if let Ok(ipv4) = host.parse::<std::net::Ipv4Addr>() {
         request.push(0x01);
         request.extend_from_slice(&ipv4.octets());
@@ -162,7 +155,6 @@ pub fn connect(
         request.push(0x04);
         request.extend_from_slice(&ipv6.octets());
     } else {
-        // Domain name: ATYP=3, proxy resolves (socks5h semantics).
         if host.len() > 255 {
             return Err(FetchError::ProxyConnect(
                 "SOCKS5 target host longer than 255 bytes".to_owned(),
@@ -242,7 +234,6 @@ fn hex(byte: u8) -> Option<u8> {
     }
 }
 
-/// A parsed `socks4://[user@]host:port` or `socks4a://[user@]host:port` proxy endpoint.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Socks4Proxy {
     pub host: String,
@@ -296,7 +287,6 @@ impl Socks4Proxy {
     }
 }
 
-/// Performs a SOCKS4 / SOCKS4a CONNECT handshake to `target_host:target_port`.
 pub fn connect_socks4(
     stream: &mut TcpStream,
     proxy: &Socks4Proxy,
@@ -317,7 +307,7 @@ pub fn connect_socks4(
     }
     let mut request = Vec::with_capacity(16 + user_bytes.len() + host.len());
     request.push(0x04);
-    request.push(0x01); // CONNECT
+    request.push(0x01);
     request.extend_from_slice(&target_port.to_be_bytes());
     if let Ok(ipv4) = host.parse::<std::net::Ipv4Addr>() {
         request.extend_from_slice(&ipv4.octets());
@@ -329,7 +319,7 @@ pub fn connect_socks4(
                 "SOCKS4a target host longer than 255 bytes".to_owned(),
             ));
         }
-        // SOCKS4a extension: DSTIP = 0.0.0.1 followed by NUL-terminated domain.
+
         request.extend_from_slice(&[0x00, 0x00, 0x00, 0x01]);
         request.extend_from_slice(user_bytes);
         request.push(0x00);

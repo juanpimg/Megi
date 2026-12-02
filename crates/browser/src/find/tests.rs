@@ -28,7 +28,6 @@ fn search_is_case_insensitive_with_byte_ranges() {
         "Quick, Quick, QUICK, quick + QUICK again/{hits:?}"
     );
 
-    // Every range must point at the expected text, char-boundary aligned.
     for hit in &hits {
         let text = output
             .document
@@ -114,7 +113,7 @@ fn highlight_rects_follow_the_layout_fragments() {
         assert!(rect.width > 0.0 && rect.height > 0.0);
         assert!(rect.y >= 0.0);
     }
-    // A unique word in the first heading has a single rect.
+
     assert_eq!(highlight_rects(&output.layout, "Hello").len(), 1);
     assert!(highlight_rects(&output.layout, "zzz-not-found").is_empty());
 }
@@ -159,7 +158,7 @@ fn pixmap_overlay_paints_yellow_and_stronger_current() {
     let painted = overlay_highlights_pixmap(&mut pixmap, &rects, 0);
     assert!(painted > 0);
     assert_ne!(pixmap.pixels[sample], before);
-    // A regular (non-current) hit is blended at 0.45 over white; the current one at 0.75.
+
     let regular = blend_rgb((255, 255, 255), HIGHLIGHT_RGB, HIGHLIGHT_ALPHA);
     let current = blend_rgb((255, 255, 255), HIGHLIGHT_RGB, HIGHLIGHT_CURRENT_ALPHA);
     assert!(
@@ -182,7 +181,7 @@ fn dest_overlay_maps_visible_rects() {
     let painted = overlay_highlights_dest(&mut dest, 20, 10, 40, 20, 4, &[rect], 0);
     assert!(painted > 0);
     assert!(dest.iter().any(|pixel| *pixel != 0x00FF_FFFF));
-    // A rect above the scroll window is clipped away.
+
     let offscreen = CssRect::new(0.0, 0.0, 10.0, 4.0);
     let mut untouched = vec![0x00FF_FFFFu32; 20 * 10];
     assert_eq!(
@@ -193,8 +192,6 @@ fn dest_overlay_maps_visible_rects() {
 }
 #[test]
 fn dest_overlay_accounts_for_chrome_band_offset() {
-    // #2383: the page is blitted `chrome_px` rows below the top. Highlight rows
-    // must shift with it, otherwise the yellow lands above the matching text.
     let (width, height) = (20u32, 20u32);
     let rect = CssRect::new(0.0, 1.0, 20.0, 1.0);
     let first_row = |chrome_px: u32| {
@@ -225,7 +222,7 @@ fn dest_overlay_accounts_for_chrome_band_offset() {
         compact > normal,
         "chrome rows must shift the highlight down ({normal} -> {compact})"
     );
-    // Rows are mapped over the page area `height - chrome_px`, matching present.rs.
+
     assert_eq!(
         normal, 2,
         "1 CSS row over a 10 CSS-row/10-physical-row page"
@@ -246,8 +243,6 @@ fn search_ranges_cover_four_byte_scalars() {
 
 #[test]
 fn search_ranges_stay_on_char_boundaries_when_lowercasing_expands() {
-    // U+0130 (İ) lowercases to "i" + U+0307: a match of "i" ends inside the source
-    // scalar, and the returned range must still be a char-boundary range.
     let document = megi_webview::html::parse_document("<body><p>İstanbul</p></body>", false);
     let hits = search(&document, "i");
     assert!(!hits.is_empty(), "the lowercased i matches");

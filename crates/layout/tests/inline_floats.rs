@@ -61,7 +61,6 @@ fn layout(doc: &Document, styles: &HashMap<NodeId, ComputedStyle>) -> LayoutBox 
     layout_document(doc, styles, VIEWPORT).expect("layout must succeed")
 }
 
-/// The paragraph box: root → body → p.
 fn paragraph(tree: &LayoutBox) -> &LayoutBox {
     &tree.children[0].children[0]
 }
@@ -90,8 +89,6 @@ fn assert_close(actual: f32, expected: f32, what: &str) {
 }
 
 fn long_text() -> String {
-    // Five-letter words: with `DefaultTextMeasurer` at font-size 16px each word is 40px
-    // and each space 8px, so the exact wrap points below are easy to reason about.
     "alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima".to_string()
 }
 
@@ -107,8 +104,6 @@ fn left_float_is_placed_in_the_inline_formatting_context_and_shortens_lines() {
     let tree = layout(&doc, &styles);
     let p = paragraph(&tree);
 
-    // The float is a child of the paragraph's formatting context, not an atomic inline
-    // box inside a line.
     let floats = float_boxes(p);
     assert_eq!(floats.len(), 1, "the floated image must be a float child");
     let image = floats[0];
@@ -129,8 +124,6 @@ fn left_float_is_placed_in_the_inline_formatting_context_and_shortens_lines() {
     assert_close(image.dimensions.content.width, 50.0, "float width");
     assert_close(image.dimensions.content.height, 50.0, "float height");
 
-    // Lines that intersect the float (lines 1-3; line height is 19.2 = 1.2 * 16px) are
-    // shortened from the left by its 50px margin box.
     let lines = line_boxes(p);
     assert!(lines.len() >= 4, "the text must wrap to at least 4 lines");
     for (index, line) in lines.iter().take(3).enumerate() {
@@ -145,14 +138,14 @@ fn left_float_is_placed_in_the_inline_formatting_context_and_shortens_lines() {
             &format!("line {index} width (200 - 50)"),
         );
     }
-    // The text itself starts at the float's right edge.
+
     let first_text = &lines[0].children[0];
     assert_close(
         first_text.dimensions.content.x,
         p.dimensions.content.x + 50.0,
         "first text fragment x",
     );
-    // Below the float (line 4 starts at y = 57.6 > 50) the full width is available again.
+
     let below = lines[3];
     assert_close(
         below.dimensions.content.x,
@@ -202,8 +195,6 @@ fn right_float_shortens_lines_from_the_right() {
 
 #[test]
 fn short_float_only_shortens_the_lines_it_intersects() {
-    // 10px tall float: only the first line (y = 0) intersects it; the second line starts
-    // at y = 19.2, below the float.
     let css = format!("{BASE_CSS} img {{ float: left; width: 50px; height: 10px; }}");
     let (doc, styles) = paragraph_document(&css, |doc, p| {
         let _img = elem(doc, p, "img", Vec::new());
@@ -252,8 +243,7 @@ fn block_float_that_ends_before_the_paragraph_leaves_every_line_full_width() {
     let tree = layout(&doc, &styles);
     let outer = &tree.children[0].children[0];
     let p = &outer.children[2];
-    // The 10px spacer advanced the flow to the float's bottom edge, so the paragraph
-    // starts below it and no line box intersects the float.
+
     assert_close(
         p.dimensions.content.y,
         outer.dimensions.content.y + 10.0,
@@ -275,9 +265,6 @@ fn block_float_that_ends_before_the_paragraph_leaves_every_line_full_width() {
 
 #[test]
 fn float_starting_mid_line_shortens_that_line() {
-    // Deterministic approximation documented in `inline/float_flow.rs`: a float is
-    // placed at the top of the line it belongs to and the whole line is shortened, even
-    // though the tokens before it were already measured at the wider width.
     let css = format!("{BASE_CSS} img {{ float: left; width: 50px; height: 50px; }}");
     let (doc, styles) = paragraph_document(&css, |doc, p| {
         doc.append_text(p, "alpha bravo ");
@@ -303,11 +290,6 @@ fn float_starting_mid_line_shortens_that_line() {
     assert_close(lines[0].dimensions.content.width, 150.0, "line 1 width");
 }
 
-// ---------------------------------------------------------------------------
-// Sequential / parallel equivalence (the parallel layout must place floats and break the
-// line boxes identically).
-// ---------------------------------------------------------------------------
-
 fn assert_trees_match(expected: &LayoutBox, actual: &LayoutBox, path: &str) {
     assert_eq!(
         expected.children.len(),
@@ -324,8 +306,7 @@ fn assert_trees_match(expected: &LayoutBox, actual: &LayoutBox, path: &str) {
     );
     let eb = expected.dimensions.border_box();
     let ab = actual.dimensions.border_box();
-    // Same tolerance as `parallel_layout_tests`: the parallel pass may sum the block
-    // flow in a different order, so vertical offsets are compared relatively.
+
     let tol_y = 1e-4_f32.max(eb.y.abs() * 2e-6).max(eb.height.abs() * 2e-6);
     assert!(
         (eb.x - ab.x).abs() <= 1e-4

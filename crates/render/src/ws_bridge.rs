@@ -1,6 +1,3 @@
-//! Host-side bridge connecting the JS `WebSocket` API to the real `net` WebSocket client
-//! (#1534). A pump thread drives non-blocking reads so `poll()` never blocks the JS event loop.
-
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::Duration;
@@ -10,11 +7,8 @@ use megi_js::host::{WebSocketEvent, WebSocketTransport};
 use megi_net::http::FetchOptions;
 use megi_net::websocket::{self, Opcode, WebSocketClient};
 
-/// How long the pump thread blocks on each socket read before checking for stop/shutdown.
 const POLL_TIMEOUT: Duration = Duration::from_millis(20);
 
-/// w3-render-005: hard cap on buffered WebSocket events. Without it a remote server
-/// flooding frames while the JS consumer is busy grows the queue without bound.
 const MAX_QUEUED_WS_EVENTS: usize = 1024;
 
 /// A live WebSocket transport backed by a real TCP connection.
@@ -22,7 +16,7 @@ pub struct LiveWebSocketTransport {
     client: Arc<Mutex<WebSocketClient>>,
     events: mpsc::Receiver<WebSocketEvent>,
     stop: Arc<AtomicBool>,
-    /// w3-render-005: number of events dropped because the bounded queue was full.
+
     dropped: Arc<AtomicUsize>,
 }
 
@@ -44,20 +38,16 @@ impl LiveWebSocketTransport {
             .set_read_timeout(POLL_TIMEOUT)
             .map_err(|error| JsError::Runtime(format!("WebSocket timeout: {error}")))?;
         let client = Arc::new(Mutex::new(client));
-        // w3-render-005: use a bounded channel so a remote server flooding frames cannot
-        // grow the queue without bound while the JS consumer is busy. `try_send` below
-        // drops excess events and records an aggregate overflow count.
+
         let (tx, events) = mpsc::sync_channel(MAX_QUEUED_WS_EVENTS);
-        // The handshake completed, so report the connection as open immediately. This mirrors
-        // the browser behaviour that fires `open` before any `message` handler can run.
+
         let _ = tx.send(WebSocketEvent::Open);
         let stop = Arc::new(AtomicBool::new(false));
         let dropped = Arc::new(AtomicUsize::new(0));
         let pump_client = Arc::clone(&client);
         let pump_stop = Arc::clone(&stop);
         let pump_dropped = Arc::clone(&dropped);
-        // Helper: send an event, counting it as dropped (with a single aggregate signal)
-        // when the bounded queue is full or the receiver is gone.
+
         fn push_event(
             tx: &mpsc::SyncSender<WebSocketEvent>,
             dropped: &AtomicUsize,
@@ -69,7 +59,6 @@ impl LiveWebSocketTransport {
                 Err(mpsc::TrySendError::Full(_)) => {
                     dropped.fetch_add(1, Ordering::Relaxed);
                     if !*overflow_signalled {
-                        // One aggregate "messages dropped" signal; best effort, never block.
                         let _ = tx.try_send(WebSocketEvent::Error(
                             "WebSocket messages dropped: event queue full".to_owned(),
                         ));
@@ -119,8 +108,7 @@ impl LiveWebSocketTransport {
                             } else {
                                 websocket::close_code::NO_STATUS
                             };
-                            // #1825: a remote close ends the connection; stop the pump so
-                            // is_open() reports the truth and the socket can be released.
+
                             pump_stop.store(true, Ordering::Relaxed);
                             let _ = tx.try_send(WebSocketEvent::Close(code));
                             break;
@@ -133,14 +121,10 @@ impl LiveWebSocketTransport {
                             std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
                         ) =>
                     {
-                        // Yield outside the client mutex so JS send()/close() calls are never
-                        // starved by tight pump re-locking under CI CPU load.
                         std::thread::sleep(std::time::Duration::from_millis(2));
-                        continue; // no frame yet; loop and re-check `stop`
+                        continue;
                     }
                     Err(error) => {
-                        // #1825: a transport error also ends the pump; mark stop so the
-                        // transport no longer reports itself as open.
                         pump_stop.store(true, Ordering::Relaxed);
                         let _ = tx.try_send(WebSocketEvent::Error(error.to_string()));
                         break;
@@ -156,7 +140,6 @@ impl LiveWebSocketTransport {
         })
     }
 
-    /// Reports whether the receive pump is still running (used by diagnostics/tests).
     pub fn is_open(&self) -> bool {
         !self.stop.load(Ordering::Relaxed)
     }
@@ -177,8 +160,7 @@ impl WebSocketTransport for LiveWebSocketTransport {
 
     fn poll(&mut self) -> Vec<WebSocketEvent> {
         let mut events: Vec<WebSocketEvent> = self.events.try_iter().collect();
-        // w3-render-005: if the queue overflowed, surface an aggregate count so the
-        // JS side can observe that messages were lost (reset for the next drain).
+
         let dropped = self.dropped.swap(0, Ordering::Relaxed);
         if dropped > 0 {
             events.push(WebSocketEvent::Error(format!(
@@ -194,8 +176,6 @@ impl WebSocketTransport for LiveWebSocketTransport {
     }
 }
 
-// #1825: dropping a live transport must stop its receive pump, otherwise a render
-// with an open WebSocket leaks the pump thread and the socket.
 impl Drop for LiveWebSocketTransport {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::Relaxed);
@@ -208,8 +188,6 @@ mod tests {
     use super::*;
     use std::io::{Read, Write};
 
-    /// Completes a WS handshake on a loopback socket, then sends a Close frame. The pump
-    /// must observe the remote Close, set `stop`, and make `is_open()` return false (#1825).
     #[test]
     fn remote_close_stops_the_pump() {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
@@ -249,7 +227,7 @@ mod tests {
                 .expect("write handshake");
             stream.flush().expect("flush");
             std::thread::sleep(Duration::from_millis(50));
-            // Server-to-client Close frame (unmasked), code 1000.
+
             let frame = websocket::Frame {
                 fin: true,
                 opcode: Opcode::Close,
@@ -273,7 +251,7 @@ mod tests {
             transport.is_open(),
             "pump must be running right after connect"
         );
-        // Wait for the pump to observe the remote Close frame and set `stop`.
+
         let deadline = std::time::Instant::now() + Duration::from_secs(3);
         while transport.is_open() && std::time::Instant::now() < deadline {
             std::thread::sleep(Duration::from_millis(10));
@@ -285,9 +263,6 @@ mod tests {
         let _ = server.join();
     }
 
-    /// w3-render-005: a remote server flooding frames must not grow the event queue
-    /// without bound while the JS consumer is busy. The pump must cap the queue and
-    /// surface an aggregate "messages dropped" signal instead of buffering everything.
     #[test]
     fn flooding_frames_cannot_grow_the_event_queue_without_bound() {
         const FLOOD: usize = 2 * MAX_QUEUED_WS_EVENTS + 64;
@@ -322,7 +297,7 @@ mod tests {
             );
             stream.write_all(response.as_bytes()).expect("handshake");
             let _ = stream.flush();
-            // Send far more frames than the queue can hold, as fast as possible.
+
             let frame = websocket::Frame {
                 fin: true,
                 opcode: Opcode::Text,
@@ -346,16 +321,16 @@ mod tests {
             ..FetchOptions::default()
         };
         let mut transport = LiveWebSocketTransport::connect(&url, &options).expect("connect");
-        // Let the pump receive frames without draining via poll().
+
         std::thread::sleep(Duration::from_millis(300));
-        // Draining must yield a bounded number of events, never one per frame.
+
         let drained = WebSocketTransport::poll(&mut transport);
         assert!(
             drained.len() <= MAX_QUEUED_WS_EVENTS + 2,
             "event queue must be bounded (got {} events, cap {MAX_QUEUED_WS_EVENTS})",
             drained.len()
         );
-        // The overflow must be signalled rather than silently dropped.
+
         assert!(
             drained.iter().any(|event| matches!(
                 event,

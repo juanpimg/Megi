@@ -33,14 +33,14 @@ fn border_sides(
     }
     sides
 }
-/// True when a background layer asks to be clipped to the element's glyphs.
+
 fn background_clips_to_text(style: &megi_css::ComputedStyle) -> bool {
     style
         .background_layers
         .iter()
         .any(|layer| layer.clip == megi_css::BackgroundClip::Text)
 }
-/// True when the style asks for a bitmap or gradient behind the box.
+
 pub(super) fn has_background_image(style: &megi_css::ComputedStyle) -> bool {
     style.background_image.is_some()
         || style
@@ -89,7 +89,6 @@ pub(super) fn paint_canvas_background(
     };
     for layer in layers.iter().rev() {
         if layer.clip == megi_css::BackgroundClip::Text {
-            // The glyph mask belongs to the element's own box, not to the canvas.
             continue;
         }
         let positioning_area = if crate::background::uses_viewport_positioning(layer.attachment) {
@@ -151,7 +150,6 @@ pub(super) fn paint_canvas_background(
     }
 }
 
-/// Emits the background and borders of an element box.
 pub(super) fn paint_background_border(
     layout_box: &LayoutBox,
     list: &mut DisplayList,
@@ -187,8 +185,7 @@ pub(super) fn paint_background_border(
     if alpha_scale > 0.0 {
         resources.record(border_box, node_id, HitKind::Background);
     }
-    // `backdrop-filter` filters the already-painted backdrop inside the box
-    // before this element paints its own background/border/content (R149).
+
     if !style.backdrop_filter.is_empty() {
         list.push(DisplayItem::BackdropFilter {
             rect: border_box,
@@ -212,15 +209,12 @@ pub(super) fn paint_background_border(
     let background_is_propagated = !layout_box.is_pseudo
         && ((is_root && skip.root_background)
             || layout_box.node_id().is_some() && layout_box.node_id() == skip.body_node);
-    // Fast path: most boxes in real documents paint no background, border,
-    // shadow or radius. Detect that with cheap flags before any feature
-    // preparation (layers, gradients, masks, shadows, radii) so text-heavy
-    // pages do not pay per-box feature setup (R129).
+
     let has_bg_color = style.background_color.a > 0;
     let has_legacy_image = style.background_image.is_some();
     let has_explicit_layers = style.background_geometry_explicit;
     let has_shadows = !style.box_shadows.is_empty();
-    // Avoid building the four border sides when no width can paint.
+
     let border = layout_box.dimensions.border;
     let has_border_width =
         border.top > 0.0 || border.right > 0.0 || border.bottom > 0.0 || border.left > 0.0;
@@ -250,14 +244,9 @@ pub(super) fn paint_background_border(
     } else {
         mask_bitmap_for_box(border_box, &style.mask_layers, resources.backgrounds)
     };
-    // `background-clip: text`: the background color/images are composited through
-    // the glyph mask of the box's text descendants, scoped strictly to the
-    // layers whose `background-clip` is `text` (#446).
+
     let clips_to_text = !background_is_propagated && background_clips_to_text(style);
     let text_mask_runs = if clips_to_text && resources.claim_text_mask_collector() {
-        // Bound the number of collecting boxes per pass (#658): once the cap is
-        // reached, skip collection so a hostile tree cannot turn one render into
-        // O(N * subtree). The budget belongs to this pass alone (#2296).
         Some(std::sync::Arc::new(collect_text_mask_runs(layout_box)))
     } else {
         None
@@ -474,7 +463,6 @@ pub(super) fn paint_background_border(
         pop_rounded_group(list, resources);
     }
 
-    // Inset shadows are painted above the background but below the border and content.
     if !background_is_propagated {
         for shadow in style
             .box_shadows

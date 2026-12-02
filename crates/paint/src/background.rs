@@ -36,10 +36,8 @@ use megi_css::{BackgroundAttachment, BackgroundClip, BackgroundOrigin, Backgroun
 use megi_css::{BackgroundRepeat, BackgroundRepeatAxis, BackgroundSize, Length};
 use megi_layout::Rect;
 
-/// Hard cap on the number of tile rectangles generated for one background layer.
 pub const MAX_BACKGROUND_TILES: usize = 4096;
 
-/// Resolves the box used as the **positioning area** for a layer.
 pub fn background_origin_rect(
     origin: BackgroundOrigin,
     border_box: Rect,
@@ -53,10 +51,6 @@ pub fn background_origin_rect(
     }
 }
 
-/// Resolves the box used as the **painting clip** for a layer.
-///
-/// `background-clip: text` is not implemented by the software painter; it falls
-/// back to the border box (documented Phase 7 limitation).
 pub fn background_clip_rect(
     clip: BackgroundClip,
     border_box: Rect,
@@ -139,9 +133,6 @@ fn resolve_axis_length(length: Length, area: f32) -> Option<f32> {
     }
 }
 
-/// Resolves one `background-position` component to an offset from the
-/// positioning-area origin. Percentages place the tile proportionally to the
-/// leftover space.
 fn resolve_position(value: Length, area: f32, tile: f32) -> f32 {
     let offset = match value {
         Length::Px(px) => px,
@@ -170,7 +161,7 @@ fn plan_axis(
 ) -> (f32, Vec<f32>) {
     let mut tile = tile;
     let mut origins = Vec::new();
-    // Early-return on non-finite inputs (issue #538).
+
     if !positioning_origin.is_finite()
         || !positioning_length.is_finite()
         || !clip_origin.is_finite()
@@ -186,10 +177,9 @@ fn plan_axis(
         BackgroundRepeatAxis::Repeat => {
             let base = positioning_origin + resolve_position(position, positioning_length, tile);
             if tile > 0.0 {
-                // Huge offsets saturate the float→int casts; `±1` must not overflow.
                 let start = (((clip_origin - base - tile) / tile).floor() as i64).saturating_sub(1);
                 let end = (((clip_end - base) / tile).ceil() as i64).saturating_add(1);
-                // Huge quotients saturate the casts; `end - start` can then overflow.
+
                 let count = (end.saturating_sub(start).max(0) as usize).min(limit);
                 for step in 0..count as i64 {
                     let origin = base + (start + step) as f32 * tile;
@@ -208,20 +198,14 @@ fn plan_axis(
             }
         }
         BackgroundRepeatAxis::Round => {
-            // Scale the tile so a whole number of copies fits the positioning area.
             if tile > 0.0 && positioning_length > 0.0 {
                 let count = (positioning_length / tile).round().max(1.0);
-                // A sub-pixel `background-size` makes `count` infinite (or ~1e19) and the
-                // rescaled tile 0: iterating `0..count` used to loop ~1e19 times because the
-                // zero-size tiles never intersect the clip. Bound the iteration at the tile
-                // cap instead (a finite `count > limit` is an ordinary, paintable pattern).
+
                 if !count.is_finite() {
                     return (positioning_length / count.max(1.0), origins);
                 }
                 tile = positioning_length / count;
-                // Start at the first tile that can reach the clip: truncating the first
-                // `limit` indices would drop every visible tile when the clip is far from
-                // the positioning origin (e.g. a large `background-attachment: fixed` area).
+
                 let total = count as usize;
                 let start = if tile > 0.0 {
                     (((clip_origin - positioning_origin) / tile).floor().max(0.0) as usize)
@@ -291,13 +275,6 @@ fn plan_axis(
     (tile, origins)
 }
 
-/// Computes the placement rectangles of a single `background-image` layer.
-///
-/// `positioning_area` is selected by `background-origin` (or the viewport for
-/// `background-attachment: fixed`); `clip_area` by `background-clip`. Returned
-/// rects are **not clipped**: the painter pushes a clip to `clip_area` around the
-/// whole layer. Only tiles intersecting `clip_area` are returned, row-major, and
-/// the result is capped to [`MAX_BACKGROUND_TILES`].
 pub fn background_tiles_with_origin(
     positioning_area: Rect,
     clip_area: Rect,
@@ -374,7 +351,6 @@ pub fn background_gradient_tiles(
     )
 }
 
-/// Cartesian product of the per-axis tile origins for a resolved tile size.
 fn tiles_for_resolved_size(
     positioning_area: Rect,
     clip_area: Rect,
@@ -422,9 +398,6 @@ fn tiles_for_resolved_size(
     tiles
 }
 
-/// Backwards-compatible single-box variant of [`background_tiles_with_origin`]:
-/// the positioning area and the clip are both `box` (the legacy painter path and
-/// the pure-function tests).
 pub fn background_tiles(
     box_rect: Rect,
     image_size: (u32, u32),
@@ -435,7 +408,6 @@ pub fn background_tiles(
     background_tiles_with_origin(box_rect, box_rect, image_size, repeat, size, position)
 }
 
-/// Whether the layer's `background-attachment` positions it against the viewport.
 pub fn uses_viewport_positioning(attachment: BackgroundAttachment) -> bool {
     attachment == BackgroundAttachment::Fixed
 }

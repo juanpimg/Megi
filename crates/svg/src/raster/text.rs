@@ -1,5 +1,3 @@
-//! Submodule of [`super`]: `<text>`, `<textPath>` and glyph rasterization.
-
 use super::*;
 use crate::text::{TextAnchor, TextSegment, TextSpec};
 
@@ -7,8 +5,6 @@ use crate::text::{TextAnchor, TextSegment, TextSpec};
 /// an unbounded dilation loop (SVG 1.1 §20.2; per-glyph anti-DoS cap).
 const MAX_TEXT_STROKE_RADIUS: f32 = 16.0;
 
-/// Draws a `<text>` element: per-glyph advance positioning (no shaping/kerning),
-/// `text-anchor`, `letter-spacing`, font size/weight/style and fill/stroke.
 pub(crate) type TextPathSegment = (f32, (f32, f32), (f32, f32));
 
 pub(crate) fn segment_at(
@@ -16,18 +12,12 @@ pub(crate) fn segment_at(
     ends: &[f32],
     distance: f32,
 ) -> Option<TextPathSegment> {
-    // Segments are contiguous and sorted by `start`, so the first one whose end reaches
-    // `distance` is the only candidate. A linear scan restarted per glyph made a
-    // 10k-glyph textPath over a 1M-segment path ~5e9 iterations (each with a sqrt).
     debug_assert_eq!(segments.len(), ends.len());
     let index = ends.partition_point(|end| *end < distance);
     let &(start, from, to) = segments.get(index)?;
     (distance >= start && distance <= *ends.get(index)?).then_some((start, from, to))
 }
 
-/// Flattens a `textPath`'s sub-paths into contiguous segments and their cumulative ends.
-/// Cap on flattened segments per textPath: a pathological path with millions of
-/// micro-segments must not turn glyph placement into an O(chars * segments) scan.
 const MAX_TEXT_PATH_SEGMENTS: usize = 65_536;
 
 pub(crate) fn text_path_segments(subpaths: &[SubPath]) -> (Vec<TextPathSegment>, Vec<f32>) {
@@ -52,10 +42,6 @@ pub(crate) fn text_path_segments(subpaths: &[SubPath]) -> (Vec<TextPathSegment>,
     (segments, ends)
 }
 
-/// Applies one positioned `<tspan>` value to the text cursor for the glyph at `ordinal`.
-///
-/// Absolute `x`/`y` reset the device pen through `matrix`; `dx`/`dy` are applied as a
-/// cumulative displacement of both the user-space cursor and the device pen.
 fn apply_text_segment(
     segment: &TextSegment,
     ordinal: usize,
@@ -100,9 +86,7 @@ pub(crate) fn draw_text(
     if spec.opacity <= 0.0 || spec.text.is_empty() {
         return Ok(());
     }
-    // Charge the whole text up front (twice for textPath, which walks glyphs for both
-    // natural-length measurement and placement) so a document full of texts cannot
-    // bypass the global glyph cap (#432).
+
     let mut budget_state = budget.get();
     let passes = if spec.text_path.is_some() { 2u64 } else { 1 };
     let cost = (spec.text.chars().count() as u64).saturating_mul(passes);
@@ -125,8 +109,7 @@ pub(crate) fn draw_text(
     if !size.is_finite() || size <= 0.0 {
         return Ok(());
     }
-    // #1663: an oversized effective font size exceeds the rasterizer's cap. Report it as a
-    // typed limit error instead of silently painting nothing (silent truncation is a bug).
+
     if size > 4096.0 {
         return Err(SvgError::Limit(format!(
             "SVG text font-size {size} exceeds the 4096px cap"
@@ -164,9 +147,6 @@ pub(crate) fn draw_text(
     };
     canvas.clear_coverage();
     if let Some(text_path) = &spec.text_path {
-        // Glyph advance along the flattened path with auto-rotation (tangent angle, flipped
-        // when the text would be upside down), optional textLength adjustment and
-        // side="right" baseline offset (approximate normal offset, documented subset).
         let (lengths, ends) = text_path_segments(&text_path.subpaths);
         let total_length = ends.last().copied().unwrap_or(0.0);
         if total_length > 0.0 {
@@ -202,7 +182,7 @@ pub(crate) fn draw_text(
                 let (px, py) = matrix.apply(point.0, point.1);
                 let tangent = matrix.apply(to.0, to.1);
                 let mut angle = (tangent.1 - py).atan2(tangent.0 - px);
-                // Keep glyphs upright: flip on the left half-plane / descending segments.
+
                 if angle > std::f32::consts::FRAC_PI_2 || angle < -std::f32::consts::FRAC_PI_2 {
                     angle += std::f32::consts::PI;
                 }
@@ -232,8 +212,6 @@ pub(crate) fn draw_text(
             }
         }
     } else if spec.segments.is_empty() {
-        // Advance-only run (no positioned `<tspan>`): identical to the pre-segment renderer,
-        // so documents without tspan coordinates keep byte-identical output.
         let (start_x, baseline_y) = matrix.apply(spec.x + spec.dx, spec.y + spec.dy);
         let mut pen_x = start_x - anchor_shift;
         for (_index, mask) in masks {
@@ -244,16 +222,11 @@ pub(crate) fn draw_text(
             pen_x += mask.advance + spacing;
         }
     } else {
-        // `<tspan>` positioning: absolute `x`/`y` reset the cursor of their glyph and the
-        // glyphs after it; `dx`/`dy` displace it cumulatively. `text-anchor` keeps shifting
-        // only the run start (chunk-local anchoring is a documented limitation).
         let mut user = (spec.x + spec.dx, spec.y + spec.dy);
         let (mut pen_x, mut baseline_y) = matrix.apply(user.0, user.1);
         pen_x -= anchor_shift;
         let mut active = 0usize;
         for (index, mask) in masks {
-            // Segments are sorted by `start`; every segment containing this glyph applies
-            // its value at the glyph's ordinal inside the segment.
             while spec
                 .segments
                 .get(active)

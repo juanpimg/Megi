@@ -5,24 +5,21 @@ use super::*;
 
 /// LZ77 window size (RFC 1951: max backward distance 32 768).
 pub(crate) const WINDOW_SIZE: usize = 32_768;
-/// Minimum match length that is worth encoding as a length/distance pair.
+
 pub(crate) const MIN_MATCH: usize = 3;
 /// Maximum match length (RFC 1951 §3.2.5).
 pub(crate) const MAX_MATCH: usize = 258;
-/// Hash table size for 3-byte prefixes (2^15 buckets).
+
 pub(crate) const HASH_BITS: u32 = 15;
 pub(crate) const HASH_SIZE: usize = 1 << HASH_BITS;
 /// Hash chain traversal budget: enough to find the long runs of filtered PNG
 /// scanlines without making the encoder quadratic on adversarial input.
 pub(crate) const MAX_CHAIN: usize = 48;
-/// Stop searching once a match this long is found (greedy "nice length").
+
 pub(crate) const NICE_LENGTH: usize = 128;
 
-/// Fixed-Huffman literal/length codes, pre-reversed for the LSB-first writer (R213).
-/// Index is the 0..=287 symbol; the stream bytes are identical to the old per-write
-/// `reverse_bits` path.
 pub(crate) const FIXED_CODES: [u32; 288] = build_fixed_codes();
-/// Fixed-Huffman code lengths (bits) for the same symbols.
+
 pub(crate) const FIXED_LENGTHS: [u32; 288] = build_fixed_lengths();
 
 pub(crate) const fn fixed_code_bits(symbol: usize) -> (u32, u32) {
@@ -56,17 +53,14 @@ pub(crate) const fn build_fixed_lengths() -> [u32; 288] {
     lengths
 }
 
-/// Writes one literal/length symbol with the fixed Huffman table.
 #[inline(always)]
 pub(crate) fn write_fixed_literal(writer: &mut BitWriter, symbol: u16) {
     let index = symbol as usize;
     writer.write_bits(FIXED_CODES[index], FIXED_LENGTHS[index]);
 }
 
-/// Length symbol and extra-bits table indexed by match length (`3..=258`), built once at
-/// compile time to avoid the per-match reverse scan (R213; same values as the old lookup).
 pub(crate) const LENGTH_TABLE: [(u16, u32, u32); 259] = build_length_table();
-/// Distance code bases/extras per base-2 category (R213).
+
 pub(crate) const DISTANCE_SYMBOL_BASE: [u16; 32] = build_distance_symbols();
 pub(crate) const DISTANCE_EXTRA: [u32; 32] = build_distance_extra();
 
@@ -148,14 +142,12 @@ pub(crate) const fn build_distance_extra() -> [u32; 32] {
     extra
 }
 
-/// Length symbol and extra-bits payload for a match length (`3..=258`).
 #[inline]
 pub(crate) fn length_code(length: usize) -> (u16, u32, u32) {
     debug_assert!((MIN_MATCH..=MAX_MATCH).contains(&length));
     LENGTH_TABLE[length]
 }
 
-/// Distance symbol and extra-bits payload for a match distance (`1..=32768`).
 #[inline]
 pub(crate) fn distance_code(distance: usize) -> (u16, u32, u32) {
     debug_assert!((1..=WINDOW_SIZE).contains(&distance));
@@ -174,7 +166,6 @@ pub(crate) fn distance_code(distance: usize) -> (u16, u32, u32) {
     (symbol, extra, extra_value)
 }
 
-/// 3-byte rolling hash used for the LZ77 match finder./// 3-byte rolling hash used for the LZ77 match finder.
 pub(crate) fn hash3(data: &[u8], position: usize) -> usize {
     let a = u32::from(data[position]);
     let b = u32::from(data[position + 1]);

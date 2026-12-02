@@ -21,7 +21,6 @@ pub struct AddressBar {
 }
 
 impl AddressBar {
-    /// Creates a closed address bar.
     pub fn new() -> Self {
         Self::default()
     }
@@ -34,7 +33,6 @@ impl AddressBar {
         self.editing = true;
     }
 
-    /// Closes edition (cancelling any unsubmitted text; the internal clipboard survives).
     pub fn cancel(&mut self) {
         self.editing = false;
         self.text.clear();
@@ -42,40 +40,33 @@ impl AddressBar {
         self.anchor = 0;
     }
 
-    /// Whether the address bar is being edited.
     pub const fn is_editing(&self) -> bool {
         self.editing
     }
 
-    /// Current text.
     pub fn text(&self) -> &str {
         &self.text
     }
 
-    /// Caret byte offset.
     pub const fn caret(&self) -> usize {
         self.caret
     }
 
-    /// Selection as a byte range (`start..end`), empty when collapsed.
     pub fn selection_range(&self) -> std::ops::Range<usize> {
         let start = self.anchor.min(self.caret);
         let end = self.anchor.max(self.caret);
         start..end
     }
 
-    /// Whether a non-empty selection exists.
     pub fn has_selection(&self) -> bool {
         self.anchor != self.caret
     }
 
-    /// Selected text.
     pub fn selected_text(&self) -> &str {
         let range = self.selection_range();
         &self.text[range]
     }
 
-    /// Selects everything.
     pub fn select_all(&mut self) {
         self.anchor = 0;
         self.caret = self.text.len();
@@ -92,7 +83,6 @@ impl AddressBar {
         true
     }
 
-    /// Inserts text, replacing the selection (caret ends after the inserted text).
     pub fn insert(&mut self, text: &str) -> bool {
         if text.is_empty() {
             return false;
@@ -104,7 +94,6 @@ impl AddressBar {
         true
     }
 
-    /// Deletes the character before the caret (or the selection).
     pub fn backspace(&mut self) -> bool {
         if self.delete_selection() {
             return true;
@@ -119,7 +108,6 @@ impl AddressBar {
         true
     }
 
-    /// Deletes the character after the caret (or the selection).
     pub fn delete_forward(&mut self) -> bool {
         if self.delete_selection() {
             return true;
@@ -132,7 +120,6 @@ impl AddressBar {
         true
     }
 
-    /// Deletes the word before the caret (`Ctrl+Backspace`), or the selection.
     pub fn delete_word_back(&mut self) -> bool {
         if self.delete_selection() {
             return true;
@@ -141,7 +128,7 @@ impl AddressBar {
             return false;
         }
         let mut index = self.caret;
-        // Skip trailing whitespace, then the whole word.
+
         while index > 0 {
             let previous = prev_char_index(&self.text, index);
             if !self.text[previous..index].chars().all(char::is_whitespace) {
@@ -165,7 +152,6 @@ impl AddressBar {
         true
     }
 
-    /// Moves the caret one character left/right; without `extend` the selection collapses.
     pub fn move_caret(&mut self, right: bool, extend: bool) -> bool {
         if !extend && let Some(edge) = self.selection_edge(right) {
             self.caret = edge;
@@ -198,8 +184,6 @@ impl AddressBar {
         Some(if right { range.end } else { range.start })
     }
 
-    /// Moves the caret to the start/end of the text (Home/End), extending the selection
-    /// when `extend` is set.
     pub fn move_home(&mut self, extend: bool) -> bool {
         let target = 0;
         if self.caret == target && !self.has_selection() {
@@ -212,7 +196,6 @@ impl AddressBar {
         true
     }
 
-    /// Moves the caret to the end of the text.
     pub fn move_end(&mut self, extend: bool) -> bool {
         let target = self.text.len();
         if self.caret == target && !self.has_selection() {
@@ -225,7 +208,6 @@ impl AddressBar {
         true
     }
 
-    /// Copies the selection into the internal clipboard.
     pub fn copy(&mut self) -> bool {
         if !self.has_selection() {
             return false;
@@ -234,7 +216,6 @@ impl AddressBar {
         true
     }
 
-    /// Cuts the selection into the internal clipboard.
     pub fn cut(&mut self) -> bool {
         if !self.copy() {
             return false;
@@ -242,7 +223,6 @@ impl AddressBar {
         self.delete_selection()
     }
 
-    /// Pastes the internal clipboard, replacing the selection.
     pub fn paste(&mut self) -> bool {
         if self.clipboard.is_empty() {
             return false;
@@ -251,7 +231,6 @@ impl AddressBar {
         self.insert(&clipboard)
     }
 
-    /// Pastes external text (e.g. from OS clipboard) and updates the internal clipboard.
     pub fn paste_text(&mut self, text: &str) -> bool {
         if text.is_empty() {
             return false;
@@ -260,7 +239,6 @@ impl AddressBar {
         self.insert(text)
     }
 
-    /// Internal clipboard contents (documented: not the system clipboard).
     pub fn clipboard(&self) -> &str {
         &self.clipboard
     }
@@ -275,24 +253,15 @@ impl AddressBar {
         let needle = typed.to_ascii_lowercase();
         history
             .iter()
-            .find(|url| {
-                // A completion must extend the typed text: `contains` matched in the middle
-                // ("exa" vs "https://example.com/") and `accept_completion` then selected
-                // garbage (`ps://example.com/`, leaving "httm").
-                url.len() > typed.len() && url.to_ascii_lowercase().starts_with(&needle)
-            })
+            .find(|url| url.len() > typed.len() && url.to_ascii_lowercase().starts_with(&needle))
             .cloned()
     }
 
-    /// Accepts an autocomplete candidate (Tab): completes the text and selects the suffix.
     pub fn accept_completion(&mut self, history: &[String]) -> bool {
         let Some(candidate) = self.autocomplete(history) else {
             return false;
         };
-        // `autocomplete` compares the *trimmed* text with the candidate prefix, so the
-        // selection anchor must use that trimmed length: with leading/trailing spaces the
-        // raw length could exceed the caret and `selected_text` then panicked on a
-        // non-boundary/out-of-range slice.
+
         let typed = self.text.trim().len().min(candidate.len());
         self.text = candidate;
         self.anchor = typed;
@@ -300,7 +269,6 @@ impl AddressBar {
         true
     }
 
-    /// Closes edition and returns whether it was open.
     pub fn finish(&mut self) -> bool {
         let was = self.editing;
         self.editing = false;
@@ -387,7 +355,6 @@ pub fn resolve_address(
     }
 }
 
-/// Address bar rectangle for a chrome width.
 pub fn address_bar_rect(width: f32) -> Rect {
     Rect::new(
         4.0,
@@ -430,7 +397,6 @@ pub fn history_button_rect(css_width: f32) -> Rect {
     )
 }
 
-/// Hit-tests the visual history button.
 pub fn history_button_hit(css_width: f32, x: f32, y: f32) -> bool {
     contains(history_button_rect(css_width), x, y)
 }

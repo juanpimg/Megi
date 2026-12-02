@@ -54,24 +54,19 @@ use megi_display::{
     MAX_TEXT_MASK_RUNS, MarkerKind, TextMaskRun,
 };
 
-/// Upper bound on the number of pixels a [`Pixmap`] may allocate (67.1 M
-/// pixels ≈ 256 MiB of RGBA). Prevents absurd allocations/overflow from
-/// untrusted dimensions (audit finding F-22).
 pub const MAX_PIXMAP_PIXELS: usize = 1 << 26;
 
 thread_local! {
-    /// Reusable scalar planes for the deterministic box blur (R166).
+
     static BLUR_PLANES: RefCell<[Vec<f32>; 4]> = RefCell::new(std::array::from_fn(|_| Vec::new()));
-    /// Reusable alpha mask for drop-shadow (R166).
+
     static DROP_SHADOW_MASK: RefCell<Vec<f32>> = const { RefCell::new(Vec::new()) };
-    /// Reusable offscreen pixmap for backdrop-filter (R166).
+
     static BACKDROP_BUFFER: RefCell<Option<Pixmap>> = const { RefCell::new(None) };
-    /// Reusable output plane for the separable box blur passes (R181).
+
     static BLUR_OUTPUT: RefCell<Vec<f32>> = const { RefCell::new(Vec::new()) };
 }
 
-// Cohesive submodules (Task 1.2). All drawing logic lives here; this file
-// keeps only shared imports, scratch buffers and the public re-exports.
 mod blur;
 mod config;
 mod dispatch;
@@ -84,13 +79,9 @@ mod text;
 #[cfg(test)]
 mod tests;
 
-// Share every submodule item with the others through this module: children
-// see their parent's private imports, so `use super::*` in a submodule picks
-// up the whole rasterizer surface without duplicating `use` lists.
 #[allow(unused_imports)]
 use self::{blur::*, config::*, dispatch::*, gradients::*, mask::*, pixmap::*, shapes::*, text::*};
 
-// Public API — paths through `rasterizer` stay unchanged for downstream crates.
 pub use blur::filter_solid_color;
 pub use config::{RasterStats, RenderConfig};
 pub use dispatch::{

@@ -1,5 +1,3 @@
-//! Shared runtime helper.
-
 #![cfg(feature = "js")]
 
 pub(super) use megi_js::runtime::{Budget, JsRuntime};

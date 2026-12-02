@@ -1,7 +1,3 @@
-//! The scanline fill work budget must degrade quality, not output (issue #1325): a large
-//! but legal polygon has to stay painted when it crosses `MAX_SCANLINE_WORK`, while the
-//! exact per-pixel path keeps working unchanged for ordinary shapes.
-
 use megi_svg::{SvgOptions, render_svg};
 
 fn render(source: &str) -> megi_svg::SvgImage {
@@ -12,9 +8,6 @@ fn px(image: &megi_svg::SvgImage, x: u32, y: u32) -> [u8; 4] {
     image.pixel(x, y).expect("pixel")
 }
 
-/// 30 000 vertices approximating a disc of radius 150 on a 400x400 canvas. The edge
-/// count times 400 rows times 4 sub-rows is well past the `1 << 24` work budget, which
-/// used to make `fill_scanline` return without painting anything.
 #[test]
 fn large_polygon_is_painted_instead_of_dropped() {
     let vertices = 30_000u32;
@@ -45,8 +38,6 @@ fn large_polygon_is_painted_instead_of_dropped() {
     );
 }
 
-/// A well under-budget polygon must still paint exactly (one stride sample per pixel
-/// row), so the quality fallback cannot regress the normal path.
 #[test]
 fn small_polygon_keeps_the_exact_fill() {
     let image = render(

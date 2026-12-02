@@ -1,5 +1,3 @@
-//! Submodule of [`super`]: parse extracted from the document model.
-
 use super::*;
 
 pub(crate) fn parse_paint(
@@ -26,7 +24,6 @@ pub(crate) fn parse_paint(
     parse_color(value).map_or(Paint::None, Paint::Solid)
 }
 
-/// Extracts the `#id` target from `url(#id)` (quotes tolerated).
 pub(crate) fn parse_url_reference(value: &str) -> Option<String> {
     let value = value.trim();
     let lower = value.to_ascii_lowercase();

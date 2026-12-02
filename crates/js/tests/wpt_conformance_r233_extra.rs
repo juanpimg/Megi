@@ -158,7 +158,7 @@ fn attribute_overwrite_remove_and_named_lookup() {
       overwritten + '|' + removedName + ':' + el.attributes.length + ':' + typeof el.getAttributeNode
     "#,
     );
-    // Case-insensitive overwrite, Attr nodes and removeAttributeNode are implemented.
+
     assert_eq!(value, "2:1|data-x:0:function");
 }
 
@@ -377,8 +377,7 @@ fn get_computed_style_and_bounding_rect_without_provider_are_safe() {
       (style.display === undefined) + ':' + rect.width + ':' + rect.height
     "#,
     );
-    // No provider: geometry is the documented zero rect; CSSStyleDeclaration named
-    // properties return `undefined` rather than the spec's empty string (documented gap).
+
     assert_eq!(
         value, "true:0:0",
         "documented gap: computed-style missing props"

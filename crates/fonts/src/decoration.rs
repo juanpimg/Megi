@@ -25,24 +25,18 @@ use crate::font::Font;
 /// a usable `post` underline table.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TextDecorationMetrics {
-    /// Centre of the underline (normally slightly below the baseline).
     pub underline_position: f32,
-    /// Underline bar height.
+
     pub underline_thickness: f32,
     /// Centre of the overline (derived from the ascender; no OpenType metric exists).
     pub overline_position: f32,
-    /// Centre of the line-through (from the `OS/2` strikeout table when present).
+
     pub line_through_position: f32,
-    /// Line-through bar height (`0.0` when `OS/2` provides no strikeout size).
+
     pub line_through_thickness: f32,
 }
 
 impl Font {
-    /// Decoration line geometry of this face as em ratios, or `None` when the face
-    /// has no usable `post` underline metrics.
-    ///
-    /// Callers (the painter) keep their em-derived fallback geometry in that case,
-    /// so fonts without the table render exactly as before.
     pub fn text_decoration_metrics(&self) -> Result<Option<TextDecorationMetrics>, FontError> {
         let face = self.ttf_face()?;
         let upem = f32::from(face.units_per_em().max(1));
@@ -50,11 +44,10 @@ impl Font {
             return Ok(None);
         };
         let to_em = |units: i16| f32::from(units) / upem;
-        // `post.underlinePosition` points at the top edge, and is negative below the
-        // baseline; move it to the stroke centre like FreeType/Skia.
+
         let underline_thickness = to_em(underline.thickness);
         let underline_position = to_em(underline.position) - underline_thickness / 2.0;
-        // `OS/2.yStrikeoutPosition` is the top edge too, positive up.
+
         let (line_through_position, line_through_thickness) = face
             .strikeout_metrics()
             .filter(|table| table.thickness > 0)

@@ -9,7 +9,6 @@ use megi_layout::{LayoutBox, Rect, TextMeasurer};
 const MAX_LAYOUT_CACHE_ENTRIES: usize = 16;
 const MAX_CSS_CACHE_ENTRIES: usize = 64;
 
-/// Hit/miss counters for [`RenderCache`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct RenderCacheStats {
     pub layout_hits: usize,
@@ -18,35 +17,29 @@ pub struct RenderCacheStats {
     pub css_misses: usize,
 }
 
-/// Reusable in-process cache for repeated `render_url_cached` invocations.
 #[derive(Clone, Debug, Default)]
 pub struct RenderCache {
     layout_entries: Vec<(u64, LayoutBox)>,
-    /// `(FNV prefilter, exact source text, parsed sheet)`. The source text is kept so a
-    /// hash collision cannot return a different stylesheet (#1223).
+
     css_entries: Vec<(u64, String, megi_css::Stylesheet)>,
     stats: RenderCacheStats,
 }
 
 impl RenderCache {
-    /// Creates an empty [`RenderCache`].
     pub fn new() -> Self {
         Self::default()
     }
 
-    /// Returns accumulated cache hit/miss counters.
     pub fn stats(&self) -> RenderCacheStats {
         self.stats
     }
 
-    /// Clears all cached entries and resets statistics.
     pub fn clear(&mut self) {
         self.layout_entries.clear();
         self.css_entries.clear();
         self.stats = RenderCacheStats::default();
     }
 
-    /// Parses a stylesheet or returns a cached clone when the exact source text matches.
     pub fn parse_stylesheet(&mut self, css_text: &str) -> megi_css::Stylesheet {
         let key_hash = fnv1a_bytes(css_text.as_bytes());
         if let Some(pos) = self.css_entries.iter().position(|(h, source, _)| {
@@ -189,7 +182,6 @@ pub fn layout_fingerprint(
     )
 }
 
-/// Computes a deterministic 64-bit fingerprint including `::before` / `::after` styles.
 pub fn layout_fingerprint_with_pseudos(
     document: &Document,
     styles: &HashMap<NodeId, ComputedStyle>,
@@ -293,8 +285,7 @@ mod cache_tests {
         let sheet_a = megi_css::parse_stylesheet(a);
 
         let mut cache = RenderCache::new();
-        // Inject an entry whose FNV key matches `b` but whose exact source is `a`:
-        // a `(hash, len)`-only cache would wrongly return sheet_a on this lookup (#1223).
+
         cache
             .css_entries
             .push((fnv1a_bytes(b.as_bytes()), a.to_string(), sheet_a.clone()));

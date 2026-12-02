@@ -16,8 +16,6 @@ fn fixture_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/render")
 }
 
-/// Temporary document directory with the Open Sans subset copied next to the
-/// page, so the `@font-face` `url()` resolves offline through `file:`.
 fn temp_dir(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!(
         "megi-inline-svg-fonts-{}-{name}",

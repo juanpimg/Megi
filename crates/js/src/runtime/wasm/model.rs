@@ -11,7 +11,6 @@ use super::ops::{
     ImportKind, Limits, ValType, WasmError, WasmLimits, WasmValue, eval_const_expr,
 };
 
-/// Host-resolved import values passed into module instantiation.
 #[derive(Default)]
 pub struct ResolvedImports {
     pub memories: Vec<(String, String, u32)>,
@@ -19,7 +18,6 @@ pub struct ResolvedImports {
     pub functions_present: Vec<(String, String)>,
 }
 
-/// Decoded, structurally validated Wasm binary module (immutable, `Send + Sync`).
 #[derive(Clone, Debug)]
 pub struct WasmModule {
     types: Vec<FuncType>,
@@ -52,7 +50,6 @@ impl WasmModule {
         }
     }
 
-    /// Returns cloned export and import descriptors without leaking internal fields.
     pub(crate) fn clone_descriptors(&self) -> (Vec<ExportDesc>, Vec<ImportDesc>) {
         (self.exports.clone(), self.imports.clone())
     }
@@ -90,7 +87,6 @@ impl WasmModule {
             .ok_or_else(|| WasmError::Runtime("type index out of bounds".into()))
     }
 
-    /// Links imports, allocates memory/table, applies segments, and returns `(instance, start_fn)`.
     pub(crate) fn build_instance(
         self: &Arc<Self>,
         imports: &ResolvedImports,
@@ -238,7 +234,6 @@ impl WasmModule {
     }
 }
 
-/// Live instantiated Wasm module state (`globals`, indirect `table`, memory handle).
 #[derive(Clone, Debug)]
 pub struct WasmInstance {
     module: Arc<WasmModule>,
@@ -354,7 +349,6 @@ impl WasmInstance {
     }
 }
 
-/// Detached execution bundle so `Host` borrows are never held across JS import calls.
 pub struct WasmCallState {
     inst_id: u32,
     instance: WasmInstance,

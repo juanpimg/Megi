@@ -8,18 +8,15 @@ use megi_js::{Budget, JsRuntime};
 
 use super::manifest::{self, Case};
 
-/// One executed case. `status` is `PASS`, `FAIL` or `harness_error`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CaseResult {
-    /// Case path relative to `tests/test262/`.
     pub case: String,
     pub status: String,
-    /// First failing assertion message (empty on PASS).
+
     pub message: String,
 }
 
 impl CaseResult {
-    /// Label used by the summary lines and the generated report.
     pub fn display_name(&self) -> String {
         format!(
             "{}::{}",
@@ -48,7 +45,6 @@ pub const ASSERT_SHIM: &str = r#"
 })();
 "#;
 
-/// Evaluate a synthetic case set `(name, source)`. Used by the unit tests and by [`run_cases`].
 pub fn evaluate_cases(cases: &[(&str, &str)]) -> Vec<CaseResult> {
     cases
         .iter()
@@ -56,7 +52,6 @@ pub fn evaluate_cases(cases: &[(&str, &str)]) -> Vec<CaseResult> {
         .collect()
 }
 
-/// One case in its own realm. A thrown exception is a FAIL, never a silent skip.
 fn evaluate_case(name: &str, source: &str) -> CaseResult {
     let mut runtime = match JsRuntime::new() {
         Ok(runtime) => runtime,
@@ -111,7 +106,6 @@ fn harness_error(name: &str, message: String) -> CaseResult {
     }
 }
 
-/// Run every adopted case from the manifest in manifest order.
 pub fn run_cases(root: &std::path::Path) -> Result<Vec<CaseResult>, String> {
     let cases: Vec<Case> = manifest::load_cases(root)?;
     let base = manifest::test262_root(root);

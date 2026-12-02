@@ -1,5 +1,3 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 
@@ -191,12 +189,7 @@ pub(crate) fn consume_function_at(
     FunctionCall { name, values }
 }
 
-/// Iteratively consumes tokens up to the close that matches `mirror`, tracking nesting.
-///
-/// Used at [`MAX_COMPONENT_NESTING`] instead of recursing, so adversarial nesting costs a
-/// single loop rather than stack frames.
 pub(crate) fn skip_to_matching(stream: &mut TokenStream, mirror: u8) {
-    // One byte per open block keeps a 1 MiB adversarial sheet at ~1 MiB of bookkeeping.
     let mut expected = vec![mirror];
     while let Some(&wanted) = expected.last() {
         let token = stream.consume();
@@ -310,7 +303,6 @@ pub fn consume_declaration(stream: &mut TokenStream) -> Option<Declaration> {
         values.push(consume_component_value(stream));
     }
 
-    // Check for !important: last two non-whitespace component values are '!' followed by ident("important")
     let mut important = false;
     let non_ws_indices: Vec<usize> = values
         .iter()
@@ -336,7 +328,6 @@ pub fn consume_declaration(stream: &mut TokenStream) -> Option<Declaration> {
         }
     }
 
-    // Trim trailing whitespace
     while values.last().is_some_and(|cv| cv.is_whitespace()) {
         values.pop();
     }

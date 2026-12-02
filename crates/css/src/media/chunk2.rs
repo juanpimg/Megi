@@ -1,8 +1,5 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 use super::*;
 
-/// Parses a `<media-condition>`: `not <group>` or `<group> (('and'|'or') <group>)*`.
 pub(crate) fn parse_condition(
     parser: &mut MediaParser<'_>,
     depth: usize,
@@ -39,7 +36,6 @@ pub(crate) fn parse_condition(
     }
 }
 
-/// Parses a parenthesized condition group or feature (`(...)`, `((...) and (...))`).
 pub(crate) fn parse_condition_group(
     parser: &mut MediaParser<'_>,
     depth: usize,
@@ -61,7 +57,6 @@ pub(crate) fn parse_condition_group(
     Some(inner)
 }
 
-/// Comparison operator of a media feature, from range syntax or a colon.
 #[derive(Clone, Copy, PartialEq)]
 enum RangeOp {
     Exact,
@@ -77,10 +72,6 @@ pub(crate) fn parse_feature(parser: &mut MediaParser<'_>) -> Option<MediaConditi
     let name = parser.peek_ident()?.to_ascii_lowercase();
     parser.pos += 1;
 
-    // Collect every token up to the feature's closing ')'. Nested calc()/group
-    // parentheses must be consumed too, so track depth: a Function token or a
-    // LeftParen opens a group, a RightParen closes one. Whitespace was already
-    // filtered by parse_media_query_list.
     let mut value_tokens: Vec<CssToken> = Vec::new();
     let mut depth = 0usize;
     while let Some(token) = parser.peek() {
@@ -103,7 +94,6 @@ pub(crate) fn parse_feature(parser: &mut MediaParser<'_>) -> Option<MediaConditi
         }
     }
 
-    // Determine operator and the value slice that follows it.
     let (value, op): (&[CssToken], RangeOp) = match value_tokens.first() {
         Some(CssToken::Colon) => (&value_tokens[1..], RangeOp::Exact),
         Some(CssToken::Delim('>')) => {
@@ -123,7 +113,6 @@ pub(crate) fn parse_feature(parser: &mut MediaParser<'_>) -> Option<MediaConditi
         _ => (&value_tokens[..], RangeOp::Exact),
     };
 
-    // Range syntax only applies to the `width`/`height` features.
     if op != RangeOp::Exact && name != "width" && name != "height" && name != "resolution" {
         return None;
     }
@@ -160,7 +149,7 @@ pub(crate) fn parse_feature(parser: &mut MediaParser<'_>) -> Option<MediaConditi
             MediaFeature::PrefersColorScheme(match value.as_str() {
                 "light" => ColorScheme::Light,
                 "dark" => ColorScheme::Dark,
-                // #1842: an invalid value makes the feature evaluate to false.
+
                 _ => return None,
             })
         }
@@ -184,13 +173,12 @@ pub(crate) fn parse_feature(parser: &mut MediaParser<'_>) -> Option<MediaConditi
         },
         "min-resolution" => MediaFeature::MinResolution(parse_resolution_value(value)?),
         "max-resolution" => MediaFeature::MaxResolution(parse_resolution_value(value)?),
-        // Syntactically valid but not modelled: evaluate to false (documented).
+
         _ => MediaFeature::Unsupported,
     };
     Some(MediaCondition::Feature(feature))
 }
 
-/// Extracts the single identifier of a feature value (`(orientation: landscape)`).
 pub(crate) fn single_ident(tokens: &[CssToken]) -> Option<&str> {
     match tokens {
         [CssToken::Ident(name)] => Some(name.as_str()),
@@ -205,8 +193,6 @@ pub(crate) fn single_ident(tokens: &[CssToken]) -> Option<&str> {
 /// evaluated with a 16px font size and the current viewport; a percentage result is
 /// invalid in a media feature length.
 pub(crate) fn parse_length_value(tokens: &[CssToken]) -> Option<f32> {
-    // `calc()`, `min()`, `max()` and `clamp()` arrive as a Function token followed
-    // by its (nested) argument tokens. Re-serialize and evaluate them.
     if matches!(tokens.first(), Some(CssToken::Function(_))) {
         let text = serialize_tokens(tokens);
         let (viewport_width, viewport_height) = crate::calc::viewport();
@@ -273,7 +259,6 @@ fn serialize_tokens(tokens: &[CssToken]) -> String {
     out
 }
 
-/// Parses a `<resolution>` media feature value into dppx.
 pub(crate) fn parse_resolution_value(tokens: &[CssToken]) -> Option<f32> {
     if tokens.len() != 1 {
         return None;
@@ -323,7 +308,7 @@ pub(crate) mod tests {
             };
             assert!(!evaluate_str("(prefers-color-scheme: bogus)", &ctx));
             assert!(!evaluate_str("(prefers-color-scheme: )", &ctx));
-            // Valid values keep working under either scheme.
+
             assert_eq!(
                 evaluate_str("(prefers-color-scheme: light)", &ctx),
                 scheme == ColorScheme::Light
@@ -337,7 +322,6 @@ pub(crate) mod tests {
 
     #[test]
     fn preference_media_features_work_without_a_viewport() {
-        // #1756: user preferences do not depend on viewport dimensions.
         use crate::media::ColorScheme;
         let ctx = MediaContext {
             color_scheme: ColorScheme::Dark,
@@ -351,7 +335,6 @@ pub(crate) mod tests {
 
     #[test]
     fn deeply_nested_string_media_queries_do_not_overflow() {
-        // `<style media>`/`matchMedia` parse raw strings without the parser's nesting cap.
         let nested = "(".repeat(100_000);
         let list = parse_media_query_list(&nested);
         assert!(!evaluate(&list, &screen(800.0, 600.0)));
@@ -394,7 +377,7 @@ pub(crate) mod tests {
         assert!(!evaluate_str("not screen", &screen_ctx));
         assert!(evaluate_str("only screen", &screen_ctx));
         assert!(!evaluate_str("only print", &screen_ctx));
-        // Empty list matches everything, invalid queries never match.
+
         assert!(evaluate_str("", &screen_ctx));
         assert!(!evaluate_str("garbage(", &screen_ctx));
         assert!(evaluate_str("garbage, screen", &screen_ctx));
@@ -405,8 +388,8 @@ pub(crate) mod tests {
         let ctx = screen(800.0, 600.0);
         assert!(evaluate_str("(min-width: 600px)", &ctx));
         assert!(!evaluate_str("(min-width: 900px)", &ctx));
-        assert!(evaluate_str("(max-width: 50em)", &ctx)); // 50em = 800px
-        assert!(!evaluate_str("(max-width: 40em)", &ctx)); // 40em = 640px
+        assert!(evaluate_str("(max-width: 50em)", &ctx));
+        assert!(!evaluate_str("(max-width: 40em)", &ctx));
         assert!(evaluate_str("(max-width: 40em)", &screen(600.0, 800.0)));
         assert!(evaluate_str("(min-height: 500px)", &ctx));
         assert!(evaluate_str("(max-height: 600px)", &ctx));
@@ -418,16 +401,14 @@ pub(crate) mod tests {
             &screen(600.0, 800.0)
         ));
 
-        // Unmodelled features are valid syntax but never match.
         assert!(!evaluate_str("(resolution: 2dppx)", &ctx));
         assert!(!evaluate_str("(prefers-color-scheme: dark)", &ctx));
         assert!(!evaluate_str("(hover)", &ctx));
 
-        // Features need a known viewport.
         let unknown = MediaContext::default();
         assert!(!evaluate_str("(min-width: 0px)", &unknown));
         assert!(!evaluate_str("(orientation: landscape)", &unknown));
-        // ... but media types still work without a viewport.
+
         assert!(evaluate_str("screen", &unknown));
     }
 
@@ -480,10 +461,8 @@ pub(crate) mod tests {
         assert!(evaluate_str("(width < 2000px)", &ctx));
         assert!(!evaluate_str("(width < 1024px)", &ctx));
 
-        // calc() with rem (16px initial font size) and nested parens.
-        // 1rem * 2 + (15rem + 2rem) * 2 + 31rem = 2 + 34 + 31 = 67rem = 1072px.
         let calc = "calc(1rem * 2 + (15rem + 2rem) * 2 + 31rem)";
-        assert!(!evaluate_str(&format!("(width >= {calc})"), &ctx)); // 1024 < 1072
+        assert!(!evaluate_str(&format!("(width >= {calc})"), &ctx));
         assert!(evaluate_str(
             &format!("(width >= {calc})"),
             &screen(1200.0, 900.0)
@@ -494,7 +473,6 @@ pub(crate) mod tests {
             &screen(1200.0, 900.0)
         ));
 
-        // Real-world negation form used by MDN.
         assert!(!evaluate_str("not (width <= 769px)", &screen(600.0, 900.0)));
         assert!(evaluate_str("not (width <= 769px)", &ctx));
     }

@@ -2,10 +2,6 @@
 
 use super::common::*;
 
-// ---------------------------------------------------------------------------
-// Hit regions (follow-up A)
-// ---------------------------------------------------------------------------
-
 #[test]
 fn hit_regions_are_exposed_without_changing_the_png() {
     let page = "data:text/html,<body><a href=\"next.html\">link</a><p>text</p></body>";

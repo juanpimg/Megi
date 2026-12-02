@@ -10,7 +10,6 @@ use super::tokens::{TEXT_STATUS, accent, border, muted, panel};
 use super::truncate_chars;
 use crate::state::State;
 
-/// Pins the overlay row to the bottom of `pane` and fills it with whatever is showing.
 pub(super) fn attach(pane: El, s: &State) -> El {
     let mut overlay = row()
         .key("page-overlay")
@@ -38,8 +37,6 @@ pub(super) fn attach(pane: El, s: &State) -> El {
         );
     }
     if let Some((message, _)) = &s.page_announcement {
-        // Announced politely by the accessibility tree and shown only as a quiet line, so the
-        // announcement never competes with a toast the user just triggered.
         has_overlay = true;
         overlay = overlay.child(
             el().key("page-announcer")

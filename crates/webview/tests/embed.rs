@@ -1,5 +1,3 @@
-//! A host can embed Megi without any windowing dependency.
-
 use megi_webview::{WebView, WebViewOptions};
 
 #[test]
@@ -16,8 +14,6 @@ fn webview_renders_a_data_url_without_a_window() {
 
 #[test]
 fn webview_failed_back_keeps_the_current_history_entry() {
-    // #1720: back() moved the index before rendering. A render failure left
-    // current_url() pointing at an entry that was never displayed.
     let path = std::env::temp_dir().join(format!(
         "megi-webview-history-1720-{}.html",
         std::process::id()

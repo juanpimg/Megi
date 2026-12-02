@@ -125,7 +125,6 @@ pub(crate) fn control_text_value(
     if element.local_name == "textarea" {
         document.text_content(node_id)
     } else {
-        // #1953: a dirty IDL value shadows the `value` content attribute.
         idl_value
             .map(str::to_owned)
             .unwrap_or_else(|| element.get_attribute("value").unwrap_or("").to_string())
@@ -196,8 +195,6 @@ pub(crate) fn validity_flags_element(
         return (ValidityFlags::default(), None);
     }
 
-    // A custom validity message is stored on the element as a data attribute so no extra
-    // host state is needed and it survives snapshots/re-renders.
     let custom_error = element
         .get_attribute("data-megi-validity-error")
         .is_some_and(|message| !message.is_empty());
@@ -240,7 +237,6 @@ pub(crate) fn validity_flags_element(
         return (flags, None);
     }
 
-    // `<input>`
     let input_type = element
         .get_attribute("type")
         .unwrap_or("text")

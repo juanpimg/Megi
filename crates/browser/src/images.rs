@@ -14,7 +14,6 @@ use megi_webview::layout::LayoutBox;
 
 use crate::links::CssRect;
 
-/// One rendered image.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ImageRegion {
     /// DOM node id of the `<img>` element.
@@ -32,7 +31,6 @@ impl ImageRegion {
     }
 }
 
-/// Collects the rendered `<img>` regions in painting/document order.
 pub fn collect_image_regions(
     document: &Document,
     layout: &LayoutBox,
@@ -76,7 +74,6 @@ pub fn collect_image_regions(
     images
 }
 
-/// Topmost image containing page point `(x, y)`.
 pub fn image_at(images: &[ImageRegion], x: f32, y: f32) -> Option<&ImageRegion> {
     images.iter().rev().find(|image| image.rect.contains(x, y))
 }
@@ -122,8 +119,6 @@ mod tests {
 
     #[test]
     fn session_save_loader_inherits_cookie_jar_and_origin() {
-        // #1829: re-fetching an image for "Save image" must reuse the session's cookies
-        // and Origin, otherwise authenticated resources return the login page.
         let jar = std::sync::Arc::new(std::sync::Mutex::new(megi_webview::net::CookieJar::new()));
         let options = megi_webview::render::RenderOptions {
             cookie_jar: Some(std::sync::Arc::clone(&jar)),
@@ -150,7 +145,6 @@ mod tests {
 
     #[test]
     fn image_regions_are_extracted_from_a_rendered_page() {
-        // The helper above only returns metadata; use the render output directly.
         let output = crate::headless::render_target(
             "data:text/html,<img src='file:///tmp/a.png' width=40 height=20>",
             200,

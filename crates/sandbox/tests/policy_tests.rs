@@ -1,5 +1,3 @@
-//! M5 TDD tests for macOS Seatbelt SBPL, Windows Low-Integrity/Job policies, and 3-OS matrix.
-
 use std::path::PathBuf;
 
 use megi_sandbox::{
@@ -32,7 +30,6 @@ fn macos_seatbelt_sbpl_grants_scratch_write_explicit_reads_and_blocks_network_by
     let allowed_net = build_macos_sbpl_profile(&scratch, true, &[read_doc]).expect("net sbpl");
     assert!(allowed_net.contains("(allow network-outbound)"));
 
-    // Path injection (quote or newline or NUL) must be rejected cleanly.
     let bad_path = PathBuf::from("/tmp/evil\") (allow file-write*");
     assert!(build_macos_sbpl_profile(&bad_path, false, &[]).is_err());
     let newline_path = PathBuf::from("/tmp/evil\n(allow default)");
@@ -55,7 +52,6 @@ fn windows_policy_enforces_low_integrity_job_limits_and_path_sanitization() {
     let networked = build_windows_policy(&scratch, true, &[doc]).expect("win net policy");
     assert!(networked.allow_network());
 
-    // Parent-dir traversal and NUL bytes must fail cleanly.
     let bad_traversal = PathBuf::from("C:\\Users\\..\\escape.html");
     assert!(build_windows_policy(&scratch, false, &[bad_traversal]).is_err());
     let bad_nul = PathBuf::from("/tmp/bad\0path");

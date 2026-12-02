@@ -1,5 +1,3 @@
-//! Submodule of [`super`]: visit extracted from the document model.
-
 use super::*;
 
 impl<'a> Builder<'a> {
@@ -37,8 +35,7 @@ impl<'a> Builder<'a> {
         }
         let name = element.local_name_lower();
         let mut style = parent_style.clone();
-        // `clip-path`/`mask`/`filter` are not inherited: descendants only see them through
-        // the active-effect stack, so clear any value copied from the parent style.
+
         style.clear_non_inherited_effects();
         let mut selector_budget = SelectorBudget {
             used: self.selector_checks_used,
@@ -63,7 +60,7 @@ impl<'a> Builder<'a> {
         let transform = transform.then(local_transform);
         let opacity = group_opacity * parse_opacity_attribute(element, "opacity").unwrap_or(1.0);
         ancestors.push(element);
-        // `display: none` removes the whole subtree (#37).
+
         if !style.display {
             ancestors.pop();
             return Ok(());
@@ -160,8 +157,6 @@ impl<'a> Builder<'a> {
                     let previous = self.push_effects(&clips, &masks, filter.as_ref());
                     self.use_stack.push(id.to_owned());
                     let result = if target.local_name_lower() == "symbol" {
-                        // A <symbol> is never painted directly; <use> instantiates its children
-                        // through the symbol's viewBox/preserveAspectRatio viewport mapping (#38).
                         let symbol_transform =
                             use_transform.then(nested_viewport_transform(target));
                         self.visit_children(
@@ -186,8 +181,6 @@ impl<'a> Builder<'a> {
                 _ => self.push_shape(element, &name, transform, &style, opacity),
             }
         } else {
-            // Hidden subtrees are not painted, but descendants may opt back in with
-            // `visibility: visible`, so keep walking the tree (#37).
             self.visit_children(element, ancestors, transform, &style, opacity, depth)
         };
         ancestors.pop();
@@ -195,11 +188,6 @@ impl<'a> Builder<'a> {
     }
 }
 
-/// Document language used to resolve `<switch systemLanguage>` conditions.
-///
-/// The engine has no locale/i18n layer and its output must be deterministic, so the
-/// document language is fixed to English instead of reading the host locale (which would
-/// make one document render differently per machine).
 const SWITCH_LANGUAGE: &str = "en";
 
 /// Returns the direct child a `<switch>` must process (SVG 1.1 §5.10).

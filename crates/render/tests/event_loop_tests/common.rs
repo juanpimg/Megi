@@ -1,5 +1,3 @@
-//! Shared helpers for the JavaScript event-loop integration tests.
-
 pub(crate) use std::process::Command;
 
 pub(crate) use megi_core::{Document, NodeKind};
@@ -37,7 +35,6 @@ pub(crate) fn render_fixture(name: &str, options: &RenderOptions) -> megi_render
     render_url(&fixture_url(name), options).expect("fixture renders")
 }
 
-/// Collects the concatenated text descendants of `node_id`.
 pub(crate) fn collect_text(doc: &Document, node_id: megi_core::NodeId) -> String {
     let mut out = String::new();
     let mut stack = vec![node_id];
@@ -55,7 +52,6 @@ pub(crate) fn collect_text(doc: &Document, node_id: megi_core::NodeId) -> String
     out
 }
 
-/// Returns the trimmed text content of the element with `id`.
 pub(crate) fn element_text(doc: &Document, wanted_id: &str) -> String {
     let mut stack = vec![doc.root()];
     while let Some(node_id) = stack.pop() {

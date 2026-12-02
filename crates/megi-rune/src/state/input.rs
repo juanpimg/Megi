@@ -1,5 +1,3 @@
-//! Page scroll, pointer click dispatch, and keyboard routing for `megi-rune`.
-
 use rune::{Key, KeyEvent, Mods, Tx};
 
 use super::State;
@@ -36,13 +34,11 @@ impl State {
         true
     }
 
-    /// Scrolls by `pages` viewports (90% of viewport height per page).
     pub fn scroll_page(&mut self, pages: f32) -> bool {
         let step = (self.tab().viewport_h as f32 * 0.9).max(48.0);
         self.scroll_by(step * pages)
     }
 
-    /// Dispatches a pointer click at local element coordinates `(local_x, local_y)`.
     pub fn click_page_local(&mut self, local_x: f32, local_y: f32, new_tab: bool, now: f64) {
         self.close_context_menu();
         if new_tab && let Some(url) = self.link_at_local(local_x, local_y) {
@@ -67,18 +63,12 @@ impl State {
         self.nav.type_text(id, text);
     }
 
-    /// Sends a control key (`Backspace`, `Enter`, `Escape`, etc.) to the active tab's WebView.
     pub fn key_in_web(&mut self, key: &str, code: &str, mods: Mods) {
         let id = self.tab().id;
         self.nav.key_down(id, key, code, mods);
     }
 }
 
-/// Browser-level shortcuts that must win over a focused text field.
-///
-/// The root view wires this as an `on_key_preview`, so `Ctrl+H`, `Ctrl+J`, `Ctrl+D`,
-/// `Ctrl+Shift+O`, `Ctrl+L` and friends work while the address bar or a page input owns
-/// the keyboard. Returning `true` consumes the key before text editing.
 pub fn on_shortcut(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
     let mods = event.mods;
     if let Key::Command(c) = &event.key
@@ -187,7 +177,6 @@ pub fn on_shortcut(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
         }
     }
 
-    // Ctrl+Tab / Ctrl+Shift+Tab walk the tab strip without leaving the page.
     if let Key::Tab = event.key
         && mods.ctrl
     {
@@ -216,7 +205,6 @@ pub fn on_shortcut(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
     }
 }
 
-/// Web-input typing, page scroll and the remaining non-shortcut keys.
 pub fn on_key(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
     if on_shortcut(s, event, tx) {
         return true;
@@ -227,7 +215,6 @@ pub fn on_key(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
     }
     let mods = event.mods;
 
-    // Route typing and edit keys to a focused web <input>/<textarea>.
     if s.tab().web_input_focused {
         match &event.key {
             Key::Text(t) if !mods.ctrl && !mods.cmd => {
@@ -271,8 +258,6 @@ pub fn on_key(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
                 return true;
             }
             Key::Escape => {
-                // A focused web input keeps Escape for the page (it may close its own popup),
-                // but the shell's panels are above the page, so they win when one is open.
                 if dismiss_open_panel(s) {
                     s.tab_mut().web_input_focused = false;
                     return true;
@@ -309,10 +294,6 @@ pub fn on_key(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
     }
 }
 
-/// Closes whichever floating panel is showing, innermost first.
-///
-/// The panels are siblings, not a stack, so only one can be open at a time; closing "the open
-/// one" is therefore unambiguous and keeps Escape meaning "get out of here".
 fn dismiss_open_panel(s: &mut State) -> bool {
     if s.help_open {
         s.close_help_panel();

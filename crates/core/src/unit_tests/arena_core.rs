@@ -1,5 +1,3 @@
-//! Arena identity, handle validity and core mutation tests.
-
 use crate::*;
 
 #[test]
@@ -7,7 +5,7 @@ fn corrupt_free_list_entry_is_skipped_in_release_too() {
     let mut doc = Document::new();
     let a = doc.create_text_node("a");
     let occupied = a.index();
-    // Inject a corrupt entry pointing at a live slot (#1467).
+
     doc.free_list.push(occupied as u32);
     let b = doc.create_text_node("b");
     assert_ne!(
@@ -46,7 +44,6 @@ fn test_append_insert_before_and_detach_preserve_sibling_invariants() {
     assert_eq!(doc.node(span).prev_sibling, Some(p1));
     assert_eq!(doc.node(span).next_sibling, Some(p2));
 
-    // Detach middle child and verify O(1) splice
     doc.detach(span);
     let children_after: Vec<NodeId> = doc.children(div).collect();
     assert_eq!(children_after, vec![p1, p2]);
@@ -66,10 +63,8 @@ fn test_append_text_and_insert_text_before_coalesce_adjacent_text_nodes() {
     let t2 = doc.append_text(body, " ").unwrap();
     doc.append_child(body, table);
 
-    // t1 and t2 must have coalesced into the same Text node
     assert_eq!(t1, t2);
 
-    // Foster parenting simulation: insert text before <table>
     let t3 = doc.insert_text_before(table, "World!").unwrap();
     assert_eq!(t1, t3);
     assert_eq!(
@@ -92,8 +87,6 @@ fn test_template_element_allocates_inert_document_fragment() {
 
 #[test]
 fn reparent_children_rejects_cycles_without_partial_moves() {
-    // #683: moving a parent's children under a target that sits inside the moved set used
-    // to move part of them and report success (the API returned `()`).
     let mut doc = Document::new();
     let root = doc.root();
     let a = doc.create_element(Namespace::Html, "div", vec![]);
@@ -117,12 +110,10 @@ fn reparent_children_rejects_cycles_without_partial_moves() {
         "nothing may be moved under D"
     );
 
-    // The trivial variant: the target is a direct child, so the move is impossible too.
     assert!(!doc.reparent_children(a, b));
     assert_eq!(doc.node(a).first_child, Some(b));
     assert_eq!(doc.node(b).first_child, Some(d));
 
-    // A legal move still works and reports success.
     let target = doc.create_element(Namespace::Html, "section", vec![]);
     doc.append_child(root, target);
     assert!(doc.reparent_children(a, target));
@@ -134,8 +125,6 @@ fn reparent_children_rejects_cycles_without_partial_moves() {
 
 #[test]
 fn insert_node_fragment_expansion_is_all_or_nothing() {
-    // #685: a fragment whose second child cannot move must leave both the fragment and the
-    // destination untouched instead of splitting the fragment.
     let mut doc = Document::new();
     let root = doc.root();
     let anc = doc.create_element(Namespace::Html, "div", vec![]);
@@ -193,19 +182,15 @@ fn test_append_child_rejects_self_and_ancestor_cycles_in_release() {
     assert!(doc.append_child(outer, inner));
     assert!(doc.append_child(inner, grandchild));
 
-    // Self-insertion must be rejected, not corrupt the arena.
     assert!(!doc.append_child(inner, inner));
     assert_eq!(doc.node(inner).parent, Some(outer));
 
-    // Ancestor under descendant must be rejected (would create a cycle and make
-    // `ancestors()` iterate forever).
     assert!(!doc.append_child(grandchild, outer));
     assert!(!doc.append_child(inner, outer));
     assert_eq!(doc.node(outer).parent, Some(root));
     assert_eq!(doc.node(outer).first_child, Some(inner));
     assert_eq!(doc.children(root).collect::<Vec<_>>(), vec![outer]);
 
-    // `ancestors()` terminates on the intact tree.
     let ancestors: Vec<NodeId> = doc.ancestors(grandchild).collect();
     assert_eq!(ancestors, vec![inner, outer, root]);
 }
@@ -219,12 +204,10 @@ fn test_insert_before_detached_reference_does_not_panic() {
     let sibling = doc.create_element(Namespace::Html, "u", vec![]);
     doc.append_child(root, sibling);
 
-    // Reference sibling without a parent: clean early return, no panic.
     assert!(!doc.insert_before(detached_ref, node));
     assert_eq!(doc.node(node).parent, None);
     assert_eq!(doc.node(sibling).parent, Some(root));
 
-    // Self-insertion and ancestor-into-descendant are rejected too.
     assert!(doc.insert_before(sibling, node));
     assert_eq!(doc.children(root).collect::<Vec<_>>(), vec![node, sibling]);
     assert!(!doc.insert_before(node, node));
@@ -232,7 +215,7 @@ fn test_insert_before_detached_reference_does_not_panic() {
     let child = doc.create_element(Namespace::Html, "em", vec![]);
     assert!(doc.append_child(nested, child));
     assert!(doc.append_child(root, nested));
-    // `nested` is an ancestor of `child`; inserting it before `child` would cycle.
+
     assert!(!doc.insert_before(child, nested));
     assert_eq!(doc.node(nested).parent, Some(root));
 }
@@ -262,12 +245,9 @@ fn test_clone_node_template_gets_independent_contents() {
         "template contents must not be shared"
     );
 
-    // Template contents are cloned deeply only when `deep` is true; a shallow
-    // clone creates an empty inert fragment (#1111).
     let cloned_children: Vec<NodeId> = doc.children(cloned_frag).collect();
     assert_eq!(cloned_children.len(), 0);
 
-    // The original template is untouched.
     assert_eq!(doc.children(original_frag).collect::<Vec<_>>(), vec![span]);
 }
 
@@ -304,7 +284,7 @@ fn test_cross_document_handle_is_rejected() {
         message.contains("does not belong to this Document"),
         "unexpected panic message: {message}"
     );
-    // Same-document lookups keep working.
+
     assert_eq!(doc_a.node(a).id, a);
 }
 
@@ -378,7 +358,6 @@ fn test_remove_subtree_frees_all_descendants_and_reuses_slots() {
     assert!(chain.iter().all(|id| doc.try_node(*id).is_none()));
     assert!(doc.validate_invariants().is_ok());
 
-    // Free slots are reused instead of growing the arena again.
     for _ in 0..1_000 {
         let element = doc.create_element(Namespace::Html, "div", vec![]);
         doc.append_child(root, element);
@@ -423,9 +402,6 @@ fn test_remove_root_is_rejected() {
 
 #[test]
 fn from_index_out_of_range_never_panics_and_does_not_resolve() {
-    // #1732: `pack` masks `slot + 1` into 20 bits, so indices congruent to MAX_SLOTS
-    // (mod 2^20) wrapped to the zero handle and panicked, and usize::MAX overflowed in debug.
-    // They must instead produce an invalid handle that `try_node` rejects.
     let invalid = [MAX_SLOTS, 2 * MAX_SLOTS - 1, usize::MAX];
     let mut doc = Document::new();
     for idx in invalid {
@@ -441,7 +417,7 @@ fn from_index_out_of_range_never_panics_and_does_not_resolve() {
             "idx {idx} must not resolve mutably"
         );
     }
-    // The highest representable slot still round-trips.
+
     assert_eq!(NodeId::from_index(MAX_SLOTS - 1).index(), MAX_SLOTS - 1);
 }
 
@@ -453,7 +429,7 @@ fn raw_handle_roundtrip_preserves_generation_2136() {
     // must preserve the exact handle so an action can resolve back to the DOM node.
     let mut doc = Document::new();
     let root = doc.create_element(Namespace::Html, "html", Vec::new());
-    // Creating and freeing a child in the same slot bumps its generation.
+
     let temp = doc.create_element(Namespace::Html, "head", Vec::new());
     let raw = temp.get();
     assert!(
@@ -470,8 +446,8 @@ fn raw_handle_roundtrip_preserves_generation_2136() {
         Some(temp.generation())
     );
     assert!(doc.owns(temp));
-    // The zero handle cannot be reconstructed.
+
     assert_eq!(NodeId::from_raw(0), None);
-    // Root with its own generation also roundtrips.
+
     assert_eq!(NodeId::from_raw(root.get()), Some(root));
 }

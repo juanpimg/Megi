@@ -49,10 +49,10 @@ fn test_adversarial_vertical_align_combinations() {
     style_super.vertical_align = VerticalAlign::Super;
 
     let mut style_len_pos = style_base.clone();
-    style_len_pos.vertical_align = VerticalAlign::Length(30.0); // shifted up 30px
+    style_len_pos.vertical_align = VerticalAlign::Length(30.0);
 
     let mut style_len_neg = style_base.clone();
-    style_len_neg.vertical_align = VerticalAlign::Length(-25.0); // shifted down 25px
+    style_len_neg.vertical_align = VerticalAlign::Length(-25.0);
 
     let mut style_ttop = style_base.clone();
     style_ttop.vertical_align = VerticalAlign::TextTop;
@@ -79,19 +79,13 @@ fn test_adversarial_vertical_align_combinations() {
     assert_eq!(p_box.children.len(), 1);
     let line_box = &p_box.children[0];
 
-    // Strut: font 20, line_height 24 -> ascent 16, descent 4, leading 4. strut_ascent = 18, strut_descent = 6.
-    // Length(+30): a_prime = 18 + 30 = 48. max_ascent = 48.
-    // Length(-25): d_prime = 6 - (-25) = 31. max_descent = 31.
-    // Total line height = 48 + 31 = 79.0px!
     println!("Line box height: {}", line_box.dimensions.content.height);
     assert_eq!(line_box.dimensions.content.height, 79.0);
     assert_eq!(p_box.dimensions.content.height, 79.0);
 
-    // Verify all child fragments lie within [line_y, line_y + line_height]
     let line_y = line_box.dimensions.content.y;
     let line_h = line_box.dimensions.content.height;
     for child in &line_box.children {
-        // Child can be InlineNode containing TextNode
         let text_child = if !child.children.is_empty() {
             &child.children[0]
         } else {
@@ -135,7 +129,6 @@ fn test_adversarial_vertical_align_middle_bounds() {
     doc.append_child(p, span_mid);
     doc.append_text(span_mid, "Middle");
 
-    // Tall line box so middle alignment is distinguishable from baseline (#1382).
     let mut p_style = make_block_style(Length::Px(400.0), Length::Auto);
     p_style.font_size = 16.0;
     p_style.line_height = Some(40.0);
@@ -255,9 +248,9 @@ fn test_adversarial_vertical_align_middle_heterogeneous_font_sizes() {
 
     let parent_x_height_midpoint = 0.25 * 16.0;
     let fragment_metrics = [
-        (16.0_f32, 20.0_f32), // normal (baseline)
-        (32.0_f32, 40.0_f32), // large (middle)
-        (8.0_f32, 10.0_f32),  // small (middle)
+        (16.0_f32, 20.0_f32),
+        (32.0_f32, 40.0_f32),
+        (8.0_f32, 10.0_f32),
     ];
 
     for (index, span_child) in line_box.children.iter().enumerate() {
@@ -265,7 +258,6 @@ fn test_adversarial_vertical_align_middle_heterogeneous_font_sizes() {
             let top = text_child.dimensions.content.y;
             let fragment_h = text_child.dimensions.content.height;
             if index == 0 {
-                // "Normal" uses baseline alignment; only bound it within the line box.
                 let bottom = top + fragment_h;
                 assert!(
                     top >= line_y - 0.001,

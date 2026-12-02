@@ -1,11 +1,3 @@
-//! Work-counter tests for the selector index in [`super::index`].
-//!
-//! The index is a *superset* filter: the equivalence tests
-//! (`cascade::chunk5::tests::test_rule_index_matches_unindexed_cascade`) prove it never drops
-//! a matching selector. These tests assert the other half of the contract — that the index
-//! actually prunes work — because a filter that is correct but always empty is useless and a
-//! regression towards "evaluate everything" is otherwise invisible.
-
 use super::*;
 use crate::Origin;
 use megi_core::{Attribute, Namespace};
@@ -126,7 +118,7 @@ fn test_pseudo_element_selectors_are_indexed_apart() {
             "an element selector reached the pseudo-element candidate pass"
         );
     }
-    // The pseudo-element selector must still surface for the element it styles.
+
     collection.pseudo_candidate_selectors(&doc, div, &mut pseudo);
     assert!(
         pseudo.iter().any(|c| c.rule == pseudo_rule),

@@ -32,8 +32,6 @@ use crate::block::{
     float_exclusions_within, layout_atomic_inline, place_float,
 };
 
-/// Tracks the floats of one inline formatting context and answers the horizontal
-/// interval available at a given vertical position.
 pub(crate) struct FloatFlow<'a> {
     cb: Rect,
     definite_height: Option<f32>,
@@ -42,7 +40,7 @@ pub(crate) struct FloatFlow<'a> {
     floats: Vec<PlacedFloat>,
     placed: Vec<LayoutBox>,
     float_extent: Option<f32>,
-    /// Bottom edge of the lowest float placed so far, in absolute coordinates.
+
     floats_bottom: f32,
 }
 
@@ -65,26 +63,17 @@ impl<'a> FloatFlow<'a> {
         }
     }
 
-    /// Returns `(left, width)` of the interval available at the top of a line starting at
-    /// absolute `y`, in absolute coordinates.
     pub(crate) fn available_interval(&self, y: f32) -> (f32, f32) {
         let (left, right) =
             float_exclusions_within(&self.floats, self.cb, y, self.floats_bottom, 0.0, 0.0);
         let left = self.cb.x + left;
-        // `right` is an offset from the content-box right edge: a right float excludes
-        // `right` pixels there.
+
         let right = self.cb.x + self.cb.width - right;
         (left, (right - left).max(0.0))
     }
 
-    /// Places the next float of the inline stream at the top of the line being built.
-    ///
-    /// Returns the box back when the per-context float budget is exhausted: the caller
-    /// falls back to laying it out as an atomic inline box, which is the same degradation
-    /// the block-level path applies (issue #1417).
     fn place(&mut self, mut float: LayoutBox, line_y: f32) -> Result<(), Box<LayoutBox>> {
         if self.floats.len() >= MAX_FLOATS_PER_CONTEXT {
-            // Boxed: `LayoutBox` is large and clippy::result_large_err flags by-value Err.
             return Err(Box::new(float));
         }
         let flow_offset = line_y - self.cb.y;
@@ -115,21 +104,15 @@ impl<'a> FloatFlow<'a> {
     }
 }
 
-/// One line produced by [`FloatLineBreaker`], with the interval it was broken against.
 pub(crate) struct PendingLine {
     pub(crate) tokens: Vec<InlineToken>,
     pub(crate) justified: bool,
-    /// Absolute x of the line's left edge (the content edge plus any left float).
+
     pub(crate) left: f32,
-    /// Width of the interval the line was broken against.
+
     pub(crate) width: f32,
 }
 
-/// Greedy line breaker that interleaves float placement with line construction.
-///
-/// The plain [`break_into_lines`] pass is kept untouched for formatting contexts without
-/// floats, so existing geometry is bit-identical; this breaker only runs when the token
-/// stream contains at least one [`InlineToken::Float`].
 pub(crate) struct FloatLineBreaker {
     tokens: VecDeque<InlineToken>,
     floats: VecDeque<LayoutBox>,
@@ -143,10 +126,6 @@ impl FloatLineBreaker {
         }
     }
 
-    /// Builds the next line starting at absolute `line_y`, placing every float met in the
-    /// stream so far at the top of that line.
-    // The breaker needs the vertical position, the flow state, the text buffers and the
-    // style inputs; grouping them in a struct would only move the argument list around.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn next_line(
         &mut self,
@@ -203,8 +182,6 @@ impl FloatLineBreaker {
                             }
                         }
                         Err(float) => {
-                            // Float budget exhausted: degrade to an in-flow atomic inline
-                            // box (same fallback as the block-level float path).
                             let atomic: AtomicInlineLayout = layout_atomic_inline(
                                 *float,
                                 container_width,
@@ -250,8 +227,6 @@ impl FloatLineBreaker {
         }
     }
 
-    /// Pushes the tokens that did not fit the committed line back to the front of the
-    /// stream, preserving their order.
     fn restore(&mut self, rest: Vec<InlineToken>) {
         for token in rest.into_iter().rev() {
             self.tokens.push_front(token);

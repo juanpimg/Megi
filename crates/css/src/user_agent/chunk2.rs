@@ -1,5 +1,3 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 
@@ -25,7 +23,6 @@ pub(crate) mod tests {
         id
     }
 
-    /// Builds `html > body > form` and returns `(doc, form, styles)`.
     fn form_document() -> (Document, NodeId, HashMap<NodeId, ComputedStyle>) {
         let mut doc = Document::new();
         let root = doc.root();
@@ -89,10 +86,9 @@ pub(crate) mod tests {
             textarea.width
         );
         assert!(matches!(textarea.height, Length::Px(height) if height > 20.0));
-        // A native <select> must not clip its selected label or disclosure
-        // arrow: the UA sheet intentionally keeps `overflow: visible`.
+
         assert_eq!(select_overflow(&styles, select), Overflow::Visible);
-        // Fonts are inherited (the UA sheet does not force a widget font).
+
         assert!(styles.values().all(|style| style.font_size > 0.0));
     }
 

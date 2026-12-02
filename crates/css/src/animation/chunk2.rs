@@ -1,8 +1,5 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 use super::*;
 
-/// Builds the transition list from the longhand declarations (last entry per property wins).
 pub(crate) fn parse_transitions(entries: &Declarations<'_>) -> Vec<TransitionSpec> {
     let Some(raw_properties) = declaration_value(entries, "transition-property") else {
         return Vec::new();
@@ -49,8 +46,6 @@ pub(crate) mod boundary_tests {
 
     #[test]
     fn function_args_does_not_panic_on_multibyte_name_prefix() {
-        // byte index name.len() (=5) falls inside 'é' in "aaaaé(1)"; checking only
-        // name.len()+1 let the old code slice value[..5] and panic.
         assert_eq!(function_args("aaaaé(1)", "steps"), None);
         assert_eq!(function_args("aaaaaaaaaaaé(0,0,0,0)", "cubic-bezier"), None);
         assert_eq!(function_args("steps(4)", "steps"), Some("4"));

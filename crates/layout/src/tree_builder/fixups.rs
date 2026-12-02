@@ -12,9 +12,6 @@ pub(super) fn normalize_block_children(
     inherited_style: Option<&Arc<ComputedStyle>>,
     needs_wrapping: bool,
 ) -> Vec<LayoutBox> {
-    // `needs_wrapping` is the `has_block && has_inline` scan already performed by the
-    // caller for the anonymous-style decision, so pure-block/pure-inline children avoid a
-    // second pair of scans over the child list.
     if !needs_wrapping {
         return children;
     }
@@ -51,8 +48,6 @@ pub(super) fn split_blocks_out_of_inlines(children: Vec<LayoutBox>) -> Vec<Layou
     out
 }
 
-/// Splits one box into the sequence that replaces it: inline fragments plus the
-/// block-level descendants pulled out of it. Non-inline boxes pass through unchanged.
 fn split_inline_box(mut node: LayoutBox) -> Vec<LayoutBox> {
     if !matches!(node.box_type, BoxType::InlineNode(_))
         || !node.children.iter().any(LayoutBox::is_block)
@@ -104,8 +99,6 @@ fn split_inline_box(mut node: LayoutBox) -> Vec<LayoutBox> {
     out
 }
 
-/// Wraps a contiguous run of inline-level children in an anonymous block, unless the
-/// run is made of collapsible whitespace only.
 pub(super) fn flush_inline_run(
     run: &mut Vec<LayoutBox>,
     normalized: &mut Vec<LayoutBox>,
@@ -166,7 +159,6 @@ pub(super) fn table_fixup_children(
     out
 }
 
-/// Whether `child` is a text run that resolves to nothing once white space collapses.
 fn is_ignorable_whitespace(child: &LayoutBox) -> bool {
     let BoxType::TextNode(text) = &child.box_type else {
         return false;

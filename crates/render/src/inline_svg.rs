@@ -74,17 +74,15 @@ pub(crate) const INLINE_SVG_MARKER: &str = "data-megi-inline-svg";
 /// Outcome of the inline-SVG pre-processing pass.
 #[derive(Default)]
 pub struct InlineSvgReport {
-    /// Inline SVGs replaced by synthetic `<img>` elements.
     pub replaced: usize,
-    /// Inline SVGs left untouched because a defensive limit fired.
+
     pub skipped: usize,
     /// Serialized SVG markup bytes embedded as data URLs.
     pub serialized_bytes: usize,
-    /// Non-fatal warnings (limits).
+
     pub warnings: Vec<String>,
 }
 
-/// Attributes copied from the inline `<svg>` to the synthetic `<img>`.
 const COPIED_ATTRIBUTES: [&str; 9] = [
     "class",
     "id",
@@ -249,7 +247,6 @@ fn inline_svg_node_count(document: &Document, root_id: NodeId) -> usize {
     count
 }
 
-/// Iterative maximum nesting depth of the subtree rooted at `root_id`.
 fn inline_svg_depth(document: &Document, root_id: NodeId) -> usize {
     let mut maximum = 0usize;
     let mut stack = vec![(root_id, 0usize)];
@@ -297,8 +294,6 @@ fn svg_markup(document: &Document, node_id: NodeId, inherited_color: Option<&str
     markup
 }
 
-/// Attributes of the synthetic `<img>`: `src`, the relevant presentation/identity ones and
-/// the author's box (`box_declarations`, already formatted as inline declarations).
 fn synthetic_img_attributes(
     document: &Document,
     svg_id: NodeId,

@@ -18,17 +18,15 @@
 
 use libfuzzer_sys::fuzz_target;
 
-/// Container sizes worth probing on every query: the unit range plus the degenerate cases
-/// (`NaN`, `±∞`, negative, zero, huge) that broke threshold comparisons before.
 fn candidate_sizes(data: &[u8]) -> Vec<megi_css::container::ContainerSize> {
     let mut sizes = Vec::with_capacity(16);
     let at = |index: usize| -> u32 { u32::from(data.get(index).copied().unwrap_or(0)) };
-    // Input-derived finite values (0..=4096 in quarter steps) for both axes.
+    
     sizes.push(megi_css::container::ContainerSize {
         inline_size: Some(at(0) as f32 * 16.0),
         block_size: Some(at(1) as f32 * 16.0),
     });
-    // Degenerate values no layout would produce but every comparison must survive.
+    
     for value in [
         f32::NAN,
         f32::INFINITY,
@@ -43,7 +41,7 @@ fn candidate_sizes(data: &[u8]) -> Vec<megi_css::container::ContainerSize> {
             block_size: Some(value),
         });
     }
-    // Mixed presence: inline only, block only, neither.
+    
     sizes.push(megi_css::container::ContainerSize {
         inline_size: Some(at(2) as f32),
         block_size: None,
@@ -76,7 +74,7 @@ fuzz_target!(|data: &[u8]| {
     if let Some(query) = megi_css::container::parse_query(&text) {
         queries.push(query);
     }
-    // Line-shaped preludes: CSS seeds are multi-line, so this reaches many more grammars.
+        // Line-shaped preludes: CSS seeds are multi-line, so this reaches many more grammars.
     for line in text.lines().take(16) {
         if line.len() > 256 {
             continue;

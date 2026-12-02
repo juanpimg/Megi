@@ -1,9 +1,6 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 
-/// Parses one `<grid-line>`: `auto`, a signed integer or `span N`.
 pub(crate) fn parse_grid_line(raw: &str) -> GridLine {
     let raw = raw.trim();
     if raw.is_empty() || raw.eq_ignore_ascii_case("auto") {
@@ -26,7 +23,7 @@ pub(crate) fn parse_grid_line(raw: &str) -> GridLine {
             GridLine::Auto
         };
     }
-    // `<custom-ident>`: named line or area-derived name.
+
     if lower
         .chars()
         .all(|ch| ch.is_ascii_alphanumeric() || ch == '-' || ch == '_')
@@ -58,7 +55,6 @@ pub(crate) fn parse_align_self(value: &str) -> AlignSelf {
     }
 }
 
-/// Parses a grid track list (`none` yields an empty template).
 pub(crate) fn parse_template(raw: &str, font_size: f32, root_font_size: f32) -> GridTemplate {
     let raw = raw.trim();
     if raw.is_empty() || raw.eq_ignore_ascii_case("none") {
@@ -107,7 +103,6 @@ pub(crate) fn parse_track_list(
         }
         rest = &rest[consumed..];
         if token.starts_with('[') && token.ends_with(']') {
-            // `[name name2]` attaches names to the current boundary.
             let names = &token[1..token.len() - 1];
             if let Some(boundary) = line_names.last_mut() {
                 for name in names.split_whitespace() {
@@ -139,7 +134,6 @@ pub(crate) fn parse_track_list(
                 );
                 let lowered = count.to_ascii_lowercase();
                 if lowered == "auto-fill" || lowered == "auto-fit" {
-                    // Only the first auto repetition is kept (documented MVP limit).
                     if auto_repeat.is_none() {
                         *auto_repeat = Some(AutoRepeat {
                             kind: if lowered == "auto-fit" {
@@ -172,7 +166,6 @@ pub(crate) fn parse_track_list(
     }
 }
 
-/// Splits one token, keeping balanced parentheses for `repeat()`.
 pub(crate) fn split_token(raw: &str) -> (&str, usize) {
     let bytes = raw.as_bytes();
     let mut depth = 0usize;
@@ -217,7 +210,6 @@ pub(crate) fn parse_track(token: &str, font_size: f32, root_font_size: f32) -> O
     Length::parse(token, font_size, root_font_size).map(TrackSize::Fixed)
 }
 
-/// Parses `minmax(<min>, <max>)`.
 pub(crate) fn parse_minmax(body: &str, font_size: f32, root_font_size: f32) -> Option<TrackSize> {
     let (min, max) = body.split_once(',')?;
     let min = min.trim();

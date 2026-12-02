@@ -41,7 +41,6 @@ fn issue_page() -> String {
         .to_string()
 }
 
-/// Columns containing non-background ink in the given row band.
 fn ink_columns(image: &RgbaImage, x0: usize, x1: usize, y0: usize, y1: usize) -> Vec<bool> {
     let mut columns = vec![false; x1 - x0];
     for y in y0..y1.min(image.height as usize) {
@@ -78,7 +77,7 @@ fn ellipsis_run_is_painted_and_fits_the_clipped_box() {
         text.len() < "abcdefghijklmnop".len(),
         "run must be truncated"
     );
-    // `body` has an 8px default margin; the box spans x=8..68.
+
     let box_left = 8.0_f32;
     let box_right = 68.0_f32;
     assert!(

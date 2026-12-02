@@ -67,8 +67,6 @@ fn count_where(pixmap: &megi_paint::Pixmap, predicate: impl Fn([u8; 4]) -> bool)
         .count()
 }
 
-/// Timing-only budget warnings are informational; module-loader failures are
-/// the warnings these tests must keep catching.
 fn functional_warnings(output: &megi_render::RenderOutput) -> Vec<&str> {
     output
         .stats
@@ -175,7 +173,6 @@ fn module_observers_and_timers_run_before_the_final_render() {
     let green = count_where(&output.pixmap, |[r, g, b, _]| r < 60 && g > 200 && b < 60);
     assert!(green > 300, "timer mutation painted, got {green} px");
 
-    // Module rendering is deterministic.
     let again = render_fixture("module_observers_timers.html");
     assert_eq!(
         output.png, again.png,

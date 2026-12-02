@@ -70,7 +70,7 @@ fn tracks(track_number: u64) -> Vec<u8> {
     let mut entry = Vec::new();
     push_elem(&mut entry, &[0xD7], &track_number.to_be_bytes());
     push_elem(&mut entry, &[0x73, 0xC5], &[1]);
-    push_elem(&mut entry, &[0x83], &[1]); // TrackType = Video
+    push_elem(&mut entry, &[0x83], &[1]);
     push_elem(&mut entry, &[0x86], b"V_VP8");
     push_elem(&mut entry, &[0xE0], &video);
     let mut out = Vec::new();
@@ -78,7 +78,6 @@ fn tracks(track_number: u64) -> Vec<u8> {
     out
 }
 
-/// Wraps raw `SimpleBlock` payloads into one cluster inside a complete WebM file.
 pub fn webm_with_blocks(track_number: u64, blocks: &[Vec<u8>]) -> Vec<u8> {
     let mut cluster = Vec::new();
     push_elem(&mut cluster, &[0xE7], &0u16.to_be_bytes());

@@ -1,5 +1,3 @@
-//! #1545: canvas 2D API — getContext/fillRect/clearRect/strokeRect and style accessors.
-
 #![cfg(feature = "js")]
 
 use megi_js::runtime::JsRuntime;
@@ -79,7 +77,6 @@ fn canvas_clear_rect_removes_pixels() {
 
 #[test]
 fn oversized_fill_rect_is_clipped_to_the_surface() {
-    // #1618: fillRect(5000x5000) on a 300x150 canvas must touch 45k pixels, not 25M.
     let mut runtime = JsRuntime::new().expect("runtime");
     runtime
         .eval(
@@ -101,7 +98,6 @@ fn oversized_fill_rect_is_clipped_to_the_surface() {
 
 #[test]
 fn canvas_rejects_utf8_color_and_overflowing_image_data() {
-    // #1772/#1773: hostile script inputs must not panic the render thread.
     let mut runtime = runtime();
     let result = runtime
         .eval(
@@ -119,7 +115,7 @@ fn canvas_rejects_utf8_color_and_overflowing_image_data() {
     assert_eq!(result, "true");
     let surfaces = runtime.canvas_surfaces();
     let surface = surfaces.values().next().expect("surface");
-    // An invalid color keeps the previous (opaque black) fill style — no panic, no change.
+
     assert_eq!(
         &surface.pixels[0..4],
         &[0, 0, 0, 255],
@@ -142,9 +138,6 @@ fn canvas_arc_and_fill_paint_pixels() {
     assert_eq!(rt.eval("window.__px", "t").unwrap(), "255,0,0,255");
 }
 
-/// Text primitives must exist so canvas scripts don't abort (#1961). The
-/// deterministic engine has no font rasterizer in `js` (DAG), so fillText
-/// paints a simple glyph box and measureText returns an approximate advance.
 #[test]
 fn canvas_text_primitives_exist() {
     let mut rt = runtime();
@@ -188,7 +181,6 @@ fn canvas_global_alpha_blends_fill_rect() {
 
 #[test]
 fn canvas_width_and_height_are_accessible_from_js() {
-    // #1961: HTMLCanvasElement.width/height reflect the backing surface dimensions.
     let mut runtime = runtime();
     let out = runtime
         .eval(
@@ -221,7 +213,6 @@ fn canvas_global_alpha_getter_roundtrips() {
 
 #[test]
 fn canvas_width_setter_reflects_and_sizes_backing_surface() {
-    // #1961: setting width/height from JS updates both the attribute and the backing store.
     let mut runtime = runtime();
     let out = runtime
         .eval(
@@ -240,7 +231,6 @@ fn canvas_width_setter_reflects_and_sizes_backing_surface() {
 
 #[test]
 fn fill_arc_with_huge_radius_clips_to_surface() {
-    // #2154: fill() on an arc with a huge radius must clip to the canvas surface.
     let mut runtime = runtime();
     let out = runtime
         .eval(
@@ -259,10 +249,6 @@ fn fill_arc_with_huge_radius_clips_to_surface() {
 
 #[test]
 fn put_image_data_copies_typed_array_bytes_in_linear_time() {
-    // #2183: `putImageData` on a 512x512 Uint8ClampedArray previously ran >1M
-    // JS string property lookups (~1.7 s+ on desktop, ~27 s on audit runner). Copying
-    // directly from the backing ArrayBuffer reduces it to a few milliseconds, and
-    // must also honor subarray byteOffset.
     let mut runtime = runtime();
     let start = std::time::Instant::now();
     let out = runtime

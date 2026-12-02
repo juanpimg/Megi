@@ -23,7 +23,6 @@ use crate::devtools::ws;
 use crate::forms::{FormControl, TextEdit};
 use crate::links::LinkRegion;
 
-/// Live state for one WebDriver BiDi browsing context (tab).
 pub(crate) struct BiDiContext {
     pub(crate) id: String,
     pub(crate) url: String,
@@ -34,7 +33,6 @@ pub(crate) struct BiDiContext {
     pub(crate) editor: Option<TextEdit>,
 }
 
-/// Active WebDriver BiDi session state shared across loopback client threads.
 pub(crate) struct BiDiSession {
     active: bool,
     session_id: String,
@@ -161,10 +159,8 @@ impl BiDiSession {
 
 pub(crate) type SharedBiDi = Arc<Mutex<BiDiSession>>;
 
-/// Handle for a running WebDriver BiDi server. Dropping it stops the accept loop.
 #[derive(Debug)]
 pub struct BiDiEndpoint {
-    /// Actual bound loopback address (`127.0.0.1:<port>`).
     pub addr: SocketAddr,
     stop: Option<Sender<()>>,
 }
@@ -177,7 +173,6 @@ impl Drop for BiDiEndpoint {
     }
 }
 
-/// Starts the WebDriver BiDi server on `127.0.0.1:<port>` (`0` selects an ephemeral port).
 pub fn spawn(port: u16, options: RenderOptions) -> Result<BiDiEndpoint, String> {
     let listener = TcpListener::bind(("127.0.0.1", port))
         .map_err(|error| format!("cannot bind 127.0.0.1:{port}: {error}"))?;

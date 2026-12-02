@@ -34,8 +34,6 @@ fn defined_pseudo_class_parses_with_class_specificity() {
 
 #[test]
 fn the_github_selector_list_is_no_longer_rejected() {
-    // Verbatim from https://github.com: GitHub's own JS queries
-    // `':not(:defined),react-partial,.js-sub-dependencies'`.
     let list = parse_selectors(":not(:defined),react-partial,.js-sub-dependencies");
     assert_eq!(
         list.selectors.len(),
@@ -47,8 +45,6 @@ fn the_github_selector_list_is_no_longer_rejected() {
 
 #[test]
 fn defined_is_its_own_pseudo_class_not_the_never_fallback() {
-    // `:defined` must be evaluated, not parked in `PseudoClass::Never` (the fallback that the
-    // `DYNAMIC_PSEUDO_CLASSES` list uses for state this engine cannot observe).
     let list = parse_selectors(":defined");
     let (compound, _) = &list.selectors[0].compounds[0];
     assert_eq!(compound.pseudo_classes, vec![PseudoClass::Defined]);

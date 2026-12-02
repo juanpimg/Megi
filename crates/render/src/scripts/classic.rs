@@ -11,7 +11,6 @@ use megi_net::{ResourceLoader, Scheme, Url};
 use super::reserved_names::sanitize_reserved_function_names;
 use super::types::{LoadedScript, ScriptCandidate, ScriptLoadReport, ScriptingLimits};
 
-/// Returns `true` when `type_attr` denotes a classic JavaScript script.
 fn is_classic_script_type(type_attr: Option<&str>) -> bool {
     let Some(raw) = type_attr else {
         return true;
@@ -34,7 +33,6 @@ fn is_classic_script_type(type_attr: Option<&str>) -> bool {
         )
 }
 
-/// Returns `true` when `type_attr` explicitly requests an ES module.
 fn is_module_script(type_attr: Option<&str>) -> bool {
     type_attr.is_some_and(|raw| {
         raw.split(';')
@@ -77,7 +75,6 @@ pub fn discover_scripts(
             continue;
         }
         if !is_module && data.has_attribute("nomodule") {
-            // `nomodule` only affects classic scripts; module scripts ignore it.
             continue;
         }
         let src = data
@@ -85,9 +82,7 @@ pub fn discover_scripts(
             .map(str::trim)
             .filter(|src| !src.is_empty())
             .map(str::to_owned);
-        // Skip third-party consent/CMP scripts that recurse beyond the budget
-        // and are not essential to page content (wrapperMessagingWithoutDetection
-        // and similar ad-tech bundles).
+
         if let Some(ref url) = src {
             let lower = url.to_ascii_lowercase();
             if lower.contains("wrappermessaging")
@@ -137,7 +132,6 @@ pub fn load_scripts(
     )
 }
 
-/// Like [`load_scripts`] but enforces a Content Security Policy (#1526) on every script.
 pub fn load_scripts_with_csp(
     candidates: &[ScriptCandidate],
     base_url: &Url,
@@ -149,8 +143,7 @@ pub fn load_scripts_with_csp(
 ) -> ScriptLoadReport {
     let mut report = ScriptLoadReport::default();
     let mut seen_urls: HashSet<String> = HashSet::new();
-    // `max_scripts` bounds the scripts that execute; `max_script_attempts` bounds the
-    // fetches independently so failing URLs cannot starve later valid scripts.
+
     let mut attempts = 0usize;
     for (index, candidate) in candidates.iter().enumerate() {
         if report.scripts.len() >= limits.max_scripts {
@@ -225,8 +218,7 @@ pub fn load_scripts_with_csp(
                 ));
                 continue;
             }
-            // Subresource Integrity (#1527): verify the decoded bytes before execution and fail
-            // closed on mismatch or malformed metadata. An absent `integrity` is a no-op.
+
             if let Some(integrity) = &candidate.integrity
                 && let Err(error) =
                     megi_net::integrity::verify_integrity(&resource.bytes, integrity)
@@ -326,7 +318,6 @@ mod tests {
 
     #[test]
     fn reserved_contextual_function_names_are_renamed() {
-        // #1969: jQuery UI 1.13.2 uses `{using: function using(t){...}}`.
         let source = "var o = {using: function using(t){return t}, x: function let(t){return t}};";
         let fixed = sanitize_reserved_function_names(source);
         assert!(fixed.contains("function __megi_using(t)"));
@@ -334,7 +325,6 @@ mod tests {
         assert!(fixed.contains("using: function"));
     }
 
-    // #2380: the rewrite must not touch strings, templates or comments.
     #[test]
     fn sanitizer_leaves_string_contents_untouched() {
         let source =

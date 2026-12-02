@@ -63,7 +63,7 @@ fn gzip_stored(parts: &[Vec<u8>]) -> Vec<u8> {
     let mut all = Vec::new();
     for (index, part) in parts.iter().enumerate() {
         let final_block = index + 1 == parts.len();
-        out.push(u8::from(final_block)); // BFINAL + BTYPE=00
+        out.push(u8::from(final_block));
         let len = part.len() as u16;
         out.extend_from_slice(&len.to_le_bytes());
         out.extend_from_slice(&(!len).to_le_bytes());
@@ -136,7 +136,7 @@ fn gzip_is_delivered_incrementally_per_block() {
             .as_bytes(),
         );
         let _ = tcp.flush();
-        // Send the compressed stream one stored block at a time: header+block.
+
         let per_block = 10 + 5 + 20_000;
         let _ = tcp.write_all(&compressed[..per_block]);
         let _ = tcp.flush();
@@ -414,7 +414,7 @@ fn brotli_streaming_response_is_decoded_with_caps() {
             )
             .as_bytes(),
         );
-        // Deliver the wire bytes in two writes; the buffered decoder must still decode once.
+
         let half = compressed.len() / 2;
         let _ = tcp.write_all(&compressed[..half]);
         let _ = tcp.flush();

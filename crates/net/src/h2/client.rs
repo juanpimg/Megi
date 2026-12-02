@@ -80,7 +80,6 @@ pub(super) fn map_io(error: std::io::Error) -> FetchError {
     }
 }
 
-/// Short canonical reason phrases for the statuses this client returns.
 pub(super) fn reason_phrase(status: u16) -> String {
     match status {
         200 => "OK",
@@ -113,13 +112,11 @@ pub(super) fn reason_phrase(status: u16) -> String {
     .to_owned()
 }
 
-/// Incremental request-body source: pulls from [`RequestBody`] only when the send
-/// window/frame size allow a write (backpressure; never buffers the whole upload).
 struct ActiveBody {
     source: RequestBody,
     buffer: Vec<u8>,
     buffer_offset: usize,
-    /// Bytes already emitted for the cap (`Limits::max_request_body`).
+
     total_sent: usize,
     done: bool,
 }
@@ -135,7 +132,6 @@ impl ActiveBody {
         }
     }
 
-    /// True when the last pulled chunk completes the body (no further DATA needed).
     fn at_end(&self) -> bool {
         self.done && self.buffer_offset == self.buffer.len()
     }
@@ -151,7 +147,6 @@ impl ActiveBody {
         true
     }
 
-    /// Pulls the next chunk of at most `max` bytes (`None` = end of body).
     fn next_chunk(&mut self, max: usize) -> Result<Option<Vec<u8>>, FetchError> {
         if max == 0 {
             return Ok(Some(Vec::new()));
@@ -195,28 +190,26 @@ impl ActiveBody {
     }
 }
 
-/// State of one open stream.
 struct OpenStream {
     request_index: usize,
     status: Option<u16>,
     headers: Vec<(String, String)>,
     body: Vec<u8>,
-    /// Connection receive window (mirrored per stream for the stream window).
+
     receive_window: i64,
-    /// Peer-advertised send window (reduced as request DATA is emitted).
+
     send_window: i64,
     got_headers: bool,
-    /// Request body still to be emitted (None once fully sent / bodyless requests).
+
     pending_body: Option<ActiveBody>,
-    /// `Expect: 100-continue`: hold DATA until the interim 100 response arrives.
+
     awaiting_continue: bool,
-    /// Trailing response headers.
+
     trailers: Vec<(String, String)>,
-    /// Request trailers to emit (final HEADERS with END_STREAM after the DATA).
+
     request_trailers: Vec<(String, String)>,
 }
 
-/// A promised (server-pushed) response being received.
 struct PushedStream {
     /// Absolute URL reconstructed from the promise pseudo-headers.
     url: String,
@@ -224,11 +217,11 @@ struct PushedStream {
     headers: Vec<(String, String)>,
     body: Vec<u8>,
     got_headers: bool,
-    /// Per-push receive window (we advertise `INITIAL_WINDOW_SIZE` for pushed streams too).
+
     receive_window: i64,
-    /// Effective priority weight (1..=256) from the promise's PRIORITY section.
+
     weight: u16,
-    /// Promise arrival order for FIFO tie-breaks.
+
     promise_order: usize,
 }
 
@@ -247,28 +240,27 @@ struct Session<'a, S: Read + Write> {
     streams: BTreeMap<u32, OpenStream>,
     results: Vec<Option<Result<H2Response, FetchError>>>,
     requests: Vec<H2Request>,
-    /// Requests not opened yet (ordered by the priority scheduler).
+
     remaining: Vec<usize>,
-    /// Stream ids already opened (priority dependencies can reference these).
+
     opened_stream_ids: HashSet<u32>,
-    /// Outgoing stream weights (for DATA ordering).
+
     stream_weights: BTreeMap<u32, u16>,
-    /// Accepted server-pushed streams, in promise order (removed when finished/discarded).
+
     pushed_streams: BTreeMap<u32, PushedStream>,
-    /// Fully received pushed responses, attached to the first successful result.
+
     pushed_results: Vec<H2PushedResponse>,
-    /// Total body bytes of accepted pushed responses (cap: `max_pushed_total`).
+
     pushed_total_bytes: usize,
-    /// Number of pushes cancelled/discarded by caps or due to cancellation.
+
     pushed_discarded: usize,
-    /// Optional streaming callback: response DATA is delivered as it arrives (the body is
-    /// not accumulated, except pushes). A callback error sends `RST_STREAM(CANCEL)`.
+
     on_data: Option<DataCallback<'a>>,
-    /// Promised stream ids we cancelled: later in-flight frames are ignored.
+
     discarded_pushes: HashSet<u32>,
     last_pushed_stream: u32,
     next_stream_id: u32,
-    /// Monotonic promise counter for stable FIFO ordering of equal weights.
+
     push_sequence: usize,
 }
 

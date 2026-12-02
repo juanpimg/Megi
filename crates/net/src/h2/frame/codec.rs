@@ -1,5 +1,3 @@
-//! Frame header/frame types, constructors and payload parsers.
-
 use crate::error::FetchError;
 
 use super::{error_code, flags, kind};
@@ -8,7 +6,6 @@ pub(super) fn h2_error(message: impl Into<String>) -> FetchError {
     FetchError::Http2(message.into())
 }
 
-/// A parsed frame header (payload length, type, flags and 31-bit stream id).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FrameHeader {
     pub length: u32,
@@ -18,7 +15,6 @@ pub struct FrameHeader {
 }
 
 impl FrameHeader {
-    /// Serialises the 9-byte frame header into `out`.
     pub fn write(&self, out: &mut Vec<u8>) {
         let length = self.length & 0x00ff_ffff;
         out.extend_from_slice(&length.to_be_bytes()[1..]);
@@ -28,7 +24,6 @@ impl FrameHeader {
     }
 }
 
-/// A complete frame: header plus payload bytes.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Frame {
     pub header: FrameHeader,
@@ -36,7 +31,6 @@ pub struct Frame {
 }
 
 impl Frame {
-    /// Creates a frame, setting `length` from the payload.
     pub fn new(kind: u8, flags: u8, stream_id: u32, payload: Vec<u8>) -> Self {
         assert!(
             payload.len() <= 0x00ff_ffff,
@@ -53,8 +47,6 @@ impl Frame {
         }
     }
 
-    /// Like [`Self::new`], but returns an error instead of panicking when the payload
-    /// exceeds the 24-bit frame length limit (#1295).
     pub fn try_new(
         kind: u8,
         flags: u8,
@@ -75,7 +67,6 @@ impl Frame {
         })
     }
 
-    /// DATA frame for `stream_id` (optionally with END_STREAM).
     pub fn data(stream_id: u32, data: &[u8], end_stream: bool) -> Self {
         Self::new(
             kind::DATA,
@@ -85,8 +76,6 @@ impl Frame {
         )
     }
 
-    /// HEADERS frame carrying `block` (END_HEADERS is always set; this MVP never
-    /// fragments outgoing header blocks).
     pub fn headers(stream_id: u32, block: &[u8], end_stream: bool) -> Self {
         let mut flags = flags::END_HEADERS;
         if end_stream {
@@ -95,7 +84,6 @@ impl Frame {
         Self::new(kind::HEADERS, flags, stream_id, block.to_vec())
     }
 
-    /// HEADERS frame with a priority section (`PRIORITY` flag).
     pub fn headers_with_priority(
         stream_id: u32,
         block: &[u8],
@@ -116,7 +104,6 @@ impl Frame {
         Self::new(kind::HEADERS, flags, stream_id, payload)
     }
 
-    /// PRIORITY frame (`depends_on` stream, weight 1..=256, exclusive bit).
     pub fn priority(stream_id: u32, exclusive: bool, depends_on: u32, weight: u16) -> Self {
         let mut payload = Vec::with_capacity(5);
         let dependency = (depends_on & 0x7fff_ffff) | if exclusive { 0x8000_0000 } else { 0 };
@@ -125,7 +112,6 @@ impl Frame {
         Self::new(kind::PRIORITY, 0, stream_id, payload)
     }
 
-    /// PUSH_PROMISE frame (`promised_id` + encoded request header block).
     pub fn push_promise(stream_id: u32, promised_id: u32, block: &[u8]) -> Self {
         let mut payload = Vec::with_capacity(4 + block.len());
         payload.extend_from_slice(&(promised_id & 0x7fff_ffff).to_be_bytes());
@@ -133,8 +119,6 @@ impl Frame {
         Self::new(kind::PUSH_PROMISE, flags::END_HEADERS, stream_id, payload)
     }
 
-    /// PUSH_PROMISE with a PRIORITY section (R212): `promised_id`, priority block,
-    /// then the encoded request header block.
     pub fn push_promise_with_priority(
         stream_id: u32,
         promised_id: u32,
@@ -157,7 +141,6 @@ impl Frame {
         )
     }
 
-    /// CONTINUATION frame.
     pub fn continuation(stream_id: u32, block: &[u8], end_headers: bool) -> Self {
         Self::new(
             kind::CONTINUATION,
@@ -167,7 +150,6 @@ impl Frame {
         )
     }
 
-    /// SETTINGS frame from `(identifier, value)` pairs.
     pub fn settings(entries: &[(u16, u32)]) -> Self {
         let mut payload = Vec::with_capacity(entries.len() * 6);
         for (id, value) in entries {
@@ -177,12 +159,10 @@ impl Frame {
         Self::new(kind::SETTINGS, 0, 0, payload)
     }
 
-    /// Empty SETTINGS ACK.
     pub fn settings_ack() -> Self {
         Self::new(kind::SETTINGS, flags::ACK, 0, Vec::new())
     }
 
-    /// WINDOW_UPDATE frame with a 31-bit increment.
     pub fn window_update(stream_id: u32, increment: u32) -> Self {
         Self::new(
             kind::WINDOW_UPDATE,
@@ -192,7 +172,6 @@ impl Frame {
         )
     }
 
-    /// PING frame (`ack = false` to request an ACK).
     pub fn ping(payload: [u8; 8], ack: bool) -> Self {
         Self::new(
             kind::PING,
@@ -202,12 +181,10 @@ impl Frame {
         )
     }
 
-    /// RST_STREAM frame.
     pub fn rst_stream(stream_id: u32, code: u32) -> Self {
         Self::new(kind::RST_STREAM, 0, stream_id, code.to_be_bytes().to_vec())
     }
 
-    /// GOAWAY frame.
     pub fn goaway(last_stream_id: u32, code: u32, debug: &[u8]) -> Self {
         let mut payload = Vec::with_capacity(8 + debug.len());
         payload.extend_from_slice(&(last_stream_id & 0x7fff_ffff).to_be_bytes());
@@ -216,13 +193,11 @@ impl Frame {
         Self::new(kind::GOAWAY, 0, 0, payload)
     }
 
-    /// Serialises the frame (header + payload) into `out`.
     pub fn write_to(&self, out: &mut Vec<u8>) {
         self.header.write(out);
         out.extend_from_slice(&self.payload);
     }
 
-    /// Parses a SETTINGS payload into `(identifier, value)` pairs.
     pub fn parse_settings(&self) -> Result<Vec<(u16, u32)>, FetchError> {
         if self.header.kind != kind::SETTINGS {
             return Err(h2_error("not a SETTINGS frame"));
@@ -248,7 +223,6 @@ impl Frame {
             .collect())
     }
 
-    /// Returns the 31-bit increment of a WINDOW_UPDATE frame.
     pub fn window_increment(&self) -> Result<u32, FetchError> {
         if self.header.kind != kind::WINDOW_UPDATE {
             return Err(h2_error("not a WINDOW_UPDATE frame"));
@@ -264,12 +238,10 @@ impl Frame {
         ]) & 0x7fff_ffff)
     }
 
-    /// Parses a RST_STREAM error code.
     pub fn parse_rst_stream(&self) -> Result<u32, FetchError> {
         self.fixed_u32(error_code::PROTOCOL_ERROR, "RST_STREAM")
     }
 
-    /// Parses a GOAWAY `(last_stream_id, error_code)`.
     pub fn parse_goaway(&self) -> Result<(u32, u32, Vec<u8>), FetchError> {
         if self.header.kind != kind::GOAWAY {
             return Err(h2_error("not a GOAWAY frame"));
@@ -307,7 +279,6 @@ impl Frame {
         ]))
     }
 
-    /// Returns the DATA payload with PADDED framing removed.
     pub fn data_payload(&self) -> Result<&[u8], FetchError> {
         if self.header.kind != kind::DATA {
             return Err(h2_error("not a DATA frame"));
@@ -326,7 +297,6 @@ impl Frame {
         }
     }
 
-    /// Parses a PRIORITY frame into `(exclusive, depends_on, weight)`.
     pub fn parse_priority(&self) -> Result<(bool, u32, u16), FetchError> {
         if self.header.kind != kind::PRIORITY {
             return Err(h2_error("not a PRIORITY frame"));
@@ -346,7 +316,6 @@ impl Frame {
         Ok((exclusive, depends_on, weight))
     }
 
-    /// Parses a PUSH_PROMISE frame into `(promised_stream_id, header_block)`.
     pub fn parse_push_promise(&self) -> Result<(u32, &[u8]), FetchError> {
         if self.header.kind != kind::PUSH_PROMISE {
             return Err(h2_error("not a PUSH_PROMISE frame"));
@@ -363,10 +332,6 @@ impl Frame {
         Ok((promised_id, &self.payload[4..]))
     }
 
-    /// Parses a PUSH_PROMISE including its optional PADDED/PRIORITY sections.
-    ///
-    /// Returns `(promised_stream_id, header_block, priority)`, where `priority` is
-    /// `(depends_on, weight 1..=256, exclusive)` when the PRIORITY flag is set.
     pub fn parse_push_promise_with_priority(
         &self,
     ) -> Result<(u32, &[u8], Option<PushPriorityInfo>), FetchError> {
@@ -407,7 +372,6 @@ impl Frame {
         Ok((promised_id, rest, priority))
     }
 
-    /// Returns the HEADERS payload with PADDED/PRIORITY framing removed.
     pub fn headers_payload(&self) -> Result<&[u8], FetchError> {
         if self.header.kind != kind::HEADERS {
             return Err(h2_error("not a HEADERS frame"));
@@ -433,5 +397,4 @@ impl Frame {
     }
 }
 
-/// Optional PUSH_PROMISE priority tuple: `(depends_on, weight 1..=256, exclusive)`.
 pub type PushPriorityInfo = (u32, u16, bool);

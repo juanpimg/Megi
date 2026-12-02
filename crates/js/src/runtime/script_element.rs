@@ -10,7 +10,6 @@
 
 use super::*;
 
-/// The `<script>`-only accessors, in instantiation order.
 pub(crate) const SCRIPT_ACCESSORS: [(&str, AccessorKind); 8] = [
     ("type", AccessorKind::ScriptType),
     ("async", AccessorKind::ScriptAsync),
@@ -22,8 +21,6 @@ pub(crate) const SCRIPT_ACCESSORS: [(&str, AccessorKind); 8] = [
     ("integrity", AccessorKind::ScriptIntegrity),
 ];
 
-/// Reads one content attribute of the wrapper's element as a string (`""` when absent, the
-/// Web IDL `DOMString` reflection default for `HTMLScriptElement`).
 fn attribute_value(context: &mut Context, this: &JsValue, name: &str) -> JsResult<String> {
     let node_id = this_node(this, context)?;
     Ok(with_context_host(context, |host| {

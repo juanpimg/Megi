@@ -109,7 +109,7 @@ fn element_illegal_constructor(
         }
         _ => {}
     }
-    // Read `.prototype` exactly once, after all sanity checks.
+
     let new_target_prototype = this
         .as_object()
         .filter(|object| object.is_callable())
@@ -201,7 +201,7 @@ pub(crate) fn install_browser_features(context: &mut Context) -> Result<(), JsEr
             .set(js_string!(name), value, false, context)
             .map_err(|error| JsError::Internal(error.to_string()))?;
     }
-    // F7-A11Y (partial): deterministic accessibility snapshot for embedders/tests.
+
     context
         .global_object()
         .set(
@@ -245,9 +245,7 @@ pub(crate) fn install_browser_features(context: &mut Context) -> Result<(), JsEr
             context,
         )
         .map_err(|error| JsError::Internal(error.to_string()))?;
-    // #1877/#1882: a global `Element` constructor with a real `.prototype` object.
-    // `FunctionObjectBuilder::constructor(true)` does NOT create `prototype` in Boa 0.22;
-    // `ConstructorBuilder` does, so `instanceof Element` works.
+
     let mut element_builder =
         boa_engine::object::ConstructorBuilder::new(context, native(element_illegal_constructor));
     element_builder.name("Element").length(0).constructor(true);
@@ -283,8 +281,7 @@ pub(crate) fn install_browser_features(context: &mut Context) -> Result<(), JsEr
         0,
         native(crate::runtime::node_shadow_root_get),
     );
-    // #1915: `HTMLElement` is a subclass of Element; element wrappers inherit from
-    // its prototype so both `instanceof Element` and `instanceof HTMLElement` hold.
+
     let element_proto = element_constructor
         .constructor()
         .get(js_string!("prototype"), context)?;
@@ -600,7 +597,6 @@ pub(crate) fn console_table(
     record_console(this, args, context, "table")
 }
 
-/// `console.assert(condition, ...)` — logs only when the condition is falsy.
 pub(crate) fn console_assert(
     _this: &JsValue,
     args: &[JsValue],
@@ -631,7 +627,6 @@ pub(crate) fn console_assert(
     Ok(JsValue::undefined())
 }
 
-/// `console.*` — space-joined argument stringification into the capture buffer.
 pub(crate) fn record_console(
     _this: &JsValue,
     args: &[JsValue],
@@ -644,8 +639,7 @@ pub(crate) fn record_console(
             Ok(text) => text.to_std_string_escaped(),
             Err(_) => "<unprintable>".to_string(),
         };
-        // Append the stack trace when an Error is logged, so site failures can
-        // be traced back to their source (#audit).
+
         let stack = argument
             .as_object()
             .and_then(|object| object.get(js_string!("stack"), context).ok())
@@ -684,7 +678,6 @@ fn document_impl_create_html_document(
     Ok(JsValue::from(init.build()))
 }
 
-/// Builds the `document.implementation` host object (DOMImplementation).
 fn build_document_implementation(context: &mut Context) -> JsObject {
     let create = accessor_fn(context, document_impl_create_html_document);
     let has_feature = accessor_fn(context, document_impl_has_feature);
@@ -708,7 +701,6 @@ fn document_impl_has_feature(
     Ok(JsValue::from(true))
 }
 
-/// Builds the `document` host object.
 pub(crate) fn build_document_object(context: &mut Context) -> JsObject {
     let pick = |context: &mut Context,
                 get: fn(&JsValue, &[JsValue], &mut Context) -> JsResult<JsValue>| {
@@ -771,8 +763,7 @@ pub(crate) fn build_document_object(context: &mut Context) -> JsObject {
     let node_type = pick(context, node_node_type);
     // DOM §4.4: `document` is a `Node`, so `document.nodeName` is `#document`.
     let node_name = pick(context, node_node_name);
-    // #2245: document.location (alias of window.location) is read by paywall
-    // bundles as `document.location.protocol`.
+
     let document_location = build_location(context).ok();
     let implementation = build_document_implementation(context);
     let cookie_get = pick(context, document_cookie_get);
@@ -786,7 +777,7 @@ pub(crate) fn build_document_object(context: &mut Context) -> JsObject {
     .flatten();
 
     let mut init = ObjectInitializer::new(context);
-    // Methods.
+
     for (name, length, function) in [
         (
             "write",
@@ -835,7 +826,7 @@ pub(crate) fn build_document_object(context: &mut Context) -> JsObject {
     ] {
         init.function(native(function), js_string!(name), length);
     }
-    // Properties.
+
     init.accessor(
         js_string!("documentElement"),
         Some(document_element),

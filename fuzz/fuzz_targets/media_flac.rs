@@ -9,14 +9,13 @@
 
 use libfuzzer_sys::fuzz_target;
 
-/// Hard cap on the fuzzer-provided file size (decoder caps are stricter).
 const MAX_FUZZ_INPUT: usize = 512 * 1024;
 
 fuzz_target!(|data: &[u8]| {
     if data.len() > MAX_FUZZ_INPUT {
         return;
     }
-    // Tight profile: a hostile STREAMINFO or block size cannot allocate more than a few MiB.
+    
     let tight = megi_image::media::MediaLimits {
         max_input_bytes: 64 * 1024,
         max_video_frames: 4,

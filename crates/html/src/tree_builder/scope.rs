@@ -13,10 +13,6 @@ impl TreeBuilder {
         scope_list: &[(&str, Namespace)],
         extra_html_tags: &[&str],
     ) -> bool {
-        // Anti-quadratic fast path (audit finding F2): if no element with this tag name is
-        // open at all, no scan can find one. This is the common case for `close_p_element`
-        // checks, `</p>`, `</div>`-style end tags, etc.; it keeps per-token cost O(1)
-        // instead of O(stack depth).
         if self.open_html_count(target_name) == 0 {
             return false;
         }
@@ -46,7 +42,6 @@ impl TreeBuilder {
     }
 
     pub fn has_node_in_scope(&self, target_node: NodeId) -> bool {
-        // Fast path: a node that is not on the stack cannot be in scope.
         if !self.open_ids.contains(&target_node) {
             return false;
         }

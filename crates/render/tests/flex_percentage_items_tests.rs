@@ -18,7 +18,6 @@ use megi_core::NodeId;
 use megi_layout::LayoutBox;
 use megi_render::{RenderOptions, RenderOutput, Viewport, render_url};
 
-/// Three 60px tabs, so a content-sized item is 180px wide.
 const TABS_WIDTH: f32 = 180.0;
 
 fn fixture_path() -> PathBuf {

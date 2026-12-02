@@ -2,8 +2,6 @@ use crate::runtime;
 
 #[test]
 fn keyboard_input_focus_event_constructors_expose_init_fields() {
-    // #1504: KeyboardEvent/InputEvent/FocusEvent constructors must exist and expose their
-    // standard init fields, so scripts can build and inspect them like MouseEvent.
     let mut runtime = runtime();
     let out = runtime
         .eval(
@@ -29,8 +27,6 @@ fn keyboard_input_focus_event_constructors_expose_init_fields() {
 
 #[test]
 fn inline_input_focus_keydown_handlers_dispatch() {
-    // #1504: oninput/onfocus/onblur/onkeydown/onsubmit/onchange are inline event handlers;
-    // assigning them and dispatching the matching event must invoke the callback.
     let mut runtime = runtime();
     let out = runtime
         .eval(
@@ -60,7 +56,6 @@ fn inline_input_focus_keydown_handlers_dispatch() {
 
 #[test]
 fn form_validity_and_submit_methods() {
-    // #1505: controls expose validity/checkValidity/setCustomValidity and forms requestSubmit.
     let mut runtime = runtime();
     let out = runtime
         .eval(
@@ -92,9 +87,6 @@ fn form_validity_and_submit_methods() {
 
 #[test]
 fn dispatch_ui_event_builds_typed_keyboard_input_focus_events() {
-    // #1504: Rust-initiated UI events construct real KeyboardEvent/InputEvent/FocusEvent instances,
-    // honor instanceof, expose event-specific properties, update document.activeElement, and
-    // respect preventDefault().
     let mut runtime = runtime();
     runtime
         .eval(

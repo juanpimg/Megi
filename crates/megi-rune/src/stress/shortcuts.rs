@@ -1,5 +1,3 @@
-//! Keyboard coverage for the panel toggles and the bookmark shortcut.
-
 use rune::{Key, KeyEvent, Mods, Runtime};
 
 use crate::state::State;

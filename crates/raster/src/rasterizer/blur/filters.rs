@@ -38,7 +38,6 @@ pub(crate) fn blend_channel(mode: megi_display::MixBlendMode, backdrop: f32, sou
     }
 }
 
-/// Whether the filter only changes color/alpha per pixel (no spatial kernel).
 pub(crate) fn is_color_filter(filter: &megi_display::FilterFunction) -> bool {
     !matches!(
         filter,
@@ -145,10 +144,6 @@ pub(crate) fn apply_color_filter(pixel: &mut Color, filter: &megi_display::Filte
     }
 }
 
-/// Applies a chain of color-only filters to a single solid color.
-///
-/// Used by the painter's inline fast path for boxes whose filtered subtree is
-/// just a solid background (avoids an offscreen `EffectGroup`, R166).
 pub fn filter_solid_color(color: Color, filters: &[megi_display::FilterFunction]) -> Color {
     let mut color = color;
     for filter in filters.iter().take(megi_display::MAX_FILTER_FUNCTIONS) {
@@ -157,7 +152,6 @@ pub fn filter_solid_color(color: Color, filters: &[megi_display::FilterFunction]
     color
 }
 
-/// Applies one `filter` function to every pixel of the offscreen buffer.
 pub(crate) fn apply_filter(buf: &mut Pixmap, filter: &megi_display::FilterFunction) {
     match *filter {
         megi_display::FilterFunction::Blur(radius) => blur_rgba(buf, radius),

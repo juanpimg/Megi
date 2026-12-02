@@ -15,7 +15,6 @@ use super::*;
 use crate::forms::{Document, FORM_ID_ATTR, element_ids};
 use crate::i18n::{Locale, strings};
 
-/// One shell setting exposed by the generated settings page.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ShellSetting {
     Rail,
@@ -24,7 +23,6 @@ pub enum ShellSetting {
 }
 
 impl ShellSetting {
-    /// Parses the `data-megi-setting` attribute written by this page.
     #[cfg(test)]
     pub(crate) fn from_attribute(value: &str) -> Option<Self> {
         match value {
@@ -36,7 +34,6 @@ impl ShellSetting {
     }
 }
 
-/// Values of the three shell switches, as rendered by the settings page.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ShellSettingsState {
     pub rail: bool,
@@ -45,7 +42,6 @@ pub struct ShellSettingsState {
 }
 
 impl ShellSettingsState {
-    /// Applies one checkbox change. Returns `false` when the state was already equal.
     pub fn apply_toggle(&mut self, setting: ShellSetting, checked: bool) -> bool {
         let current = match setting {
             ShellSetting::Rail => &mut self.rail,
@@ -60,7 +56,6 @@ impl ShellSettingsState {
     }
 }
 
-/// Resolves a stable form id assigned by the shell to its settings-page control.
 #[cfg(test)]
 pub(crate) fn setting_for_form_id(document: &Document, form_id: u32) -> Option<ShellSetting> {
     element_ids(document).into_iter().find_map(|node| {
@@ -96,17 +91,14 @@ pub fn is_settings_url(input: &str) -> bool {
     )
 }
 
-/// Generates the settings page in the host's current locale, with all switches off.
 pub fn settings_page_html() -> String {
     settings_page_html_with_locale(Locale::current())
 }
 
-/// Locale-aware variant of [`settings_page_html`], still using the default state.
 pub fn settings_page_html_with_locale(locale: Locale) -> String {
     settings_page_html_with_state(locale, ShellSettingsState::default())
 }
 
-/// Generates the settings page from the current shell state.
 pub fn settings_page_html_with_state(locale: Locale, state: ShellSettingsState) -> String {
     let s = strings(locale);
     let lang = locale.html_lang();

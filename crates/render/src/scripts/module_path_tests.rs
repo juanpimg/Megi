@@ -1,8 +1,3 @@
-//! Unit tests for [`needs_native_module_path`] (module-path heuristic, #2242).
-//!
-//! Every case states the syntactic construct the scanner has to understand; a test whose
-//! source is not valid JS is explicit about it.
-
 use super::needs_native_module_path;
 
 fn assert_native(source: &str) {
@@ -18,8 +13,6 @@ fn assert_not_native(source: &str) {
         "expected host module path for: {source}"
     );
 }
-
-// --- top-level await: positives ---------------------------------------------------------
 
 #[test]
 fn top_level_await_expression_is_native() {
@@ -60,8 +53,6 @@ fn top_level_await_in_class_heritage_is_native() {
 fn top_level_await_after_semicolon_terminated_concise_arrow_is_native() {
     assert_native("const f = (x) => x;\nawait foo();");
 }
-
-// --- top-level await: negatives ---------------------------------------------------------
 
 #[test]
 fn await_inside_async_function_body_is_not_native() {
@@ -135,18 +126,13 @@ fn await_as_object_method_name_is_not_native() {
 
 #[test]
 fn await_as_member_access_is_not_native() {
-    // Invalid JS (await is reserved in modules) but a naive scanner must not flag it.
     assert_not_native("foo.await;");
 }
 
 #[test]
 fn minified_bundle_shape_that_broke_the_substring_test_is_not_native() {
-    // Regression for #2242: the old `contains("await")` sent this bundle down the native
-    // path, where it failed with `TypeError: not a callable function`.
     assert_not_native("async function f(){return await 1}window.x=f;");
 }
-
-// --- dynamic import: positives ----------------------------------------------------------
 
 #[test]
 fn dynamic_import_is_native() {
@@ -162,8 +148,6 @@ fn dynamic_import_inside_function_is_native() {
 fn dynamic_import_inside_template_substitution_is_native() {
     assert_native("const p = `${import('./x.js')}`;");
 }
-
-// --- dynamic import: negatives ----------------------------------------------------------
 
 #[test]
 fn import_specifier_in_block_comment_is_not_native() {
@@ -194,8 +178,6 @@ fn import_as_object_method_name_is_not_dynamic_import() {
 fn static_import_declaration_is_not_dynamic_import() {
     assert_not_native("import { thing } from './module.js';");
 }
-
-// --- lexical ambiguity smoke tests ------------------------------------------------------
 
 #[test]
 fn division_after_identifier_is_not_parsed_as_regex() {

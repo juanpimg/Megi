@@ -1,5 +1,3 @@
-//! Round 30: deterministic Web Workers in the render event loop.
-
 #![cfg(feature = "js")]
 
 use megi_render::{RenderOptions, Viewport, render_url};

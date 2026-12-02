@@ -8,7 +8,6 @@ use super::*;
 // geometry that fills the entries need this type, and letting either one own it
 // would close a module cycle between them.
 
-/// One computed `IntersectionObserverEntry`, before it becomes a JS object.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct IntersectionEntry {
     pub node: NodeId,

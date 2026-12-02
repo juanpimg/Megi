@@ -30,7 +30,6 @@ impl Huffman {
         Self::from_lengths(&[5u8; MAX_DIST_SYMBOLS])
     }
 
-    /// Builds the canonical decode table from per-symbol code lengths.
     pub(crate) fn from_lengths(lengths: &[u8]) -> Result<Self, InflateError> {
         let mut counts = [0u16; MAX_CODE_BITS + 1];
         for &length in lengths {
@@ -84,7 +83,6 @@ impl Huffman {
         })
     }
 
-    /// Reads one Huffman-coded symbol, MSB-first.
     pub(crate) fn decode(&self, reader: &mut BitReader<'_>) -> Result<u16, InflateError> {
         let mut code = 0u32;
         for length in 1..=MAX_CODE_BITS {
@@ -152,7 +150,6 @@ impl<'a> BitReader<'a> {
         Ok(value)
     }
 
-    /// Discards the remaining bits of the current byte.
     pub(crate) fn align_to_byte(&mut self) {
         if self.bit_position != 0 {
             self.bit_position = 0;
@@ -192,7 +189,3 @@ impl<'a> BitReader<'a> {
         Ok(bytes)
     }
 }
-
-// ---------------------------------------------------------------------------
-// Streaming (incremental) inflater
-// ---------------------------------------------------------------------------

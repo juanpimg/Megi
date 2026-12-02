@@ -146,9 +146,9 @@ fn acao_is_byte_exact_not_case_or_port_normalized() {
     // here wrongly accepts `https://App.Example` and `https://app.example:443` for a
     // request from `https://app.example` (#1405).
     let cases = [
-        "https://App.example",     // host case differs
-        "https://app.example:443", // explicit default port differs
-        "HTTPS://app.example",     // scheme case differs
+        "https://App.example",
+        "https://app.example:443",
+        "HTTPS://app.example",
     ];
     for acao in cases {
         let response = headers(&[("Access-Control-Allow-Origin", acao)]);

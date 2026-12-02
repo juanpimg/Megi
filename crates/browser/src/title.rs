@@ -15,15 +15,12 @@ use megi_webview::core::{Document, Namespace, NodeId, NodeKind};
 
 use megi_webview::net::Url;
 
-/// Maximum number of characters kept from a document `<title>`.
 pub const MAX_TITLE_CHARS: usize = 120;
 /// Maximum number of characters kept from the URL in the window title.
 pub const MAX_SHORT_URL_CHARS: usize = 80;
-/// Title used when the document has no usable `<title>` (the engine name).
+
 pub const FALLBACK_NAME: &str = "Megi";
-/// Marker appended when the rendered page was clipped at the content-height cap.
-///
-/// Kept for compatibility; rendering code uses the localized marker from [`crate::i18n`].
+
 pub const CAPPED_MARKER: &str = " [recortado]";
 
 /// Collapses runs of ASCII whitespace into single spaces and trims the ends.
@@ -41,10 +38,6 @@ fn current_strings() -> crate::i18n::Strings {
     crate::i18n::strings(crate::i18n::Locale::current())
 }
 
-/// Truncates `text` to `max` characters, appending `…` when it was shortened.
-///
-/// Applies the same terminal filter as [`collapse_whitespace`] because URLs and
-/// pre-composed page titles also pass through here before reaching stdout (#2309).
 fn truncate_chars(text: &str, max: usize) -> String {
     if max == 0 {
         return String::new();
@@ -64,7 +57,6 @@ fn truncate_chars(text: &str, max: usize) -> String {
     }
 }
 
-/// Concatenates the descendant text nodes of `node_id` (used for `<title>` content).
 fn text_content(doc: &Document, node_id: NodeId) -> String {
     let mut out = String::new();
     let mut stack: Vec<NodeId> = Vec::new();
@@ -125,7 +117,6 @@ pub fn short_url(url: &Url) -> String {
     truncate_chars(without_fragment, MAX_SHORT_URL_CHARS)
 }
 
-/// Builds the page part of the window title: `"<title> — <short url>"`.
 pub fn page_title(document_title: Option<&str>, url: &Url) -> String {
     let short = short_url(url);
     match document_title.map(collapse_whitespace) {
@@ -136,10 +127,6 @@ pub fn page_title(document_title: Option<&str>, url: &Url) -> String {
     }
 }
 
-/// Builds the complete window title from the page title and window state.
-///
-/// Errors take precedence (`"Megi — error: <message>"`), then the scroll percentage and
-/// the clipping marker are appended to the page title.
 pub fn window_title(page: &str, percent: u32, error: Option<&str>, capped: bool) -> String {
     if let Some(error) = error {
         let error = collapse_whitespace(error);
@@ -152,24 +139,17 @@ pub fn window_title(page: &str, percent: u32, error: Option<&str>, capped: bool)
     title
 }
 
-/// Window status shown in the title bar: zoom, scroll position and page diagnostics.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct StatusSummary {
-    /// Page zoom factor (`1.0` = 100 %).
     pub zoom: f64,
-    /// Vertical scroll position as a percentage of the scrollable range.
+
     pub scroll_percent: u32,
-    /// Number of non-fatal render warnings.
+
     pub warnings: usize,
-    /// Number of script errors reported by the renderer.
+
     pub script_errors: usize,
 }
 
-/// Builds the full window title with zoom/scroll/warning feedback (WP-7.6).
-///
-/// Errors still take precedence (`"Megi — error: …"`). The normal format is
-/// `"<page> — <zoom%> — <scroll>%"` plus localized warning/script-error counters when
-/// non-zero and the clipping marker.
 pub fn status_title(
     page: &str,
     status: &StatusSummary,
@@ -235,7 +215,6 @@ mod tests {
 
     #[test]
     fn collapse_whitespace_removes_terminal_control_bytes() {
-        // #2309: page-controlled text must not carry ESC/BEL/C1 into a terminal.
         let clean = collapse_whitespace("ready\u{001b}[31mBOOM\u{0007}\u{009b}1m!");
         assert!(clean.chars().all(|c| !c.is_control()), "{clean:?}");
         assert!(clean.contains("BOOM"), "{clean:?}");
@@ -243,8 +222,6 @@ mod tests {
 
     #[test]
     fn document_title_strips_controls_from_page_text() {
-        // #2309: the `<title>` element is page-controlled; the window title is printed
-        // by `Ctrl+D` and can reach the operator's terminal.
         let document = megi_webview::html::parse_document(
             "<html><head><title>Hello &#x1b;[31mWorld&#x7;!</title></head><body>x</body></html>",
             false,

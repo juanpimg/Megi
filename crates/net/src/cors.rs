@@ -36,14 +36,12 @@ use crate::error::FetchError;
 use crate::http::Headers;
 use crate::url::{Scheme, Url};
 
-/// A serialized tuple origin (`https://example.com`, `http://127.0.0.1:8080`).
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Origin {
-    /// Lowercase scheme (`http` or `https`).
     pub scheme: String,
-    /// Lowercase host (IPv6 brackets included when present).
+
     pub host: String,
-    /// Effective port (default ports are normalized to 80/443).
+
     pub port: u16,
 }
 
@@ -63,7 +61,6 @@ impl Origin {
         })
     }
 
-    /// Parses an `Origin` header value (`scheme://host[:port]`); `None` when malformed.
     pub fn parse(value: &str) -> Option<Self> {
         let value = value.trim();
         if value.is_empty() || value.eq_ignore_ascii_case("null") {
@@ -77,7 +74,6 @@ impl Origin {
             _ => return None,
         };
         let (host, port) = if rest.starts_with('[') {
-            // IPv6 literal: host is bracketed, port follows after ']:'
             let end = rest.find(']')?;
             let host = &rest[..=end];
             let tail = &rest[end + 1..];
@@ -96,13 +92,11 @@ impl Origin {
                     if !port.is_empty() && port.bytes().all(|b| b.is_ascii_digit()) =>
                 {
                     if host.contains(':') {
-                        // Non-bracketed host with extra colon: reject.
                         return None;
                     }
                     (host, port.parse::<u16>().ok()?)
                 }
                 Some(_) => {
-                    // Non-numeric port: reject instead of absorbing into host.
                     return None;
                 }
                 None => (rest, default_port),
@@ -124,7 +118,6 @@ impl Origin {
         })
     }
 
-    /// Serializes the origin, eliding default ports.
     pub fn as_str(&self) -> String {
         let default_port = match self.scheme.as_str() {
             "http" => 80,
@@ -138,7 +131,6 @@ impl Origin {
         }
     }
 
-    /// Compares two origins (scheme, host and effective port must match).
     pub fn is_same_origin(&self, other: &Self) -> bool {
         self == other
     }
@@ -173,7 +165,6 @@ fn is_safelisted_content_type(value: &str) -> bool {
         || essence.eq_ignore_ascii_case("text/plain")
 }
 
-/// Returns `true` for a value that keeps the header's name safelisted.
 fn is_simple_header_value(name: &str, value: &str) -> bool {
     if name.eq_ignore_ascii_case("content-type") {
         is_safelisted_content_type(value)

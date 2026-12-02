@@ -1,8 +1,3 @@
-//! Shared helpers for `paint` integration tests.
-//!
-//! This module is included by several test binaries (`png_format.rs`,
-//! `end_to_end_html.rs`); it is not a test target itself.
-
 #![allow(dead_code)]
 
 /// The 8-byte PNG signature.
@@ -44,7 +39,6 @@ pub struct ParsedPng {
 }
 
 impl ParsedPng {
-    /// Returns the payload of the first chunk of the given type.
     pub fn chunk(&self, kind: &str) -> Option<&[u8]> {
         self.chunks
             .iter()
@@ -52,7 +46,6 @@ impl ParsedPng {
             .map(|(_, payload)| payload.as_slice())
     }
 
-    /// Returns the ordered chunk type names.
     pub fn chunk_names(&self) -> Vec<&str> {
         self.chunks.iter().map(|(name, _)| name.as_str()).collect()
     }
@@ -144,12 +137,10 @@ fn paeth_predictor(left: u8, above: u8, upper_left: u8) -> u8 {
     }
 }
 
-/// Reads a big-endian `u32` at `offset` of `bytes`.
 pub fn read_u32_be(bytes: &[u8], offset: usize) -> u32 {
     u32::from_be_bytes(bytes[offset..offset + 4].try_into().unwrap())
 }
 
-/// Extracts the IHDR fields `(width, height, bit_depth, color_type)`.
 pub fn ihdr_fields(parsed: &ParsedPng) -> (u32, u32, u8, u8) {
     let ihdr = parsed.chunk("IHDR").expect("IHDR chunk");
     assert_eq!(ihdr.len(), 13, "IHDR payload must be 13 bytes");

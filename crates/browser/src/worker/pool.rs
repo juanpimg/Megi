@@ -1,18 +1,9 @@
-//! Per-site renderer pool (ADR-004 phase 2).
-//!
-//! Each effective site (`SiteKey`) gets its own render worker, so two pages from different
-//! origins never share a JS realm or render thread. When the pool reaches its cap the
-//! least-recently-used renderer is reused for the new site and the reuse is reported by
-//! [`RendererPool::evictions`] — a controlled degradation, never a hard failure.
-
 use super::*;
 use crate::site::SiteKey;
 use std::collections::VecDeque;
 
-/// Maximum number of simultaneous renderer threads (ADR-004 phase 2).
 pub const MAX_SITE_RENDERERS: usize = 8;
 
-/// One spawned render worker: request channel, message channel and thread handle.
 pub type Worker = (
     Sender<RenderRequest>,
     Receiver<WorkerMessage>,
@@ -112,7 +103,6 @@ impl RetiredSlot {
     }
 }
 
-/// A bounded pool of render workers keyed by effective site.
 pub struct RendererPool {
     slots: Vec<Slot>,
     retired: Vec<RetiredSlot>,
@@ -124,7 +114,6 @@ pub struct RendererPool {
 }
 
 impl RendererPool {
-    /// Creates an empty pool. `factory` builds one worker (sender/receiver/handle).
     pub fn new(max: usize) -> Self {
         Self {
             slots: Vec::new(),
@@ -149,7 +138,6 @@ impl RendererPool {
         }
     }
 
-    /// Routes `request` to the worker for its site, spawning one on first use.
     pub fn send<F>(&mut self, request: RenderRequest, factory: F) -> Result<(), String>
     where
         F: FnOnce() -> Worker,
@@ -166,8 +154,6 @@ impl RendererPool {
         self.send_prebuilt(request, worker)
     }
 
-    /// Routes `request` using an optionally pre-built worker. The window builds workers
-    /// before borrowing the pool (it needs its own cloned render options/proxy).
     pub fn send_prebuilt(
         &mut self,
         request: RenderRequest,
@@ -213,8 +199,7 @@ impl RendererPool {
                         last_generation: None,
                     },
                 );
-                // Close channel so the evicted thread exits once its queue drains, and
-                // retain its handle so a non-blocking reaper and `join()` always observe it (#2192).
+
                 drop(old.sender);
                 self.retired.push(RetiredSlot {
                     receiver: old.receiver,
@@ -240,8 +225,6 @@ impl RendererPool {
         Ok(())
     }
 
-    /// Drains every worker's message queue and reaps finished evicted workers without
-    /// blocking the UI thread (#2192).
     pub fn drain_messages(&mut self) -> Vec<WorkerMessage> {
         let mut out = std::mem::take(&mut self.retired_messages);
         for slot in &mut self.slots {
@@ -251,7 +234,6 @@ impl RendererPool {
         out
     }
 
-    /// Effective sites currently served, in insertion order.
     pub fn sites(&self) -> Vec<SiteKey> {
         self.slots.iter().map(|slot| slot.site.clone()).collect()
     }
@@ -268,28 +250,23 @@ impl RendererPool {
         self.evictions
     }
 
-    /// Total evicted worker threads that panicked when reaped/joined (diagnostics/tests).
     pub fn evicted_panics(&self) -> usize {
         self.evicted_panics
     }
 
-    /// Evicted worker threads still finishing before being reaped (diagnostics/tests).
     pub fn retired_len(&self) -> usize {
         self.retired.len()
     }
 
-    /// True when a worker already serves this site.
     pub fn has_site(&self, key: &SiteKey) -> bool {
         self.slots.iter().any(|slot| &slot.site == key)
     }
 
-    /// Index of the worker serving `url`, if any (diagnostics/tests).
     pub fn index_for(&self, url: &str) -> Option<usize> {
         let key = crate::site::site_key(url);
         self.slots.iter().position(|slot| slot.site == key)
     }
 
-    /// Joins all active and previously evicted worker threads (called when shutting down).
     pub fn join(self) {
         for slot in self.slots {
             drop(slot.sender);

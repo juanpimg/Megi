@@ -8,28 +8,22 @@
 
 use megi_webview::core::{Document, NodeId};
 
-/// Tags whose text is never part of the article.
 const SKIPPED: &[&str] = &[
     "nav", "aside", "footer", "header", "script", "style", "noscript", "form", "svg", "iframe",
     "template",
 ];
 
-/// Tags that can contain the article.
 const CONTAINERS: &[&str] = &["article", "main", "section", "div", "body"];
 
-/// Tags extracted as article blocks.
 const BLOCKS: &[&str] = &["h1", "h2", "h3", "h4", "p", "li", "blockquote", "pre", "td"];
 
-/// Extracted reader article.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Article {
-    /// Article heading (first `<h1>` or document title fallback).
     pub title: String,
-    /// Clean paragraph/heading blocks in document order.
+
     pub paragraphs: Vec<String>,
 }
 
-/// Whether `url` is the generated reader page.
 pub fn is_reader_url(url: &str) -> bool {
     matches!(
         url.trim().to_ascii_lowercase().as_str(),
@@ -44,8 +38,6 @@ fn is_skipped(name: &str) -> bool {
 const MAX_READER_NODES: usize = 100_000;
 
 fn collect_text(document: &Document, node: NodeId, out: &mut String) {
-    // Iterative traversal with a visit budget to avoid stack overflow on deeply
-    // nested documents.
     let mut stack = vec![node];
     let mut node_count = 0usize;
     while let Some(current) = stack.pop() {
@@ -78,7 +70,6 @@ fn visible_text(document: &Document, node: NodeId) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-/// Character/word counts of the whitespace-normalized visible text of a subtree.
 #[derive(Clone, Copy, Default)]
 struct TextStats {
     chars: usize,
@@ -86,7 +77,6 @@ struct TextStats {
 }
 
 impl TextStats {
-    /// Length of `visible_text(...).chars().count()`: words plus the single spaces joining them.
     fn normalized_len(self) -> usize {
         self.chars + self.words.saturating_sub(1)
     }
@@ -97,17 +87,14 @@ impl TextStats {
     }
 }
 
-/// Computes the visible-text length of every descendant in one bottom-up pass, reusing each
-/// child's result instead of re-walking nested subtrees for every container (#1690).
 fn all_text_lengths(document: &Document, body: NodeId) -> std::collections::HashMap<NodeId, usize> {
     let nodes: Vec<NodeId> = document.descendants(body).collect();
     let mut stats: std::collections::HashMap<NodeId, TextStats> =
         std::collections::HashMap::with_capacity(nodes.len());
-    // Reverse document order visits children before their parents (pre-order reversed), so
-    // each node's stats are the sum of its already-computed children in O(children).
+
     for &node in nodes.iter().rev() {
         let mut own = TextStats::default();
-        // A skipped element contributes no visible text at all (matching `collect_text`).
+
         if document
             .try_node(node)
             .and_then(|n| n.as_element())
@@ -143,12 +130,10 @@ fn all_text_lengths(document: &Document, body: NodeId) -> std::collections::Hash
         .collect()
 }
 
-/// Extracts the main article from `document` (returns `None` for empty/too-short pages).
 pub fn extract(document: &Document) -> Option<Article> {
     let body = document.body()?;
     let mut best: Option<(NodeId, usize)> = None;
-    // One bottom-up pass computes every node's visible-text length (#1690); the old
-    // `or_insert_with(|| visible_text(...))` re-walked each nested subtree before caching.
+
     let lengths = all_text_lengths(document, body);
     for (node_count, node) in document.descendants(body).enumerate() {
         if node_count >= MAX_READER_NODES {
@@ -289,8 +274,6 @@ mod tests {
 
     #[test]
     fn bottom_up_lengths_match_visible_text() {
-        // #1690: the one-pass, bottom-up length computation must agree with the reference
-        // `visible_text(...).chars().count()` for every container in a nested document.
         let document = doc(
             "<article><p>Hello   world</p><div><p>nested text</p><span>tail</span></div>\
              <nav>ignored navigation words</nav></article>",

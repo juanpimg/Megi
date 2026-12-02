@@ -1,6 +1,3 @@
-//! Free-codec `<video>` / `<audio>` fetching, decoding, JS metadata seeding,
-//! and deterministic frame/controls compositing in `megi-render` (M6#6).
-
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -163,7 +160,6 @@ fn decode_single_media_node(
     }
 }
 
-/// Scans `document` for `<video>`/`<audio>` elements and decodes free-codec payloads once.
 pub(crate) fn load_media_elements(
     document: &Document,
     base_url: &Url,
@@ -223,7 +219,6 @@ fn decoded_ready_state(dec: &DecodedMedia) -> u16 {
     }
 }
 
-/// Converts predecoded media entries into metadata structs seeded into `JsRuntime`.
 #[cfg(feature = "js")]
 pub(crate) fn build_media_metadata(
     loaded: &LoadedMediaMap,
@@ -289,7 +284,7 @@ fn draw_controls_bar(buf: &mut [u8], width: u32, height: u32, progress: f64, aud
     };
     let bar_y = height - bar_h;
     fill_rect(buf, width, 0, bar_y, width, bar_h, [24, 28, 36, 235]);
-    // Play glyph square
+
     let g = (bar_h / 2).clamp(6, 10);
     let gx = 8u32;
     let gy = bar_y + (bar_h - g) / 2;
@@ -298,7 +293,7 @@ fn draw_controls_bar(buf: &mut [u8], width: u32, height: u32, progress: f64, aud
         let span = g.saturating_sub(dist * 2).max(1);
         fill_rect(buf, width, gx, gy + row, span, 1, [240, 244, 248, 255]);
     }
-    // Scrubber track + progress fill
+
     let track_x = gx + g + 8;
     let track_w = width.saturating_sub(track_x + 8);
     if track_w >= 8 {
@@ -316,7 +311,6 @@ fn draw_controls_bar(buf: &mut [u8], width: u32, height: u32, progress: f64, aud
     }
 }
 
-/// Blits decoded `<video>`/`<audio>` frames and optional `controls` bars into `loaded_images`.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn composite_media_elements(
     document: &Document,
@@ -493,7 +487,7 @@ mod tests {
         // WHATWG HTML §4.8.11.6: HAVE_ENOUGH_DATA needs decoded frames or samples.
         assert_eq!(metadata[&ids[0]].ready_state, 4);
         assert_eq!(metadata[&ids[1]].ready_state, 1);
-        // Nothing decoded at all: no metadata is seeded, so `readyState` stays 0.
+
         assert!(!metadata.contains_key(&ids[2]));
     }
 }

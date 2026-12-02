@@ -2,8 +2,6 @@ use super::canvas_support::{canvas_context_node, canvas_element_node, canvas_num
 use super::*;
 use crate::canvas::ops as canvas_ops;
 
-/// Rejects a JS-supplied `ImageData.data.length` that is not a bounded integer count (#1774).
-/// `1e30` cast to `u32` saturates and would drive billions of native loop iterations.
 fn bounded_data_len(raw: f64, expected: usize) -> Option<usize> {
     if !raw.is_finite() || raw < 0.0 || raw.fract() != 0.0 || raw > expected as f64 {
         None
@@ -12,8 +10,6 @@ fn bounded_data_len(raw: f64, expected: usize) -> Option<usize> {
     }
 }
 
-/// `HTMLCanvasElement.getContext('2d')` (#1545): returns a context object bound to the canvas
-/// node. Repeated calls return a fresh wrapper over the same underlying surface.
 pub(crate) fn canvas_get_context(
     this: &JsValue,
     args: &[JsValue],
@@ -67,7 +63,7 @@ pub(crate) fn canvas_get_context(
     }
     super::canvas_paths::register_canvas_2d_methods(&mut init);
     let context_object = init.build();
-    // fillStyle/strokeStyle accessors (defined after build via the descriptor API).
+
     let get_fill = accessor_fn(context, canvas_fill_style_get);
     let set_fill = accessor_fn(context, canvas_fill_style_set);
     let descriptor = PropertyDescriptor::builder()
@@ -284,7 +280,6 @@ pub(crate) fn canvas_stroke_style_set(
     Ok(JsValue::undefined())
 }
 
-/// `globalAlpha` getter (#1961). Returns 1.0 when no surface exists yet.
 pub(crate) fn canvas_global_alpha_get(
     this: &JsValue,
     _args: &[JsValue],
@@ -326,7 +321,7 @@ pub(crate) fn canvas_get_image_data(
     let Some(data) = data else {
         return Ok(JsValue::null());
     };
-    // Return an object { width, height, data: Uint8ClampedArray }.
+
     let array =
         boa_engine::object::builtins::JsUint8ClampedArray::from_iter(data.iter().copied(), context)
             .map_err(|error| js_error(error.to_string()))?;
@@ -413,7 +408,6 @@ mod tests {
 
     #[test]
     fn put_image_data_length_is_bounded_by_the_surface() {
-        // #1774: a JS-supplied `length` of 1e30 must not drive billions of native iterations.
         assert_eq!(bounded_data_len(1e30, 16), None);
         assert_eq!(bounded_data_len(f64::NAN, 16), None);
         assert_eq!(bounded_data_len(-1.0, 16), None);

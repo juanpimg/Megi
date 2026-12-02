@@ -5,7 +5,6 @@ use super::*;
 
 use crate::inflate::inflate_zlib;
 
-/// Parsed chunk: `(type, payload)`.
 type Chunk = (String, Vec<u8>);
 
 /// Parses a PNG stream, validating every chunk CRC, and returns the chunk
@@ -112,7 +111,6 @@ fn test_png_signature_and_chunk_layout() {
     assert_eq!(ihdr[11], 0, "filter");
     assert_eq!(ihdr[12], 0, "interlace");
 
-    // 2 rows × (1 filter byte + 2 pixels × 4 bytes).
     assert_eq!(inflated.len(), 2 * (1 + 8));
     assert_eq!(rgba_from_scanlines(&inflated, 2, 2), rgba);
 }

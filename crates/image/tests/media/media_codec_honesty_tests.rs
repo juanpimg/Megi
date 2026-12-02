@@ -22,7 +22,7 @@ fn ogg_and_webm_audio_are_not_promised() {
         can_play_type("video/webm; codecs=\"vp8, opus\""),
         external_opus
     );
-    // Unchanged: real decoders on both sides.
+
     assert_eq!(can_play_type("video/webm; codecs=\"vp8\""), "probably");
     assert_eq!(can_play_type("audio/wav"), "probably");
     assert_eq!(can_play_type("audio/flac"), "probably");

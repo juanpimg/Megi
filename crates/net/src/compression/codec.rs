@@ -22,7 +22,6 @@ fn map_inflate_error(error: InflateError, limits: CompressionLimits) -> FetchErr
     }
 }
 
-/// Checks the anti-bomb caps against a decoded body.
 fn check_limits(
     compressed_len: usize,
     output_len: usize,
@@ -34,8 +33,6 @@ fn check_limits(
     let compressed = compressed_len.max(1) as u64;
     let ratio_exceeded = (output_len as u64) > compressed.saturating_mul(limits.max_ratio);
     if ratio_exceeded && output_len > 64 * 1024 {
-        // Only enforce the ratio for bodies large enough that a high ratio cannot be
-        // explained by tiny-stream overhead; the absolute cap above is authoritative.
         return Err(limit_error(limits));
     }
     Ok(())

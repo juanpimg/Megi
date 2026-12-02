@@ -29,18 +29,14 @@ fn animation(name: &str, duration_ms: f32) -> AnimationSpec {
 
 #[test]
 fn steps_before_flag_uses_bottom_of_first_step() {
-    // Without the flag, `steps(5, start)` yields 0.2 at input 0.
     let timing = TimingFunction::Steps(5, StepPosition::Start);
     assert_eq!(evaluate_timing_function(&timing, 0.0), 0.2);
-    // The before-aware entry point added by the fix: with the flag, input 0
-    // must yield the bottom of the first step (0).
+
     assert_eq!(
         megi_css::animation_runtime::evaluate_timing_function_before(&timing, 0.0, true),
         0.0
     );
 
-    // `jump-end` needs the flag at input 1 (the reverse/past-the-finish case):
-    // 1.0 without the flag, 0.8 (bottom of the last step) with it.
     let end = TimingFunction::Steps(5, StepPosition::End);
     assert_eq!(evaluate_timing_function(&end, 1.0), 1.0);
     assert_eq!(
@@ -59,7 +55,6 @@ fn animation_delay_with_backwards_fill_starts_at_first_step_bottom() {
     spec.fill_mode = FillMode::Backwards;
     let base = ComputedStyle::initial();
 
-    // During the delay phase the animation must not jump to the top of the first step.
     let during_delay = apply_animations(&base, std::slice::from_ref(&spec), &rules, 500.0);
     assert!(
         (during_delay.opacity - 0.0).abs() < 1e-6,
@@ -67,8 +62,6 @@ fn animation_delay_with_backwards_fill_starts_at_first_step_bottom() {
         during_delay.opacity
     );
 
-    // At the exact start of the animation interval the before flag clears: the
-    // top of the first step (0.2) applies.
     let at_start = apply_animations(&base, std::slice::from_ref(&spec), &rules, 1000.0);
     assert!(
         (at_start.opacity - 0.2).abs() < 1e-6,

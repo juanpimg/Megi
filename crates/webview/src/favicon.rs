@@ -16,20 +16,16 @@ use crate::core::Document;
 /// Favicon size in CSS pixels (drawn in the tab strip).
 pub const ICON_SIZE: u32 = 16;
 
-/// Maximum favicon payload accepted (64 KiB; hostile files cannot request large fetches).
 pub const MAX_FAVICON_BYTES: usize = 64 * 1024;
 
-/// A decoded 16x16 favicon or a deterministic fallback color.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Favicon {
-    /// RGBA8 pixels, row-major 16x16 (`None` when no usable image was decoded).
     pub pixels: Option<[u8; (ICON_SIZE * ICON_SIZE * 4) as usize]>,
-    /// Fallback dot color (always present; also the background behind transparent icons).
+
     pub color: [u8; 3],
 }
 
 impl Favicon {
-    /// Deterministic fallback dot for an origin/key.
     pub fn fallback(key: &str) -> Self {
         Self {
             pixels: None,
@@ -37,7 +33,6 @@ impl Favicon {
         }
     }
 
-    /// Decodes `bytes` into a 16x16 nearest-neighbour favicon; falls back to `key`'s dot.
     pub fn from_bytes(bytes: &[u8], key: &str) -> Self {
         Self {
             pixels: decode_icon(bytes),
@@ -72,7 +67,7 @@ pub fn icon_url(document: &Document, page: &crate::net::Url) -> Option<crate::ne
             return Some(url);
         }
     }
-    // Conventional fallback: /favicon.ico next to the document.
+
     page.join("favicon.ico").ok()
 }
 
@@ -120,7 +115,6 @@ pub fn fetch(
     }
 }
 
-/// [`for_page`] through `cache`: a hit skips the network entirely.
 pub fn for_page_cached(
     cache: &mut FaviconCache,
     document: &Document,
@@ -131,8 +125,6 @@ pub fn for_page_cached(
     cache.get_or_insert_with(&key, || for_page(document, document_url, options))
 }
 
-/// Builds the tab favicon for a rendered page: decoded `<link rel=icon>`/`favicon.ico`
-/// when available, otherwise the deterministic origin dot.
 pub fn for_page(
     document: &Document,
     document_url: &crate::net::Url,
@@ -148,7 +140,6 @@ pub fn for_page(
     Favicon::from_bytes(&bytes, &key)
 }
 
-/// Stable cache key for a page (scheme + host + port, or `file` directory).
 pub fn origin_key(url: &crate::net::Url) -> String {
     match url.scheme() {
         crate::net::url::Scheme::Http | crate::net::url::Scheme::Https => {
@@ -172,7 +163,6 @@ pub fn origin_key(url: &crate::net::Url) -> String {
     }
 }
 
-/// Deterministic color derived from a key (FNV-1a; kept away from near-white/near-black).
 pub fn color_for(key: &str) -> [u8; 3] {
     let mut hash = 0xcbf2_9ce4_8422_2325u64;
     for byte in key.as_bytes() {
@@ -215,10 +205,8 @@ pub fn decode_icon(bytes: &[u8]) -> Option<[u8; (ICON_SIZE * ICON_SIZE * 4) as u
     Some(pixels)
 }
 
-/// Maximum number of cached favicons.
 const MAX_FAVICON_CACHE_ENTRIES: usize = 64;
 
-/// In-memory favicon cache keyed by [`origin_key`].
 #[derive(Clone, Debug, Default)]
 pub struct FaviconCache {
     entries: std::collections::HashMap<String, Favicon>,
@@ -226,27 +214,22 @@ pub struct FaviconCache {
 }
 
 impl FaviconCache {
-    /// Creates an empty cache.
     pub fn new() -> Self {
         Self::default()
     }
 
-    /// Number of cached origins.
     pub fn len(&self) -> usize {
         self.entries.len()
     }
 
-    /// Returns `true` when no origin is cached.
     pub fn is_empty(&self) -> bool {
         self.entries.is_empty()
     }
 
-    /// Looks up a cached favicon.
     pub fn get(&self, key: &str) -> Option<Favicon> {
         self.entries.get(key).copied()
     }
 
-    /// Inserts a favicon, evicting the oldest entry when the cap is reached.
     pub fn insert(&mut self, key: String, favicon: Favicon) -> Option<Favicon> {
         if self.entries.len() >= MAX_FAVICON_CACHE_ENTRIES
             && !self.entries.contains_key(&key)
@@ -258,7 +241,6 @@ impl FaviconCache {
         self.entries.insert(key, favicon)
     }
 
-    /// Returns the cached favicon or computes/stores it with `load`.
     pub fn get_or_insert_with(&mut self, key: &str, load: impl FnOnce() -> Favicon) -> Favicon {
         if let Some(cached) = self.entries.get(key) {
             return *cached;
@@ -345,7 +327,6 @@ mod tests {
 
     #[test]
     fn http_page_with_file_icon_must_not_touch_disk() {
-        // w2-st-1173 RED: a remote page must never cause a local file read.
         let dir = std::env::temp_dir().join(format!(
             "megi-favicon-red-{}-{}",
             std::process::id(),

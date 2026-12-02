@@ -5,10 +5,8 @@ use super::*;
 use crate::input_stream::is_ascii_whitespace;
 
 impl Tokenizer {
-    /// Tag open/name states plus bogus comment and markup declaration open.
     pub(super) fn step_tag_states(&mut self) -> bool {
         match self.state {
-            // 13.2.5.6 Tag open state
             TokenizerState::TagOpen => match self.consume_next() {
                 Some(0x21) => {
                     self.state = TokenizerState::MarkupDeclarationOpen;
@@ -38,7 +36,6 @@ impl Tokenizer {
                 }
             },
 
-            // 13.2.5.7 End tag open state
             TokenizerState::EndTagOpen => match self.consume_next() {
                 Some(cp) if (cp as u8).is_ascii_alphabetic() && cp <= 0x7F => {
                     self.pending_tag = Some(PendingTag::new_end());
@@ -63,7 +60,6 @@ impl Tokenizer {
                 }
             },
 
-            // 13.2.5.8 Tag name state
             TokenizerState::TagName => match self.consume_next() {
                 Some(cp) if is_ascii_whitespace(cp) => {
                     self.state = TokenizerState::BeforeAttributeName;
@@ -97,7 +93,6 @@ impl Tokenizer {
                 }
             },
 
-            // 13.2.5.41 Bogus comment state
             TokenizerState::BogusComment => match self.consume_next() {
                 Some(0x3E) => {
                     self.state = TokenizerState::Data;
@@ -116,7 +111,6 @@ impl Tokenizer {
                 }
             },
 
-            // 13.2.5.42 Markup declaration open state
             TokenizerState::MarkupDeclarationOpen => {
                 if self.peek_slice_ascii_eq("--", false) {
                     self.pos += 2;

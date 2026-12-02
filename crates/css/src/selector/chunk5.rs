@@ -1,5 +1,3 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 
@@ -163,7 +161,6 @@ pub(crate) fn parse_compound_selector(tokens: &mut SelectorTokens) -> Option<Com
     let mut compound = CompoundSelector::default();
     let mut chars = s.chars().peekable();
 
-    // Optional type selector or universal selector prefix.
     if chars
         .peek()
         .copied()
@@ -183,7 +180,6 @@ pub(crate) fn parse_compound_selector(tokens: &mut SelectorTokens) -> Option<Com
                 let id = read_identifier(&mut chars)?;
                 compound.id_count = compound.id_count.saturating_add(1);
                 if let Some(existing) = &compound.id {
-                    // `#a#b` requires two different ids on one element, which is impossible.
                     if existing != &id {
                         compound.never_matches = true;
                     }
@@ -224,7 +220,7 @@ pub(crate) fn parse_compound_selector(tokens: &mut SelectorTokens) -> Option<Com
                         }
                     }
                     if depth != 0 {
-                        return None; // unbalanced functional pseudo-class
+                        return None;
                     }
                     argument = Some(arg);
                 }
@@ -247,8 +243,7 @@ pub(crate) fn parse_compound_selector(tokens: &mut SelectorTokens) -> Option<Com
                             }
                             continue;
                         }
-                        // Other pseudo-elements (`::first-line`, `::placeholder`, ...) keep
-                        // parsing cleanly while matching nothing directly.
+
                         compound.pseudo_classes.push(PseudoClass::Never);
                     } else {
                         compound.pseudo_classes.push(PseudoClass::Never);
@@ -302,7 +297,7 @@ pub(crate) fn parse_compound_selector(tokens: &mut SelectorTokens) -> Option<Com
                     // Selectors Level 4 §5.4: `:defined` takes no argument.
                     "defined" if argument.is_none() => PseudoClass::Defined,
                     "lang" => PseudoClass::Lang(parse_language_ranges(argument.as_deref()?)?),
-                    // Legacy CSS2 single-colon syntax for `:before` and `:after`.
+
                     "before" if argument.is_none() => {
                         if compound.pseudo_element.is_some() {
                             compound.never_matches = true;
@@ -319,14 +314,12 @@ pub(crate) fn parse_compound_selector(tokens: &mut SelectorTokens) -> Option<Com
                         }
                         continue;
                     }
-                    // Legacy single-colon pseudo-element syntax (`:first-line`, `:first-letter`)
-                    // matches nothing directly.
+
                     "first-line" | "first-letter" if argument.is_none() => PseudoClass::Never,
                     _ if DYNAMIC_PSEUDO_CLASSES.contains(&name.as_str()) && argument.is_none() => {
                         PseudoClass::Never
                     }
-                    // Unknown pseudo-classes invalidate the selector list instead of
-                    // over-matching every element (F13).
+
                     _ => return None,
                 };
                 compound.pseudo_classes.push(pseudo_class);
@@ -396,7 +389,6 @@ pub(crate) fn parse_language_ranges(input: &str) -> Option<Vec<String>> {
     (!ranges.is_empty()).then_some(ranges)
 }
 
-/// Removes one layer of matching single or double quotes.
 fn strip_quotes(input: &str) -> &str {
     [('"', '"'), ('\'', '\'')]
         .into_iter()

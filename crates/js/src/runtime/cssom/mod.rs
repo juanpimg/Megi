@@ -10,10 +10,6 @@ pub(crate) use adopted::*;
 pub(crate) use install::*;
 pub(crate) use style_decl::{css_property_name, style_object};
 
-// ---------------------------------------------------------------------------
-// CSSOM: element.classList
-// ---------------------------------------------------------------------------
-
 /// DOM §7.1: `classList` is a `DOMTokenList`, whose IDL declares both an indexed getter
 /// (`item`) and `iterable<DOMString>`, so WebIDL §3.7.9 installs `%Symbol.iterator%` and
 /// the four array iteration members over the class tokens in attribute order.
@@ -57,8 +53,6 @@ pub(crate) fn class_list_object(context: &mut Context, handle: u32) -> JsResult<
     Ok(JsValue::from(list))
 }
 
-/// Class tokens of the element behind `handle`, in attribute order (`""` when the element
-/// is gone, which keeps `classList` reachable across detach/attach cycles).
 fn classes_for_handle(handle: u32, context: &mut Context) -> Vec<String> {
     let Some(Ok(node_id)) = with_context_host(context, |host| host.node_for_handle(handle)) else {
         return Vec::new();

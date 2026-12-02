@@ -28,7 +28,6 @@ fn decodes_vp8l_alpha_fixture_exactly() {
 
 #[test]
 fn decodes_vp8l_colour_indexing_fixture_exactly() {
-    // PIL/libwebp encodes a solid colour with the colour-indexing transform.
     let image = decode(&fixture("palette_transform.webp")).expect("palette transform");
     assert_eq!(image.dimensions(), (16, 16));
     assert_eq!(image.data, fixture("palette_transform.rgba"));
@@ -36,7 +35,6 @@ fn decodes_vp8l_colour_indexing_fixture_exactly() {
 
 #[test]
 fn decodes_real_pil_lossless_photos_exactly() {
-    // Real libwebp lossless encodings: predictor/colour transforms, palette and alpha.
     for (name, width, height) in [
         ("photo_transforms", 64u32, 48u32),
         ("palette_real", 32, 24),

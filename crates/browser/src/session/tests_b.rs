@@ -174,7 +174,7 @@ fn failed_saves_clean_up_their_temporary() {
     let dir = std::env::temp_dir().join(format!("megi-session-fail-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("mkdir");
-    // Renaming onto a directory fails; the temporary must not be left behind.
+
     let target = dir.join("session.json");
     std::fs::create_dir(&target).expect("target dir");
     assert!(save(&target, &sample()).is_err());

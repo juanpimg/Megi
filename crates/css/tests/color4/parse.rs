@@ -278,13 +278,11 @@ fn modern_rgb_and_hsl_space_slash_and_case_insensitive() {
     let c3 = Color::parse("RGB(100%, 0%, 50%)").expect("uppercase legacy rgb");
     assert_eq!((c3.r, c3.g, c3.b, c3.a), (255, 0, 128, 255));
 
-    // Reject trailing garbage or invalid slash syntax.
     assert!(Color::parse("rgb(1, 2, 3, 0.5, 99)").is_none());
     assert!(Color::parse("rgb(1 2 3 / 0.5 / 0.5)").is_none());
     assert!(Color::parse("rgb(1 2 3 /)").is_none());
     assert!(Color::parse("rgb(1, 2, 3 / 0.5)").is_none());
 
-    // hsl() and hsla() legacy and modern forms.
     let h1 = Color::parse("hsl(120, 100%, 50%)").expect("legacy hsl green");
     assert_eq!((h1.r, h1.g, h1.b, h1.a), (0, 255, 0, 255));
 
@@ -307,12 +305,9 @@ fn modern_hsl_accepts_number_saturation_and_lightness() {
         (0, 255, 0, 255)
     );
 
-    // Mixed number/percentage components and an alpha slash are valid too.
     let mixed = Color::parse("hsl(240 100% 0.5 / 0.5)").expect("mixed hsl");
     assert_eq!((mixed.r, mixed.g, mixed.b, mixed.a), (0, 0, 255, 128));
 
-    // Out-of-range numbers are clamped, not rejected: S 2 -> 1, L -1 -> 0,
-    // and 0% lightness is black.
     let clamped = Color::parse("hsl(0 2 -1)").expect("clamped hsl");
     assert_eq!((clamped.r, clamped.g, clamped.b, clamped.a), (0, 0, 0, 255));
 }

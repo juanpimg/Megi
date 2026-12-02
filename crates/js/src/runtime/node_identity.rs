@@ -41,8 +41,6 @@ pub(crate) fn node_node_name(
     Ok(JsValue::from(js_string!(name)))
 }
 
-/// Highest number of ancestors walked by `Node.contains`; the arena is a tree, so this only
-/// guards against a corrupt parent chain (the same hazard `record_mutation` guards).
 const MAX_CONTAINS_DEPTH: usize = 1 << 14;
 
 /// WHATWG DOM §4.4 `Node.contains(other)`: true when `other` is an inclusive descendant of
@@ -87,8 +85,7 @@ pub(crate) fn node_accessor_owner_document(
     if is_document {
         return Ok(JsValue::null());
     }
-    // The realm's `document` object *is* the node document's wrapper, so returning the
-    // global keeps `element.ownerDocument === document` true.
+
     context
         .global_object()
         .get(js_string!("document"), context)

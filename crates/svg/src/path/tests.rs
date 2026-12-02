@@ -53,8 +53,7 @@ fn test_near_straight_large_radius_arc_does_not_loop() {
     let pts = &subpaths[0].points;
     let last = pts.last().copied().expect("arc endpoints");
     assert!((last.0 - 10.82).abs() < 0.01 && (last.1 + 0.2).abs() < 0.01);
-    // A near-straight chord must stay inside a thin band; a wrongly-flipped major arc
-    // balloons to radius ~363 in y.
+
     assert!(
         pts.iter()
             .all(|&(x, y)| (-1.0..=12.0).contains(&x) && (-2.0..=1.0).contains(&y)),

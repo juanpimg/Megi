@@ -7,11 +7,6 @@ use megi_css::{
     BoxSizing, ComputedStyle, Display, FlexDirection, FlexWrap, Length, Position, WhiteSpace,
 };
 
-/// Approximate intrinsic content widths: `(preferred minimum, preferred maximum)`.
-///
-/// Text contributes its widest word as the minimum and its whole (space-collapsed)
-/// width as the maximum; inline boxes add their horizontal margins/borders/paddings.
-/// Floats/absolutely positioned descendants are ignored.
 pub(crate) fn intrinsic_content_widths(
     layout_box: &LayoutBox,
     cb_width: f32,
@@ -51,8 +46,6 @@ pub(crate) fn collect_intrinsic_widths(
 ) {
     match &layout_box.box_type {
         BoxType::TextNode(text) => {
-            // Borrow the parent style when present (the common case): cloning a
-            // `ComputedStyle` here costs one heap allocation per measured text node.
             let initial;
             let style = match layout_box.style.as_ref() {
                 Some(style) => style,

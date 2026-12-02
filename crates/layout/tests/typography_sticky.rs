@@ -17,7 +17,7 @@ fn block_style() -> ComputedStyle {
     style.display = Display::Block;
     style.width = Length::Auto;
     style.font_size = 16.0;
-    style.font_family = "sans-serif".to_owned(); // proportional: 8px per char
+    style.font_family = "sans-serif".to_owned();
     style.line_height = Some(20.0);
     style
 }
@@ -101,13 +101,8 @@ fn text_fragments<'a>(line: &'a LayoutBox, out: &mut Vec<&'a LayoutBox>) {
 }
 
 fn paragraph_box(tree: &LayoutBox) -> &LayoutBox {
-    // root (html) -> body -> paragraph
     &tree.children[0].children[0]
 }
-
-// ---------------------------------------------------------------------------
-// text-transform
-// ---------------------------------------------------------------------------
 
 #[test]
 fn text_transform_uppercase_changes_rendered_text_not_the_dom() {
@@ -150,10 +145,6 @@ fn text_transform_none_is_identity() {
     assert_eq!(box_text(paragraph_box(&tree)), "MiXeD");
 }
 
-// ---------------------------------------------------------------------------
-// word-spacing / letter-spacing
-// ---------------------------------------------------------------------------
-
 #[test]
 fn word_spacing_widens_the_line_advance() {
     let (mut doc, mut styles, body) = setup();
@@ -164,8 +155,6 @@ fn word_spacing_widens_the_line_advance() {
     let tree = layout(&doc, &styles);
     let body_box = &tree.children[0];
 
-    // The IFC fast path merges a simple line into one text fragment; its width is the
-    // sum of the word/space advances (word-spacing adds to the space token).
     let mut spaced_lines = Vec::new();
     line_boxes(&body_box.children[0], &mut spaced_lines);
     let mut fragments = Vec::new();
@@ -176,7 +165,7 @@ fn word_spacing_widens_the_line_advance() {
             |fragment| matches!(&fragment.box_type, BoxType::TextNode(text) if text.contains(' ')),
         )
         .expect("spaced text fragment");
-    // 8px 'a' + 8px space + 10px word-spacing + 8px 'b'.
+
     assert_eq!(spaced_text.dimensions.content.width, 8.0 + 8.0 + 10.0 + 8.0);
 
     let mut plain_lines = Vec::new();
@@ -207,13 +196,9 @@ fn letter_spacing_widens_words() {
         .iter()
         .find(|fragment| matches!(&fragment.box_type, BoxType::TextNode(text) if text == "ab"))
         .expect("word fragment");
-    // 2 chars * 8px + 2 * 3px letter-spacing.
+
     assert_eq!(word.dimensions.content.width, 16.0 + 6.0);
 }
-
-// ---------------------------------------------------------------------------
-// white-space: pre-wrap / pre-line
-// ---------------------------------------------------------------------------
 
 #[test]
 fn white_space_pre_wrap_preserves_spaces_and_newlines() {
@@ -266,10 +251,6 @@ fn white_space_normal_collapses_spaces_and_newlines() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// position: sticky (headless model: flow slot + relative-like offsets)
-// ---------------------------------------------------------------------------
-
 fn three_blocks(
     styles: &mut HashMap<NodeId, ComputedStyle>,
     doc: &mut Document,
@@ -303,10 +284,10 @@ fn sticky_offsets_shift_the_box_but_keep_its_flow_slot() {
     let first = &body_box.children[0];
     let sticky = &body_box.children[1];
     let third = &body_box.children[2];
-    // Normal flow slots are unchanged (0, 10, 20).
+
     assert_eq!(first.dimensions.content.y, 0.0);
     assert_eq!(third.dimensions.content.y, 20.0);
-    // Sticky = flow slot (y=10) + top offset (5), shifted horizontally by left (20).
+
     assert_eq!(sticky.dimensions.content.y, 15.0);
     assert_eq!(sticky.dimensions.content.x, 20.0);
     assert_eq!(
@@ -327,7 +308,7 @@ fn sticky_without_offsets_is_identical_to_static() {
         let mut style = block_style();
         style.height = Length::Px(10.0);
         if index == 1 {
-            style.position = Position::Sticky; // offsets stay `auto`
+            style.position = Position::Sticky;
         }
         styles_sticky.insert(node, style);
     }

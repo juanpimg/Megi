@@ -1,9 +1,5 @@
-//! Submodule of [`super`]: gradient/pattern paint resolution.
-
 use super::*;
 
-/// A paint prepared for compositing: solid colour, or a gradient evaluator
-/// (inverse device → gradient-parameter matrix precomputed once per shape).
 pub(crate) enum PreparedPaint<'a> {
     Solid(Color),
     Gradient {
@@ -15,7 +11,6 @@ pub(crate) enum PreparedPaint<'a> {
     },
 }
 
-/// Resolves a paint value against the document gradients for one shape.
 pub(crate) fn prepare_paint<'a>(
     paint: Paint,
     gradients: &'a [GradientSpec],
@@ -26,8 +21,7 @@ pub(crate) fn prepare_paint<'a>(
 ) -> Option<PreparedPaint<'a>> {
     match paint {
         Paint::None => None,
-        // Resolved by Style::resolve_current_color during document building; defensive
-        // fallback for any style constructed elsewhere.
+
         Paint::CurrentColor => Some(PreparedPaint::Solid(Color::BLACK)),
         Paint::Solid(color) => (color.a > 0).then_some(PreparedPaint::Solid(color)),
         Paint::Pattern(index) => patterns
@@ -36,7 +30,7 @@ pub(crate) fn prepare_paint<'a>(
             .map(|spec| PreparedPaint::Pattern { spec }),
         Paint::Gradient(index) => {
             let spec = gradients.get(index as usize)?;
-            // device = viewport * shape_transform * units_matrix * gradient_transform
+
             let matrix = viewport
                 .then(shape_transform)
                 .then(spec.parameter_to_user(bbox));

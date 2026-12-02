@@ -42,18 +42,16 @@
 use megi_core::Rect;
 use megi_core::{Document, NodeId};
 
-/// Coarse kind of painted primitive that produced a [`HitRegion`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum HitKind {
-    /// Element background (color and/or `background-image`) / canvas.
     Background,
-    /// Element border box.
+
     Border,
-    /// A text run.
+
     Text,
-    /// A text decoration line (underline/overline/line-through).
+
     Decoration,
-    /// A decoded replaced element (`<img>`).
+
     Image,
     /// A CSS list marker (bullet, number or `list-style-image`).
     Marker,
@@ -71,39 +69,29 @@ pub struct HitRegion {
     /// Formatting artifacts (line boxes, anonymous boxes) have no node and are
     /// not recorded. Text runs inherit the nearest element ancestor's id.
     pub node_id: Option<NodeId>,
-    /// Coarse primitive kind.
+
     pub kind: HitKind,
 }
 
-/// A `<a href>` found under (or above) the hit point.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HitLink {
-    /// The `<a>` element node.
     pub node_id: NodeId,
-    /// Raw `href` attribute value (unresolved; the host resolves it for
-    /// navigation, exactly like the document loader does).
+
     pub href: String,
 }
 
-/// Collector used by the painter when hit regions are requested.
-///
-/// It mirrors the painter's clip stack and records clipped regions in painting
-/// order.
 #[derive(Default)]
-/// Clip-stack aware collector used by the painter to emit [`HitRegion`]s.
 pub struct RegionCollector {
     regions: Vec<HitRegion>,
     clip_stack: Vec<Option<(Rect, Rect)>>,
 }
 
 impl RegionCollector {
-    /// #1712: every push narrows the clip; a depth cap that pushed a sentinel
-    /// used to turn into "no clip" and made hidden regions clickable again.
     pub fn push_clip(&mut self, rect: Rect) {
         let current = match self.clip_stack.last() {
             Some(Some((_, running))) => *running,
-            Some(None) => return, // already empty
-            None => rect,         // viewport bounds enforced by region rects themselves
+            Some(None) => return,
+            None => rect,
         };
         let x0 = current.x.max(rect.x);
         let y0 = current.y.max(rect.y);
@@ -117,17 +105,14 @@ impl RegionCollector {
         self.clip_stack.pop();
     }
 
-    /// Intersection of the whole clip stack (viewport bounds are enforced by the
-    /// region rectangles themselves, which the painter already keeps in view).
     fn current_clip(&self) -> Option<Rect> {
         match self.clip_stack.last() {
             Some(Some((_, running))) => Some(*running),
-            Some(None) => Some(Rect::new(0.0, 0.0, 0.0, 0.0)), // fail closed
+            Some(None) => Some(Rect::new(0.0, 0.0, 0.0, 0.0)),
             None => None,
         }
     }
 
-    /// Records `rect` clipped by the current clip stack.
     pub fn record(&mut self, rect: Rect, node_id: Option<NodeId>, kind: HitKind) {
         if !rect.x.is_finite()
             || !rect.y.is_finite()
@@ -151,23 +136,19 @@ impl RegionCollector {
         }
     }
 
-    /// Intersection of the whole clip stack, if any clip is active.
     pub fn active_clip(&self) -> Option<Rect> {
         self.current_clip()
     }
 
-    /// Appends pre-clipped regions collected by a worker in order.
     pub fn extend_regions(&mut self, regions: impl IntoIterator<Item = HitRegion>) {
         self.regions.extend(regions);
     }
 
-    /// Moves the collected regions out (used by the builder after painting).
     pub fn take_regions(&mut self) -> Vec<HitRegion> {
         std::mem::take(&mut self.regions)
     }
 }
 
-/// Intersects two rectangles; returns a zero-sized rect when disjoint.
 fn intersect(a: Rect, b: Rect) -> Rect {
     let x0 = a.x.max(b.x);
     let y0 = a.y.max(b.y);
@@ -180,7 +161,6 @@ fn intersect(a: Rect, b: Rect) -> Rect {
     }
 }
 
-/// True when `(x, y)` is inside `rect` (half-open right/bottom edges).
 #[inline]
 fn contains(rect: Rect, x: f32, y: f32) -> bool {
     x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height
@@ -200,7 +180,6 @@ pub fn hit_test(regions: &[HitRegion], x: f32, y: f32) -> Option<NodeId> {
         .and_then(|region| region.node_id)
 }
 
-/// Returns every region containing `(x, y)`, **top-most first**.
 pub fn hit_test_all(regions: &[HitRegion], x: f32, y: f32) -> Vec<&HitRegion> {
     regions
         .iter()
@@ -268,8 +247,7 @@ mod tests {
         assert_eq!(hit_test(&regions, 7.0, 7.0), Some(node(2)));
         assert_eq!(hit_test(&regions, 2.0, 2.0), Some(node(1)));
         assert_eq!(hit_test(&regions, 50.0, 50.0), None);
-        // Half-open right/bottom edges: (10, 10) is outside the first region but
-        // still inside the second one (5..15).
+
         assert_eq!(hit_test(&regions, 10.0, 10.0), Some(node(2)));
         assert_eq!(hit_test(&regions, 20.0, 10.0), None);
     }
@@ -314,7 +292,6 @@ mod tests {
 
     #[test]
     fn test_region_collector_clip_survives_depth_limit() {
-        // #1712: a sentinel pushed at MAX_CLIP_DEPTH must not disable the clip.
         let mut collector = RegionCollector::default();
         for _ in 0..=MAX_CLIP_DEPTH {
             collector.push_clip(Rect::new(0.0, 0.0, 1.0, 1.0));

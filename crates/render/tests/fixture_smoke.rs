@@ -8,7 +8,6 @@ use std::path::PathBuf;
 
 use megi_render::{RenderOptions, Viewport, render_url};
 
-/// Versioned inventory of the render fixtures this smoke suite promises to run (#2436).
 const FIXTURE_INDEX: &str = include_str!("../../../tests/fixtures/render/FIXTURE-INDEX.txt");
 
 fn fixtures_dir() -> PathBuf {

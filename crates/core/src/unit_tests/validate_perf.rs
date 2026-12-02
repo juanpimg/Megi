@@ -1,12 +1,7 @@
-//! Regression tests for the linear reverse-membership validation (#1731).
-
 use crate::*;
 
 #[test]
 fn validate_invariants_detects_orphan_parent_claim() {
-    // #1731: the reverse-membership check (a node claiming a parent it is not in the child
-    // chain of) must survive the O(n) refactor. Corrupt the arena the way a broken import
-    // would: b claims `root` as parent but only `a` is in root's chain.
     let mut doc = Document::new();
     let root = doc.root();
     let a = doc.create_element(Namespace::Html, "a", vec![]);
@@ -15,7 +10,6 @@ fn validate_invariants_detects_orphan_parent_claim() {
     doc.append_child(a, b);
     assert!(doc.validate_invariants().is_ok());
 
-    // Detach b from a's chain, then make it claim root as its parent.
     doc.nodes[a.index()].first_child = None;
     doc.nodes[a.index()].last_child = None;
     doc.nodes[b.index()].prev_sibling = None;
@@ -32,8 +26,6 @@ fn validate_invariants_detects_orphan_parent_claim() {
 
 #[test]
 fn validate_invariants_wide_tree_is_linear() {
-    // #1731: a wide star used to be O(n²) in reverse-membership validation. 20k children
-    // with the linear implementation completes quickly; keep it as a regression exercise.
     let mut doc = Document::new();
     let root = doc.root();
     for _ in 0..20_000 {

@@ -34,56 +34,51 @@ mod workspaces;
 
 pub use workspaces::{MAX_WORKSPACES, Workspace};
 
-/// Maximum number of open tabs.
 pub const MAX_TABS: usize = 32;
 
 /// Initial URL of a freshly opened tab (`Ctrl+T` / last-tab close): a blank data page.
 pub const BLANK_TAB_URL: &str = "data:text/html,%3Ctitle%3ENew%20Tab%3C%2Ftitle%3E";
 
-/// Fallback title of a blank tab that has not rendered yet.
 pub const BLANK_TAB_TITLE: &str = "New Tab";
 
 fn blank_tab_title() -> &'static str {
     crate::i18n::strings(crate::i18n::Locale::current()).new_tab
 }
 
-/// Result of closing a tab.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CloseOutcome {
-    /// The tab was removed; the active index was adjusted and remains valid.
     Closed,
-    /// It was the last tab of its workspace: reset to blank instead of emptying the group.
+
     ResetLast,
-    /// The index did not reference an existing tab.
+
     Invalid,
 }
 
 /// One tab: its own history, URL, title, scroll, zoom and find state.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Tab {
-    /// Session history of this tab.
     pub navigation: NavigationState,
-    /// Last document `<title>` seen in this tab.
+
     pub title: Option<String>,
     /// Current URL (normalized; equals the history entry unless a redirect is pending).
     pub url: String,
-    /// Scroll offset and content/viewport heights for this tab.
+
     pub scroll: ScrollState,
-    /// Page zoom factor of this tab (clamped 50–300 %).
+
     pub zoom: f64,
-    /// Find-in-page state of this tab.
+
     pub find: FindState,
-    /// Whether the find prompt was open when the tab was left.
+
     pub find_editing: bool,
-    /// Last error shown in this tab, if any.
+
     pub error: Option<String>,
-    /// Whether the last frame of this tab was clipped by the content cap.
+
     pub content_capped: bool,
-    /// Presentation metadata of this tab's navigation history (titles/logical times).
+
     pub history_log: crate::history::HistoryLog,
-    /// Last completed download name in this tab (in-memory only).
+
     pub last_download: Option<String>,
-    /// Local workspace id (`0..MAX_WORKSPACES`); other groups stay open but hidden.
+
     pub workspace: u8,
 }
 
@@ -110,7 +105,6 @@ impl Tab {
         })
     }
 
-    /// Creates a blank **New Tab** page (used by `Ctrl+T` and the last-tab close policy).
     pub(crate) fn blank() -> Self {
         let mut tab = Self::new(BLANK_TAB_URL).unwrap_or_else(|| Self {
             navigation: NavigationState::new(),
@@ -162,7 +156,6 @@ impl Tab {
     }
 }
 
-/// Fallback title of a tab that has no document title yet.
 fn title_fallback(tab: &Tab) -> String {
     let Some(url) = tab.navigation.current() else {
         return blank_tab_title().to_string();
@@ -181,7 +174,6 @@ fn title_fallback(tab: &Tab) -> String {
     url.as_str()
 }
 
-/// Owned tab data for callers that persist or summarize tabs without borrowing them.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TabSnapshot {
     pub url: String,
@@ -202,7 +194,6 @@ fn tabs_from_urls(urls: &[String]) -> Vec<Tab> {
     tabs
 }
 
-/// Deduplicated isolation-site keys of a tab list, in tab order.
 fn distinct_site_keys(tabs: &[Tab]) -> Vec<crate::site::SiteKey> {
     let mut keys: Vec<crate::site::SiteKey> = Vec::new();
     for tab in tabs {
@@ -214,17 +205,14 @@ fn distinct_site_keys(tabs: &[Tab]) -> Vec<crate::site::SiteKey> {
     keys
 }
 
-/// Display titles of the tabs, in stored order.
 fn display_titles(tabs: &[Tab]) -> Vec<String> {
     tabs.iter().map(Tab::display_title).collect()
 }
 
-/// Workspace ids of the tabs, in stored order.
 fn workspace_ids(tabs: &[Tab]) -> Vec<u8> {
     tabs.iter().map(|tab| tab.workspace).collect()
 }
 
-/// Clamps restored workspace ids so every tab stays in a valid group.
 fn clamp_workspace_ids(tabs: &mut [Tab]) {
     for tab in tabs {
         if usize::from(tab.workspace) >= usize::from(MAX_WORKSPACES) {
@@ -233,7 +221,6 @@ fn clamp_workspace_ids(tabs: &mut [Tab]) {
     }
 }
 
-/// Bounded, ordered collection of tabs plus the active index.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TabsState {
     tabs: Vec<Tab>,
@@ -243,7 +230,6 @@ pub struct TabsState {
 }
 
 impl TabsState {
-    /// Creates a window with a single tab for `url` (invalid URLs produce one blank tab).
     pub fn new(url: impl Into<String>) -> Self {
         let tab = Tab::new(url).unwrap_or_else(Tab::blank);
         Self {
@@ -254,7 +240,6 @@ impl TabsState {
         }
     }
 
-    /// Creates the state for an initial tab list (empty falls back to a blank tab).
     pub fn from_urls(urls: Vec<String>) -> Self {
         let mut tabs = tabs_from_urls(&urls);
         if tabs.is_empty() {
@@ -268,26 +253,20 @@ impl TabsState {
         }
     }
 
-    /// Number of distinct effective sites across open tabs (ADR-004 phase 1).
-    ///
-    /// Tabs on the same site may share a renderer; tabs on different sites must not.
     fn distinct_sites(&self) -> usize {
         distinct_site_keys(&self.tabs).len()
     }
 
-    /// True when the window holds tabs from more than one isolation site (ADR-004).
     pub fn has_cross_site_tabs(&self) -> bool {
         self.distinct_sites() > 1
     }
 
-    /// Builds a tab state from restored tabs (caps the count and clamps the active index).
     pub(crate) fn from_parts(mut tabs: Vec<Tab>, active: usize) -> Self {
         if tabs.is_empty() {
             return Self::new(BLANK_TAB_URL);
         }
         tabs.truncate(MAX_TABS);
-        // Restored tabs have no persisted workspace id yet (deferred to phase 5):
-        // clamp any out-of-range id so the workspace invariants always hold.
+
         clamp_workspace_ids(&mut tabs);
         let active = active.min(tabs.len() - 1);
         let workspace_active = workspaces::rebuild_slots(&tabs, active);
@@ -300,44 +279,36 @@ impl TabsState {
         }
     }
 
-    /// Number of open tabs (always at least 1).
     pub fn len(&self) -> usize {
         self.tabs.len()
     }
 
-    /// Whether there are no tabs. Never true for a live state (last-tab policy resets).
     pub fn is_empty(&self) -> bool {
         self.tabs.is_empty()
     }
 
-    /// Index of the active tab.
     pub const fn active_index(&self) -> usize {
         self.active
     }
 
-    /// The active tab.
     pub fn active(&self) -> &Tab {
         &self.tabs[self.active]
     }
 
-    /// Mutable access to the active tab.
-    #[allow(dead_code)] // Headless shell API; the interactive shell moved to megi-rune.
+    #[allow(dead_code)]
     pub(crate) fn active_mut(&mut self) -> &mut Tab {
         &mut self.tabs[self.active]
     }
 
-    /// URLs in tab order, for callers that need to locate a tab without borrowing it.
-    #[allow(dead_code)] // Headless shell API; the interactive shell moved to megi-rune.
+    #[allow(dead_code)]
     pub(crate) fn url_labels(&self) -> Vec<String> {
         self.tabs.iter().map(|tab| tab.url.clone()).collect()
     }
 
-    /// Display titles and workspace indexes, in tab order, for chrome painting.
     pub fn rail_labels(&self) -> (Vec<String>, Vec<u8>) {
         (display_titles(&self.tabs), workspace_ids(&self.tabs))
     }
 
-    /// Owned copy of one tab's persistence fields.
     fn snapshot_of(tab: &Tab) -> TabSnapshot {
         TabSnapshot {
             url: tab.url.clone(),
@@ -354,7 +325,6 @@ impl TabsState {
         }
     }
 
-    /// Owned snapshots of up to `limit` leading tabs, for session persistence.
     pub(crate) fn snapshots(&self, limit: usize) -> Vec<TabSnapshot> {
         self.tabs
             .iter()
@@ -363,7 +333,6 @@ impl TabsState {
             .collect()
     }
 
-    /// Whether the tab limit has been reached.
     pub(crate) fn is_full(&self) -> bool {
         self.tabs.len() >= MAX_TABS
     }
@@ -382,7 +351,6 @@ impl TabsState {
         Some(self.active)
     }
 
-    /// Activates tab `index`; returns `false` for out-of-range indices.
     pub fn activate(&mut self, index: usize) -> bool {
         if index >= self.tabs.len() {
             return false;
@@ -391,31 +359,26 @@ impl TabsState {
         true
     }
 
-    /// Activates the next tab of the active workspace, wrapping to its first one.
-    #[allow(dead_code)] // Headless shell API; the interactive shell moved to megi-rune.
+    #[allow(dead_code)]
     pub(crate) fn next_tab(&mut self) -> usize {
         self.step_tab(true)
     }
 
-    /// Activates the previous tab of the active workspace, wrapping to its last one.
-    #[allow(dead_code)] // Headless shell API; the interactive shell moved to megi-rune.
+    #[allow(dead_code)]
     pub(crate) fn previous_tab(&mut self) -> usize {
         self.step_tab(false)
     }
 
-    /// Closes the tab at `index` and applies the documented last-tab/neighbour policy.
-    #[allow(dead_code)] // Headless shell API; the interactive shell moved to megi-rune.
+    #[allow(dead_code)]
     pub(crate) fn close(&mut self, index: usize) -> CloseOutcome {
         self.close_tab(index)
     }
 
-    /// Closes the active tab (see [`TabsState::close`]).
-    #[allow(dead_code)] // Headless shell API; the interactive shell moved to megi-rune.
+    #[allow(dead_code)]
     pub(crate) fn close_active(&mut self) -> CloseOutcome {
         self.close(self.active)
     }
 
-    /// Window title for a tab index: `"[2/3] title"` when several tabs are open, else `title`.
     pub(crate) fn indexed_title(index: usize, total: usize, title: &str) -> String {
         if total > 1 {
             format!("[{}/{}] {title}", index + 1, total)
@@ -424,7 +387,6 @@ impl TabsState {
         }
     }
 
-    /// Window title of the active tab, including its 1-based index when there are several.
     pub fn window_title(&self) -> String {
         Self::indexed_title(
             self.visible_active_index(),

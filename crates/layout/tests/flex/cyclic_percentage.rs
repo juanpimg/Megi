@@ -18,13 +18,10 @@
 
 use super::*;
 
-/// A 60px-wide tab.
 fn tab() -> ComputedStyle {
     item_style(Length::Px(60.0), Length::Px(20.0))
 }
 
-/// Builds `<wrapper style="width:100%"><row style="justify-content:flex-end">
-/// three 60px tabs</row></wrapper>` inside `parent` and returns the wrapper box id.
 fn add_percentage_wrapper(
     doc: &mut Document,
     parent: NodeId,
@@ -44,7 +41,6 @@ fn add_percentage_wrapper(
 
 #[test]
 fn auto_width_flex_item_ignores_cyclic_percentage_width() {
-    // Row flex container (the tab bar): `space-between`, 800px wide.
     let (mut doc, mut styles, html) = setup();
     let mut bar = flex_container_style(Length::Px(800.0), Length::Px(40.0));
     bar.justify_content = JustifyContent::SpaceBetween;
@@ -81,7 +77,6 @@ fn auto_width_flex_item_ignores_cyclic_percentage_width() {
         "space-between must push the second item to the line end (620px), got {right:?}"
     );
 
-    // The `width: 100%` wrapper resolves against the item's *used* width.
     for (item, wrapper) in &items {
         let wrapper_box = find_box(&root, *wrapper).dimensions.content;
         assert!(
@@ -95,9 +90,6 @@ fn auto_width_flex_item_ignores_cyclic_percentage_width() {
         );
     }
 
-    // `justify-content: flex-end` inside a content-sized row has no free space,
-    // so the first tab stays at the item's left edge (Chromium: x = 24 for the
-    // real page, i.e. the item edge plus the tab's 8px margin).
     let first_tab = find_box(&root, find_first_tab(&root, items[0].1))
         .dimensions
         .content;
@@ -107,7 +99,6 @@ fn auto_width_flex_item_ignores_cyclic_percentage_width() {
     );
 }
 
-/// Returns the first `60px`-wide descendant of `wrapper`.
 fn find_first_tab(root: &LayoutBox, wrapper: NodeId) -> NodeId {
     fn walk(node: &LayoutBox, out: &mut Option<NodeId>) {
         if out.is_some() {

@@ -18,16 +18,14 @@ use std::path::{Path, PathBuf};
 
 use megi_render::{ConsoleMessage, RenderOptions, RenderOutput, Viewport, render_url};
 
-/// Root cause of one corpus failure.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum FailureKind {
     /// Missing or incorrect host binding: DOM API absent, wrong value or wrong host object.
     Binding,
-    /// Boa language/runtime semantics: parser, evaluation order or typed engine error.
+
     EngineSemantic,
 }
 
-/// Aggregate result of the offline corpus.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CorpusReport {
     pub total: usize,
@@ -50,7 +48,6 @@ impl CorpusReport {
     }
 }
 
-/// Markers of a missing/incorrect binding, as surfaced by Boa's error strings.
 const BINDING_MARKERS: &[&str] = &[
     "is not defined",
     "not a function",
@@ -61,8 +58,6 @@ const BINDING_MARKERS: &[&str] = &[
     "is not an object",
 ];
 
-/// Classify one diagnostic. Anything that does not look like a host-binding gap is
-/// conservatively attributed to the engine, which is the side that pays the gate.
 fn classify_failure(message: &str) -> FailureKind {
     let lowered = message.to_ascii_lowercase();
     if BINDING_MARKERS
@@ -75,7 +70,6 @@ fn classify_failure(message: &str) -> FailureKind {
     }
 }
 
-/// Count binding vs engine-semantic failures in a set of captured diagnostics.
 fn classify_console(messages: &[ConsoleMessage]) -> (usize, usize) {
     let mut bindings = 0;
     let mut engine = 0;
@@ -119,10 +113,6 @@ fn render_fixture(name: &str) -> RenderOutput {
         .unwrap_or_else(|error| panic!("render corpus fixture {name}: {error}"))
 }
 
-/// Exact `#result` text each corpus fixture must produce (#2430).
-///
-/// A `pass:` prefix alone hid regressions that changed the observable value, so
-/// every fixture now declares the complete expected string.
 const EXPECTED_RESULTS: &[(&str, &str)] = &[
     ("example_com_s.html", "pass:prefix injected"),
     ("wikipedia_null.html", "pass:client-js vector-feature-foo"),

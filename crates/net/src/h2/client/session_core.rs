@@ -1,5 +1,3 @@
-//! Session construction, run loop and request scheduling.
-
 use super::*;
 
 impl<'a, S: Read + Write> Session<'a, S> {
@@ -46,7 +44,7 @@ impl<'a, S: Read + Write> Session<'a, S> {
         if self.requests.is_empty() {
             return Ok(());
         }
-        // Connection preface + our SETTINGS (server push disabled, stream/window caps).
+
         let max_streams = u32::try_from(self.limits.max_concurrent_streams).unwrap_or(u32::MAX);
         let initial_window = self.limits.initial_window_size.min(0x7fff_ffff);
         self.stream.write_all(CONNECTION_PREFACE).map_err(map_io)?;
@@ -78,8 +76,6 @@ impl<'a, S: Read + Write> Session<'a, S> {
         self.send_pending_bodies()?;
         loop {
             if self.all_done() {
-                // Client requests are complete: pushes still in flight are cancelled (the
-                // connection may stay open, so waiting could block indefinitely).
                 for stream_id in self.pushed_streams.keys().copied().collect::<Vec<_>>() {
                     self.discard_pushed(stream_id);
                 }
@@ -178,12 +174,8 @@ impl<'a, S: Read + Write> Session<'a, S> {
         self.remaining.is_empty() && self.streams.is_empty()
     }
 
-    /// Chooses the next request to open: ready requests (dependency already open, or
-    /// root) with the highest weight win, ties broken by submission order. Dependencies
-    /// that are not open yet fall back to the first pending request (stream ids are
-    /// monotonic, so the dependency is opened first in every acyclic case).
     pub(super) fn pick_next_request(&mut self) -> Option<usize> {
-        let mut best: Option<(u16, usize, usize)> = None; // (weight, order, index)
+        let mut best: Option<(u16, usize, usize)> = None;
         let mut ready = false;
         for (order, &index) in self.remaining.iter().enumerate() {
             let Some(priority) = self.requests[index].priority else {
@@ -221,7 +213,6 @@ impl<'a, S: Read + Write> Session<'a, S> {
         self.limits.max_concurrent_streams.min(peer_cap).max(1)
     }
 
-    /// Submits one pending request immediately (used for the first stream).
     pub(super) fn submit_next(&mut self) -> Result<(), FetchError> {
         let Some(request_index) = self.pick_next_request() else {
             return Ok(());
@@ -237,7 +228,6 @@ impl<'a, S: Read + Write> Session<'a, S> {
         self.send_pending_bodies()
     }
 
-    /// Opens pending requests while the scheduler has capacity.
     pub(super) fn submit_until_cap(&mut self) -> Result<(), FetchError> {
         if !self.peer_settings_received {
             return Ok(());

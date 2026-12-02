@@ -118,8 +118,6 @@ fn location_relative_url_and_hash_navigation() {
 
 #[test]
 fn history_state_is_capped_like_storage() {
-    // #663: `history.pushState` retained an arbitrarily large state in Rust, rooted it as a JS
-    // value and copied it to the provider, with no quota at all.
     let mut runtime = JsRuntime::new().expect("runtime");
     let error = runtime
         .eval(
@@ -131,9 +129,9 @@ fn history_state_is_capped_like_storage() {
         error.contains("QuotaExceededError"),
         "an oversized state must be refused: {error}"
     );
-    // The rejected call must not change the current entry.
+
     assert_eq!(runtime.eval("history.state", "t").unwrap(), "null");
-    // A state under the limit still works.
+
     runtime
         .eval(
             "history.pushState({ok: 'x'.repeat(1024 * 1024 - 64)}, '', '/ok')",
@@ -192,7 +190,6 @@ fn history_state_urls_must_be_same_origin() {
         "https://example.com/c"
     );
 
-    // No cross-origin navigation reached the provider.
     let actions = actions.lock().expect("lock");
     assert!(
         actions.iter().all(|action| matches!(

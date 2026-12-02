@@ -4,21 +4,18 @@ use megi_js::{Budget, JsRuntime};
 
 use super::{manifest, shim};
 
-/// One `test()` outcome from a vendored fixture.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WptResult {
-    /// Fixture path relative to `tests/wpt/`.
     pub fixture: String,
-    /// Subtest name as declared by the fixture.
+
     pub name: String,
-    /// `PASS`, `FAIL`, `TIMEOUT`, `NOTRUN` or `harness_error`.
+
     pub status: String,
-    /// Assertion message (empty on PASS).
+
     pub message: String,
 }
 
 impl WptResult {
-    /// Unambiguous name used by the harness output and the generated report.
     pub fn display_name(&self) -> String {
         format!("{}::{}", self.fixture, self.name)
     }
@@ -76,8 +73,6 @@ fn run_fixture(
         // The vendored bytes stay untouched; only the injected copy drops that directive.
         let script = script.strip_prefix("\"use strict\";").unwrap_or(&script);
         if let Err(error) = runtime.eval(script, &format!("<wpt-support-script {path}>")) {
-            // Some upstream helper scripts call a function defined by the fixture that
-            // loads them. That is not a runner failure: record it on this fixture only.
             return Ok(vec![WptResult {
                 fixture: fixture.to_owned(),
                 name: format!("<support-script {path}>"),
@@ -135,9 +130,7 @@ fn run_fixture(
     let raw: Vec<RawResult> = serde_json::from_str(&serialized)
         .map_err(|error| format!("{fixture}: invalid shim results: {error}"))?;
     results.reserve(raw.len());
-    // Upstream fixtures occasionally declare the same subtest name twice (e.g. two
-    // `atob({})` IDL cases). The report key is sha256(test + NUL + subtest), so give
-    // repeated names a deterministic suffix instead of collapsing two results into one.
+
     let mut seen: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
     for item in raw {
         if !matches!(
@@ -163,7 +156,6 @@ fn run_fixture(
     Ok(results)
 }
 
-/// Extract inline classic scripts, skipping `src=` and non-JavaScript `type=`.
 fn inline_scripts(html: &str) -> Vec<String> {
     let lower = html.to_ascii_lowercase();
     let mut scripts = Vec::new();
@@ -206,7 +198,6 @@ fn inline_scripts(html: &str) -> Vec<String> {
     scripts
 }
 
-/// Collect literal `id="..."` / `id='...'` values from a fixture's markup.
 fn element_ids(html: &str) -> Vec<String> {
     let lower = html.to_ascii_lowercase();
     let mut ids = Vec::new();

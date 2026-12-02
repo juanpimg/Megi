@@ -1,5 +1,3 @@
-//! Unit tests for the background image loading stage.
-
 use std::collections::HashMap;
 use std::time::Duration;
 
@@ -91,8 +89,7 @@ mod unit_tests {
     #[test]
     fn background_cap_counts_distinct_urls() {
         let (doc, styles) = styled_divs(&["a.png", "b.png", "c.png"], &[]);
-        // Unique base directory so unrelated files in /tmp (from other tools or parallel
-        // test runs) cannot make the "file not found" assertions flaky.
+
         let base = Url::parse(&format!(
             "file:///tmp/megi-render-backgrounds-cap-{}/index.html",
             std::process::id()

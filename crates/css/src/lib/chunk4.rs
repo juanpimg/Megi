@@ -1,5 +1,3 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 
@@ -33,10 +31,9 @@ pub(crate) mod tests_part3 {
         assert!(parse_selectors("div:where(.card)").matches(&doc, div));
         assert!(parse_selectors("p:not(.warning)").matches(&doc, p));
         assert!(!parse_selectors("p:not(.note)").matches(&doc, p));
-        // Nested functional pseudo-classes.
+
         assert!(parse_selectors("div:is(:not(.panel), .card)").matches(&doc, div));
 
-        // Specificity: :is()/:not()/:has() take the maximum argument, :where() contributes zero.
         assert_eq!(
             parse_selectors(":is(.a, #b)").max_specificity(),
             Specificity::new(1, 0, 0)
@@ -75,7 +72,6 @@ pub(crate) mod tests_part3 {
         doc.append_child(p, em);
         doc.append_child(body, aside);
 
-        // Descendant (default), child, next-sibling and subsequent-sibling combinators.
         assert!(parse_selectors("div:has(p)").matches(&doc, div));
         assert!(parse_selectors("div:has(> p.note)").matches(&doc, div));
         assert!(!parse_selectors("div:has(> span.note)").matches(&doc, div));
@@ -84,17 +80,15 @@ pub(crate) mod tests_part3 {
         assert!(!parse_selectors("div:has(+ span)").matches(&doc, div));
         assert!(parse_selectors("body:has(> div ~ aside)").matches(&doc, body));
         assert!(parse_selectors("div:has(~ aside)").matches(&doc, div));
-        // A selector list inside :has().
+
         assert!(parse_selectors("div:has(> p, > aside)").matches(&doc, div));
-        // :has() participates in the cascade like any other pseudo-class.
+
         let styles = resolve_document_styles(&doc, Some("div:has(> p.note) { color: red; }"));
         assert_eq!(styles.get(&div).expect("div style").color, Color::RED);
     }
 
     #[test]
     fn has_matches_beyond_the_old_10k_descendant_cap() {
-        // Regression test for #1133: :has() used to stop after 10,000 descendants and
-        // silently report a false negative for matches deeper in the subtree.
         let mut doc = Document::new();
         let div = doc.create_element(Namespace::Html, "div", vec![]);
         doc.append_child(doc.root(), div);
@@ -144,12 +138,10 @@ pub(crate) mod tests_part3 {
         assert!(parse_selectors("div:nth-last-of-type(1)").matches(&doc, d3));
         assert!(parse_selectors("div:nth-last-of-type(3)").matches(&doc, d1));
 
-        // :nth-last-child counts all element siblings from the end.
         assert!(parse_selectors("div:nth-last-child(1)").matches(&doc, d3));
         assert!(parse_selectors("p:nth-last-child(2)").matches(&doc, p));
         assert!(parse_selectors("div:nth-last-child(odd)").matches(&doc, d2));
 
-        // Single-child case keeps existing semantics.
         let lone_child = doc.create_element(Namespace::Html, "em", vec![]);
         let lone_parent = doc.create_element(Namespace::Html, "section", vec![]);
         doc.append_child(lone_parent, lone_child);
@@ -159,7 +151,6 @@ pub(crate) mod tests_part3 {
 
     #[test]
     fn test_cascade_shorthand_expansion_ordering() {
-        // Author `margin: 0` must beat the UA `h1 { margin-block: 0.67em }` longhands.
         let mut doc = Document::new();
         let body = doc.create_element(Namespace::Html, "body", vec![]);
         let h1 = doc.create_element(Namespace::Html, "h1", vec![]);
@@ -169,7 +160,6 @@ pub(crate) mod tests_part3 {
         let h1_style = styles.get(&h1).expect("h1 style");
         assert_eq!(h1_style.margin, RectEdges::all(Length::Px(0.0)));
 
-        // The UA `hr` computed style keeps its own border longhands.
         let hr = doc.create_element(Namespace::Html, "hr", vec![]);
         doc.append_child(body, hr);
         let styles = resolve_document_styles(&doc, None);
@@ -177,7 +167,6 @@ pub(crate) mod tests_part3 {
         assert_eq!(hr_style.border_width, RectEdges::all(1.0));
         assert_eq!(hr_style.border_style, RectEdges::all(BorderStyle::Solid));
 
-        // Same-rule source order now decides between shorthand and longhand.
         let later_shorthand =
             style_with_inline("div", "border-top: 2px solid red; border: 1px solid black;");
         assert_eq!(later_shorthand.border_width, RectEdges::all(1.0));
@@ -191,17 +180,14 @@ pub(crate) mod tests_part3 {
         assert_eq!(later_longhand.border_style.top, BorderStyle::Dashed);
         assert_eq!(later_longhand.border_width.right, 1.0);
 
-        // `border: none` after the longhand resets all sides.
         let reset = style_with_inline("div", "border-top: 2px solid red; border: none;");
         assert_eq!(reset.border_width, RectEdges::all(0.0));
 
-        // !important applies to every expanded longhand.
         let important =
             style_with_inline("div", "border: 2px solid red !important; border-top: none;");
         assert_eq!(important.border_width.top, 2.0);
         assert_eq!(important.border_width.right, 2.0);
 
-        // margin-block vs margin follow source order in both directions.
         let logical_then_physical = style_with_inline("div", "margin-block: 10px; margin: 0;");
         assert_eq!(
             logical_then_physical.margin,
@@ -212,7 +198,6 @@ pub(crate) mod tests_part3 {
         assert_eq!(physical_then_logical.margin.bottom, Length::Px(10.0));
         assert_eq!(physical_then_logical.margin.left, Length::Px(0.0));
 
-        // background shorthand vs background-color longhand: source order decides.
         assert_eq!(
             style_with_inline("div", "background-color: blue; background: red;").background_color,
             Color::RED
@@ -236,18 +221,15 @@ pub(crate) mod tests_part3 {
         assert!(style.font_family.contains("Helvetica Neue"));
         assert!(style.font_family.contains("sans-serif"));
 
-        // Omitted longhands are reset to their initial values by the shorthand.
         let reset = style_with_inline("span", "font-weight: bold; font: 12px serif;");
         assert_eq!(reset.font_weight, 400);
         assert_eq!(reset.font_size, 12.0);
         assert_eq!(reset.font_family, "serif");
         assert!((reset.line_height.expect("line height") - 12.0 * 1.2).abs() < 0.01);
 
-        // A `font` shorthand with a length line-height.
         let sized = style_with_inline("span", "font: 16px/24px monospace;");
         assert_eq!(sized.line_height, Some(24.0));
 
-        // Invalid shorthand declarations are dropped instead of partially applied.
         let invalid = style_with_inline("span", "font: 12px;");
         assert_eq!(invalid.font_size, 16.0);
     }
@@ -287,7 +269,6 @@ pub(crate) mod tests_part3 {
         doc.append_child(doc.root(), body);
         doc.append_child(body, p);
 
-        // `screen` applies on the default (screen) medium; `print` does not.
         let styles = resolve_document_styles(&doc, Some("@media screen { p { color: red; } }"));
         assert_eq!(styles.get(&p).unwrap().color, Color::RED);
         let styles = resolve_document_styles(&doc, Some("@media print { p { color: red; } }"));
@@ -295,7 +276,6 @@ pub(crate) mod tests_part3 {
         let styles = resolve_document_styles(&doc, Some("@media all { p { color: red; } }"));
         assert_eq!(styles.get(&p).unwrap().color, Color::RED);
 
-        // The `print` medium can be requested explicitly.
         let print = MediaContext {
             viewport: None,
             resolution: 1.0,
@@ -310,7 +290,6 @@ pub(crate) mod tests_part3 {
         );
         assert_eq!(styles.get(&p).unwrap().color, Color::RED);
 
-        // Width features need a known viewport.
         let css = "@media (min-width: 600px) { p { color: red; } }";
         let unknown = resolve_document_styles(&doc, Some(css));
         assert_eq!(unknown.get(&p).unwrap().color, Color::BLACK);
@@ -319,26 +298,22 @@ pub(crate) mod tests_part3 {
         let narrow = resolve_document_styles_with_viewport(&doc, Some(css), 400.0, 800.0);
         assert_eq!(narrow.get(&p).unwrap().color, Color::BLACK);
 
-        // `and` combinations up to the stated basic support.
         let css = "@media screen and (min-width: 900px) { p { color: red; } }";
         let styles = resolve_document_styles_with_viewport(&doc, Some(css), 800.0, 600.0);
         assert_eq!(styles.get(&p).unwrap().color, Color::BLACK);
         let styles = resolve_document_styles_with_viewport(&doc, Some(css), 1000.0, 600.0);
         assert_eq!(styles.get(&p).unwrap().color, Color::RED);
 
-        // `max-width` with an em value (1em = 16px here).
         let css = "@media (max-width: 40em) { p { color: red; } }";
         let styles = resolve_document_styles_with_viewport(&doc, Some(css), 600.0, 800.0);
         assert_eq!(styles.get(&p).unwrap().color, Color::RED);
         let styles = resolve_document_styles_with_viewport(&doc, Some(css), 700.0, 800.0);
         assert_eq!(styles.get(&p).unwrap().color, Color::BLACK);
 
-        // Comma-separated query lists match when any query matches.
         let css = "@media print, (min-width: 600px) { p { color: red; } }";
         let styles = resolve_document_styles_with_viewport(&doc, Some(css), 800.0, 600.0);
         assert_eq!(styles.get(&p).unwrap().color, Color::RED);
 
-        // Source order is preserved across @media blocks and normal rules.
         let css = "@media screen { p { color: red; } } p { color: blue; }";
         let styles = resolve_document_styles(&doc, Some(css));
         assert_eq!(styles.get(&p).unwrap().color, Color::BLUE);
@@ -346,7 +321,6 @@ pub(crate) mod tests_part3 {
         let styles = resolve_document_styles(&doc, Some(css));
         assert_eq!(styles.get(&p).unwrap().color, Color::RED);
 
-        // Unsupported queries never apply (conservative).
         let css = "@media speech { p { color: red; } }";
         let styles = resolve_document_styles(&doc, Some(css));
         assert_eq!(styles.get(&p).unwrap().color, Color::BLACK);

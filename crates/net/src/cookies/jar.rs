@@ -36,12 +36,10 @@ impl Default for CookieJar {
 }
 
 impl CookieJar {
-    /// Creates a jar using [`SystemTime::now`] as its clock.
     pub fn new() -> Self {
         Self::with_clock(Arc::new(SystemTime::now))
     }
 
-    /// Creates a jar with an injectable clock (tests, deterministic builds).
     pub fn with_clock(clock: Clock) -> Self {
         Self {
             cookies: Vec::new(),
@@ -54,27 +52,22 @@ impl CookieJar {
         (self.clock)()
     }
 
-    /// Returns the number of cookies currently stored (including lazily-expired ones).
     pub fn len(&self) -> usize {
         self.cookies.len()
     }
 
-    /// Returns `true` when the jar holds no cookies.
     pub fn is_empty(&self) -> bool {
         self.cookies.is_empty()
     }
 
-    /// Removes every stored cookie.
     pub fn clear(&mut self) {
         self.cookies.clear();
     }
 
-    /// Iterates over the stored cookies (including lazily-expired entries).
     pub fn iter(&self) -> impl Iterator<Item = &Cookie> {
         self.cookies.iter()
     }
 
-    /// Purges cookies that have expired at the current clock; returns how many were removed.
     pub fn remove_expired(&mut self) -> usize {
         let now = self.now();
         let before = self.cookies.len();
@@ -82,11 +75,6 @@ impl CookieJar {
         before - self.cookies.len()
     }
 
-    /// Parses and stores every `Set-Cookie` header from a response for `request_url`.
-    ///
-    /// Invalid headers are ignored (browser behaviour) and counted as not stored. A
-    /// deletion cookie (`Max-Age <= 0` / past `Expires`) removes the matching stored
-    /// cookie. Returns the number of headers that resulted in a store or deletion.
     pub fn store_from_response(
         &mut self,
         request_url: &Url,
@@ -104,10 +92,6 @@ impl CookieJar {
         applied
     }
 
-    /// Parses and stores a single `Set-Cookie` header value for `request_url`.
-    ///
-    /// Returns `true` when the header was applied as a store or deletion of an existing
-    /// cookie, `false` when it was malformed/ignored.
     pub fn store_set_cookie(&mut self, request_url: &Url, set_cookie: &str) -> bool {
         self.store_set_cookie_inner(request_url, set_cookie, true)
     }
@@ -139,11 +123,11 @@ impl CookieJar {
         if !from_http && parsed.http_only {
             return false;
         }
-        // Reject cookies that exceed the size budget (#1254).
+
         if parsed.name.len() + parsed.value.len() > MAX_COOKIE_BYTES {
             return false;
         }
-        // Secure cookies must not be set from an insecure origin (#1253).
+
         if parsed.secure && request_url.scheme().as_str() != "https" {
             return false;
         }
@@ -217,10 +201,6 @@ impl CookieJar {
         true
     }
 
-    /// Evicts the oldest cookies of `domain` until it is within [`MAX_COOKIES_PER_DOMAIN`].
-    ///
-    /// Only cookies of the domain that just stored a new one are considered, so a hostile
-    /// origin can displace its own cookies but never another site's (#649).
     fn enforce_domain_capacity(&mut self, domain: &str) {
         let mut count = self
             .cookies
@@ -233,10 +213,7 @@ impl CookieJar {
                 .iter()
                 .enumerate()
                 .filter(|(_, cookie)| cookie.domain == domain)
-                .min_by_key(|(_, cookie)| {
-                    // Session cookies go first, then the oldest, mirroring the global policy.
-                    (cookie.expires.is_some(), cookie.created)
-                })
+                .min_by_key(|(_, cookie)| (cookie.expires.is_some(), cookie.created))
                 .map(|(index, _)| index);
             let Some(victim) = victim else { break };
             self.cookies.remove(victim);
@@ -250,7 +227,6 @@ impl CookieJar {
         }
         self.cookies.retain(|cookie| !cookie.is_expired(now));
         while self.cookies.len() > MAX_COOKIES {
-            // Evict the oldest session cookie first; fall back to the oldest persistent one.
             let session = self
                 .cookies
                 .iter()
@@ -280,11 +256,6 @@ impl CookieJar {
         self.cookies_for_url_with_site(url, RequestSite::SameSite)
     }
 
-    /// Returns the cookies that would be sent for `url` in the given [`RequestSite`].
-    ///
-    /// `SameSite=Strict` cookies are omitted for any cross-site request,
-    /// `SameSite=Lax` cookies for cross-site subresources, and `SameSite=None` cookies are
-    /// always candidates (they are only stored with `Secure`).
     pub fn cookies_for_url_with_site(&self, url: &Url, site: RequestSite) -> Vec<&Cookie> {
         let now = self.now();
         let host = url.host().to_ascii_lowercase();
@@ -325,7 +296,6 @@ impl CookieJar {
         self.header_for_url_with_site(url, RequestSite::SameSite)
     }
 
-    /// Builds the `Cookie` request header for `url` honoring `SameSite` for `site`.
     pub fn header_for_url_with_site(&self, url: &Url, site: RequestSite) -> Option<String> {
         let matching = self.cookies_for_url_with_site(url, site);
         let header = format_cookie_pairs(&matching);
@@ -347,7 +317,6 @@ impl CookieJar {
             .collect()
     }
 
-    /// Builds the `document.cookie` getter string (`name=value; ...`) for `url`, hiding `HttpOnly`.
     pub fn document_cookie_string(&self, url: &Url) -> String {
         let matching = self.cookies_for_document(url);
         format_cookie_pairs(&matching)

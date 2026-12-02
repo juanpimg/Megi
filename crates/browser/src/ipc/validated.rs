@@ -6,34 +6,26 @@ use std::io::{Read, Write};
 
 use super::{IpcError, IpcRenderResponse, MAX_IPC_PAYLOAD, read_exact_or};
 
-/// Four-byte frame magic identifying Megi versioned IPC envelopes.
 pub const IPC_MAGIC: [u8; 4] = *b"MEGI";
 
-/// Current versioned IPC wire format version.
 pub const IPC_VERSION: u16 = 1;
 
-/// Envelope kind for a parent → renderer render request (#2308).
 pub const IPC_KIND_REQUEST: u16 = 1;
 
-/// Envelope kind for a renderer → parent render response (#2308).
 pub const IPC_KIND_RESPONSE: u16 = 2;
 
-/// Fixed byte length of `magic[4] | version:u16 | kind:u16 | request_id:u64 | site_token:[u8;32] | len:u32`.
 pub const IPC_ENVELOPE_HEADER_LEN: usize = 52;
 
 /// Maximum accepted CSS viewport width (and decoded PNG dimension) across IPC.
 pub const MAX_IPC_CSS_DIMENSION: u32 = 8192;
 
-/// Maximum serialized `document_html` length accepted from a renderer process (16 MiB).
 pub const MAX_IPC_DOCUMENT_HTML_BYTES: usize = 16 * 1024 * 1024;
 
-/// Maximum `document_url` byte length accepted from a renderer process.
 pub const MAX_IPC_URL_BYTES: usize = 65_536;
 
 const PNG_SIGNATURE: [u8; 8] = [0x89, b'P', b'N', b'G', b'\r', b'\n', 0x1A, b'\n'];
 const ALLOWED_SCHEMES: [&str; 5] = ["http://", "https://", "file://", "data:", "about:"];
 
-/// Decoded header of a versioned IPC envelope.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct WireHeader {
     pub version: u16,
@@ -71,7 +63,6 @@ pub fn write_framed_envelope<W: Write, T: serde::Serialize>(
         .map_err(|error| IpcError::Io(error.to_string()))
 }
 
-/// Reads one versioned IPC envelope, returning `Ok(None)` on clean EOF.
 pub fn read_framed_envelope<R: Read, T: serde::de::DeserializeOwned>(
     reader: &mut R,
 ) -> Result<Option<(WireHeader, T)>, IpcError> {
@@ -122,7 +113,6 @@ pub fn read_framed_envelope<R: Read, T: serde::de::DeserializeOwned>(
     Ok(Some((header, value)))
 }
 
-/// Semantic rejection reasons when validating an untrusted renderer payload.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ValidationError {
     OversizedDimension,
@@ -144,23 +134,19 @@ impl std::fmt::Display for ValidationError {
     }
 }
 
-/// Newtype proof that an IPC value passed semantic validation at the trust boundary.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Validated<T>(T);
 
 impl<T> Validated<T> {
-    /// Consumes the proof wrapper and returns the validated value.
     pub fn into_inner(self) -> T {
         self.0
     }
 
-    /// Borrows the validated value.
     pub fn inner(&self) -> &T {
         &self.0
     }
 }
 
-/// Validates semantic invariants on a renderer [`IpcRenderResponse`].
 pub fn validate_response(
     response: IpcRenderResponse,
     last_generation: u64,

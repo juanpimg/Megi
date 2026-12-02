@@ -14,7 +14,6 @@ pub(super) fn border_spacing(style: &megi_css::ComputedStyle) -> (f32, f32) {
     (horizontal.max(0.0), vertical.max(0.0))
 }
 
-/// Computes `(column_count, Vec<(min_width, max_width)>)` for the table grid.
 pub(super) fn collect_row_cell_metrics(
     row: &mut LayoutBox,
     cells: &mut Vec<CellMetrics>,
@@ -61,8 +60,7 @@ pub(super) fn compute_column_widths(
 ) -> (usize, Vec<(f32, f32)>, Vec<Option<f32>>) {
     let mut cells: Vec<CellMetrics> = Vec::with_capacity(8);
     let mut column_count = 0usize;
-    // Direct iteration over rows/row-groups: the old `rows_of_mut` helper allocated a
-    // boxed `dyn Iterator` per table child.
+
     for child in table.children.iter_mut() {
         if is_row(child) {
             collect_row_cell_metrics(
@@ -99,7 +97,7 @@ pub(super) fn compute_column_widths(
             *slot = Some(slot.map_or(percent, |current: f32| current.max(percent)));
         }
     }
-    // Spanning cells: make the spanned column sum wide enough.
+
     let spacing_h = table
         .style
         .as_ref()

@@ -1,10 +1,3 @@
-//! Escaped selectors must keep the author's spelling when they are compiled.
-//!
-//! `StyleRule` preludes are re-serialized and re-tokenized by the cascade
-//! (`crates/css/src/cascade.rs::compile_style_rule`), so a selector such as
-//! `.md\:flex` must round-trip to the same identifier instead of decaying into
-//! `.md` followed by the `:flex` pseudo-class (issue #1446).
-
 use std::collections::HashMap;
 
 use megi_core::{Attribute, Document, Namespace, NodeId};
@@ -65,7 +58,6 @@ fn escaped_colon_in_id_selector_matches_id_attribute() {
 
 #[test]
 fn escaped_hex_escape_round_trips_in_class_selector() {
-    // U+002E (`.`) escaped with a hex escape: `.x\.y` is the class `x.y`.
     let (mut doc, body) = document();
     let div = append(&mut doc, body, "div", &[("class", "x.y")]);
     let styles = computed(&doc, r".x\.y { color: #ff0000 }");

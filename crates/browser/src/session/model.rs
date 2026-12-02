@@ -1,42 +1,39 @@
 use super::*;
 
 pub const SCHEMA_VERSION: u32 = 1;
-/// Maximum number of tabs persisted/restored.
+
 pub const MAX_SESSION_TABS: usize = MAX_TABS;
-/// Maximum history entries stored per tab.
+
 pub const MAX_HISTORY_PER_TAB: usize = 64;
-/// File name used inside the data directory.
+
 pub const SESSION_FILE_NAME: &str = "session.json";
 
-/// One persisted tab.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SessionTab {
     /// Current URL.
     pub url: String,
     /// History URLs (back/forward stack, oldest first).
     pub history: Vec<String>,
-    /// Index of the current entry inside `history`.
+
     pub index: usize,
-    /// Page zoom factor.
+
     pub zoom: f64,
     /// Vertical scroll offset in CSS pixels.
     pub scroll: u32,
-    /// Local workspace index (0–2); missing in older session files.
+
     pub workspace: u8,
 }
 
-/// Whole persisted session.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Session {
-    /// Schema version of the document.
     pub version: u32,
-    /// Index of the active tab.
+
     pub active: usize,
-    /// Tabs, in order.
+
     pub tabs: Vec<SessionTab>,
-    /// Global recent history (newest first, optional extension; empty in old files).
+
     pub recent: Vec<crate::history::HistoryEntry>,
-    /// Per-origin zoom values (newest first, capped, optional extension).
+
     pub site_zooms: Vec<(String, f64)>,
     /// Reader-mode page (a `data:` URL) for the active tab, when it was in reader mode
     /// (#1725). Reader mode is a window-global view, so it is persisted at session level.
@@ -45,7 +42,6 @@ pub struct Session {
 }
 
 impl Session {
-    /// Builds an empty session (no tabs).
     pub const fn empty() -> Self {
         Self {
             version: SCHEMA_VERSION,
@@ -57,7 +53,6 @@ impl Session {
         }
     }
 
-    /// Captures the live tabs into a session document (caps history and tab counts).
     pub fn capture(tabs: &TabsState) -> Self {
         let mut session_tabs = Vec::with_capacity(tabs.len().min(MAX_SESSION_TABS));
         for mut tab in tabs.snapshots(MAX_SESSION_TABS) {
@@ -98,7 +93,6 @@ impl Session {
         }
     }
 
-    /// Normalizes a decoded session: caps counts, clamps fields and drops unusable tabs.
     pub fn normalize(&mut self) {
         self.version = SCHEMA_VERSION;
         self.tabs.truncate(MAX_SESSION_TABS);
@@ -106,8 +100,7 @@ impl Session {
             if !tab.zoom.is_finite() || tab.zoom <= 0.0 {
                 tab.zoom = 1.0;
             }
-            // Remap the index while dropping unusable URLs so it keeps pointing at the same
-            // entry (retaining a url before it shifted every later index).
+
             let mut new_index = tab.index;
             let mut kept = 0usize;
             tab.history.retain(|url| {
@@ -137,7 +130,6 @@ impl Session {
         self.site_zooms = crate::zoom::normalize_site_zooms(std::mem::take(&mut self.site_zooms));
     }
 
-    /// Restores the session into a usable [`TabsState`] (no network is touched here).
     pub fn restore(&self) -> TabsState {
         let mut restored: Vec<Tab> = Vec::new();
         for session_tab in &self.tabs {
@@ -155,7 +147,7 @@ impl Session {
                 session_tab.url.clone()
             };
             let navigation = NavigationState::from_history(history, session_tab.index);
-            // Preserve the scroll offset until the first frame reports the content height.
+
             let scroll = ScrollState::new(session_tab.scroll.saturating_add(1), 1);
             let mut scroll = scroll;
             scroll.scroll_to(session_tab.scroll);
@@ -205,8 +197,7 @@ impl Session {
             .iter()
             .map(|(origin, zoom)| format!("[{},{}]", json_string(origin), zoom))
             .collect();
-        // #1725: keep the reader-mode page so an `about:reader` tab restores its content
-        // instead of an empty placeholder. Optional key: old sessions remain parseable.
+
         let reader_html = self
             .reader_html
             .as_deref()

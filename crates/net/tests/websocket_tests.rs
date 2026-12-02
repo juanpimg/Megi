@@ -1,5 +1,3 @@
-//! #1534: minimal ws:// handshake and masked text frames against a loopback server.
-
 use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::thread::JoinHandle;
@@ -65,7 +63,7 @@ fn serve() -> (u16, JoinHandle<()>) {
             .expect("handshake response");
         let payload = read_frame(&mut stream);
         assert_eq!(payload, b"ping");
-        // Unmasked server text frame "pong".
+
         stream
             .write_all(&[0x81, 0x04, b'p', b'o', b'n', b'g'])
             .expect("pong frame");
@@ -89,7 +87,6 @@ fn ws_handshake_and_text_roundtrip() {
 
 #[test]
 fn ws_scheme_is_case_insensitive() {
-    // #1644: the gate lowercases but parse_ws_url must also handle uppercase prefixes.
     let upper = megi_net::websocket::parse_ws_url("WS://example.test/chat").expect("uppercase ws");
     let lower = megi_net::websocket::parse_ws_url("ws://example.test/chat").expect("lowercase ws");
     assert_eq!(upper.as_str(), lower.as_str());
@@ -102,7 +99,6 @@ fn ws_scheme_is_case_insensitive() {
 
 #[test]
 fn ws_url_with_surrounding_whitespace_is_rejected() {
-    // #1641: silent trimming hides caller mistakes; reject instead.
     assert!(megi_net::websocket::parse_ws_url("  ws://example.test/x  ").is_err());
     assert!(megi_net::websocket::parse_ws_url("\tws://example.test/x").is_err());
     assert!(megi_net::websocket::parse_ws_url("ws://example.test/x\n").is_err());
@@ -255,7 +251,7 @@ mod secure {
         let (certificate, key) = cert();
         let (port, server) = spawn_wss(certificate, key);
         let url = websocket::parse_ws_url(&format!("wss://localhost:{port}/")).expect("wss url");
-        // No tls_config => webpki-roots cannot validate the self-signed test cert.
+
         let result = WebSocketClient::connect(&url, &FetchOptions::default());
         assert!(result.is_err(), "untrusted wss certificate must fail");
         let _ = server.join();
@@ -264,7 +260,6 @@ mod secure {
 
 #[test]
 fn fragmented_text_message_is_reassembled() {
-    // #1632: Text(FIN=0) + Continuation(FIN=1) must be delivered as one Text("ab").
     use std::io::{Read, Write};
     use std::net::TcpListener;
     use std::thread::JoinHandle;
@@ -302,7 +297,7 @@ fn fragmented_text_message_is_reassembled() {
                 megi_net::websocket::accept_value(&key)
             );
             let _ = stream.write_all(response.as_bytes());
-            // Fragmented message: "a" (FIN=0), "b" (FIN=1).
+
             let _ = stream.write_all(&[0x01, 0x01, b'a', 0x80, 0x01, b'b']);
             let _ = stream.flush();
         });
@@ -326,7 +321,6 @@ fn fragmented_text_message_is_reassembled() {
 
 #[test]
 fn raw_recv_replies_to_ping_and_recv_bytes_returns_binary() {
-    // #1638/#1639: the raw API must auto-pong, and the wrapper must expose binary messages.
     use std::io::{Read, Write};
     use std::net::TcpListener;
     use std::thread::JoinHandle;
@@ -363,13 +357,11 @@ fn raw_recv_replies_to_ping_and_recv_bytes_returns_binary() {
                 megi_net::websocket::accept_value(&key)
             );
             let _ = stream.write_all(response.as_bytes());
-            // Ping, then a binary message with bytes 0xFF 0x00.
+
             let _ = stream.write_all(&[0x89, 0x00]);
             let _ = stream.write_all(&[0x82, 0x02, 0xFF, 0x00]);
             let _ = stream.flush();
-            // Expect an auto-pong (unmasked, opcode 0xA) from the client. Keep the socket open
-            // briefly afterwards so the client can still read the buffered binary frame (an
-            // immediate drop can send RST and discard it).
+
             let mut reply = [0u8; 2];
             let pong_ok = stream.read_exact(&mut reply).is_ok() && reply[0] == 0x8A;
             std::thread::sleep(std::time::Duration::from_millis(50));
@@ -396,7 +388,6 @@ fn raw_recv_replies_to_ping_and_recv_bytes_returns_binary() {
 
 #[test]
 fn websocket_wrapper_recv_bytes_returns_binary() {
-    // #1639: the string-oriented wrapper must expose a symmetric binary receive API.
     use std::io::{Read, Write};
     use std::net::TcpListener;
 

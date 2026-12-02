@@ -44,17 +44,9 @@ pub fn load_file_url(url: &Url) -> Result<Vec<u8>, FetchError> {
     load_file_url_with_limit(url, MAX_FILE_BYTES)
 }
 
-/// [`load_file_url`] with an explicit size bound (at most `max_bytes + 1` is read).
-///
-/// Only regular files are read: a directory, FIFO, device or socket is rejected with
-/// [`FetchError::FileNotRegular`] before `open`. Otherwise `File::open` on a FIFO blocks the
-/// calling thread until a writer appears (`file:///path/to/fifo` hangs the renderer) and a
-/// device such as `/dev/zero` never reaches end-of-file, growing the read buffer until the
-/// size bound is hit (#307).
 pub fn load_file_url_with_limit(url: &Url, max_bytes: usize) -> Result<Vec<u8>, FetchError> {
     let path = path_from_file_url(url)?;
-    // Open first, then fstat the handle, so the size/regular-file checks apply to the
-    // same inode that is actually read (#1261).
+
     let file = std::fs::File::open(&path).map_err(|error| map_file_error(error, &path))?;
     let metadata = file
         .metadata()
@@ -72,7 +64,6 @@ pub fn load_file_url_with_limit(url: &Url, max_bytes: usize) -> Result<Vec<u8>, 
     Ok(bytes)
 }
 
-/// Maps an I/O error for `path` to the typed file variants.
 fn map_file_error(error: std::io::Error, path: &Path) -> FetchError {
     match error.kind() {
         std::io::ErrorKind::NotFound => FetchError::FileNotFound(path.to_path_buf()),
@@ -121,8 +112,6 @@ mod unit_tests {
 
     #[test]
     fn non_regular_files_are_rejected() {
-        // A directory never yields bytes, and a FIFO blocks on open / a device never reaches
-        // end-of-file: reject them before opening (#307).
         let dir = std::env::temp_dir().join(format!("megi-file-dir-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("create temp dir");
         let url = Url::parse(&format!("file://{}", dir.display())).expect("file URL");
@@ -131,7 +120,6 @@ mod unit_tests {
             Err(FetchError::FileNotRegular(path)) if path == dir
         ));
 
-        // `/dev/null` is a character device, not a regular file.
         let dev_null = Url::parse("file:///dev/null").expect("file URL");
         assert!(matches!(
             load_file_url(&dev_null),

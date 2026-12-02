@@ -63,9 +63,6 @@ pub(crate) fn string_attribute_set(
     Ok(JsValue::undefined())
 }
 
-/// Reflects an unsigned integer content attribute as a JS number (#1961,
-/// `HTMLCanvasElement.width/height`). Missing/invalid values return the `default`;
-/// out-of-range values are clamped to the surface capability bounds.
 pub(crate) fn uint_attribute_get(
     this: &JsValue,
     name: &str,
@@ -464,8 +461,6 @@ pub(crate) fn node_remove_attribute_node(
     .flatten();
     match old {
         Some(value) => {
-            // The other attribute-removal paths record a mutation; removeAttributeNode
-            // must too, otherwise observers watching `attributes` miss the removal (#1137).
             note_mutation(
                 MutationKind::Attributes,
                 node_id,

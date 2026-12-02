@@ -30,10 +30,6 @@
 
 use megi_css::{ComputedStyle, Display, Length, VerticalAlign, Visibility};
 
-/// Inline declarations that reproduce `style`'s box on the synthetic `<img>`.
-///
-/// `initial` is [`ComputedStyle::initial`] for the document being processed; passing it in
-/// keeps the per-element path allocation-free (one baseline per document).
 pub(super) fn essential_declarations(style: &ComputedStyle, initial: &ComputedStyle) -> String {
     let mut declarations = String::with_capacity(96);
     if style.display != initial.display {
@@ -119,7 +115,6 @@ pub(super) fn essential_declarations(style: &ComputedStyle, initial: &ComputedSt
     declarations
 }
 
-/// Appends `name: value;`, skipping empty/invalid values.
 fn push(declarations: &mut String, name: &str, value: String) {
     declarations.push_str(name);
     declarations.push_str(": ");

@@ -1,13 +1,6 @@
-//! Find-in-page bookkeeping for the shell.
-//!
-//! The worker searches the committed document (`megi_webview::WebView::find`)
-//! and answers with the painted rectangles; this module owns the query, the
-//! current hit and the wrapping the find bar exposes.
-
 use super::State;
 
 impl State {
-    /// Feeds the find-in-page query and asks the worker for its hits.
     pub fn set_find_query(&mut self, query: String) {
         self.find_query = query;
         self.find_active = 0;
@@ -16,7 +9,6 @@ impl State {
         self.nav.find(tab_id, &query);
     }
 
-    /// Mirrors the field into the query once per frame, so typing searches.
     pub(crate) fn sync_find_query(&mut self) -> bool {
         if !self.find_bar_open || self.find_edit.text == self.find_query {
             return false;
@@ -26,7 +18,6 @@ impl State {
         true
     }
 
-    /// Moves the current hit, wrapping around the list.
     pub fn step_find(&mut self, delta: isize) {
         if self.find_matches.is_empty() {
             return;
@@ -35,7 +26,6 @@ impl State {
         self.find_active = (self.find_active as isize + delta).rem_euclid(len) as usize;
     }
 
-    /// Applies the hits the worker reported.
     pub(crate) fn apply_find_hits(&mut self, hits: Vec<[f32; 4]>) {
         if hits.is_empty() && self.find_query.trim().is_empty() {
             return;

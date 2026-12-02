@@ -1,10 +1,8 @@
 use super::*;
 
-/// Converts a `<grid-line>` into a boundary index in `0..=track_count`.
 pub(super) fn line_boundary(line: &GridLine, track_count: usize) -> Option<usize> {
     match line {
         GridLine::Line(value) => {
-            // Widen to i64 so i32::MIN inputs cannot overflow (issue #689).
             let value = *value as i64;
             if value > 0 {
                 // #1706: a line beyond the explicit grid creates implicit tracks
@@ -23,7 +21,6 @@ pub(super) fn line_boundary(line: &GridLine, track_count: usize) -> Option<usize
     }
 }
 
-/// Resolved placement request before it is written into the occupancy grid.
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct PlacementRequest {
     pub(super) row_start: Option<usize>,
@@ -41,7 +38,6 @@ pub(super) enum GridLineSide {
     End,
 }
 
-/// Named lines and areas for one grid container (name → boundary index).
 #[derive(Default)]
 pub(super) struct GridNames {
     column_lines: Vec<Vec<String>>,
@@ -200,8 +196,7 @@ pub(super) fn placement_request(
     // request a 4 GiB row and `grid-column-start: 2147483647` ~2e9 tracks.
     request.row_span = request.row_span.clamp(1, MAX_EXPANDED_TRACKS);
     request.column_span = request.column_span.clamp(1, MAX_EXPANDED_TRACKS);
-    // Clamp start + span together: `grid-column: 1024 / span 1024` widens the grid to
-    // 2,047 tracks otherwise (the implicit-track cap is 1,024 total).
+
     let row_span = request.row_span;
     let column_span = request.column_span;
     request.row_start = request
@@ -218,12 +213,11 @@ pub(super) fn placement_request(
 }
 
 fn span_from(start: &GridLine, end: &GridLine) -> usize {
-    // Cap spans so a huge `span N` cannot drive oversized allocations (issue #689).
     const MAX_SPAN: usize = 1024;
     let span = match end {
         GridLine::Span(span) => *span as usize,
         GridLine::Line(_) | GridLine::Name(_) => 1,
-        // `grid-column: span N` (start only): the span belongs to the start line.
+
         GridLine::Auto => match start {
             GridLine::Span(span) => *span as usize,
             _ => 1,
@@ -242,7 +236,7 @@ mod tests {
         // clamps to line 1 (boundary 0), not `auto`/None.
         assert_eq!(line_boundary(&GridLine::Line(-100), 10), Some(0));
         assert_eq!(line_boundary(&GridLine::Line(-11), 10), Some(0));
-        // In-range negatives still count back from the end (line 11 for -1).
+
         assert_eq!(line_boundary(&GridLine::Line(-1), 10), Some(10));
         assert_eq!(line_boundary(&GridLine::Line(-10), 10), Some(1));
     }

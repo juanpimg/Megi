@@ -1,7 +1,6 @@
 //! Line formatting: baseline, line box height and fragment assembly (CSS 2.2 §10.8).
 use super::*;
 
-/// Formats a single line into a [`BoxType::LineBox`] [`LayoutBox`].
 pub(crate) fn format_line(
     tokens: Vec<InlineToken>,
     text_pool: &str,
@@ -21,7 +20,6 @@ pub(crate) fn format_line(
         justify,
     } = *ctx;
 
-    // Plain single-text-node lines skip the generic two-pass bookkeeping.
     if incoming_active_boxes.is_empty()
         && let Some(line_box) =
             try_format_simple_text_line(&tokens, text_pool, styles, ctx, measurer)
@@ -33,18 +31,13 @@ pub(crate) fn format_line(
     // line content width needed by text-align/justify (single pass over the tokens).
     let mut line_content_width = 0.0_f32;
     let mut justify_space_count = 0usize;
-    //
-    // Baseline-aligned content (baseline/sub/super/length/middle/text-top/text-bottom)
-    // determines the line box ascent and descent. `vertical-align: top|bottom` boxes
-    // are collected as *aligned subtrees*: their extents are measured over all their
-    // baseline-aligned descendants and they are anchored to the line box edges, which
-    // can make the line box taller than the baseline-aligned content.
+
     let mut max_ascent = strut_ascent;
     let mut max_descent = strut_descent;
     let mut frame_aligns: Vec<VerticalAlign> = Vec::new();
-    // Open `top`/`bottom` aligned subtrees: (BoxStart index, is_top, ascent, descent).
+
     let mut open_anchors: Vec<(usize, bool, f32, f32)> = Vec::new();
-    // Aligned-subtree extents keyed by the index of their `BoxStart` token.
+
     let mut anchor_extents: Vec<(usize, bool, f32, f32)> = Vec::new();
 
     for (index, token) in tokens.iter().enumerate() {
@@ -57,7 +50,7 @@ pub(crate) fn format_line(
                 let style = &styles[*style as usize];
                 let metrics = metrics_styled(measurer, style);
                 let (ascent, descent) = line_box_extents(&metrics);
-                // The box itself always contributes to every open aligned subtree.
+
                 for anchor in &mut open_anchors {
                     anchor.2 = anchor.2.max(ascent);
                     anchor.3 = anchor.3.max(descent);
@@ -97,7 +90,6 @@ pub(crate) fn format_line(
             } => {
                 let (ascent, descent) = (*ascent, *descent);
                 if !open_anchors.is_empty() {
-                    // Inside a top/bottom aligned subtree: only the subtree extent grows.
                     for anchor in &mut open_anchors {
                         anchor.2 = anchor.2.max(ascent);
                         anchor.3 = anchor.3.max(descent);
@@ -157,8 +149,7 @@ pub(crate) fn format_line(
             | InlineToken::Float => {}
         }
     }
-    // Boxes still open at the end of the line are split across lines; their aligned
-    // subtree still contributes to this line box.
+
     while let Some((start, is_top, ascent, descent)) = open_anchors.pop() {
         anchor_extents.push((start, is_top, ascent, descent));
     }
@@ -191,12 +182,10 @@ pub(crate) fn format_line(
         .max(max_bottom_height);
     let baseline_y_in_line = max_ascent;
 
-    // 4. Fragment assembly using active boxes stack.
     let mut active_stack: Vec<ActiveBoxFrame> = Vec::with_capacity(incoming_active_boxes.len() + 2);
     let mut line_children: Vec<LayoutBox> = Vec::with_capacity(tokens.len() / 2 + 1);
     let mut curr_x = container_x + align_offset;
 
-    // Reopen boxes that were split from previous lines.
     for prev in incoming_active_boxes {
         let anchor = anchor_for_style(&prev.style, measurer, line_y, line_height);
         active_stack.push(ActiveBoxFrame {
@@ -399,8 +388,6 @@ pub(crate) fn format_line(
                 baseline,
                 vertical_align,
             } => {
-                // Line-level `top`/`bottom` anchor first, then an enclosing inline box
-                // anchor, then the shared line baseline.
                 let line_anchor = anchor_extents
                     .iter()
                     .find(|(anchor_index, ..)| *anchor_index == index)
@@ -463,7 +450,6 @@ pub(crate) fn format_line(
         }
     }
 
-    // 5. Handle any inline boxes that remain open at line break (split across lines).
     let outgoing_active = close_remaining_boxes(
         &mut active_stack,
         &mut line_children,
@@ -473,11 +459,6 @@ pub(crate) fn format_line(
         line_height,
     );
 
-    // 6. Assemble the LineBox.
-    //
-    // Line boxes are pure formatting artifacts: they must not carry a painting style
-    // (no background, border or padding), otherwise paint duplicates the container's
-    // decoration once per line (audit finding F-02).
     let mut line_box = LayoutBox::new(BoxType::LineBox, None);
     line_box.dimensions.content = Rect::new(container_x, line_y, container_width, line_height);
     line_box.baseline = baseline_y_in_line;

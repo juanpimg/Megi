@@ -1,6 +1,5 @@
 use super::*;
 
-/// Paints the appendix E phases of one stacking context.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn paint_stacking_context(
     layout_box: &LayoutBox,
@@ -38,13 +37,10 @@ pub(super) fn paint_stacking_context(
         list.push(DisplayItem::PushTransform { matrix });
     }
 
-    // Step 2: background and borders of the element establishing the context.
     if !hidden {
         paint_background_border(layout_box, list, skip, resources, is_root, 1.0);
     }
 
-    // `overflow: hidden`/`clip` + radius clips the descendant subtree of this
-    // stacking context (all phases, including nested contexts and z-index).
     let overflow_clip = if hidden {
         None
     } else {
@@ -60,8 +56,6 @@ pub(super) fn paint_stacking_context(
     }
 
     if depth >= MAX_STACKING_CONTEXT_DEPTH {
-        // Depth guard: paint the remaining subtree as flat in-flow content
-        // instead of recursing into further stacking contexts.
         paint_block_backgrounds(layout_box, list, skip, resources, hidden, 1.0);
         paint_floats(layout_box, list, skip, resources, hidden, 1.0, depth);
         paint_inline_content(
@@ -85,8 +79,6 @@ pub(super) fn paint_stacking_context(
         return;
     }
 
-    // Direct context children were bucketed once by `index_stacking_contexts`;
-    // no per-context subtree rescan (#443).
     let empty = ContextBuckets::default();
     let buckets = contexts
         .get(&(layout_box as *const LayoutBox as usize))
@@ -96,7 +88,6 @@ pub(super) fn paint_stacking_context(
     negative.sort_by_key(|context| context.z_index);
     positive.sort_by_key(|context| context.z_index);
 
-    // Step 3: negative z-index contexts.
     if resources.parallel_threads > 1 && negative.len() >= super::parallel::MIN_PARALLEL_PAINT_ITEMS
     {
         super::parallel::run_parallel_paint(&negative, list, resources, |&context, wl, wr| {
@@ -117,7 +108,6 @@ pub(super) fn paint_stacking_context(
         }
     }
 
-    // Steps 4-6: in-flow block backgrounds, floats, inline content.
     paint_block_backgrounds(layout_box, list, skip, resources, hidden, 1.0);
     paint_floats(layout_box, list, skip, resources, hidden, 1.0, depth);
     paint_inline_content(
@@ -130,9 +120,6 @@ pub(super) fn paint_stacking_context(
         1.0,
     );
 
-    // A positioned/floated replaced element is painted in its own stacking
-    // context step (Appendix E step 8); the inline walker skips non-in-flow
-    // children, so its bitmap would otherwise never be emitted (#1884).
     if !hidden
         && !matches!(phase(layout_box, resources.effects_present), Phase::InFlow)
         && let Some(node_id) = layout_box.node_id()
@@ -143,7 +130,6 @@ pub(super) fn paint_stacking_context(
         paint_replaced_element(layout_box, node_id, list, resources, 1.0);
     }
 
-    // Step 7: positioned z-index auto/0 and z-index 0 contexts.
     if resources.parallel_threads > 1
         && buckets.zero.len() >= super::parallel::MIN_PARALLEL_PAINT_ITEMS
     {
@@ -165,7 +151,6 @@ pub(super) fn paint_stacking_context(
         }
     }
 
-    // Step 8: positive z-index contexts.
     if resources.parallel_threads > 1 && positive.len() >= super::parallel::MIN_PARALLEL_PAINT_ITEMS
     {
         super::parallel::run_parallel_paint(&positive, list, resources, |&context, wl, wr| {
@@ -193,10 +178,6 @@ pub(super) fn paint_stacking_context(
         pop_rounded_group(list, resources);
     }
 
-    // Filter / blend group: the whole subtree is rasterized offscreen, the
-    // filters are applied, and the result is composited against the backdrop.
-    // Boxes handled by the inline filtered-solid fast path already applied their
-    // filters, so they must not be wrapped again (R166).
     if resources.effects_present
         && inline_filtered_solid(layout_box).is_none()
         && let Some(style) = layout_box.style.as_ref()
@@ -226,7 +207,6 @@ pub(super) fn paint_stacking_context(
         list.push(DisplayItem::PopTransform);
     }
 
-    // Opacity group: the whole subtree is composited once with `opacity`.
     if opacity < 1.0 && list.len() > start {
         let items: Vec<DisplayItem> = list.items.drain(start..).collect();
         let rect = items_bounds(&items).unwrap_or_else(|| layout_box.dimensions.border_box());
@@ -237,24 +217,14 @@ pub(super) fn paint_stacking_context(
         });
     }
 }
-/// Collects the stacking contexts that participate in the context rooted at
-/// `layout_box` (nearest-context descendants, in tree order).
-///
-/// Iterative by design: a 20 000-level layout tree must not exhaust the stack.
-/// Direct stacking-context children of one context, partitioned into Appendix E
-/// phase buckets. Built once for the whole tree (#443).
+
 #[derive(Default)]
 pub(super) struct ContextBuckets<'a> {
     negative: Vec<&'a LayoutBox>,
     zero: Vec<&'a LayoutBox>,
     positive: Vec<&'a LayoutBox>,
 }
-/// Single-pass index of every stacking context and its direct context children.
-///
-/// The old code called `collect_context_boxes` on every context, and each call
-/// walked the whole descendant subtree: N nested contexts cost O(N²) box visits
-/// (#443). This visits each box exactly once and buckets direct context children
-/// against their nearest ancestor context.
+
 pub(super) fn index_stacking_contexts<'a>(
     root: &'a LayoutBox,
     effects_present: bool,
@@ -300,8 +270,6 @@ pub(super) fn index_stacking_contexts<'a>(
                 stack.push((child, node_ptr, depth + 1));
             }
         } else {
-            // In-flow/float boxes, and contexts past the depth guard, keep the
-            // same owner: their descendants are painted in the owner's passes.
             for child in node.children.iter().rev() {
                 stack.push((child, owner, depth));
             }

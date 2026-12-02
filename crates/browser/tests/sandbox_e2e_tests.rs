@@ -1,10 +1,3 @@
-//! M3#4: real Linux renderer sandbox, 12 negative probes + 1 render smoke.
-//!
-//! Each negative test re-execs this test binary with `sandbox_probe` selected by an exact
-//! filter. That child applies the same `megi_sandbox::apply_renderer_sandbox` API as the
-//! renderer worker, then attempts a forbidden operation. The parent asserts the operation
-//! was denied with `EACCES` and that the mode reported by the child is `enforced`.
-
 use megi_browser::ipc::{
     IpcRenderRequest, ProcessRenderer, request_sandbox_allows_network, request_sandbox_read_path,
 };
@@ -73,7 +66,6 @@ fn run_probe(op: &str, outside: &Path) -> io::Result<()> {
     }
 }
 
-/// Child side of every negative test. Inert unless the parent selects it by env + filter.
 #[test]
 fn sandbox_probe() {
     let Ok(op) = std::env::var(PROBE) else {
@@ -222,8 +214,6 @@ fn negative_08_make_unix_socket_outside_denied() {
 #[cfg(target_os = "linux")]
 #[test]
 fn negative_09_connect_unix_socket_outside_denied() {
-    // AF_UNIX path connect is only restrictable with Landlock's AccessFs::ResolveUnix
-    // (ABI >= V9). Older kernels cannot express this restriction; report that honestly.
     if !megi_sandbox::unix_socket_connect_restriction_supported() {
         eprintln!("skipped: kernel lacks Landlock AccessFs::ResolveUnix (ABI < V9)");
         return;
@@ -249,7 +239,6 @@ fn negative_12_tcp_bind_denied() {
     assert_denied("tcp_bind");
 }
 
-/// Smoke: a real `--megi-ipc-worker` still paints and publishes its enforcement level.
 #[cfg(target_os = "linux")]
 #[test]
 fn smoke_real_renderer_reports_enforced_mode() {

@@ -1,10 +1,3 @@
-//! `WebSocket` built on a host-injected transport (#1534).
-//!
-//! The host owns the socket (via `megi_net::websocket::WebSocketClient`); this module installs a
-//! native `__megi_ws_native(url, op, payload)` bridge and a small JS `WebSocket` class with the
-//! standard readyState constants, `send`/`close` and `onopen`/`onmessage`/`onclose`/`onerror`
-//! handlers. Events are delivered when the host calls `JsRuntime::poll_websockets()`.
-
 use boa_engine::{
     Context, JsResult, JsValue, NativeFunction, Source, js_string, object::FunctionObjectBuilder,
 };
@@ -183,8 +176,7 @@ fn ws_native(_this: &JsValue, args: &[JsValue], context: &mut Context) -> JsResu
                 "{WS_LIMIT_PREFIX}WebSocket connection limit exceeded ({limit} per document)"
             ))));
         }
-        // Clone the Arc from the immutable provider slot so the provider runs with
-        // no active host borrow (a transport factory may re-enter JavaScript).
+
         let provider = crate::providers::providers(context)
             .and_then(|slot| slot.websocket.clone())
             .or_else(|| {
@@ -213,7 +205,6 @@ fn ws_native(_this: &JsValue, args: &[JsValue], context: &mut Context) -> JsResu
         };
     }
 
-    // send:/close:<handle>
     let (command, handle_str) = op.split_once(':').unwrap_or((&op, ""));
     let handle = handle_str.parse::<u32>().unwrap_or(0);
     let send_payload = if command == "send" {
@@ -247,9 +238,6 @@ fn ws_native(_this: &JsValue, args: &[JsValue], context: &mut Context) -> JsResu
                 }
             }
             "close" => {
-                // #1847: keep the transport registered so poll() can deliver the
-                // Close event (and the JS prelude can set readyState=3 / fire
-                // onclose). The entry is removed in poll() when Close is delivered.
                 transport.close();
             }
             _ => {}
@@ -258,7 +246,6 @@ fn ws_native(_this: &JsValue, args: &[JsValue], context: &mut Context) -> JsResu
     Ok(JsValue::undefined())
 }
 
-/// Installs the WebSocket bridge and JS class into `context`.
 pub fn install(context: &mut Context) -> Result<(), JsError> {
     let native =
         FunctionObjectBuilder::new(context.realm(), NativeFunction::from_fn_ptr(ws_native))
@@ -281,7 +268,6 @@ pub fn install(context: &mut Context) -> Result<(), JsError> {
     Ok(())
 }
 
-/// Polls every live transport and dispatches its events to the matching JS instance.
 pub fn poll(context: &mut Context) -> usize {
     use crate::host::WebSocketEvent;
 
@@ -304,9 +290,6 @@ pub fn poll(context: &mut Context) -> usize {
 
     let mut dispatched = 0;
     for (handle, events) in events {
-        // #1847: once a Close event is observed, retire the transport from the host
-        // so it is polled no further. The JS prelude sets readyState=3 and fires
-        // onclose when it receives this event.
         let delivered_close = events
             .iter()
             .any(|event| matches!(event, WebSocketEvent::Close(_)));
@@ -321,7 +304,7 @@ pub fn poll(context: &mut Context) -> usize {
                         js_string!(text.as_str()).into(),
                         js_string!("text").into(),
                     ],
-                    // #1711: deliver the exact bytes as an ArrayBuffer, never a lossy string.
+
                     WebSocketEvent::Binary(bytes) => {
                         let block = AlignedVec::from_iter(0, bytes.iter().copied());
                         let Ok(buffer) = JsArrayBuffer::from_byte_block(block, context) else {
@@ -359,11 +342,8 @@ pub fn poll(context: &mut Context) -> usize {
             );
             dispatched += 1;
         }
-        if delivered_close {
-            // #1847: retire the closed transport now that its Close event was delivered.
-            if let Ok(mut host) = crate::host::host_cell(context) {
-                host.websockets.remove(&handle);
-            }
+        if delivered_close && let Ok(mut host) = crate::host::host_cell(context) {
+            host.websockets.remove(&handle);
         }
     }
     dispatched

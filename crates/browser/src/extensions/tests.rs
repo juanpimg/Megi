@@ -1,5 +1,3 @@
-//! M10#4 TDD tests for MV3 extension manifest parsing, permission isolation, and storage boundaries.
-
 use super::{ExtensionError, ExtensionHost, ExtensionManifest, ExtensionPermission};
 
 const DOCS_EXT_MANIFEST: &str = r#"{
@@ -59,7 +57,6 @@ fn host_enforces_origin_isolation_consent_audit_and_storage_namespaces() {
     )
     .expect("install ext-other");
 
-    // Denied until host grants consent even on matching host_permissions, and always denied on non-matching host.
     let no_consent = host.scripts_for_navigation("ext-docs", "https://docs.example/intro");
     assert!(matches!(
         no_consent,
@@ -84,7 +81,6 @@ fn host_enforces_origin_isolation_consent_audit_and_storage_namespaces() {
         .expect("authorized content script");
     assert_eq!(allowed, vec!["reader.js".to_owned()]);
 
-    // Per-extension isolated storage namespaces: writes never leak across extension IDs.
     host.set_storage("ext-docs", "theme", "solarized")
         .expect("ext-docs write");
     assert_eq!(
@@ -93,7 +89,6 @@ fn host_enforces_origin_isolation_consent_audit_and_storage_namespaces() {
     );
     assert_eq!(host.get_storage("ext-other", "theme").unwrap(), None);
 
-    // Extension without `storage` permission cannot access storage at all.
     host.install(
         "ext-no-store",
         r#"{ "manifest_version": 3, "name": "NoStore", "version": "1.0", "permissions": [] }"#,

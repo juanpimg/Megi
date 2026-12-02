@@ -14,7 +14,7 @@ fn test_auto_flow_column_fills_down_columns() {
             item_style(Length::Auto, Length::Px(10.0)),
         ],
     );
-    // Column flow: items go (r0,c0), (r1,c0), (r0,c1).
+
     assert_eq!(case.item(0).dimensions.content.y, 0.0);
     assert!((case.item(1).dimensions.content.y - 20.0).abs() < 0.01);
     assert_eq!(case.item(2).dimensions.content.x, 100.0);
@@ -36,7 +36,7 @@ fn test_auto_flow_row_dense_backfills_holes() {
             item_style(Length::Auto, Length::Px(10.0)),
         ],
     );
-    // Explicit item in column 3; dense packing backfills columns 1 and 2 in row 0.
+
     assert_eq!(case.item(0).dimensions.content.x, 200.0);
     assert_eq!(case.item(1).dimensions.content.x, 0.0);
     assert_eq!(case.item(2).dimensions.content.x, 100.0);
@@ -107,7 +107,7 @@ fn test_template_areas_and_grid_area_name() {
     let mut side = item_style(Length::Auto, Length::Px(10.0));
     side.grid_area = Some("side".to_owned());
     let case = layout_case(container, vec![header, main, side]);
-    // `header` spans both columns of row 0.
+
     assert_eq!(case.item(0).dimensions.content.x, 0.0);
     assert_eq!(case.item(0).dimensions.content.width, 200.0);
     assert_eq!(case.item(0).dimensions.content.y, 0.0);
@@ -119,9 +119,6 @@ fn test_template_areas_and_grid_area_name() {
 
 #[test]
 fn test_grid_area_fills_axes_without_an_explicit_longhand() {
-    // #1709: grid-area is a shorthand for the four placement longhands. An
-    // explicit column-start must override only that axis; the row placement
-    // from the named area must still apply.
     let mut container = grid_container_style(Length::Px(200.0), Length::Auto);
     container.grid_template_columns = template(vec![px(100.0), px(100.0)]);
     container.grid_template_rows = template(vec![px(40.0), px(40.0)]);
@@ -213,7 +210,7 @@ fn test_align_content_center_distributes_rows() {
             item_style(Length::Auto, Length::Px(10.0)),
         ],
     );
-    // Used rows = 80px; leftover 120px → leading 60px.
+
     assert!((case.item(0).dimensions.content.y - 60.0).abs() < 0.01);
     assert!((case.item(1).dimensions.content.y - 100.0).abs() < 0.01);
 }
@@ -234,8 +231,7 @@ fn test_auto_fit_collapses_empty_tracks() {
         line_names: Vec::new(),
     };
     let case = layout_case(container, vec![item_style(Length::Auto, Length::Px(10.0))]);
-    // 3 tracks fit, but the two empty auto-fit tracks collapse: the single item
-    // stretches over the whole container with no gutters.
+
     assert!((case.item(0).dimensions.content.width - 300.0).abs() < 0.01);
     assert!((case.item(0).dimensions.content.x).abs() < 0.01);
 }
@@ -276,7 +272,7 @@ fn test_content_distribution_end_and_space_evenly() {
             item_style(Length::Auto, Length::Px(10.0)),
         ],
     );
-    // leftover 180; share = 180 / 3 = 60 → x = 60 and 60+60+60 = 180.
+
     assert!((case.item(0).dimensions.content.x - 60.0).abs() < 0.01);
     assert!((case.item(1).dimensions.content.x - 180.0).abs() < 0.01);
 }
@@ -303,12 +299,10 @@ fn display_contents_children_participate_in_parent_grid_placement() {
     });
     let container_id = add_element(&mut doc, html, &mut styles, container);
 
-    // Direct child: sidebar in the named "side" area (column 1).
     let mut side = item_style(Length::Auto, Length::Px(10.0));
     side.grid_area = Some("side".to_owned());
     let side_id = add_element(&mut doc, container_id, &mut styles, side);
 
-    // `display: contents` wrapper — must generate no box.
     let mut wrapper = ComputedStyle::initial();
     wrapper.display = Display::Contents;
     let wrapper_id = add_element(&mut doc, container_id, &mut styles, wrapper);
@@ -323,12 +317,11 @@ fn display_contents_children_participate_in_parent_grid_placement() {
     let root =
         layout_document(&doc, &styles, Rect::new(0.0, 0.0, 800.0, 600.0)).expect("layout result");
 
-    // The wrapper must not produce a box.
     assert!(
         find_box_opt(&root, wrapper_id).is_none(),
         "display:contents must not generate a box"
     );
-    // Header/body must be placed in column 2 (x=100), owning their named areas.
+
     let h = find_box(&root, header_id);
     let b = find_box(&root, body_id);
     let s = find_box(&root, side_id);

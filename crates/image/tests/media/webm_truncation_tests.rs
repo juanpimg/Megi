@@ -21,8 +21,8 @@ fn ebml_header() -> Vec<u8> {
 #[test]
 fn webm_segment_size_past_end_is_truncated() {
     let mut file = ebml_header();
-    file.extend_from_slice(&[0x18, 0x53, 0x80, 0x67, 0x80 | 10]); // Segment claims 10 bytes
-    file.extend_from_slice(&elem(&[0x15, 0x49, 0xA9, 0x66], &[])); // only 5 bytes present
+    file.extend_from_slice(&[0x18, 0x53, 0x80, 0x67, 0x80 | 10]);
+    file.extend_from_slice(&elem(&[0x15, 0x49, 0xA9, 0x66], &[]));
 
     let error = decode_media(&file, &MediaLimits::default()).expect_err("segment overruns file");
     assert!(

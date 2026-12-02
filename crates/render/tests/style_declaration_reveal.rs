@@ -51,7 +51,6 @@ fn render_fixture() -> RenderOutput {
     render_url(&url, &options).expect("render style declaration fixture")
 }
 
-/// Fraction of pixels inside `rect` that differ from the top-left canvas pixel.
 fn ink_ratio(out: &RenderOutput, x0: u32, y0: u32, x1: u32, y1: u32) -> f64 {
     let pixmap = &out.pixmap;
     let background = pixmap.pixels[0];
@@ -80,8 +79,6 @@ fn camel_cased_assignment_updates_the_reflected_attribute() {
     let revealed = find_element(&out.document, "revealed");
     let kept = find_element(&out.document, "kept");
 
-    // The camel-cased assignment reached the content attribute, in place, and the later
-    // `marginTop` write appended instead of clobbering it.
     assert_eq!(
         attribute(&out.document, revealed, "style").as_deref(),
         Some("opacity: 1; margin-top: 0px;"),
@@ -97,7 +94,6 @@ fn camel_cased_assignment_updates_the_reflected_attribute() {
         "the attribute is read back through the same accessor"
     );
 
-    // The block no script touched keeps its original inline text and stays hidden.
     assert_eq!(
         attribute(&out.document, kept, "style").as_deref(),
         Some("opacity:0")
@@ -115,8 +111,7 @@ fn camel_cased_assignment_updates_the_reflected_attribute() {
 #[test]
 fn style_property_assignment_reveals_the_hero_band() {
     let out = render_fixture();
-    // `#revealed` covers y=180..580 and `#kept` y=580..760: ink where the inert accessor
-    // left the hero band blank, none where the block is still `opacity: 0`.
+
     let hero_ink = ink_ratio(&out, 0, 200, 1024, 580);
     assert!(
         hero_ink > 0.9,

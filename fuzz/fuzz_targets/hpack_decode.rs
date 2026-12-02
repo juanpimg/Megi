@@ -28,7 +28,7 @@ fuzz_target!(|data: &[u8]| {
         return;
     }
 
-    // 1. Raw HPACK block against a fresh dynamic table.
+    
     let mut decoder = megi_net::h2::hpack::Decoder::new(4096);
     if let Ok(headers) = decoder.decode(data) {
         for (name, value) in headers {
@@ -36,7 +36,7 @@ fuzz_target!(|data: &[u8]| {
         }
     }
 
-    // 2. HTTP/2 frame stream (bounded by MAX_FRAMES and the 16 KiB frame cap).
+        // 2. HTTP/2 frame stream (bounded by MAX_FRAMES and the 16 KiB frame cap).
     // Reuse a single dynamic table across frames (#470) so growth/eviction/indexing
     // bugs are exercised the way a real connection does.
     let mut decoder = megi_net::h2::hpack::Decoder::new(4096);
@@ -61,7 +61,7 @@ fuzz_target!(|data: &[u8]| {
         }
     }
 
-    // 3. Arbitrary first 9 bytes interpreted as a frame header.
+    
     if data.len() >= 9 {
         let header = megi_net::h2::frame::FrameHeader {
             length: u32::from_be_bytes([0, data[0], data[1], data[2]]),

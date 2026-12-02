@@ -1,5 +1,3 @@
-//! Replaced elements, aspect ratio and atomic inline boxes.
-
 use super::*;
 use crate::box_tree::{BoxType, LayoutBox};
 use crate::inline::TextMeasurer;
@@ -27,9 +25,7 @@ pub(crate) fn layout_block_replaced(
     child.dimensions.content.y =
         border_top_y + child.dimensions.border.top + child.dimensions.padding.top;
 }
-/// Resolves the used horizontal padding/border/margin of a box and stores them in its
-/// dimensions. `margin: auto` resolves to 0 here (used by out-of-flow/atomic boxes;
-/// inline-level auto margins are 0 too).
+
 pub(crate) fn resolve_horizontal_edges(layout_box: &mut LayoutBox, cb_width: f32) {
     let Some(style) = layout_box.style.as_ref() else {
         layout_box.dimensions.padding = EdgeSizes::ZERO;
@@ -130,14 +126,9 @@ pub(crate) fn replaced_content_size(
                 (Some(width), None) => Some((width, width / ratio)),
                 (None, Some(height)) => Some((height * ratio, height)),
                 (None, None) if !explicit => {
-                    // `auto` + intrinsic content: keep the current intrinsic geometry.
                     has_intrinsic.then_some((intrinsic_width, intrinsic_height))
                 }
-                (None, None) => {
-                    // Explicit ratio with both axes auto: use the intrinsic width (or the
-                    // documented 300x150 fallback width) as the base of the relation.
-                    Some((intrinsic_width, intrinsic_width / ratio))
-                }
+                (None, None) => Some((intrinsic_width, intrinsic_width / ratio)),
             };
             if let Some(size) = sized {
                 size
@@ -251,14 +242,14 @@ pub(crate) fn replaced_content_size(
     }
     (width.max(0.0), height.max(0.0))
 }
-/// A fully laid out atomic inline-level box (inline-block or replaced element).
+
 pub(crate) struct AtomicInlineLayout {
     pub layout_box: LayoutBox,
-    /// Margin box width (line advance).
+
     pub width: f32,
-    /// Margin box height.
+
     pub height: f32,
-    /// Distance from the margin box top to the baseline used for alignment.
+
     pub baseline: f32,
 }
 /// Lays out an atomic inline-level box at a provisional origin of (0, 0) and reports
@@ -286,7 +277,6 @@ pub(crate) fn layout_atomic_inline(
         layout_box.box_type,
         BoxType::Table(_) | BoxType::InlineTable(_)
     ) {
-        // inline-table / inner table box: shrink-to-fit through the table algorithm.
         resolve_vertical_edges(&mut layout_box, available_width);
         resolve_horizontal_edges(&mut layout_box, available_width);
         let edges_h = layout_box.dimensions.padding.left
@@ -340,7 +330,7 @@ pub(crate) fn layout_atomic_inline(
         baseline,
     }
 }
-/// Finds the absolute y of the baseline of the first table row box.
+
 pub(crate) fn find_first_row_baseline(table: &LayoutBox) -> Option<f32> {
     for child in &table.children {
         match &child.box_type {
@@ -371,7 +361,7 @@ pub(crate) fn find_first_cell_baseline(row: &LayoutBox) -> Option<f32> {
     }
     None
 }
-/// Finds the absolute y of the baseline of the last line box in normal flow.
+
 pub(crate) fn find_last_line_baseline(layout_box: &LayoutBox) -> Option<f32> {
     if matches!(layout_box.box_type, BoxType::LineBox) {
         return Some(layout_box.dimensions.content.y + layout_box.baseline);

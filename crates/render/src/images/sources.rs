@@ -13,8 +13,6 @@ use crate::inline_svg::{DEFAULT_MAX_INLINE_SVGS, INLINE_SVG_MARKER};
 /// Data-URL prefix of every synthetic inline-SVG replacement image.
 const INLINE_SVG_DATA_PREFIX: &str = "data:image/svg+xml;base64,";
 
-/// Resolves the selected `(url, effective_density)` for an `<img>` element, taking into
-/// account any enclosing `<picture>` container's `<source media/type/srcset/sizes>` children.
 pub fn resolve_element_image_source(
     document: &Document,
     img_node: NodeId,
@@ -24,7 +22,6 @@ pub fn resolve_element_image_source(
     let img_el = document.node(img_node).as_element()?;
     let img_sizes = img_el.get_attribute("sizes");
 
-    // Check enclosing `<picture>` for preceding matching `<source>` siblings.
     if let Some(parent_id) = document.node(img_node).parent
         && let Some(parent_el) = document.node(parent_id).as_element()
         && parent_el.local_name.eq_ignore_ascii_case("picture")
@@ -88,8 +85,6 @@ pub fn resolve_img_source(
     resolve_element_image_source(document, img_node, media, dpr).map(|(url, _)| url)
 }
 
-/// Collects `(NodeId, src, effective_density)` triples for every `<img>` using responsive
-/// selection (`<picture>` / `<source>`, `srcset`, `sizes`, `dpr`).
 pub fn collect_responsive_image_sources(
     document: &Document,
     media: &megi_css::MediaContext,
@@ -105,14 +100,13 @@ pub fn collect_responsive_image_sources(
     .sources
 }
 
-/// Sources selected within their budgets plus the counts of references dropped by them.
 pub struct CollectedImageSources {
     /// Real page `<img>` sources and synthetic inline-SVG replacement `<img>` sources, in
     /// the order they must be loaded: nearest to the viewport first when the caller supplied
     /// a layout, document order otherwise. Byte and decoded-pixel budgets are consumed in
     /// this order, so an exhausted budget also costs the images farthest from the reader.
     pub sources: Vec<(NodeId, String, f32)>,
-    /// Real page `<img>` references dropped by the `max_images` budget.
+
     pub discarded: usize,
     /// Synthetic inline-SVG replacement images included in `sources`.
     pub synthetic: usize,
@@ -132,7 +126,7 @@ pub struct CollectedImageSources {
 /// the handful of kept candidates costs less than keeping every URL of an image-heavy page.
 struct ImageCandidate {
     node: NodeId,
-    /// Position in document order; the final tie-break of the visibility ranking.
+
     doc_index: u32,
     /// Synthetic inline-SVG replacement: charged to `max_inline_svgs`, not `max_images`.
     synthetic: bool,
@@ -155,14 +149,12 @@ fn is_inline_svg_replacement(element: &ElementData, src: &str) -> bool {
 /// real-image budget look exhausted (#2250).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ImageReferenceBound {
-    /// `<img>` references authored by the page.
     pub real: usize,
-    /// Synthetic `<img src="data:image/svg+xml;base64,…">` replacements (marker + prefix).
+
     pub synthetic: usize,
 }
 
 impl ImageReferenceBound {
-    /// Total `<img>` nodes that can reach the loader.
     pub const fn total(self) -> usize {
         self.real + self.synthetic
     }
@@ -209,7 +201,7 @@ pub fn image_reference_bound(document: &Document) -> ImageReferenceBound {
                 bound.real += 1;
             }
         }
-        // Push children reversed so the stack pops them in document order.
+
         let children: Vec<NodeId> = document.children(node_id).collect();
         for child in children.into_iter().rev() {
             stack.push(child);
@@ -284,7 +276,6 @@ pub fn collect_responsive_image_sources_for_viewport(
     )
 }
 
-/// Walks the document in tree order and remembers every `<img>` that resolves to a source.
 fn collect_image_candidates(
     document: &Document,
     media: &megi_css::MediaContext,
@@ -304,7 +295,7 @@ fn collect_image_candidates(
                 synthetic: is_inline_svg_replacement(element, &src),
             });
         }
-        // Push children reversed so the stack pops them in document order.
+
         let children: Vec<NodeId> = document.children(node_id).collect();
         for child in children.into_iter().rev() {
             stack.push(child);
@@ -340,8 +331,7 @@ fn select_image_sources(
             (priority::rank(candidate.doc_index, rect, viewport), index)
         })
         .collect();
-    // `RankKey` ends in the document index, so no two entries compare equal and the
-    // unstable sort is still a deterministic total order.
+
     ranked.sort_unstable_by_key(|(key, _)| *key);
 
     let mut collected = CollectedImageSources {
@@ -357,8 +347,6 @@ fn select_image_sources(
         let candidate = &candidates[index];
         let rect = rects.and_then(|rects| rects.get(&candidate.node).copied());
         if band.is_some_and(|margin| !priority::within_band(rect, viewport, margin)) {
-            // Deferring is the laziness of a browser, not the budget: the reference costs
-            // nothing and paints nothing, so it is counted apart from `discarded`.
             collected.deferred += 1;
             continue;
         }
@@ -387,8 +375,6 @@ fn select_image_sources(
     collected
 }
 
-/// Collects `(NodeId, src)` pairs for every `<img>` element (including `srcset`/`<picture>`),
-/// in tree order, evaluated with default media context and `1.0` DPR.
 pub fn collect_image_sources(document: &Document) -> Vec<(NodeId, String)> {
     collect_responsive_image_sources(document, &megi_css::MediaContext::default(), 1.0)
         .into_iter()

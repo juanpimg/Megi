@@ -1,6 +1,3 @@
-//! TDD tests for M6#6 `HTMLMediaElement`, `HTMLVideoElement`, `HTMLAudioElement`,
-//! `Audio()`, `HTMLSourceElement`, `TimeRanges`, `canPlayType`, seeking, and virtual clock.
-
 #![cfg(feature = "js")]
 
 use megi_html::parse_document;
@@ -137,7 +134,6 @@ fn media_playback_seeking_events_and_virtual_clock() {
     assert!(mid_s.contains("\"play\""), "{mid_s}");
     assert!(mid_s.contains("\"timeupdate\""), "{mid_s}");
 
-    // Seek, pause, loop=false reach end, then test out-of-range volume throws RangeError.
     let tail_s = rt
         .eval(
             "

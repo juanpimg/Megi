@@ -21,9 +21,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use libfuzzer_sys::fuzz_target;
 
-/// Hard cap on the fuzzer input.
 const MAX_FUZZ_INPUT: usize = 64 * 1024;
-/// Bounded module graph sizes.
+
 const MAX_MODULES: usize = 8;
 const MAX_MODULE_BYTES: usize = 8 * 1024;
 const MAX_LOADER_CALLS: usize = 24;
@@ -33,7 +32,7 @@ fuzz_target!(|data: &[u8]| {
         return;
     }
 
-    // Length-prefixed framing: keeps NULs and arbitrary bytes inside each part, so JSON
+        // Length-prefixed framing: keeps NULs and arbitrary bytes inside each part, so JSON
     // strings and module sources are fuzzed instead of being clipped at the first NUL.
     let parts = megi_fuzz::length_prefixed_parts(data, MAX_MODULES + 2);
     let import_map_source = parts.first().copied().unwrap_or_default();
@@ -44,7 +43,7 @@ fuzz_target!(|data: &[u8]| {
         .map(|part| megi_fuzz::lossy_prefix(part, MAX_MODULE_BYTES))
         .collect();
 
-    // Import-map parsing (arbitrary bytes; valid map seeds live in the corpus).
+    
     let map_text = megi_fuzz::lossy_prefix(import_map_source, MAX_MODULE_BYTES);
     let _ = megi_js::ImportMap::from_json(&map_text);
 
@@ -59,9 +58,7 @@ fuzz_target!(|data: &[u8]| {
     runtime.set_budget(budget);
     let _ = runtime.set_import_map_json(&map_text);
 
-    // Resolver: every specifier maps into the synthetic "fuzz://module/…" origin. Specifiers
-    // are truncated on a char boundary (the old `&specifier[..256]` panicked on a
-    // multi-byte code point straddling the cut).
+    
     runtime.set_module_resolver(Arc::new(|specifier: &str, _importer: &str| {
         Ok(Some(format!(
             "fuzz://module/{}",
@@ -69,7 +66,7 @@ fuzz_target!(|data: &[u8]| {
         )))
     }));
 
-    // Loader: bounded number of calls; module texts cycle through the input parts.
+    
     let modules = Arc::new(modules);
     let calls = Arc::new(AtomicUsize::new(0));
     let loads = Arc::clone(&calls);
@@ -89,8 +86,7 @@ fuzz_target!(|data: &[u8]| {
     let entry_name = format!("fuzz://module/entry-{}", data.len());
     let _ = runtime.eval_module(&entry_text, "fuzz.js", &entry_name, &budget);
 
-    // A second graph root (fresh module cache per eval_module) with the same bounded host:
-    // exercises cache reset/recursion across roots.
+    
     let _ = runtime.eval_module(
         "import './dep.js';",
         "fuzz2.js",

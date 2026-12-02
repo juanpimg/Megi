@@ -3,7 +3,6 @@
 //! Complete CSS box model representation (content, padding, border, margin boxes)
 //! per CSS 2.2 §8 and CSS Box Model Module Level 3.
 
-/// 2D Rectangle representing a box area in pixels.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Rect {
     pub x: f32,
@@ -29,9 +28,7 @@ impl Rect {
         }
     }
 
-    /// Tests if a point (px, py) is inside this rectangle.
     pub fn contains_point(&self, px: f32, py: f32) -> bool {
-        // A NaN point or a NaN edge must never count as "inside".
         self.x.is_finite()
             && self.y.is_finite()
             && self.width.is_finite()
@@ -47,7 +44,6 @@ impl Rect {
     /// Returns the geometric intersection of two rectangles, or `None` when they do not
     /// overlap. Used to compose inherited `overflow` clip rectangles (CSS 2.2 §11.1).
     pub fn intersect(&self, other: Rect) -> Option<Rect> {
-        // Reject any non-finite input so NaN/Inf geometry never reaches paint.
         if !self.x.is_finite()
             || !self.y.is_finite()
             || !self.width.is_finite()
@@ -71,7 +67,6 @@ impl Rect {
     }
 }
 
-/// 4-sided edge offsets in pixels (used for margins, paddings, borders).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct EdgeSizes {
     pub top: f32,
@@ -110,18 +105,16 @@ impl EdgeSizes {
 /// The complete CSS box model dimensions for a layout box.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Dimensions {
-    /// Content area rectangle.
     pub content: Rect,
-    /// Padding edge thickness.
+
     pub padding: EdgeSizes,
-    /// Border edge thickness.
+
     pub border: EdgeSizes,
-    /// Margin edge thickness.
+
     pub margin: EdgeSizes,
 }
 
 impl Dimensions {
-    /// Returns the padding box rectangle.
     pub fn padding_box(&self) -> Rect {
         Rect {
             x: self.content.x - self.padding.left,
@@ -131,7 +124,6 @@ impl Dimensions {
         }
     }
 
-    /// Returns the border box rectangle.
     pub fn border_box(&self) -> Rect {
         let p = self.padding_box();
         Rect {
@@ -142,7 +134,6 @@ impl Dimensions {
         }
     }
 
-    /// Returns the margin box rectangle.
     pub fn margin_box(&self) -> Rect {
         let b = self.border_box();
         Rect {

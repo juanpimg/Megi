@@ -1,5 +1,3 @@
-//! Public fetch entry points and request/hop state assembly (methods, bodies, auth retry).
-
 use std::sync::Mutex;
 
 use crate::body::RequestBody;
@@ -58,7 +56,6 @@ pub fn fetch_with_method(
     )
 }
 
-/// Fetches with a bytes body and request trailers (h2 final HEADERS / h1 chunked).
 pub fn fetch_with_trailers(
     url: &Url,
     options: &FetchOptions,
@@ -97,12 +94,6 @@ pub fn fetch_with_request_body(
     fetch_with_request_body_and_trailers(url, options, method, extra_headers, body, &[])
 }
 
-/// Like [`fetch_with_request_body`] but also sends **request trailers** after the body.
-///
-/// When [`FetchOptions::credential_store`] has credentials for the request origin, a `401`
-/// response carrying a Basic `WWW-Authenticate` challenge is retried once with an
-/// `Authorization` header (#1533). A request that already carried an `Authorization` header
-/// is never retried.
 pub fn fetch_with_request_body_and_trailers(
     url: &Url,
     options: &FetchOptions,
@@ -111,8 +102,6 @@ pub fn fetch_with_request_body_and_trailers(
     body: Option<RequestBody>,
     trailers: &[(String, String)],
 ) -> Result<Response, FetchError> {
-    // Streaming bodies are single-shot: send the original and never retry. Buffered
-    // bodies can be cloned so the first attempt and the auth retry each get a copy.
     let retry_body = body.as_ref().and_then(|body| body.try_clone());
     let retryable = body.is_none() || retry_body.is_some();
     let first_body = if retryable {
@@ -323,7 +312,7 @@ fn fetch_with_request_body_and_trailers_once(
             ));
         }
         let next = resolve_redirect_target(&current, &raw.headers, options.allow_https_downgrade)?;
-        // Strip sensitive caller headers on cross-origin redirects to prevent credential leakage.
+
         if next.scheme() != current.scheme()
             || next.host() != current.host()
             || next.port() != current.port()
@@ -340,8 +329,6 @@ fn fetch_with_request_body_and_trailers_once(
 }
 
 pub(super) fn lock_jar(jar: &Mutex<CookieJar>) -> std::sync::MutexGuard<'_, CookieJar> {
-    // A poisoned jar lock (panic while holding it) must not cascade: cookie state is a
-    // best-effort cache, so recover the guard and keep serving requests.
     jar.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 

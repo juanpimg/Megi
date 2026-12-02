@@ -1,6 +1,5 @@
 //! RGBA color value and its CSS parser.
 
-/// RGBA Color representation (sRGB).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Color {
     pub r: u8,

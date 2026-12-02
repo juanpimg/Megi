@@ -1,9 +1,3 @@
-//! `background-clip: text` and the `-webkit-background-clip` alias (R106).
-//!
-//! The prefixed longhand is accepted as an alias of the unprefixed property
-//! (browsers expose it for compatibility); the computed clip is used by the
-//! painter to mask backgrounds through the element's glyphs.
-
 use megi_core::{Attribute, Document, Namespace};
 use megi_css::{BackgroundClip, resolve_document_styles};
 

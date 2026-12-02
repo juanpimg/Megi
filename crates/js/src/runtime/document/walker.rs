@@ -3,7 +3,6 @@
 use super::*;
 use crate::events::prop;
 
-/// Reads the `NodeId` behind a node wrapper value.
 fn node_id_of_value(value: &JsValue, context: &mut Context) -> Option<NodeId> {
     let object = value.as_object()?;
     let handle = prop(&object, "__megi_node", context).ok()?.as_number()? as u32;
@@ -36,7 +35,6 @@ fn accepted_by_what_to_show(node_type: u16, what: f64) -> bool {
     node_type >= 1 && ((1u32 << (node_type - 1)) & mask) != 0
 }
 
-/// Evaluates the filter (function or `{acceptNode}`); returns `true` for FILTER_ACCEPT.
 fn accepted_by_filter(
     filter: &Option<JsValue>,
     node: NodeId,
@@ -59,7 +57,6 @@ fn accepted_by_filter(
     Some(code == 1.0)
 }
 
-/// Returns the next node in tree order inside `root`, or `None`.
 fn next_in_tree(root: NodeId, from: NodeId, context: &mut Context) -> Option<NodeId> {
     with_context_host(context, |host| {
         let doc = &host.document;

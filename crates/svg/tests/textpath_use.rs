@@ -1,5 +1,3 @@
-//! Round 33: textPath auto-rotation/textLength/side and <use> presentation inheritance.
-
 use megi_svg::{SvgImage, SvgOptions, render_svg};
 
 fn render(svg: &[u8]) -> SvgImage {

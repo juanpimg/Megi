@@ -26,10 +26,8 @@ use std::sync::OnceLock;
 
 use crate::url::{Scheme, Url};
 
-/// Vendored Public Suffix List (MPL-2.0 snapshot 2026-11-11).
 pub const PUBLIC_SUFFIX_LIST: &str = include_str!("../data/public_suffix_list.dat");
 
-/// Parsed PSL rule sets.
 #[derive(Debug, Default)]
 struct Rules {
     normal: HashSet<String>,
@@ -61,12 +59,10 @@ fn rules() -> &'static Rules {
     RULES.get_or_init(|| parse_rules(PUBLIC_SUFFIX_LIST))
 }
 
-/// Lowercases a host and strips a trailing root dot (`Example.COM.` -> `example.com`).
 pub fn normalize_host(host: &str) -> String {
     host.trim().trim_end_matches('.').to_ascii_lowercase()
 }
 
-/// Returns `true` when `host` is an IPv4/IPv6 literal (never has a registrable domain).
 pub fn is_ip_host(host: &str) -> bool {
     let host = normalize_host(host);
     if host.starts_with('[') || host.contains(':') {
@@ -78,19 +74,13 @@ pub fn is_ip_host(host: &str) -> bool {
             .all(|part| !part.is_empty() && part.chars().all(|ch| ch.is_ascii_digit()))
 }
 
-/// Number of labels in the public suffix of an already-normalized host.
-///
-/// Implements the PSL algorithm: longest matching rule wins, exception rules override
-/// wildcard/normal rules and remove their leftmost label from the suffix. The last-label
-/// fallback applies when no rule matches.
 fn public_suffix_labels(labels: &[&str]) -> usize {
     if labels.is_empty() {
         return 0;
     }
     let rules = rules();
-    let mut suffix_labels = 1usize; // last-label fallback
-    // Build the dot-joined host once and slice suffixes from it, instead of re-joining
-    // `labels[index..]` for every label (O(n^2) allocations, #1284).
+    let mut suffix_labels = 1usize;
+
     let mut joined = String::with_capacity(labels.iter().map(|label| label.len() + 1).sum());
     let mut starts = Vec::with_capacity(labels.len());
     for label in labels {
@@ -103,7 +93,6 @@ fn public_suffix_labels(labels: &[&str]) -> usize {
     for index in 0..labels.len() {
         let candidate = &joined[starts[index]..];
         if rules.exception.contains(candidate) {
-            // Exception rule: the public suffix is the rule minus its leftmost label.
             return labels.len() - index - 1;
         }
         if rules.normal.contains(candidate) {
@@ -119,11 +108,6 @@ fn public_suffix_labels(labels: &[&str]) -> usize {
     suffix_labels.min(labels.len())
 }
 
-/// Returns `true` when `host` is a public suffix (e.g. `com`, `co.uk`, `github.io`).
-///
-/// Unknown TLDs resolve with the last-label fallback: a single-label host is a public
-/// suffix, and a multi-label host whose TLD is not in the list is a registrable domain
-/// rather than a suffix.
 pub fn is_public_suffix(host: &str) -> bool {
     let host = normalize_host(host);
     if host.is_empty() || is_ip_host(&host) {
@@ -133,17 +117,6 @@ pub fn is_public_suffix(host: &str) -> bool {
     !labels.is_empty() && public_suffix_labels(&labels) == labels.len()
 }
 
-/// Returns the registrable domain ("eTLD+1") for `host`, or `None` for a public suffix,
-/// an IP address or an empty host.
-///
-/// ```text
-/// www.example.co.uk       -> example.co.uk
-/// a.b.example.github.io   -> example.github.io
-/// co.uk                   -> None
-/// 127.0.0.1               -> None
-/// localhost               -> None
-/// foo.unknown-tld         -> foo.unknown-tld   (last-label fallback)
-/// ```
 pub fn registrable_domain(host: &str) -> Option<String> {
     let host = normalize_host(host);
     if host.is_empty() || is_ip_host(&host) {
@@ -160,8 +133,6 @@ pub fn registrable_domain(host: &str) -> Option<String> {
     Some(labels[labels.len() - suffix_labels - 1..].join("."))
 }
 
-/// Returns the schemeful site of `url` (`scheme://registrable-domain`, or the host for IPs
-/// and single-label hosts), used for cookie `SameSite` checks.
 pub fn site_for_url(url: &Url) -> Option<String> {
     let host = normalize_host(url.host());
     if host.is_empty() {
@@ -171,7 +142,6 @@ pub fn site_for_url(url: &Url) -> Option<String> {
     Some(format!("{}://{site_host}", url.scheme().as_str()))
 }
 
-/// Returns `true` when both URLs belong to the same site (approximate schemeful same-site).
 pub fn same_site(a: &Url, b: &Url) -> bool {
     match (site_for_url(a), site_for_url(b)) {
         (Some(site_a), Some(site_b)) => site_a == site_b,
@@ -244,7 +214,6 @@ mod tests {
 
     #[test]
     fn wildcard_and_exception_rules() {
-        // Vendored list contains `*.ck` and `!www.ck`.
         assert!(is_public_suffix("foo.ck"));
         assert!(!is_public_suffix("bar.foo.ck"));
         assert_eq!(registrable_domain("foo.ck"), None);
@@ -253,7 +222,7 @@ mod tests {
             registrable_domain("bar.foo.ck").as_deref(),
             Some("bar.foo.ck")
         );
-        // Exception: www.ck is registrable, its suffix is ck.
+
         assert!(!is_public_suffix("www.ck"));
         assert_eq!(registrable_domain("www.ck").as_deref(), Some("www.ck"));
         assert_eq!(registrable_domain("sub.www.ck").as_deref(), Some("www.ck"));
@@ -261,7 +230,6 @@ mod tests {
 
     #[test]
     fn many_level_suffixes() {
-        // `*.kawasaki.jp` with the `!city.kawasaki.jp` exception.
         assert!(!is_public_suffix("city.kawasaki.jp"));
         assert!(is_public_suffix("example.kawasaki.jp"));
         assert_eq!(

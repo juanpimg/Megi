@@ -1,5 +1,3 @@
-//! #2245: Bootstrap's `Element.prototype.querySelectorAll.call(...)` must work.
-
 #![cfg(feature = "js")]
 
 use megi_js::runtime::JsRuntime;

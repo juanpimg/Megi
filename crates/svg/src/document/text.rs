@@ -1,11 +1,6 @@
-//! Submodule of [`super`]: text extracted from the document model.
-
 use super::*;
 
 impl<'a> Builder<'a> {
-    /// Parses a `<text>` element: direct text content plus `<tspan>` text, recording
-    /// positioned `<tspan>` children (absolute `x`/`y`, relative `dx`/`dy`, value lists).
-    /// `<textPath>` ignores tspan positioning (documented limitation).
     pub(crate) fn push_text(
         &mut self,
         element: &XmlElement,
@@ -150,8 +145,6 @@ impl<'a> Builder<'a> {
     }
 }
 
-/// Concatenates the text content of an element and records the positioned `<tspan>`
-/// children met on the way (document order).
 fn collect_positioned_text(
     element: &XmlElement,
     out: &mut String,
@@ -187,10 +180,6 @@ fn collect_positioned_text(
     }
 }
 
-/// Parses a whitespace/comma-separated coordinate list (`x`, `y`, `dx` or `dy`).
-///
-/// Percentages resolve against one user unit, like the single-value `first_number`
-/// helper; invalid entries are skipped instead of shifting later positions.
 fn coordinate_list(element: &XmlElement, name: &str) -> Vec<f32> {
     let Some(raw) = element.attribute(name) else {
         return Vec::new();
@@ -201,7 +190,6 @@ fn coordinate_list(element: &XmlElement, name: &str) -> Vec<f32> {
         .collect()
 }
 
-/// Concatenates the text content of an element (including nested `<tspan>`s).
 fn collect_text(element: &XmlElement, out: &mut String) {
     for child in &element.children {
         match child {

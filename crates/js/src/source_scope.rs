@@ -16,13 +16,11 @@
 //! (`const { a, b } = source`) are not reported; those bindings cannot be reached
 //! by the mirroring step and are skipped instead of guessed.
 
-/// Returns the top-level `class`, `let`, `const` and `function` names of `source`.
 pub(crate) fn declared_globals(source: &str) -> Vec<String> {
     let mut names: Vec<String> = Vec::new();
     let mut depth = 0usize;
     let mut index = 0usize;
-    // `Some(true)` right after a declaration keyword at top level; `Some(false)`
-    // after `function*`, which still expects a name.
+
     let mut expect_name = false;
     let mut after_dot = false;
     while index < source.len() {
@@ -68,7 +66,7 @@ pub(crate) fn declared_globals(source: &str) -> Vec<String> {
                     expect_name = false;
                 }
                 after_dot = false;
-                // Belt and braces: the scanner must always advance.
+
                 index = end.max(next);
             }
             '*' if expect_name => index = next,
@@ -179,7 +177,6 @@ fn skip_quoted(source: &str, start: usize, quote: char) -> usize {
     index
 }
 
-/// Skips a template literal, including `${ … }` expressions and nested templates.
 fn skip_template(source: &str, start: usize) -> usize {
     let mut index = start + 1;
     while index < source.len() {
@@ -263,8 +260,6 @@ mod tests {
 
     #[test]
     fn non_ascii_punctuation_between_declarations_terminates() {
-        // `·`, `«` and `»` are alphabetic-neighbours but not identifier parts; the
-        // scanner used to stop advancing on them and hang the whole render.
         let source = "const a = 1; · «b» — const c = 2;";
         assert_eq!(declared_globals(source), ["a", "c"]);
     }

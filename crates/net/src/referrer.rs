@@ -36,19 +36,18 @@ use crate::url::{Scheme, Url};
 /// A WHATWG referrer policy.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum ReferrerPolicy {
-    /// `no-referrer`: never send a `Referer` header.
     NoReferrer,
     /// `no-referrer-when-downgrade`: full URL except for `https:` -> `http:` requests.
     NoReferrerWhenDowngrade,
-    /// `origin`: send only the origin, even same-origin.
+
     Origin,
     /// `origin-when-cross-origin`: full URL same-origin, origin cross-origin.
     OriginWhenCrossOrigin,
     /// `same-origin`: full URL same-origin only.
     SameOrigin,
-    /// `strict-origin`: origin only (same and cross-origin), except downgrades.
+
     StrictOrigin,
-    /// `strict-origin-when-cross-origin`: the browser default.
+
     #[default]
     StrictOriginWhenCrossOrigin,
     /// `unsafe-url`: full URL everywhere, including downgrades.
@@ -71,7 +70,6 @@ impl ReferrerPolicy {
         }
     }
 
-    /// Returns the wire name of the policy.
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::NoReferrer => "no-referrer",
@@ -132,17 +130,14 @@ impl std::fmt::Display for ReferrerPolicy {
     }
 }
 
-/// Referrer configuration for a fetch (applied by [`crate::FetchOptions::referrer`]).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ReferrerConfig {
-    /// The policy to apply.
     pub policy: ReferrerPolicy,
     /// The document/initiator URL used to compute the `Referer` value.
     pub source: Url,
 }
 
 impl ReferrerConfig {
-    /// Creates a configuration with the browser default policy.
     pub fn new(source: Url) -> Self {
         Self {
             policy: ReferrerPolicy::default(),
@@ -150,21 +145,15 @@ impl ReferrerConfig {
         }
     }
 
-    /// Creates a configuration with an explicit policy.
     pub fn with_policy(source: Url, policy: ReferrerPolicy) -> Self {
         Self { policy, source }
     }
 
-    /// Returns the `Referer` header value for a request to `target`, if any.
     pub fn referer_for(&self, target: &Url) -> Option<String> {
         referer_value(self.policy, &self.source, target)
     }
 }
 
-/// Computes the `Referer` header value for a request from `document` to `target`.
-///
-/// Returns `None` when the policy forbids it (or a downgrade is blocked), so callers can
-/// simply skip the header.
 pub fn referer_value(policy: ReferrerPolicy, document: &Url, target: &Url) -> Option<String> {
     if !matches!(target.scheme(), Scheme::Http | Scheme::Https) {
         return None;
@@ -250,7 +239,7 @@ fn attribute_value<'a>(tag: &'a str, attribute: &str) -> Option<&'a str> {
     let mut from = 0usize;
     while let Some(offset) = lower[from..].find(&search) {
         let start = from + offset;
-        // Require an attribute-name boundary before the match.
+
         let boundary = start == 0
             || lower[..start]
                 .chars()

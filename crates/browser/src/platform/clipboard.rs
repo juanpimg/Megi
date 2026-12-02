@@ -17,7 +17,6 @@ use std::process::{Command, Stdio};
 /// Maximum UTF-8 byte length stored or transferred across the clipboard bridge (4 MiB).
 pub const MAX_CLIPBOARD_BYTES: usize = 4 * 1024 * 1024;
 
-/// Active OS clipboard backend detected at startup or injected by tests.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ClipboardBackendKind {
     Wayland,
@@ -29,7 +28,6 @@ pub enum ClipboardBackendKind {
 }
 
 impl ClipboardBackendKind {
-    /// Short human-readable label for status notices.
     pub const fn label(self) -> &'static str {
         match self {
             Self::Wayland => "wayland",
@@ -42,14 +40,12 @@ impl ClipboardBackendKind {
     }
 }
 
-/// Result of writing text to [`OsClipboard`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ClipboardWriteOutcome {
     Native(ClipboardBackendKind),
     FallbackMemory,
 }
 
-/// Stateful bridge between the Megi browser shell and the OS text clipboard.
 #[derive(Clone, Debug)]
 pub struct OsClipboard {
     backend: ClipboardBackendKind,
@@ -59,7 +55,6 @@ pub struct OsClipboard {
 }
 
 impl OsClipboard {
-    /// Detects available OS clipboard tools without blocking or failing.
     pub fn detect() -> Self {
         #[cfg(target_os = "linux")]
         {
@@ -135,7 +130,6 @@ impl OsClipboard {
         Self::memory_only()
     }
 
-    /// Creates an in-process memory-only clipboard (headless/offline safe).
     pub fn memory_only() -> Self {
         Self {
             backend: ClipboardBackendKind::MemoryOnly,
@@ -145,7 +139,6 @@ impl OsClipboard {
         }
     }
 
-    /// Builds a clipboard backed by explicit argv commands for tests/injection.
     pub fn with_command_pair(
         backend: ClipboardBackendKind,
         write_cmd: Vec<String>,
@@ -159,12 +152,10 @@ impl OsClipboard {
         }
     }
 
-    /// Returns the configured backend kind.
     pub const fn backend(&self) -> ClipboardBackendKind {
         self.backend
     }
 
-    /// Writes `text` (capped at [`MAX_CLIPBOARD_BYTES`]) to cache and native backend.
     pub fn write_text(&mut self, text: &str) -> ClipboardWriteOutcome {
         let bounded = truncate_utf8(text, MAX_CLIPBOARD_BYTES);
         self.cached = bounded.to_owned();
@@ -178,7 +169,6 @@ impl OsClipboard {
         }
     }
 
-    /// Reads text from the native backend, falling back to `cached_text()` on error.
     pub fn read_text(&mut self) -> Option<String> {
         if self.backend != ClipboardBackendKind::MemoryOnly
             && !self.read_cmd.is_empty()
@@ -195,7 +185,6 @@ impl OsClipboard {
         }
     }
 
-    /// Returns the last copied/read text held in the process cache.
     pub fn cached_text(&self) -> &str {
         &self.cached
     }
@@ -205,8 +194,7 @@ fn spawn_write(argv: &[String], bytes: &[u8]) -> bool {
     let Some((prog, args)) = argv.split_first() else {
         return false;
     };
-    // `wl-copy` forks a background clipboard owner inheriting stdout/stderr; redirect both
-    // to `/dev/null` and drop `stdin` after writing so `.wait()` never deadlocks on open pipes.
+
     let Ok(mut child) = Command::new(prog)
         .args(args)
         .stdin(Stdio::piped())

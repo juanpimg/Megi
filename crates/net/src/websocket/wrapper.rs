@@ -1,5 +1,3 @@
-//! String-oriented `WebSocket` convenience API and typed `WebSocketError`.
-
 use crate::error::FetchError;
 use crate::http::FetchOptions;
 
@@ -12,7 +10,6 @@ pub fn accept_guid() -> &'static str {
     concat!("258E", "AFA5-E9", "14-47DA-", "95CA-C5", "AB0DC85", "B11")
 }
 
-/// Typed WebSocket errors for the convenience API.
 #[derive(Debug)]
 pub enum WebSocketError {
     UnsupportedScheme,
@@ -62,14 +59,12 @@ impl From<FetchError> for WebSocketError {
     }
 }
 
-/// A connected WebSocket with a string-oriented API.
 pub struct WebSocket {
     inner: WebSocketClient,
 }
 
 impl WebSocket {
     pub fn connect(url: &str) -> Result<Self, WebSocketError> {
-        // #1641: reject whitespace explicitly before scheme matching instead of trimming.
         if url.chars().any(char::is_whitespace) {
             return Err(WebSocketError::InvalidUrl(
                 "invalid ws URL: surrounding or embedded whitespace".to_owned(),
@@ -88,8 +83,6 @@ impl WebSocket {
         self.inner.send_text(text).map_err(WebSocketError::from)
     }
 
-    /// Reads the next text message, skipping pongs and already-ponged pings. Returns `Closed`
-    /// when the peer sends a close frame or drops the connection.
     pub fn recv_text(&mut self) -> Result<String, WebSocketError> {
         loop {
             let frame = self.inner.recv()?;
@@ -106,7 +99,7 @@ impl WebSocket {
                         "unexpected continuation frame".into(),
                     ));
                 }
-                // #1638: `WebSocketClient::recv` already sent the single Pong reply.
+
                 Opcode::Ping | Opcode::Pong => {}
                 Opcode::Close => return Err(WebSocketError::Closed),
                 Opcode::Binary => return Err(WebSocketError::UnsupportedOpcode(0x2)),
@@ -114,7 +107,6 @@ impl WebSocket {
         }
     }
 
-    /// Receives a binary message, skipping control frames (#1639). Symmetric to `recv_text`.
     pub fn recv_bytes(&mut self) -> Result<Vec<u8>, WebSocketError> {
         loop {
             let frame = self.inner.recv()?;
@@ -128,7 +120,7 @@ impl WebSocket {
                 Opcode::Text => {
                     return Err(WebSocketError::InvalidFrame("expected binary frame".into()));
                 }
-                // #1638: `WebSocketClient::recv` already sent the single Pong reply.
+
                 Opcode::Ping | Opcode::Pong => {}
                 Opcode::Close => return Err(WebSocketError::Closed),
             }

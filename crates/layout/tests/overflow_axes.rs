@@ -15,7 +15,6 @@ fn element(
     node
 }
 
-/// `html > body > #clipper > #inner`
 fn layout_for(clipper_css: &str) -> LayoutBox {
     let mut doc = Document::new();
     let html = doc.create_element(Namespace::Html, "html", vec![]);
@@ -36,7 +35,6 @@ fn inner_box(tree: &LayoutBox) -> &LayoutBox {
     &tree.children[0].children[0].children[0]
 }
 
-/// A non-clipped axis must stay effectively unbounded (content can be anywhere).
 const UNBOUNDED: f32 = 1000.0;
 
 #[test]

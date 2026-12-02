@@ -18,7 +18,6 @@ use boa_engine::{Context, Source};
 
 use crate::error::JsError;
 
-/// XMLHttpRequest JS shim injected verbatim as data files.
 const XHR_PRELUDE: &str = concat!(
     include_str!("xhr/prelude_a.js"),
     include_str!("xhr/prelude_b.js"),

@@ -16,41 +16,34 @@ use crate::color::{Color, parse_color};
 use crate::transform::Transform;
 use crate::xml::{XmlElement, XmlNode, local_name};
 
-/// Maximum number of `<stop>` entries considered per gradient.
 pub(crate) const MAX_STOPS: usize = 256;
-/// Maximum `href` inheritance depth between gradient definitions.
+
 pub(crate) const MAX_REFERENCE_DEPTH: usize = 32;
 
-/// How gradient parameter space maps to the element user space.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum GradientUnits {
     /// Coordinates are fractions of the element bounding box (SVG default).
     #[default]
     ObjectBoundingBox,
-    /// Coordinates are in the element's current user space.
+
     UserSpaceOnUse,
 }
 
-/// Behaviour outside the `[0, 1]` gradient interval.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum SpreadMethod {
-    /// Clamp the last stop (default).
     #[default]
     Pad,
     Reflect,
     Repeat,
 }
 
-/// One resolved gradient stop.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Stop {
-    /// Clamped offset in `[0, 1]`.
     pub offset: f32,
-    /// Stop colour with `stop-opacity` folded into the alpha channel.
+
     pub color: Color,
 }
 
-/// Gradient geometry in gradient parameter space.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum GradientGeometry {
     Linear {
@@ -68,7 +61,6 @@ pub(crate) enum GradientGeometry {
     },
 }
 
-/// A fully resolved gradient definition (independent of the referencing shape).
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GradientSpec {
     pub geometry: GradientGeometry,
@@ -79,7 +71,6 @@ pub(crate) struct GradientSpec {
 }
 
 impl GradientSpec {
-    /// True when the referenced element is a gradient.
     pub fn is_gradient_element(element: &XmlElement) -> bool {
         matches!(
             local_name(&element.name).to_ascii_lowercase().as_str(),
@@ -87,7 +78,6 @@ impl GradientSpec {
         )
     }
 
-    /// Resolves `#id` (or a bare id) into a gradient, following `href` chains.
     pub fn resolve(map: &HashMap<String, &XmlElement>, reference: &str) -> Option<Self> {
         let id = reference
             .trim()
@@ -103,7 +93,6 @@ impl GradientSpec {
         stack: &mut Vec<&'a str>,
     ) -> Option<Self> {
         if stack.contains(&id) || stack.len() >= MAX_REFERENCE_DEPTH {
-            // Cyclic (or too deep) gradient inheritance: no paint, no panic.
             return None;
         }
         let element = map.get(id).copied()?;
@@ -120,7 +109,6 @@ impl GradientSpec {
                 match Self::resolve_inner(map, reference, stack) {
                     Some(base) => Some(base),
                     None => {
-                        // Broken or cyclic reference chain: the gradient is unusable.
                         stack.pop();
                         return None;
                     }
@@ -202,7 +190,6 @@ impl GradientSpec {
         })
     }
 
-    /// Evaluates the gradient colour at parameter `t` (before spread handling).
     pub fn evaluate(&self, t: f32) -> Color {
         if self.stops.is_empty() {
             return Color::TRANSPARENT;
@@ -222,8 +209,7 @@ impl GradientSpec {
         if t >= last.offset {
             return last.color;
         }
-        // #1687: stops are sorted by offset, so binary-search the first stop at or after `t`
-        // instead of scanning all of them for every covered pixel (O(log n) vs O(n)).
+
         let index = self.stops.partition_point(|stop| stop.offset < t);
         let stop = &self.stops[index];
         let previous = &self.stops[index - 1];
@@ -258,8 +244,6 @@ impl GradientSpec {
         }
     }
 
-    /// Computes the gradient parameter for a point already mapped to gradient
-    /// parameter space.
     pub fn parameter(&self, x: f32, y: f32) -> f32 {
         match self.geometry {
             GradientGeometry::Linear { x1, y1, x2, y2 } => {
@@ -305,8 +289,6 @@ impl GradientSpec {
         }
     }
 
-    /// Gradient-parameter → element user space transform for a shape with the
-    /// given local bounding box (used for `objectBoundingBox`).
     pub fn units_matrix(&self, bbox: (f32, f32, f32, f32)) -> Transform {
         match self.units {
             GradientUnits::UserSpaceOnUse | GradientUnits::ObjectBoundingBox => {

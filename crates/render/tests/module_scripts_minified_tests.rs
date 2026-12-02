@@ -13,8 +13,6 @@ use std::path::PathBuf;
 use megi_core::Document;
 use megi_render::{RenderOptions, RenderOutput, RenderStats, Viewport, render_url};
 
-/// Runtime-derived so tests always read the fixtures of this worktree, never
-/// a `CARGO_MANIFEST_DIR` baked into shared build artifacts.
 fn fixture_dir() -> PathBuf {
     let cwd = std::env::current_dir().expect("current_dir");
     let from_crate_root = cwd.join("../../tests/fixtures/render");

@@ -23,26 +23,19 @@
 use megi_core::{Attribute, Document, NodeId};
 use megi_css::SHADOW_HOST_ATTRIBUTE;
 
-/// Bound on expansion passes. Each pass expands at least one `<template>` and removes it from
-/// the tree, so the loop ends on its own well before this cap.
 const MAX_SHADOW_PASSES: usize = 32;
 
-/// One expanded declarative shadow root.
 struct ShadowRoot {
-    /// The element that hosts the shadow root.
     host: NodeId,
-    /// Top-level nodes hoisted out of the `<template>`'s fragment, in tree order.
+
     roots: Vec<NodeId>,
     /// The host's light-DOM children, captured before hoisting.
     light: Vec<NodeId>,
 }
 
-/// Expands declarative shadow roots, distributes their `<slot>`s and returns how many shadow
-/// roots were expanded.
 pub(crate) fn expand_declarative_shadow_roots(document: &mut Document) -> usize {
     let mut shadow_roots: Vec<ShadowRoot> = Vec::new();
-    // Hoisting exposes declarative roots that were nested inside an already expanded one
-    // (their `<template>` lived in the inert fragment), so keep passing until nothing changes.
+
     for _ in 0..MAX_SHADOW_PASSES {
         let mut templates: Vec<NodeId> = Vec::new();
         collect_templates(document.root(), document, &mut templates);
@@ -64,7 +57,6 @@ pub(crate) fn expand_declarative_shadow_roots(document: &mut Document) -> usize 
     expanded
 }
 
-/// Expands one declarative shadow root, if `template` declares one.
 fn expand_template(
     document: &mut Document,
     template: NodeId,
@@ -87,9 +79,6 @@ fn expand_template(
         .collect();
     let roots: Vec<NodeId> = document.children(fragment).collect();
     for &child in &roots {
-        // insert_before detaches `child` from the inert fragment and moves the whole
-        // subtree — do NOT remove_node first: remove_node re-attaches children to the old
-        // parent (#2285).
         document.insert_before(template, child);
     }
     mark_host(document, host, mode);
@@ -143,8 +132,6 @@ fn distribute_slots(document: &mut Document, root: &ShadowRoot) {
             continue;
         }
         for child in document.children(slot).collect::<Vec<_>>() {
-            // detach(), not remove_node(): remove_node would re-attach the fallback children
-            // to the slot's parent and paint them beside the shadow tree (#2285).
             document.detach(child);
         }
         for child in assigned {
@@ -159,7 +146,6 @@ fn collect_slots(node: NodeId, document: &Document, out: &mut Vec<NodeId>) {
         .as_element()
         .is_some_and(|element| element.get_attribute(SHADOW_HOST_ATTRIBUTE).is_some());
     if is_host {
-        // A nested shadow host owns its own slots; their distribution is its own pass.
         return;
     }
     if document
@@ -174,7 +160,6 @@ fn collect_slots(node: NodeId, document: &Document, out: &mut Vec<NodeId>) {
     }
 }
 
-/// The slot name a `<slot>` element answers to (empty when the attribute is absent).
 fn slot_name(document: &Document, slot: NodeId) -> String {
     document
         .node(slot)
@@ -269,7 +254,6 @@ mod tests {
         );
     }
 
-    /// The legacy `shadowroot` attribute keeps working (the live MDN markup sends both).
     #[test]
     fn expands_legacy_shadowroot_attribute() {
         let mut document = parse(
@@ -370,11 +354,9 @@ mod tests {
         );
         doc.append_child(host, template);
         let p = doc.create_element(Namespace::Html, "p".to_owned(), vec![]);
-        // The parser would put p in template_contents; emulate by appending to template
-        // (logic uses template_contents, so set it via the document API when available).
+
         doc.append_child(template, p);
-        // In a real parsed document p lives in template_contents; here we assert the
-        // function does not crash and leaves the tree intact.
+
         let _ = expand_declarative_shadow_roots(&mut doc);
         assert!(doc.node(host).as_element().is_some());
     }

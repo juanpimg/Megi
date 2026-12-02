@@ -1,17 +1,12 @@
 use super::*;
 
-// ---------------------------------------------------------------------------
-// Layout geometry provider (round 28)
-// ---------------------------------------------------------------------------
-
 pub(crate) fn node_rect(context: &mut Context, node_id: NodeId) -> Option<crate::host::LayoutRect> {
     let provider = ctx_or_mirror(
         context,
         |slot| slot.layout.clone(),
         |host| host.layout_provider.clone(),
     )?;
-    // The provider needs the live tree: see `LayoutProvider` for why a snapshot froze
-    // every measurement after the first one.
+
     with_context_host(context, |host| provider(&host.document, node_id)).flatten()
 }
 
@@ -23,8 +18,6 @@ pub(crate) fn node_layout_rect(
     Ok(node_rect(context, node_id))
 }
 
-/// Builds the `DOMRectReadOnly`-shaped `{x, y, width, height, top, right, bottom, left}`
-/// object shared by `getBoundingClientRect()` and the observer-entry rects.
 pub(crate) fn rect_object(rect: (f64, f64, f64, f64), context: &mut Context) -> JsValue {
     let (x, y, width, height) = rect;
     let mut init = ObjectInitializer::new(context);

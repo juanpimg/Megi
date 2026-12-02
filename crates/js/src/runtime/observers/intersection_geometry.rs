@@ -27,7 +27,6 @@ fn inflate_root(rect: (f64, f64, f64, f64), margin: IntersectionMargin) -> (f64,
     )
 }
 
-/// Clips `target` against `root`; negative sizes mean the rectangles are disjoint.
 fn clip(target: (f64, f64, f64, f64), root: (f64, f64, f64, f64)) -> (f64, f64, f64, f64) {
     let left = target.0.max(root.0);
     let top = target.1.max(root.1);
@@ -51,7 +50,6 @@ fn threshold_crossed(thresholds: &[f64], previous: f64, current: f64) -> bool {
         .any(|threshold| *threshold >= low && *threshold < high)
 }
 
-/// The parts of one registration the delivery pass needs outside the host borrow.
 struct ObserverPlan {
     object_slot: u32,
     root: Option<NodeId>,
@@ -76,7 +74,6 @@ fn plan_observer(context: &mut Context, slot: u32) -> Option<ObserverPlan> {
     .flatten()
 }
 
-/// Computes and records the entries the next delivery must report for `slot`.
 pub(crate) fn compute_entries(
     context: &mut Context,
     slot: u32,
@@ -224,7 +221,6 @@ pub(super) fn entries_array(
     Ok(array)
 }
 
-/// Delivers `IntersectionObserverEntry` batches at the microtask checkpoint.
 pub(crate) fn deliver_intersection_entries(context: &mut Context) -> Result<(), JsError> {
     let slots: Vec<(u32, u32)> = with_context_host(context, |host| {
         host.intersection_observers
@@ -256,7 +252,7 @@ pub(crate) fn deliver_intersection_entries(context: &mut Context) -> Result<(), 
             if matches!(typed, JsError::Budget(_)) {
                 return Err(typed);
             }
-            // A throwing callback must be reported without starving the other observers.
+
             crate::events::report_uncaught(context, &message, "<intersection-observer>")?;
         }
     }

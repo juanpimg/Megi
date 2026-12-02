@@ -1,5 +1,3 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 
@@ -167,13 +165,9 @@ pub(crate) mod tests_part1 {
         assert_eq!(sel_class.max_specificity(), Specificity::new(0, 2, 0));
 
         let sel_complex = parse_selectors("div#main > ul.nav li:first-child[data-role]");
-        // div#main: 1 id, 1 tag = (1, 0, 1)
-        // ul.nav: 1 class, 1 tag = (0, 1, 1)
-        // li:first-child[data-role]: 1 pseudo, 1 attr, 1 tag = (0, 2, 1)
-        // Total: a = 1, b = 3, c = 3
+
         assert_eq!(sel_complex.max_specificity(), Specificity::new(1, 3, 3));
 
-        // Order check
         assert!(Specificity::new(1, 0, 0) > Specificity::new(0, 10, 10));
         assert!(Specificity::new(0, 2, 0) > Specificity::new(0, 1, 5));
     }
@@ -204,11 +198,10 @@ pub(crate) mod tests_part1 {
         let styles = resolve_document_styles(&doc, Some(author_css));
         let h1_style = styles.get(&h1).expect("h1 computed style");
 
-        // Specificity: #heading (1,0,0) beats .title (0,1,0) and h1 (0,0,1) for font-size
         assert_eq!(h1_style.font_size, 28.0);
-        // Inline style `color: red` beats author stylesheet `color: orange`
+
         assert_eq!(h1_style.color, Color::RED);
-        // From User-Agent stylesheet: h1 has display: block and font-weight: 700
+
         assert_eq!(h1_style.display, Display::Block);
         assert_eq!(h1_style.font_weight, 700);
     }
@@ -227,14 +220,12 @@ pub(crate) mod tests_part1 {
         let body_style = styles.get(&body).expect("body computed style");
         let p_style = styles.get(&p).expect("p computed style");
 
-        // Body defaults from User-Agent: margin 8px
         assert_eq!(body_style.margin.top, Length::Px(8.0));
         assert_eq!(body_style.margin.left, Length::Px(8.0));
 
-        // Paragraph inherits color and font-family from body
         assert_eq!(p_style.color, Color::new(0, 128, 0, 255));
         assert_eq!(p_style.font_family, "Arial");
-        // Paragraph from UA has display: block
+
         assert_eq!(p_style.display, Display::Block);
     }
 
@@ -260,18 +251,13 @@ pub(crate) mod tests_part1 {
         let body_style = styles.get(&body).expect("body style");
         assert_eq!(body_style.white_space, WhiteSpace::Nowrap);
 
-        // Pre has UA rule: white-space: pre ! (overrides inherited nowrap because UA/author cascade)
-        // Wait, pre has UA rule white-space: pre; author rule is body { white-space: nowrap },
-        // Author rule on body inherits to pre, BUT UA rule on pre is directly targeted at pre!
         let pre_style = styles.get(&pre).expect("pre style");
         assert_eq!(pre_style.white_space, WhiteSpace::Pre);
         assert_eq!(pre_style.font_family, "monospace");
 
-        // Span inside pre inherits white-space: pre from pre
         let span_style = styles.get(&span).expect("span style");
         assert_eq!(span_style.white_space, WhiteSpace::Pre);
 
-        // Test VerticalAlign parsing
         assert_eq!(
             VerticalAlign::parse("baseline"),
             Some(VerticalAlign::Baseline)
@@ -299,14 +285,6 @@ pub(crate) mod tests_part1 {
         );
     }
 
-    // ---------------------------------------------------------------------------------------
-
-    // Phase 4 foundations (WP-4.0 partial): border shorthands/`border-style: none`, background
-
-    // shorthand color extraction, new computed properties and selector fidelity F13/F14/F15.
-
-    // ---------------------------------------------------------------------------------------
-
     #[test]
     fn test_border_style_none_zeroes_computed_width() {
         // CSS 2.2 §8.5.3: `border-style: none` (the initial value) => computed width 0.
@@ -322,14 +300,12 @@ pub(crate) mod tests_part1 {
         assert_eq!(solid.border_color, RectEdges::all(Color::RED));
         assert_eq!(solid.border_style, RectEdges::all(BorderStyle::Solid));
 
-        // A non-none style without an explicit width uses the initial `medium` (3px).
         let medium_initial = style_with_inline("div", "border-style: solid;");
         assert_eq!(medium_initial.border_width, RectEdges::all(3.0));
     }
 
     #[test]
     fn test_per_side_border_longhands_and_shorthands() {
-        // `<width> || <style> || <color>` in any order, per side.
         let style = style_with_inline(
             "div",
             "border-bottom: 4px solid red; border-left: blue dashed 2px;",
@@ -343,7 +319,6 @@ pub(crate) mod tests_part1 {
         assert_eq!(style.border_width.top, 0.0);
         assert_eq!(style.border_width.right, 0.0);
 
-        // Per-side longhands override the per-side shorthand.
         let longhands = style_with_inline(
             "div",
             "border-top: 1px solid red; border-top-width: 6px; border-top-color: blue;",
@@ -355,7 +330,6 @@ pub(crate) mod tests_part1 {
     }
     #[test]
     fn text_overflow_is_parsed_and_inherited() {
-        // #1929: text-overflow: clip | ellipsis must reach computed style.
         use crate::TextOverflow;
         let root = style_with_inline("div", "text-overflow: ellipsis");
         assert_eq!(root.text_overflow, TextOverflow::Ellipsis);

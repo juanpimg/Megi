@@ -40,33 +40,32 @@ fn scripts_inserted_by_a_script_run_and_chain() {
     };
     let output = render_url(&format!("file://{}", path.display()), &options).expect("render");
 
-    // Inline script-inserted script.
     assert_eq!(
         text_of(&output, "inline"),
         "inline",
         "an inserted inline script runs: {:#?}",
         output.stats.warnings
     );
-    // External script-inserted script, fetched under the local-file policy.
+
     assert_eq!(
         text_of(&output, "external"),
         "external",
         "an inserted <script src> is fetched and run: {:#?}",
         output.stats.warnings
     );
-    // `document.currentScript` is the inserted element while it runs.
+
     assert_eq!(
         text_of(&output, "current"),
         "SCRIPT",
         "document.currentScript is the inserted element"
     );
-    // The child script inserts its own script: the queue keeps draining.
+
     assert_eq!(
         text_of(&output, "chained"),
         "chained",
         "a script inserted by an inserted script still runs"
     );
-    // `nomodule` is the fallback for engines without module support; this one has it.
+
     assert_eq!(
         text_of(&output, "removed"),
         "-",

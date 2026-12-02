@@ -1,5 +1,3 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 
@@ -39,11 +37,6 @@ pub(crate) fn resolve_pseudo_cascaded_with_candidates<'a>(
     owned_declarations(best)
 }
 
-/// Shared cascade resolution over the candidate rules selected by the index.
-///
-/// `candidates` is a superset of the selectors that can match `node_id`, in ascending source
-/// order (the index only prunes; matching still decides). Passing every `(rule, selector)`
-/// pair yields the exact unindexed behaviour, which the equivalence tests use as reference.
 pub(crate) fn resolve_base_cascaded_properties<'a>(
     doc: &Document,
     node_id: NodeId,
@@ -71,15 +64,10 @@ pub(crate) fn resolve_base_cascaded_properties_for<'a>(
     presentational_hints: Option<&'a [Declaration]>,
     candidates: &[Candidate],
 ) -> HashMap<&'a str, MatchedDeclaration<'a>, FastBuildHasher> {
-    // One selector-matching budget for this element: every candidate selector shares it.
     let _match_scope = crate::selector::match_scope();
     let mut best_candidates: HashMap<&'a str, MatchedDeclaration<'a>, FastBuildHasher> =
         HashMap::with_hasher(FastBuildHasher);
 
-    // 1. Match stylesheet rules (indexed candidates only; the index guarantees a superset).
-    //    A rule with several matching selectors contributes each of them; the cascade compares
-    //    their specificities with the same total order, so the winner equals the rule-level
-    //    "maximum matching specificity" semantics.
     for candidate in candidates {
         let rule = &collection.rules[candidate.rule as usize];
         let selector = &rule.selectors.selectors[candidate.selector as usize];
@@ -119,7 +107,6 @@ pub(crate) fn resolve_base_cascaded_properties_for<'a>(
         apply_presentational_hints(hints, &mut best_candidates);
     }
 
-    // 2. Process inline styles from style attribute (Author origin with high specificity)
     if pseudo.is_none()
         && let Some(inline_decls) = inline_declarations
     {
@@ -152,7 +139,6 @@ pub(crate) fn resolve_base_cascaded_properties_for<'a>(
     best_candidates
 }
 
-/// Reference implementation used by cascade-equivalence tests (no `@container` rules).
 #[cfg(test)]
 pub(crate) fn resolve_cascaded_properties_from_candidates<'a>(
     doc: &Document,
@@ -170,7 +156,6 @@ pub(crate) fn resolve_cascaded_properties_from_candidates<'a>(
     ))
 }
 
-/// Applies the collection's `@container` rules to `best` (already resolved base cascade).
 pub(crate) fn merge_container_rules_for<'a>(
     doc: &Document,
     node_id: NodeId,
@@ -178,7 +163,6 @@ pub(crate) fn merge_container_rules_for<'a>(
     collection: &'a StyleCollection,
     best: &mut HashMap<&'a str, MatchedDeclaration<'a>, FastBuildHasher>,
 ) {
-    // Documents without `@container` rules (the vast majority) skip the loop entirely.
     if collection.container_rules.is_empty() {
         return;
     }
@@ -235,7 +219,6 @@ pub(crate) fn is_revert(declaration: &Declaration) -> bool {
 
 fn origin_of(origin_importance: CascadeOriginImportance) -> Origin {
     match origin_importance {
-        // Presentational hints sit just above the UA sheet for `revert` purposes.
         CascadeOriginImportance::PresentationalHint
         | CascadeOriginImportance::UserAgentNormal
         | CascadeOriginImportance::UserAgentImportant => Origin::UserAgent,
@@ -257,9 +240,6 @@ pub(crate) fn is_important(origin_importance: CascadeOriginImportance) -> bool {
     )
 }
 
-/// Applies `revert-layer`: the winner rolls back to the previous cascade layer (not the UA
-/// origin). Candidates from the same layer are skipped; a missing previous layer removes the
-/// property (initial/inherited value).
 pub(crate) fn apply_revert_layer_for<'a>(
     doc: &Document,
     node_id: NodeId,
@@ -268,10 +248,6 @@ pub(crate) fn apply_revert_layer_for<'a>(
     candidates: &[Candidate],
     best: &mut HashMap<&'a str, MatchedDeclaration<'a>, FastBuildHasher>,
 ) {
-    // `revert-layer` is rare: without any such declaration the per-element scan (which
-    // allocates a Vec and string-compares every winning declaration) is pure overhead.
-    // The flag is only trusted when the index is in sync; a `rules` vector mutated
-    // directly (documented fallback path) keeps the slow, always-correct scan.
     if !collection.has_revert_layer && collection.index.indexed_rules == collection.rules.len() {
         return;
     }
@@ -286,9 +262,7 @@ pub(crate) fn apply_revert_layer_for<'a>(
         };
         let important = is_important(winner.origin_importance);
         let mut matched: Vec<MatchedDeclaration<'a>> = Vec::new();
-        // Re-evaluate only the index's candidates (a superset of the matching selectors)
-        // instead of scanning every rule × selector of the collection: `revert-layer` used
-        // to disable the rule index for each affected property.
+
         for candidate in candidates {
             let Some(rule) = collection.rules.get(candidate.rule as usize) else {
                 continue;
@@ -455,8 +429,6 @@ pub(crate) fn owned_declarations<'a>(
         .collect()
 }
 
-/// Resolves only the unconditional cascade (no `@container` rules); used by container size
-/// prediction so it cannot recurse through itself.
 pub(crate) fn resolve_cascaded_properties_base<'a>(
     doc: &Document,
     node_id: NodeId,
@@ -474,10 +446,6 @@ pub(crate) fn resolve_cascaded_properties_base<'a>(
     ))
 }
 
-/// Resolves computed styles with an explicit interaction [`crate::StateContext`] for dynamic
-/// pseudo-classes (`:focus`, `:hover`, `:checked`, ...). `render`/shell should call this so a
-/// focused/edited form re-resolves with the host state; static documents keep using
-/// [`resolve_document_styles_with_media`].
 pub fn resolve_document_styles_with_media_and_state(
     doc: &Document,
     author_css: Option<&str>,

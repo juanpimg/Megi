@@ -170,8 +170,7 @@ pub(crate) fn node_request_submit(
     if !with_context_host(context, |host| host.allow_forms).unwrap_or(true) {
         return Ok(JsValue::from(false));
     }
-    // `requestSubmit(submitter?)` runs constraint validation unless suppressed by `novalidate`
-    // or submitter `formnovalidate`, and fires `submit` if valid (#1505, #1538).
+
     let node_id = this_node(this, context)?;
     let submitter_arg = args.first().cloned().unwrap_or_else(JsValue::undefined);
     let submitter_id = if !submitter_arg.is_undefined() && !submitter_arg.is_null() {
@@ -215,7 +214,7 @@ pub(crate) fn node_submit(
     if !with_context_host(context, |host| host.allow_forms).unwrap_or(true) {
         return Ok(JsValue::from(false));
     }
-    // `form.submit()` bypasses constraint validation (#1505).
+
     let dispatched = crate::events::dispatch_submit_event(this, JsValue::null(), context)?;
     Ok(JsValue::from(dispatched))
 }

@@ -1,5 +1,3 @@
-//! Border and box-edge value types.
-
 use super::Length;
 use crate::properties::parse::split_components;
 
@@ -37,10 +35,6 @@ impl BorderStyle {
     }
 }
 
-/// Static property-name tables for the four-sided `margin`/`padding` properties.
-///
-/// Used by [`ComputedStyle::compute_edges`]; static names avoid one `format!` allocation per
-/// lookup on the style-resolution hot path.
 pub(crate) struct EdgeProperties {
     pub(crate) shorthand: &'static str,
     pub(crate) block: &'static str,
@@ -67,7 +61,6 @@ pub(crate) const PADDING_PROPERTIES: EdgeProperties = EdgeProperties {
     ],
 };
 
-/// Static property-name table for the per-side border shorthand and longhands.
 pub(crate) struct BorderSideProperties {
     pub(crate) shorthand: &'static str,
     pub(crate) width: &'static str,
@@ -102,7 +95,6 @@ pub(crate) const BORDER_SIDE_PROPERTIES: [BorderSideProperties; 4] = [
     },
 ];
 
-/// 4-sided box dimension (margins, paddings, borders).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct RectEdges<T> {
     pub top: T,
@@ -128,20 +120,17 @@ impl<T: Copy> RectEdges<T> {
 /// resolved against the border box at paint time.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Radius {
-    /// Horizontal radius.
     pub x: Length,
-    /// Vertical radius.
+
     pub y: Length,
 }
 
 impl Radius {
-    /// Zero radius (square corner).
     pub const ZERO: Self = Self {
         x: Length::Px(0.0),
         y: Length::Px(0.0),
     };
 
-    /// Builds a circular radius from one length.
     pub fn circular(length: Length) -> Self {
         Self {
             x: length,
@@ -149,12 +138,10 @@ impl Radius {
         }
     }
 
-    /// Whether both components are zero.
     pub fn is_zero(&self) -> bool {
         matches!(self.x, Length::Px(0.0)) && matches!(self.y, Length::Px(0.0))
     }
 
-    /// Parses `[<length-percentage>]` or `[<length-percentage> <length-percentage>]`.
     pub fn parse(value: &str, font_size: f32, root_font_size: f32) -> Option<Self> {
         let components = split_components(value);
         let parse_component = |component: &str| -> Option<Length> {
@@ -180,13 +167,12 @@ impl Radius {
 /// Computed `border-radius` for all four corners (CSS Backgrounds 3 §5).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct BorderRadii {
-    /// Top-left corner.
     pub top_left: Radius,
-    /// Top-right corner.
+
     pub top_right: Radius,
-    /// Bottom-right corner.
+
     pub bottom_right: Radius,
-    /// Bottom-left corner.
+
     pub bottom_left: Radius,
 }
 
@@ -202,8 +188,6 @@ impl Default for BorderRadii {
 }
 
 impl BorderRadii {
-    /// Whether every corner is square (the initial value): paint takes the
-    /// byte-identical legacy path when this is `true`.
     pub fn is_zero(&self) -> bool {
         self.top_left.is_zero()
             && self.top_right.is_zero()

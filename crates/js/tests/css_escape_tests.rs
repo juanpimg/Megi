@@ -20,7 +20,6 @@ fn runtime() -> JsRuntime {
 }
 
 fn escape(value: &str) -> String {
-    // Pass the string as code points so no JS literal escaping can hide a NUL or a control.
     let points: Vec<String> = value.chars().map(|c| (c as u32).to_string()).collect();
     let script = format!(
         "String(CSS.escape(String.fromCharCode({})))",

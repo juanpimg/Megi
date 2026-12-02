@@ -5,7 +5,6 @@ use super::*;
 
 #[test]
 fn test_length_and_distance_code_tables_are_consistent() {
-    // Length codes must be monotonically increasing and cover 3..=258.
     let mut previous = 0;
     for length in MIN_MATCH..=MAX_MATCH {
         let (symbol, extra, value) = length_code(length);
@@ -16,7 +15,7 @@ fn test_length_and_distance_code_tables_are_consistent() {
         assert!(symbol >= previous);
         previous = symbol;
     }
-    // Distance codes must cover powers-of-two boundaries up to 32 KiB.
+
     for distance in [
         1usize, 2, 3, 4, 5, 6, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384, 32768,
     ] {

@@ -1,9 +1,5 @@
-//! Framebuffer type and core pixel / buffer primitives.
-//! Split out of `rasterizer.rs` (Task 1.2).
-
 use super::*;
 
-/// In-memory RGBA pixel buffer.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Pixmap {
     pub width: u32,

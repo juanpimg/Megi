@@ -86,7 +86,7 @@ fn mutation_observer_character_data() {
             "t",
         )
         .expect("observe");
-    // Observe before the mutation so the record is queued.
+
     runtime
         .eval("p.textContent = 'world'", "t")
         .expect("mutate");
@@ -231,8 +231,7 @@ fn mutation_observer_scales_with_depth_not_unrelated_observers() {
     runtime.run_microtasks().expect("microtasks");
     assert_eq!(runtime.eval("window.__unrelated", "t").unwrap(), "0");
     assert_eq!(runtime.eval("window.__matched", "t").unwrap(), "500");
-    // Even on heavily loaded CI runners, 500 indexed mutations take a few milliseconds;
-    // keep a very generous ceiling (scaled via MEGI_PERF_BUDGET_SCALE) to avoid flakiness.
+
     let scale = std::env::var("MEGI_PERF_BUDGET_SCALE")
         .ok()
         .and_then(|v| v.parse::<f64>().ok())

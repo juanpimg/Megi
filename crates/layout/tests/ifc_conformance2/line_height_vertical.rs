@@ -1,14 +1,8 @@
 use super::*;
 use megi_css::resolve_document_styles_with_viewport;
 
-// ---------------------------------------------------------------------------
-// 3. F-12: numeric line-height inherited as a factor and resolved per element
-// ---------------------------------------------------------------------------
-
 #[test]
 fn test_numeric_line_height_is_resolved_per_element() {
-    // parent: font-size 16px, line-height: 1.5 (factor) => 24px line box.
-    // child: font-size 32px inherits the *factor* => 48px line box (F-12).
     let (mut doc, mut styles, _html, body) = setup_document();
     let p = make_element(&mut doc, body, "p");
     let span = make_element(&mut doc, p, "span");
@@ -76,8 +70,6 @@ fn test_normal_line_height_is_resolved_per_element() {
 
 #[test]
 fn test_px_line_height_is_inherited_verbatim() {
-    // Same layout but with `line-height: 24px` (no factor): a child with a larger font
-    // inherits the fixed 24px line height, so the line box stays 24px.
     let (mut doc, mut styles, _html, body) = setup_document();
     let p = make_element(&mut doc, body, "p");
     let span = make_element(&mut doc, p, "span");
@@ -108,7 +100,6 @@ fn test_px_line_height_is_inherited_verbatim() {
 
 #[test]
 fn test_normal_line_height_uses_measurer_default() {
-    // No computed line-height ⇒ `normal`: the deterministic measurer uses 1.2 * font-size.
     let (mut doc, mut styles, _html, body) = setup_document();
     let p = make_element(&mut doc, body, "p");
     doc.append_text(p, "Hi");
@@ -131,9 +122,6 @@ fn test_normal_line_height_uses_measurer_default() {
 
 #[test]
 fn test_vertical_align_top_and_bottom_aligned_subtrees() {
-    // Strut: 10px font, 20px line-height => ascent 13, descent 7.
-    // Top span: 40px font, 40px line-height => 40px tall subtree, anchored to the line top.
-    // Bottom span: 20px font, 20px line-height => 20px tall subtree, anchored to the line bottom.
     let (mut doc, mut styles, _html, body) = setup_document();
     let p = make_element(&mut doc, body, "p");
     doc.append_text(p, "A");
@@ -168,7 +156,6 @@ fn test_vertical_align_top_and_bottom_aligned_subtrees() {
     let line_y = line.dimensions.content.y;
     let line_h = line.dimensions.content.height;
 
-    // The 40px top-aligned subtree makes the line box 40px tall.
     assert_close(
         line_h,
         40.0,
@@ -181,13 +168,12 @@ fn test_vertical_align_top_and_bottom_aligned_subtrees() {
     assert_eq!(top_box.box_type, BoxType::InlineNode(top_span));
     assert_eq!(bottom_box.box_type, BoxType::InlineNode(bottom_span));
 
-    // top: aligned subtree top == line box top.
     assert_close(
         top_box.dimensions.content.y,
         line_y,
         "top-aligned subtree top",
     );
-    // bottom: aligned subtree bottom == line box bottom.
+
     assert_close(
         bottom_box.dimensions.content.y,
         line_y + line_h - 20.0,
@@ -199,7 +185,6 @@ fn test_vertical_align_top_and_bottom_aligned_subtrees() {
         "bottom-aligned subtree bottom",
     );
 
-    // Text inside the anchored subtrees follows the subtree baseline.
     let mut top_fragments = Vec::new();
     text_fragments(top_box, &mut top_fragments);
     assert_close(
@@ -215,7 +200,6 @@ fn test_vertical_align_top_and_bottom_aligned_subtrees() {
         "text top inside bottom subtree",
     );
 
-    // Baseline-aligned text ("A") is not stretched: its baseline stays at the strut ascent.
     let mut plain_fragments = Vec::new();
     text_fragments(&line.children[0], &mut plain_fragments);
     assert_close(
@@ -227,7 +211,6 @@ fn test_vertical_align_top_and_bottom_aligned_subtrees() {
 
 #[test]
 fn test_vertical_align_top_taller_subtree_wins() {
-    // Two top-aligned subtrees: the taller one defines the line box height.
     let (mut doc, mut styles, _html, body) = setup_document();
     let p = make_element(&mut doc, body, "p");
     let small = make_element(&mut doc, p, "span");
@@ -263,7 +246,7 @@ fn test_vertical_align_top_taller_subtree_wins() {
         50.0,
         "tallest top-aligned subtree defines the line box height",
     );
-    // Both top-aligned subtrees start at the line box top.
+
     assert_close(
         line.children[0].dimensions.content.y,
         0.0,

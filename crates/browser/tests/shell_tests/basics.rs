@@ -166,7 +166,7 @@ fn hidpi_metrics_convert_between_physical_and_css_pixels() {
     assert_eq!((metrics.css_width, metrics.css_height), (800, 600));
     assert_eq!(logical_to_physical(800, 2.0), 1600);
     assert_eq!(physical_to_logical(1600, 2.0), 800);
-    // Invalid scale factors fall back to 1.0 instead of panicking.
+
     assert_eq!(window_metrics(320, 200, f64::NAN).css_width, 320);
 }
 

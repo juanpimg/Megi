@@ -37,8 +37,7 @@ pub(super) fn connect_tls(
         .map_err(|error| FetchError::Tls(format!("invalid TLS server name `{host}`: {error}")))?;
     let mut connection = rustls::ClientConnection::new(Arc::new(config), server_name)
         .map_err(|error| FetchError::Tls(format!("cannot create TLS client: {error}")))?;
-    // Complete the handshake eagerly so ALPN (`h2` vs `http/1.1`) is known before
-    // choosing the request protocol; the socket read/write timeouts are already set.
+
     while connection.is_handshaking() {
         connection
             .complete_io(&mut tcp_stream)
@@ -51,7 +50,6 @@ pub(super) fn connect_tls(
     ))
 }
 
-/// Without the `tls` feature, `https:` URLs fail with a typed, actionable error.
 #[cfg(not(feature = "tls"))]
 pub(super) fn connect_tls(
     _host: &str,
@@ -66,8 +64,6 @@ pub(super) fn connect_tls(
 /// `ring` crypto provider with safe default protocol versions (TLS 1.2 + TLS 1.3).
 #[cfg(feature = "tls")]
 pub(super) fn default_tls_config() -> Result<Arc<rustls::ClientConfig>, FetchError> {
-    // Cache only successful builds: a transient/environmental failure must not make
-    // every later https fetch fail for the rest of the process (#1473).
     static CACHE: std::sync::OnceLock<Arc<rustls::ClientConfig>> = std::sync::OnceLock::new();
     if let Some(config) = CACHE.get() {
         return Ok(Arc::clone(config));

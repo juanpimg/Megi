@@ -1,5 +1,3 @@
-//! Boa JS constructors and signaling callbacks for `RTCPeerConnection` (M10#3).
-
 use boa_engine::object::FunctionObjectBuilder;
 use boa_engine::object::builtins::JsArray;
 use boa_engine::property::Attribute;
@@ -396,8 +394,6 @@ fn ctor_peer_connection(
     Ok(JsValue::from(obj))
 }
 
-/// Installs global `RTCPeerConnection`, `RTCSessionDescription`, `RTCIceCandidate`,
-/// `MediaStream`, and `MediaStreamTrack` constructors (M10#3).
 pub(crate) fn install_webrtc_globals(context: &mut Context) -> Result<(), JsError> {
     type RtcCtor = fn(&JsValue, &[JsValue], &mut Context) -> JsResult<JsValue>;
     let entries: [(&str, RtcCtor); 5] = [

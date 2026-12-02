@@ -1,5 +1,3 @@
-//! Byte determinism, CLI output, stats consistency and miscellaneous regressions.
-
 use super::common::*;
 
 #[test]
@@ -73,9 +71,6 @@ fn output_stats_are_consistent() {
     server.join();
 }
 
-/// Regression: only `<style>`/`<link>` sources have a meaningful `media`
-/// attribute. Evaluating media on every element wrongly counted and warned
-/// about unrelated elements such as `<meta media=...>`.
 #[test]
 fn non_stylesheet_media_attributes_are_ignored() {
     let url = "data:text/html,<html><head><meta media=\"(prefers-color-scheme: dark)\">\
@@ -121,7 +116,6 @@ fn oversized_inline_style_in_render_pipeline_does_not_panic() {
 
 #[test]
 fn centered_nested_table_is_not_a_blank_page() {
-    // F3-TABLE-CENTER / #1011: HN-style `<center><table>` must produce real display items.
     let mut routes = HashMap::new();
     routes.insert(
         "/hn.html".to_string(),
@@ -137,7 +131,7 @@ fn centered_nested_table_is_not_a_blank_page() {
         output.stats.display_items > 0,
         "a centered nested table must not collapse to a blank page"
     );
-    // The story text must actually be painted, not just the table background.
+
     let text_items = output
         .display_list
         .items

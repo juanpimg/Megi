@@ -1,5 +1,3 @@
-//! Property-based tests for `layout` box-tree construction and BFC/flex/grid/table/inline layout (#961).
-
 use std::collections::HashMap;
 
 use megi_core::{Attribute, Document, Namespace, NodeId};

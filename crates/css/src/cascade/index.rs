@@ -14,15 +14,10 @@
 #[allow(unused_imports)]
 use super::*;
 
-/// Bucket key derived from the rightmost compound of a complex selector.
-///
-/// The rightmost compound is the one that must match the target element, so the key is a
-/// safe candidate filter: any element matched by the selector is found through this bucket.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum RuleKey {
-    /// `#id` — the most selective key (ids are unique in a document).
     Id(String),
-    /// `.class` — stored verbatim: class matching is case-sensitive (#682).
+
     Class(String),
     /// `tag` — stored ASCII-lowercased; element lookups try the exact name first and the
     /// folded name second, keeping foreign (SVG/MathML) case-sensitive matching a superset.
@@ -32,19 +27,11 @@ pub(crate) enum RuleKey {
     Attribute(String),
 }
 
-/// One indexed candidate: a specific selector inside a rule.
-///
-/// The index stores selectors rather than rules so grouped rules such as the UA
-/// `html, body, div, p, ... { display: block }` only evaluate the selector whose key matched
-/// (a rule-level index would test every alternative in the list for every candidate).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) struct Candidate {
     pub(crate) rule: u32,
     pub(crate) selector: u32,
-    /// Bloom mask of the classes the selector requires on *ancestor* compounds (only
-    /// descendant/child combinators). A candidate whose mask is not covered by the target
-    /// element's ancestor-class mask cannot match, so it is dropped before the (expensive)
-    /// full selector match.
+
     pub(crate) ancestor_mask: u64,
 }
 
@@ -62,11 +49,6 @@ pub(crate) fn class_hash_bit(class: &str) -> u64 {
     1u64 << (hash & 63)
 }
 
-/// Classes that `selector` requires on ancestors of the target element.
-///
-/// Only compounds followed by a descendant or child combinator are guaranteed to be on the
-/// ancestor chain; compounds followed by a sibling combinator are not, so their classes are
-/// left out (the mask must never reject a selector that could match).
 pub(crate) fn ancestor_class_mask(selector: &ComplexSelector) -> u64 {
     let mut mask = 0u64;
     for (compound, combinator) in &selector.compounds {
@@ -79,7 +61,6 @@ pub(crate) fn ancestor_class_mask(selector: &ComplexSelector) -> u64 {
     mask
 }
 
-/// Bloom mask of every class on the ancestor chain of `node_id`.
 pub(crate) fn ancestor_classes_mask(doc: &Document, node_id: NodeId) -> u64 {
     let mut mask = 0u64;
     let mut current = doc.node(node_id).parent;
@@ -96,21 +77,12 @@ pub(crate) fn ancestor_classes_mask(doc: &Document, node_id: NodeId) -> u64 {
     mask
 }
 
-/// One set of selector buckets keyed by the rightmost compound.
-///
-/// Selectors whose rightmost compound has no id/class/tag/attribute key (universal `*`,
-/// standalone functional pseudo-classes such as `:is(...)`/`:not(...)`/`:has(...)`, or any
-/// compound whose only simple selectors are pseudo-classes) are kept in [`Buckets::slow`] and
-/// evaluated for every element: the buckets can only prune selectors, never change matching.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Buckets {
     pub(crate) by_id: HashMap<String, Vec<Candidate>>,
     pub(crate) by_class: HashMap<String, Vec<Candidate>>,
     pub(crate) by_tag: HashMap<String, Vec<Candidate>>,
-    /// Attribute-name buckets. Real-site sheets are full of `[hidden]`, `[data-*]` and
-    /// `[aria-*]` selectors; keying them by the attribute they require keeps them out of the
-    /// always-evaluated `slow` bucket (they used to be 45 % of all candidate matches on
-    /// github.com).
+
     pub(crate) by_attribute: HashMap<String, Vec<Candidate>>,
     pub(crate) slow: Vec<Candidate>,
 }
@@ -127,13 +99,11 @@ pub(crate) struct Buckets {
 pub(crate) struct RuleIndex {
     pub(crate) element: Buckets,
     pub(crate) pseudo: Buckets,
-    /// Number of rules covered by the index; compared against `rules.len()` so a collection
-    /// whose public `rules` vector was mutated directly falls back to the brute-force path.
+
     pub(crate) indexed_rules: usize,
 }
 
 impl RuleIndex {
-    /// Adds the selectors of `rule` to the buckets for their rightmost-compound key.
     pub(crate) fn insert(&mut self, rule: u32, selectors: &SelectorList) {
         for (selector_index, selector) in selectors.selectors.iter().enumerate() {
             let candidate = Candidate {
@@ -157,15 +127,13 @@ impl RuleIndex {
                     .entry(name)
                     .or_default()
                     .push(candidate),
-                // No usable key (universal or pseudo-class-only rightmost compound): the
-                // selector is evaluated for every element.
+
                 None => buckets.slow.push(candidate),
             }
         }
         self.indexed_rules += 1;
     }
 
-    /// Selects the element candidates into `out`.
     pub(crate) fn collect_candidates(
         &self,
         doc: &Document,
@@ -175,11 +143,6 @@ impl RuleIndex {
         self.element.collect(doc, node_id, out);
     }
 
-    /// Selects the pseudo-element candidates that may apply to `node_id` into `out`.
-    ///
-    /// One list serves both `::before` and `::after`: `matches_for_pseudo` compares the
-    /// pseudo-element before anything else, so the extra pseudo-elements are a cheap rejection
-    /// and the cascade is keyed by (specificity, source order), not by candidate position.
     pub(crate) fn collect_pseudo_candidates(
         &self,
         doc: &Document,
@@ -191,7 +154,6 @@ impl RuleIndex {
 }
 
 impl Buckets {
-    /// Collects and sorts the candidate selectors that may match `node_id`.
     pub(crate) fn collect(&self, doc: &Document, node_id: NodeId, out: &mut Vec<Candidate>) {
         out.clear();
         out.extend_from_slice(&self.slow);
@@ -208,8 +170,6 @@ impl Buckets {
         }
 
         if let Some(class_attribute) = element.get_attribute("class") {
-            // Bucket keys keep the selector's own spelling, so the lookup is exact: folding
-            // here would route `.Foo` to elements whose class is `foo` (#682).
             for class in class_attribute.split_ascii_whitespace() {
                 if let Some(rules) = self.by_class.get(class) {
                     out.extend_from_slice(rules);
@@ -237,8 +197,6 @@ impl Buckets {
             }
         }
 
-        // Prune descendant-selector candidates whose required ancestor classes are not on
-        // this element's ancestor chain (a cheap Bloom test before the full match).
         if ancestor_mask != 0 {
             out.retain(|candidate| candidate.ancestor_mask & !ancestor_mask == 0);
         }
@@ -246,7 +204,6 @@ impl Buckets {
         out.dedup();
     }
 
-    /// Extends `out` with the tag bucket for `element`, trying the verbatim name first.
     fn extend_element_name(&self, element: &megi_core::ElementData, out: &mut Vec<Candidate>) {
         // `by_tag` keys are ASCII-lowercased (see `selector_key`). An element name that is
         // already lowercase hits the bucket directly; otherwise fold it (allocating only
@@ -259,19 +216,12 @@ impl Buckets {
     }
 }
 
-/// Returns the candidate key of the rightmost compound, or `None` when the compound has no
-/// id/class/tag/attribute (universal or pseudo-class-only rightmost compound).
-///
-/// Complex selectors (descendant/child/sibling combinators) are keyed by their rightmost
-/// compound only: the index never needs to understand the rest of the chain, because any
-/// element the selector matches must match that compound.
 pub(crate) fn selector_key(selector: &ComplexSelector) -> Option<RuleKey> {
     let (compound, _) = selector.compounds.last()?;
     if let Some(id) = &compound.id {
         return Some(RuleKey::Id(id.clone()));
     }
-    // Any required class is a safe key; use the last one (typically the modifier class and
-    // the most selective in author stylesheets).
+
     if let Some(class) = compound.classes.last() {
         return Some(RuleKey::Class(class.clone()));
     }
@@ -280,7 +230,7 @@ pub(crate) fn selector_key(selector: &ComplexSelector) -> Option<RuleKey> {
     {
         return Some(RuleKey::Tag(tag.to_ascii_lowercase()));
     }
-    // `[attr]`, `[attr=value]`, `[attr^=...]` all require the attribute to be present.
+
     if let Some(attribute) = compound.attributes.last() {
         return Some(RuleKey::Attribute(attribute.name.to_ascii_lowercase()));
     }

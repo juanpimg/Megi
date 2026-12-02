@@ -9,7 +9,7 @@ pub(crate) enum WideKeyword {
     Initial,
     Inherit,
     Unset,
-    /// `revert` / `revert-layer`: approximated by dropping the declaration.
+
     Revert,
 }
 
@@ -33,11 +33,6 @@ pub(crate) fn keyword(value: &str) -> Option<WideKeyword> {
     Some(keyword)
 }
 
-/// Properties this engine computes by inheriting the parent's value.
-///
-/// `unset` and `inherit` on these need no explicit copy: dropping the declaration
-/// already produces inheritance, and `initial` is the only keyword that must be
-/// forced back to the initial value.
 fn is_inherited(property: &str) -> bool {
     matches!(
         property,
@@ -68,7 +63,6 @@ fn is_inherited(property: &str) -> bool {
     )
 }
 
-/// Per-property overrides that must run after the regular computation.
 #[derive(Default)]
 pub(crate) struct WideOverrides {
     initial: Vec<String>,
@@ -88,10 +82,8 @@ pub(crate) fn filter<'a>(
                 return true;
             };
             match keyword {
-                // `unset` is exactly the default computation: inherited properties
-                // inherit and everything else starts from its initial value.
                 WideKeyword::Unset => false,
-                // Approximated by falling back to the lower cascade / initial value.
+
                 WideKeyword::Revert => false,
                 WideKeyword::Initial => {
                     if is_inherited(name) {
@@ -115,13 +107,11 @@ pub(crate) fn filter<'a>(
 /// The trait lives here and is implemented next to `ComputedStyle` so the type's
 /// module never points at this module (keeps the type out of a module cycle).
 pub(crate) trait WideKeywordTarget {
-    /// Reset `property` to its initial value.
     fn apply_initial(&mut self, property: &str);
-    /// Copy `property` from `parent` (explicit `inherit`).
+
     fn apply_inherit(&mut self, parent: &Self, property: &str);
 }
 
-/// Applies the recorded overrides to a freshly computed style.
 pub(crate) fn apply<T: WideKeywordTarget>(style: &mut T, parent: &T, overrides: &WideOverrides) {
     if overrides.initial.is_empty() && overrides.inherit.is_empty() {
         return;

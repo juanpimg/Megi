@@ -32,19 +32,16 @@ use std::time::{Duration, Instant};
 
 use megi_html::parse_document;
 
-/// Budget multiplier from `MEGI_PERF_BUDGET_SCALE` (default `1.0`).
 fn budget_scale() -> f64 {
     parse_budget_scale(std::env::var("MEGI_PERF_BUDGET_SCALE").ok().as_deref())
 }
 
-/// Parses the scale: finite and positive, capped at 1000; anything else means `1.0`.
 fn parse_budget_scale(raw: Option<&str>) -> f64 {
     raw.and_then(|value| value.trim().parse::<f64>().ok())
         .filter(|scale| scale.is_finite() && *scale > 0.0)
         .map_or(1.0, |scale| scale.min(1000.0))
 }
 
-/// Runs one case, prints its timing (visible with `--nocapture`) and asserts the budget.
 fn run_case(name: &str, input: &str, budget: Duration) {
     let scale = budget_scale();
     let budget = budget.mul_f64(scale);
@@ -63,15 +60,12 @@ fn run_case(name: &str, input: &str, budget: Duration) {
     );
 }
 
-/// `<div>` × 64k (320 KB): every block start tag must not scan the whole stack.
 #[test]
 fn perf_deeply_nested_divs_64k() {
     let input = "<div>".repeat(64_000);
     run_case("nested_divs_64k", &input, Duration::from_secs(2));
 }
 
-/// 16k nested `<div>` followed by 16k `</p>`: end tags for an element that is not open
-/// must be rejected in O(1) instead of scanning the stack.
 #[test]
 fn perf_mass_end_p_tags_16k() {
     let mut input = "<div>".repeat(16_000);
@@ -79,8 +73,6 @@ fn perf_mass_end_p_tags_16k() {
     run_case("mass_end_p_16k", &input, Duration::from_secs(2));
 }
 
-/// 16k rounds of `<b><i><u><s>` + text: character tokens must not scan the stack just to
-/// discover that the active formatting elements are still open.
 #[test]
 fn perf_formatting_plus_text_16k() {
     let mut input = "<b><i><u><s>".repeat(16_000);
@@ -88,8 +80,6 @@ fn perf_formatting_plus_text_16k() {
     run_case("formatting_plus_text_16k", &input, Duration::from_secs(2));
 }
 
-/// 32k distinct formatting elements (`<b class=aN>`): the Noah's Ark scan in
-/// `push_active_formatting` must be incremental rather than O(active list) per element.
 #[test]
 fn perf_distinct_active_formatting_32k() {
     let mut input = String::new();
@@ -104,9 +94,6 @@ fn perf_distinct_active_formatting_32k() {
     );
 }
 
-/// Character-carrying adversarial variant: a deep stack of generic elements (none "special"
-/// and none a scope boundary) followed by end tags for an element that is not open. The
-/// "any other end tag" walk must not traverse the whole stack per token.
 #[test]
 fn perf_mass_unknown_end_tags_after_deep_generic_stack() {
     let mut input = "<span>".repeat(4_000);
@@ -118,9 +105,6 @@ fn perf_mass_unknown_end_tags_after_deep_generic_stack() {
     );
 }
 
-/// 4k open formatting elements followed by 100k text characters: every character token
-/// checks whether the last active formatting element is still open; that membership test
-/// must be O(1).
 #[test]
 fn perf_text_with_deep_formatting_stack_100k() {
     let mut input = "<b>".repeat(4_000);

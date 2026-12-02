@@ -105,7 +105,6 @@ fn clipboard_command_subprocess_roundtrip() {
     );
     assert_eq!(clip.read_text().as_deref(), Some(sample));
 
-    // Failing write backend degrades to cached memory without panicking.
     let failing = write_exec_script(tmp.path(), "fail-copy", "exit 1");
     let mut degraded = OsClipboard::with_command_pair(
         ClipboardBackendKind::X11Xclip,
@@ -193,7 +192,6 @@ esac
         message: "Guardado".to_owned(),
     }));
 
-    // Cancellation (`exit 1`) maps to `Cancelled`.
     let cancel_bin = write_exec_script(tmp.path(), "zenity-cancel", "exit 1");
     let cancel_dlg = OsDialogs::with_backend_binary(DialogBackendKind::Zenity, cancel_bin);
     assert_eq!(
@@ -213,7 +211,6 @@ esac
         NativeConfirmOutcome::Cancelled
     );
 
-    // Kdialog branch verification.
     let kdialog = write_exec_script(
         tmp.path(),
         "kdialog",

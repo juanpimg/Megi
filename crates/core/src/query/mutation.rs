@@ -142,15 +142,14 @@ impl Document {
             parent: parent_id,
             child: inserted.first().copied().unwrap_or(parent_id),
         };
-        // A Text node can never be a child of a Document.
+
         if inserted
             .iter()
             .any(|id| matches!(self.node(*id).kind, NodeKind::Text(_)))
         {
             return Err(err());
         }
-        // Consider the final child order: existing children except the ones being moved,
-        // with `inserted` spliced at the reference position.
+
         let base: Vec<NodeId> = self
             .children(parent_id)
             .filter(|id| !inserted.contains(id))
@@ -178,7 +177,7 @@ impl Document {
         if element_count > 1 || doctype_count > 1 {
             return Err(err());
         }
-        // A doctype must precede the element child.
+
         let element_position = final_order
             .iter()
             .position(|id| matches!(self.node(*id).kind, NodeKind::Element(_)));
@@ -268,9 +267,7 @@ impl Document {
             return Ok(vec![node_id]);
         }
         let children: Vec<NodeId> = self.children(node_id).collect();
-        // Validate the whole expansion before touching the tree (#685): if any child cannot
-        // move (cycle through the new parent), the fragment must stay untouched instead of
-        // being split between the source and the destination.
+
         self.precheck_insert(parent_id, reference)?;
         self.ensure_document_pre_insert_validity(parent_id, reference, &children)?;
         for &child in &children {
@@ -283,7 +280,6 @@ impl Document {
         }
         let mut inserted = Vec::with_capacity(children.len());
         for child in children {
-            // Re-inserting each child before the same reference preserves fragment order.
             self.insert_one(parent_id, child, reference)?;
             inserted.push(child);
         }
@@ -315,7 +311,6 @@ impl Document {
         match self.insert_node(parent_id, new_node, reference) {
             Ok(_) => Ok(old_node),
             Err(error) => {
-                // Best-effort restore so a failed replacement does not lose the old node.
                 let _ = self.insert_one(parent_id, old_node, reference);
                 Err(error)
             }
@@ -357,8 +352,7 @@ impl Document {
         if !self.can_have_children(parent_id) {
             return Err(DomError::CannotHaveChildren(parent_id));
         }
-        // Validate all new children up front so a later failure cannot leave the
-        // tree half-mutated (#537).
+
         for &child in new_children {
             if self.slot_of(child).is_none() {
                 return Err(DomError::UnknownNode(child));
@@ -376,7 +370,6 @@ impl Document {
         }
         for &child in new_children {
             if !self.append_child(parent_id, child) {
-                // Roll back: re-attach the previously detached children.
                 for child in old_children.iter().copied() {
                     self.append_child(parent_id, child);
                 }
@@ -389,8 +382,6 @@ impl Document {
         Ok(())
     }
 
-    /// Returns `true` when `node_id` is a node kind that can hold children
-    /// (`Element` or `DocumentFragment`).
     pub(crate) fn can_have_children(&self, node_id: NodeId) -> bool {
         self.try_node(node_id).is_some_and(|node| {
             matches!(

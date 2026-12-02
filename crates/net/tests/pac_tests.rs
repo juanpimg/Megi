@@ -1,4 +1,3 @@
-//! R225: PAC auto-configuration via the JS runtime (feature `pac`).
 #![cfg(feature = "pac")]
 
 use std::io::{Read, Write};
@@ -11,7 +10,6 @@ use std::time::Duration;
 use megi_net::proxy::ProxyConfig;
 use megi_net::{FetchOptions, ResourceLoader, Url, fetch};
 
-/// PAC tests supply the same JS-backed evaluator the browser installs in production.
 struct TestJsEvaluator;
 
 impl megi_net::PacEvaluator for TestJsEvaluator {
@@ -161,7 +159,6 @@ fn pac_result_is_cached_per_target_url() {
         "identical target URL must reuse the cached decision"
     );
 
-    // Different path on the same host: the decision may differ, so re-evaluate.
     let other = fetch(&Url::parse("http://target.test/b").expect("b"), &options).expect("other");
     drop(proxy_server);
     drop(pac_server);
@@ -232,7 +229,7 @@ fn pac_failover_skips_unreachable_proxy_and_uses_live_secondary() {
 #[test]
 fn pac_supports_socks5_and_socks4a_directives_and_helpers() {
     install_evaluator();
-    // 1) SOCKS5 selected via shExpMatch & isInNet helpers.
+
     let (socks5_port, socks5_server) = spawn(|listener| {
         if let Ok((mut tcp, _)) = listener.accept() {
             let mut greeting = [0u8; 3];
@@ -273,14 +270,13 @@ fn pac_supports_socks5_and_socks4a_directives_and_helpers() {
     drop(pac_server);
     assert_eq!(res5.body, b"s5");
 
-    // 2) SOCKS4a selected via PAC.
     let (socks4_port, socks4_server) = spawn(|listener| {
         if let Ok((mut tcp, _)) = listener.accept() {
             let mut fixed = [0u8; 8];
             tcp.read_exact(&mut fixed).expect("s4 fixed");
             assert_eq!(&fixed[..2], &[0x04, 0x01]);
             assert_eq!(&fixed[4..8], &[0x00, 0x00, 0x00, 0x01]);
-            // Read NUL-terminated userid + domain
+
             let mut nul_count = 0;
             let mut b = [0u8; 1];
             while nul_count < 2 && tcp.read(&mut b).unwrap_or(0) == 1 {

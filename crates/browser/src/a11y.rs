@@ -9,7 +9,6 @@
 //! no computed accessible-name algorithm beyond
 //! `aria-label` → `aria-labelledby` → text/attribute fallback.
 
-/// ARIA live-region politeness (`aria-live`, `role=alert/status/log`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LivePoliteness {
     Off,

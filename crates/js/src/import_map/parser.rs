@@ -158,7 +158,6 @@ impl Parser<'_> {
                         let mut code = self.read_hex4()?;
                         let mut character = '\u{FFFD}';
                         if (0xD800..=0xDBFF).contains(&code) {
-                            // High surrogate: combine it with a following low surrogate.
                             if self.bytes.get(self.position..self.position + 2) == Some(b"\\u") {
                                 let saved = self.position;
                                 self.position += 2;
@@ -185,7 +184,6 @@ impl Parser<'_> {
         String::from_utf8(out).map_err(|_| "invalid UTF-8 in string".to_string())
     }
 
-    /// Reads exactly four hex digits of a `\uXXXX` escape.
     fn read_hex4(&mut self) -> Result<u32, String> {
         let bytes = self
             .bytes

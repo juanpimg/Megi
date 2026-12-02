@@ -1,5 +1,3 @@
-//! Mixed `calc()` (`<percentage> + <length>`) resolution in layout.
-
 use std::collections::HashMap;
 
 use megi_core::{Document, Namespace, NodeId};
@@ -74,7 +72,6 @@ fn dimensions(layout_box: &LayoutBox) -> BoxDimensions {
     }
 }
 
-// The helper above is intentionally simple: most tests build the tree inline below.
 fn simple(style: ComputedStyle, viewport_width: f32) -> BoxDimensions {
     let (mut doc, mut styles, html) = setup();
     let id = add(&mut doc, html, &mut styles, style);

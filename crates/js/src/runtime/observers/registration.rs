@@ -1,7 +1,5 @@
 use super::*;
 
-// --- MutationObserver -----------------------------------------------------
-
 pub(crate) fn observer_slot(this: &JsValue, context: &mut Context) -> JsResult<u32> {
     let object = this
         .as_object()
@@ -23,8 +21,7 @@ pub(crate) fn mutation_observer_constructor(
     let Some(callback) = args.first().filter(|value| value.is_callable()) else {
         return Err(js_error("MutationObserver callback must be a function"));
     };
-    // Cap registrations before rooting anything (issue #1134): a script must not be
-    // able to create millions of observers that are all visited on every mutation.
+
     let observer_count = with_context_host(context, |host| host.observers.len()).unwrap_or(0);
     if observer_count >= MAX_OBSERVERS {
         return Err(range_error(format!(

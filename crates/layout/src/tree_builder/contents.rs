@@ -36,8 +36,6 @@ pub(super) fn visit_hoisted_children(
 ) {
     let first = doc.node(node_id).first_child;
     if !siblings_contain_contents(doc, styles, first) {
-        // Common case: nothing to hoist, so walk the sibling chain directly and
-        // keep the hot path allocation-free.
         let mut child = first;
         while let Some(child_id) = child {
             visit(child_id);
@@ -77,8 +75,6 @@ pub(super) fn is_contents(styles: &HashMap<NodeId, ComputedStyle>, node_id: Node
         .is_some_and(|style| style.display == Display::Contents)
 }
 
-/// Appends the sibling chain starting at `first` so that `Vec::pop` yields it in
-/// document order.
 pub(super) fn push_children_reversed(
     doc: &Document,
     first: Option<NodeId>,

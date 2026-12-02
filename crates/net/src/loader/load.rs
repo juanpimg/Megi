@@ -1,5 +1,3 @@
-//! Scheme dispatch, cache-aware loads and batched loading.
-
 use super::helpers::resource_from_response;
 use super::*;
 
@@ -19,7 +17,7 @@ impl ResourceLoader {
     /// Loads `url`, using the HTTP cache (fresh entry, revalidation or full fetch).
     pub fn load(&mut self, url: &Url) -> Result<Arc<Resource>, LoadError> {
         self.check_file_access(url)?;
-        // `data:` URLs are immutable inline payloads: decode on demand, no cache.
+
         if url.scheme() == Scheme::Data {
             let started = Instant::now();
             let data = decode_data_url(url)?;
@@ -41,10 +39,7 @@ impl ResourceLoader {
             return Ok(Arc::new(resource));
         }
 
-        // Server-pushed preloads are consumed before any cache/network work (per session).
         if let Some(resource) = self.push_cache.remove(&url.cache_key()) {
-            // The pushed entry is now consumed: release its bytes so a later push is not
-            // rejected by a stale accounting total (#640).
             self.pushed_bytes = self.pushed_bytes.saturating_sub(resource.bytes.len());
             self.pushed_used += 1;
             return Ok(resource);
@@ -59,7 +54,6 @@ impl ResourceLoader {
 
         if let Some(entry) = stored {
             if !entry.matches_request(&self.options.user_agent, self.options.origin.as_deref()) {
-                // Another `Vary` or `Origin` variant: treat as a miss and refetch.
             } else if entry.is_fresh() {
                 self.cache_hits += 1;
                 return Ok(entry.resource);

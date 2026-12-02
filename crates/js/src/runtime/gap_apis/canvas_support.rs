@@ -9,7 +9,6 @@
 use super::*;
 use crate::canvas::ops as canvas_ops;
 
-/// Resolves a canvas 2D context receiver to its `<canvas>` node id.
 pub(crate) fn canvas_context_node(this: &JsValue, context: &mut Context) -> JsResult<NodeId> {
     let object = this
         .as_object()
@@ -25,7 +24,6 @@ pub(crate) fn canvas_context_node(this: &JsValue, context: &mut Context) -> JsRe
     canvas_ops::resolve_handle(context, handle).ok_or_else(|| js_error("invalid DOM node handle"))
 }
 
-/// Resolves an `<img>`/`<canvas>` wrapper to a live node for `drawImage`.
 pub(crate) fn canvas_element_node(value: &JsValue, context: &mut Context) -> Option<NodeId> {
     let handle = value
         .as_object()?

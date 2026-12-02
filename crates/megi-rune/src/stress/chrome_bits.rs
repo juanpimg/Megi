@@ -1,5 +1,3 @@
-//! Chrome bits with their own state: the shortcut reference and the zoom readout.
-
 use rune::{Key, KeyEvent, Mods};
 
 #[test]

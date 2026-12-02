@@ -15,7 +15,7 @@ fn test_rect_fill_exact_pixels_and_transparent_background() {
     assert_eq!(pixel(&image, 6, 6), [0, 0, 0, 0]);
     assert_eq!(pixel(&image, 0, 0), [0, 0, 0, 0]);
     assert_eq!(pixel(&image, 9, 9), [0, 0, 0, 0]);
-    // Whole image outside the shape stays transparent.
+
     let transparent = image
         .data
         .as_chunks::<4>()
@@ -47,7 +47,7 @@ fn test_circle_and_ellipse_centres_and_antialiased_edges() {
     assert_eq!(pixel(&image, 10, 10)[1], 255);
     assert_eq!(pixel(&image, 10, 10)[3], 255);
     assert_eq!(pixel(&image, 19, 19), [0, 0, 0, 0]);
-    // The leftmost point of the circle is at x = 4; its interior pixel is covered.
+
     let edge = pixel(&image, 4, 10);
     assert!(edge[1] > 0, "edge pixel {edge:?}");
     assert_eq!(pixel(&image, 4, 4)[2], 255, "ellipse centre must be blue");

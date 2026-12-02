@@ -1,9 +1,6 @@
 use super::*;
 
 // ---------------------------------------------------------------------------
-// Timers
-
-// ---------------------------------------------------------------------------
 // History, location, Web Storage and MutationObserver (round 24)
 // ---------------------------------------------------------------------------
 
@@ -22,8 +19,7 @@ pub(crate) fn root_array(context: &mut Context, name: &str, create: bool) -> JsR
     let value = global
         .get(js_string!(name), context)
         .map_err(|error| js_error(error.to_string()))?;
-    // Defensively type-check: a script may have replaced the rooted table with a
-    // non-array value. Treat that as "missing" and recreate it (#644).
+
     if let Some(array) = value.as_object()
         && array
             .get(js_string!("length"), context)

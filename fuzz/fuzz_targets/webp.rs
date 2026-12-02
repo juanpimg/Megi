@@ -21,9 +21,8 @@
 
 use libfuzzer_sys::fuzz_target;
 
-/// Hard cap on the fuzzer input (decoders have stricter internal caps).
 const MAX_FUZZ_INPUT: usize = 512 * 1024;
-/// Cap on bytes wrapped into a synthesized RIFF chunk.
+
 const MAX_CHUNK: usize = 128 * 1024;
 
 fn caps(dimension: u32) -> megi_image::PngLimits {
@@ -50,7 +49,7 @@ fuzz_target!(|data: &[u8]| {
         for divisor in [2, 4, 8] {
             let _ = megi_image::decode_with_limits(&data[..data.len() / divisor], &wide);
         }
-        // A VP8 chunk with a corrupted payload still exercises header validation.
+                // A VP8 chunk with a corrupted payload still exercises header validation.
         let payload = &data[20.min(data.len())..][..data.len().saturating_sub(20).min(MAX_CHUNK)];
         let _ = megi_image::decode_with_limits(&megi_fuzz::riff_webp(b"VP8 ", payload), &wide);
         return;
@@ -66,6 +65,6 @@ fuzz_target!(|data: &[u8]| {
     let _ = megi_image::decode_with_limits(&lossless, &wide);
     let _ = megi_image::decode_with_limits(&lossless[..lossless.len() / 2], &wide);
 
-    // Default limits: the caps above can hide the size arithmetic of a plausible image.
+    
     let _ = megi_image::decode(&lossy[..lossy.len().min(64 * 1024)]);
 });

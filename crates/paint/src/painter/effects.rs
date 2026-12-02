@@ -1,10 +1,5 @@
 use super::*;
 
-/// True when any box in the layout tree authors `filter`/`mix-blend-mode`.
-///
-/// One cheap tree walk per paint pass; when false the painter takes the legacy
-/// (pre-R137) phase classification path without touching per-box styles,
-/// recovering the generic display-list overhead (R141).
 pub(super) fn tree_has_effects(root: &LayoutBox) -> bool {
     let mut stack = vec![root];
     while let Some(node) = stack.pop() {
@@ -27,8 +22,7 @@ pub(super) fn overflow_rounded_clip(
     layout_box: &LayoutBox,
 ) -> Option<(Rect, megi_css::BorderRadii)> {
     let style = layout_box.style.as_ref()?;
-    // A rounded clip narrows both axes, so it is only valid when both hide/clip;
-    // a per-axis clip keeps its rectangular clip from `LayoutBox::clip` (#2327).
+
     let hidden_or_clip = |overflow: megi_css::Overflow| {
         matches!(
             overflow,
@@ -47,8 +41,7 @@ pub(super) fn overflow_rounded_clip(
     }
     let border = layout_box.dimensions.border;
     let outer = layout_box.dimensions.border_box();
-    // Resolve percent radii against the border box before subtracting the border;
-    // keeping them percent and re-resolving against the padding box is wrong (#audit).
+
     let shrink = |length: megi_css::Length, width: f32, area: f32| -> megi_css::Length {
         let px = match length {
             megi_css::Length::Px(px) => px,
@@ -90,11 +83,7 @@ pub(super) fn overflow_rounded_clip(
     Some((padding_box, radii))
 }
 pub(super) const MAX_TEXT_MASK_COLLECTORS: usize = 32;
-/// Collects the glyph runs of a box's subtree for a `background-clip: text` mask.
-///
-/// Visibility-hidden boxes and empty text nodes are skipped, matching the text
-/// items actually painted. Runs are capped at [`MAX_TEXT_MASK_RUNS`]; beyond the
-/// cap the remaining text simply does not contribute to the mask (documented).
+
 pub(super) fn collect_text_mask_runs(layout_box: &LayoutBox) -> Vec<TextMaskRun> {
     let mut runs = Vec::new();
     let mut stack: Vec<(&LayoutBox, bool)> = Vec::new();
@@ -153,8 +142,7 @@ pub(super) fn has_effects(layout_box: &LayoutBox) -> bool {
         !style.filter.is_empty() || style.mix_blend_mode != megi_css::MixBlendMode::Normal
     })
 }
-/// Extra pixel margin needed around an effect group so blur/drop-shadow can
-/// paint outside the source bounds (deterministic box-blur spread).
+
 pub(super) fn effect_padding(filters: &[megi_css::FilterFunction]) -> f32 {
     let mut padding = 0.0f32;
     for filter in filters.iter().take(megi_css::MAX_FILTER_FUNCTIONS) {
@@ -176,12 +164,7 @@ pub(super) fn effect_padding(filters: &[megi_css::FilterFunction]) -> f32 {
     }
     padding
 }
-/// Inline fast path for boxes whose `filter` only affects a solid background.
-///
-/// When a box has no children, images, borders, radii or shadows and every
-/// `filter` function is a color operation, the filtered result is exactly the
-/// filtered background color, so the painter can emit one `SolidColor` and skip
-/// the offscreen `EffectGroup` entirely (R166). Returns `None` otherwise.
+
 pub(super) fn inline_filtered_solid(layout_box: &LayoutBox) -> Option<Color> {
     let style = layout_box.style.as_ref()?;
     if style.filter.is_empty()

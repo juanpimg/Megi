@@ -1,10 +1,4 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 use super::*;
-
-// ---------------------------------------------------------------------------
-// hwb()
-// ---------------------------------------------------------------------------
 
 pub(crate) fn parse_hwb(inner: &str) -> Option<Color> {
     let (channels_text, alpha_text) = split_at_slash(inner);
@@ -98,12 +92,6 @@ pub(crate) fn parse_hsl(inner: &str) -> Option<Color> {
     ))
 }
 
-// ---------------------------------------------------------------------------
-// color-mix()
-// ---------------------------------------------------------------------------
-
-/// Restores the thread-local `color-mix()` depth on every exit path, including a panic
-/// unwinding through `parse_color_mix_inner` (#1474).
 pub(crate) struct ColorMixDepthGuard(u32);
 
 impl Drop for ColorMixDepthGuard {
@@ -152,7 +140,6 @@ pub(crate) fn parse_color_mix_inner(inner: &str) -> Option<Color> {
     mix_colors(color1, color2, weight1, weight2, &space)
 }
 
-/// Parses one `color-mix()` argument: `<color> [<percentage>]?`.
 pub(crate) fn parse_mix_argument(part: &str) -> Option<(Color, Option<f32>)> {
     let components = split_components(part.trim());
     if components.is_empty() {
@@ -297,7 +284,6 @@ pub(crate) fn mix_colors(
             let xyz1 = mul3(SRGB_LINEAR_TO_XYZ_D65, color_to_linear_srgb(color1));
             let xyz2 = mul3(SRGB_LINEAR_TO_XYZ_D65, color_to_linear_srgb(color2));
             let (xyz1, xyz2) = if space == "xyz-d50" {
-                // Bradford-adapt D65 → D50 before interpolating (#1678).
                 const D65_TO_D50: [[f32; 3]; 3] = [
                     [1.047_929_72, 0.022_933_97, -0.050_243_13],
                     [-0.029_563_29, 0.990_979_18, 0.021_451_49],
@@ -333,9 +319,8 @@ pub(crate) mod tests {
 
     #[test]
     fn nested_color_mix_is_capped_without_overflowing_the_stack() {
-        // 64 levels would previously recurse without a bound.
         assert_eq!(Color::parse(&nested_mix(64)), None);
-        // Rejection must reset the depth for subsequent parses.
+
         assert!(Color::parse(&nested_mix(2)).is_some());
         assert!(Color::parse("red").is_some());
     }

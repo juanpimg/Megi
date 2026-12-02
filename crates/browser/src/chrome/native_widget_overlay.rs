@@ -1,8 +1,5 @@
-//! Framebuffer compositing for native-style widget overlays (F7-A11Y / #2197, #2199).
-
 use super::*;
 
-/// Dynamic control state rendered into the widget's local patch overlay (#2199).
 #[derive(Clone, Copy, Debug)]
 pub struct NativeWidgetContent<'a> {
     pub kind: crate::forms::FormControlKind,
@@ -41,8 +38,6 @@ pub fn draw_native_widget(
     );
 }
 
-/// [`draw_native_widget`] shifted right by `dest_x_offset` physical columns for
-/// the open rail, matching `present_region_with_insets`.
 #[allow(clippy::too_many_arguments)]
 pub fn draw_native_widget_with_offset(
     dest: &mut [u32],
@@ -68,8 +63,6 @@ pub fn draw_native_widget_with_offset(
     );
 }
 
-/// [`draw_native_widget`] with local text/caret/checkmark rendering so form edits do not require
-/// re-rendering the entire page (#2199).
 #[allow(clippy::too_many_arguments)]
 pub fn draw_native_widget_with_content(
     dest: &mut [u32],
@@ -95,10 +88,6 @@ pub fn draw_native_widget_with_content(
     );
 }
 
-/// [`draw_native_widget_with_content`] shifted right by `dest_x_offset` physical
-/// columns for the open rail and down by `chrome_y_px` physical chrome rows.
-/// The caller passes the resolved band height (normal or compact), not the
-/// legacy constant (#2383).
 #[allow(clippy::too_many_arguments)]
 pub fn draw_native_widget_with_content_with_offset(
     dest: &mut [u32],
@@ -148,9 +137,7 @@ fn draw_native_widget_inner(
         1.0
     };
     let screen_x = dest_x_offset as f32 + rect.x * scale;
-    // #2383: the page is blitted starting at `chrome_y_px`, a physical offset
-    // already resolved from the active band height. Multiplying it by `scale`
-    // again (the old `CHROME_HEIGHT` path) misplaced widgets in compact mode.
+
     let screen_y = chrome_y_px as f32 + (rect.y - scroll_y as f32) * scale;
     let (patch_w, patch_h) = native_widgets::widget_patch_size(rect, scale, visual.focus_ring);
     let pad = if visual.focus_ring {
@@ -159,7 +146,6 @@ fn draw_native_widget_inner(
         0.0
     };
 
-    // Clip the patch to the framebuffer, then allocate only that many pixels (#2197).
     let left = (screen_x - pad).floor().max(0.0);
     let top = (screen_y - pad).floor().max(0.0);
     let right = (left + patch_w as f32).min(dest_width as f32);
@@ -171,7 +157,6 @@ fn draw_native_widget_inner(
     let patch_height = (bottom - top) as u32;
     let mut pixmap = Pixmap::new(patch_width, patch_height);
 
-    // Widget coordinates relative to the patch origin.
     let local = crate::links::CssRect::new(
         (screen_x - left) / scale,
         (screen_y - top) / scale,
@@ -193,8 +178,6 @@ fn draw_native_widget_inner(
         for column in 0..patch_width {
             let color = pixmap.pixels[source_start + column as usize];
             if color.a == 255 {
-                // #2382: softbuffer PIXEL_FORMAT is "0RGB" (convert.rs:11,36);
-                // packing RRGGBBFF shifted every channel and set a stray high byte.
                 dest[dest_start + column as usize] =
                     crate::convert::rgba_to_0rgb(color.r, color.g, color.b);
             }

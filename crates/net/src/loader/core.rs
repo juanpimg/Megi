@@ -1,5 +1,3 @@
-//! Inherent methods: construction, configuration, cache/push management.
-
 use super::*;
 
 impl ResourceLoader {
@@ -18,7 +16,6 @@ impl ResourceLoader {
         self
     }
 
-    /// Builder variant of [`Self::set_proxy`].
     pub fn with_proxy(mut self, proxy: crate::proxy::ProxyConfig) -> Self {
         self.set_proxy(proxy);
         self
@@ -33,34 +30,27 @@ impl ResourceLoader {
         self
     }
 
-    /// Builder variant of [`Self::set_hsts_store`].
     pub fn with_hsts_store(mut self, store: crate::hsts::SharedHstsStore) -> Self {
         self.set_hsts_store(store);
         self
     }
 
-    /// Installs a session-scoped credential store for Basic auth challenge retries (#1533).
     pub fn set_credential_store(&mut self, store: crate::auth::SharedCredentialStore) -> &mut Self {
         self.options.credential_store = Some(store);
         self
     }
 
-    /// Builder variant of [`Self::set_credential_store`].
     pub fn with_credential_store(mut self, store: crate::auth::SharedCredentialStore) -> Self {
         self.set_credential_store(store);
         self
     }
 
-    /// Lowers the per-response body cap for the next loads and returns the previous value.
-    /// Used by the render image loader so the image byte budget is enforced while fetching,
-    /// not after buffering every response (#1213).
     pub fn set_max_response_bytes(&mut self, limit: usize) -> usize {
         let previous = self.options.max_response_bytes;
         self.options.max_response_bytes = limit;
         previous
     }
 
-    /// Creates a loader with custom [`FetchOptions`] and the cache enabled.
     pub fn with_options(options: FetchOptions) -> Self {
         let h1_pool = crate::http::H1Pool::new(
             options.max_connections_per_origin,
@@ -84,7 +74,6 @@ impl ResourceLoader {
         }
     }
 
-    /// Creates a loader without a cache (every load hits the network/filesystem).
     pub fn without_cache() -> Self {
         Self {
             options: FetchOptions::default(),
@@ -104,15 +93,10 @@ impl ResourceLoader {
         }
     }
 
-    /// Appends the real request/response observations to an owned sink (M7 Network domain).
-    ///
-    /// The loader keeps ownership of its log; callers receive copies in their own buffer and
-    /// never hold a borrow into loader state.
     pub fn append_network_events_to(&self, sink: &mut Vec<NetworkEvent>) {
         sink.extend_from_slice(&self.events);
     }
 
-    /// Records one observation, keeping the log bounded (oldest events are dropped first).
     pub(super) fn record_network_event(&mut self, event: NetworkEvent) {
         if self.events.len() == MAX_NETWORK_EVENTS {
             self.events.remove(0);
@@ -120,29 +104,20 @@ impl ResourceLoader {
         self.events.push(event);
     }
 
-    /// Merges the navigation loader's observations into the subresource loader that
-    /// becomes the render session's event log.
     pub fn absorb_network_events_from(&mut self, other: &mut Self) {
         self.events.append(&mut other.events);
     }
 
-    /// Allows or forbids loading `file:` URLs (allowed by default).
-    ///
-    /// The renderer disables it for documents that are not themselves `file:`, so a remote
-    /// page cannot read the local filesystem through an image, script, stylesheet or fetch.
     pub fn set_allow_file(&mut self, allow: bool) -> &mut Self {
         self.allow_file = allow;
         self
     }
 
-    /// Builder variant of [`Self::set_allow_file`].
     pub fn with_allow_file(mut self, allow: bool) -> Self {
         self.set_allow_file(allow);
         self
     }
 
-    /// Sets the document scheme used for mixed-content decisions (#1528). `None` (default)
-    /// disables the policy. The renderer sets this to the loaded document's scheme.
     pub fn set_mixed_content_context(&mut self, scheme: Option<Scheme>) -> &mut Self {
         self.mixed_content_context = scheme;
         self
@@ -153,8 +128,6 @@ impl ResourceLoader {
         self.load_with_mode_checked(url, active, true)
     }
 
-    /// Loads a subresource in `no-cors` mode while enforcing the mixed-content policy
-    /// (#1528, #1537). Used for style sheets, backgrounds and classic scripts.
     pub fn load_no_cors_checked(
         &mut self,
         url: &Url,
@@ -198,8 +171,6 @@ impl ResourceLoader {
         Ok(resource)
     }
 
-    /// Batch variant of [`Self::load_checked`]: loads `(url, use_cors, active)` entries while
-    /// enforcing the installed mixed-content policy on initial URLs and redirect hops (#1528).
     pub fn load_many_checked(
         &mut self,
         requests: &[(&Url, bool, bool)],
@@ -225,8 +196,7 @@ impl ResourceLoader {
                 }
             }
         }
-        // Only passive (active = false) or active (active = true) policies need redirect enforcement;
-        // if all forwarded requests share `active`, run `load_many` once; otherwise split.
+
         let mut run_batch = |target_active: bool| {
             let subset_indices: Vec<usize> = forwarded_flags
                 .iter()
@@ -266,7 +236,6 @@ impl ResourceLoader {
         results.into_iter().map(|r| r.expect("filled")).collect()
     }
 
-    /// Rejects `file:` URLs when local-file access is disabled.
     pub(super) fn check_file_access(&self, url: &Url) -> Result<(), LoadError> {
         if url.scheme() == Scheme::File && !self.allow_file {
             return Err(FetchError::FileAccessBlocked.into());
@@ -274,7 +243,6 @@ impl ResourceLoader {
         Ok(())
     }
 
-    /// Enables or disables the cache; disabling it drops the cached entries.
     pub fn set_cache_enabled(&mut self, enabled: bool) {
         if enabled {
             if self.cache.is_none() {
@@ -286,31 +254,22 @@ impl ResourceLoader {
         }
     }
 
-    /// Returns `true` when the cache is enabled.
     pub const fn is_cache_enabled(&self) -> bool {
         self.cache.is_some()
     }
 
-    /// Returns the fetch configuration used by this loader.
     pub fn fetch_options(&self) -> &FetchOptions {
         &self.options
     }
 
-    /// Returns a mutable reference to the fetch configuration (e.g. to raise a cap).
     pub fn fetch_options_mut(&mut self) -> &mut FetchOptions {
         &mut self.options
     }
 
-    /// Number of server-pushed resources consumed by [`Self::load`] in this load session.
     pub const fn pushed_used(&self) -> usize {
         self.pushed_used
     }
 
-    /// Transfers the server-pushed preloads of `other` into this loader.
-    ///
-    /// Render uses two loaders per render (document + subresources) that share the same
-    /// load session: pushes received while fetching the document must be visible to the
-    /// subresource loader. Caps of `self` are applied while transferring.
     pub fn absorb_pushes_from(&mut self, other: &mut ResourceLoader) {
         for (key, resource) in other.push_cache.drain() {
             let bytes = resource.bytes.len();
@@ -326,18 +285,11 @@ impl ResourceLoader {
         other.pushed_bytes = 0;
     }
 
-    /// Returns `true` when `url` has a server-pushed preload waiting in this load session.
     pub fn cache_key_is_preloaded(&self, url: &Url) -> bool {
         self.push_cache.contains_key(&url.cache_key())
     }
 
-    /// Fetches a navigation GET (following redirects) with pooled connections.
-    ///
-    /// The final hop's keep-alive connection stays in this loader's pool, so a caller can
-    /// transfer the warm pool to the loader that serves the page's subresources. Keeping the
-    /// pool behind this method avoids exposing the connection store as a field.
     pub fn fetch_navigation_pooled(&mut self, url: &Url) -> Result<Response, FetchError> {
-        // M7 Network domain: a navigation is a real request of this load session.
         let started = Instant::now();
         let result =
             crate::http::fetch_pooled_following_redirects(url, &self.options, &mut self.h1_pool);
@@ -377,13 +329,10 @@ impl ResourceLoader {
         self.h1_pool = std::mem::take(&mut other.h1_pool);
     }
 
-    /// Number of server-pushed resources dropped because a push cap was exceeded.
     pub const fn pushed_discarded(&self) -> usize {
         self.pushed_discarded
     }
 
-    /// Stores server-pushed responses fetched by a caller that used [`crate::http::fetch`]
-    /// directly (the render document loader) so subresource loads can consume them.
     pub fn absorb_pushed(&mut self, pushed: Vec<crate::http::PushedResponse>) {
         self.store_pushed(pushed);
     }
@@ -401,7 +350,7 @@ impl ResourceLoader {
             // otherwise a hostile h2 server plants cookies via rejected pushes (w2-net-001).
             // Only CORS-approved pushes reach `push_cache` served by `load()` (#652).
             if let Some(origin) = self.options.origin.as_deref()
-                // A push is a preload candidate, not a credentialed response: it is only served
+                                // A push is a preload candidate, not a credentialed response: it is only served
                 // to a same-origin/CORS-approved consumer, so the credential flag stays false.
                 && crate::cors::validate_response(&pushed.url, origin, &pushed.headers, false)
                     .is_err()
@@ -430,7 +379,7 @@ impl ResourceLoader {
                 .filter(|value| !value.is_empty())
                 .unwrap_or_else(|| mime::sniff(&pushed.body).mime_type().to_owned());
             let key = pushed.url.cache_key();
-            // Subtract the replaced entry's bytes before adding the new one (#1258).
+
             if let Some(old) = self.push_cache.get(&key) {
                 self.pushed_bytes = self.pushed_bytes.saturating_sub(old.bytes.len());
             }

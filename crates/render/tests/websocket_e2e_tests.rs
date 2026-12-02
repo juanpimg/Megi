@@ -13,8 +13,6 @@ use std::thread::JoinHandle;
 use megi_net::websocket;
 use megi_render::{RenderOptions, ScriptingLimits, ScriptingMode, Viewport, render_url};
 
-/// #1653(a): a peer that never terminates the handshake header must not grow the
-/// buffer without limit. Mirrors the 64 KiB cap used by the net auth tests.
 const MAX_HANDSHAKE_HEAD_BYTES: usize = 64 * 1024;
 
 fn read_handshake_head(stream: &mut impl Read) -> io::Result<Vec<u8>> {
@@ -38,9 +36,6 @@ fn read_handshake_head(stream: &mut impl Read) -> io::Result<Vec<u8>> {
     Ok(head)
 }
 
-/// #1653(b): build an unmasked server text frame with the correct 7/16/64-bit
-/// length encoding. The old helper always wrote a single length byte, truncating
-/// payloads of 126 bytes or more.
 fn build_text_frame(payload: &[u8]) -> Vec<u8> {
     let mut frame = vec![0x81];
     if payload.len() <= 125 {
@@ -56,8 +51,6 @@ fn build_text_frame(payload: &[u8]) -> Vec<u8> {
     frame
 }
 
-/// #1653(b): read one masked client frame, including extended length encodings,
-/// and return its opcode and unmasked payload.
 fn read_client_frame(stream: &mut impl Read) -> io::Result<Option<(u8, Vec<u8>)>> {
     let mut header = [0u8; 2];
     if stream.read_exact(&mut header).is_err() {
@@ -76,8 +69,7 @@ fn read_client_frame(stream: &mut impl Read) -> io::Result<Option<(u8, Vec<u8>)>
         stream.read_exact(&mut bytes)?;
         u64::from_be_bytes(bytes) as usize
     };
-    // A length this large cannot come from a browser test message; reject it
-    // instead of allocating an unbounded buffer (#1653(a)).
+
     if len > MAX_HANDSHAKE_HEAD_BYTES {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
@@ -91,7 +83,6 @@ fn read_client_frame(stream: &mut impl Read) -> io::Result<Option<(u8, Vec<u8>)>
     Ok(Some((opcode, payload)))
 }
 
-/// #1653(c): a process-wide counter so repeated tests never reuse a temp name.
 static E2E_FIXTURE_SEQ: AtomicUsize = AtomicUsize::new(0);
 
 fn next_fixture_path(prefix: &str) -> PathBuf {
@@ -103,8 +94,6 @@ fn next_fixture_path(prefix: &str) -> PathBuf {
     ))
 }
 
-/// #1653(d): remove the temp fixture on every exit path, including a failing
-/// assertion or panic, instead of only after the happy-path asserts.
 struct TempFixture(PathBuf);
 
 impl TempFixture {
@@ -155,7 +144,6 @@ fn spawn_echo_server() -> (u16, JoinHandle<()>) {
         let _ = stream.write_all(response.as_bytes());
         let _ = stream.flush();
 
-        // Echo the first text frame, then exit (the test joins this thread).
         loop {
             match read_client_frame(&mut stream) {
                 Ok(Some((0x1, payload))) => {
@@ -210,7 +198,7 @@ fn page_script_exchanges_messages_over_real_websocket() {
     let page = TempFixture::new("ws-e2e", &html).expect("write fixture");
     let options = RenderOptions {
         viewport: Viewport::new(400, 300).expect("viewport"),
-        // Real loopback sockets need an explicit settle window (#2376).
+
         scripting_limits: ScriptingLimits {
             websocket_settle_ms: 500,
             ..ScriptingLimits::default()
@@ -295,7 +283,6 @@ fn websocket_enforces_csp_connect_src() {
     );
     blocked_http.join().expect("blocked http");
 
-    // 2) Explicit ws://127.0.0.1:<port> in connect-src allows the real WebSocket exchange.
     let (ws_port, ws_server) = spawn_echo_server();
     let allowed_html = format!(
         "<html><body><script>\
@@ -320,7 +307,6 @@ fn websocket_enforces_csp_connect_src() {
 
 #[test]
 fn handshake_head_read_is_bounded() {
-    // #1653(a): a peer that never terminates the header must not grow the buffer.
     let never_ends = vec![b'x'; MAX_HANDSHAKE_HEAD_BYTES + 1];
     let error = read_handshake_head(&mut never_ends.as_slice()).expect_err("must be bounded");
     assert_eq!(error.kind(), io::ErrorKind::InvalidData);
@@ -328,7 +314,6 @@ fn handshake_head_read_is_bounded() {
 
 #[test]
 fn echo_frames_support_extended_lengths() {
-    // #1653(b): 7/16/64-bit length encoding for outgoing echo frames.
     let small = build_text_frame(b"hi");
     assert_eq!(&small[..2], &[0x81, 2]);
     let medium = build_text_frame(&[b'a'; 200]);
@@ -344,7 +329,6 @@ fn echo_frames_support_extended_lengths() {
 
 #[test]
 fn client_frame_reader_handles_extended_masked_lengths() {
-    // #1653(b): incoming masked frames with 16-bit lengths must unmask correctly.
     let payload = vec![b'z'; 200];
     let mut frame = vec![0x81, 126];
     frame.extend_from_slice(&200u16.to_be_bytes());
@@ -361,7 +345,6 @@ fn client_frame_reader_handles_extended_masked_lengths() {
 
 #[test]
 fn e2e_fixture_names_are_unique() {
-    // #1653(c): repeated calls must never return the same path in one process.
     let first = next_fixture_path("unique");
     let second = next_fixture_path("unique");
     assert_ne!(first, second);
@@ -369,7 +352,6 @@ fn e2e_fixture_names_are_unique() {
 
 #[test]
 fn temp_fixture_is_removed_on_drop() {
-    // #1653(d): cleanup happens on drop, even when the enclosing scope exits early.
     let path = {
         let fixture = TempFixture::new("drop", "<html></html>").expect("write fixture");
         assert!(fixture.0.exists());
@@ -380,8 +362,6 @@ fn temp_fixture_is_removed_on_drop() {
 
 #[test]
 fn ws_bridge_ping_sends_single_pong_and_preserves_mixed_case_scheme_url() {
-    // #1638 & #1644: JS WebSocket with mixed-case scheme preserves path/query case and
-    // sends exactly ONE Pong per Ping. Uses the hardened #1653 helpers.
     let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
     listener.set_nonblocking(true).expect("nonblocking");
     let port = listener.local_addr().expect("addr").port();
@@ -400,8 +380,7 @@ fn ws_bridge_ping_sends_single_pong_and_preserves_mixed_case_scheme_url() {
             }
         };
         stream.set_nonblocking(false).ok();
-        // CI runners can be heavily loaded: give the client enough time to send its
-        // Ping reply and the "hi" text frame before declaring the exchange dead.
+
         stream
             .set_read_timeout(Some(std::time::Duration::from_secs(5)))
             .ok();
@@ -426,13 +405,11 @@ fn ws_bridge_ping_sends_single_pong_and_preserves_mixed_case_scheme_url() {
             websocket::accept_value(&key)
         );
         let _ = stream.write_all(response.as_bytes());
-        // Send Ping before echoing later.
+
         let _ = stream.write_all(&[0x89, 0x00]);
         let _ = stream.flush();
         let mut pongs = 0usize;
-        // Keep reading until the page's text frame arrives (bounded by a wall-clock
-        // deadline): a CI runner may delay the JS `open` handler well past the socket
-        // timeout, and breaking on the first timeout made this test flaky.
+
         let mut deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
         while std::time::Instant::now() < deadline {
             match read_client_frame(&mut stream) {
@@ -441,9 +418,7 @@ fn ws_bridge_ping_sends_single_pong_and_preserves_mixed_case_scheme_url() {
                     let echo = build_text_frame(&payload);
                     let _ = stream.write_all(&echo);
                     let _ = stream.flush();
-                    // The Pong and the text frame can arrive in either order under a
-                    // loaded CI runner. Echo once, then keep reading briefly so the
-                    // Pong is counted before the exchange is declared finished.
+
                     deadline = std::time::Instant::now() + std::time::Duration::from_millis(500);
                 }
                 Ok(Some((0x8, _))) => break,

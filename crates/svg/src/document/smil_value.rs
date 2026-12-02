@@ -1,5 +1,3 @@
-//! Submodule of [`super`]: smil_value extracted from the document model.
-
 use super::*;
 
 fn interpolate_colors(a: &str, b: &str, fraction: f32) -> Option<String> {

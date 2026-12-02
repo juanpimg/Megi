@@ -6,7 +6,7 @@ fn test_border_sides_use_their_own_colors() {
     let right = Color::new(0, 255, 0, 255);
     let bottom = Color::new(0, 0, 255, 255);
     let left = Color::new(255, 255, 0, 255);
-    // border box at (10, 10), 100x60; sides: top 4, right 6, bottom 2, left 8.
+
     let mut display_list = DisplayList::new();
     display_list.push(DisplayItem::Border {
         rect: Rect::new(10.0, 10.0, 100.0, 60.0),
@@ -29,7 +29,7 @@ fn test_border_sides_use_their_own_colors() {
     assert_eq!(pixmap.pixel(106, 40), right, "right band");
     assert_eq!(pixmap.pixel(50, 69), bottom, "bottom band");
     assert_eq!(pixmap.pixel(13, 40), left, "left band");
-    // Inside the border box is untouched (transparent border interior).
+
     assert_eq!(pixmap.pixel(60, 40), Color::WHITE);
 }
 
@@ -55,15 +55,13 @@ fn test_border_corners_are_mitred() {
         database(),
     );
 
-    // Top-left corner square is 8x8 at (10, 10); the diagonal goes from (10,10)
-    // to (18,18). Above/right of it is top (red), below/left is left (yellow).
     assert_eq!(pixmap.pixel(16, 11), top, "upper-right of the mitre is top");
     assert_eq!(
         pixmap.pixel(11, 16),
         left,
         "lower-left of the mitre is left"
     );
-    // The diagonal pixels are antialiased blends of both colors.
+
     let diagonal = pixmap.pixel(14, 14);
     assert_ne!(diagonal, top);
     assert_ne!(diagonal, left);
@@ -94,14 +92,12 @@ fn test_border_styles_dash_dot_double() {
         database(),
     );
 
-    // Dashed top band: painted runs interrupted by gaps.
     let row: Vec<bool> = (0..60).map(|x| pixmap.pixel(x, 1) == red).collect();
     let painted = row.iter().filter(|painted| **painted).count();
     assert!(painted > 0 && painted < 60, "dashed top must have gaps");
     let runs = row.windows(2).filter(|pair| !pair[0] && pair[1]).count();
     assert!(runs >= 2, "dashed top must have at least two dashes");
 
-    // Dotted bottom band: small dots separated by larger gaps.
     let dot_row: Vec<bool> = (0..60).map(|x| pixmap.pixel(x, 18) == red).collect();
     let dot_painted = dot_row.iter().filter(|painted| **painted).count();
     assert!(
@@ -109,7 +105,6 @@ fn test_border_styles_dash_dot_double() {
         "dotted bottom has dots"
     );
 
-    // Double: two thin lines with a gap, on a 6 px top border.
     let mut double_list = DisplayList::new();
     double_list.push(DisplayItem::Border {
         rect: Rect::new(0.0, 0.0, 40.0, 20.0),

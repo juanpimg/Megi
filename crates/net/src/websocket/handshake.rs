@@ -144,7 +144,6 @@ pub fn parse_ws_url(input: &str) -> Result<Url, FetchError> {
     Ok(url)
 }
 
-/// Generates a random base64 `Sec-WebSocket-Key` for the upgrade handshake.
 pub fn handshake_key(bytes: [u8; 16]) -> String {
     crate::data::base64_encode(&bytes)
 }
@@ -170,8 +169,6 @@ pub(super) fn random_key_bytes() -> [u8; 16] {
     bytes
 }
 
-/// Constant-time byte comparison for the handshake `Sec-WebSocket-Accept` (#1633). Avoids leaking
-/// the expected digest prefix through early-exit timing.
 pub(super) fn constant_time_eq(a: &str, b: &str) -> bool {
     if a.len() != b.len() {
         return false;

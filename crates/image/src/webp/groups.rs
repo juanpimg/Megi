@@ -44,7 +44,6 @@ impl Groups {
     }
 }
 
-/// Color cache (hash table) used by VP8L literals/backward references.
 pub(crate) struct ColorCache {
     pub(crate) colors: Vec<u32>,
     pub(crate) shift: u32,
@@ -125,7 +124,6 @@ pub(crate) fn plane_code_to_distance(width: usize, plane_code: u32) -> usize {
     distance.max(1) as usize
 }
 
-/// Decodes one entropy-coded image (transform/entropy/palette sub-image).
 pub(crate) fn decode_entropy_image(
     reader: &mut BitReader<'_>,
     width: usize,

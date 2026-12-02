@@ -102,7 +102,7 @@ fn input_bytes_limit_truncates_trailing_input() {
     let outcome = parse_document_with_options(input, false, &options);
     assert!(outcome.limit_violations.input_truncated);
     assert!(outcome.limit_violations.total() >= 1);
-    // The truncated prefix still parses without panicking.
+
     assert!(!outcome.document.is_empty());
 }
 
@@ -121,9 +121,6 @@ fn fragment_parser_honours_parse_options() {
 
 #[test]
 fn selectedcontent_cloning_respects_the_node_limit() {
-    // The post-parse `<selectedcontent>` fixup clones the selected option's children with
-    // no node check: 200 selectedcontents × 500 spans used to add ~100,000 nodes past a
-    // 5,000-node limit and leave `nodes_exceeded` at zero.
     let option = format!(
         "<option selected><div>{}</div></option>",
         "<span></span>".repeat(500)
@@ -148,8 +145,6 @@ fn selectedcontent_cloning_respects_the_node_limit() {
 
 #[test]
 fn selectedcontent_budget_is_counted_once_across_selects() {
-    // The clone budget is document-wide: after the first select exhausts it the fixup must
-    // stop (not clear every later select's content and count the violation again).
     let option = format!(
         "<option selected><div>{}</div></option>",
         "<span></span>".repeat(200)
@@ -169,8 +164,6 @@ fn selectedcontent_budget_is_counted_once_across_selects() {
 
 #[test]
 fn text_byte_budget_bounds_a_single_huge_text_node() {
-    // #642: the node budget counts nodes, so a pure-text document is one text node no matter how
-    // long it is. The text budget caps the bytes actually stored.
     let input = "x".repeat(200_000);
     let options = ParseOptions {
         max_text_bytes: 4_096,
@@ -191,8 +184,6 @@ fn text_byte_budget_bounds_a_single_huge_text_node() {
 
 #[test]
 fn table_text_buffer_is_bounded_by_the_text_budget() {
-    // While in "in table text" the characters are buffered in a Vec<char> and re-dispatched
-    // later; a long run used to hold the whole input at 4 B per char.
     let input = format!("<table>{}</table>", "y".repeat(50_000));
     let options = ParseOptions {
         max_text_bytes: 2_048,
@@ -207,7 +198,6 @@ fn table_text_buffer_is_bounded_by_the_text_budget() {
 
 #[test]
 fn table_text_budget_counts_encoded_bytes_not_chars() {
-    // #1737: a 4-byte character must consume 4 bytes of max_text_bytes.
     let input = format!("<table>{}</table>", "😀".repeat(5_000));
     let options = ParseOptions {
         max_text_bytes: 2_048,

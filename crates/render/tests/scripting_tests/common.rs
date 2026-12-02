@@ -1,5 +1,3 @@
-//! Shared helpers for the end-to-end JavaScript render tests.
-
 pub(crate) use std::collections::HashMap;
 pub(crate) use std::sync::Arc;
 pub(crate) use std::time::{Duration, Instant};

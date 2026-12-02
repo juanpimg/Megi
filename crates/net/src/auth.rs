@@ -9,21 +9,13 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-/// A parsed `WWW-Authenticate` / `Proxy-Authenticate` challenge.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AuthChallenge {
-    /// Lower-cased auth scheme, e.g. `"basic"`.
     pub scheme: String,
-    /// `realm` parameter when present (quotes stripped).
+
     pub realm: Option<String>,
 }
 
-/// Parses the first supported-looking challenge from a header value.
-///
-/// Header lists may contain several comma-separated challenges; only the first is used,
-/// which is enough for the Basic retry and avoids promoting a weaker later scheme.
-/// Returns the first challenge, splitting on commas that are *not* inside a quoted string
-/// (#1634). A plain `split(',')` truncated `Basic realm="a,b"` to `realm="a"`.
 fn first_top_level_challenge(value: &str) -> &str {
     let mut quoted = false;
     let mut escaped = false;
@@ -52,8 +44,7 @@ pub fn parse_challenge(value: &str) -> Option<AuthChallenge> {
     if scheme.is_empty() {
         return None;
     }
-    // Params may contain spaces inside quotes (`realm="Secure Area"`), so scan the
-    // remainder for `realm=` instead of splitting on whitespace.
+
     let rest = &first[scheme_end..];
     let lower = rest.to_ascii_lowercase();
     let realm = lower.find("realm=").map(|index| {
@@ -73,12 +64,10 @@ pub fn parse_challenge(value: &str) -> Option<AuthChallenge> {
     Some(AuthChallenge { scheme, realm })
 }
 
-/// Returns the first `WWW-Authenticate` challenge, if any.
 pub fn www_authenticate(headers: &[(String, String)]) -> Option<AuthChallenge> {
     header_challenge(headers, "www-authenticate")
 }
 
-/// Returns the first `Proxy-Authenticate` challenge, if any.
 pub fn proxy_authenticate(headers: &[(String, String)]) -> Option<AuthChallenge> {
     header_challenge(headers, "proxy-authenticate")
 }
@@ -124,12 +113,10 @@ pub struct CredentialStore {
 }
 
 impl CredentialStore {
-    /// Creates an empty store.
     pub fn new() -> Self {
         Self::default()
     }
 
-    /// Stores credentials for `origin`, replacing any previous pair.
     pub fn set(&mut self, origin: &str, user: &str, password: &str) {
         self.entries.insert(
             normalize_origin(origin),
@@ -137,18 +124,15 @@ impl CredentialStore {
         );
     }
 
-    /// Returns the credentials previously stored for `origin`.
     pub fn get(&self, origin: &str) -> Option<(String, String)> {
         self.entries.get(&normalize_origin(origin)).cloned()
     }
 
-    /// Removes the credentials for `origin`.
     pub fn clear(&mut self, origin: &str) {
         self.entries.remove(&normalize_origin(origin));
     }
 }
 
-/// Shareable [`CredentialStore`] used by [`crate::FetchOptions`].
 pub type SharedCredentialStore = Arc<Mutex<CredentialStore>>;
 
 #[cfg(test)]
@@ -211,7 +195,6 @@ mod normalization_tests {
 
     #[test]
     fn default_port_is_normalized_for_credential_keys() {
-        // #1629: http://a.test and http://a.test:80 are the same origin.
         let mut store = CredentialStore::new();
         store.set("http://a.test", "u", "p");
         assert_eq!(
@@ -220,7 +203,7 @@ mod normalization_tests {
             "credentials must be found with the explicit default port"
         );
         store.clear("https://a.test:443");
-        // Different scheme is a different origin.
+
         assert_eq!(
             store.get("http://a.test"),
             Some(("u".to_owned(), "p".to_owned()))
@@ -234,7 +217,6 @@ mod challenge_comma_tests {
 
     #[test]
     fn comma_inside_quoted_realm_is_not_a_separator() {
-        // #1634: `Basic realm="a,b"` must keep the whole realm value.
         let challenge = parse_challenge("Basic realm=\"a,b\"").expect("challenge");
         assert_eq!(challenge.scheme, "basic");
         assert_eq!(challenge.realm.as_deref(), Some("a,b"));

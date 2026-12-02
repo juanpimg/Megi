@@ -33,7 +33,6 @@ fn navigator_permissions_query_and_notification_permission_reflect_host_grants()
 
 #[test]
 fn new_notification_enqueues_only_when_granted_and_request_permission_resolves() {
-    // When denied, Notification constructor must NOT enqueue host notifications.
     let mut rt_denied = JsRuntime::new().expect("runtime");
     rt_denied.set_permission_grants(vec![PermissionGrant {
         name: "notifications".to_owned(),
@@ -57,7 +56,6 @@ fn new_notification_enqueues_only_when_granted_and_request_permission_resolves()
     );
     assert_eq!(rt_denied.eval("reqOut", "r.js").unwrap(), "denied");
 
-    // When granted, Notification constructor enqueues HostNotification for the privileged OS host.
     let mut rt_ok = JsRuntime::new().expect("runtime");
     rt_ok.set_permission_grants(vec![PermissionGrant {
         name: "notifications".to_owned(),

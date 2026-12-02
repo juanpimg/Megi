@@ -1,7 +1,3 @@
-//! End-to-end multi-layer `background-image` test (R97 wiring, fixture from paint-pipeline):
-//! layer order (top-first), per-layer `repeat`/`size`/`position`, `background-origin` and
-//! `background-clip`, and byte-identical determinism. Offline (`file:` URLs only).
-
 use std::path::Path;
 
 use megi_render::{RenderOptions, Viewport, render_url};
@@ -23,7 +19,6 @@ fn render_fixture(name: &str) -> megi_render::RenderOutput {
         .unwrap_or_else(|error| panic!("render {name}: {error}"))
 }
 
-/// Row-major pixel lookup (opaque canvas, so alpha is always 255 here).
 fn pixel(output: &megi_render::RenderOutput, x: u32, y: u32) -> megi_css::Color {
     let width = output.pixmap.width;
     let index = (y * width + x) as usize;
@@ -42,7 +37,6 @@ fn multi_layer_background_order_origin_and_clip() {
     assert_eq!(output.stats.background_images_loaded, 2);
     assert_eq!(output.stats.background_images_failed, 0);
 
-    // Top layer (first image, magenta bullet) painted over the repeated checker pattern.
     assert_eq!(
         pixel(&output, 84, 64),
         MAGENTA,
@@ -59,7 +53,6 @@ fn multi_layer_background_order_origin_and_clip() {
         "checker not covered by the bullet"
     );
 
-    // Page/box geometry: white margin, black border.
     assert_eq!(pixel(&output, 5, 5), WHITE, "page background");
     assert_eq!(pixel(&output, 11, 11), BLACK, "4px black border");
 
@@ -72,8 +65,6 @@ fn multi_layer_background_order_origin_and_clip() {
         "background colour is clipped to the content box"
     );
 
-    // `background-origin: content-box`: the bullet is centered in the content box, which is
-    // shifted 10px down from the padding box of `.clipped`.
     assert_eq!(
         pixel(&output, 84, 182),
         MAGENTA,

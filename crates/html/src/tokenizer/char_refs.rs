@@ -37,10 +37,7 @@ const NUMERIC_REPLACEMENT_TABLE: [(u32, u32); 27] = [
 ];
 
 impl Tokenizer {
-    /// Folds one digit into `char_ref_code`, ignoring digits past [`MAX_CHAR_REF_DIGITS`] (#638).
     fn accumulate_char_ref_digit(&mut self, radix: u32, digit: u32) {
-        // Leading zeros do not change the value, so they must not consume the budget either:
-        // `&#x00000000000000041;` is three significant digits, not seventeen.
         if self.char_ref_code == 0 && digit == 0 {
             return;
         }
@@ -55,13 +52,11 @@ impl Tokenizer {
             .saturating_add(digit);
     }
 
-    /// Character reference states; `true` also means "the step is complete".
     pub(super) fn step_char_ref_states(&mut self) -> bool {
         match self.state {
-            // 13.2.5.77 Character reference state
             TokenizerState::CharacterReference => {
                 self.temp_buffer.clear();
-                self.temp_buffer.push(0x26); // '&'
+                self.temp_buffer.push(0x26);
                 match self.consume_next() {
                     Some(cp) if (cp as u8).is_ascii_alphanumeric() && cp <= 0x7F => {
                         self.reconsume = false;
@@ -80,14 +75,10 @@ impl Tokenizer {
                 }
             }
 
-            // 13.2.5.78 Named character reference state
             TokenizerState::NamedCharacterReference => {
                 let start_pos = self.pos;
                 let mut best_match: Option<(&str, &[u32])> = None;
 
-                // First-byte dispatch (issue #633): only consider entities whose first
-                // byte matches the input's first byte after `&`, avoiding a full
-                // 2.2k-entry scan on every miss.
                 let first_byte = self.input.get(self.pos).copied();
                 for &(name, cps) in NAMED_ENTITIES {
                     if let Some(fb) = first_byte
@@ -134,7 +125,6 @@ impl Tokenizer {
                 }
             }
 
-            // 13.2.5.79 Ambiguous ampersand state
             TokenizerState::AmbiguousAmpersand => match self.consume_next() {
                 Some(cp) if (cp as u8).is_ascii_alphanumeric() && cp <= 0x7F => {
                     if self.return_state.is_attribute_value_state() {
@@ -156,7 +146,6 @@ impl Tokenizer {
                 }
             },
 
-            // 13.2.5.80 Numeric character reference state
             TokenizerState::NumericCharacterReference => {
                 self.char_ref_code = 0;
                 self.char_ref_digits = 0;
@@ -173,7 +162,6 @@ impl Tokenizer {
                 }
             }
 
-            // 13.2.5.81 Hexadecimal character reference start state
             TokenizerState::HexadecimalCharacterReferenceStart => match self.consume_next() {
                 Some(cp) if (cp as u8).is_ascii_hexdigit() && cp <= 0x7F => {
                     self.reconsume = true;
@@ -197,7 +185,6 @@ impl Tokenizer {
                 }
             },
 
-            // 13.2.5.82 Hexadecimal character reference state
             TokenizerState::HexadecimalCharacterReference => match self.consume_next() {
                 Some(cp @ 0x30..=0x39) => self.accumulate_char_ref_digit(16, cp - 0x30),
                 Some(cp @ 0x41..=0x46) => self.accumulate_char_ref_digit(16, cp - 0x37),
@@ -224,9 +211,7 @@ impl Tokenizer {
                 }
             },
 
-            // 13.2.5.83 Decimal character reference state
             TokenizerState::DecimalCharacterReference => {
-                // Check if at least one digit was present if we entered directly from NumericCharacterReference
                 if self.temp_buffer.len() == 2 && self.char_ref_code == 0 {
                     match self.consume_next() {
                         Some(cp @ 0x30..=0x39) => {
@@ -278,7 +263,6 @@ impl Tokenizer {
                 }
             }
 
-            // 13.2.5.84 Numeric character reference end state
             TokenizerState::NumericCharacterReferenceEnd => {
                 let mut code = self.char_ref_code;
                 if self.char_ref_overflowed {

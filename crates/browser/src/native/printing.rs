@@ -1,8 +1,3 @@
-//! Native OS printer spooler integration and deterministic PDF 1.4 export (M11#3).
-//!
-//! Renders `RenderOutput` through [`crate::pdf::write_pdf_for_output`] after verifying
-//! explicit consent via [`PermissionBroker`], and optionally dispatches to `lp`/`lpr`.
-
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
@@ -11,7 +6,6 @@ use megi_webview::render::RenderOutput;
 use super::permissions::{Capability, PermissionBroker, PermissionDecision, PermissionState};
 use crate::platform::find_executable;
 
-/// Active printing backend on the host OS.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PrintBackendKind {
     CupsLp,
@@ -20,7 +14,6 @@ pub enum PrintBackendKind {
     HeadlessPdf,
 }
 
-/// Request options for [`OsPrinter::print_rendered_document`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PrintRequest {
     pub title: String,
@@ -28,7 +21,6 @@ pub struct PrintRequest {
     pub headless: bool,
 }
 
-/// Result of a native print or deterministic headless PDF export.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PrintOutcome {
     WrotePdf { path: PathBuf, bytes: usize },
@@ -37,7 +29,6 @@ pub enum PrintOutcome {
     Cancelled,
 }
 
-/// Privileged OS printer dispatcher.
 #[derive(Clone, Debug)]
 pub struct OsPrinter {
     backend: PrintBackendKind,
@@ -45,7 +36,6 @@ pub struct OsPrinter {
 }
 
 impl OsPrinter {
-    /// Detects a CUPS/LPR spooler when installed, otherwise falls back to headless PDF export.
     pub fn detect() -> Self {
         #[cfg(target_os = "linux")]
         {
@@ -72,7 +62,6 @@ impl OsPrinter {
         Self::headless()
     }
 
-    /// Deterministic PDF-only printer backend (CI & headless mode).
     pub const fn headless() -> Self {
         Self {
             backend: PrintBackendKind::HeadlessPdf,
@@ -80,7 +69,6 @@ impl OsPrinter {
         }
     }
 
-    /// Explicit backend binary constructor (used by tests and custom spoolers).
     pub const fn with_backend_binary(backend: PrintBackendKind, binary: PathBuf) -> Self {
         Self {
             backend,
@@ -88,13 +76,10 @@ impl OsPrinter {
         }
     }
 
-    /// Active printing backend kind.
     pub const fn backend_kind(&self) -> PrintBackendKind {
         self.backend
     }
 
-    /// Writes `output` as a deterministic PDF 1.4 and (when interactive + spooler installed)
-    /// submits the job to the OS print spooler after explicit permission approval.
     pub fn print_rendered_document(
         &self,
         broker: &mut PermissionBroker,

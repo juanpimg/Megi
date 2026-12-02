@@ -68,8 +68,6 @@ fn no_network_blocks_remote_scripts() {
 
 #[test]
 fn script_load_attempts_are_capped_even_when_every_load_fails() {
-    // `max_scripts` used to count successful scripts only: every failing `<script src>` was
-    // still fetched. Three missing files with `max_scripts = 2` must stop after two loads.
     let dir = std::env::temp_dir().join(format!("megi-script-attempts-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("mkdir");
@@ -135,9 +133,6 @@ fn repeated_classic_script_src_executes_once_per_element() {
 
 #[test]
 fn failed_script_attempts_do_not_starve_a_valid_one() {
-    // `max_scripts` bounds executions and `max_script_attempts` bounds fetches: two failing
-    // URLs followed by a valid script must still execute it (a single shared counter with
-    // max_scripts = 1 used to stop after the first failure).
     let dir = std::env::temp_dir().join(format!("megi-script-starve-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("mkdir");
@@ -173,8 +168,6 @@ fn failed_script_attempts_do_not_starve_a_valid_one() {
 
 #[test]
 fn module_graph_fetches_are_capped() {
-    // Static imports are fetched by the JS module loader, outside load_scripts: three
-    // missing imports with max_module_fetches = 2 must stop after two fetches.
     let dir = std::env::temp_dir().join(format!("megi-module-cap-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("mkdir");
@@ -241,8 +234,6 @@ fn script_mutating_existing_style_element_invalidates_stylesheet_cache() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// An explicit `charset="gbk"` on <script> must decode legacy bytes instead of
-/// producing lossy U+FFFD inside the script's strings (#1910).
 #[test]
 fn script_charset_gbk_decodes_legacy_bytes() {
     let page = "<!doctype html><html><body><p id=\"t\">before</p>\

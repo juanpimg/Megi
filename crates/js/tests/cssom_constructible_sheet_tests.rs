@@ -179,8 +179,6 @@ fn inserted_rule_media_and_disabled_reach_the_document() {
         assert!(adopted[0].css_text().contains("rgb(9, 8, 7)"));
     }
 
-    // Re-enable the sheet and resolve the author cascade the renderer builds:
-    // the rule inserted through `insertRule` must style the body.
     document.set_adopted_style_sheets(
         document
             .adopted_style_sheets()

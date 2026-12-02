@@ -1,5 +1,3 @@
-//! Additive scaled-decoding API (`megi_image::decode_scaled`).
-
 use std::fs;
 use std::path::PathBuf;
 
@@ -12,7 +10,6 @@ fn fixture(name: &str) -> Vec<u8> {
     fs::read(path).expect("fixture")
 }
 
-/// Independent nearest-neighbour row/column subsampling oracle.
 fn nearest_sample(image: &RgbaImage, max_dim: u32) -> RgbaImage {
     let factor = image.width.max(image.height).div_ceil(max_dim).max(1);
     let out_width = image.width.div_ceil(factor);
@@ -70,9 +67,6 @@ fn scaled_jpeg_gif_and_webp_match_post_subsampling() {
         let scaled = decode_scaled(&bytes, max_dim).expect(name);
         let nearest = nearest_sample(&full, max_dim);
         if name == "jpeg/baseline_420.jpg" {
-            // #2366: full decode now uses 3:1 fancy chroma interpolation, while
-            // the scaled path samples DCT coefficients directly. Only chroma
-            // boundaries between quadrants differ from the nearest oracle.
             assert_eq!(scaled.width, nearest.width);
             assert_eq!(scaled.height, nearest.height);
             let max_diff = scaled

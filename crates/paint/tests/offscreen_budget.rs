@@ -1,10 +1,3 @@
-//! Deeply nested offscreen groups must be bounded.
-//!
-//! 2,048 nested `border-radius` groups used to hold one full RGBA buffer and one stack
-//! frame per level (≈3.9 GB for 800×600 groups; a stack overflow with small ones). The
-//! painter now has a depth and a live-pixel budget; past it the contents are painted flat
-//! and nested groups are skipped instead of recursing.
-
 use megi_css::{BorderRadii, BoxShadow, Color, Length, Radius};
 use megi_layout::Rect;
 use megi_paint::{DisplayItem, DisplayList, rasterize_display_list};
@@ -53,8 +46,6 @@ fn deeply_nested_rounded_groups_are_bounded() {
 
 #[test]
 fn sibling_opacity_groups_release_their_budget() {
-    // Siblings, not nesting: each group must return its reservation, or the 33rd group
-    // (past the depth cap) would paint flat and lose its opacity.
     let mut items = Vec::new();
     for index in 0..33 {
         let rect = Rect::new(index as f32, 0.0, 1.0, 1.0);
@@ -79,8 +70,6 @@ fn sibling_opacity_groups_release_their_budget() {
 
 #[test]
 fn flatten_mode_keeps_embedded_opacity_content() {
-    // 32 rounded groups fill the depth budget; the 33rd flattens. The opacity group inside
-    // is embedded content: it must still paint (flatten mode used to drop it entirely).
     let rect = Rect::new(0.0, 0.0, 4.0, 4.0);
     let mut items = Vec::new();
     for _ in 0..33 {
@@ -103,8 +92,7 @@ fn flatten_mode_keeps_embedded_opacity_content() {
 
     let pixmap = rasterize_display_list(&DisplayList { items }, 8, 8);
     let pixel = pixmap.pixels[2 * 8 + 2];
-    // Flattening paints the contents without the layer (opacity is lost by design); what
-    // matters is that the embedded content is not dropped (it used to leave white).
+
     assert_eq!(
         (pixel.r, pixel.g, pixel.b),
         (255, 0, 0),
@@ -114,13 +102,9 @@ fn flatten_mode_keeps_embedded_opacity_content() {
 
 #[test]
 fn deeply_nested_opacity_and_effect_groups_stay_bounded() {
-    // #669: every nested EffectGroup/OpacityGroup allocates its own offscreen and the parents
-    // stay alive, so without a budget a few hundred full-canvas groups become a memory DoS.
-    // The budget caps each buffer, the live total and the nesting depth; past the depth cap
-    // the contents are painted flat instead of recursing.
     let rect = Rect::new(0.0, 0.0, 64.0, 64.0);
     let depth = 300;
-    // Each OpacityGroup is a container item, so build the nesting from the inside out.
+
     let mut nested = DisplayItem::SolidColor {
         rect,
         color: Color::new(0, 0, 255, 255),
@@ -145,8 +129,6 @@ fn deeply_nested_opacity_and_effect_groups_stay_bounded() {
         "the deeply nested content must still paint (flattened past the depth cap)"
     );
 
-    // Effect groups go through the same budget: 300 nested `blur(0px)` groups must not
-    // exhaust memory and must terminate.
     let filters = vec![megi_css::FilterFunction::Blur(0.0)];
     let mut nested_effect = DisplayItem::SolidColor {
         rect,
@@ -175,9 +157,6 @@ fn deeply_nested_opacity_and_effect_groups_stay_bounded() {
 
 #[test]
 fn stacked_shadows_stay_inside_the_pass_budget() {
-    // 64 fully overlapping blurred shadows used to allocate a mask plus blur scratch per
-    // layer with none of it charged to the pass budget (#1415). Past the cap the
-    // decoration is dropped, so the pass must complete and paint the first layers.
     let width = 1024u32;
     let height = 1024u32;
     let mut items = Vec::new();

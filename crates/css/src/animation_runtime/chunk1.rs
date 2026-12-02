@@ -1,15 +1,7 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 use super::*;
 
-/// Maximum number of keyframe intervals/properties evaluated per animation application.
 pub(crate) const MAX_KEYFRAME_STEPS: usize = 4096;
 
-/// Evaluates a timing function at progress `x` in `0..=1`.
-///
-/// This is the before-flag-free form: step functions evaluate at the top of a
-/// step even when the animation has not yet started. Use
-/// [`evaluate_timing_function_before`] when the before flag is known.
 pub fn evaluate_timing_function(timing: &TimingFunction, x: f32) -> f32 {
     evaluate_timing_function_before(timing, x, false)
 }
@@ -29,14 +21,11 @@ pub fn evaluate_timing_function_before(timing: &TimingFunction, x: f32, before: 
     };
     match timing {
         TimingFunction::Steps(count, position) => steps_before(*count, *position, x, before),
-        // Linear and cubic-bezier easings have a single output per input, so
-        // the before flag has no effect on them.
+
         _ => evaluate_timing_function_no_steps(timing, x),
     }
 }
 
-/// Non-step timing functions, separated so the before-aware entry point can
-/// delegate to them without recursing back into itself.
 fn evaluate_timing_function_no_steps(timing: &TimingFunction, x: f32) -> f32 {
     match timing {
         TimingFunction::Linear => x,
@@ -49,7 +38,6 @@ fn evaluate_timing_function_no_steps(timing: &TimingFunction, x: f32) -> f32 {
     }
 }
 
-/// Solves the x component of a cubic Bézier with `P0=(0,0)`, `P3=(1,1)` by bisection.
 pub(crate) fn cubic_bezier(x1: f32, y1: f32, x2: f32, y2: f32, x: f32) -> f32 {
     let bezier = |t: f32, p1: f32, p2: f32| {
         let mt = 1.0 - t;
@@ -73,17 +61,17 @@ fn steps_before(count: u32, position: StepPosition, x: f32, before: bool) -> f32
     let count = count.max(1) as f32;
     let scaled = x * count;
     let mut step = scaled.floor();
-    // `Start` models both `jump-start` and its `start` alias.
+
     let jumps_at_start = matches!(position, StepPosition::Start);
     let jumps_at_both = matches!(position, StepPosition::JumpBoth);
     if jumps_at_start || jumps_at_both {
         step += 1.0;
     }
-    // Before flag: at an integral `x * steps`, use the bottom of the step.
+
     if before && (scaled - scaled.floor()).abs() <= f32::EPSILON {
         step -= 1.0;
     }
-    // Clamp to the output range as required by the spec's steps 4 and 6.
+
     if x >= 0.0 && step < 0.0 {
         step = 0.0;
     }
@@ -128,16 +116,10 @@ fn fill_progress(spec: &AnimationSpec, iterations: f32, before: bool) -> f32 {
     }
 }
 
-/// Local progress (`0..=1`) of `spec` at `time_ms`, honoring delay, iterations, direction
-/// and fill mode; `None` when the animation does not affect the element at that time.
 pub fn animation_progress(spec: &AnimationSpec, time_ms: f32) -> Option<f32> {
     animation_progress_with_before(spec, time_ms).map(|(progress, _)| progress)
 }
 
-/// Same as [`animation_progress`], but also reports whether the timing
-/// function's before flag is set (#1757). The flag is true during the delay
-/// phase (the animation interval has not started) and when filling past the
-/// end in a direction whose fill value is the start of the interval.
 pub fn animation_progress_with_before(spec: &AnimationSpec, time_ms: f32) -> Option<(f32, bool)> {
     if !time_ms.is_finite() {
         return None;
@@ -149,7 +131,6 @@ pub fn animation_progress_with_before(spec: &AnimationSpec, time_ms: f32) -> Opt
         IterationCount::Infinite => f32::INFINITY,
     };
     if spec.duration_ms <= 0.0 {
-        // Zero-duration animations apply their end state from the delay onward.
         return (time_ms >= spec.delay_ms).then(|| (fill_progress(spec, iterations, false), false));
     }
     let local = time_ms - spec.delay_ms;
@@ -178,11 +159,6 @@ pub fn animation_progress_with_before(spec: &AnimationSpec, time_ms: f32) -> Opt
     Some((fraction, false))
 }
 
-/// Applies every animation in `specs` to a clone of `base` at `time_ms`.
-///
-/// Animations are applied in list order (later ones override earlier ones for the same
-/// property). Unknown keyframe names, missing keyframes and unsupported properties are
-/// ignored; the returned style always has the base value for properties no animation touches.
 pub fn apply_animations(
     base: &ComputedStyle,
     specs: &[AnimationSpec],
@@ -208,16 +184,11 @@ pub fn apply_animations(
     style
 }
 
-/// One evaluated keyframe: normalized offset plus the properties it declares.
 pub(crate) struct EvaluatedKeyframe {
     pub(crate) offset: f32,
     pub(crate) values: Vec<(String, String)>,
 }
 
-/// Interpolates `rule` into `style` at `progress` using `timing` easing.
-///
-/// `before` is the easing function's before flag (#1757): during backwards
-/// fill it makes `steps()` return the bottom of the current step.
 pub(crate) fn apply_keyframes(
     style: &mut ComputedStyle,
     base: &ComputedStyle,
@@ -292,7 +263,6 @@ pub(crate) fn apply_keyframes(
             }
         }
         (Some(previous), None) => {
-            // After the last keyframe: blend towards the underlying value at 100 %.
             let span = (1.0 - previous.offset).max(f32::EPSILON);
             let local = ((progress - previous.offset) / span).clamp(0.0, 1.0);
             let eased = evaluate_timing_function_before(timing, local, before);
@@ -301,7 +271,6 @@ pub(crate) fn apply_keyframes(
             }
         }
         (None, Some(next)) => {
-            // Before the first keyframe: blend from the underlying value towards it.
             let span = next.offset.max(f32::EPSILON);
             let local = (progress / span).clamp(0.0, 1.0);
             let eased = evaluate_timing_function_before(timing, local, before);
@@ -313,7 +282,6 @@ pub(crate) fn apply_keyframes(
     }
 }
 
-/// Whether the property participates in the animation interpolation.
 pub(crate) const ANIMATABLE_PROPERTIES: &[&str] = &[
     "opacity",
     "color",
@@ -346,13 +314,10 @@ pub(crate) const ANIMATABLE_PROPERTIES: &[&str] = &[
     "transform",
 ];
 
-/// Returns `true` when `property` is one of the supported animatable properties.
 pub(crate) fn is_animatable(property: &str) -> bool {
     ANIMATABLE_PROPERTIES.contains(&property)
 }
 
-/// Evaluates a transition's eased progress (`0..=1`) at `elapsed_ms`, or `None` when the
-/// transition is inactive (zero duration) or already finished (`elapsed >= delay + duration`).
 pub fn transition_progress(spec: &TransitionSpec, elapsed_ms: f32) -> Option<(f32, f32)> {
     if !elapsed_ms.is_finite() || spec.duration_ms <= 0.0 || !spec.duration_ms.is_finite() {
         return None;
@@ -413,7 +378,6 @@ pub fn apply_transitions(
     style
 }
 
-/// A value that can be interpolated for the supported properties.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum AnimatableValue {
     Number(f32),
@@ -423,7 +387,6 @@ pub(crate) enum AnimatableValue {
     Transform(crate::transform::Transform),
 }
 
-/// Parses `raw` for `property` (using `base` for `em`/`rem` resolution).
 pub(crate) fn parse_animatable(
     property: &str,
     raw: &str,
@@ -440,7 +403,6 @@ pub(crate) fn parse_animatable(
             .map(|value| AnimatableValue::Number(value.clamp(0.0, 1.0))),
         "color" | "background-color" => Color::parse(raw).map(AnimatableValue::Color),
         name if name.ends_with("-width") && !name.starts_with("border-") => {
-            // `width`/`min-width`/... lengths.
             Length::parse(raw, base.font_size, 16.0).map(AnimatableValue::Length)
         }
         "border-top-width" | "border-right-width" | "border-bottom-width" | "border-left-width" => {

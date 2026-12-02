@@ -6,8 +6,6 @@ fn padding(width: f32, height: f32) -> Rect {
 
 #[test]
 fn test_round_with_a_sub_pixel_tile_terminates() {
-    // `positioning_length / tile` is infinite for a 1e-38 px tile; the repeat count
-    // used to saturate `usize` and the zero-size tiles never intersected the clip.
     let (tile, origins) = plan_axis(
         0.0,
         100.0,
@@ -24,8 +22,6 @@ fn test_round_with_a_sub_pixel_tile_terminates() {
 
 #[test]
 fn test_space_with_a_sub_pixel_tile_terminates() {
-    // The origin is far outside the clip on purpose: with an intersecting origin the old
-    // loop stopped at `origins.len() == limit`, so it did not expose the `count` hang.
     let (_, origins) = plan_axis(
         1e6,
         100.0,
@@ -41,8 +37,6 @@ fn test_space_with_a_sub_pixel_tile_terminates() {
 
 #[test]
 fn test_round_truncation_starts_at_the_clip() {
-    // The clip is far from the positioning origin: the first `limit` tile indices do not
-    // intersect it, so the window must start at the first visible tile (index 4500).
     let (tile, origins) = plan_axis(
         0.0,
         100.0,
@@ -76,8 +70,6 @@ fn test_space_truncation_starts_at_the_clip() {
 
 #[test]
 fn test_round_with_a_finite_count_over_the_limit_still_paints() {
-    // 100 / 0.02 = 5,000 tiles > limit: the tiles that fit the cap must still be
-    // emitted (an earlier guard dropped every tile whenever count > limit).
     let (tile, origins) = plan_axis(
         0.0,
         100.0,
@@ -94,8 +86,6 @@ fn test_round_with_a_finite_count_over_the_limit_still_paints() {
 
 #[test]
 fn test_round_on_the_second_axis_keeps_tiles_after_the_first_consumes_the_budget() {
-    // 800×600 with a 10×10 image: x uses 80 tiles, leaving a y limit of 51 of its 60
-    // tiles. The y axis must still paint 51 rows (it used to return none).
     let repeat = BackgroundRepeat {
         x: BackgroundRepeatAxis::Round,
         y: BackgroundRepeatAxis::Round,
@@ -201,7 +191,6 @@ fn test_explicit_sizes_and_positions() {
 
 #[test]
 fn test_space_distributes_equal_gaps() {
-    // 10px tile in a 45px area: 4 tiles, 3 gaps of (45-40)/3.
     let tiles = background_tiles(
         padding(45.0, 10.0),
         (10, 10),
@@ -217,7 +206,6 @@ fn test_space_distributes_equal_gaps() {
 
 #[test]
 fn test_round_scales_tile_to_fit() {
-    // 10px tile in a 45px area => round(4.5) = 5 tiles of 9px.
     let tiles = background_tiles(
         padding(45.0, 10.0),
         (10, 10),

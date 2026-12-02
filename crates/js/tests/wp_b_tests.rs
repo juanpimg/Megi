@@ -1,6 +1,3 @@
-//! WP-B tests: CSSStyleDeclaration, getComputedStyle provider, NodeList,
-//! matches/closest, insertAdjacent* and wrapper identity cache.
-
 #![cfg(feature = "js")]
 
 use std::sync::Arc;
@@ -12,10 +9,6 @@ fn runtime() -> JsRuntime {
     runtime.set_budget(Budget::SMALL);
     runtime
 }
-
-// ---------------------------------------------------------------------------
-// B1: CSSStyleDeclaration
-// ---------------------------------------------------------------------------
 
 #[test]
 fn style_common_properties_round_trip_through_the_attribute() {
@@ -124,7 +117,7 @@ fn style_css_text_replaces_and_serializes_declarations() {
         css_text, attribute,
         "cssText and style attribute are coherent"
     );
-    // Replacing cssText drops the previous declarations.
+
     runtime
         .eval("el.style.cssText = 'opacity: 0.5'", "csstext.js")
         .expect("cssText replace");
@@ -154,10 +147,6 @@ fn style_object_is_stable_for_reads_inside_one_eval() {
         .expect("read");
     assert_eq!(runtime.eval("read", "stable.js").expect("read"), "teal");
 }
-
-// ---------------------------------------------------------------------------
-// B2: getComputedStyle + provider
-// ---------------------------------------------------------------------------
 
 #[test]
 fn get_computed_style_uses_the_injected_provider() {
@@ -241,10 +230,6 @@ fn get_computed_style_without_provider_falls_back_to_inline() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// B3: NodeList
-// ---------------------------------------------------------------------------
-
 #[test]
 fn children_and_query_selector_all_return_node_lists() {
     let mut runtime = runtime();
@@ -306,10 +291,6 @@ fn children_and_query_selector_all_return_node_lists() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// B4: matches / closest
-// ---------------------------------------------------------------------------
-
 #[test]
 fn matches_and_closest_use_css_selectors() {
     let mut runtime = runtime();
@@ -357,10 +338,6 @@ fn matches_and_closest_use_css_selectors() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// B5: insertAdjacentHTML / insertAdjacentText
-// ---------------------------------------------------------------------------
-
 #[test]
 fn insert_adjacent_html_and_text_positions() {
     let mut runtime = runtime();
@@ -398,10 +375,6 @@ fn insert_adjacent_html_and_text_positions() {
         "first"
     );
 }
-
-// ---------------------------------------------------------------------------
-// B6: wrapper identity cache
-// ---------------------------------------------------------------------------
 
 #[test]
 fn wrapper_identity_is_cached_per_realm() {
@@ -458,7 +431,7 @@ fn nodelist_length_is_readonly_and_foreach_uses_the_real_snapshot() {
             "nodelist-dos.js",
         )
         .expect("setup");
-    // Assignment to a readonly accessor must not change length (non-strict mode).
+
     assert_eq!(
         runtime
             .eval(
@@ -468,7 +441,7 @@ fn nodelist_length_is_readonly_and_foreach_uses_the_real_snapshot() {
             .expect("length after write"),
         "2"
     );
-    // forEach must walk the real 2-element snapshot, not the tampered length.
+
     assert_eq!(
         runtime
             .eval(

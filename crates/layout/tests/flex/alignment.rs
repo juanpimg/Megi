@@ -2,8 +2,6 @@ use super::*;
 
 #[test]
 fn test_baseline_alignment_uses_line_boxes() {
-    // Items with text at different font sizes must be aligned so their first-line
-    // baselines coincide (#1381).
     fn first_line_baseline(layout_box: &LayoutBox) -> Option<f32> {
         if matches!(layout_box.box_type, BoxType::LineBox) {
             return Some(layout_box.dimensions.content.y + layout_box.baseline);

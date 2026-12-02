@@ -1,9 +1,5 @@
-//! Public request helpers (buffered/streaming/multiplexed) and the h2c upgrade.
-
 use super::*;
 
-/// Splits an encoded header block into HEADERS + CONTINUATION frames honouring the peer
-/// maximum frame size. Returns the frames and their count for diagnostics/tests.
 pub(super) fn fragment_headers_with_end(
     stream_id: u32,
     block: &[u8],
@@ -93,10 +89,6 @@ pub fn get_many<S: Read + Write>(
     run_requests(stream, owned, limits)
 }
 
-/// Additive owned-batch API used for streaming request bodies (and by `http`).
-///
-/// Identical to [`request_many`] but takes ownership of the requests so
-/// [`RequestBody::Stream`] producers can be consumed incrementally (single-shot).
 pub fn request_many_owned<S: Read + Write>(
     stream: &mut S,
     requests: Vec<H2Request>,
@@ -127,9 +119,6 @@ fn run_requests<S: Read + Write>(
     Ok(results)
 }
 
-/// Streaming variant of [`get_many`]: response DATA is delivered to `on_data` as frames
-/// arrive (flow-controlled per window); accumulated bodies are left empty. If the callback
-/// returns an error the stream is reset with `RST_STREAM(CANCEL)` and the error is returned.
 pub fn request_streaming<S: Read + Write>(
     stream: &mut S,
     requests: Vec<H2Request>,
@@ -153,7 +142,6 @@ pub fn request_streaming<S: Read + Write>(
     Ok(results)
 }
 
-/// Single-request convenience wrapper around [`request_streaming`].
 pub fn get_streaming<S: Read + Write>(
     stream: &mut S,
     scheme: &str,

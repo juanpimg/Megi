@@ -16,7 +16,6 @@
 
 use megi_core::{Document, Namespace, NodeId};
 
-/// Returns the document's `<html>` element, creating the skeleton when absent.
 pub(crate) fn ensure_document_element(document: &mut Document) -> NodeId {
     if let Some(root) = document.document_element() {
         return root;

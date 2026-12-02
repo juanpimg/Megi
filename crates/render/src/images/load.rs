@@ -1,5 +1,3 @@
-//! Fetching, decoding and measuring every `<img>` (the load stage).
-
 use std::collections::HashMap;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
@@ -79,13 +77,7 @@ pub fn load_images_with_context(
         svgs_rendered: 0,
         warnings: Vec::new(),
     };
-    // Identical URLs are fetched once (the loader coalesces requests). The decoded bitmap is
-    // shared through an `Arc` across every `<img>` whose response has the same bytes and
-    // content type — cache-busted CDN aliases therefore pay for only one decode. The raw
-    // `(intrinsic_size, scale_with_density)` tuple lets each `<img srcset>` apply its own
-    // selected density divisor while still sharing the bitmap buffer.
-    // The `Arc<Resource>` is kept only to verify the hash hit byte-for-byte, so a
-    // collision can never substitute another image's bitmap.
+
     type CachedImageEntry = (
         Arc<megi_net::Resource>,
         (f32, f32),
@@ -197,9 +189,7 @@ pub fn load_images_with_context(
         .iter()
         .map(|(_, url, use_cors, _)| (url, *use_cors, false))
         .collect();
-    // Enforce the image byte cap while fetching, not after every response has been
-    // buffered (#1213). Restore the caller's cap afterwards so unrelated later fetches
-    // keep their original limit.
+
     let previous_cap = loader.set_max_response_bytes(limits.max_image_bytes);
     let loaded_resources = loader.load_many_checked(&requests);
     loader.set_max_response_bytes(previous_cap);
@@ -259,8 +249,6 @@ pub fn load_images_with_context(
             continue;
         }
         if result.downloaded_bytes + resource.bytes.len() > limits.max_total_bytes {
-            // #1666: count every skipped image as failed instead of abandoning the loop, so
-            // telemetry reflects all images the page referenced.
             result.failed += 1;
             result.warnings.push(format!(
                 "image byte budget exhausted at {url} ({} bytes total, max {})",

@@ -10,7 +10,6 @@ pub(crate) fn avg3(a: u8, b: u8, c: u8) -> u8 {
     ((u16::from(a) + 2 * u16::from(b) + u16::from(c) + 2) >> 2) as u8
 }
 
-/// Reads the 8 above bytes and 4 left bytes of a 4x4 block (borders included).
 pub(crate) fn block_edges(
     plane: &[u8],
     stride: usize,
@@ -50,8 +49,6 @@ pub(crate) fn predict_large(
     above_available: bool,
     left_available: bool,
 ) {
-    // `size` is 8 or 16: keep the edge samples on the stack and write the prediction
-    // straight into the plane (no per-call heap allocation).
     let mut above = [0u8; 16];
     let above_start = y * stride + x + 1;
     above[..size].copy_from_slice(&plane[above_start..above_start + size]);
@@ -119,7 +116,6 @@ pub(crate) fn predict_large(
     }
 }
 
-/// 4x4 B_PRED prediction (libvpx/vpx_dsp intrapred formulas).
 pub(crate) fn predict_bmode(plane: &mut [u8], stride: usize, x: usize, y: usize, mode: usize) {
     let (above, left, top_left) = block_edges(plane, stride, x, y);
     let h = top_left;
@@ -135,7 +131,7 @@ pub(crate) fn predict_bmode(plane: &mut [u8], stride: usize, x: usize, y: usize,
     let f = above[5];
     let g = above[6];
     let mut out = [0u8; 16];
-    // C's DST(x, y) macro is column x, row y: keep the same argument order here.
+
     let mut set = |x: usize, y: usize, value: u8| {
         out[y * 4 + x] = value;
     };
@@ -163,7 +159,6 @@ pub(crate) fn predict_bmode(plane: &mut [u8], stride: usize, x: usize, y: usize,
             }
         }
         2 => {
-            // libvpx vpx_ve_predictor_4x4_c: columns from the *above* row.
             let values = [avg3(h, a, b), avg3(a, b, c), avg3(b, c, d), avg3(c, d, e)];
             for (column, value) in values.iter().enumerate() {
                 for row in 0..4 {
@@ -294,10 +289,10 @@ pub(crate) fn predict_bmode(plane: &mut [u8], stride: usize, x: usize, y: usize,
 
 pub(crate) fn map_mb_mode_to_bmode(mode: usize) -> usize {
     match mode {
-        1 => 2, // V -> B_VE
-        2 => 3, // H -> B_HE
-        3 => 1, // TM -> B_TM
-        _ => 0, // DC / default -> B_DC
+        1 => 2,
+        2 => 3,
+        3 => 1,
+        _ => 0,
     }
 }
 

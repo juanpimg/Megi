@@ -1,8 +1,3 @@
-//! Internal structs threaded through the staged render pipeline.
-//!
-//! `ParsedDocumentInput` and `FrameRenderContext` are moved verbatim from `lib.rs`.
-//! The stage-output structs bundle the values produced by one stage and consumed by the next.
-
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -40,7 +35,7 @@ pub(crate) struct ParsedDocumentInput<'a> {
     pub(crate) document_bytes: usize,
     pub(crate) charset: String,
     pub(crate) status: Option<u16>,
-    /// Non-fatal CDN error-page diagnostic (#2249).
+
     pub(crate) initial_warning: Option<String>,
     pub(crate) content_encoding: Option<String>,
     pub(crate) limit_violations: megi_html::LimitViolations,
@@ -53,7 +48,6 @@ pub(crate) struct ParsedDocumentInput<'a> {
     pub(crate) total_start: Instant,
 }
 
-/// Values produced by the scripting stage and needed by the resource-loading stage.
 pub(crate) struct ScriptContext {
     pub(crate) warnings: Vec<String>,
     pub(crate) base_url: Url,
@@ -78,7 +72,6 @@ pub(crate) struct ScriptContext {
     pub(crate) canvas_surfaces: HashMap<NodeId, megi_js::canvas::CanvasSurface>,
 }
 
-/// 128-bit structural + attribute + text signature of `document` for style-cache validity.
 pub(crate) fn style_dom_signature(document: &Document) -> u128 {
     let mut h1: u64 = 0xcbf2_9ce4_8422_2325;
     let mut h2: u64 = 0x9e37_79b9_7f4a_7c15;
@@ -383,11 +376,9 @@ pub(crate) fn collect_timeline_events(
     out
 }
 
-/// Values produced by the scripting stage and only read when assembling the final output.
 pub(crate) struct ScriptStats {
-    /// Pre-script style resolution, excluding stylesheet acquisition (`styles_fetch`).
     pub(crate) styles_pre_script: Duration,
-    /// Wall time the pre-script pass spent inside the resource loader acquiring sheets.
+
     pub(crate) styles_fetch: Duration,
     pub(crate) script_bytes: usize,
     pub(crate) scripting_time: Duration,
@@ -407,7 +398,6 @@ pub(crate) struct ScriptStats {
     pub(crate) script_limited: bool,
 }
 
-/// Values produced by the stylesheet/font/image/background stage.
 pub(crate) struct ResourceStageOutput {
     pub(crate) warnings: Vec<String>,
     pub(crate) inline_svg_report: inline_svg::InlineSvgReport,
@@ -418,13 +408,11 @@ pub(crate) struct ResourceStageOutput {
     pub(crate) fonts_time: Duration,
     pub(crate) images_time: Duration,
     pub(crate) backgrounds_time: Duration,
-    /// Web fonts loaded for the page. The font database itself lives in `measurer`, which the
-    /// image stage needs before layout so it can spend the image budget by visibility.
+
     pub(crate) fonts_loaded: usize,
     pub(crate) fonts_failed: usize,
     pub(crate) font_bytes: usize,
-    /// Text measurer built from the page's font database, reused by the final layout (the
-    /// database is not `Clone`, so it can only be built once per render).
+
     pub(crate) measurer: megi_layout::FontTextMeasurer,
     pub(crate) loaded_images: images::LoadedImages,
     pub(crate) loaded_backgrounds: backgrounds::LoadedBackgrounds,

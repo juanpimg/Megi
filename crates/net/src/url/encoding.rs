@@ -63,8 +63,6 @@ pub(super) fn userinfo_requires_encoding(byte: u8) -> bool {
         )
 }
 
-/// Rewrites `%XX` escapes to uppercase and encodes a `%` that does not start a valid escape as
-/// `%25`, so an invalid escape can never reach the wire or a cache key (#641).
 pub(super) fn normalize_escapes(input: &str) -> String {
     let bytes = input.as_bytes();
     let mut out = String::with_capacity(input.len());

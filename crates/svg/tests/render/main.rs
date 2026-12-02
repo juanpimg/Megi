@@ -1,7 +1,3 @@
-//! Integration tests for the public `svg` API: exact pixels, transforms,
-//! viewBox/preserveAspectRatio, paths, strokes, opacity/AA, determinism, limits
-//! and robustness against malformed input.
-
 use megi_svg::{Limits, SvgImage, SvgOptions, intrinsic_size, render_svg, render_svg_with_limits};
 
 mod css;

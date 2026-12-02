@@ -23,20 +23,15 @@
 
 use megi_webview::net::Url;
 
-/// Maximum number of entries kept in a window's history (oldest are dropped first).
 pub const MAX_HISTORY: usize = 256;
 
-/// Result of a [`NavigationState::navigate_to`] call.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NavigationOutcome {
-    /// A new entry was appended (forward entries were discarded when navigating from
-    /// the past).
     Pushed,
     /// The target URL is already the current one; the state did not change.
     SameUrl,
 }
 
-/// Session history of one window: a list of visited URLs plus the current position.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct NavigationState {
     history: Vec<Url>,
@@ -62,32 +57,26 @@ impl NavigationState {
         self.current().map(Url::as_str)
     }
 
-    /// Returns the number of stored entries.
     pub fn len(&self) -> usize {
         self.history.len()
     }
 
-    /// Returns `true` when no navigation happened yet.
     pub fn is_empty(&self) -> bool {
         self.history.is_empty()
     }
 
-    /// Returns the index of the current entry (0 before the first navigation).
     pub const fn index(&self) -> usize {
         self.index
     }
 
-    /// Returns every stored entry in visit order.
     pub fn history(&self) -> &[Url] {
         &self.history
     }
 
-    /// Returns `true` when there is an older entry to go back to.
     pub const fn can_go_back(&self) -> bool {
         self.index > 0
     }
 
-    /// Returns `true` when there is a newer entry to go forward to.
     pub fn can_go_forward(&self) -> bool {
         self.index + 1 < self.history.len()
     }
@@ -157,7 +146,6 @@ impl NavigationState {
         self.current()
     }
 
-    /// Rebuilds a history from persisted URLs, clamping the current index and the cap.
     pub fn from_history(mut history: Vec<Url>, mut index: usize) -> Self {
         if history.len() > MAX_HISTORY {
             let excess = history.len() - MAX_HISTORY;
@@ -172,7 +160,6 @@ impl NavigationState {
         Self { history, index }
     }
 
-    /// First (home) history entry — the destination of `Alt+Home`.
     pub fn home_target(&self) -> Option<&Url> {
         self.history.first()
     }
@@ -349,7 +336,7 @@ mod tests {
             state.current_url().as_deref(),
             Some(format!("https://example.com/{}", MAX_HISTORY + 9).as_str())
         );
-        // The oldest 10 entries were dropped: going all the way back reaches entry 10.
+
         while state.can_go_back() {
             state.back();
         }

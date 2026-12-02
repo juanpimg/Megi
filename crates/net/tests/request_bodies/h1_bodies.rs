@@ -33,7 +33,7 @@ fn h1_post_chunked_request() {
                 .contains("transfer-encoding: chunked"),
             "{head}"
         );
-        // One chunk "abc" then the terminal chunk.
+
         let mut chunks = Vec::new();
         let mut byte = [0u8; 1];
         loop {
@@ -45,7 +45,6 @@ fn h1_post_chunked_request() {
             let size_text = String::from_utf8_lossy(&line[..line.len() - 2]).to_string();
             let size = usize::from_str_radix(size_text.trim(), 16).expect("chunk size");
             if size == 0 {
-                // Consume the final CRLF.
                 let mut crlf = [0u8; 2];
                 stream.read_exact(&mut crlf).expect("trailer end");
                 break;
@@ -230,7 +229,7 @@ fn h1_103_early_hints_followed_by_417_aborts_without_body() {
             .write_all(b"HTTP/1.1 417 Expectation Failed\r\nContent-Length: 4\r\n\r\nnope")
             .expect("417");
         stream.flush().expect("flush");
-        // Verify client closed/did not send the request body after 417.
+
         let mut extra = [0u8; 1];
         assert_eq!(stream.read(&mut extra).unwrap_or(0), 0);
     });

@@ -1,9 +1,7 @@
-/// Maximum number of flattened points generated for one cubic/quadratic segment.
 const MAX_CURVE_DEPTH: u32 = 12;
-/// Flattening tolerance in user units.
+
 const FLATTEN_TOLERANCE: f32 = 0.2;
 
-/// Flattens a cubic Bézier into `out`.
 pub(crate) fn flatten_cubic(
     p0: (f32, f32),
     p1: (f32, f32),
@@ -63,7 +61,6 @@ fn distance_to_line(point: (f32, f32), start: (f32, f32), end: (f32, f32)) -> f3
     ((point.0 - start.0) * dy - (point.1 - start.1) * dx).abs() / length
 }
 
-/// Flattens a quadratic Bézier (converted to a cubic first).
 pub(crate) fn flatten_quadratic(
     p0: (f32, f32),
     control: (f32, f32),

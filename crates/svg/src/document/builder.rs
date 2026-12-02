@@ -1,13 +1,6 @@
-//! Submodule of [`super`]: builder extracted from the document model.
-
 use super::*;
 
 impl<'a> Builder<'a> {
-    /// Resolves the element's own `clip-path`/`mask`/`filter` references into effect refs.
-    ///
-    /// `group` selects group semantics for `objectBoundingBox` units: the reference box is
-    /// the descendants' union (assigned after traversal) and the transform is identity,
-    /// while shapes use their local bbox and own transform.
     pub(crate) fn own_effects(
         &self,
         style: &Style,
@@ -96,9 +89,6 @@ impl<'a> Builder<'a> {
         self.active_filter = previous.2;
     }
 
-    /// Folds the most recently emitted shape into every open group's running bbox.
-    /// Called once from `push_shape`, so a leaf shape is visited once instead of
-    /// once per ancestor group (#442).
     pub(crate) fn record_shape_bbox(&mut self) {
         if self.group_bbox_stack.iter().all(|frame| !frame.active) {
             return;
@@ -139,11 +129,6 @@ impl<'a> Builder<'a> {
         }
     }
 
-    /// Copies the group's descendant bbox (root user space) into its
-    /// `objectBoundingBox` effect refs. Group effects are inherited by all
-    /// descendants, so every matching ref is updated. `bbox` is the incremental
-    /// accumulator built while the group was open; the scan is only a fallback
-    /// for shapes inserted through a path that does not call `record_shape_bbox`.
     pub(crate) fn apply_group_bbox(
         &mut self,
         start: usize,
@@ -152,7 +137,6 @@ impl<'a> Builder<'a> {
         filter: Option<&EffectRef>,
         bbox: Option<(f32, f32, f32, f32)>,
     ) {
-        // Plain groups used to rescan their entire subtree for nothing (#442).
         if clips.is_empty() && masks.is_empty() && filter.is_none() {
             return;
         }

@@ -6,7 +6,6 @@
 //! `vp8/common/vp8_entropymodedata.h` and `vp8/common/quant_common.c`. Do not edit
 //! by hand: the values are normative and must stay byte-identical to the reference.
 
-/// Default coefficient token probabilities `[block_type][band][context][node]`.
 pub(crate) const DEFAULT_COEF_PROBS: [[[[u8; 11]; 3]; 8]; 4] = [
     [
         [
@@ -178,7 +177,6 @@ pub(crate) const DEFAULT_COEF_PROBS: [[[[u8; 11]; 3]; 8]; 4] = [
     ],
 ];
 
-/// Coefficient probability update flags.
 pub(crate) const COEF_UPDATE_PROBS: [[[[u8; 11]; 3]; 8]; 4] = [
     [
         [
@@ -350,7 +348,6 @@ pub(crate) const COEF_UPDATE_PROBS: [[[[u8; 11]; 3]; 8]; 4] = [
     ],
 ];
 
-/// Keyframe B_PRED mode probabilities `[above][left][node]`.
 pub(crate) const KF_BMODE_PROB: [[[u8; 9]; 10]; 10] = [
     [
         [231, 120, 48, 89, 115, 113, 120, 152, 112],
@@ -474,12 +471,10 @@ pub(crate) const KF_BMODE_PROB: [[[u8; 9]; 10]; 10] = [
     ],
 ];
 
-/// Keyframe Y mode tree probabilities (B_PRED, DC, V, H, TM).
 pub(crate) const KF_YMODE_PROB: [u8; 4] = [145, 156, 163, 128];
-/// Keyframe UV mode tree probabilities (DC, V, H, TM).
+
 pub(crate) const KF_UV_MODE_PROB: [u8; 3] = [142, 114, 183];
 
-/// DC quantization lookup (index 0..=127).
 pub(crate) const DC_QLOOKUP: [i32; 128] = [
     4, 5, 6, 7, 8, 9, 10, 10, 11, 12, 13, 14, 15, 16, 17, 17, 18, 19, 20, 20, 21, 21, 22, 22, 23,
     23, 24, 25, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 37, 38, 39, 40, 41, 42, 43, 44,
@@ -489,7 +484,6 @@ pub(crate) const DC_QLOOKUP: [i32; 128] = [
     132, 134, 136, 138, 140, 143, 145, 148, 151, 154, 157,
 ];
 
-/// AC quantization lookup (index 0..=127).
 pub(crate) const AC_QLOOKUP: [i32; 128] = [
     4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
     29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52,

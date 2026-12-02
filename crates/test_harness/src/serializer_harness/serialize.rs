@@ -126,7 +126,6 @@ mod tests {
 
     #[test]
     fn escape_lt_in_attrs_false_keeps_literal_lt_but_escapes_amp_and_gt() {
-        // #2389: the option must change the output instead of being inert.
         let mut options = EffectiveOptions::from_fixture(&SerializerFixtureOptions {
             escape_lt_in_attrs: Some(false),
             ..Default::default()

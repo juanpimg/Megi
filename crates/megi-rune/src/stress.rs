@@ -1,5 +1,3 @@
-//! Headless UI stress tests driving `Runtime<State>` against a real Megi `WebView`.
-
 mod chrome_bits;
 mod drag;
 mod interact;
@@ -462,7 +460,7 @@ fn context_menu_clamps_to_viewport_edges() {
     rt.state
         .open_context_menu("https://example.org/edge", 5000.0, 5000.0);
     let (_, x, y) = rt.state.context_menu.clone().unwrap();
-    // `rt` lays out a 1280x800 window; the menu must stay inside that box.
+
     assert!(x >= 0.0 && x + CONTEXT_MENU_W <= 1280.0);
     assert!(y >= 0.0 && y + CONTEXT_MENU_H <= 800.0);
     rt.state

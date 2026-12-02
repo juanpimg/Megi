@@ -1,5 +1,3 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 use super::*;
 
 /// Maximum accepted `color-mix()` nesting. Deeper input is rejected as an invalid color,
@@ -69,15 +67,10 @@ pub(crate) fn parse_modern(input: &str) -> Option<Color> {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Small parsing helpers
-// ---------------------------------------------------------------------------
-
 pub(crate) fn parse_number(token: &str) -> Option<f32> {
     token.trim().parse::<f32>().ok().filter(|v| v.is_finite())
 }
 
-/// Parses `<number> | <percentage>`; percentages are returned as `pct / 100`.
 pub(crate) fn number_or_percentage(token: &str) -> Option<(f32, bool)> {
     let token = token.trim();
     if let Some(percent) = token.strip_suffix('%') {
@@ -112,7 +105,6 @@ pub(crate) fn parse_hue(token: &str) -> Option<f32> {
     parse_number(&token)
 }
 
-/// Splits `text` at a top-level `/` (outside parentheses), returning both sides.
 pub(crate) fn split_at_slash(text: &str) -> (String, Option<String>) {
     let mut depth = 0usize;
     for (index, ch) in text.char_indices() {
@@ -177,7 +169,6 @@ pub(crate) const PROPHOTO_LINEAR_TO_XYZ_D50: [[f32; 3]; 3] = [
     [0.0, 0.0, 0.825_104_6],
 ];
 
-/// Bradford chromatic adaptation D50 → D65.
 pub(crate) const D50_TO_D65: [[f32; 3]; 3] = [
     [0.955_473_4, -0.023_098_5, 0.063_259_3],
     [-0.028_369_7, 1.009_995_5, 0.021_041_4],
@@ -228,10 +219,6 @@ pub(crate) fn color_from_xyz_d50(xyz: [f32; 3], alpha: f32) -> Color {
     color_from_xyz_d65(mul3(D50_TO_D65, xyz), alpha)
 }
 
-// ---------------------------------------------------------------------------
-// color(<space> c1 c2 c3 [/ alpha])
-// ---------------------------------------------------------------------------
-
 pub(crate) fn parse_color_function(inner: &str) -> Option<Color> {
     let (channels_text, alpha_text) = split_at_slash(inner);
     let tokens = split_components(&channels_text);
@@ -278,10 +265,6 @@ pub(crate) fn parse_color_function(inner: &str) -> Option<Color> {
     };
     Some(color)
 }
-
-// ---------------------------------------------------------------------------
-// lab()/lch() and oklab()/oklch()
-// ---------------------------------------------------------------------------
 
 pub(crate) fn parse_lab(inner: &str, polar: bool) -> Option<Color> {
     let (channels_text, alpha_text) = split_at_slash(inner);
@@ -399,10 +382,9 @@ pub(crate) fn color_to_linear_srgb(color: Color) -> [f32; 3] {
     ]
 }
 
-/// Linear sRGB → CIE Lab (D50), the inverse of [`lab_to_xyz_d50`] (#1678).
 pub(crate) fn linear_srgb_to_lab(linear: [f32; 3]) -> [f32; 3] {
     let xyz_d65 = mul3(SRGB_LINEAR_TO_XYZ_D65, linear);
-    // Bradford-adapt D65 → D50 (inverse of the D50_TO_D65 matrix).
+
     const D65_TO_D50: [[f32; 3]; 3] = [
         [1.047_929_72, 0.022_933_97, -0.050_243_13],
         [-0.029_563_29, 0.990_979_18, 0.021_451_49],

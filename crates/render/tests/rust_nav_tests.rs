@@ -42,9 +42,6 @@ fn replaced_box(root: &LayoutBox) -> Option<&LayoutBox> {
     root.children.iter().find_map(replaced_box)
 }
 
-/// Cada scanline del caret (tanto el nativo `SolidColor` como el `Border` del
-/// `::after` del autor) debe caer dentro del border box del `<select>`, nunca
-/// por encima del borde (la franja gris observada en `after.png`).
 #[test]
 fn select_caret_stays_inside_the_border_box() {
     let output = render_fixture();

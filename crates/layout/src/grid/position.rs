@@ -22,8 +22,6 @@ pub(super) fn finish_grid_layout(
     row_collapsed: &[bool],
     row_gap: f32,
 ) -> f32 {
-    // 4. Resolve each item's horizontal width and measure its content height at
-    //    that width.
     for item in items.iter_mut() {
         let cell_width = span_size(
             widths,
@@ -78,7 +76,6 @@ pub(super) fn finish_grid_layout(
         );
     }
 
-    // 5. Row track sizes: explicit template tracks first, implicit rows next.
     let mut heights = vec![0.0_f32; row_tracks.len()];
     let mut fr_rows: Vec<(usize, f32, f32)> = Vec::new();
     let mut auto_rows: Vec<(usize, f32)> = Vec::new();
@@ -208,7 +205,6 @@ pub(super) fn finish_grid_layout(
     );
     let row_effective_gap = row_gap + row_extra_gap;
 
-    // 6. Position items (spans included) and translate their subtrees.
     let column_offsets = track_offsets(
         widths,
         column_collapsed,
@@ -352,12 +348,10 @@ pub(super) fn finish_grid_layout(
         translate_box(child, dx, dy);
     }
 
-    // 7. Container content height (`align-content: stretch` may have grown auto rows).
     let total_height = heights.iter().sum::<f32>() + row_gaps;
     definite_height.unwrap_or(total_height)
 }
 
-/// Lays out one grid item at its provisional origin with the final content width.
 fn layout_item(
     item: &mut Item<'_>,
     origin_x: f32,

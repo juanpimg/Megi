@@ -11,15 +11,12 @@ pub enum ComponentValue {
     /// Any CSS token other than a function token, `{`, `[`, or `(`.
     PreservedToken(CssToken),
 
-    /// A simple block `{ ... }`, `[ ... ]`, or `( ... )`.
     Block(SimpleBlock),
 
-    /// A function call `name( ... )`.
     Function(FunctionCall),
 }
 
 impl ComponentValue {
-    /// Returns `true` if this component value is a whitespace token.
     #[inline]
     pub fn is_whitespace(&self) -> bool {
         matches!(self, Self::PreservedToken(CssToken::Whitespace))

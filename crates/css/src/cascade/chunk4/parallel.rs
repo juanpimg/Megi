@@ -11,16 +11,13 @@ use super::document::{
 };
 use super::*;
 
-/// Upper bound on worker threads spawned for a single parallel style pass.
 pub const DEFAULT_MAX_PARALLEL_WORKERS: usize = 8;
 
 /// Minimum DOM arena size before spawning worker threads pays back spawn cost.
 const MIN_PARALLEL_DOC_NODES: usize = 512;
 
-/// Maximum top-down BFS depth explored when searching for a wide subtree frontier.
 const MAX_FRONTIER_DEPTH: usize = 6;
 
-/// Returns the default worker count clamped to `1..=DEFAULT_MAX_PARALLEL_WORKERS`.
 pub fn default_parallel_threads() -> usize {
     std::thread::available_parallelism()
         .map(|count| count.get())
@@ -28,7 +25,6 @@ pub fn default_parallel_threads() -> usize {
         .clamp(1, DEFAULT_MAX_PARALLEL_WORKERS)
 }
 
-/// Resolves computed and pseudo-element styles across up to `threads` workers.
 pub fn resolve_document_styles_from_collection_parallel(
     doc: &Document,
     collection: &StyleCollection,
@@ -40,7 +36,6 @@ pub fn resolve_document_styles_from_collection_parallel(
     resolve_document_styles_from_collection_parallel_inner(doc, collection, true, threads)
 }
 
-/// Resolves computed styles with an explicit [`MediaContext`] across up to `threads` workers.
 pub fn resolve_document_styles_with_media_parallel(
     doc: &Document,
     author_css: Option<&str>,
@@ -108,7 +103,6 @@ pub(crate) fn resolve_document_styles_from_collection_parallel_inner(
         shared_keys: None,
     };
 
-    // Expand level-by-level until we find a wide frontier of independent subtrees.
     let target_frontier = workers.saturating_mul(2);
     let mut level = Vec::new();
     collect_direct_children(doc, doc.root(), &mut level);

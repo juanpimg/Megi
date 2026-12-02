@@ -1,9 +1,5 @@
 use super::*;
 
-// ---------------------------------------------------------------------------
-// Node accessors
-// ---------------------------------------------------------------------------
-
 /// WHATWG DOM §4.9: `tagName` is the element's HTML-uppercased qualified name, which
 /// uppercases only elements in the HTML namespace — a `<foreignObject>` keeps its case.
 pub(crate) fn node_tag_name(
@@ -454,7 +450,6 @@ pub(crate) fn node_style_set(
     args: &[JsValue],
     context: &mut Context,
 ) -> JsResult<JsValue> {
-    // `element.style = "color: red"` replaces the inline style attribute.
     reflected_attribute_set(this, args, "style", context)
 }
 
@@ -466,5 +461,3 @@ pub(crate) fn node_class_list_get(
     let handle = this_handle(this, context)?;
     class_list_object(context, handle)
 }
-
-// ---------------------------------------------------------------------------

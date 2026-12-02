@@ -1,5 +1,4 @@
 #![no_main]
-//! Direct fuzz target for `megi_layout::layout_document` (#834).
 
 use megi_css::resolve_document_styles_with_viewport;
 use megi_layout::{Rect, layout_document};

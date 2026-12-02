@@ -1,15 +1,9 @@
-//! Floating `<select>` dropdown: items, geometry, navigation state and painting.
-
 use megi_webview::layout::Rect;
 use megi_webview::paint::Pixmap;
 
 use super::drawing::*;
 use super::*;
 
-/// Compute layout of the floating `<select>` dropdown.
-///
-/// The list is anchored below the control (or above it when there is no room below), capped
-/// to [`DROPDOWN_MAX_VISIBLE`] rows; `scroll` selects the first visible option.
 pub fn dropdown_layout(
     control: &crate::links::CssRect,
     option_count: usize,
@@ -26,7 +20,6 @@ pub fn dropdown_layout(
     dropdown_layout_items(control, &items, css_viewport_height, scroll_y, scroll)
 }
 
-/// [`dropdown_layout`] for real dropdown rows (group headers included).
 pub fn dropdown_layout_items(
     control: &crate::links::CssRect,
     items: &[DropdownItem],
@@ -68,25 +61,19 @@ pub fn dropdown_layout_items(
     }
 }
 
-/// One row of the `<select>` dropdown: either an `<optgroup>` header (not selectable) or an
-/// option (mapped to its index in the control's options).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DropdownItem {
-    /// Row label.
     pub label: String,
-    /// Option index, or `None` for a non-selectable group header.
+
     pub option_index: Option<usize>,
 }
 
 impl DropdownItem {
-    /// Whether this row is a selectable option.
     pub const fn is_option(&self) -> bool {
         self.option_index.is_some()
     }
 }
 
-/// Builds dropdown rows from select options, inserting one non-selectable header per
-/// `<optgroup label>` change.
 pub fn dropdown_items(options: &[crate::forms::SelectOption]) -> Vec<DropdownItem> {
     let mut items = Vec::with_capacity(options.len());
     let mut current_group: Option<&str> = None;
@@ -113,27 +100,24 @@ pub fn dropdown_items(options: &[crate::forms::SelectOption]) -> Vec<DropdownIte
     items
 }
 
-/// Computed dropdown geometry.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DropdownList {
-    /// Floating list rectangle.
     pub rect: Rect,
-    /// Visible row rectangles.
+
     pub rows: Vec<Rect>,
-    /// Number of visible rows.
+
     pub visible: usize,
-    /// Index of the first visible option.
+
     pub first: usize,
-    /// Total number of dropdown items (options + group headers).
+
     pub total: usize,
-    /// Whether the list opens above the control.
+
     pub above: bool,
-    /// Dropdown items (group headers are not selectable).
+
     pub items: Vec<DropdownItem>,
 }
 
 impl DropdownList {
-    /// Option index under a chrome point (`None` on a group header or outside the list).
     pub fn hit_option(&self, x: f32, y: f32) -> Option<usize> {
         for (row, rect) in self.rows.iter().enumerate() {
             if contains(*rect, x, y) {
@@ -146,7 +130,6 @@ impl DropdownList {
         None
     }
 
-    /// Row index under a chrome point (group headers included).
     pub fn hit_row(&self, x: f32, y: f32) -> Option<usize> {
         for (row, rect) in self.rows.iter().enumerate() {
             if contains(*rect, x, y) {
@@ -156,29 +139,25 @@ impl DropdownList {
         None
     }
 
-    /// Whether the point is inside the list (including borders).
     pub fn contains_point(&self, x: f32, y: f32) -> bool {
         contains(self.rect, x, y)
     }
 }
 
-/// Open `<select>` dropdown state.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DropdownState {
-    /// Stable form id of the `<select>`.
     pub form_id: u32,
     /// Control rectangle in page CSS coordinates.
     pub control_rect: crate::links::CssRect,
-    /// Select options.
+
     pub options: Vec<crate::forms::SelectOption>,
-    /// First visible option.
+
     pub scroll: usize,
-    /// Hovered/active option (highlighted).
+
     pub active: Option<usize>,
 }
 
 impl DropdownState {
-    /// Opens a dropdown for `control`.
     pub fn open(
         form_id: u32,
         control_rect: crate::links::CssRect,
@@ -194,12 +173,10 @@ impl DropdownState {
         }
     }
 
-    /// Closes the dropdown (state is dropped by the caller).
     pub fn close(&mut self) {
         self.options.clear();
     }
 
-    /// Scrolls the visible window by `direction` rows (negative = up), clamped.
     pub fn scroll_by(&mut self, direction: i32) -> bool {
         let max = self.options.len().saturating_sub(DROPDOWN_MAX_VISIBLE);
         let next = (self.scroll as i32 + direction).clamp(0, max as i32) as usize;
@@ -208,23 +185,18 @@ impl DropdownState {
         changed
     }
 
-    /// Active option index.
     pub const fn active(&self) -> Option<usize> {
         self.active
     }
 
-    /// Dropdown rows (group headers included).
     pub fn items(&self) -> Vec<DropdownItem> {
         dropdown_items(&self.options)
     }
 
-    /// Number of dropdown rows.
     pub fn row_count(&self) -> usize {
         self.items().len()
     }
 
-    /// Moves the active row to the next/previous **selectable** option, skipping group
-    /// headers and scrolling the window when needed.
     pub fn move_active(&mut self, down: bool) -> bool {
         let items = self.items();
         if !items.iter().any(DropdownItem::is_option) {
@@ -243,7 +215,6 @@ impl DropdownState {
         true
     }
 
-    /// Home / End: first or last selectable option.
     pub fn move_home(&mut self) -> bool {
         let items = self.items();
         let Some(row) = items.iter().position(DropdownItem::is_option) else {
@@ -254,7 +225,6 @@ impl DropdownState {
         true
     }
 
-    /// End: last selectable option.
     pub fn move_end(&mut self) -> bool {
         let items = self.items();
         let Some(row) = items.iter().rposition(DropdownItem::is_option) else {
@@ -265,7 +235,6 @@ impl DropdownState {
         true
     }
 
-    /// PageUp / PageDown: jump one page (visible rows) between selectable options.
     pub fn move_page(&mut self, down: bool) -> bool {
         let items = self.items();
         let selectable: Vec<usize> = items
@@ -295,7 +264,6 @@ impl DropdownState {
         true
     }
 
-    /// First-character typeahead over option labels (case-insensitive, skips headers).
     pub fn first_char(&mut self, character: char) -> bool {
         let items = self.items();
         let character = character.to_ascii_lowercase();
@@ -320,7 +288,6 @@ impl DropdownState {
         }
     }
 
-    /// Whether the dropdown is non-empty.
     pub fn is_open(&self) -> bool {
         !self.options.is_empty()
     }
@@ -381,7 +348,7 @@ pub(crate) fn paint_dropdown(
             );
         }
     }
-    // Minimal scrollbar when the list exceeds the visible cap.
+
     if items.len() > list.visible {
         let track = Rect::new(
             list.rect.x + list.rect.width - 6.0,

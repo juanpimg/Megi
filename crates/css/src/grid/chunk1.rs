@@ -1,22 +1,16 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 
-/// Maximum number of tracks kept per template (anti-DoS).
 pub(crate) const MAX_TRACKS: usize = 1024;
 
-/// Maximum `repeat()` count accepted.
 pub(crate) const MAX_REPEAT: usize = 1024;
 
-/// Minimum of a `minmax()` track (`<length>`/`<percentage>` or `auto`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum TrackMin {
     Fixed(Length),
     Auto,
 }
 
-/// Maximum of a `minmax()` track (`<length>`/`<percentage>`, `<number>fr` or `auto`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum TrackMax {
     Fixed(Length),
@@ -24,48 +18,41 @@ pub enum TrackMax {
     Auto,
 }
 
-/// One grid track size.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum TrackSize {
-    /// Fixed `<length>` or `<percentage>` (resolved against the container size).
     Fixed(Length),
-    /// Flexible `<number>fr` share of the remaining space.
+
     Fraction(f32),
-    /// `auto` / content-sized track (or min/max-content, approximated as auto).
+
     Auto,
-    /// `minmax(min, max)` track.
+
     MinMax { min: TrackMin, max: TrackMax },
 }
 
-/// `auto-fill` or `auto-fit` repeat mode.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AutoRepeatKind {
     Fill,
     Fit,
 }
 
-/// An `auto-fill`/`auto-fit` track repetition, expanded at layout time from the
-/// available space.
 #[derive(Clone, Debug, PartialEq)]
 pub struct AutoRepeat {
     pub kind: AutoRepeatKind,
     pub tracks: Vec<TrackSize>,
 }
 
-/// A `<grid-line>` value for explicit placement.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub enum GridLine {
     #[default]
     Auto,
-    /// Numeric grid line (1-based; negative counts back from the end).
+
     Line(i32),
-    /// `span <integer>` (positive span).
+
     Span(u32),
-    /// Named line (`[name]` in the template) or area-derived name.
+
     Name(String),
 }
 
-/// `grid-auto-flow` packing mode.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum GridAutoFlow {
     #[default]
@@ -75,7 +62,6 @@ pub enum GridAutoFlow {
     ColumnDense,
 }
 
-/// `justify-content`/`align-content` distribution for grid tracks.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum GridContentDistribution {
     #[default]
@@ -88,63 +74,57 @@ pub enum GridContentDistribution {
     SpaceEvenly,
 }
 
-/// Parsed `grid-template-areas`: row/column count plus row-major optional names.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct GridTemplateAreas {
     pub rows: usize,
     pub columns: usize,
-    /// Row-major cells (`None` for `.`).
+
     pub cells: Vec<Option<String>>,
 }
 
-/// A parsed grid template (empty = `none`).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct GridTemplate {
-    /// Tracks in order; empty means "no explicit track" (grid auto).
     pub tracks: Vec<TrackSize>,
-    /// Optional `repeat(auto-fill|auto-fit, …)` expansion.
+
     pub auto_repeat: Option<AutoRepeat>,
-    /// Optional names attached to track boundaries (`[name]` before/after tracks).
-    /// `line_names[i]` are the names of boundary `i` (`0..=tracks.len()`).
+
     pub line_names: Vec<Vec<String>>,
 }
 
 impl GridTemplate {
-    /// True when the template declares no explicit tracks.
     pub fn is_none(&self) -> bool {
         self.tracks.is_empty()
     }
 }
 
-/// Computed grid-related values for one element.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ComputedGrid {
     pub template_columns: GridTemplate,
     pub template_rows: GridTemplate,
     pub auto_rows: GridTemplate,
-    /// `justify-items` (initial `stretch`).
+
     pub justify_items: AlignItems,
-    /// `justify-self` (initial `auto`).
+
     pub justify_self: AlignSelf,
-    /// `true` when authored as `display: inline-grid`.
+
     pub is_inline_grid: bool,
-    /// Explicit column start/end lines (`grid-column`/longhands).
+
     pub column_start: GridLine,
     pub column_end: GridLine,
-    /// Explicit row start/end lines (`grid-row`/longhands).
+
     pub row_start: GridLine,
     pub row_end: GridLine,
-    /// `order` for grid/flex items (initial `0`).
+
     pub order: i32,
-    /// `grid-auto-flow` packing mode.
+
     pub auto_flow: GridAutoFlow,
-    /// `grid-template-areas` (invalid/rectangular mismatch ⇒ ignored).
+
     pub template_areas: Option<GridTemplateAreas>,
-    /// `grid-area: <name>` (area placement; explicit lines override it).
+
     pub grid_area: Option<String>,
-    /// `justify-content` for grid track distribution.
+
     pub justify_content: GridContentDistribution,
-    /// `align-content` for grid track distribution.
+
     pub align_content: GridContentDistribution,
 }
 
@@ -164,7 +144,6 @@ fn split_grid_template(raw: &str) -> (&str, &str) {
     (raw.trim(), "")
 }
 
-/// Computes the grid values from the cascaded declarations.
 pub(crate) fn compute_grid(
     entries: &Declarations<'_>,
     font_size: f32,
@@ -214,7 +193,7 @@ pub(crate) fn compute_grid(
         &mut grid.column_end,
     );
     parse_placement(entries, "grid-row", &mut grid.row_start, &mut grid.row_end);
-    // Longhands override the corresponding shorthand component.
+
     if let Some(value) = find_declaration(entries, "grid-column-start") {
         grid.column_start = parse_grid_line(&value.raw_value);
     }
@@ -248,7 +227,6 @@ pub(crate) fn compute_grid(
     grid
 }
 
-/// Parses `grid-auto-flow`: `row|column [dense]` (also bare `dense`).
 pub(crate) fn parse_auto_flow(raw: &str) -> GridAutoFlow {
     let mut column = false;
     let mut dense = false;
@@ -268,7 +246,6 @@ pub(crate) fn parse_auto_flow(raw: &str) -> GridAutoFlow {
     }
 }
 
-/// Parses `justify-content`/`align-content` (grid track distribution).
 pub(crate) fn parse_content_distribution(raw: &str) -> GridContentDistribution {
     match raw.trim().to_ascii_lowercase().as_str() {
         "start" | "flex-start" | "left" => GridContentDistribution::Start,
@@ -277,12 +254,11 @@ pub(crate) fn parse_content_distribution(raw: &str) -> GridContentDistribution {
         "space-between" => GridContentDistribution::SpaceBetween,
         "space-around" => GridContentDistribution::SpaceAround,
         "space-evenly" => GridContentDistribution::SpaceEvenly,
-        // `normal`/`stretch` and unknown values behave as stretch (initial).
+
         _ => GridContentDistribution::Stretch,
     }
 }
 
-/// Parses `grid-template-areas`: quoted rows of `.`/names; invalid ⇒ `None`.
 pub(crate) fn parse_template_areas(raw: &str) -> Option<GridTemplateAreas> {
     let mut rows: Vec<Vec<Option<String>>> = Vec::new();
     let mut chars = raw.chars().peekable();
@@ -347,7 +323,6 @@ pub(crate) fn parse_template_areas(raw: &str) -> Option<GridTemplateAreas> {
     })
 }
 
-/// Parses `grid-area`: `<name>` or `<row-start> / <col-start> / <row-end> / <col-end>`.
 pub(crate) fn parse_grid_area(raw: &str, grid: &mut ComputedGrid) {
     let components: Vec<&str> = raw
         .split('/')
@@ -379,7 +354,6 @@ pub(crate) fn parse_grid_area(raw: &str, grid: &mut ComputedGrid) {
     }
 }
 
-/// Parses `grid-column`/`grid-row` (`<start> / <end>`, end optional).
 pub(crate) fn parse_placement(
     entries: &Declarations<'_>,
     property: &str,

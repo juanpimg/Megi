@@ -1,11 +1,3 @@
-//! #2250: inline `<svg>` elements become synthetic `<img data:image/svg+xml;base64,…>`
-//! replacement nodes before layout. Those nodes are an internal detail, not page images:
-//! they must not consume the loader's `max_images` budget and silently starve real `<img>`
-//! elements that appear after them, as happened on bbc.com and clarin.com.
-//!
-//! The replacement pass and the loader each have their own independent budget
-//! (`RenderOptions::max_inline_svgs` and `RenderOptions::max_images`).
-
 use std::path::{Path, PathBuf};
 
 use megi_render::{RenderOptions, Viewport, render_url};
@@ -55,8 +47,7 @@ fn inline_svg_replacements_do_not_consume_the_image_budget() {
             "<svg width=\"24\" height=\"24\"><rect width=\"24\" height=\"24\" fill=\"{fill}\"/></svg>"
         ));
     }
-    // The real images come after the inline SVGs: with a shared budget they were silently
-    // dropped before ever being collected.
+
     for _ in 0..2 {
         body.push_str(&format!(
             "<img src=\"{image}\" style=\"width:10px;height:10px\">"

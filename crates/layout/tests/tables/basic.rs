@@ -6,22 +6,22 @@ fn test_table_2x2_fixed_width_layout() {
     let tree = layout_tree(&doc, &styles);
     let table_box = &tree.children[0].children[0];
     assert_eq!(table_box.box_type, BoxType::Table(table));
-    // Table width comes from the `width` declaration.
+
     assert!((table_box.dimensions.content.width - 200.0).abs() < 0.001);
     let row0 = &table_box.children[0];
     let row1 = &table_box.children[1];
     assert!(matches!(row0.box_type, BoxType::TableRow(_)));
-    // border-spacing (4px): first row at y = 4, second at 4 + 20 + 4 = 28.
+
     assert!((row0.dimensions.content.y - 4.0).abs() < 0.001);
     assert!((row1.dimensions.content.y - 28.0).abs() < 0.001);
-    // Columns: (200 - 3*4) / 2 = 94 each.
+
     let cell00 = &row0.children[0];
     let cell01 = &row0.children[1];
     assert!((cell00.dimensions.content.x - 4.0).abs() < 0.001);
     assert!((cell00.dimensions.content.width - 94.0).abs() < 0.001);
     assert!((cell01.dimensions.content.x - 102.0).abs() < 0.001);
     assert!((cell01.dimensions.content.width - 94.0).abs() < 0.001);
-    // Row height from the 20px line box; table height = 4 + 20 + 4 + 20 + 4 = 52.
+
     assert!((row0.dimensions.content.height - 20.0).abs() < 0.001);
     assert!((table_box.dimensions.content.height - 52.0).abs() < 0.001);
 }
@@ -31,7 +31,7 @@ fn test_table_auto_width_shrinks_to_content() {
     let (doc, styles, _table) = build_2x2(Length::Auto);
     let tree = layout_tree(&doc, &styles);
     let table_box = &tree.children[0].children[0];
-    // Two columns of 12px + 3 * 4px spacing = 36px.
+
     assert!((table_box.dimensions.content.width - 36.0).abs() < 0.001);
     let row0 = &table_box.children[0];
     assert!((row0.children[0].dimensions.content.x - 4.0).abs() < 0.001);
@@ -43,14 +43,14 @@ fn test_table_colspan_cell_spans_columns() {
     let (mut doc, mut styles, body) = setup();
     let table = mk(&mut doc, body, "table");
     styles.insert(table, table_style(Length::Px(200.0)));
-    // Row 1: a single cell spanning both columns.
+
     let row0 = mk(&mut doc, table, "tr");
     styles.insert(row0, row_style());
     let spanning = doc.create_element(Namespace::Html, "td", vec![Attribute::new("colspan", "2")]);
     doc.append_child(row0, spanning);
     styles.insert(spanning, cell_style());
     doc.append_text(spanning, "x");
-    // Row 2: two normal cells.
+
     let row1 = mk(&mut doc, table, "tr");
     styles.insert(row1, row_style());
     for word in ["aa", "bb"] {
@@ -63,7 +63,7 @@ fn test_table_colspan_cell_spans_columns() {
     let table_box = &tree.children[0].children[0];
     let spanning_cell = &table_box.children[0].children[0];
     assert_eq!(spanning_cell.colspan, 2);
-    // Spans the whole grid area: (200 - 3*4) + 4 = 192px.
+
     assert!((spanning_cell.dimensions.content.width - 192.0).abs() < 0.001);
     let second_cell = &table_box.children[1].children[1];
     assert!((second_cell.dimensions.content.x - 102.0).abs() < 0.001);
@@ -90,7 +90,7 @@ fn test_table_row_and_cell_anonymous_fixups() {
 
     let tree = layout_tree(&doc, &styles);
     let table_box = &tree.children[0].children[0];
-    // First child: anonymous row wrapping the direct cells.
+
     assert!(matches!(
         table_box.children[0].box_type,
         BoxType::AnonymousTableRow
@@ -99,7 +99,7 @@ fn test_table_row_and_cell_anonymous_fixups() {
         table_box.children[0].children[0].box_type,
         BoxType::TableCell(_)
     ));
-    // The stray block got an anonymous row + cell too.
+
     let stray_row = &table_box.children[1];
     assert!(matches!(stray_row.box_type, BoxType::AnonymousTableRow));
     assert!(matches!(
@@ -140,13 +140,13 @@ fn test_table_row_group_and_caption() {
     let (mut doc, mut styles, body) = setup();
     let table = mk(&mut doc, body, "table");
     styles.insert(table, table_style(Length::Px(120.0)));
-    // Caption (tag inference + explicit display).
+
     let caption = mk(&mut doc, table, "caption");
     let mut caption_style = ComputedStyle::initial();
     caption_style.display = Display::TableCaption;
     styles.insert(caption, caption_style);
     doc.append_text(caption, "Cap");
-    // Row group with one row/cell.
+
     let group = mk(&mut doc, table, "tbody");
     styles.insert(group, ComputedStyle::initial());
     let row = mk(&mut doc, group, "tr");
@@ -171,7 +171,7 @@ fn test_table_row_group_and_caption() {
     assert!(matches!(group_box.box_type, BoxType::TableRowGroup(_)));
     let row_box = &group_box.children[0];
     assert!(matches!(row_box.box_type, BoxType::TableRow(_)));
-    // Row starts below the caption line box.
+
     assert!(row_box.dimensions.content.y > caption_box.dimensions.content.y);
     assert!(
         (table_box.dimensions.content.height - (caption_box.dimensions.content.height + 28.0))
@@ -185,7 +185,7 @@ fn test_table_cell_vertical_align_middle() {
     let (mut doc, mut styles, body) = setup();
     let table = mk(&mut doc, body, "table");
     styles.insert(table, table_style(Length::Px(200.0)));
-    // Row with a tall empty cell and a short middle-aligned cell.
+
     let row = mk(&mut doc, table, "tr");
     styles.insert(row, row_style());
     let tall = mk(&mut doc, row, "td");
@@ -203,7 +203,7 @@ fn test_table_cell_vertical_align_middle() {
     let row_box = &table_box.children[0];
     let short_cell = &row_box.children[1];
     let text = &short_cell.children[0];
-    // Row is 60px tall; the short cell content (20px) is centred: (60-20)/2 = 20px down.
+
     assert!((row_box.dimensions.content.height - 60.0).abs() < 0.001);
     assert!((text.dimensions.content.y - (row_box.dimensions.content.y + 20.0)).abs() < 0.001);
 }
@@ -236,7 +236,7 @@ fn table_border_spacing_zero_is_not_replaced_by_default() {
     let table_box = &tree.children[0].children[0];
     let row0 = &table_box.children[0];
     let row1 = &table_box.children[1];
-    // No spacing at edges or between cells/rows.
+
     assert!(
         (row0.dimensions.content.y - 0.0).abs() < 0.001,
         "row0 y={}",

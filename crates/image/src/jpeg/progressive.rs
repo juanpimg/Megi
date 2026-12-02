@@ -1,7 +1,6 @@
 #[allow(unused_imports)]
 use super::*;
 
-/// Decodes one progressive scan into the frame's coefficient buffers.
 pub(crate) fn decode_progressive_scan(
     reader: &mut BitReader<'_>,
     frame: &mut JpegFrame,
@@ -231,8 +230,6 @@ pub(crate) fn decode_ac_first(
     al: u8,
     eob_run: &mut u32,
 ) -> Result<(), ImageError> {
-    // Progressive AC-first scans may encode an end-of-band run covering several blocks
-    // (ITU T.81 G.1.2.2 + libjpeg's EOBRUN handling).
     if *eob_run > 0 {
         *eob_run -= 1;
         return Ok(());
@@ -265,10 +262,6 @@ pub(crate) fn decode_ac_first(
     Ok(())
 }
 
-/// Appends correction bits to already-significant coefficients of one block
-/// (ITU T.81 G.1.2.3, fig. G.7). The encoder buffers these bits and emits them
-/// together with the EOB run symbol, so they must be consumed even for blocks
-/// that contain no new coefficients.
 fn append_ac_corrections(
     reader: &mut BitReader<'_>,
     coefficients: &mut [i32; BLOCK_LEN],
@@ -316,7 +309,6 @@ pub(crate) fn decode_ac_refine(
                     *eob_run = (1u32 << r) + reader.get_bits(r as u8)?;
                     break;
                 }
-                // ZRL: no new coefficient, `r = 15` advances the band below.
             } else {
                 if s != 1 {
                     return Err(ImageError::InvalidData {
@@ -325,8 +317,7 @@ pub(crate) fn decode_ac_refine(
                 }
                 s = if reader.get_bits(1)? == 1 { p1 } else { m1 };
             }
-            // Advance over already-nonzero coefficients (appending correction bits)
-            // and over the run of still-zero coefficients.
+
             while k <= se {
                 let natural = ZIGZAG[k];
                 if coefficients[natural] != 0 {
@@ -355,10 +346,6 @@ pub(crate) fn decode_ac_refine(
     }
 
     if *eob_run > 0 {
-        // Every block covered by an EOB run still carries correction bits for
-        // its already-significant coefficients. This block starts at `k` when
-        // the EOB symbol was just decoded, or at `Ss` when the run was pending
-        // on entry (ITU T.81 G.1.2.3).
         append_ac_corrections(reader, coefficients, k, se, p1, m1)?;
         *eob_run -= 1;
     }

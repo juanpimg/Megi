@@ -20,7 +20,6 @@ const CACHE_TTL: Duration = Duration::from_secs(300);
 const MAX_PAC_CACHE_ENTRIES: usize = 256;
 const MAX_PAC_SCRIPT_BYTES: usize = 64 * 1024;
 
-/// Standard Netscape/Mozilla PAC JS helper library installed before every PAC script.
 const PAC_HELPERS_PRELUDE: &str = r#"
 function isPlainHostName(host) {
     return String(host).indexOf('.') === -1;
@@ -176,7 +175,6 @@ function timeRange() {
 }
 "#;
 
-/// One parsed entry from a PAC script's `FindProxyForURL` semicolon-separated return value.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PacDirective {
     Direct,
@@ -192,9 +190,6 @@ fn cache() -> &'static Cache {
     CACHE.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-/// Drops every cached PAC decision. Call when the proxy configuration or the
-/// document profile changes so a stale script result cannot leak between
-/// origins/sessions (#1475).
 pub fn clear_cache() {
     if let Ok(mut cache) = cache().lock() {
         cache.clear();
@@ -230,7 +225,7 @@ pub fn resolve_directives(target: &Url, pac_url: &Url) -> Result<Vec<PacDirectiv
     let mut cache = cache()
         .lock()
         .map_err(|_| "PAC cache poisoned".to_owned())?;
-    // Evict expired entries first.
+
     cache.retain(|_, (when, _)| when.elapsed() < CACHE_TTL);
     if cache.len() >= MAX_PAC_CACHE_ENTRIES
         && let Some(oldest_key) = cache
@@ -459,8 +454,6 @@ mod pac_cache_key_tests {
 
     #[test]
     fn cache_key_includes_full_url_not_just_host() {
-        // #1862: FindProxyForURL(url, host) depends on path/scheme, so two URLs of the
-        // same host must not share a cached decision.
         let a = Url::parse("http://intranet.corp.local/a").expect("url a");
         let b = Url::parse("http://intranet.corp.local/internal/a").expect("url b");
         assert_ne!(

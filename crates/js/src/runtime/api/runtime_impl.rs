@@ -1,14 +1,12 @@
 use super::*;
 
 impl JsRuntime {
-    /// Current `document.readyState` (`loading` until the host changes it).
     pub fn ready_state(&self) -> String {
         host_ref(&self.context)
             .map(|host| host.ready_state.clone())
             .unwrap_or_default()
     }
 
-    /// Sets `document.readyState` (`loading`, `interactive` or `complete`).
     pub fn set_ready_state(&mut self, state: impl Into<String>) {
         let _ = with_context_host(&mut self.context, |host| host.ready_state = state.into());
     }
@@ -20,19 +18,12 @@ impl JsRuntime {
             .unwrap_or_default()
     }
 
-    /// Number of pending `requestAnimationFrame` callbacks.
     pub fn pending_animation_frames(&self) -> usize {
         host_ref(&self.context)
             .map(|host| host.timers.animation_len())
             .unwrap_or(0)
     }
 
-    /// Installs `document` as the realm's document, returning the previous one.
-    ///
-    /// The pipeline takes the document out of the realm to hand it to the caller and
-    /// then keeps running timer callbacks and queued scripts; those read
-    /// `document.body`/`head` and would otherwise see the emptied placeholder. The
-    /// returned document is the placeholder, which the caller discards.
     pub fn install_document(&mut self, document: Document) -> Document {
         with_context_host(&mut self.context, |host| {
             std::mem::replace(&mut host.document, document)
@@ -40,7 +31,6 @@ impl JsRuntime {
         .expect("JavaScript host installed in context")
     }
 
-    /// Takes the runtime's document out (the host keeps an empty one afterwards).
     pub fn take_document(&mut self) -> Document {
         with_context_host(&mut self.context, |host| {
             std::mem::replace(&mut host.document, Document::new())
@@ -98,14 +88,10 @@ impl JsRuntime {
         event_type: &str,
         bubbles: bool,
     ) -> Result<bool, JsError> {
-        // Listeners must use the currently configured budget, not the one left over
-        // from the last script evaluation (#1215).
         self.apply_current_budget();
         crate::events::dispatch_rust_event(&mut self.context, target, event_type, bubbles)
     }
 
-    /// Dispatches a structured UI event (`KeyboardEvent`, `InputEvent`, `FocusEvent`, or
-    /// `Event`) to `target` with the given bubbling/cancelable flags (#1504).
     pub fn dispatch_ui_event(
         &mut self,
         target: crate::events::JsEventTarget,
@@ -125,7 +111,6 @@ impl JsRuntime {
         )
     }
 
-    /// Updates `document.activeElement` from the host UI (e.g. shell focus changes, #1504).
     pub fn set_active_element(&mut self, node: Option<NodeId>) {
         let _ = with_context_host(&mut self.context, |host| host.active_element = node);
     }
@@ -146,18 +131,15 @@ impl JsRuntime {
             .unwrap_or(false)
     }
 
-    /// Sets the `<script>` element being evaluated, exposed as `document.currentScript` (#1887).
     pub fn set_current_script(&mut self, node: Option<NodeId>) {
         let _ = with_context_host(&mut self.context, |host| host.current_script = node);
     }
 
-    /// Pushes the runtime's configured budget into the Boa VM.
     pub(crate) fn apply_current_budget(&mut self) {
         let budget = self.budget;
         apply_budget(&mut self.context, &budget);
     }
 
-    /// Runs pending promise/microtask jobs (Boa's job queue).
     pub fn run_microtasks(&mut self) -> Result<(), JsError> {
         let result = match self.context.run_jobs() {
             Ok(()) => Ok(()),
@@ -186,7 +168,6 @@ impl JsRuntime {
         result
     }
 
-    /// Advances the injectable virtual clock by `delta` and runs the timers now due.
     pub fn advance(&mut self, delta: std::time::Duration) -> Result<u64, JsError> {
         let result = crate::events::advance_clock(&mut self.context, delta);
         if let Err(error) = &result {
@@ -196,23 +177,15 @@ impl JsRuntime {
         result
     }
 
-    /// Moves the virtual clock to `deadline_ms` and runs every timer due up to then.
     pub fn run_until(&mut self, deadline_ms: u64) -> Result<usize, JsError> {
-        // Bound the unbudgeted entry point: a self-rearming zero-delay timer would never
-        // let the loop return otherwise.
         self.run_until_with_budget(deadline_ms, 100_000)
     }
 
-    /// [`Self::run_until`] that runs at most `max_timers` callbacks.
-    ///
-    /// The render event loop passes its remaining `max_tasks` budget so one batch cannot
-    /// overshoot the documented cap.
     pub fn run_until_with_budget(
         &mut self,
         deadline_ms: u64,
         max_timers: usize,
     ) -> Result<usize, JsError> {
-        // Timer callbacks must not inherit the loop limit of the last script eval (#1215).
         self.apply_current_budget();
         let result = crate::events::run_until(&mut self.context, deadline_ms, max_timers);
         if let Err(error) = &result {
@@ -222,24 +195,18 @@ impl JsRuntime {
         result
     }
 
-    /// Number of pending timers.
     pub fn pending_timers(&self) -> usize {
         host_ref(&self.context)
             .map(|host| host.timers.len())
             .unwrap_or(0)
     }
 
-    /// Current scheduler time in milliseconds (virtual clock after `advance`/`run_until`).
     pub fn now_ms(&self) -> u64 {
         host_ref(&self.context)
             .map(|host| host.now_ms())
             .unwrap_or(0)
     }
 
-    /// Last non-fatal exception thrown by an event listener, if any.
-    ///
-    /// Listener exceptions are also pushed to the console capture buffer and do not
-    /// interrupt the remaining listeners.
     pub fn last_event_error(&self) -> Option<String> {
         host_ref(&self.context)
             .ok()
@@ -254,7 +221,7 @@ impl JsRuntime {
     /// excludes the JS heap allocated inside Boa itself (documented limitation).
     pub fn estimated_heap_bytes(&self) -> Option<usize> {
         let host = host_ref(&self.context).ok()?;
-        // Iterative: the estimate is also used for arbitrarily deep documents.
+
         let node_count = 1 + host
             .document
             .descendants(host.document.root())

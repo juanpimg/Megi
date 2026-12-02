@@ -54,19 +54,18 @@ fn rotated_image(
     image: &megi_image::RgbaImage,
     transform: &megi_css::transform::Transform,
 ) -> Option<megi_image::RgbaImage> {
-    // Resolve percentages against the image dimensions (treated as the reference box).
     let t = transform.resolve(image.width as f32, image.height as f32);
     let (a, b, c, d) = (t.a, t.b, t.c, t.d);
-    // Check for pure rotation: a≈cos, b≈sin, c≈-sin, d≈cos, e≈0, f≈0.
+
     let eps = 1e-3;
     if t.e.abs() > eps || t.f.abs() > eps {
-        return None; // translation present — layout already handled it
+        return None;
     }
-    // 0 degrees
+
     if (a - 1.0).abs() < eps && b.abs() < eps && c.abs() < eps && (d - 1.0).abs() < eps {
-        return None; // identity, no rotation needed
+        return None;
     }
-    // 180 degrees
+
     if (a + 1.0).abs() < eps && b.abs() < eps && c.abs() < eps && (d + 1.0).abs() < eps {
         let mut out = vec![0u8; image.data.len()];
         let w = image.width as usize;
@@ -80,7 +79,7 @@ fn rotated_image(
         }
         return megi_image::RgbaImage::new(image.width, image.height, out).ok();
     }
-    // 90 degrees clockwise: (x,y) -> (h-1-y, x) => new dimensions (h, w)
+
     if a.abs() < eps && (b - 1.0).abs() < eps && (c + 1.0).abs() < eps && d.abs() < eps {
         let (w, h) = (image.width as usize, image.height as usize);
         let (nw, nh) = (h as u32, w as u32);
@@ -94,7 +93,7 @@ fn rotated_image(
         }
         return megi_image::RgbaImage::new(nw, nh, out).ok();
     }
-    // 270 degrees clockwise: (x,y) -> (y, w-1-x) => new dimensions (h, w)
+
     if a.abs() < eps && (b + 1.0).abs() < eps && (c - 1.0).abs() < eps && d.abs() < eps {
         let (w, h) = (image.width as usize, image.height as usize);
         let (nw, nh) = (h as u32, w as u32);
@@ -228,10 +227,7 @@ pub(super) fn paint_replaced_element(
                     });
                 }
             }
-            // A small picture-frame icon makes a broken image distinguishable from an
-            // ordinary grey box, matching the shape Chrome paints for a failed load.
-            // It stays inside the placeholder and keeps the documented grey fill in
-            // the centre, so the existing placeholder-colour assertions remain valid.
+
             let icon_width = (rect.width * 0.35).floor().max(6.0);
             let icon_height = (rect.height * 0.35).floor().max(4.0);
             if icon_width >= 6.0

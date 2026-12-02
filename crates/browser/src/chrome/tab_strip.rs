@@ -1,53 +1,44 @@
-//! Tab strip and its hidden-tab overflow menu: geometry, hit-testing and painting.
-
 use megi_webview::layout::Rect;
 use megi_webview::paint::Pixmap;
 
 use super::drawing::*;
 use super::*;
 
-/// Rectangle + title of one tab in the strip.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TabRect {
-    /// Tab index.
     pub index: usize,
     /// Tab body rectangle (chrome CSS coordinates).
     pub rect: Rect,
-    /// Close affordance rectangle.
+
     pub close: Rect,
-    /// Compact title shown in the tab.
+
     pub title: String,
 }
 
-/// Computed tab strip layout.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TabStripLayout {
-    /// Visible tabs, left to right.
     pub tabs: Vec<TabRect>,
-    /// New-tab `+` button.
+
     pub new_tab: Rect,
-    /// `+N` overflow marker (when tabs do not fit).
+
     pub overflow: Option<Rect>,
-    /// Number of hidden tabs.
+
     pub hidden: usize,
-    /// Whether the active tab is visible.
+
     pub active_visible: bool,
 }
 
-/// Hit on the tab strip.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TabHit {
-    /// Activate the tab at this index.
     Activate(usize),
-    /// Close the tab at this index.
+
     Close(usize),
-    /// Open a new tab.
+
     NewTab,
-    /// The `+N` overflow marker was clicked (no-op: no visual overflow menu).
+
     Overflow,
 }
 
-/// Truncates `text` to roughly fit `max_chars` characters, adding `…`.
 pub fn truncate_title(text: &str, max_chars: usize) -> String {
     if text.chars().count() <= max_chars {
         return text.to_string();
@@ -132,7 +123,6 @@ pub fn layout_tabs(titles: &[String], width: f32, active: usize) -> TabStripLayo
     }
 }
 
-/// Hit-tests the tab strip.
 pub fn tab_strip_hit(layout: &TabStripLayout, x: f32, y: f32) -> Option<TabHit> {
     if !(0.0..TAB_STRIP_HEIGHT).contains(&y) {
         return None;
@@ -156,22 +146,18 @@ pub fn tab_strip_hit(layout: &TabStripLayout, x: f32, y: f32) -> Option<TabHit> 
     None
 }
 
-/// Open overflow menu for hidden tabs (`+N` marker).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct OverflowMenu {
-    /// Hidden tab indices, in tab order.
     pub items: Vec<usize>,
-    /// First visible row.
+
     pub scroll: usize,
 }
 
 impl OverflowMenu {
-    /// Opens the menu for the given hidden tab indices.
     pub fn open(items: Vec<usize>) -> Self {
         Self { items, scroll: 0 }
     }
 
-    /// Scrolls the menu rows by `direction`.
     pub fn scroll_by(&mut self, direction: i32) -> bool {
         let max = self.items.len().saturating_sub(OVERFLOW_MENU_MAX_VISIBLE);
         let next = (self.scroll as i32 + direction).clamp(0, max as i32) as usize;
@@ -181,31 +167,27 @@ impl OverflowMenu {
     }
 }
 
-/// Overflow menu geometry.
 #[derive(Clone, Debug, PartialEq)]
 pub struct OverflowLayout {
     /// Menu rectangle (chrome CSS coordinates, below the tab strip).
     pub rect: Rect,
-    /// Rows (one per hidden tab).
+
     pub rows: Vec<Rect>,
-    /// Close affordance rectangles per row.
+
     pub close: Vec<Rect>,
-    /// First visible menu item index.
+
     pub first: usize,
-    /// Number of visible rows.
+
     pub visible: usize,
 }
 
-/// Hit on the overflow menu.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OverflowHit {
-    /// Activate the tab at this index.
     Activate(usize),
-    /// Close the tab at this index.
+
     Close(usize),
 }
 
-/// Computes the overflow menu layout anchored under the `+N` marker.
 pub fn overflow_menu_layout(
     strip: &TabStripLayout,
     titles: &[String],
@@ -264,7 +246,6 @@ pub fn overflow_menu_layout(
     }
 }
 
-/// Hit-tests the overflow menu.
 pub fn overflow_menu_hit(
     layout: &OverflowLayout,
     menu: &OverflowMenu,
@@ -288,7 +269,7 @@ pub(crate) fn paint_tab_strip(pixmap: &mut Pixmap, scale: f32, view: &ChromeView
         Rect::new(0.0, 0.0, width * scale, TAB_STRIP_HEIGHT * scale),
         COLOR_TAB_STRIP,
     );
-    // A subtle top rule frames the strip instead of letting it fade into the edge.
+
     pixmap.fill_rect(Rect::new(0.0, 0.0, width * scale, scale), COLOR_BORDER);
     let layout = layout_tabs(view.tabs, width, view.active_tab);
     for tab in &layout.tabs {
@@ -311,8 +292,6 @@ pub(crate) fn paint_tab_strip(pixmap: &mut Pixmap, scale: f32, view: &ChromeView
             );
         }
         if active {
-            // The accent underline is the tab's identity marker: it reads at a glance
-            // which page is visible without relying on a lighter background alone.
             pixmap.fill_rect(
                 Rect::new(
                     (tab.rect.x + 3.0) * scale,
@@ -373,7 +352,7 @@ pub(crate) fn paint_tab_strip(pixmap: &mut Pixmap, scale: f32, view: &ChromeView
         );
     }
     let new_tab = layout.new_tab;
-    // A rounded 24 px tile makes the new-tab control obvious and clickable.
+
     fill_round(
         pixmap,
         Rect::new(new_tab.x + 5.0, new_tab.y + 8.0, 24.0, 24.0),

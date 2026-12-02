@@ -1,5 +1,3 @@
-//! Renderer-process lifecycle and framed I/O (ADR-004).
-
 use super::*;
 #[cfg(unix)]
 use std::os::unix::process::CommandExt;
@@ -8,7 +6,6 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 static SCRATCH_COUNTER: AtomicU64 = AtomicU64::new(0);
 
-/// Creates a private scratch directory used as renderer cwd and grant root.
 pub fn renderer_scratch_dir() -> Result<PathBuf, IpcError> {
     let path = std::env::temp_dir().join(format!(
         "megi-ipc-{}-{}",
@@ -44,8 +41,6 @@ pub fn renderer_command(
     command
 }
 
-/// Same harness as [`renderer_command`] plus the sandbox network policy for this slot.
-/// The public helper above stays byte-identical for the environment-hardening tests.
 pub(crate) fn renderer_command_with_network(
     executable: &Path,
     args: &[String],
@@ -64,7 +59,6 @@ pub(crate) fn renderer_command_with_network(
     command
 }
 
-/// Terminates the renderer's whole process group with SIGTERM (POSIX pgid == pid).
 #[cfg(unix)]
 pub fn kill_process_group(pid: u32) {
     let _ = std::process::Command::new("/usr/bin/kill")
@@ -72,12 +66,6 @@ pub fn kill_process_group(pid: u32) {
         .status();
 }
 
-/// Decodes a renderer response envelope and proves that it answers this slot's request.
-///
-/// #2308: a response is only accepted when its kind, request id and per-site token match
-/// the request that was sent, and when its generation follows the last accepted one.
-/// Semantic validation is delegated to [`validate_response`] so both the synchronous and
-/// reader-thread paths share one trust boundary.
 pub(crate) fn decode_validated_response(
     header: &WireHeader,
     response: IpcRenderResponse,
@@ -105,11 +93,8 @@ pub(crate) fn decode_validated_response(
         .map_err(|error| IpcError::Validation(error.to_string()))
 }
 
-/// A response that has crossed the trust boundary of a renderer slot (#2308).
 pub(crate) type ValidatedResponse = Result<Validated<IpcRenderResponse>, IpcError>;
 
-/// Token for standalone renderers that are not owned by a pool slot. The counter keeps
-/// tokens unique across spawns in one process; pooled renderers use the slot's token.
 fn default_token() -> [u8; 32] {
     crate::site::derive_renderer_token(
         &crate::site::SiteKey::Opaque("renderer"),
@@ -117,39 +102,30 @@ fn default_token() -> [u8; 32] {
     )
 }
 
-/// A renderer process: the current executable launched with `--megi-ipc-worker` and
-/// driven over versioned envelopes on stdin/stdout (ADR-004 phase 3, #2308).
 pub struct ProcessRenderer {
     child: std::process::Child,
     stdin: std::process::ChildStdin,
     stdout: Option<std::process::ChildStdout>,
     site_token: [u8; 32],
-    /// Generations are global to the browser, so a newly spawned slot may legitimately
-    /// answer generation N as its first frame. `None` pins that first frame via its
-    /// request id rather than assuming generation 1 (#2308).
+
     last_generation: Option<u64>,
 }
 
 impl ProcessRenderer {
-    /// Spawns an isolated renderer child process.
     pub fn spawn() -> Result<Self, IpcError> {
         let executable =
             std::env::current_exe().map_err(|error| IpcError::Io(error.to_string()))?;
         Self::spawn_with_executable(&executable)
     }
 
-    /// Spawns a renderer from an explicit executable path (used by integration tests that
-    /// drive the real `megi --megi-ipc-worker` binary).
     pub fn spawn_with_executable(executable: &Path) -> Result<Self, IpcError> {
         Self::spawn_with_args(executable, &["--megi-ipc-worker".to_owned()])
     }
 
-    /// Spawns a renderer with explicit argv (tests inject a real non-responding child).
     pub fn spawn_with_args(executable: &Path, args: &[String]) -> Result<Self, IpcError> {
         Self::spawn_with_args_with_network(executable, args, true, None)
     }
 
-    /// Spawns a renderer with an explicit per-slot network policy (M3#4).
     pub(crate) fn spawn_with_args_with_network(
         executable: &Path,
         args: &[String],
@@ -165,8 +141,6 @@ impl ProcessRenderer {
         )
     }
 
-    /// Core spawn path: the slot's token is stamped on every request envelope and used to
-    /// authenticate every response envelope (#2308).
     pub(crate) fn spawn_with_args_with_network_and_token(
         executable: &Path,
         args: &[String],
@@ -196,13 +170,10 @@ impl ProcessRenderer {
         })
     }
 
-    /// Renders one request in the child process and returns the validated result.
     pub fn render(&mut self, request: IpcRenderRequest) -> Result<IpcRenderResponse, IpcError> {
         Ok(self.render_validated(request)?.into_inner())
     }
 
-    /// Envelope-aware variant of [`Self::render`] kept under the newtype proof for the
-    /// stateful session and for the pool's reader thread.
     pub(crate) fn render_validated(
         &mut self,
         request: IpcRenderRequest,
@@ -213,8 +184,7 @@ impl ProcessRenderer {
         })?;
         let (header, response) =
             read_framed_envelope::<_, IpcRenderResponse>(stdout)?.ok_or(IpcError::Truncated)?;
-        // Generations are globally allocated, so one slot can see gaps; only a stale or
-        // repeated generation is fatal. The exact generation is pinned by the request id.
+
         if let Some(last) = self.last_generation
             && request.generation <= last
         {
@@ -229,14 +199,11 @@ impl ProcessRenderer {
         Ok(validated)
     }
 
-    /// Spawns a renderer whose stdout is drained by a reader thread into a channel, so the
-    /// event loop can send requests and poll replies without blocking (ADR-004 phase 3).
     pub fn spawn_with_reader()
     -> Result<(Self, std::sync::mpsc::Receiver<ValidatedResponse>), IpcError> {
         Self::spawn_with_reader_with_network(true, None)
     }
 
-    /// In-process executable variant of [`Self::spawn_with_reader`] with a network policy.
     pub(crate) fn spawn_with_reader_with_network(
         allow_network: bool,
         read_path: Option<&Path>,
@@ -251,15 +218,12 @@ impl ProcessRenderer {
         )
     }
 
-    /// Like [`Self::spawn_with_reader`] but spawning an explicit executable (used by
-    /// integration tests that drive the real `megi --megi-ipc-worker` binary).
     pub fn spawn_with_reader_from(
         executable: &Path,
     ) -> Result<(Self, std::sync::mpsc::Receiver<ValidatedResponse>), IpcError> {
         Self::spawn_with_reader_from_args(executable, &["--megi-ipc-worker".to_owned()])
     }
 
-    /// Like [`Self::spawn_with_reader_from`] with explicit argv for isolation tests.
     pub fn spawn_with_reader_from_args(
         executable: &Path,
         args: &[String],
@@ -267,7 +231,6 @@ impl ProcessRenderer {
         Self::spawn_with_reader_from_args_with_network(executable, args, true, None)
     }
 
-    /// Like [`Self::spawn_with_reader_from_args`] with the slot's sandbox network policy.
     pub(crate) fn spawn_with_reader_from_args_with_network(
         executable: &Path,
         args: &[String],
@@ -283,8 +246,6 @@ impl ProcessRenderer {
         )
     }
 
-    /// Core reader-thread spawn: the thread authenticates each envelope against this
-    /// renderer's token before publishing a validated response (#2308).
     pub(crate) fn spawn_with_reader_from_args_with_network_and_token(
         executable: &Path,
         args: &[String],
@@ -316,9 +277,7 @@ impl ProcessRenderer {
                         break;
                     }
                 };
-                // The first generation in a slot can be any value: the browser-wide
-                // counter keeps advancing as new sites are spawned (#2308). Pin it to
-                // the request id, and accept gaps while rejecting stale/repeated frames.
+
                 let response_generation = incoming.1.generation;
                 if let Some(last) = last_generation
                     && response_generation <= last
@@ -346,13 +305,10 @@ impl ProcessRenderer {
         Ok((renderer, receiver))
     }
 
-    /// Writes one render request as a versioned envelope (#2308).
     pub fn write_request(&mut self, request: &IpcRenderRequest) -> Result<(), IpcError> {
         self.write_request_with_token(request, self.site_token)
     }
 
-    /// Envelope write with an explicit slot token, used by the pool so the token chosen at
-    /// slot creation remains the authoritative one even after a renderer replacement.
     pub(crate) fn write_request_with_token(
         &mut self,
         request: &IpcRenderRequest,
@@ -367,23 +323,19 @@ impl ProcessRenderer {
         )
     }
 
-    /// PID of the renderer process (diagnostics/tests).
     pub fn id(&self) -> u32 {
         self.child.id()
     }
 
-    /// True while the child process is still running (ADR-004 crash recovery).
     pub fn is_alive(&mut self) -> bool {
         matches!(self.child.try_wait(), Ok(None))
     }
 
-    /// Terminates the renderer process (best effort).
     pub fn kill(&mut self) {
         let _ = self.child.kill();
         let _ = self.child.wait();
     }
 
-    /// Terminates the renderer's process group, then reaps the direct child (T5 watchdog).
     pub(crate) fn kill_group(&mut self) {
         #[cfg(unix)]
         kill_process_group(self.id());
@@ -393,8 +345,6 @@ impl ProcessRenderer {
 
 impl Drop for ProcessRenderer {
     fn drop(&mut self) {
-        // An evicted or replaced renderer must not leave an orphan child behind.
-        // Reaping here also makes `join()`/pool shutdown deterministic.
         if self.is_alive() {
             let _ = self.child.kill();
             let _ = self.child.wait();
@@ -417,8 +367,6 @@ pub fn render_png_in_process(
     )
 }
 
-/// [`render_png_in_process`] forwarding `options` (time, cookies, origin, resource caps)
-/// across the process boundary (#2165).
 pub fn render_png_in_process_with_options(
     input: &str,
     css_width: u32,

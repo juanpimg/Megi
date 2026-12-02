@@ -1,17 +1,14 @@
 use super::*;
 
-/// Visual state of a native widget (UA-style colors used by the shell overlay/tests).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WidgetVisual {
-    /// Background RGB.
     pub background: [u8; 3],
-    /// Border/focus-ring RGB.
+
     pub border: [u8; 3],
-    /// Whether a focus ring is drawn.
+
     pub focus_ring: bool,
 }
 
-/// Deterministic UA-style widget colors for hover/active/focus/disabled states.
 pub fn widget_visual(
     kind: FormControlKind,
     checked: bool,
@@ -45,8 +42,6 @@ pub fn widget_visual(
     }
 }
 
-/// Deterministic caret visibility for text inputs: visible for the first half of a
-/// 1060 ms blink period (logical ticks, no wall clock). `tick` counts 50 ms units.
 pub fn caret_visible(tick: u64) -> bool {
     (tick % 21) < 11
 }

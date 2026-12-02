@@ -1,16 +1,6 @@
-//! Separable box blur over scalar masks.
-
 #[allow(unused_imports)]
 use super::*;
 
-/// One separable box-blur pass over a scalar mask (deterministic f32 arithmetic).
-/// One box-blur pass over `input`, writing to `output`.
-///
-/// The loop is split into left/middle/right regions so the middle (the vast
-/// majority of pixels) has no per-pixel bounds branches. The floating-point
-/// accumulation order is exactly the same as the previous single-loop version,
-/// so the resulting values — and therefore every rendered byte — are unchanged
-/// (R181).
 pub(crate) fn blur_pass_into(
     input: &[f32],
     output: &mut [f32],
@@ -34,7 +24,7 @@ pub(crate) fn blur_pass_into(
             for x in 0..width.min(radius) {
                 sum += input[row + x];
             }
-            // x <= radius: no subtraction yet.
+
             for x in 0..left_end {
                 let add = x + radius;
                 if add < width {
@@ -42,13 +32,13 @@ pub(crate) fn blur_pass_into(
                 }
                 output[row + x] = sum / divisor;
             }
-            // Both neighbours inside the row: no branches.
+
             for x in left_end..middle_end.max(left_end) {
                 sum += input[row + x + radius];
                 sum -= input[row + x - radius - 1];
                 output[row + x] = sum / divisor;
             }
-            // Right border: the addition falls off the row.
+
             for x in middle_end.max(left_end)..width {
                 if x > radius {
                     sum -= input[row + x - radius - 1];
@@ -108,7 +98,6 @@ pub(crate) fn blur_mask_pass(
     BLUR_OUTPUT.with(|slot| *slot.borrow_mut() = output);
 }
 
-/// Three-pass separable box blur (Gaussian approximation) with radius `r`.
 pub(crate) fn blur_mask(mask: &mut [f32], width: usize, height: usize, blur: f32) {
     let radius = ((blur * 0.5).round() as usize).min(MAX_SHADOW_BLUR as usize);
     for _ in 0..3 {
@@ -117,7 +106,6 @@ pub(crate) fn blur_mask(mask: &mut [f32], width: usize, height: usize, blur: f32
     }
 }
 
-/// Expands (or shrinks) every corner radius by `spread` for box-shadow silhouettes.
 pub(crate) fn expand_radii(radii: BorderRadii, spread: f32) -> BorderRadii {
     let expand = |radius: megi_display::Radius| megi_display::Radius {
         x: match radius.x {
@@ -137,7 +125,6 @@ pub(crate) fn expand_radii(radii: BorderRadii, spread: f32) -> BorderRadii {
     }
 }
 
-/// Padding needed around a shadow mask for the three-pass blur (#1716).
 pub(crate) fn shadow_padding(blur: f32) -> i64 {
     (blur * 1.5).ceil() as i64 + 2
 }
@@ -148,8 +135,6 @@ mod shadow_padding_tests {
 
     #[test]
     fn shadow_padding_covers_three_pass_support() {
-        // blur_mask uses three passes with radius round(blur * 0.5), so the
-        // support is ~1.5 * blur, not 1 * blur.
         assert_eq!(shadow_padding(0.0), 2);
         assert_eq!(shadow_padding(64.0), 98);
     }

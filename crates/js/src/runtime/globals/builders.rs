@@ -1,6 +1,5 @@
 use super::*;
 
-/// Builds the `navigator` host object.
 pub(crate) fn build_navigator(context: &mut Context) -> JsObject {
     let languages = JsArray::from_iter([JsValue::from(js_string!("en-US"))], context);
     let plugins = JsArray::from_iter([], context);
@@ -54,7 +53,6 @@ pub(crate) fn build_navigator(context: &mut Context) -> JsObject {
     init.build()
 }
 
-/// Builds the `crypto` host object.
 pub(crate) fn build_crypto(context: &mut Context) -> JsObject {
     // Web Crypto §14: `crypto.subtle` is a SubtleCrypto. Full digest/encrypt/etc.
     // are out of scope; expose a stub whose methods return rejected promises so
@@ -192,7 +190,6 @@ pub(crate) fn with_interface_prototype(
     JsValue::from(instance)
 }
 
-/// Builds the `TextEncoder` constructor.
 pub(crate) fn build_text_encoder(context: &mut Context) -> JsObject {
     // Web IDL §3.7.5: the interface object owns an interface prototype object holding the
     // instance methods. `ConstructorBuilder` creates it (and the `constructor` back
@@ -338,7 +335,7 @@ pub(crate) fn text_decoder_decode(
     if input.is_undefined() || input.is_null() {
         return Ok(JsValue::from(js_string!("")));
     }
-    // Try to read as Uint8Array
+
     let obj = input
         .as_object()
         .ok_or_else(|| js_error("decode requires a BufferSource"))?;

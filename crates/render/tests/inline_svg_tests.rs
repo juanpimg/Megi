@@ -283,14 +283,12 @@ fn inline_svg_limits_are_non_fatal_warnings() {
     std::fs::write(&path, page).expect("write temp page");
     let output = render_url(&fixture_path_from_path(&path), &options()).expect("limits render");
     let _ = std::fs::remove_file(&path);
-    // #2250: inline SVGs have their own budget, so the default `max_inline_svgs` (256) caps
-    // replacement and not `DEFAULT_MAX_IMAGES` (64) as the old shared-budget coupling did.
+
     assert_eq!(
         output.stats.inline_svgs, 256,
         "the default inline-SVG cap is 256, independent of the image budget"
     );
-    // #2250: the discarded inline SVGs are exposed as structured telemetry, not only in
-    // the free-form cap warning. 301 candidates with a 256 cap → at least 45 discarded.
+
     assert!(
         output.stats.inline_svgs_capped >= 45,
         "capped inline SVGs must be reported, got {}",
@@ -323,8 +321,6 @@ fn fixture_path_from_path(path: &Path) -> String {
 
 #[test]
 fn inline_svg_breadth_bomb_is_skipped_before_serialization() {
-    // A shallow but very wide <svg>: the 1 MiB byte cap is only checked after serializing,
-    // so a node-count cap must reject it first (issue #466).
     let mut page = String::from(
         "<!doctype html><html><head><style>html,body{margin:0}         .ok{width:32px;height:32px;background:#ff00ff}</style></head><body>",
     );
@@ -412,7 +408,6 @@ fn inline_svg_replacements_use_their_own_budget() {
         output.stats.warnings
     );
 
-    // With the default budget all six fit.
     let output = megi_render::render_url(&url, &options()).expect("render");
     assert_eq!(output.stats.inline_svgs, 6);
 }
@@ -444,15 +439,13 @@ fn data_url_base64(bytes: &[u8]) -> String {
     out
 }
 
-/// The viewport cap bounds the canvas allocation, not just each side (#671).
 #[test]
 fn viewport_area_is_bounded() {
-    // 8192x8192 is 256 MiB of RGBA; the area cap must reject it.
     assert!(Viewport::new(8192, 8192).is_err());
-    // Each side still validates on its own.
+
     assert!(Viewport::new(8193, 100).is_err());
     assert!(Viewport::new(0, 100).is_err());
-    // Real displays stay inside the area budget: 4096x4096 is exactly the cap.
+
     assert!(Viewport::new(4096, 4096).is_ok());
     assert!(Viewport::new(2560, 1440).is_ok());
     assert!(Viewport::new(5120, 2880).is_ok());

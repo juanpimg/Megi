@@ -1,5 +1,3 @@
-//! `filter`, `mix-blend-mode` and `image-set()` painting (R137).
-
 use megi_core::{Attribute, Document, Namespace};
 use megi_css::{
     Color, ComputedStyle, Display, FilterFunction, MixBlendMode, resolve_document_styles,
@@ -265,7 +263,7 @@ fn test_mix_blend_darken_lighten_overlay() {
             "{mode:?}: {pixel:?}"
         );
     }
-    // Overlay with a gray backdrop mixes the backdrop and the source.
+
     let gray_backdrop = solid_style(Color::new(128, 128, 128, 255));
     let overlay = with_blend(solid_style(Color::RED), MixBlendMode::Overlay);
     let (_, pixmap) = render_boxes(vec![(gray_backdrop, red_rect()), (overlay, red_rect())]);
@@ -314,8 +312,7 @@ fn test_effect_group_caps_and_determinism() {
         vec![FilterFunction::Blur(10_000.0)],
     );
     let (_, pixmap) = render_single(huge_blur, red_rect());
-    // The blur is clamped; the heavily blurred red is composited over the white
-    // canvas so the centre becomes a pale red/white blend (no panic).
+
     let pixel = pixmap.pixel(20, 20);
     assert!(pixel.r > 200 && pixel.g > 100, "clamped blur: {pixel:?}");
 }
@@ -359,8 +356,6 @@ fn test_css_parsed_filter_and_blend_render_end_to_end() {
 
 #[test]
 fn test_filter_applies_to_the_whole_element_subtree() {
-    // A grayscale filter on the parent must affect both its background and its
-    // child element: the group wraps the complete subtree (R137).
     let mut document = Document::new();
     let html = document.create_element(Namespace::Html, "html", vec![]);
     let parent_node = document.create_element(Namespace::Html, "div", vec![]);

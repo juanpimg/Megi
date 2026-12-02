@@ -2,7 +2,6 @@ use super::common::*;
 
 #[test]
 fn test_adversarial_zero_width_container_wrapping() {
-    // If container width is 0.0px, what does line breaker do with multiple words?
     let text = "word1 word2 word3";
     let mut p_style = make_block_style(Length::Px(0.0), Length::Auto);
     p_style.font_family = "monospace".to_string();
@@ -37,7 +36,7 @@ fn test_adversarial_nan_and_subnormal_container_width() {
 
         let (doc, styles) = setup_simple_doc(text, p_style);
         let viewport = Rect::new(0.0, 0.0, 800.0, 600.0);
-        // Must NOT panic or infinite-loop
+
         let res = layout_document(&doc, &styles, viewport);
         assert!(
             res.is_some(),
@@ -57,7 +56,6 @@ fn test_adversarial_nan_and_subnormal_container_width() {
 
 #[test]
 fn test_adversarial_extreme_vertical_align() {
-    // Test extreme vertical align shifts
     let mut doc = Document::new();
     let html = doc.create_element(Namespace::Html, "html", vec![]);
     let body = doc.create_element(Namespace::Html, "body", vec![]);
@@ -91,7 +89,6 @@ fn test_adversarial_extreme_vertical_align() {
     let p_box = &tree.children[0].children[0];
     let line_box = &p_box.children[0];
 
-    // Total line height must expand to accommodate the 10,000px shift
     assert!(line_box.dimensions.content.height >= 10_000.0);
     assert_eq!(
         p_box.dimensions.content.height,

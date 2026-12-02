@@ -8,7 +8,6 @@ use super::*;
 use crate::canvas::PaintStyle;
 use crate::canvas::ops as canvas_ops;
 
-/// Registers extended 2D path, transform, gradient, and `drawImage` methods on the builder.
 pub(crate) fn register_canvas_2d_methods(init: &mut ObjectInitializer<'_>) {
     for (name, arity, function) in [
         ("moveTo", 2usize, canvas_move_to as NativeFn),
@@ -281,7 +280,6 @@ fn canvas_create_linear_gradient(
     canvas_gradient_object(handle, grad_id, context)
 }
 
-/// Builds the JS `CanvasGradient` wrapper used by both gradient constructors.
 fn canvas_gradient_object(handle: u32, grad_id: usize, context: &mut Context) -> JsResult<JsValue> {
     let mut init = ObjectInitializer::new(context);
     init.property(

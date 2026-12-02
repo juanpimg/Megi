@@ -15,7 +15,6 @@
 use super::*;
 use crate::providers::FontProvider;
 
-/// The JS surface: `FontFace`, `FontFaceSet`, `FontFaceSetLoadEvent`, `document.fonts`.
 const FONTS_API: &str = include_str!("fonts_api.js");
 
 /// Installs the font-loading globals and `document.fonts` into the realm.
@@ -62,7 +61,6 @@ fn fonts_parse(_this: &JsValue, args: &[JsValue], context: &mut Context) -> JsRe
     Ok(list.into())
 }
 
-/// `__megi_fonts_available(family)`: whether the engine can resolve `family` without a swap.
 fn fonts_available(_this: &JsValue, args: &[JsValue], context: &mut Context) -> JsResult<JsValue> {
     let Some(value) = args.first() else {
         return Ok(JsValue::from(false));
@@ -118,9 +116,6 @@ fn fonts_declared(_this: &JsValue, _args: &[JsValue], context: &mut Context) -> 
     Ok(list.into())
 }
 
-/// Clones the font provider out of the provider slot, which is the only home of the font
-/// pipeline: unlike the older bindings there is no `Host` mirror to fall back to, so a realm
-/// built without an injected provider answers "no declared faces, nothing resolvable".
 fn font_provider(context: &mut Context) -> Option<FontProvider> {
     crate::providers::providers(context).and_then(|providers| providers.font.clone())
 }

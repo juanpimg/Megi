@@ -369,7 +369,6 @@ pub(super) fn inject_meta_charset(
             SerializerToken::EndTag { name, .. }
                 if name.eq_ignore_ascii_case("head") && !pending.is_empty() =>
             {
-                // Insert the missing meta element first, then flush the buffered head.
                 if !meta_found {
                     out.push(SerializerToken::EmptyTag {
                         name: "meta".to_string(),

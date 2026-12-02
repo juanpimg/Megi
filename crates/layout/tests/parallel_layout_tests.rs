@@ -1,5 +1,3 @@
-//! TDD & equivalence tests for parallel box tree construction and BFC layout (M8).
-
 use std::collections::HashMap;
 use std::fmt::Write as _;
 
@@ -208,10 +206,6 @@ fn parallel_layout_matches_sequential_default_measurer() {
     }
 }
 
-/// Builds `html > body` with `flat_siblings` plain rows followed by a
-/// `display: contents` wrapper holding another `display: contents` wrapper and a
-/// single `<p>` leaf. Returns the wrapper ids and the leaf so the test can assert
-/// which nodes generate boxes.
 fn build_nested_contents_doc(
     flat_siblings: usize,
 ) -> (
@@ -292,16 +286,11 @@ fn assert_contents_hoisted(flat_siblings: usize) {
 
 #[test]
 fn parallel_builder_hoists_nested_display_contents_across_workers() {
-    // 15 plain rows + one nested `contents` chain: one-level flattening yields
-    // 16 body children, so the parallel worker pool builds the body's children
-    // and the second `contents` level is no longer hoisted.
     assert_contents_hoisted(15);
 }
 
 #[test]
 fn parallel_builder_hoists_nested_display_contents_in_shallow_wrappers() {
-    // The shallow <html>/<body> descent also flattens `contents` wrappers while
-    // looking for a wide container, so nested wrappers must be hoisted here too.
     assert_contents_hoisted(0);
 }
 
@@ -321,8 +310,6 @@ fn parallel_layout_matches_sequential_with_font_measurer_and_edge_cases() {
     assert_layout_trees_match(&expected, &actual, "root");
 }
 
-/// Builds `html > body` followed by `depth` nested `display: contents` wrappers
-/// and a `<p>leaf</p>` at the bottom. Returns the leaf `<p>`.
 fn build_long_contents_chain(depth: usize) -> (Document, HashMap<NodeId, ComputedStyle>, NodeId) {
     let mut doc = Document::new();
     let doc_root = doc.root();
@@ -405,9 +392,6 @@ fn display_contents_chain_longer_than_the_tree_depth_budget_keeps_its_content() 
 
 #[test]
 fn parallel_builder_hoists_a_long_contents_chain_beside_wide_siblings() {
-    // Same defect through the worker pool: 20 rows make <body> wide enough for
-    // `build_children_parallel`, and the 300-deep `contents` chain is flattened
-    // by the same budgeted visitor the sequential builder mirrors.
     let (mut doc, _leaf_styles, leaf) = build_long_contents_chain(300);
     let body = doc.body().expect("body");
     for i in 0..20 {

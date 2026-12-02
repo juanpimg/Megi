@@ -9,6 +9,7 @@ use megi_js::runtime::JsRuntime;
 
 #[test]
 fn media_source_and_source_buffer_lifecycle_via_object_url() {
+    megi_js::set_external_media_codecs(true);
     let mut rt = JsRuntime::new().expect("runtime");
     let doc = parse_document(
         "<!doctype html><html><body><video id='v'></video></body></html>",

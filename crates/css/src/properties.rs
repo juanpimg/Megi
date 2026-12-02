@@ -28,7 +28,6 @@ pub use values::{
     Visibility, WhiteSpace, WritingMode,
 };
 
-// Crate-internal helpers other modules rely on.
 pub(crate) use computed::find_declaration;
 pub(crate) use declarations::Declarations;
 pub(crate) use parse::{
@@ -36,7 +35,6 @@ pub(crate) use parse::{
     split_border_radius_value, split_components, split_top_level_commas,
 };
 
-// Imports used only by the unit tests at the bottom of this file.
 #[cfg(test)]
 use crate::rule::Declaration;
 #[cfg(test)]

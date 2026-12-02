@@ -1,11 +1,6 @@
 #[allow(unused_imports)]
 use super::*;
 
-/// Fancy chroma upsampling + YUV->RGB for one output row (libwebp
-/// `UpsampleRgbaLinePair_C` + `VP8YuvToRgba`), writing RGBA into `dst`.
-///
-/// `top_*` is the upper chroma row and `cur_*` the lower one; `bottom` selects the
-/// 3:1 vertical weighting direction (libwebp `EmitFancyRGB` row mapping).
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn yuv_row_rgba(
     y_row: &[u8],
@@ -90,7 +85,6 @@ pub(crate) fn yuv_row_rgba(
     }
 }
 
-/// Writes the RGBA8 pixel for output column `x` into `dst`.
 #[inline]
 pub(crate) fn write_rgba(dst: &mut [u8], x: usize, y: u8, u: u8, v: u8) {
     let pixel = yuv_pixel(y, u, v);
@@ -113,7 +107,6 @@ pub(crate) fn clip8(value: i32) -> u8 {
     }
 }
 
-/// Converts one YUV420 pixel to RGBA8 (libwebp fixed-point BT.601).
 #[inline]
 pub(crate) fn yuv_pixel(y: u8, u: u8, v: u8) -> [u8; 4] {
     let yy = i32::from(y);
@@ -140,9 +133,7 @@ pub(crate) fn yuv420_to_rgba(
     let cw = width.div_ceil(2).min(chroma_width);
     let last_chroma = chroma_height.saturating_sub(1);
     let mut data = vec![0u8; width * height * 4];
-    // Row mapping of libwebp's fancy upsampler (`EmitFancyRGB`): output row 0
-    // mirrors chroma row 0; odd rows 2k+1 mix chroma rows k (3/4) and k+1 (1/4);
-    // even rows 2k mix chroma rows k-1 (1/4) and k (3/4).
+
     for y in 0..height {
         let (top_row, cur_row, bottom) = if y == 0 {
             (0, 0, false)

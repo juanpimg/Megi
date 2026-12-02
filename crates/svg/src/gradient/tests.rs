@@ -42,8 +42,7 @@ fn decreasing_stop_offset_is_clamped_and_declaration_order_is_preserved() {
     );
     assert_eq!(spec.stops[1].color, Color::rgba(0, 0, 255, 255));
     assert_eq!(spec.stops[2].color, Color::rgba(0, 128, 0, 255));
-    // Past the clamped region the last-declared stop (green) wins, not the
-    // blue one that sorting would have placed last.
+
     assert_eq!(spec.evaluate(0.7), Color::rgba(0, 128, 0, 255));
 }
 
@@ -68,8 +67,7 @@ fn test_linear_defaults_and_stops_clamped() {
     assert_eq!(spec.stops[1].offset, 1.0);
     assert_eq!(spec.stops[1].color, Color::rgba(255, 0, 0, 255));
     assert_eq!(spec.evaluate(0.0), Color::rgba(0, 0, 255, 255));
-    // Both stops sit at 1.0; the first declared one wins the duplicate offset,
-    // matching the raster crate's first-window semantics (#1416).
+
     assert_eq!(spec.evaluate(1.0), Color::rgba(0, 0, 255, 255));
 }
 

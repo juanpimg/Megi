@@ -18,7 +18,6 @@
 
 use libfuzzer_sys::fuzz_target;
 
-/// Hard cap on the fuzzer input.
 const MAX_FUZZ_INPUT: usize = 256 * 1024;
 
 fuzz_target!(|data: &[u8]| {
@@ -41,7 +40,7 @@ fuzz_target!(|data: &[u8]| {
         max_shapes: 4_096,
         max_selector_checks: 4_096,
     };
-    // Roomier profile: same order of magnitude as a page-embedded SVG, still bounded.
+        // Roomier profile: same order of magnitude as a page-embedded SVG, still bounded.
     let roomy = megi_svg::Limits {
         max_input_bytes: MAX_FUZZ_INPUT,
         max_depth: 64,
@@ -57,7 +56,7 @@ fuzz_target!(|data: &[u8]| {
         max_selector_checks: 65_536,
     };
 
-    // Option space: absent, zero, input-derived and absurd sizes.
+    
     let options = [
         megi_svg::SvgOptions {
             width: None,
@@ -77,7 +76,7 @@ fuzz_target!(|data: &[u8]| {
         },
     ];
 
-    // Parse/intrinsic-size pass: the XML/attribute/length parsers without rasterization.
+        // Parse/intrinsic-size pass: the XML/attribute/length parsers without rasterization.
     let _ = megi_svg::intrinsic_size_with_limits(data, &tight);
 
     for limits in [&tight, &roomy] {
@@ -85,6 +84,6 @@ fuzz_target!(|data: &[u8]| {
             let _ = megi_svg::render_svg_with_limits(data, options, limits);
         }
     }
-    // Same parse pass against the roomy profile.
+    
     let _ = megi_svg::intrinsic_size_with_limits(data, &roomy);
 });

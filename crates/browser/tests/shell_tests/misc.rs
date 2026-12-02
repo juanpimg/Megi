@@ -96,7 +96,6 @@ fn worker_render_dispatches_host_popstate_before_the_final_frame() {
 
 #[test]
 fn headless_accessibility_tree_is_consumable_json() {
-    // #1516: the accessibility model must be consumable by tooling, not just computed.
     let tree = megi_browser::accessibility_tree(
         "data:text/html,<html><body><h1>Title</h1><button aria-label='Send now'>Go</button></body></html>",
         800,
@@ -117,8 +116,6 @@ fn headless_accessibility_tree_is_consumable_json() {
 
 #[test]
 fn session_path_docs_match_implementation() {
-    // #1691: the docs must not promise a `~/.megi/session.json` fallback that no code path
-    // returns. The real order is XDG_DATA_HOME, then HOME/.local/share, then None.
     let source = std::fs::read_to_string(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/session.rs"),
     )
@@ -127,7 +124,7 @@ fn session_path_docs_match_implementation() {
         !source.contains("~/.megi/session.json"),
         "session docs promise an unreachable ~/.megi fallback"
     );
-    // Pin the actual contract with the pure resolver.
+
     let home = std::path::Path::new("/home/user");
     assert_eq!(
         megi_browser::session::default_session_path(None, Some(home)),
@@ -141,7 +138,6 @@ fn session_path_docs_match_implementation() {
 
 #[test]
 fn headless_active_tab_selects_the_requested_tab() {
-    // #1689: --tabs + --active-tab must change which page a headless screenshot renders.
     let dir = std::env::temp_dir().join(format!("megi-tabs-{}", std::process::id()));
     let _ = std::fs::create_dir_all(&dir);
     let out = dir.join("shot.png");

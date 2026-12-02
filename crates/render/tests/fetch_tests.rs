@@ -1,5 +1,3 @@
-//! Round 31: fetch() provider wired into the render event loop.
-
 #![cfg(feature = "js")]
 
 use megi_render::{RenderOptions, Viewport, render_url};

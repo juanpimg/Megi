@@ -1,18 +1,9 @@
-//! Pure vertical tab rail: layout, hit-testing and painting.
-//!
-//! The rail is a chrome overlay anchored below the top band. Its geometry is a
-//! pure function of the viewport and [`RailView`]; no shell state, network or
-//! page layout is involved. Painting stays inside the rail columns so the page
-//! rows and the horizontal chrome keep their existing pixels (Phase 1 visual
-//! slice of the Zen-inspired UI plan).
-
 use megi_webview::layout::Rect;
 use megi_webview::paint::{Color, Pixmap};
 
 use super::drawing::{contains, draw_text, fill_round, paint_favicon};
 use super::*;
 
-/// Minimum height of one rail row, in physical pixels (clears the 24 px target).
 const ROW_MIN_PHYSICAL: f32 = 26.0;
 /// Width of the close affordance in an expanded row, in CSS pixels.
 const CLOSE_WIDTH: f32 = 18.0;
@@ -21,55 +12,47 @@ const CLOSE_HEIGHT: f32 = 16.0;
 /// Conservative CSS width of one 13 px glyph, used to truncate rail titles.
 const GLYPH_WIDTH: f32 = 10.0;
 
-/// Rectangle, close target and accessible name of one rail tab.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RailTabRect {
-    /// Tab index, shared with the horizontal tab strip.
     pub index: usize,
     /// Row rectangle in chrome CSS coordinates.
     pub rect: Rect,
-    /// Close target, or [`Rect::ZERO`] when titles are hidden.
+
     pub close: Rect,
-    /// Truncated title when expanded, empty when collapsed.
+
     pub title: String,
 }
 
-/// Computed geometry of the vertical rail.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RailLayout {
-    /// Rail surface: `(0, CHROME_HEIGHT, rail_width, height - CHROME_HEIGHT)`.
     pub rect: Rect,
-    /// One row per visible tab, top to bottom.
+
     pub tabs: Vec<RailTabRect>,
-    /// New-tab button below the tab rows.
+
     pub new_tab: Rect,
-    /// Expand/collapse toggle, always the first row.
+
     pub toggle: Rect,
 }
 
-/// A hit on the vertical rail.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RailHit {
-    /// Activate the tab at this index.
     Activate(usize),
-    /// Close the tab at this index.
+
     Close(usize),
-    /// Open a new tab.
+
     NewTab,
-    /// Toggle rail expansion.
+
     Toggle,
 }
 
-/// Pure input data for rail layout and painting.
 #[derive(Clone, Copy, Debug)]
 pub struct RailView<'a> {
-    /// Tab titles, in the same order as the horizontal strip.
     pub labels: &'a [String],
-    /// Active tab index.
+
     pub active: usize,
-    /// Hovered tab index, if any.
+
     pub hover: Option<usize>,
-    /// Whether titles and close targets are visible.
+
     pub expanded: bool,
     /// Rail width in CSS pixels (collapsed, expanded or peek token).
     pub width_css: f32,
@@ -78,7 +61,6 @@ pub struct RailView<'a> {
 }
 
 impl<'a> RailView<'a> {
-    /// View with the default 78 px top band.
     pub fn new(
         labels: &'a [String],
         active: usize,
@@ -97,28 +79,21 @@ impl<'a> RailView<'a> {
     }
 }
 
-/// Whether the pointer is on the collapsed rail edge hover zone. The zone is at
-/// least `MIN_HIT_TARGET_CSS` wide so peeking remains reachable at small widths.
 #[must_use]
 pub fn rail_hover_hit(x: f32, y: f32, band_height: f32, rail_css_width: f32) -> bool {
     let zone = (rail_css_width + 8.0).max(super::MIN_HIT_TARGET_CSS);
     x >= 0.0 && x <= zone && y >= band_height
 }
 
-/// One shell tab exposed to assistive technology (ADR-002). Both the horizontal
-/// strip and the vertical rail build this list from the same titles, so their
-/// `tablist`/`tab` names can never drift apart.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ShellTabA11y {
-    /// Semantic role string, mapped to `accesskit::Role` by `a11y_backend`.
     pub role: &'static str,
-    /// Accessible name (the full title, not the visually truncated one).
+
     pub name: String,
-    /// Whether this is the active tab.
+
     pub selected: bool,
 }
 
-/// Accessibility data for the horizontal tab strip.
 #[must_use]
 pub fn strip_tab_accessibility(titles: &[String], active: usize) -> Vec<ShellTabA11y> {
     let mut out = Vec::with_capacity(titles.len() + 1);
@@ -137,8 +112,6 @@ pub fn strip_tab_accessibility(titles: &[String], active: usize) -> Vec<ShellTab
     out
 }
 
-/// Accessibility data for the vertical rail. Uses the same names as the strip,
-/// including while collapsed: hiding labels visually must not hide them from AT.
 #[must_use]
 pub fn rail_tab_accessibility(view: &RailView<'_>) -> Vec<ShellTabA11y> {
     strip_tab_accessibility(view.labels, view.active)
@@ -152,9 +125,6 @@ fn safe_scale(scale: f32) -> f32 {
     }
 }
 
-/// Computes rail geometry. The toggle is the first row, tab rows follow, and the
-/// new-tab button is last. Rows are at least 22 physical pixels tall and never
-/// extend past the rail rectangle.
 #[must_use]
 pub fn layout_rail(width: f32, height: f32, scale: f32, view: &RailView<'_>) -> RailLayout {
     let scale = safe_scale(scale);
@@ -167,7 +137,6 @@ pub fn layout_rail(width: f32, height: f32, scale: f32, view: &RailView<'_>) -> 
     let rail_height = (height - view.top_css).max(0.0);
     let rect = Rect::new(0.0, view.top_css, rail_width, rail_height);
 
-    // Reserve the toggle and new-tab rows; only whole rows fit in the rail.
     let rows = (rail_height / row_h).floor() as usize;
     let tab_count = rows.saturating_sub(2).min(view.labels.len());
     let row_y = |row: usize| view.top_css + row as f32 * row_h;
@@ -218,8 +187,6 @@ pub fn layout_rail(width: f32, height: f32, scale: f32, view: &RailView<'_>) -> 
     }
 }
 
-/// Hit-tests the rail. Close targets are checked before tab bodies because they
-/// sit inside them; the top band is never a rail hit.
 #[must_use]
 pub fn rail_hit(layout: &RailLayout, x: f32, y: f32) -> Option<RailHit> {
     if y < layout.rect.y || !contains(layout.rect, x, y) {
@@ -242,7 +209,6 @@ pub fn rail_hit(layout: &RailLayout, x: f32, y: f32) -> Option<RailHit> {
     None
 }
 
-/// Paints the rail into `dest`. Deterministic: no time, randomness or network.
 pub fn paint_rail(dest: &mut Pixmap, scale: f32, layout: &RailLayout, view: &RailView<'_>) {
     if layout.rect.width <= 0.0 || layout.rect.height <= 0.0 {
         return;
@@ -338,9 +304,6 @@ pub fn paint_rail(dest: &mut Pixmap, scale: f32, layout: &RailLayout, view: &Rai
     }
 }
 
-/// Paints the rail over an RGBA page pixmap using the same alpha blend as
-/// [`draw_chrome_over_pixmap`](super::draw_chrome_over_pixmap). Returns the
-/// number of touched pixels, or zero when the view has no rail.
 pub fn draw_rail(
     dest: &mut [u32],
     dest_width: u32,
@@ -386,9 +349,6 @@ pub fn draw_rail(
     painted
 }
 
-/// Paints the rail over an RGBA page pixmap using the same alpha blend as
-/// [`draw_chrome_over_pixmap`](super::draw_chrome_over_pixmap). Returns the
-/// number of touched pixels, or zero when the view has no rail.
 pub fn draw_rail_over_pixmap(dest: &mut Pixmap, scale: f32, view: &ChromeView<'_>) -> usize {
     let Some(rail) = view.rail else {
         return 0;

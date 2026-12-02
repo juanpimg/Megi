@@ -1,6 +1,3 @@
-//! Real E2E for the per-site renderer-process backend (ADR-004 / F7-ISOLATION).
-//! Spawns the actual `megi --megi-ipc-worker` child and drives it over the framed IPC.
-
 use megi_browser::ipc::{
     IpcLocationAction, IpcRenderRequest, IpcRenderResponse, ProcessRenderPool, ProcessRenderer,
     Validated,
@@ -46,7 +43,6 @@ fn real_child_renders_multiple_sites_and_recovers_after_kill() {
         );
     }
 
-    // A killed child must be detected so the pool can respawn it.
     renderer.kill();
     assert!(
         !renderer.is_alive(),
@@ -56,8 +52,6 @@ fn real_child_renders_multiple_sites_and_recovers_after_kill() {
 
 #[test]
 fn real_child_reports_script_navigation_over_ipc() {
-    // #2392: a `location.href=` assignment made by the child's realm must reach the
-    // parent as a wire action; before this fix the field did not exist on the response.
     let executable = std::path::Path::new(env!("CARGO_BIN_EXE_megi-native"));
     let mut renderer = ProcessRenderer::spawn_with_executable(executable).expect("spawn renderer");
     let mut req = request(
@@ -75,7 +69,6 @@ fn real_child_reports_script_navigation_over_ipc() {
     );
 }
 
-/// Polls the pool's non-blocking `drain()` until `count` successful responses arrive.
 fn wait_for_responses(pool: &mut ProcessRenderPool, count: usize) -> Vec<IpcRenderResponse> {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     let mut out = Vec::new();
@@ -109,9 +102,6 @@ fn tab(generation: u64, base: &str, title: &str) -> IpcRenderRequest {
 
 #[test]
 fn real_pool_isolates_distinct_sites_and_recovers_a_killed_child() {
-    // F7-ISOLATION E2E: two "tabs" on distinct sites get distinct real OS processes;
-    // a same-site tab reuses its process; killing a child is detected and the next
-    // render recovers with a fresh process and a real frame.
     let executable = std::path::Path::new(env!("CARGO_BIN_EXE_megi-native"));
     let mut pool = ProcessRenderPool::with_executable(4, Some(executable.to_path_buf()));
 
@@ -152,13 +142,11 @@ fn real_pool_isolates_distinct_sites_and_recovers_a_killed_child() {
             "child must return its DOM"
         );
     }
-    // Responses come from two independent reader threads, so their arrival order is
-    // intentionally unspecified; each tab must still paint exactly once.
+
     let mut generations: Vec<u64> = responses.iter().map(|r| r.generation).collect();
     generations.sort_unstable();
     assert_eq!(generations, vec![1, 2]);
 
-    // A third tab on site A reuses the same process (no new child spawned).
     pool.send(tab(3, site_a, "TabA2"))
         .expect("queue same-site tab");
     assert_eq!(pool.len(), 2, "same site must reuse its renderer");
@@ -171,7 +159,6 @@ fn real_pool_isolates_distinct_sites_and_recovers_a_killed_child() {
     assert_eq!(reused.len(), 1);
     assert_eq!(reused[0].generation, 3);
 
-    // Kill the site-A child; the next request must respawn it and recover a frame.
     assert!(pool.kill_child(&key_a));
     pool.send(tab(4, site_a, "TabA3"))
         .expect("queue after crash");

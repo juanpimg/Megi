@@ -1,5 +1,3 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 
@@ -236,7 +234,6 @@ pub(crate) fn expand_background(value: &str) -> Option<Vec<(String, String)>> {
 // Font shorthand
 // ---------------------------------------------------------------------------
 
-/// Returns whether `component` is a valid `<font-size>` in the `font` shorthand.
 pub(crate) fn is_font_size(component: &str) -> bool {
     let lower = component.trim().to_ascii_lowercase();
     if FONT_SIZE_KEYWORDS.contains(&lower.as_str()) {
@@ -264,7 +261,6 @@ pub(crate) fn is_font_size(component: &str) -> bool {
     lower == "0"
 }
 
-/// Returns whether `component` is a valid `<line-height>` in the `font` shorthand.
 pub(crate) fn is_font_line_height(component: &str) -> bool {
     let lower = component.trim().to_ascii_lowercase();
     if lower == "normal" {
@@ -285,10 +281,6 @@ pub(crate) fn is_font_line_height(component: &str) -> bool {
     )
 }
 
-/// Expands the `font` shorthand into the modelled font longhands.
-///
-/// Grammar: `[ <font-style> || <font-variant> || <font-weight> || <font-stretch> ]?
-/// <font-size> [ / <line-height> ]? <font-family>`.
 pub(crate) fn expand_font(value: &str) -> Option<Vec<(String, String)>> {
     let components = split_components(value);
     if components.is_empty() {
@@ -320,14 +312,14 @@ pub(crate) fn expand_font(value: &str) -> Option<Vec<(String, String)>> {
         match lower.as_str() {
             "italic" | "oblique" => font_style = Some(component.clone()),
             "bold" | "bolder" | "lighter" => font_weight = Some(component.clone()),
-            // A unitless number in the pre-size position is a font-weight (100-900).
+
             _ if lower
                 .parse::<u16>()
                 .is_ok_and(|weight| (1..=1000).contains(&weight)) =>
             {
                 font_weight = Some(component.clone());
             }
-            // Consumed but not modelled: font-variant, font-stretch and ambiguous `normal`.
+
             "normal" | "small-caps" => {}
             _ if FONT_STRETCH_KEYWORDS.contains(&lower.as_str()) => {}
             _ => return Some(Vec::new()),
@@ -335,11 +327,9 @@ pub(crate) fn expand_font(value: &str) -> Option<Vec<(String, String)>> {
         index += 1;
     }
     if index >= components.len() {
-        return Some(Vec::new()); // missing <font-size>
+        return Some(Vec::new());
     }
 
-    // <font-size>[/<line-height>]?. The tokenizer may keep `16px/1.5` together or produce
-    // separate `/`-prefixed components depending on whitespace.
     let size_component = &components[index];
     let (font_size, mut line_height) =
         if let Some((size, line_height)) = size_component.split_once('/') {
@@ -353,8 +343,6 @@ pub(crate) fn expand_font(value: &str) -> Option<Vec<(String, String)>> {
     index += 1;
     if line_height.is_none() && index < components.len() {
         if components[index] == "/" {
-            // A dangling `/` means the `<line-height>` is missing: the shorthand is invalid
-            // (the old code advanced past the end and sliced `components[index..]`, panicking).
             let Some(next) = components.get(index + 1).cloned() else {
                 return Some(Vec::new());
             };
@@ -373,7 +361,7 @@ pub(crate) fn expand_font(value: &str) -> Option<Vec<(String, String)>> {
 
     let font_family = components[index..].join(" ");
     if font_family.trim().is_empty() {
-        return Some(Vec::new()); // missing <font-family>
+        return Some(Vec::new());
     }
 
     Some(vec![

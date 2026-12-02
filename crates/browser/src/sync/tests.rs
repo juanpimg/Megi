@@ -1,5 +1,3 @@
-//! M10#4 TDD tests for end-to-end encrypted sync (`SyncProfile` + `EncryptedSyncEnvelope` + LWW merge).
-
 use super::{EncryptedSyncEnvelope, SyncError, SyncProfile};
 
 #[test]

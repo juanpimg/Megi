@@ -21,7 +21,6 @@
 
 use libfuzzer_sys::fuzz_target;
 
-/// Hard cap on the fuzzer-provided file size (decoder caps are stricter).
 const MAX_FUZZ_INPUT: usize = 512 * 1024;
 
 fuzz_target!(|data: &[u8]| {
@@ -30,10 +29,9 @@ fuzz_target!(|data: &[u8]| {
     }
     let _ = megi_image::detect_format(data);
 
-    // Tight profile: a malicious header cannot allocate more than a few MiB.
+    
     let tight = megi_image::PngLimits::new(1024, 512 * 1024, 128 * 1024, 4 * 1024 * 1024);
-    // Roomier profile (still bounded): reaches the dimension/pixel arithmetic that the
-    // tight caps reject early. Derived from the input so both profiles get coverage.
+    
     let max_dim = 256u32 + u32::from(data.first().copied().unwrap_or(0) % 8) * 512;
     let roomy = megi_image::PngLimits::new(
         max_dim,
@@ -46,16 +44,16 @@ fuzz_target!(|data: &[u8]| {
     let _ = megi_image::decode_with_limits(data, &roomy);
     let _ = megi_image::decode(data);
 
-    // Scaled decode: the max dimension comes from the input, including degenerate values.
+    
     let scaled_dim = megi_fuzz::read_u32(data, data.len().saturating_sub(4)) % 2048;
     let _ = megi_image::decode_scaled(data, scaled_dim);
     let _ = megi_image::decode_scaled_with_limits(data, &tight, scaled_dim);
 
-    // Animated containers (WebP ANIM/ANMF, and whatever else grows frame support).
+        // Animated containers (WebP ANIM/ANMF, and whatever else grows frame support).
     let _ = megi_image::decode_animated(data);
     let _ = megi_image::decode_animated_with_limits(data, &tight);
 
-    // Direct PNG entry point: no sniffer in front of the decoder.
+        // Direct PNG entry point: no sniffer in front of the decoder.
     let _ = megi_image::png::decode_png(data, &tight);
 
     let _ = megi_image::exif::orientation(data);

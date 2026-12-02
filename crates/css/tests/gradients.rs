@@ -273,8 +273,6 @@ fn test_gradient_layers_keep_clip_and_background_properties() {
 
 use megi_css::ComputedStyle;
 
-// --- R118: conic gradients, color hints and interpolation spaces ------------
-
 fn conic(style: &ComputedStyle) -> megi_css::ConicGradient {
     match &gradient_from(style).kind {
         GradientKind::Conic(conic) => conic.clone(),
@@ -364,8 +362,8 @@ fn test_conic_alpha_and_hard_stops() {
 #[test]
 fn test_conic_invalid_stops_are_dropped() {
     for invalid in [
-        "conic-gradient(red 10px, blue)", // px positions are invalid for conic
-        "conic-gradient(red, 20%, blue 40%, 50%)", // hint after a hint ends
+        "conic-gradient(red 10px, blue)",
+        "conic-gradient(red, 20%, blue 40%, 50%)",
         "conic-gradient(from red, blue)",
     ] {
         let style = computed_style("", &format!("background-image: {invalid};"));
@@ -405,9 +403,9 @@ fn test_color_hints_are_parsed() {
 #[test]
 fn test_invalid_color_hints_are_dropped() {
     for invalid in [
-        "linear-gradient(30%, red, blue)", // hint before the first stop
-        "linear-gradient(red, blue, 30%)", // hint after the last stop
-        "linear-gradient(red, 30%, 40%, blue)", // two hints between stops
+        "linear-gradient(30%, red, blue)",
+        "linear-gradient(red, blue, 30%)",
+        "linear-gradient(red, 30%, 40%, blue)",
     ] {
         let style = computed_style("", &format!("background-image: {invalid};"));
         assert!(

@@ -70,6 +70,6 @@ fn compare_document_position_sibling_order() {
     let second = element(&mut document, "b", vec![]);
     assert!(document.append_child(parent, first));
     assert!(document.append_child(parent, second));
-    assert_eq!(document.compare_document_position(first, second), 4); // FOLLOWING
-    assert_eq!(document.compare_document_position(second, first), 2); // PRECEDING
+    assert_eq!(document.compare_document_position(first, second), 4);
+    assert_eq!(document.compare_document_position(second, first), 2);
 }

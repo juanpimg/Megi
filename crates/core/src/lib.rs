@@ -46,7 +46,7 @@
 
 pub mod geometry;
 pub mod iter;
-/// Safe text for terminal output (#2309).
+
 pub mod terminal_text;
 
 mod clone;
@@ -80,47 +80,15 @@ use std::sync::atomic::{AtomicU64, Ordering};
 const SLOT_BITS: u32 = 20;
 const SLOT_MASK: u32 = (1 << SLOT_BITS) - 1;
 const GENERATION_MASK: u32 = (1 << (32 - SLOT_BITS)) - 1;
-/// Maximum number of arena slots (index space) in one [`Document`].
+
 pub const MAX_SLOTS: usize = SLOT_MASK as usize;
 
-/// Maximum number of nodes a single `clone_node(deep=true)` may allocate
-/// (issue #678): prevents a near-full arena from being doubled by one call.
 pub const MAX_CLONE_NODES: usize = 1 << 16;
 
-/// Compact 32-bit handle into a [`Document`]'s contiguous node arena.
-///
-/// # Layout and semantics
-///
-/// A handle packs a 20-bit slot index and the slot's 12-bit **generation** into a single
-/// [`NonZeroU32`], so `size_of::<NodeId>() == size_of::<Option<NodeId>>() == 4`.
-///
-/// - The slot is the node's position in the arena; it can be **reused** after the node is
-///   removed ([`Document::remove_node`] / [`Document::remove_subtree`]).
-/// - The generation changes whenever a slot is freed, so a handle obtained before the
-///   removal is **stale** afterwards: [`Document::try_node`] returns `None` for it and
-///   [`Document::node`] panics with a clear diagnostic.
-/// - Generations are additionally seeded per arena, so a handle from a *different*
-///   [`Document`] is (with overwhelming probability, see [`Document::owns`]) rejected
-///   instead of silently aliasing another node.
-///
-/// Handles are only valid for the [`Document`] that created them and only while the node
-/// is alive; they are not globally unique identifiers across documents.
-///
-/// # Documented limits (12 generation bits)
-///
-/// - **ABA after wrap**: a slot's generation is incremented on every free, so it wraps
-///   every 4,095 free/reuse cycles of the *same* slot; only then could a very old handle
-///   alias the new occupant. This is the reason generations are checked, not
-///   authoritative identity.
-/// - **Foreign handles are detected best-effort**: the per-arena seed is derived from a
-///   process-unique id modulo 4,095, so two arenas whose ids are congruent modulo 4,095
-///   share a seed; handles from such a document can alias a same-slot node. Use
-///   [`Document::owns`] / [`Document::try_node`] and treat handles as arena-local.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct NodeId(NonZeroU32);
 
 impl NodeId {
-    /// Packs a slot index and an already arena-seeded generation into a handle.
     #[inline]
     const fn pack(slot: usize, generation: u32) -> Self {
         let raw = ((slot as u32 + 1) & SLOT_MASK) | ((generation & GENERATION_MASK) << SLOT_BITS);
@@ -130,24 +98,9 @@ impl NodeId {
         }
     }
 
-    /// Creates a generation-0 `NodeId` from a 0-based arena slot index.
-    ///
-    /// This is a low-level escape hatch: documents seed their handle generations with a
-    /// process-unique arena id (modulo the 12-bit generation space), so generation-0
-    /// handles only resolve in the rare arena whose id is a multiple of 4,095. Prefer the
-    /// handles returned by [`Document`] methods.
-    ///
-    /// Indices outside the 20-bit slot space (including [`usize::MAX`], often used as a
-    /// sentinel) never panic: they yield an invalid handle whose [`NodeId::index`] is
-    /// [`usize::MAX`], which every document rejects as out of range.
     #[inline]
     pub const fn from_index(idx: usize) -> Self {
         if idx >= MAX_SLOTS {
-            // The slot field is `(slot + 1) & SLOT_MASK`, so an out-of-range index would
-            // either wrap the field to 0 (making the whole handle zero -> panic) or
-            // overflow `slot as u32 + 1` in debug. Encode a permanently invalid handle
-            // instead: slot field 0 with generation 1 keeps the raw value non-zero, and
-            // `index()` maps field 0 to usize::MAX so document lookups reject it (#1732).
             return Self(match NonZeroU32::new(1 << SLOT_BITS) {
                 Some(value) => value,
                 None => panic!("NodeId sentinel cannot be zero"),
@@ -156,10 +109,6 @@ impl NodeId {
         Self::pack(idx, 0)
     }
 
-    /// Returns the 0-based arena slot index addressed by this handle.
-    ///
-    /// Invalid handles created from an out-of-range [`NodeId::from_index`] return
-    /// [`usize::MAX`] here so they are rejected as out of range rather than underflowing.
     #[inline]
     pub const fn index(self) -> usize {
         let slot_field = self.0.get() & SLOT_MASK;
@@ -170,25 +119,16 @@ impl NodeId {
         }
     }
 
-    /// Alias for [`NodeId::index`]: the arena slot addressed by this handle.
     #[inline]
     pub const fn slot(self) -> usize {
         self.index()
     }
 
-    /// Returns the arena-seeded generation stored in this handle.
-    ///
-    /// Compare it against the live generation with [`Document::generation`] or
-    /// [`Document::owns`]; a mismatch means the handle is stale or foreign.
     #[inline]
     pub const fn generation(self) -> u32 {
         self.0.get() >> SLOT_BITS
     }
 
-    /// Returns the raw packed `u32` value.
-    ///
-    /// The encoding is an implementation detail: do not compare it against `index() + 1`
-    /// (that was true only before generations were introduced).
     #[inline]
     pub const fn get(self) -> u32 {
         self.0.get()
@@ -220,8 +160,6 @@ impl fmt::Debug for NodeId {
     }
 }
 
-/// Builds the placeholder stored in a freed slot: no tree links, no heap payload, and the
-/// slot's new generation. Only [`Document`] internals ever observe this node.
 fn tombstone_node(slot: usize, local_generation: u32) -> Node {
     Node {
         id: NodeId::pack(slot, 0),
@@ -235,7 +173,6 @@ fn tombstone_node(slot: usize, local_generation: u32) -> Node {
     }
 }
 
-/// Estimated heap payload of a live node (see [`Document::estimate_bytes`]).
 fn node_payload_bytes(node: &Node) -> usize {
     match &node.kind {
         NodeKind::Text(text) | NodeKind::Comment(text) => text.capacity(),
@@ -276,10 +213,6 @@ pub struct AdoptedStyleSheet {
 }
 
 impl AdoptedStyleSheet {
-    /// Builds the snapshot the cascade consumes.
-    ///
-    /// `css_text` is the serialized rule list, `media` the owning sheet's media
-    /// text (empty means "all") and `disabled` whether the cascade skips it.
     #[must_use]
     pub fn new(css_text: String, media: String, disabled: bool) -> Self {
         Self {
@@ -289,25 +222,21 @@ impl AdoptedStyleSheet {
         }
     }
 
-    /// Current serialized rules of the constructed sheet.
     #[must_use]
     pub fn css_text(&self) -> &str {
         &self.css_text
     }
 
-    /// `media` of the owning `CSSStyleSheet`; empty means "all".
     #[must_use]
     pub fn media(&self) -> &str {
         &self.media
     }
 
-    /// Whether the cascade skips this sheet.
     #[must_use]
     pub fn disabled(&self) -> bool {
         self.disabled
     }
 
-    /// Bytes retained by this sheet's text.
     #[must_use]
     pub fn estimate_bytes(&self) -> usize {
         std::mem::size_of::<Self>() + self.css_text.capacity() + self.media.capacity()
@@ -343,7 +272,6 @@ pub struct Document {
     pub quirks_mode: QuirksMode,
 }
 
-/// Process-wide source of unique arena identifiers (also seeds handle generations).
 static NEXT_ARENA_ID: AtomicU64 = AtomicU64::new(1);
 
 fn next_arena_id() -> u64 {

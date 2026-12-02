@@ -228,7 +228,7 @@ fn loader_http_cache_avoids_second_request() {
     assert_eq!(first.bytes, second.bytes);
     assert_eq!(loader.cache_hits(), 1);
     assert_eq!(loader.cache_misses(), 1);
-    // Only one connection was served: the second load never touched the network.
+
     assert_eq!(server.join().expect("server thread").len(), 1);
 }
 
@@ -266,15 +266,12 @@ fn loader_blocks_file_urls_when_local_access_is_disabled() {
         );
     }
 
-    // Re-enabling access restores the normal behaviour.
     loader.set_allow_file(true);
     assert_eq!(loader.load(&url).expect("allowed").bytes, b"secret");
 }
 
 #[test]
 fn file_url_respects_max_response_bytes() {
-    // #637: `file://` loads used to bypass `max_response_bytes` (64 MiB file cap) and
-    // cached the whole body unconditionally.
     let file = TempFile::new("big.bin", &vec![0u8; 1024]);
     let options = FetchOptions {
         max_response_bytes: 16,
@@ -288,6 +285,6 @@ fn file_url_respects_max_response_bytes() {
         matches!(error, LoadError::Fetch(FetchError::ResponseTooLarge)),
         "unexpected error: {error:?}"
     );
-    // The rejected body must not be cached.
+
     assert_eq!(loader.cache_len(), 0);
 }

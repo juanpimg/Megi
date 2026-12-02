@@ -2,7 +2,6 @@
 
 use super::{MediaError, MediaLimits};
 
-/// Free audio codec identified in a decoded container.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AudioCodec {
     Pcm,
@@ -12,7 +11,6 @@ pub enum AudioCodec {
     Aac,
 }
 
-/// Decoded audio track metadata and normalized mono/interleaved `f32` PCM samples.
 #[derive(Clone, Debug, PartialEq)]
 pub struct AudioTrack {
     pub codec: AudioCodec,
@@ -22,7 +20,6 @@ pub struct AudioTrack {
     pub samples: Vec<f32>,
 }
 
-/// Decodes an uncompressed RIFF/WAVE PCM or IEEE float audio stream.
 pub(crate) fn decode_wav(bytes: &[u8], limits: &MediaLimits) -> Result<AudioTrack, MediaError> {
     if bytes.len() < 12 || &bytes[..4] != b"RIFF" || &bytes[8..12] != b"WAVE" {
         return Err(MediaError::InvalidContainer("not a RIFF/WAVE stream"));

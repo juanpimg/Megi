@@ -40,20 +40,17 @@ pub use download::Download;
 pub use find::FindMatch;
 pub use interact::{ClickOutcome, CursorKind, KeyOutcome};
 
-/// Configuration for an embedded WebView.
 #[derive(Clone, Debug)]
 pub struct WebViewOptions {
     /// CSS viewport used for layout and rasterization.
     pub viewport: Viewport,
-    /// Refuse `http:`/`https:` documents and subresources.
+
     pub no_network: bool,
-    /// Render the full scrollable document height (capped at `MAX_VIEWPORT_DIMENSION`)
-    /// so an embedding shell can scroll smoothly without re-rendering per wheel tick.
+
     pub full_page: bool,
 }
 
 impl WebViewOptions {
-    /// Creates options with validated dimensions.
     pub fn new(width: u32, height: u32) -> Result<Self, WebError> {
         let viewport = Viewport::new(width, height).map_err(WebError::Render)?;
         Ok(Self {
@@ -64,12 +61,10 @@ impl WebViewOptions {
     }
 }
 
-/// Errors surfaced to an embedding host.
 #[derive(Debug)]
 pub enum WebError {
-    /// The requested viewport was rejected by the renderer.
     Render(RenderError),
-    /// The navigation target could not be rendered.
+
     Load(String),
 }
 
@@ -84,7 +79,6 @@ impl fmt::Display for WebError {
 
 impl std::error::Error for WebError {}
 
-/// A rendered, owned frame ready for presentation by any backend.
 pub struct WebFrame {
     /// Final document URL after redirects.
     pub url: String,
@@ -92,35 +86,48 @@ pub struct WebFrame {
     pub pixmap: Pixmap,
     /// Deterministic PNG encoding of `pixmap`.
     pub png: Vec<u8>,
-    /// Painting-order regions for hit-testing.
+
     pub hit_regions: Vec<HitRegion>,
     /// Parsed DOM of this frame (kept for link resolution).
     pub document: Document,
-    /// Observability data of the render that produced this frame.
+
     pub stats: megi_render::RenderStats,
 }
 
-/// An input event translated by the host from its native event system.
 #[derive(Clone, Debug, PartialEq)]
 pub enum WebEvent {
     /// Pointer moved to `(x, y)` in CSS pixels.
-    PointerMove { x: f32, y: f32 },
-    /// Primary button pressed at `(x, y)`.
-    PointerDown { x: f32, y: f32 },
-    /// Primary button released at `(x, y)`.
-    PointerUp { x: f32, y: f32 },
+    PointerMove {
+        x: f32,
+        y: f32,
+    },
+
+    PointerDown {
+        x: f32,
+        y: f32,
+    },
+
+    PointerUp {
+        x: f32,
+        y: f32,
+    },
     /// Scroll wheel delta in CSS pixels.
-    Wheel { dx: f32, dy: f32 },
+    Wheel {
+        dx: f32,
+        dy: f32,
+    },
     /// Text input (already decoded to UTF-8).
     TextInput(String),
-    /// Viewport resized by the host.
-    Resize { width: u32, height: u32 },
+
+    Resize {
+        width: u32,
+        height: u32,
+    },
 }
 
-/// An embeddable engine instance. `Send` state is owned; the host drives it.
 pub struct WebView {
     options: WebViewOptions,
-    /// Decoded tab icons per origin, shared by every frame of this view.
+
     favicons: std::cell::RefCell<favicon::FaviconCache>,
     history: Vec<String>,
     index: usize,
@@ -130,12 +137,9 @@ pub struct WebView {
     storage: Arc<Mutex<RenderStorage>>,
 }
 
-/// Maximum number of host events retained in [`WebView`] before the oldest
-/// un-drained events are dropped.
 pub const MAX_QUEUED_EVENTS: usize = 4096;
 
 impl WebView {
-    /// Creates a WebView with no loaded document.
     pub fn new(options: WebViewOptions) -> Result<Self, WebError> {
         Ok(Self {
             options,
@@ -218,7 +222,6 @@ impl WebView {
         Ok(self.frame.as_ref().expect("frame just stored"))
     }
 
-    /// Renders `url` and makes it the current history entry.
     pub fn load(&mut self, url: &str) -> Result<&WebFrame, WebError> {
         let frame = self.render(url)?;
         self.history.truncate(self.index + 1);
@@ -238,20 +241,11 @@ impl WebView {
         self.frame.as_ref().map(read)
     }
 
-    /// Observability data of the committed frame, for the shell's devtools panel.
     #[must_use]
     pub fn stats(&self) -> Option<&megi_render::RenderStats> {
         self.frame.as_ref().map(|frame| &frame.stats)
     }
 
-    /// The tab icon of the current frame: the document's `<link rel="...icon...">` or the
-    /// conventional `/favicon.ico`, decoded to 16x16, with the deterministic origin dot
-    /// as fallback. Shells draw it in the tab strip (browser chrome and the Rune shell
-    /// share this path so both agree on what a tab looks like).
-    /// Occurrences of `query` in the committed page, in reading order.
-    ///
-    /// The shell highlights them over the frame it already paints, so this never
-    /// re-runs layout.
     #[must_use]
     pub fn find(&self, query: &str) -> Vec<FindMatch> {
         let Some(frame) = self.frame.as_ref() else {
@@ -312,16 +306,11 @@ impl WebView {
         megi_display::hit_test(&frame.hit_regions, x, y)
     }
 
-    /// Nearest `<a href>` under `(x, y)`.
     pub fn link_at(&self, x: f32, y: f32) -> Option<HitLink> {
         let frame = self.frame.as_ref()?;
         megi_display::find_link_at(&frame.document, &frame.hit_regions, x, y)
     }
 
-    /// Enqueues a host-translated event for the next `tick()`.
-    ///
-    /// The queue is bounded to [`MAX_QUEUED_EVENTS`]; if the host does not call
-    /// [`WebView::drain_events`], the oldest queued event is dropped.
     pub fn enqueue_event(&mut self, event: WebEvent) {
         if let WebEvent::Resize { width, height } = event
             && let Ok(viewport) = Viewport::new(width, height)
@@ -334,13 +323,10 @@ impl WebView {
         self.events.push_back(event);
     }
 
-    /// Drains queued events. The host uses them to drive scrolling/focus state.
     pub fn drain_events(&mut self) -> Vec<WebEvent> {
         self.events.drain(..).collect()
     }
 
-    /// Advances the engine (timers/event loop). Currently a no-op: the renderer
-    /// runs its bounded virtual event loop as part of `load`.
     pub fn tick(&mut self) {}
 
     /// Current history URL.
@@ -348,32 +334,27 @@ impl WebView {
         self.history.get(self.index).map(String::as_str)
     }
 
-    /// Whether a previous history entry exists.
     pub fn can_back(&self) -> bool {
         self.index > 0
     }
 
-    /// Whether a newer history entry exists.
     pub fn can_forward(&self) -> bool {
         self.index + 1 < self.history.len()
     }
 
-    /// Navigates to the previous entry.
     pub fn back(&mut self) -> Option<&WebFrame> {
         if !self.can_back() {
             return None;
         }
         let target = self.index - 1;
         let url = self.history[target].clone();
-        // #1720: render before moving the cursor so a failed navigation cannot
-        // leave current_url()/can_back() describing a page that is not displayed.
+
         let frame = self.render(&url).ok()?;
         self.index = target;
         self.frame = Some(frame);
         self.frame.as_ref()
     }
 
-    /// Navigates to the next entry.
     pub fn forward(&mut self) -> Option<&WebFrame> {
         if !self.can_forward() {
             return None;
@@ -386,7 +367,6 @@ impl WebView {
         self.frame.as_ref()
     }
 
-    /// Reloads the current entry.
     pub fn reload(&mut self) -> Option<&WebFrame> {
         let url = self.history.get(self.index)?.clone();
         let frame = self.render(&url).ok()?;
@@ -395,8 +375,6 @@ impl WebView {
     }
 }
 
-/// Engine crates exposed through the facade. Embedders use these re-exports
-/// instead of depending on individual engine crates.
 pub use megi_core as core;
 pub use megi_css as css;
 pub use megi_display as display;

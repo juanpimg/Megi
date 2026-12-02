@@ -27,8 +27,6 @@ fn marks_and_measures_are_observable_entries() {
 
 #[test]
 fn empty_entry_lists_are_arrays_not_undefined() {
-    // #2245: BBC's bootstrap does
-    // window.performance.getEntriesByType('mark').every(...).some(...)
     let mut runtime = JsRuntime::new().expect("runtime");
     let out = runtime
         .eval(

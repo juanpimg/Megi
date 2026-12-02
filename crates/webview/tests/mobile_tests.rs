@@ -1,5 +1,3 @@
-//! M10#5 TDD tests for mobile WebView adapter (`Android` & `iOS` sharing `megi-webview`).
-
 use megi_webview::ClickOutcome;
 use megi_webview::mobile::{
     MobileLifecycle, MobilePlatform, MobileViewport, MobileWebView, SafeAreaInsets, TouchEvent,
@@ -33,7 +31,6 @@ fn mobile_webview_handles_touch_tap_drag_scroll_soft_keyboard_and_lifecycle() {
     assert_eq!(w, 360);
     assert!(!pixels.is_empty());
 
-    // Tap input box (y_css ~ 20 -> y_px = 60 at DPR 3.0) and commit IME text
     let _ = mob
         .on_touch(TouchEvent {
             pointer_id: 1,
@@ -86,7 +83,6 @@ fn mobile_webview_handles_touch_tap_drag_scroll_soft_keyboard_and_lifecycle() {
     mob.on_lifecycle(MobileLifecycle::Foreground);
     assert!(!mob.is_paused());
 
-    // Tap link on fresh iOS viewport (y_css = 60 -> y_px = 120 at DPR 2.0) navigates
     let ios_vp = MobileViewport::new(780, 1688, 2.0, SafeAreaInsets::default()).unwrap();
     let mut ios = MobileWebView::new(MobilePlatform::Ios, ios_vp).unwrap();
     ios.load(html).unwrap();

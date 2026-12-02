@@ -24,8 +24,7 @@ fn vertical_rl_stacks_glyphs_down_the_column() {
         60,
         100,
     );
-    // With vertical writing the two glyphs occupy two distinct rows (top and
-    // below), both in the same narrow column — not one horizontal run.
+
     let ink_rows: Vec<u32> = (0..100)
         .filter(|y| (0..30).any(|x| pixmap.pixel(x, *y) == Color::BLACK))
         .collect();

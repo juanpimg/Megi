@@ -36,8 +36,6 @@ pub(crate) fn dom_summary(document: &Document) -> (usize, String) {
             continue;
         }
         if remaining > 0 && node.as_text().is_some() {
-            // Inline <script>/<style> text is not rendered content. Counting it
-            // would make a visually blank SPA look hydrated (#2269).
             let is_non_rendered = node
                 .parent
                 .and_then(|parent| document.try_node(parent))
@@ -88,7 +86,7 @@ mod tests {
         doc.append_child(span, text);
 
         let (count, preview) = dom_summary(&doc);
-        // Only elements below <body> count: div + span (html/head/body are chrome).
+
         assert_eq!(count, 2, "must count body elements, not every node");
         assert_eq!(
             preview, "Hello SPA",

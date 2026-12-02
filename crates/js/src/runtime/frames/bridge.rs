@@ -138,7 +138,6 @@ pub(crate) fn frame_bridge_call(
     bridge_decode_to_parent(encoded, frame_id, None, context)
 }
 
-/// Reads a nested realm's sandbox flag from its context-installed host cell.
 pub(crate) fn host_opaque_origin(runtime: &JsRuntime) -> bool {
     host_ref(&runtime.context)
         .map(|host| host.opaque_origin)
@@ -182,8 +181,6 @@ pub(crate) fn post_target_origin_arg(
 pub(crate) fn ensure_iframe_state(
     node_id: NodeId,
     context: &mut Context,
-    // ARCH-EXCEPTION(#1853): Boa native functions need an owned handle to the child realm.
-    // Plan: #1853 — return a NodeId and resolve via host on each access.
 ) -> Result<(u32, Rc<RefCell<IframeState>>), JsError> {
     let existing = with_context_host(context, |host| {
         if let Some(&idx) = host.frame_by_node.get(&node_id)
@@ -255,8 +252,6 @@ pub(crate) fn ensure_iframe_state(
         .ok_or_else(|| js_error("no active JavaScript host"))?
         .map_err(js_error)?;
 
-    // Invoke the frame loader outside the host borrow: a loader may re-enter JS.
-    // `&resolved_url` derefs the owned `String` to the `&str` the provider expects.
     let html_result = if let Some(doc_html) = srcdoc {
         Some((resolved_url.clone(), doc_html))
     } else if resolved_url == "about:blank" {

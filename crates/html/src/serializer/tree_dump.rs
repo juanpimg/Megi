@@ -10,11 +10,9 @@ use megi_core::{Attribute, Document, Namespace, NodeId, NodeKind};
 /// output is explicitly marked when it is cut.
 pub const MAX_SERIALIZED_BYTES: usize = 8 * 1024 * 1024;
 
-/// One unit of pending serialization work.
 enum Work {
-    /// Emit the line(s) for `node_id` at `depth`, then schedule its children.
     Node { node_id: NodeId, depth: usize },
-    /// Walk the sibling chain starting at `next`, visiting every node at `depth`.
+
     ChildList { next: Option<NodeId>, depth: usize },
 }
 
@@ -44,7 +42,6 @@ fn serialize_node(
     out: &mut String,
     stack: &mut Vec<Work>,
 ) {
-    // A stale handle (e.g. a subtree freed by innerHTML) must be skipped, not panic (#32).
     let Some(node) = doc.try_node(node_id) else {
         return;
     };
@@ -95,10 +92,6 @@ fn serialize_node(
                 out.push_str(&format!("| {attr_indent}{attr_name}=\"{attr_val}\"\n"));
             }
 
-            // Children and (for `<template>`) inert contents are processed in document
-            // order. Because the work stack is LIFO, push the element children first so
-            // that the template contents (already emitted after the `content` marker) are
-            // popped before them.
             push_child_list(stack, node.first_child, depth + 1);
             if el.namespace == Namespace::Html
                 && el.local_name == "template"
@@ -115,7 +108,6 @@ fn serialize_node(
     }
 }
 
-/// Cuts `out` down to at most `limit` bytes on a character boundary (#647).
 pub(super) fn truncate_to_limit(out: &mut String, limit: usize) {
     if out.len() <= limit {
         return;
@@ -127,12 +119,10 @@ pub(super) fn truncate_to_limit(out: &mut String, limit: usize) {
     out.truncate(cut);
 }
 
-/// Serializes `doc` into the canonical `#document` tree dump string (without trailing newline).
 pub fn serialize_dom_for_test(doc: &Document) -> String {
     serialize_dom_for_test_with_limit(doc, MAX_SERIALIZED_BYTES)
 }
 
-/// [`serialize_dom_for_test`] with an explicit output ceiling.
 pub fn serialize_dom_for_test_with_limit(doc: &Document, max_output_bytes: usize) -> String {
     let mut out = String::new();
     let mut stack: Vec<Work> = Vec::new();
@@ -141,14 +131,12 @@ pub fn serialize_dom_for_test_with_limit(doc: &Document, max_output_bytes: usize
         doc.try_node(doc.root()).and_then(|node| node.first_child),
         0,
     );
-    // Indentation is grown and truncated in place: `"  ".repeat(depth)` per node allocated
-    // O(depth) bytes for every node, i.e. O(n·depth) on a deep chain (#647).
+
     let mut indent = String::new();
 
     let max_steps = doc.len().saturating_mul(16).max(64);
     let mut steps = 0usize;
     while let Some(work) = stack.pop() {
-        // A corrupt sibling cycle must terminate instead of growing `stack` forever (#32).
         if steps >= max_steps {
             break;
         }

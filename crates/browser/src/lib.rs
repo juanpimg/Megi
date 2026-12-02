@@ -1,15 +1,5 @@
-//! # Megi browser library (`megi-browser`)
-//!
-//! Non-UI services for the Megi engine: headless rendering, PDF export, WebDriver BiDi,
-//! DevTools, native OS integration, sessions, downloads, extensions and accessibility
-//! snapshots. The interactive shell is `megi-rune`; this crate intentionally no longer
-//! owns a window or an event loop.
-//!
-//! The library is `#![forbid(unsafe_code)]` and is exercised by the headless tests.
-
 #![forbid(unsafe_code)]
 
-/// Accessibility snapshot helpers shared with the headless renderer.
 pub mod a11y;
 pub mod audio;
 pub mod chrome;
@@ -21,7 +11,7 @@ pub mod devtools;
 pub mod download;
 pub mod error;
 pub mod extensions;
-/// Tab favicons and deterministic fallback dots.
+
 pub use megi_webview::favicon;
 pub mod find;
 pub mod forms;
@@ -95,7 +85,7 @@ pub use links::{
     CssRect, LinkError, LinkRegion, collect_link_regions, find_link_at, is_navigable, link_url_at,
     physical_to_page, resolve_href,
 };
-/// Terminal-safe filter for page-derived text printed by the shell (#2309).
+
 pub use megi_webview::core::terminal_text::sanitize_terminal_text;
 pub use navigation::{MAX_HISTORY, NavigationOutcome, NavigationState};
 pub use pages::{

@@ -1,11 +1,9 @@
-/// Precomputed `NodeId -> document-order ordinal` index built in one O(N) pass.
 #[derive(Debug, Clone)]
 pub struct DocumentNodeOrdinals {
     ordinals: std::collections::HashMap<megi_webview::core::NodeId, usize>,
 }
 
 impl DocumentNodeOrdinals {
-    /// Indexes every node reachable from `document.root()` in `descendants` order.
     pub fn build(document: &megi_webview::core::Document) -> Self {
         let ordinals = document
             .descendants(document.root())
@@ -15,27 +13,23 @@ impl DocumentNodeOrdinals {
         Self { ordinals }
     }
 
-    /// Returns the document-order ordinal for `node_id` in O(1) expected time.
     pub fn ordinal_of(&self, node_id: megi_webview::core::NodeId) -> Option<usize> {
         self.ordinals.get(&node_id).copied()
     }
 }
 
-/// Precomputed `ordinal -> NodeId` table built in one O(N) pass over `document`.
 #[derive(Debug, Clone)]
 pub struct DocumentOrdinalNodes {
     nodes: Vec<megi_webview::core::NodeId>,
 }
 
 impl DocumentOrdinalNodes {
-    /// Collects every node reachable from `document.root()` in `descendants` order.
     pub fn build(document: &megi_webview::core::Document) -> Self {
         Self {
             nodes: document.descendants(document.root()).collect(),
         }
     }
 
-    /// Resolves a document-order `ordinal` to its `NodeId` in O(1) time.
     pub fn node_at(&self, ordinal: usize) -> Option<megi_webview::core::NodeId> {
         self.nodes.get(ordinal).copied()
     }
@@ -60,7 +54,6 @@ pub struct IpcLinkRegion {
 }
 
 impl IpcLinkRegion {
-    /// Captures a child-side region, translating its node to a stable document-order ordinal.
     pub fn from_region(
         region: &crate::links::LinkRegion,
         document: &megi_webview::core::Document,
@@ -73,7 +66,6 @@ impl IpcLinkRegion {
         Self::with_ordinal(region, node_ordinal)
     }
 
-    /// Captures a child-side region in O(1) using a precomputed [`DocumentNodeOrdinals`] index.
     pub fn from_region_indexed(
         region: &crate::links::LinkRegion,
         ordinals: &DocumentNodeOrdinals,
@@ -94,8 +86,6 @@ impl IpcLinkRegion {
         }
     }
 
-    /// Reconstructs a region without a node (callers with a restored document should use
-    /// [`Self::into_link_region_with_document`]).
     pub fn into_link_region(self) -> crate::links::LinkRegion {
         crate::links::LinkRegion {
             rect: crate::links::CssRect::new(self.x, self.y, self.width, self.height),
@@ -105,7 +95,6 @@ impl IpcLinkRegion {
         }
     }
 
-    /// Reconstructs a region and resolves its ordinal against the parent's restored document.
     pub fn into_link_region_with_document(
         self,
         document: &megi_webview::core::Document,
@@ -117,7 +106,6 @@ impl IpcLinkRegion {
         region
     }
 
-    /// Reconstructs a region in O(1) using a precomputed [`DocumentOrdinalNodes`] table.
     pub fn into_link_region_indexed(
         self,
         nodes: &DocumentOrdinalNodes,
@@ -152,7 +140,6 @@ impl IpcImageRegion {
         Self::with_ordinal(region, node_ordinal)
     }
 
-    /// Captures an image region in O(1) using a precomputed [`DocumentNodeOrdinals`] index.
     pub fn from_region_indexed(
         region: &crate::images::ImageRegion,
         ordinals: &DocumentNodeOrdinals,
@@ -182,7 +169,6 @@ impl IpcImageRegion {
         self.with_node_id(node_id)
     }
 
-    /// Reconstructs an image region in O(1) using a precomputed [`DocumentOrdinalNodes`] table.
     pub fn into_image_region_indexed(
         self,
         nodes: &DocumentOrdinalNodes,
@@ -203,7 +189,6 @@ impl IpcImageRegion {
     }
 }
 
-/// Serializable find highlight rectangle.
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, Copy, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct IpcRect {
@@ -228,7 +213,6 @@ impl IpcRect {
     }
 }
 
-/// Serializable find match (text node ordinal + byte range).
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct IpcFindMatch {
@@ -251,7 +235,6 @@ impl IpcFindMatch {
         }
     }
 
-    /// Captures a find match in O(1) using a precomputed [`DocumentNodeOrdinals`] index.
     pub fn from_match_indexed(
         match_: &crate::find::FindMatch,
         ordinals: &DocumentNodeOrdinals,
@@ -273,7 +256,6 @@ impl IpcFindMatch {
         }
     }
 
-    /// Reconstructs a find match in O(1) using a precomputed [`DocumentOrdinalNodes`] table.
     pub fn into_match_indexed(self, nodes: &DocumentOrdinalNodes) -> crate::find::FindMatch {
         crate::find::FindMatch {
             node_id: self
@@ -285,7 +267,6 @@ impl IpcFindMatch {
     }
 }
 
-/// Serializable `<select>` option.
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct IpcSelectOption {
@@ -325,7 +306,6 @@ impl IpcFormControl {
         Self::with_ordinal(control, node_ordinal)
     }
 
-    /// Captures a form control in O(1) using a precomputed [`DocumentNodeOrdinals`] index.
     pub fn from_control_indexed(
         control: &crate::forms::FormControl,
         ordinals: &DocumentNodeOrdinals,
@@ -371,7 +351,6 @@ impl IpcFormControl {
         self.with_node_id(node_id)
     }
 
-    /// Reconstructs a form control in O(1) using a precomputed [`DocumentOrdinalNodes`] table.
     pub fn into_control_indexed(
         self,
         nodes: &DocumentOrdinalNodes,
@@ -412,7 +391,6 @@ impl IpcFormControl {
     }
 }
 
-/// Wire name of a control kind (stable across processes).
 fn kind_str(kind: crate::forms::FormControlKind) -> &'static str {
     use crate::forms::FormControlKind as K;
     match kind {

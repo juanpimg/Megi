@@ -124,7 +124,6 @@ fn hsts_is_learned_from_https_and_http_is_upgraded() {
     let (port, server) = spawn_tls_server(cert, key, 2);
     let opts = options(client);
 
-    // 1. Fetch HTTPS — the header must be remembered.
     let secure = Url::parse(&format!("https://localhost:{port}/")).expect("https url");
     let response = fetch(&secure, &opts).expect("TLS fetch");
     assert_eq!(response.status, 200);
@@ -250,7 +249,6 @@ fn session_hsts_store_isolates_from_global_and_applies_to_streaming_and_loader()
     assert_eq!(second.final_url.scheme().as_str(), "https");
     assert_eq!(streamed, b"ok");
 
-    // 3. ResourceLoader (pooled fetch path) with the session store upgrades http:// -> https://.
     let mut loader = ResourceLoader::with_options(opts);
     let pooled = Url::parse(&format!("http://localhost:{port}/pooled")).expect("http url");
     let res = loader.load(&pooled).expect("pooled HSTS upgrade");

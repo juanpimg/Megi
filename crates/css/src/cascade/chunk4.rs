@@ -1,5 +1,3 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 
@@ -26,7 +24,6 @@ pub fn resolve_document_styles(
     resolve_document_styles_with_media(doc, author_css, MediaContext::default())
 }
 
-/// Resolves computed styles with `@media` width/height features evaluated for a viewport.
 pub fn resolve_document_styles_with_viewport(
     doc: &Document,
     author_css: Option<&str>,
@@ -36,20 +33,6 @@ pub fn resolve_document_styles_with_viewport(
     resolve_document_styles_with_media(doc, author_css, MediaContext::with_viewport(width, height))
 }
 
-/// Hashes an element's winning declarations (and its parent identity) into a 128-bit
-/// style-cache key.
-///
-/// The parent key is mixed with **all 128 bits** preserved: folding its halves with XOR
-/// (and deriving the high half from the low one) collapsed the effective entropy to 64
-/// bits, so two distinct parents whose halves XOR-ed to the same value aliased to one
-/// cached `ComputedStyle`. That leaked a hidden ancestor's inherited `visibility` into
-/// unrelated visible subtrees (e.g. a real-world article page rendering blank).
-///
-/// Declarations are hashed by name and raw value rather than by pointer. Pointer hashing
-/// was cheaper but only identifies values when the address is stable and unique; hashing
-/// the actual strings is collision-safe and keeps the key independent of allocation layout.
-/// Map iteration order is unspecified, so per-declaration 128-bit hashes are XOR-ed together
-/// (order-independent) and mixed again into the parent seed.
 pub(crate) fn style_cache_key(
     parent_key: u128,
     cascaded: &HashMap<String, &Declaration>,
@@ -71,7 +54,6 @@ pub(crate) fn style_cache_key(
         mix_u64(state, h);
     }
 
-    // Seed with both halves of the parent key independently; never fold them together.
     let mut key = u128::from(parent_key as u64 ^ 0x9e37_79b9_7f4a_7c15u64)
         | (u128::from((parent_key >> 64) as u64 ^ 0xd6e8_feb8_6659_fd93u64) << 64);
     for (name, declaration) in cascaded {
@@ -80,11 +62,9 @@ pub(crate) fn style_cache_key(
         hash_str(&mut decl_hash, declaration.raw_value.as_str());
         key ^= decl_hash.rotate_left(17).wrapping_mul(0x100_0000_01b3);
     }
-    // The cache hashes declaration *values*, so a UA `max-width:100%` and an
-    // author `max-width:100%` would otherwise share a key while carrying
-    // different provenance (#2247).
+
     mix_u64(&mut key, u64::from(max_width_from_ua));
-    // Final avalanche so distinct declaration sets cannot cancel by XOR alone.
+
     let mut out = key ^ (key >> 64);
     out ^= out.rotate_left(29).wrapping_mul(0xbf58_476d_1ce4_e5b9);
     out ^= out.rotate_left(51).wrapping_mul(0x94d0_49bb_1331_11eb);
@@ -108,8 +88,6 @@ fn cascaded_from_ua(
     })
 }
 
-/// Resolves the computed `background-color` for a `::backdrop` pseudo-element of `node_id`
-/// when `node_id` is a modal `<dialog>` (`crate::state::is_modal(doc, node_id)`).
 pub fn resolve_backdrop_color(
     doc: &Document,
     node_id: NodeId,
@@ -160,8 +138,6 @@ pub fn resolve_backdrop_color(
     Some(computed.background_color)
 }
 
-/// Resolves computed styles and pseudo-element (`::before` / `::after`) styles with a fully
-/// specified [`MediaContext`].
 pub fn resolve_document_styles_with_pseudos(
     doc: &Document,
     author_css: Option<&str>,
@@ -178,7 +154,6 @@ pub fn resolve_document_styles_with_pseudos(
     resolve_document_styles_from_collection(doc, &collection)
 }
 
-/// Resolves computed styles and pseudo-element styles against a prebuilt [`StyleCollection`].
 pub fn resolve_document_styles_from_collection(
     doc: &Document,
     collection: &StyleCollection,
@@ -189,7 +164,6 @@ pub fn resolve_document_styles_from_collection(
     resolve_document_styles_from_collection_inner(doc, collection, true)
 }
 
-/// Resolves computed styles with a fully specified [`MediaContext`] for `@media` evaluation.
 pub fn resolve_document_styles_with_media(
     doc: &Document,
     author_css: Option<&str>,
@@ -237,9 +211,6 @@ pub fn parse_inline_style(style: &str) -> Vec<Declaration> {
     expand_declarations(&parse_inline_declarations(style))
 }
 
-/// Builds a slot-index fallback map when `from_styles` comes from an earlier frame's
-/// [`Document`] arena. Returns `None` when `from_styles` belongs to `doc` itself
-/// (preserving strict generation safety).
 pub fn previous_style_slot_lookup<'a>(
     doc: &Document,
     from_styles: &'a HashMap<NodeId, crate::properties::ComputedStyle>,

@@ -1,16 +1,5 @@
-//! Submodule of [`super`]: smil extracted from the document model.
-
 use super::*;
 
-/// Applies the deterministic SMIL subset at `svg_time` seconds.
-///
-/// Returns `None` when the document has no animation elements (so the caller can use the
-/// original tree and keep output byte-identical). Supported: `<animate from/to/by
-/// dur repeatCount>`, `<set>` and `<animateTransform translate|rotate|scale>`; `begin`
-/// must be absent/zero, no `keyTimes`/`keySplines`/event sync. Numeric attribute values
-/// are linearly interpolated; non-numeric values switch from `from` to `to` at half the
-/// duration. `animateTransform` appends the animated transform after the element's own
-/// transform (documented approximation).
 fn has_smil(element: &XmlElement) -> bool {
     for child in &element.children {
         if let XmlNode::Element(child_element) = child {
@@ -30,7 +19,7 @@ pub(crate) fn apply_smil(root: &XmlElement, svg_time: f32) -> Result<Option<XmlE
     if !svg_time.is_finite() {
         return Ok(None);
     }
-    // Skip the full tree clone when there are no animation elements (#629).
+
     if !has_smil(root) {
         return Ok(None);
     }

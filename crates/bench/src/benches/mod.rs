@@ -1,10 +1,3 @@
-//! Benchmark registry: every measured workload lives here.
-//!
-//! Fixtures are generated and parsed in [`register`], *before* the timed loop;
-//! only the operation under test runs inside the measurement window. The
-//! division mirrors `docs/PERFORMANCE.md` and the row names are a stable API
-//! for regression tracking.
-
 mod backdrop;
 mod effects;
 #[cfg(feature = "fonts")]
@@ -71,14 +64,6 @@ pub(crate) fn strip_css_declarations(html: &str, properties: &[&str]) -> String 
     out
 }
 
-/// Parse limits used to measure the *algorithmic* cost of extreme inputs.
-///
-/// The production defaults (`max_depth: 4096`, `max_attributes_per_element:
-/// 4096`) intentionally truncate hostile input; measuring them would only show
-/// the cost of the guard, not of the parser. These benchmarks therefore lift
-/// every limit so the reported time is the parser's real work on the full
-/// input. `html/nested-div-64k-default-limits` keeps the defaults on purpose
-/// and documents the anti-DoS behaviour.
 const GENEROUS_PARSE: ParseOptions = ParseOptions {
     max_depth: usize::MAX,
     max_nodes: usize::MAX,
@@ -99,16 +84,14 @@ static PNG_800X600: &[u8] = include_bytes!("../../../image/tests/fixtures/png/la
 /// Deterministic baseline JPEG (800×600, quality 85, ~75 KiB). See
 /// `crates/bench/fixtures/README.md` for the exact generation recipe.
 static JPEG_800X600: &[u8] = include_bytes!("../../fixtures/jpeg-800x600.jpg");
-/// Deterministic indexed GIF (800×600, single frame, ~82 KiB); the decoder only
-/// materialises the first frame.
+
 static GIF_800X600: &[u8] = include_bytes!("../../fixtures/gif-800x600.gif");
-/// Real libwebp lossless photo (64×48, predictor/colour transforms) generated
-/// with Pillow; committed in `crates/image` and pixel-verified against PIL.
+
 static WEBP_PHOTO: &[u8] =
     include_bytes!("../../../image/tests/fixtures/webp/photo_transforms.webp");
-/// Real libwebp lossless alpha image (40×32, straight alpha).
+
 static WEBP_ALPHA: &[u8] = include_bytes!("../../../image/tests/fixtures/webp/alpha_real.webp");
-/// Real libwebp lossless palette image (32×24, colour indexing).
+
 static WEBP_PALETTE: &[u8] = include_bytes!("../../../image/tests/fixtures/webp/palette_real.webp");
 /// Real libwebp lossy VP8 keyframe (1024×768, PIL q75, 40 552 B) committed in
 /// `crates/image`; decoded by the in-tree VP8 decoder (from-scratch port).
@@ -120,7 +103,7 @@ static WEBP_LOSSY_Q75: &[u8] =
 /// Real libwebp lossy VP8 keyframe (64×48, PIL q90).
 static WEBP_LOSSY_Q90: &[u8] =
     include_bytes!("../../../image/tests/fixtures/webp/photo_lossy_q90.webp");
-/// Registers every benchmark into `suite`, applying `opts.scale` to the sizes.
+
 pub fn register(suite: &mut Suite, opts: &Options) {
     register_html(suite, opts.scale);
     register_css(suite, opts.scale);
@@ -141,12 +124,10 @@ pub fn register(suite: &mut Suite, opts: &Options) {
     register_fonts(suite, opts.scale);
 }
 
-/// Counts element nodes in `document` (top-down pre-order).
 fn count_elements(document: &Document) -> usize {
     collect_elements(document).len()
 }
 
-/// Collects every element [`NodeId`] in `document`.
 fn collect_elements(document: &Document) -> Vec<NodeId> {
     let mut elements = Vec::new();
     let mut stack: Vec<NodeId> = Vec::new();

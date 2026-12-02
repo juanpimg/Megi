@@ -1,5 +1,3 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 
@@ -97,11 +95,6 @@ pub(crate) fn single_compound_selector(selectors: SelectorList) -> Option<Select
     })
 }
 
-/// Parses the argument of `:has()`: a comma-separated list of relative selectors.
-///
-/// Each relative selector may start with `>`, `+` or `~` (descendant when omitted), e.g.
-/// `:has(> img)`, `:has(p)`, `:has(+ .note)`. Invalid or unsupported selectors make the whole
-/// `:has()` pseudo-class invalid.
 pub(crate) fn parse_relative_selector_list(input: &str) -> Option<Vec<RelativeSelector>> {
     let parts = split_top_level_commas(input);
     if parts.is_empty() {
@@ -136,7 +129,6 @@ pub(crate) fn parse_attribute_selector(spec: &str) -> Option<AttributeSelector> 
         return None;
     }
 
-    // Find the operator outside quoted strings.
     let mut operator = None;
     let mut quote: Option<char> = None;
     let mut escaped = false;
@@ -174,14 +166,13 @@ pub(crate) fn parse_attribute_selector(spec: &str) -> Option<AttributeSelector> 
                 operator = Some((byte_index, AttrOperator::Exact, 1usize));
                 break;
             }
-            // Attribute namespaces (`[ns|attr]`) are not supported yet.
+
             '|' => return None,
             _ => {}
         }
     }
 
     let Some((op_index, op, op_len)) = operator else {
-        // Presence selector `[attr]`.
         if !is_valid_attribute_name(spec) {
             return None;
         }
@@ -214,7 +205,6 @@ pub(crate) fn parse_attribute_selector(spec: &str) -> Option<AttributeSelector> 
     })
 }
 
-/// Returns whether `name` looks like a valid attribute local name for a selector.
 pub(crate) fn is_valid_attribute_name(name: &str) -> bool {
     !name.is_empty()
         && !name.chars().any(|c| {
@@ -226,7 +216,6 @@ pub(crate) fn is_valid_attribute_name(name: &str) -> bool {
         })
 }
 
-/// Splits a trailing `i`/`s` case-sensitivity flag from an attribute selector value.
 pub(crate) fn split_case_flag(value: &str) -> Option<(&str, bool)> {
     let (rest, flag) = value.trim_end().rsplit_once(char::is_whitespace)?;
     let case_insensitive = match flag {
@@ -237,7 +226,6 @@ pub(crate) fn split_case_flag(value: &str) -> Option<(&str, bool)> {
     Some((rest.trim_end(), case_insensitive))
 }
 
-/// Removes the surrounding quotes of an attribute selector value, validating unquoted values.
 pub(crate) fn strip_attribute_value_quotes(value: &str) -> Option<String> {
     let value = value.trim();
     if let Some(first) = value.chars().next()
@@ -346,7 +334,7 @@ pub(crate) mod anplusb_tests {
     #[test]
     fn anplusb_matches_does_not_overflow() {
         let formula = AnPlusB { a: -1, b: i32::MIN };
-        // Must not panic; treat as no match rather than aborting.
+
         let _ = formula.matches(1);
         let _ = formula.matches(i32::MAX);
         let formula = AnPlusB { a: 1, b: i32::MIN };
@@ -363,13 +351,12 @@ pub(crate) mod style_pass_budget_tests {
         let _pass = style_pass_scope();
         {
             let _element = match_scope();
-            // Pretend this element burned the whole shared budget.
+
             MATCH_STEPS.with(|steps| steps.set(0));
             assert!(!spend_match_step());
         }
         let _next_element = match_scope();
-        // The next element of the same pass must not get a fresh 200k budget: that reset is
-        // what turned a pathological stylesheet into quadratic work (#1413).
+
         assert!(!spend_match_step());
     }
 
@@ -380,8 +367,7 @@ pub(crate) mod style_pass_budget_tests {
             MATCH_STEPS.with(|steps| steps.set(0));
             assert!(!spend_match_step());
         }
-        // Outside a style pass each top-level match/resolution keeps the documented
-        // per-element budget.
+
         let _next = match_scope();
         assert!(spend_match_step());
     }

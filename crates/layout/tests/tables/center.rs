@@ -51,7 +51,7 @@ fn auto_width_table_with_auto_margins_is_centred() {
         box_node.children.iter().find_map(find_table)
     }
     let table = find_table(&root).expect("table box");
-    // The viewport is 800px wide and the table is 400px wide.
+
     assert!(
         (table.dimensions.content.x - 200.0).abs() < 0.5,
         "the auto-width table must be centred; x={}",

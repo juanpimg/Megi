@@ -72,12 +72,12 @@ fn closing_the_last_tab_resets_it_to_blank() {
 #[test]
 fn closing_neighbours_keeps_a_valid_active_tab() {
     let mut state = tab_state();
-    // Closing a tab before the active one shifts the active index down.
+
     state.activate(2);
     assert_eq!(state.close(0), CloseOutcome::Closed);
     assert_eq!(state.active_index(), 1);
     assert_eq!(state.active().url, "https://example.com/c");
-    // Closing the active tab activates the neighbour at the same index (or the last).
+
     assert_eq!(state.close_active(), CloseOutcome::Closed);
     assert_eq!(state.len(), 1);
     assert_eq!(state.active_index(), 0);
@@ -103,7 +103,7 @@ fn per_tab_state_is_independent() {
     assert!(!state.active().find_editing);
     state.activate(0);
     assert_eq!(state.active().title.as_deref(), Some("Tab A"));
-    assert_eq!(state.active().scroll.offset(), 120); // preserved per tab
+    assert_eq!(state.active().scroll.offset(), 120);
     assert_eq!(state.active().zoom, 1.5);
     assert_eq!(state.active().find.query(), "needle");
     assert_eq!(state.active().error.as_deref(), Some("boom"));
@@ -167,7 +167,6 @@ fn window_title_prefers_the_document_title() {
 }
 #[test]
 fn closing_the_active_middle_tab_activates_the_next_one() {
-    // Documented policy: the tab that followed the closed one takes its index.
     let mut state = tab_state();
     assert_eq!(state.len(), 3);
     assert!(state.activate(1));
@@ -177,9 +176,6 @@ fn closing_the_active_middle_tab_activates_the_next_one() {
     assert_eq!(state.active().url, "https://example.com/c");
 }
 
-// Phase 3 (local workspaces): these tests are written before the implementation.
-// Expected red reason: `no method named workspace/cycle_workspace/... found for struct TabsState`
-// and `could not find Workspace in tabs`, i.e. the workspace API does not exist yet.
 #[test]
 fn one_workspace_preserves_the_legacy_visible_indices() {
     let mut state = tab_state();
@@ -281,7 +277,6 @@ fn closing_the_last_tab_of_a_workspace_resets_it_to_blank() {
 
 #[test]
 fn tabs_report_distinct_isolation_sites() {
-    // ADR-004 phase 1: same-site tabs share a renderer group, cross-site tabs do not.
     let one_site = TabsState::from_urls(vec![
         "https://example.com/a".to_owned(),
         "https://example.com/b".to_owned(),
@@ -289,9 +284,6 @@ fn tabs_report_distinct_isolation_sites() {
     assert_eq!(one_site.distinct_sites(), 1);
     assert!(!one_site.has_cross_site_tabs());
 
-    // ADR-004 defines a site as scheme + host + effective port. `http://example.com`
-    // (port 80) and `https://example.com` (port 443) are therefore DIFFERENT sites,
-    // so these three URLs span three distinct isolation sites, not two.
     let two_sites = TabsState::from_urls(vec![
         "https://example.com/a".to_owned(),
         "http://example.com/b".to_owned(),

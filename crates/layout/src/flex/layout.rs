@@ -8,7 +8,6 @@ use super::helpers::{
     resolve_edges, resolve_flexible_lengths,
 };
 
-/// Lays out the children of a flex container.
 pub(crate) fn layout_flex_children(
     layout_box: &mut LayoutBox,
     definite_height: Option<f32>,
@@ -60,7 +59,6 @@ pub(crate) fn layout_flex_children(
     .max(0.0);
     let container_align = style.align_items;
 
-    // 1. Collect in-flow children and their flex base sizes.
     let mut items: Vec<Item<'_>> = Vec::with_capacity(layout_box.children.len());
     for child in layout_box.children.iter_mut() {
         let Some(child_style) = child.style.clone() else {
@@ -82,8 +80,7 @@ pub(crate) fn layout_flex_children(
             container_width,
             edges_main(&edges, row),
         );
-        // `flex-basis: auto` with an auto `width` (row axis): approximate the
-        // content-based base size with the engine's shrink-to-fit measurement.
+
         let auto_main = if row {
             matches!(child_style.width, Length::Auto) && child_style.calc_lengths.width.is_none()
         } else {
@@ -113,7 +110,7 @@ pub(crate) fn layout_flex_children(
                     crate::block::intrinsic_content_widths(child, container_width, measurer);
                 child.dimensions.content.width = max;
             }
-            // Contributions are edges-inclusive; base sizes are content boxes.
+
             let measured = (child.dimensions.content.width - edges_main_with_margin(&edges, row))
                 .max(0.0)
                 .ceil();
@@ -147,12 +144,10 @@ pub(crate) fn layout_flex_children(
         calculate_block_height(layout_box, definite_height, Some(height), is_root, None);
         return;
     }
-    // `order` reorders flex items visually (stable: document order is the
-    // tiebreak). Without `order` this sort is a no-op, so geometry is unchanged.
+
     items.sort_by_key(|item| item.style.order);
     let reference = container_main.unwrap_or(container_width);
 
-    // 2. Group items into lines.
     let lines =
         super::lines::group_into_lines(&mut items, container_main, main_gap, wrap_enabled, row);
 
@@ -166,12 +161,10 @@ pub(crate) fn layout_flex_children(
         measurer,
     );
 
-    // 3. Flexible lengths per line.
     for line in &lines {
         resolve_flexible_lengths(&mut items, line, container_main, main_gap, row, reference);
     }
 
-    // 4. First layout pass: main size fixed, cross size measured (or explicit).
     let frame = Frame {
         origin_x: content.x,
         origin_y: content.y,
@@ -184,7 +177,6 @@ pub(crate) fn layout_flex_children(
         layout_item_at(item, frame, measurer);
     }
 
-    // 5. Line cross sizes and per-item stretch/cross offsets.
     let mut line_cross: Vec<f32> = Vec::with_capacity(lines.len());
     for line in &lines {
         let measured = line
@@ -253,7 +245,7 @@ pub(crate) fn layout_flex_children(
                     (cross_size - items[*index].cross_offset - outer).max(0.0);
             }
         }
-        // Justify: used main length after flexible lengths.
+
         let used_main: f32 = line
             .iter()
             .map(|index| items[*index].outer_main(row))
@@ -273,15 +265,12 @@ pub(crate) fn layout_flex_children(
         }
     }
 
-    // Pre-compute total height for column-reverse with auto height.
     let total_column_height = if !row && reverse && content.height <= 0.0 {
         super::lines::column_reverse_total(&items, main_gap)
     } else {
         content.height
     };
 
-    // Cross extent used to mirror the line stack for `wrap-reverse`; with an
-    // indefinite cross size the container shrinks to the lines themselves.
     let total_cross =
         line_offsets.last().copied().unwrap_or(0.0) + line_cross.last().copied().unwrap_or(0.0);
     let container_cross = if row {
@@ -294,7 +283,7 @@ pub(crate) fn layout_flex_children(
     } else {
         total_cross
     };
-    // 6. Position and translate every item's subtree.
+
     for (line_index, line) in lines.iter().enumerate() {
         for index in line {
             let item = &mut items[*index];
@@ -363,7 +352,6 @@ pub(crate) fn layout_flex_children(
         }
     }
 
-    // 7. Container content height.
     let height = if row {
         let total: f32 =
             line_cross.iter().sum::<f32>() + line_gap * (line_cross.len().saturating_sub(1) as f32);

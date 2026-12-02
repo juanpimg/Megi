@@ -57,8 +57,6 @@ fn first_element_child_skips_non_element_children() {
     assert_eq!(out.unwrap(), "true|HEAD|true|true");
 }
 
-/// The exact expression from the github chunk: reading `classList` off the accessor must
-/// not throw, and the guard must evaluate to `false` while the class is absent.
 #[test]
 fn github_scroll_guard_reads_class_list_without_throwing() {
     let mut runtime = runtime();
@@ -74,9 +72,6 @@ fn github_scroll_guard_reads_class_list_without_throwing() {
 // ParentNode: children / childElementCount / lastElementChild (DOM §4.2.6)
 // ---------------------------------------------------------------------------
 
-/// `Document` includes `ParentNode`, so `document.children` is the element children of the
-/// document — the root element — not `undefined`. Scripts iterate it directly
-/// (`[...document.children]`) instead of going through `documentElement`.
 #[test]
 fn document_children_child_element_count_and_last_element_child() {
     let mut runtime = runtime();
@@ -116,7 +111,6 @@ fn element_children_ignore_text_and_comment_children() {
     assert_eq!(out.unwrap(), "2|true|true|2|true|true");
 }
 
-/// A document fragment includes `ParentNode` but has no document around it.
 #[test]
 fn document_fragment_children_and_last_element_child() {
     let mut runtime = runtime();
@@ -266,9 +260,6 @@ fn attr_exposes_node_type_local_name_and_value() {
 // Shape of the mixins (DOM §4.2.6/§4.2.7: who implements what)
 // ---------------------------------------------------------------------------
 
-/// `ParentNode` is not implemented by `Text`/`Comment`, and `Document` is not a
-/// `NonDocumentTypeChildNode`, so those members must stay absent instead of leaking from the
-/// shared node-wrapper table.
 #[test]
 fn mixin_members_do_not_leak_to_interfaces_that_lack_them() {
     let mut runtime = runtime();

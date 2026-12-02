@@ -1,6 +1,5 @@
 use super::*;
 
-/// Debounce timer for coalescing resize/scale renders.
 #[derive(Clone, Debug)]
 pub struct Debounce {
     delay: Duration,
@@ -8,7 +7,6 @@ pub struct Debounce {
 }
 
 impl Debounce {
-    /// Creates a debounce with the given delay.
     pub const fn new(delay: Duration) -> Self {
         Self {
             delay,
@@ -16,29 +14,24 @@ impl Debounce {
         }
     }
 
-    /// (Re)starts the timer from `now`; returns the new deadline.
     pub fn schedule(&mut self, now: Instant) -> Instant {
         let deadline = now + self.delay;
         self.deadline = Some(deadline);
         deadline
     }
 
-    /// Cancels any pending fire.
     pub fn clear(&mut self) {
         self.deadline = None;
     }
 
-    /// Deadline of the pending timer, if any.
     pub const fn deadline(&self) -> Option<Instant> {
         self.deadline
     }
 
-    /// Whether the timer is due at `now`.
     pub fn is_due(&self, now: Instant) -> bool {
         self.deadline.is_some_and(|deadline| now >= deadline)
     }
 
-    /// Fires the timer when due, clearing it; returns whether it fired.
     pub fn take_due(&mut self, now: Instant) -> bool {
         if self.is_due(now) {
             self.deadline = None;
@@ -49,7 +42,6 @@ impl Debounce {
     }
 }
 
-/// Extracts a human-readable message from a caught panic payload.
 pub(crate) fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
     if let Some(message) = payload.downcast_ref::<&str>() {
         (*message).to_string()
@@ -60,15 +52,6 @@ pub(crate) fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
     }
 }
 
-/// Spawns the render worker.
-///
-/// * `render` is injected: production uses [`render_document`]; tests use a
-///   fake renderer.
-/// * `notify` is called after every message is queued (the window passes a
-///   winit event-loop proxy so the event loop wakes up without polling).
-///
-/// The returned [`Sender`]/[`Receiver`] are the request/result channels; the
-/// worker exits when all senders are dropped.
 pub fn spawn_worker<R, N>(
     mut render: R,
     notify: N,
@@ -84,9 +67,7 @@ where
     let (request_sender, request_receiver) = std::sync::mpsc::channel::<RenderRequest>();
     let (message_sender, message_receiver) = std::sync::mpsc::channel::<WorkerMessage>();
     let handle = thread::spawn(move || {
-        // Exits when all senders are dropped (event loop closed).
         while let Ok(first) = request_receiver.recv() {
-            // Coalesce: skip every request that arrived while we were idle.
             let mut latest = first;
             loop {
                 match request_receiver.try_recv() {
@@ -95,8 +76,7 @@ where
                     Err(TryRecvError::Disconnected) => break,
                 }
             }
-            // A panic in layout/paint/render must not kill the only render worker:
-            // convert it into a Failed message and keep serving later requests (#1468).
+
             let rendered =
                 std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| render(&latest)));
             let message = match rendered {
@@ -115,7 +95,7 @@ where
                 }
             };
             if message_sender.send(message).is_err() {
-                break; // event loop is gone
+                break;
             }
             notify();
         }
@@ -139,8 +119,6 @@ pub fn render_document_with_options(
     request: &RenderRequest,
     base_options: &megi_webview::render::RenderOptions,
 ) -> Result<RenderFrame, String> {
-    // Height probe must not run page scripts: a tall page would otherwise execute
-    // timers/fetches/storage writes twice (once for the probe, once at full height, #1471).
     let probe = render_view(request, request.css_height, base_options, true)?;
     let layout_height =
         scrollable_content_height(&probe.layout).max(probe.layout.dimensions.margin_box().height);
@@ -150,7 +128,6 @@ pub fn render_document_with_options(
     let output = if target_height > request.css_height {
         render_view(request, target_height, base_options, false)?
     } else if request.scripting {
-        // Re-run at probe height with scripting enabled so scripts execute once.
         render_view(request, request.css_height, base_options, false)?
     } else {
         probe
@@ -184,8 +161,7 @@ pub fn render_document_with_options(
     };
     let scripts_executed = output.stats.scripts_executed;
     let script_timers_pending = output.stats.script_timers_pending;
-    // Surface scripting/parser budget exhaustion through the same warning channel the
-    // window title and headless CLI already consume (#1458).
+
     let mut warning_messages = output.stats.warnings.clone();
     if output.stats.script_limited {
         warning_messages.push("scripting budget exhausted".to_string());
@@ -237,9 +213,6 @@ pub fn render_document_with_options(
 /// inner scroll container (issue #1021). The root margin box is still included.
 pub(crate) fn scrollable_content_height(root: &LayoutBox) -> f32 {
     fn walk(node: &LayoutBox, max_bottom: &mut f32) {
-        // `position: fixed` boxes are viewport-relative and do not participate in
-        // document scrolling, so a fixed footer/header must not inflate the page
-        // scroll height.
         if matches!(node.position, Position::Fixed) {
             return;
         }
@@ -262,8 +235,6 @@ pub(crate) fn scrollable_content_height(root: &LayoutBox) -> f32 {
     max_bottom.max(0.0)
 }
 
-/// Builds the `RenderOptions` for one pass. The height probe (`probe = true`) always
-/// disables scripting so tall pages do not run scripts twice (#1471).
 pub(crate) fn view_options(
     request: &RenderRequest,
     viewport: megi_webview::render::Viewport,
@@ -278,19 +249,17 @@ pub(crate) fn view_options(
     if let Some(base) = &request.base_override {
         options.base_override = Some(base.clone());
     }
-    // The height probe never executes page scripts (#1471); the final render honors
-    // the caller's scripting toggle.
+
     if probe || !request.scripting {
         options.scripting = megi_webview::render::ScriptingMode::Disabled;
     }
-    // Host-dispatched events run on `window` after `load`, before the final re-render (#1503).
+
     options.host_events = request.host_events.clone();
     options.host_dom_events = request.host_dom_events.clone();
     options.form_post = request.form_post.clone();
     options
 }
 
-/// Runs one `render` pass at `css_width x height`, applying `base_options`.
 pub(crate) fn render_view(
     request: &RenderRequest,
     height: u32,
@@ -329,12 +298,6 @@ pub(crate) fn render_view(
     }
 }
 
-/// Coalesces find-in-page query changes into a single render (F7-FIND-IN-PAGE-PERF / #1830).
-///
-/// Find highlights are computed from the document during the render worker pass, so every
-/// keystroke would otherwise trigger a full re-fetch + re-layout + re-encode cycle. A burst of
-/// query changes schedules one render after the debounce window; clearing the query renders
-/// immediately so stale highlights disappear without waiting.
 #[derive(Clone, Debug)]
 pub struct FindRenderCoalescer {
     debounce: Debounce,
@@ -349,13 +312,11 @@ impl FindRenderCoalescer {
         }
     }
 
-    /// Records a query change; re-arms the debounce without rendering yet.
     pub fn on_query_changed(&mut self, now: Instant) -> Instant {
         self.pending = true;
         self.debounce.schedule(now)
     }
 
-    /// True when a scheduled render is due; consumes the pending flag.
     pub fn take_due(&mut self, now: Instant) -> bool {
         if self.pending && self.debounce.take_due(now) {
             self.pending = false;
@@ -365,8 +326,6 @@ impl FindRenderCoalescer {
         }
     }
 
-    /// Clearing the query must clear stale highlights immediately: cancels the debounced
-    /// render and returns true once.
     pub fn take_due_immediate(&mut self) -> bool {
         self.debounce.clear();
         std::mem::take(&mut self.pending)
@@ -383,8 +342,6 @@ mod find_coalescer_tests {
 
     #[test]
     fn find_query_changes_coalesce_into_one_render() {
-        // #1830: typing 10 characters in Ctrl+F triggered 10 full re-renders. The
-        // coalescer must schedule a single render for a burst of query changes.
         let mut coalescer = FindRenderCoalescer::new(Duration::from_millis(120));
         let start = Instant::now();
         for i in 0..10 {

@@ -60,15 +60,15 @@ pub(crate) fn encode_transport_params(
         out.extend_from_slice(&tmp);
         Ok(())
     };
-    push_varint_param(&mut out, 0x01, 10_000)?; // max_idle_timeout (ms)
-    push_varint_param(&mut out, 0x03, 1472)?; // max_udp_payload_size
+    push_varint_param(&mut out, 0x01, 10_000)?;
+    push_varint_param(&mut out, 0x03, 1472)?;
     push_varint_param(&mut out, 0x04, initial_max_data)?;
-    push_varint_param(&mut out, 0x05, initial_max_stream_data)?; // bidi_local
-    push_varint_param(&mut out, 0x06, initial_max_stream_data)?; // bidi_remote
-    push_varint_param(&mut out, 0x07, initial_max_stream_data)?; // uni
+    push_varint_param(&mut out, 0x05, initial_max_stream_data)?;
+    push_varint_param(&mut out, 0x06, initial_max_stream_data)?;
+    push_varint_param(&mut out, 0x07, initial_max_stream_data)?;
     push_varint_param(&mut out, 0x08, max_bidi_streams)?;
     push_varint_param(&mut out, 0x09, max_uni_streams)?;
-    // initial_source_connection_id (0x0f)
+
     encode_varint(0x0f, &mut out)?;
     encode_varint(scid.len() as u64, &mut out)?;
     out.extend_from_slice(scid);
@@ -110,7 +110,7 @@ pub(crate) fn encrypt_packet(
             pkt.push(scid.len() as u8);
             pkt.extend_from_slice(scid);
             if space == PacketSpace::Initial {
-                pkt.push(0x00); // zero token length
+                pkt.push(0x00);
                 if pad_to_initial {
                     let target_total = MIN_CLIENT_INITIAL_BYTES;
                     let overhead = pkt.len() + 2 + 4 + tag_len;
@@ -124,7 +124,7 @@ pub(crate) fn encrypt_packet(
             encode_varint_u14(len_field, &mut pkt)?;
         }
         PacketSpace::Application => {
-            pkt.push(0x43); // Short Header, fixed bit=1, 4-byte PN
+            pkt.push(0x43);
             pkt.extend_from_slice(dcid);
         }
     }

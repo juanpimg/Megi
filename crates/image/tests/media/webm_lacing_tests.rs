@@ -20,7 +20,7 @@ fn frames_of(frames: &[Vec<u8>; 3]) -> Vec<&[u8]> {
 #[test]
 fn xiph_laced_block_yields_one_frame_per_lace_entry() {
     let payloads = three_keyframes();
-    let mut lacing = vec![0x02u8]; // frame_count_minus_one = 2
+    let mut lacing = vec![0x02u8];
     xiph_size(&mut lacing, payloads[0].len());
     xiph_size(&mut lacing, payloads[1].len());
     let block = block_with(1, 0x02, &lacing, &frames_of(&payloads));
@@ -37,9 +37,9 @@ fn xiph_laced_block_yields_one_frame_per_lace_entry() {
 #[test]
 fn ebml_laced_block_yields_one_frame_per_lace_entry() {
     let payloads = three_keyframes();
-    let mut lacing = vec![0x02u8]; // frame_count_minus_one = 2
-    push_vint(&mut lacing, payloads[0].len()); // first size, unsigned VINT
-    lacing.extend_from_slice(&[0xBF]); // 63 - (2^6 - 1) = 0: the third size is implied
+    let mut lacing = vec![0x02u8];
+    push_vint(&mut lacing, payloads[0].len());
+    lacing.extend_from_slice(&[0xBF]);
     let block = block_with(1, 0x06, &lacing, &frames_of(&payloads));
 
     let media = decode_media(&webm_with_blocks(1, &[block]), &MediaLimits::default())
@@ -79,8 +79,6 @@ fn ebml_lacing_head_past_payload_is_truncated() {
 
 #[test]
 fn xiph_lace_size_past_payload_is_truncated() {
-    // Two frames: the first size decodes to 255 * 3 + 55 = 820 octets, but only four octets
-    // of block payload are left after the lace head.
     let data = [0u8; 4];
     let lacing = [0x01u8, 0xFF, 0xFF, 0xFF, 0x37];
     let block = block_with(1, 0x02, &lacing, &[&data[..]]);

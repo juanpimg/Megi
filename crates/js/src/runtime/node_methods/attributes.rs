@@ -1,9 +1,5 @@
 use super::*;
 
-// ---------------------------------------------------------------------------
-// Node methods
-// ---------------------------------------------------------------------------
-
 /// Returns the attribute name to use for `node_id`: HTML elements lowercase attribute names
 /// (DOM `getAttribute`/`setAttribute` case-insensitivity for HTML), foreign elements keep
 /// the authored case.
@@ -63,7 +59,6 @@ pub(crate) fn node_value_get(
                     })
             });
             if let Some(option_id) = selected_id {
-                // #1953: an option's dirty IDL value shadows its content attribute/text.
                 if let Some(idl) = host.idl_values.get(&option_id) {
                     return Some(idl.clone());
                 }
@@ -92,7 +87,6 @@ pub(crate) fn node_value_get(
     Ok(JsValue::from(js_string!(value)))
 }
 
-/// Validity flags for a form control (#1505, #1538).
 #[derive(Default)]
 pub(crate) struct ValidityFlags {
     pub(crate) value_missing: bool,

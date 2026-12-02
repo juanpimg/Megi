@@ -6,10 +6,6 @@ use std::path::Path;
 
 use super::{manifest, runner};
 
-/// Emit one `[PASS]/[FAIL]` line per executed subtest and one total per suite.
-///
-/// Returns gate failure messages; the allowlist is empty for component suites, so any
-/// non-PASS result must be reported instead of silently dropped from the denominator.
 pub fn print_component_suites(root: &Path) -> Vec<String> {
     print_component_suites_at(root)
 }
@@ -19,7 +15,6 @@ pub fn component_failures_for_workspace() -> Vec<String> {
     print_component_suites(&crate::workspace_root())
 }
 
-/// Same gate reporting for an explicit workspace root (used by integration tests).
 pub fn print_component_suites_at(root: &Path) -> Vec<String> {
     // css/css-syntax is replayed by the specialized extractor; printing it here would
     // double-count the same 100 subtests in the generated WPT report.
@@ -30,8 +25,6 @@ pub fn print_component_suites_at(root: &Path) -> Vec<String> {
             .filter(|dir| dir != "css/css-syntax")
             .collect(),
         Err(error) => {
-            // #2388: an unreadable manifest must fail the gate instead of shrinking the
-            // denominator to zero and reporting PASS.
             println!("WPT manifest: could not be read — {error}");
             return vec![format!("WPT manifest could not be read: {error}")];
         }
@@ -40,8 +33,6 @@ pub fn print_component_suites_at(root: &Path) -> Vec<String> {
         println!("--- WPT {dir} Suites (tests/wpt/{dir}) ---");
         match runner::run_wpt_dir(root, &dir) {
             Err(error) => {
-                // #2388: a suite that cannot run is a gate failure, not a SKIP: silently
-                // dropping it would make the allowlist=0 claim meaningless.
                 println!("{dir}: could not run — {error}");
                 failures.push(format!("WPT {dir} could not run: {error}"));
             }

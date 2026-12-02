@@ -71,24 +71,20 @@ impl From<BoaError> for JsError {
     }
 }
 
-/// Native Boa function signature used by the bindings.
 type NativeFn = fn(&JsValue, &[JsValue], &mut Context) -> JsResult<JsValue>;
-/// Getter/setter pair for a JS accessor property.
+
 type AccessorPair = (NativeFn, Option<NativeFn>);
 
-/// Maximum source name length accepted by [`JsRuntime::eval`].
 const MAX_SOURCE_NAME: usize = 128;
-/// Maximum source bytes accepted by `eval`/module/import-map entry points (issue #569).
+
 const MAX_JS_SOURCE_BYTES: usize = 16 * 1024 * 1024;
 
-/// Anti-DoS budget for script execution.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Budget {
-    /// Maximum loop iterations per `eval` (Boa loop-iteration limit).
     pub loop_iterations: u64,
-    /// Maximum JS call recursion depth.
+
     pub recursion_limit: usize,
-    /// Boa VM stack-size limit (abstract units, Boa default is 10_240).
+
     pub stack_size_limit: usize,
 }
 
@@ -103,7 +99,6 @@ impl Default for Budget {
 }
 
 impl Budget {
-    /// A conservative budget for small pages and tests.
     pub const SMALL: Self = Self {
         loop_iterations: 100_000,
         recursion_limit: 256,
@@ -111,12 +106,10 @@ impl Budget {
     };
 }
 
-/// Timer/time budget for the deterministic loop that drives top-level `await`.
 #[derive(Clone, Copy, Debug)]
 pub struct ModuleAsyncBudget {
-    /// Maximum timer callbacks pumped while the module promise is pending.
     pub timer_tasks: usize,
-    /// Maximum virtual milliseconds the waiting loop may advance.
+
     pub virtual_time_ms: u64,
 }
 
@@ -129,16 +122,14 @@ impl Default for ModuleAsyncBudget {
     }
 }
 
-/// Result of [`JsRuntime::eval_module_async_with_budget`].
 #[derive(Debug)]
 pub struct ModuleAsyncOutcome {
-    /// The evaluated module.
     pub outcome: ModuleOutcome,
-    /// Timer callbacks pumped while waiting for top-level `await`.
+
     pub timer_tasks: usize,
-    /// Virtual milliseconds advanced while waiting.
+
     pub virtual_time_ms: u64,
-    /// Whether the waiting loop stopped because its timer/time budget ran out.
+
     pub limited: bool,
 }
 
@@ -184,21 +175,17 @@ impl boa_engine::context::HostHooks for CspEvalHooks {
 
 /// Embedded JavaScript runtime bound to one DOM document.
 pub struct JsRuntime {
-    /// Boa context (single realm). It owns the shared host cell in `HostDefined`.
     context: Context,
-    /// Execution budget applied before each `eval`.
+
     budget: Budget,
     /// Whether `eval` / `new Function` are allowed by CSP (`'unsafe-eval'`).
     // ARCH-EXCEPTION(#1853): shared with the CspEvalHooks host hook above.
     // Plan: #1853 — move into the ContextHost.
     allow_eval: Rc<std::cell::Cell<bool>>,
-    /// Last JS exception message (diagnostics).
+
     last_error: Option<String>,
 }
 
-// ---------------------------------------------------------------------------
-// Binding modules (split verbatim from the former monolithic runtime.rs)
-// ---------------------------------------------------------------------------
 mod a11y;
 mod api;
 pub(crate) mod buffer_source;
@@ -244,8 +231,6 @@ pub(crate) mod webrtc;
 pub(crate) mod webxr;
 mod workers;
 
-// Re-export every binding item so all intra-runtime paths and the public
-// `runtime::{JsRuntime, Budget, ...}` API keep resolving unchanged.
 pub(crate) use a11y::*;
 pub(crate) use cssom::*;
 pub(crate) use custom_elements::*;

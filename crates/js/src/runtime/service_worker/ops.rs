@@ -33,7 +33,6 @@ pub(crate) struct CachedResponse {
 }
 
 impl CachedResponse {
-    /// Adapts a stored response to the shape `new Response(raw)` expects.
     pub(crate) fn into_raw(self, context: &mut Context) -> boa_engine::JsValue {
         use boa_engine::js_string;
         use boa_engine::object::ObjectInitializer;
@@ -101,7 +100,6 @@ impl SwState {
     }
 }
 
-/// Data-only registration; the realm itself lives in the host's worker table.
 #[derive(Clone, Debug)]
 pub(crate) struct SwRegistration {
     pub script_url: String,
@@ -110,66 +108,59 @@ pub(crate) struct SwRegistration {
     pub worker_id: u32,
 }
 
-/// In-memory CacheStorage: cache name → insertion-ordered `(key, response)`.
 pub(crate) type CacheStore = HashMap<String, Vec<(String, CachedResponse)>>;
 
 /// Bounded caches for untrusted scripts (W3C Cache API §5).
 pub(crate) const MAX_CACHE_ENTRIES: usize = 512;
 
-/// Narrow capability surface installed once per document realm.
-///
-/// Every callback is a plain `fn` pointer: no captures, no borrows, `Copy`.
 #[derive(Clone, Copy)]
 pub(crate) struct SwOps {
     /// `(document URL, opaque origin)` for same-origin checks (SW §4.1.1).
     pub document: fn(&Context) -> (String, bool),
     /// Resolves a URL against the document URL.
     pub resolve_url: fn(&Context, &str) -> String,
-    /// Loads the worker script source (host owns all I/O).
+
     pub load_script: fn(&mut Context, &str) -> Result<String, String>,
-    /// Creates a fresh worker realm, returning its id in the host worker table.
+
     pub create_realm: fn(&mut Context) -> Result<u32, String>,
-    /// Installs fetch/Response + SW natives/prelude inside a worker realm.
+
     pub prepare_realm: fn(&mut Context, u32, &str) -> Result<(), String>,
-    /// Evaluates source inside a worker realm.
+
     pub eval_realm: fn(&mut Context, u32, &str, &str) -> Result<(), String>,
-    /// Runs pending promise jobs inside a worker realm.
+
     pub pump_realm: fn(&mut Context, u32) -> Result<(), String>,
-    /// Fires `install`/`activate` in a worker realm.
+
     pub fire_lifecycle: fn(&mut Context, u32, &str) -> Result<(), String>,
-    /// Fires `fetch` with the given request in a worker realm.
+
     pub fire_fetch: fn(&mut Context, u32, &SwRequest) -> Result<(), String>,
     /// Takes the response captured by `respondWith` (SW §5.2).
     pub take_captured: fn(&mut Context, u32) -> Option<CachedResponse>,
-    /// Reads the current registration, if any.
+
     pub registration: fn(&Context) -> Option<SwRegistration>,
-    /// Takes the registration out of the host for the duration of a dispatch.
+
     pub take_registration: fn(&mut Context) -> Option<SwRegistration>,
-    /// Puts the registration back into the host.
+
     pub put_registration: fn(&mut Context, SwRegistration),
-    /// Writes one entry into a cache in the current (worker) realm.
+
     pub cache_put: fn(&mut Context, &str, &str, CachedResponse) -> bool,
-    /// Reads one entry from a cache in the current (worker) realm.
+
     pub cache_match: fn(&Context, &str, &str) -> Option<CachedResponse>,
     /// Script URL of the current worker realm.
     pub realm_url: fn(&Context) -> String,
-    /// Stores the response captured by `respondWith` in the worker realm.
+
     pub set_captured: fn(&mut Context, CachedResponse),
 }
 
 impl SwOps {
-    /// Installs the capability slot in `context` (once, during realm setup).
     pub(crate) fn install(context: &mut Context, ops: Self) {
         let _ = context.insert_data(ops);
     }
 
-    /// Copies the installed capabilities out of `context`.
     pub(crate) fn from_context(context: &Context) -> Option<Self> {
         context.get_data::<Self>().copied()
     }
 }
 
-/// Copies the installed capabilities or raises a typed Boa error.
 pub(crate) fn require_ops(context: &Context) -> boa_engine::JsResult<SwOps> {
     SwOps::from_context(context).ok_or_else(|| {
         boa_engine::JsNativeError::error()
@@ -194,14 +185,12 @@ pub(crate) fn is_same_origin(a: &str, b: &str) -> bool {
     }
 }
 
-/// Typed JS error for invalid binding arguments (kept local: no runtime helpers).
 pub(crate) fn js_error(message: impl Into<String>) -> boa_engine::JsError {
     boa_engine::JsNativeError::typ()
         .with_message(message.into())
         .into()
 }
 
-/// Reads one string argument (kept local: no runtime helpers).
 pub(crate) fn arg_string(
     args: &[boa_engine::JsValue],
     index: usize,

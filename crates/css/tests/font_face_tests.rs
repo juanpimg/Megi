@@ -29,7 +29,7 @@ fn parses_woff2_and_ttf_sources_with_formats() {
     assert_eq!(face.sources[1].0, "https://example.com/OpenSans.ttf");
     assert_eq!(face.sources[1].1, "truetype");
     assert_eq!(face.woff2_source(), Some("fonts/OpenSans.woff2"));
-    // The font-face does not leak into the cascade as a style rule.
+
     assert_eq!(sheet.rules.len(), 1);
 }
 
@@ -69,25 +69,24 @@ fn normalizes_bold_and_italic_descriptors() {
 
 #[test]
 fn malformed_font_face_rules_are_ignored() {
-    // Missing family.
     assert!(
         parse_stylesheet("@font-face { src: url(f.woff2); }")
             .font_faces
             .is_empty()
     );
-    // Missing src.
+
     assert!(
         parse_stylesheet("@font-face { font-family: F; }")
             .font_faces
             .is_empty()
     );
-    // Unknown descriptors only.
+
     assert!(
         parse_stylesheet("@font-face { font-display: swap; unicode-range: U+0000; }")
             .font_faces
             .is_empty()
     );
-    // A bad rule does not discard the rest of the stylesheet.
+
     let sheet = parse_stylesheet(
         "@font-face { } @font-face { font-family: Good; src: url(g.woff2) } body { margin: 0 }",
     );
@@ -180,8 +179,7 @@ fn tokenizes_unicode_range_tokens() {
             CssToken::Eof,
         ]
     );
-    // The token serializer round-trips the canonical form so a re-tokenization
-    // of an already parsed declaration keeps the same interval.
+
     assert_eq!(
         tokenize("U+0-7F"),
         vec![

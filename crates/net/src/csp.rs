@@ -21,7 +21,6 @@ use sources::{
     policy_sources, url_allowed_by_sources, ws_allowed_by_sources,
 };
 
-/// Parsed Content Security Policy holding one or more policies (combined by intersection).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ContentSecurityPolicy {
     policies: Vec<PolicyDirectives>,
@@ -90,43 +89,35 @@ impl ContentSecurityPolicy {
         (!combined.is_empty()).then_some(combined)
     }
 
-    /// Parses a single policy string (or comma-separated policies) into a [`ContentSecurityPolicy`].
     pub fn parse(value: &str) -> Self {
         Self::from_headers(&[("content-security-policy".to_owned(), value.to_owned())])
             .unwrap_or_default()
     }
 
-    /// Merges another policy into `self` by intersection (every policy must permit a resource).
     pub fn merge(&mut self, other: Self) {
         self.policies.extend(other.policies);
     }
 
-    /// Returns `true` when no policies are present (unrestricted).
     pub fn is_empty(&self) -> bool {
         self.policies.is_empty()
     }
 
-    /// Whether an external script at `url` may load on a document at `document_url` (`script-src`).
     pub fn allows_external(&self, url: &Url, document_url: &Url) -> bool {
         self.allows_url_for("script-src", url, document_url)
     }
 
-    /// Whether an external stylesheet at `url` may load on `document_url` (`style-src`).
     pub fn allows_external_style(&self, url: &Url, document_url: &Url) -> bool {
         self.allows_url_for("style-src", url, document_url)
     }
 
-    /// Whether an `<img>` resource at `url` may load on `document_url` (`img-src`).
     pub fn allows_image(&self, url: &Url, document_url: &Url) -> bool {
         self.allows_url_for("img-src", url, document_url)
     }
 
-    /// Whether a `fetch()`/`XMLHttpRequest` connection to `url` is allowed (`connect-src`).
     pub fn allows_connect(&self, url: &Url, document_url: &Url) -> bool {
         self.allows_url_for("connect-src", url, document_url)
     }
 
-    /// Whether a `WebSocket` (`ws:`/`wss:`) connection to `url` is allowed (`connect-src`).
     pub fn allows_websocket(&self, url: &Url, secure_ws: bool, document_url: &Url) -> bool {
         self.policies.iter().all(|policy| {
             let Some(sources) = policy_sources(policy, "connect-src") else {
@@ -136,13 +127,10 @@ impl ContentSecurityPolicy {
         })
     }
 
-    /// Whether a webfont at `url` may load on `document_url` (`font-src`).
     pub fn allows_font(&self, url: &Url, document_url: &Url) -> bool {
         self.allows_url_for("font-src", url, document_url)
     }
 
-    /// Whether a nested frame (`<iframe>`) at `url` may load on `document_url`
-    /// (`frame-src`, falling back to `child-src`, then `default-src`).
     pub fn allows_frame(&self, url: &Url, document_url: &Url) -> bool {
         self.policies.iter().all(|policy| {
             let Some(sources) = policy
@@ -157,19 +145,14 @@ impl ContentSecurityPolicy {
         })
     }
 
-    /// Whether an inline script may execute (`script-src` with `nonce` / `'sha256-…'` / `'unsafe-inline'`).
     pub fn allows_inline(&self, nonce: Option<&str>, text: &str) -> bool {
         self.allows_inline_for("script-src", nonce, text)
     }
 
-    /// Whether an inline `<style>` may apply (`style-src` with `nonce` / `'sha256-…'` / `'unsafe-inline'`).
     pub fn allows_inline_style(&self, nonce: Option<&str>, text: &str) -> bool {
         self.allows_inline_for("style-src", nonce, text)
     }
 
-    /// Whether dynamic code evaluation (`eval`, `new Function`) is permitted (`'unsafe-eval'`).
-    ///
-    /// Policies without `script-src` or `default-src` do not restrict `eval`.
     pub fn allows_eval(&self) -> bool {
         self.policies.iter().all(|policy| {
             let Some(sources) = policy_sources(policy, "script-src") else {
@@ -181,7 +164,6 @@ impl ContentSecurityPolicy {
         })
     }
 
-    /// Whether this policy restricts scripts at all (used to decide whether to gate creation).
     pub fn restricts_scripts(&self) -> bool {
         self.policies
             .iter()
@@ -265,7 +247,6 @@ mod tests {
         let https = Url::parse("https://cdn.test/x.js").expect("url");
         let http = Url::parse("http://cdn.test/x.js").expect("url");
 
-        // Protected page is HTTPS → only https matches; http is a forbidden downgrade.
         assert!(policy.allows_external(&https, &doc()));
         assert!(
             !policy.allows_external(&http, &doc()),

@@ -1,13 +1,7 @@
-//! Request body streaming and stream opening.
-
 use super::api::fragment_headers_with_end;
 use super::*;
 
 impl<'a, S: Read + Write> Session<'a, S> {
-    /// Emits pending request bodies as DATA frames, respecting the peer frame size and
-    /// both send windows. Streams waiting for `100-continue` are skipped until the
-    /// interim response clears `awaiting_continue`. Streaming producers are pulled only
-    /// when a window/frame slot is available (backpressure; never buffers the upload).
     pub(super) fn send_pending_bodies(&mut self) -> Result<(), FetchError> {
         let mut ids: Vec<u32> = self
             .streams
@@ -44,7 +38,6 @@ impl<'a, S: Read + Write> Session<'a, S> {
                     let max = available.min(max_frame);
                     match active.next_chunk(max) {
                         Ok(None) => {
-                            // Empty DATA with END_STREAM terminates the request body.
                             frames.push(Frame::data(stream_id, &[], true));
                             finished = true;
                             break;
@@ -63,7 +56,6 @@ impl<'a, S: Read + Write> Session<'a, S> {
                                 break;
                             }
                             if chunk.is_empty() {
-                                // A producer returning an empty chunk means EOF.
                                 frames.pop();
                                 frames.push(Frame::data(stream_id, &[], true));
                                 finished = true;
@@ -176,7 +168,6 @@ impl<'a, S: Read + Write> Session<'a, S> {
                 self.fail_request(
                     request_index,
                     if invalid {
-                        // Local request-side validation failure, not a malformed peer response (#1348).
                         FetchError::RequestBody("invalid request trailer name/value".to_owned())
                     } else {
                         FetchError::HeadersTooLarge

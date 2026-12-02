@@ -1,8 +1,3 @@
-//! Final pipeline stage: layout, paint, raster, stats assembly and stage orchestration.
-//!
-//! The stage bodies are moved verbatim from `lib.rs`; only signatures and state (un)packing
-//! were added to keep the file within size caps.
-
 #[cfg(feature = "js")]
 use std::sync::{Arc, Mutex};
 #[cfg(feature = "js")]
@@ -79,7 +74,6 @@ pub(crate) fn render_pre_scripted_document(
         referrer_policy,
     )));
 
-    // #1632/frame budget: reuse the shared budget threaded through the recursion.
     render_parsed_document_inner(ParsedDocumentInput {
         budget,
         document,
@@ -105,7 +99,6 @@ pub(crate) fn render_pre_scripted_document(
     })
 }
 
-/// Runs the four pipeline stages in order over one parsed document.
 pub(crate) fn render_parsed_document_inner(
     input: ParsedDocumentInput<'_>,
 ) -> Result<RenderOutput, RenderError> {
@@ -114,7 +107,6 @@ pub(crate) fn render_parsed_document_inner(
     finish_render(input, script_stats, resources)
 }
 
-/// Lays out, paints, rasterizes and assembles the final `RenderOutput`.
 fn finish_render(
     input: ParsedDocumentInput<'_>,
     script: ScriptStats,
@@ -182,8 +174,7 @@ fn finish_render(
     } = resources;
 
     let layout_start = Instant::now();
-    // Mix font identities (not just the count) so a caller-shared cache cannot reuse
-    // metrics computed with a different font file (#1218).
+
     let font_digest = measurer.database().identity_digest();
     let viewport = megi_layout::Rect::new(
         0.0,

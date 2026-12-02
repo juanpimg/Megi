@@ -13,11 +13,11 @@ fn url_parser_accepts_data_scheme_and_round_trips() {
     assert_eq!(url.port(), None);
     assert!(url.path().contains("<h1>Hello</h1>"));
     assert_eq!(url.as_str(), "data:text/html,<h1>Hello</h1>");
-    // Fragments are split off the payload and serialized back.
+
     let with_fragment = Url::parse("data:text/plain,abc#frag").expect("data URL with fragment");
     assert_eq!(with_fragment.fragment(), Some("frag"));
     assert_eq!(with_fragment.as_str(), "data:text/plain,abc#frag");
-    // data: URLs are opaque: they cannot act as a relative base.
+
     assert!(url.join("/relative").is_err());
 }
 

@@ -22,35 +22,21 @@ use std::fmt;
 /// A single HTTP byte range request.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ByteRange {
-    /// `bytes=start-end` (inclusive).
-    FromTo {
-        /// First byte offset.
-        start: u64,
-        /// Last byte offset (inclusive), validated against `start`.
-        end: u64,
-    },
-    /// `bytes=start-`: from `start` to the end of the representation.
-    From {
-        /// First byte offset.
-        start: u64,
-    },
-    /// `bytes=-length`: the last `length` bytes.
-    Suffix {
-        /// Number of trailing bytes requested.
-        length: u64,
-    },
+    FromTo { start: u64, end: u64 },
+
+    From { start: u64 },
+
+    Suffix { length: u64 },
 }
 
-/// Errors produced by [`ByteRange::parse`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RangeError {
-    /// The header does not start with the `bytes=` unit.
     UnsupportedUnit(String),
-    /// No byte range was present after `bytes=`.
+
     Empty,
-    /// The range syntax is invalid (`start > end`, non-numeric, ...).
+
     Invalid(String),
-    /// Multiple ranges are not supported (no `multipart/byteranges`).
+
     MultiRange,
 }
 
@@ -70,14 +56,13 @@ impl fmt::Display for RangeError {
 impl std::error::Error for RangeError {}
 
 impl ByteRange {
-    /// Parses a `Range` request header value (`bytes=...`).
     pub fn parse(header: &str) -> Result<Self, RangeError> {
         let header = header.trim();
         let lower = header.to_ascii_lowercase();
         let Some(rest) = lower.strip_prefix("bytes=") else {
             return Err(RangeError::UnsupportedUnit(header.to_owned()));
         };
-        // Use the original casing for the rest (offsets are numeric anyway).
+
         let rest = &header[header.len() - rest.len()..];
         let rest = rest.trim();
         if rest.is_empty() {
@@ -115,7 +100,6 @@ impl ByteRange {
         Ok(Self::FromTo { start, end })
     }
 
-    /// Returns the canonical `Range` header value.
     pub fn header_value(&self) -> String {
         match self {
             Self::FromTo { start, end } => format!("bytes={start}-{end}"),
@@ -124,9 +108,6 @@ impl ByteRange {
         }
     }
 
-    /// Resolves the range against `content_length`, returning an inclusive byte interval.
-    ///
-    /// Returns `None` when the range is unsatisfiable for that representation length.
     pub fn resolve(&self, content_length: u64) -> Option<(u64, u64)> {
         if content_length == 0 {
             return None;
@@ -164,21 +145,18 @@ impl fmt::Display for ByteRange {
     }
 }
 
-/// A parsed `Content-Range` response header.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ContentRange {
-    /// First byte offset of the returned slice (0 when `unsatisfied`).
     pub start: u64,
-    /// Last byte offset of the returned slice, inclusive (0 when `unsatisfied`).
+
     pub end: u64,
-    /// Complete representation length (`*` in the header when unknown).
+
     pub total: Option<u64>,
-    /// `true` for the `bytes */length` unsatisfied form.
+
     pub unsatisfied: bool,
 }
 
 impl ContentRange {
-    /// Parses `Content-Range: bytes start-end/total` or `bytes * /total`.
     pub fn parse(header: &str) -> Option<Self> {
         // Range units are case-insensitive (RFC 9110 §14.1): compare on a lowered copy and
         // keep the original slice for the numeric part (ASCII lowering preserves byte offsets).
@@ -216,7 +194,6 @@ impl ContentRange {
         })
     }
 
-    /// Number of bytes in the returned slice (0 for unsatisfied ranges).
     pub const fn length(&self) -> u64 {
         if self.unsatisfied {
             0

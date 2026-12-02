@@ -2,11 +2,6 @@
 
 use super::*;
 
-/// Optional font benchmarks (`--features fonts`).
-///
-/// They load the DejaVu fixture that ships with `crates/fonts`; when the
-/// fixture is absent the benchmarks are reported as skipped instead of failing
-/// the suite (the `fonts` crate is still being migrated during the sprint).
 pub(super) fn register_fonts(suite: &mut Suite, scale: f64) {
     use megi_fonts::{FontDatabase, FontStyle};
 

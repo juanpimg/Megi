@@ -49,7 +49,6 @@ pub(super) fn compute_collapsed_borders(
             let mut candidates: Vec<(f32, BorderStyle, i32)> =
                 vec![(own[side].0, own[side].1, ORIGIN_CELL)];
             match side {
-                // top
                 0 => {
                     if cell.row == 0 {
                         candidates.push((table_border[0], table_styles[0], ORIGIN_TABLE));
@@ -70,7 +69,7 @@ pub(super) fn compute_collapsed_borders(
                         }
                     }
                 }
-                // right
+
                 1 => {
                     let right_column = cell.column + cell.colspan;
                     if right_column >= column_count {
@@ -93,7 +92,7 @@ pub(super) fn compute_collapsed_borders(
                         }
                     }
                 }
-                // bottom
+
                 2 => {
                     let bottom_row = cell.row + cell.rowspan;
                     if bottom_row >= row_count {
@@ -115,7 +114,7 @@ pub(super) fn compute_collapsed_borders(
                         }
                     }
                 }
-                // left
+
                 _ => {
                     if cell.column == 0 {
                         candidates.push((table_border[3], table_styles[3], ORIGIN_TABLE));
@@ -145,12 +144,9 @@ pub(super) fn compute_collapsed_borders(
     result
 }
 
-/// Origin ranks for the collapse conflict resolution.
 const ORIGIN_TABLE: i32 = 0;
 const ORIGIN_CELL: i32 = 2;
 
-/// Resolves a border conflict candidate set: hidden wins, then widest width, then
-/// border-style rank, then origin rank.
 fn resolve_conflict(candidates: &[(f32, BorderStyle, i32)]) -> f32 {
     if candidates
         .iter()

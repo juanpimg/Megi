@@ -1,5 +1,3 @@
-//! Typed errors for the render pipeline.
-
 use std::fmt;
 
 /// Everything that can go wrong while rendering a page run to a PNG.
@@ -9,35 +7,52 @@ pub enum RenderError {
     Url(megi_net::UrlError),
     /// The URL uses a scheme the loader cannot fetch.
     UnsupportedScheme(String),
-    /// `--no-network` was set but the document (or a required resource) is `http(s)`.
-    NetworkDisabled { url: String },
-    /// Fetching the main document failed.
+
+    NetworkDisabled {
+        url: String,
+    },
+
     Fetch(megi_net::FetchError),
     /// The main document was served with an HTTP error status (>= 400).
-    HttpStatus { url: String, status: u16 },
-    /// The document exceeded [`crate::RenderOptions::max_document_bytes`].
-    DocumentTooLarge { bytes: usize, max: usize },
+    HttpStatus {
+        url: String,
+        status: u16,
+    },
+
+    DocumentTooLarge {
+        bytes: usize,
+        max: usize,
+    },
     /// The main resource is not HTML and was not recognized as HTML by sniffing.
     UnsupportedContentType(String),
-    /// The document declares a character encoding this pipeline cannot decode.
+
     UnsupportedCharset(String),
-    /// The page references more external stylesheets than allowed.
-    TooManyStylesheets { count: usize, max: usize },
-    /// One external stylesheet exceeded [`crate::RenderOptions::max_css_bytes_per_sheet`].
+
+    TooManyStylesheets {
+        count: usize,
+        max: usize,
+    },
+
     StylesheetTooLarge {
         url: String,
         bytes: usize,
         max: usize,
     },
     /// The concatenated author CSS exceeded [`crate::RenderOptions::max_total_css_bytes`].
-    CssBudgetExceeded { bytes: usize, max: usize },
-    /// The built-in font engine could not be initialized.
+    CssBudgetExceeded {
+        bytes: usize,
+        max: usize,
+    },
+
     FontEngine(String),
-    /// Layout produced no root box (e.g. a document with no element root).
+
     LayoutFailed,
-    /// The viewport dimensions are out of range.
-    InvalidViewport { width: u32, height: u32 },
-    /// Writing the output file failed (CLI path only).
+
+    InvalidViewport {
+        width: u32,
+        height: u32,
+    },
+
     Output(std::io::Error),
 }
 

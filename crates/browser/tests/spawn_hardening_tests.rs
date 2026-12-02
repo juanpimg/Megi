@@ -42,7 +42,7 @@ fn renderer_child_leads_its_own_process_group() {
     let pid = child.id();
     let stat = fs::read_to_string(format!("/proc/{pid}/stat")).expect("/proc stat");
     let after_comm = stat.rsplit_once(')').expect("stat has comm").1;
-    // After `comm`: state(0), ppid(1), pgrp(2) — POSIX process group id.
+
     let fields: Vec<&str> = after_comm.split_whitespace().collect();
     let pgrp: u32 = fields[2].parse().expect("pgrp");
     assert_eq!(

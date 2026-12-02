@@ -1,15 +1,5 @@
 use super::common::*;
 
-// --- Regression tests for the fractional-width coverage bug (R46) -----------
-//
-// The optimized `fill_rect` path splits the row into "partial columns + fully
-// covered columns + partial columns". When a rectangle is narrower than one
-// pixel (or has fractional x and no fully covered column), `full_begin` and
-// `full_end` collapsed to 0 and the trailing partial loop indexed
-// `coverage_x[x - ix0]` for x < ix0: debug builds panicked with a subtract
-// overflow, release builds indexed out of bounds. These tests fail (panic)
-// before the fix and assert exact antialiased coverage after it.
-
 #[test]
 fn test_fill_rect_subpixel_width_full_rows_is_antialiased() {
     let mut pixmap = Pixmap::new_with_background(16, 4, Color::WHITE);
@@ -28,8 +18,6 @@ fn test_fill_rect_subpixel_width_full_rows_is_antialiased() {
 
 #[test]
 fn test_fill_rect_one_pixel_with_fractional_x_and_full_rows() {
-    // Columns 5 and 6 are each half covered; rows 1..3 are fully covered, which
-    // is exactly the code path with `coverage_y == 256` and no full column.
     let mut pixmap = Pixmap::new_with_background(12, 6, Color::WHITE);
     pixmap.fill_rect(Rect::new(5.5, 1.0, 1.0, 2.0), Color::RED);
     for y in 1..3 {
@@ -49,8 +37,6 @@ fn test_fill_rect_one_pixel_with_fractional_x_and_full_rows() {
 
 #[test]
 fn test_fill_rect_partial_full_partial_area_is_exact() {
-    // x = 5.5, width 3: column 5 is half, column 6 is fully covered, column 7
-    // is half. Total covered area must stay exactly 3 x 4 = 12 px².
     let mut pixmap = Pixmap::new_with_background(16, 4, Color::WHITE);
     pixmap.fill_rect(Rect::new(5.5, 0.0, 3.0, 4.0), Color::RED);
     for y in 0..4 {

@@ -73,7 +73,6 @@ fn test_relative_offset_does_not_affect_siblings() {
     let box2 = &body_box.children[1];
     let box3 = &body_box.children[2];
 
-    // Normal flow positions are untouched: the relative box keeps its flow slot.
     assert_close(box1.dimensions.content.y, 0.0, "div1 y");
     assert_close(
         box2.dimensions.content.y,
@@ -133,13 +132,13 @@ fn test_absolute_uses_positioned_ancestor_containing_block() {
 
     let tree = layout_doc(&doc, &styles);
     let wrapper_box = &tree.children[0].children[0];
-    // The absolute containing block is the wrapper's *padding box* (origin 0,0 here).
+
     let abs_box = &wrapper_box.children[0];
     assert_close(abs_box.dimensions.content.x, 30.0, "absolute x");
     assert_close(abs_box.dimensions.content.y, 40.0, "absolute y");
     assert_close(abs_box.dimensions.content.width, 50.0, "absolute width");
     assert_close(abs_box.dimensions.content.height, 25.0, "absolute height");
-    // Out of flow: it does not change the wrapper's height.
+
     assert_close(
         wrapper_box.dimensions.content.height,
         200.0,
@@ -194,7 +193,7 @@ fn test_absolute_without_positioned_ancestor_uses_icb() {
     styles.insert(absolute, abs_style);
 
     let tree = layout_doc(&doc, &styles);
-    // `body` is static, so the containing block is the initial containing block.
+
     let abs_box = &tree.children[0].children[0];
     assert_close(abs_box.dimensions.content.x, 10.0, "absolute x against ICB");
     assert_close(abs_box.dimensions.content.y, 20.0, "absolute y against ICB");
@@ -242,7 +241,7 @@ fn test_absolute_auto_offsets_use_static_position() {
 
     let mut abs_style = make_block_style(Length::Px(20.0), Length::Px(5.0));
     abs_style.position = Position::Absolute;
-    // left/top stay auto: the static position is where the box would have been.
+
     styles.insert(absolute, abs_style);
 
     let tree = layout_doc(&doc, &styles);
@@ -253,8 +252,6 @@ fn test_absolute_auto_offsets_use_static_position() {
 
 #[test]
 fn test_absolute_shrink_to_fit_width() {
-    // Absolutely positioned box with `width: auto` shrinks to its text content.
-    // DefaultTextMeasurer: proportional font advance = 0.5em = 8px at 16px font-size.
     let (mut doc, mut styles, _html, body) = setup_document();
     let absolute = make_div(&mut doc, body);
     doc.append_text(absolute, "Hello");
@@ -287,7 +284,7 @@ fn test_right_and_bottom_offsets_position_absolute_box() {
 
     let tree = layout_doc(&doc, &styles);
     let abs_box = &tree.children[0].children[0];
-    // ICB is 800x600: right 20 => x = 800 - 20 - 100 = 680; bottom 30 => y = 600 - 30 - 50 = 520.
+
     assert_close(abs_box.dimensions.content.x, 680.0, "right-offset x");
     assert_close(abs_box.dimensions.content.y, 520.0, "bottom-offset y");
 }
@@ -317,7 +314,7 @@ fn test_stacking_context_flags_and_z_index() {
     styles.insert(transparent, transparent_style);
 
     let tree = layout_doc(&doc, &styles);
-    // The root element always establishes the root stacking context.
+
     assert!(tree.establishes_stacking_context, "root stacking context");
     let body_box = &tree.children[0];
     assert!(

@@ -85,11 +85,6 @@ const CONTINUATION_KEYWORDS: &[&[u8]] = &[
     b"with",
 ];
 
-/// Whether the next significant token after `from` continues the expression.
-///
-/// Whitespace and comments are skipped; an unterminated block comment counts as trivia to
-/// the end of the source. Returns `false` at end of input, where a line terminator is a
-/// statement boundary.
 pub(super) fn continues_expression(source: &[u8], from: usize) -> bool {
     let Some(index) = next_significant(source, from) else {
         return false;
@@ -97,18 +92,16 @@ pub(super) fn continues_expression(source: &[u8], from: usize) -> bool {
     match source[index] {
         b',' | b'.' | b'=' | b':' | b'?' | b'(' | b'[' | b'{' | b')' | b']' | b'}' | b'*'
         | b'%' | b'&' | b'|' | b'^' | b'<' | b'>' | b'/' => true,
-        // `++`/`--` are restricted productions: a line terminator ends the statement.
+
         b'+' | b'-' => source.get(index + 1) != Some(&source[index]),
         _ => false,
     }
 }
 
-/// Whether `word` is a keyword that cannot end a statement.
 pub(super) fn keyword_continues(word: &[u8]) -> bool {
     CONTINUATION_KEYWORDS.contains(&word)
 }
 
-/// Index of the first byte at or after `from` that is not whitespace or comment trivia.
 fn next_significant(source: &[u8], from: usize) -> Option<usize> {
     let mut pos = from;
     while pos < source.len() {

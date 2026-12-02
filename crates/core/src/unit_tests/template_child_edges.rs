@@ -1,5 +1,3 @@
-//! `<template>` child-node edge-case tests.
-
 use crate::*;
 
 #[test]

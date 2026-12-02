@@ -16,8 +16,7 @@ use megi_css::{expand_declarations, parse_list_of_declarations};
 /// not modelled), and the value still has to *parse* for the call to be accepted.
 pub(crate) fn parse_font_families(font: &str) -> Option<Vec<String>> {
     let source = format!("font: {}", font.trim());
-    // A `;` (or any token that starts another declaration) makes the value invalid: the
-    // IDL argument is a single `font` value, so exactly one declaration must come back.
+
     let declarations = parse_list_of_declarations(&source);
     if declarations.len() != 1 || declarations[0].name != "font" {
         return None;
@@ -57,7 +56,6 @@ fn split_family_list(value: &str) -> Vec<String> {
     families
 }
 
-/// Appends `name` with surrounding whitespace removed unless it is empty.
 fn push_family(families: &mut Vec<String>, name: &str) {
     let trimmed = name.trim();
     if !trimmed.is_empty() {

@@ -2,7 +2,6 @@
 
 use super::types::{SrcsetCandidate, SrcsetDescriptor};
 
-/// Sanitizes device pixel ratio (finite and positive; falls back to `1.0`).
 pub fn sanitize_dpr(dpr: f32) -> f32 {
     if dpr.is_finite() && dpr > 0.0 {
         dpr
@@ -50,12 +49,10 @@ pub fn parse_srcset(input: &str) -> Vec<SrcsetCandidate> {
             continue;
         }
 
-        // Skip whitespace before descriptors.
         while pos < len && bytes[pos].is_ascii_whitespace() {
             pos += 1;
         }
 
-        // 3. Scan descriptor region up to next top-level comma (respecting parens).
         let desc_start = pos;
         let mut depth = 0usize;
         while pos < len {
@@ -189,7 +186,6 @@ pub fn resolve_sizes(sizes_attr: Option<&str>, media: &megi_css::MediaContext) -
         return default_width;
     };
 
-    // Split on top-level commas (outside parentheses).
     let mut entries = Vec::new();
     let mut start = 0usize;
     let mut depth = 0usize;
@@ -264,7 +260,6 @@ pub fn is_supported_image_mime(mime: &str) -> bool {
     )
 }
 
-/// Selects the best image `(url, effective_density)` from `srcset` / `src` / `sizes`.
 pub fn select_image_candidate(
     srcset: Option<&str>,
     fallback_src: Option<&str>,
@@ -315,10 +310,8 @@ pub fn select_image_candidate(
         })
         .collect();
 
-    // Sort ascending by effective density (stable tie-breaker preserves source order).
     weighted.sort_by(|a, b| a.1.total_cmp(&b.1));
 
-    // Pick the smallest density >= dpr, or fall back to the highest density available.
     if let Some(best) = weighted.iter().find(|(_, d)| *d + 1e-4 >= dpr) {
         Some(best.clone())
     } else {

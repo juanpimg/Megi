@@ -1,14 +1,6 @@
-//! Row-cached incremental region encoder.
-
 #[allow(unused_imports)]
 use super::*;
 
-// ---------------------------------------------------------------------------
-// Row-cached region encoder (R216)
-// ---------------------------------------------------------------------------
-
-/// One cached scanline: the unfiltered RGBA bytes and the exact filtered bytes
-/// (`filter byte + row bytes`) produced by the full encoder.
 struct CachedRow {
     unfiltered: Vec<u8>,
     filtered: Vec<u8>,
@@ -33,17 +25,10 @@ pub struct PngRegionEncoder {
 }
 
 impl PngRegionEncoder {
-    /// Creates an empty encoder (the first frame is encoded fully).
     pub fn new() -> Self {
         Self::default()
     }
 
-    /// Encodes `pixmap`, reusing cached scanlines outside the dirty rows.
-    ///
-    /// `dirty_rects` are a hint: rows intersecting them are always re-filtered.
-    /// Independently, every row is compared with the cached copy, so a
-    /// conservative/partial hint can only cost time, never correctness — the
-    /// returned bytes are always identical to `pixmap.to_png()`.
     pub fn encode_regions(&mut self, pixmap: &crate::Pixmap, dirty_rects: &[Rect]) -> Vec<u8> {
         let width = pixmap.width;
         let height = pixmap.height;
@@ -69,9 +54,7 @@ impl PngRegionEncoder {
             {
                 continue;
             }
-            // Clamp both ends: a hint below the pixmap used to produce `y0 > y1` (or
-            // `y0 > height`) and panic on the slice, although the docs promise that any
-            // hint can only cost time.
+
             let y0 = (rect.y.max(0.0).floor() as usize).min(height as usize);
             let y1 = ((rect.y + rect.height).ceil() as usize).min(height as usize);
             if y0 >= y1 {
@@ -120,7 +103,7 @@ impl PngRegionEncoder {
             previous.copy_from_slice(&row);
             previous_changed = changed;
         }
-        // Rows removed by a resize (unreachable: sizes are checked above).
+
         self.rows.truncate(height as usize);
 
         if self.last_filtered.as_deref() == Some(filtered.as_slice())
@@ -135,10 +118,6 @@ impl PngRegionEncoder {
     }
 }
 
-/// Encodes a pixmap with a fresh region encoder (equivalent to `to_png()`).
-///
-/// This is the stateless convenience entry point; callers that redraw the same
-/// canvas repeatedly should keep a [`PngRegionEncoder`] to reuse cached rows.
 pub fn encode_png_regions(pixmap: &crate::Pixmap, dirty_rects: &[Rect]) -> Vec<u8> {
     PngRegionEncoder::new().encode_regions(pixmap, dirty_rects)
 }

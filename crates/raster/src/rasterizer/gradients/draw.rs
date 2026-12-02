@@ -1,5 +1,3 @@
-//! Gradient tile rasterization.
-
 #[allow(unused_imports)]
 use super::*;
 
@@ -102,7 +100,7 @@ impl Pixmap {
                 if coverage <= 0.0 {
                     continue;
                 }
-                // `blend_coverage` honours the clip stack and merges edge coverage.
+
                 self.pixels[row + x as usize] = blend_over(self.pixels[row + x as usize], {
                     let alpha = (f32::from(color.a) * coverage).round() as u8;
                     Color::new(color.r, color.g, color.b, alpha)

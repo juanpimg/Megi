@@ -8,7 +8,7 @@ fn test_no_repeat_centered_single_tile() {
     let tiles = images(&display_list);
     assert_eq!(tiles.len(), 1);
     let tile = tiles[0];
-    // Box padding box is (10, 10, 40, 20), image 2x2 centered.
+
     assert!((tile.x - 29.0).abs() < 0.01, "tile x = {}", tile.x);
     assert!((tile.y - 19.0).abs() < 0.01, "tile y = {}", tile.y);
     assert_eq!((tile.width, tile.height), (2.0, 2.0));
@@ -60,16 +60,15 @@ fn test_repeat_tiles_and_raster_pattern() {
         BackgroundPosition::ZERO,
     );
     let (display_list, pixmap) = render_background(style, checker());
-    // 40x20 box with a 2x2 tile: 20 x 10 = 200 tiles (capped far above).
+
     assert_eq!(images(&display_list).len(), 200);
-    // Checker pattern repeats: (0,0) red, (1,0) green, (0,1) blue, (1,1) magenta,
-    // then again red/green at (2,0)/(3,0)...
+
     assert_eq!(pixmap.pixel(10, 10), Color::RED);
     assert_eq!(pixmap.pixel(11, 10), Color::new(0, 255, 0, 255));
     assert_eq!(pixmap.pixel(10, 11), Color::new(0, 0, 255, 255));
     assert_eq!(pixmap.pixel(11, 11), Color::new(255, 0, 255, 255));
     assert_eq!(pixmap.pixel(12, 10), Color::RED);
-    // Outside the box the white canvas remains.
+
     assert_eq!(pixmap.pixel(5, 5), Color::WHITE);
 }
 
@@ -94,7 +93,7 @@ fn test_explicit_size_and_position_pixels() {
     let (display_list, pixmap) = render_background(style, checker());
     let tiles = images(&display_list);
     assert_eq!(tiles, vec![Rect::new(15.0, 16.0, 10.0, 4.0)]);
-    // Bilinear scaling keeps the top-left quadrant red at the tile origin.
+
     assert_eq!(pixmap.pixel(15, 16), Color::RED);
 }
 
@@ -107,21 +106,20 @@ fn test_background_image_is_clipped_to_padding_box() {
     );
     style.background_color = Color::new(0, 0, 255, 255);
     let (display_list, pixmap) = render_background(style, checker());
-    // Clip items wrap the background layer.
+
     assert!(display_list.iter().any(|item| matches!(
         item,
         DisplayItem::PushClip { rect } if *rect == Rect::new(10.0, 10.0, 40.0, 20.0)
     )));
-    // Image rect is larger than the padding box but clipped to it.
+
     assert_eq!(
         images(&display_list),
         vec![Rect::new(10.0, 10.0, 100.0, 50.0)]
     );
-    // The first quadrant is clamped to pure red; interior pixels are bilinear blends.
+
     assert_eq!(pixmap.pixel(12, 12), Color::RED);
     assert_ne!(pixmap.pixel(45, 15), Color::WHITE);
-    // Outside the box the canvas is white, inside but outside the image (none)
-    // the background color is painted underneath.
+
     assert_eq!(pixmap.pixel(5, 5), Color::WHITE);
 }
 
@@ -129,7 +127,7 @@ fn test_background_image_is_clipped_to_padding_box() {
 fn test_legacy_stretch_when_geometry_not_authored() {
     let mut style = block_style();
     style.background_image = Some("bg.png".to_string());
-    // Defaults: repeat/auto/0% 0%, but not explicitly authored.
+
     let (display_list, _) = render_background(style, checker());
     let tiles = images(&display_list);
     assert_eq!(

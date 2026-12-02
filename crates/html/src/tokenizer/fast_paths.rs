@@ -1,6 +1,3 @@
-//! Bulk fast paths for tag names, attribute names and quoted attribute values.
-//! They perform the same transitions as the per-code-point arms, only faster.
-
 use super::*;
 use crate::input_stream::is_ascii_whitespace;
 
@@ -27,12 +24,6 @@ impl Tokenizer {
         }
     }
 
-    /// Fuses `tag open`/`end tag open` with the following tag-name scan.
-    ///
-    /// The per-character state machine would use 2-3 steps for the `<name` prefix; here the
-    /// first alphabetic character creates the pending tag and the bulk tag-name scan runs
-    /// immediately. Non-alphabetic first characters (comments, `?`, bogus tags) fall back to
-    /// the state machine unchanged.
     pub(super) fn fast_tag_open_run(&mut self, end_tag: bool) -> bool {
         let Some(&cp) = self.input.get(self.pos) else {
             return false;

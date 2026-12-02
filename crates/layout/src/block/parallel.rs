@@ -1,30 +1,21 @@
-//! Leaf parallel execution helpers for BFC child layout (M8).
-//!
-//! Pure leaf module (never imports `block::core`), keeping the `block` module
-//! graph strictly acyclic.
-
 use std::cell::Cell;
 
 use crate::box_tree::LayoutBox;
 use crate::inline::TextMeasurer;
 use megi_css::Position;
 
-/// Minimum contiguous in-flow children before spawning parallel BFC workers.
 pub(crate) const MIN_PARALLEL_BLOCK_CHILDREN: usize = 16;
 
-/// Upper bound on parallel worker threads for one BFC container.
 pub(crate) const DEFAULT_MAX_PARALLEL_WORKERS: usize = 8;
 
 thread_local! {
     static PARALLEL_LAYOUT_THREADS: Cell<usize> = const { Cell::new(1) };
 }
 
-/// Returns the active parallel worker budget for the current thread.
 pub(crate) fn active_parallel_threads() -> usize {
     PARALLEL_LAYOUT_THREADS.with(Cell::get)
 }
 
-/// Runs `f` with `PARALLEL_LAYOUT_THREADS` set to `threads`, restoring on drop.
 pub(crate) fn with_parallel_threads<R>(threads: usize, f: impl FnOnce() -> R) -> R {
     struct Guard(usize);
     impl Drop for Guard {
@@ -73,7 +64,6 @@ pub(crate) fn is_parallel_safe_subtree(subtree: &LayoutBox) -> bool {
     true
 }
 
-/// Executes `worker_fn` across contiguous mutable slices of `run` in `std::thread::scope`.
 pub(crate) fn run_parallel_slice<F>(
     run: &mut [LayoutBox],
     workers: usize,
@@ -110,7 +100,7 @@ pub(crate) fn run_parallel_slice<F>(
                 }
                 let prev_depth = depth_cell_set(parent_depth);
                 let _restore = DepthRestore(prev_depth, depth_cell_set);
-                // Nested containers inside a worker execute sequentially on that worker.
+
                 with_parallel_threads(1, || {
                     let owned_worker = measurer.worker_measurer();
                     let active_measurer: &dyn TextMeasurer =

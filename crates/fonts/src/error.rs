@@ -1,5 +1,3 @@
-//! Error type shared by the Megi font engine.
-
 use std::fmt;
 
 /// Errors returned by [`crate::FontDatabase`] and [`crate::Font`].
@@ -9,26 +7,43 @@ use std::fmt;
 /// type.
 #[derive(Clone, Debug, PartialEq)]
 pub enum FontError {
-    /// The database contains no usable font face (e.g. a headless container with
-    /// no fonts installed and no byte-loaded font).
     NoFontAvailable,
     /// None of the requested CSS families matched a face and no generic family
     /// was requested (so the documented last-resort fallback did not apply).
-    FontNotFound { families: String },
+    FontNotFound {
+        families: String,
+    },
     /// The font data could not be parsed as a supported OpenType/TrueType font.
-    InvalidFont { reason: String },
-    /// A WOFF2 web font could not be decoded into sfnt bytes.
-    InvalidWebFont { reason: String },
-    /// Reading a font file failed.
-    Io { path: String, reason: String },
-    /// The requested `font-size` is not a finite positive number.
-    InvalidSize { size_px: f32 },
-    /// The glyph id is outside the font's glyph count.
-    MissingGlyph { glyph_id: u32, num_glyphs: u16 },
-    /// A glyph id wider than `u16` cannot be represented by the rasterizer.
-    UnsupportedGlyphId { glyph_id: u32 },
-    /// A glyph's device-space mask would exceed the per-glyph pixel cap.
-    GlyphTooLarge { width: u32, height: u32 },
+    InvalidFont {
+        reason: String,
+    },
+
+    InvalidWebFont {
+        reason: String,
+    },
+
+    Io {
+        path: String,
+        reason: String,
+    },
+
+    InvalidSize {
+        size_px: f32,
+    },
+
+    MissingGlyph {
+        glyph_id: u32,
+        num_glyphs: u16,
+    },
+
+    UnsupportedGlyphId {
+        glyph_id: u32,
+    },
+
+    GlyphTooLarge {
+        width: u32,
+        height: u32,
+    },
 }
 
 impl fmt::Display for FontError {

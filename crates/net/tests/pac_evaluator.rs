@@ -1,4 +1,3 @@
-//! PAC must evaluate scripts through an injected trait, not through a JS crate dependency.
 #![cfg(feature = "pac")]
 
 use megi_net::PacEvaluator;

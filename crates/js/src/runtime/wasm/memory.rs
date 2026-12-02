@@ -2,7 +2,6 @@
 
 use super::ops::{Limits, ValType, WASM_PAGE_BYTES, WasmError, WasmValue};
 
-/// Host-provided callback interface invoked when Wasm calls an imported JS function.
 pub(crate) trait WasmHostEnv {
     fn call_import(
         &mut self,
@@ -53,7 +52,6 @@ impl WasmMemory {
         Ok(())
     }
 
-    /// Replaces the full buffer when its length matches `self.data.len()` (JS view sync).
     pub fn replace_bytes(&mut self, bytes: &[u8]) -> Result<(), WasmError> {
         if bytes.len() != self.data.len() {
             return Err(WasmError::Runtime("memory sync size mismatch".into()));
@@ -62,7 +60,6 @@ impl WasmMemory {
         Ok(())
     }
 
-    /// Grows memory by `delta` 64 KiB pages, returning previous page count or `-1` on limit.
     pub fn grow(&mut self, delta: u32) -> i32 {
         let current = self.page_count();
         let Some(target) = current.checked_add(delta) else {

@@ -1,7 +1,6 @@
 //! Inline box frame state and text fragment placement (CSS 2.2 §9.4.2, §10.8.1).
 use super::*;
 
-/// Metadata for an active inline box that may span across line boundaries.
 #[derive(Clone, Debug)]
 pub(crate) struct ActiveBoxInfo {
     pub(crate) node_id: NodeId,
@@ -10,7 +9,6 @@ pub(crate) struct ActiveBoxInfo {
     pub(crate) is_pseudo: bool,
 }
 
-/// Context parameters for formatting a single line in an IFC.
 pub(crate) struct LineContext<'a> {
     pub(crate) container_x: f32,
     pub(crate) line_y: f32,
@@ -30,7 +28,6 @@ pub(crate) struct LineContext<'a> {
     pub(crate) justify: bool,
 }
 
-/// An inline box fragment being assembled while formatting a line.
 pub(crate) struct ActiveBoxFrame {
     pub(crate) node_id: NodeId,
     pub(crate) style: Arc<ComputedStyle>,
@@ -38,8 +35,7 @@ pub(crate) struct ActiveBoxFrame {
     pub(crate) is_pseudo: bool,
     pub(crate) start_x: f32,
     pub(crate) children: Vec<LayoutBox>,
-    /// `(subtree top, subtree baseline, subtree height)` for `top`/`bottom` aligned
-    /// inline boxes; `None` for every other box.
+
     pub(crate) anchor: Option<(f32, f32, f32)>,
 }
 
@@ -104,14 +100,6 @@ pub(crate) fn ellipsize_text(
     )
 }
 
-/// Fast path for a line made only of text from one text node (no inline boxes,
-/// atomic boxes, vertical alignment or justification).
-///
-/// The generic path performs two passes over the tokens, tracks aligned subtrees and
-/// merges adjacent fragments; for plain text lines (the overwhelming majority on
-/// text-heavy pages) the result is a line box with exactly one merged text fragment.
-/// Building that fragment directly keeps the output tree and geometry identical while
-/// skipping the per-token bookkeeping.
 pub(crate) fn try_format_simple_text_line(
     tokens: &[InlineToken],
     text_pool: &str,
@@ -206,8 +194,6 @@ pub(crate) fn try_format_simple_text_line(
     Some(line_box)
 }
 
-/// Positions a text run on the line and appends it to the innermost active box (or to
-/// the line itself), merging with the previous fragment when possible.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn push_text_fragment(
     text: &str,
@@ -225,15 +211,12 @@ pub(crate) fn push_text_fragment(
     baseline_y_in_line: f32,
 ) {
     let style = styles[style_id as usize].as_ref();
-    // `curr_x` is absolute; the line's right edge is `container_x + container_width`.
+
     let available = (ctx.container_x + ctx.container_width - *curr_x).max(0.0);
     let (text, width) =
         ellipsize_text(text, width, style, ctx.container_style, measurer, available);
     let box_h = ascent + descent;
 
-    // Vertical alignment comes from the innermost inline box; text runs themselves
-    // have no `vertical-align`. Inside a `top`/`bottom` anchored subtree the text is
-    // placed relative to the subtree's own baseline.
     let anchor_pos = active_stack
         .iter()
         .rposition(|frame| frame.anchor.is_some());
@@ -290,10 +273,9 @@ pub(crate) fn push_text_fragment(
     text_box.dimensions.content.y = y;
     text_box.dimensions.content.width = width;
     text_box.dimensions.content.height = box_h;
-    // Distance from the top of this fragment to the glyph baseline (paint places
-    // glyphs at `content.y + baseline`).
+
     text_box.baseline = a_prime;
-    // #2369: decorate with the same face metrics that measured this run (cached).
+
     text_box.text_decoration_metrics = metrics_styled(measurer, style).text_decoration;
 
     *curr_x += width;

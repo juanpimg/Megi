@@ -1,36 +1,27 @@
-//! Observability of one render, flattened so the worker can send it to the shell.
-//!
-//! `RenderStats` carries far more than the panel shows and lives in the render crate, so the
-//! worker projects the useful parts into this flat record and sends that across the channel.
-//! Timings stay in microseconds; the panel divides by 1000 for display.
-
 use megi_webview::render::RenderStats;
 
-/// One render's observability data, flattened for the devtools panel.
 #[derive(Clone, Debug, Default)]
 pub struct DevToolsReport {
-    /// `(label, microseconds)` per pipeline stage, in pipeline order.
     pub timings: Vec<(&'static str, u64)>,
-    /// Non-fatal warnings raised while rendering.
+
     pub warnings: Vec<String>,
-    /// Main-document size in bytes.
+
     pub document_bytes: usize,
     /// Author CSS bytes (inline + external + imported).
     pub css_bytes: usize,
-    /// External stylesheets applied.
+
     pub external_stylesheets: usize,
-    /// Scripts that ran.
+
     pub scripts_executed: usize,
-    /// Console errors reported by page scripts.
+
     pub console_errors: usize,
-    /// Paint items in the display list.
+
     pub display_items: usize,
-    /// Requests observed by the loader.
+
     pub requests: usize,
 }
 
 impl DevToolsReport {
-    /// Projects the parts of `stats` the panel shows.
     pub(crate) fn from_stats(stats: &RenderStats) -> Self {
         let t = &stats.timings;
         let micros = |d: std::time::Duration| u64::try_from(d.as_micros()).unwrap_or(u64::MAX);

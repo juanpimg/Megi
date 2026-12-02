@@ -236,7 +236,6 @@ pub(crate) fn slot_assigned_nodes(
     wrap_list(context, assigned)
 }
 
-/// `HTMLSlotElement.assignedElements()` — like `assignedNodes()` but only element nodes.
 pub(crate) fn slot_assigned_elements(
     this: &JsValue,
     args: &[JsValue],
@@ -288,12 +287,10 @@ pub(crate) fn node_get_root_node(
         // DOM §4.6: a shadow host's own root is its shadow tree.
         let mut current = match host.shadow_roots.get(&node_id) {
             Some(root) => *root,
-            // Descendants walk up to the shadow root that contains them.
+
             None => tree_root(host, node_id),
         };
         if composed {
-            // Each step replaces the shadow root with the root of its host's tree, so the
-            // walk only ends when the current root is no longer a shadow root.
             while let Some(host_id) = host.shadow_hosts.get(&current).copied() {
                 current = tree_root(host, host_id);
             }
@@ -302,9 +299,6 @@ pub(crate) fn node_get_root_node(
     })
     .ok_or_else(|| js_error("no active JavaScript host"))?;
     if root_id == document_root {
-        // The realm keeps `document` as a plain host object, never inside the wrapper
-        // cache, so a wrapper here would break the `node.getRootNode() === document`
-        // identity check that scripts use to decide whether a node is connected.
         return context
             .global_object()
             .get(js_string!("document"), context)
@@ -343,7 +337,6 @@ pub(crate) fn node_scroll_into_view(
     _args: &[JsValue],
     _context: &mut Context,
 ) -> JsResult<JsValue> {
-    // Documented no-op: `js` has no layout/viewport provider for scrolling.
     Ok(JsValue::undefined())
 }
 

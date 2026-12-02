@@ -50,7 +50,6 @@ fn upvote_arrow_paints_a_triangle_from_the_background_svg() {
         "triangle widens downwards: top={top} bottom={bottom}"
     );
 
-    // A painted text glyph would introduce dark ink (#000/#333) inside the 10x10 arrow box.
     let dark = (2..12)
         .flat_map(|y| (2..12).map(move |x| (x, y)))
         .filter(|(x, y)| {

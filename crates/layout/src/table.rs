@@ -76,18 +76,9 @@ use advanced::layout_table_advanced;
 /// Fallback `border-spacing` when the CSS declaration is absent (HTML default: 2px).
 const DEFAULT_BORDER_SPACING: f32 = 2.0;
 
-/// Upper bound on the column tracks one table may allocate (#690).
-///
-/// `colspan` is clamped to 1000 per cell when the box tree is built, but a table's column
-/// count is the sum over its cells: one row of N `colspan=1000` cells would allocate N*1000
-/// track slots, and the per-cell offset sums are quadratic on top of that. 512 columns is far
-/// past any real table (the biggest published ones use a few dozen), so the cap only bites
-/// hostile documents.
 const MAX_TABLE_COLUMNS: usize = 512;
 
-/// One cell placed in the table grid.
 struct GridCell {
-    /// Index into the flat cell storage.
     flat: usize,
     row: usize,
     column: usize,
@@ -96,29 +87,22 @@ struct GridCell {
     /// CSS 2.1 §17.5.2.2: a percentage `width` on a single-column cell fixes a
     /// share of the table instead of a content width.
     percent: Option<f32>,
-    /// Border box height measured while laying out the cell content.
+
     border_box_height: f32,
 }
 
-/// A table row extracted from the table children while running the grid algorithm.
 struct RowData {
     row: LayoutBox,
-    /// Flat cell indices in document order.
+
     cells: Vec<usize>,
 }
 
-/// Original child order, so the processed rows/cells can be re-attached in place.
 enum OrderEntry {
     Row(usize),
     Group { shell: LayoutBox, rows: Vec<usize> },
     Other(LayoutBox),
 }
 
-/// Lays out a `display: table`/`inline-table` box (content position/width already
-/// resolved by the block layout algorithm).
-///
-/// Plain tables (separate borders, automatic layout, no `rowspan`) take the
-/// allocation-light [`legacy`] fast path; everything else uses the full grid algorithm.
 pub(crate) fn layout_table(
     table: &mut LayoutBox,
     cb_height: Option<f32>,
@@ -133,10 +117,6 @@ pub(crate) fn layout_table(
     }
 }
 
-/// Returns `true` when the table can use the fast path.
-///
-/// Requirements: `border-collapse: separate`, `table-layout: auto` and no cell with
-/// `rowspan != 1`. `colspan` is supported by both paths.
 fn uses_legacy_layout(table: &LayoutBox) -> bool {
     let Some(style) = table.style.as_ref() else {
         return false;
@@ -150,8 +130,6 @@ fn uses_legacy_layout(table: &LayoutBox) -> bool {
     !table_has_rowspan(table)
 }
 
-/// Returns `true` if any cell of the table (direct rows or inside row groups) has
-/// `rowspan != 1`.
 fn table_has_rowspan(table: &LayoutBox) -> bool {
     fn row_has_rowspan(row: &LayoutBox) -> bool {
         row.children.iter().any(|cell| {
@@ -196,8 +174,7 @@ pub(super) fn clamp_cell_max_width(
     let Some(style) = cell.style.as_deref() else {
         return (minimum, maximum);
     };
-    // A percentage `max-width` on a cell resolves against the table's content width,
-    // which is exactly the `cb_width` the caller measured the cell against.
+
     let Some(limit) =
         crate::block::resolve_min_max(style.max_width, style.calc_lengths.max_width, cb_width)
     else {

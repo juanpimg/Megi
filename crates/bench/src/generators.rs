@@ -1,17 +1,5 @@
-//! Deterministic synthetic workload generators.
-//!
-//! Every generator is a pure function of its size argument: no randomness, no
-//! clock, no environment. Two runs with the same `--scale` therefore parse the
-//! exact same byte stream, which makes the benchmark numbers comparable across
-//! machines and commits.
-//!
-//! The sizes are intentionally generous: the benchmark measures *engine* cost,
-//! not fixture construction. Callers build the fixtures once (outside the timed
-//! loop) and scale them through [`scale`].
-
 use std::fmt::Write as _;
 
-/// Fixed lorem-ipsum sentence used by the realistic document generator.
 const LOREM: &str = "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod \
 tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud \
 exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. ";
@@ -33,13 +21,11 @@ const WORDS: [&str; 12] = [
     "benchmark",
 ];
 
-/// Applies the `--scale` factor to a base count, never returning zero.
 pub fn scale(base: usize, factor: f64) -> usize {
     let scaled = (base as f64 * factor).round();
     if scaled < 1.0 { 1 } else { scaled as usize }
 }
 
-/// A generated "realistic" page plus the statistics reported in the table.
 pub struct RealisticDocument {
     pub html: String,
     pub sections: usize,
@@ -113,7 +99,6 @@ pub fn realistic_document(target_bytes: usize) -> RealisticDocument {
     }
 }
 
-/// `<div>` nested `depth` levels deep, with a single text node at the bottom.
 pub fn nested_divs(depth: usize) -> String {
     let mut html = String::with_capacity(depth.saturating_mul(11).saturating_add(64));
     html.push_str("<!DOCTYPE html><html><body>");
@@ -128,7 +113,6 @@ pub fn nested_divs(depth: usize) -> String {
     html
 }
 
-/// One paragraph followed by `count` stray `</p>` end tags.
 pub fn massive_end_p(count: usize) -> String {
     let mut html = String::with_capacity(count.saturating_mul(4).saturating_add(64));
     html.push_str("<!DOCTYPE html><html><body><p>text");
@@ -139,7 +123,6 @@ pub fn massive_end_p(count: usize) -> String {
     html
 }
 
-/// `count` misnested `<b><i><u>` blocks; every close exercises the adoption agency.
 pub fn massive_formatting(count: usize) -> String {
     let mut html = String::with_capacity(count.saturating_mul(28).saturating_add(64));
     html.push_str("<!DOCTYPE html><html><body>");
@@ -150,7 +133,6 @@ pub fn massive_formatting(count: usize) -> String {
     html
 }
 
-/// A single element carrying `count` distinct attributes.
 pub fn tag_with_attributes(count: usize) -> String {
     let mut html = String::with_capacity(count.saturating_mul(20).saturating_add(64));
     html.push_str("<!DOCTYPE html><html><body><div");
@@ -161,7 +143,6 @@ pub fn tag_with_attributes(count: usize) -> String {
     html
 }
 
-/// A pretty-printed (heavily indented) document with `blocks` repeated blocks.
 pub fn pretty_printed(blocks: usize) -> String {
     let mut html = String::with_capacity(blocks.saturating_mul(150).saturating_add(256));
     html.push_str(
@@ -178,7 +159,6 @@ pub fn pretty_printed(blocks: usize) -> String {
     html
 }
 
-/// A stylesheet with `rules` distinct class rules plus a few base rules.
 pub fn stylesheet_rules(rules: usize) -> String {
     let mut css = String::with_capacity(rules.saturating_mul(80).saturating_add(128));
     for i in 0..rules {
@@ -196,11 +176,6 @@ pub fn stylesheet_rules(rules: usize) -> String {
     css
 }
 
-/// A flat document with approximately `target_elements` elements.
-///
-/// Layout: `<div class="item cN" id="eI"><span class="label sM">text</span></div>`
-/// repeated inside a single `#app` container. Two elements per group, plus the
-/// `html`/`body`/`#app` wrappers.
 pub fn element_document(target_elements: usize) -> String {
     let groups = target_elements.saturating_div(2).max(1);
     let mut html = String::with_capacity(groups.saturating_mul(120).saturating_add(256));
@@ -220,7 +195,6 @@ pub fn element_document(target_elements: usize) -> String {
     html
 }
 
-/// Author stylesheet matching the elements produced by [`element_document`].
 pub fn element_author_css() -> String {
     let mut css = String::with_capacity(4096);
     css.push_str("body { font-size: 16px; }\n#app { padding: 4px; }\n");
@@ -284,7 +258,6 @@ pub fn gradients_page(boxes: usize) -> String {
     html
 }
 
-/// Number of text cells rendered by [`grid_page`] (3×3 + auto-fill + spans).
 pub const GRID_CELLS: usize = 9 + 12 + 8;
 
 /// Deterministic HTML page with three grids: fixed `1fr` columns, `auto-fill`
@@ -328,9 +301,6 @@ pub fn grid_page() -> String {
     html
 }
 
-/// Author stylesheet for the `css/vars-calc-10k` row: `:root` custom
-/// properties, `var()` uses in colors/sizes/margins and simple `calc()`
-/// expressions in lengths. Deterministic and self-contained.
 pub fn vars_calc_css() -> String {
     let mut css = String::with_capacity(8192);
     css.push_str(
@@ -359,15 +329,8 @@ pub fn vars_calc_css() -> String {
     css
 }
 
-/// Target size of the sticky/text-transform layout fixture (~1 MiB).
 pub const STICKY_TEXT_TARGET_BYTES: usize = 1_048_576;
 
-/// Deterministic page of at least `target_bytes` with `position: sticky`
-/// headers and `text-transform` paragraphs.
-///
-/// Feeds the `layout/sticky-text-1mb` row: style resolution happens once
-/// outside the timed loop and the benchmark measures `layout_document` only.
-/// No network, no scripts, no randomness.
 pub fn sticky_text_page(target_bytes: usize) -> String {
     let mut html = String::with_capacity(target_bytes + target_bytes / 2);
     html.push_str(
@@ -454,7 +417,6 @@ pub fn clipping_page(boxes: usize) -> String {
     html
 }
 
-/// Deterministic list of `count` words for text measurement / shaping.
 #[cfg(feature = "fonts")]
 pub fn words(count: usize) -> Vec<String> {
     (0..count)
@@ -462,35 +424,31 @@ pub fn words(count: usize) -> Vec<String> {
         .collect()
 }
 
-// ---------------------------------------------------------------------------
-// Default workload sizes (before `--scale` is applied).
-// ---------------------------------------------------------------------------
-
 /// Target size of the "realistic" HTML page (~1 MiB).
 pub const REALISTIC_TARGET_BYTES: usize = 1_048_576;
-/// Nesting depths measured by the adversarial `<div>` benchmark.
+
 pub const NESTED_DEPTHS: [usize; 3] = [10_000, 32_000, 64_000];
-/// Number of trailing `</p>` tags in the stray-end-tag benchmark.
+
 pub const END_P_TAGS: usize = 100_000;
-/// Number of misnested `<b><i><u>` blocks in the formatting benchmark.
+
 pub const FORMATTING_BLOCKS: usize = 10_000;
-/// Number of attributes attached to a single element.
+
 pub const ATTRIBUTE_COUNT: usize = 40_000;
-/// Number of pretty-printed blocks in the formatting-preserving benchmark.
+
 pub const PRETTY_BLOCKS: usize = 5_000;
 /// Number of rules in the CSS parse benchmark.
 pub const CSS_RULES: usize = 10_000;
-/// Element counts used by the style-resolution benchmarks.
+
 pub const STYLE_NODES: [usize; 2] = [2_000, 10_000];
-/// Element count used by the selector-matching benchmarks.
+
 pub const SELECTOR_NODES: usize = 10_000;
-/// Number of gradient boxes used by the E2E gradients pipeline row.
+
 pub const GRADIENT_BOXES: usize = 60;
-/// Element count used by the E2E custom-properties/`calc()` row.
+
 pub const VARS_CALC_NODES: usize = 10_000;
-/// Number of rounded/clipped boxes used by the E2E clipping paint row.
+
 pub const CLIPPING_BOXES: usize = 48;
-/// Word count used by the optional font benchmarks.
+
 #[cfg(feature = "fonts")]
 pub const FONT_WORDS: usize = 1_000;
 

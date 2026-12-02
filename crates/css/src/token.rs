@@ -111,13 +111,11 @@ pub enum CssToken {
 }
 
 impl CssToken {
-    /// Returns `true` if this token is `<whitespace-token>`.
     #[inline]
     pub const fn is_whitespace(&self) -> bool {
         matches!(self, Self::Whitespace)
     }
 
-    /// Returns `true` if this token is `<EOF-token>`.
     #[inline]
     pub const fn is_eof(&self) -> bool {
         matches!(self, Self::Eof)

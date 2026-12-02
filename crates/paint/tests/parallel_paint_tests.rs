@@ -1,5 +1,3 @@
-//! TDD & equivalence tests for parallel display list construction (M8).
-
 use std::fmt::Write as _;
 
 use megi_core::{Attribute, Document, Namespace, NodeId};

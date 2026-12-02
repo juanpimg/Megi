@@ -57,8 +57,7 @@ pub(crate) fn add_listener(
             capture = value.to_boolean();
         }
     }
-    // F6 signal option: an already-aborted signal prevents registration, otherwise the
-    // listener is tagged so the polyfill's `_abort()` can remove it through the native hook.
+
     let signal = args
         .get(2)
         .and_then(|value| value.as_object())
@@ -191,8 +190,6 @@ pub(crate) fn remove_listener(
     Ok(JsValue::undefined())
 }
 
-/// Dispatches a synthesized event of `event_type` on `target` (used by form submission,
-/// #1505). Builds a real Event object so listeners and inline handlers observe it normally.
 pub(crate) fn dispatch_event_type(
     target: &JsValue,
     event_type: &str,
@@ -212,7 +209,6 @@ pub(crate) fn dispatch_event_type(
     Ok(result.to_boolean())
 }
 
-/// Dispatches a cancelable, bubbling `submit` event with an optional `submitter` property (#1538).
 pub(crate) fn dispatch_submit_event(
     target: &JsValue,
     submitter: JsValue,
@@ -241,7 +237,7 @@ pub(crate) fn forward_dom_event_to_workers(
         _ => None,
     };
     let Some(node) = node else { return };
-    // Preserve `(worker_id, token)` so events only reach subscribed workers (#2148).
+
     let mut deliveries: Vec<(u32, u64)> = Vec::new();
     if let Ok(host) = host_ref(context) {
         for (worker_id, registered_node, registered_type, token) in &host.worker_dom_listeners {
@@ -300,10 +296,10 @@ pub(crate) fn dispatch_event(
         .ok()
         .and_then(|value| value.as_boolean())
         .unwrap_or(false);
-    // `dispatchEvent` is a method on the target wrapper itself, so `this` is the target.
+
     set_event_field(&event, "target", this.clone(), context);
     let path = propagation_path(context, target, bubbles)?;
-    // Stack the dispatch state so a nested dispatch cannot clobber the outer one (#648).
+
     let previous_dispatch = host_cell(context)?.dispatch.take();
     let _dispatch_guard = DispatchStateGuard::new(context, previous_dispatch)?;
     host_cell(context)?.dispatch = Some(DispatchState::default());
@@ -330,7 +326,7 @@ pub(crate) fn dispatch_event(
             .map(|dispatch| dispatch.prevent_default)
             .unwrap_or(false))
     })();
-    // These fields must be cleared even when a listener throws or exhausts a budget.
+
     set_event_field(&event, "currentTarget", JsValue::null(), context);
     set_event_field(&event, "eventPhase", JsValue::from(0.0), context);
     let prevented = dispatch_result?;
@@ -343,8 +339,6 @@ pub(crate) fn dispatch_event(
     Ok(JsValue::from(!prevented))
 }
 
-/// Called by the `AbortSignal` polyfill when a signal aborts: removes every listener that
-/// was registered with `{ signal }` (F6).
 pub(crate) fn remove_signal_listeners(
     _this: &JsValue,
     args: &[JsValue],

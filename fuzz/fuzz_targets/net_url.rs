@@ -30,7 +30,7 @@ fuzz_target!(|data: &[u8]| {
         let _ = url.join(&serialized);
     }
 
-    // Base + relative reference, e.g. `https://example.com/a/b\n../c?x#f`.
+    
     if let Some((base_text, relative)) = text.rsplit_once('\n')
         && let Ok(base) = megi_net::Url::parse(base_text)
     {

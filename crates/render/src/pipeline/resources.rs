@@ -13,7 +13,7 @@ use crate::RenderError;
 use crate::images::ImageLimits;
 use crate::{backgrounds, frames, images, inline_svg, webfonts};
 
-#[allow(unused_variables)] // input fields are threaded unchanged to the next stage
+#[allow(unused_variables)]
 pub(crate) fn run_resource_stage<'a>(
     input: ParsedDocumentInput<'a>,
     script: ScriptContext,
@@ -102,8 +102,6 @@ pub(crate) fn run_resource_stage<'a>(
     let inline_svg_report = if scripts_executed == 0 && !source_mentions_svg {
         inline_svg::InlineSvgReport::default()
     } else {
-        // Inline SVGs have their own budget; synthetic replacements do not consume the real
-        // image budget (`max_images`), so they cannot starve page images (#2250).
         inline_svg::replace_inline_svgs(
             &mut document,
             options.max_inline_svgs,
@@ -164,8 +162,7 @@ pub(crate) fn run_resource_stage<'a>(
         &mut warnings,
     );
     let fonts_time = fonts_start.elapsed();
-    // The font database is not `Clone` and the measurer owns it, so it is built exactly once
-    // here and shared by the provisional layout (image-budget ranking) and the final layout.
+
     let webfonts::LoadedWebFonts {
         database: font_database,
         loaded: fonts_loaded,
@@ -175,10 +172,7 @@ pub(crate) fn run_resource_stage<'a>(
     let measurer = megi_layout::FontTextMeasurer::from_database(font_database);
 
     let images_start = Instant::now();
-    // Spending the image budget by visibility needs the geometry of every `<img>`, which only
-    // exists after layout. When the budget is going to drop something, lay the document out
-    // once with the intrinsic sizes still unknown (`replaced_sizes: None`) and rank the
-    // candidates by their distance to the viewport; a page that fits its budget pays nothing.
+
     let viewport = megi_layout::Rect::new(
         0.0,
         0.0,
@@ -186,11 +180,7 @@ pub(crate) fn run_resource_stage<'a>(
         options.viewport.height as f32,
     );
     let image_bound = images::image_reference_bound(&document);
-    // Two reasons to pay for the geometry pass: the `max_images` ranking (only when a budget
-    // is actually exhausted) and the viewport band, which needs the box of every reference to
-    // prove which ones the reader cannot reach. The band is the default, so any page with an
-    // image pays this layout once — it is bounded by the document it was already styling, and
-    // it is measured inside `timings.images` together with the wave it feeds.
+
     let banded_references = !options.load_offscreen_images && image_bound.total() > 0;
     let provisional_layout = if banded_references
         || image_bound.needs_geometry(options.max_images, options.max_inline_svgs)
@@ -206,7 +196,7 @@ pub(crate) fn run_resource_stage<'a>(
     } else {
         None
     };
-    // The canvas blit loop (js feature) mutates this; harmless in a JS-free build.
+
     #[cfg_attr(not(feature = "js"), allow(unused_mut))]
     let mut loaded_images = images::load_images_with_context(
         &document,
@@ -232,12 +222,10 @@ pub(crate) fn run_resource_stage<'a>(
         // page database as HTML text: bundled faces plus @font-face webfonts (#2314).
         Some(measurer.database()),
     );
-    // The provisional box tree is only needed to rank; the final layout rebuilds it.
+
     drop(provisional_layout);
     let images_time = images_start.elapsed();
 
-    // Blit script-painted canvas surfaces into the replaced-element image store (#1545). They
-    // are keyed by `<canvas>` NodeId, so the painter's existing replaced-element path draws them.
     #[cfg(feature = "js")]
     {
         for (node, surface) in canvas_surfaces {
@@ -264,8 +252,6 @@ pub(crate) fn run_resource_stage<'a>(
         &mut warnings,
     );
 
-    // Nested browsing contexts (#1544): render each <iframe>'s document into its own viewport
-    // and blit it as a replaced element. Depth/count caps keep self-referential trees bounded.
     for frame in frames::collect_frames_with_context(
         &document,
         &base_url,

@@ -1,5 +1,3 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 
@@ -40,10 +38,6 @@ pub fn parse_stylesheet(input: &str) -> Stylesheet {
     finish_stylesheet(consume_stylesheet_contents(&mut stream))
 }
 
-/// Parses a stylesheet from component values that were already tokenized.
-///
-/// Used for nested at-rule blocks: their values are already component values, so
-/// serializing them back to text and tokenizing again is pure overhead.
 pub fn parse_stylesheet_from_values(values: &[ComponentValue]) -> Stylesheet {
     let mut stream = TokenStream::from_component_values(values);
     finish_stylesheet(consume_stylesheet_contents(&mut stream))
@@ -58,8 +52,6 @@ fn finish_stylesheet(rules: Vec<Rule>) -> Stylesheet {
     for rule in rules {
         match &rule {
             Rule::At(at) if at.name.eq_ignore_ascii_case("import") => {
-                // Imports are only valid before any other rule; late, malformed and
-                // unsupported imports are ignored and never reach the cascade.
                 if !seen_non_import && let Some(import) = parse_import_rule(at) {
                     imports.push(import);
                 }
@@ -133,7 +125,6 @@ pub(crate) fn parse_keyframes_rule(at: &AtRule) -> Option<crate::rule::Keyframes
     Some(crate::rule::KeyframesRule { name, frames })
 }
 
-/// Parses a keyframe selector list (`from`, `to`, percentages; comma-separated).
 pub(crate) fn parse_keyframe_offsets(selector: &str) -> Option<Vec<f32>> {
     let mut offsets = Vec::new();
     for part in selector.split(',') {
@@ -289,7 +280,6 @@ pub(crate) fn font_format_argument(
     None
 }
 
-/// Parses the `src` descriptor into `(url, format)` entries in authored order.
 pub(crate) fn parse_font_sources(
     values: &[crate::component_value::ComponentValue],
 ) -> Vec<(String, String)> {
@@ -361,8 +351,6 @@ pub(crate) fn parse_import_rule(at: &AtRule) -> Option<crate::rule::ImportRule> 
             ComponentValue::Function(function)
                 if function.name.eq_ignore_ascii_case("supports") =>
             {
-                // `@supports` conditions are parenthesized blocks; rebuild the block
-                // so the normal condition evaluator can consume it.
                 supports = Some(vec![ComponentValue::Block(SimpleBlock {
                     associated_token: CssToken::LeftParen,
                     values: function.values.clone(),

@@ -1,5 +1,3 @@
-//! Collection of `background-image`/`list-style-image` references from computed styles.
-
 use std::collections::HashMap;
 
 use megi_core::{Document, NodeId};
@@ -7,17 +5,12 @@ use megi_css::ComputedStyle;
 
 use super::types::{BackgroundKind, BackgroundReference};
 
-/// Collects `background-image`/`list-style-image` references in document order.
-///
-/// Only elements present in `styles` (i.e. styled) are considered. Elements that are not
-/// in the live document tree are skipped (styles are keyed by arena handle).
 pub fn collect_background_references(
     document: &Document,
     styles: &HashMap<NodeId, ComputedStyle>,
 ) -> Vec<BackgroundReference> {
     let mut references = Vec::new();
     for node_id in document.descendants(document.root()) {
-        // Text nodes never carry computed styles: skip them before the hash lookup.
         if document.node(node_id).as_element().is_none() {
             continue;
         }

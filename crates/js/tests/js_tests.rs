@@ -44,7 +44,7 @@ fn evaluates_expressions_strings_objects_and_functions() {
             .expect("eval"),
         "42"
     );
-    // Globals persist across eval calls (single realm).
+
     runtime
         .eval("globalThis.counter = 40", "test.js")
         .expect("eval");
@@ -196,7 +196,6 @@ fn inner_html_set_and_get_round_trip() {
         .expect("innerHTML replace");
     let document = runtime.document();
     let host_id = document.get_element_by_id("host").or_else(|| {
-        // The element has no id: find the div whose text is "new".
         document
             .get_elements_by_tag_name("div")
             .into_iter()
@@ -335,7 +334,7 @@ fn stale_node_handle_is_a_typed_js_error() {
             "stale.js",
         )
         .expect("setup");
-    // Replacing body's innerHTML frees the previous subtree (arena slots become stale).
+
     runtime
         .eval("document.body.innerHTML = ''", "stale.js")
         .expect("clear body");

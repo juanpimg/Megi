@@ -1,10 +1,3 @@
-/// Fast path for plain tables: `border-collapse: separate`, `table-layout: auto` and
-/// no `rowspan` cells.
-///
-/// This is the original allocation-light streaming implementation: rows/cells are laid
-/// out in place without building a grid occupancy matrix, without running the collapsed
-/// border conflict pass and without rebuilding the cell/row tree. It produces exactly
-/// the same geometry as the advanced path for this subset.
 use super::MAX_TABLE_COLUMNS;
 
 use crate::block::{
@@ -21,7 +14,6 @@ use super::DEFAULT_BORDER_SPACING;
 mod columns;
 use columns::*;
 
-/// Metadata of one table cell needed to compute column widths.
 pub(super) struct CellMetrics {
     column: usize,
     colspan: usize,
@@ -32,7 +24,6 @@ pub(super) struct CellMetrics {
     percent: Option<f32>,
 }
 
-/// Mutable state shared while laying out rows.
 struct RowLayoutCtx<'a> {
     column_widths: &'a [f32],
     column_count: usize,
@@ -46,8 +37,6 @@ struct RowLayoutCtx<'a> {
     row_top: f32,
 }
 
-/// Lays out a `display: table` box (its content position/width were resolved by the
-/// block layout algorithm before this call).
 pub(super) fn layout_table(
     table: &mut LayoutBox,
     _cb_height: Option<f32>,
@@ -55,8 +44,6 @@ pub(super) fn layout_table(
     measurer: &dyn TextMeasurer,
     pos: PositioningContext,
 ) {
-    // Copy the few used style values instead of cloning the whole `ComputedStyle`
-    // (this runs once per table; the bench document has ~1k tables).
     let (mut spacing_h, mut spacing_v, border_collapse, caption_side, specified_width) =
         match table.style.as_ref() {
             Some(style) => {
@@ -83,8 +70,6 @@ pub(super) fn layout_table(
             }
         };
     if border_collapse == BorderCollapse::Collapse {
-        // Collapsing borders: no spacing between cells (partial: no border conflict
-        // resolution, documented).
         spacing_h = 0.0;
         spacing_v = 0.0;
     }
@@ -93,7 +78,6 @@ pub(super) fn layout_table(
     let table_y = table.dimensions.content.y;
     let available_width = table.dimensions.content.width;
 
-    // ---- 1. Caption (above or below the grid) ----------------------------------
     let caption_first = caption_side != CaptionSide::Bottom;
     let mut y = table_y;
     if caption_first {
@@ -102,7 +86,7 @@ pub(super) fn layout_table(
 
     // ---- 2. Column widths: min/max content per column (§17.5.2) ----------------
     let (column_count, columns, percents) = compute_column_widths(table, available_width, measurer);
-    // `border-spacing` applies between columns *and* at the table edges (separate model).
+
     let outer_spacing = spacing_h * (column_count + 1) as f32;
     let sum_min: f32 = columns.iter().map(|column| column.0).sum::<f32>() + outer_spacing;
     let sum_max: f32 = columns.iter().map(|column| column.1).sum::<f32>() + outer_spacing;
@@ -197,7 +181,6 @@ pub(super) fn layout_table(
     }
     table.dimensions.content.width = table_content_width;
 
-    // ---- 4. Rows and cells -----------------------------------------------------
     let mut ctx = RowLayoutCtx {
         column_widths: &column_widths,
         column_count,
@@ -225,10 +208,8 @@ pub(super) fn layout_table(
     }
     let row_count = count_rows(table);
 
-    // ---- 5. Row group geometry --------------------------------------------------
     layout_row_groups(table, ctx.grid_x, ctx.grid_width);
 
-    // ---- 6. Table content height -----------------------------------------------
     let mut content_height = if row_count > 0 {
         (ctx.row_top - table_y).max(0.0)
     } else {
@@ -250,12 +231,9 @@ pub(super) fn layout_table(
     }
     table.dimensions.content.height = content_height;
 
-    // Tables do not run the normal block contents pass, so their absolutely
-    // positioned children are laid out here.
     layout_absolutely_positioned_table_children(table, pos, measurer);
 }
 
-/// Lays out the captions of a table box starting at `y`, returning the height used.
 fn layout_captions(
     table: &mut LayoutBox,
     x: f32,
@@ -297,8 +275,6 @@ fn layout_captions(
     total
 }
 
-/// Lays out one row (cells, row height, cell vertical alignment) and returns the next
-/// row top (including the vertical border spacing).
 fn layout_row(ctx: &mut RowLayoutCtx<'_>, row: &mut LayoutBox) -> f32 {
     row.dimensions.content.x = ctx.grid_x;
     row.dimensions.content.y = ctx.row_top;
@@ -344,7 +320,6 @@ fn layout_row(ctx: &mut RowLayoutCtx<'_>, row: &mut LayoutBox) -> f32 {
     }
     row.dimensions.content.height = row_height;
 
-    // Second pass: stretch cells to the row height and apply vertical-align.
     for cell in row.children.iter_mut().filter(|cell| is_cell(cell)) {
         let edges_v = cell.dimensions.padding.top
             + cell.dimensions.padding.bottom
@@ -359,7 +334,7 @@ fn layout_row(ctx: &mut RowLayoutCtx<'_>, row: &mut LayoutBox) -> f32 {
         {
             VerticalAlign::Middle => ((content_height - intrinsic_height) / 2.0).max(0.0),
             VerticalAlign::Bottom => (content_height - intrinsic_height).max(0.0),
-            // `baseline` in a table cell is approximated by top alignment.
+
             _ => 0.0,
         };
         cell.dimensions.content.height = content_height;
@@ -402,8 +377,6 @@ fn layout_row_groups(table: &mut LayoutBox, grid_x: f32, grid_width: f32) {
     }
 }
 
-/// Lays out absolutely positioned children of the table box (tables bypass the normal
-/// block contents pass).
 fn layout_absolutely_positioned_table_children(
     table: &mut LayoutBox,
     pos: PositioningContext,
@@ -427,8 +400,7 @@ fn layout_absolutely_positioned_table_children(
             )
         })
         .collect();
-    // Same two-phase path as the advanced engine: an abspos table child is a real box and
-    // must have its subtree laid out (#694).
+
     let cb = table.dimensions.content;
     let cb_height = Some(cb.height);
     for &(index, static_x, static_y) in &static_positions {
@@ -439,10 +411,6 @@ fn layout_absolutely_positioned_table_children(
         }
     }
 }
-
-// ---------------------------------------------------------------------------
-// Structure helpers
-// ---------------------------------------------------------------------------
 
 pub(super) fn is_row(layout_box: &LayoutBox) -> bool {
     matches!(
@@ -458,7 +426,6 @@ pub(super) fn is_cell(layout_box: &LayoutBox) -> bool {
     )
 }
 
-/// Immutable rows in document order (direct rows and rows inside row groups).
 pub(super) fn count_rows(table: &LayoutBox) -> usize {
     let mut count = 0usize;
     for child in &table.children {
@@ -471,7 +438,6 @@ pub(super) fn count_rows(table: &LayoutBox) -> usize {
     count
 }
 
-/// Min/max content widths of a cell, including its own horizontal decoration.
 pub(super) fn cell_intrinsic_widths(
     cell: &mut LayoutBox,
     available_width: f32,
@@ -479,6 +445,6 @@ pub(super) fn cell_intrinsic_widths(
 ) -> (f32, f32) {
     resolve_horizontal_edges(cell, available_width);
     let (minimum, maximum) = intrinsic_content_widths(cell, available_width, measurer);
-    // See the advanced path: an empty cell's intrinsic width is zero (#695).
+
     super::clamp_cell_max_width(cell, available_width, minimum.max(0.0), maximum.max(0.0))
 }

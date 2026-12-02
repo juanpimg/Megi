@@ -17,7 +17,6 @@ use std::fmt;
 pub use audio::{AudioCodec, AudioTrack};
 pub use webm::{VideoCodec, VideoFrame, mux_webm_vp8};
 
-/// Supported free media container formats.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MediaFormat {
     WebM,
@@ -28,7 +27,6 @@ pub enum MediaFormat {
     Unknown,
 }
 
-/// Typed errors returned while demuxing or decoding media containers.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum MediaError {
     InvalidContainer(&'static str),
@@ -58,7 +56,6 @@ impl fmt::Display for MediaError {
 
 impl std::error::Error for MediaError {}
 
-/// Anti-DoS caps applied by [`decode_media`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MediaLimits {
     pub max_input_bytes: usize,
@@ -80,7 +77,6 @@ impl Default for MediaLimits {
     }
 }
 
-/// Decoded video keyframes and/or audio metadata + samples from a media resource.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DecodedMedia {
     pub format: MediaFormat,
@@ -117,7 +113,6 @@ impl DecodedMedia {
     }
 }
 
-/// Sniffs free media container format by magic header bytes.
 pub fn detect_media_format(bytes: &[u8]) -> MediaFormat {
     if bytes.starts_with(&[0x1A, 0x45, 0xDF, 0xA3]) {
         MediaFormat::WebM
@@ -239,13 +234,12 @@ pub fn can_play_type(mime: &str) -> &'static str {
             }
         }
         "audio/wav" | "audio/x-wav" | "audio/wave" | "audio/flac" | "audio/x-flac" => "probably",
-        // The Ogg demuxer parses OpusHead/Vorbis headers for timing only; it never produces PCM.
+
         "audio/ogg" | "application/ogg" => "",
         _ => "",
     }
 }
 
-/// Decodes a media resource using pure safe Rust free-codec decoders and `limits`.
 pub fn decode_media(bytes: &[u8], limits: &MediaLimits) -> Result<DecodedMedia, MediaError> {
     if bytes.len() > limits.max_input_bytes {
         return Err(MediaError::LimitExceeded {

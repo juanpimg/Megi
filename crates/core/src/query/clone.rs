@@ -1,5 +1,3 @@
-//! Cross-arena node import and deep cloning helpers.
-
 use crate::*;
 
 impl Document {
@@ -27,7 +25,7 @@ impl Document {
                 child: node_id,
             });
         }
-        // #1726: a cross-arena import must not exhaust the destination arena and panic.
+
         let available = self.free_slots() + MAX_SLOTS.saturating_sub(self.allocated());
         if source.subtree_size(node_id) > available {
             return Err(DomError::NodeLimitExceeded);
@@ -47,8 +45,7 @@ impl Document {
             if !descend {
                 continue;
             }
-            // #1730: a stale source node must not panic (`node()` unwraps), and a cyclic
-            // sibling chain must terminate even before the node-limit cap is reached.
+
             let Some(source_node) = source.try_node(source_id) else {
                 continue;
             };
@@ -58,9 +55,6 @@ impl Document {
             while let Some(child_id) = child {
                 steps += 1;
                 if steps > max_steps || cloned_count >= MAX_CLONE_NODES.min(available) {
-                    // #2142: subtree_size saturates at MAX_CLONE_NODES+1, so a huge
-                    // source chain passes the precheck — roll back everything cloned
-                    // so the destination arena keeps its original slot count.
                     self.remove_subtree(root);
                     return Err(DomError::NodeLimitExceeded);
                 }
@@ -87,8 +81,6 @@ impl Document {
         Ok(root)
     }
 
-    /// Clones the shallow payload of `source_id` into this arena (attributes, kinds and
-    /// new template-contents fragments); children are cloned by the caller.
     pub(super) fn import_shallow(&mut self, source: &Document, source_id: NodeId) -> NodeId {
         let source_node = source.node(source_id);
         let cloned = self.create_node(source_node.kind.clone());
@@ -104,7 +96,6 @@ impl Document {
         cloned
     }
 
-    /// Returns the `(source fragment, clone fragment)` pair for a cloned `<template>`.
     pub(super) fn import_template_pair(
         &self,
         source: &Document,

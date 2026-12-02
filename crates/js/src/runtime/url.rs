@@ -31,22 +31,20 @@
 /// The parsed URL kinds this engine needs.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Url {
-    /// Lowercased scheme, without the trailing `:`.
     pub(crate) scheme: String,
-    /// Userinfo before the `@`, empty when absent.
+
     pub(crate) username: String,
-    /// Userinfo after `:`; `None` means "no password", which serialises as
-    /// `user@host` instead of `user:@host`.
+
     pub(crate) password: Option<String>,
-    /// Lowercased host, empty for opaque URLs and for `file:` without an authority.
+
     pub(crate) hostname: String,
-    /// Explicit, non-default port.
+
     pub(crate) port: Option<u16>,
-    /// Path, either a segment list (hierarchical URLs) or an opaque string.
+
     pub(crate) path: UrlPath,
-    /// Query without the leading `?`; `Some("")` is the bare `?`.
+
     pub(crate) query: Option<String>,
-    /// Fragment without the leading `#`; `Some("")` is the bare `#`.
+
     pub(crate) fragment: Option<String>,
 }
 
@@ -55,9 +53,8 @@ pub(crate) struct Url {
 /// that is never split on `/`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum UrlPath {
-    /// Segments without the leading empty one: `/a/b/c` is `["a", "b", "c"]`.
     Segments(Vec<String>),
-    /// Opaque path, serialised verbatim.
+
     Opaque(String),
 }
 
@@ -168,7 +165,6 @@ fn split_authority(input: &str) -> (&str, &str) {
     }
 }
 
-/// Splits `path?query#fragment` into its three pieces.
 fn split_query_fragment(rest: &str) -> (&str, Option<String>, Option<String>) {
     let (head, fragment) = match rest.split_once('#') {
         Some((head, tail)) => (head, Some(tail.to_string())),
@@ -209,7 +205,6 @@ fn parse_authority(url: &mut Url, authority: &str) -> Option<()> {
     Some(())
 }
 
-/// Splits `host[:port]`, keeping an IPv6 literal in brackets intact.
 pub(crate) fn split_host_port(input: &str) -> Option<(&str, Option<&str>)> {
     if input.starts_with('[') {
         let end = input.find(']')?;

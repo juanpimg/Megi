@@ -4,13 +4,11 @@ use super::*;
 /// millions of files must not materialize a giant page/data URL).
 pub const MAX_LISTING_ENTRIES: usize = 1000;
 
-/// Maximum characters of a single entry name kept in a listing.
 pub const MAX_ENTRY_NAME_CHARS: usize = 256;
 
 /// Maximum size of the generated listing HTML before rows are dropped.
 pub const MAX_LISTING_BYTES: usize = 2 * 1024 * 1024;
 
-/// Truncates an over-long entry name to [`MAX_ENTRY_NAME_CHARS`] characters (`…` marker).
 pub(crate) fn truncate_name(name: String) -> String {
     if name.chars().count() <= MAX_ENTRY_NAME_CHARS {
         return name;
@@ -20,15 +18,9 @@ pub(crate) fn truncate_name(name: String) -> String {
     truncated
 }
 
-/// Reads and sorts the entries of a directory (directories first, then case-insensitive
-/// name; unreadable entries are skipped, unreadable directories return the I/O error).
-///
-/// At most [`MAX_LISTING_ENTRIES`] entries are kept and each name is truncated to
-/// [`MAX_ENTRY_NAME_CHARS`].
 pub fn read_directory(path: &Path) -> io::Result<Vec<ListingEntry>> {
     let mut entries = Vec::new();
     for entry in std::fs::read_dir(path)? {
-        // Keep one extra entry so the renderer can tell "at the cap" from "truncated".
         if entries.len() > MAX_LISTING_ENTRIES {
             break;
         }
@@ -63,7 +55,6 @@ pub fn listing_html(base_url: &str, path: &Path, entries: &[ListingEntry]) -> St
     listing_html_with_locale(base_url, path, entries, crate::i18n::Locale::current())
 }
 
-/// Locale-aware variant of [`listing_html`].
 pub fn listing_html_with_locale(
     base_url: &str,
     path: &Path,
@@ -97,7 +88,7 @@ td,th{{padding:2px 10px;text-align:left;font-size:13px}}a{{color:#0645ad;text-de
 a:hover{{text-decoration:underline}}.size{{text-align:right;color:#555}}</style></head><body>"
     );
     let _ = write!(html, "<h1>{title}</h1>");
-    // Breadcrumb: root then each ancestor directory of `path`.
+
     html.push_str("<div class=\"breadcrumb\">");
     html.push_str("<a href=\"");
     html.push_str(&escape_html(&file_url(Path::new("/"))));
@@ -168,12 +159,10 @@ a:hover{{text-decoration:underline}}.size{{text-align:right;color:#555}}</style>
     html
 }
 
-/// Builds the deterministic browser error page for a failed load.
 pub fn error_html(url: &str, code: &str, message: &str) -> String {
     error_html_with_locale(url, code, message, crate::i18n::Locale::current())
 }
 
-/// Locale-aware variant of [`error_html`].
 pub fn error_html_with_locale(
     url: &str,
     code: &str,

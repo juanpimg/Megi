@@ -48,7 +48,7 @@ fn eval_on_document_restores_the_document_on_syntax_error() {
     let error = JsRuntime::eval_on_document(&mut document, "function (", "bad.js", &Budget::SMALL)
         .expect_err("syntax error");
     assert!(matches!(error, JsError::Syntax(_)), "{error:?}");
-    // The document was written back intact.
+
     assert_eq!(document.text_content(target), "original");
     assert_eq!(document.children(document.root()).count(), 1);
 }
@@ -229,9 +229,7 @@ fn rust_can_dispatch_directly_to_the_document() {
             .expect("log"),
         "document,window"
     );
-    // `None` targets window: only window listeners run (document listeners fire in the
-    // capture phase only for capture=true listeners, and the document bubble leg is not
-    // part of a window-target dispatch).
+
     assert!(
         runtime
             .dispatch_simple_event(None, "DOMContentLoaded", true)

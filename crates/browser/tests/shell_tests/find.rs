@@ -75,7 +75,6 @@ fn headless_find_paints_yellow_highlights() {
         pixels
             .iter()
             .filter(|pixel| {
-                // Yellow blends toward (255, 235, 59): red/green high, blue clearly lower.
                 pixel.r >= 220 && pixel.g >= 200 && pixel.g.saturating_sub(pixel.b) > 20
             })
             .count()
@@ -86,7 +85,7 @@ fn headless_find_paints_yellow_highlights() {
         highlighted_yellow > plain_yellow + 100,
         "yellow highlight pixels: plain={plain_yellow} highlighted={highlighted_yellow}"
     );
-    // The highlight overlay only changes the pixmap; dimensions stay the same.
+
     assert_eq!(output.dimensions(), highlighted.dimensions());
 }
 

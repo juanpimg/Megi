@@ -1,14 +1,6 @@
-//! Display-list paint loop.
-
 #[allow(unused_imports)]
 use super::*;
 
-/// Paints `items` into `pixmap`, translating every rectangle by `(dx, dy)`.
-///
-/// The translation exists for [`DisplayItem::OpacityGroup`]: the group's items
-/// are rasterized into a transparent offscreen buffer whose origin is the
-/// group's top-left corner. Clips and nested groups are relative to the same
-/// translated coordinate space, so the function recurses naturally.
 pub(crate) fn paint_items(
     pixmap: &mut Pixmap,
     items: &[DisplayItem],
@@ -22,8 +14,6 @@ pub(crate) fn paint_items(
     while index < items.len() {
         let item = &items[index];
         match item {
-            // Clip bookkeeping must always run, even when the clip rectangle is
-            // currently off-screen, so the PushClip/PopClip pairs stay balanced.
             DisplayItem::PushClip { rect } => {
                 pixmap.push_clip(shift(pixmap.transform_rect(*rect), dx, dy));
                 index += 1;
@@ -46,11 +36,10 @@ pub(crate) fn paint_items(
             }
             DisplayItem::PushRoundedGroup { rect, radii } => {
                 if budget.flatten {
-                    // The enclosing group already hit the cap: paint the contents inline.
                     index += 1;
                     continue;
                 }
-                // Find the matching PopRoundedGroup (supports nesting).
+
                 let mut depth = 1usize;
                 let mut end = index + 1;
                 while end < items.len() {
@@ -81,7 +70,6 @@ pub(crate) fn paint_items(
                 continue;
             }
             DisplayItem::PopRoundedGroup => {
-                // Unbalanced pop: ignore defensively instead of panicking.
                 index += 1;
                 continue;
             }
@@ -120,7 +108,6 @@ pub(crate) fn paint_items(
                 continue;
             }
             DisplayItem::PopTextMaskGroup => {
-                // Unbalanced pop: ignore defensively instead of panicking.
                 index += 1;
                 continue;
             }
@@ -129,7 +116,7 @@ pub(crate) fn paint_items(
                     index += 1;
                     continue;
                 }
-                // Find the matching PopMaskGroup (supports nesting).
+
                 let mut depth = 1usize;
                 let mut end = index + 1;
                 while end < items.len() {
@@ -160,15 +147,12 @@ pub(crate) fn paint_items(
                 continue;
             }
             DisplayItem::PopMaskGroup => {
-                // Unbalanced pop: ignore defensively instead of panicking.
                 index += 1;
                 continue;
             }
             _ => {}
         }
 
-        // Cull items that cannot contribute pixels (fully outside the current
-        // clip/viewport); clipping is otherwise handled per primitive.
         if let Some(bounds) = item.bounds() {
             let bounds = shift(bounds, dx, dy);
             if let Some(clip) = pixmap.clip_rect()
@@ -375,9 +359,6 @@ pub(crate) fn paint_items(
                 paint_backdrop_filter(pixmap, shift(pixmap.transform_rect(*rect), dx, dy), filters);
             }
             DisplayItem::EffectGroup { items, .. } if budget.flatten => {
-                // The contents are embedded: paint them (bounded) instead of dropping pixels.
-                // The flat path uses the destination clip; the display list puts the group's
-                // items inside its rect (the buffered paths additionally clip to the rect).
                 if budget.flatten_depth < MAX_FLATTEN_DEPTH {
                     budget.flatten_depth += 1;
                     paint_items(pixmap, items, cache, font_database, dx, dy, budget);

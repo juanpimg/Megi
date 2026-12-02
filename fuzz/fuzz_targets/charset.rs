@@ -13,20 +13,18 @@
 
 use libfuzzer_sys::fuzz_target;
 
-/// A set of content types biased toward exercising each detection branch.
 const CONTENT_TYPES: &[&str] = &[
     "text/html",
     "text/html; charset=utf-8",
     "text/html; charset=windows-1252",
     "text/html; charset=iso-8859-1",
     "text/html; charset=latin1",
-    "text/html; charset=gbk", // unsupported -> typed error
+    "text/html; charset=gbk", 
     "text/html; charset=\"UTF-8\"",
 ];
 
 fuzz_target!(|data: &[u8]| {
-    // Derive a content type from the leading bytes when enough are available; otherwise fall
-    // back to the first entry. This keeps the input space small while covering all branches.
+    
     let index = data
         .first()
         .map_or(0, |b| usize::from(*b) % CONTENT_TYPES.len());
@@ -34,19 +32,19 @@ fuzz_target!(|data: &[u8]| {
 
     match megi_render::charset::decode_html(data, content_type) {
         Ok(decoded) => {
-            // The decoder only ever reports these two normalized labels.
+            
             assert!(
                 decoded.charset == "utf-8" || decoded.charset == "windows-1252",
                 "unexpected charset label: {}",
                 decoded.charset
             );
-            // A valid UTF-8 BOM wins and is stripped from the decoded text (#1647).
+                        // A valid UTF-8 BOM wins and is stripped from the decoded text (#1647).
             if let Some(rest) = data.strip_prefix(b"\xEF\xBB\xBF") {
                 assert!(
                     !decoded.text.starts_with('\u{FEFF}'),
                     "a UTF-8 BOM must be stripped from the decoded text"
                 );
-                // Lossy decoding of invalid bytes after the BOM legitimately yields U+FFFD;
+                                // Lossy decoding of invalid bytes after the BOM legitimately yields U+FFFD;
                 // only demand a clean decode when the post-BOM bytes are valid UTF-8.
                 if std::str::from_utf8(rest).is_ok() {
                     assert!(
@@ -55,15 +53,15 @@ fuzz_target!(|data: &[u8]| {
                     );
                 }
             }
-            // `String` is always valid UTF-8; touch it so the invariant is observed.
+                        // `String` is always valid UTF-8; touch it so the invariant is observed.
             let _ = decoded.text.chars().count();
         }
         Err(_) => {
-            // Unsupported charsets and UTF-16 BOMs are typed errors, never panics.
+                        // Unsupported charsets and UTF-16 BOMs are typed errors, never panics.
         }
     }
 
-    // A fixed UTF-8 content type on the same bytes exercises the declared-charset path
+        // A fixed UTF-8 content type on the same bytes exercises the declared-charset path
     // independently of the derived one.
     let _ = megi_render::charset::decode_html(data, "text/html; charset=utf-8");
 });

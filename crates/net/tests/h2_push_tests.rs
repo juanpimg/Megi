@@ -55,7 +55,6 @@ fn write_frames(stream: &mut TcpStream, frames: &[Frame]) {
     let _ = stream.flush();
 }
 
-/// Waits for the client request HEADERS (assumes a single request) and returns its stream id.
 fn wait_request(stream: &mut TcpStream) -> u32 {
     let mut assembler = HeaderAssembler::default();
     loop {
@@ -292,8 +291,7 @@ fn pushed_body_respects_flow_control_windows() {
                 .min(stream_window)
                 .min(remaining as i64) as usize;
             let end = sent + chunk == body.len();
-            // Write each chunk immediately so the client can process it and replenish
-            // the receive windows before the next chunk.
+
             write_frames(&mut tcp, &[Frame::data(2, &body[sent..sent + chunk], end)]);
             sent += chunk;
             connection_window -= chunk as i64;
@@ -332,7 +330,7 @@ fn pushes_are_attached_to_the_first_response_of_a_batch() {
                 4,
             )])],
         );
-        // First request headers.
+
         let mut assembler = HeaderAssembler::default();
         let first = loop {
             let frame = read_frame(&mut tcp);
@@ -357,7 +355,7 @@ fn pushes_are_attached_to_the_first_response_of_a_batch() {
         ];
         frames.extend(main_response_frames(first, b"one"));
         write_frames(&mut tcp, &frames);
-        // Second request (least priority after the first completes): respond too.
+
         let mut assembler = HeaderAssembler::default();
         loop {
             let frame = read_frame(&mut tcp);

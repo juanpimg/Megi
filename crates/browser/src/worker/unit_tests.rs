@@ -40,7 +40,7 @@ fn frame_store_accepts_only_the_current_generation() {
 
     let second = store.begin_request("data:,y", 640, 480);
     assert_eq!(second.generation, 2);
-    // A stale frame (generation 1) must be ignored.
+
     assert!(!store.accept(WorkerMessage::Frame(fake_frame(1))));
     assert!(store.pending(), "stale result must not clear pending");
     assert!(store.accept(WorkerMessage::Frame(fake_frame(2))));
@@ -86,8 +86,6 @@ fn debounce_coalesces_and_fires_once() {
 
 #[test]
 fn history_event_request_carries_popstate_and_hashchange() {
-    // #1503: a same-document back/forward must render with host events so SPA listeners
-    // fire. Verify the request builder stamps the events and keeps scripting enabled.
     let mut store = FrameStore::new();
     let request = store.begin_history_event_request(
         "data:text/html,<p>x</p>",
@@ -109,8 +107,6 @@ fn history_event_request_carries_popstate_and_hashchange() {
 
 #[test]
 fn view_options_applies_host_events() {
-    // #1503: `view_options` must forward the request's events into RenderOptions so the
-    // render pipeline dispatches them after `load`.
     let request = RenderRequest {
         generation: 1,
         input: "data:text/html,x".into(),
@@ -227,10 +223,7 @@ fn render_document_uses_overflow_extent_for_scroll_height() {
         form_post: None,
     };
     let frame = render_document(&request).expect("render");
-    // Before the fix the probe's root margin box (≈body height) reported a
-    // scroll height equal to the viewport, so `max_offset()` stayed 0 and
-    // wheel/keyboard scrolling did nothing. The scrollable overflow extent
-    // must now include the 900 px child.
+
     assert!(
         frame.content_height > request.css_height,
         "content_height={} must exceed the viewport height={} when children overflow",

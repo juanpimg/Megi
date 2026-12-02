@@ -4,7 +4,6 @@ use super::{
     StyleRule,
 };
 
-/// Parses a stylesheet into rules, skipping unsupported/invalid constructs.
 pub(crate) fn parse_stylesheet(text: &str) -> Vec<StyleRule> {
     if text.len() > MAX_STYLESHEET_BYTES {
         return Vec::new();
@@ -21,7 +20,7 @@ pub(crate) fn parse_stylesheet(text: &str) -> Vec<StyleRule> {
         if position >= bytes.len() {
             break;
         }
-        // At-rules: skip the whole block (not supported in this subset).
+
         if bytes[position] == b'@' {
             position = skip_block(bytes, position);
             continue;
@@ -75,7 +74,6 @@ pub(crate) fn parse_stylesheet(text: &str) -> Vec<StyleRule> {
     rules
 }
 
-/// Parses a `style="..."` attribute into declarations.
 pub(crate) fn parse_declarations(text: &str) -> Vec<Declaration> {
     let mut declarations = Vec::new();
     for raw in text.split(';') {
@@ -113,7 +111,6 @@ fn parse_selector(raw: &str) -> Option<Selector> {
         }
         if index > start {
             if parts.len() >= MAX_SELECTOR_PARTS {
-                // Fail closed: reject over-long selectors instead of silently truncating.
                 return None;
             }
             parts.push(SelectorPart {
@@ -124,7 +121,7 @@ fn parse_selector(raw: &str) -> Option<Selector> {
         }
         if index < bytes.len() && bytes[index] == b'>' {
             if pending == Combinator::Child {
-                return None; // `>>` is not a valid combinator.
+                return None;
             }
             pending = Combinator::Child;
         }

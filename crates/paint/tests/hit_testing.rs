@@ -1,11 +1,3 @@
-//! Hit-testing tests (Phase 7 WP-7.5).
-//!
-//! The painter can optionally emit a parallel list of [`megi_paint::HitRegion`]s
-//! (painting order, already clipped) used by the shell for clicks/hover.
-//! These tests pin: last-painted-wins ordering, clip awareness, node identity
-//! for backgrounds/borders/text/images/markers/decorations, `<a href>` lookup
-//! through ancestor chains, and full determinism.
-
 use std::sync::Arc;
 
 use megi_core::{Document, Namespace};
@@ -88,7 +80,7 @@ fn test_overlapping_regions_last_painted_wins() {
         block_style(),
         Rect::new(0.0, 0.0, 100.0, 100.0),
     ));
-    // Painted later (last child) and overlapping: wins inside the overlap.
+
     root.children.push(box_with_rect(
         ids[2],
         block_style(),
@@ -194,7 +186,6 @@ fn test_image_and_border_regions_have_node_ids() {
     container.dimensions.border = EdgeSizes::all(2.0);
     root.children.push(container);
 
-    // Replaced image box with a 1x1 red bitmap.
     let image_node = ids[1];
     let mut image_box = LayoutBox::new(BoxType::Replaced(image_node), Some(block_style()));
     image_box.dimensions.content = Rect::new(60.0, 0.0, 20.0, 20.0);
@@ -258,7 +249,6 @@ fn test_find_link_at_span_inside_anchor() {
     assert_eq!(link.node_id, anchor_id);
     assert_eq!(link.href, "/docs/page?q=1", "raw unresolved href");
 
-    // Far outside the paragraph: nothing.
     assert_eq!(find_link_at(&document, &regions, 300.0, 190.0), None);
 }
 
@@ -299,7 +289,6 @@ fn test_hit_regions_are_deterministic_and_do_not_change_display_list() {
     assert_eq!(list_with.items, list_without.items, "regions are additive");
     assert_eq!(first, second, "regions must be deterministic");
 
-    // Plain entry point stays available and identical in item count.
     let plain = megi_paint::build_display_list(&root, VIEWPORT);
     assert_eq!(plain.items, list_with.items);
 }

@@ -1,13 +1,6 @@
 #[allow(unused_imports)]
 use super::*;
 
-/// Decodes one interlace pass from `inflated` into `image`.
-///
-/// These helpers are force-inlined on purpose: the r26 scaled-decode path added a
-/// second caller of `pixel_from_row`, which made the optimiser stop inlining the
-/// per-pixel conversion into the full-resolution decode (+21.7 % regression,
-/// `image/decode-png-800x600` 6.55 → 7.98 ms). `inline(always)` keeps the full path
-/// at r25 cost while the scaled path shares the same conversion code.
 #[inline(always)]
 pub(crate) fn decode_pass(
     context: &Context<'_>,
@@ -140,7 +133,6 @@ pub(crate) fn unfilter(
             Ok(())
         }
         3 => {
-            // The first `bpp` bytes have no left neighbour: average is `up / 2`.
             for index in 0..bpp.min(row.len()) {
                 row[index] = row[index].wrapping_add(previous[index] / 2);
             }
@@ -153,7 +145,6 @@ pub(crate) fn unfilter(
             Ok(())
         }
         4 => {
-            // With no left neighbour the Paeth predictor always selects `up`.
             for index in 0..bpp.min(row.len()) {
                 row[index] = row[index].wrapping_add(previous[index]);
             }

@@ -1,5 +1,3 @@
-//! Frame validation, stream reading, header-block assembly and stream state.
-
 use std::io::{self, Read};
 
 use crate::error::FetchError;
@@ -10,7 +8,6 @@ use super::{
     kind,
 };
 
-/// Validates basic frame invariants (type/length/stream-id rules).
 pub fn validate_frame(header: &FrameHeader, max_frame_size: u32) -> Result<(), FetchError> {
     if header.length > max_frame_size {
         return Err(h2_error(format!(
@@ -91,14 +88,12 @@ pub fn validate_frame(header: &FrameHeader, max_frame_size: u32) -> Result<(), F
     Ok(())
 }
 
-/// Reads frames from a byte stream, enforcing the maximum frame size.
 pub struct FrameReader<R: Read> {
     inner: R,
     max_frame_size: u32,
 }
 
 impl<R: Read> FrameReader<R> {
-    /// Wraps `inner`; frames larger than `max_frame_size` are a connection error.
     pub fn new(inner: R, max_frame_size: u32) -> Self {
         Self {
             inner,
@@ -106,7 +101,6 @@ impl<R: Read> FrameReader<R> {
         }
     }
 
-    /// Reads one frame. Returns `Ok(None)` on a clean EOF between frames.
     pub fn read_frame(&mut self) -> Result<Option<Frame>, FetchError> {
         let mut header_bytes = [0u8; FRAME_HEADER_LEN];
         let mut read = 0usize;
@@ -151,7 +145,6 @@ impl<R: Read> FrameReader<R> {
     }
 }
 
-/// Reassembles a header block from HEADERS + CONTINUATION frames.
 #[derive(Default)]
 pub struct HeaderAssembler {
     stream_id: u32,
@@ -161,8 +154,6 @@ pub struct HeaderAssembler {
 }
 
 impl HeaderAssembler {
-    /// Feeds a HEADERS or CONTINUATION frame. Returns `Some((block, end_stream))`
-    /// once END_HEADERS is seen, `None` while more CONTINUATION frames are needed.
     pub fn feed(&mut self, frame: &Frame) -> Result<Option<(Vec<u8>, bool)>, FetchError> {
         match frame.header.kind {
             kind::HEADERS => {
@@ -238,7 +229,6 @@ pub enum StreamState {
 }
 
 impl StreamState {
-    /// Applies a local END_STREAM.
     pub fn local_end(self) -> StreamState {
         match self {
             StreamState::Idle => StreamState::HalfClosedLocal,
@@ -248,7 +238,6 @@ impl StreamState {
         }
     }
 
-    /// Applies a remote END_STREAM.
     pub fn remote_end(self) -> StreamState {
         match self {
             StreamState::Idle => StreamState::HalfClosedRemote,

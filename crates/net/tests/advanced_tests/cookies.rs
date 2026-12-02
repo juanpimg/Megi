@@ -1,9 +1,5 @@
 use crate::*;
 
-// ---------------------------------------------------------------------------
-// Cookies
-// ---------------------------------------------------------------------------
-
 #[test]
 fn cookie_is_stored_and_sent_on_the_next_request() {
     let first = ok(&[("Set-Cookie", "session=abc123; Path=/")], b"one");

@@ -2,13 +2,10 @@
 
 use super::*;
 
-/// A face plus the `unicode-range` of the `@font-face` rule that registered it.
 type RangedFace = (fontdb::ID, Arc<[(u32, u32)]>);
 
-/// Scored `@font-face` candidate before the winning rule is picked.
 type ScoredRangedFace = (i32, fontdb::ID, Arc<[(u32, u32)]>);
 
-/// Scored `@font-face` candidate that remembers its authored index (tie-break).
 type IndexedScoredRangedFace = (i32, usize, fontdb::ID, Arc<[(u32, u32)]>);
 
 impl FontDatabase {
@@ -48,7 +45,6 @@ impl FontDatabase {
     pub(crate) fn expand_families<'a>(families: &'a [&'a str]) -> Vec<Family<'a>> {
         let mut expanded: Vec<Family<'a>> = Vec::new();
         for family in families {
-            // A quoted family name is always literal, never a generic keyword (#1239).
             let quoted = family.starts_with(QUOTED_FAMILY_PREFIX);
             let literal = unmark_family(family);
             let keyword = literal.to_ascii_lowercase();
@@ -97,14 +93,12 @@ impl FontDatabase {
                 expanded.push(Family::Name(name));
             }
             if generic.is_none() || !GENERIC_FAMILIES.contains(&keyword.as_str()) {
-                // Explicit family name (also keeps e.g. "emoji"/"math" as names).
                 expanded.push(Family::Name(literal));
             }
         }
         expanded
     }
 
-    /// Resolves an `@font-face` alias list to the best matching registered face.
     pub(crate) fn alias_face(
         &self,
         families: &[&str],
@@ -187,8 +181,6 @@ impl FontDatabase {
             .collect()
     }
 
-    /// `unicode-range` of the first alias rule registering `id`; empty when the
-    /// face was not registered through `@font-face` or had no explicit range.
     pub(crate) fn unicode_ranges_for_face(&self, id: fontdb::ID) -> Arc<[(u32, u32)]> {
         self.aliases
             .values()
@@ -295,11 +287,6 @@ impl FontDatabase {
         best.map(|(_, id)| id)
     }
 
-    /// Scans all loaded faces (not yet in `chain`) for a glyph matching `ch`, invoked
-    /// only when the initial fallback chain lacks `ch` (e.g. CJK, Arabic, emoji).
-    /// When `self` only loaded bundled/web fonts, falls back to a cached system font DB
-    /// so missing scripts render without altering primary `serif`/`sans-serif`/`monospace`
-    /// resolution for bundled fonts.
     pub(crate) fn find_fallback_face_for_char(
         &self,
         ch: char,
@@ -360,7 +347,6 @@ impl FontDatabase {
         None
     }
 
-    /// Builds the ordered fallback chain (primary first) for per-glyph fallback.
     pub(crate) fn fallback_chain(
         &self,
         families: &[&str],
@@ -380,10 +366,7 @@ impl FontDatabase {
             return (*cached).clone();
         }
         let mut chain: Vec<Font> = vec![primary];
-        // Dedup by the underlying face bytes instead of the PostScript name:
-        // distinct subset faces can share a PS name and must not be dropped (#612).
-        // The `unicode-range` is part of the identity: the same file registered for
-        // different subsets must stay as separate candidates.
+
         let mut seen = std::collections::HashSet::new();
         seen.insert(chain_face_key(&chain[0]));
 
@@ -416,13 +399,7 @@ impl FontDatabase {
                 if extra >= MAX_EXTRA_FALLBACKS {
                     break;
                 }
-                // Score by weight distance and style proximity instead of requiring
-                // an exact match: a family with only a regular face should still
-                // provide fallback glyphs for a bold request. Italic and oblique are
-                // close cousins (small penalty) so an italic request can still fall
-                // back to an oblique face (and vice versa) before reaching a
-                // normal face, instead of treating every mismatch as equally distant
-                // (#616).
+
                 let style_penalty = match (face.style, wanted_style) {
                     (a, b) if a == b => 0u32,
                     (DbStyle::Italic, DbStyle::Oblique) | (DbStyle::Oblique, DbStyle::Italic) => {
@@ -436,13 +413,10 @@ impl FontDatabase {
                 }
                 if let Ok(font) =
                     self.build_font_with_ranges(face.id, self.unicode_ranges_for_face(face.id))
+                    && seen.insert(chain_face_key(&font))
                 {
-                    // Dedup by the underlying face bytes instead of the PostScript
-                    // name so distinct subset faces sharing a PS name survive (#612).
-                    if seen.insert(chain_face_key(&font)) {
-                        chain.push(font);
-                        extra += 1;
-                    }
+                    chain.push(font);
+                    extra += 1;
                 }
             }
         }
@@ -469,7 +443,6 @@ fn face_match_score(
     style_penalty + weight_penalty + stretch_penalty
 }
 
-/// Identity of a fallback-chain candidate: face bytes plus `unicode-range`.
 fn chain_face_key(font: &Font) -> (usize, usize) {
     font.chain_identity()
 }

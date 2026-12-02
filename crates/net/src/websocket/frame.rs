@@ -39,24 +39,20 @@ impl Opcode {
         }
     }
 
-    /// Whether this opcode carries application data (as opposed to a control frame).
     pub fn is_data(self) -> bool {
         matches!(self, Self::Continuation | Self::Text | Self::Binary)
     }
 }
 
-/// A decoded WebSocket frame.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Frame {
-    /// FIN bit: the final fragment of a message.
     pub fin: bool,
     pub opcode: Opcode,
-    /// Whether the payload was masked (clients must mask; servers must not).
+
     pub masked: bool,
     pub payload: Vec<u8>,
 }
 
-/// WebSocket close codes used by the JS API and control-frame handling.
 pub mod close_code {
     pub const NORMAL: u16 = 1000;
     pub const GOING_AWAY: u16 = 1001;
@@ -105,14 +101,12 @@ pub fn mask(payload: &mut [u8], key: [u8; 4]) {
     }
 }
 
-/// Encodes a client-to-server frame. Clients MUST mask, so a fixed/random key is applied.
 pub fn encode_frame(frame: &Frame, key: [u8; 4]) -> Vec<u8> {
     let mut bytes = Vec::with_capacity(14 + frame.payload.len());
     let first = (if frame.fin { 0x80 } else { 0x00 }) | frame.opcode.nibble();
     bytes.push(first);
     let len = frame.payload.len();
-    // #1637: honor the frame's MASK flag instead of always masking. Server-side frames
-    // (and tests) use masked=false and must carry the raw payload with no masking key.
+
     let mask_bit = if frame.masked { 0x80 } else { 0x00 };
     if len < 126 {
         bytes.push(mask_bit | len as u8);
@@ -134,14 +128,12 @@ pub fn encode_frame(frame: &Frame, key: [u8; 4]) -> Vec<u8> {
     bytes
 }
 
-/// Result of a successful [`decode_frame`].
 pub struct DecodedFrame {
     pub frame: Frame,
-    /// Number of bytes consumed from the input slice.
+
     pub consumed: usize,
 }
 
-/// Parsed and validated WebSocket frame header ready for payload slicing.
 struct FrameHeader {
     fin: bool,
     opcode: Opcode,
@@ -149,18 +141,11 @@ struct FrameHeader {
     end: usize,
 }
 
-/// Validates and parses the WebSocket frame header at the start of `bytes`.
-///
-/// Returns `Ok(None)` ONLY when more header bytes are needed (incomplete 2-byte, 16-bit, or
-/// 64-bit header). Any protocol violation in the header fields (RSV bits, reserved opcode,
-/// masked server frame, fragmented/oversized control frame, non-minimal length, payload >
-/// `max_payload`, or length overflow) immediately returns `Err` without waiting for payload
-/// bytes (#1628, #1642).
 fn parse_frame_header(bytes: &[u8], max_payload: usize) -> Result<Option<FrameHeader>, FetchError> {
     if bytes.is_empty() {
         return Ok(None);
     }
-    // #1625: RSV1/2/3 must be zero unless an extension negotiated them (none here).
+
     if bytes[0] & 0x70 != 0 {
         return Err(protocol(
             "reserved RSV bits set without a negotiated extension",
@@ -208,7 +193,7 @@ fn parse_frame_header(bytes: &[u8], max_payload: usize) -> Result<Option<FrameHe
         }
         n => (n as u64, 2),
     };
-    // #1630: a Close frame carries either no payload or a 2-byte status code.
+
     if opcode == Opcode::Close && length != 0 && length != 2 {
         return Err(protocol("Close frame payload must be 0 or 2 bytes"));
     }
@@ -218,7 +203,7 @@ fn parse_frame_header(bytes: &[u8], max_payload: usize) -> Result<Option<FrameHe
     if !opcode.is_data() && length > 125 {
         return Err(protocol("control frame too large"));
     }
-    // #1643: reject lengths that cannot fit `usize` (e.g. on 32-bit) instead of wrapping.
+
     let len_usize = usize::try_from(length).map_err(|_| protocol("frame length overflow"))?;
     let end = offset
         .checked_add(len_usize)
@@ -231,10 +216,7 @@ fn parse_frame_header(bytes: &[u8], max_payload: usize) -> Result<Option<FrameHe
     }))
 }
 
-/// Completes decoding of a frame once `bytes.len() >= hdr.end` has been verified.
 fn decode_frame_with_header(bytes: &[u8], hdr: FrameHeader) -> Result<DecodedFrame, FetchError> {
-    // #1631: validate the incoming Close code — reserved codes (1005/1006/1015, ...) are
-    // illegal on the wire and must not propagate to callers as legitimate.
     if hdr.opcode == Opcode::Close && hdr.end - hdr.offset == 2 {
         let code = u16::from_be_bytes([bytes[hdr.offset], bytes[hdr.offset + 1]]);
         if !close_code::is_valid_outgoing(code) {
@@ -262,10 +244,6 @@ fn decode_frame_with_header(bytes: &[u8], hdr: FrameHeader) -> Result<DecodedFra
     })
 }
 
-/// Decodes one server-to-client frame from the start of `bytes`.
-///
-/// Rejects masked server frames, reserved opcodes, control frames with FIN=0 or length > 125,
-/// and payloads that need more bytes than available. `max_payload` bounds application frames.
 pub fn decode_frame(bytes: &[u8], max_payload: usize) -> Result<DecodedFrame, FetchError> {
     if bytes.len() < 2 {
         return Err(protocol("truncated frame header"));
@@ -283,18 +261,15 @@ pub fn decode_frame(bytes: &[u8], max_payload: usize) -> Result<DecodedFrame, Fe
     decode_frame_with_header(bytes, hdr)
 }
 
-/// Splits a stream of bytes into all complete frames at its start, returning the remainder.
-///
-/// Malformed frame headers immediately return `Err` without waiting for remaining payload bytes.
 pub fn decode_frames(bytes: &[u8], max_payload: usize) -> Result<(Vec<Frame>, &[u8]), FetchError> {
     let mut frames = Vec::new();
     let mut rest = bytes;
     while !rest.is_empty() {
         let Some(hdr) = parse_frame_header(rest, max_payload)? else {
-            break; // genuine partial header — wait for more bytes
+            break;
         };
         if rest.len() < hdr.end {
-            break; // partial payload — wait for more bytes
+            break;
         }
         let decoded = decode_frame_with_header(rest, hdr)?;
         frames.push(decoded.frame);
@@ -329,7 +304,6 @@ mod tests {
 
     #[test]
     fn final_text_frame_still_rejects_invalid_utf8() {
-        // The per-frame check must remain for a complete (FIN=1) Text message.
         let frame = Frame {
             fin: true,
             opcode: Opcode::Text,

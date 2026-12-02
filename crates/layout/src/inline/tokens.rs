@@ -1,8 +1,6 @@
-//! Inline token stream, style table and text-node tokenization.
 use super::tokenize_text::tokenize_text;
 use super::*;
 
-/// Pushes a style handle into the per-IFC table and returns its id.
 fn push_style(styles: &mut Vec<Arc<ComputedStyle>>, style: Arc<ComputedStyle>) -> u32 {
     let id = styles.len() as u32;
     styles.push(style);
@@ -18,7 +16,6 @@ pub(crate) fn resolve_length(
     crate::calc::length(len, calc, cb_width)
 }
 
-/// Wraps an already laid out atomic inline-level box into its token.
 pub(crate) fn atomic_token(atomic: crate::block::AtomicInlineLayout) -> InlineToken {
     let vertical_align = atomic
         .layout_box
@@ -93,8 +90,7 @@ pub(crate) fn collect_inline_tokens(
             BoxType::InlineNode(node_id) => {
                 let node_id = *node_id;
                 let is_pseudo = child.is_pseudo;
-                // The inline box is consumed into tokens; move its style instead of
-                // cloning it (the surviving fragments re-use the same `Arc`).
+
                 let style = child
                     .style
                     .take()
@@ -124,8 +120,6 @@ pub(crate) fn collect_inline_tokens(
                 });
             }
             BoxType::TextNode(txt) => {
-                // The text box is a formatting artifact consumed into tokens; moving its
-                // style avoids one `ComputedStyle` clone per text node.
                 let style = child
                     .style
                     .take()

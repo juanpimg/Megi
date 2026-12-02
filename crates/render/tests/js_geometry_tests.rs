@@ -1,5 +1,3 @@
-//! Round 28: layout provider geometry exposed to scripts.
-
 #![cfg(feature = "js")]
 
 use megi_render::{RenderOptions, Viewport, render_url};

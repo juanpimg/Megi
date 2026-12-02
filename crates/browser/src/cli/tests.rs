@@ -289,7 +289,6 @@ fn reduced_motion_flag_is_opt_in() {
 
 #[test]
 fn active_tab_selects_a_tab_and_validates_range() {
-    // #1689: --tabs must be usable from headless mode via --active-tab.
     let cli = parse_cli(args(&[
         "data:text/html,first",
         "--tabs",

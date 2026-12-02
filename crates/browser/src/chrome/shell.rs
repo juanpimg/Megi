@@ -1,10 +1,3 @@
-//! Dark macOS-style shell painted from the reference in `docs/UI-TARGET.md`.
-//!
-//! Pure layout/hit-testing/painting of the rounded window, the top bar (traffic
-//! lights, navigation, centred address pill, right actions) and the two-column
-//! sidebar. Every label and favicon comes from [`ShellView`], which the callers
-//! build from real tabs/workspaces/history; nothing here invents user data.
-
 use megi_webview::layout::Rect;
 use megi_webview::paint::Pixmap;
 
@@ -15,8 +8,6 @@ use super::tokens::{
 };
 use super::*;
 
-/// The address pill's lock has no semantic atlas glyph yet, so it keeps its
-/// small deterministic stroke geometry.
 fn paint_lock(pixmap: &mut Pixmap, rect: Rect, scale: f32) {
     fill_round(
         pixmap,
@@ -34,8 +25,6 @@ fn paint_lock(pixmap: &mut Pixmap, rect: Rect, scale: f32) {
     }
 }
 
-/// Keyboard focus order shared by painting and input: top-bar controls, visible
-/// sidebar rows, then the new-tab action (UI-TARGET single unified component).
 pub fn shell_focus_order(view: &ShellView<'_>) -> Vec<ShellHit> {
     let mut order = vec![
         ShellHit::ToggleSidebar,
@@ -48,8 +37,6 @@ pub fn shell_focus_order(view: &ShellView<'_>) -> Vec<ShellHit> {
     order
 }
 
-/// Tints a control from the unified interaction state; the base colour is used
-/// when neither keyboard focus nor pointer hover targets it.
 fn state_color(hit: ShellHit, view: &ShellView<'_>, base: Color) -> Color {
     if view.focus == Some(hit) {
         STATE.focus
@@ -80,16 +67,13 @@ fn paint_actions(
     }
 }
 
-/// Paints the shell layer over a transparent pixmap. The caller composites the
-/// result with the page using the standard chrome alpha blend.
 pub fn paint_shell(pixmap: &mut Pixmap, scale: f32, layout: &ShellLayout, view: &ShellView<'_>) {
     let atlas = IconAtlas::new();
     fill_round(pixmap, layout.top, scale, 0.0, SHELL.top);
     for (index, dot) in layout.dots.iter().enumerate() {
         circle(pixmap, *dot, SHELL.traffic[index], scale);
     }
-    // One atlas paints every affordance, so hover/focus tints never drift from
-    // the hit rectangles used by input handling.
+
     let _ = atlas.paint(
         pixmap,
         Icon::ToggleSidebar,
@@ -136,8 +120,7 @@ pub fn paint_shell(pixmap: &mut Pixmap, scale: f32, layout: &ShellLayout, view: 
     paint_actions(&atlas, pixmap, &layout.actions, view, scale);
     if view.sidebar {
         paint_sidebar(pixmap, scale, layout, view);
-        // Inset page: a soft top/left shadow. The rounded corner itself is masked
-        // into the composited page by `mask_page_corner_*` (no ring artefacts).
+
         let page = layout.page;
         pixmap.fill_rect(
             Rect::new(
@@ -160,8 +143,6 @@ pub fn paint_shell(pixmap: &mut Pixmap, scale: f32, layout: &ShellLayout, view: 
     }
 }
 
-/// Paints the light desktop backdrop and the soft shadow of the rounded window
-/// before the page is blitted (headless compositor only).
 pub fn paint_window_frame(pixmap: &mut Pixmap, scale: f32, width: f32, height: f32) {
     let window = Rect::new(
         WINDOW_MARGIN,
@@ -185,7 +166,6 @@ pub fn paint_window_frame(pixmap: &mut Pixmap, scale: f32, width: f32, height: f
     fill_round(pixmap, window, scale, WINDOW_RADIUS, SHELL.top);
 }
 
-/// Deterministic tile colour for a label without a decoded favicon.
 fn tile_color(label: &str) -> Color {
     let key = crate::favicon::color_for(label);
     Color::new(key[0], key[1], key[2], 0xFF)
@@ -243,7 +223,7 @@ pub(crate) fn paint_sidebar(
             );
         }
     }
-    // A 1 px separator splits the workspace and favourites sections (Zen idea).
+
     let separator_y = layout.sidebar.y + 150.0;
     pixmap.fill_rect(
         Rect::new(
@@ -342,7 +322,7 @@ pub(crate) fn paint_sidebar(
             SHELL.text,
         );
     }
-    // Rail actions and avatar, anchored to the bottom of the sidebar.
+
     let bottom = layout.sidebar.y + layout.sidebar.height;
     for (offset, glyph) in [(88.0, "s"), (48.0, "b"), (20.0, "?")] {
         draw_text(
@@ -381,10 +361,6 @@ pub(crate) fn paint_navigation_buttons(pixmap: &mut Pixmap, scale: f32, view: &C
     );
 }
 
-/// Paints navigation buttons at explicit rectangles (the shell top bar).
-///
-/// `hover`/`focus` come from the same [`ShellHit`](super::ShellHit) state used by
-/// hit-testing, so the painted affordance and the interactive control agree.
 pub(crate) fn paint_navigation_buttons_at(
     pixmap: &mut Pixmap,
     scale: f32,

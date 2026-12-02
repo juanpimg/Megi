@@ -13,7 +13,6 @@
 use megi_webview::core::Document;
 use megi_webview::net::url::Url;
 
-/// Security indicator classification for the address bar icon.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UrlSecurity {
     Secure,
@@ -79,9 +78,6 @@ fn is_navigable(scheme: &str) -> bool {
         .any(|known| scheme.eq_ignore_ascii_case(known))
 }
 
-/// True for hosts a browser is willing to guess a scheme for. A single label
-/// (`rust`) is a search term; `example.com`, `localhost` and a bracketed IPv6
-/// literal are hosts.
 fn host_looks_like_a_host(host: &str) -> bool {
     host.contains('.') || host.starts_with('[') || host.eq_ignore_ascii_case("localhost")
 }
@@ -275,7 +271,6 @@ mod tests {
 
     #[test]
     fn text_with_spaces_searches() {
-        // The query state applies the special-query percent-encode set.
         assert_eq!(
             normalize_url_with("rust borrow checker", ENGINE),
             "https://duckduckgo.com/?q=rust%20borrow%20checker"
@@ -284,8 +279,6 @@ mod tests {
 
     #[test]
     fn single_label_is_not_a_host() {
-        // Chromium only prepends a scheme when the text parses as a host, so a
-        // lone word is a search term.
         assert_eq!(
             normalize_url_with("rust", ENGINE),
             "https://duckduckgo.com/?q=rust"

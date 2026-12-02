@@ -42,7 +42,6 @@ fn pseudo_element_selector_parsing_and_specificity() {
         Some(PseudoElement::After)
     );
 
-    // Pseudo-element in non-final compound is invalid.
     let invalid = parse_selectors("div::before span");
     assert!(invalid.selectors.is_empty());
 }
@@ -134,7 +133,6 @@ fn pseudo_element_cascade_inheritance_specificity_and_layers() {
     let div_style = styles.get(&box_el).expect("div style");
     assert_eq!(div_style.color, Color::RED);
 
-    // `div.card::before` beats `div::before` (in @layer) and `::before`, and inherits font from div.
     let before = pseudos
         .get(&(box_el, PseudoElement::Before))
         .expect("div::before generated");
@@ -148,8 +146,7 @@ fn pseudo_element_cascade_inheritance_specificity_and_layers() {
         ])
     );
 
-    // `::before` on body has no `content` declaration -> no pseudo style stored.
     assert!(!pseudos.contains_key(&(body, PseudoElement::Before)));
-    // `span::after` with `content: none` -> no pseudo style stored.
+
     assert!(!pseudos.contains_key(&(plain_span, PseudoElement::After)));
 }

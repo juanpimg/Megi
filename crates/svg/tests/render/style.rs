@@ -13,7 +13,7 @@ fn test_group_inheritance_and_style_attribute() {
         10,
     );
     assert_eq!(pixel(&image, 5, 5), [0, 255, 0, 255]);
-    assert_eq!(pixel(&image, 1, 5)[3], 255); // stroke on the border
+    assert_eq!(pixel(&image, 1, 5)[3], 255);
 }
 
 #[test]
@@ -89,8 +89,7 @@ fn text_stroke_is_a_contour_not_a_square_halo() {
     let filled = render_at(&document(""), 40, 40);
     let (_, _, max_x, max_y) = ink_bbox(&filled).expect("glyph ink");
     let stroked = render_at(&document("stroke='#ff0000' stroke-width='8'"), 40, 40);
-    // Half the stroke width is 4px: (3,3) is outside the 4px disc but inside a
-    // square kernel of the same radius.
+
     assert_eq!(
         pixel(&stroked, max_x + 3, max_y + 3)[3],
         0,

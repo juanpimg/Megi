@@ -1,5 +1,3 @@
-//! Boa bindings for `HTMLMediaElement` decoupled via `MediaOps` (never imports `Host`).
-
 use boa_engine::object::ObjectInitializer;
 use boa_engine::property::Attribute;
 use boa_engine::{Context, JsNativeError, JsResult, JsValue, NativeFunction, Source, js_string};
@@ -229,7 +227,6 @@ fn install_hook(
         .map_err(|err| err.to_string())
 }
 
-/// Installs native media hooks and evaluates the JS prelude defining `HTMLMediaElement` et al.
 pub(crate) fn install_js(context: &mut Context) -> Result<(), String> {
     install_hook(context, "__megi_media_can_play_type", can_play_type)?;
     install_hook(context, "__megi_media_snapshot", media_snapshot)?;

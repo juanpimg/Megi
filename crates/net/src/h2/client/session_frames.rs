@@ -1,9 +1,6 @@
-//! Frame handling, flow control and failure paths.
-
 use super::*;
 
 impl<'a, S: Read + Write> Session<'a, S> {
-    /// Records a per-stream failure and releases the request slot.
     pub(super) fn fail_stream(&mut self, stream_id: u32, error: FetchError) {
         if let Some(stream) = self.streams.remove(&stream_id) {
             self.results[stream.request_index] = Some(Err(error));
@@ -17,8 +14,6 @@ impl<'a, S: Read + Write> Session<'a, S> {
         }
     }
 
-    /// Best-effort flow-control replenishment: if the peer already closed the connection the
-    /// update is unnecessary (there is no data left to receive), so I/O errors are ignored.
     pub(super) fn send_window_update(&mut self, stream_id: u32, increment: u32) {
         if increment == 0 {
             return;
@@ -40,9 +35,6 @@ impl<'a, S: Read + Write> Session<'a, S> {
                 let entries = frame.parse_settings()?;
                 for (identifier, value) in entries {
                     match identifier {
-                        // `SETTINGS_HEADER_TABLE_SIZE` sizes the *encoder's* table. Our
-                        // encoder is stateless, so it has no effect here; letting it widen
-                        // the decoder would bypass the advertised 4096-byte cap.
                         settings::HEADER_TABLE_SIZE => {}
                         settings::ENABLE_PUSH => {
                             if value != 0 {
@@ -82,7 +74,7 @@ impl<'a, S: Read + Write> Session<'a, S> {
                         _ => {}
                     }
                 }
-                // Best-effort ACK: the peer may already have closed after its final response.
+
                 let _ = send_frame(&mut *self.stream, &Frame::settings_ack());
                 self.peer_settings_received = true;
                 Ok(())
@@ -126,8 +118,6 @@ impl<'a, S: Read + Write> Session<'a, S> {
                     return Ok(());
                 };
                 if self.discarded_pushes.contains(&stream_id) {
-                    // HPACK's dynamic table is connection-wide: skipping a discarded push's
-                    // header block would desynchronise every later block, so decode it too.
                     if block.len() > self.limits.max_header_block {
                         return Err(FetchError::HeadersTooLarge);
                     }
@@ -149,7 +139,6 @@ impl<'a, S: Read + Write> Session<'a, S> {
                         return Ok(());
                     };
                     if pushed.got_headers {
-                        // Pushed trailers: accept only as the final block.
                         if !end_stream {
                             return Err(h2_error("pushed-stream trailers must carry END_STREAM"));
                         }
@@ -172,7 +161,6 @@ impl<'a, S: Read + Write> Session<'a, S> {
                     return Ok(());
                 }
                 if !self.streams.contains_key(&stream_id) {
-                    // Header block for a stream this client never opened (or already closed).
                     return Err(h2_error(format!(
                         "HEADERS on unknown or closed stream {stream_id}"
                     )));
@@ -189,7 +177,6 @@ impl<'a, S: Read + Write> Session<'a, S> {
                     .get_mut(&stream_id)
                     .expect("stream existence checked above");
                 if stream.got_headers {
-                    // Trailers: a second HEADERS block must be header-only and end the stream.
                     if !end_stream {
                         return Err(h2_error("HTTP/2 trailers must carry END_STREAM"));
                     }
@@ -204,7 +191,7 @@ impl<'a, S: Read + Write> Session<'a, S> {
                     self.finish_stream(stream_id);
                     return Ok(());
                 }
-                // Interim (1xx) responses: 100-continue releases the request body.
+
                 if let Some(status) = decoded
                     .iter()
                     .find(|(name, _)| name == ":status")
@@ -237,8 +224,6 @@ impl<'a, S: Read + Write> Session<'a, S> {
                 let payload = frame.data_payload()?;
                 let length = i64::try_from(payload.len()).unwrap_or(i64::MAX);
                 if self.discarded_pushes.contains(&stream_id) {
-                    // Frames for a cancelled promise may still be in flight; DATA still
-                    // consumes the connection window, so replenish it to keep the peer going.
                     self.send_window_update(0, u32::try_from(payload.len()).unwrap_or(u32::MAX));
                     return Ok(());
                 }
@@ -328,7 +313,7 @@ impl<'a, S: Read + Write> Session<'a, S> {
                 }
                 stream.body.extend_from_slice(payload);
                 let end_stream = frame.header.flags & flags::END_STREAM != 0;
-                // Replenish the windows as the application consumes the DATA.
+
                 self.connection_receive_window += length;
                 let increment = u32::try_from(payload.len()).unwrap_or(u32::MAX);
                 if end_stream {
@@ -422,7 +407,7 @@ impl<'a, S: Read + Write> Session<'a, S> {
                 if block.len() > self.limits.max_header_block {
                     return Err(FetchError::HeadersTooLarge);
                 }
-                // Keep the HPACK decoder in sync even when the promise is discarded.
+
                 let decoded = self
                     .decoder
                     .decode(block)
@@ -448,9 +433,6 @@ impl<'a, S: Read + Write> Session<'a, S> {
                 if self.pushed_streams.len() + self.pushed_results.len()
                     >= self.limits.max_pushed_resources
                 {
-                    // Resource cap reached. With server-declared priorities, a
-                    // higher-weight promise may evict the lowest-weight *pending*
-                    // push; otherwise keep the earlier promise (FIFO fallback/cap).
                     let victim = match self.limits.pushed_priority {
                         PushPriority::ServerWeights => self
                             .pushed_streams

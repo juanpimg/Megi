@@ -93,7 +93,6 @@ fn cached_encoder_matches_full_png_after_partial_redraw() {
     let first = encoder.encode_regions(&pixmap, &[whole()]);
     assert_eq!(first, pixmap.to_png(), "first frame");
 
-    // Redraw a band + one isolated row.
     for y in 10..18 {
         for x in 0..WIDTH {
             pixmap.set_pixel(x, y, Color::new(255, 0, 0, 255));
@@ -122,8 +121,7 @@ fn dirty_hint_is_only_an_optimisation_not_a_correctness_requirement() {
     let mut pixmap = alpha();
     let mut encoder = PngRegionEncoder::new();
     let _ = encoder.encode_regions(&pixmap, &[whole()]);
-    // Mutate without telling the encoder (empty hint): content comparison must
-    // still detect the changed rows and produce the full-encode bytes.
+
     for y in 0..HEIGHT {
         pixmap.set_pixel(5, y, Color::new(7, 8, 9, 255));
     }
@@ -183,11 +181,11 @@ fn dirty_rects_outside_the_pixmap_are_ignored() {
     let pixmap = photo();
     let expected = pixmap.to_png();
     let rects = [
-        Rect::new(0.0, 120.0, 10.0, 10.0), // below the 48-row pixmap
-        Rect::new(0.0, 1e30, 10.0, 10.0),  // absurdly far below
-        Rect::new(0.0, -50.0, 10.0, 10.0), // above the pixmap
-        Rect::new(0.0, 40.0, 4.0, 100.0),  // starts inside, ends past the bottom
-        Rect::new(0.0, 48.0, 10.0, 1.0),   // exactly at the bottom edge
+        Rect::new(0.0, 120.0, 10.0, 10.0),
+        Rect::new(0.0, 1e30, 10.0, 10.0),
+        Rect::new(0.0, -50.0, 10.0, 10.0),
+        Rect::new(0.0, 40.0, 4.0, 100.0),
+        Rect::new(0.0, 48.0, 10.0, 1.0),
         Rect::new(f32::NAN, 0.0, 10.0, 10.0),
         Rect::new(0.0, f32::INFINITY, 10.0, 10.0),
         Rect::new(0.0, 0.0, 0.0, 10.0),

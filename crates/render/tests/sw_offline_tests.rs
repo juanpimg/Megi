@@ -35,7 +35,6 @@ fn sw_offline_renders_after_network_cut() {
         "a same-origin request outside the cache must fail after the cut"
     );
 
-    // Deterministic golden: a second independent reload is byte-identical.
     let again = render_sw_offline(&html, viewport).expect("second offline reload");
     assert_eq!(reload.png, again.png, "offline PNG must be deterministic");
 

@@ -1,8 +1,5 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 use super::*;
 
-/// Underlying (base) value of a supported property.
 pub(crate) fn base_animatable(property: &str, base: &ComputedStyle) -> Option<AnimatableValue> {
     Some(match property {
         "opacity" => AnimatableValue::Number(base.opacity),
@@ -38,7 +35,6 @@ pub(crate) fn base_animatable(property: &str, base: &ComputedStyle) -> Option<An
     })
 }
 
-/// Interpolates one property into `style` (discrete at 50 % when the types do not match).
 pub(crate) fn interpolate_property(
     style: &mut ComputedStyle,
     base: &ComputedStyle,
@@ -83,7 +79,7 @@ pub(crate) fn interpolate_animatable(
             (Length::Percent(a), Length::Percent(b)) => {
                 AnimatableValue::Length(Length::Percent(a + (b - a) * eased))
             }
-            // Discrete fallback for non-interpolable pairs (`auto` ↔ length, px ↔ %).
+
             _ => {
                 if local < 0.5 {
                     AnimatableValue::Length(a)
@@ -261,7 +257,6 @@ pub(crate) mod tests {
 
     #[test]
     fn fill_mode_respects_animation_direction() {
-        // #1752: fill uses the first/last keyframe according to direction.
         let mut reverse = animation("fade", 1000.0);
         reverse.direction = AnimationDirection::Reverse;
         reverse.delay_ms = 500.0;

@@ -1,7 +1,6 @@
 #[allow(unused_imports)]
 use super::*;
 
-/// Stores a reduced `sample x sample` block into the reduced component plane.
 pub(crate) fn store_block_scaled(
     component: &mut FrameComponent,
     block_col: usize,
@@ -47,7 +46,6 @@ pub(crate) fn store_block(
     }
 }
 
-/// Position of a full-resolution sample inside one subsampled component sample.
 fn sub_position(coordinate: usize, sample: usize, max: usize) -> (usize, usize) {
     if sample == 0 || max == 0 {
         return (0, 0);
@@ -56,11 +54,6 @@ fn sub_position(coordinate: usize, sample: usize, max: usize) -> (usize, usize) 
     (scaled / max, scaled % max)
 }
 
-/// Upsamples a component plane at luma coordinate `(x, y)`.
-///
-/// ITU-T T.81 4:2:0/4:2:2 streams carry fewer chroma samples; libjpeg's "fancy"
-/// upsampling weights neighbouring samples 3:1, removing the visible 16x16
-/// staircases of nearest-neighbour replication (#2366). 4:4:4 is unchanged.
 fn fancy_sample(plane: &FrameComponent, x: u32, y: u32, max_h: usize, max_v: usize) -> u8 {
     let (column, fractional_x) = sub_position(x as usize, plane.h as usize, max_h);
     let (row, fractional_y) = sub_position(y as usize, plane.v as usize, max_v);
@@ -98,7 +91,6 @@ fn fancy_sample(plane: &FrameComponent, x: u32, y: u32, max_h: usize, max_v: usi
         .clamp(0.0, 255.0) as u8
 }
 
-/// Converts component planes to RGB(A) with fancy chroma upsampling.
 pub(crate) fn render_components(
     width: u32,
     height: u32,
@@ -169,7 +161,6 @@ pub(crate) fn render_components(
 // Progressive JPEG (SOF2) coefficient accumulation and rendering
 // ---------------------------------------------------------------------------
 
-/// Allocates the per-component coefficient buffers used by progressive scans.
 pub(crate) fn ensure_progressive_storage(frame: &mut JpegFrame) {
     for component in &mut frame.components {
         if component.coeffs.is_none() {

@@ -69,7 +69,6 @@ pub(crate) fn decode_png_impl(
             });
         }
 
-        // IHDR must be the first chunk: reject anything before it.
         if header.is_none() && kind != *b"IHDR" {
             return Err(invalid_chunk(kind, "chunk before IHDR"));
         }
@@ -144,13 +143,11 @@ pub(crate) fn decode_png_impl(
                 break;
             }
             _ => {
-                // Unknown chunk: critical chunks have the first letter uppercase.
                 if kind[0].is_ascii_uppercase() {
                     return Err(ImageError::UnsupportedFeature {
                         feature: "unknown critical PNG chunk",
                     });
                 }
-                // Ancillary chunks (gAMA, sRGB, iCCP, pHYs, tEXt, ...) are skipped.
             }
         }
     }
@@ -194,7 +191,6 @@ pub(crate) fn decode_png_impl(
         transparency: transparency.as_ref(),
     };
 
-    // Integer box-downscale factor for `decode_scaled` (1 = decode at full size).
     let factor = max_dim.map_or(1, |max_dim| {
         header
             .width
@@ -224,7 +220,6 @@ pub(crate) fn decode_png_impl(
         });
     }
 
-    // Scaled path: nearest-neighbour sampling, one source pixel per output pixel.
     let out_width = header.width.div_ceil(factor);
     let out_height = header.height.div_ceil(factor);
     let out_pixels =

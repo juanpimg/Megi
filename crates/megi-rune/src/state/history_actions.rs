@@ -1,16 +1,12 @@
-//! Shell actions over the visit log: record a page, open and clear the panel.
-
 use super::State;
 use super::history::{ClearRange, History, HistoryGroup, Visit, default_path, unix_now_secs};
 
 impl State {
-    /// Loads the log from its default location once at start-up.
     pub(crate) fn load_history(&mut self) {
         self.history_path = default_path();
         self.history = History::load(&self.history_path);
     }
 
-    /// Records the page the tab is showing, if it is a real one.
     pub(crate) fn record_visit(&mut self, url: &str, title: &str, at: u64) {
         if url.starts_with("data:") || url.starts_with("about:") || url.trim().is_empty() {
             return;
@@ -20,12 +16,10 @@ impl State {
         let _ = self.history.save(&path);
     }
 
-    /// Opens or closes the panel.
     pub fn toggle_history_panel(&mut self) {
         self.history_open = !self.history_open;
     }
 
-    /// Closes the panel.
     pub fn close_history_panel(&mut self) {
         self.history_open = false;
     }
@@ -36,7 +30,6 @@ impl State {
         self.navigate(url);
     }
 
-    /// Clears visits inside `range`, persists to disk, and shows confirmation.
     pub fn clear_history_range(&mut self, range: ClearRange) {
         let removed = self.history.clear_range(range, unix_now_secs());
         let path = self.history_path.clone();
@@ -49,12 +42,10 @@ impl State {
         self.show_toast(&msg, 0.0, 2.5);
     }
 
-    /// Feeds the panel's search field.
     pub fn set_history_query(&mut self, query: String) {
         self.history_query = query;
     }
 
-    /// Mirrors the editable field into the query once per frame.
     pub(crate) fn sync_history_query(&mut self) -> bool {
         if !self.history_open || self.history_edit.text == self.history_query {
             return false;
@@ -64,7 +55,6 @@ impl State {
         true
     }
 
-    /// Visits matching the active filter grouped by date bucket.
     #[must_use]
     pub fn history_groups(&self, now_secs: u64) -> Vec<(HistoryGroup, Vec<&Visit>)> {
         self.history.grouped_filtered(&self.history_query, now_secs)

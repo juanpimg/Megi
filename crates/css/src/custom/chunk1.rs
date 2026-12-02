@@ -1,33 +1,16 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 use super::*;
 
-/// Maximum nested `var()` substitutions.
 pub const MAX_SUBSTITUTION_DEPTH: usize = 32;
 
-/// Maximum bytes a single `var()` expansion may produce (about 64× the input, clamped).
-///
-/// Every reference re-expands its variable, so a chain like `--aN: var(--aN-1) var(--aN-1)`
-/// is exponential: 31 doublings asked for ~4 GiB. The budget bounds the work and memory.
 pub const MAX_SUBSTITUTION_BYTES: usize = 1024 * 1024;
 
-/// Maximum number of custom properties retained in a single element's map.
-///
-/// Bounds the O(N*P) clone amplification when many elements each declare `--*`
-/// properties (issue #687): once the inherited map exceeds this cap it is not
-/// carried forward, so cascade resolution stays linear in the document size.
 pub const MAX_CUSTOM_PROPERTIES: usize = 256;
 
-/// Result of [`resolve_declarations`]: owned declarations + shared custom-property map.
 pub(crate) type ResolvedDeclarations = (
     Vec<(String, Declaration)>,
     Option<Arc<HashMap<String, String>>>,
 );
 
-/// Returns whether `value` contains a `var()` function (case-insensitive).
-///
-/// Allocation-free: the hot path (`compute` for documents without custom properties) must
-/// not lowercase the whole value for every declaration of every element.
 pub(crate) fn contains_var(value: &str) -> bool {
     let bytes = value.as_bytes();
     if bytes.len() < 4 {
@@ -38,11 +21,6 @@ pub(crate) fn contains_var(value: &str) -> bool {
         .any(|window| window[..3].eq_ignore_ascii_case(b"var") && window[3] == b'(')
 }
 
-/// Returns whether style computation needs the custom-property machinery for this element.
-///
-/// `false` means: no local `--*` declarations and no declaration value references `var()`.
-/// In that case the parent's [`Arc`] custom-property map is reused as-is (cheap clone) and
-/// no declaration is cloned, sorted or scanned for substitution.
 pub(crate) fn needs_resolution(cascaded: &HashMap<String, &Declaration>) -> bool {
     cascaded.keys().any(|name| name.starts_with("--"))
         || cascaded
@@ -50,11 +28,6 @@ pub(crate) fn needs_resolution(cascaded: &HashMap<String, &Declaration>) -> bool
             .any(|declaration| contains_var(&declaration.raw_value))
 }
 
-/// Expands every `var()` reference in `value` using `custom`.
-///
-/// Returns `None` when a required variable is missing/cyclic without a fallback, or when the
-/// substitution depth exceeds [`MAX_SUBSTITUTION_DEPTH`]; callers then treat the declaration
-/// as invalid at computed-value time (inherited property → parent value, otherwise initial).
 pub fn expand_variables(value: &str, custom: &HashMap<String, String>) -> Option<String> {
     let mut visiting = HashSet::new();
     let mut budget = value
@@ -64,7 +37,6 @@ pub fn expand_variables(value: &str, custom: &HashMap<String, String>) -> Option
     expand_inner(value, custom, 0, &mut visiting, &mut budget)
 }
 
-/// Reserves `bytes` from the substitution budget (returns false when exhausted).
 pub(crate) fn spend(budget: &mut usize, bytes: usize) -> bool {
     if bytes > *budget {
         return false;
@@ -102,9 +74,7 @@ pub(crate) fn next_var_function(value: &str, from: usize) -> Option<usize> {
                     continue;
                 }
                 if bytes[index..].starts_with(b"/*") {
-                    let Some(offset) = value[index + 2..].find("*/") else {
-                        return None; // unterminated comment: no function token after it
-                    };
+                    let offset = value[index + 2..].find("*/")?;
                     index += 2 + offset + 2;
                     continue;
                 }
@@ -138,8 +108,6 @@ pub(crate) fn next_var_function(value: &str, from: usize) -> Option<usize> {
                     continue;
                 }
                 if byte == b'#' || byte == b'@' {
-                    // `#var(`/`@var(` are hash/at-keyword tokens followed by a block, not
-                    // Function tokens.
                     index += 1;
                     while index < bytes.len() && is_ident_byte(bytes[index]) {
                         if bytes[index] >= 0xC0 {
@@ -168,7 +136,6 @@ pub(crate) fn is_ident_byte(byte: u8) -> bool {
     byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'-' || byte >= 0x80
 }
 
-/// Skips a balanced function body starting at the `(` byte; returns the index after `)`.
 pub(crate) fn skip_function(value: &str, open: usize) -> Option<usize> {
     let bytes = value.as_bytes();
     let mut index = open + 1;
@@ -220,8 +187,7 @@ pub(crate) fn expand_inner(
     if depth > MAX_SUBSTITUTION_DEPTH {
         return None;
     }
-    // Charge the work itself, not only the emitted bytes: a chain that expands to the empty
-    // string (e.g. `var(--missing,)`) used to cost zero and recursed ~2^30 times.
+
     if !spend(budget, 1) {
         return None;
     }
@@ -237,7 +203,7 @@ pub(crate) fn expand_inner(
             if out.len() > MAX_SUBSTITUTION_BYTES {
                 return None;
             }
-            // Find the matching closing parenthesis (quotes and nesting aware).
+
             let mut cursor = start + 4;
             let mut depth_parens = 0usize;
             let mut quote: Option<char> = None;
@@ -271,10 +237,7 @@ pub(crate) fn expand_inner(
                     },
                 }
             }
-            let Some(end) = end else {
-                // Unbalanced var(): invalid value.
-                return None;
-            };
+            let end = end?;
             let inner = &value[cursor..end];
             let (name, fallback) = split_first_comma(inner);
             let name = name.trim();
@@ -303,8 +266,7 @@ pub(crate) fn expand_inner(
                 None
             };
             let substituted = substituted?;
-            // The recursive expansion already charged the substituted bytes; charging them
-            // again here rejected legitimate values larger than half the budget.
+
             out.push_str(&substituted);
             if out.len() > MAX_SUBSTITUTION_BYTES {
                 return None;
@@ -327,7 +289,6 @@ pub(crate) fn expand_inner(
     Some(out)
 }
 
-/// Splits `arg, fallback` on the first top-level comma (quotes/parentheses aware).
 pub(crate) fn split_first_comma(inner: &str) -> (String, Option<String>) {
     let mut depth = 0usize;
     let mut quote: Option<char> = None;

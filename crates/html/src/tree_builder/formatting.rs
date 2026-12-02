@@ -42,7 +42,6 @@ impl TreeBuilder {
                 ..
             } = self.active_formatting[i].clone()
             {
-                // Parser-reconstructed nodes must respect the same caps as tokens (#412).
                 if !self.parser_node_budget_allows() {
                     break;
                 }
@@ -63,21 +62,12 @@ impl TreeBuilder {
         name: &str,
         attrs: &[(String, String)],
     ) {
-        // A hostile document can grow the list with distinct `(tag, attributes)` pairs, which
-        // the Noah's Ark clause never removes; reconstruction then clones every entry on each
-        // character run (#643). Past the cap the element still enters the tree — only the
-        // formatting bookkeeping is dropped.
         if self.active_formatting.len() >= self.parse_options.max_active_formatting {
             self.limit_violations.formatting_dropped =
                 self.limit_violations.formatting_dropped.saturating_add(1);
             return;
         }
-        // Noah's Ark clause: at most 3 identical elements after the last marker. Only the
-        // earliest of the matches is removed when a fourth appears, so a forward scan that
-        // keeps the first match and stops at the third is equivalent to the old reverse
-        // scan that collected every match (audit finding F2: that scan was O(active list)
-        // per formatting element). The common cases (fewer than three entries after the
-        // last marker, or no identical triple) no longer allocate or scan at all.
+
         let region_start = self
             .active_formatting
             .iter()
@@ -125,8 +115,6 @@ impl TreeBuilder {
     }
 
     pub(super) fn process_any_other_end_tag(&mut self, name: &str) {
-        // Fast path (anti-quadratic F2): when no matching element is open, the walk below
-        // always falls through without acting; skip the O(stack) scan entirely.
         if self.open_html_count(name) == 0 {
             return;
         }

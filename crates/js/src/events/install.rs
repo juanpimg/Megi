@@ -1,6 +1,5 @@
 use super::*;
 
-/// Installs event constructors, window EventTarget methods and timer globals.
 pub(crate) fn install(context: &mut Context) -> Result<(), CrateJsError> {
     global_set(context, "__megi_window", JsValue::from(true));
     for name in [
@@ -66,7 +65,7 @@ pub(crate) fn install(context: &mut Context) -> Result<(), CrateJsError> {
             .set(js_string!(name), JsValue::from(constructor), false, context)
             .map_err(|error| CrateJsError::Internal(error.to_string()))?;
     }
-    // Event subclasses inherit from Event.prototype, so `instanceof Event` is true for them.
+
     let event_proto = context
         .global_object()
         .get(js_string!("Event"), context)
@@ -121,7 +120,7 @@ pub(crate) fn install(context: &mut Context) -> Result<(), CrateJsError> {
             .register_global_builtin_callable(js_string!(name), length, native(function))
             .map_err(|error| CrateJsError::Internal(error.to_string()))?;
     }
-    // Viewport/scroll read-only accessors on the `window` global.
+
     for (name, get) in [
         ("innerWidth", window_inner_width as NativeFn),
         ("innerHeight", window_inner_height),
@@ -145,9 +144,6 @@ pub(crate) fn install(context: &mut Context) -> Result<(), CrateJsError> {
     Ok(())
 }
 
-/// Bare calls like `addEventListener("error", fn)` use `globalThis` as the receiver in
-/// strict mode, which is not an EventTarget wrapper. Bind these three window methods to the
-/// realm global object (#1894).
 fn global_add_listener(
     _this: &JsValue,
     args: &[JsValue],
@@ -205,7 +201,3 @@ pub(crate) fn node_methods() -> [(&'static str, usize, NativeFn); 3] {
         ("dispatchEvent", 1, dispatch_event),
     ]
 }
-
-// ---------------------------------------------------------------------------
-// Inline handlers (`onclick`, `onload`, `onerror`)
-// ---------------------------------------------------------------------------

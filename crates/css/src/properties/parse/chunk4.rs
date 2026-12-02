@@ -1,5 +1,3 @@
-//! Sized submodule of the parent facade (verbatim move).
-
 #[allow(unused_imports)]
 use super::*;
 
@@ -145,8 +143,6 @@ pub(crate) fn parse_gradient_component(
     })
 }
 
-/// Extracts an optional `in <space>` clause from a gradient prefix, removing the
-/// tokens. Returns `Err(())` for an unknown/malformed interpolation space.
 pub(crate) fn take_interpolation_space(tokens: &mut Vec<String>) -> Result<InterpolationSpace, ()> {
     let mut space = InterpolationSpace::Srgb;
     let mut found = false;
@@ -172,7 +168,6 @@ pub(crate) fn take_interpolation_space(tokens: &mut Vec<String>) -> Result<Inter
     Ok(space)
 }
 
-/// Parses `conic-gradient()`'s `[from <angle>]? [at <position>]?` prefix.
 pub(crate) fn parse_conic_prefix(
     value: &str,
     font_size: f32,
@@ -215,7 +210,6 @@ pub(crate) fn parse_conic_prefix(
     Some((from_angle, position))
 }
 
-/// Parses the color stops (and color hints) of a gradient.
 pub(crate) fn parse_gradient_stop_list(
     components: &[String],
     form: GradientForm,
@@ -278,7 +272,7 @@ pub(crate) fn parse_gradient_stop_list(
                             position: Some(*first),
                         },
                     )?;
-                    // Hard stop: no hint belongs between the two copies.
+
                     hints.push(None);
                     stops.push(GradientStop {
                         color,
@@ -331,8 +325,6 @@ pub(crate) fn push_gradient_stop(
     Some(())
 }
 
-/// Parses one gradient stop position: percentages/lengths for linear/radial
-/// gradients, angles or percentages of the full turn for conic gradients.
 pub(crate) fn parse_gradient_stop_position(
     token: &str,
     form: GradientForm,
@@ -342,8 +334,6 @@ pub(crate) fn parse_gradient_stop_position(
     if form == GradientForm::Conic {
         let lower = token.trim().to_ascii_lowercase();
         if let Some(value) = lower.strip_suffix('%') {
-            // #2140: reject non-finite percentages (1e400%, NaN%) before they
-            // reach gradient painting — same rule as Length::parse.
             return value
                 .trim()
                 .parse::<f32>()
@@ -351,7 +341,7 @@ pub(crate) fn parse_gradient_stop_position(
                 .filter(|percent| percent.is_finite())
                 .map(Length::Percent);
         }
-        // A unitless zero is accepted for angles (tolerant parsing).
+
         if lower.parse::<f32>().ok() == Some(0.0) {
             return Some(Length::Percent(0.0));
         }
@@ -374,7 +364,6 @@ pub(crate) fn starts_with_color_stop(component: &str, current_color: Color) -> b
         .is_some_and(|first| parse_stop_color(first, current_color).is_some())
 }
 
-/// Parses a `linear-gradient()` direction argument.
 pub(crate) fn parse_linear_direction(value: &str) -> Option<LinearDirection> {
     let lower = value.trim().to_ascii_lowercase();
     match lower.as_str() {

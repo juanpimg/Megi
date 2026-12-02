@@ -47,7 +47,6 @@ fn shorthand_expands_to_two_independent_axes() {
     assert_eq!(style.overflow_y, Overflow::Auto);
     assert_eq!(style.overflow, Overflow::Hidden);
 
-    // A single shorthand value applies to both axes.
     let both = computed("div { overflow: scroll; }");
     assert_eq!(both.overflow_x, Overflow::Scroll);
     assert_eq!(both.overflow_y, Overflow::Scroll);

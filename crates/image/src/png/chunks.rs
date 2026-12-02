@@ -1,7 +1,6 @@
 #[allow(unused_imports)]
 use super::*;
 
-/// Parses and validates a 13-byte IHDR payload.
 pub(crate) fn parse_ihdr(data: &[u8], limits: &PngLimits) -> Result<Header, ImageError> {
     if data.len() != 13 {
         return Err(invalid_chunk(*b"IHDR", "IHDR must be 13 bytes"));
@@ -63,7 +62,6 @@ pub(crate) fn parse_ihdr(data: &[u8], limits: &PngLimits) -> Result<Header, Imag
     })
 }
 
-/// Parses and validates a PLTE payload.
 pub(crate) fn parse_palette(data: &[u8], header: Header) -> Result<Vec<[u8; 3]>, ImageError> {
     if matches!(header.color_type, 0 | 4) {
         return Err(invalid_chunk(
@@ -91,7 +89,6 @@ pub(crate) fn parse_palette(data: &[u8], header: Header) -> Result<Vec<[u8; 3]>,
     Ok(entries.to_vec())
 }
 
-/// Largest sample value representable at `bit_depth` bits.
 pub(crate) fn sample_max(bit_depth: u8) -> u32 {
     if bit_depth >= 16 {
         0xFFFF
@@ -100,7 +97,6 @@ pub(crate) fn sample_max(bit_depth: u8) -> u32 {
     }
 }
 
-/// Parses a tRNS payload into [`Transparency`].
 pub(crate) fn parse_transparency(
     data: &[u8],
     header: Header,
@@ -159,7 +155,6 @@ pub(crate) fn parse_transparency(
     }
 }
 
-/// Decompressed scanline size implied by IHDR (including filter bytes).
 pub(crate) fn filtered_len(header: Header) -> Result<usize, ImageError> {
     let bits_per_pixel = header.bits_per_pixel();
     let mut total = 0usize;
@@ -189,7 +184,6 @@ pub(crate) fn filtered_len(header: Header) -> Result<usize, ImageError> {
     Ok(total)
 }
 
-/// Bytes per scanline (without the filter byte).
 pub(crate) fn row_bytes(width: u32, bits_per_pixel: u64) -> Result<usize, ImageError> {
     let bits = (width as u64)
         .checked_mul(bits_per_pixel)
@@ -198,7 +192,6 @@ pub(crate) fn row_bytes(width: u32, bits_per_pixel: u64) -> Result<usize, ImageE
     usize::try_from(bytes).map_err(|_| limit_error())
 }
 
-/// Number of samples along one axis for an Adam7 pass.
 pub(crate) fn pass_size(total: u32, start: u32, step: u32) -> u32 {
     if total <= start {
         0

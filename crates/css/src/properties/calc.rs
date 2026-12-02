@@ -1,16 +1,8 @@
-//! Mixed `calc()` length-percentage computation (extracted from `properties`).
-
 use super::Declarations;
 use super::computed::{ComputedStyle, find_declaration};
 use super::parse::*;
 use super::values::*;
 
-// ---------------------------------------------------------------------------
-// Mixed `calc()` length-percentage side values
-// ---------------------------------------------------------------------------
-
-/// Parses a mixed `calc()` declaration (percentage + absolute length) where both
-/// components are non-zero. Purely absolute/percentage results stay in `Length`.
 pub(crate) fn mixed_calc_value(
     raw: &str,
     font_size: f32,
@@ -20,8 +12,6 @@ pub(crate) fn mixed_calc_value(
     (value.percent != 0.0 && value.px != 0.0).then_some(value)
 }
 
-/// Parses a length, keeping the absolute part of a mixed `calc()` in the plain
-/// `Length` fallback for legacy consumers that ignore `CalcLengths`.
 pub(crate) fn mixed_length_fallback(
     raw: &str,
     font_size: f32,
@@ -46,7 +36,6 @@ pub(crate) fn mixed_calc_property(
         .and_then(|declaration| mixed_calc_value(&declaration.raw_value, font_size, root_font_size))
 }
 
-/// Expands a 1-4 optional component side list to `[top, right, bottom, left]`.
 pub(crate) fn expand_calc_four_opt(
     values: &[Option<crate::calc::CalcValue>],
 ) -> [Option<crate::calc::CalcValue>; 4] {
@@ -59,8 +48,6 @@ pub(crate) fn expand_calc_four_opt(
     }
 }
 
-/// Resolves the four mixed `calc()` sides of a box property (`margin`/`padding`):
-/// the shorthand's balanced components are expanded 1-4 and longhands override.
 pub(crate) fn calc_box_sides(
     entries: &Declarations<'_>,
     shorthand: &str,
@@ -85,10 +72,9 @@ pub(crate) fn calc_box_sides(
     sides
 }
 
-/// Expands a 1-4 component side list to `[top, right, bottom, left]`.
 pub(crate) fn expand_calc_four<T: Clone + Copy>(values: &[T]) -> Option<[T; 4]> {
     Some(match values {
-        [] => return None, // an empty list is invalid, never a reason to abort (#1466)
+        [] => return None,
         [a] => [*a, *a, *a, *a],
         [a, b] => [*a, *b, *a, *b],
         [a, b, c] => [*a, *b, *c, *b],
@@ -97,7 +83,6 @@ pub(crate) fn expand_calc_four<T: Clone + Copy>(values: &[T]) -> Option<[T; 4]> 
 }
 
 impl ComputedStyle {
-    /// Computes the mixed `calc()` side values for supported properties.
     pub(crate) fn compute_calc_lengths(
         entries: &Declarations<'_>,
         font_size: f32,
@@ -154,7 +139,7 @@ impl ComputedStyle {
         calc.padding_right = paddings[1];
         calc.padding_bottom = paddings[2];
         calc.padding_left = paddings[3];
-        // `gap` shorthand fallback when the longhands were not expanded.
+
         if (calc.row_gap.is_none() || calc.column_gap.is_none())
             && let Some(declaration) = find_declaration(entries, "gap")
         {
@@ -172,7 +157,7 @@ impl ComputedStyle {
                 }
             }
         }
-        // Background position/size (first layer): best-effort component parsing.
+
         let components = |name: &str| -> Vec<String> {
             find_declaration(entries, name)
                 .map(|declaration| split_components(&declaration.raw_value))
@@ -192,8 +177,7 @@ impl ComputedStyle {
         calc.background_size_height = size
             .get(1)
             .and_then(|component| mixed_calc_value(component, font_size, root_font_size));
-        // Border radius: longhands (shorthand expansion keeps raw calc text) or the
-        // shorthand itself as fallback.
+
         let corner_longhands = [
             "border-top-left-radius",
             "border-top-right-radius",

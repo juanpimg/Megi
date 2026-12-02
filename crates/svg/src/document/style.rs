@@ -1,14 +1,10 @@
-//! Submodule of [`super`]: style extracted from the document model.
-
 use super::*;
 
-/// A paint value: solid colour, gradient reference (index into
-/// [`Document::gradients`]) or explicit `none`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum Paint {
     None,
     Solid(Color),
-    /// Resolved to the inherited `color` once the whole style is applied (#1276).
+
     CurrentColor,
     Gradient(u32),
     Pattern(u32),
@@ -43,8 +39,6 @@ impl Default for Style {
 }
 
 impl Style {
-    /// Clears the effect properties that do not inherit (`clip-path`, `mask`, `filter`):
-    /// descendants see them only through the active-effect stack (#2301).
     pub(crate) fn clear_non_inherited_effects(&mut self) {
         self.clip_path = None;
         self.mask = None;
@@ -56,27 +50,22 @@ impl Style {
         self.font_family.as_deref()
     }
 
-    /// Inherited font size, if the cascade set one.
     pub(crate) fn font_size(&self) -> Option<f32> {
         self.font_size
     }
 
-    /// Inherited font weight, if the cascade set one.
     pub(crate) fn font_weight(&self) -> Option<u16> {
         self.font_weight
     }
 
-    /// Inherited font style (`italic`/`oblique`/`normal`), if set.
     pub(crate) fn font_style(&self) -> Option<&str> {
         self.font_style.as_deref()
     }
 
-    /// Inherited letter spacing, if the cascade set one.
     pub(crate) fn letter_spacing(&self) -> Option<f32> {
         self.letter_spacing
     }
 
-    /// Resolves `currentColor` paints against the inherited `color` property (#1276).
     pub(crate) fn resolve_current_color(&mut self) {
         if self.fill == Paint::CurrentColor {
             self.fill = Paint::Solid(self.color);
@@ -86,9 +75,6 @@ impl Style {
         }
     }
 
-    /// Applies, in cascade order, the element's presentation attributes, the
-    /// matching `<style>` rules (specificity then source order) and finally the
-    /// inline `style="..."` attribute (highest priority).
     pub(crate) fn apply(
         &mut self,
         element: &XmlElement,
@@ -131,11 +117,11 @@ impl Style {
             "display" => self.display = !value.trim().eq_ignore_ascii_case("none"),
             "visibility" => {
                 let value = value.trim().to_ascii_lowercase();
-                // #1657: `inherit` keeps the parent's value (the child style was cloned from it).
+
                 match value.as_str() {
                     "inherit" => {}
                     "visible" => self.visibility = true,
-                    _ => self.visibility = false, // hidden | collapse
+                    _ => self.visibility = false,
                 }
             }
             "fill" => self.fill = parse_paint(value, gradients, patterns),
@@ -232,9 +218,7 @@ impl Style {
     }
 }
 
-/// Presentation attributes applied (with specificity 0) before `<style>` rules.
 const PRESENTATION_PROPERTIES: &[&str] = &[
-    // `color` must be applied before `fill`/`stroke` so `currentColor` can resolve.
     "color",
     "display",
     "visibility",

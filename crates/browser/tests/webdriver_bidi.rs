@@ -249,7 +249,6 @@ fn webdriver_bidi_session_navigate_script_screenshot_and_input() {
     let raw = decode_base64_prefix(b64);
     assert!(raw.starts_with(b"\x89PNG\r\n\x1a\n"), "valid PNG signature");
 
-    // Click the input at (30, 12) and type "hi".
     let (act_input, _) = bidi_call(
         &mut ws,
         9,
@@ -293,7 +292,6 @@ fn webdriver_bidi_session_navigate_script_screenshot_and_input() {
     );
     assert_eq!(typed["result"]["result"]["value"], "hi");
 
-    // Click the link at (30, 36) and confirm real navigation.
     let (act_link, _) = bidi_call(
         &mut ws,
         11,

@@ -54,7 +54,7 @@ fn transform_is_transitionable() {
     let to_css = "div { transform: translateX(40px); transition: transform 1000ms linear; }";
     let from = resolve_document_styles(&doc, Some(from_css));
     let mut styles = resolve_document_styles(&doc, Some(to_css));
-    // Reuse the same document/node identity for the transition pass.
+
     let _ = &mut doc;
     let mut collection = StyleCollection::new();
     collection.add_css(to_css, Origin::Author);

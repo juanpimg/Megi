@@ -18,7 +18,6 @@ use crate::forms::{
     patch_select_node,
 };
 
-/// Inputs to one incremental form/focus patch.
 pub struct LivePatchInput<'a> {
     pub target_form: Option<u32>,
     pub focused_link: Option<NodeId>,
@@ -31,14 +30,15 @@ pub struct LivePatchInput<'a> {
     pub now: Instant,
 }
 
-/// Scheduling outcome produced by [`LiveFormPatcher::apply_patch`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PatchOutcome {
     /// Visual + DOM update completed strictly in-place; no worker render or data URL needed.
     LocalOnly,
-    /// JS event listeners exist: events were queued until `deadline` for a single coalesced flush.
-    QueuedJsFlush { deadline: Instant },
-    /// Discrete semantic event (`change`/`submit`/`blur`) warrants immediate JS snapshot dispatch.
+
+    QueuedJsFlush {
+        deadline: Instant,
+    },
+
     FlushNow,
 }
 
@@ -54,7 +54,6 @@ pub struct LiveFormPatcher {
 }
 
 impl LiveFormPatcher {
-    /// Quiet period for coalescing continuous typing UI events on script-enabled pages.
     pub const UI_EVENT_DEBOUNCE: Duration = Duration::from_millis(120);
 
     pub const fn new() -> Self {
@@ -68,7 +67,6 @@ impl LiveFormPatcher {
         }
     }
 
-    /// Clears all per-document caches on navigation.
     pub fn reset(&mut self) {
         self.last_focused_node = None;
         self.last_focused_form = None;
@@ -78,7 +76,6 @@ impl LiveFormPatcher {
         self.debounce_deadline = None;
     }
 
-    /// Clears overlay dirty state after a worker frame replaces the displayed framebuffer.
     pub fn on_frame_applied(&mut self) {
         if self.pending_ui_events.is_empty() {
             self.dirty_forms.clear();
@@ -230,7 +227,6 @@ impl LiveFormPatcher {
         }
     }
 
-    /// Updates a `<select>` element's selected option in-place without cloning `Document`.
     pub fn apply_select(
         &mut self,
         document: &mut Arc<Document>,
@@ -270,7 +266,6 @@ impl LiveFormPatcher {
         cache_changed || dom_changed
     }
 
-    /// Updates a `<select multiple>` element's selected options in-place without cloning `Document`.
     pub fn apply_multi_select(
         &mut self,
         document: &mut Arc<Document>,
@@ -310,7 +305,6 @@ impl LiveFormPatcher {
         cache_changed || dom_changed
     }
 
-    /// Drains queued JS events immediately (`PatchOutcome::FlushNow` or form submit).
     pub fn take_pending_events(&mut self) -> Option<Vec<HostDomEvent>> {
         self.debounce_deadline = None;
         if self.pending_ui_events.is_empty() {
@@ -320,7 +314,6 @@ impl LiveFormPatcher {
         }
     }
 
-    /// Drains queued JS UI events once the quiet debounce deadline elapses.
     pub fn flush_if_due(&mut self, now: Instant) -> Option<Vec<HostDomEvent>> {
         let deadline = self.debounce_deadline?;
         if now >= deadline {

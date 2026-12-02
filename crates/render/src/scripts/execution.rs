@@ -1,5 +1,3 @@
-//! Orchestrates script evaluation in the JS realm and returns the mutated document.
-
 use megi_core::Document;
 use megi_net::Url;
 
@@ -9,12 +7,6 @@ use super::types::{LoadedScript, ScriptExecution, ScriptingHostContext, Scriptin
 #[cfg(feature = "js")]
 use super::{VIRTUAL_EPOCH_MS, dynamic, event_loop, lifecycle, modules, network, providers};
 
-/// Executes `scripts` against `document` and returns the mutated document.
-///
-/// When the `js` feature is enabled this creates a [`megi_js::JsRuntime`] bound to the document,
-/// evaluates every script with the configured budgets, drains promise microtasks and a
-/// bounded number of timer callbacks, captures `console` output, and hands the document
-/// back. Without the feature it is a no-op that reports the scripts as skipped.
 #[cfg(feature = "js")]
 pub fn execute_scripts(
     document: Document,
@@ -58,7 +50,6 @@ pub fn execute_scripts(
     let import_map_json =
         modules::import_map_source(&execution.document, limits.max_script_bytes, warnings);
 
-    // Keep the original document so a runtime-construction failure is not fatal.
     let mut runtime = match megi_js::JsRuntime::with_document(
         execution.document.clone(),
         document_url.as_str().to_owned(),
@@ -111,14 +102,10 @@ pub fn execute_scripts(
 
     runtime.set_ready_state("loading");
 
-    // Deterministic virtual clock: pin `now` to a fixed epoch before any script runs (the
-    // host clock never goes backwards, so `run_until(0)` would keep the real startup
-    // elapsed time and make timer/rAF due times machine-speed dependent).
     let _ = runtime.run_until(VIRTUAL_EPOCH_MS);
 
     let mut remaining_loops = limits.total_loop_iterations;
 
-    // Timers pumped while driving top-level `await` count against the page timer budget.
     let mut module_tasks = 0usize;
     let mut module_virtual_ms = 0u64;
     for script in scripts {
@@ -138,19 +125,15 @@ pub fn execute_scripts(
             stack_size_limit: limits.budget.stack_size_limit,
         };
         runtime.set_budget(budget);
-        // `document.currentScript` is only non-null while this script is evaluating (#1887).
+
         runtime.set_current_script(Some(script.element));
         let result = if script.is_module {
             let base = script
                 .module_url
                 .clone()
                 .unwrap_or_else(|| document_url.as_str());
-            // The scanner is a heuristic; a miss only costs one synchronous evaluation, since
-            // `eval_module` below reports `TopLevelAwait`/`DynamicImport` and is retried async.
+
             if needs_native_module_path(&script.text) {
-                // Real top-level await and native dynamic `import(expr)`: native Boa modules
-                // (live bindings included). The deterministic host loop drives microtasks/timers
-                // to completion within the page budget.
                 let module_budget = megi_js::ModuleAsyncBudget {
                     timer_tasks: limits.max_tasks.saturating_sub(module_tasks),
                     virtual_time_ms: limits.max_virtual_time_ms.saturating_sub(module_virtual_ms),
@@ -218,7 +201,7 @@ pub fn execute_scripts(
                 warnings.push(format!("{kind} {} failed: {error}", script.source_name));
             }
         }
-        // Promise jobs scheduled by the script (microtask checkpoint).
+
         event_loop::drain_microtasks(&mut runtime, warnings);
     }
 
@@ -245,14 +228,7 @@ pub fn execute_scripts(
         &history_actions,
         warnings,
     );
-    // Timers and lifecycle listeners can insert more scripts (a deferred bundle, a
-    // consent manager); drain them once the event loop has delivered its tasks.
-    //
-    // The lifecycle capture above took the document out of the realm, so the realm
-    // currently holds an empty placeholder: a script drained from here would see
-    // `document.body`/`document.head` as null (and every handle it kept from the
-    // first pass as stale). Install the document for the drain and take it back
-    // afterwards, which also collects whatever the late scripts mutated.
+
     runtime.install_document(std::mem::take(&mut execution.document));
     dynamic::run_pending_scripts(
         &mut runtime,
@@ -267,7 +243,6 @@ pub fn execute_scripts(
     execution
 }
 
-/// No-op execution used when the crate is built without the `js` feature.
 #[cfg(not(feature = "js"))]
 pub fn execute_scripts(
     document: Document,

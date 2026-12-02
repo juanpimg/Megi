@@ -1,5 +1,3 @@
-//! End-of-parse `<selectedcontent>` fixup.
-
 use megi_core::NodeId;
 
 use super::*;
@@ -23,15 +21,11 @@ impl TreeBuilder {
             if current != parent && self.node_in_html(current, name) {
                 out.push(current);
             }
-            // The recursive walk never descended into nested `<select>` elements: match
-            // that by visiting the select itself but not its children. (`parent` is the
-            // select itself in the `<selectedcontent>`/`<option>` queries, so it is always
-            // descended into.)
+
             if current != parent && self.node_in_html(current, "select") {
                 continue;
             }
-            // Collect children, then push them reversed so they are popped in document
-            // order (pre-order DFS, same order as the previous recursive walk).
+
             let mut children = Vec::new();
             let mut curr = self.doc.node(current).first_child;
             while let Some(child_id) = curr {
@@ -45,8 +39,6 @@ impl TreeBuilder {
     }
 
     pub fn update_selectedcontent_elements(&mut self) {
-        // No `<select>` was ever inserted: the `<selectedcontent>` fixup cannot possibly
-        // do anything, so skip the whole-tree walk (this is what runs on every parse).
         if !self.has_select_element {
             return;
         }
@@ -54,8 +46,6 @@ impl TreeBuilder {
         let mut selects = Vec::new();
         self.collect_descendants_within_select(root, "select", &mut selects);
 
-        // The clone budget is document-wide: once it is exhausted the fixup stops for every
-        // remaining `<select>` and the violation is recorded once.
         let mut budget_exhausted = false;
         for select_id in selects {
             if budget_exhausted {
@@ -93,8 +83,7 @@ impl TreeBuilder {
                 if budget_exhausted {
                     break;
                 }
-                // Check before clearing: at the limit the authored content must be left
-                // untouched instead of being emptied by a fixup that then clones nothing.
+
                 if self.doc.len() >= self.parse_options.max_nodes {
                     self.limit_violations.nodes_exceeded += 1;
                     budget_exhausted = true;
@@ -105,9 +94,6 @@ impl TreeBuilder {
                 }
                 let mut curr = self.doc.node(selected_option).first_child;
                 while let Some(child_id) = curr {
-                    // The fixup runs after parsing and clones subtrees; without this check
-                    // M `<selectedcontent>` elements × K option children bypass `max_nodes`
-                    // entirely (e.g. 20,000 × 5,000 ≈ 1e8 nodes from a <1 MB document).
                     if self.doc.len() >= self.parse_options.max_nodes {
                         if !budget_exhausted {
                             self.limit_violations.nodes_exceeded += 1;

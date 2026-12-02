@@ -1,18 +1,6 @@
-//! Firefox/CDP Network domain backed by the render pipeline's real loader events.
-//!
-//! Every frame emitted here derives from [`NetworkEvent`] values recorded by
-//! `megi_net::ResourceLoader` while the attached page was rendered. No request is invented in
-//! the DevTools layer. Event names follow the CDP/Firefox Network domain:
-//! `Network.requestWillBeSent`, `Network.responseReceived`, `Network.loadingFinished`.
-
 use megi_webview::net::NetworkEvent;
 use serde_json::{Value, json};
 
-/// Frames for `Network.enable`: one event trio per real request, then the command result.
-///
-/// The caller passes the page's already-owned event log; this module depends only on the
-/// neutral `NetworkEvent` contract, never on the protocol page type (which would create a
-/// `protocol ↔ network` module cycle).
 pub(super) fn enable(events: &[NetworkEvent], id: Value) -> Vec<String> {
     let mut messages = Vec::with_capacity(events.len() * 3 + 1);
     for (index, event) in events.iter().enumerate() {
@@ -82,7 +70,6 @@ fn response_received(request_id: &str, event: &NetworkEvent) -> String {
     .to_string()
 }
 
-/// Coarse CDP resource type derived only from the resolved content type of the real response.
 fn resource_type(event: &NetworkEvent) -> &'static str {
     let mime = event.content_type.to_ascii_lowercase();
     if mime.contains("html") {

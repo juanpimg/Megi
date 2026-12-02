@@ -4,14 +4,6 @@
 use super::*;
 
 impl Pixmap {
-    /// Draws a decoded RGBA image stretched into `rect` (`object-fit: fill`).
-    ///
-    /// Sampling is bilinear with clamp-to-edge, so solid regions stay solid and
-    /// scaled edges do not pull in transparent pixels. Each sample is multiplied
-    /// by the destination pixel's fractional coverage at the rect edges
-    /// (antialiased scaling) and composited with straight-alpha source-over,
-    /// respecting the active clip stack. The operation is deterministic: only
-    /// IEEE `f32` arithmetic over the input bytes is used.
     pub fn draw_image(&mut self, rect: Rect, image: &megi_display::RgbaImage) {
         if image.is_empty() || rect.width <= 0.0 || rect.height <= 0.0 {
             return;
@@ -54,7 +46,7 @@ impl Pixmap {
             if coverage_y == 0 {
                 continue;
             }
-            // Sample position in image space (pixel centres).
+
             let v = ((py + 0.5 - rect.y) / rect.height) * image_height - 0.5;
             let v = v.clamp(0.0, image_height - 1.0);
             let row = y as usize * stride;
@@ -114,8 +106,7 @@ impl Pixmap {
             return;
         }
         let stride = self.width as usize;
-        // 4x4 point sampling per pixel: deterministic and exact for the small
-        // bullet geometry (markers are only a few px across).
+
         const SAMPLES: u32 = 4;
         let sample_offset = |index: u32| (index as f32 + 0.5) / SAMPLES as f32;
         for y in y0..y1 {

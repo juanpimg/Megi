@@ -19,8 +19,6 @@ fn img_style(attributes: &str) -> megi_css::ComputedStyle {
 
 #[test]
 fn attributes_are_a_hint_below_the_author_inline_style() {
-    // hola.com's hero is `<img width="1920" height="1080" style="width:100%;height:auto">`.
-    // The attribute height must not turn the explicit `height:auto` into 1080px.
     let style = img_style("width=\"1920\" height=\"1080\" style=\"width:100%;height:auto\"");
     assert_eq!(style.width, Length::Percent(100.0));
     assert_eq!(style.height, Length::Auto);

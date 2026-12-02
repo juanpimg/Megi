@@ -33,7 +33,7 @@ fn parses_absolute_http_and_https_urls() {
     assert_eq!(url.query(), Some("x=1"));
     assert_eq!(url.fragment(), Some("frag"));
     assert_eq!(url.as_str(), "http://example.com/a/c?x=1#frag");
-    // Default port is elided during serialization.
+
     assert_eq!(url.port(), None);
     assert_eq!(url.port_or_default(), Some(80));
 }
@@ -77,7 +77,6 @@ fn parses_ipv4_and_bracketed_ipv6_hosts() {
     let url = parse("http://192.168.0.1/x");
     assert_eq!(url.host(), "192.168.0.1");
 
-    // Leading zeros are normalized.
     let url = parse("http://192.168.000.001/x");
     assert_eq!(url.host(), "192.168.0.1");
 
@@ -106,7 +105,6 @@ fn canonicalizes_ipv6_host_serialization() {
     assert_eq!(url.host_for_dns(), "2001:db8::1");
     assert_eq!(url.as_str(), "http://[2001:db8::1]/");
 
-    // Equivalence across the derived identities: cache key and origin ignore spelling.
     let noncanonical = parse("http://[0:0::1]/x");
     let canonical = parse("http://[::1]/x");
     assert_eq!(noncanonical.cache_key(), canonical.cache_key());
@@ -116,7 +114,6 @@ fn canonicalizes_ipv6_host_serialization() {
             .is_same_origin(&Origin::from_url(&canonical).expect("http origin"))
     );
 
-    // Structurally invalid literals stay rejected, canonicalization must not widen parsing.
     assert!(parse_err("http://[gggg::1]/").is_some());
 }
 
@@ -134,7 +131,7 @@ fn rejects_structurally_invalid_ipv6_literals() {
     ] {
         assert!(parse_err(bad).is_some(), "{bad} must be rejected");
     }
-    // Valid forms keep working, including compressed groups and an IPv4 tail.
+
     for good in [
         "http://[::]/",
         "http://[::1]/",
@@ -148,7 +145,6 @@ fn rejects_structurally_invalid_ipv6_literals() {
 
 #[test]
 fn rejects_bare_ipv6_authority_without_brackets() {
-    // `::1` and `::1:8080` are ambiguous with `host:port`; the standard requires brackets.
     for bad in ["http://::1/", "http://::1:8080/", "http://2001:db8::1/"] {
         assert!(parse_err(bad).is_some(), "{bad} must be rejected");
     }
@@ -172,7 +168,7 @@ fn percent_encodes_path_query_and_fragment() {
         serialized("https://example.com/#a b"),
         "https://example.com/#a%20b"
     );
-    // Existing valid escapes are preserved verbatim.
+
     assert_eq!(
         serialized("https://example.com/a%20b"),
         "https://example.com/a%20b"
@@ -198,7 +194,6 @@ fn parses_file_urls() {
     assert_eq!(url.as_str(), "file:///tmp/x.txt");
     assert_eq!(url.port(), None);
 
-    // `localhost` is normalized to the empty host; single-slash form is accepted.
     assert_eq!(parse("file://localhost/tmp/x").as_str(), "file:///tmp/x");
     assert_eq!(parse("file:/tmp/x").as_str(), "file:///tmp/x");
 }
@@ -237,7 +232,7 @@ fn rejects_invalid_urls_with_typed_errors() {
         Url::parse("http://example.com:http/"),
         Err(UrlError::InvalidPort(_))
     ));
-    // A colon later in the path is data, not a port.
+
     assert_eq!(parse("file:///tmp/x:80").path(), "/tmp/x:80");
 }
 
@@ -262,7 +257,7 @@ fn joins_relative_urls_against_a_http_base() {
     assert_eq!(join("d?y=2#h"), "https://example.com/a/b/d?y=2#h");
     assert_eq!(join("https://abs.example/z"), "https://abs.example/z");
     assert_eq!(join("http://abs.example/z"), "http://abs.example/z");
-    // Backslashes behave as slashes for special schemes.
+
     assert_eq!(join("..\\d"), "https://example.com/a/d");
 }
 
@@ -306,7 +301,6 @@ fn accepts_an_empty_port_as_no_port() {
     );
     assert_eq!(parse("http://[::1]:/x").as_str(), "http://[::1]/x");
 
-    // Out-of-range ports are still failures, and `file:` URLs never accept a port.
     assert!(matches!(
         Url::parse("http://example.com:65536/"),
         Err(UrlError::InvalidPort(_))
@@ -319,7 +313,6 @@ fn accepts_an_empty_port_as_no_port() {
 
 #[test]
 fn backslashes_are_separators_only_in_the_path_section() {
-    // `\` is a path separator for special schemes, but `?`/`#` end the path state.
     assert_eq!(serialized("http://a/b\\c#frag"), "http://a/b/c#frag");
     assert_eq!(serialized("http://a?\\x"), "http://a/?\\x");
     assert_eq!(serialized("http://a#\\x"), "http://a/#\\x");
@@ -345,8 +338,6 @@ fn backslashes_are_separators_only_in_the_path_section() {
 
 #[test]
 fn invalid_percent_escapes_are_encoded_before_reaching_the_wire() {
-    // #641: `%zz`/`%2` were preserved verbatim and sent on the wire; a lone `%` must be
-    // encoded as `%25`, and existing escapes are normalised to uppercase.
     let url = Url::parse("http://example.com/%zz%2").expect("parse");
     assert_eq!(url.path(), "/%25zz%252");
     assert_eq!(url.request_target(), "/%25zz%252");
@@ -366,8 +357,6 @@ fn special_query_encodes_apostrophe() {
 
 #[test]
 fn decoded_dot_segments_cannot_bypass_path_normalization() {
-    // #641: `normalize_path` ran on the encoded form, so `/%2e%2e/x` stayed encoded and the
-    // cache key disagreed with what a server would resolve.
     for input in [
         "http://example.com/a/%2e%2e/b",
         "http://example.com/a/%2E%2E/b",
@@ -376,7 +365,7 @@ fn decoded_dot_segments_cannot_bypass_path_normalization() {
         let url = Url::parse(input).expect("parse");
         assert_eq!(url.path(), "/b", "input {input} must collapse to /b");
     }
-    // `%2F` stays opaque: decoding it would split a segment after the fact.
+
     let slash = Url::parse("http://example.com/a%2fb").expect("parse");
     assert_eq!(slash.path(), "/a%2Fb");
 }

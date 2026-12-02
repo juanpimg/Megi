@@ -19,9 +19,6 @@ const HYDRATED_TEXT: &str = "hydrated card";
 const MISSING_FIELD_HINT: &str = "requires the element_count/body_text fields from dom_summary() in crates/render/src/main.rs (#2269)";
 
 fn fixture_path() -> PathBuf {
-    // Cargo runs test binaries from the package root. Deriving the path at
-    // runtime (instead of baking in CARGO_MANIFEST_DIR) keeps the fixture
-    // resolvable when several worktrees share one CARGO_TARGET_DIR.
     std::env::current_dir()
         .expect("test binary has a working directory")
         .join("../../tests/fixtures/render/spa_dom_mutation.html")
@@ -150,8 +147,6 @@ fn render_json_exposes_spa_dom_summary_2269() {
     );
 }
 
-/// The signal must detect hydration: with scripting disabled the observable
-/// body text differs and no longer carries the script-inserted card.
 #[test]
 fn no_scripting_json_body_text_differs_2269() {
     let hydrated = json_string(&run_cli(&[]), "body_text");

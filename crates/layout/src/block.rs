@@ -44,7 +44,6 @@ mod sizing;
 mod table_center;
 mod width;
 
-// Preserve the existing API surface at `crate::block::*`.
 pub use self::core::{layout_block, layout_block_with_measurer};
 pub use self::floats::MAX_FLOATS_PER_CONTEXT;
 

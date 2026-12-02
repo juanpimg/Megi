@@ -4,7 +4,6 @@
 //! longhand list is intentionally broad: names this engine does not compute are
 //! harmless (they are expanded pre-cascade and never read).
 
-/// Every longhand `all` resets. Includes modelled properties and their longhands.
 pub(crate) const ALL_PROPERTIES: &[&str] = &[
     "accent-color",
     "align-content",
@@ -175,8 +174,6 @@ pub(crate) const ALL_PROPERTIES: &[&str] = &[
     "-webkit-text-fill-color",
 ];
 
-/// Expands `all: initial|inherit|unset|revert` to every modelled longhand.
-/// Any other value is invalid and drops the whole shorthand.
 pub(crate) fn expand_all(value: &str) -> Vec<(String, String)> {
     let lower = value.trim().to_ascii_lowercase();
     if !matches!(

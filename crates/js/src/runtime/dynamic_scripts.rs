@@ -13,10 +13,6 @@
 use super::*;
 use crate::host::PendingScript;
 
-/// Records every not-yet-started `<script>` in the subtree rooted at `root` (inclusive).
-///
-/// Called from the insertion steps, after the subtree became connected: a detached
-/// `<script>` must not run, and re-inserting one must not run it again.
 pub(crate) fn enqueue_inserted_scripts(context: &mut Context, root: NodeId, connected: bool) {
     if !connected {
         return;

@@ -54,8 +54,6 @@ fn subtree_has(box_node: &LayoutBox, id: NodeId) -> bool {
     box_node.node_id() == Some(id) || box_node.children.iter().any(|c| subtree_has(c, id))
 }
 
-/// `Some(true)` when the box is nested inside an inline box, `Some(false)` when it is
-/// found outside any inline ancestor, `None` when it is not in this subtree.
 fn enclosed_by_inline(box_node: &LayoutBox, id: NodeId) -> Option<bool> {
     if box_node.node_id() == Some(id) {
         return Some(false);

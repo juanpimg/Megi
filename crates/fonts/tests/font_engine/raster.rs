@@ -1,5 +1,3 @@
-//! Glyph rasterization and pixel-cap enforcement.
-
 use crate::common::*;
 
 #[test]
@@ -41,7 +39,6 @@ fn rasterize_h_produces_non_zero_antialiased_coverage() {
     assert_eq!(mask.coverage_at(mask.width, mask.height), 0);
     assert!(mask.left.is_finite() && mask.top.is_finite());
 
-    // A space has no outline: empty mask but a real advance.
     let space = font.glyph_id(' ').expect("DejaVu Sans has space");
     let space_mask = font
         .rasterize_glyph(16.0, u32::from(space))
@@ -77,8 +74,7 @@ fn rasterize_char_uses_the_database_and_agrees_with_the_face() {
 #[test]
 fn huge_font_size_rejects_masks_over_the_pixel_cap() {
     let db = fixture_db();
-    // At 100,000 px the glyph's device mask would be billions of pixels; the cap must fail
-    // before the mask/rasterizer grids are allocated.
+
     let error = db
         .rasterize_char(&["DejaVu Sans"], 400, FontStyle::Normal, 100_000.0, 'A')
         .expect_err("mask over the per-glyph cap");
@@ -89,7 +85,7 @@ fn huge_font_size_rejects_masks_over_the_pixel_cap() {
         ),
         "{error:?}"
     );
-    // A normal size keeps working.
+
     let mask = db
         .rasterize_char(&["DejaVu Sans"], 400, FontStyle::Normal, 32.0, 'A')
         .expect("normal glyph");

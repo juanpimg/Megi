@@ -1,7 +1,6 @@
 use super::common::*;
 use megi_css::WhiteSpace;
 
-/// Inserts `style` for `node` (the shared helpers take the map directly).
 fn st(
     doc: &mut Document,
     styles: &mut HashMap<NodeId, megi_css::ComputedStyle>,
@@ -12,7 +11,6 @@ fn st(
     styles.insert(node, style);
 }
 
-/// Finds the laid-out box that came from `node`.
 fn find_node(root: &LayoutBox, node: NodeId) -> Option<&LayoutBox> {
     if root.node_id() == Some(node) {
         return Some(root);
@@ -38,19 +36,19 @@ fn test_table_cell_text_is_exposed_in_layout_tree() {
     for (cell_index, expected) in ["hola", "mundo"].iter().enumerate() {
         let cell = &row_box.children[cell_index];
         assert!(matches!(cell.box_type, BoxType::TableCell(_)));
-        // The cell must expose its inline content through `LayoutBox.children`.
+
         let mut texts = Vec::new();
         collect_text_boxes(cell, &mut texts);
         assert_eq!(texts.len(), 1, "cell {cell_index} must expose one text box");
         assert_eq!(&texts[0].0, expected);
-        // ...with geometry inside the cell content box (padding/border respected).
+
         assert!(
             rect_contains(cell.dimensions.content, texts[0].1),
             "text rect {:?} must lie inside cell content {:?}",
             texts[0].1,
             cell.dimensions.content
         );
-        // There is a line box between the cell and the text run.
+
         assert!(cell.children.iter().any(|child| child.is_line_box()));
     }
 }
@@ -109,7 +107,7 @@ fn test_fixed_layout_cell_text_fits_cell_content_box() {
         assert_eq!(texts.len(), 1);
         assert_eq!(&texts[0].0, expected);
         assert!(rect_contains(cell.dimensions.content, texts[0].1));
-        // Text must not spill into the next column.
+
         if cell_index == 0 {
             let next = &row_box.children[1];
             assert!(texts[0].1.x + texts[0].1.width <= next.dimensions.content.x + 0.01);
@@ -148,7 +146,7 @@ fn test_border_collapse_cell_text_inside_content_box() {
             cell.dimensions.content
         );
     }
-    // Shared border resolved to max(2,4)=4 affects both cells' content origin.
+
     assert!((row_box.children[0].dimensions.border.right - 4.0).abs() < 0.01);
     assert!((row_box.children[1].dimensions.border.left - 4.0).abs() < 0.01);
 }
@@ -226,8 +224,6 @@ fn a_fixed_width_table_compresses_columns_below_their_min_content() {
 
 #[test]
 fn test_rowspan_cell_keeps_the_next_row_in_the_second_column() {
-    // pjrc.com/store: a logo cell spans both rows, so the row below must skip the
-    // column the span occupies instead of starting a new row at column 0.
     let (mut doc, mut styles, body) = setup();
     let table = mk(&mut doc, body, "table");
     styles.insert(table, table_style(Length::Px(1000.0)));
@@ -248,7 +244,7 @@ fn test_rowspan_cell_keeps_the_next_row_in_the_second_column() {
     assert!(logo_box.dimensions.border_box().height > 0.0);
     assert!(
         (links_box.dimensions.border_box().x
-            - (logo_box.dimensions.border_box().x + logo_box.dimensions.border_box().width + 4.0)) // one 4px border-spacing between the two columns
+            - (logo_box.dimensions.border_box().x + logo_box.dimensions.border_box().width + 4.0))
             .abs()
             < 1.0,
         "the rowspanned cell occupies the first column, so the next row's cell must start after it: logo {:?} links {:?}",
@@ -259,8 +255,6 @@ fn test_rowspan_cell_keeps_the_next_row_in_the_second_column() {
 
 #[test]
 fn test_nested_table_in_a_rowspanned_cell_takes_the_first_column() {
-    // Exact shape of pjrc.com/store: the outer table spans 100%, its first cell holds a
-    // 312px logo table and spans both rows, the second row carries only the cart links.
     let (mut doc, mut styles, body) = setup();
     let outer = mk(&mut doc, body, "table");
     st(

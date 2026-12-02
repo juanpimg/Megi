@@ -1,12 +1,9 @@
-//! Serializable subset of `RenderOptions` and cookie state for `--megi-ipc-worker` (#2165).
-
 use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use megi_webview::net::{Cookie, CookieJar, SameSite, Url};
 use megi_webview::render::RenderOptions;
 
-/// Wire mirror of [`SameSite`] without pulling `serde` derives into `megi-net`.
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum IpcSameSite {
     Strict,
@@ -51,7 +48,6 @@ pub struct IpcCookie {
 }
 
 impl IpcCookie {
-    /// Captures a stored cookie for transport across the IPC boundary.
     pub fn from_cookie(cookie: &Cookie) -> Self {
         let expires_epoch_secs = cookie.expires.map(|instant| {
             instant
@@ -124,7 +120,6 @@ impl IpcCookie {
     }
 }
 
-/// Serializable render options forwarded from parent shell/CLI into child renderer processes.
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct IpcRenderOptions {
@@ -167,18 +162,15 @@ impl Default for IpcRenderOptions {
 }
 
 impl IpcRenderOptions {
-    /// Overrides the device raster scale forwarded to the child renderer.
     pub fn with_raster_scale(mut self, raster_scale: f32) -> Self {
         self.raster_scale = raster_scale;
         self
     }
 
-    /// Device raster scale requested for the child raster pass.
     pub const fn raster_scale(&self) -> f32 {
         self.raster_scale
     }
 
-    /// Extracts the serializable option fields and cookie snapshot from `options`.
     pub fn from_render_options(options: &RenderOptions) -> Self {
         // Seed only cookies scoped to the render origin, and never HttpOnly
         // (plan §Task 2; RFC 6265 §5.2.5). Without an origin there is no site
@@ -225,8 +217,6 @@ impl IpcRenderOptions {
         }
     }
 
-    /// Reconstructs child-side [`RenderOptions`], populating a fresh [`CookieJar`] when
-    /// cookies are enabled or seeded.
     pub fn to_render_options(&self) -> RenderOptions {
         let cookie_jar = if self.cookies || !self.seed_cookies.is_empty() {
             let mut jar = CookieJar::new();
@@ -315,7 +305,7 @@ mod tests {
         let source = RenderOptions {
             time_ms: 500.0,
             no_network: true,
-            cookies: false, // jar alone must still enable IPC cookie forwarding
+            cookies: false,
             cookie_jar: Some(shared),
             origin: Some("https://app.example".to_owned()),
             max_images: 7,

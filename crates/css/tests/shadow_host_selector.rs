@@ -63,7 +63,7 @@ fn host_functional_argument_filters_the_host() {
     let matching = parse_selectors(":host(.card)");
     assert!(matching.matches(&doc, host));
     assert!(!matching.matches(&plain_doc, plain));
-    // A plain compound argument is fine; `:host` itself needs no argument.
+
     assert!(parse_selectors(":host(my-widget)").matches(&doc, host));
     assert!(!parse_selectors(":host(span)").matches(&doc, host));
 }

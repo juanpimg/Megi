@@ -2,8 +2,6 @@
 
 use super::*;
 
-/// Groups the items into flex lines, wrapping when `wrap_enabled` and the main size is
-/// definite; records each item's line index for the later passes.
 pub(super) fn group_into_lines(
     items: &mut [Item<'_>],
     container_main: Option<f32>,
@@ -41,13 +39,11 @@ pub(super) fn group_into_lines(
     lines
 }
 
-/// Total main size of a column-reverse container with automatic height.
 pub(super) fn column_reverse_total(items: &[Item<'_>], main_gap: f32) -> f32 {
     items.iter().map(|item| item.outer_main(false)).sum::<f32>()
         + main_gap * (items.len().saturating_sub(1) as f32)
 }
 
-/// Applies the cross-axis min/max constraints to a stretched item's used cross size.
 pub(super) fn clamp_cross(
     style: &ComputedStyle,
     mut target: f32,

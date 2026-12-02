@@ -67,13 +67,12 @@ fn read_head(stream: &mut TcpStream) -> Vec<u8> {
 
 #[derive(Clone)]
 enum ProxyBehavior {
-    /// Reads the absolute-form request and writes the raw response.
     Respond(Vec<u8>),
-    /// Reads `CONNECT`, answers `200 Connection Established`, then tunnels to `origin`.
+
     ConnectTunnel(SocketAddr),
-    /// Reads `CONNECT` and replies with a raw status/header block (e.g. 407/403).
+
     ConnectStatus(&'static str),
-    /// Answers `CONNECT` with 200 and immediately closes (broken tunnel).
+
     ConnectThenClose,
     /// Reads a TLS client handshake, then the absolute-form request over TLS.
     #[allow(dead_code)]

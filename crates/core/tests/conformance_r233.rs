@@ -68,8 +68,8 @@ fn compare_document_position_ancestor_chain() {
     assert!(document.append_child(outer, inner));
     let leaf = el(&mut document, "span", vec![]);
     assert!(document.append_child(inner, leaf));
-    assert_eq!(document.compare_document_position(outer, leaf), 20); // CONTAINED_BY|FOLLOWING
-    assert_eq!(document.compare_document_position(leaf, outer), 10); // CONTAINS|PRECEDING
+    assert_eq!(document.compare_document_position(outer, leaf), 20);
+    assert_eq!(document.compare_document_position(leaf, outer), 10);
 }
 
 #[test]
@@ -89,9 +89,6 @@ fn insert_node_before_itself_is_a_noop() {
 
 #[test]
 fn compare_document_position_is_linear_on_deep_branches() {
-    // #681: the common-ancestor search was `a_ancestors.iter().find(|a| b_ancestors.contains(a))`,
-    // i.e. O(depth^2) NodeId comparisons (12k deep took ~1.4 s). Two branches that share only the
-    // root are the worst case for that search.
     let mut document = Document::new();
     let root = document.root();
     let left = el(&mut document, "div", vec![]);
@@ -112,7 +109,7 @@ fn compare_document_position_is_linear_on_deep_branches() {
     let started = std::time::Instant::now();
     let position = document.compare_document_position(leaf_left, leaf_right);
     let elapsed = started.elapsed();
-    // Both branches hang from the root, so they are connected: the left leaf precedes.
+
     assert_eq!(position, 4, "a precedes b in document order");
     assert_eq!(
         document.compare_document_position(leaf_right, leaf_left),
@@ -124,7 +121,6 @@ fn compare_document_position_is_linear_on_deep_branches() {
         "compare_document_position took {elapsed:?} on two {DEPTH}-deep branches"
     );
 
-    // Ancestor/descendant flags still work on a deep chain.
     assert_eq!(
         document.compare_document_position(left, leaf_left),
         20,
@@ -150,7 +146,6 @@ fn insert_before_self_keeps_position_and_moves_last_child() {
     document.append_child(parent, a);
     document.append_child(parent, b);
 
-    // Already before its next sibling: order is unchanged.
     document
         .insert_before_child(parent, a, Some(a))
         .expect("self insert on a first child");
@@ -162,7 +157,6 @@ fn insert_before_self_keeps_position_and_moves_last_child() {
     }
     assert_eq!(children, vec![a, b]);
 
-    // A last child of another parent becomes an append (next sibling is None).
     let other = document.create_element(Namespace::Html, "div", vec![]);
     document.append_child(root, other);
     let x = document.create_element(Namespace::Html, "span", vec![]);

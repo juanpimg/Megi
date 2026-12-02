@@ -25,7 +25,6 @@ fn zero_basis_item() -> ComputedStyle {
     style
 }
 
-/// Three short labels in a narrow flex row, as in an MDN sidebar pod.
 fn pod_case(width: f32) -> (LayoutBox, Vec<NodeId>) {
     let (mut doc, mut styles, html) = setup();
     let row_id = add_element(
@@ -74,7 +73,7 @@ fn fit_content_flex_item_uses_intrinsic_width() {
     );
     let id = add_element(&mut doc, row_id, &mut styles, zero_basis_item());
     let mut fit_style = zero_basis_item();
-    fit_style.flex_grow = 0.0; // keep the intrinsic size; no free space is claimed
+    fit_style.flex_grow = 0.0;
     fit_style.width_fit_content = true;
     fit_style.white_space = WhiteSpace::Normal;
     styles.insert(id, fit_style);
@@ -99,10 +98,10 @@ fn grow_distribution_reserves_only_minimum_deficits() {
         &mut styles,
         flex_container_style(Length::Px(300.0), Length::Px(40.0)),
     );
-    // Item A: zero basis, min-content 40px, so it needs a 40px deficit.
+
     let a = add_element(&mut doc, row_id, &mut styles, zero_basis_item());
     doc.append_text(a, "ABCDE");
-    // Item B: 100px basis (already above its 16px min-content), still grows.
+
     let mut b_style = item_style(Length::Px(100.0), Length::Auto);
     b_style.flex_grow = 1.0;
     let b = add_element(&mut doc, row_id, &mut styles, b_style);

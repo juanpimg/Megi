@@ -1,4 +1,3 @@
-//! R187: import maps, literal dynamic import and the documented top-level-await gap.
 #![cfg(feature = "js")]
 
 use std::collections::HashMap;
@@ -183,7 +182,7 @@ fn top_level_await_is_supported_by_native_modules() {
         )
         .expect_err("TLA");
     assert!(matches!(error, JsError::TopLevelAwait(_)), "{error:?}");
-    // The native-module entry point supports real top-level await (round 32).
+
     runtime
         .eval_module_async(
             "await Promise.resolve(1);",
@@ -209,10 +208,9 @@ fn import_map_json_errors_are_typed() {
 
 #[test]
 fn deeply_nested_json_is_rejected_without_overflowing_the_stack() {
-    // A ~100 KB import map of `[` used to abort the process with a stack overflow.
     let error = ImportMap::from_json(&"[".repeat(100_000)).expect_err("too deep");
     assert!(error.to_string().contains("nesting too deep"), "{error}");
-    // A normal map still parses.
+
     assert!(ImportMap::from_json(r#"{"imports": {}}"#).is_ok());
 }
 
@@ -259,8 +257,7 @@ fn import_call_inside_string_and_comment_is_not_rewritten() {
             &Budget::SMALL,
         )
         .expect("module with import() inside a string and a comment");
-    // If the preprocessor rewrote the text inside the string, the module either fails
-    // to parse or the exported value is a placeholder instead of the literal text.
+
     assert_eq!(
         runtime.eval("globalThis.__value", "t").expect("read value"),
         "import('./SHOULD_NOT_LOAD.js')"
@@ -269,8 +266,6 @@ fn import_call_inside_string_and_comment_is_not_rewritten() {
 
 #[test]
 fn dynamic_import_enforces_runtime_budget_2184() {
-    // #2184: runtime `import(expr)` (`dynamic_import_native`) must inherit the active
-    // execution `Budget` from the runtime/context rather than resetting to `Budget::default()`.
     let (mut runtime, modules) = runtime_with_modules();
     add_module(
         &modules,
@@ -282,7 +277,7 @@ fn dynamic_import_enforces_runtime_budget_2184() {
         ..Budget::SMALL
     };
     runtime.set_budget(strict);
-    // Direct control loop fails with Budget.
+
     let direct_err = runtime
         .eval_module(
             "let total = 0;\nfor (let i = 0; i < 20; i++) { total += 1; }\nexport const v = total;",
@@ -293,8 +288,6 @@ fn dynamic_import_enforces_runtime_budget_2184() {
         .expect_err("direct loop must exceed strict budget");
     assert!(matches!(direct_err, JsError::Budget(_)), "{direct_err:?}");
 
-    // Non-literal dynamic import routes through `dynamic_import_native` and must also fail
-    // with `JsError::Budget` rather than running with `Budget::default()`.
     let dyn_err = runtime
         .eval_module(
             "const target = './dyn.js';\nimport(target).then(m => { globalThis.__dynExport = m.v; });",

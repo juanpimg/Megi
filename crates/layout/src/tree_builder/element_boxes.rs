@@ -1,9 +1,3 @@
-//! Helpers that build the non-recursive part of element boxes: pseudo-element
-//! boxes and the generated text boxes used by native `<select>`/`<input>` controls.
-//! Kept separate from `box_for_node.rs` to respect the module size budget.
-
-// Declared from `box_for_node.rs` with an explicit path; `super::super` is the
-// `tree_builder` module that owns the shared layout imports.
 use super::super::*;
 
 use super::super::cache::{CounterScope, StyleCache};
@@ -61,9 +55,6 @@ pub(super) fn select_control_content(doc: &Document, select_id: NodeId) -> (Stri
     (text, longest as f32 * 8.0 + 18.0)
 }
 
-// Private-use markers shared with `paint::painter::forms::input`: U+E000 marks a
-// value run and U+E001 a placeholder run. Paint strips them before shaping, so
-// they never reach the glyph rasterizer.
 const VALUE_MARKER: char = '\u{E000}';
 const PLACEHOLDER_MARKER: char = '\u{E001}';
 
@@ -118,8 +109,6 @@ pub(super) fn input_control_text(doc: &Document, input_id: NodeId) -> Option<Str
     }
 }
 
-/// Wraps generated native-control text in a text box. The paint pass uses this
-/// box to paint a `<select>` label or a marked `<input>` value/placeholder.
 pub(super) fn generated_text_box(
     label: &str,
     child_style: &Option<Arc<ComputedStyle>>,
@@ -132,7 +121,6 @@ pub(super) fn generated_text_box(
     LayoutBox::with_shared_style(BoxType::TextNode(label.to_owned()), Some(text_style))
 }
 
-/// Builds a layout box for a `::before` or `::after` pseudo-element when generated.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn build_pseudo_box(
     doc: &Document,

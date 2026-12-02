@@ -1,5 +1,3 @@
-//! Toast banner lifetime: showing a message and expiring it on the clock.
-
 use super::State;
 
 impl State {

@@ -1,9 +1,5 @@
 use crate::*;
 
-// ---------------------------------------------------------------------------
-// Cookie SameSite + PSL
-// ---------------------------------------------------------------------------
-
 #[test]
 fn parses_samesite_attributes_and_defaults_to_lax() {
     let request = url("https://example.com/");
@@ -45,7 +41,7 @@ fn public_suffix_domain_cookies_are_rejected() {
     )
     .expect_err("github.io is a public suffix");
     assert!(matches!(error, SetCookieError::PublicSuffixDomain(_)));
-    // A normal Domain cookie still works.
+
     let ok = parse_set_cookie(
         "a=1; Domain=example.co.uk",
         &url("https://shop.example.co.uk/"),
@@ -120,7 +116,7 @@ fn loopback_fetch_honours_samesite_request_site() {
     let mut setup = options();
     setup.cookie_jar = Some(Arc::clone(&jar));
     fetch(&url(&format!("{base}/set")), &setup).expect("set cookie");
-    // The cookie must be stored by the first fetch; the following ones use their context.
+
     fetch(&url(&format!("{base}/sub")), &cross_subresource).expect("subresource fetch");
     fetch(&url(&format!("{base}/nav")), &top_level).expect("navigation fetch");
     let requests = handle.join().expect("server thread");

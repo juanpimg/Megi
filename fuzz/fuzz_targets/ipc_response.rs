@@ -6,8 +6,6 @@ use megi_browser::ipc::{
     IpcRenderResponse, MAX_IPC_CSS_DIMENSION, ValidationError, validate_response,
 };
 
-/// Baseline generations selected by the fuzzer-controlled `scripts_executed` field.
-/// The last two entries exercise the `saturating_add` boundary in `validate_response` (#2418).
 const BASELINES: [u64; 6] = [0, 1, 2, 3, u64::MAX - 1, u64::MAX];
 
 fuzz_target!(|data: &[u8]| {
@@ -18,13 +16,13 @@ fuzz_target!(|data: &[u8]| {
         return;
     };
 
-    // A JSON object always starts with `{`, so derive the generation states from
+        // A JSON object always starts with `{`, so derive the generation states from
     // mutable numeric fields instead of raw header bytes (#2418).
     let baseline = BASELINES[response.scripts_executed % BASELINES.len()];
     let step = match response.script_errors % 3 {
-        0 => 1, // next generation: valid unless the baseline saturates
-        1 => 0, // equal generation: stale
-        _ => 2, // skipped generation: stale
+        0 => 1, 
+        1 => 0, 
+        _ => 2, 
     };
     let generation = baseline.saturating_add(step);
     response.generation = generation;

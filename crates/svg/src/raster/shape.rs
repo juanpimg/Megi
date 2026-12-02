@@ -1,8 +1,5 @@
-//! Submodule of [`super`]: shape drawing and scanline fill rasterization.
-
 use super::*;
 
-/// Draws one shape (fill + stroke) using the coverage canvas.
 pub(crate) fn draw_shape(
     canvas: &mut Canvas,
     shape: &crate::document::Shape,
@@ -51,9 +48,7 @@ pub(crate) fn draw_shape(
         );
         canvas.composite_paint(&filled, shape.fill_opacity * shape.opacity, context)?;
     }
-    // A hostile `stroke-width` (huge but finite) would build canvas-spanning quads/discs
-    // evaluated with 16 samples per pixel for every stroked shape; clamp it relative to the
-    // viewport (any wider stroke already covers the canvas).
+
     let stroke_cap = ((canvas.width as f32).powi(2) + (canvas.height as f32).powi(2))
         .sqrt()
         .max(1.0);
@@ -88,8 +83,6 @@ pub(crate) fn draw_shape(
     Ok(())
 }
 
-/// Draws a shape into an offscreen layer, applies inherited clips/masks/filters and
-/// composites the result over the destination canvas.
 pub(crate) fn draw_shape_with_effects(
     canvas: &mut Canvas,
     shape: &crate::document::Shape,
@@ -113,11 +106,6 @@ pub(crate) fn draw_shape_with_effects(
     Ok(())
 }
 
-/// Scanline fill with 4 vertical sub-rows and analytic horizontal coverage.
-/// Maximum scanline work (edges × sampled rows × sub-rows) for one fill. Past it the
-/// fill samples every `step`-th pixel row and replicates that row instead of dropping
-/// the shape (issue #1325), so the budget still bounds CPU work from huge paths
-/// (issue #627) without turning an over-budget fill, clip or mask into a no-op.
 const MAX_SCANLINE_WORK: usize = 1 << 24;
 
 pub(crate) fn fill_scanline(
@@ -127,7 +115,6 @@ pub(crate) fn fill_scanline(
     height: usize,
     coverage: &mut [f32],
 ) {
-    // Build edges once; horizontal edges never cross a scanline.
     let mut edges: Vec<(f32, f32, f32, f32, i32)> = Vec::new();
     for subpath in subpaths {
         let points = &subpath.points;
@@ -147,9 +134,7 @@ pub(crate) fn fill_scanline(
     if edges.is_empty() {
         return;
     }
-    // Bound the per-fill work to avoid CPU DoS (issue #627) without dropping the fill
-    // (issue #1325): when one row per pixel does not fit the budget, sample every
-    // `step`-th pixel row and replicate its coverage over the rows it stands for.
+
     let per_row_work = edges.len().saturating_mul(SUB_ROWS).max(1);
     let row_budget = (MAX_SCANLINE_WORK / per_row_work).max(1);
     let step = height.div_ceil(row_budget).max(1);
@@ -196,8 +181,7 @@ pub(crate) fn fill_scanline(
                 );
             }
         }
-        // Replicate the sampled row over the rows it stands for. With `step == 1` the
-        // range is empty, so the exact per-pixel path is byte-for-byte unchanged.
+
         let row_start = pixel_y * width;
         for row in (pixel_y + 1)..rows_end {
             coverage.copy_within(row_start..row_start + width, row * width);
@@ -205,7 +189,6 @@ pub(crate) fn fill_scanline(
     }
 }
 
-/// Adds horizontal span `[x0, x1)` coverage to one pixel row (`1/SUB_ROWS` weight).
 pub(crate) fn add_span_coverage(x0: f32, x1: f32, width: usize, row: &mut [f32]) {
     if !x0.is_finite() || !x1.is_finite() || x1 <= x0 {
         return;

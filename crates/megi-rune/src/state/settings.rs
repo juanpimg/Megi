@@ -1,32 +1,19 @@
-//! Shell preferences, persisted as `key=value` lines.
-//!
-//! The settings are deliberately small: what the shell can actually honour today. Each one
-//! is a single line in `$XDG_CONFIG_HOME/megi/settings.tsv`, an unknown key is ignored, and
-//! a missing or unreadable file falls back to [`Settings::default`], so a corrupt file never
-//! stops the browser from starting.
-//!
-//! Limits: no per-site preferences, no import from another browser, and changing a setting
-//! does not restart anything — the shell reads the values on every frame.
-
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-/// Search engine the address bar falls back to.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum SearchEngine {
-    /// DuckDuckGo (the default, no account needed).
     #[default]
     DuckDuckGo,
-    /// Google.
+
     Google,
-    /// Startpage.
+
     Startpage,
-    /// Wikipedia (Spanish).
+
     Wikipedia,
 }
 
 impl SearchEngine {
-    /// Every engine the shell offers, in cycle order.
     pub const ALL: [Self; 4] = [
         Self::DuckDuckGo,
         Self::Google,
@@ -45,7 +32,6 @@ impl SearchEngine {
         }
     }
 
-    /// Name shown in the settings panel.
     #[must_use]
     pub fn label(self) -> &'static str {
         match self {
@@ -56,7 +42,6 @@ impl SearchEngine {
         }
     }
 
-    /// Stable key written to disk.
     #[must_use]
     pub fn key(self) -> &'static str {
         match self {
@@ -67,7 +52,6 @@ impl SearchEngine {
         }
     }
 
-    /// Parses a stored key, falling back to the default engine.
     #[must_use]
     pub fn from_key(value: &str) -> Self {
         Self::ALL
@@ -76,7 +60,6 @@ impl SearchEngine {
             .unwrap_or_default()
     }
 
-    /// The next engine in [`Self::ALL`].
     #[must_use]
     pub fn next(self) -> Self {
         let index = Self::ALL
@@ -87,18 +70,15 @@ impl SearchEngine {
     }
 }
 
-/// Palette the shell paints with.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Theme {
-    /// Dark chrome (the default, matching the reference design).
     #[default]
     Dark,
-    /// Light chrome.
+
     Light,
 }
 
 impl Theme {
-    /// Stable key written to disk.
     #[must_use]
     pub fn key(self) -> &'static str {
         match self {
@@ -107,7 +87,6 @@ impl Theme {
         }
     }
 
-    /// Parses a stored key, falling back to dark.
     #[must_use]
     pub fn from_key(value: &str) -> Self {
         if value.trim().eq_ignore_ascii_case("light") {
@@ -117,7 +96,6 @@ impl Theme {
         }
     }
 
-    /// The other theme.
     #[must_use]
     pub fn next(self) -> Self {
         match self {
@@ -127,16 +105,14 @@ impl Theme {
     }
 }
 
-/// Preferences the shell applies while painting.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Settings {
-    /// Engine the address bar searches with.
     pub search_engine: SearchEngine,
-    /// Whether the loading bar is drawn while a page renders.
+
     pub show_loading_bar: bool,
-    /// Palette the chrome is painted with.
+
     pub theme: Theme,
-    /// Per-host zoom overrides persisted across sessions.
+
     pub site_zooms: BTreeMap<String, f32>,
 }
 
@@ -152,13 +128,11 @@ impl Default for Settings {
 }
 
 impl Settings {
-    /// Saved zoom factor for `host`, if different from `1.0`.
     #[must_use]
     pub fn zoom_for_host(&self, host: &str) -> Option<f32> {
         self.site_zooms.get(&host.to_ascii_lowercase()).copied()
     }
 
-    /// Saves or clears a host's zoom override (`1.0` removes the override).
     pub fn set_zoom_for_host(&mut self, host: &str, zoom: f32) {
         let key = host.trim().to_ascii_lowercase();
         if key.is_empty() || !zoom.is_finite() {
@@ -171,7 +145,6 @@ impl Settings {
         }
     }
 
-    /// Reads the file at `path`, ignoring unknown keys and malformed lines.
     #[must_use]
     pub fn load(path: &Path) -> Self {
         let Ok(text) = std::fs::read_to_string(path) else {
@@ -202,11 +175,6 @@ impl Settings {
         settings
     }
 
-    /// Writes the settings to `path`, creating the parent directory.
-    ///
-    /// # Errors
-    ///
-    /// Propagates filesystem errors.
     pub fn save(&self, path: &Path) -> std::io::Result<()> {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)?;
@@ -223,7 +191,6 @@ impl Settings {
         std::fs::write(path, text)
     }
 
-    /// Default file location.
     #[must_use]
     pub fn default_path() -> PathBuf {
         if let Ok(config) = std::env::var("XDG_CONFIG_HOME")

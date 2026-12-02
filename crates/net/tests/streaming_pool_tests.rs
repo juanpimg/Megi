@@ -95,7 +95,6 @@ fn h1_streaming_content_length_and_callback_errors() {
     server.join().expect("server");
     assert_eq!(collected, b"abcdef");
 
-    // Callback error aborts with the typed error.
     let (port, server) = spawn_once(|mut tcp| {
         let _ = read_request(&mut tcp);
         write_response(
@@ -290,7 +289,7 @@ fn h2_streaming_callback_failure_resets_the_stream() {
         Frame::data(stream_id, b"payload", false).write_to(&mut frames);
         let _ = tcp.write_all(&frames);
         let _ = tcp.flush();
-        // Expect an RST_STREAM(CANCEL) for our stream after the callback failure.
+
         loop {
             let frame = FrameReader::new(&mut tcp, frame::DEFAULT_MAX_FRAME_SIZE)
                 .read_frame()
@@ -318,8 +317,7 @@ fn h2_streaming_callback_failure_resets_the_stream() {
         &mut |_chunk| Err(FetchError::Timeout),
     )
     .expect_err("callback error");
-    // Propagate the server thread's result: a client that never sent RST_STREAM(CANCEL)
-    // made the reader hit its 5 s timeout and panic, which `let _ = join()` discarded (#1349).
+
     server.join().expect("server saw the cancellation");
     assert!(matches!(error, FetchError::Timeout));
 }

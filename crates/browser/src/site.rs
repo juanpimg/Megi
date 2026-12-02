@@ -1,27 +1,17 @@
-//! Pure per-site isolation policy (ADR-004 / F7-ISOLATION, phase 1).
-//!
-//! A `SiteKey` is the effective origin used to decide which tabs may share a renderer.
-//! The policy is deterministic and side-effect free: no window, no I/O, no global state.
-//! Phase 2 (renderer pool) and phase 3 (OS processes) build on this layer; they are not
-//! implemented here.
-
 use std::collections::HashMap;
 
 /// Effective isolation key for a URL (ADR-004).
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum SiteKey {
-    /// A network origin: lowercase scheme + host + effective port.
     Origin {
         scheme: &'static str,
         host: String,
         port: u16,
     },
-    /// An opaque origin group (`data:`, `about:`, `blob:`, `file:`, parse errors).
-    /// The label lets inherited opaque origins be modelled explicitly.
+
     Opaque(&'static str),
 }
 
-/// Derives the isolation key for `url` (ADR-004 phase 1).
 pub fn site_key(url: &str) -> SiteKey {
     let Some(parsed) = megi_webview::net::Url::parse(url).ok() else {
         return SiteKey::Opaque("invalid");
@@ -40,12 +30,6 @@ pub fn site_key(url: &str) -> SiteKey {
     }
 }
 
-/// Deterministic 32-byte renderer token for a site and slot instance (#2308).
-///
-/// RPC 4086 / FIPS 180-4 style domain separation is not needed here: this token is a
-/// per-slot correlation tag, not a secret or a hash of untrusted input. FNV-1a mixes the
-/// canonical site key, this process's pid and a monotonically increasing slot counter; no
-/// randomness source or new dependency is involved.
 pub(crate) fn derive_renderer_token(site: &SiteKey, counter: u64) -> [u8; 32] {
     let canonical = match site {
         SiteKey::Origin { scheme, host, port } => format!("origin:{scheme}://{host}:{port}"),
@@ -71,12 +55,10 @@ pub(crate) fn derive_renderer_token(site: &SiteKey, counter: u64) -> [u8; 32] {
     token
 }
 
-/// True when two tabs with these keys may share a renderer (same effective origin).
 pub fn can_share(a: &SiteKey, b: &SiteKey) -> bool {
     a == b
 }
 
-/// Assigns stable renderer-group indices to URLs by effective site (ADR-004 phase 1).
 #[derive(Debug, Default)]
 pub struct SiteGroups {
     groups: Vec<SiteKey>,
@@ -88,7 +70,6 @@ impl SiteGroups {
         Self::default()
     }
 
-    /// Group index for `url`, reusing an existing group for the same site.
     pub fn group_for(&mut self, url: &str) -> usize {
         if let Some(index) = self.last.get(url) {
             return *index;
@@ -104,7 +85,6 @@ impl SiteGroups {
         index
     }
 
-    /// Number of distinct renderer groups allocated so far.
     pub fn len(&self) -> usize {
         self.groups.len()
     }
@@ -113,7 +93,6 @@ impl SiteGroups {
         self.groups.is_empty()
     }
 
-    /// Key of a group, for diagnostics/tests.
     pub fn key(&self, index: usize) -> Option<&SiteKey> {
         self.groups.get(index)
     }

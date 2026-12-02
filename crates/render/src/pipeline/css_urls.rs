@@ -8,7 +8,6 @@
 
 use megi_net::Url;
 
-/// Returns `text` with relative `url(...)` references resolved against `base`.
 pub(crate) fn absolutize_css_urls(text: &str, base: &Url) -> String {
     let mut out = String::with_capacity(text.len());
     let mut index = 0usize;
@@ -72,9 +71,8 @@ fn string_end(text: &str, start: usize, quote: char) -> usize {
     index
 }
 
-/// Detects `url(...)` at `start` and returns its end plus the rewritten token.
 fn rewrite_url(text: &str, start: usize, base: &Url) -> Option<(usize, String)> {
-    let mut index = start + 4; // past `url(`
+    let mut index = start + 4;
     index = skip_whitespace(text, index);
     let (raw, end) = if let Some(quote) = text[index..]
         .chars()
@@ -157,9 +155,6 @@ mod tests {
 
     #[test]
     fn multibyte_characters_do_not_split_the_url_probe() {
-        // U+200F RIGHT-TO-LEFT MARK is three bytes long; probing the next four bytes for
-        // `url(` used to slice through the middle of it and panic with
-        // `end byte index 4 is not a char boundary` (iana.org stylesheet).
         let css = "a{color:red};;\u{200f}b{background:url(logo.svg)}";
         let out = absolutize_css_urls(css, &base());
         assert!(out.contains('\u{200f}'), "{out}");
@@ -193,8 +188,6 @@ mod tests {
 
     #[test]
     fn non_ascii_text_before_a_url_does_not_split_a_character() {
-        // U+201C is three bytes and U+00F1 two, so a four-byte probe lands inside U+00F1.
-        // Slicing `&rest[..4]` panicked exactly like this on `www.rust-lang.org`.
         let css = "a{font-family:\u{201c}\u{f1}\u{201d}}b{background:url(tile.png)}";
         let out = absolutize_css_urls(css, &base());
         assert!(

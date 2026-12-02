@@ -21,7 +21,6 @@ fn extract_vp8_chunk(webp: &[u8]) -> &[u8] {
     panic!("missing VP8 chunk in webp fixture");
 }
 
-/// A single-frame WebM whose only block carries `keyframe_flag` in its `SimpleBlock` flags byte.
 fn single_block_webm(keyframe_flag: bool) -> Vec<u8> {
     let vp8 = extract_vp8_chunk(WEBP_FIXTURE).to_vec();
     let mut webm = mux_webm_vp8(64, 64, 1_000, &[(0, vp8.as_slice())]);

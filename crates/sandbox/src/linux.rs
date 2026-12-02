@@ -1,9 +1,5 @@
 #![forbid(unsafe_code)]
 #![cfg(target_os = "linux")]
-//! Linux enforcement with the safe `landlock` abstraction (M3#4).
-//!
-//! Rules are installed by the renderer on itself after `execve`; the parent never uses
-//! `pre_exec`. `no_new_privs` and `dumpable(0)` come from safe `rustix` APIs.
 
 use crate::{SandboxError, SandboxMode};
 use landlock::{
@@ -31,8 +27,6 @@ fn cause<E: Display>(context: &'static str) -> impl FnOnce(E) -> SandboxError {
     move |error| SandboxError::new(format!("{context}: {error}"))
 }
 
-/// Builds a ruleset with `HardRequirement`: any silently dropped right is an error, so
-/// `Enforced` can only be reported when every requested restriction is real.
 fn build_ruleset(
     abi: ABI,
     allow_network: bool,
@@ -86,9 +80,6 @@ fn build_ruleset(
     Ok(created)
 }
 
-/// Landlock ABI V9 added `AccessFs::ResolveUnix`, the right that denies `connect(2)` to
-/// an existing AF_UNIX socket path. Older kernels cannot express that restriction; callers
-/// must report the probe as unsupported instead of claiming a sandbox failure.
 pub(super) fn resolve_unix_right_supported() -> bool {
     match Ruleset::default()
         .set_compatibility(CompatLevel::HardRequirement)
@@ -99,9 +90,6 @@ pub(super) fn resolve_unix_right_supported() -> bool {
     }
 }
 
-/// Decides whether the obtained restriction is a real sandbox. `all_threads` is requested
-/// only when the kernel can grant it; the renderer applies the policy before spawning any
-/// worker thread, so a fully enforced single-thread ruleset is still `Enforced` (M3#4).
 fn enforcement_mode(
     all_threads_requested: bool,
     ruleset_fully_enforced: bool,
@@ -117,29 +105,20 @@ fn enforcement_mode(
     }
 }
 
-/// #2391: a missing ruleset is not "best effort" — it is no Landlock at all. Failing
-/// here keeps the renderer's reported mode honest (`unsupported` in the parent) and
-/// prevents evidence gates from reading an empty sandbox as a partial one.
 fn ruleset_or_error<T>(chosen: Option<T>) -> Result<T, SandboxError> {
     chosen.ok_or_else(|| {
         SandboxError::new("no Landlock ruleset could be built: renderer has no sandbox")
     })
 }
 
-/// Applies the ruleset to the calling process, and to all its threads when the kernel
-/// supports Landlock ABI V8's `TSYNC` flag.
 pub(super) fn apply(
     scratch: &Path,
     allow_network: bool,
     reads: &[PathBuf],
 ) -> Result<SandboxMode, SandboxError> {
-    // Landlock sets this too; doing it first through rustix keeps the policy explicit.
     let _ = rustix::thread::set_no_new_privs(true);
     let executable = std::env::current_exe().map_err(cause("current exe"))?;
 
-    // ABI V8 added `all_threads(true)`. With `HardRequirement` a pre-V8 kernel rejects it
-    // instead of silently restricting a single thread, so retry without TSYNC: at this
-    // point the renderer has no other thread, and the full ruleset is still enforced.
     let mut chosen = None;
     for all_threads in [true, false] {
         for abi in ABIS {
@@ -157,7 +136,7 @@ pub(super) fn apply(
             break;
         }
     }
-    // #2391: never claim `BestEffort` when `restrict_self` will not be called.
+
     let (ruleset, all_threads) = ruleset_or_error(chosen)?;
     let status = ruleset
         .restrict_self()
@@ -186,7 +165,6 @@ mod tests {
 
     #[test]
     fn unix_connect_probe_uses_resolve_unix_right() {
-        // Landlock ABI V9 introduced AccessFs::ResolveUnix for connect(2) to AF_UNIX paths.
         assert!(AccessFs::from_all(ABI::V9).contains(AccessFs::ResolveUnix));
         assert!(!AccessFs::from_all(ABI::V8).contains(AccessFs::ResolveUnix));
         let _ = resolve_unix_right_supported();
@@ -194,9 +172,6 @@ mod tests {
 
     #[test]
     fn no_ruleset_never_reports_best_effort() {
-        // #2391: `BestEffort` means *some* restriction was installed. When no ABI
-        // combination yields a ruleset, `restrict_self` is never called, so the
-        // renderer has no Landlock at all and must not publish that token.
         let missing = ruleset_or_error(None::<u8>).unwrap_err();
         assert!(
             !missing.message().contains("best-effort"),
@@ -207,9 +182,6 @@ mod tests {
 
     #[test]
     fn enforcement_accepts_single_thread_ruleset_on_pre_v8_kernels() {
-        // CI runners land on Landlock ABI < V8, where `all_threads(true)` cannot be granted.
-        // The renderer is single-threaded at apply time, so a fully enforced ruleset on the
-        // current thread is a real sandbox and must still be reported as enforced.
         assert_eq!(
             enforcement_mode(false, true, true, false, true),
             SandboxMode::Enforced

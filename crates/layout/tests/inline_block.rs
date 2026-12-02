@@ -65,9 +65,9 @@ fn test_inline_block_shrink_to_fit_and_flow() {
     assert_eq!(texts.len(), 2, "text before and after the inline-block");
     assert_eq!(atomics.len(), 1);
     let atomic = atomics[0];
-    // DefaultTextMeasurer: 2 chars * 8px = 16px shrink-to-fit content width.
+
     assert!((atomic.dimensions.content.width - 16.0).abs() < 0.001);
-    // Inline-level box flows after "A" (8px) and before "B".
+
     assert!((atomic.dimensions.content.x - 8.0).abs() < 0.001);
     assert!((texts[1].1 - 24.0).abs() < 0.001);
 }
@@ -89,9 +89,9 @@ fn test_inline_block_explicit_size_and_baseline() {
     assert_eq!(atomic.box_type, BoxType::InlineBlock(ib));
     assert!((atomic.dimensions.content.width - 50.0).abs() < 0.001);
     assert!((atomic.dimensions.content.height - 30.0).abs() < 0.001);
-    // The bottom margin edge (30px) sets the baseline: it sits at the line top.
+
     assert!(atomic.dimensions.content.y.abs() < 0.001);
-    // Strut (16px font, normal line-height 1.2 = 19.2px) is smaller: line is 30 + descent.
+
     assert!(line.dimensions.content.height >= 30.0);
 }
 
@@ -112,10 +112,9 @@ fn test_inline_block_baseline_is_last_line_baseline() {
     let p_box = &tree.children[0].children[0];
     let line = &p_box.children[0];
     let atomic = &line.children[0];
-    // "aa bb" fits (30px), "cc" wraps: 2 lines of 20px each.
+
     assert!((atomic.dimensions.content.height - 40.0).abs() < 0.001);
-    // Baseline of the last line box (20 + 13) sets the inline-block baseline, so the
-    // line box is exactly the inline-block box height (ascent 33 + descent 7).
+
     assert!((line.dimensions.content.height - 40.0).abs() < 0.001);
 }
 
@@ -135,7 +134,7 @@ fn test_inline_block_vertical_align_top_anchors_to_line_top() {
     let p_box = &tree.children[0].children[0];
     let line = &p_box.children[0];
     let line_y = line.dimensions.content.y;
-    // Top-aligned subtree: top == line top, and the 50px box grows the line box.
+
     assert!((line.children[0].dimensions.content.y - line_y).abs() < 0.001);
     assert!(line.dimensions.content.height >= 50.0);
     let text = &line.children[1];

@@ -1,30 +1,21 @@
 use super::*;
 
 pub const HIGHLIGHT_RGB: (u8, u8, u8) = (255, 235, 59);
-/// Alpha of a regular hit (`rgba(255, 235, 59, 0.45)`).
+
 pub const HIGHLIGHT_ALPHA: f32 = 0.45;
-/// Alpha of the current hit (stronger than the rest).
+
 pub const HIGHLIGHT_CURRENT_ALPHA: f32 = 0.75;
 
 /// One hit: a byte range inside a DOM text node.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FindMatch {
-    /// Text node containing the hit.
     pub node_id: NodeId,
-    /// Byte range inside the node's text (char-boundary aligned).
+
     pub range: Range<usize>,
 }
 
-/// Maximum matches/rects returned by [`search`]/[`highlight_rects`].
-///
-/// A one-character query over a large page can match millions of times; the overlay only
-/// needs the visible highlight count, so the scan stops at this documented cap.
 pub const MAX_FIND_MATCHES: usize = 10_000;
 
-/// Case-insensitive text search over every text node of `document`, in document order.
-///
-/// Returns one [`FindMatch`] per occurrence (possibly several per text node). Empty queries
-/// return no hits.
 pub fn search(document: &Document, query: &str) -> Vec<FindMatch> {
     if query.is_empty() {
         return Vec::new();
@@ -98,11 +89,10 @@ pub fn highlight_rects(layout: &LayoutBox, query: &str) -> Vec<CssRect> {
     rects
 }
 
-/// Returns every text-node id in document order (iterative traversal).
 pub(crate) fn text_nodes(document: &Document) -> Vec<NodeId> {
     let mut out = Vec::new();
     let mut stack: Vec<NodeId> = Vec::new();
-    // Push siblings in reverse so the stack pops them in document order.
+
     let mut child = document.node(document.root()).last_child;
     while let Some(id) = child {
         stack.push(id);
@@ -144,7 +134,6 @@ pub(crate) fn lower_with_map(text: &str) -> (String, Vec<usize>) {
     (lower, map)
 }
 
-/// Converts a lowercase byte range back to a char-boundary-aligned range in the original.
 pub(crate) fn map_range(
     map: &[usize],
     original_len: usize,
@@ -157,10 +146,7 @@ pub(crate) fn map_range(
     let original_start = map.get(start).copied().unwrap_or(original_len);
     let last = end.saturating_sub(1).min(map.len() - 1);
     let last_start = map.get(last).copied().unwrap_or(original_len);
-    // End of the last matched source char: the next char start after it (map values are
-    // char starts), or the end of the text. `last_start + 1` could land inside a multi-byte
-    // scalar (e.g. "İstanbul": U+0130 lowercases to "i" + U+0307, so matching "i" ended at
-    // source byte 1, inside the 2-byte İ) and `&text[range]` then panics.
+
     let original_end = map
         .iter()
         .skip(last + 1)
@@ -183,7 +169,6 @@ pub fn scroll_offset_for(rect: &CssRect, viewport_height: u32, max_offset: u32) 
     (desired.max(0.0) as u32).min(max_offset)
 }
 
-/// Blends `rgb` over `base` with `alpha` (0..=1), returning straight RGB.
 pub(crate) fn blend_rgb(base: (u8, u8, u8), rgb: (u8, u8, u8), alpha: f32) -> (u8, u8, u8) {
     let alpha = alpha.clamp(0.0, 1.0);
     let mix = |channel_base: u8, channel_target: u8| -> u8 {
@@ -193,7 +178,6 @@ pub(crate) fn blend_rgb(base: (u8, u8, u8), rgb: (u8, u8, u8), alpha: f32) -> (u
     (mix(base.0, rgb.0), mix(base.1, rgb.1), mix(base.2, rgb.2))
 }
 
-/// Dedupe key for a highlight rectangle (bit patterns, with ±0.0 normalized).
 pub(crate) fn rect_key(rect: &CssRect) -> (u32, u32, u32, u32) {
     fn bits(value: f32) -> u32 {
         if value == 0.0 { 0 } else { value.to_bits() }

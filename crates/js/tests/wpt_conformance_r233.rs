@@ -388,6 +388,6 @@ fn passive_listener_cannot_prevent_default() {
       seen
     "#,
     );
-    // If passive is honored, preventDefault is ignored and dispatchEvent returns true.
+
     assert_eq!(value, "true");
 }

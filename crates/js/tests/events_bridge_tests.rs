@@ -1,11 +1,3 @@
-//! Focused regression tests for the `events.rs` → Context host-bridge migration.
-//!
-//! The structural guard pins the migration itself: every event binding must
-//! borrow the host from the Boa `Context` (`host_cell` / `host_ref`) rather than
-//! the legacy thread-local `with_host`. The behaviour guards exercise the risky
-//! sites named in `.superpowers/sdd/2026-11-18-js-host-bridge/events-map.md`:
-//! viewport/media providers, computed style, dispatch state and re-entrancy.
-
 #![cfg(feature = "js")]
 
 use std::sync::Arc;
@@ -13,9 +5,6 @@ use std::sync::Arc;
 use megi_js::JsRuntime;
 use megi_js::host::ViewportInfo;
 
-// The events bindings live in the `events` module; after the mechanical split the
-// facade is thin and the bindings are spread across its submodules, so the guard
-// must scan the whole module to keep checking the same property.
 const EVENTS_SRC: &str = concat!(
     include_str!("../src/events.rs"),
     include_str!("../src/events/core.rs"),
@@ -39,8 +28,7 @@ fn events_module_borrows_host_from_context_not_tls() {
         cell_calls >= 20 && ref_calls >= 10,
         "events.rs must use the Context bridge (host_cell={cell_calls}, host_ref={ref_calls})"
     );
-    // `now_ms()` is a compatibility shim with no `Context` parameter; it is the
-    // only permitted legacy call until runtime.rs callers are threaded through.
+
     assert!(
         tls_calls <= 1,
         "events.rs must not use the legacy TLS bridge (found {tls_calls} with_host calls)"

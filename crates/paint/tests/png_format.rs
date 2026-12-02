@@ -11,13 +11,6 @@ use common::{ihdr_fields, parse_png, rgba_from_scanlines};
 use megi_layout::Rect;
 use megi_paint::{Color, Pixmap};
 
-/// Builds a small pixmap with a known, non-uniform pattern:
-///
-/// ```text
-/// row 0: red    green  blue   white
-/// row 1: black  (0,0,0,128) (10,20,30,40) (1,2,3,4)
-/// row 2: (5,6,7,8) repeated
-/// ```
 fn patterned_pixmap() -> (Pixmap, Vec<u8>) {
     let mut pixmap = Pixmap::new(4, 3);
     pixmap.set_pixel(0, 0, Color::RED);
@@ -43,7 +36,7 @@ fn patterned_pixmap() -> (Pixmap, Vec<u8>) {
 fn test_png_signature_and_chunk_crcs() {
     let (pixmap, _) = patterned_pixmap();
     let png = pixmap.to_png();
-    let parsed = parse_png(&png); // validates signature, chunk order and CRCs
+    let parsed = parse_png(&png);
 
     assert_eq!(parsed.chunk_names(), vec!["IHDR", "IDAT", "IEND"]);
     assert_eq!(parsed.chunk("IEND").map(<[u8]>::len), Some(0));

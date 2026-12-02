@@ -7,7 +7,7 @@ use super::*;
 fn setup_justify_document(width: f32, text: &str) -> (Document, HashMap<NodeId, ComputedStyle>) {
     let (mut doc, mut styles, _html, body) = setup_document();
     let p = make_element(&mut doc, body, "p");
-    // Three differently-coloured spans so the text runs do not merge; spaces between.
+
     let words: Vec<&str> = text.split(' ').collect();
     for (index, word) in words.iter().enumerate() {
         if index > 0 {
@@ -55,8 +55,6 @@ fn test_text_align_justify_single_line_is_not_justified() {
 
 #[test]
 fn test_text_align_justify_does_not_touch_last_line() {
-    // 40px container: line 1 is the soft-wrapped "aa bb" (justified to 40px),
-    // line 2 is the last line "cc" and stays left-aligned.
     let (doc, styles) = setup_justify_document(40.0, "aa bb cc");
     let tree = layout_doc(&doc, &styles);
     let p_box = paragraph_box(&tree);
@@ -70,7 +68,7 @@ fn test_text_align_justify_does_not_touch_last_line() {
         0.0,
         "line 1 word 1",
     );
-    // Line 1: 12 + (6 + 10) => word 2 at 28px and the line reaches 40px.
+
     assert_close(
         first_line_fragments[1].dimensions.content.x,
         28.0,

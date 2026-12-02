@@ -62,12 +62,10 @@ fn css_direction_rtl_inherits_and_resolves_start_end_text_align() {
     assert_eq!(styles[&parent].unicode_bidi, UnicodeBidi::BidiOverride);
     assert_eq!(styles[&parent].text_align, TextAlign::Right);
 
-    // `direction` is inherited; `unicode-bidi` is NOT inherited.
     assert_eq!(styles[&child].direction, Direction::Rtl);
     assert_eq!(styles[&child].unicode_bidi, UnicodeBidi::Normal);
     assert_eq!(styles[&child].text_align, TextAlign::Right);
 
-    // `text-align: end` in RTL resolves to Left.
     let css2 = "#parent { direction: rtl; text-align: end; }";
     let styles2 = resolve_document_styles_with_viewport(&doc, Some(css2), 800.0, 600.0);
     assert_eq!(styles2[&parent].text_align, TextAlign::Left);
@@ -80,7 +78,7 @@ fn rtl_paragraph_right_aligns_and_reorders_words_visually() {
     let styles = resolve_document_styles_with_viewport(&doc, Some(css), 800.0, 600.0);
     let root = layout_document(&doc, &styles, Rect::new(0.0, 0.0, 800.0, 600.0)).unwrap();
     let visual = collect_line_text(&root);
-    // Logical "שלום עולם" -> visual left-to-right "םלוע םולש".
+
     assert_eq!(visual, "םלוע םולש");
 }
 
@@ -118,7 +116,6 @@ fn bidi_override_rtl_reverses_latin_text() {
 
 #[test]
 fn bidi_override_control_is_not_rendered_as_a_glyph() {
-    // U+202E forces RTL and must be omitted from the visible text (#1448).
     let (doc, _) = doc_with_p("", "ab\u{202E}cd");
     let styles = resolve_document_styles_with_viewport(&doc, None, 800.0, 600.0);
     let root = layout_document(&doc, &styles, Rect::new(0.0, 0.0, 800.0, 600.0)).unwrap();

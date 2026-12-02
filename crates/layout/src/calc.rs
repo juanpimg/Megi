@@ -22,8 +22,6 @@ use megi_css::calc::CalcValue;
 /// pages are a few hundred thousand), so clamping only affects hostile input.
 pub(crate) const MAX_USED_LENGTH: f32 = 1.0e8;
 
-/// Clamps a resolved length to something geometry and paint can carry: non-finite
-/// values become `0.0`, finite ones are bounded by [`MAX_USED_LENGTH`] on both sides.
 #[inline]
 pub(crate) fn sanitize(px: f32) -> f32 {
     if px.is_finite() {
@@ -33,13 +31,11 @@ pub(crate) fn sanitize(px: f32) -> f32 {
     }
 }
 
-/// Resolves a mixed `calc()` side value against `reference` (the percentage basis).
 #[inline]
 pub(crate) fn resolve(value: CalcValue, reference: Option<f32>) -> f32 {
     sanitize(megi_css::calc::resolve_calc(value, reference))
 }
 
-/// Resolves a plain length: `Px`/`Percent` behave as usual, `Auto` contributes 0.
 #[inline]
 pub(crate) fn length(value: Length, calc: Option<CalcValue>, reference: f32) -> f32 {
     if let Some(calc) = calc {
@@ -52,8 +48,6 @@ pub(crate) fn length(value: Length, calc: Option<CalcValue>, reference: f32) -> 
     })
 }
 
-/// Resolves a plain length to `Some` unless it is `auto`; mixed `calc()` values are
-/// definite (percentage part resolved against `reference`, or `0` when indefinite).
 #[inline]
 pub(crate) fn length_optional(
     value: Length,

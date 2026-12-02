@@ -10,13 +10,10 @@
 
 use crate::Length;
 
-/// The origin of an element's transform, as offsets from the border box's
-/// top-left corner. Both components are `Px` or `Percent` (`Auto` is rejected).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TransformOrigin {
-    /// Horizontal offset from the left border edge.
     pub x: Length,
-    /// Vertical offset from the top border edge.
+
     pub y: Length,
 }
 
@@ -27,8 +24,6 @@ impl TransformOrigin {
         y: Length::Percent(50.0),
     };
 
-    /// Parses one or two whitespace-separated components. With a single
-    /// component the other axis defaults to `center` (50%), per spec.
     pub fn parse(value: &str, font_size: f32, root_font_size: f32) -> Option<Self> {
         let mut tokens = value.split_ascii_whitespace();
         let x = parse_component(tokens.next()?, font_size, root_font_size)?;
@@ -37,7 +32,7 @@ impl TransformOrigin {
             None => Length::Percent(50.0),
         };
         if tokens.next().is_some() {
-            return None; // transform-origin takes at most two components
+            return None;
         }
         Some(Self { x, y })
     }
@@ -52,7 +47,6 @@ impl TransformOrigin {
     }
 }
 
-/// Maps a single `<length-percentage>` or positional keyword to a `Length`.
 fn parse_component(token: &str, font_size: f32, root_font_size: f32) -> Option<Length> {
     match token.to_ascii_lowercase().as_str() {
         "left" | "top" => Some(Length::Percent(0.0)),

@@ -402,8 +402,6 @@ fn request_headers_are_validated_before_connecting() {
 
 #[test]
 fn request_headers_with_crlf_are_rejected_before_the_wire() {
-    // #635: `user_agent`, `origin` and `extra_headers` were concatenated into the request head
-    // verbatim, so a CRLF in any of them injected extra headers (or a second request).
     use megi_net::http::fetch_with_headers;
     let (base, server) = spawn_server(vec![]);
     let url = base_url(&format!("{base}/split"));
@@ -443,6 +441,5 @@ fn request_headers_with_crlf_are_rejected_before_the_wire() {
         "{error:?}"
     );
 
-    // Nothing was written: the server never accepted a connection (its listener is closed).
     drop(server);
 }

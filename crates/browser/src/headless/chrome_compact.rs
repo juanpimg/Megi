@@ -1,14 +1,5 @@
-//! Headless chrome-band compositing, shared by the default and compact bands.
-//!
-//! Both modes render the page in the viewport left below the band and composite
-//! it into a full-size canvas, so the top of the page is never painted under
-//! the chrome. Kept in a submodule so the parent stays small.
-
 use super::*;
 
-/// Explicit opt-in compact chrome band (`--screenshot --chrome --chrome-compact`).
-/// Both this mode and [`super::render_target_with_chrome`] reserve the band and
-/// composite the page below it; only the band height differs.
 pub fn render_target_with_chrome_compact(
     input: &str,
     width: u32,
@@ -27,8 +18,6 @@ pub(super) fn render_target_with_chrome_mode(
     find_query: Option<&str>,
     compact: bool,
 ) -> Result<megi_webview::render::RenderOutput, ShellError> {
-    // Real browsers shrink the viewport by the chrome band and the sidebar column:
-    // the page is laid out in that reduced viewport and composited into the frame.
     let band_css = crate::chrome::band_css_height(compact);
     let band_rows = (band_css.ceil() as u32).min(height);
     let sidebar_cols =
@@ -46,8 +35,7 @@ pub(super) fn render_target_with_chrome_mode(
     let mut output = render_target_with_options(input, page_width, page_height, &base)?;
     if let Some(query) = find_query {
         let rects = crate::find::highlight_rects(&output.layout, query);
-        // Highlights are painted in page coordinates before the blit; copying the
-        // page below the band shifts them down by `band_rows` along with the page.
+
         crate::find::overlay_highlights_pixmap(&mut output.pixmap, &rects, 0);
     }
     let title = crate::title::document_title(&output.document).unwrap_or_else(|| input.to_string());
@@ -94,9 +82,7 @@ pub(super) fn render_target_with_chrome_mode(
             focus: None,
         }),
     };
-    // Blit the reduced page into a full-size canvas beside the sidebar and below the
-    // band, then paint the shell layer. The simple `--chrome` view has no dropdown,
-    // status or menu overlays, so the RGBA compositor skips the full 0RGB round-trip.
+
     let page = &output.pixmap;
     let mut canvas = megi_webview::paint::Pixmap::new_with_background(
         width,
@@ -119,7 +105,6 @@ pub(super) fn render_target_with_chrome_mode(
     Ok(output)
 }
 
-/// Headless screenshot with the explicit compact chrome band (`--chrome-compact`).
 pub fn screenshot_with_chrome_compact(
     input: &str,
     width: u32,

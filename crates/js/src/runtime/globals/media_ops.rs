@@ -1,5 +1,3 @@
-//! Capability table builder for `HTMLMediaElement` (`MediaOps`), kept out of `install.rs`.
-
 use boa_engine::Context;
 use megi_core::NodeId;
 
@@ -16,14 +14,8 @@ fn element_has_loop(host: &Host, node: NodeId) -> bool {
         .is_some_and(|el| el.attributes.iter().any(|a| a.local_name == "loop"))
 }
 
-/// Reads the media element state for `handle`.
-///
-/// Returns the element's snapshot, or [`MediaSnapshot::idle`] when the handle is not a known
-/// node. A media getter must not abort the JS call because bookkeeping is momentarily missing.
 fn snapshot_media(context: &mut Context, handle: u32) -> MediaSnapshot {
     let Ok(host) = host_ref(context) else {
-        // Degrade honestly instead of aborting the getter: without host state there is no
-        // element to report on, so answer with the idle snapshot.
         return MediaSnapshot::idle(false);
     };
     let Ok(node) = host.node_for_handle(handle) else {
