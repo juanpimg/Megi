@@ -110,7 +110,7 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [x] Page container: sombra sutil `0 1px 3px rgba(0,0,0,0.2)` + borde 1px `oklcha(1,0,0,0.08)`.
 - [x] Menús: sombra `0 8px 24px rgba(0,0,0,0.45)` (ya). ✅
 - [x] Toolbar: sombra `SHADOW_SM_*` (`view.rs::toolbar`, commit `5b5e8d1f`). ✅
-- [ ] Tooltips: sombra `0 4px 12px rgba(0,0,0,0.3)`.
+- [x] Tooltips: `El::help` + `help_keys` en la toolbar, con la sombra del runtime de Rune.
 - [x] Focus ring: `0 0 0 2px var(--focus)` (anillo accesible).
 
 ### 1.5 Animaciones
@@ -125,7 +125,8 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [ ] Scrollbar thumb: fade-in on hover, fade-out after 1.5s idle.
 
 ### 1.6 Estados
-- [ ] **Loading**: skeleton/shimmer en la página mientras carga; spinner en el botón reload. (barra fina superior ya en `view/content.rs`; falta el skeleton)
+- [x] **Loading**: spinner en el botón reload mientras carga la pestaña.
+- [ ] **Loading**: skeleton/shimmer en la página (hoy hay placeholder "Cargando…" y barra superior).
 - [x] **Error**: banner rojo con icono específico de red/certificado/advertencia, mensaje truncado, retry + dismiss (`error_banner`). ✅
 - [x] **Vacío**: `about:blank` muestra placeholder "Nueva pestaña" (`blank-placeholder`) y `Ctrl+T` abre una página local con enlaces rápidos (`new_tab.html`).
 - [x] **Sin conexión**: mensaje específico (`classify_network_error` → `Sin conexión a Internet` + retry).
@@ -300,7 +301,7 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [ ] Hover lift en cards/tiles (translateY -1px + shadow).
 - [x] Active press (scale 0.98) en botones de toolbar y elementos de menú.
 - [ ] Focus ring animado (fade-in 100ms).
-- [ ] Loading spinner suave (rotación 1s linear).
+- [x] Loading spinner suave (rotación 1s linear en pestaña y botón reload).
 
 ### 5.3 Detalles finales
 - [x] Esquinas redondeadas consistentes (8px cards, 10px menús, 999px pills) vía tokens.
@@ -308,7 +309,7 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [x] Espaciado vertical rhythm (múltiplos de 4px) vía tokens `space`.
 - [ ] Iconos alineados a pixel grid.
 - [x] Cursor correcto: pointer en enlaces/botones, text en inputs y default en la página.
-- [ ] Selection color (accent con alpha 0.3).
+- [x] Selection color (accent con alpha 0.3) en barra de direcciones, historial y buscar.
 
 ### 5.4 Documentación
 - [x] `docs/RUNE-UI.md` con guía de uso y atajos.
