@@ -121,6 +121,8 @@ pub struct State {
     pub settings_open: bool,
     /// Whether the keyboard-shortcut reference is showing.
     pub help_open: bool,
+    /// Whether the shell hides toolbar and tab strip (`F11`).
+    pub fullscreen: bool,
     /// Observability of the last committed frame, for the devtools panel.
     pub devtools: Option<report::DevToolsReport>,
     /// Whether the devtools panel is showing.
@@ -193,6 +195,7 @@ impl Default for State {
             settings_path: std::path::PathBuf::new(),
             settings_open: false,
             help_open: false,
+            fullscreen: false,
             devtools: None,
             devtools_open: false,
             devtools_tab: DevToolsTab::default(),
@@ -239,6 +242,42 @@ impl State {
     }
     pub fn can_add_tab(&self) -> bool {
         self.tab_count() < MAX_TABS
+    }
+    /// Toggles fullscreen mode (`F11`), hiding chrome bars.
+    pub fn toggle_fullscreen(&mut self) {
+        self.fullscreen = !self.fullscreen;
+        let msg = if self.fullscreen {
+            "Pantalla completa (F11 para salir)"
+        } else {
+            "Saliste de pantalla completa"
+        };
+        self.show_toast(msg, 0.0, 2.0);
+    }
+    /// Whether the chrome is currently hidden in fullscreen mode.
+    #[must_use]
+    pub const fn is_fullscreen(&self) -> bool {
+        self.fullscreen
+    }
+    /// Opens an HTML-escaped view of the current page metadata/URL in a new tab (`Ctrl+U`).
+    pub fn view_page_source(&mut self) {
+        let url = self.tab().loaded_url.clone();
+        let title = self.tab().title.clone();
+        let esc = |s: &str| {
+            s.replace('&', "&amp;")
+                .replace('<', "&lt;")
+                .replace('>', "&gt;")
+        };
+        let html = format!(
+            "<!doctype html><html><head><meta charset='utf-8'><title>Código: {}</title>\
+             <style>body{{background:#141417;color:#e6e6eb;font-family:monospace;padding:16px}}\
+             pre{{white-space:pre-wrap;word-break:break-word}}</style></head>\
+             <body><h3>Código fuente — {}</h3><pre>URL: {}\nTítulo: {}\n</pre></body></html>",
+            esc(&title),
+            esc(&url),
+            esc(&url),
+            esc(&title)
+        );
+        self.new_tab_with_url(&format!("data:text/html;charset=utf-8,{html}"));
     }
     pub fn toggle_app_menu_right(&mut self) {
         if self.app_menu.is_some() {
@@ -367,6 +406,7 @@ impl State {
         tab.title = title_from_url(&target);
         tab.loading = true;
         let id = tab.id;
+        self.apply_host_zoom(&target);
         self.nav.request(id, &target);
     }
 

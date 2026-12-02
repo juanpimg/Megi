@@ -18,13 +18,38 @@ impl State {
         self.apply_zoom();
     }
 
-    /// Re-requests the engine viewport for the current zoom without waiting for a relayout.
+    /// Re-requests the engine viewport for the current zoom and persists host override.
     fn apply_zoom(&mut self) {
+        if let Some(host) = host_of_url(&self.tab().loaded_url).map(str::to_owned) {
+            self.settings.set_zoom_for_host(&host, self.zoom);
+            let _ = self.settings.save(&self.settings_path);
+        }
         let rect = self.page_container;
         if rect[2] >= 160.0 && rect[3] >= 120.0 {
             self.on_page_layout(rect);
         }
     }
+
+    /// Applies any saved zoom override when navigating to `url`.
+    pub(crate) fn apply_host_zoom(&mut self, url: &str) {
+        if let Some(host) = host_of_url(url)
+            && let Some(saved) = self.settings.zoom_for_host(host)
+        {
+            self.zoom = saved;
+            let rect = self.page_container;
+            if rect[2] >= 160.0 && rect[3] >= 120.0 {
+                self.on_page_layout(rect);
+            }
+        }
+    }
+}
+
+fn host_of_url(url: &str) -> Option<&str> {
+    let rest = url
+        .strip_prefix("https://")
+        .or_else(|| url.strip_prefix("http://"))?;
+    let host = rest.split(['/', '?', '#']).next()?.trim();
+    (!host.is_empty()).then_some(host)
 }
 #[cfg(test)]
 mod tests {

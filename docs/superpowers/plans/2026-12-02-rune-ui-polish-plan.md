@@ -149,11 +149,11 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 
 ### 2.2 Zoom
 - [x] Ctrl++ / Ctrl+- / Ctrl+0 (reset 100%). ✅
-- [ ] Indicador de zoom en la barra de estado o menú.
+- [x] Indicador de zoom clicable en la barra (`zoom-indicator`, resetea al 100 %).
 - [x] Aplicar zoom al WebView: el viewport CSS se divide por `zoom` (`State::on_page_layout`)
       y el frame se pinta con `fit`, así que el contenido crece en la misma caja. Test
       `zoom_tests` en `crates/megi-rune/src/state.rs` y `crates/webview/tests/resize_tests.rs`.
-- [ ] Persistir zoom por sitio (opcional).
+- [x] Persistir zoom por sitio (`Settings::site_zooms` + `apply_host_zoom`).
 
 ### 2.3 Descargas
 - [x] Panel de descargas (Ctrl+J) con lista de archivos.
@@ -198,8 +198,8 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [x] Ctrl+F (buscar), Ctrl+D (marcar), Ctrl+H (historial), Ctrl+J (descargas). ✅
 - [x] Ctrl++/-/0 (zoom), Ctrl+0 (reset). ✅
 - [x] Ctrl+Shift+I (devtools). ✅
-- [ ] Ctrl+U (ver código fuente).
-- [ ] F11 (pantalla completa), Ctrl+Shift+N (ventana privada, futuro).
+- [x] Ctrl+U (ver código fuente).
+- [x] F11 (pantalla completa; Ctrl+Shift+N ventana privada futuro).
 - [x] Ayuda de atajos (Ctrl+? o menú).
 
 ### 2.9 Arrastrar pestañas
