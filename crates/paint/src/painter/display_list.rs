@@ -88,7 +88,15 @@ pub fn build_display_list_with_hit_regions(
     backgrounds: &BackgroundImages,
 ) -> (DisplayList, Vec<HitRegion>) {
     let collector = RefCell::new(RegionCollector::default());
-    build_display_list_inner(root, viewport, images, backgrounds, Some(&collector), 1, None)
+    build_display_list_inner(
+        root,
+        viewport,
+        images,
+        backgrounds,
+        Some(&collector),
+        1,
+        None,
+    )
 }
 /// Variant of [`build_display_list_with_hit_regions`] that also hands the painter a
 /// side table of alt text for broken images, so the placeholder can paint the text
@@ -101,7 +109,15 @@ pub fn build_display_list_with_hit_regions_and_alt_texts(
     alt_texts: Option<&HashMap<megi_core::NodeId, String>>,
 ) -> (DisplayList, Vec<HitRegion>) {
     let collector = RefCell::new(RegionCollector::default());
-    build_display_list_inner(root, viewport, images, backgrounds, Some(&collector), 1, alt_texts)
+    build_display_list_inner(
+        root,
+        viewport,
+        images,
+        backgrounds,
+        Some(&collector),
+        1,
+        alt_texts,
+    )
 }
 
 /// Parallel variant of [`build_display_list_with_hit_regions_and_alt_texts`].
@@ -133,7 +149,15 @@ pub fn build_display_list_and_hit_regions(
     let images = ImageStore::new();
     let backgrounds = BackgroundImages::new();
     let collector = RefCell::new(RegionCollector::default());
-    build_display_list_inner(root, viewport, &images, &backgrounds, Some(&collector), 1, None)
+    build_display_list_inner(
+        root,
+        viewport,
+        &images,
+        &backgrounds,
+        Some(&collector),
+        1,
+        None,
+    )
 }
 fn build_display_list_inner(
     root: &LayoutBox,

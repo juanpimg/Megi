@@ -278,8 +278,13 @@ fn test_missing_image_placeholder_paints_alt_text() {
     let empty = ImageStore::new();
     let mut alt_texts = HashMap::new();
     alt_texts.insert(ids[0], "Rust Logo".to_owned());
-    let (display_list, _) =
-        build_display_list_with_hit_regions_and_alt_texts(&root, VIEWPORT, &empty, &BackgroundImages::new(), Some(&alt_texts));
+    let (display_list, _) = build_display_list_with_hit_regions_and_alt_texts(
+        &root,
+        VIEWPORT,
+        &empty,
+        &BackgroundImages::new(),
+        Some(&alt_texts),
+    );
 
     assert!(display_list.iter().any(|item| matches!(
         item,

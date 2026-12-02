@@ -117,8 +117,8 @@ pub use display_list::{
     build_display_list, build_display_list_and_hit_regions, build_display_list_parallel,
     build_display_list_with_hit_regions, build_display_list_with_hit_regions_and_alt_texts,
     build_display_list_with_hit_regions_parallel,
-    build_display_list_with_hit_regions_parallel_and_alt_texts,
-    build_display_list_with_images, build_display_list_with_images_and_backgrounds,
+    build_display_list_with_hit_regions_parallel_and_alt_texts, build_display_list_with_images,
+    build_display_list_with_images_and_backgrounds,
 };
 pub use parallel::default_parallel_threads;
 

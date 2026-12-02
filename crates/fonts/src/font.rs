@@ -282,9 +282,26 @@ impl Font {
     /// Shapes `text` with this single face (no fallback), returning positioned
     /// glyphs in LTR/HarfBuzz visual order.
     ///
+    /// Guesses the shaping direction from the first strong character.
+    ///
+    /// Layout has already reordered the run visually (#1978); rustybuzz still needs
+    /// the direction to pick contextual Arabic/Hebrew forms.
+    fn run_direction(text: &str) -> rustybuzz::Direction {
+        for ch in text.chars() {
+            let code = ch as u32;
+            if matches!(code, 0x0590..=0x08FF | 0xFB1D..=0xFDFF | 0xFE70..=0xFEFF) {
+                return rustybuzz::Direction::RightToLeft;
+            }
+            if ch.is_alphabetic() {
+                return rustybuzz::Direction::LeftToRight;
+            }
+        }
+        rustybuzz::Direction::LeftToRight
+    }
+
     /// Ligatures and kerning/cursive attachment come from `rustybuzz` (OpenType
     /// `GSUB`/`GPOS` + legacy `kern`). Bidi reordering and vertical text are out
-    /// of scope for this phase; Arabic/Hebrew are shaped as-is with the guessed
+    /// of scope for this phase; Arabic/Hebrew are shaped with the guessed
     /// script direction.
     pub fn shape(&self, size_px: f32, text: &str) -> Result<ShapedRun, FontError> {
         Self::validate_size(size_px)?;
@@ -320,10 +337,12 @@ impl Font {
         let face = self.rb_face()?;
         let mut buffer = rustybuzz::UnicodeBuffer::new();
         // Layout already applied UAX #9 and hands us a segment in visual order.
-        // Forcing LTR prevents rustybuzz from guessing RTL from an Arabic/Hebrew
-        // character and reversing the Latin words in the same display item
-        // (#1978). Shaping only substitutes/positions glyphs; bidi is done.
-        buffer.set_direction(rustybuzz::Direction::LeftToRight);
+        // rustybuzz still needs the script direction to select contextual Arabic/
+        // Hebrew forms; forcing LTR for an RTL run leaves initial/medial letters
+        // in their isolated forms. Guess the direction from the first strong
+        // character, like a browser does for a run whose bidi level is already
+        // fixed, while keeping Latin text LTR (#1978).
+        buffer.set_direction(Self::run_direction(segment));
         buffer.push_str(segment);
         let shaped = rustybuzz::shape(&face, &[], buffer);
         let scale = size_px / f32::from(self.units_per_em.max(1));

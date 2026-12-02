@@ -378,10 +378,26 @@ mod push_transform_tests {
             flatten_depth: 0,
         };
         let font_database = FontDatabase::load_bundled().unwrap_or_default();
-        paint_items(&mut pixmap, &list.items, &mut cache, &font_database, 0.0, 0.0, &mut budget);
+        paint_items(
+            &mut pixmap,
+            &list.items,
+            &mut cache,
+            &font_database,
+            0.0,
+            0.0,
+            &mut budget,
+        );
         // The 5x5 red box should be shifted right by 10.
-        assert_eq!(pixmap.pixels[2 * 30 + 12], megi_display::Color::RED, "inside shifted box");
-        assert_eq!(pixmap.pixels[0 * 30 + 2], megi_display::Color::TRANSPARENT, "original position empty");
+        assert_eq!(
+            pixmap.pixels[2 * 30 + 12],
+            megi_display::Color::RED,
+            "inside shifted box"
+        );
+        assert_eq!(
+            pixmap.pixels[0 * 30 + 2],
+            megi_display::Color::TRANSPARENT,
+            "original position empty"
+        );
     }
 }
 
@@ -412,9 +428,21 @@ mod push_transform_rotate_tests {
             flatten_depth: 0,
         };
         let font_database = FontDatabase::load_bundled().unwrap_or_default();
-        paint_items(&mut pixmap, &list.items, &mut cache, &font_database, 0.0, 0.0, &mut budget);
+        paint_items(
+            &mut pixmap,
+            &list.items,
+            &mut cache,
+            &font_database,
+            0.0,
+            0.0,
+            &mut budget,
+        );
         // The rotated box should paint some red pixels.
-        let red_count = pixmap.pixels.iter().filter(|p| **p == megi_display::Color::RED).count();
+        let red_count = pixmap
+            .pixels
+            .iter()
+            .filter(|p| **p == megi_display::Color::RED)
+            .count();
         assert!(red_count > 0, "rotated box must paint red pixels");
     }
 
@@ -438,9 +466,25 @@ mod push_transform_rotate_tests {
             flatten_depth: 0,
         };
         let font_database = FontDatabase::load_bundled().unwrap_or_default();
-        paint_items(&mut pixmap, &list.items, &mut cache, &font_database, 0.0, 0.0, &mut budget);
-        let red_count = pixmap.pixels.iter().filter(|p| **p == megi_display::Color::RED).count();
+        paint_items(
+            &mut pixmap,
+            &list.items,
+            &mut cache,
+            &font_database,
+            0.0,
+            0.0,
+            &mut budget,
+        );
+        let red_count = pixmap
+            .pixels
+            .iter()
+            .filter(|p| **p == megi_display::Color::RED)
+            .count();
         // 5x5 scaled 2x = 10x10 = 100 pixels
-        assert!(red_count >= 80, "scaled box must paint ~100 red pixels, got {}", red_count);
+        assert!(
+            red_count >= 80,
+            "scaled box must paint ~100 red pixels, got {}",
+            red_count
+        );
     }
 }

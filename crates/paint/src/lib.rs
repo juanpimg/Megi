@@ -49,9 +49,8 @@ pub use painter::{
     build_display_list_and_hit_regions, build_display_list_parallel,
     build_display_list_with_hit_regions, build_display_list_with_hit_regions_and_alt_texts,
     build_display_list_with_hit_regions_parallel,
-    build_display_list_with_hit_regions_parallel_and_alt_texts,
-    build_display_list_with_images, build_display_list_with_images_and_backgrounds,
-    default_parallel_threads,
+    build_display_list_with_hit_regions_parallel_and_alt_texts, build_display_list_with_images,
+    build_display_list_with_images_and_backgrounds, default_parallel_threads,
 };
 pub use style::{collect_style_text, resolve_embedded_styles};
 

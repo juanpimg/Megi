@@ -28,10 +28,6 @@ use crate::token::CssToken;
 
 mod chunk1;
 pub use chunk1::ColorScheme;
-pub use chunk1::current_color_scheme;
-pub use chunk1::set_global_color_scheme;
-pub use chunk1::clear_global_color_scheme;
-pub use chunk1::with_color_scheme;
 pub use chunk1::MAX_MEDIA_NESTING;
 pub use chunk1::MediaCondition;
 pub use chunk1::MediaContext;
@@ -43,7 +39,11 @@ pub use chunk1::MediaQuery;
 pub use chunk1::MediaQueryList;
 pub use chunk1::MediaType;
 pub use chunk1::Orientation;
+pub use chunk1::clear_global_color_scheme;
+pub use chunk1::current_color_scheme;
 pub use chunk1::evaluate;
+pub use chunk1::set_global_color_scheme;
+pub use chunk1::with_color_scheme;
 
 #[allow(unused_imports)]
 pub(crate) use chunk1::parse_media_query;

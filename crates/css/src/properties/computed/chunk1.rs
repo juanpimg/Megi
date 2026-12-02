@@ -383,7 +383,7 @@ impl super::wide::WideKeywordTarget for ComputedStyle {
             "background-color" => self.background_color = parent.background_color,
             "opacity" => self.opacity = parent.opacity,
             "visibility" => self.visibility = parent.visibility,
-        "color-scheme" => self.color_scheme = parent.color_scheme,
+            "color-scheme" => self.color_scheme = parent.color_scheme,
             "transform" => self.transform = parent.transform,
             "transform-origin" => self.transform_origin = parent.transform_origin,
             "aspect-ratio" => self.aspect_ratio = parent.aspect_ratio,

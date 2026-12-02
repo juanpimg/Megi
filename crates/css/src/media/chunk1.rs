@@ -404,7 +404,13 @@ static GLOBAL_COLOR_SCHEME: AtomicU8 = AtomicU8::new(0);
 
 /// Sets the global color-scheme override (for render --color-scheme flag).
 pub fn set_global_color_scheme(scheme: ColorScheme) {
-    GLOBAL_COLOR_SCHEME.store(match scheme { ColorScheme::Dark => 2, _ => 1 }, Ordering::Relaxed);
+    GLOBAL_COLOR_SCHEME.store(
+        match scheme {
+            ColorScheme::Dark => 2,
+            _ => 1,
+        },
+        Ordering::Relaxed,
+    );
 }
 
 /// Clears the global override.
