@@ -53,6 +53,8 @@ pub(super) fn panel(s: &State) -> El {
                 .child(
                     el().key("devtools-close")
                         .role("button")
+                        .focusable(true)
+                        .press_on_return()
                         .size(22.0, 22.0)
                         .radius(6.0)
                         .center()
@@ -71,6 +73,8 @@ pub(super) fn panel(s: &State) -> El {
 /// One tab header.
 fn tab_button(label: &str, selected: bool, press: fn(&mut State)) -> El {
     el().role("button")
+        .focusable(true)
+        .press_on_return()
         .radius(6.0)
         .px(8.0)
         .py(3.0)

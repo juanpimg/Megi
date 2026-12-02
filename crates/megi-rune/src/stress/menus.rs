@@ -283,3 +283,63 @@ fn escape_closes_every_floating_panel() {
     rt.frame(1.0 / 60.0);
     assert!(!rt.state.devtools_open, "devtools closed by escape");
 }
+
+#[test]
+fn tab_walks_the_toolbar_in_order_and_enter_presses_the_focused_control() {
+    let mut rt = rt((1280.0, 800.0));
+    let dir = std::env::temp_dir().join(format!("megi-tab-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("dir");
+    rt.state.bookmarks_path = dir.join("bookmarks.tsv");
+    rt.state.bookmarks = Default::default();
+    rt.state.tab_mut().loaded_url = "https://example.com/tab-order".to_owned();
+    rt.state.tab_mut().title = "Tab order".to_owned();
+    rt.update(|_, tx| tx.focus("page", false));
+    rt.frame(1.0 / 60.0);
+
+    // Walk with Tab, remembering every key that takes focus.
+    let mut seen = Vec::new();
+    let focus = |rt: &mut rune::Runtime<crate::state::State>| {
+        rt.update(|s, tx| s.focus_probe = tx.focused().map(str::to_owned));
+        rt.state.focus_probe.clone()
+    };
+    for _ in 0..14 {
+        rt.key(KeyEvent::from(Key::Tab));
+        rt.frame(1.0 / 60.0);
+        if let Some(key) = focus(&mut rt) {
+            seen.push(key);
+        }
+    }
+    for expected in ["back", "forward", "reload", "bookmark", "share", "menu"] {
+        assert!(
+            seen.iter().any(|key| key == expected),
+            "Tab must reach {expected}, visited: {seen:?}"
+        );
+    }
+    assert_eq!(
+        seen.iter().position(|key| key == "back"),
+        Some(0),
+        "the toolbar must be visited left to right, got {seen:?}"
+    );
+
+    // Stop on the bookmark button and press Enter: it must toggle the bookmark.
+    for _ in 0..14 {
+        if focus(&mut rt).as_deref() == Some("bookmark") {
+            break;
+        }
+        rt.key(KeyEvent::from(Key::Tab));
+        rt.frame(1.0 / 60.0);
+    }
+    assert_eq!(
+        focus(&mut rt).as_deref(),
+        Some("bookmark"),
+        "the walk must stop on the bookmark button"
+    );
+    assert!(!rt.state.current_is_bookmarked(), "not bookmarked yet");
+    rt.key(KeyEvent::from(Key::Enter));
+    rt.frame(1.0 / 60.0);
+    assert!(
+        rt.state.current_is_bookmarked(),
+        "Enter on the focused button must run it"
+    );
+}

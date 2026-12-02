@@ -225,11 +225,11 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [x] Test: ningún nodo interactivo sin nombre (`crates/megi-rune/src/a11y_audit.rs`, audita barra y los 5 paneles sobre `accessibility_json`).
 
 ### 3.2 Navegación por teclado
-- [ ] Tab/Shift+Tab recorre todos los controles interactivos en orden lógico.
-- [ ] Enter/Space activa botones.
+- [x] Tab/Shift+Tab recorre todos los controles interactivos en orden lógico: los botones de icono no eran focusables (Tab solo alternaba barra de URL y página); ahora todos llevan `focusable(true)` y el test recorre `back→forward→reload→bookmark→share→menu`.
+- [x] Enter/Space activa botones (`press_on_return()` en todos los `role="button"`, patrón WAI-ARIA Button).
 - [x] Escape cierra menús/diálogos/barras de búsqueda y también los paneles flotantes (`dismiss_open_panel`).
 - [ ] Flechas navegan dentro de menús y listas.
-- [ ] Focus visible (anillo de foco) en todos los controles.
+- [x] Focus visible: `focus_ring(2.0, 2.0, focus_ring())` con el token del tema en la barra; los paneles heredan el anillo por defecto de Rune.
 - [ ] Skip-link "Saltar al contenido" (oculto hasta focus).
 
 ### 3.3 Lector de pantalla

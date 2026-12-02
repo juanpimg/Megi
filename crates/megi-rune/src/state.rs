@@ -76,6 +76,9 @@ pub struct State {
     /// The toast is for actions the user took; this one is for the document under their hands,
     /// which is the difference between "Marcador añadido" and "Página cargada: Rust".
     pub page_announcement: Option<(String, u64)>,
+    /// Key of the element holding focus, captured by tests through `Tx::focused`.
+    #[cfg(test)]
+    pub focus_probe: Option<String>,
     /// Whether the address bar owns keyboard focus, so navigation results keep the draft.
     pub url_edit_focused: bool,
     /// Whether the find-in-page bar is visible.
@@ -163,6 +166,8 @@ impl Default for State {
             last_copied_url: None,
             toast: None,
             page_announcement: None,
+            #[cfg(test)]
+            focus_probe: None,
             url_edit_focused: false,
             find_bar_open: false,
             find_query: String::new(),

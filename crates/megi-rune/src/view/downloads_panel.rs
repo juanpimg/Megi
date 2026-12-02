@@ -42,6 +42,8 @@ pub(super) fn panel(s: &State) -> El {
                 .child(
                     el().key("downloads-clear")
                         .role("button")
+                        .focusable(true)
+                        .press_on_return()
                         .size(22.0, 22.0)
                         .radius(6.0)
                         .center()
@@ -52,6 +54,8 @@ pub(super) fn panel(s: &State) -> El {
                 .child(
                     el().key("downloads-close")
                         .role("button")
+                        .focusable(true)
+                        .press_on_return()
                         .size(22.0, 22.0)
                         .radius(6.0)
                         .center()

@@ -28,6 +28,8 @@ fn error_banner(message: &str) -> El {
         .child(
             el().key("error-retry")
                 .role("button")
+                .focusable(true)
+                .press_on_return()
                 .radius(6.0)
                 .px(10.0)
                 .py(4.0)
@@ -38,6 +40,8 @@ fn error_banner(message: &str) -> El {
         .child(
             el().key("error-dismiss")
                 .role("button")
+                .focusable(true)
+                .press_on_return()
                 .size(22.0, 22.0)
                 .radius(6.0)
                 .center()
@@ -136,6 +140,8 @@ pub(super) fn content_pane(s: &State) -> El {
                     .child(
                         el().key("history-clear")
                             .role("button")
+                            .focusable(true)
+                            .press_on_return()
                             .radius(6.0)
                             .px(8.0)
                             .py(3.0)
@@ -146,6 +152,8 @@ pub(super) fn content_pane(s: &State) -> El {
                     .child(
                         el().key("history-close")
                             .role("button")
+                            .focusable(true)
+                            .press_on_return()
                             .size(22.0, 22.0)
                             .radius(6.0)
                             .center()
@@ -226,6 +234,8 @@ pub(super) fn content_pane(s: &State) -> El {
                     .child(
                         el().key("bookmarks-close")
                             .role("button")
+                            .focusable(true)
+                            .press_on_return()
                             .size(22.0, 22.0)
                             .radius(6.0)
                             .center()
@@ -272,6 +282,8 @@ pub(super) fn content_pane(s: &State) -> El {
                     .child(
                         el().key(format!("bookmark-remove-{index}"))
                             .role("button")
+                            .focusable(true)
+                            .press_on_return()
                             .size(20.0, 20.0)
                             .radius(5.0)
                             .center()
@@ -398,6 +410,8 @@ pub(super) fn content_pane(s: &State) -> El {
                 .child(
                     el().key("find-prev")
                         .role("button")
+                        .focusable(true)
+                        .press_on_return()
                         .size(24.0, 24.0)
                         .radius(4.0)
                         .center()
@@ -408,6 +422,8 @@ pub(super) fn content_pane(s: &State) -> El {
                 .child(
                     el().key("find-next")
                         .role("button")
+                        .focusable(true)
+                        .press_on_return()
                         .size(24.0, 24.0)
                         .radius(4.0)
                         .center()
@@ -418,6 +434,8 @@ pub(super) fn content_pane(s: &State) -> El {
                 .child(
                     el().key("find-close")
                         .role("button")
+                        .focusable(true)
+                        .press_on_return()
                         .size(24.0, 24.0)
                         .radius(4.0)
                         .center()

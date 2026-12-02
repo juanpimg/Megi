@@ -67,11 +67,16 @@ fn tool_button(key: &'static str, glyph: El, enabled: bool, action: fn(&mut Stat
     let base = el()
         .key(key)
         .role("button")
+        .focusable(true)
+        .press_on_return()
         .label(label_for(key))
+        .focusable(true)
+        .press_on_return()
         .size(TOOL_BUTTON_SIZE, TOOL_BUTTON_SIZE)
         .radius(RADIUS_MD)
         .center()
         .fill(Color::TRANSPARENT)
+        .focus_ring(2.0, 2.0, focus_ring())
         .motion(crate::state::prefs::motion());
     if !enabled {
         return base.child(glyph);
@@ -262,6 +267,8 @@ fn tab_strip(s: &State) -> El {
         strip = strip.child(
             el().key(format!("tab-{id}"))
                 .role("button")
+                .focusable(true)
+                .press_on_return()
                 .h(TAB_H)
                 .grow(1.0)
                 .min_w(48.0)
@@ -324,6 +331,8 @@ fn tab_strip(s: &State) -> El {
                                 .child(
                                     el().key(format!("tab-close-{id}"))
                                         .role("button")
+                                        .focusable(true)
+                                        .press_on_return()
                                         .size(TAB_CLOSE_SIZE, TAB_CLOSE_SIZE)
                                         .radius(RADIUS_MD)
                                         .center()
