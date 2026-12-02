@@ -5801,7 +5801,7 @@ docs/status/test262.md	0	generated	-			exempt		not read line by line: generated
 docs/status/work-packages.html	0	generated	-			exempt		not read line by line: generated
 docs/status/wpt.json	0	generated	-			exempt		not read line by line: generated
 docs/status/wpt.md	0	generated	-			exempt		not read line by line: generated
-docs/superpowers/plans/2026-11-24-megi-ambition-master-plan.md	112	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+docs/superpowers/plans/2026-11-24-megi-ambition-master-plan.md	105	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/superpowers/plans/2026-12-01-ui-framework-plan.md	500	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/superpowers/plans/2026-12-02-rune-ui-polish-plan.md	357	docs	F3	lead	2026-12-02	covered	Rune UI polish plan: visual tokens, functional completeness, accessibility, 60 fps budget	
 docs/superpowers/plans/2026-12-02-youtube-playback-plan.md	315	docs	F3	lead	2026-12-02	covered	YouTube playback plan: MSE pipeline, adaptive segments, 60fps compositor	
