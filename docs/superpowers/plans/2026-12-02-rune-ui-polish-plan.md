@@ -1,0 +1,320 @@
+# Plan de pulido — UI de Rune (`megi-rune`)
+
+> **Objetivo**: llevar la UI de Rune a un estado "perfectamente funcional y bonita": visualmente pulida (tokens, espaciado, tipografía, animaciones, hover/focus, sombras, estados), funcionalmente completa (find-in-page, descargas, historial, marcadores, ajustes, zoom, atajos), accesible (ARIA, teclado, foco, lector de pantalla), performante (60 fps, sin jank) y robusta (casos límite, estados vacíos/carga/error).
+>
+> **Fuente de verdad visual**: `docs/UI-TARGET.md` + `docs/images/ui-target.jpg` (Zen Browser inspiración). El shell es oscuro; el acento solo para foco/pestaña activa/carga.
+>
+> **Alcance**: `crates/megi-rune/` (UI Rune). Sin dependencias externas de UI. Todo en Rust, `#![forbid(unsafe_code)]`.
+
+---
+
+## 0. Diagnóstico actual (línea base)
+
+### Lo que ya funciona
+- Toolbar: atrás, adelante, recargar, compartir, menú.
+- Barra de dirección con icono de seguridad, input editable, submit/escape.
+- Tira de pestañas responsive (grow, min/max width, cierre, duplicar, cerrar otras/derecha).
+- Vista de página con letterbox fit, scrollbar, hover URL status pill, toast, error banner con retry/dismiss.
+- Menús contextuales: enlace, pestaña, app (nueva pestaña, cerrar, reabrir, compartir).
+- Atajos: Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+1..9, Ctrl+W, Ctrl+Shift+T, flechas, PageDown/Home.
+- Hover de enlaces, cursor pointer/text, click en inputs web.
+- Resize debounced, viewport request.
+- Tests de stress (interact, menus) ~20 casos.
+
+### Huecos funcionales detectados
+| Área | Estado | Notas |
+|---|---|---|
+| Find-in-page | ❌ | Sin búsqueda en la página ni resaltado |
+| Descargas | ❌ | Sin panel ni progreso |
+| Historial | ❌ | Sin vista ni búsqueda |
+| Marcadores/favoritos | ❌ | Sin barra ni gestión |
+| Ajustes | ❌ | Sin panel de preferencias |
+| Zoom | ❌ | Sin control de escala |
+| DevTools | ❌ | Sin inspector |
+| Atajos de teclado | ⚠️ parcial | Faltan Ctrl+F, Ctrl+D, Ctrl+H, Ctrl+J, Ctrl+Shift+I, Ctrl++/-/0, Ctrl+L, Ctrl+R, F5, Alt+←/→, Ctrl+T, Ctrl+N |
+| Arrastrar pestañas | ❌ | Sin reorder drag |
+| Múltiples ventanas | ❌ | Una sola ventana |
+| Impresión | ❌ | Sin print dialog |
+| Tema claro/oscuro | ⚠️ | Solo oscuro hardcodeado |
+| Reducción de movimiento | ⚠️ | `motion::SNAPPY` fijo, no respeta `prefers-reduced-motion` |
+| Accesibilidad | ⚠️ | Roles presentes pero sin árbol accesskit cableado en Rune |
+| Estados vacíos/carga | ⚠️ | Página en blanco sin placeholder, tabs sin favicon |
+| Favicons | ❌ | Sin favicon en pestañas |
+| Animaciones | ⚠️ | Transiciones básicas, sin micro-interacciones |
+| Scroll suave | ❌ | Scroll instantáneo |
+| Barra de estado | ⚠️ | Solo hover URL, sin indicador de carga/seguridad detallado |
+
+---
+
+## Fase 1 — Fundamentos visuales y tokens (1-2 semanas)
+
+**Objetivo**: unificar el diseño, eliminar magic numbers, establecer tokens.
+
+### 1.1 Extraer tokens de diseño (`view/tokens.rs`)
+- [ ] Crear módulo `tokens.rs` con constantes tipadas:
+  - Colores: `CHROME`, `CHROME_DARK`, `PANEL`, `HOVER`, `MUTED`, `MUTED_DIM`, `ACCENT`, `ERROR_BG`, `SUCCESS`, `WARNING`, `BORDER`, `FOCUS_RING`.
+  - Espaciado: `SPACING_XS=4`, `SM=8`, `MD=12`, `LG=16`, `XL=24`.
+  - Radios: `RADIUS_SM=4`, `MD=8`, `LG=12`, `PILL=999`.
+  - Tipografía: `FONT_SIZE_XS=11`, `SM=13`, `MD=14`, `LG=16`, `XL=20`, `TITLE=24`.
+  - Sombras: `SHADOW_SM`, `SHADOW_MD`, `SHADOW_LG` con blur/spread/alpha.
+  - Motion: `MOTION_SNAPPY`, `MOTION_SMOOTH`, `MOTION_REDUCED` (0ms cuando `prefers-reduced-motion`).
+- [ ] Reemplazar todos los `oklch(...)` y literales en `view.rs`, `content.rs`, `menus.rs` por tokens.
+- [ ] Añadir variante `ThemeMode { Dark, Light }` con tokens invertidos (preparado, default Dark).
+
+### 1.2 Tipografía y iconos
+- [ ] Usar una sola familia tipográfica (system sans) con pesos 400/500/600.
+- [ ] Escala tipográfica consistente: tab titles 13px, address 14px, status 12px, menús 13px.
+- [ ] Iconos SVG con tamaño consistente (16px toolbar, 14px menú, 12px status) y `view_box` uniforme.
+- [ ] Añadir iconos faltantes: favicon placeholder, new-tab, close, back/forward (ya hay), reload (spin animation), share, menu (ya), lock/unlock, warning, download, history, bookmark, settings, search, zoom in/out, devtools.
+
+### 1.3 Espaciado y alineación
+- [ ] Toolbar: altura 48px, padding horizontal 14px, gap 10px, items centrados verticalmente.
+- [ ] Tab strip: altura 36px, padding 10px horizontal, gap 6px.
+- [ ] Address bar: altura 32px, padding 12px horizontal, gap 8px, radio 10px.
+- [ ] Content pane: padding 8px, gap 6px, radio 8px en la página.
+- [ ] Menús: padding 5px, item padding 12×9, radio 6px item / 10px shell.
+
+### 1.4 Sombras y elevación
+- [ ] Page container: sombra sutil `0 1px 3px rgba(0,0,0,0.2)` + borde 1px `oklcha(1,0,0,0.08)`.
+- [ ] Menús: sombra `0 8px 24px rgba(0,0,0,0.45)` (ya).
+- [ ] Tooltips: sombra `0 4px 12px rgba(0,0,0,0.3)`.
+- [ ] Focus ring: `0 0 0 2px var(--focus)` (anillo accesible).
+
+### 1.5 Animaciones
+- [ ] Respetar `prefers-reduced-motion`: si activo, duración 0ms.
+- [ ] Hover: transición de fondo 120ms ease-out.
+- [ ] Tab activa: transición de color 150ms.
+- [ ] Loading bar: animación de progreso indeterminado (shimmer o pulse).
+- [ ] Menús: fade+scale 120ms (entrada), fade 80ms (salida).
+- [ ] Toast: slide-in desde abajo + fade, auto-dismiss con progress.
+- [ ] Scrollbar thumb: fade-in on hover, fade-out after 1.5s idle.
+
+### 1.6 Estados
+- [ ] **Loading**: skeleton/shimmer en la página mientras carga; spinner en el botón reload.
+- [ ] **Error**: banner rojo con icono, mensaje truncado, retry + dismiss (ya, mejorar icono).
+- [ ] **Vacío**: página en blanco con placeholder "Nueva pestaña" + sugerencias (búsquedas rápidas).
+- [ ] **Sin conexión**: mensaje específico con icono wifi-off y retry.
+- [ ] **Tab sin título**: "Nueva pestaña" en gris.
+- [ ] **Tab cargando**: spinner animado en lugar de "⟳".
+
+### 1.7 Favicons
+- [ ] Extraer favicon del documento (link rel=icon / /favicon.ico).
+- [ ] Mostrar en la pestaña (16px, con fallback a icono de globo).
+- [ ] Cache de favicons por host.
+
+**Verificación Fase 1**: `cargo test -p megi-rune` verde, stress tests pasan, captura visual comparada con UI-TARGET.md.
+
+---
+
+## Fase 2 — Funcionalidad completa del navegador (2-3 semanas)
+
+### 2.1 Find-in-page
+- [ ] Barra de búsqueda (Ctrl+F) que aparece sobre la página.
+- [ ] Resaltado de coincidencias en la página (overlay amarillo).
+- [ ] Contador "X de Y", botones siguiente/anterior, Esc para cerrar.
+- [ ] Búsqueda case-insensitive y whole-word opcional.
+
+### 2.2 Zoom
+- [ ] Ctrl++ / Ctrl+- / Ctrl+0 (reset 100%).
+- [ ] Indicador de zoom en la barra de estado o menú.
+- [ ] Aplicar zoom al WebView (scale del page_rect).
+- [ ] Persistir zoom por sitio (opcional).
+
+### 2.3 Descargas
+- [ ] Panel de descargas (Ctrl+J) con lista de archivos.
+- [ ] Progreso por descarga (barra + porcentaje + velocidad).
+- [ ] Estados: descargando, completado, fallido, cancelado.
+- [ ] Botón "abrir archivo" y "mostrar en carpeta".
+- [ ] Notificación toast al completar.
+- [ ] Badge de contador en el icono de descargas (toolbar).
+
+### 2.4 Historial
+- [ ] Panel de historial (Ctrl+H) con lista cronológica.
+- [ ] Búsqueda por URL/título.
+- [ ] Agrupación por fecha (hoy, ayer, esta semana, anterior).
+- [ ] Borrar historial (todo o por rango).
+- [ ] Click en entrada navega a la URL.
+
+### 2.5 Marcadores/Favoritos
+- [ ] Botón de estrella en la barra de dirección (toggle).
+- [ ] Barra de favoritos (opcional, debajo de la toolbar).
+- [ ] Panel de gestión de marcadores (Ctrl+D para añadir, Ctrl+Shift+O para gestionar).
+- [ ] Carpetas y drag-and-drop para reordenar.
+- [ ] Importar/exportar (HTML de Chrome/Firefox).
+
+### 2.6 Ajustes/Preferencias
+- [ ] Panel de ajustes (Ctrl+, o menú).
+- [ ] Secciones: General, Apariencia (tema claro/oscuro/auto), Privacidad, Descargas, Atajos.
+- [ ] Persistencia en disco (config file).
+- [ ] Aplicar cambios en vivo (sin reiniciar).
+
+### 2.7 DevTools básico
+- [ ] Ctrl+Shift+I abre inspector.
+- [ ] Tabs: Elements, Console, Network, Application.
+- [ ] Highlight de elemento al hover.
+- [ ] Console con log/warn/error/info.
+
+### 2.8 Atajos de teclado completos
+- [ ] Tabla completa de atajos (documentada en `docs/KEYBOARD-SHORTCUTS.md`).
+- [ ] Ctrl+T (nueva pestaña), Ctrl+N (nueva ventana), Ctrl+W (cerrar), Ctrl+Shift+T (reabrir).
+- [ ] Ctrl+L (foco en URL bar), Ctrl+R/F5 (recargar), Ctrl+Shift+R (recarga forzada).
+- [ ] Alt+←/→ (back/forward), Ctrl+Tab/Ctrl+Shift+Tab (siguiente/anterior).
+- [ ] Ctrl+F (buscar), Ctrl+D (marcar), Ctrl+H (historial), Ctrl+J (descargas).
+- [ ] Ctrl++/-/0 (zoom), Ctrl+0 (reset).
+- [ ] Ctrl+Shift+I (devtools), Ctrl+U (ver código fuente).
+- [ ] F11 (pantalla completa), Ctrl+Shift+N (ventana privada, futuro).
+- [ ] Ayuda de atajos (Ctrl+? o menú).
+
+### 2.9 Arrastrar pestañas
+- [ ] Drag para reordenar dentro de la tira.
+- [ ] Drag fuera de la ventana para crear nueva ventana (futuro).
+- [ ] Indicador visual de drop (línea vertical).
+- [ ] Animación de reordenamiento.
+
+### 2.10 Múltiples ventanas
+- [ ] Ctrl+N abre nueva ventana.
+- [ ] Estado compartido (historial, marcadores, ajustes).
+- [ ] Cada ventana con su propio conjunto de pestañas.
+
+**Verificación Fase 2**: cada feature con test de stress correspondiente; `cargo test -p megi-rune` verde.
+
+---
+
+## Fase 3 — Accesibilidad (1-2 semanas)
+
+### 3.1 Árbol accesskit
+- [ ] Cablear `accesskit_winit` en Rune (ya existe en browser, portar).
+- [ ] Generar `accesskit::Node` desde el árbol de Rune (roles, nombres, estados, foco).
+- [ ] Todo componente interactivo con `role` y `name` accesibles.
+- [ ] Test: ningún nodo interactivo sin nombre.
+
+### 3.2 Navegación por teclado
+- [ ] Tab/Shift+Tab recorre todos los controles interactivos en orden lógico.
+- [ ] Enter/Space activa botones.
+- [ ] Escape cierra menús/diálogos/barras de búsqueda.
+- [ ] Flechas navegan dentro de menús y listas.
+- [ ] Focus visible (anillo de foco) en todos los controles.
+- [ ] Skip-link "Saltar al contenido" (oculto hasta focus).
+
+### 3.3 Lector de pantalla
+- [ ] Anuncios de cambios de página ("Página cargada: título").
+- [ ] Anuncios de estado (cargando, error, completado).
+- [ ] Live regions para toasts y status pill.
+- [ ] Labels descriptivos en todos los controles.
+
+### 3.4 Contraste y tamaño
+- [ ] Verificar contraste WCAG AA (4.5:1 texto normal, 3:1 texto grande).
+- [ ] Soporte de zoom de texto del sistema.
+- [ ] Tamaño mínimo de hit target 24×24 CSS px (ya 30×30 en toolbar).
+
+**Verificación Fase 3**: auditoría con `accesskit` inspector; tests de teclado en stress.
+
+---
+
+## Fase 4 — Performance y robustez (1-2 semanas)
+
+### 4.1 Performance
+- [ ] 60 fps constante en scroll y animaciones (medir con frame timing).
+- [ ] Layout incremental: solo re-layout si el árbol cambió (dirty flag).
+- [ ] Cache de text shaping (parley) entre frames.
+- [ ] Evitar allocaciones en el hot path (render loop).
+- [ ] Lazy loading de pestañas inactivas (no renderizar página si no es visible).
+- [ ] Perfilado con `cargo flamegraph` / `tracing`.
+
+### 4.2 Robustez
+- [ ] Manejo de resize extremo (ventana mínima, maximizada).
+- [ ] Manejo de URLs muy largas (truncar en UI, no en datos).
+- [ ] Manejo de muchas pestañas (overflow menu ya, mejorar scroll).
+- [ ] Manejo de títulos muy largos (truncate con ellipsis).
+- [ ] Manejo de caracteres Unicode/RTL en URLs y títulos.
+- [ ] Recuperación de crashes del worker (reiniciar, mostrar error).
+- [ ] Timeout de carga con retry automático (3 intentos).
+- [ ] Modo offline con página de error amigable.
+
+### 4.3 Estados de red
+- [ ] Indicador de carga en la pestaña (spinner + progreso).
+- [ ] Barra de progreso de carga (top, 2px, animada).
+- [ ] Estado "sin conexión" con icono y retry.
+- [ ] Estado "certificado inválido" con advertencia y opción de continuar (avanzado).
+
+**Verificación Fase 4**: benchmark de frames, stress tests con 50+ pestañas, resize stress.
+
+---
+
+## Fase 5 — Pulido visual final y goldens (1 semana)
+
+### 5.1 Paridad visual
+- [ ] Capturar goldens de Rune UI (ventana completa) para HN, Rust, Wikipedia.
+- [ ] Comparar contra `docs/UI-TARGET.md` (MAE ≤ umbrales).
+- [ ] Ajustar colores/espaciado hasta pasar umbrales.
+- [ ] Documentar md5 de goldens en commits.
+
+### 5.2 Micro-interacciones
+- [ ] Ripple effect en botones (sutil, 200ms).
+- [ ] Hover lift en cards/tiles (translateY -1px + shadow).
+- [ ] Active press (scale 0.98).
+- [ ] Focus ring animado (fade-in 100ms).
+- [ ] Loading spinner suave (rotación 1s linear).
+
+### 5.3 Detalles finales
+- [ ] Esquinas redondeadas consistentes (8px cards, 10px menús, 999px pills).
+- [ ] Bordes sutiles (1px, alpha 0.08-0.12).
+- [ ] Espaciado vertical rhythm (múltiplos de 4px).
+- [ ] Iconos alineados a pixel grid.
+- [ ] Cursor correcto en todos los elementos (pointer, text, default, grab).
+- [ ] Selection color (accent con alpha 0.3).
+
+### 5.4 Documentación
+- [ ] `docs/RUNE-UI.md` con guía de uso y atajos.
+- [ ] `docs/KEYBOARD-SHORTCUTS.md` con tabla completa.
+- [ ] Screenshots actualizados en `docs/images/`.
+
+**Verificación Fase 5**: gate completo (`check_no_compile_gates.py` + `check_arch.py` + tests), capturas visuales, md5 de goldens.
+
+---
+
+## Orden de ejecución recomendado
+
+```
+Fase 1 (fundamentos) → Fase 2 (funcionalidad) → Fase 3 (a11y) → Fase 4 (perf) → Fase 5 (pulido)
+```
+
+Cada fase termina con:
+1. `cargo fmt --all`
+2. `cargo clippy -p megi-rune --all-targets -- -D warnings`
+3. `cargo test -p megi-rune`
+4. `python3 tools/check_arch.py`
+5. Commit con md5 de goldens (si aplica)
+6. Push a origin
+
+## Métricas de éxito
+
+| Métrica | Objetivo |
+|---|---|
+| Tests de stress | ≥ 60 casos (actual ~20) |
+| MAE vs UI-TARGET | HN ≤ 18, Rust ≤ 14, Wikipedia ≤ 22 |
+| Frame time | ≤ 16.6ms (60 fps) en scroll |
+| Atajos implementados | ≥ 25 |
+| Cobertura de features | Find, descargas, historial, marcadores, ajustes, zoom, devtools |
+| Accesibilidad | 0 nodos interactivos sin nombre; WCAG AA contraste |
+| Líneas por archivo | ≤ 400 (objetivo) / 500 (tope) |
+| `unsafe` | 0 |
+| Warnings | 0 |
+
+## Riesgos y mitigaciones
+
+| Riesgo | Mitigación |
+|---|---|
+| Scope creep | Cada fase tiene criterio de éxito claro; no avanzar sin cerrar la anterior |
+| Regresiones visuales | Goldens md5 + MAE gate; cada PR incluye md5 antiguo/nuevo |
+| Performance de UI cada frame | Dirty flag + layout incremental; perfilar antes de optimizar |
+| Accesibilidad degradada | Árbol accesskit generado automáticamente; test de nombres obligatorios |
+| Tamaño del crate | Objetivo ≤ 15.000 líneas; si crece, escindir `megi-rune-*` |
+
+## Referencias
+
+- `docs/UI-TARGET.md` + `docs/images/ui-target.jpg` (referencia visual obligatoria).
+- `docs/superpowers/specs/2026-12-01-ui-framework-design.md` (framework megi-ui, si se decide migrar).
+- `crates/megi-rune/src/view.rs`, `content.rs`, `menus.rs` (estado actual).
+- Zen Browser: ideas de diseño, sin vendorizar.
+- `AGENTS.md` §2 (vetos), §3 (DAG), §4 (tamaños), §5 (TDD), §7 (entrega).
