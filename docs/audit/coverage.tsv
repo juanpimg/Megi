@@ -1898,7 +1898,7 @@ crates/layout/src/block/height.rs	158	src	F2	opencode-agent	2026-12-02	covered	o
 crates/layout/src/block/intrinsic.rs	292	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/block/margin.rs	155	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/block/parallel.rs	128	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/layout/src/block/positioning.rs	319	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/layout/src/block/positioning.rs	269	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/block/sizing.rs	389	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/block/table_center.rs	40	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/block/width.rs	348	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -2011,7 +2011,6 @@ crates/layout/tests/tables/layout.rs	179	test	F1	opencode-agent	2026-12-02	cover
 crates/layout/tests/tables/main.rs	10	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/tests/tables/percent.rs	129	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/tests/text_overflow_tests.rs	116	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/layout/tests/transform.rs	89	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/tests/typography_sticky.rs	349	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/Cargo.toml	21	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/main.rs	49	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -2235,7 +2234,7 @@ crates/paint/tests/replaced_backdrop.rs	497	test	F1	opencode-agent	2026-12-02	co
 crates/paint/tests/robustness.rs	241	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/tests/stacking_order.rs	332	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/tests/text_mask_per_pass.rs	168	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/paint/tests/transform.rs	59	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/paint/tests/transform.rs	136	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/tests/writing_mode.rs	72	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/Cargo.toml	16	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/src/deflate.rs	45	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed

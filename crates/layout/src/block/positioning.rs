@@ -1,9 +1,8 @@
-//! Positioning contexts, edges, relative offsets and transforms.
+//! Positioning contexts, edges and relative offsets.
 
 use super::*;
 use crate::box_tree::LayoutBox;
 use crate::inline::TextMeasurer;
-use megi_core::geometry::Rect;
 use megi_css::calc::CalcValue;
 use megi_css::{BoxSizing, ComputedStyle, Length, Position};
 
@@ -181,55 +180,6 @@ pub(crate) fn specified_height(style: &ComputedStyle, cb_height: Option<f32>) ->
 /// relative resolution rules (`top` wins over `bottom`, `left` over `right`). The shell/scroll
 /// integration can later clamp the same displacement against a scroll offset (a future
 /// `LayoutOptions` hook); without sticky declarations the geometry is unchanged.
-/// Applies a CSS 2D `transform` to a box's geometry (#1539, #1934).
-///
-/// The transformed axis-aligned bounding box of the content rectangle becomes the box's
-/// content rectangle. Paint and hit-testing consume this geometry, so translate/scale/rotate
-/// all move the painted box (rotation uses the enclosing AABB — a conservative approximation
-/// that keeps the change local and leaves every untransformed box byte-identical). The
-/// pivot is `transform-origin`, resolved against the border box and composed as
-/// `T(origin) · M · T(-origin)`.
-pub(crate) fn apply_transform(layout_box: &mut LayoutBox) {
-    let (transform, origin) = {
-        let Some(style) = layout_box.style.as_ref() else {
-            return;
-        };
-        let Some(transform) = style.transform else {
-            return;
-        };
-        (transform, style.transform_origin)
-    };
-    // CSS Transforms 1 §3 (#1934): the pivot is the border box, and the used
-    // matrix is T(origin) · M · T(-origin) in the same (absolute) coordinate
-    // space as the box corners below.
-    let border = layout_box.dimensions.border_box();
-    let (ox, oy) = origin.resolve(border.width, border.height);
-    // CSS Transforms 1 §3: translate() percentages resolve against the reference
-    // box (width for x, height for y) before the matrix is applied (#2322).
-    let transform = transform.resolve(border.width, border.height);
-    let effective = transform.around_origin(border.x + ox, border.y + oy);
-    let rect = layout_box.dimensions.content;
-    let corners = [
-        effective.apply(rect.x, rect.y),
-        effective.apply(rect.x + rect.width, rect.y),
-        effective.apply(rect.x, rect.y + rect.height),
-        effective.apply(rect.x + rect.width, rect.y + rect.height),
-    ];
-    let min_x = corners.iter().map(|p| p.0).fold(f32::INFINITY, f32::min);
-    let max_x = corners
-        .iter()
-        .map(|p| p.0)
-        .fold(f32::NEG_INFINITY, f32::max);
-    let min_y = corners.iter().map(|p| p.1).fold(f32::INFINITY, f32::min);
-    let max_y = corners
-        .iter()
-        .map(|p| p.1)
-        .fold(f32::NEG_INFINITY, f32::max);
-    if !min_x.is_finite() || !min_y.is_finite() || !max_x.is_finite() || !max_y.is_finite() {
-        return;
-    }
-    layout_box.dimensions.content = Rect::new(min_x, min_y, max_x - min_x, max_y - min_y);
-}
 pub(crate) fn apply_relative_offset(
     layout_box: &mut LayoutBox,
     cb_width: f32,

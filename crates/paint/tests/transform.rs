@@ -57,3 +57,80 @@ fn matrix_translate_shifts_the_painted_box() {
         "the untransformed box area must be empty"
     );
 }
+
+// The four cases below moved here from `crates/layout/tests/transform.rs` when
+// a81835fd took the transform out of the layout geometry and into
+// `DisplayItem::PushTransform`. They keep the original intent (#1539, #1934,
+// #2322) but assert pixels instead of the layout box's content rectangle,
+// because layout no longer mutates geometry for transforms.
+
+#[test]
+fn translate_moves_the_painted_box() {
+    let pixmap = render(
+        "<!doctype html><html><body style=\"margin:0\">\
+         <div style=\"width:100px;height:50px;background:red;\
+         transform:translate(50px, 20px)\"></div>\
+         </body></html>",
+        300,
+        200,
+    );
+    assert_eq!(pixmap.pixel(60, 30), Color::RED, "inside the shifted box");
+    assert_eq!(
+        pixmap.pixel(10, 10),
+        Color::WHITE,
+        "the untransformed origin must be empty"
+    );
+}
+
+#[test]
+fn no_transform_keeps_the_box_in_normal_flow() {
+    let pixmap = render(
+        "<!doctype html><html><body style=\"margin:0\">\
+         <div style=\"width:100px;height:50px;background:red\"></div>\
+         </body></html>",
+        300,
+        200,
+    );
+    assert_eq!(pixmap.pixel(10, 10), Color::RED, "box paints at the origin");
+}
+
+#[test]
+fn default_transform_origin_is_the_painted_box_center() {
+    let pixmap = render(
+        "<!doctype html><html><body style=\"margin:0\">\
+         <div style=\"width:60px;height:20px;margin-left:100px;background:red;\
+         transform:rotate(90deg)\"></div>\
+         </body></html>",
+        400,
+        200,
+    );
+    // 50% 50% of the border box is (130,10); the rotated AABB is (120,-20,20,60),
+    // so the visible part is x 120-140, y 0-40.
+    assert_eq!(pixmap.pixel(130, 20), Color::RED, "inside the rotated box");
+    assert_eq!(
+        pixmap.pixel(110, 20),
+        Color::WHITE,
+        "left of the rotated box, where the unrotated box used to start"
+    );
+}
+
+// #2322: translate() percentages resolve against the border box, so the classic
+// centring idiom moves an absolutely positioned box by half its own size.
+#[test]
+fn percentage_translate_centres_an_absolutely_positioned_box() {
+    let pixmap = render(
+        "<!doctype html><html><body style=\"margin:0\">\
+         <div style=\"position:absolute;left:50%;top:50%;width:100px;height:50px;\
+         background:red;transform:translate(-50%, -50%)\"></div>\
+         </body></html>",
+        800,
+        600,
+    );
+    // left/top 50% put the box at (400,300); the transform moves it to (350,275).
+    assert_eq!(pixmap.pixel(360, 280), Color::RED, "inside the centred box");
+    assert_eq!(
+        pixmap.pixel(410, 310),
+        Color::WHITE,
+        "the untransformed position must be empty"
+    );
+}
