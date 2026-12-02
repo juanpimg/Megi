@@ -42,7 +42,7 @@ unsafe_forbidden_crates = 19
 
 [gate]
 status = "PASS"
-verified_commit = "70192c359023298f4a48be95c7fdd65e51b9ccd2"
+verified_commit = "9def178acef2ce7e6109300dd0350ead50fc4c00"
 tokenizer = "7050 / 7050"
 tree = "3904 / 3904"
 serializer = "230 / 230"

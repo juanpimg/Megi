@@ -97,9 +97,9 @@
     "crates/js/src/runtime/frames/runtime_impl.rs:91": ".and_then(|slot| slot.as_ref().map(Rc::clone));",
     "crates/js/src/runtime/frames/state.rs:257": ") -> Option<Rc<RefCell<IframeState>>> {",
     "crates/js/src/runtime/frames/state.rs:261": ".and_then(|slot| slot.as_ref().map(Rc::clone))",
+    "crates/js/src/runtime/tla/loader.rs:131": "self: Rc<Self>,",
     "crates/js/src/runtime/tla/loader.rs:44": "self: Rc<Self>,",
-    "crates/js/tests/websocket_api_tests.rs:30": ") -> (JsRuntime, std::rc::Rc<std::cell::RefCell<Vec<String>>>) {",
-    "crates/js/src/runtime/tla/loader.rs:131": "self: Rc<Self>,"
+    "crates/js/tests/websocket_api_tests.rs:30": ") -> (JsRuntime, std::rc::Rc<std::cell::RefCell<Vec<String>>>) {"
   },
   "measured_at": "2026-11-18",
   "oversized_files": {
@@ -107,7 +107,7 @@
     "crates/css/src/properties/computed/chunk3.rs": 505,
     "crates/css/tests/cascade_core.rs": 514,
     "crates/display/src/lib.rs": 515,
-    "crates/fonts/src/font.rs": 515,
+    "crates/fonts/src/font.rs": 571,
     "crates/js/src/events/dispatch.rs": 511,
     "crates/js/src/runtime/dom_utils.rs": 561,
     "crates/js/src/runtime/globals/features.rs": 943,

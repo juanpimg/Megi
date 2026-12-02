@@ -287,16 +287,47 @@ impl Font {
     /// Layout has already reordered the run visually (#1978); rustybuzz still needs
     /// the direction to pick contextual Arabic/Hebrew forms.
     pub(crate) fn run_direction(text: &str) -> rustybuzz::Direction {
-        for ch in text.chars() {
-            let code = ch as u32;
-            if matches!(code, 0x0590..=0x08FF | 0xFB1D..=0xFDFF | 0xFE70..=0xFEFF) {
-                return rustybuzz::Direction::RightToLeft;
-            }
-            if ch.is_alphabetic() {
-                return rustybuzz::Direction::LeftToRight;
+        text.chars()
+            .find_map(Self::strong_direction)
+            .unwrap_or(rustybuzz::Direction::LeftToRight)
+    }
+
+    /// Splits `text` into contiguous runs of the same strong direction.
+    ///
+    /// Neutral characters (spaces, digits, punctuation) inherit the previous run's
+    /// direction, so a mixed run keeps its contextual Arabic/Hebrew forms.
+    pub(crate) fn direction_runs(text: &str) -> Vec<(usize, &str)> {
+        let mut runs = Vec::new();
+        let mut start = 0usize;
+        let mut current: Option<rustybuzz::Direction> = None;
+        for (index, ch) in text.char_indices() {
+            if let Some(direction) = Self::strong_direction(ch) {
+                if current.is_some() && current != Some(direction) {
+                    runs.push((start, &text[start..index]));
+                    start = index;
+                }
+                current = Some(direction);
             }
         }
-        rustybuzz::Direction::LeftToRight
+        if start < text.len() {
+            runs.push((start, &text[start..]));
+        }
+        if runs.is_empty() && !text.is_empty() {
+            runs.push((0, text));
+        }
+        runs
+    }
+
+    /// Strong directional class of `ch`, or `None` for neutral characters.
+    pub(crate) fn strong_direction(ch: char) -> Option<rustybuzz::Direction> {
+        let code = ch as u32;
+        if matches!(code, 0x0590..=0x08FF | 0xFB1D..=0xFDFF | 0xFE70..=0xFEFF) {
+            Some(rustybuzz::Direction::RightToLeft)
+        } else if ch.is_alphabetic() {
+            Some(rustybuzz::Direction::LeftToRight)
+        } else {
+            None
+        }
     }
 
     /// Ligatures and kerning/cursive attachment come from `rustybuzz` (OpenType
@@ -306,7 +337,13 @@ impl Font {
     pub fn shape(&self, size_px: f32, text: &str) -> Result<ShapedRun, FontError> {
         Self::validate_size(size_px)?;
         let metrics = self.metrics(size_px)?;
-        let mut glyphs = self.shape_segment(size_px, text, 0, 0)?;
+        // Layout reorders the whole run visually, but shaping still needs the
+        // direction of each contiguous strong run: a mixed Latin/Arabic string
+        // shaped as one LTR buffer keeps Arabic contextual forms isolated.
+        let mut glyphs = Vec::new();
+        for (base, segment) in Self::direction_runs(text) {
+            glyphs.extend(self.shape_segment(size_px, segment, base as u32, 0)?);
+        }
         let width = glyphs.iter().map(|g| g.x_advance).sum();
         // `shape_segment` sets `glyph.font = 0`; keep it consistent with `fonts`.
         for glyph in &mut glyphs {
@@ -511,5 +548,24 @@ mod metric_sanitization_tests {
             rustybuzz::Direction::RightToLeft
         );
         assert_eq!(Font::run_direction(""), rustybuzz::Direction::LeftToRight);
+    }
+
+    #[test]
+    fn direction_runs_split_mixed_latin_and_arabic() {
+        let runs = Font::direction_runs("Hello مرحبا world");
+        assert_eq!(runs.len(), 3);
+        assert_eq!(runs[0].1, "Hello ");
+        assert_eq!(runs[1].1, "مرحبا ");
+        assert_eq!(runs[2].1, "world");
+        assert_eq!(runs[0].0, 0);
+        assert_eq!(runs[1].0, "Hello ".len());
+    }
+
+    #[test]
+    fn direction_runs_keep_neutrals_with_the_previous_run() {
+        let runs = Font::direction_runs("abc 123 مرحبا");
+        assert_eq!(runs.len(), 2);
+        assert_eq!(runs[0].1, "abc 123 ");
+        assert_eq!(runs[1].1, "مرحبا");
     }
 }

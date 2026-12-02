@@ -1338,7 +1338,7 @@ crates/fonts/src/db/shape.rs	465	src	F2	opencode-agent	2026-12-02	covered	origin
 crates/fonts/src/db/tests.rs	425	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/decoration.rs	76	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/error.rs	65	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/fonts/src/font.rs	515	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/fonts/src/font.rs	571	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/lib.rs	89	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/types.rs	194	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/web.rs	247	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
