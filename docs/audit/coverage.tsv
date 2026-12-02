@@ -4663,7 +4663,7 @@ crates/js/src/runtime/geometry.rs	267	src	F2	opencode-agent	2026-12-02	covered	o
 crates/js/src/runtime/globals.rs	17	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/globals/builders.rs	361	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/globals/event_target.rs	136	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/src/runtime/globals/features.rs	966	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/src/runtime/globals/features.rs	982	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/globals/install.rs	433	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/globals/media_ops.rs	121	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/globals/performance.rs	276	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4815,7 +4815,7 @@ crates/js/tests/interface_prototypes_tests.rs	110	test	F1	opencode-agent	2026-12
 crates/js/tests/intersection_observer_tests.rs	326	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/intl_segmenter_tests.rs	91	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/intl_tests.rs	88	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/tests/jquery_tests.rs	124	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/tests/jquery_tests.rs	138	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/js_tests.rs	371	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/leading_comma_tests.rs	44	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/media_can_play_type_tests.rs	42	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5633,7 +5633,7 @@ docs/ISOLATION-STRATEGY.md	51	docs	F3	opencode-agent	2026-12-02	covered	origin i
 docs/JAVASCRIPT-STRATEGY.md	259	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/PERFORMANCE.md	530	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/REAL-SITE-STYLE-BUDGET.md	429	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/REAL-SITE-VISUAL-AUDIT.md	646	docs	F3	lead	2026-12-02	covered	real-site audit: 122-site corpus, per-cause budget breakdown, remaining script errors	reviewed
+docs/REAL-SITE-VISUAL-AUDIT.md	670	docs	F3	lead	2026-12-02	covered	real-site audit: 122-site corpus, per-cause budget breakdown, remaining script errors	reviewed
 docs/RELEASE.md	45	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/ROADMAP.md	6	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/SHOWCASE.md	70	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed

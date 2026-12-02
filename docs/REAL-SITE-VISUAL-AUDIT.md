@@ -644,3 +644,27 @@ un `mightThrow` de jQuery: el banner de recaudación, sin efecto en maquetación
 Reproducir: `python3 tools/live_parity.py --out /tmp/live-parity`; cada sitio deja
 `<id>-megi.png`, `<id>-chrome.png` y `<id>-side.png` (lado a lado) y el resumen en
 `/tmp/live-parity/parity.md`.
+
+### Ronda 44 (2026-12-02): `document.implementation.hasFeature` y Modernizr
+
+`www.torproject.org` fallaba su `static/js/modernizr.js` con
+`TypeError: not a callable function` y dejaba `window.Modernizr` sin definir, así
+que todo lo que depende de sus clases (`js`/`no-js`, detección de SVG) quedaba a
+medias. La causa no era el bucle de `Modernizr._q` que señalaba la traza (el motor
+informa la posición al final de la sentencia envolvente): el bundle llama
+`t.implementation.hasFeature("http://www.w3.org/TR/SVG11/feature#Image","1.1")`
+para detectar `svgasimg`, y `document.implementation.hasFeature` no existía.
+
+`DOMImplementation.hasFeature(feature, version)` (DOM §4.5.1) es obsoleto pero
+sigue en todos los navegadores, que contestan `true` a cualquier consulta. El shim
+está en `crates/js/src/runtime/globals/features.rs` y el test en
+`crates/js/tests/jquery_tests.rs::document_implementation_reports_every_feature_as_supported`.
+
+Efecto medido en `https://www.torproject.org/`: `scripts_failed` 1 → 0,
+`console_errors` 1 → 0. El aviso que queda es de presupuesto (`total` 3198 ms,
+`images` 729 ms).
+
+Lección de método: cuando la traza apunta a una columna que no es la de la
+llamada, bisecar el bundle recortándolo y cerrando el IIFE
+(`… ;}(window,document);`) localiza el tramo culpable sin depender de la posición
+reportada.

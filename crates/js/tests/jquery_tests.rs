@@ -122,3 +122,17 @@ fn document_implementation_exists() {
     assert!(out.is_ok(), "{:?}", out.err());
     assert_eq!(out.unwrap(), "object|function");
 }
+
+/// Modernizr 3.6 calls `document.implementation.hasFeature(feature, version)`
+/// unconditionally; DOM §4.5.1 keeps the method and every browser answers
+/// `true`, so a missing method aborts the whole bundle.
+#[test]
+fn document_implementation_reports_every_feature_as_supported() {
+    let mut runtime = runtime();
+    let out = runtime.eval(
+        "[typeof document.implementation.hasFeature, document.implementation.hasFeature('http://www.w3.org/TR/SVG11/feature#Image', '1.1'), document.implementation.hasFeature('', '')].join('|')",
+        "t",
+    );
+    assert!(out.is_ok(), "{:?}", out.err());
+    assert_eq!(out.unwrap(), "function|true|true");
+}

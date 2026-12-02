@@ -687,9 +687,25 @@ fn document_impl_create_html_document(
 /// Builds the `document.implementation` host object (DOMImplementation).
 fn build_document_implementation(context: &mut Context) -> JsObject {
     let create = accessor_fn(context, document_impl_create_html_document);
+    let has_feature = accessor_fn(context, document_impl_has_feature);
     let mut init = ObjectInitializer::new(context);
     init.property(js_string!("createHTMLDocument"), create, Attribute::all());
+    init.property(js_string!("hasFeature"), has_feature, Attribute::all());
     init.build()
+}
+
+/// `DOMImplementation.hasFeature(feature, version)` (DOM §4.5.1).
+///
+/// The method is obsolete but still present in every browser, which answers
+/// `true` for each query. Modernizr 3.6 calls it unconditionally while
+/// detecting SVG support, so a missing method aborted the whole bundle on
+/// torproject.org.
+fn document_impl_has_feature(
+    _this: &JsValue,
+    _args: &[JsValue],
+    _context: &mut Context,
+) -> JsResult<JsValue> {
+    Ok(JsValue::from(true))
 }
 
 /// Builds the `document` host object.
