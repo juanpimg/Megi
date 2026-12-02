@@ -180,7 +180,7 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 
 ### 2.5 Marcadores/Favoritos
 - [x] Botón de estrella en la barra de dirección (toggle). ✅ `view.rs::toolbar` + `state/bookmark_actions.rs`.
-- [ ] Barra de favoritos (opcional, debajo de la toolbar).
+- [x] Barra de favoritos opcional debajo de la tira de pestañas (`bookmarks_bar`, sin altura cuando no hay marcadores).
 - [x] Panel de gestión de marcadores (Ctrl+D para añadir, Ctrl+Shift+O para gestionar). ✅ panel en `view/content.rs`, menú `Marcadores` y atajos cableados en `state/input.rs`.
 - [x] Carpetas y reordenar (`move_entry` / `folders` / botones `↑`/`↓`).
 - [x] Importar/exportar (HTML de Chrome/Firefox).
