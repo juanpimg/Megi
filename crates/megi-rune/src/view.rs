@@ -138,6 +138,13 @@ fn tab_strip(s: &State) -> El {
                                             el().size(TAB_ICON, TAB_ICON)
                                                 .pixels_fit(icon, rune::SurfaceFit::Fill),
                                         );
+                                    } else {
+                                        // Favicon placeholder: a muted globe glyph until the
+                                        // page supplies its own icon.
+                                        label = label.child(
+                                            icon("M12 2 A10 10 0 1 0 12 22 A10 10 0 1 0 12 2 M2 12 H22 M12 2 C9 6 9 18 12 22 M12 2 C15 6 15 18 12 22", 12.0, muted_dim())
+                                                .key(format!("tab-favicon-placeholder-{id}")),
+                                        );
                                     }
                                     label.child(
                                         text(title)
