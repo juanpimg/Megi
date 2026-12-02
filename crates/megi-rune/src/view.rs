@@ -5,8 +5,8 @@ mod menus;
 mod tokens;
 
 use rune::tok::{self, type_};
-use tokens::*;
 use rune::{Color, Cx, El, Key, Shape, col, el, oklcha, row, text, text_input};
+use tokens::*;
 
 use crate::state::{State, UrlSecurity, url_security};
 
@@ -36,11 +36,7 @@ fn security_icon(kind: UrlSecurity) -> El {
             13.0,
             success(),
         ),
-        UrlSecurity::Insecure => icon(
-            "M12 4 L21 19 H3 Z M12 10 V14 M12 17 V17.5",
-            13.0,
-            warning(),
-        ),
+        UrlSecurity::Insecure => icon("M12 4 L21 19 H3 Z M12 10 V14 M12 17 V17.5", 13.0, warning()),
         UrlSecurity::Local => icon("M7 4 H14 L18 8 V20 H7 Z M14 4 V8 H18", 13.0, muted()),
     }
 }

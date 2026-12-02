@@ -18,9 +18,7 @@ fn error_banner(message: &str) -> El {
         .gap(10.0)
         .items_center()
         .fill(error_bg())
-        .child(
-            text("⚠").font(type_::LABEL).color(Color::WHITE),
-        )
+        .child(text("⚠").font(type_::LABEL).color(Color::WHITE))
         .child(
             text(truncate_chars(message, 120))
                 .font(type_::LABEL)
@@ -155,9 +153,7 @@ pub(super) fn content_pane(s: &State) -> El {
                 .items_center()
                 .px(10.0)
                 .gap(8.0)
-                .child(
-                    text("Buscar:").font(type_::LABEL).color(muted()),
-                )
+                .child(text("Buscar:").font(type_::LABEL).color(muted()))
                 .child(
                     text_input(&s.find_edit, type_::BODY)
                         .key("find-input")

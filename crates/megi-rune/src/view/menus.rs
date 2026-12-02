@@ -40,7 +40,11 @@ fn menu_shell(
         .padding(5.0)
         .radius(10.0)
         .fill(bg)
-        .shadow(SHADOW_MD_BLUR, SHADOW_MD_SPREAD, oklcha(0.0, 0.0, 0.0, 0.45))
+        .shadow(
+            SHADOW_MD_BLUR,
+            SHADOW_MD_SPREAD,
+            oklcha(0.0, 0.0, 0.0, 0.45),
+        )
         .on_any_press(move |st: &mut State, _btn, p: rune::PointerEvent, _tx| {
             if p.x < 0.0 || p.y < 0.0 || p.x > CONTEXT_MENU_W || p.y > height {
                 dismiss(st);

@@ -2,11 +2,13 @@
 
 use std::sync::Arc;
 
+use megi_webview::WebView;
 use rune::{Pixels, TextEdit};
 
 use super::State;
 use super::scroll::upload_visible_slice;
-use super::worker::{InteractiveRegion, PAGE_H, start_page_data, start_url};
+use super::urls::{display_url, title_from_url};
+use super::worker::{FrameParts, InteractiveRegion, PAGE_H, start_page_data, start_url};
 
 /// Maximum number of concurrent tabs.
 pub const MAX_TABS: usize = 12;
@@ -58,6 +60,22 @@ impl Tab {
         );
         self.page_w = sw;
         self.page_h = sh;
+    }
+
+    /// Applies a freshly rendered frame to this tab: pixels, links, controls, URL bar
+    /// text and the back/forward flags the shell paints.
+    pub(super) fn apply_frame(&mut self, parts: FrameParts, web: &WebView) {
+        let title = parts.title.unwrap_or_else(|| title_from_url(&parts.url));
+        self.set_full_frame(parts.width, parts.height, parts.rgba, true);
+        self.links = parts.links;
+        self.controls = parts.controls;
+        self.web_input_focused = web.has_focused_input();
+        self.url_edit.replace_text(display_url(&parts.url));
+        self.loaded_url = parts.url;
+        self.title = title;
+        self.can_back = web.can_back();
+        self.can_forward = web.can_forward();
+        self.nav_error = None;
     }
 
     pub fn set_full_frame(&mut self, width: u32, height: u32, rgba: Vec<u8>, reset_scroll: bool) {

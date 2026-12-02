@@ -3,6 +3,9 @@
 //! Single source of truth for colour, space, radius, type and motion. Reuses
 //! `rune::tok` where it already provides a value, and only defines Megi-specific
 //! tokens where the framework has none (e.g. the browser chrome palette).
+// The tokens land with the polish plan; the view still paints with the old
+// constants, so the unused warnings are expected until each one is wired.
+#![allow(dead_code)]
 
 use rune::tok::{self, motion, space, type_};
 use rune::{Color, Spring, oklch, oklcha};
@@ -150,14 +153,9 @@ pub const SHADOW_MD_SPREAD: f32 = 24.0;
 // Theme mode
 // ---------------------------------------------------------------------------
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ThemeMode {
+    #[default]
     Dark,
     Light,
-}
-
-impl Default for ThemeMode {
-    fn default() -> Self {
-        Self::Dark
-    }
 }

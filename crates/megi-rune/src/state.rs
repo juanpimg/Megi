@@ -182,6 +182,9 @@ impl State {
         self.find_query.clear();
     }
 
+    /// Feeds the find-in-page query; the UI wiring lands with the Rune polish plan
+    /// (`docs/superpowers/plans/2026-12-02-rune-ui-polish-plan.md`).
+    #[allow(dead_code)]
     pub fn set_find_query(&mut self, q: String) {
         self.find_query = q;
     }
@@ -478,18 +481,7 @@ impl State {
                 let parts = web
                     .with_frame(|frame| FrameParts::read(&web, frame))
                     .expect("frame just loaded");
-                let title = parts.title.unwrap_or_else(|| title_from_url(&parts.url));
-                let tab = self.tab_mut();
-                tab.set_full_frame(parts.width, parts.height, parts.rgba, true);
-                tab.links = parts.links;
-                tab.controls = parts.controls;
-                tab.web_input_focused = web.has_focused_input();
-                tab.loaded_url = parts.url.clone();
-                tab.url_edit.replace_text(display_url(&parts.url));
-                tab.title = title;
-                tab.can_back = web.can_back();
-                tab.can_forward = web.can_forward();
-                tab.nav_error = None;
+                self.tab_mut().apply_frame(parts, &web);
             }
             Err(e) => {
                 self.tab_mut().nav_error = Some(format!("{e}"));
