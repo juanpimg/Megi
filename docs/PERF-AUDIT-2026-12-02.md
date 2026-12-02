@@ -154,6 +154,29 @@ Desglose de `RenderTimings` (segundos) en el estado posterior:
 - **`layout`, `paint` y `raster` no aparecen**: 46-50 ms y 16-40 ms en GitHub, 0,2 s en
   YouTube. El motor de layout no es el problema en webs pesadas.
 
+## 4-bis. Segunda pasada: medir dentro del DOM no puede costar un layout
+
+`event_loop` dominaba los renders lentos. Con `MEGI_TRACE_SCRIPTS=1` quedó a la vista que un solo
+`run_until` ejecutaba **tres** callbacks de temporizador y tardaba 98 s: no había bucle en el
+driver ni recorrido de nodos propio, sino trabajo dentro de un callback de DataTables que mide la
+tabla mientras la construye.
+
+El proveedor de layout forzado hacía un `layout_snapshot` completo por cada medición y comprobaba
+el presupuesto *después* de calcular la firma de estilos, así que las miles de mediciones de una
+misma tarea pagaban un layout entero cada una. Ahora `MAX_PASSES` es 8, hay un presupuesto de
+1 500 ms acumulado entre pasadas y la comprobación ocurre antes de `style_dom_signature`,
+devolviendo las rects ya cacheadas.
+
+| Medida | Antes | Después |
+|---|---|---|
+| `iana.org/domains/root/db` total | 107,0 s | 10,6 s / 11,3 s |
+| `iana.org/domains/root/db` `event_loop` | 98,8 s | 5,6 s |
+| coste del callback de DataTables | 98,5 s | 5,4 s |
+
+Escalado medido de `appendChild` sobre HTML sintético (lineal, sin coste cuadrático): 500 nodos
+154 ms, 1000 → 200 ms, 2000 → 354 ms, 4000 → 642 ms, 8000 → 1155 ms (≈0,13 ms por nodo, con
+parseo y pintado incluidos).
+
 ## 5. Lo que queda por hacer, por orden de impacto
 
 1. **Caché de compilación por origen.** El 46 % del coste de un bundle es parseo, y una
