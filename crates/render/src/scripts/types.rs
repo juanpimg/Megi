@@ -317,6 +317,9 @@ pub struct ScriptingHostContext {
     /// Host-seeded `(name, state)` permission grants for `navigator.permissions` / `Notification` (M11#2).
     #[cfg(feature = "js")]
     pub permission_grants: Vec<(String, String)>,
+    /// True when `ExecutionProfile::Performance` is active (enables WebGPU, M10#1).
+    #[cfg(feature = "js")]
+    pub performance_profile: bool,
 }
 
 /// Callback that computes deterministic CSS animation and transition events for a document.
@@ -390,6 +393,8 @@ impl ScriptingHostContext {
             media_metadata: std::collections::HashMap::new(),
             #[cfg(feature = "js")]
             permission_grants: Vec::new(),
+            #[cfg(feature = "js")]
+            performance_profile: false,
         }
     }
 
@@ -428,6 +433,8 @@ impl ScriptingHostContext {
             media_metadata: std::collections::HashMap::new(),
             #[cfg(feature = "js")]
             permission_grants: Vec::new(),
+            #[cfg(feature = "js")]
+            performance_profile: false,
         }
     }
 }

@@ -423,6 +423,7 @@ pub(crate) fn install_browser_features(context: &mut Context) -> Result<(), JsEr
     }
     install_notification_global(context)?;
     install_window_print(context)?;
+    crate::runtime::webgpu::install_webgpu_constants(context)?;
     install_frame_globals(context)?;
     Ok(())
 }

@@ -241,6 +241,10 @@ pub(crate) struct Host {
     pub notifications: Vec<HostNotification>,
     /// Number of `window.print()` calls recorded in this realm (M11#3).
     pub print_requests: u32,
+    /// True when `ExecutionProfile::Performance` is active, enabling WebGPU compute (M10#1).
+    pub performance_profile: bool,
+    /// Per-realm software WebGPU resource arena (M10#1).
+    pub(crate) webgpu: crate::runtime::webgpu::WebGpuStore,
 }
 
 /// One queued custom element reaction (WHATWG HTML §4.13.5 "custom element reactions").

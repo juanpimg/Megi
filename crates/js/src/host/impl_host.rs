@@ -53,6 +53,8 @@ impl Host {
             permission_grants: Vec::new(),
             notifications: Vec::new(),
             print_requests: 0,
+            performance_profile: false,
+            webgpu: crate::runtime::webgpu::WebGpuStore::default(),
             observers: Vec::new(),
             intersection_observers: Vec::new(),
             observer_index: HashMap::new(),

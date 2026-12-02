@@ -237,6 +237,7 @@ mod tla;
 mod url;
 mod url_setters;
 pub(crate) mod wasm;
+pub(crate) mod webgpu;
 mod workers;
 
 // Re-export every binding item so all intra-runtime paths and the public

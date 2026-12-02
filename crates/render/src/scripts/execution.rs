@@ -89,6 +89,9 @@ pub fn execute_scripts(
     for (node, meta) in &host.media_metadata {
         runtime.seed_media_metadata(*node, meta.clone());
     }
+    if host.performance_profile {
+        runtime.set_performance_profile(true);
+    }
     if !host.permission_grants.is_empty() {
         let grants = host
             .permission_grants

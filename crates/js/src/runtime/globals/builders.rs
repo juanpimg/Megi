@@ -5,6 +5,7 @@ pub(crate) fn build_navigator(context: &mut Context) -> JsObject {
     let languages = JsArray::from_iter([JsValue::from(js_string!("en-US"))], context);
     let plugins = JsArray::from_iter([], context);
     let permissions = build_permissions(context);
+    let gpu = crate::runtime::webgpu::build_navigator_gpu(context);
     let mut init = ObjectInitializer::new(context);
     init.property(
         js_string!("userAgent"),
@@ -42,6 +43,7 @@ pub(crate) fn build_navigator(context: &mut Context) -> JsObject {
         JsValue::from(permissions),
         Attribute::all(),
     );
+    init.property(js_string!("gpu"), JsValue::from(gpu), Attribute::all());
     init.function(
         native(|_this, _args, _context| Ok(JsValue::from(true))),
         js_string!("sendBeacon"),

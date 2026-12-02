@@ -345,6 +345,8 @@ pub(crate) fn run_script_stage<'a>(
         {
             host_context.media_metadata = crate::media::build_media_metadata(&predecoded_media);
             host_context.permission_grants = options.permission_grants.clone();
+            host_context.performance_profile =
+                options.execution_profile == crate::ExecutionProfile::Performance;
         }
         let mut execution = scripts::execute_scripts(
             document,

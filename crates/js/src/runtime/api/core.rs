@@ -141,6 +141,13 @@ impl JsRuntime {
             .unwrap_or(0)
     }
 
+    /// Enables or disables `ExecutionProfile::Performance` capabilities (WebGPU, M10#1).
+    pub fn set_performance_profile(&mut self, enabled: bool) {
+        let _ = with_context_host(&mut self.context, |host| {
+            host.performance_profile = enabled;
+        });
+    }
+
     /// Drains the captured `console.*` entries.
     pub fn take_console(&mut self) -> Vec<ConsoleEntry> {
         with_context_host(&mut self.context, |host| host.take_console()).unwrap_or_default()
