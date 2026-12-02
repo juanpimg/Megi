@@ -33,7 +33,7 @@ use megi_net::CookieJar;
 use megi_raster::Pixmap;
 use megi_render::{
     HostDomEvent, LocationAction, MAX_VIEWPORT_DIMENSION, RenderError, RenderOptions,
-    RenderStorage, ScriptingMode, Viewport, render_url,
+    RenderStorage, ScriptingLimits, ScriptingMode, Viewport, render_url,
 };
 
 pub use download::Download;
@@ -163,6 +163,7 @@ impl WebView {
             cookie_jar: Some(Arc::clone(&self.cookie_jar)),
             storage: Some(Arc::clone(&self.storage)),
             base_override: base_override.map(str::to_owned),
+            scripting_limits: ScriptingLimits::for_real_sites().clamped(),
             ..RenderOptions::default()
         };
 

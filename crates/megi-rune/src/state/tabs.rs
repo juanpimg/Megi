@@ -45,6 +45,8 @@ pub struct Tab {
     pub loaded_url: String,
     pub nav_error: Option<String>,
     pub loading: bool,
+    /// Frame clock when the current load started (`-1` while idle).
+    pub loading_since: f64,
     pub can_back: bool,
     pub can_forward: bool,
     pub generation: u64,
@@ -155,6 +157,7 @@ fn tab_with(id: u64, data: &'static FrameParts, title: &str, shown: &str, url: S
         loaded_url: url,
         nav_error: None,
         loading: false,
+        loading_since: -1.0,
         can_back: false,
         can_forward: false,
         generation: 0,
