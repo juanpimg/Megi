@@ -101,3 +101,23 @@ fn presentational_body_alink_maps_to_active_link_color() {
         megi_css::Color::new(0x00, 0x00, 0xFF, 0xFF)
     );
 }
+
+/// WHATWG HTML §15.3.2: `align` on `<img>` maps to `float`/`vertical-align`.
+#[test]
+fn presentational_img_align_maps_to_float_and_vertical_align() {
+    let mut doc = Document::new();
+    let root = doc.root();
+    let html = append(&mut doc, root, "html", &[]);
+    let body = append(&mut doc, html, "body", &[]);
+    let left = append(&mut doc, body, "img", &[("align", "left")]);
+    let right = append(&mut doc, body, "img", &[("align", "RIGHT")]);
+    let middle = append(&mut doc, body, "img", &[("align", "middle")]);
+
+    let styles = megi_css::resolve_document_styles(&doc, Some(""));
+    assert_eq!(styles[&left].float, megi_css::Float::Left);
+    assert_eq!(styles[&right].float, megi_css::Float::Right);
+    assert_eq!(
+        styles[&middle].vertical_align,
+        megi_css::VerticalAlign::Middle
+    );
+}

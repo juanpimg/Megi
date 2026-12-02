@@ -103,6 +103,24 @@ pub(crate) fn presentational_declarations(doc: &Document, node_id: NodeId) -> Ve
                 declarations.extend(crate::parser::parse_list_of_declarations(&css));
             }
         }
+        // WHATWG HTML §15.3.2: `align` on `<img>` is a presentational hint. `left`
+        // and `right` float the image; `top`/`middle`/`bottom` set `vertical-align`.
+        if let Some(value) = element.get_attribute("align") {
+            let value = value.trim();
+            if value.len() <= 6 {
+                let css = match value.to_ascii_lowercase().as_str() {
+                    "left" => Some("float: left"),
+                    "right" => Some("float: right"),
+                    "top" => Some("vertical-align: top"),
+                    "middle" => Some("vertical-align: middle"),
+                    "bottom" => Some("vertical-align: bottom"),
+                    _ => None,
+                };
+                if let Some(css) = css {
+                    declarations.extend(crate::parser::parse_list_of_declarations(css));
+                }
+            }
+        }
     }
     // WHATWG HTML §3.2.6.5/§15.3: `dir=auto` (and `<bdi>` without `dir`) take the
     // direction of the first strong character in their text content. The UA sheet
