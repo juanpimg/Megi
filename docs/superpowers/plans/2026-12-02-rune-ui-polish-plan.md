@@ -1,24 +1,33 @@
 ## Progreso de ejecución (actualizado 2026-12-02)
 
 ### Completado
-- **1.1 Tokens de diseño**: ✅ `crates/megi-rune/src/view/tokens.rs` creado con funciones de color, espaciado, radios, tipografía, motion, tamaños de componente, sombras y `ThemeMode`. Refactorizado `view.rs`, `content.rs`, `menus.rs`.
-- **1.6 Estados (parcial)**: ✅ Banner de error mejorado con icono de advertencia.
+- **1.1 Tokens de diseño**: ✅ `crates/megi-rune/src/view/tokens.rs` con paleta oscuro/claro, espaciado, radios, tipografía, motion y `ThemeMode`. Refactorizado `view.rs`, `content.rs`, `menus.rs`.
+- **1.6 Estados**: ✅ Banner de error tipificado por causa (`NetworkErrorKind`: sin conexión, certificado TLS, timeout, otros), toast de feedback y estado vacío `"Nueva pestaña"` con enlaces rápidos.
 - **2.1 Find-in-page**: ✅ Barra de búsqueda overlay con input editable, botones prev/next/cerrar, atajo `Ctrl+F`, cierre con `Esc`.
-- **2.2 Zoom**: ✅ Estado `zoom` (1.0 = 100%) con `zoom_in`/`zoom_out`/`zoom_reset`, atajos `Ctrl++`/`Ctrl+-`/`Ctrl+0`, items en menú de app.
-- **2.8 Atajos de teclado (mayoría)**: ✅ `Ctrl+F`, `Ctrl+D` (marcador), `Ctrl+H` (historial), `Ctrl+J` (descargas), `Ctrl+Shift+O` (panel de marcadores), `Ctrl+,` (ajustes), `Ctrl++/-/0`, `Ctrl+L`, `Ctrl+R`, `F5`, `Ctrl+T`, `Alt+←/→`; `Ctrl+N` y `Ctrl+Shift+I` muestran aviso (pendientes de multi-ventana/DevTools).
+- **2.2 Zoom**: ✅ `Ctrl++`/`Ctrl+-`/`Ctrl+0`, persistencia por host (`Settings::site_zooms`) e indicador clicable en la toolbar (clic restablece al 100 %).
+- **2.3 Descargas**: ✅ Panel de descargas (`view/downloads_panel.rs`) con ciclo de estado (`DownloadStatus`), barra de progreso, velocidad, cancelación, acciones «Abrir» / «Carpeta» vía `xdg-open`, toast al completar y `downloads-badge` WCAG AA.
+- **2.4 Historial**: ✅ Panel (`view/history_panel.rs`) con búsqueda en vivo, agrupación por fecha (`Hoy`, `Ayer`, `Últimos 7 días`, `Anteriores`) y borrado por rango.
+- **2.5 Marcadores**: ✅ Panel (`view/bookmarks_panel.rs`) con carpetas, reordenación (subir/bajar y cambio de carpeta), búsqueda e importación/exportación Netscape HTML.
+- **2.6 Ajustes y 2.7 DevTools (base)**: ✅ Paneles `settings_panel.rs` (General, Apariencia, Privacidad, Descargas, Atajos), `devtools_panel.rs` (`Ctrl+Shift+I`, Rendimiento y Consola) y `help_panel.rs` (`Ctrl+?`).
+- **2.8 Atajos de teclado**: ✅ Atajos completos de navegación, pestañas, paneles, zoom, `F11` (pantalla completa) y `Ctrl+U` (código fuente en `source_view.rs`); `Ctrl+N` muestra aviso hasta soporte multi-ventana.
+- **2.9 Drag de pestañas**: ✅ Reordenación de pestañas por arrastre en la tira (`state/tab_drag.rs`).
+- **3.x Accesibilidad base y contraste**: ✅ Roles y nombres auditados (`a11y_audit.rs`), contraste WCAG AA en oscuro y claro (`a11y_contrast.rs`), regiones `status`.
+- **4.2–4.3 Robustez y edge cases**: ✅ Respawn transparente del hilo worker ante canal desconectado, reintento automático ante `Timeout` (hasta 3 intentos) y clamping de viewport extremo (`160..=7680` × `120..=4320`).
+- **5.4 Documentación**: ✅ `docs/RUNE-UI.md` y `docs/KEYBOARD-SHORTCUTS.md` actualizados al estado real.
 
 ### Verificación
-- `cargo check -p megi-rune`: 0 errores.
-- `cargo test -p megi-rune -- --test-threads=1`: 53 passed, 0 failed.
+- `cargo test -p megi-rune -- --test-threads=1`: 133 passed, 0 failed (incluyendo `a11y_audit`, `a11y_contrast`, persistencia, reintentos y stress tests).
+- `cargo clippy --no-deps -p megi-rune --all-targets -- -D warnings`: 0 advertencias.
+- `python3 tools/check_arch.py` y `python3 tools/check_docs_links.py`: OK.
 
 ### Pendiente (para otros agentes)
-Los elementos restantes están marcados con `[ ]` en las secciones correspondientes. Los más complejos requieren:
+Los elementos restantes están marcados con `[ ]` en las secciones correspondientes:
 - **Favicons** (1.7): fetch + decode + integración con sistema de imágenes de Rune.
-- **Arrastrar pestañas** (2.9), **Múltiples ventanas** (2.10), **DevTools** (2.7): arquitectura nueva.
-- **Paneles de Historial/Descargas/Marcadores/Ajustes** (2.3–2.6): UI + persistencia en disco.
-- **Scroll suave** (1.5), **skeleton/shimmer** (1.6), **animaciones** (1.5): animaciones continuas en Rune.
-- **Accesibilidad** (Fase 3): árbol accesskit cableado.
-- **Performance** (Fase 4): profiling, caches acotados.
+- **Múltiples ventanas** (2.10, `Ctrl+N`).
+- **DevTools avanzados** (2.7): inspector DOM árbol vivo, panel Network (waterfall) y consola JS interactiva.
+- **Micro-interacciones y animaciones continuas** (1.5, 5.2, 5.3): scroll suave animado, skeleton/shimmer, ripple/lift/focus-ring fade, spinner 1s.
+- **Paridad visual y goldens** (5.1, 5.4): capturas actualizadas en `docs/images/` y goldens completos HN/Rust/Wikipedia contra `docs/UI-TARGET.md`.
+- **Performance profiling y budgets** (4.1).
 
 ---
 
@@ -121,6 +130,11 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [x] Toast: slide-in desde abajo + fade; auto-dismiss sin barra de progreso.
 - [ ] Scrollbar thumb: fade-in on hover, fade-out after 1.5s idle.
 
+### 1.6 Estados
+- [ ] **Loading**: skeleton/shimmer en la página mientras carga; spinner en el botón reload. (barra fina superior ya en `view/content.rs`; falta el skeleton)
+- [x] **Error**: banner rojo con icono específico de red/certificado/advertencia, mensaje truncado, retry + dismiss (`error_banner`). ✅
+- [x] **Vacío**: `about:blank` muestra placeholder "Nueva pestaña" (`blank-placeholder`) y `Ctrl+T` abre una página local con enlaces rápidos (`new_tab.html`).
+- [x] **Sin conexión**: mensaje específico (`classify_network_error` → `Sin conexión a Internet` + retry).
 - [x] **Tab sin título**: "Nueva pestaña" en gris (`view.rs::tab_strip`, `untitled`).
 - [x] **Tab cargando**: indicador de carga en la pestaña (`loading-bar` sobre la página; el glifo de la pestaña sigue pendiente). ✅
 
@@ -221,8 +235,8 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 ## Fase 3 — Accesibilidad (1-2 semanas)
 
 ### 3.1 Árbol accesskit
-- [ ] Cablear `accesskit_winit` en Rune (ya existe en browser, portar).
-- [ ] Generar `accesskit::Node` desde el árbol de Rune (roles, nombres, estados, foco).
+- [x] Cablear `accesskit_winit` en Rune: el runtime de Rune publica el árbol de accesibilidad al SO; la shell lo consume y lo audita (`a11y_audit.rs`).
+- [x] Generar `accesskit::Node` desde el árbol de Rune (roles, nombres, estados, foco): lo hace `accessibility_json` del runtime; la auditoría comprueba que no haya controles sin nombre.
 - [x] Todo componente interactivo con `role` y `name` accesibles (`label_for` en `view.rs`, nombres en los 7 botones de icono).
 - [x] Test: ningún nodo interactivo sin nombre (`crates/megi-rune/src/a11y_audit.rs`, audita barra y los 5 paneles sobre `accessibility_json`).
 
@@ -236,14 +250,14 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 
 ### 3.3 Lector de pantalla
 - [x] Anuncios de cambios de página ("Página cargada: título") vía `page_announcement` + nodo `role=status`.
-- [ ] Anuncios de estado (cargando, error, completado).
+- [x] Anuncios de estado: carga de página (`page_announcement`), errores (`role=alert` + retry) y toasts/descargas (`role=status`).
 - [x] Live regions para toasts y status pill (`role="status"` ⇒ polite en Rune).
-- [ ] Labels descriptivos en todos los controles.
+- [x] Labels descriptivos en todos los controles: `a11y_audit` falla si un `button`/`link`/`textbox`/`tab`/`menuitem` no tiene nombre.
 
 ### 3.4 Contraste y tamaño
 - [x] Verificar contraste WCAG AA (4.5:1 texto normal, 3:1 texto grande): `crates/megi-rune/src/a11y_contrast.rs` compone cada token de texto sobre cada superficie y aplica la fórmula WCAG 2.2; ambos temas pasan. Arregló `muted_dim` (2,75 → 5,03 en claro), el borde claro (1,10 → 1,42) y el toast, que ahora usa texto oscuro sobre el acento (3,78 → 5,56).
 - [ ] Soporte de zoom de texto del sistema.
-- [ ] Tamaño mínimo de hit target 24×24 CSS px (ya 30×30 en toolbar).
+- [x] Tamaño mínimo de hit target 24×24 CSS px: toolbar 30×30 y cierres de pestaña/paneles 24×24.
 
 **Verificación Fase 3**: auditoría con `accesskit` inspector; tests de teclado en stress.
 
@@ -256,13 +270,13 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [ ] Layout incremental: solo re-layout si el árbol cambió (dirty flag).
 - [ ] Cache de text shaping (parley) entre frames.
 - [ ] Evitar allocaciones en el hot path (render loop).
-- [ ] Lazy loading de pestañas inactivas (no renderizar página si no es visible).
+- [x] Lazy loading de pestañas inactivas: cada pestaña tiene su `WebView`, pero solo la activa recibe renders; una pestaña nueva reutiliza el frame de inicio prerenderizado.
 - [ ] Perfilado con `cargo flamegraph` / `tracing`.
 
 ### 4.2 Robustez
 - [x] Manejo de resize extremo (`clamp_viewport` `160..=7680` × `120..=4320` en `state/viewport.rs`).
 - [x] Manejo de URLs muy largas (`truncate_chars` en UI sin mutar datos).
-- [ ] Manejo de muchas pestañas (overflow menu ya, mejorar scroll).
+- [x] Manejo de muchas pestañas: tope de 12 y la tira encoge cada pestaña; test `escape_restores_edited_url_bar_and_max_tabs_fit_in_strip`.
 - [x] Manejo de títulos muy largos (`truncate_chars` con ellipsis).
 - [x] Manejo de caracteres Unicode/RTL en URLs y títulos (`truncate_chars` por `chars()` + test unicode).
 - [x] Recuperación de crashes del worker (`State::respawn_worker` ante canal desconectado en `poll_navigation`).
@@ -270,8 +284,8 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [x] Modo offline con página de error amigable (`NetworkErrorKind::Offline` + `error_banner`).
 
 ### 4.3 Estados de red
-- [ ] Indicador de carga en la pestaña (spinner + progreso).
-- [ ] Barra de progreso de carga (top, 2px, animada).
+- [x] Indicador de carga en la pestaña: spinner giratorio en lugar del favicon; el progreso real sigue en la barra superior.
+- [x] Barra de progreso de carga (top, 2px, animada con pulso de opacidad).
 - [x] Estado "sin conexión" con icono y retry.
 - [x] Estado "certificado inválido" con advertencia clara y retry (`NetworkErrorKind::InvalidCertificate`).
 
@@ -290,16 +304,16 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 ### 5.2 Micro-interacciones
 - [ ] Ripple effect en botones (sutil, 200ms).
 - [ ] Hover lift en cards/tiles (translateY -1px + shadow).
-- [ ] Active press (scale 0.98).
+- [x] Active press (scale 0.98) en botones de toolbar y elementos de menú.
 - [ ] Focus ring animado (fade-in 100ms).
 - [ ] Loading spinner suave (rotación 1s linear).
 
 ### 5.3 Detalles finales
-- [ ] Esquinas redondeadas consistentes (8px cards, 10px menús, 999px pills).
-- [ ] Bordes sutiles (1px, alpha 0.08-0.12).
-- [ ] Espaciado vertical rhythm (múltiplos de 4px).
+- [x] Esquinas redondeadas consistentes (8px cards, 10px menús, 999px pills) vía tokens.
+- [x] Bordes sutiles (1px, alpha 0.08-0.12) vía `border()`.
+- [x] Espaciado vertical rhythm (múltiplos de 4px) vía tokens `space`.
 - [ ] Iconos alineados a pixel grid.
-- [ ] Cursor correcto en todos los elementos (pointer, text, default, grab).
+- [x] Cursor correcto: pointer en enlaces/botones, text en inputs y default en la página.
 - [ ] Selection color (accent con alpha 0.3).
 
 ### 5.4 Documentación

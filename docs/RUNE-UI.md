@@ -14,8 +14,9 @@ cargo run -p megi-rune -- --scene inline-page
 ```
 
 La primera pestaña abre la página de inicio local (una página de ejemplo renderizada por el
-motor, sin red). A partir de ahí se navega con la barra de direcciones: si el texto tiene un
-esquema conocido o parece un host, navega; si no, busca con el motor configurado.
+motor, sin red). `Ctrl+T` abre una pestaña nueva con enlaces rápidos. A partir de ahí se navega
+con la barra de direcciones: si el texto tiene un esquema conocido o parece un host, navega; si
+no, busca con el motor configurado.
 
 ## Distribución de la ventana
 
@@ -38,16 +39,26 @@ fuera cuando el menú lo permite. Solo hay un panel abierto a la vez.
 - **Pestañas**: hasta 12, cierre, reapertura de la última cerrada, duplicado, menú contextual
   y reordenación arrastrando dentro de la tira.
 - **Historial**: buscador por URL/título, agrupación por fecha y borrado por rango.
-- **Marcadores**: guardar/quitar con `Ctrl+D`, panel con búsqueda y salto directo.
+- **Marcadores**: guardar/quitar con `Ctrl+D`, carpetas, reordenación (subir/bajar y cambio de
+  carpeta), búsqueda, salto directo e importación/exportación HTML Netscape.
 - **Descargas**: descarga la página o un recurso enlazado, carpeta configurable, lista
-  persistente con acciones «Abrir» y «Carpeta», aviso al completar y contador en la toolbar.
+  persistente con barra de progreso, velocidad actual, botón «Cancelar» en transferencias
+  activas, acciones «Abrir» y «Carpeta», toast al completar y badge con alto contraste en
+  la toolbar.
 - **Buscar en página**: `Ctrl+F`, barra flotante con anterior/siguiente y recuento.
-- **Zoom**: `Ctrl++`, `Ctrl+-`, `Ctrl+0`, con indicador en la toolbar cuando no es 100 %.
-- **Código fuente**: `Ctrl+U` serializa el DOM actual y lo muestra en una página local escapada.
+- **Zoom**: `Ctrl++`, `Ctrl+-`, `Ctrl+0`, persistencia por host en ajustes (`site_zooms`) e
+  indicador clicable en la toolbar cuando no es 100 % (clic restablece al 100 %).
+- **Pantalla completa y código fuente**: `F11` oculta la chrome (toolbar, barra de carga y
+  tira de pestañas); `Ctrl+U` serializa/escapa la página actual y la abre en una pestaña
+  local.
 - **Ajustes**: General, Apariencia (tema oscuro/claro), Privacidad, Descargas y Atajos; cada
   cambio se guarda al instante en `$XDG_CONFIG_HOME/megi/settings.tsv`.
 - **DevTools**: pestañas Rendimiento (timings reales del pipeline) y Consola (avisos del
   renderer); se abre con `Ctrl+Shift+I`.
+- **Robustez y errores de red**: clasificación de errores (sin conexión, certificado TLS,
+  timeout, otros) con banner contextual, reintento automático ante timeout (hasta 3 intentos),
+  respawn transparente del hilo worker si el canal se desconecta, clamping de viewport y página
+  inicial `"Nueva pestaña"` con enlaces rápidos.
 - **Accesibilidad**: todos los controles tienen rol y nombre, anillo de foco visible, anuncios
   de página y toasts como regiones `status`, y contraste WCAG AA en ambos temas.
 
@@ -84,8 +95,7 @@ Cada pestaña tiene su propio `WebView` y solo la pestaña activa recibe renders
 
 - Una sola ventana: `Ctrl+N` avisa de que aún no está disponible.
 - Sin inspector DOM, waterfall de red ni consola JS en DevTools.
-- Sin progreso por descarga ni reanudación: la entrada aparece al terminar.
-- Sin importación/exportación de marcadores ni carpetas.
+- Sin reanudación automática de descargas tras cerrar la app (Range requests).
 - Sin golden screenshots de la ventana completa en CI (requiere GPU/display).
 - Sin diálogo de impresión ni DRM.
 
