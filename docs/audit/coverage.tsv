@@ -4964,7 +4964,8 @@ crates/layout/tests/text_overflow_tests.rs	116	test	F1	opencode-agent	2026-12-02
 crates/layout/tests/typography_sticky.rs	349	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/Cargo.toml	26	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/a11y_audit.rs	125	src	F2	lead	2026-12-02	covered	accessibility audit over Rune's tree	
-crates/megi-rune/src/main.rs	50	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/a11y_contrast.rs	131	src	F2	lead	2026-12-02	covered	WCAG AA contrast audit	
+crates/megi-rune/src/main.rs	51	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/start.html	84	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/state.rs	449	src	F2	lead	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/state/bookmark_actions.rs	100	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the shell panels	
@@ -5002,7 +5003,7 @@ crates/megi-rune/src/view/downloads_panel.rs	100	src	F2	lead	2026-12-02	covered	
 crates/megi-rune/src/view/menus.rs	265	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/view/overlay.rs	85	src	F2	lead	2026-12-02	covered	overlay extracted from content.rs	
 crates/megi-rune/src/view/settings_panel.rs	150	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the settings panel	
-crates/megi-rune/src/view/tokens.rs	240	src	F2	lead	2026-12-02	covered	Rune UI design tokens: spacing/typography/colour scale consumed by the polished shell	
+crates/megi-rune/src/view/tokens.rs	249	src	F2	lead	2026-12-02	covered	Rune UI design tokens: spacing/typography/colour scale consumed by the polished shell	
 crates/net/Cargo.toml	34	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/net/data/public_suffix_list.dat	16610	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/net/src/auth.rs	250	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
