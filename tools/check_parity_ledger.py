@@ -35,6 +35,8 @@ DEFAULT_PATHS = (
     "tools/test_visual_parity_report.py",
     "tools/visual_parity.py",
     "tools/visual_parity_report.py",
+    "tools/live_parity.py",
+    "tools/test_live_parity.py",
 )
 
 
