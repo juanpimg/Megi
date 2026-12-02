@@ -94,6 +94,17 @@ fn fetch_bytes(url_str: &str, ctx: &mut MediaFetch<'_>) -> Option<(String, Vec<u
     }
 }
 
+/// Whether `preload` asks the agent not to fetch the resource until playback starts.
+///
+/// WHATWG HTML §4.8.11.7: `none` means the author does not expect the media to be needed,
+/// so the resource is not fetched. The keyword is an ASCII case-insensitive match and
+/// surrounding whitespace is ignored; a missing attribute or any other value keeps the
+/// eager fetch this engine performs to seed `duration`/`readyState`.
+fn preloads_nothing(el: &ElementData) -> bool {
+    el.get_attribute("preload")
+        .is_some_and(|value| value.trim().eq_ignore_ascii_case("none"))
+}
+
 fn decode_single_media_node(
     document: &Document,
     node: NodeId,
@@ -104,15 +115,24 @@ fn decode_single_media_node(
     let src = resolve_media_source(document, node, el);
     let mut resolved_url = String::new();
     let mut decoded = None;
-    if !src.is_empty()
-        && let Some((resolved, bytes)) = fetch_bytes(&src, ctx)
-    {
-        resolved_url = resolved;
-        match decode_media(&bytes, &MediaLimits::default()) {
-            Ok(d) => decoded = Some(d),
-            Err(err) => ctx
-                .warnings
-                .push(format!("failed to decode media {resolved_url}: {err}")),
+    if !src.is_empty() {
+        if preloads_nothing(el) {
+            // `preload="none"`: still resolve `currentSrc` so scripts observe the author's
+            // URL, but leave the bytes on the server (a podcast MP3 is tens of MB).
+            match ctx.base_url.join(&src) {
+                Ok(url) => resolved_url = url.as_str().to_owned(),
+                Err(err) => ctx
+                    .warnings
+                    .push(format!("skipping media {src:?}: invalid URL ({err})")),
+            }
+        } else if let Some((resolved, bytes)) = fetch_bytes(&src, ctx) {
+            resolved_url = resolved;
+            match decode_media(&bytes, &MediaLimits::default()) {
+                Ok(d) => decoded = Some(d),
+                Err(err) => ctx
+                    .warnings
+                    .push(format!("failed to decode media {resolved_url}: {err}")),
+            }
         }
     }
 
