@@ -474,3 +474,25 @@ fn a_worker_navigation_eventually_marks_the_page_complete() {
     );
     assert!(rt.state.tab().content_h >= 8_000);
 }
+
+#[test]
+fn the_navigation_timeline_reaches_the_tab() {
+    let mut rt = rt((1280.0, 800.0));
+    let url = "data:text/html,<body style='margin:0'><div style='height:4000px'>long</div></body>";
+    rt.state.navigate(url);
+    wait_for_worker(&mut rt, |s| {
+        s.tab().page_complete && s.tab().content_h >= 4_000
+    });
+    let timeline = rt.state.tab().timeline.as_ref().expect("timeline");
+    assert!(
+        timeline
+            .at(megi_webview::NavigationMark::FirstFrame)
+            .is_some()
+    );
+    assert!(
+        timeline
+            .at(megi_webview::NavigationMark::FullPageReady)
+            .is_some()
+    );
+    assert!(timeline.total() >= std::time::Duration::ZERO);
+}

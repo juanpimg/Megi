@@ -22,6 +22,8 @@ mod interact_api;
 mod interact_form;
 mod meta_refresh;
 pub mod mobile;
+mod page_load;
+mod timeline;
 pub mod video_layer;
 
 use std::collections::VecDeque;
@@ -41,6 +43,7 @@ pub use download::Download;
 pub use find::FindMatch;
 pub use interact::{ClickOutcome, CursorKind, KeyOutcome};
 use meta_refresh::meta_refresh_target;
+pub use timeline::{NavigationMark, NavigationTimeline};
 
 /// Configuration for an embedded WebView.
 #[derive(Clone, Debug)]
@@ -58,6 +61,11 @@ pub struct WebViewOptions {
     /// frame should not wait for them. 250 ms keeps 60 Hz interaction responsive while still
     /// running the timers that usually choose the initial layout.
     pub first_frame_virtual_time_ms: u64,
+    /// Virtual-time budget for the full-page pass, in milliseconds.
+    ///
+    /// The full page may run more timers than the first viewport, but it must not replay a
+    /// five-second SPA timer tail before the scroll surface is usable.
+    pub full_page_virtual_time_ms: u64,
 }
 
 impl WebViewOptions {
@@ -69,6 +77,7 @@ impl WebViewOptions {
             no_network: false,
             full_page: false,
             first_frame_virtual_time_ms: 250,
+            full_page_virtual_time_ms: 1_000,
         })
     }
 }
@@ -140,6 +149,7 @@ pub struct WebView {
     history: Vec<String>,
     index: usize,
     frame: Option<WebFrame>,
+    timeline: Option<NavigationTimeline>,
     events: VecDeque<WebEvent>,
     cookie_jar: Arc<Mutex<CookieJar>>,
     storage: Arc<Mutex<RenderStorage>>,
@@ -161,6 +171,7 @@ impl WebView {
             history: Vec::new(),
             index: 0,
             frame: None,
+            timeline: None,
             events: VecDeque::new(),
             cookie_jar: Arc::new(Mutex::new(CookieJar::new())),
             storage: Arc::new(Mutex::new(RenderStorage::default())),
@@ -182,6 +193,10 @@ impl WebView {
                 .max_virtual_time_ms
                 .min(self.options.first_frame_virtual_time_ms);
             scripting_limits.max_tasks = scripting_limits.max_tasks.min(2_000);
+        } else {
+            scripting_limits.max_virtual_time_ms = scripting_limits
+                .max_virtual_time_ms
+                .min(self.options.full_page_virtual_time_ms);
         }
         let mut base_opts = RenderOptions {
             viewport: self.options.viewport,
@@ -255,36 +270,14 @@ impl WebView {
         Ok(self.frame.as_ref().expect("frame just stored"))
     }
 
-    /// Renders only the first viewport of `url` and records the full content height.
-    ///
-    /// This is the fast path a shell uses before it asks for the full-page raster: the user
-    /// sees the document without waiting for a potentially 8192-px surface. Call
-    /// [`Self::render_full_page`] afterwards when scrolling needs the rest.
-    pub fn load_viewport(&mut self, url: &str) -> Result<&WebFrame, WebError> {
-        let (frame, _) = self.render_with(url, None, Vec::new(), None, false)?;
-        self.history.truncate(self.index + 1);
-        self.history.push(url.to_owned());
-        self.index = self.history.len() - 1;
-        self.frame = Some(frame);
-        Ok(self.frame.as_ref().expect("frame just stored"))
-    }
-
-    /// Rasterizes the full document of the current frame, keeping its URL and history.
-    pub fn render_full_page(&mut self) -> Result<&WebFrame, WebError> {
-        let Some(url) = self.frame.as_ref().map(|frame| frame.url.clone()) else {
-            return Err(WebError::Load("no document to complete".to_owned()));
-        };
-        let (frame, _) = self.render_with(&url, None, Vec::new(), None, true)?;
-        self.frame = Some(frame);
-        Ok(self.frame.as_ref().expect("frame just stored"))
-    }
-
     /// Renders `url` and makes it the current history entry.
     ///
     /// Immediate `<meta http-equiv=refresh>` hops are followed like HTTP redirects, up to
     /// [`MAX_META_REFRESH_HOPS`], so redirect pages that only have a meta tag do not leave the
     /// user on the intermediate document.
     pub fn load(&mut self, url: &str) -> Result<&WebFrame, WebError> {
+        let mut timeline = NavigationTimeline::start();
+        timeline.mark(NavigationMark::Requested);
         let mut target = url.to_owned();
         for _ in 0..=MAX_META_REFRESH_HOPS {
             let frame = self.render(&target)?;
@@ -295,7 +288,13 @@ impl WebView {
             self.frame = Some(frame);
             match next {
                 Some(next) => target = next,
-                None => return Ok(self.frame.as_ref().expect("frame just stored")),
+                None => {
+                    timeline.mark(NavigationMark::DocumentReady);
+                    timeline.mark(NavigationMark::FirstFrame);
+                    timeline.mark(NavigationMark::FullPageReady);
+                    self.timeline = Some(timeline);
+                    return Ok(self.frame.as_ref().expect("frame just stored"));
+                }
             }
         }
         Err(WebError::Load("too many meta refresh redirects".to_owned()))
@@ -309,6 +308,12 @@ impl WebView {
     /// it is looking. There is no second copy for callers that only sample.
     pub fn with_frame<R>(&self, read: impl FnOnce(&WebFrame) -> R) -> Option<R> {
         self.frame.as_ref().map(read)
+    }
+
+    /// Timeline of the last navigation, when one has completed.
+    #[must_use]
+    pub fn timeline(&self) -> Option<&NavigationTimeline> {
+        self.timeline.as_ref()
     }
 
     /// Observability data of the committed frame, for the shell's devtools panel.

@@ -92,6 +92,9 @@ impl State {
                 if !result.dom.is_empty() {
                     tab.dom = result.dom;
                 }
+                if result.timeline.is_some() {
+                    tab.timeline = result.timeline;
+                }
                 if let Some((pixels, color)) = result.favicon {
                     tab.set_favicon(&pixels, color);
                 }
@@ -208,6 +211,7 @@ mod tests {
             dom: Vec::new(),
             content_height: 0,
             full_page: false,
+            timeline: None,
             devtools: None,
             error: Some("request timed out".to_owned()),
         };

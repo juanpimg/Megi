@@ -47,4 +47,12 @@ fn live_wikipedia_first_viewport() {
         frame.pixmap.height
     );
     assert!(frame.content_height > 675);
+    let full_started = std::time::Instant::now();
+    let full = view.render_full_page().expect("full wikipedia");
+    eprintln!(
+        "wikipedia full page: {} ms, pixmap {}x{}",
+        full_started.elapsed().as_millis(),
+        full.pixmap.width,
+        full.pixmap.height
+    );
 }

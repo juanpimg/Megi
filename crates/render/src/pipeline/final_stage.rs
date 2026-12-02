@@ -449,6 +449,7 @@ fn finish_render(
             limit_violations,
             cache_layout_hit,
             timings: measured,
+            peak_rss_bytes: crate::memory::peak_rss_bytes(),
             warnings: {
                 let mut all = warnings;
                 all.extend(PerformanceBudget::default().check(&measured));

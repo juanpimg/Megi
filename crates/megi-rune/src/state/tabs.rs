@@ -51,6 +51,8 @@ pub struct Tab {
     pub can_forward: bool,
     /// Whether the full-page raster is available (false while only the viewport is loaded).
     pub page_complete: bool,
+    /// Timeline of the last navigation.
+    pub timeline: Option<megi_webview::NavigationTimeline>,
     pub generation: u64,
     pub retry_attempts: u8,
 }
@@ -172,6 +174,7 @@ fn tab_with(id: u64, data: &'static FrameParts, title: &str, shown: &str, url: S
         can_back: false,
         can_forward: false,
         page_complete: true,
+        timeline: None,
         generation: 0,
         retry_attempts: 0,
     };

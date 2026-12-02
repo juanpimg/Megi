@@ -233,6 +233,7 @@ pub mod images;
 mod inline_svg;
 pub(crate) mod media;
 pub(crate) mod media_mse;
+pub mod memory;
 /// M4#6 offline document-reload demo (service worker cache + failing provider).
 #[cfg(feature = "js")]
 pub mod offline_demo;
