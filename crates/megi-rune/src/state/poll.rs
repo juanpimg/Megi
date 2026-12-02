@@ -78,7 +78,11 @@ impl State {
                 tab.web_input_focused = result.web_input_focused;
                 if let Some(rgba) = result.rgba {
                     tab.set_full_frame(result.width, result.height, rgba, result.reset_scroll);
-                    tab.content_h = tab.content_h.max(result.content_height).max(result.height);
+                    tab.content_h = if result.full_page {
+                        result.height
+                    } else {
+                        result.content_height.max(result.height)
+                    };
                     if result.full_page {
                         tab.page_complete = true;
                     }

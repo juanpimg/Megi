@@ -218,7 +218,10 @@ impl WebView {
             .unwrap_or_else(|| output.document_url.as_str().to_owned());
         let content = output.layout.dimensions.margin_box();
         let content_width = content.width.ceil().max(1.0) as u32;
-        let content_height = content.height.ceil().max(1.0) as u32;
+        let content_height = interact::scrollable_content_height(&output.layout)
+            .max(content.height)
+            .ceil()
+            .max(1.0) as u32;
         let frame = WebFrame {
             url: display_url,
             pixmap: output.pixmap,

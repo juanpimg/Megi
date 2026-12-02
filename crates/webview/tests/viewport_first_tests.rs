@@ -27,3 +27,24 @@ fn the_first_viewport_reports_the_full_content_height() {
         frame.pixmap.height
     );
 }
+
+/// Live timing probe. Run with:
+/// `cargo test --release -p megi-webview --test viewport_first_tests -- --ignored --nocapture`
+#[test]
+#[ignore = "live network; run manually for the real-site audit"]
+fn live_wikipedia_first_viewport() {
+    let started = std::time::Instant::now();
+    let mut view = WebView::new(WebViewOptions::new(1264, 675).expect("viewport")).expect("view");
+    let frame = view
+        .load_viewport("https://es.wikipedia.org/wiki/Edad_Media")
+        .expect("wikipedia");
+    eprintln!(
+        "wikipedia viewport: {} ms, content {}x{}, pixmap {}x{}",
+        started.elapsed().as_millis(),
+        frame.content_width,
+        frame.content_height,
+        frame.pixmap.width,
+        frame.pixmap.height
+    );
+    assert!(frame.content_height > 675);
+}

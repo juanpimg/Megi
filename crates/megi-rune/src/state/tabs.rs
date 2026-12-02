@@ -82,7 +82,11 @@ impl Tab {
     pub(super) fn apply_frame(&mut self, parts: FrameParts, web: &WebView) {
         let title = parts.title.unwrap_or_else(|| title_from_url(&parts.url));
         self.set_full_frame(parts.width, parts.height, parts.rgba, true);
-        self.content_h = parts.content_height.max(parts.height);
+        self.content_h = if parts.full_page {
+            parts.height
+        } else {
+            parts.content_height.max(parts.height)
+        };
         self.page_complete = parts.full_page;
         self.links = parts.links;
         self.controls = parts.controls;
