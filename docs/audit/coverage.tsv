@@ -5312,7 +5312,7 @@ crates/render/src/decode.rs	64	src	F2	opencode-agent	2026-12-02	covered	origin i
 crates/render/src/devtools.rs	52	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/dom_summary.rs	155	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/error.rs	135	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/src/font_subsets.rs	78	src	F2	lead	2026-12-02	covered	read: codepoint ranges used to filter @font-face subsets	
+crates/render/src/font_subsets.rs	118	src	F2	lead	2026-12-02	covered	read: codepoint ranges used to filter @font-face subsets	
 crates/render/src/frames.rs	427	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/images.rs	56	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/images/load.rs	371	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5338,7 +5338,7 @@ crates/render/src/pipeline/import_wave.rs	51	src	F2	opencode-agent	2026-12-02	co
 crates/render/src/pipeline/imports.rs	460	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/pipeline/options.rs	462	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/pipeline/output.rs	258	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/src/pipeline/resources.rs	363	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/src/pipeline/resources.rs	364	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/pipeline/script.rs	489	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/pipeline/state.rs	434	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/pipeline/state_stylesheet_text.rs	77	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5365,7 +5365,7 @@ crates/render/src/scripts/types_tests.rs	45	src	F2	opencode-agent	2026-12-02	cov
 crates/render/src/shadow_dom.rs	381	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/stylesheets.rs	470	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/svg_assets.rs	215	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/src/webfonts.rs	478	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/src/webfonts.rs	496	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/webfonts_fetch.rs	372	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/ws_bridge.rs	369	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/animations.rs	397	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5502,7 +5502,7 @@ crates/render/tests/wasm_min_tests.rs	70	test	F1	opencode-agent	2026-12-02	cover
 crates/render/tests/webfont_batch_tests.rs	320	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/webfont_status_tests.rs	51	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/webfont_tests.rs	184	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/tests/webfont_unicode_range_tests.rs	62	test	F1	lead	2026-12-02	covered	read: fixture asserts an out-of-range subset is not fetched	
+crates/render/tests/webfont_unicode_range_tests.rs	74	test	F1	lead	2026-12-02	covered	read: fixture asserts an out-of-range subset is not fetched	
 crates/render/tests/webgl_tests.rs	36	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/webgpu_profile_tests.rs	55	test	F1	lead	2026-12-02	covered	#M10-WebGPU	read: software WGSL compute path gated on the performance profile
 crates/render/tests/webp_lossy_tests.rs	100	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5662,7 +5662,7 @@ docs/GOVERNANCE.md	28	docs	F3	lead	2026-12-02	covered	#integration	project gover
 docs/ISOLATION-STRATEGY.md	51	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/JAVASCRIPT-STRATEGY.md	259	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/KEYBOARD-SHORTCUTS.md	36	docs	F3	lead	2026-12-02	covered	tab drag and shortcuts landed upstream	
-docs/PERF-AUDIT-2026-12-02.md	184	docs	F3	lead	2026-12-02	covered	read: webfont subset filtering and script cap	
+docs/PERF-AUDIT-2026-12-02.md	198	docs	F3	lead	2026-12-02	covered	read: webfont subset filtering and script cap	
 docs/PERFORMANCE.md	530	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/REAL-SITE-STYLE-BUDGET.md	429	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/REAL-SITE-VISUAL-AUDIT.md	670	docs	F3	lead	2026-12-02	covered	real-site audit: 122-site corpus, per-cause budget breakdown, remaining script errors	reviewed
@@ -6243,7 +6243,7 @@ tests/fixtures/real-sites/wikipedia.html	680	fixture	F1	opencode-agent	2026-12-0
 tests/fixtures/real-sites/wikipedia_en.html	1013	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
 tests/fixtures/real-sites/zig_learn.html	16672	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
 tests/fixtures/real-sites/ziglang_org.html	260	fixture	F1	lead	2026-12-02	covered	#real-sites-100	read: corpus integration review
-tests/fixtures/render/FIXTURE-INDEX.txt	148	docs	F3	concurrent-reseal-2026-12-02	2026-12-02	covered	origin integration	reviewed
+tests/fixtures/render/FIXTURE-INDEX.txt	149	docs	F3	concurrent-reseal-2026-12-02	2026-12-02	covered	origin integration	reviewed
 tests/fixtures/render/OFL-OpenSans.txt	92	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tests/fixtures/render/OpenSans-Regular-latin-corrupt.woff2	0	binary	-			exempt		not read line by line: binary
 tests/fixtures/render/OpenSans-Regular-latin.woff2	0	binary	-			exempt		not read line by line: binary
@@ -6448,6 +6448,7 @@ tests/fixtures/render/webfont-multisource.html	20	fixture	F1	opencode-agent	2026
 tests/fixtures/render/webfont-remote.html	15	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tests/fixtures/render/webfont-starvation.html	28	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tests/fixtures/render/webfont-unicode-range.html	29	fixture	F1	lead	2026-12-02	covered	read: two @font-face subsets, latin text	
+tests/fixtures/render/webfont-unused-weight.html	25	fixture	F1	lead	2026-12-02	covered	read: font weight filter for used families	
 tests/fixtures/render/webfont.html	23	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tests/fixtures/render/webgl_triangle.html	27	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tests/fixtures/render/webgl_triangle/golden.png	0	binary	-			exempt		not read line by line: binary

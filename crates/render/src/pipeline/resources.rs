@@ -155,6 +155,7 @@ pub(crate) fn run_resource_stage<'a>(
     let fonts_start = Instant::now();
     let loaded_webfonts = webfonts::load_webfonts_for_document(
         &document,
+        &styles,
         &font_faces,
         &mut loader,
         options.no_network,

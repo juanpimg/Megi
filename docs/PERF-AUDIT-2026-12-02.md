@@ -119,13 +119,27 @@ subconjuntos. **Aviso honesto:** YouTube sirve hoy Roboto desde un CSS sin `unic
 sigue ahí; el ahorro aparece en cualquier web con subsets, que es la mayoría de las que usan
 Google Fonts.
 
+## 3-ter. Causa raíz nº 4 — caras de una familia que nadie selecciona
+
+El filtro anterior mira el texto; este mira los estilos. Una hoja puede declarar cinco pesos
+de la misma familia y la página usar dos. Se recogen los pares `(familia, peso)` de los estilos
+computados (`font_subsets::used_face_keys`) y se descarta antes de descargar toda cara que
+ninguno seleccione (`face_is_used`, CSS Fonts 4 §5.1). Si el filtro dejaría el conjunto vacío
+—página estilizada por script más tarde— no se aplica: se prefiere descargar de más a quedarse
+sin tipografía.
+
+Medido en `youtube.com`: `fonts` **1,23 s → 0,28 s**, `font_bytes` **20,6 MB → 0,12 MB**,
+caras 11 → 1, `fonts_skipped: 51`. Total de la página **4,11 s → 3,01 s**. Regresión en
+`crates/render/tests/webfont_unicode_range_tests.rs::a_weight_the_page_never_selects_is_not_fetched`
+(RED sin el filtro, con una cara 700 apuntando a un fichero inexistente).
+
 ## 4. Dónde se va el tiempo ahora
 
 Desglose de `RenderTimings` (segundos) en el estado posterior:
 
 | Sitio | total | scripting | fetch | styles | fonts | items |
 |---|---|---|---|---|---|---|
-| youtube home | 4,11 | 0,73 | 0,37 | 0,47 | 1,23 | 1606 |
+| youtube home | **3,01** | 0,73 | 0,37 | 0,47 | **0,28** | 1606 |
 | youtube watch | **5,55** | 1,63 | 0,81 | 0,56 | 1,16 | 245 |
 | github | **4,73** | 1,15 | 0,28 | 0,28 | 0,21 | 4653 |
 | instagram | 3,44 | 1,89 | 0,45 | 0,00 | 0,51 | 64 |
@@ -133,8 +147,8 @@ Desglose de `RenderTimings` (segundos) en el estado posterior:
 
 - **`scripting` sigue siendo el cuello** en las webs con SPA: entre el 18 % y el 65 %
   del total, y es lo que separa YouTube watch (8,1 s) de YouTube home (0,8 s).
-- **`fonts` (1,2 s) es el segundo coste** en YouTube: son las webfonts del tema, no
-  layout; `fonts_loaded` es alto porque el CSS declara familias por subconjunto.
+- **`fonts` baja a 0,28 s** en YouTube tras filtrar subconjuntos y pesos: queda una sola
+  cara de 124 KB. El segundo coste pasa a ser `styles` (0,47 s).
 - **`styles` (0,5 s) es parseo de CSS** de YouTube (~1,1 MB de CSS en 12 hojas), ya
   separado de la adquisición por `styles_fetch` (ver `docs/REAL-SITE-STYLE-BUDGET.md`).
 - **`layout`, `paint` y `raster` no aparecen**: 46-50 ms y 16-40 ms en GitHub, 0,2 s en

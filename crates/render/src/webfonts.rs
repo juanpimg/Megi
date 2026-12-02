@@ -23,6 +23,7 @@
 //! - `--no-network` skips `http(s)` sources with a warning and falls back to the bundled
 //!   fonts; failed/decode-error faces also become non-fatal warnings.
 
+use megi_core::NodeId;
 use megi_fonts::FontDatabase;
 use megi_net::{ResourceLoader, Url};
 
@@ -158,6 +159,7 @@ pub fn load_webfonts_with_system_fonts(
         csp,
         system_fonts,
         None,
+        &[],
         warnings,
     )
 }
@@ -170,6 +172,7 @@ pub fn load_webfonts_with_system_fonts(
 #[allow(clippy::too_many_arguments)]
 pub fn load_webfonts_for_document(
     document: &megi_core::Document,
+    styles: &std::collections::HashMap<NodeId, megi_css::ComputedStyle>,
     faces: &[LocatedFontFace],
     loader: &mut ResourceLoader,
     no_network: bool,
@@ -178,7 +181,8 @@ pub fn load_webfonts_for_document(
     system_fonts: bool,
     warnings: &mut Vec<String>,
 ) -> LoadedWebFonts {
-    let used = super::font_subsets::used_codepoint_ranges(document);
+    let used_ranges = super::font_subsets::used_codepoint_ranges(document);
+    let used_faces = super::font_subsets::used_face_keys(styles);
     load_webfonts_for_text(
         faces,
         loader,
@@ -186,7 +190,8 @@ pub fn load_webfonts_for_document(
         limits,
         csp,
         system_fonts,
-        Some(&used),
+        Some(&used_ranges),
+        &used_faces,
         warnings,
     )
 }
@@ -200,6 +205,7 @@ fn load_webfonts_for_text(
     csp: Option<(&megi_net::csp::ContentSecurityPolicy, &Url)>,
     system_fonts: bool,
     used: Option<&[(u32, u32)]>,
+    used_faces: &[(String, u16)],
     warnings: &mut Vec<String>,
 ) -> LoadedWebFonts {
     let mut database = if system_fonts {
@@ -217,6 +223,12 @@ fn load_webfonts_for_text(
     let mut bytes = 0usize;
     let mut attempts = 0usize;
 
+    // Only trust the style filter when it leaves something: a page whose faces are all
+    // unreferenced (styled by script later, say) keeps its full set rather than none.
+    let retain_by_use = !used_faces.is_empty()
+        && faces.iter().any(|(_, face)| {
+            super::font_subsets::face_is_used(&face.family, &face.weight, used_faces)
+        });
     let mut skipped = 0usize;
     'faces: for (index, (_, face)) in faces.iter().enumerate() {
         if let Some(used) = used
@@ -226,6 +238,12 @@ fn load_webfonts_for_text(
         {
             // CSS Fonts 4 §4.5: the face cannot supply an in-range glyph, so the browser
             // never downloads it. Not a failure, so it is counted apart.
+            skipped += 1;
+            continue;
+        }
+        if retain_by_use
+            && !super::font_subsets::face_is_used(&face.family, &face.weight, used_faces)
+        {
             skipped += 1;
             continue;
         }

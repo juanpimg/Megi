@@ -3,7 +3,7 @@
 //! `@font-face` subsets declare the range they cover; asking the document which codepoints it
 //! contains lets the loader drop the subsets it could never use instead of downloading them.
 
-use megi_core::Document;
+use megi_core::{Document, NodeId};
 
 /// Upper bound on the codepoints tracked per document, so a giant page stays linear.
 const MAX_CODEPOINTS: usize = 65_536;
@@ -44,6 +44,46 @@ pub(super) fn ranges_intersect(ranges: &[(u32, u32)], used: &[(u32, u32)]) -> bo
     ranges.iter().any(|&(start, end)| {
         used.iter()
             .any(|&(u_start, u_end)| start <= u_end && u_start <= end)
+    })
+}
+
+/// The `(family, weight)` pairs the document's computed styles actually ask for.
+///
+/// CSS Fonts 4 §5.1: a face is only fetched when some element selects it. Collecting the
+/// computed family and weight lets the loader drop the other weights of a web font, which is
+/// where the megabytes go on sites that ship five weights to use two.
+pub(super) fn used_face_keys(
+    styles: &std::collections::HashMap<NodeId, megi_css::ComputedStyle>,
+) -> Vec<(String, u16)> {
+    let mut keys: Vec<(String, u16)> = Vec::new();
+    for style in styles.values() {
+        let family = style.font_family.trim().to_ascii_lowercase();
+        if family.is_empty() {
+            continue;
+        }
+        let key = (family, style.font_weight);
+        if !keys.contains(&key) {
+            keys.push(key);
+        }
+    }
+    keys
+}
+
+/// Whether any used `(family, weight)` pair selects this face.
+///
+/// The family list in `font-family` may name several families, so each comma-separated name is
+/// tested. A face whose weight is not listed still counts when an element asks for the family
+/// without a weight the sheet declares, which keeps variable-ish setups working.
+pub(super) fn face_is_used(family: &str, weight: &str, used: &[(String, u16)]) -> bool {
+    let Some(face_weight) = weight.trim().parse::<u16>().ok() else {
+        return true;
+    };
+    let family = family.trim().to_ascii_lowercase();
+    used.iter().any(|(used_family, used_weight)| {
+        *used_weight == face_weight
+            && used_family
+                .split(',')
+                .any(|name| name.trim().trim_matches('"').trim_matches('\'') == family)
     })
 }
 

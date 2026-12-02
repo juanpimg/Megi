@@ -60,3 +60,15 @@ fn a_face_without_unicode_range_is_always_loaded() {
         "nothing to filter without a range"
     );
 }
+
+#[test]
+fn a_weight_the_page_never_selects_is_not_fetched() {
+    let output = render_fixture("webfont-unused-weight.html");
+    assert_eq!(
+        output.stats.fonts_failed, 0,
+        "the 700 face must never be requested: {:?}",
+        output.stats.warnings
+    );
+    assert_eq!(output.stats.fonts_skipped, 1, "the bold face is unused");
+    assert_eq!(output.stats.fonts_loaded, 1, "the regular face still loads");
+}
