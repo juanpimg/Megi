@@ -177,10 +177,10 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [ ] Importar/exportar (HTML de Chrome/Firefox).
 
 ### 2.6 Ajustes/Preferencias
-- [ ] Panel de ajustes (Ctrl+, o menú).
+- [x] Panel de ajustes (menú; Ctrl+, pendiente).
 - [ ] Secciones: General, Apariencia (tema claro/oscuro/auto), Privacidad, Descargas, Atajos.
-- [ ] Persistencia en disco (config file).
-- [ ] Aplicar cambios en vivo (sin reiniciar).
+- [x] Persistencia en disco (config file).
+- [x] Aplicar cambios en vivo (sin reiniciar).
 
 ### 2.7 DevTools básico
 - [ ] Ctrl+Shift+I abre inspector.
