@@ -2,7 +2,12 @@ use super::common::*;
 use megi_css::WhiteSpace;
 
 /// Inserts `style` for `node` (the shared helpers take the map directly).
-fn st(doc: &mut Document, styles: &mut HashMap<NodeId, megi_css::ComputedStyle>, node: NodeId, style: megi_css::ComputedStyle) {
+fn st(
+    doc: &mut Document,
+    styles: &mut HashMap<NodeId, megi_css::ComputedStyle>,
+    node: NodeId,
+    style: megi_css::ComputedStyle,
+) {
     let _ = doc;
     styles.insert(node, style);
 }
@@ -12,7 +17,9 @@ fn find_node(root: &LayoutBox, node: NodeId) -> Option<&LayoutBox> {
     if root.node_id() == Some(node) {
         return Some(root);
     }
-    root.children.iter().find_map(|child| find_node(child, node))
+    root.children
+        .iter()
+        .find_map(|child| find_node(child, node))
 }
 
 #[test]
@@ -241,9 +248,7 @@ fn test_rowspan_cell_keeps_the_next_row_in_the_second_column() {
     assert!(logo_box.dimensions.border_box().height > 0.0);
     assert!(
         (links_box.dimensions.border_box().x
-            - (logo_box.dimensions.border_box().x
-                + logo_box.dimensions.border_box().width
-                + 4.0)) // one 4px border-spacing between the two columns
+            - (logo_box.dimensions.border_box().x + logo_box.dimensions.border_box().width + 4.0)) // one 4px border-spacing between the two columns
             .abs()
             < 1.0,
         "the rowspanned cell occupies the first column, so the next row's cell must start after it: logo {:?} links {:?}",
@@ -258,7 +263,12 @@ fn test_nested_table_in_a_rowspanned_cell_takes_the_first_column() {
     // 312px logo table and spans both rows, the second row carries only the cart links.
     let (mut doc, mut styles, body) = setup();
     let outer = mk(&mut doc, body, "table");
-    st(&mut doc, &mut styles, outer, table_style(Length::Px(1000.0)));
+    st(
+        &mut doc,
+        &mut styles,
+        outer,
+        table_style(Length::Px(1000.0)),
+    );
     let first = add_row(&mut doc, &mut styles, outer);
     let logo_cell = doc.create_element(Namespace::Html, "td", vec![Attribute::new("rowspan", "2")]);
     st(&mut doc, &mut styles, logo_cell, cell_style());

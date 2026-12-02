@@ -28,8 +28,8 @@ use std::collections::VecDeque;
 
 use super::*;
 use crate::block::{
-    AtomicInlineLayout, MAX_FLOATS_PER_CONTEXT, PlacedFloat, PositioningContext, float_exclusions_within,
-    layout_atomic_inline, place_float,
+    AtomicInlineLayout, MAX_FLOATS_PER_CONTEXT, PlacedFloat, PositioningContext,
+    float_exclusions_within, layout_atomic_inline, place_float,
 };
 
 /// Tracks the floats of one inline formatting context and answers the horizontal
@@ -68,7 +68,8 @@ impl<'a> FloatFlow<'a> {
     /// Returns `(left, width)` of the interval available at the top of a line starting at
     /// absolute `y`, in absolute coordinates.
     pub(crate) fn available_interval(&self, y: f32) -> (f32, f32) {
-        let (left, right) = float_exclusions_within(&self.floats, self.cb, y, self.floats_bottom, 0.0, 0.0);
+        let (left, right) =
+            float_exclusions_within(&self.floats, self.cb, y, self.floats_bottom, 0.0, 0.0);
         let left = self.cb.x + left;
         // `right` is an offset from the content-box right edge: a right float excludes
         // `right` pixels there.
