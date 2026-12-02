@@ -52,7 +52,7 @@ if (typeof customElements === 'object' && customElements) {
       // WHATWG Custom Elements §4.2: IsConstructor, valid name, duplicates, definition flag.
       if (typeof constructor !== 'function') ceBad('The constructor is not callable', 'TypeError');
       if (!ceNameSyntax(name)) ceBad('The name is not valid', 'SyntaxError');
-      if (ceReservedName(name)) ceBad('The name is a reserved name', 'NotSupportedError');
+      if (ceReservedName(name)) ceBad('The name is a reserved name', 'SyntaxError');
       if (ceNames[name]) ceBad('The name has already been used', 'NotSupportedError');
       if (ceConstructors.indexOf(constructor) >= 0) ceBad('The constructor has already been used', 'NotSupportedError');
       if (ceDefinitionRunning) ceBad('An element definition is already running', 'NotSupportedError');
