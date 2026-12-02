@@ -58,7 +58,7 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 | Múltiples ventanas | ❌ | Una sola ventana |
 | Impresión | ❌ | Sin print dialog |
 | Tema claro/oscuro | ⚠️ | Solo oscuro hardcodeado |
-| Reducción de movimiento | ⚠️ | `motion::SNAPPY` fijo, no respeta `prefers-reduced-motion` |
+| Reducción de movimiento | ✅ | `state/prefs.rs` sondea `MEGI_REDUCED_MOTION` / `GTK_ANIMATIONS` / `gsettings` y la cromática usa `MOTION_INSTANT` |
 | Accesibilidad | ⚠️ | Roles presentes pero sin árbol accesskit cableado en Rune |
 | Estados vacíos/carga | ⚠️ | Página en blanco sin placeholder, tabs sin favicon |
 | Favicons | ❌ | Sin favicon en pestañas |
@@ -103,7 +103,9 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [ ] Focus ring: `0 0 0 2px var(--focus)` (anillo accesible).
 
 ### 1.5 Animaciones
-- [ ] Respetar `prefers-reduced-motion`: si activo, duración 0ms.
+- [x] Respetar `prefers-reduced-motion`: `crates/megi-rune/src/state/prefs.rs` lee
+      `MEGI_REDUCED_MOTION`, `GTK_ANIMATIONS` y `gsettings enable-animations` (en ese orden,
+      cacheado en un `OnceLock`) y la cromática usa `MOTION_INSTANT` cuando está activo.: si activo, duración 0ms.
 - [ ] Hover: transición de fondo 120ms ease-out.
 - [ ] Tab activa: transición de color 150ms.
 - [ ] Loading bar: animación de progreso indeterminado (shimmer o pulse).

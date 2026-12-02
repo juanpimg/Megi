@@ -19,7 +19,7 @@ fn menu_item<F: Fn(&mut State, f64) + 'static>(
         .py(9.0)
         .radius(6.0)
         .hover_fill(hover_color)
-        .motion(MOTION_SNAPPY)
+        .motion(crate::state::prefs::motion())
         .on_press_tx(move |st: &mut State, tx: &mut rune::Tx| action(st, tx.clock()))
         .child(text(label).font(type_::LABEL).color(Color::WHITE))
 }

@@ -2,7 +2,7 @@
 
 mod content;
 mod menus;
-mod tokens;
+pub(crate) mod tokens;
 
 use rune::tok::{self, type_};
 use rune::{Color, Cx, El, Key, Shape, col, el, oklcha, row, text, text_input};
@@ -49,7 +49,7 @@ fn tool_button(key: &'static str, glyph: El, enabled: bool, action: fn(&mut Stat
         .radius(8.0)
         .center()
         .fill(Color::TRANSPARENT)
-        .motion(MOTION_SNAPPY);
+        .motion(crate::state::prefs::motion());
     if !enabled {
         return base.child(glyph);
     }
@@ -216,7 +216,7 @@ fn tab_strip(s: &State) -> El {
                 .radius(8.0)
                 .fill(if active { panel() } else { Color::TRANSPARENT })
                 .hover_fill(hover())
-                .motion(MOTION_SNAPPY)
+                .motion(s.motion)
                 .on_press(move |st: &mut State| st.select_tab(id))
                 .on_secondary_press_local(move |st: &mut State, p: rune::PointerEvent, _tx| {
                     st.open_tab_context_menu(id, p.window_x, p.window_y);

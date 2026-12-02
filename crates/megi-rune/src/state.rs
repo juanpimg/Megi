@@ -1,8 +1,10 @@
 //! Application state: embedded Megi webview per tab, navigation, shortcuts, and hit-testing.
 
 mod input;
+pub(crate) mod prefs;
 mod scroll;
 mod tabs;
+mod toast;
 mod urls;
 mod viewport;
 mod worker;
@@ -58,6 +60,8 @@ pub struct State {
     pub find_edit: rune::TextEdit,
     /// Page zoom factor (1.0 = 100%).
     pub zoom: f32,
+    /// Spring every chrome transition animates with (`INSTANT` under reduced motion).
+    pub motion: rune::Spring,
 }
 
 impl Default for State {
@@ -96,6 +100,7 @@ impl Default for State {
             find_query: String::new(),
             find_edit: rune::TextEdit::default(),
             zoom: 1.0,
+            motion: prefs::motion(),
         }
     }
 }
@@ -173,10 +178,6 @@ impl State {
         Some((thumb_y, thumb_h))
     }
 
-    pub fn show_toast(&mut self, message: &str, now: f64, seconds: f64) {
-        self.toast = Some((message.to_owned(), now + seconds));
-    }
-
     pub fn open_find_bar(&mut self) {
         self.find_bar_open = true;
         self.find_query.clear();
@@ -192,14 +193,6 @@ impl State {
     #[allow(dead_code)]
     pub fn set_find_query(&mut self, q: String) {
         self.find_query = q;
-    }
-
-    pub fn expire_toast(&mut self, now: f64) -> bool {
-        if self.toast.as_ref().is_some_and(|(_, until)| now >= *until) {
-            self.toast = None;
-            return true;
-        }
-        false
     }
 
     pub fn clear_hover(&mut self) {
