@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Megi icon">
+  <rect x="0" y="0" width="64" height="64" rx="14" fill="#0F172A"/>
+  <g fill="none" stroke="#F97316" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="12,48 22,16 32,48"/>
+    <polyline points="32,48 42,16 52,48"/>
+  </g>
+</svg>
