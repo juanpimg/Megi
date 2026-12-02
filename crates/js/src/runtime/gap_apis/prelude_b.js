@@ -421,6 +421,15 @@ if (typeof String.prototype.substr !== 'function') {
 
 // Element.prototype navigation/mutation helpers (#1915/#1876). The low-level
 // wrappers expose children/querySelector/insertAdjacentHTML; derive the rest.
+if (typeof globalThis.Window !== 'function') {
+  function Window() { throw new TypeError('Illegal constructor'); }
+  if (typeof EventTarget === 'function' && EventTarget.prototype) {
+    Window.prototype = Object.create(EventTarget.prototype);
+    Window.prototype.constructor = Window;
+  }
+  try { Object.setPrototypeOf(globalThis, Window.prototype); } catch (_e) {}
+  globalThis.Window = Window;
+}
 if (typeof Element !== 'undefined' && Element.prototype) {
   if (typeof Element.prototype.matches !== 'function') {
     Element.prototype.matches = function (selector) {
@@ -590,6 +599,15 @@ if (typeof ResizeObserver !== 'function') {
     disconnect() {}
     takeRecords() { return []; }
   };
+}
+if (typeof globalThis.Window !== 'function') {
+  function Window() { throw new TypeError('Illegal constructor'); }
+  if (typeof EventTarget === 'function' && EventTarget.prototype) {
+    Window.prototype = Object.create(EventTarget.prototype);
+    Window.prototype.constructor = Window;
+  }
+  try { Object.setPrototypeOf(globalThis, Window.prototype); } catch (_e) {}
+  globalThis.Window = Window;
 }
 if (typeof Element !== 'undefined' && Element.prototype) {
   Element.prototype.requestFullscreen = function () {
@@ -1129,7 +1147,16 @@ if (typeof document !== 'undefined') {
 // Geometry, document collections, cookie access, Intl, fetch members and event
 // cancellation from real-site probes (#1944/#1945/#1947/#1952/#1965/#1970/#1971).
 (function () {
-  if (typeof Element !== 'undefined' && Element.prototype) {
+  if (typeof globalThis.Window !== 'function') {
+  function Window() { throw new TypeError('Illegal constructor'); }
+  if (typeof EventTarget === 'function' && EventTarget.prototype) {
+    Window.prototype = Object.create(EventTarget.prototype);
+    Window.prototype.constructor = Window;
+  }
+  try { Object.setPrototypeOf(globalThis, Window.prototype); } catch (_e) {}
+  globalThis.Window = Window;
+}
+if (typeof Element !== 'undefined' && Element.prototype) {
     ['offsetTop','offsetLeft','scrollTop','scrollLeft'].forEach(function (p) {
       if (typeof Object.getOwnPropertyDescriptor(Element.prototype, p) === 'undefined') {
         Object.defineProperty(Element.prototype, p, { get: function () { return 0; }, set: function () {}, configurable: true });
@@ -1170,7 +1197,16 @@ if (typeof document !== 'undefined') {
     // offsets (`window.scrollTo`, WHATWG HTML §8.1.3.7), so a box that stands for the
     // viewport forwards to them and every other box is a silent no-op — which is what
     // the spec asks of a box with nothing to scroll — instead of a TypeError.
-    if (typeof Element !== 'undefined' && Element.prototype) {
+    if (typeof globalThis.Window !== 'function') {
+  function Window() { throw new TypeError('Illegal constructor'); }
+  if (typeof EventTarget === 'function' && EventTarget.prototype) {
+    Window.prototype = Object.create(EventTarget.prototype);
+    Window.prototype.constructor = Window;
+  }
+  try { Object.setPrototypeOf(globalThis, Window.prototype); } catch (_e) {}
+  globalThis.Window = Window;
+}
+if (typeof Element !== 'undefined' && Element.prototype) {
       var forwardViewportScroll = function (self, args, name) {
         if (typeof window === 'undefined' || typeof window[name] !== 'function') return;
         var doc = self && self.ownerDocument;

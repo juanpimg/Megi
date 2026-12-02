@@ -198,6 +198,18 @@ impl ResourceLoader {
         Ok(resource)
     }
 
+    /// Batch variant for CSS `@font-face` fetches: runs with anonymous CORS (without sending or
+    /// requiring credentials) so `Access-Control-Allow-Origin: *` succeeds per CSS Fonts 4 §4.1.
+    pub fn load_many_anonymous_cors(
+        &mut self,
+        requests: &[(&Url, bool, bool)],
+    ) -> Vec<Result<Arc<Resource>, LoadError>> {
+        let saved_jar = self.options.cookie_jar.take();
+        let results = self.load_many_checked(requests);
+        self.options.cookie_jar = saved_jar;
+        results
+    }
+
     /// Batch variant of [`Self::load_checked`]: loads `(url, use_cors, active)` entries while
     /// enforcing the installed mixed-content policy on initial URLs and redirect hops (#1528).
     pub fn load_many_checked(

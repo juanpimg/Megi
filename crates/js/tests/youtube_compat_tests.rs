@@ -107,3 +107,32 @@ fn youtube_player_apis_work_without_undefined_gaps() {
     assert!(json.contains("\"vp9Supported\":true"), "{json}");
     assert!(json.contains("\"badSupported\":false"), "{json}");
 }
+
+#[test]
+fn window_constructor_and_wheel_event_exist_for_youtube_polymer() {
+    let mut rt = JsRuntime::new().expect("runtime");
+    let out = rt
+        .eval(
+            r#"
+            (function () {
+              var hasWindow = typeof Window === 'function';
+              var isInstance = globalThis instanceof Window;
+              var w = new WheelEvent('wheel', { deltaY: 120, bubbles: true });
+              return JSON.stringify({
+                hasWindow: hasWindow,
+                isInstance: isInstance,
+                wheelType: w.type,
+                deltaY: w.deltaY,
+                wheelIsEvent: w instanceof Event
+              });
+            })();
+            "#,
+            "window_wheel.js",
+        )
+        .expect("eval");
+    assert!(out.contains("\"hasWindow\":true"), "{out}");
+    assert!(out.contains("\"isInstance\":true"), "{out}");
+    assert!(out.contains("\"wheelType\":\"wheel\""), "{out}");
+    assert!(out.contains("\"deltaY\":120"), "{out}");
+    assert!(out.contains("\"wheelIsEvent\":true"), "{out}");
+}
