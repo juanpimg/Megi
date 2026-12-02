@@ -60,6 +60,7 @@ pub(crate) fn run_pending_scripts(
                     document_url,
                     &mut loader,
                     &url,
+                    script.is_module,
                     &mut total_bytes,
                 ) {
                     Ok(text) => text,
@@ -163,6 +164,7 @@ fn fetch(
     document_url: &Url,
     loader: &mut ResourceLoader,
     url: &Url,
+    is_module: bool,
     total_bytes: &mut usize,
 ) -> Result<String, String> {
     if let Some(policy) = &host.csp
@@ -176,9 +178,17 @@ fn fetch(
     if url.scheme() == Scheme::File && !modules::file_fetch_allowed(document_url, url) {
         return Err("local file access is blocked for this document".to_owned());
     }
-    let resource = loader
-        .load_checked(url, true)
-        .map_err(|error| format!("cannot load: {error}"))?;
+    // WHATWG Fetch §4.1: `<script>` defaults to `no-cors`, so a classic script served by a
+    // third-party CDN (consent managers, analytics, ad loaders) is readable without an
+    // `Access-Control-Allow-Origin` header. Modules are always CORS (WHATWG HTML
+    // §8.1.3.1), which is why the two paths differ — applying CORS to a classic script
+    // rejects scripts every browser runs.
+    let resource = if is_module {
+        loader.load_checked(url, true)
+    } else {
+        loader.load_no_cors_checked(url, true)
+    }
+    .map_err(|error| format!("cannot load: {error}"))?;
     if resource.bytes.len() > limits.max_script_bytes {
         return Err(format!(
             "{} bytes exceeds max_script_bytes={}",
