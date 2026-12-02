@@ -52,9 +52,12 @@ pub(crate) fn run_resource_stage<'a>(
         transition_from_styles,
         pre_scripted_frames,
         scripts_executed,
-        predecoded_media,
+        #[cfg_attr(not(feature = "js"), allow(unused_mut))]
+        mut predecoded_media,
         #[cfg(feature = "js")]
         media_positions,
+        #[cfg(feature = "js")]
+        mse_media,
         #[cfg(feature = "js")]
         canvas_surfaces,
     } = script;
@@ -250,6 +253,8 @@ pub(crate) fn run_resource_stage<'a>(
             }
         }
     }
+    #[cfg(feature = "js")]
+    crate::media_mse::merge_mse_media(&mse_media, &mut predecoded_media);
     #[cfg(not(feature = "js"))]
     let media_positions = std::collections::HashMap::new();
     crate::media::composite_media_elements(

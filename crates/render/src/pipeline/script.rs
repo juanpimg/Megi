@@ -198,6 +198,8 @@ pub(crate) fn run_script_stage<'a>(
     let mut scripting_execution: Option<scripts::ScriptExecution> = None;
     #[cfg(feature = "js")]
     let mut media_positions: HashMap<NodeId, f64> = HashMap::new();
+    #[cfg(feature = "js")]
+    let mut mse_media = megi_js::MseMediaStore::default();
     // Canvas 2D surfaces painted by scripts (#1545); inserted into the image store after images load.
     // The map is only meaningful with the `js` feature: without scripts there is no canvas.
     #[cfg(feature = "js")]
@@ -347,6 +349,7 @@ pub(crate) fn run_script_stage<'a>(
         {
             canvas_surfaces = std::mem::take(&mut execution.canvas_surfaces);
             media_positions = std::mem::take(&mut execution.media_positions);
+            mse_media = std::mem::take(&mut execution.mse_media);
         }
         warnings.extend(script_warnings);
         scripting_execution = Some(execution);
@@ -457,6 +460,8 @@ pub(crate) fn run_script_stage<'a>(
             predecoded_media,
             #[cfg(feature = "js")]
             media_positions,
+            #[cfg(feature = "js")]
+            mse_media,
             #[cfg(feature = "js")]
             canvas_surfaces,
         },

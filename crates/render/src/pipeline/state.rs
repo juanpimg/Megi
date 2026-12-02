@@ -75,6 +75,8 @@ pub(crate) struct ScriptContext {
     #[cfg(feature = "js")]
     pub(crate) media_positions: HashMap<NodeId, f64>,
     #[cfg(feature = "js")]
+    pub(crate) mse_media: megi_js::MseMediaStore,
+    #[cfg(feature = "js")]
     pub(crate) canvas_surfaces: HashMap<NodeId, megi_js::canvas::CanvasSurface>,
 }
 

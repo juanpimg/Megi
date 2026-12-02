@@ -124,11 +124,11 @@
 - Produces: `LoadedMediaEntry.mse_frames: Option<Vec<VideoFrame>>`; `frame_at` elige el frame MSE cuando `decoded` es `None`.
 - Produces: post-script media merge in `run_resource_stage` (no second fetch for `blob:megi/mse-*`).
 
-- [ ] **Step 1: Write the failing test** — HTML con `<video>` + MSE que appendea el fixture VP9; render a `t=0` y `t=0.5`; PNGs distintos y no blancos.
-- [ ] **Step 2: Run** `cargo test -p megi-render --test mse_render_tests`; expected FAIL (no frames).
-- [ ] **Step 3: Implement** the merge and `frame_at` fallback.
-- [ ] **Step 4: Run**; expected PASS.
-- [ ] **Step 5: Commit** `feat(render): composite MSE frames at currentTime`.
+- [x] **Step 1: Write the failing test** — HTML con `<video>` + MSE que appendea el fixture VP9; render a `t=0` y `t=0.5`; PNGs distintos y no blancos.
+- [x] **Step 2: Run** `cargo test -p megi-render --test mse_render_tests`; expected FAIL (no frames).
+- [x] **Step 3: Implement** the merge and `frame_at` fallback.
+- [x] **Step 4: Run**; expected PASS.
+- [x] **Step 5: Commit** `feat(render): composite MSE frames at currentTime`.
 
 ### Task 5: Audio del MSE al `AudioSink`
 

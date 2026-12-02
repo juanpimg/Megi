@@ -13,6 +13,10 @@ use megi_net::{ResourceLoader, Scheme, Url};
 /// Decoded media container + optional `<video poster>` image for a DOM element.
 pub struct LoadedMediaEntry {
     pub decoded: Option<DecodedMedia>,
+    pub mse_frames: Option<Vec<megi_image::media::VideoFrame>>,
+    pub mse_duration: f64,
+    pub mse_width: u32,
+    pub mse_height: u32,
     pub poster: Option<RgbaImage>,
     #[cfg_attr(not(feature = "js"), allow(dead_code))]
     pub resolved_url: String,
@@ -117,7 +121,9 @@ fn decode_single_media_node(
     let mut resolved_url = String::new();
     let mut decoded = None;
     if !src.is_empty() {
-        if preloads_nothing(el) {
+        if src.starts_with("blob:megi/mse-") {
+            resolved_url = src;
+        } else if preloads_nothing(el) {
             // `preload="none"`: still resolve `currentSrc` so scripts observe the author's
             // URL, but leave the bytes on the server (a podcast MP3 is tens of MB).
             match ctx.base_url.join(&src) {
@@ -154,6 +160,10 @@ fn decode_single_media_node(
     if decoded.is_some() || poster.is_some() || !resolved_url.is_empty() {
         Some(LoadedMediaEntry {
             decoded,
+            mse_frames: None,
+            mse_duration: 0.0,
+            mse_width: 0,
+            mse_height: 0,
             poster,
             resolved_url,
             is_audio,
@@ -268,53 +278,7 @@ fn scale_nearest(src: &RgbaImage, dst_w: u32, dst_h: u32) -> Vec<u8> {
     out
 }
 
-fn fill_rect(buf: &mut [u8], stride_w: u32, x0: u32, y0: u32, w: u32, h: u32, rgba: [u8; 4]) {
-    let max_h = (buf.len() / 4) as u32 / stride_w.max(1);
-    for y in y0..y0.saturating_add(h).min(max_h) {
-        for x in x0..x0.saturating_add(w).min(stride_w) {
-            let idx = (y as usize * stride_w as usize + x as usize) * 4;
-            buf[idx..idx + 4].copy_from_slice(&rgba);
-        }
-    }
-}
-
-fn draw_controls_bar(buf: &mut [u8], width: u32, height: u32, progress: f64, audio_only: bool) {
-    if width < 24 || height < 14 {
-        return;
-    }
-    let bar_h = if audio_only {
-        height
-    } else {
-        (height / 5).clamp(14, 24).min(height)
-    };
-    let bar_y = height - bar_h;
-    fill_rect(buf, width, 0, bar_y, width, bar_h, [24, 28, 36, 235]);
-    // Play glyph square
-    let g = (bar_h / 2).clamp(6, 10);
-    let gx = 8u32;
-    let gy = bar_y + (bar_h - g) / 2;
-    for row in 0..g {
-        let dist = row.abs_diff(g / 2);
-        let span = g.saturating_sub(dist * 2).max(1);
-        fill_rect(buf, width, gx, gy + row, span, 1, [240, 244, 248, 255]);
-    }
-    // Scrubber track + progress fill
-    let track_x = gx + g + 8;
-    let track_w = width.saturating_sub(track_x + 8);
-    if track_w >= 8 {
-        let track_y = bar_y + bar_h / 2 - 2;
-        fill_rect(buf, width, track_x, track_y, track_w, 4, [72, 82, 98, 255]);
-        let frac = if progress.is_finite() {
-            progress.clamp(0.0, 1.0)
-        } else {
-            0.0
-        };
-        let fill_w = ((f64::from(track_w) * frac).round() as u32).min(track_w);
-        if fill_w > 0 {
-            fill_rect(buf, width, track_x, track_y, fill_w, 4, [78, 161, 255, 255]);
-        }
-    }
-}
+use crate::media_mse::{draw_controls_bar, fill_rect, mse_frame_at};
 
 /// Blits decoded `<video>`/`<audio>` frames and optional `controls` bars into `loaded_images`.
 #[allow(clippy::too_many_arguments)]
@@ -369,7 +333,8 @@ pub(crate) fn composite_media_elements(
             .decoded
             .as_ref()
             .map(|d| d.duration_secs)
-            .unwrap_or(0.0);
+            .filter(|&d| d > 0.0)
+            .unwrap_or(entry.mse_duration);
         let progress = if duration > 0.0 {
             cur_t / duration
         } else {
@@ -395,6 +360,12 @@ pub(crate) fn composite_media_elements(
             .decoded
             .as_ref()
             .and_then(|d| d.frame_at(cur_t).map(|f| &f.image))
+            .or_else(|| {
+                entry
+                    .mse_frames
+                    .as_deref()
+                    .and_then(|frames| mse_frame_at(frames, cur_t).map(|f| &f.image))
+            })
             .or(entry.poster.as_ref());
         let w = attr_dim(&el, "width")
             .or_else(|| {
@@ -404,6 +375,7 @@ pub(crate) fn composite_media_elements(
                     .map(|d| d.video_width)
                     .filter(|&v| v > 0)
             })
+            .or((entry.mse_width > 0).then_some(entry.mse_width))
             .unwrap_or(300);
         let h = attr_dim(&el, "height")
             .or_else(|| {
@@ -413,6 +385,7 @@ pub(crate) fn composite_media_elements(
                     .map(|d| d.video_height)
                     .filter(|&v| v > 0)
             })
+            .or((entry.mse_height > 0).then_some(entry.mse_height))
             .unwrap_or(150);
 
         let mut pixels = match active_frame {
@@ -453,6 +426,10 @@ mod tests {
     fn entry(decoded: Option<DecodedMedia>) -> LoadedMediaEntry {
         LoadedMediaEntry {
             decoded,
+            mse_frames: None,
+            mse_duration: 0.0,
+            mse_width: 0,
+            mse_height: 0,
             poster: None,
             resolved_url: "https://example.test/clip".to_owned(),
             is_audio: true,

@@ -28,6 +28,7 @@ pub fn execute_scripts(
         document,
         canvas_surfaces: std::collections::HashMap::new(),
         media_positions: std::collections::HashMap::new(),
+        mse_media: megi_js::MseMediaStore::default(),
         frame_documents: Vec::new(),
         executed: 0,
         failed: 0,
@@ -91,6 +92,7 @@ pub fn execute_scripts(
         import_map_integrity,
         &scripts,
     );
+    runtime.set_media_decode_provider(crate::media_mse::build_mse_decode_provider());
     for (node, meta) in &host.media_metadata {
         runtime.seed_media_metadata(*node, meta.clone());
     }
