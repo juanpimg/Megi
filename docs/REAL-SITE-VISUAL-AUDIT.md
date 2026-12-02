@@ -531,6 +531,7 @@ distinta a la del 2026-12-01. Los cambios de motor están medidos abajo, uno a u
 | las caras de una webfont se resuelven por su propia clave, no por su nombre PostScript | `rust_blog` | 17.57 → 16.47 con el texto legible |
 | `light-dark()` resuelto con el esquema usado (CSS Color 5 §2) | `example` | 99.98 → 7.77 |
 | el escáner de declaraciones avanza siempre (punta no-ASCII en el haz de 814 KB de Wikipedia) | `wikipedia` | cuelgue de más de 600 s → 3,05 s y 14,65 % |
+| `inline-flex` computa como caja atómica de nivel inline (CSS Display 3 §2.7) | `iana_tld` | tabla de 297.875 px de alto → 52.555 px (filas de 186 px → 29 px) |
 
 ### Lectura de la tabla
 
