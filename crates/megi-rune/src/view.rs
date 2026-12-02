@@ -122,6 +122,9 @@ fn address_bar(s: &State) -> El {
                 .label("Dirección URL")
                 .grow(1.0)
                 .color(Color::WHITE)
+                .on_focus_change(|st: &mut State, focused: bool, _tx| {
+                    st.url_edit_focused = focused;
+                })
                 .on_edit(|st: &mut State| &mut st.tab_mut().url_edit)
                 .on_submit(|st: &mut State, tx| {
                     st.commit_url_bar();

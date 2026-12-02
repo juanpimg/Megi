@@ -212,6 +212,16 @@ pub(crate) struct NavResult {
     pub error: Option<String>,
 }
 
+impl NavTarget {
+    /// True when processing this target replaces the document the tab is waiting for.
+    fn supersedes(&self) -> bool {
+        matches!(
+            self,
+            NavTarget::Url(_) | NavTarget::Back | NavTarget::Forward | NavTarget::Reload
+        )
+    }
+}
+
 /// Cloneable handle used by UI callbacks to enqueue async renders on the worker.
 #[derive(Clone)]
 pub struct NavSender {
@@ -224,7 +234,11 @@ impl NavSender {
         let generation = {
             let mut map = self.generations.lock().expect("generation mutex poisoned");
             let counter = map.entry(tab_id).or_insert(0);
-            *counter += 1;
+            // Only a navigation supersedes what came before it; a click, a keystroke or
+            // a resize must not invalidate the document a navigation is about to deliver.
+            if target.supersedes() {
+                *counter += 1;
+            }
             *counter
         };
         if let Ok(tx) = self.tx.lock() {
@@ -236,6 +250,15 @@ impl NavSender {
         }
     }
 
+    /// Newest generation already enqueued for `tab_id`; results older than it are stale.
+    pub fn current(&self, tab_id: u64) -> u64 {
+        self.generations
+            .lock()
+            .expect("generation mutex poisoned")
+            .get(&tab_id)
+            .copied()
+            .unwrap_or(0)
+    }
     pub fn request(&self, tab_id: u64, url: &str) {
         self.send(tab_id, NavTarget::Url(url.to_owned()));
     }
@@ -332,7 +355,13 @@ pub(crate) fn spawn_worker(results: Sender<NavResult>, requests: Receiver<NavReq
                             width: *w,
                             height: *h,
                         });
-                        (web.reload().is_some(), false, None)
+                        if web.has_focused_input() {
+                            // Re-rendering would drop the caret and the text typed into
+                            // the page; the resize is applied by the next render instead.
+                            (false, false, None)
+                        } else {
+                            (web.reload().is_some(), false, None)
+                        }
                     }
                     NavTarget::Click { x, y } => match web.click_at(*x, *y) {
                         Ok(ClickOutcome::NavigateLink(url)) => match web.load(&url) {

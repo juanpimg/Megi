@@ -214,7 +214,7 @@ fn document_title_and_hover_status_pill_and_error_banner_work() {
     assert!(rt.find("status-pill").is_none());
 
     // Error banner exposes retry and dismiss buttons.
-    rt.state.tab_mut().nav_error = Some("timeout".to_owned());
+    rt.update(|s, _| s.tab_mut().nav_error = Some("timeout".to_owned()));
     rt.frame(1.0 / 60.0);
     assert!(rt.find("error-banner").is_some());
     assert!(rt.find("error-retry").is_some());

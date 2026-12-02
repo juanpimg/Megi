@@ -6,8 +6,7 @@ use rune::{Pixels, TextEdit};
 
 use super::State;
 use super::scroll::upload_visible_slice;
-use super::urls::title_from_url;
-use super::worker::{InteractiveRegion, PAGE_H, PAGE_W, start_page_data, start_url};
+use super::worker::{InteractiveRegion, PAGE_H, start_page_data, start_url};
 
 /// Maximum number of concurrent tabs.
 pub const MAX_TABS: usize = 12;
@@ -170,14 +169,16 @@ impl State {
         self.clear_hover();
     }
 
-    pub fn new_tab_with_url(&mut self, url: &str) {
+    /// Opens `url` in a fresh tab. Returns `false` when the tab cap is reached and
+    /// nothing was opened, so callers never navigate over the current page.
+    pub fn new_tab_with_url(&mut self, url: &str) -> bool {
         let before = self.tabs.len();
         self.new_tab();
         if self.tabs.len() == before {
-            self.navigate(url);
-            return;
+            return false;
         }
         self.navigate(url);
+        true
     }
 
     pub fn open_context_menu(&mut self, url: &str, x: f32, y: f32) {
@@ -296,7 +297,25 @@ impl State {
         if let Some(pos) = self.tabs.iter().position(|t| t.id == id) {
             self.active_tab = pos;
             self.clear_hover();
-            let _ = (PAGE_W, PAGE_H, title_from_url);
         }
+    }
+
+    /// Activates the tab at `index`; out-of-range indices are ignored.
+    pub fn select_tab_at(&mut self, index: usize) {
+        if index >= self.tabs.len() || index == self.active_tab {
+            return;
+        }
+        self.active_tab = index;
+        self.clear_hover();
+    }
+
+    /// Moves the active tab by `delta` positions, wrapping around the strip.
+    pub fn cycle_tab(&mut self, delta: isize) {
+        let count = self.tabs.len() as isize;
+        if count < 2 || delta == 0 {
+            return;
+        }
+        let next = (self.active_tab as isize + delta).rem_euclid(count) as usize;
+        self.select_tab_at(next);
     }
 }

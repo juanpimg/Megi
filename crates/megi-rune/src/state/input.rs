@@ -43,10 +43,12 @@ impl State {
     }
 
     /// Dispatches a pointer click at local element coordinates `(local_x, local_y)`.
-    pub fn click_page_local(&mut self, local_x: f32, local_y: f32, new_tab: bool) {
+    pub fn click_page_local(&mut self, local_x: f32, local_y: f32, new_tab: bool, now: f64) {
         self.close_context_menu();
         if new_tab && let Some(url) = self.link_at_local(local_x, local_y) {
-            self.new_tab_with_url(&url);
+            if !self.new_tab_with_url(&url) {
+                self.show_toast("Máximo de pestañas alcanzado", now, 2.0);
+            }
             return;
         }
         let Some((css_x, css_y)) = self.css_point(local_x, local_y) else {
@@ -101,8 +103,26 @@ pub fn on_key(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
                 s.reload();
                 return true;
             }
+            '1'..='8' if !mods.shift => {
+                let index = c.to_digit(10).unwrap_or(1) as usize - 1;
+                s.select_tab_at(index);
+                return true;
+            }
+            '9' if !mods.shift => {
+                let last = s.tabs.len().saturating_sub(1);
+                s.select_tab_at(last);
+                return true;
+            }
             _ => {}
         }
+    }
+
+    // Ctrl+Tab / Ctrl+Shift+Tab walk the tab strip without leaving the page.
+    if let Key::Tab = event.key
+        && mods.ctrl
+    {
+        s.cycle_tab(if mods.shift { -1 } else { 1 });
+        return true;
     }
 
     // Route typing and edit keys to a focused web <input>/<textarea>.
@@ -114,6 +134,34 @@ pub fn on_key(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
             }
             Key::Backspace => {
                 s.key_in_web("Backspace", "Backspace", mods);
+                return true;
+            }
+            Key::Delete => {
+                s.key_in_web("Delete", "Delete", mods);
+                return true;
+            }
+            Key::Left if !mods.alt => {
+                s.key_in_web("ArrowLeft", "ArrowLeft", mods);
+                return true;
+            }
+            Key::Right if !mods.alt => {
+                s.key_in_web("ArrowRight", "ArrowRight", mods);
+                return true;
+            }
+            Key::Up if !mods.alt => {
+                s.key_in_web("ArrowUp", "ArrowUp", mods);
+                return true;
+            }
+            Key::Down if !mods.alt => {
+                s.key_in_web("ArrowDown", "ArrowDown", mods);
+                return true;
+            }
+            Key::Home => {
+                s.key_in_web("Home", "Home", mods);
+                return true;
+            }
+            Key::End => {
+                s.key_in_web("End", "End", mods);
                 return true;
             }
             Key::Enter => {

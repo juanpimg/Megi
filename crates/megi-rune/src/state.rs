@@ -44,6 +44,8 @@ pub struct State {
     pub last_closed_url: Option<String>,
     pub last_copied_url: Option<String>,
     pub toast: Option<(String, f64)>,
+    /// Whether the address bar owns keyboard focus, so navigation results keep the draft.
+    pub url_edit_focused: bool,
 }
 
 impl Default for State {
@@ -76,6 +78,7 @@ impl Default for State {
             last_closed_url: None,
             last_copied_url: None,
             toast: None,
+            url_edit_focused: false,
         }
     }
 }
@@ -145,7 +148,7 @@ impl State {
         if max_scroll <= 0.0 {
             return None;
         }
-        let track_h = (self.page_rect[3] - 16.0).max(80.0);
+        let track_h = self.page_rect[3].max(80.0);
         let ratio = (tab.viewport_h as f32 / tab.content_h.max(1) as f32).clamp(0.08, 1.0);
         let thumb_h = (track_h * ratio).max(28.0);
         let progress = (tab.scroll_y / max_scroll).clamp(0.0, 1.0);
@@ -184,6 +187,14 @@ impl State {
         let origin_y = (nh - sh * scale) * 0.5;
         let css_x = (local_x - origin_x) / scale;
         let css_y = (local_y - origin_y) / scale + tab.scroll_y;
+        let content_h = if tab.content_h > 0 {
+            tab.content_h as f32
+        } else {
+            sh
+        };
+        if css_x < 0.0 || css_y < 0.0 || css_x > sw || css_y > content_h {
+            return None;
+        }
         Some((css_x, css_y))
     }
 
@@ -252,6 +263,12 @@ impl State {
         Some(resolve_href(&tab.loaded_url, &tab.links[idx].href))
     }
 
+    /// True while the shell still owes the worker a viewport update.
+    #[cfg(test)]
+    pub fn viewport_request_pending(&self) -> bool {
+        self.desired_viewport.is_some()
+    }
+
     /// Records laid-out page box and tracks target dimensions for debounced resize.
     pub fn on_page_layout(&mut self, rect: [f32; 4]) {
         self.page_rect = rect;
@@ -278,7 +295,8 @@ impl State {
         let Some((w, h)) = self.desired_viewport else {
             return false;
         };
-        if self.tab().loading {
+        if self.tab().loading || self.tab().web_input_focused {
+            // Re-rendering the page drops the caret and the draft typed into it.
             return false;
         }
         match self.pending_resize {
@@ -336,10 +354,16 @@ impl State {
     }
 
     pub fn reload(&mut self) {
+        // A failed load leaves the engine without that document, so `reload` would
+        // return the previous page; re-request the URL that actually failed.
+        if self.tab().nav_error.is_some() {
+            let target = self.tab().loaded_url.clone();
+            self.navigate(&target);
+            return;
+        }
         self.clear_hover();
         let id = self.tab().id;
         let tab = self.tab_mut();
-        tab.nav_error = None;
         tab.loading = true;
         self.nav.reload(id);
     }
@@ -362,11 +386,19 @@ impl State {
 
     pub fn poll_navigation(&mut self) -> bool {
         let mut changed = false;
+        let typing = self.url_edit_focused;
         while let Ok(result) = self.results.try_recv() {
+            let superseded = result.generation < self.nav.current(result.tab_id);
             let Some(pos) = self.tabs.iter().position(|t| t.id == result.tab_id) else {
                 continue;
             };
             let tab = &mut self.tabs[pos];
+            if superseded {
+                // An older frame must never replace the document a newer navigation is
+                // about to deliver, but the focus ring still tracks the live view.
+                tab.web_input_focused = result.web_input_focused;
+                continue;
+            }
             if result.generation < tab.generation {
                 continue;
             }
@@ -386,7 +418,7 @@ impl State {
                     let url_changed = tab.loaded_url != url;
                     tab.loaded_url = url.clone();
                     tab.title = result.title.clone().unwrap_or_else(|| title_from_url(&url));
-                    if tab.loading || url_changed {
+                    if !typing && (tab.loading || url_changed) {
                         tab.url_edit.replace_text(display_url(&url));
                     }
                 }

@@ -92,7 +92,7 @@ pub(super) fn content_pane(s: &State) -> El {
                 }
                 // `on_any_press` is a window-wide observer: presses on the chrome reach
                 // this handler with page-local coordinates outside the page. Ignore them
-                // so clicking the URL bar keeps its focus.
+                // so clicking the URL bar keeps its focus (#ui-functional).
                 let (w, h) = (st.tab().page_w as f32, st.tab().page_h as f32);
                 if p.x < 0.0 || p.y < 0.0 || p.x >= w || p.y >= h {
                     return;
@@ -100,37 +100,35 @@ pub(super) fn content_pane(s: &State) -> El {
                 tx.focus("page", false);
                 let new_tab = btn == rune::PointerButton::Middle
                     || (btn == rune::PointerButton::Primary && tx.mods().primary());
-                st.click_page_local(p.x, p.y, new_tab);
+                st.click_page_local(p.x, p.y, new_tab, tx.clock());
             },
         );
 
-    let stage = if let Some((thumb_y, thumb_h)) = s.scrollbar_metrics() {
-        row()
-            .key("page-stage")
-            .w_full()
-            .grow(1.0)
-            .min_h(0.0)
-            .gap(4.0)
-            .child(page)
-            .child(
-                col()
-                    .key("scrollbar")
-                    .w(6.0)
-                    .h_full()
-                    .radius(3.0)
-                    .fill(oklcha(1.0, 0.0, 0.0, 0.06))
-                    .child(el().h(thumb_y))
-                    .child(
-                        el().key("scrollbar-thumb")
-                            .w(6.0)
-                            .h(thumb_h)
-                            .radius(3.0)
-                            .fill(oklcha(1.0, 0.0, 0.0, 0.32)),
-                    ),
-            )
-    } else {
-        page
-    };
+    let mut stage = row()
+        .key("page-stage")
+        .w_full()
+        .grow(1.0)
+        .min_h(0.0)
+        .child(page);
+    if let Some((thumb_y, thumb_h)) = s.scrollbar_metrics() {
+        // Pinned so the bar never takes width away from the page.
+        stage = stage.child(
+            col()
+                .key("scrollbar")
+                .pin(None, Some(0.0), Some(0.0), Some(0.0))
+                .w(6.0)
+                .radius(3.0)
+                .fill(oklcha(1.0, 0.0, 0.0, 0.06))
+                .child(el().h(thumb_y))
+                .child(
+                    el().key("scrollbar-thumb")
+                        .w(6.0)
+                        .h(thumb_h)
+                        .radius(3.0)
+                        .fill(oklcha(1.0, 0.0, 0.0, 0.32)),
+                ),
+        );
+    }
 
     let mut pane = col()
         .key("content")
@@ -142,34 +140,57 @@ pub(super) fn content_pane(s: &State) -> El {
         .gap(6.0)
         .child(stage);
 
+    if let Some(err) = &s.tab().nav_error {
+        pane = pane.child(error_banner(err));
+    }
+
+    // Status pill and toast float over the page: as in-flow siblings they would
+    // shrink it on every hover/notification and shift the pointer mapping.
+    let mut overlay = row()
+        .key("page-overlay")
+        .pin(Some(0.0), None, Some(0.0), Some(0.0))
+        .gap(8.0)
+        .items_end()
+        .justify_between();
+    let mut has_overlay = false;
     if let Some(url) = &s.hover_url {
-        pane = pane.child(
+        has_overlay = true;
+        overlay = overlay.child(
             el().key("status-pill")
                 .role("status")
                 .radius(6.0)
                 .px(10.0)
                 .py(4.0)
+                .max_w((s.viewport_w - 40.0).max(80.0))
                 .fill(panel())
                 .child(
                     text(truncate_chars(url, 80))
                         .font(type_::LABEL)
-                        .color(muted()),
+                        .color(muted())
+                        .truncate(),
                 ),
         );
     }
-    if let Some(err) = &s.tab().nav_error {
-        pane = pane.child(error_banner(err));
-    }
     if let Some((message, _)) = &s.toast {
-        pane = pane.child(
+        has_overlay = true;
+        overlay = overlay.child(
             el().key("toast")
                 .role("status")
                 .radius(8.0)
                 .px(12.0)
                 .py(8.0)
+                .max_w((s.viewport_w - 40.0).max(80.0))
                 .fill(accent())
-                .child(text(message).font(type_::LABEL).color(Color::WHITE)),
+                .child(
+                    text(message)
+                        .font(type_::LABEL)
+                        .color(Color::WHITE)
+                        .truncate(),
+                ),
         );
+    }
+    if has_overlay {
+        pane = pane.child(overlay);
     }
     pane
 }
