@@ -1,29 +1,19 @@
+
+
 use std::collections::HashMap;
-use std::sync::OnceLock;
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread;
 
-use megi_webview::net::base64_encode;
 use megi_webview::{
     ClickOutcome, CursorKind, KeyOutcome, WebEvent, WebFrame, WebView, WebViewOptions,
 };
 
+use super::static_pages::start_url;
 use super::urls::extract_document_title;
 
 pub const PAGE_W: u32 = 1120;
 pub const PAGE_H: u32 = 820;
-
-/// Built-in offline start HTML page.
-pub const START_HTML: &str = include_str!("../start.html");
-
-/// Wraps [`START_HTML`] in a base64 `data:` URL so Unicode/symbols never break `load()`.
-pub(crate) fn start_url() -> String {
-    format!(
-        "data:text/html;base64,{}",
-        base64_encode(START_HTML.as_bytes())
-    )
-}
 
 pub(crate) struct FrameParts {
     pub url: String,
@@ -36,6 +26,7 @@ pub(crate) struct FrameParts {
 }
 
 impl FrameParts {
+    
     pub(crate) fn read(web: &WebView, frame: &WebFrame) -> Self {
         FrameParts {
             url: frame.url.clone(),
@@ -47,19 +38,6 @@ impl FrameParts {
             controls: controls_from_frame(web, frame),
         }
     }
-}
-
-pub(crate) fn start_page_data() -> &'static FrameParts {
-    static CACHE: OnceLock<FrameParts> = OnceLock::new();
-    CACHE.get_or_init(|| {
-        let mut opts = WebViewOptions::new(PAGE_W, PAGE_H).expect("valid viewport dimensions");
-        opts.full_page = true;
-        let mut web = WebView::new(opts).expect("engine initialises");
-        web.load(&start_url())
-            .expect("the built-in start page always renders");
-        web.with_frame(|frame| FrameParts::read(&web, frame))
-            .expect("frame just loaded")
-    })
 }
 
 /// A clickable link region in CSS pixels extracted from a rendered frame.
@@ -180,8 +158,9 @@ pub(crate) enum NavTarget {
 
 #[derive(Clone, Debug)]
 pub enum DownloadPayload {
+    
     Ready { name: String, bytes: Vec<u8> },
-
+    
     Failed { reason: String },
 }
 
@@ -207,17 +186,18 @@ pub(crate) struct NavResult {
     pub web_input_focused: bool,
     pub reset_scroll: bool,
     pub error: Option<String>,
-
+    
     pub favicon: Option<(Vec<u8>, [u8; 3])>,
-    /// Find-in-page hits as `(x, y, width, height)` in CSS pixels.
+        /// Find-in-page hits as `(x, y, width, height)` in CSS pixels.
     pub find_matches: Vec<[f32; 4]>,
-
+    
     pub download: Option<DownloadPayload>,
-
+    
     pub devtools: Option<super::report::DevToolsReport>,
 }
 
 impl NavTarget {
+    
     fn supersedes(&self) -> bool {
         matches!(
             self,
@@ -237,7 +217,7 @@ impl NavSender {
         let generation = {
             let mut map = self.generations.lock().expect("generation mutex poisoned");
             let counter = map.entry(tab_id).or_insert(0);
-
+            
             if target.supersedes() {
                 *counter += 1;
             }
@@ -252,6 +232,7 @@ impl NavSender {
         }
     }
 
+    
     pub fn current(&self, tab_id: u64) -> u64 {
         self.generations
             .lock()
@@ -275,7 +256,7 @@ impl NavSender {
     pub fn resize(&self, tab_id: u64, width: u32, height: u32) {
         self.send(tab_id, NavTarget::Resize(width, height));
     }
-
+    
     pub fn download(&self, tab_id: u64, href: String) {
         self.send(tab_id, NavTarget::Download(href));
     }
@@ -316,6 +297,7 @@ impl NavSender {
 pub(crate) fn spawn_worker(results: Sender<NavResult>, requests: Receiver<NavRequest>) {
     thread::Builder::new()
         .name("megi-render".to_owned())
+        
         .stack_size(64 * 1024 * 1024)
         .spawn(move || {
             let mut views: HashMap<u64, WebView> = HashMap::new();
@@ -367,6 +349,7 @@ pub(crate) fn spawn_worker(results: Sender<NavResult>, requests: Receiver<NavReq
                             height: *h,
                         });
                         if web.has_focused_input() {
+                            
                             (false, false, None)
                         } else {
                             (web.reload().is_some(), false, None)

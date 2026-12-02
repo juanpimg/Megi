@@ -166,7 +166,9 @@ pub fn resolve_href(base: &str, href: &str) -> String {
 
 /// Human-friendly address bar display string for a loaded URL.
 pub fn display_url(url: &str) -> String {
-    if url.starts_with("data:text/html;base64,") {
+    if url.starts_with(super::static_pages::NEW_TAB_PREFIX) {
+        "nueva pestaña".to_owned()
+    } else if url.starts_with("data:text/html;base64,") {
         "https://es.wikipedia.org".to_owned()
     } else if url.starts_with("data:") {
         "página local".to_owned()

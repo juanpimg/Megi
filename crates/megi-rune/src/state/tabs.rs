@@ -5,8 +5,9 @@ use rune::{Pixels, TextEdit};
 
 use super::State;
 use super::scroll::upload_visible_slice;
+use super::static_pages::{new_tab_page_data, new_tab_url, start_page_data, start_url};
 use super::urls::{display_url, title_from_url};
-use super::worker::{FrameParts, InteractiveRegion, PAGE_H, start_page_data, start_url};
+use super::worker::{FrameParts, InteractiveRegion, PAGE_H};
 
 pub const MAX_TABS: usize = 12;
 
@@ -101,13 +102,33 @@ impl Tab {
 }
 
 pub(crate) fn initial_tab(id: u64) -> Tab {
-    let data = start_page_data();
+    tab_with(
+        id,
+        start_page_data(),
+        "Historia de España",
+        "https://es.wikipedia.org",
+        start_url(),
+    )
+}
+
+/// A freshly opened tab, showing the new-tab page with quick links.
+pub(crate) fn fresh_tab(id: u64) -> Tab {
+    tab_with(
+        id,
+        new_tab_page_data(),
+        "Nueva pestaña",
+        "nueva pestaña",
+        new_tab_url(),
+    )
+}
+
+fn tab_with(id: u64, data: &'static FrameParts, title: &str, shown: &str, url: String) -> Tab {
     let page = Pixels::new();
     let favicon = None;
     let favicon_color = [96, 106, 128];
     let mut tab = Tab {
         id,
-        title: "Historia de España".to_owned(),
+        title: title.to_owned(),
         page,
         favicon,
         favicon_color,
@@ -121,8 +142,8 @@ pub(crate) fn initial_tab(id: u64) -> Tab {
         links: data.links.clone(),
         controls: data.controls.clone(),
         web_input_focused: false,
-        url_edit: TextEdit::new("https://es.wikipedia.org"),
-        loaded_url: start_url(),
+        url_edit: TextEdit::new(shown),
+        loaded_url: url,
         nav_error: None,
         loading: false,
         can_back: false,
@@ -196,7 +217,7 @@ impl State {
         }
         let id = self.next_tab_id;
         self.next_tab_id += 1;
-        self.tabs.push(initial_tab(id));
+        self.tabs.push(fresh_tab(id));
         self.active_tab = self.tabs.len() - 1;
         self.clear_hover();
     }

@@ -58,7 +58,7 @@ pub(super) fn panel(_s: &crate::state::State) -> El {
                 .child(
                     el().key("help-close")
                         .role("button")
-                        .size(22.0, 22.0)
+                        .size(24.0, 24.0)
                         .radius(6.0)
                         .center()
                         .hover_fill(hover())

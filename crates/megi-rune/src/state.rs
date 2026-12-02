@@ -17,6 +17,7 @@ mod scroll;
 mod settings;
 mod settings_actions;
 mod source_view;
+mod static_pages;
 mod tab_drag;
 mod tabs;
 mod toast;
@@ -31,9 +32,10 @@ use std::sync::{Arc, Mutex};
 use megi_webview::{CursorKind, WebView, WebViewOptions};
 use rune::Tx;
 
+use static_pages::start_url;
 use tabs::initial_tab;
 use urls::{display_url, normalize_url_with, title_from_url};
-use worker::{FrameParts, NavRequest, NavResult, spawn_worker, start_url};
+use worker::{FrameParts, NavRequest, NavResult, spawn_worker};
 
 pub use devtools::DevToolsTab;
 pub use downloads::Downloads;

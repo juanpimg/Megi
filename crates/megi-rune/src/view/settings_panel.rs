@@ -101,7 +101,7 @@ pub(super) fn panel(s: &State) -> El {
                         .role("button")
                         .focusable(true)
                         .press_on_return()
-                        .size(22.0, 22.0)
+                        .size(24.0, 24.0)
                         .radius(6.0)
                         .center()
                         .hover_fill(hover())
