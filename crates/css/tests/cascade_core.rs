@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use megi_core::{Attribute, Document, Namespace, NodeId};
 use megi_css::selector::{Specificity, parse_selectors};
 use megi_css::{
-    Color, ComputedStyle, Display, Length, Origin, StyleCollection, TextAlign, VerticalAlign,
+    Color, ComputedStyle, Display, Length, Origin, StyleCollection, TextAlign,
 };
 
 fn append(doc: &mut Document, parent: NodeId, name: &str, attrs: &[(&str, &str)]) -> NodeId {
@@ -274,6 +274,60 @@ fn presentational_bgcolor_is_applied_below_author_and_above_ua() {
     assert_eq!(ua_styles[&hinted].background_color, orange);
 }
 
+/// WHATWG HTML §15.3.3 «the body element»: `background` is a presentational hint mapped to
+/// `background-image`. Pages that predate CSS carry their whole decoration in it
+/// (spacejam.com/1996 paints its starfield with `<body background="img/bg_stars.gif">`).
+#[test]
+fn presentational_background_on_body_sets_the_background_image() {
+    let mut doc = Document::new();
+    let root = doc.root();
+    let html = append(&mut doc, root, "html", &[]);
+    let body = append(
+        &mut doc,
+        html,
+        "body",
+        &[("background", "img/bg_stars.gif")],
+    );
+
+    let styles = megi_css::resolve_document_styles(&doc, Some(""));
+    assert_eq!(
+        styles[&body].background_image.as_deref(),
+        Some("img/bg_stars.gif"),
+        "the body background attribute must reach background-image"
+    );
+
+    // Author CSS wins over the hint, like every other presentational mapping.
+    let styles = megi_css::resolve_document_styles(&doc, Some("body { background-image: none; }"));
+    assert!(
+        styles[&body].background_image.is_none(),
+        "author `background-image: none` must override the attribute"
+    );
+}
+
+/// WHATWG HTML §15.3.3: `text` on `<body>` is the document's default colour. A page that
+/// sets a black background and red text must not paint black-on-black.
+#[test]
+fn presentational_text_on_body_sets_the_default_colour() {
+    let mut doc = Document::new();
+    let root = doc.root();
+    let html = append(&mut doc, root, "html", &[]);
+    let body = append(&mut doc, html, "body", &[("text", "#ff0000")]);
+
+    let styles = megi_css::resolve_document_styles(&doc, Some(""));
+    assert_eq!(
+        styles[&body].color,
+        Color::parse("#ff0000").expect("red"),
+        "the text attribute is the body colour"
+    );
+
+    let styles = megi_css::resolve_document_styles(&doc, Some("body { color: blue; }"));
+    assert_eq!(
+        styles[&body].color,
+        Color::parse("blue").expect("blue"),
+        "author CSS wins"
+    );
+}
+
 /// WHATWG HTML §15.2: the `width` content attribute on a table is a presentational hint
 /// mapped to the `width` CSS property, overridden by author CSS.
 #[test]
@@ -440,11 +494,6 @@ fn presentational_align_on_cell_maps_to_text_align() {
 /// WHATWG HTML §15.3.3: `align` on a row or row group applies to the cells it
 /// contains, because the attribute is not inherited as an attribute but the resulting
 /// `text-align` reaches every cell. A cell's own hint wins over its ancestors'.
-#[test]
-/// WHATWG HTML §15.3.3: the legacy `valign` attribute on a table cell is a
-/// presentational hint mapped to `vertical-align`. The mapping is ASCII case-insensitive,
-/// only `baseline`/`top`/`middle`/`bottom` are keywords (an invalid value produces no
-/// declaration, so the UA default applies) and author CSS wins over the hint.
 #[test]
 fn presentational_align_does_not_leak_into_nested_table() {
     let mut doc = Document::new();

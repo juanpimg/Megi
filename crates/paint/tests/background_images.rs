@@ -172,6 +172,49 @@ fn test_background_color_paints_behind_the_image() {
     );
 }
 
+/// CSS Backgrounds 3 §2.11.2: when the document's `body` hands its background to the
+/// canvas, the whole background travels — the images tile over the viewport, not just over
+/// the body box, and the body does not paint them a second time. `<body bgcolor background>`
+/// pages (spacejam.com/1996) keep their starfield only because of this.
+#[test]
+fn test_body_background_image_tiles_over_the_canvas() {
+    let (_document, ids) = node_ids(3);
+    let mut root = LayoutBox::new(BoxType::BlockNode(ids[0]), Some(block_style()));
+    root.dimensions.content = VIEWPORT;
+    // `body`: the canvas background and its images come from here.
+    let mut body_style = block_style();
+    body_style.background_color = Color::BLACK;
+    body_style.background_image = Some("bg.png".to_string());
+    let mut body = box_with_rect(ids[1], body_style, 0.0, 0.0, 20.0, 20.0);
+    // Content far outside the body box: the canvas is still covered.
+    body.children
+        .push(box_with_rect(ids[2], block_style(), 60.0, 60.0, 10.0, 10.0));
+    root.children.push(body);
+
+    let backgrounds = backgrounds(&[("bg.png", quadrants())]);
+    let display_list = build_display_list_with_images_and_backgrounds(
+        &root,
+        VIEWPORT,
+        &empty_images(),
+        &backgrounds,
+    );
+    let tiles = display_list
+        .iter()
+        .filter(|item| matches!(item, DisplayItem::Image { .. }))
+        .count();
+    assert!(
+        tiles > 4,
+        "a repeating canvas background tiles across the viewport, got {tiles} tiles"
+    );
+    let pixmap = render(&display_list);
+    // The 2x2 quadrants tile from the body origin: the far corner is painted, not black.
+    assert_ne!(
+        pixmap.pixel(90, 90),
+        Color::BLACK,
+        "the propagated image covers the whole canvas"
+    );
+}
+
 #[test]
 fn test_missing_background_url_paints_nothing() {
     let (_document, ids) = node_ids(2);

@@ -122,7 +122,7 @@ pub use parallel::default_parallel_threads;
 
 // Private re-exports: every submodule does `use super::*`, so these names are
 // visible to all siblings without widening the crate's public API.
-use backgrounds::paint_background_border;
+use backgrounds::{paint_background_border, paint_canvas_background};
 use blocks::{paint_block_backgrounds, paint_floats};
 use effects::{
     MAX_TEXT_MASK_COLLECTORS, collect_text_mask_runs, effect_padding, has_effects,

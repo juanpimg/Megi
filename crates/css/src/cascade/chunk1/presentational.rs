@@ -38,6 +38,34 @@ pub(crate) fn presentational_declarations(doc: &Document, node_id: NodeId) -> Ve
         );
         declarations.extend(crate::parser::parse_list_of_declarations(&css));
     }
+    // WHATWG HTML §15.3.3 «the body element»: `background` is a presentational hint that
+    // maps to `background-image`, and `text` to the document's default colour. Both are how
+    // 1996-era pages paint themselves — spacejam.com/1996 carries its starfield only in
+    // `<body background="img/bg_stars.gif">` — and CSS Backgrounds §2.11.2 then propagates
+    // the body's background to the canvas, so the image fills the viewport.
+    if element.local_name == "body" {
+        if let Some(value) = element
+            .get_attribute("background")
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+        {
+            // The attribute is page data: escape it so it cannot close the `url()` string
+            // and inject declarations (`background="x") ; color: red`).
+            let escaped = value
+                .replace('\\', "\\\\")
+                .replace('"', "\\\"")
+                .replace(['\n', '\r'], "");
+            let css = format!("background-image: url(\"{escaped}\")");
+            declarations.extend(crate::parser::parse_list_of_declarations(&css));
+        }
+        if let Some(colour) = element
+            .get_attribute("text")
+            .and_then(crate::properties::Color::parse)
+        {
+            let css = format!("color: #{:02x}{:02x}{:02x}", colour.r, colour.g, colour.b);
+            declarations.extend(crate::parser::parse_list_of_declarations(&css));
+        }
+    }
     // WHATWG HTML §15.3.7: `width` on a table, table cell or column box maps to the
     // `width` property. Cells matter for the automatic table layout: `<td width="25%">`
     // reserves a quarter of the table (§17.5.2.2).

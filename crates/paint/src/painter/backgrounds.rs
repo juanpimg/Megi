@@ -40,6 +40,117 @@ fn background_clips_to_text(style: &megi_css::ComputedStyle) -> bool {
         .iter()
         .any(|layer| layer.clip == megi_css::BackgroundClip::Text)
 }
+/// True when the style asks for a bitmap or gradient behind the box.
+pub(super) fn has_background_image(style: &megi_css::ComputedStyle) -> bool {
+    style.background_image.is_some()
+        || style
+            .background_layers
+            .iter()
+            .any(|layer| layer.image.is_some() || layer.gradient.is_some())
+}
+
+/// Paints the background *images* of the element whose background was propagated to the
+/// canvas (CSS Backgrounds 3 §2.11.2).
+///
+/// When `html` or `body` hands its background to the canvas, the whole background travels,
+/// not just the colour: the images keep the element's own positioning area but their
+/// painting area covers the canvas, so a tiled bitmap fills the viewport. Dropping them
+/// leaves `<body background="img/stars.gif">` — and every `body { background-image }`
+/// page — with the canvas colour and no decoration at all.
+pub(super) fn paint_canvas_background(
+    layout_box: &LayoutBox,
+    canvas: Rect,
+    list: &mut DisplayList,
+    resources: &PaintResources<'_>,
+) {
+    let Some(style) = layout_box.style.as_ref() else {
+        return;
+    };
+    if !has_background_image(style) {
+        return;
+    }
+    let border_box = layout_box.dimensions.border_box();
+    let padding_box = layout_box.dimensions.padding_box();
+    let content_box = layout_box.dimensions.content;
+    let fallback_layer;
+    let layers: &[megi_css::BackgroundLayer] = if style.background_layers.is_empty() {
+        // Synthetic styles and the legacy `background` attribute only populate the
+        // scalar fields; treat them as one layer with the CSS initial geometry.
+        fallback_layer = vec![megi_css::BackgroundLayer {
+            image: style.background_image.clone(),
+            repeat: style.background_repeat,
+            size: style.background_size,
+            position: style.background_position,
+            ..megi_css::BackgroundLayer::default()
+        }];
+        &fallback_layer
+    } else {
+        &style.background_layers
+    };
+    for layer in layers.iter().rev() {
+        if layer.clip == megi_css::BackgroundClip::Text {
+            // The glyph mask belongs to the element's own box, not to the canvas.
+            continue;
+        }
+        let positioning_area = if crate::background::uses_viewport_positioning(layer.attachment) {
+            canvas
+        } else {
+            crate::background::background_origin_rect(
+                layer.origin,
+                border_box,
+                padding_box,
+                content_box,
+            )
+        };
+        if let Some(url) = layer.image.as_deref() {
+            let Some(image) = resources.backgrounds.get(url) else {
+                continue;
+            };
+            if image.is_empty() {
+                continue;
+            }
+            let tiles = crate::background::background_tiles_with_origin(
+                positioning_area,
+                canvas,
+                image.dimensions(),
+                layer.repeat,
+                layer.size,
+                layer.position,
+            );
+            if tiles.is_empty() {
+                continue;
+            }
+            push_clip_item(list, resources, canvas);
+            for tile in tiles {
+                list.push(DisplayItem::Image {
+                    rect: tile,
+                    image: std::sync::Arc::clone(image),
+                });
+            }
+            pop_clip_item(list, resources);
+        } else if let Some(gradient) = layer.gradient.as_ref() {
+            let tiles = crate::background::background_gradient_tiles(
+                positioning_area,
+                canvas,
+                layer.repeat,
+                layer.size,
+                layer.position,
+            );
+            if tiles.is_empty() {
+                continue;
+            }
+            push_clip_item(list, resources, canvas);
+            for tile in tiles {
+                list.push(DisplayItem::Gradient {
+                    rect: tile,
+                    gradient: std::sync::Arc::clone(gradient),
+                });
+            }
+            pop_clip_item(list, resources);
+        }
+    }
+}
+
 /// Emits the background and borders of an element box.
 pub(super) fn paint_background_border(
     layout_box: &LayoutBox,

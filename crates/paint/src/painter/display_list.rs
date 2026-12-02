@@ -133,6 +133,21 @@ fn build_display_list_inner(
             });
         }
     }
+    // CSS Backgrounds 3 §2.11.2: propagation hands the whole background — colour *and*
+    // images — to the canvas. The originating element then paints neither, so the images
+    // must be emitted here, tiled over the viewport from the element's positioning area.
+    match canvas {
+        CanvasBackground::None => {}
+        CanvasBackground::Root(_) => {
+            paint_canvas_background(root, viewport, &mut list, &resources);
+        }
+        CanvasBackground::Body { node, .. } => {
+            if let Some(body) = first_body_box(root, effects_present) {
+                debug_assert_eq!(body.node_id(), Some(node));
+                paint_canvas_background(body, viewport, &mut list, &resources);
+            }
+        }
+    }
 
     let skip = PaintSkip {
         root_background: matches!(canvas, CanvasBackground::Root(_)),
@@ -187,7 +202,6 @@ fn canvas_background(root: &LayoutBox, effects_present: bool) -> CanvasBackgroun
         .style
         .as_ref()
         .map_or(Color::TRANSPARENT, |style| style.background_color);
-
     if root_background.a > 0 {
         return CanvasBackground::Root(root_background);
     }
@@ -199,7 +213,6 @@ fn canvas_background(root: &LayoutBox, effects_present: bool) -> CanvasBackgroun
         .style
         .as_ref()
         .map_or(Color::TRANSPARENT, |style| style.background_color);
-
     match body.node_id() {
         Some(node) if body_background.a > 0 => CanvasBackground::Body {
             color: body_background,
