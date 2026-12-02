@@ -16,17 +16,18 @@
 - **5.4 Documentación**: ✅ `docs/RUNE-UI.md` y `docs/KEYBOARD-SHORTCUTS.md` actualizados al estado real.
 
 ### Verificación
-- `cargo test -p megi-rune -- --test-threads=1`: 138 passed, 0 failed (incluyendo `a11y_audit`, `a11y_contrast`, persistencia, reintentos y stress tests).
+- `cargo test -p megi-rune -- --test-threads=1`: 141 passed, 0 failed (incluyendo `a11y_audit`, `a11y_contrast`, persistencia, reintentos y stress tests).
 - `cargo clippy --no-deps -p megi-rune --all-targets -- -D warnings`: 0 advertencias.
 - `python3 tools/check_arch.py` y `python3 tools/check_docs_links.py`: OK.
 
-### Pendiente (para otros agentes)
-Los elementos restantes están marcados con `[ ]` en las secciones correspondientes:
-- **Favicons** (1.7): fetch + decode + integración con sistema de imágenes de Rune.
-- **DevTools avanzados** (2.7): inspector DOM árbol vivo, panel Network (waterfall) y consola JS interactiva.
-- **Micro-interacciones y animaciones continuas** (1.5, 5.2, 5.3): scroll suave animado, ripple/lift/focus-ring fade.
-- **Paridad visual y goldens** (5.1, 5.4): capturas actualizadas en `docs/images/` y goldens completos HN/Rust/Wikipedia contra `docs/UI-TARGET.md`.
-- **Performance profiling y budgets** (4.1).
+### Pendiente (trabajo avanzado o de motor)
+Los elementos restantes están marcados con `[ ]` y no bloquean el uso diario:
+- **DevTools** (2.7): pestañas Elements y Application, highlight de elemento al hover y niveles log/info de consola; Red, Rendimiento y Consola ya son datos reales.
+- **Arrastre entre ventanas** (2.9): sacar una pestaña a una ventana nueva; el reordenamiento dentro de la tira sí está.
+- **Flechas en menús/listas** (3.2): Tab y Enter ya recorren y activan los controles; la navegación por flechas requiere un patrón de grupo de foco que hoy rompe el orden de Tab.
+- **Rendimiento** (4.1): medir 60 fps con frame timing, presupuesto de allocaciones y perfilado con flamegraph/tracing.
+- **Goldens** (5.1): capturas HN/Rust/Wikipedia contra las referencias Chromium de `tests/fixtures/chrome/ui/`; hoy hay una captura real del shell en `docs/images/rune-shell.png`.
+- **Micro-interacciones** (5.2): ripple, hover-lift y fade del anillo de foco; press-scale, hover y transiciones de paneles ya están.
 
 ---
 
