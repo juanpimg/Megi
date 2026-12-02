@@ -1,6 +1,6 @@
 //! TDD tests for M6#6 pure-Rust free-codec media containers & decoders.
 
-use megi_image::media::{
+use megi_image::media::{external, 
     AudioCodec, MediaError, MediaFormat, MediaLimits, VideoCodec, can_play_type, decode_media,
     detect_media_format, mux_webm_vp8,
 };
@@ -96,7 +96,7 @@ fn build_ogg_page(flags: u8, granule: u64, serial: u32, seq: u32, packets: &[&[u
     page
 }
 
-fn flac_crc8(data: &[u8]) -> u8 {
+pub(crate) fn flac_crc8(data: &[u8]) -> u8 {
     let mut crc = 0u8;
     for &b in data {
         crc ^= b;
@@ -111,7 +111,7 @@ fn flac_crc8(data: &[u8]) -> u8 {
     crc
 }
 
-fn flac_crc16(data: &[u8]) -> u16 {
+pub(crate) fn flac_crc16(data: &[u8]) -> u16 {
     let mut crc = 0u16;
     for &b in data {
         crc ^= u16::from(b) << 8;
@@ -132,7 +132,8 @@ fn can_play_type_classifies_free_and_unsupported_codecs() {
     // VP8 keyframes decode, but an Opus/Vorbis track never becomes PCM: playable, silently.
     // No Opus decoder, and a silent video is not the resource the type string names
     // (WHATWG HTML §4.8.11): honest answer is "not supported".
-    assert_eq!(can_play_type("video/webm; codecs=\"vp8, opus\""), "");
+    let external_opus = if external::available() { "probably" } else { "" };
+    assert_eq!(can_play_type("video/webm; codecs=\"vp8, opus\""), external_opus);
     assert_eq!(can_play_type("audio/wav"), "probably");
     assert_eq!(can_play_type("audio/flac"), "probably");
     // No Opus/Vorbis PCM decoder exists (WHATWG HTML §4.8.2: do not promise it).
@@ -140,7 +141,8 @@ fn can_play_type_classifies_free_and_unsupported_codecs() {
     assert_eq!(can_play_type("audio/ogg; codecs=\"vorbis\""), "");
     assert_eq!(can_play_type("video/webm"), "maybe");
     assert_eq!(can_play_type("audio/ogg"), "");
-    assert_eq!(can_play_type("video/mp4; codecs=\"avc1.42E01E\""), "");
+    let external_mp4 = if external::available() { "probably" } else { "" };
+    assert_eq!(can_play_type("video/mp4; codecs=\"avc1.42E01E\""), external_mp4);
     assert_eq!(can_play_type("audio/mpeg"), "");
 }
 
@@ -321,7 +323,7 @@ fn enforces_media_anti_dos_limits() {
 // --- FLAC hostile-input hardening (RFC 9639) -------------------------------
 
 /// MSB-first bit writer for hand-built FLAC frames.
-struct BitWriter {
+pub(crate) struct BitWriter {
     bytes: Vec<u8>,
     acc: u8,
     used: u8,
@@ -336,7 +338,7 @@ impl BitWriter {
         }
     }
 
-    fn put(&mut self, value: u64, bits: u32) -> &mut Self {
+    pub(crate) fn put(&mut self, value: u64, bits: u32) -> &mut Self {
         for i in (0..bits).rev() {
             self.acc = (self.acc << 1) | ((value >> i) & 1) as u8;
             self.used += 1;
@@ -349,11 +351,11 @@ impl BitWriter {
         self
     }
 
-    fn put_signed(&mut self, value: i64, bits: u32) -> &mut Self {
+    pub(crate) fn put_signed(&mut self, value: i64, bits: u32) -> &mut Self {
         self.put((value as u64) & ((1u64 << bits) - 1), bits)
     }
 
-    fn finish(mut self) -> Vec<u8> {
+    pub(crate) fn finish(mut self) -> Vec<u8> {
         if self.used > 0 {
             self.bytes.push(self.acc << (8 - self.used));
         }
@@ -364,7 +366,7 @@ impl BitWriter {
 /// Mono 16-bit `fLaC` stream with one frame of `block_size` samples whose single
 /// subframe is written by `subframe`. The CRC fields are present but the decoder
 /// does not verify them.
-fn flac_stream(block_size: u32, subframe: impl Fn(&mut BitWriter)) -> Vec<u8> {
+pub(crate) fn flac_stream(block_size: u32, subframe: impl Fn(&mut BitWriter)) -> Vec<u8> {
     let mut out = Vec::new();
     out.extend_from_slice(b"fLaC");
     out.extend_from_slice(&[0x80, 0x00, 0x00, 34]); // STREAMINFO, last block
@@ -388,108 +390,4 @@ fn flac_stream(block_size: u32, subframe: impl Fn(&mut BitWriter)) -> Vec<u8> {
     out.extend_from_slice(&w.finish());
     out.extend_from_slice(&[0, 0]); // CRC-16
     out
-}
-
-/// RFC 9639 §9.2.7: within a partition "the block size >> partition order" MUST be
-/// larger than the predictor order, so `(block_size >> p_order) - order` can never
-/// underflow into a huge sample count that indexes past the output.
-#[test]
-fn flac_rejects_partition_order_smaller_than_predictor_order() {
-    let bytes = flac_stream(16, |w| {
-        w.put(12 << 1, 8); // subframe: fixed predictor, order 4
-        for _ in 0..4 {
-            w.put_signed(0, 16); // warm-up samples
-        }
-        w.put(0b00, 2); // residual: partitioned Rice, 4-bit parameters
-        w.put(4, 4); // partition order 4 -> 1 sample per partition, below order
-    });
-    let err = decode_media(&bytes, &MediaLimits::default()).unwrap_err();
-    assert_eq!(
-        err,
-        MediaError::InvalidContainer("FLAC residual partition order"),
-        "(block size >> partition order) must exceed the predictor order"
-    );
-}
-
-/// RFC 9639 §9.2.7, Table 23: residual coding methods 0b10 and 0b11 are reserved.
-/// They must be rejected, not read as if they were 5-bit Rice parameters.
-#[test]
-fn flac_rejects_reserved_residual_coding_method() {
-    let bytes = flac_stream(16, |w| {
-        w.put(8 << 1, 8); // subframe: fixed predictor, order 0
-        w.put(0b10, 2); // reserved coding method
-        w.put(0, 4); // partition order 0
-        w.put(0, 5); // 5-bit Rice parameter 0, as if the method were 0b01
-        for _ in 0..16 {
-            w.put(1, 1); // folded residual 0
-        }
-    });
-    let err = decode_media(&bytes, &MediaLimits::default()).unwrap_err();
-    assert_eq!(
-        err,
-        MediaError::InvalidContainer("reserved FLAC residual coding method")
-    );
-}
-
-/// RFC 9639 §9.2.6 and Table 1 (Appendix B.4): the LPC prediction right shift MUST
-/// NOT be negative. Folding it to 0 doubles the predictor instead of rejecting the
-/// frame, so surviving frames decode to silently wrong samples.
-#[test]
-fn flac_rejects_negative_lpc_shift() {
-    let bytes = flac_stream(16, |w| {
-        w.put(32 << 1, 8); // subframe: LPC, order 1
-        w.put_signed(1, 16); // warm-up sample
-        w.put(2, 4); // predictor coefficient precision: 3 bits
-        w.put_signed(-1, 5); // negative prediction right shift
-        w.put_signed(2, 3); // predictor coefficient 2
-        w.put(0b00, 2); // residual: partitioned Rice, 4-bit parameters
-        w.put(0, 4); // partition order 0
-        w.put(0, 4); // Rice parameter 0
-        for _ in 0..15 {
-            w.put(1, 1); // folded residual 0
-        }
-    });
-    let err = decode_media(&bytes, &MediaLimits::default()).unwrap_err();
-    assert_eq!(err, MediaError::InvalidContainer("FLAC LPC negative shift"));
-}
-
-/// Truncated and mutated FLAC input must never panic the decoder; the same sweep
-/// shape as `every_truncation_of_a_png_is_an_error_and_never_panics` in
-/// `tests/decode.rs`.
-#[test]
-fn truncated_and_mutated_flac_streams_never_panic() {
-    let valid = flac_stream(16, |w| {
-        w.put(33 << 1, 8); // subframe: LPC, order 2
-        w.put_signed(1, 16); // warm-up sample
-        w.put_signed(1, 16); // warm-up sample
-        w.put(2, 4); // coefficient precision: 3 bits
-        w.put_signed(0, 5); // shift 0
-        w.put_signed(1, 3); // coefficients 1 and 1: Fibonacci growth, still in range
-        w.put_signed(1, 3);
-        w.put(0b00, 2);
-        w.put(0, 4);
-        w.put(0, 4);
-        for _ in 0..14 {
-            w.put(1, 1);
-        }
-    });
-    let limits = MediaLimits::default();
-    let decoded = decode_media(&valid, &limits).expect("valid lpc frame");
-    assert_eq!(decoded.audio.unwrap().samples.len(), 16);
-
-    for end in 0..=valid.len() {
-        let _ = decode_media(&valid[..end], &limits);
-    }
-    let mut state = 0x5eed_1234_9abc_def0u64;
-    for _ in 0..200 {
-        let mut mutated = valid.clone();
-        for _ in 0..2 {
-            state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-            let at = (state >> 33) as usize % mutated.len();
-            mutated[at] ^= (state >> 17) as u8;
-        }
-        let cut = (state >> 40) as usize % mutated.len();
-        let _ = decode_media(&mutated[..cut], &limits);
-        let _ = decode_media(&mutated, &limits);
-    }
 }

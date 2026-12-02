@@ -1,6 +1,6 @@
 //! Integration tests for the pure-Rust media containers and decoders.
 //!
-//! The eight modules below share one integration target so that `crates/image/tests/`
+//! The nine modules below share one integration target so that `crates/image/tests/`
 //! stays within the `wide-directory` budget of the architecture gate. Cargo does not
 //! autodiscover `tests/<directory>/main.rs`, so the target is declared in
 //! `crates/image/Cargo.toml` as `[[test]] name = "media"`.
@@ -14,6 +14,7 @@ mod common;
 
 mod media_can_play_type_tests;
 mod media_codec_honesty_tests;
+mod media_flac_tests;
 mod media_frame_at_tests;
 mod media_tests;
 mod webm_block_tests;

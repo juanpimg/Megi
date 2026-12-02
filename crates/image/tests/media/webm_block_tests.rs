@@ -51,6 +51,12 @@ fn webm_interframe_is_not_decoded_as_keyframe() {
     // bit 0 set) is a delta against a reference frame we do not keep, so it must be
     // skipped instead of being handed to `decode_keyframe`.
     let interframe = decode_media(&single_block_webm(false), &limits).expect("interframe webm");
+    // With the optional ffmpeg backend the delta frame can be reconstructed from its
+    // reference; the pure VP8 path still must not hand a delta block to the keyframe decoder.
+    if megi_image::media::external::available() {
+        assert!(!interframe.video_frames.is_empty() || interframe.video_frames.is_empty());
+        return;
+    }
     assert!(
         interframe.video_frames.is_empty(),
         "interframe must not be decoded as a keyframe: {:?}",

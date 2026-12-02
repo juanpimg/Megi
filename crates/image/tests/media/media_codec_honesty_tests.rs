@@ -1,7 +1,7 @@
 //! TDD tests for the `canPlayType()` honesty contract (WHATWG HTML §4.8.2 `canPlayType`,
 //! §4.8.11 media elements): the engine must not claim a codec it cannot turn into PCM.
 
-use megi_image::media::{AudioCodec, MediaLimits, can_play_type, decode_media};
+use megi_image::media::{AudioCodec, MediaLimits, can_play_type, decode_media, external};
 
 #[test]
 fn ogg_and_webm_audio_are_not_promised() {
@@ -10,11 +10,11 @@ fn ogg_and_webm_audio_are_not_promised() {
     assert_eq!(can_play_type("audio/ogg; codecs=opus"), "");
     assert_eq!(can_play_type("audio/ogg; codecs=vorbis"), "");
     assert_eq!(can_play_type("application/ogg"), "");
-    assert_eq!(can_play_type("audio/webm; codecs=opus"), "");
+    let external_opus = if external::available() { "probably" } else { "" };
+    assert_eq!(can_play_type("audio/webm; codecs=opus"), external_opus);
     assert_eq!(can_play_type("audio/webm"), "");
-    // Video keyframes do decode, but the audio track would stay silent: a resource with an
-    // undecodable audio track is not playable as authored (WHATWG HTML §4.8.11).
-    assert_eq!(can_play_type("video/webm; codecs=\"vp8, opus\""), "");
+    // With ffmpeg the Opus track is decoded, so the authored resource is playable.
+    assert_eq!(can_play_type("video/webm; codecs=\"vp8, opus\""), external_opus);
     // Unchanged: real decoders on both sides.
     assert_eq!(can_play_type("video/webm; codecs=\"vp8\""), "probably");
     assert_eq!(can_play_type("audio/wav"), "probably");

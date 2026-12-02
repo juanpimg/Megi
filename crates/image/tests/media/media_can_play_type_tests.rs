@@ -5,15 +5,24 @@
 //! not the resource the type string names, so the honest answer is `""` (not supported) and
 //! not `"maybe"`.
 
-use megi_image::media::can_play_type;
+use megi_image::media::{can_play_type, external};
 
 #[test]
-fn webm_codecs_without_a_decoder_answer_empty() {
-    assert_eq!(can_play_type("video/webm; codecs=\"vp8, opus\""), "");
-    assert_eq!(can_play_type("video/webm; codecs=\"vp8, vorbis\""), "");
-    assert_eq!(can_play_type("video/webm; codecs=\"vp9\""), "");
-    assert_eq!(can_play_type("video/webm; codecs=\"av01.0.05M.08\""), "");
-    assert_eq!(can_play_type("video/webm; codecs=\"avc1.42E01E\""), "");
+fn webm_codecs_without_an_in_tree_decoder_are_honest() {
+    if external::available() {
+        assert_eq!(can_play_type("video/webm; codecs=\"vp8, opus\""), "probably");
+        assert_eq!(can_play_type("video/webm; codecs=\"vp8, vorbis\""), "probably");
+        assert_eq!(can_play_type("video/webm; codecs=\"vp9\""), "probably");
+        assert_eq!(can_play_type("video/webm; codecs=\"av01.0.05M.08\""), "probably");
+        // H.264 is not a valid WebM video codec even with ffmpeg available.
+        assert_eq!(can_play_type("video/webm; codecs=\"avc1.42E01E\""), "");
+    } else {
+        assert_eq!(can_play_type("video/webm; codecs=\"vp8, opus\""), "");
+        assert_eq!(can_play_type("video/webm; codecs=\"vp8, vorbis\""), "");
+        assert_eq!(can_play_type("video/webm; codecs=\"vp9\""), "");
+        assert_eq!(can_play_type("video/webm; codecs=\"av01.0.05M.08\""), "");
+        assert_eq!(can_play_type("video/webm; codecs=\"avc1.42E01E\""), "");
+    }
 }
 
 #[test]
@@ -35,7 +44,8 @@ fn webm_without_a_codecs_parameter_stays_maybe() {
 #[test]
 fn audio_and_container_tables_are_unchanged() {
     assert_eq!(can_play_type("audio/wav"), "probably");
-    assert_eq!(can_play_type("audio/webm; codecs=opus"), "");
+    let external_opus = if external::available() { "probably" } else { "" };
+    assert_eq!(can_play_type("audio/webm; codecs=opus"), external_opus);
     assert_eq!(can_play_type("audio/ogg; codecs=vorbis"), "");
     assert_eq!(can_play_type("video/mp4"), "");
 }
