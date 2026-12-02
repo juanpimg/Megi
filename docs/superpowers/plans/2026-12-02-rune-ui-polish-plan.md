@@ -178,7 +178,7 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 
 ### 2.6 Ajustes/Preferencias
 - [x] Panel de ajustes (menú; Ctrl+, pendiente).
-- [ ] Secciones: General, Apariencia (tema claro/oscuro/auto), Privacidad, Descargas, Atajos.
+- [ ] Secciones: General, Apariencia (tema claro/oscuro ✅, auto pendiente), Privacidad, Descargas, Atajos.
 - [x] Persistencia en disco (config file).
 - [x] Aplicar cambios en vivo (sin reiniciar).
 
