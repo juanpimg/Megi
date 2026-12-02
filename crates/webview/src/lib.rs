@@ -20,6 +20,7 @@ pub mod find;
 mod interact;
 mod interact_api;
 mod interact_form;
+mod meta_refresh;
 pub mod mobile;
 pub mod video_layer;
 
@@ -39,6 +40,7 @@ use megi_render::{
 pub use download::Download;
 pub use find::FindMatch;
 pub use interact::{ClickOutcome, CursorKind, KeyOutcome};
+use meta_refresh::meta_refresh_target;
 
 /// Configuration for an embedded WebView.
 #[derive(Clone, Debug)]
@@ -134,6 +136,9 @@ pub struct WebView {
 /// un-drained events are dropped.
 pub const MAX_QUEUED_EVENTS: usize = 4096;
 
+/// How many `<meta http-equiv=refresh>` hops one load may follow.
+const MAX_META_REFRESH_HOPS: usize = 5;
+
 impl WebView {
     /// Creates a WebView with no loaded document.
     pub fn new(options: WebViewOptions) -> Result<Self, WebError> {
@@ -220,13 +225,25 @@ impl WebView {
     }
 
     /// Renders `url` and makes it the current history entry.
+    ///
+    /// Immediate `<meta http-equiv=refresh>` hops are followed like HTTP redirects, up to
+    /// [`MAX_META_REFRESH_HOPS`], so redirect pages that only have a meta tag do not leave the
+    /// user on the intermediate document.
     pub fn load(&mut self, url: &str) -> Result<&WebFrame, WebError> {
-        let frame = self.render(url)?;
-        self.history.truncate(self.index + 1);
-        self.history.push(url.to_owned());
-        self.index = self.history.len() - 1;
-        self.frame = Some(frame);
-        Ok(self.frame.as_ref().expect("frame just stored"))
+        let mut target = url.to_owned();
+        for _ in 0..=MAX_META_REFRESH_HOPS {
+            let frame = self.render(&target)?;
+            let next = meta_refresh_target(&frame);
+            self.history.truncate(self.index + 1);
+            self.history.push(target);
+            self.index = self.history.len() - 1;
+            self.frame = Some(frame);
+            match next {
+                Some(next) => target = next,
+                None => return Ok(self.frame.as_ref().expect("frame just stored")),
+            }
+        }
+        Err(WebError::Load("too many meta refresh redirects".to_owned()))
     }
 
     /// Reads the current frame, if any page has been loaded.
