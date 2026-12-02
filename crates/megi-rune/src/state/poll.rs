@@ -3,7 +3,11 @@
 //! Kept out of `state.rs` so the state module stays under the file cap; everything here is a
 //! method on `State` and reaches its fields directly.
 
+use std::sync::mpsc::TryRecvError;
+
 use super::*;
+
+const MAX_TIMEOUT_RETRIES: u8 = 3;
 
 impl State {
     /// Drains the worker's finished navigations into the shell state.
@@ -23,8 +27,18 @@ impl State {
         }
         let mut visited: Option<(String, String)> = None;
         let mut announcement: Option<String> = None;
+        let mut retry_request: Option<(u64, String, u8)> = None;
         let typing = self.url_edit_focused;
-        while let Ok(result) = self.results.try_recv() {
+        loop {
+            let result = match self.results.try_recv() {
+                Ok(res) => res,
+                Err(TryRecvError::Empty) => break,
+                Err(TryRecvError::Disconnected) => {
+                    self.respawn_worker();
+                    changed = true;
+                    break;
+                }
+            };
             let superseded = result.generation < self.nav.current(result.tab_id);
             let Some(pos) = self.tabs.iter().position(|t| t.id == result.tab_id) else {
                 continue;
@@ -43,8 +57,19 @@ impl State {
             tab.can_back = result.can_back;
             tab.can_forward = result.can_forward;
             if let Some(err) = &result.error {
+                if classify_network_error(err) == NetworkErrorKind::Timeout
+                    && tab.retry_attempts < MAX_TIMEOUT_RETRIES
+                    && !tab.loaded_url.trim().is_empty()
+                {
+                    tab.retry_attempts += 1;
+                    tab.loading = true;
+                    retry_request = Some((tab.id, tab.loaded_url.clone(), tab.retry_attempts));
+                    changed = true;
+                    continue;
+                }
                 tab.nav_error = Some(err.clone());
             } else {
+                tab.retry_attempts = 0;
                 tab.web_input_focused = result.web_input_focused;
                 if let Some(rgba) = result.rgba {
                     tab.set_full_frame(result.width, result.height, rgba, result.reset_scroll);
@@ -74,6 +99,14 @@ impl State {
             devtools = result.devtools;
             changed = true;
         }
+        if let Some((tab_id, retry_url, attempt)) = retry_request {
+            self.nav.request(tab_id, &retry_url);
+            self.show_toast(
+                &format!("Reintentando conexión ({attempt}/{MAX_TIMEOUT_RETRIES})…"),
+                0.0,
+                2.0,
+            );
+        }
         if let Some(hits) = find_hits {
             self.apply_find_hits(hits);
         }
@@ -92,5 +125,77 @@ impl State {
             self.page_announcement = Some((message, unix_seconds() + 3));
         }
         changed
+    }
+
+    /// Replaces a dead worker thread/channel without discarding open tabs.
+    pub(crate) fn respawn_worker(&mut self) {
+        let (req_tx, req_rx) = channel::<NavRequest>();
+        let (res_tx, res_rx) = channel::<NavResult>();
+        spawn_worker(res_tx, req_rx);
+        self.nav = NavSender {
+            tx: Arc::new(Mutex::new(req_tx)),
+            generations: Arc::new(Mutex::new(HashMap::new())),
+        };
+        self.results = res_rx;
+        let tab = self.tab_mut();
+        tab.loading = false;
+        tab.nav_error = Some("Proceso de página reiniciado tras cierre inesperado".to_owned());
+        self.show_toast("Proceso de página recuperado", 0.0, 2.5);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn disconnected_worker_channel_respawns_cleanly() {
+        let mut state = State::default();
+        let (_dead_tx, dead_rx) = std::sync::mpsc::channel::<NavResult>();
+        drop(_dead_tx);
+        state.results = dead_rx;
+        assert!(state.poll_navigation());
+        assert!(state.tab().nav_error.is_some());
+    }
+
+    #[test]
+    fn timeout_errors_auto_retry_up_to_three_times() {
+        let mut state = State::default();
+        let (tx, rx) = std::sync::mpsc::channel::<NavResult>();
+        state.results = rx;
+        state.tab_mut().loaded_url = "https://slow.example".to_owned();
+
+        let make_err = |generation| NavResult {
+            tab_id: 1,
+            generation,
+            url: None,
+            title: None,
+            can_back: false,
+            can_forward: false,
+            width: 0,
+            height: 0,
+            rgba: None,
+            favicon: None,
+            links: Vec::new(),
+            controls: Vec::new(),
+            web_input_focused: false,
+            find_matches: Vec::new(),
+            reset_scroll: false,
+            download: None,
+            devtools: None,
+            error: Some("request timed out".to_owned()),
+        };
+
+        for expected in 1..=3 {
+            tx.send(make_err(state.nav.current(1))).unwrap();
+            assert!(state.poll_navigation());
+            assert_eq!(state.tab().retry_attempts, expected);
+            assert!(state.tab().nav_error.is_none());
+        }
+        // Fourth failure exhausts automatic retries and surfaces the banner.
+        tx.send(make_err(state.nav.current(1))).unwrap();
+        assert!(state.poll_navigation());
+        assert!(state.tab().nav_error.is_some());
+        assert!(!state.tab().loading);
     }
 }

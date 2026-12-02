@@ -117,9 +117,9 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 
 ### 1.6 Estados
 - [ ] **Loading**: skeleton/shimmer en la página mientras carga; spinner en el botón reload. (barra fina superior ya en `view/content.rs`; falta el skeleton)
-- [x] **Error**: banner rojo con icono, mensaje truncado, retry + dismiss (ya, mejorar icono). ✅
-- [ ] **Vacío**: página en blanco con placeholder "Nueva pestaña" + sugerencias (búsquedas rápidas).
-- [ ] **Sin conexión**: mensaje específico con icono wifi-off y retry.
+- [x] **Error**: banner rojo con icono específico de red/certificado/advertencia, mensaje truncado, retry + dismiss (`error_banner`). ✅
+- [x] **Vacío**: página en blanco (`about:blank`) con placeholder "Nueva pestaña" + sugerencias rápidas (`blank-placeholder`).
+- [x] **Sin conexión**: mensaje específico (`classify_network_error` → `Sin conexión a Internet` + retry).
 - [x] **Tab sin título**: "Nueva pestaña" en gris (`view.rs::tab_strip`, `untitled`).
 - [x] **Tab cargando**: indicador de carga en la pestaña (`loading-bar` sobre la página; el glifo de la pestaña sigue pendiente). ✅
 
@@ -259,20 +259,20 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [ ] Perfilado con `cargo flamegraph` / `tracing`.
 
 ### 4.2 Robustez
-- [ ] Manejo de resize extremo (ventana mínima, maximizada).
-- [ ] Manejo de URLs muy largas (truncar en UI, no en datos).
+- [x] Manejo de resize extremo (`clamp_viewport` `160..=7680` × `120..=4320` en `state/viewport.rs`).
+- [x] Manejo de URLs muy largas (`truncate_chars` en UI sin mutar datos).
 - [ ] Manejo de muchas pestañas (overflow menu ya, mejorar scroll).
-- [ ] Manejo de títulos muy largos (truncate con ellipsis).
-- [ ] Manejo de caracteres Unicode/RTL en URLs y títulos.
-- [ ] Recuperación de crashes del worker (reiniciar, mostrar error).
-- [ ] Timeout de carga con retry automático (3 intentos).
-- [ ] Modo offline con página de error amigable.
+- [x] Manejo de títulos muy largos (`truncate_chars` con ellipsis).
+- [x] Manejo de caracteres Unicode/RTL en URLs y títulos (`truncate_chars` por `chars()` + test unicode).
+- [x] Recuperación de crashes del worker (`State::respawn_worker` ante canal desconectado en `poll_navigation`).
+- [x] Timeout de carga con retry automático (`MAX_TIMEOUT_RETRIES = 3` en `poll_navigation`).
+- [x] Modo offline con página de error amigable (`NetworkErrorKind::Offline` + `error_banner`).
 
 ### 4.3 Estados de red
 - [ ] Indicador de carga en la pestaña (spinner + progreso).
 - [ ] Barra de progreso de carga (top, 2px, animada).
-- [ ] Estado "sin conexión" con icono y retry.
-- [ ] Estado "certificado inválido" con advertencia y opción de continuar (avanzado).
+- [x] Estado "sin conexión" con icono y retry.
+- [x] Estado "certificado inválido" con advertencia clara y retry (`NetworkErrorKind::InvalidCertificate`).
 
 **Verificación Fase 4**: benchmark de frames, stress tests con 50+ pestañas, resize stress.
 

@@ -7,24 +7,17 @@ use rune::{Color, El, col, el, row, text, text_input};
 use super::{
     devtools_panel, downloads_panel, help_panel, settings_panel, tokens::*, truncate_chars,
 };
-use crate::state::State;
+use crate::state::{NetworkErrorKind, State, classify_network_error, error_banner_copy};
 
 fn error_banner(message: &str) -> El {
-    let lower = message.to_lowercase();
-    let is_network = lower.contains("network")
-        || lower.contains("connection")
-        || lower.contains("timeout")
-        || lower.contains("dns")
-        || lower.contains("offline")
-        || lower.contains("refused")
-        || lower.contains("unreachable")
-        || lower.contains("resolve");
-    let icon_glyph = if is_network { "⚡" } else { "⚠" };
-    let display_msg = if is_network {
-        format!("Sin conexión: {}", truncate_chars(message, 80))
-    } else {
-        truncate_chars(message, 120)
+    let kind = classify_network_error(message);
+    let icon_glyph = match kind {
+        NetworkErrorKind::Offline | NetworkErrorKind::Timeout => "⚡",
+        NetworkErrorKind::InvalidCertificate => "🔒",
+        NetworkErrorKind::Other => "⚠",
     };
+    let (title, detail) = error_banner_copy(kind, message);
+    let display_msg = format!("{title}: {}", truncate_chars(&detail, 90));
     row()
         .key("error-banner")
         .role("alert")
@@ -218,6 +211,44 @@ pub(super) fn content_pane(s: &State) -> El {
                     }),
             );
         }
+    }
+
+    if !s.tab().loading && s.tab().nav_error.is_none() && s.tab().loaded_url == "about:blank" {
+        let mut quick = row().gap(8.0).items_center();
+        for (idx, (label, url)) in [
+            ("Rust", "https://www.rust-lang.org"),
+            ("Wikipedia", "https://es.wikipedia.org"),
+            ("DuckDuckGo", "https://duckduckgo.com"),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            quick = quick.child(
+                el().key(format!("blank-quick-{idx}"))
+                    .role("button")
+                    .label(format!("Abrir {label}"))
+                    .focusable(true)
+                    .press_on_return()
+                    .radius(8.0)
+                    .px(12.0)
+                    .py(6.0)
+                    .fill(panel())
+                    .border(1.0, border())
+                    .hover_fill(hover())
+                    .on_press(move |st: &mut State| st.navigate(url))
+                    .child(text(label).font(type_::LABEL).color(Color::WHITE)),
+            );
+        }
+        page = page.child(
+            col()
+                .key("blank-placeholder")
+                .pin(Some(48.0), None, None, None)
+                .w_full()
+                .items_center()
+                .gap(12.0)
+                .child(text("Nueva pestaña").font(type_::LABEL).color(muted()))
+                .child(quick),
+        );
     }
 
     let mut stage = row()

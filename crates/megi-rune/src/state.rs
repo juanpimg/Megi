@@ -44,7 +44,11 @@ pub use input::{on_key, on_shortcut};
 pub use settings::{Settings, Theme};
 pub use tab_drag::TabDrag;
 pub use tabs::{CONTEXT_MENU_H, CONTEXT_MENU_W, MAX_TABS, MENU_4_H, Tab};
-pub use urls::{UrlSecurity, resolve_href, url_security};
+pub use urls::{
+    NetworkErrorKind, UrlSecurity, classify_network_error, error_banner_copy, resolve_href,
+    url_security,
+};
+pub use viewport::clamp_viewport;
 pub use worker::{LinkRegion, NavSender, PAGE_H, PAGE_W};
 
 /// Whole UI state owned by `rune::run` and passed to `view`.
@@ -247,22 +251,6 @@ impl State {
     pub fn can_add_tab(&self) -> bool {
         self.tab_count() < MAX_TABS
     }
-    /// Toggles fullscreen mode (`F11`), hiding chrome bars.
-    pub fn toggle_fullscreen(&mut self) {
-        self.fullscreen = !self.fullscreen;
-        let msg = if self.fullscreen {
-            "Pantalla completa (F11 para salir)"
-        } else {
-            "Saliste de pantalla completa"
-        };
-        self.show_toast(msg, 0.0, 2.0);
-    }
-    /// Whether the chrome is currently hidden in fullscreen mode.
-    #[must_use]
-    pub const fn is_fullscreen(&self) -> bool {
-        self.fullscreen
-    }
-    /// Opens an HTML-escaped view of the current page metadata/URL in a new tab (`Ctrl+U`).
     pub fn toggle_app_menu_right(&mut self) {
         if self.app_menu.is_some() {
             self.close_app_menu();
@@ -335,8 +323,11 @@ impl State {
         // Zoom shrinks the CSS viewport: the frame is then painted into the same
         // container with `fit`, so every glyph grows by exactly the zoom factor.
         let zoom = self.zoom.clamp(0.25, 4.0);
-        let target_w = ((rect[2] / zoom).round() as u32).clamp(320, 2560);
-        let target_h = ((rect[3] / zoom).round() as u32).clamp(200, 1600);
+        let raw_w = (rect[2] / zoom).round().max(1.0) as u32;
+        let raw_h = (rect[3] / zoom).round().max(1.0) as u32;
+        let (clamped_w, clamped_h) = clamp_viewport(raw_w, raw_h);
+        let target_w = clamped_w.clamp(320, 2560);
+        let target_h = clamped_h.clamp(200, 1600);
         let tab = self.tab_mut();
         if tab.viewport_h.abs_diff(target_h) >= 4 {
             tab.viewport_h = target_h;
@@ -385,6 +376,7 @@ impl State {
         self.clear_hover();
         let tab = self.tab_mut();
         tab.nav_error = None;
+        tab.retry_attempts = 0;
         tab.loaded_url = target.clone();
         tab.url_edit.replace_text(display_url(&target));
         tab.title = title_from_url(&target);
