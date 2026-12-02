@@ -131,6 +131,11 @@ fn toolbar(s: &State) -> El {
         .h(TOOLBAR_H)
         .w_full()
         .fill(chrome())
+        .shadow(
+            SHADOW_SM_BLUR,
+            SHADOW_SM_SPREAD,
+            oklcha(0.0, 0.0, 0.0, 0.35),
+        )
         .items_center()
         .px(TOOLBAR_PX)
         .gap(TOOLBAR_GAP)
