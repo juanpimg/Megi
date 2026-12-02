@@ -11,15 +11,13 @@ mod overlay;
 mod settings_panel;
 pub(crate) mod tokens;
 
-use rune::tok::{self, type_};
 use rune::{
     Color, Cx, El, Key, LoopSpec, MotionIntent, Shape, col, el, oklcha, row, text, text_input,
+    tok::{self, type_},
 };
 use tokens::*;
 
 use crate::state::{State, UrlSecurity, url_security};
-
-// Color helpers are now in tokens.rs.
 
 pub(super) fn truncate_chars(s: &str, max: usize) -> String {
     let mut chars = s.chars();
@@ -78,10 +76,26 @@ fn label_for(key: &str) -> &'static str {
         "forward" => "Adelante",
         "reload" => "Recargar",
         "bookmark" => "Marcador",
+        "downloads" => "Descargas",
         "share" => "Compartir",
         "menu" => "Menú",
         "tab-new" => "Nueva pestaña",
         _ => "Botón",
+    }
+}
+
+/// Keyboard hint shown in the button's tooltip.
+fn keys_for(key: &str) -> &'static [&'static str] {
+    match key {
+        "back" => &["Alt", "←"],
+        "forward" => &["Alt", "→"],
+        "reload" => &["Ctrl", "R"],
+        "bookmark" => &["Ctrl", "D"],
+        "downloads" => &["Ctrl", "J"],
+        "share" => &[],
+        "menu" => &[],
+        "tab-new" => &["Ctrl", "T"],
+        _ => &[],
     }
 }
 
@@ -92,9 +106,8 @@ fn tool_button(key: &'static str, glyph: El, enabled: bool, action: fn(&mut Stat
         .focusable(true)
         .press_on_return()
         .label(label_for(key))
-        .press_scale(0.95)
-        .focusable(true)
-        .press_on_return()
+        .help(label_for(key))
+        .help_keys(keys_for(key).iter().copied())
         .size(TOOL_BUTTON_SIZE, TOOL_BUTTON_SIZE)
         .radius(RADIUS_MD)
         .center()
@@ -149,6 +162,7 @@ fn address_bar(s: &State) -> El {
         .child(security_icon(sec))
         .child(
             text_input(&s.tab().url_edit, TEXT_ADDRESS)
+                .selection_color(accent().alpha(0.3))
                 .key("url-input")
                 .single_line()
                 .reveal_caret_on_focus(true)
@@ -183,6 +197,7 @@ fn toolbar(s: &State) -> El {
     let tab = s.tab();
     row()
         .key("toolbar")
+        .role("toolbar")
         .h(TOOLBAR_H)
         .w_full()
         .fill(chrome())
@@ -220,7 +235,11 @@ fn toolbar(s: &State) -> El {
         ))
         .child(tool_button(
             "reload",
-            icon("M20 12 A8 8 0 1 1 17 6 M20 4 V10 H14", 17.0, muted()),
+            if tab.loading {
+                spinner(17.0, muted()).key("reload-spinner")
+            } else {
+                icon("M20 12 A8 8 0 1 1 17 6 M20 4 V10 H14", 17.0, muted())
+            },
             true,
             action_reload,
         ))
@@ -304,6 +323,7 @@ fn toolbar(s: &State) -> El {
 fn tab_strip(s: &State) -> El {
     let mut strip = row()
         .key("tab-strip")
+        .role("tablist")
         .w_full()
         .h(TAB_STRIP_H)
         .fill(chrome_dark())
