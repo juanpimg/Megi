@@ -98,7 +98,8 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 
 ### 1.4 Sombras y elevación
 - [ ] Page container: sombra sutil `0 1px 3px rgba(0,0,0,0.2)` + borde 1px `oklcha(1,0,0,0.08)`.
-- [ ] Menús: sombra `0 8px 24px rgba(0,0,0,0.45)` (ya).
+- [x] Menús: sombra `0 8px 24px rgba(0,0,0,0.45)` (ya). ✅
+- [x] Toolbar: sombra `SHADOW_SM_*` (`view.rs::toolbar`, commit `5b5e8d1f`). ✅
 - [ ] Tooltips: sombra `0 4px 12px rgba(0,0,0,0.3)`.
 - [ ] Focus ring: `0 0 0 2px var(--focus)` (anillo accesible).
 
