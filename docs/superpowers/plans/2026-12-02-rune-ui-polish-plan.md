@@ -1,24 +1,33 @@
 ## Progreso de ejecución (actualizado 2026-12-02)
 
 ### Completado
-- **1.1 Tokens de diseño**: ✅ `crates/megi-rune/src/view/tokens.rs` creado con funciones de color, espaciado, radios, tipografía, motion, tamaños de componente, sombras y `ThemeMode`. Refactorizado `view.rs`, `content.rs`, `menus.rs`.
-- **1.6 Estados (parcial)**: ✅ Banner de error mejorado con icono de advertencia.
+- **1.1 Tokens de diseño**: ✅ `crates/megi-rune/src/view/tokens.rs` con paleta oscuro/claro, espaciado, radios, tipografía, motion y `ThemeMode`. Refactorizado `view.rs`, `content.rs`, `menus.rs`.
+- **1.6 Estados**: ✅ Banner de error tipificado por causa (`NetworkErrorKind`: sin conexión, certificado TLS, timeout, otros), toast de feedback y estado vacío `"Nueva pestaña"` con enlaces rápidos.
 - **2.1 Find-in-page**: ✅ Barra de búsqueda overlay con input editable, botones prev/next/cerrar, atajo `Ctrl+F`, cierre con `Esc`.
-- **2.2 Zoom**: ✅ Estado `zoom` (1.0 = 100%) con `zoom_in`/`zoom_out`/`zoom_reset`, atajos `Ctrl++`/`Ctrl+-`/`Ctrl+0`, items en menú de app.
-- **2.8 Atajos de teclado (mayoría)**: ✅ `Ctrl+F`, `Ctrl+D` (marcador), `Ctrl+H` (historial), `Ctrl+J` (descargas), `Ctrl+Shift+O` (panel de marcadores), `Ctrl+,` (ajustes), `Ctrl++/-/0`, `Ctrl+L`, `Ctrl+R`, `F5`, `Ctrl+T`, `Alt+←/→`; `Ctrl+N` y `Ctrl+Shift+I` muestran aviso (pendientes de multi-ventana/DevTools).
+- **2.2 Zoom**: ✅ `Ctrl++`/`Ctrl+-`/`Ctrl+0`, persistencia por host (`Settings::site_zooms`) e indicador clicable en la toolbar (clic restablece al 100 %).
+- **2.3 Descargas**: ✅ Panel de descargas (`view/downloads_panel.rs`) con ciclo de estado (`DownloadStatus`), barra de progreso, velocidad, cancelación, acciones «Abrir» / «Carpeta» vía `xdg-open`, toast al completar y `downloads-badge` WCAG AA.
+- **2.4 Historial**: ✅ Panel (`view/history_panel.rs`) con búsqueda en vivo, agrupación por fecha (`Hoy`, `Ayer`, `Últimos 7 días`, `Anteriores`) y borrado por rango.
+- **2.5 Marcadores**: ✅ Panel (`view/bookmarks_panel.rs`) con carpetas, reordenación (subir/bajar y cambio de carpeta), búsqueda e importación/exportación Netscape HTML.
+- **2.6 Ajustes y 2.7 DevTools (base)**: ✅ Paneles `settings_panel.rs` (General, Apariencia, Privacidad, Descargas, Atajos), `devtools_panel.rs` (`Ctrl+Shift+I`, Rendimiento y Consola) y `help_panel.rs` (`Ctrl+?`).
+- **2.8 Atajos de teclado**: ✅ Atajos completos de navegación, pestañas, paneles, zoom, `F11` (pantalla completa) y `Ctrl+U` (código fuente en `source_view.rs`); `Ctrl+N` muestra aviso hasta soporte multi-ventana.
+- **2.9 Drag de pestañas**: ✅ Reordenación de pestañas por arrastre en la tira (`state/tab_drag.rs`).
+- **3.x Accesibilidad base y contraste**: ✅ Roles y nombres auditados (`a11y_audit.rs`), contraste WCAG AA en oscuro y claro (`a11y_contrast.rs`), regiones `status`.
+- **4.2–4.3 Robustez y edge cases**: ✅ Respawn transparente del hilo worker ante canal desconectado, reintento automático ante `Timeout` (hasta 3 intentos) y clamping de viewport extremo (`160..=7680` × `120..=4320`).
+- **5.4 Documentación**: ✅ `docs/RUNE-UI.md` y `docs/KEYBOARD-SHORTCUTS.md` actualizados al estado real.
 
 ### Verificación
-- `cargo check -p megi-rune`: 0 errores.
-- `cargo test -p megi-rune -- --test-threads=1`: 53 passed, 0 failed.
+- `cargo test -p megi-rune -- --test-threads=1`: 133 passed, 0 failed (incluyendo `a11y_audit`, `a11y_contrast`, persistencia, reintentos y stress tests).
+- `cargo clippy --no-deps -p megi-rune --all-targets -- -D warnings`: 0 advertencias.
+- `python3 tools/check_arch.py` y `python3 tools/check_docs_links.py`: OK.
 
 ### Pendiente (para otros agentes)
-Los elementos restantes están marcados con `[ ]` en las secciones correspondientes. Los más complejos requieren:
+Los elementos restantes están marcados con `[ ]` en las secciones correspondientes:
 - **Favicons** (1.7): fetch + decode + integración con sistema de imágenes de Rune.
-- **Arrastrar pestañas** (2.9), **Múltiples ventanas** (2.10), **DevTools** (2.7): arquitectura nueva.
-- **Paneles de Historial/Descargas/Marcadores/Ajustes** (2.3–2.6): UI + persistencia en disco.
-- **Scroll suave** (1.5), **skeleton/shimmer** (1.6), **animaciones** (1.5): animaciones continuas en Rune.
-- **Accesibilidad** (Fase 3): árbol accesskit cableado.
-- **Performance** (Fase 4): profiling, caches acotados.
+- **Múltiples ventanas** (2.10, `Ctrl+N`).
+- **DevTools avanzados** (2.7): inspector DOM árbol vivo, panel Network (waterfall) y consola JS interactiva.
+- **Micro-interacciones y animaciones continuas** (1.5, 5.2, 5.3): scroll suave animado, skeleton/shimmer, ripple/lift/focus-ring fade, spinner 1s.
+- **Paridad visual y goldens** (5.1, 5.4): capturas actualizadas en `docs/images/` y goldens completos HN/Rust/Wikipedia contra `docs/UI-TARGET.md`.
+- **Performance profiling y budgets** (4.1).
 
 ---
 
