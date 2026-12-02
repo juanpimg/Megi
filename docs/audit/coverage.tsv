@@ -1685,7 +1685,7 @@ crates/js/src/runtime/gap_apis.rs	52	src	F2	opencode-agent	2026-12-02	covered	or
 crates/js/src/runtime/gap_apis/canvas.rs	424	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/gap_apis/canvas_paths.rs	409	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/gap_apis/canvas_support.rs	51	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/src/runtime/gap_apis/ce_registry.js	131	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/src/runtime/gap_apis/ce_registry.js	132	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/gap_apis/frames.rs	231	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/gap_apis/inner_text.rs	370	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/gap_apis/install.rs	64	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -1790,7 +1790,7 @@ crates/js/tests/crypto_security_tests.rs	44	test	F1	opencode-agent	2026-12-02	co
 crates/js/tests/css_escape_tests.rs	55	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/cssom_constructible_sheet_tests.rs	246	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/cssom_style_declaration_tests.rs	131	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/tests/custom_element_name_tests.rs	81	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/tests/custom_element_name_tests.rs	83	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/custom_elements_tests.rs	227	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/dataset_live_tests.rs	112	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/defined_pseudo_class_tests.rs	69	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
