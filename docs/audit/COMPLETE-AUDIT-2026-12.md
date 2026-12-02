@@ -1,19 +1,29 @@
 # Auditoría completa — Megi Browser Engine (2026-12-02)
 
+> **Actualización 2026-12-02 (post-merge):** desde la primera redacción, otros agentes
+> cerraron M11 completo y M10#1–M10#2 (WebGPU/WebXR): el estado publicado es ahora
+> **9/13 hitos, 57/64 criterios (89 %), 4.502 tests, 334.945 líneas**. Los 140 issues de
+> la auditoría línea por línea están cerrados; solo quedan 7 issues abiertos en GitHub
+> (`#2301`–`#2305` deslop, `#2314` paridad visual, `#1866` DAG display). Los pendientes
+> reales son M5#1 (sandbox 3 OS), M6#1 (AVIF/JPEG XL), M9#1–M9#2 (sitios/auditoría
+> externa) y M10#3–M10#5 (WebRTC, extensiones/sync, mobile). Las secciones siguientes
+> conservan el análisis original; donde discrepen con esta nota, manda el estado publicado
+> en `PROGRESS.md`.
+>
 > Documento de auditoría solicitado por el mantenedor. No es generado; no toca código.
 > Fuentes: `PROGRESS.md`, `docs/status/progress.toml`, `docs/status/wpt.md`, `docs/status/real-sites.json`,
 > `docs/superpowers/specs/2026-11-24-megi-ambition-design.md` (spec v2 §2), `docs/superpowers/plans/2026-11-24-megi-ambition-master-plan.md`,
 > `docs/audit/LINE_BY_LINE-RESULTS.md`, `docs/audit/ROADMAP-DELTA.md`, `docs/work-packages/BOARD.md`,
 > `docs/work-packages/depth-inventory.toml`, código y tests del workspace.
-> HEAD auditado: `07810ea2` (2026-12-02). Métricas publicadas: 19 crates, 330.198 líneas Rust, 4.490 tests, 8/13 hitos cerrados, 53/64 criterios (82 %).
+> HEAD auditado originalmente: `07810ea2` (2026-12-02); actualizado a `1d48a63b` tras los merges de M11/WebGPU/WebXR. Métricas publicadas: 19 crates, 334.945 líneas Rust, 4.502 tests, 9/13 hitos cerrados, 57/64 criterios (89 %).
 
 ---
 
 ## 0. Resumen ejecutivo
 
-Megi **no está estancado por falta de trabajo**: está estancado porque la **cola de work packages se vacía**. El motor que debería regenerarla (`tools/wp_generate.py`, 7 fuentes) **produce cero WPs cuando no hay artefactos concretos** y los parsers concretos aún no están implementados (plan `work-package-engine`, pendiente). Hoy solo hay **27 WPs en cola**, todos `depth`/`site`, y **0 en progreso/review**. Mientras tanto hay **140 issues abiertos** de la auditoría línea por línea (#2315–#2454) sin resolver y **5 hitos abiertos** (M5, M6, M9, M10, M11) con 11 criterios pendientes.
+Megi **no está estancado por falta de trabajo**: está estancado porque la **cola de work packages se vacía**. El motor que debería regenerarla (`tools/wp_generate.py`, 7 fuentes) **produce cero WPs cuando no hay artefactos concretos** y los parsers concretos aún no están implementados (plan `work-package-engine`, pendiente). Hoy solo hay **27 WPs en cola**, todos `depth`/`site`, y **0 en progreso/review**. Los **140 issues** de la auditoría línea por línea (#2315–#2454) ya están **cerrados** (quedan 7 abiertos: #2301–#2305 deslop, #2314 paridad visual, #1866 DAG), pero **4 hitos siguen abiertos** (M5, M6, M9, M10) con **7 criterios pendientes**.
 
-La barra de producción del spec §2 es enorme y **la mayoría de las dimensiones están lejos de ella** (WPT: 596 subtests de 18 fixtures vs árbol completo; Test262: 13 casos vs tc39; sitios: 4/4 corpus inicial pero DEGRADADO en la mayoría del corpus ampliado; M10–M11 a 0 %). El trabajo restante es del orden de **cientos de features + 140 bugs de profundidad + sandbox multi-OS + media + mobile + extensiones + sync**, es decir, años de trabajo de agentes si se mantiene la cadencia.
+La barra de producción del spec §2 es enorme y **la mayoría de las dimensiones están lejos de ella** (WPT: 596 subtests de 18 fixtures vs árbol completo; Test262: 13 casos vs tc39; sitios: corpus ampliado 10/26 PASS; M10 2/5). El trabajo restante es del orden de **cientos de features + los 7 issues abiertos + sandbox multi-OS + media + mobile + extensiones + sync**, es decir, años de trabajo de agentes si se mantiene la cadencia.
 
 **Diagnóstico de "estancamiento"**: no es falta de alcance, es falta de **trabajo descompuesto y encolado automáticamente**. El plan vigente (PR #2290) es correcto; lo que falta es ejecutar el plan `work-package-engine` para que los agentes nunca se queden sin cola, y atacar los hitos M10–M11 (hoy a 0 %).
 
@@ -24,18 +34,18 @@ La barra de producción del spec §2 es enorme y **la mayoría de las dimensione
 | Métrica | Valor | Fuente |
 |---|---:|---|
 | Crates | 19 (17 lib + bench + megi-rune) | Cargo.toml |
-| Líneas Rust | 330.198 | PROGRESS.md |
-| Tests | 4.490 | cargo test --workspace |
-| Hitos cerrados | 8/13 (M0,M1,M2,M3,M4,M7,M8,M12) | progress.toml |
-| Criterios verificados | 53/64 (82 %) | progress.toml |
+| Líneas Rust | 334.945 | PROGRESS.md |
+| Tests | 4.502 | cargo test --workspace |
+| Hitos cerrados | 9/13 (M0,M1,M2,M3,M4,M7,M8,M11,M12) | progress.toml |
+| Criterios verificados | 57/64 (89 %) | progress.toml |
 | WPT | 596/596 subtests, 18 fixtures, 6 dirs, allowlist 0 | docs/status/wpt.md |
 | Test262 | 13/13 casos, 3 dirs, allowlist 0 | docs/status/test262.json |
 | Sitios corpus inicial | 4 (example PASS, rust/wikipedia/hn DEGRADADO/PASS) | real-sites.json |
-| Sitios corpus ampliado | ~26 (11/26 PASS) | ROADMAP-DELTA |
+| Sitios corpus ampliado | 26 (10/26 PASS) | real-sites.json (2026-12-02) |
 | Visual parity vs Chrome | 0,92 %–17,39 % píxeles cambiados (histórico, métrica obsoleta) | VISUAL-PARITY.md |
 | Fuzz targets | 35 compilados, 0 ejecuciones publicadas | fuzz/fuzz_targets |
 | Sandbox | enforced solo Linux; macOS/Windows `unsupported` | negative-matrix.toml |
-| Issues abiertos (auditoría) | 140 (#2315–#2454) | LINE_BY_LINE-RESULTS.md |
+| Issues de auditoría | 140 cerrados; 7 abiertos (#2301–#2305, #2314, #1866) | LINE_BY_LINE-RESULTS.md + `gh issue list` |
 | WPs en cola | 27 (depth + site), 0 in_progress, 0 review | BOARD.md |
 
 ---
@@ -55,8 +65,8 @@ La barra de producción del spec §2 es enorme y **la mayoría de las dimensione
 | Distribución | Flatpak/.deb/.rpm/AppImage/DMG/instalador Windows, mobile | release multiplataforma firmada (tar.gz/zip) | Flatpak, AppImage, DMG notarizado, instalador Windows, mobile |
 | Rendimiento | p95 render frío ≤250 ms, RSS ≤100 MB, binario ≤40 MB | rust 4,1 s, wikipedia 3,0 s, iana 107 s | Paralelismo (hecho) pero sitios siguen lentos; budgets no cumplidos |
 | Mantenibilidad | todo cambio con test, gate verde, bus factor >1 | gate verde, 1 maintainer | bus factor >1, auditoría externa |
-| Plataforma extendida (M10) | WebGPU/WebXR/WebRTC, extensiones, sync, mobile | 0/5 (0 %) | Todo por hacer |
-| Integración nativa (M11) | selectores/credenciales/notificaciones/permisos/deep links/impresión nativa por SO | 1/3 (selectores + credenciales básicos) | notificaciones, permisos, deep links, impresión nativa |
+| Plataforma extendida (M10) | WebGPU/WebXR/WebRTC, extensiones, sync, mobile | 2/5 (WebGPU y WebXR hechos) | WebRTC, extensiones/sync, mobile |
+| Integración nativa (M11) | selectores/credenciales/notificaciones/permisos/deep links/impresión nativa por SO | 3/3 (cerrado) | macOS/Windows `best-effort` hasta sus runners |
 | Media/legal (M12) | DRM decidido con ADR | ADR publicado, sin EME/CDM | Decisión legal documentada (rama c) |
 
 ---
@@ -73,16 +83,16 @@ La barra de producción del spec §2 es enorme y **la mayoría de las dimensione
 - **Pendiente 1**: 100/100 sitios del corpus PASS sin warnings. Hoy corpus inicial 4 (2 PASS, 2 DEGRADADO); corpus ampliado ~26 (11 PASS). Faltan rendimiento (<3 s/página) y JS (console errors). Requiere: autocontener snapshots (CSS/JS/imágenes), optimizar render (<250 ms p95), arreglar JS errors.
 - **Pendiente 2**: Auditoría externa y bus factor >1. Proceso/gobernanza, no código. Requiere maintainers adicionales y auditoría publicada.
 
-### M10 — Plataforma extendida (0/5) — TODO por hacer
-- WebGPU sobre perfil `performance` (wgpu con backends software).
-- WebXR con adaptadores por dispositivo.
-- WebRTC completo (señalización, STUN/TURN, media).
-- Extensiones con permisos y sync E2E.
-- Mobile publicado en Android e iOS.
+### M10 — Plataforma extendida (2/5)
+- **Hecho (post-merge)**: WebGPU sobre perfil `performance` (`navigator.gpu` + intérprete WGSL compute) y WebXR con adaptadores por dispositivo.
+- **Pendiente**: WebRTC completo (señalización, STUN/TURN, media).
+- **Pendiente**: Extensiones con permisos y sync E2E.
+- **Pendiente**: Mobile publicado en Android e iOS.
 
-### M11 — Integración nativa (1/3)
-- Notificaciones y permisos por SO con matriz `enforced`.
-- Deep links e impresión nativa.
+### M11 — Integración nativa (3/3) — CERRADO
+- Selectores de archivo y gestores de credenciales por SO.
+- Notificaciones y permisos por SO con matriz `enforced` en Linux (`best-effort` en macOS/Windows hasta sus runners).
+- Deep links e impresión nativa (`megi://`, `.desktop`, `window.print()` + PDF 1.4 determinista, spooler `lp`/`lpr`).
 
 M12 cerrado (decisión legal documentada: sin CDM licenciado).
 
@@ -147,8 +157,8 @@ La auditoría línea por línea (2 pasadas, 18 crates + tools/fuzz/CI/tests/docs
 - **Allowlist**: 0.
 
 ### Sitios reales
-- **Corpus inicial (4)**: example PASS; rust DEGRADADO (4,1 s); wikipedia DEGRADADO (3,0 s, 2 scripts fallan, console errors); hn PASS; kernel_docs PASS; gnu_coreutils PASS.
-- **Corpus ampliado (~26)**: 11/26 PASS; resto DEGRADADO por performance budget (total >3 s, imágenes >500 ms) o virtual-time budget exhausted o JS errors.
+- **Corpus inicial (4)**: example PASS; hn PASS; rust DEGRADADO (4,1 s); wikipedia DEGRADADO (3,0 s, 2 scripts fallan, console errors).
+- **Corpus ampliado (26)**: 10/26 PASS; resto DEGRADADO por performance budget (total >3 s, imágenes >500 ms), virtual-time budget exhausted, JS errors o timeout de red (gnu_coreutils).
 - **Problemas recurrentes**: rendimiento (4–107 s), JS errors (Wikipedia gadgets), imágenes masivas (iana 1610 imágenes), media (audio/video), timers.
 - **Visual parity**: 0,92 %–17,39 % píxeles cambiados (métrica obsoleta, pendiente recalcular).
 
@@ -189,7 +199,7 @@ La "conformidad" publicada (596/596 WPT, 13/13 Test262, 4/4 sitios) es **sobre s
 - **Plan**: `work-package-engine` (pendiente de implementar los parsers concretos).
 - **Estado actual**: `tools/wp_generate.py` tiene 7 generadores (`wpt`, `js262`, `site`, `fuzz`, `audit`, `depth`, `user`) pero **"hoy producen cero WPs cuando no hay artefactos (nunca inventan trabajo)"**. Los parsers concretos los implementa el plan.
 - **Cola actual**: 27 WPs (depth + site), 0 in_progress, 0 review. Se vacía rápido.
-- **Consecuencia**: los agentes se quedan sin trabajo porque la cola no se regenera automáticamente. Los 140 issues de auditoría no están encolados como WPs.
+- **Consecuencia**: los agentes se quedan sin trabajo porque la cola no se regenera automáticamente. Los 140 issues de auditoría ya están cerrados, pero los 7 abiertos y los 7 criterios de hito no se convierten en WPs.
 - **Recomendación prioritaria #1**: implementar el plan `work-package-engine` para que los 7 generadores produzcan WPs reales a partir de WPT/Test262/sitios/fuzz/audit/deuda/errores de usuario. Así la cola nunca se vacía y los agentes siempre tienen trabajo descompuesto.
 
 ---
@@ -218,10 +228,10 @@ La "conformidad" publicada (596/596 WPT, 13/13 Test262, 4/4 sitios) es **sobre s
 
 1. **Implementar `work-package-engine`** (plan existente) para auto-regenerar la cola a partir de las 7 fuentes. Esto resuelve el "agentes sin trabajo".
 2. **Expandir el corpus de sitios a ≥50** y hacer snapshots autocontenidos (WP-SITE-*). Esto da trabajo continuo y mide progreso real.
-3. **Atacar los 140 issues de auditoría** encolándolos como WP-AUDIT-*. Son bugs de profundidad con norma citada; TDD directo.
-4. **Cerrar M5** (sandbox 3 OS) — es el único criterio pendiente y bloquea M9.
+3. **Cerrar los 7 issues abiertos** (`#2301`–`#2305` deslop, `#2314` paridad visual, `#1866` DAG) y convertirlos en WPs verificables.
+4. **Cerrar M5** (sandbox 3 OS) — criterio pendiente que bloquea M9.
 5. **Cerrar M6** (AVIF/JPEG XL) — decoder Rust puro, bien acotado.
-6. **Empezar M10** (WebGPU primero, sobre wgpu) con spike previo. Es el hito más grande y el que más trabajo genera para agentes.
+6. **Completar M10** (WebRTC, extensiones/sync, mobile) tras WebGPU/WebXR. Es el bloque más grande y el que más trabajo genera para agentes.
 7. **Cerrar M9** (100/100 sitios + auditoría externa + bus factor). Requiere (1)+(2)+(5).
 8. **No publicar metas como logros**: mantener la separación entre badges conseguidos y roadmap (ya establecida).
 
@@ -237,14 +247,14 @@ La "conformidad" publicada (596/596 WPT, 13/13 Test262, 4/4 sitios) es **sobre s
 
 - No se ejecutaron tests ni builds (disco/tiempo). Los números se toman de artefactos publicados (`PROGRESS.md`, `docs/status/*`) que son generados y verificados por gates.
 - El corpus de sitios se midió en ejecuciones previas (2026-12-01/02); el estado puede haber cambiado.
-- Los 140 issues de auditoría no se revisaron uno a uno; se usó el índice `LINE_BY_LINE-RESULTS.md`.
+- Los 140 issues de auditoría no se revisaron uno a uno; se usó el índice `LINE_BY_LINE-RESULTS.md` y `gh issue list` para el estado abierto/cerrado.
 - La métrica de paridad visual es obsoleta (pendiente recalcular, #2447).
-- M10–M11 no tienen código; son hitos a 0 %. El trabajo estimado es enorme y no se cuantificó en horas (prohibido por AGENTS.md §0).
+- M11 está cerrado y M10 va por 2/5; el trabajo estimado restante es enorme y no se cuantificó en horas (prohibido por AGENTS.md §0).
 
 ---
 
 ## 12. Conclusión
 
-Megi tiene un **cimiento sólido** (8/13 hitos, 4.490 tests, gate verde, 0 unsafe) pero está **lejos de la barra de producción** en la mayoría de las dimensiones (WPT, Test262, sitios, media, mobile, extensiones, sync, sandbox multi-OS). El "estancamiento" percibido no es por falta de alcance (el plan vigente es ambicioso y correcto) sino por **falta de trabajo descompuesto y encolado automáticamente**: el motor de work packages no se ha implementado y la cola se vacía. Implementar ese motor y atacar los hitos M5/M6/M9/M10/M11 con WPs atómicos es el camino para mantener a los agentes ocupados y avanzar hacia un navegador 100 % utilizable.
+Megi tiene un **cimiento sólido** (9/13 hitos, 4.502 tests, gate verde, 0 unsafe) pero está **lejos de la barra de producción** en la mayoría de las dimensiones (WPT, Test262, sitios, media, mobile, extensiones, sync, sandbox multi-OS). El "estancamiento" percibido no es por falta de alcance (el plan vigente es ambicioso y correcto) sino por **falta de trabajo descompuesto y encolado automáticamente**: el motor de work packages no se ha implementado y la cola se vacía. Implementar ese motor y atacar los hitos M5/M6/M9/M10 con WPs atómicos es el camino para mantener a los agentes ocupados y avanzar hacia un navegador 100 % utilizable.
 
-**Próximo paso recomendado**: implementar `work-package-engine` (plan existente) + encolar los 140 issues + expandir corpus de sitios. Esto genera trabajo continuo y medible para agentes.
+**Próximo paso recomendado**: implementar `work-package-engine` (plan existente) + cerrar los 7 issues abiertos + expandir corpus de sitios. Esto genera trabajo continuo y medible para agentes.
