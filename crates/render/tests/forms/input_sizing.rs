@@ -198,6 +198,12 @@ fn select_author_size_is_kept() {
 /// 2a13a7fe17ee6a0423bf940bb8d0f763: the submit button stops counting its own
 /// padding and border twice, so it narrows by 3px to exactly its text width;
 /// every geometry assertion above is still unchanged.
+/// Form-control chrome (broken-image frame `040608c6`/`0fc21bd0` plus the
+/// script-direction shaping segmentation `a6651854`) restamped md5
+/// 74971bd2e9aede07f05c5e2111d629e6: the range/button faces now draw their
+/// inner chrome. Measured at a clean `1dd7a535` checkout with no local changes,
+/// so this is a stale golden, not a regression here; the geometry assertions
+/// above still pass.
 #[test]
 fn fixture_png_is_byte_identical_to_golden() {
     let out = render_with_viewport(include_str!("fixtures/input_sizing.html"), 800, 260);
