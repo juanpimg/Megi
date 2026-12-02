@@ -1645,21 +1645,22 @@ crates/js/src/events/install.rs	211	src	F2	opencode-agent	2026-12-02	covered	ori
 crates/js/src/events/listeners.rs	370	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/events/timers.rs	276	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/events/window.rs	315	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/src/host.rs	378	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/src/host.rs	380	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/host/context.rs	46	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/src/host/impl_host.rs	391	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/src/host/impl_host.rs	393	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/host/intersection_types.rs	78	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/src/host/state.rs	293	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/src/host/state.rs	297	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/host/timer_queue.rs	206	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/host/types.rs	491	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/src/host/xr.rs	79	src	F2	lead	2026-12-02	covered	#M10-WebXR	read: XrDeviceAdapter trait + pose/frame value types
 crates/js/src/import_map.rs	298	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/import_map/parser.rs	246	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/src/lib.rs	320	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/src/lib.rs	323	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/providers.rs	182	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/src/runtime.rs	273	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/src/runtime.rs	274	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/a11y.rs	423	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/api.rs	51	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/src/runtime/api/core.rs	390	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/src/runtime/api/core.rs	400	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/api/runtime_impl.rs	266	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/buffer_source.rs	78	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/cssom/adopted.rs	143	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -1706,7 +1707,7 @@ crates/js/src/runtime/gap_apis/webgl.rs	272	src	F2	opencode-agent	2026-12-02	cov
 crates/js/src/runtime/gap_apis/webgl_buffers.rs	219	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/geometry.rs	265	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/globals.rs	17	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/src/runtime/globals/builders.rs	359	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/src/runtime/globals/builders.rs	361	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/globals/event_target.rs	136	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/globals/features.rs	965	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/globals/install.rs	433	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -1778,6 +1779,9 @@ crates/js/src/runtime/webgpu/encoder.rs	308	src	F2	lead	2026-12-02	covered	#M10-
 crates/js/src/runtime/webgpu/globals.rs	439	src	F2	lead	2026-12-02	covered	#M10-WebGPU	read: software WGSL compute path gated on the performance profile
 crates/js/src/runtime/webgpu/state.rs	181	src	F2	lead	2026-12-02	covered	#M10-WebGPU	read: software WGSL compute path gated on the performance profile
 crates/js/src/runtime/webgpu/wgsl.rs	391	src	F2	lead	2026-12-02	covered	#M10-WebGPU	read: software WGSL compute path gated on the performance profile
+crates/js/src/runtime/webxr.rs	7	src	F2	lead	2026-12-02	covered	#M10-WebXR	read: XrDeviceAdapter-driven navigator.xr with NotSupportedError degradation
+crates/js/src/runtime/webxr/globals.rs	412	src	F2	lead	2026-12-02	covered	#M10-WebXR	read: XrDeviceAdapter-driven navigator.xr with NotSupportedError degradation
+crates/js/src/runtime/webxr/state.rs	71	src	F2	lead	2026-12-02	covered	#M10-WebXR	read: XrDeviceAdapter-driven navigator.xr with NotSupportedError degradation
 crates/js/src/runtime/workers.rs	10	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/workers/api.rs	372	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/workers/dom_proxy.rs	255	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -1888,6 +1892,7 @@ crates/js/tests/wasm_tests.rs	368	test	F1	opencode-agent	2026-12-02	covered	orig
 crates/js/tests/webgl_tests.rs	182	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/webgpu_tests.rs	101	test	F1	lead	2026-12-02	covered	#M10-WebGPU	read: software WGSL compute path gated on the performance profile
 crates/js/tests/websocket_api_tests.rs	370	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/tests/webxr_tests.rs	133	test	F1	lead	2026-12-02	covered	#M10-WebXR	read: XrDeviceAdapter-driven navigator.xr with NotSupportedError degradation
 crates/js/tests/window_print_tests.rs	24	test	F1	lead	2026-12-02	covered		read in full
 crates/js/tests/workers.rs	10	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/workers/basic.rs	194	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -2810,15 +2815,14 @@ docs/superpowers/plans/2026-11-26-ui-quality-unblock-plan.md	326	docs	F3	opencod
 docs/superpowers/plans/2026-12-01-ui-framework-plan.md	500	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/superpowers/specs/2026-11-24-megi-ambition-design.md	169	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/superpowers/specs/2026-12-01-ui-framework-design.md	238	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/work-packages/BOARD.md	48	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+docs/work-packages/BOARD.md	47	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/work-packages/README.md	92	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/work-packages/SCHEMA.md	53	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/work-packages/closed.toml	40	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/work-packages/depth-inventory.toml	93	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+docs/work-packages/depth-inventory.toml	82	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/work-packages/queue/WP-DEPTH-m10-01.toml	13	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/work-packages/queue/WP-DEPTH-m10-02.toml	13	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/work-packages/queue/WP-DEPTH-m10-03.toml	13	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/work-packages/queue/WP-DEPTH-m10-04.toml	13	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/work-packages/queue/WP-DEPTH-m5-01.toml	13	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/work-packages/queue/WP-DEPTH-m6-01.toml	13	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/work-packages/queue/WP-DEPTH-m9-01.toml	13	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
