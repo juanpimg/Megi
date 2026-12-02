@@ -144,6 +144,32 @@ pub(super) fn layout_table(
             remaining -= column.0;
         }
     }
+    if remaining < -0.5 {
+        // Narrower than the columns' min-content: the declared width wins and the content
+        // overflows, so distribute the space left by the percentage columns in proportion to
+        // each column's preferred width. CSS 2.2 §17.5.2.2 leaves this to the UA.
+        let flexible: Vec<usize> = (0..columns.len())
+            .filter(|index| percents[*index].is_none())
+            .collect();
+        let reserved: f32 = (0..columns.len())
+            .filter(|index| percents[*index].is_some())
+            .map(|index| column_widths[index])
+            .sum();
+        let space = (target_column_sum - reserved).max(0.0);
+        let basis: f32 = flexible
+            .iter()
+            .map(|index| columns[*index].1.max(0.0))
+            .sum();
+        if !flexible.is_empty() {
+            for index in &flexible {
+                column_widths[*index] = if basis > 0.0 {
+                    space * columns[*index].1.max(0.0) / basis
+                } else {
+                    space / flexible.len() as f32
+                };
+            }
+        }
+    }
     if remaining > 0.0 {
         let flexible: Vec<usize> = (0..columns.len())
             .filter(|index| percents[*index].is_none())

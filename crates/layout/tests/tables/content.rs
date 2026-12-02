@@ -166,3 +166,39 @@ fn test_cell_max_width_caps_the_column_it_contributes_to() {
         row_box.children[0].dimensions.border_box()
     );
 }
+
+#[test]
+fn a_fixed_width_table_compresses_columns_below_their_min_content() {
+    // The DatTables shape: a table narrower than its unbreakable content. Every browser
+    // squeezes the columns into the declared width and clips the overflow instead of letting
+    // the table grow (CSS 2.2 §17.5.2.2 leaves the choice open; all engines compress).
+    let (mut doc, mut styles, body) = setup();
+    let table = mk(&mut doc, body, "table");
+    styles.insert(table, table_style(Length::Px(200.0)));
+    let row = add_row(&mut doc, &mut styles, table);
+    for _ in 0..2 {
+        let mut wide = cell_style();
+        wide.white_space = WhiteSpace::Nowrap;
+        let cell = mk(&mut doc, row, "td");
+        styles.insert(cell, wide);
+        doc.append_text(cell, "unbreakable-identifier-that-does-not-fit");
+    }
+
+    let tree = layout_tree(&doc, &styles);
+    let table_box = &tree.children[0].children[0];
+    let row_box = table_row(table_box, 0);
+    let used: f32 = row_box
+        .children
+        .iter()
+        .map(|cell| cell.dimensions.border_box().width)
+        .sum();
+    assert!(
+        used <= 200.0 + 0.5,
+        "the columns must fit the declared table width, got {used} for {:?}",
+        row_box
+            .children
+            .iter()
+            .map(|cell| cell.dimensions.border_box().width)
+            .collect::<Vec<_>>()
+    );
+}

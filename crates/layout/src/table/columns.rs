@@ -127,6 +127,34 @@ pub(super) fn auto_column_widths(
             remaining -= column.0;
         }
     }
+    if remaining < -0.5 {
+        // The table is narrower than the sum of its columns' min-content widths, so it cannot
+        // honour both. Every engine gives the declared width priority and lets the cell
+        // content overflow (clipped by the cell's own `overflow`): the space left by the
+        // percentage columns is distributed in proportion to each column's preferred width.
+        // CSS 2.2 §17.5.2.2 leaves this resolution to the UA.
+        let flexible: Vec<usize> = (0..columns.len())
+            .filter(|index| percents[*index].is_none())
+            .collect();
+        let reserved: f32 = (0..columns.len())
+            .filter(|index| percents[*index].is_some())
+            .map(|index| widths[index])
+            .sum();
+        let space = (target_column_sum - reserved).max(0.0);
+        let basis: f32 = flexible
+            .iter()
+            .map(|index| columns[*index].1.max(0.0))
+            .sum();
+        if !flexible.is_empty() {
+            for index in &flexible {
+                widths[*index] = if basis > 0.0 {
+                    space * columns[*index].1.max(0.0) / basis
+                } else {
+                    space / flexible.len() as f32
+                };
+            }
+        }
+    }
     if remaining > 0.0 {
         let flexible: Vec<usize> = (0..columns.len())
             .filter(|index| percents[*index].is_none())
