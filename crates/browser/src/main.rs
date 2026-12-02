@@ -32,6 +32,7 @@ fn render_options(args: &CliArgs) -> megi_webview::render::RenderOptions {
         cookie_jar,
         origin: args.origin.clone(),
         time_ms: args.time_ms,
+        scripting_limits: megi_webview::render::ScriptingLimits::for_real_sites().clamped(),
         ..megi_webview::render::RenderOptions::default()
     }
 }

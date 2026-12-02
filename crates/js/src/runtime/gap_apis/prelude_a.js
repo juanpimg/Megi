@@ -278,6 +278,10 @@
   }
   var EventBase = (typeof Event === "function" && Event.prototype) ? Event : null;
   define("KeyboardEvent", makeEvent("KeyboardEvent", EventBase, { key: '', code: '', ctrlKey: false, shiftKey: false, altKey: false, metaKey: false, repeat: false }));
+  define("WheelEvent", makeEvent("WheelEvent", EventBase, { deltaX: 0, deltaY: 0, deltaZ: 0, deltaMode: 0, clientX: 0, clientY: 0, screenX: 0, screenY: 0 }));
+  define("SubmitEvent", makeEvent("SubmitEvent", EventBase, { submitter: null }));
+  define("DragEvent", makeEvent("DragEvent", EventBase, { dataTransfer: null, clientX: 0, clientY: 0, screenX: 0, screenY: 0 }));
+  define("ClipboardEvent", makeEvent("ClipboardEvent", EventBase, { clipboardData: null }));
   define("InputEvent", makeEvent("InputEvent", EventBase, { data: null, inputType: '' }));
   define("FocusEvent", makeEvent("FocusEvent", EventBase, { relatedTarget: null }));
   define("AnimationEvent", makeEvent("AnimationEvent", EventBase, { animationName: '', elapsedTime: 0, pseudoElement: '' }));

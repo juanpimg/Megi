@@ -19,6 +19,17 @@ fn image_constructor(
     Ok(wrapper)
 }
 
+/// WHATWG HTML §7.3.3: `Window` is an interface with an illegal constructor.
+fn window_illegal_constructor(
+    _this: &JsValue,
+    _args: &[JsValue],
+    _context: &mut Context,
+) -> JsResult<JsValue> {
+    Err(boa_engine::JsNativeError::typ()
+        .with_message("Illegal constructor")
+        .into())
+}
+
 /// Installs History/location, Web Storage and MutationObserver (round 24).
 /// `new Element()` is illegal per Web IDL, but the constructor must exist for
 /// `instanceof Element` and `Element.prototype` (#1877).
@@ -227,6 +238,39 @@ pub(crate) fn install_browser_features(context: &mut Context) -> Result<(), JsEr
         .set(
             js_string!("EventTarget"),
             build_event_target(context),
+            false,
+            context,
+        )
+        .map_err(|error| JsError::Internal(error.to_string()))?;
+    // HTML §7.3.3: the realm's global is a Window, and Window.prototype inherits
+    // EventTarget.prototype. Bundles feature-detect `window instanceof Window` and patch
+    // `Window.prototype`, so the constructor and global prototype chain must exist.
+    let event_target_proto = context
+        .global_object()
+        .get(js_string!("EventTarget"), context)
+        .ok()
+        .and_then(|value| value.as_object())
+        .and_then(|constructor| constructor.get(js_string!("prototype"), context).ok())
+        .and_then(|value| value.as_object());
+    let mut window_builder =
+        boa_engine::object::ConstructorBuilder::new(context, native(window_illegal_constructor));
+    window_builder.name("Window").length(0).constructor(true);
+    let window_constructor = window_builder.build().constructor();
+    if let Some(prototype) = window_constructor
+        .get(js_string!("prototype"), context)
+        .ok()
+        .and_then(|value| value.as_object())
+    {
+        if let Some(parent) = event_target_proto {
+            let _ = prototype.set_prototype(Some(parent));
+        }
+        let _ = context.global_object().set_prototype(Some(prototype));
+    }
+    context
+        .global_object()
+        .set(
+            js_string!("Window"),
+            JsValue::from(window_constructor),
             false,
             context,
         )
