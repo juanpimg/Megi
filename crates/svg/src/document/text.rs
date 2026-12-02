@@ -3,8 +3,9 @@
 use super::*;
 
 impl<'a> Builder<'a> {
-    /// Parses a `<text>` element: direct text content plus `<tspan>` text (tspan-specific
-    /// positioning is ignored, documented limitation).
+    /// Parses a `<text>` element: direct text content plus `<tspan>` text, recording
+    /// positioned `<tspan>` children (absolute `x`/`y`, relative `dx`/`dy`, value lists).
+    /// `<textPath>` ignores tspan positioning (documented limitation).
     pub(crate) fn push_text(
         &mut self,
         element: &XmlElement,
@@ -23,6 +24,7 @@ impl<'a> Builder<'a> {
             (child.local_name_lower() == "textpath").then_some(child)
         });
         let mut text = String::new();
+        let mut segments = Vec::new();
         if let Some(path_child) = text_path_child {
             collect_text(path_child, &mut text);
             if let Some(href) = path_child
@@ -55,7 +57,8 @@ impl<'a> Builder<'a> {
                 }
             }
         } else {
-            collect_text(element, &mut text);
+            let mut char_count = 0;
+            collect_positioned_text(element, &mut text, &mut char_count, &mut segments);
         }
         if text.is_empty() {
             return Ok(());
@@ -122,6 +125,7 @@ impl<'a> Builder<'a> {
             y,
             dx,
             dy,
+            segments,
             anchor,
             font_family,
             font_size,
@@ -144,6 +148,57 @@ impl<'a> Builder<'a> {
         self.texts.push(spec);
         Ok(())
     }
+}
+
+/// Concatenates the text content of an element and records the positioned `<tspan>`
+/// children met on the way (document order).
+fn collect_positioned_text(
+    element: &XmlElement,
+    out: &mut String,
+    char_count: &mut usize,
+    segments: &mut Vec<TextSegment>,
+) {
+    for child in &element.children {
+        match child {
+            XmlNode::Text(text) => {
+                out.push_str(text);
+                *char_count += text.chars().count();
+            }
+            XmlNode::Element(child_element) => {
+                if child_element.local_name_lower() == "tspan" {
+                    let segment = TextSegment {
+                        start: *char_count,
+                        x: coordinate_list(child_element, "x"),
+                        y: coordinate_list(child_element, "y"),
+                        dx: coordinate_list(child_element, "dx"),
+                        dy: coordinate_list(child_element, "dy"),
+                    };
+                    if !segment.x.is_empty()
+                        || !segment.y.is_empty()
+                        || !segment.dx.is_empty()
+                        || !segment.dy.is_empty()
+                    {
+                        segments.push(segment);
+                    }
+                }
+                collect_positioned_text(child_element, out, char_count, segments);
+            }
+        }
+    }
+}
+
+/// Parses a whitespace/comma-separated coordinate list (`x`, `y`, `dx` or `dy`).
+///
+/// Percentages resolve against one user unit, like the single-value `first_number`
+/// helper; invalid entries are skipped instead of shifting later positions.
+fn coordinate_list(element: &XmlElement, name: &str) -> Vec<f32> {
+    let Some(raw) = element.attribute(name) else {
+        return Vec::new();
+    };
+    raw.split([',', ' ', '\t', '\n', '\r'])
+        .filter_map(|part| parse_length(Some(part.trim()), 1.0))
+        .filter(|value| value.is_finite())
+        .collect()
 }
 
 /// Concatenates the text content of an element (including nested `<tspan>`s).

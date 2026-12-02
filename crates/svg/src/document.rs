@@ -15,7 +15,7 @@ use crate::css::{
 use crate::gradient::GradientSpec;
 use crate::path::{SubPath, parse_path_data};
 use crate::pattern::{PatternSpec, Units};
-use crate::text::{MAX_TEXT_CHARS, MAX_TEXTS, TextAnchor, TextSpec};
+use crate::text::{MAX_TEXT_CHARS, MAX_TEXTS, TextAnchor, TextSegment, TextSpec};
 use crate::transform::{Transform, parse_number_list};
 use crate::xml::{XmlElement, XmlNode, local_name};
 use crate::{Limits, SvgError};

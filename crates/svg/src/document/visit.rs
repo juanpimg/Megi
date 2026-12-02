@@ -96,8 +96,19 @@ impl<'a> Builder<'a> {
                     self.group_bbox_stack
                         .push(GroupBboxFrame { bbox: None, active });
                     let previous = self.push_effects(&clips, &masks, filter.as_ref());
-                    let result =
-                        self.visit_children(element, ancestors, transform, &style, opacity, depth);
+                    // SVG 1.1 §5.10: `<switch>` paints only the first direct child whose
+                    // conditional attributes match (or nothing when none does), so the
+                    // alternative content mechanism works as a fallback.
+                    let result = if name == "switch" {
+                        match select_switch_child(element) {
+                            Some(child) => {
+                                self.visit(child, ancestors, transform, &style, opacity, depth + 1)
+                            }
+                            None => Ok(()),
+                        }
+                    } else {
+                        self.visit_children(element, ancestors, transform, &style, opacity, depth)
+                    };
                     self.pop_effects(previous);
                     let frame = self.group_bbox_stack.pop().expect("group bbox frame");
                     if active {
@@ -182,4 +193,66 @@ impl<'a> Builder<'a> {
         ancestors.pop();
         result
     }
+}
+
+/// Document language used to resolve `<switch systemLanguage>` conditions.
+///
+/// The engine has no locale/i18n layer and its output must be deterministic, so the
+/// document language is fixed to English instead of reading the host locale (which would
+/// make one document render differently per machine).
+const SWITCH_LANGUAGE: &str = "en";
+
+/// Returns the direct child a `<switch>` must process (SVG 1.1 §5.10).
+///
+/// The first direct child whose `requiredFeatures`, `requiredExtensions` and
+/// `systemLanguage` attributes are satisfied is selected; when none is satisfied the
+/// switch renders nothing, exactly as the spec requires. Child elements whose
+/// `display`/`visibility` hide them still take part in the selection (the spec matches
+/// conditions, not paintability), so those are handled by the normal visit path.
+pub(crate) fn select_switch_child(element: &XmlElement) -> Option<&XmlElement> {
+    element.children.iter().find_map(|node| {
+        let XmlNode::Element(child) = node else {
+            return None;
+        };
+        switch_child_matches(child).then_some(child)
+    })
+}
+
+/// Evaluates the conditional attributes of a `<switch>` candidate.
+///
+/// `requiredFeatures`/`requiredExtensions` are always unsupported: the engine implements
+/// a fixed, audited feature set and has no FEATURE/EXTENSION registry, so any non-empty
+/// value means "does not match" (the attribute being empty or whitespace is treated as
+/// absent, matching the SVG DOM's behavior for empty condition lists).
+fn switch_child_matches(child: &XmlElement) -> bool {
+    let unsupported = |name: &str| {
+        child
+            .attribute(name)
+            .is_some_and(|value| !value.trim().is_empty())
+    };
+    if unsupported("requiredFeatures") || unsupported("requiredExtensions") {
+        return false;
+    }
+    match child.attribute("systemLanguage") {
+        Some(value) if !value.trim().is_empty() => system_language_matches(value),
+        _ => true,
+    }
+}
+
+/// Matches an SVG `systemLanguage` list against [`SWITCH_LANGUAGE`].
+///
+/// Language tags are matched case-insensitively by prefix on `-` boundaries (`en` matches
+/// `en-US`; `enx` does not). `systemLanguage` uses RFC 4646 prefix matching, and because
+/// the document language is fixed there is no locale negotiation to perform.
+fn system_language_matches(raw: &str) -> bool {
+    raw.split(',')
+        .map(str::trim)
+        .filter(|tag| !tag.is_empty())
+        .any(|tag| {
+            let tag = tag.to_ascii_lowercase();
+            tag == SWITCH_LANGUAGE
+                || tag
+                    .strip_prefix(SWITCH_LANGUAGE)
+                    .is_some_and(|rest| rest.starts_with('-'))
+        })
 }

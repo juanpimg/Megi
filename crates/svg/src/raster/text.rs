@@ -1,7 +1,7 @@
 //! Submodule of [`super`]: `<text>`, `<textPath>` and glyph rasterization.
 
 use super::*;
-use crate::text::{TextAnchor, TextSpec};
+use crate::text::{TextAnchor, TextSegment, TextSpec};
 
 /// Bounded stroke radius: a hostile `stroke-width` must not turn one glyph into
 /// an unbounded dilation loop (SVG 1.1 §20.2; per-glyph anti-DoS cap).
@@ -50,6 +50,42 @@ pub(crate) fn text_path_segments(subpaths: &[SubPath]) -> (Vec<TextPathSegment>,
         }
     }
     (segments, ends)
+}
+
+/// Applies one positioned `<tspan>` value to the text cursor for the glyph at `ordinal`.
+///
+/// Absolute `x`/`y` reset the device pen through `matrix`; `dx`/`dy` are applied as a
+/// cumulative displacement of both the user-space cursor and the device pen.
+fn apply_text_segment(
+    segment: &TextSegment,
+    ordinal: usize,
+    matrix: Transform,
+    user: &mut (f32, f32),
+    pen_x: &mut f32,
+    baseline_y: &mut f32,
+) {
+    let mut absolute = false;
+    if let Some(&x) = segment.x.get(ordinal) {
+        user.0 = x;
+        absolute = true;
+    }
+    if let Some(&y) = segment.y.get(ordinal) {
+        user.1 = y;
+        absolute = true;
+    }
+    if absolute {
+        (*pen_x, *baseline_y) = matrix.apply(user.0, user.1);
+    }
+    let dx = segment.dx.get(ordinal).copied().unwrap_or(0.0);
+    let dy = segment.dy.get(ordinal).copied().unwrap_or(0.0);
+    if dx != 0.0 || dy != 0.0 {
+        user.0 += dx;
+        user.1 += dy;
+        let (origin_x, origin_y) = matrix.apply(0.0, 0.0);
+        let (moved_x, moved_y) = matrix.apply(dx, dy);
+        *pen_x += moved_x - origin_x;
+        *baseline_y += moved_y - origin_y;
+    }
 }
 
 pub(crate) fn draw_text(
@@ -108,9 +144,9 @@ pub(crate) fn draw_text(
     // Measuring with a separate unshaped estimate drifts from the mask advances
     // used below (font fallback/scale differences), shifting CJK and mixed runs.
     // Rasterize once, accumulate the exact same advances for placement and anchoring.
-    let mut masks: Vec<(char, megi_fonts::GlyphMask)> = Vec::new();
+    let mut masks: Vec<(usize, megi_fonts::GlyphMask)> = Vec::new();
     let mut natural = 0.0f32;
-    for character in spec.text.chars() {
+    for (index, character) in spec.text.chars().enumerate() {
         let Ok(mask) =
             database.rasterize_char(&family_refs, spec.font_weight, style, size, character)
         else {
@@ -118,7 +154,7 @@ pub(crate) fn draw_text(
         };
         natural += mask.advance + spacing;
         if spec.text_path.is_none() {
-            masks.push((character, mask));
+            masks.push((index, mask));
         }
     }
     let anchor_shift = match spec.anchor {
@@ -195,15 +231,54 @@ pub(crate) fn draw_text(
                 distance += mask.advance + spacing + spacing_extra;
             }
         }
-    } else {
+    } else if spec.segments.is_empty() {
+        // Advance-only run (no positioned `<tspan>`): identical to the pre-segment renderer,
+        // so documents without tspan coordinates keep byte-identical output.
         let (start_x, baseline_y) = matrix.apply(spec.x + spec.dx, spec.y + spec.dy);
         let mut pen_x = start_x - anchor_shift;
-        for (_character, mask) in masks {
+        for (_index, mask) in masks {
             if !pen_x.is_finite() {
                 break;
             }
             canvas.add_mask(pen_x + mask.left, baseline_y + mask.top, &mask);
             pen_x += mask.advance + spacing;
+        }
+    } else {
+        // `<tspan>` positioning: absolute `x`/`y` reset the cursor of their glyph and the
+        // glyphs after it; `dx`/`dy` displace it cumulatively. `text-anchor` keeps shifting
+        // only the run start (chunk-local anchoring is a documented limitation).
+        let mut user = (spec.x + spec.dx, spec.y + spec.dy);
+        let (mut pen_x, mut baseline_y) = matrix.apply(user.0, user.1);
+        pen_x -= anchor_shift;
+        let mut active = 0usize;
+        for (index, mask) in masks {
+            // Segments are sorted by `start`; every segment containing this glyph applies
+            // its value at the glyph's ordinal inside the segment.
+            while spec
+                .segments
+                .get(active)
+                .is_some_and(|segment| segment.start <= index)
+            {
+                active += 1;
+            }
+            for segment in &spec.segments[..active] {
+                let ordinal = index.saturating_sub(segment.start);
+                apply_text_segment(
+                    segment,
+                    ordinal,
+                    matrix,
+                    &mut user,
+                    &mut pen_x,
+                    &mut baseline_y,
+                );
+            }
+            if !pen_x.is_finite() || !baseline_y.is_finite() {
+                break;
+            }
+            canvas.add_mask(pen_x + mask.left, baseline_y + mask.top, &mask);
+            let advance = mask.advance + spacing;
+            pen_x += advance;
+            user.0 += advance / scale;
         }
     }
     let context = PaintContext {
