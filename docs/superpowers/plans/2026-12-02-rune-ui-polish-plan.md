@@ -24,7 +24,7 @@
 Los elementos restantes están marcados con `[ ]` en las secciones correspondientes:
 - **Favicons** (1.7): fetch + decode + integración con sistema de imágenes de Rune.
 - **DevTools avanzados** (2.7): inspector DOM árbol vivo, panel Network (waterfall) y consola JS interactiva.
-- **Micro-interacciones y animaciones continuas** (1.5, 5.2, 5.3): scroll suave animado, skeleton/shimmer, ripple/lift/focus-ring fade.
+- **Micro-interacciones y animaciones continuas** (1.5, 5.2, 5.3): scroll suave animado, ripple/lift/focus-ring fade.
 - **Paridad visual y goldens** (5.1, 5.4): capturas actualizadas en `docs/images/` y goldens completos HN/Rust/Wikipedia contra `docs/UI-TARGET.md`.
 - **Performance profiling y budgets** (4.1).
 
@@ -111,13 +111,6 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [x] Toolbar: sombra `SHADOW_SM_*` (`view.rs::toolbar`, commit `5b5e8d1f`). ✅
 - [x] Tooltips: `El::help` + `help_keys` en la toolbar, con la sombra del runtime de Rune.
 - [x] Focus ring: `0 0 0 2px var(--focus)` (anillo accesible).
-### 1.6 Estados
-- [ ] **Loading**: skeleton/shimmer en la página mientras carga; spinner en el botón reload.
-  Skeleton hecho (`view/content.rs::skeleton`, key `page-skeleton`); falta el shimmer y el spinner del reload.
-- [x] **Error**: banner rojo con icono específico de red/certificado/advertencia, mensaje truncado, retry + dismiss (`error_banner`). ✅
-- [x] **Vacío**: página en blanco (`about:blank`) con placeholder "Nueva pestaña" + sugerencias rápidas (`blank-placeholder`).
-- [x] **Sin conexión**: mensaje específico (`classify_network_error` → `Sin conexión a Internet` + retry).
-
 ### 1.5 Animaciones
 - [x] Respetar `prefers-reduced-motion`: `crates/megi-rune/src/state/prefs.rs` lee
       `MEGI_REDUCED_MOTION`, `GTK_ANIMATIONS` y `gsettings enable-animations` (en ese orden,
@@ -131,12 +124,12 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 
 ### 1.6 Estados
 - [x] **Loading**: spinner en el botón reload mientras carga la pestaña.
-- [ ] **Loading**: skeleton/shimmer en la página (hoy hay placeholder "Cargando…" y barra superior).
+- [x] **Loading**: skeleton con pulso de opacidad (`page-skeleton`) mientras la página no tiene frame.
 - [x] **Error**: banner rojo con icono específico de red/certificado/advertencia, mensaje truncado, retry + dismiss (`error_banner`). ✅
 - [x] **Vacío**: `about:blank` muestra placeholder "Nueva pestaña" (`blank-placeholder`) y `Ctrl+T` abre una página local con enlaces rápidos (`new_tab.html`).
 - [x] **Sin conexión**: mensaje específico (`classify_network_error` → `Sin conexión a Internet` + retry).
 - [x] **Tab sin título**: "Nueva pestaña" en gris (`view.rs::tab_strip`, `untitled`).
-- [x] **Tab cargando**: indicador de carga en la pestaña (`loading-bar` sobre la página; el glifo de la pestaña sigue pendiente). ✅
+- [x] **Tab cargando**: spinner giratorio en la pestaña y en el botón de recargar. ✅
 
 ### 1.7 Favicons
 - [x] Extraer favicon del documento (`link rel=icon` / `/favicon.ico`):
@@ -246,7 +239,7 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [x] Escape cierra menús/diálogos/barras de búsqueda y también los paneles flotantes (`dismiss_open_panel`).
 - [ ] Flechas navegan dentro de menús y listas.
 - [x] Focus visible: `focus_ring(2.0, 2.0, focus_ring())` con el token del tema en la barra; los paneles heredan el anillo por defecto de Rune.
-- [ ] Skip-link "Saltar al contenido" (oculto hasta focus).
+- [x] Skip-link "Saltar al contenido" como primer focusable, que lleva el foco a la página (`skip-link`).
 
 ### 3.3 Lector de pantalla
 - [x] Anuncios de cambios de página ("Página cargada: título") vía `page_announcement` + nodo `role=status`.
