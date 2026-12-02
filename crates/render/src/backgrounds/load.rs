@@ -183,6 +183,7 @@ pub fn load_backgrounds_with_pseudos(
                 | megi_image::ImageFormat::Gif
                 | megi_image::ImageFormat::WebP
                 | megi_image::ImageFormat::Avif
+                | megi_image::ImageFormat::Jxl
         ) {
             let decoded = match limits.max_image_dim {
                 Some(max_dim) => megi_image::decode_scaled(&resource.bytes, max_dim),

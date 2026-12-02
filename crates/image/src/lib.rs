@@ -98,6 +98,7 @@ pub mod exif;
 pub mod gif;
 pub mod inflate;
 pub mod jpeg;
+pub mod jxl;
 pub mod media;
 pub mod png;
 mod scaled;
@@ -117,6 +118,7 @@ pub use inflate::{
     InflateError, InflateLimits, StreamingInflater, adler32, inflate_deflate,
     inflate_gzip_streaming, inflate_zlib, inflate_zlib_streaming,
 };
+pub use jxl::decode_jxl;
 pub use png::{PngLimits, decode_png};
 pub use scaled::{decode_scaled, decode_scaled_with_limits};
 
@@ -136,6 +138,8 @@ pub enum ImageFormat {
     WebP,
     /// AV1 Image File Format (`ftypavif` / `ftypavis`), decoded via avif-rust (ADR-005).
     Avif,
+    /// JPEG XL naked codestream (`0xFF 0x0A`) or ISOBMFF container (`JXL `).
+    Jxl,
     /// No known image signature.
     Unknown,
 }
@@ -150,6 +154,13 @@ pub fn detect_format(bytes: &[u8]) -> ImageFormat {
     }
     if bytes.starts_with(&[0xFF, 0xD8, 0xFF]) {
         return ImageFormat::Jpeg;
+    }
+    if bytes.starts_with(&[0xFF, 0x0A])
+        || bytes.starts_with(&[
+            0x00, 0x00, 0x00, 0x0C, b'J', b'X', b'L', b' ', 0x0D, 0x0A, 0x87, 0x0A,
+        ])
+    {
+        return ImageFormat::Jxl;
     }
     if bytes.len() >= 12 && bytes.starts_with(b"RIFF") && &bytes[8..12] == b"WEBP" {
         return ImageFormat::WebP;
@@ -381,6 +392,7 @@ pub fn decode_with_limits(bytes: &[u8], limits: &PngLimits) -> Result<RgbaImage,
             apply_orientation(image, exif::orientation(bytes))
         }
         ImageFormat::Avif => avif::decode_avif(bytes, limits),
+        ImageFormat::Jxl => jxl::decode_jxl(bytes, limits),
         ImageFormat::Unknown => Err(ImageError::InvalidSignature),
     }
 }
