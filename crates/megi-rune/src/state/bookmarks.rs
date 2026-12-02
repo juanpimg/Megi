@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 pub struct Bookmark {
     pub url: String,
     pub title: String,
+    pub folder: String,
 }
 
 /// The saved pages, newest first.
@@ -28,15 +29,18 @@ impl Bookmarks {
         };
         let mut entries = Vec::new();
         for line in text.lines() {
-            let Some((url, title)) = line.split_once('\t') else {
+            let mut cols = line.splitn(3, '\t');
+            let (Some(url), Some(title)) = (cols.next(), cols.next()) else {
                 continue;
             };
             if url.trim().is_empty() {
                 continue;
             }
+            let folder = cols.next().unwrap_or("");
             entries.push(Bookmark {
                 url: unescape(url),
                 title: unescape(title),
+                folder: unescape(folder),
             });
         }
         Self { entries }
@@ -52,6 +56,10 @@ impl Bookmarks {
             text.push_str(&escape(&entry.url));
             text.push('\t');
             text.push_str(&escape(&entry.title));
+            if !entry.folder.is_empty() {
+                text.push('\t');
+                text.push_str(&escape(&entry.folder));
+            }
             text.push('\n');
         }
         std::fs::write(path, text)
@@ -86,9 +94,128 @@ impl Bookmarks {
                 } else {
                     title.to_owned()
                 },
+                folder: String::new(),
             },
         );
         true
+    }
+
+    /// Distinct non-empty folder names in order of first appearance.
+    #[must_use]
+    pub fn folders(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        for entry in &self.entries {
+            if !entry.folder.is_empty() && !out.contains(&entry.folder) {
+                out.push(entry.folder.clone());
+            }
+        }
+        out
+    }
+
+    /// Bookmarks belonging to `folder` (`""` for unfiled root entries).
+    #[must_use]
+    pub fn entries_in_folder(&self, folder: &str) -> Vec<&Bookmark> {
+        self.entries.iter().filter(|e| e.folder == folder).collect()
+    }
+
+    /// Assigns `folder` to the bookmark matching `url`.
+    pub fn set_folder(&mut self, url: &str, folder: &str) -> bool {
+        let Some(entry) = self.entries.iter_mut().find(|e| e.url == url) else {
+            return false;
+        };
+        entry.folder = folder.trim().to_owned();
+        true
+    }
+
+    /// Reorders entry from `from` to `to`, keeping other order intact.
+    pub fn move_entry(&mut self, from: usize, to: usize) -> bool {
+        if from >= self.entries.len() || to >= self.entries.len() || from == to {
+            return false;
+        }
+        let item = self.entries.remove(from);
+        self.entries.insert(to, item);
+        true
+    }
+
+    /// Exports bookmarks in Netscape Bookmark HTML format compatible with Chrome/Firefox.
+    #[must_use]
+    pub fn export_netscape_html(&self) -> String {
+        let mut out = String::from(
+            "<!DOCTYPE NETSCAPE-Bookmark-file-1>\n\
+             <META HTTP-EQUIV=\"Content-Type\" CONTENT=\"text/html; charset=UTF-8\">\n\
+             <TITLE>Bookmarks</TITLE>\n<H1>Bookmarks</H1>\n<DL><p>\n",
+        );
+        for entry in self.entries_in_folder("") {
+            out.push_str(&format!(
+                "    <DT><A HREF=\"{}\">{}</A>\n",
+                escape_html(&entry.url),
+                escape_html(&entry.title)
+            ));
+        }
+        for folder in self.folders() {
+            out.push_str(&format!(
+                "    <DT><H3>{}</H3>\n    <DL><p>\n",
+                escape_html(&folder)
+            ));
+            for entry in self.entries_in_folder(&folder) {
+                out.push_str(&format!(
+                    "        <DT><A HREF=\"{}\">{}</A>\n",
+                    escape_html(&entry.url),
+                    escape_html(&entry.title)
+                ));
+            }
+            out.push_str("    </DL><p>\n");
+        }
+        out.push_str("</DL><p>\n");
+        out
+    }
+
+    /// Parses Netscape Bookmark HTML exports from Chrome/Firefox without external crates.
+    #[must_use]
+    pub fn import_netscape_html(html: &str) -> Vec<Bookmark> {
+        let mut out = Vec::new();
+        let mut current_folder = String::new();
+        for line in html.lines() {
+            let trimmed = line.trim();
+            if trimmed.to_ascii_lowercase().contains("</dl>") {
+                current_folder.clear();
+                continue;
+            }
+            if let Some(folder) = extract_between_ci(trimmed, "<h3", "</h3>") {
+                current_folder = unescape_html(&folder);
+                continue;
+            }
+            if let (Some(href), Some(title)) = (
+                extract_attr_ci(trimmed, "href"),
+                extract_between_ci(trimmed, "<a", "</a>"),
+            ) && !href.trim().is_empty()
+            {
+                let url = unescape_html(href.trim());
+                let decoded_title = unescape_html(title.trim());
+                out.push(Bookmark {
+                    title: if decoded_title.is_empty() {
+                        url.clone()
+                    } else {
+                        decoded_title
+                    },
+                    url,
+                    folder: current_folder.clone(),
+                });
+            }
+        }
+        out
+    }
+
+    /// Merges `imported` bookmarks without duplicating existing URLs, returning added count.
+    pub fn merge_imported(&mut self, imported: Vec<Bookmark>) -> usize {
+        let mut added = 0;
+        for entry in imported {
+            if !entry.url.trim().is_empty() && !self.contains(&entry.url) {
+                self.entries.push(entry);
+                added += 1;
+            }
+        }
+        added
     }
 
     /// Removes the entry at `index`.
@@ -133,6 +260,39 @@ fn unescape(field: &str) -> String {
         }
     }
     out
+}
+
+fn escape_html(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&#39;")
+}
+
+fn unescape_html(text: &str) -> String {
+    text.replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&amp;", "&")
+}
+
+fn extract_between_ci(line: &str, open_prefix: &str, close_tag: &str) -> Option<String> {
+    let lower = line.to_ascii_lowercase();
+    let start_tag = lower.find(open_prefix)?;
+    let gt = lower[start_tag..].find('>')? + start_tag + 1;
+    let end_tag = lower[gt..].find(close_tag)? + gt;
+    Some(line[gt..end_tag].to_owned())
+}
+
+fn extract_attr_ci(line: &str, attr: &str) -> Option<String> {
+    let lower = line.to_ascii_lowercase();
+    let needle = format!("{attr}=\"");
+    let pos = lower.find(&needle)?;
+    let val_start = pos + needle.len();
+    let val_end = line[val_start..].find('"')? + val_start;
+    Some(line[val_start..val_end].to_owned())
 }
 
 #[cfg(test)]
@@ -194,5 +354,50 @@ mod tests {
         let mut store = Bookmarks::default();
         store.toggle("https://example.com/x", "   ");
         assert_eq!(store.entries()[0].title, "https://example.com/x");
+    }
+
+    #[test]
+    fn folders_reordering_and_two_column_backcompat() {
+        let dir = temp_dir("folders");
+        std::fs::create_dir_all(&dir).expect("dir");
+        let path = dir.join("bookmarks.tsv");
+        std::fs::write(&path, "https://legacy.example\tLegacy\n").expect("write legacy");
+        let mut store = Bookmarks::load(&path);
+        assert_eq!(store.entries()[0].folder, "");
+
+        assert!(store.toggle("https://rust-lang.org", "Rust"));
+        assert!(store.set_folder("https://rust-lang.org", "Dev"));
+        assert_eq!(store.folders(), vec!["Dev".to_owned()]);
+        assert_eq!(store.entries_in_folder("Dev").len(), 1);
+
+        assert!(store.move_entry(0, 1));
+        assert_eq!(store.entries()[1].url, "https://rust-lang.org");
+        store.save(&path).expect("save");
+        assert_eq!(Bookmarks::load(&path), store);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn netscape_html_round_trips_folders_and_escapes_html_entities() {
+        let mut store = Bookmarks::default();
+        store.toggle("https://example.com/?a=1&b=2", "Example <Tag>");
+        store.set_folder("https://example.com/?a=1&b=2", "Lectura");
+        store.toggle("https://megi.dev", "Megi");
+
+        let html = store.export_netscape_html();
+        assert!(html.contains("NETSCAPE-Bookmark-file-1"));
+        assert!(html.contains("Example &lt;Tag&gt;"));
+        assert!(!html.contains("<Tag>"));
+        assert!(html.contains("<H3>Lectura</H3>"));
+
+        let parsed = Bookmarks::import_netscape_html(&html);
+        let mut target = Bookmarks::default();
+        target.toggle("https://megi.dev", "Megi");
+        let added = target.merge_imported(parsed);
+        assert_eq!(added, 1, "existing URL is not duplicated");
+        assert_eq!(
+            target.entries_in_folder("Lectura")[0].title,
+            "Example <Tag>"
+        );
     }
 }

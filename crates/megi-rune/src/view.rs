@@ -1,5 +1,6 @@
 //! Minimal browser shell view: toolbar + responsive tabs + rendered page + overlays.
 
+mod bookmarks_panel;
 mod content;
 mod devtools_panel;
 mod downloads_panel;

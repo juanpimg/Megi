@@ -54,6 +54,77 @@ impl State {
         self.persist_bookmarks();
     }
 
+    /// Moves bookmark `index` one slot earlier in display order.
+    pub fn move_bookmark_up(&mut self, index: usize) {
+        if index > 0 && self.bookmarks.move_entry(index, index - 1) {
+            self.persist_bookmarks();
+        }
+    }
+
+    /// Moves bookmark `index` one slot later in display order.
+    pub fn move_bookmark_down(&mut self, index: usize) {
+        if self.bookmarks.move_entry(index, index + 1) {
+            self.persist_bookmarks();
+        }
+    }
+
+    /// Exports bookmarks to `bookmarks.html` alongside the store and notifies.
+    pub fn export_bookmarks_html(&mut self) {
+        let html = self.bookmarks.export_netscape_html();
+        let target = self
+            .bookmarks_path
+            .parent()
+            .unwrap_or_else(|| std::path::Path::new("."))
+            .join("bookmarks.html");
+        match std::fs::write(&target, html) {
+            Ok(()) => self.show_toast(&format!("Exportado a {}", target.display()), 0.0, 2.5),
+            Err(err) => self.show_toast(&format!("Error al exportar: {err}"), 0.0, 2.5),
+        }
+    }
+
+    /// Imports bookmarks from `bookmarks.html` next to the store without duplicating URLs.
+    pub fn import_bookmarks_html(&mut self) {
+        let source = self
+            .bookmarks_path
+            .parent()
+            .unwrap_or_else(|| std::path::Path::new("."))
+            .join("bookmarks.html");
+        let Ok(html) = std::fs::read_to_string(&source) else {
+            self.show_toast("Sin bookmarks.html para importar", 0.0, 2.5);
+            return;
+        };
+        let parsed = Bookmarks::import_netscape_html(&html);
+        let added = self.bookmarks.merge_imported(parsed);
+        self.persist_bookmarks();
+        self.show_toast(&format!("Importados {added} marcadores"), 0.0, 2.5);
+    }
+
+    /// Cycles or sets a bookmark's folder (`""` → `"Lectura"` → `"Dev"` → `""`).
+    pub fn cycle_bookmark_folder(&mut self, index: usize) {
+        let Some(entry) = self.bookmarks.entries().get(index) else {
+            return;
+        };
+        let url = entry.url.clone();
+        let next = match entry.folder.as_str() {
+            "" => "Lectura",
+            "Lectura" => "Dev",
+            _ => "",
+        };
+        if self.bookmarks.set_folder(&url, next) {
+            self.persist_bookmarks();
+        }
+    }
+
+    /// Snapshot of `(title, url, folder)` rows for rendering without leaking store internals.
+    #[must_use]
+    pub fn bookmark_rows(&self) -> Vec<(String, String, String)> {
+        self.bookmarks
+            .entries()
+            .iter()
+            .map(|e| (e.title.clone(), e.url.clone(), e.folder.clone()))
+            .collect()
+    }
+
     /// Writes the store, ignoring a failure: a read-only home must not break browsing.
     fn persist_bookmarks(&mut self) {
         let path = self.bookmarks_path.clone();
@@ -96,5 +167,25 @@ mod tests {
         state.open_bookmark(0);
         assert!(!state.bookmarks_open, "the panel closes behind the click");
         assert_eq!(state.tab().loaded_url, "https://example.com/b");
+    }
+
+    #[test]
+    fn move_and_html_export_import_round_trip() {
+        let mut state = shell("export");
+        state.bookmarks.toggle("https://a.example", "A");
+        state.bookmarks.toggle("https://b.example", "B");
+        state.move_bookmark_down(0);
+        assert_eq!(state.bookmark_rows()[1].1, "https://b.example");
+
+        state.export_bookmarks_html();
+        state.bookmarks.remove(0);
+        state.bookmarks.remove(0);
+        assert!(state.bookmark_rows().is_empty());
+
+        state.import_bookmarks_html();
+        assert_eq!(state.bookmark_rows().len(), 2);
+        if let Some(dir) = state.bookmarks_path.parent() {
+            let _ = std::fs::remove_dir_all(dir);
+        }
     }
 }

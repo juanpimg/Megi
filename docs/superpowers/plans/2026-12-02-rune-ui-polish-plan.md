@@ -174,8 +174,8 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [x] Botón de estrella en la barra de dirección (toggle). ✅ `view.rs::toolbar` + `state/bookmark_actions.rs`.
 - [ ] Barra de favoritos (opcional, debajo de la toolbar).
 - [x] Panel de gestión de marcadores (Ctrl+D para añadir, Ctrl+Shift+O para gestionar). ✅ panel en `view/content.rs`, menú `Marcadores` y atajos cableados en `state/input.rs`.
-- [ ] Carpetas y drag-and-drop para reordenar.
-- [ ] Importar/exportar (HTML de Chrome/Firefox).
+- [x] Carpetas y reordenar (`move_entry` / `folders` / botones `↑`/`↓`).
+- [x] Importar/exportar (HTML de Chrome/Firefox).
 
 ### 2.6 Ajustes/Preferencias
 - [x] Panel de ajustes (menú; Ctrl+, pendiente).
