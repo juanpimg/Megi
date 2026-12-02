@@ -105,6 +105,96 @@ pub(super) fn content_pane(s: &State) -> El {
             },
         );
 
+    // History panel (plan 2.4): search field plus the newest visits that match.
+    if s.history_open {
+        let hits = s.history.search(&s.history_query);
+        let mut list = col()
+            .key("history-panel")
+            .pin(None, Some(8.0), Some(8.0), None)
+            .w(360.0)
+            .radius(RADIUS_MD)
+            .padding(8.0)
+            .gap(4.0)
+            .fill(panel())
+            .border(1.0, border())
+            .shadow(
+                SHADOW_MD_BLUR,
+                SHADOW_MD_SPREAD,
+                rune::oklcha(0.0, 0.0, 0.0, 0.45),
+            )
+            .child(
+                row()
+                    .w_full()
+                    .items_center()
+                    .gap(8.0)
+                    .child(
+                        text("Historial")
+                            .font(type_::LABEL)
+                            .color(muted())
+                            .grow(1.0),
+                    )
+                    .child(
+                        el().key("history-clear")
+                            .role("button")
+                            .radius(6.0)
+                            .px(8.0)
+                            .py(3.0)
+                            .hover_fill(hover())
+                            .on_press(|st: &mut State| st.clear_history())
+                            .child(text("Limpiar").font(type_::LABEL).color(muted())),
+                    )
+                    .child(
+                        el().key("history-close")
+                            .role("button")
+                            .size(22.0, 22.0)
+                            .radius(6.0)
+                            .center()
+                            .hover_fill(hover())
+                            .on_press(|st: &mut State| st.close_history_panel())
+                            .child(text("×").font(type_::LABEL).color(muted())),
+                    ),
+            )
+            .child(
+                text_input(&s.history_edit, type_::BODY)
+                    .key("history-input")
+                    .single_line()
+                    .w_full()
+                    .color(Color::WHITE)
+                    .on_edit(|st: &mut State| &mut st.history_edit),
+            );
+        if hits.is_empty() {
+            list = list.child(
+                text("Sin visitas que coincidan.")
+                    .font(type_::LABEL)
+                    .color(muted_dim()),
+            );
+        }
+        for (index, visit) in hits.iter().take(12).enumerate() {
+            list = list.child(
+                col()
+                    .key(format!("history-{index}"))
+                    .w_full()
+                    .gap(1.0)
+                    .radius(6.0)
+                    .px(6.0)
+                    .py(4.0)
+                    .hover_fill(hover())
+                    .on_press(move |st: &mut State| st.open_history_entry(index))
+                    .child(
+                        text(truncate_chars(&visit.title, 42))
+                            .font(type_::LABEL)
+                            .color(Color::WHITE),
+                    )
+                    .child(
+                        text(truncate_chars(&visit.url, 50))
+                            .font(type_::LABEL)
+                            .color(muted_dim()),
+                    ),
+            );
+        }
+        page = page.child(list);
+    }
+
     // Bookmarks panel (plan 2.5): a floating list over the page, dismissed by its
     // own close button or by following an entry.
     if s.bookmarks_open {

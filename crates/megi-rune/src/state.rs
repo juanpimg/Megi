@@ -4,6 +4,9 @@ mod bookmark_actions;
 mod bookmarks;
 mod find;
 mod geometry;
+mod history;
+mod history_actions;
+mod hover;
 mod input;
 pub(crate) mod prefs;
 mod scroll;
@@ -64,6 +67,16 @@ pub struct State {
     pub find_edit: rune::TextEdit,
     /// Saved pages.
     pub bookmarks: bookmarks::Bookmarks,
+    /// Visit log.
+    pub history: history::History,
+    /// Where the visit log lives on disk.
+    pub(crate) history_path: std::path::PathBuf,
+    /// Whether the history panel is open.
+    pub history_open: bool,
+    /// Search field of the history panel.
+    pub history_query: String,
+    /// Editable search field of the history panel.
+    pub history_edit: rune::TextEdit,
     /// Where the store lives on disk.
     pub(crate) bookmarks_path: std::path::PathBuf,
     /// Whether the bookmarks panel is open.
@@ -114,6 +127,11 @@ impl Default for State {
             find_query: String::new(),
             find_edit: rune::TextEdit::default(),
             bookmarks: bookmarks::Bookmarks::default(),
+            history: history::History::default(),
+            history_path: std::path::PathBuf::new(),
+            history_open: false,
+            history_query: String::new(),
+            history_edit: rune::TextEdit::default(),
             bookmarks_path: std::path::PathBuf::new(),
             bookmarks_open: false,
             find_matches: Vec::new(),
@@ -122,6 +140,7 @@ impl Default for State {
             motion: prefs::motion(),
         };
         state.load_bookmarks();
+        state.load_history();
         state
     }
 }
@@ -209,78 +228,6 @@ impl State {
         self.find_query.clear();
         self.find_matches.clear();
         self.find_active = 0;
-    }
-
-    pub fn clear_hover(&mut self) {
-        self.hover_link = false;
-        self.hover_cursor = CursorKind::Default;
-        self.hover_url = None;
-        self.hover_link_idx = None;
-    }
-
-    fn hit_link_index(&self, local_x: f32, local_y: f32) -> Option<usize> {
-        let (css_x, css_y) = self.css_point(local_x, local_y)?;
-        self.tab()
-            .links
-            .iter()
-            .rposition(|l| css_x >= l.x && css_x < l.x + l.w && css_y >= l.y && css_y < l.y + l.h)
-    }
-
-    fn hit_control_cursor(&self, local_x: f32, local_y: f32) -> CursorKind {
-        let Some((css_x, css_y)) = self.css_point(local_x, local_y) else {
-            return CursorKind::Default;
-        };
-        self.tab()
-            .controls
-            .iter()
-            .rev()
-            .find(|c| css_x >= c.x && css_x < c.x + c.w && css_y >= c.y && css_y < c.y + c.h)
-            .map_or(CursorKind::Default, |c| c.cursor)
-    }
-
-    /// Updates cursor/status-pill hover state without reallocating unless the hovered link changes.
-    pub fn update_hover_local(&mut self, local_x: f32, local_y: f32) {
-        let control_cursor = self.hit_control_cursor(local_x, local_y);
-        let idx = self.hit_link_index(local_x, local_y);
-        if idx == self.hover_link_idx {
-            self.hover_cursor = if idx.is_some() {
-                if control_cursor == CursorKind::Text {
-                    CursorKind::Text
-                } else {
-                    CursorKind::Pointer
-                }
-            } else {
-                control_cursor
-            };
-            return;
-        }
-        self.hover_link_idx = idx;
-        match idx {
-            Some(i) => {
-                let resolved = {
-                    let tab = self.tab();
-                    resolve_href(&tab.loaded_url, &tab.links[i].href)
-                };
-                self.hover_link = true;
-                self.hover_cursor = if control_cursor == CursorKind::Text {
-                    CursorKind::Text
-                } else {
-                    CursorKind::Pointer
-                };
-                self.hover_url = Some(resolved);
-            }
-            None => {
-                self.hover_link = false;
-                self.hover_url = None;
-                self.hover_cursor = control_cursor;
-            }
-        }
-    }
-
-    pub fn link_at_local(&self, local_x: f32, local_y: f32) -> Option<String> {
-        let idx = self.hit_link_index(local_x, local_y)?;
-        let tab = self.tab();
-        Some(resolve_href(&tab.loaded_url, &tab.links[idx].href))
     }
 
     /// True while the shell still owes the worker a viewport update.
@@ -411,6 +358,7 @@ impl State {
     pub fn poll_navigation(&mut self) -> bool {
         let mut changed = false;
         let mut find_hits: Option<Vec<[f32; 4]>> = None;
+        let mut visited: Option<(String, String)> = None;
         let typing = self.url_edit_focused;
         while let Ok(result) = self.results.try_recv() {
             let superseded = result.generation < self.nav.current(result.tab_id);
@@ -446,6 +394,9 @@ impl State {
                     let url_changed = tab.loaded_url != url;
                     tab.loaded_url = url.clone();
                     tab.title = result.title.clone().unwrap_or_else(|| title_from_url(&url));
+                    if url_changed {
+                        visited = Some((url.clone(), tab.title.clone()));
+                    }
                     if !typing && (tab.loading || url_changed) {
                         tab.url_edit.replace_text(display_url(&url));
                     }
@@ -458,6 +409,9 @@ impl State {
         }
         if let Some(hits) = find_hits {
             self.apply_find_hits(hits);
+        }
+        if let Some((url, title)) = visited {
+            self.record_visit(&url, &title, unix_seconds());
         }
         changed
     }
@@ -485,7 +439,16 @@ impl State {
 pub fn poll(s: &mut State, clock: f64, _tx: &mut Tx) -> bool {
     let mut changed = s.poll_navigation();
     changed |= s.sync_find_query();
+    changed |= s.sync_history_query();
     changed |= s.pump_debounced_resize(clock);
     changed |= s.expire_toast(clock);
     changed
+}
+
+/// Seconds since the Unix epoch, for the visit log.
+fn unix_seconds() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_secs())
+        .unwrap_or(0)
 }
