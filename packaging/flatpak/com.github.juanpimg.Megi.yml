@@ -1,0 +1,25 @@
+id: com.github.juanpimg.Megi
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+command: megi
+finish-args:
+  - --share=network
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=dri
+  - --filesystem=home
+modules:
+  - name: megi
+    buildsystem: simple
+    sources:
+      - type: archive
+        url: https://github.com/juanpimg/Megi/releases/download/v0.0.0/megi-v0.0.0-x86_64-unknown-linux-gnu.tar.gz
+        sha256: 0000000000000000000000000000000000000000000000000000000000000000
+    build-commands:
+      - install -Dm755 megi /app/bin/megi
+      - install -Dm755 render /app/bin/megi-render
+      - install -Dm755 test_harness /app/bin/megi-test-harness
+      - install -Dm755 bench /app/bin/megi-bench
+      - install -Dm644 README.md /app/share/doc/megi/README.md
