@@ -239,3 +239,33 @@ fn test_empty_store_type_is_usable_from_public_api() {
     let store: HashMap<megi_core::NodeId, Arc<RgbaImage>> = ImageStore::new();
     assert!(store.is_empty());
 }
+
+#[test]
+fn test_missing_image_placeholder_draws_a_frame() {
+    let (document, ids) = node_ids(1);
+    let root = tree_with_image(&document, ids[0], Rect::new(0.0, 0.0, 20.0, 20.0));
+    let empty = ImageStore::new();
+    let display_list = build_display_list_with_images(&root, VIEWPORT, &empty);
+
+    let solid_colors = display_list
+        .iter()
+        .filter(|item| matches!(item, DisplayItem::SolidColor { .. }))
+        .count();
+    assert!(
+        solid_colors > 1,
+        "a broken image should paint a frame around the placeholder, got {solid_colors}"
+    );
+    assert_eq!(
+        display_list
+            .iter()
+            .filter(|item| matches!(
+                item,
+                DisplayItem::SolidColor { color, .. } if *color == IMAGE_PLACEHOLDER
+            ))
+            .count(),
+        1
+    );
+
+    let pixmap = render(&display_list);
+    assert_eq!(pixmap.pixel(10, 10), IMAGE_PLACEHOLDER);
+}

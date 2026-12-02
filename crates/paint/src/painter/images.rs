@@ -192,10 +192,42 @@ pub(super) fn paint_replaced_element(
             }
         }
         _ => {
+            // CSS 2.2 §10.6.2 gives the gray box; Chrome additionally paints a
+            // broken-image frame around it, so keep the historical fill and add a
+            // darker frame that stays clear of the centre (the existing golden and
+            // placeholder-colour assertions keep their meaning).
             list.push(DisplayItem::SolidColor {
                 rect,
                 color: scaled(IMAGE_PLACEHOLDER, alpha_scale),
             });
+            let frame = scaled(Color::new(0x99, 0x99, 0x99, 255), alpha_scale);
+            let thickness = 2.0_f32
+                .min(rect.width * 0.1)
+                .min(rect.height * 0.1)
+                .max(1.0);
+            for (x, y, width, height) in [
+                (rect.x, rect.y, rect.width, thickness),
+                (
+                    rect.x,
+                    rect.y + rect.height - thickness,
+                    rect.width,
+                    thickness,
+                ),
+                (rect.x, rect.y, thickness, rect.height),
+                (
+                    rect.x + rect.width - thickness,
+                    rect.y,
+                    thickness,
+                    rect.height,
+                ),
+            ] {
+                if width > 0.0 && height > 0.0 {
+                    list.push(DisplayItem::SolidColor {
+                        rect: Rect::new(x, y, width, height),
+                        color: frame,
+                    });
+                }
+            }
         }
     }
 }
