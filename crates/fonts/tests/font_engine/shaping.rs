@@ -294,8 +294,10 @@ fn complex_scripts_shape_to_real_glyphs_through_the_database() {
         let clusters: Vec<u32> = run.glyphs.iter().map(|glyph| glyph.cluster).collect();
         let mut sorted = clusters.clone();
         sorted.sort_unstable();
-        assert_eq!(
-            clusters, sorted,
+        let mut descending = sorted.clone();
+        descending.reverse();
+        assert!(
+            clusters == sorted || clusters == descending,
             "{text:?} clusters must be monotonic: {clusters:?}"
         );
     }
