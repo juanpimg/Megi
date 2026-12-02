@@ -201,7 +201,12 @@ fn tab_strip(s: &State) -> El {
 
     for (active, tab) in s.tab_strip() {
         let id = tab.id;
-        let title = if tab.loading {
+        // A tab with no title of its own (a fresh page, or one whose <title> is still
+        // empty) reads as "Nueva pestaña" in muted type instead of an empty chip.
+        let untitled = tab.title.trim().is_empty();
+        let title = if untitled {
+            "Nueva pestaña".to_owned()
+        } else if tab.loading {
             format!("⟳ {}", truncate_chars(&tab.title, 18))
         } else {
             truncate_chars(&tab.title, 20)
@@ -252,7 +257,9 @@ fn tab_strip(s: &State) -> El {
                                     label.child(
                                         text(title)
                                             .font(type_::LABEL)
-                                            .color(if active {
+                                            .color(if untitled {
+                                                muted()
+                                            } else if active {
                                                 tok::theme(true).text
                                             } else {
                                                 muted()

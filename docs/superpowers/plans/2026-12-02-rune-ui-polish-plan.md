@@ -118,7 +118,7 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [x] **Error**: banner rojo con icono, mensaje truncado, retry + dismiss (ya, mejorar icono). ✅
 - [ ] **Vacío**: página en blanco con placeholder "Nueva pestaña" + sugerencias (búsquedas rápidas).
 - [ ] **Sin conexión**: mensaje específico con icono wifi-off y retry.
-- [ ] **Tab sin título**: "Nueva pestaña" en gris.
+- [x] **Tab sin título**: "Nueva pestaña" en gris (`view.rs::tab_strip`, `untitled`).
 - [ ] **Tab cargando**: spinner animado en lugar de "⟳".
 
 ### 1.7 Favicons
