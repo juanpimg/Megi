@@ -358,6 +358,28 @@ fn warning_rows(s: &State) -> El {
                 ),
         );
     }
+    for (index, (level, message)) in report.console.iter().rev().take(MAX_ROWS).enumerate() {
+        let (label, color) = match level.to_ascii_lowercase().as_str() {
+            "error" => ("ERROR", error_color()),
+            "warn" | "warning" => ("WARN", rune::oklch(0.78, 0.16, 75.0)),
+            "info" => ("INFO", accent()),
+            _ => ("LOG", muted()),
+        };
+        list = list.child(
+            row()
+                .key(format!("console-msg-{index}"))
+                .w_full()
+                .items_start()
+                .gap(6.0)
+                .child(text(label).font(type_::LABEL).color(color))
+                .child(
+                    text(message.clone())
+                        .font(type_::LABEL)
+                        .color(muted())
+                        .grow(1.0),
+                ),
+        );
+    }
     for (index, warning) in report.warnings.iter().take(MAX_ROWS).enumerate() {
         let lower = warning.to_lowercase();
         let (level, color) = if lower.contains("error") {
