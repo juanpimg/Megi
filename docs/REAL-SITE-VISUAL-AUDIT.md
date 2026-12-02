@@ -557,6 +557,29 @@ no está constreñida al contenedor, así que obtiene 4.477 px para la primera c
 comprima columnas cuando el ancho especificado es menor que la suma de mínimos —
 CSS 2.2 §17.5.2.2 lo deja abierto y los navegadores comprimen.
 
+### Ronda 40 (2026-12-02, noche): un documento siempre tiene raíz
+
+Wikipedia era el único sitio del corpus con scripts que fallaban, y los dos fallos
+tenían la misma forma: algo leía `document.documentElement`, `document.head` o
+`document.body` y recibía `null`.
+
+| fallo | causa | arreglo |
+|---|---|---|
+| `ReferenceError`/`TypeError: right-hand side of 'in' should be an object, got \`object\`` en `ReferenceTooltips.js` | `'ontouchstart' in document.documentElement` con `documentElement` a `null` | el documento de un realm siempre materializa `<html>`, `<head>` y `<body>` (WHATWG HTML §13.2.3, DOM §4.4) |
+| `TypeError: cannot convert 'null' or 'undefined' to object` en `mw.loader.addScript` | `document.head.appendChild` con `head` a `null`, y después «stale DOM node handle» | el drenaje de scripts insertados desde un listener de ciclo de vida instala el documento en el realm antes de ejecutarlos |
+
+El segundo fallo era el de fondo: el pipeline saca el documento del realm justo
+después de los eventos de ciclo de vida para entregárselo al llamador, y acto
+seguido drena los scripts que esos listeners insertaron (WHATWG HTML §4.12.1).
+Ese drenaje corría contra el marcador vacío que deja la captura, así que los
+handles guardados en la primera pasada quedaban stale y `document.head` era
+`null`. Ahora el documento se instala para el drenaje y se vuelve a tomar
+después, lo que además recoge lo que esos scripts tardíos mutaron.
+
+`es.wikipedia.org/wiki/Rust`: `scripts_failed` 2 → 0, `console_errors` 0,
+`display_items` 490. Los dos TypeErrors desaparecen; el porcentaje plano de
+Wikipedia no cambia (14,6 %) porque el gadget añade tooltips, no maquetación.
+
 ### Lectura de la tabla
 
 - **`cnn_lite` 98,6 %** no es un fallo de layout: Chrome pinta un diálogo de
