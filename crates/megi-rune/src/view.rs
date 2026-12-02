@@ -318,6 +318,7 @@ fn tab_strip(s: &State) -> El {
                 .focusable(true)
                 .press_on_return()
                 .cursor(rune::Cursor::Pointer)
+                .press_scale(0.97)
                 .h(TAB_H)
                 .grow(1.0)
                 .min_w(48.0)
