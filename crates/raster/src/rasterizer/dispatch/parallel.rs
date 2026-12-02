@@ -171,6 +171,7 @@ pub fn rasterize_display_list_with_font_database_parallel(
         height,
         pixels,
         clip_stack: Vec::new(),
+        transform_stack: Vec::new(),
     };
     (pixmap, stats)
 }

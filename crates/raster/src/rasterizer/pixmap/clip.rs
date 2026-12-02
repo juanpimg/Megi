@@ -134,6 +134,36 @@ impl Pixmap {
     pub fn to_png_rgba(&self) -> Vec<u8> {
         self.to_png()
     }
+
+    /// Pushes a transform onto the stack (composes with the current one).
+    pub fn push_transform(&mut self, matrix: [f32; 6]) {
+        let current = self.current_transform();
+        let composed = compose_transform(&current, &matrix);
+        self.transform_stack.push(composed);
+    }
+
+    /// Pops the top transform.
+    pub fn pop_transform(&mut self) {
+        self.transform_stack.pop();
+    }
+
+    /// Returns the current (top) transform, or identity.
+    pub fn current_transform(&self) -> [f32; 6] {
+        self.transform_stack.last().copied().unwrap_or([1.0, 0.0, 0.0, 1.0, 0.0, 0.0])
+    }
+}
+
+
+/// Composes two 2x3 affine matrices: result = a * b.
+fn compose_transform(a: &[f32; 6], b: &[f32; 6]) -> [f32; 6] {
+    [
+        a[0]*b[0] + a[2]*b[1],
+        a[1]*b[0] + a[3]*b[1],
+        a[0]*b[2] + a[2]*b[3],
+        a[1]*b[2] + a[3]*b[3],
+        a[0]*b[4] + a[2]*b[5] + a[4],
+        a[1]*b[4] + a[3]*b[5] + a[5],
+    ]
 }
 
 #[cfg(test)]

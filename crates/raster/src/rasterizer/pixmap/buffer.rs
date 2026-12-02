@@ -30,6 +30,7 @@ impl Pixmap {
                 height: 0,
                 pixels: Vec::new(),
                 clip_stack: Vec::new(),
+                transform_stack: Vec::new(),
             };
         };
         Self {
@@ -37,6 +38,7 @@ impl Pixmap {
             height,
             pixels: vec![bg; size],
             clip_stack: Vec::new(),
+            transform_stack: Vec::new(),
         }
     }
 

@@ -34,6 +34,16 @@ pub(crate) fn paint_items(
                 index += 1;
                 continue;
             }
+            DisplayItem::PushTransform { matrix } => {
+                pixmap.push_transform(*matrix);
+                index += 1;
+                continue;
+            }
+            DisplayItem::PopTransform => {
+                pixmap.pop_transform();
+                index += 1;
+                continue;
+            }
             DisplayItem::PushRoundedGroup { rect, radii } => {
                 if budget.flatten {
                     // The enclosing group already hit the cap: paint the contents inline.
@@ -371,7 +381,9 @@ pub(crate) fn paint_items(
                     budget,
                 );
             }
-            DisplayItem::PushClip { .. }
+            DisplayItem::PushTransform { .. }
+            | DisplayItem::PopTransform
+            | DisplayItem::PushClip { .. }
             | DisplayItem::PopClip
             | DisplayItem::PushRoundedGroup { .. }
             | DisplayItem::PopRoundedGroup

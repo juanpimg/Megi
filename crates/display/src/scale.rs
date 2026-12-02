@@ -269,6 +269,10 @@ impl RasterScale {
                 rect: self.rect(*rect),
             },
             DisplayItem::PopClip => DisplayItem::PopClip,
+            DisplayItem::PushTransform { matrix } => DisplayItem::PushTransform {
+                matrix: [matrix[0], matrix[1], matrix[2], matrix[3], self.length(matrix[4]), self.length(matrix[5])],
+            },
+            DisplayItem::PopTransform => DisplayItem::PopTransform,
         }
     }
 }

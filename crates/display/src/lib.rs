@@ -316,6 +316,11 @@ pub enum DisplayItem {
     PushClip { rect: Rect },
     /// Pops the top clipping boundary from the clip stack.
     PopClip,
+    /// Pushes a 2D affine transform onto the transform stack. Matrix is
+    /// `[a, b, c, d, e, f]` mapping `(x, y) -> (a*x + c*y + e, b*x + d*y + f)`.
+    PushTransform { matrix: [f32; 6] },
+    /// Pops the topmost transform from the transform stack.
+    PopTransform,
 }
 
 impl DisplayItem {
@@ -373,9 +378,12 @@ impl DisplayItem {
                 ))
             }
             Self::PushClip { rect } => Some(*rect),
-            Self::PopClip | Self::PopRoundedGroup | Self::PopTextMaskGroup | Self::PopMaskGroup => {
-                None
-            }
+            Self::PopClip
+            | Self::PopRoundedGroup
+            | Self::PopTextMaskGroup
+            | Self::PopMaskGroup
+            | Self::PushTransform { .. }
+            | Self::PopTransform => None
         }
     }
 }
