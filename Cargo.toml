@@ -58,11 +58,6 @@ rustls = { version = "0.23", default-features = false, features = ["std", "tls12
 webpki-roots = "1.0"
 rcgen = "0.14"
 
-# Phase 7 desktop shell dependencies authorized by docs/ARCHITECTURE.md §3.1:
-# cross-platform window creation/event loop and CPU framebuffer presentation (no GPU).
-winit = { version = "0.30", default-features = false, features = ["x11", "wayland", "rwh_06"] }
-softbuffer = { version = "0.4", default-features = false, features = ["x11", "wayland"] }
-
 # Phase 6 JavaScript dependency authorized by docs/JAVASCRIPT-STRATEGY.md (ADR-001):
 # embedded ECMAScript engine (component, not core parser/layout engine).
 # `annex-b` enables legacy web-compatible String methods such as `substr` (#1923),

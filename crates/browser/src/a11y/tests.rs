@@ -272,35 +272,3 @@ fn snapshot_exposes_widget_states() {
     assert_eq!(find("title").level, Some(2), "heading level");
     assert_eq!(find("field").value.as_deref(), Some("hello"), "input value");
 }
-
-#[cfg(feature = "a11y")]
-#[test]
-fn widget_states_map_to_accesskit_nodes() {
-    use crate::a11y::SnapshotNode;
-    use accesskit::{Action, Role, Toggled};
-    let node = SnapshotNode {
-        id: megi_webview::core::NodeId::from_index(1),
-        parent: None,
-        role: "checkbox".to_owned(),
-        name: "Remember".to_owned(),
-        disabled: false,
-        hidden: false,
-        focusable: true,
-        checked: Some(true),
-        pressed: None,
-        expanded: None,
-        level: None,
-        value: None,
-        live: None,
-        description: String::new(),
-    };
-    let update = crate::a11y_backend::build_tree_update(std::slice::from_ref(&node), node.id);
-    let (_, ak) = update.nodes.first().expect("one node");
-    assert_eq!(ak.role(), Role::CheckBox);
-    assert_eq!(
-        ak.toggled(),
-        Some(Toggled::True),
-        "checked state must reach AT"
-    );
-    assert!(ak.supports_action(Action::Click));
-}

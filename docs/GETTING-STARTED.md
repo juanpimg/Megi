@@ -20,7 +20,7 @@ This guide helps you build, test, and run Megi locally.
     libxcb1-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev \
     libxcb-shm0-dev libxcb-randr0-dev
   ```
-  The rest of the workspace (parsers, layout, paint, net, image, js, svg, render, tests) can be built/tested without these system libraries by excluding `megi-browser` where needed.
+  The Rune shell (`megi-rune`) needs these system libraries. The rest of the workspace (parsers, layout, paint, net, image, js, svg, render, tests) can be built/tested without them by excluding `megi-rune` where needed; `megi-browser` is now a headless/native library.
 
 ## Clone
 
@@ -36,18 +36,17 @@ cd Megi
 cargo check --workspace
 
 # Build release binaries (recommended for rendering/shell)
-cargo build --release -p megi-render -p megi-browser -p megi-test-harness
+cargo build --release -p megi-render -p megi-rune -p megi-test-harness
 ```
 
 ## Run the browser shell
 
 ```bash
-# Open a URL or local HTML file in the desktop window
-cargo run --release -p megi-browser -- https://example.com
-cargo run --release -p megi-browser -- tests/fixtures/render/showcase/index.html
+# Rune shell (default UI): open the window and use the address bar
+cargo run --release -p megi-rune
 
-# Headless screenshot (no window server required)
-cargo run --release -p megi-browser -- https://example.com --screenshot output.png --width 1024 --height 768
+# Headless screenshot (no window server required; headless CLI)
+cargo run --release -p megi-native -- https://example.com --screenshot output.png --width 1024 --height 768
 ```
 
 ## Render HTML to PNG (pipeline)

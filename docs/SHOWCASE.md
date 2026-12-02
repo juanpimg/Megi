@@ -15,11 +15,11 @@ Render determinista (1024×768) de una página compleja de prueba que combina:
 - Elementos posicionados y listas con viñetas personalizadas.
 
 ```bash
-# Abrir interactivamente:
-cargo run --release -p megi-browser -- tests/fixtures/render/showcase/index.html
+# Abrir el shell Rune (UI por defecto):
+cargo run --release -p megi-rune
 
 # Generar captura headless:
-cargo run --release -p megi-browser -- tests/fixtures/render/showcase/index.html --screenshot docs/images/showcase.png --width 1024 --height 768
+cargo run --release -p megi-native -- tests/fixtures/render/showcase/index.html --screenshot docs/images/showcase.png --width 1024 --height 768
 ```
 
 ---
