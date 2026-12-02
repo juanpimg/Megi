@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<MPD type="static" mediaPresentationDuration="PT30.0S">
+  <Period>
+    <AdaptationSet mimeType="video/webm">
+      <Representation id="244" bandwidth="800000" width="854" height="480" codecs="vp8">
+        <SegmentList timescale="1000" duration="15000">
+          <Initialization sourceURL="init_480.webm"/>
+          <SegmentURL media="seg_480_1.webm"/>
+          <SegmentURL media="seg_480_2.webm"/>
+        </SegmentList>
+      </Representation>
+      <Representation id="247" bandwidth="2500000" width="1280" height="720" codecs="vp8">
+        <SegmentList timescale="1000" duration="15000">
+          <Initialization sourceURL="init_720.webm"/>
+          <SegmentURL media="seg_720_1.webm"/>
+          <SegmentURL media="seg_720_2.webm"/>
+        </SegmentList>
+      </Representation>
+    </AdaptationSet>
+  </Period>
+</MPD>

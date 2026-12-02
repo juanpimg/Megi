@@ -256,11 +256,11 @@
 - Produces: an offline page that creates `MediaSource`, fetches the local MPD/segments, plays 30 s, seeks, switches quality, and exposes `console.log('YT_OK ...')`.
 - Produces: a manual/nightly live check for 10 public YouTube URLs; not part of the offline gate.
 
-- [ ] **Step 1: Write the failing E2E** — assert `YT_OK`, video pixels change over time, audio frames written, no console errors.
-- [ ] **Step 2: Run**; expected FAIL.
-- [ ] **Step 3: Implement** the fixture/page and the gate.
-- [ ] **Step 4: Run**; expected PASS.
-- [ ] **Step 5: Commit** `test(render): add the offline YouTube MSE E2E`.
+- [x] **Step 1: Write the failing E2E** — assert `YT_OK`, video pixels change over time, audio frames written, no console errors.
+- [x] **Step 2: Run**; expected FAIL.
+- [x] **Step 3: Implement** the fixture/page and the gate.
+- [x] **Step 4: Run**; expected PASS.
+- [x] **Step 5: Commit** `test(render): add the offline YouTube MSE E2E`.
 
 ### Task 13: DRM/EME: decisión y degradación
 

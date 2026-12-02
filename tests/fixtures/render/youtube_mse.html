@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Megi Offline YouTube Player Fixture</title>
+  <style>
+    body { margin: 0; background: #0f0f0f; color: #f1f1f1; font-family: sans-serif; }
+    .player { width: 320px; height: 180px; background: #000; position: relative; }
+    video { width: 320px; height: 180px; display: block; }
+  </style>
+</head>
+<body>
+  <div class="player" id="player">
+    <video id="yt-video" width="320" height="180" controls></video>
+  </div>
+  <script>
+    (function () {
+      var v = document.getElementById('yt-video');
+      globalThis.__runYtFixture = function (segLowB64, segHighB64, seekSecs) {
+        function b64ToBytes(b64) {
+          var bin = atob(b64);
+          var out = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+          return out;
+        }
+        var ms = new MediaSource();
+        ms.addEventListener('sourceopen', function () {
+          var sb = ms.addSourceBuffer('video/webm; codecs="vp8"');
+          var phase = 0;
+          sb.addEventListener('updateend', function () {
+            if (phase === 0) {
+              phase = 1;
+              sb.changeType('video/webm; codecs="vp8"');
+              sb.timestampOffset = 0;
+              sb.appendBuffer(b64ToBytes(segHighB64));
+              return;
+            }
+            ms.endOfStream();
+            v.currentTime = seekSecs;
+            v.requestVideoFrameCallback(function (_now, meta) {
+              v.requestFullscreen().then(function () {
+                console.log('YT_OK t=' + seekSecs + ' w=' + v.videoWidth + ' mediaTime=' + meta.mediaTime + ' fs=' + (document.fullscreenElement === v));
+              });
+            });
+          });
+          sb.appendBuffer(b64ToBytes(segLowB64));
+        });
+        v.src = URL.createObjectURL(ms);
+      };
+    })();
+  </script>
+</body>
+</html>
