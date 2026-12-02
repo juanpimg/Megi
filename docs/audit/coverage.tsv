@@ -4589,7 +4589,7 @@ crates/js/src/canvas/webgl.rs	471	src	F2	opencode-agent	2026-12-02	covered	origi
 crates/js/src/canvas/webgl/attrib.rs	135	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/error.rs	93	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/events.rs	103	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/src/events/computed_style.rs	285	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/src/events/computed_style.rs	317	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/events/core.rs	226	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/events/dispatch.rs	511	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/events/event.rs	466	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4805,7 +4805,7 @@ crates/js/tests/form_tests.rs	295	test	F1	opencode-agent	2026-12-02	covered	orig
 crates/js/tests/gap_apis.rs	11	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/gap_apis/dom.rs	253	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/gap_apis/helpers.rs	10	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/tests/gap_apis/misc.rs	435	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/tests/gap_apis/misc.rs	472	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/get_elements_by_name_tests.rs	124	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/host_reentrancy_new.rs	210	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/hyperlink_utils_tests.rs	301	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
