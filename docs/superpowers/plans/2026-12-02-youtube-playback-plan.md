@@ -207,11 +207,11 @@
 - Produces: `SourceBuffer.changeType(mime)` validates against the host; `MseMediaStore::switch_representation(rep)` preserves currentTime and PCM continuity.
 - Produces: `MediaSource` quality switch without `sourceended`.
 
-- [ ] **Step 1: Write the failing test** — dos representaciones VP9 del mismo contenido; cambio a mitad; `currentTime` no salta y el siguiente frame corresponde al nuevo segmento.
-- [ ] **Step 2: Run**; expected FAIL.
-- [ ] **Step 3: Implement** the switch and range continuity.
-- [ ] **Step 4: Run**; expected PASS.
-- [ ] **Step 5: Commit** `feat(js): switch MSE representations without restarting playback`.
+- [x] **Step 1: Write the failing test** — dos representaciones VP9 del mismo contenido; cambio a mitad; `currentTime` no salta y el siguiente frame corresponde al nuevo segmento.
+- [x] **Step 2: Run**; expected FAIL.
+- [x] **Step 3: Implement** the switch and range continuity.
+- [x] **Step 4: Run**; expected PASS.
+- [x] **Step 5: Commit** `feat(js): switch MSE representations without restarting playback`.
 
 ### Task 10: Compatibilidad JS del player de YouTube
 

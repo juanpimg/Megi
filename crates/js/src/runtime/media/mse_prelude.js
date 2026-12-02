@@ -306,10 +306,21 @@
   };
 
   SourceBuffer.prototype.changeType = function (mime) {
+    if (!this._mediaSource || this._mediaSource.readyState === 'closed') {
+      throw new DOMException('SourceBuffer has been removed from MediaSource', 'InvalidStateError');
+    }
+    if (this.updating) {
+      throw new DOMException('SourceBuffer is already updating', 'InvalidStateError');
+    }
     if (!MediaSource.isTypeSupported(mime)) {
       throw new DOMException('Unsupported MSE MIME type: ' + mime, 'NotSupportedError');
     }
+    if (this._mediaSource.readyState === 'ended') {
+      this._mediaSource._readyState = 'open';
+    }
     this._mime = String(mime);
+    this._appended = new Uint8Array(0);
+    this._rollbackLen = 0;
   };
 
   function MediaSource() {

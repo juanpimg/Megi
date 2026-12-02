@@ -50,17 +50,17 @@ impl MseMediaStore {
         mut view: DecodedMediaView,
         offset_secs: f64,
     ) {
-        if offset_secs.is_finite() && offset_secs != 0.0 {
+        let base_offset = if offset_secs.is_finite() {
+            offset_secs.max(0.0)
+        } else {
+            0.0
+        };
+        if base_offset != 0.0 {
             for frame in &mut view.frames {
-                frame.pts_secs = (frame.pts_secs + offset_secs).max(0.0);
+                frame.pts_secs = (frame.pts_secs + base_offset).max(0.0);
             }
         }
-        view.frames.sort_by(|a, b| {
-            a.pts_secs
-                .partial_cmp(&b.pts_secs)
-                .unwrap_or(std::cmp::Ordering::Equal)
-        });
-        let end_secs = (offset_secs + view.duration_secs).max(view.duration_secs);
+        let end_secs = base_offset + view.duration_secs.max(0.0);
         let entry = self.entries.entry(node).or_default();
         if !current_src.is_empty() {
             entry.current_src = current_src.to_owned();
@@ -73,18 +73,44 @@ impl MseMediaStore {
             entry.height = view.height;
         }
         if !view.frames.is_empty() {
-            entry.frames = view.frames;
+            if base_offset > 0.0 {
+                entry.frames.retain(|f| {
+                    f.pts_secs < base_offset || f.pts_secs >= end_secs.max(base_offset + 1e-6)
+                });
+                entry.frames.extend(view.frames);
+            } else {
+                entry.frames = view.frames;
+            }
+            entry.frames.sort_by(|a, b| {
+                a.pts_secs
+                    .partial_cmp(&b.pts_secs)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            });
         }
         if view.sample_rate > 0 && view.channels > 0 {
             entry.sample_rate = view.sample_rate;
             entry.channels = view.channels;
         }
         if !view.pcm.is_empty() {
-            entry.pcm = view.pcm;
+            if base_offset > 0.0 && !entry.pcm.is_empty() {
+                entry.pcm.extend(view.pcm);
+            } else {
+                entry.pcm = view.pcm;
+            }
         }
-        if end_secs > offset_secs.max(0.0) {
-            entry.buffered = vec![(offset_secs.max(0.0), end_secs)];
+        if end_secs > base_offset {
+            entry.buffered = merge_time_range(entry.buffered.clone(), base_offset, end_secs);
         }
+    }
+
+    /// Switches representation in-place from `offset_secs` onward without clearing earlier samples.
+    pub fn switch_representation(
+        &mut self,
+        node: NodeId,
+        offset_secs: f64,
+        view: DecodedMediaView,
+    ) {
+        self.attach_decoded(node, "", view, offset_secs);
     }
 
     /// Removes all stored MSE data for `node`.
@@ -199,4 +225,32 @@ impl MseMediaStore {
     pub fn entries(&self) -> impl Iterator<Item = (NodeId, &MseSourceData)> {
         self.entries.iter().map(|(&id, data)| (id, data))
     }
+}
+
+fn merge_time_range(ranges: Vec<(f64, f64)>, start: f64, end: f64) -> Vec<(f64, f64)> {
+    if !start.is_finite() || !end.is_finite() || end <= start {
+        return ranges;
+    }
+    let mut out = Vec::with_capacity(ranges.len() + 1);
+    let mut cs = start;
+    let mut ce = end;
+    let mut inserted = false;
+    for (rs, re) in ranges {
+        if re < cs - 1e-6 {
+            out.push((rs, re));
+        } else if rs > ce + 1e-6 {
+            if !inserted {
+                out.push((cs, ce));
+                inserted = true;
+            }
+            out.push((rs, re));
+        } else {
+            cs = cs.min(rs);
+            ce = ce.max(re);
+        }
+    }
+    if !inserted {
+        out.push((cs, ce));
+    }
+    out
 }
