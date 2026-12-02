@@ -74,8 +74,12 @@ impl State {
     }
 }
 
-/// Browser-style keyboard shortcuts, web-input typing, and page scroll keys.
-pub fn on_key(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
+/// Browser-level shortcuts that must win over a focused text field.
+///
+/// The root view wires this as an `on_key_preview`, so `Ctrl+H`, `Ctrl+J`, `Ctrl+D`,
+/// `Ctrl+Shift+O`, `Ctrl+L` and friends work while the address bar or a page input owns
+/// the keyboard. Returning `true` consumes the key before text editing.
+pub fn on_shortcut(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
     let mods = event.mods;
     if let Key::Command(c) = &event.key
         && mods.primary()
@@ -112,7 +116,17 @@ pub fn on_key(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
                 return true;
             }
             'd' => {
+                let was = s.current_is_bookmarked();
                 s.toggle_bookmark();
+                s.show_toast(
+                    if was {
+                        "Marcador eliminado"
+                    } else {
+                        "Marcador añadido"
+                    },
+                    0.0,
+                    2.0,
+                );
                 return true;
             }
             'h' => {
@@ -121,6 +135,14 @@ pub fn on_key(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
             }
             'j' => {
                 s.toggle_downloads_panel();
+                return true;
+            }
+            'o' if mods.shift => {
+                s.toggle_bookmarks_panel();
+                return true;
+            }
+            ',' => {
+                s.toggle_settings_panel();
                 return true;
             }
             'r' => {
@@ -160,6 +182,30 @@ pub fn on_key(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
         s.cycle_tab(if mods.shift { -1 } else { 1 });
         return true;
     }
+
+    match &event.key {
+        Key::Left if mods.alt => {
+            s.back();
+            true
+        }
+        Key::Right if mods.alt => {
+            s.forward();
+            true
+        }
+        Key::Function(5) => {
+            s.reload();
+            true
+        }
+        _ => false,
+    }
+}
+
+/// Web-input typing, page scroll and the remaining non-shortcut keys.
+pub fn on_key(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
+    if on_shortcut(s, event, tx) {
+        return true;
+    }
+    let mods = event.mods;
 
     // Route typing and edit keys to a focused web <input>/<textarea>.
     if s.tab().web_input_focused {
@@ -221,18 +267,6 @@ pub fn on_key(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
         Key::Escape if s.dismiss_open_menu() => true,
         Key::Escape => {
             s.restore_url_bar();
-            true
-        }
-        Key::Left if mods.alt => {
-            s.back();
-            true
-        }
-        Key::Right if mods.alt => {
-            s.forward();
-            true
-        }
-        Key::Function(5) => {
-            s.reload();
             true
         }
         Key::Down => s.scroll_by(48.0),

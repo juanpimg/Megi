@@ -2,6 +2,7 @@
 
 mod interact;
 mod menus;
+mod shortcuts;
 
 use rune::{Env, Key, KeyEvent, Mods, Runtime};
 
