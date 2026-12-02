@@ -212,7 +212,7 @@
         info && typeof info.initDuration === 'number' && typeof info.segmentStart !== 'number'
       );
       var decoded = (!isInitOnly && typeof global.__megi_mse_decode === 'function')
-        ? global.__megi_mse_decode(sb._appended, sb._mime)
+        ? global.__megi_mse_decode(sb._appended, sb._mime, ms._mediaElement, sb.timestampOffset)
         : null;
       if (decoded && decoded.hasProvider) {
         if (!decoded.ok) {
@@ -363,8 +363,11 @@
     this._liveSeekable = null;
   };
 
-  MediaSource.prototype._attachTo = function (video) {
+  MediaSource.prototype._attachTo = function (video, srcUrl) {
     this._mediaElement = video;
+    if (video && typeof global.__megi_mse_attach === 'function') {
+      global.__megi_mse_attach(video, srcUrl || 'blob:megi/mse-object');
+    }
     if (this._readyState === 'closed') {
       this._readyState = 'open';
       var ms = this;
@@ -375,7 +378,11 @@
   };
 
   MediaSource.prototype._detach = function () {
+    var prev = this._mediaElement;
     this._mediaElement = null;
+    if (prev && typeof global.__megi_mse_detach === 'function') {
+      global.__megi_mse_detach(prev);
+    }
     if (this._readyState !== 'closed') {
       this._readyState = 'closed';
       fireEv(this, 'sourceclose');
@@ -437,7 +444,7 @@
     var ms = mseUrlRegistry ? mseUrlRegistry.get(s) : null;
     if (ms) {
       this._megiMediaSource = ms;
-      ms._attachTo(this);
+      ms._attachTo(this, s);
     }
   };
 

@@ -1,0 +1,148 @@
+//! Per-element decoded MSE frames, PCM samples, and buffered metadata store (Task 3).
+
+use std::collections::HashMap;
+
+use megi_core::NodeId;
+
+use super::providers::{DecodedMediaView, MediaFrameView};
+use super::state::MediaMetadata;
+
+/// Decoded MSE stream payload bound to a `<video>` or `<audio>` element.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct MseSourceData {
+    /// Source URL (`blob:megi/mse-*` or synthetic `srcObject` label).
+    pub current_src: String,
+    /// Effective media duration in seconds.
+    pub duration_secs: f64,
+    /// Intrinsic video width in pixels (0 for audio-only).
+    pub width: u32,
+    /// Intrinsic video height in pixels (0 for audio-only).
+    pub height: u32,
+    /// Decoded video frames sorted by presentation timestamp.
+    pub frames: Vec<MediaFrameView>,
+    /// Audio sample rate in Hz (0 if absent).
+    pub sample_rate: u32,
+    /// Audio channel count (0 if absent).
+    pub channels: u16,
+    /// Interleaved normalized `f32` PCM samples.
+    pub pcm: Vec<f32>,
+    /// Merged buffered time ranges `(start_secs, end_secs)`.
+    pub buffered: Vec<(f64, f64)>,
+}
+
+/// Registry holding decoded MSE media streams keyed by element `NodeId`.
+#[derive(Clone, Debug, Default)]
+pub struct MseMediaStore {
+    entries: HashMap<NodeId, MseSourceData>,
+}
+
+impl MseMediaStore {
+    /// Binds or replaces MSE source data for `node`.
+    pub fn attach(&mut self, node: NodeId, source: MseSourceData) {
+        self.entries.insert(node, source);
+    }
+
+    /// Updates `node` with a newly decoded [`DecodedMediaView`] shifted by `offset_secs`.
+    pub fn attach_decoded(
+        &mut self,
+        node: NodeId,
+        current_src: &str,
+        mut view: DecodedMediaView,
+        offset_secs: f64,
+    ) {
+        if offset_secs.is_finite() && offset_secs != 0.0 {
+            for frame in &mut view.frames {
+                frame.pts_secs = (frame.pts_secs + offset_secs).max(0.0);
+            }
+        }
+        view.frames.sort_by(|a, b| {
+            a.pts_secs
+                .partial_cmp(&b.pts_secs)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
+        let end_secs = (offset_secs + view.duration_secs).max(view.duration_secs);
+        let entry = self.entries.entry(node).or_default();
+        if !current_src.is_empty() {
+            entry.current_src = current_src.to_owned();
+        }
+        entry.duration_secs = entry.duration_secs.max(end_secs);
+        if view.width > 0 {
+            entry.width = view.width;
+        }
+        if view.height > 0 {
+            entry.height = view.height;
+        }
+        if !view.frames.is_empty() {
+            entry.frames = view.frames;
+        }
+        if view.sample_rate > 0 && view.channels > 0 {
+            entry.sample_rate = view.sample_rate;
+            entry.channels = view.channels;
+        }
+        if !view.pcm.is_empty() {
+            entry.pcm = view.pcm;
+        }
+        if end_secs > offset_secs.max(0.0) {
+            entry.buffered = vec![(offset_secs.max(0.0), end_secs)];
+        }
+    }
+
+    /// Removes all stored MSE data for `node`.
+    pub fn detach(&mut self, node: NodeId) {
+        self.entries.remove(&node);
+    }
+
+    /// Returns metadata derived from stored MSE frames/PCM for `node`.
+    #[must_use]
+    pub fn metadata(&self, node: NodeId) -> Option<MediaMetadata> {
+        let entry = self.entries.get(&node)?;
+        let ready_state =
+            if !entry.frames.is_empty() || !entry.pcm.is_empty() || !entry.buffered.is_empty() {
+                4
+            } else if entry.duration_secs > 0.0 {
+                1
+            } else {
+                0
+            };
+        Some(MediaMetadata {
+            current_src: entry.current_src.clone(),
+            duration: entry.duration_secs,
+            video_width: entry.width,
+            video_height: entry.height,
+            ready_state,
+            has_audio: !entry.pcm.is_empty() || entry.channels > 0,
+            has_video: !entry.frames.is_empty() || (entry.width > 0 && entry.height > 0),
+        })
+    }
+
+    /// Returns the active frame for `node` at `time_secs` (latest `pts_secs <= time_secs`).
+    #[must_use]
+    pub fn frame_at(&self, node: NodeId, time_secs: f64) -> Option<&MediaFrameView> {
+        let frames = &self.entries.get(&node)?.frames;
+        let idx = frames.partition_point(|f| f.pts_secs <= time_secs);
+        if idx == 0 {
+            frames.first()
+        } else {
+            frames.get(idx - 1)
+        }
+    }
+
+    /// Returns remaining interleaved PCM samples from `time_secs` onward.
+    #[must_use]
+    pub fn pcm_since(&self, node: NodeId, time_secs: f64) -> &[f32] {
+        let Some(entry) = self.entries.get(&node) else {
+            return &[];
+        };
+        if entry.pcm.is_empty() || entry.sample_rate == 0 || entry.channels == 0 {
+            return &[];
+        }
+        let frames_offset = (time_secs.max(0.0) * f64::from(entry.sample_rate)).floor() as usize;
+        let sample_offset = frames_offset.saturating_mul(usize::from(entry.channels));
+        entry.pcm.get(sample_offset..).unwrap_or(&[])
+    }
+
+    /// Iterates all per-element MSE entries stored in this realm.
+    pub fn entries(&self) -> impl Iterator<Item = (NodeId, &MseSourceData)> {
+        self.entries.iter().map(|(&id, data)| (id, data))
+    }
+}

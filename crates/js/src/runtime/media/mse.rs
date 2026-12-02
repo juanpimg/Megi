@@ -335,6 +335,62 @@ fn build_decoded_view_js(view: &DecodedMediaView, context: &mut Context) -> JsRe
     Ok(JsValue::from(out))
 }
 
+fn resolve_element_node(arg: Option<&JsValue>, context: &mut Context) -> Option<megi_core::NodeId> {
+    let obj = arg?.as_object()?;
+    let handle = obj
+        .get(js_string!("__megi_node"), context)
+        .ok()?
+        .as_number()?;
+    if !(0.0..=u32::MAX as f64).contains(&handle) || handle.fract() != 0.0 {
+        return None;
+    }
+    let idx = handle as usize;
+    host_ref(context)
+        .ok()
+        .and_then(|h| h.nodes.get(idx).copied())
+}
+
+fn mse_attach_element(
+    _this: &JsValue,
+    args: &[JsValue],
+    context: &mut Context,
+) -> JsResult<JsValue> {
+    let Some(node) = resolve_element_node(args.first(), context) else {
+        return Ok(JsValue::from(false));
+    };
+    let src = match args.get(1) {
+        Some(v) if !v.is_undefined() => v.to_string(context)?.to_std_string_escaped(),
+        _ => String::new(),
+    };
+    let _ = crate::runtime::with_context_host(context, |host| {
+        if host.mse_media.metadata(node).is_none() {
+            host.mse_media.attach(
+                node,
+                crate::runtime::media::MseSourceData {
+                    current_src: src,
+                    ..Default::default()
+                },
+            );
+        }
+    });
+    Ok(JsValue::from(true))
+}
+
+fn mse_detach_element(
+    _this: &JsValue,
+    args: &[JsValue],
+    context: &mut Context,
+) -> JsResult<JsValue> {
+    let Some(node) = resolve_element_node(args.first(), context) else {
+        return Ok(JsValue::from(false));
+    };
+    let _ = crate::runtime::with_context_host(context, |host| {
+        host.mse_media.detach(node);
+        host.media.clear_mse_metadata(node);
+    });
+    Ok(JsValue::from(true))
+}
+
 fn mse_decode_segment(
     _this: &JsValue,
     args: &[JsValue],
@@ -354,6 +410,12 @@ fn mse_decode_segment(
         Some(v) if !v.is_undefined() => v.to_string(context)?.to_std_string_escaped(),
         _ => String::new(),
     };
+    let element_node = resolve_element_node(args.get(2), context);
+    let offset_secs = args
+        .get(3)
+        .and_then(|v| v.to_number(context).ok())
+        .filter(|n| n.is_finite())
+        .unwrap_or(0.0);
     let provider = host_ref(context)
         .ok()
         .and_then(|h| h.media_decode_provider());
@@ -365,7 +427,23 @@ fn mse_decode_segment(
         return Ok(JsValue::from(out));
     };
     match provider(&bytes, &mime) {
-        Ok(view) => build_decoded_view_js(&view, context),
+        Ok(view) => {
+            let js_out = build_decoded_view_js(&view, context)?;
+            if let Some(node) = element_node {
+                let _ = crate::runtime::with_context_host(context, |host| {
+                    let src = host
+                        .mse_media
+                        .metadata(node)
+                        .map(|m| m.current_src)
+                        .unwrap_or_default();
+                    host.mse_media.attach_decoded(node, &src, view, offset_secs);
+                    if let Some(meta) = host.mse_media.metadata(node) {
+                        host.media.seed_mse_metadata(node, meta);
+                    }
+                });
+            }
+            Ok(js_out)
+        }
         Err(error) => {
             let out = ObjectInitializer::new(context)
                 .property(js_string!("hasProvider"), true, Attribute::all())
@@ -395,8 +473,22 @@ pub(crate) fn install_js(context: &mut Context) -> Result<(), String> {
     context
         .register_global_builtin_callable(
             js_string!("__megi_mse_decode"),
-            2,
+            4,
             NativeFunction::from_fn_ptr(mse_decode_segment),
+        )
+        .map_err(|e| e.to_string())?;
+    context
+        .register_global_builtin_callable(
+            js_string!("__megi_mse_attach"),
+            2,
+            NativeFunction::from_fn_ptr(mse_attach_element),
+        )
+        .map_err(|e| e.to_string())?;
+    context
+        .register_global_builtin_callable(
+            js_string!("__megi_mse_detach"),
+            1,
+            NativeFunction::from_fn_ptr(mse_detach_element),
         )
         .map_err(|e| e.to_string())?;
     context

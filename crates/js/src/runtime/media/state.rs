@@ -120,6 +120,16 @@ impl MediaStore {
         entry.metadata = Some(meta);
     }
 
+    pub(crate) fn seed_mse_metadata(&mut self, node: NodeId, meta: MediaMetadata) {
+        self.seed_metadata(node, meta);
+    }
+
+    pub(crate) fn clear_mse_metadata(&mut self, node: NodeId) {
+        if let Some(entry) = self.elements.get_mut(&node) {
+            entry.metadata = None;
+        }
+    }
+
     pub(crate) fn apply(&mut self, node: NodeId, cmd: MediaCommand) -> Result<bool, &'static str> {
         let entry = self.elements.entry(node).or_default();
         match cmd {

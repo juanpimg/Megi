@@ -205,6 +205,8 @@ pub(crate) struct Host {
     pub(crate) wasm: crate::runtime::wasm::WasmRegistry,
     /// `<video>` / `<audio>` (`HTMLMediaElement`) playback & metadata state (M6#6).
     pub(crate) media: crate::runtime::media::MediaStore,
+    /// Per-element decoded MSE frames, PCM, and buffered ranges.
+    pub(crate) mse_media: crate::runtime::media::MseMediaStore,
     /// Optional host decoder for MSE segments (`SourceBuffer.appendBuffer`).
     pub(crate) media_decode_provider: Option<crate::runtime::media::MediaDecodeProvider>,
     /// `document.domain` relaxation installed by the setter (HTML §7.1.1.2). `None`

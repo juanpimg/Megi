@@ -34,6 +34,7 @@ impl Host {
             inline_handlers: Vec::new(),
             media_provider: None,
             media_decode_provider: None,
+            mse_media: crate::runtime::media::MseMediaStore::default(),
             viewport_provider: None,
             ready_state: "loading".to_string(),
             scroll_x: 0.0,

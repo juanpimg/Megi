@@ -107,11 +107,11 @@
 - Produces: `MseMediaStore::attach(node: NodeId, source: MediaSource)`, `detach(node)`, `metadata(node) -> Option<MediaMetadata>`, `frame_at(node, t) -> Option<&MediaFrameView>`, `pcm_since(node, t) -> &[f32]`.
 - Produces: `MediaStore::seed_mse_metadata(node, meta)`; `HTMLMediaElement.videoWidth/videoHeight/duration/readyState` leen del store.
 
-- [ ] **Step 1: Write the failing test** — tras `srcObject = ms`, `v.videoWidth === 2`, `v.duration` refleja el segmento, y `frame_at` devuelve el frame rojo.
-- [ ] **Step 2: Run**; expected FAIL.
-- [ ] **Step 3: Implement** the store and wire `src`/`srcObject` attach/detach.
-- [ ] **Step 4: Run**; expected PASS.
-- [ ] **Step 5: Commit** `feat(js): keep decoded MSE frames and PCM per element`.
+- [x] **Step 1: Write the failing test** — tras `srcObject = ms`, `v.videoWidth === 2`, `v.duration` refleja el segmento, y `frame_at` devuelve el frame rojo.
+- [x] **Step 2: Run**; expected FAIL.
+- [x] **Step 3: Implement** the store and wire `src`/`srcObject` attach/detach.
+- [x] **Step 4: Run**; expected PASS.
+- [x] **Step 5: Commit** `feat(js): keep decoded MSE frames and PCM per element`.
 
 ### Task 4: Renderizar frames MSE en el pipeline
 

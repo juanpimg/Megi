@@ -176,6 +176,14 @@ impl JsRuntime {
             .and_then(|host| host.decode_media(bytes, mime))
     }
 
+    /// Snapshot of decoded MSE media streams bound to elements in this realm.
+    #[must_use]
+    pub fn mse_media(&self) -> crate::MseMediaStore {
+        host_ref(&self.context)
+            .map(|host| host.mse_media.clone())
+            .unwrap_or_default()
+    }
+
     /// Drains the captured `console.*` entries.
     pub fn take_console(&mut self) -> Vec<ConsoleEntry> {
         with_context_host(&mut self.context, |host| host.take_console()).unwrap_or_default()

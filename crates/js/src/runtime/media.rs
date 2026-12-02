@@ -16,11 +16,13 @@ pub(crate) fn external_media_codecs() -> bool {
 
 mod bridge;
 mod mse;
+mod mse_store;
 mod ops;
 mod providers;
 mod state;
 
 pub(crate) use bridge::install_js;
+pub use mse_store::{MseMediaStore, MseSourceData};
 pub(crate) use ops::{MediaAction, MediaOps, can_play_type_mime};
 pub use providers::{DecodedMediaView, MediaDecodeProvider, MediaFrameView};
 pub use state::MediaMetadata;

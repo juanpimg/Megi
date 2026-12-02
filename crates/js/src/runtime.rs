@@ -37,7 +37,7 @@
 //! - Scripts execute synchronously from [`JsRuntime::eval`]; parser-inserted `<script>` and
 //!   external scripts are not integrated into `render` yet.
 
-pub use media::{DecodedMediaView, MediaDecodeProvider, MediaFrameView, set_external_media_codecs};
+pub use media::*;
 
 use boa_engine::{
     Context, JsError as BoaError, JsNativeError, JsObject, JsResult, JsValue, NativeFunction,
