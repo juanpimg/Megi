@@ -1,0 +1,120 @@
+name: Publish AUR package
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.2.3)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  aur:
+    name: Update megi-bin on AUR
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    timeout-minutes: 20
+    env:
+      AUR_REPO: megi-bin
+    steps:
+      - name: Install tooling
+        run: |
+          set -euo pipefail
+          pacman -Sy --noconfirm --needed git openssh base-devel
+
+      - name: Resolve tag
+        id: tag
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            tag="${{ github.event.inputs.tag }}"
+          else
+            tag="${{ github.event.release.tag_name }}"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Download release asset and verify checksum
+        id: download
+        run: |
+          set -euo pipefail
+          tag="${{ steps.tag.outputs.tag }}"
+          asset="megi-${tag}-x86_64-unknown-linux-gnu.tar.gz"
+          base="https://github.com/${{ github.repository }}/releases/download/${tag}"
+          curl -fL -o "/tmp/${asset}" "${base}/${asset}"
+          curl -fL -o "/tmp/${asset}.sha256" "${base}/${asset}.sha256"
+          (cd /tmp && shasum -a 256 -c "${asset}.sha256")
+          sha="$(awk '{print $1}' "/tmp/${asset}.sha256")"
+          echo "sha256=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare PKGBUILD
+        id: prepare
+        run: |
+          set -euo pipefail
+          tag="${{ steps.tag.outputs.tag }}"
+          ver="${{ steps.tag.outputs.version }}"
+          sha="${{ steps.download.outputs.sha256 }}"
+          work="$(mktemp -d)"
+          echo "work=$work" >> "$GITHUB_OUTPUT"
+          cp packaging/aur/PKGBUILD "${work}/PKGBUILD"
+          sed -i "s/^pkgver=.*/pkgver=${ver}/" "${work}/PKGBUILD"
+          sed -i "s/^sha256sums=.*/sha256sums=('${sha}')/" "${work}/PKGBUILD"
+          sed -i "s/megi-v\${pkgver}-x86_64-unknown-linux-gnu/megi-${tag}-x86_64-unknown-linux-gnu/g" "${work}/PKGBUILD"
+          cat "${work}/PKGBUILD"
+
+      - name: Configure SSH for AUR
+        env:
+          AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${AUR_SSH_PRIVATE_KEY:-}" ]; then
+            echo "::error::AUR_SSH_PRIVATE_KEY secret is not set" >&2
+            exit 1
+          fi
+          mkdir -p ~/.ssh
+          printf '%s\n' "$AUR_SSH_PRIVATE_KEY" > ~/.ssh/aur
+          chmod 600 ~/.ssh/aur
+          ssh-keyscan -H aur.archlinux.org >> ~/.ssh/known_hosts 2>/dev/null
+          cat > ~/.ssh/config <<'EOF'
+          Host aur.archlinux.org
+            IdentityFile ~/.ssh/aur
+            User aur
+            StrictHostKeyChecking accept-new
+          EOF
+
+      - name: Clone AUR repository
+        run: |
+          set -euo pipefail
+          git clone "ssh://aur@aur.archlinux.org/${{ env.AUR_REPO }}.git" /tmp/aur
+
+      - name: Update AUR package files
+        run: |
+          set -euo pipefail
+          work="${{ steps.prepare.outputs.work }}"
+          cp "${work}/PKGBUILD" /tmp/aur/PKGBUILD
+          chown -R nobody:nobody /tmp/aur 2>/dev/null || true
+          # makepkg refuses to run as root; use a dedicated builder user.
+          if ! id builder >/dev/null 2>&1; then
+            useradd -m builder
+          fi
+          chown -R builder:builder /tmp/aur
+          runuser -u builder -- bash -c 'cd /tmp/aur && makepkg --printsrcinfo > .SRCINFO'
+          cd /tmp/aur
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add PKGBUILD .SRCINFO
+          if git diff --cached --quiet; then
+            echo "No changes to publish"
+            exit 0
+          fi
+          git commit -m "Update to ${{ steps.tag.outputs.tag }}"
+          git push
