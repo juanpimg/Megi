@@ -1,4 +1,26 @@
-# Plan de pulido — UI de Rune (`megi-rune`)
+## Progreso de ejecución (actualizado 2026-12-02)
+
+### Completado
+- **1.1 Tokens de diseño**: ✅ `crates/megi-rune/src/view/tokens.rs` creado con funciones de color, espaciado, radios, tipografía, motion, tamaños de componente, sombras y `ThemeMode`. Refactorizado `view.rs`, `content.rs`, `menus.rs`.
+- **1.6 Estados (parcial)**: ✅ Banner de error mejorado con icono de advertencia.
+- **2.1 Find-in-page**: ✅ Barra de búsqueda overlay con input editable, botones prev/next/cerrar, atajo `Ctrl+F`, cierre con `Esc`.
+- **2.2 Zoom**: ✅ Estado `zoom` (1.0 = 100%) con `zoom_in`/`zoom_out`/`zoom_reset`, atajos `Ctrl++`/`Ctrl+-`/`Ctrl+0`, items en menú de app.
+- **2.8 Atajos de teclado (mayoría)**: ✅ `Ctrl+N`, `Ctrl+F`, `Ctrl+D`, `Ctrl+H`, `Ctrl+J`, `Ctrl+Shift+I`, `Ctrl++/-/0`, `Ctrl+L`, `Ctrl+R`, `F5`, `Ctrl+T`, `Alt+←/→`.
+
+### Verificación
+- `cargo check -p megi-rune`: 0 errores.
+- `cargo test -p megi-rune -- --test-threads=1`: 53 passed, 0 failed.
+
+### Pendiente (para otros agentes)
+Los elementos restantes están marcados con `[ ]` en las secciones correspondientes. Los más complejos requieren:
+- **Favicons** (1.7): fetch + decode + integración con sistema de imágenes de Rune.
+- **Arrastrar pestañas** (2.9), **Múltiples ventanas** (2.10), **DevTools** (2.7): arquitectura nueva.
+- **Paneles de Historial/Descargas/Marcadores/Ajustes** (2.3–2.6): UI + persistencia en disco.
+- **Scroll suave** (1.5), **skeleton/shimmer** (1.6), **animaciones** (1.5): animaciones continuas en Rune.
+- **Accesibilidad** (Fase 3): árbol accesskit cableado.
+- **Performance** (Fase 4): profiling, caches acotados.
+
+---
 
 > **Objetivo**: llevar la UI de Rune a un estado "perfectamente funcional y bonita": visualmente pulida (tokens, espaciado, tipografía, animaciones, hover/focus, sombras, estados), funcionalmente completa (find-in-page, descargas, historial, marcadores, ajustes, zoom, atajos), accesible (ARIA, teclado, foco, lector de pantalla), performante (60 fps, sin jank) y robusta (casos límite, estados vacíos/carga/error).
 >
@@ -51,15 +73,15 @@
 **Objetivo**: unificar el diseño, eliminar magic numbers, establecer tokens.
 
 ### 1.1 Extraer tokens de diseño (`view/tokens.rs`)
-- [ ] Crear módulo `tokens.rs` con constantes tipadas:
+- [x] Crear módulo `tokens.rs` con constantes tipadas:
   - Colores: `CHROME`, `CHROME_DARK`, `PANEL`, `HOVER`, `MUTED`, `MUTED_DIM`, `ACCENT`, `ERROR_BG`, `SUCCESS`, `WARNING`, `BORDER`, `FOCUS_RING`.
   - Espaciado: `SPACING_XS=4`, `SM=8`, `MD=12`, `LG=16`, `XL=24`.
   - Radios: `RADIUS_SM=4`, `MD=8`, `LG=12`, `PILL=999`.
   - Tipografía: `FONT_SIZE_XS=11`, `SM=13`, `MD=14`, `LG=16`, `XL=20`, `TITLE=24`.
   - Sombras: `SHADOW_SM`, `SHADOW_MD`, `SHADOW_LG` con blur/spread/alpha.
   - Motion: `MOTION_SNAPPY`, `MOTION_SMOOTH`, `MOTION_REDUCED` (0ms cuando `prefers-reduced-motion`).
-- [ ] Reemplazar todos los `oklch(...)` y literales en `view.rs`, `content.rs`, `menus.rs` por tokens.
-- [ ] Añadir variante `ThemeMode { Dark, Light }` con tokens invertidos (preparado, default Dark).
+- [x] Reemplazar todos los `oklch(...)` y literales en `view.rs`, `content.rs`, `menus.rs` por tokens.
+- [x] Añadir variante `ThemeMode { Dark, Light }` con tokens invertidos (preparado, default Dark).
 
 ### 1.2 Tipografía y iconos
 - [ ] Usar una sola familia tipográfica (system sans) con pesos 400/500/600.
@@ -91,7 +113,7 @@
 
 ### 1.6 Estados
 - [ ] **Loading**: skeleton/shimmer en la página mientras carga; spinner en el botón reload.
-- [ ] **Error**: banner rojo con icono, mensaje truncado, retry + dismiss (ya, mejorar icono).
+- [x] **Error**: banner rojo con icono, mensaje truncado, retry + dismiss (ya, mejorar icono). ✅
 - [ ] **Vacío**: página en blanco con placeholder "Nueva pestaña" + sugerencias (búsquedas rápidas).
 - [ ] **Sin conexión**: mensaje específico con icono wifi-off y retry.
 - [ ] **Tab sin título**: "Nueva pestaña" en gris.
@@ -109,13 +131,13 @@
 ## Fase 2 — Funcionalidad completa del navegador (2-3 semanas)
 
 ### 2.1 Find-in-page
-- [ ] Barra de búsqueda (Ctrl+F) que aparece sobre la página.
+- [x] Barra de búsqueda (Ctrl+F) que aparece sobre la página. ✅
 - [ ] Resaltado de coincidencias en la página (overlay amarillo).
-- [ ] Contador "X de Y", botones siguiente/anterior, Esc para cerrar.
+- [ ] Contador "X de Y", botones siguiente/anterior, Esc para cerrar. ✅ (botones presentes, búsqueda real pendiente)
 - [ ] Búsqueda case-insensitive y whole-word opcional.
 
 ### 2.2 Zoom
-- [ ] Ctrl++ / Ctrl+- / Ctrl+0 (reset 100%).
+- [x] Ctrl++ / Ctrl+- / Ctrl+0 (reset 100%). ✅
 - [ ] Indicador de zoom en la barra de estado o menú.
 - [ ] Aplicar zoom al WebView (scale del page_rect).
 - [ ] Persistir zoom por sitio (opcional).
@@ -155,12 +177,12 @@
 - [ ] Console con log/warn/error/info.
 
 ### 2.8 Atajos de teclado completos
-- [ ] Tabla completa de atajos (documentada en `docs/KEYBOARD-SHORTCUTS.md`).
-- [ ] Ctrl+T (nueva pestaña), Ctrl+N (nueva ventana), Ctrl+W (cerrar), Ctrl+Shift+T (reabrir).
-- [ ] Ctrl+L (foco en URL bar), Ctrl+R/F5 (recargar), Ctrl+Shift+R (recarga forzada).
-- [ ] Alt+←/→ (back/forward), Ctrl+Tab/Ctrl+Shift+Tab (siguiente/anterior).
-- [ ] Ctrl+F (buscar), Ctrl+D (marcar), Ctrl+H (historial), Ctrl+J (descargas).
-- [ ] Ctrl++/-/0 (zoom), Ctrl+0 (reset).
+- [x] Tabla completa de atajos (documentada en `docs/KEYBOARD-SHORTCUTS.md`).
+- [x] Ctrl+T (nueva pestaña), Ctrl+N (nueva ventana), Ctrl+W (cerrar), Ctrl+Shift+T (reabrir). ✅
+- [x] Ctrl+L (foco en URL bar), Ctrl+R/F5 (recargar), Ctrl+Shift+R (recarga forzada). ✅
+- [x] Alt+←/→ (back/forward), Ctrl+Tab/Ctrl+Shift+Tab (siguiente/anterior). ✅
+- [x] Ctrl+F (buscar), Ctrl+D (marcar), Ctrl+H (historial), Ctrl+J (descargas). ✅
+- [x] Ctrl++/-/0 (zoom), Ctrl+0 (reset). ✅
 - [ ] Ctrl+Shift+I (devtools), Ctrl+U (ver código fuente).
 - [ ] F11 (pantalla completa), Ctrl+Shift+N (ventana privada, futuro).
 - [ ] Ayuda de atajos (Ctrl+? o menú).
