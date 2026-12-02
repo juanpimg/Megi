@@ -1,6 +1,20 @@
 use super::common::*;
 use megi_css::WhiteSpace;
 
+/// Inserts `style` for `node` (the shared helpers take the map directly).
+fn st(doc: &mut Document, styles: &mut HashMap<NodeId, megi_css::ComputedStyle>, node: NodeId, style: megi_css::ComputedStyle) {
+    let _ = doc;
+    styles.insert(node, style);
+}
+
+/// Finds the laid-out box that came from `node`.
+fn find_node(root: &LayoutBox, node: NodeId) -> Option<&LayoutBox> {
+    if root.node_id() == Some(node) {
+        return Some(root);
+    }
+    root.children.iter().find_map(|child| find_node(child, node))
+}
+
 #[test]
 fn test_table_cell_text_is_exposed_in_layout_tree() {
     let (mut doc, mut styles, body) = setup();
@@ -200,5 +214,71 @@ fn a_fixed_width_table_compresses_columns_below_their_min_content() {
             .iter()
             .map(|cell| cell.dimensions.border_box().width)
             .collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn test_rowspan_cell_keeps_the_next_row_in_the_second_column() {
+    // pjrc.com/store: a logo cell spans both rows, so the row below must skip the
+    // column the span occupies instead of starting a new row at column 0.
+    let (mut doc, mut styles, body) = setup();
+    let table = mk(&mut doc, body, "table");
+    styles.insert(table, table_style(Length::Px(1000.0)));
+    let first = add_row(&mut doc, &mut styles, table);
+    let logo = doc.create_element(Namespace::Html, "td", vec![Attribute::new("rowspan", "2")]);
+    let mut wide = cell_style();
+    wide.width = Length::Px(300.0);
+    styles.insert(logo, wide);
+    doc.append_child(first, logo);
+    add_cell(&mut doc, &mut styles, first, "a", None);
+    let second = add_row(&mut doc, &mut styles, table);
+    add_cell(&mut doc, &mut styles, second, "links", None);
+
+    let tree = layout_tree(&doc, &styles);
+    let table_box = &tree.children[0].children[0];
+    let logo_box = &table_row(table_box, 0).children[0];
+    let links_box = &table_row(table_box, 1).children[0];
+    assert!(logo_box.dimensions.border_box().height > 0.0);
+    assert!(
+        (links_box.dimensions.border_box().x
+            - (logo_box.dimensions.border_box().x
+                + logo_box.dimensions.border_box().width
+                + 4.0)) // one 4px border-spacing between the two columns
+            .abs()
+            < 1.0,
+        "the rowspanned cell occupies the first column, so the next row's cell must start after it: logo {:?} links {:?}",
+        logo_box.dimensions.border_box(),
+        links_box.dimensions.border_box()
+    );
+}
+
+#[test]
+fn test_nested_table_in_a_rowspanned_cell_takes_the_first_column() {
+    // Exact shape of pjrc.com/store: the outer table spans 100%, its first cell holds a
+    // 312px logo table and spans both rows, the second row carries only the cart links.
+    let (mut doc, mut styles, body) = setup();
+    let outer = mk(&mut doc, body, "table");
+    st(&mut doc, &mut styles, outer, table_style(Length::Px(1000.0)));
+    let first = add_row(&mut doc, &mut styles, outer);
+    let logo_cell = doc.create_element(Namespace::Html, "td", vec![Attribute::new("rowspan", "2")]);
+    st(&mut doc, &mut styles, logo_cell, cell_style());
+    doc.append_child(first, logo_cell);
+    let inner = mk(&mut doc, logo_cell, "table");
+    st(&mut doc, &mut styles, inner, table_style(Length::Px(312.0)));
+    let inner_row = add_row(&mut doc, &mut styles, inner);
+    add_cell(&mut doc, &mut styles, inner_row, "", None);
+    add_cell(&mut doc, &mut styles, first, "", None);
+    let second = add_row(&mut doc, &mut styles, outer);
+    let links = add_cell(&mut doc, &mut styles, second, "links", None);
+
+    let tree = layout_tree(&doc, &styles);
+    let table_box = &tree.children[0].children[0];
+    let links_box = find_node(table_box, links).expect("links cell laid out");
+    let inner_box = find_node(table_box, inner).expect("inner table laid out");
+    assert!(
+        links_box.dimensions.border_box().x >= inner_box.dimensions.border_box().x + 300.0,
+        "the links sit in the second column, after the 312px logo column: inner {:?} links {:?}",
+        inner_box.dimensions.border_box(),
+        links_box.dimensions.border_box()
     );
 }
