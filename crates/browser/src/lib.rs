@@ -213,6 +213,7 @@ pub mod i18n;
 pub mod images;
 pub mod ipc;
 pub mod links;
+pub mod native;
 pub mod navigation;
 pub mod pages;
 pub mod pdf;

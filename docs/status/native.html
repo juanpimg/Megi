@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Megi — Matriz de integración nativa (M11)</title>
+  <style>body{font-family:system-ui,sans-serif;max-width:1100px;margin:2rem auto;padding:0 1rem}table{border-collapse:collapse;width:100%}th,td{border:1px solid #d0d7de;padding:.5rem;text-align:left}th{background:#f6f8fa}code{font-size:.9em}</style>
+</head>
+<body>
+  <h1>Megi — Matriz de integración nativa (M11)</h1>
+  <p>Generada por <code>tools/update_native_matrix.py</code> a partir de módulos y tests reales.</p>
+  <table>
+    <thead><tr><th>Capacidad</th><th>Descripción</th><th>Módulo</th><th>Linux</th><th>macOS</th><th>Windows</th></tr></thead>
+    <tbody>
+      <tr><td><strong>file_picker</strong></td><td>Selectores de archivo (&lt;input type=file&gt;)</td><td><code>crates/browser/src/native/files.rs</code></td><td><code>enforced</code> (zenity/kdialog)</td><td><code>best-effort</code> (osascript)</td><td><code>best-effort</code> (powershell)</td></tr>
+      <tr><td><strong>credentials</strong></td><td>Gestor de credenciales privilegiado</td><td><code>crates/browser/src/native/credentials.rs</code></td><td><code>enforced</code> (secret-tool / memory-isolated)</td><td><code>best-effort</code> (security / memory-isolated)</td><td><code>best-effort</code> (powershell / memory-isolated)</td></tr>
+      <tr><td><strong>notifications</strong></td><td>Notificaciones del SO</td><td><code>crates/browser/src/native/notifications.rs</code></td><td><code>unsupported</code> (notify-send)</td><td><code>unsupported</code> (osascript)</td><td><code>unsupported</code> (powershell)</td></tr>
+      <tr><td><strong>permissions</strong></td><td>Broker de permisos y Permissions API</td><td><code>crates/browser/src/native/permissions.rs</code></td><td><code>enforced</code> (PermissionBroker)</td><td><code>best-effort</code> (PermissionBroker)</td><td><code>best-effort</code> (PermissionBroker)</td></tr>
+      <tr><td><strong>deep_links</strong></td><td>Deep links (megi:// y .html)</td><td><code>crates/browser/src/native/deep_links.rs</code></td><td><code>unsupported</code> (xdg-mime / .desktop)</td><td><code>unsupported</code> (Info.plist / CFBundleURLTypes)</td><td><code>unsupported</code> (URL Protocol)</td></tr>
+      <tr><td><strong>printing</strong></td><td>Impresión nativa y PDF determinista</td><td><code>crates/browser/src/native/printing.rs</code></td><td><code>unsupported</code> (lp / megi-pdf)</td><td><code>unsupported</code> (lpr / megi-pdf)</td><td><code>unsupported</code> (megi-pdf)</td></tr>
+    </tbody>
+  </table>
+</body>
+</html>

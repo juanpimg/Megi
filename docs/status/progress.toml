@@ -33,11 +33,11 @@ next_up = [
 # GENERATED STATS (rewritten by tools/update_progress.py --write; safe to inspect)
 # ---------------------------------------------------------------------------------------
 [stats]
-tests = 4209
-tests_commit = "7f4cb870"
-tests_date = "2026-12-01"
+tests = 4490
+tests_commit = "07810ea2"
+tests_date = "2026-12-02"
 crates = 19
-rust_lines = 330171
+rust_lines = 330198
 unsafe_forbidden_crates = 19
 
 [gate]
@@ -223,9 +223,10 @@ pending = [
 [[phase]]
 id = "M11"
 title = "Integración nativa"
-items = []
+items = [
+  "Selectores de archivo y gestores de credenciales por SO — implementado en Rust puro (`#![forbid(unsafe_code)]`, 0 deps nuevas) en `crates/browser/src/native.rs` y `crates/browser/src/native/{permissions,files,credentials,matrix}.rs`: `PermissionBroker` por origen con auditoría explícita y rechazo a orígenes opacos (`data:`/`javascript:`/`about:`), `<input type=file>` (`select_files_for_input`, `parse_accept_filters`, reflexión DOM `C:\\fakepath\\<nombre>` vía `apply_file_selection_to_dom` sin filtrar rutas locales), `CredentialStore` privilegiado con backend Linux `secret-tool` (vía stdin, sin secretos en argv) y `OpaqueCredentialToken` opaco para el renderer con aislamiento por origen, más generador de matriz real `tools/update_native_matrix.py` (`docs/status/native-matrix.toml`, `docs/status/native.html`); verificado con `cargo test -p megi-browser --test native_m11_tests` (5 passed/0 failed, incluyendo selección múltiple/cancelación zenity en Linux y aislamiento de credenciales), `cargo clippy -p megi-browser --all-targets -- -D warnings` (EXIT=0), `python3 tools/update_native_matrix.py --check` (OK, 6 capabilities) y `python3 -m unittest tools.test_native_matrix -v` (2 passed); límites explícitos: notificaciones JS y `navigator.permissions` entran en M11#2, deep links y `window.print()` entran en M11#3, y las ramas macOS/Windows se declaran `best-effort` hasta verificarse en sus runners",
+]
 pending = [
-  "Selectores de archivo y gestores de credenciales por SO",
   "Notificaciones y permisos por SO con matriz `enforced`",
   "Deep links e impresión nativa",
 ]

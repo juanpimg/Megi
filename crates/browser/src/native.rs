@@ -1,0 +1,22 @@
+//! Native OS integration facade for M11 (file picker, credentials, permissions, matrix).
+//!
+//! All native OS operations run strictly inside the privileged browser process and pass
+//! through [`PermissionBroker`]. Renderers never access host paths or plaintext secrets.
+
+mod credentials;
+mod files;
+mod matrix;
+mod permissions;
+
+pub use credentials::{
+    CredentialBackendKind, CredentialError, CredentialMeta, CredentialStore, OpaqueCredentialToken,
+};
+pub use files::{
+    FileInputSpec, FileSelectionOutcome, SelectedFile, apply_file_selection_to_dom,
+    parse_accept_filters, select_files_for_input,
+};
+pub use matrix::{CapabilityMatrixEntry, NativeCapabilityMatrix, current_os_matrix};
+pub use permissions::{
+    Capability, CapabilityStatus, PermissionAuditEntry, PermissionBroker, PermissionDecision,
+    PermissionState, is_origin_allowed_for,
+};
