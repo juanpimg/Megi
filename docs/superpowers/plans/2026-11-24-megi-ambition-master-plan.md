@@ -4,7 +4,7 @@
 
 **Goal:** Llevar Megi a un navegador 100 % utilizable en producción mediante hitos de capacidad encadenados y un motor de work packages que mantiene ocupados a los agentes de IA de forma continua.
 
-**Architecture:** Trece hitos (M0–M12) organizados por dependencias lógicas, sin fechas. Cada hito se cierra con una barra de aceptación medible. Diez planes de subsistema en el «Mapa de planes» (15 planes ejecutables en `docs/superpowers/plans/`) producen software verificable de forma independiente. El motor de WPs regenera la cola de trabajo a partir de siete fuentes automáticas.
+**Architecture:** Trece hitos (M0–M12) organizados por dependencias lógicas, sin fechas. Cada hito se cierra con una barra de aceptación medible. Los planes de subsistema se completaron y retiraron al cerrar los hitos; este documento conserva el encadenamiento y las barras de cierre. El motor de WPs (`tools/wp_generate.py`) regenera la cola a partir de siete fuentes automáticas.
 
 **Tech Stack:** Rust 1.91 / 17+ crates / Boa 0.22; Python 3.11 stdlib; GitHub Actions; cosign; Landlock/rustix; wasmi; quinn/h3; symphonia; software WebGL; DevTools protocol.
 
@@ -21,7 +21,7 @@
 
 ## Review Focus
 
-1. **Los agentes se quedan sin trabajo** → motor de WPs con siete fuentes y regla de relleno automático (plan `work-package-engine`).
+1. **Los agentes se quedan sin trabajo** → motor de WPs con siete fuentes y regla de relleno automático (motor en `tools/wp_generate.py`).
 2. **La ambición se convierte en dispersión** → hitos con barra de aceptación y límite de 10 WPs activos.
 3. **JIT/GPU/hilos rompen los goldens** → perfiles `deterministic`/`performance` con tests en ambos.
 4. **Se reabren anti-objetivos de la v1 sin condición** → cada carrera diferida (JIT, WebGL, vídeo, SW completo, mobile) exige spike y entrada por hito.
@@ -29,20 +29,13 @@
 
 ---
 
-## Mapa de planes
+## Planes activos
 
-| Plan | Cubre hitos | Entregable verificable |
-|---|---|---|
-| `2026-11-24-wpt-harness-plan.md` | M0, continuo en M2/M4/M9 | WPT `P/T` por época, allowlist monotónica, badge separado |
-| `2026-11-24-security-isolation-plan.md` | M0, M3, M5 | 0 fugas T1/T2, sandbox por SO, network/image process |
-| `2026-11-24-engine-depth-plan.md` | M1, M2, M4 | E2E de tareas reales, bidi/CJK, Canvas 2D, SW fase 1, WASM |
-| `2026-11-24-release-product-plan.md` | M0, M5, M9 | release verificada, canales, feedback, gobernanza |
-| `2026-11-24-js-evolution-plan.md` | M8 | corpus Test262, JIT o migración, paralelismo JS |
-| `2026-11-24-graphics-media-plan.md` | M6 | Canvas 2D completo, WebGL software, imagen/vídeo/audio |
-| `2026-11-24-web-platform-extension-plan.md` | M4, M8 | SW completo, HTTP/3, storage/capabilities, offline |
-| `2026-11-24-devtools-platform-plan.md` | M7 | DevTools, WebDriver BiDi, about: pages, perfilado |
-| `2026-11-24-work-package-engine-plan.md` | continuo | cola auto-regenerada, generadores, priorización, dashboard |
-| `2026-11-26-ui-quality-unblock-plan.md` | M9 (calidad de UI, sin Rune) | iconos SVG propios, estados/foco del shell, favicons SVG y gate de paridad visual |
+Los planes de subsistema de 2026-11-24 se completaron y se retiraron del árbol; su contenido sigue en el historial de git. Los planes vigentes son:
+
+- `2026-12-01-ui-framework-plan.md` — framework de UI propio `megi-ui`.
+- `2026-12-02-rune-ui-polish-plan.md` — pulido del shell Rune.
+- `2026-12-02-youtube-playback-plan.md` — reproducción YouTube (MSE, DASH, audio, DRM).
 
 ## Encadenamiento de hitos
 

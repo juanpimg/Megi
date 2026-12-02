@@ -5608,10 +5608,9 @@ crates/webview/tests/video_layer_tests.rs	57	test	F1	lead	2026-12-02	covered	#YT
 deny.toml	86	manifest	F3	lead	2026-11-17	covered	#1317,#1320	manifest metadata verified in the F3 pass
 docs/A11Y-LIVE-VERIFICATION.md	54	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/ACCESSIBILITY-STRATEGY.md	33	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/AGENT-INDEX.md	125	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+docs/AGENT-INDEX.md	113	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/AI-QUICKSTART.md	86	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/ARCHITECTURE.md	237	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/AUDIT-PLAN.md	402	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/AVIF-STRATEGY.md	32	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/BROTLI-STRATEGY.md	32	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/CANVAS-OPS-BOUNDARY.md	61	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5619,7 +5618,6 @@ docs/CONTRIBUTOR-ONBOARDING.md	6	docs	F3	opencode-agent	2026-12-02	covered	origi
 docs/DESLOP-AUDIT.md	90	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/DPR-RASTER-BOUNDARY.md	79	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/FUZZING.md	330	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/GAPS.md	25	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/GETTING-STARTED.md	98	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/GOVERNANCE.md	28	docs	F3	lead	2026-12-02	covered	#integration	project governance: decision records, WP lifecycle and review duties
 docs/ISOLATION-STRATEGY.md	51	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5629,110 +5627,19 @@ docs/PERFORMANCE.md	530	docs	F3	opencode-agent	2026-12-02	covered	origin integra
 docs/REAL-SITE-STYLE-BUDGET.md	429	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/REAL-SITE-VISUAL-AUDIT.md	670	docs	F3	lead	2026-12-02	covered	real-site audit: 122-site corpus, per-cause budget breakdown, remaining script errors	reviewed
 docs/RELEASE.md	45	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/ROADMAP.md	6	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/SHOWCASE.md	70	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/UI-TARGET.md	120	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/VISUAL-PARITY.md	270	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/WEBRTC-STRATEGY.md	42	docs	F3	autonomous-2026-12-02	2026-12-02	covered		WebRTC strategy
 docs/adr/2026-11-24-drm-eme-decision.md	78	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/adr/2026-11-24-js-jit-decision.md	73	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/adr/2026-11-24-webgl-strategy.md	59	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/adr/2026-11-24-webgpu-xr.md	30	docs	F3	lead	2026-12-02	covered	#M10-WebGPU	read: software WGSL compute path gated on the performance profile
 docs/architecture-baseline.json	124	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/architecture-deps.toml	50	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/ARCHITECTURE-FINDINGS.md	47	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/BASELINE.md	42	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/BUG-BACKLOG.md	178	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/COMPLETE-AUDIT-2026-12.md	260	docs	F3	lead	2026-12-02	covered		read in full; maintainer-requested audit of HEAD 07810ea2
-docs/audit/CORE-PLATFORM-FINDINGS.md	324	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/FINDINGS.md	254	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/GAP-MATRIX.md	69	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/INVENTORY.md	135	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/JS-FINDINGS.md	207	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/LEDGER.tsv	77	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/LINE_BY_LINE-RESULTS.md	170	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/NETWORK-SECURITY-FINDINGS.md	224	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/PERFORMANCE-STABILITY-FINDINGS.md	207	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/PLATFORM-EXTENDED-FINDINGS.md	145	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/PLATFORM-FINDINGS.md	135	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/README.md	102	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/RENDER-PARITY.md	130	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/ROADMAP-DELTA.md	115	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/VISUAL-COMPARISON-CHROME.md	55	docs	F3	lead	2026-12-02	covered		read in full
+docs/audit/README.md	36	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/audit/coverage.tsv	0	generated	-			exempt		not read line by line: generated
 docs/audit/external/report.md	28	docs	F3	lead	2026-12-02	covered	#integration	external audit findings tracked against milestones
-docs/audit/findings/f1/00-index.md	107	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/findings/f2/00-index.md	62	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/findings/f4/00-perf-baseline.md	53	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/findings/f5/00-summary.md	79	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/findings/f5/docs-audit.md	56	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/findings/f7/00-closeout.md	109	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/findings/wave1.json	3420	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/findings/wave2/00-baseline.md	36	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/findings/wave2/07-closeout.md	43	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/findings/wave2/FINAL-REVIEW.md	98	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/findings/wave2/PUBLISHED.md	33	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/findings/wave2/SECURITY-FIXES.md	78	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/findings/wave2/SOURCE-REPORTS.md	368	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/findings/wave2/TRIAGE-RECORD.md	247	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/findings/wave2/VERIFICATION-EVIDENCE.md	468	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/findings/wave2/repro-f2-js/r3b.rs	27	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/findings/wave2/repro-f2-js/r4.rs	14	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/findings/wave2/repro-f2-js/r_main.rs	143	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/findings/wave2/repro-w2-assets/alph-f1.webp	0	binary	-			exempt		not read line by line: binary
-docs/audit/findings/wave2/repro-w2-assets/alph-f2.webp	0	binary	-			exempt		not read line by line: binary
-docs/audit/findings/wave2/repro-w2-assets/alph-f3.webp	0	binary	-			exempt		not read line by line: binary
-docs/audit/findings/wave2/repro-w2-assets/currentcolor.svg	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/findings/wave2/repro-w2-assets/g2-16.svg	2	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/findings/wave2/repro-w2-assets/g256-16.svg	256	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/findings/wave2/repro-w2-assets/hsl.svg	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/findings/wave2/repro-w2-assets/miter-bevel.svg	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/findings/wave2/repro-w2-assets/miter.svg	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/findings/wave2/repro-w2-assets/namedcolor.svg	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/findings/wave2/repro-w2-assets/root-opacity-pct.svg	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/findings/wave2/repro-w2-assets/switch.svg	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/findings/wave2/repro-w2-assets/text-num.svg	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/findings/wave2/repro-w2-assets/text-px.svg	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/findings/wave2/repro-w2-assets/vis-inherit.svg	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/findings/wave2/repro-w2-ci/blank_gate.py	22	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/findings/wave2/repro-w2-perf/gradient-256-stops.svg	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/findings/wave2/repro-w2-perf/gradient-4-stops.svg	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/audit/negative-matrix.toml	378	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/repros/browser/bad.gif	0	binary	-			exempt		not read line by line: binary
-docs/audit/repros/browser/bad.jpg	0	binary	-			exempt		not read line by line: binary
-docs/audit/repros/browser/bad.png	0	binary	-			exempt		not read line by line: binary
-docs/audit/repros/browser/bad.webp	0	binary	-			exempt		not read line by line: binary
-docs/audit/repros/browser/calc-edge.html	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/repros/browser/calc-measure.html	8	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/repros/browser/calc-viewport.html	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/repros/browser/control.html	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/repros/browser/docwrite-loop.html	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/repros/browser/docwrite-nasty.html	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/repros/browser/find-target.html	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/repros/browser/fontface-flood.html	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/repros/browser/gbr-edge.html	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/repros/browser/gbr-mutate.html	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/repros/browser/iframe-contentdoc.html	13	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/repros/browser/iframe-plain.html	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/repros/browser/iframe-sandbox-remove.html	10	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/repros/browser/iframe-sandbox.html	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/repros/browser/img-corrupt.html	3	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/repros/browser/nest-50k.html	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/repros/browser/sandbox-allowscripts.html	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/repros/browser/sandbox-empty.html	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/repros/browser/sandbox-jsurl.html	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/repros/browser/selectors-100k.html	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/repros/browser/session-page.html	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/repros/browser/svg-use-cycle.html	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/repros/browser/title-roundtrip.html	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/repros/browser/title-set.html	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/repros/browser/utf8-bidi.html	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/repros/browser/w2-worker-real.js	4	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/repros/browser/worker-forge.html	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/repros/browser/worker-forge2.html	15	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/repros/browser/worker-tamper.html	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/repros/browser/ws-nohandshake.html	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/audit/repros/browser/ws-nohandshake2.html	11	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/branding/README.md	33	docs	F3	lead	2026-12-02	covered	Branding decision doc: dragon mascot, palette, usage rules	
 docs/branding/concepts/dragon-v1.png	0	binary	-			exempt		not read line by line: binary
 docs/branding/concepts/round4-board.png	0	binary	-			exempt		not read line by line: binary
@@ -5894,22 +5801,7 @@ docs/status/test262.md	0	generated	-			exempt		not read line by line: generated
 docs/status/work-packages.html	0	generated	-			exempt		not read line by line: generated
 docs/status/wpt.json	0	generated	-			exempt		not read line by line: generated
 docs/status/wpt.md	0	generated	-			exempt		not read line by line: generated
-docs/superpowers/plans/2026-11-24-devtools-platform-plan.md	66	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/superpowers/plans/2026-11-24-engine-depth-plan.md	367	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/superpowers/plans/2026-11-24-extended-platform-plan.md	88	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/superpowers/plans/2026-11-24-graphics-media-plan.md	83	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/superpowers/plans/2026-11-24-js-evolution-plan.md	146	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/superpowers/plans/2026-11-24-media-licensing-plan.md	67	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/superpowers/plans/2026-11-24-megi-ambition-master-plan.md	112	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/superpowers/plans/2026-11-24-native-integration-plan.md	66	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/superpowers/plans/2026-11-24-production-readiness-plan.md	70	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/superpowers/plans/2026-11-24-release-product-plan.md	289	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/superpowers/plans/2026-11-24-security-isolation-plan.md	306	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/superpowers/plans/2026-11-24-web-platform-extension-plan.md	66	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/superpowers/plans/2026-11-24-work-package-engine-plan.md	166	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/superpowers/plans/2026-11-24-wpt-harness-plan.md	351	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/superpowers/plans/2026-11-26-line-by-line-audit-plan.md	197	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/superpowers/plans/2026-11-26-ui-quality-unblock-plan.md	326	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/superpowers/plans/2026-12-01-ui-framework-plan.md	500	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/superpowers/plans/2026-12-02-rune-ui-polish-plan.md	357	docs	F3	lead	2026-12-02	covered	Rune UI polish plan: visual tokens, functional completeness, accessibility, 60 fps budget	
 docs/superpowers/plans/2026-12-02-youtube-playback-plan.md	315	docs	F3	lead	2026-12-02	covered	YouTube playback plan: MSE pipeline, adaptive segments, 60fps compositor	

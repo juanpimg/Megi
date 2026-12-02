@@ -90,7 +90,7 @@ cd fuzz && cargo +nightly fuzz build
 
 - [README.md](../README.md) — project overview
 - [docs/ARCHITECTURE.md](ARCHITECTURE.md) — crate layout and design
-- [docs/ROADMAP.md](ROADMAP.md) — phases and work packages
+- [PROGRESS.md](../PROGRESS.md) — hitos, criterios y estado medido
 - [CONTRIBUTING.md](../CONTRIBUTING.md) — contribution workflow, commits, DCO, PR process
 - [SECURITY.md](../SECURITY.md) — security model and vulnerability reporting
 - [docs/FUZZING.md](FUZZING.md) — fuzz targets and triage

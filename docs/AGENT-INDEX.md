@@ -17,13 +17,13 @@
 
 > No es una meta: es lo medible hoy. Leer antes de elegir trabajo.
 
-- **8/13** hitos cerrados · **52/64** criterios verificados (**81 %**) · **4.355** tests · **19** crates (`PROGRESS.md:7`). Shell por defecto: `megi-rune` (dependencia externa temporal; ver excepción en `AGENTS.md` §2 y §3).
+- **13/13** hitos cerrados · **64/64** criterios verificados (**100 %**) · **4.566** tests · **19** crates (`PROGRESS.md:7`). Shell por defecto: `megi-rune` (dependencia externa temporal; ver excepción en `AGENTS.md` §2 y §3).
 - Gate html5lib PASS (7.050 + 3.904 + 230) y CSS 30/30; **WPT 596/596 en 18 fixtures/6 dirs** (106 archivos vendored omitidos, 88 en directorios de deuda; no es conformidad WPT completa) — `docs/status/wpt.md`.
 - **Test262: 13/13 casos del subset local**, no el árbol tc39 — `docs/status/test262.json`.
-- Sitios reales (2026-12-01): **live release variable** (example PASS; rust/wikipedia/hn sobre `performance budget` según latencia; motor local 158-212 ms) y **snapshot 4/4 PASS estructural** (30 recursos externos omitidos y budgets no evaluados offline) — `docs/status/real-sites.json`.
+- Sitios reales: **100/100 snapshots PASS** (corpus ampliado) — `docs/status/real-sites.json`.
 - Cobertura 76/76 **autorreferencial** — `docs/status/coverage.json`.
-- Paridad visual vs Chrome: 0,92 % example, 4,88 % Wikipedia, 10,78 % rust, 17,39 % HN — `docs/VISUAL-PARITY.md`.
-- 35 targets de fuzz y 205 semillas, **sin ejecuciones publicadas**; sandbox `enforced` sólo en Linux.
+- Paridad visual vs Chrome: baseline de **100 sitios** en `tests/fixtures/visual-parity/baseline.json` — `docs/VISUAL-PARITY.md`.
+- 35 targets de fuzz y 205 semillas; sandbox `enforced` en Linux/macOS/Windows (M5 cerrado).
 - 58 gates Python en verde (`python3 tools/check_no_compile_gates.py`; CI ejecuta
   el mismo conjunto con `--ci`, sin duplicar tests y con el ledger no estricto): la lista de
   tests se deriva de todos los módulos `test_*.py` de `tools/` (salvo el propio
@@ -31,8 +31,7 @@
   salvo el propio runner; `update_coverage` depende de un sello de conformidad
   fresco.
 
-**Plan activo de auditoría línea por línea**: `docs/superpowers/plans/2026-11-26-line-by-line-audit-plan.md`.
-**Auditoría completada en dos pasadas**: 18 crates / 270.986 líneas + tools/fuzz/CI/tests/docs; 141 hallazgos, 140 issues (#2315–#2454). Índice y cómo continuar: `docs/audit/LINE_BY_LINE-RESULTS.md`.
+**Auditoría línea por línea cerrada**: los informes históricos se retiraron; el ledger operativo sigue en `docs/audit/coverage.tsv` y las filas se verifican con `python3 tools/audit_coverage.py --check --strict`.
 
 ## Hitos M0–M12
 
@@ -52,32 +51,22 @@
 | M11 | Integración nativa | native-integration | matriz `enforced` por SO |
 | M12 | Media/legal | media-licensing | DRM decidido con ADR público |
 
-## Planes ejecutables (15)
+## Planes activos
 
 Todos en `docs/superpowers/plans/`:
 
-- `2026-11-24-megi-ambition-master-plan.md` — índice maestro
-- `2026-11-24-wpt-harness-plan.md`
-- `2026-11-24-security-isolation-plan.md`
-- `2026-11-24-engine-depth-plan.md`
-- `2026-11-24-release-product-plan.md`
-- `2026-11-24-js-evolution-plan.md`
-- `2026-11-24-graphics-media-plan.md`
-- `2026-11-24-web-platform-extension-plan.md`
-- `2026-11-24-devtools-platform-plan.md`
-- `2026-11-24-work-package-engine-plan.md`
-- `2026-11-26-ui-quality-unblock-plan.md` — calidad de la UI del shell sin Rune: 5 WPs paralelos, iconos SVG, estados/foco, favicons y gate visual
-- `2026-12-01-ui-framework-plan.md` — framework de UI propio `megi-ui` (reutiliza layout/paint), migración del shell desde primitivas manuales
-- `2026-11-24-production-readiness-plan.md`
-- `2026-11-24-extended-platform-plan.md`
-- `2026-11-24-native-integration-plan.md`
-- `2026-11-24-media-licensing-plan.md`
+- `2026-11-24-megi-ambition-master-plan.md` — índice histórico de los hitos M0–M12 (cerrados)
+- `2026-12-01-ui-framework-plan.md` — framework de UI propio `megi-ui` (reutiliza layout/paint)
+- `2026-12-02-rune-ui-polish-plan.md` — pulido del shell Rune
+- `2026-12-02-youtube-playback-plan.md` — reproducción YouTube (MSE, DASH, audio, DRM)
+
+Los planes de subsistema de 2026-11-24 se completaron y se retiraron tras cerrar M0–M12; su contenido sigue en el historial de git.
 
 ## Motor de work packages
 
 **Esquema**: `docs/work-packages/SCHEMA.md` (validador `tools/wp_schema.py`). Campos obligatorios: `id` (`WP-<FUENTE>-<clave>`), `source`, `file`, `expected`, `actual`, `spec`, `acceptance`, `verify_cmd`, `metric`, `milestone`. Prioridad = `impact × frequency`.
 
-**Siete generadores** (`tools/wp_generate.py`): `wpt`, `js262`, `site`, `fuzz`, `audit`, `depth`, `user`. Hoy producen cero WPs cuando no hay artefactos (nunca inventan trabajo); los parsers concretos los implementa el plan `work-package-engine`.
+**Siete generadores** (`tools/wp_generate.py`): `wpt`, `js262`, `site`, `fuzz`, `audit`, `depth`, `user`. Producen WPs solo cuando hay artefactos (nunca inventan trabajo).
 
 ```bash
 # Ver la cola y el tablero
@@ -100,9 +89,8 @@ python3 tools/wp_plan.py --board
 
 | No mirar para decidir | Mirar en su lugar |
 |---|---|
-| `docs/GAPS.md`, `docs/ROADMAP.md` (resúmenes históricos) | spec v2 + master plan + `PROGRESS.md` + código |
 | `PROGRESS.md`, `docs/status/*` (generados) | fuentes: `docs/status/progress.toml`, `coverage.toml` |
-| `docs/audit/FINDINGS.md` (registro/generado) | `docs/audit/README.md` y hallazgos abiertos |
+| Informes de auditoría históricos (retirados) | `docs/audit/coverage.tsv` + `docs/audit/README.md` |
 
 Si encuentras una cifra o fecha vieja en un doc histórico, **no la corrijas a ciegas**: verifica el código y abre un `WP-AUDIT`.
 
