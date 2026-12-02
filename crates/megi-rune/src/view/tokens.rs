@@ -62,6 +62,13 @@ fn pick(dark: Color, light: Color) -> Color {
 }
 
 /// Main chrome background (toolbar, tab strip).
+// Typography scale. The plan fixes one family with weights 400/500/600 and one size per role,
+// so the same string is the same size everywhere it appears.
+pub const TEXT_TAB: rune::tok::TextStyle = rune::tok::TextStyle::new(13.0, 500.0);
+pub const TEXT_ADDRESS: rune::tok::TextStyle = rune::tok::TextStyle::new(14.0, 400.0);
+pub const TEXT_STATUS: rune::tok::TextStyle = rune::tok::TextStyle::new(12.0, 500.0);
+pub const TEXT_MENU: rune::tok::TextStyle = rune::tok::TextStyle::new(13.0, 400.0);
+
 pub fn chrome() -> Color {
     pick(oklch(0.24, 0.006, 265.0), oklch(0.93, 0.004, 265.0))
 }

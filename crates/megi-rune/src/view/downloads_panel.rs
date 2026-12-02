@@ -61,7 +61,8 @@ pub(super) fn panel(s: &State) -> El {
                         .center()
                         .hover_fill(hover())
                         .on_press(|st: &mut State| st.close_downloads_panel())
-                        .child(text("×").font(type_::LABEL).color(muted())),
+                        .label("Cerrar")
+                        .child(super::close_glyph(12.0, muted())),
                 ),
         );
     if let Some(error) = s.downloads_error.clone() {

@@ -47,7 +47,8 @@ fn error_banner(message: &str) -> El {
                 .center()
                 .hover_fill(hover())
                 .on_press(|st: &mut State| st.dismiss_error())
-                .child(text("×").font(type_::LABEL).color(Color::WHITE)),
+                .label("Cerrar")
+                .child(super::close_glyph(12.0, Color::WHITE)),
         )
 }
 
@@ -159,7 +160,8 @@ pub(super) fn content_pane(s: &State) -> El {
                             .center()
                             .hover_fill(hover())
                             .on_press(|st: &mut State| st.close_history_panel())
-                            .child(text("×").font(type_::LABEL).color(muted())),
+                            .label("Cerrar")
+                            .child(super::close_glyph(12.0, muted())),
                     ),
             )
             .child(
@@ -241,7 +243,8 @@ pub(super) fn content_pane(s: &State) -> El {
                             .center()
                             .hover_fill(hover())
                             .on_press(|st: &mut State| st.close_bookmarks_panel())
-                            .child(text("×").font(type_::LABEL).color(muted())),
+                            .label("Cerrar")
+                            .child(super::close_glyph(12.0, muted())),
                     ),
             );
         if s.bookmarks.entries().is_empty() {
@@ -289,7 +292,8 @@ pub(super) fn content_pane(s: &State) -> El {
                             .center()
                             .hover_fill(hover())
                             .on_press(move |st: &mut State| st.forget_bookmark(index))
-                            .child(text("×").font(type_::LABEL).color(muted())),
+                            .label("Cerrar")
+                            .child(super::close_glyph(12.0, muted())),
                     ),
             );
         }
@@ -441,7 +445,8 @@ pub(super) fn content_pane(s: &State) -> El {
                         .center()
                         .hover_fill(hover())
                         .on_press(|st: &mut State| st.close_find_bar())
-                        .child(text("×").font(type_::LABEL).color(muted())),
+                        .label("Cerrar")
+                        .child(super::close_glyph(12.0, muted())),
                 ),
         );
     }

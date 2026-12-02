@@ -129,3 +129,33 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+mod typography {
+    use crate::view::tokens;
+
+    /// The scale the plan fixes, so a stray size cannot creep into the chrome.
+    #[test]
+    fn the_scale_matches_the_plan() {
+        assert_eq!(tokens::TEXT_TAB.size, 13.0, "tab titles");
+        assert_eq!(tokens::TEXT_ADDRESS.size, 14.0, "address bar");
+        assert_eq!(tokens::TEXT_STATUS.size, 12.0, "status and toasts");
+        assert_eq!(tokens::TEXT_MENU.size, 13.0, "menus");
+    }
+
+    #[test]
+    fn the_weights_stay_within_the_three_the_plan_allows() {
+        for style in [
+            tokens::TEXT_TAB,
+            tokens::TEXT_ADDRESS,
+            tokens::TEXT_STATUS,
+            tokens::TEXT_MENU,
+        ] {
+            assert!(
+                [400.0, 500.0, 600.0].contains(&style.weight),
+                "weight {} is outside 400/500/600",
+                style.weight
+            );
+        }
+    }
+}

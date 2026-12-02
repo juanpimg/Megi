@@ -4,10 +4,9 @@
 //! pinned row, because as in-flow siblings they would shrink the page on every hover and shift
 //! the pointer mapping the shell uses to forward clicks.
 
-use rune::tok::type_;
 use rune::{Color, El, el, row, text};
 
-use super::tokens::{accent, border, muted, panel};
+use super::tokens::{TEXT_STATUS, accent, border, muted, panel};
 use super::truncate_chars;
 use crate::state::State;
 
@@ -32,7 +31,7 @@ pub(super) fn attach(pane: El, s: &State) -> El {
                 .fill(panel())
                 .child(
                     text(truncate_chars(url, 80))
-                        .font(type_::LABEL)
+                        .font(TEXT_STATUS)
                         .color(muted())
                         .truncate(),
                 ),
@@ -53,7 +52,7 @@ pub(super) fn attach(pane: El, s: &State) -> El {
                 .border(1.0, border())
                 .child(
                     text(truncate_chars(message, 80))
-                        .font(type_::LABEL)
+                        .font(TEXT_STATUS)
                         .color(muted())
                         .truncate(),
                 ),
@@ -71,7 +70,7 @@ pub(super) fn attach(pane: El, s: &State) -> El {
                 .fill(accent())
                 .child(
                     text(message)
-                        .font(type_::LABEL)
+                        .font(TEXT_STATUS)
                         .color(Color::BLACK)
                         .truncate(),
                 ),

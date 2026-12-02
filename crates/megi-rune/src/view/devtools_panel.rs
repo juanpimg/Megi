@@ -60,7 +60,8 @@ pub(super) fn panel(s: &State) -> El {
                         .center()
                         .hover_fill(hover())
                         .on_press(|st: &mut State| st.close_devtools())
-                        .child(text("×").font(type_::LABEL).color(muted())),
+                        .label("Cerrar")
+                        .child(super::close_glyph(12.0, muted())),
                 ),
         )
         .child(if performance {

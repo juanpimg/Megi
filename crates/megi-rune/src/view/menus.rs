@@ -1,6 +1,5 @@
 //! Shared popup menu shell and items for link, tab, and app menus.
 
-use rune::tok::type_;
 use rune::{Color, El, col, el, oklcha, text};
 
 use super::tokens::*;
@@ -21,7 +20,7 @@ fn menu_item<F: Fn(&mut State, f64) + 'static>(
         .hover_fill(hover_color)
         .motion(crate::state::prefs::motion())
         .on_press_tx(move |st: &mut State, tx: &mut rune::Tx| action(st, tx.clock()))
-        .child(text(label).font(type_::LABEL).color(Color::WHITE))
+        .child(text(label).font(TEXT_MENU).color(Color::WHITE))
 }
 
 fn menu_shell(

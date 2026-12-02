@@ -8,7 +8,7 @@ mod overlay;
 mod settings_panel;
 pub(crate) mod tokens;
 
-use rune::tok::{self, type_};
+use rune::tok;
 use rune::{Color, Cx, El, Key, Shape, col, el, oklcha, row, text, text_input};
 use tokens::*;
 
@@ -31,6 +31,12 @@ fn icon(path: &'static str, size: f32, color: Color) -> El {
         .stroke_svg(path, 2.0, rune::LineCap::Round, color)
         .view_box(24.0, 24.0);
     el().size(size, size).shape(shape)
+}
+
+/// The close cross, drawn rather than typed: a text glyph renders at a different weight and
+/// size per font, which is exactly what the plan's icon sizes exist to prevent.
+pub(super) fn close_glyph(size: f32, color: Color) -> El {
+    icon("M7 7 L17 17 M17 7 L7 17", size, color)
 }
 
 fn security_icon(kind: UrlSecurity) -> El {
@@ -124,7 +130,7 @@ fn address_bar(s: &State) -> El {
         .gap(SPACING_SM)
         .child(security_icon(sec))
         .child(
-            text_input(&s.tab().url_edit, type_::BODY)
+            text_input(&s.tab().url_edit, TEXT_ADDRESS)
                 .key("url-input")
                 .single_line()
                 .reveal_caret_on_focus(true)
@@ -317,7 +323,7 @@ fn tab_strip(s: &State) -> El {
                                     }
                                     label.child(
                                         text(title)
-                                            .font(type_::LABEL)
+                                            .font(TEXT_TAB)
                                             .color(if untitled {
                                                 muted()
                                             } else if active {
@@ -338,7 +344,8 @@ fn tab_strip(s: &State) -> El {
                                         .center()
                                         .hover_fill(hover())
                                         .on_press(move |st: &mut State| st.close_tab(id))
-                                        .child(text("×").font(type_::LABEL).color(muted())),
+                                        .label("Cerrar")
+                                        .child(close_glyph(12.0, muted())),
                                 ),
                         )
                         .child(if active {
@@ -359,7 +366,7 @@ fn tab_strip(s: &State) -> El {
         "tab-new",
         icon(
             "M12 5 V19 M5 12 H19",
-            18.0,
+            TAB_ICON,
             if can_add_tab { muted() } else { muted_dim() },
         ),
         can_add_tab,
