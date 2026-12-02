@@ -282,7 +282,6 @@ pub(crate) fn layout_atomic_inline(
         layout_box.dimensions.content.y = layout_box.dimensions.margin.top
             + layout_box.dimensions.border.top
             + layout_box.dimensions.padding.top;
-        crate::block::apply_transform(&mut layout_box);
     } else if matches!(
         layout_box.box_type,
         BoxType::Table(_) | BoxType::InlineTable(_)

@@ -89,6 +89,7 @@ mod modules;
 mod network;
 #[cfg(feature = "js")]
 mod providers;
+mod reserved_names;
 #[cfg(test)]
 mod tests;
 mod types;

@@ -221,10 +221,11 @@ pub fn collect_stylesheets(
         }
         let media_attr = attr(element, "media").unwrap_or("").to_string();
         if !media_matches(&media_attr, media) {
+            // Counted, not warned: not applying a sheet whose media query excludes this
+            // viewport is the outcome the author asked for (CSS Media Queries §3), and a
+            // routine `media="print"` sheet would otherwise flag every page as degraded in
+            // the real-site check, which treats any warning as a failure signal.
             collected.media_skipped += 1;
-            collected.warnings.push(format!(
-                "skipping <{name} media=\"{media_attr}\">: media does not match the viewport"
-            ));
             continue;
         }
         if name == "style" {
@@ -278,11 +279,8 @@ pub fn collect_stylesheets(
             break;
         }
         if !media_matches(sheet.media(), media) {
+            // See the `<link media>` case above: counted via `media_skipped`, not warned.
             collected.media_skipped += 1;
-            collected.warnings.push(format!(
-                "skipping adopted stylesheet media=\"{}\": media does not match the viewport",
-                sheet.media()
-            ));
             continue;
         }
         collected.sources.push(CssSource::Inline {

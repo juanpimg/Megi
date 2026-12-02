@@ -168,6 +168,18 @@ pub(super) fn paint_background_border(
         return;
     };
 
+    let transform_matrix = layout_box.style.as_ref().and_then(|style| {
+        let t = style.transform?;
+        let border = layout_box.dimensions.border_box();
+        let (ox, oy) = style.transform_origin.resolve(border.width, border.height);
+        let t = t.resolve(border.width, border.height);
+        let eff = t.around_origin(border.x + ox, border.y + oy);
+        Some([eff.a, eff.b, eff.c, eff.d, eff.e, eff.f])
+    });
+    if let Some(m) = transform_matrix {
+        list.push(DisplayItem::PushTransform { matrix: m });
+    }
+
     let node_id = layout_box.node_id();
     let border_box = layout_box.dimensions.border_box();
     let padding_box = layout_box.dimensions.padding_box();
@@ -190,6 +202,9 @@ pub(super) fn paint_background_border(
                 rect: border_box,
                 color: scaled(filtered, alpha_scale),
             });
+        }
+        if transform_matrix.is_some() {
+            list.push(DisplayItem::PopTransform);
         }
         return;
     }
@@ -218,6 +233,9 @@ pub(super) fn paint_background_border(
     let paints_background =
         !background_is_propagated && (has_bg_color || has_legacy_image || has_explicit_layers);
     if !paints_background && !has_shadows && !has_border && style.backdrop_filter.is_empty() {
+        if transform_matrix.is_some() {
+            list.push(DisplayItem::PopTransform);
+        }
         return;
     }
 
@@ -498,5 +516,8 @@ pub(super) fn paint_background_border(
                 sides,
             });
         }
+    }
+    if transform_matrix.is_some() {
+        list.push(DisplayItem::PopTransform);
     }
 }

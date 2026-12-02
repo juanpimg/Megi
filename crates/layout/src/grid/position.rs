@@ -389,6 +389,5 @@ fn layout_item(
         0.0,
     ));
     layout_box_contents(child, definite_height, false, measurer, pos);
-    crate::block::apply_transform(child);
     item.content_height = child.dimensions.content.height;
 }

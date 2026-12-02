@@ -1,7 +1,7 @@
 {
   "mode": "live",
   "profile": "release",
-  "generated_at": "2026-12-01",
+  "generated_at": "2026-12-02",
   "results": [
     {
       "id": "example",
@@ -18,7 +18,7 @@
       "console_errors": 0,
       "images_failed": 0,
       "scripts_failed": 0,
-      "time_ms": 528.7,
+      "time_ms": 449.7,
       "issue": 0,
       "error": "",
       "png": "real-sites/example.png",
@@ -31,21 +31,21 @@
       "source": "https://www.rust-lang.org",
       "mode": "live",
       "result": "DEGRADADO",
-      "display_items": 241,
+      "display_items": 277,
       "element_count": 197,
       "body_text": "\n    \n      \n        \n          \n        \n      \n    \n      \n        Install\n        Learn\n        Playground\n        Tools\n        Governance\n        Funding\n        Community\n        Blog\n      \n    \n      \n        \n          Language\n          \n            English (en-US)\n            Español (es)\n            Français (fr)\n            Italiano (it)\n            日本語 (ja)\n            Português (pt-BR)\n            Русский (ru)\n            Türkçe (tr)\n            简体中文 (zh-CN)\n            正體中文 (zh-TW)\n         ",
       "status": 200,
       "warnings": [
-        "performance budget: styles_pre_script 225 ms > 200ms"
+        "performance budget: total 4091 > 3s"
       ],
       "console_errors": 0,
       "images_failed": 0,
       "scripts_failed": 0,
-      "time_ms": 2487.8,
+      "time_ms": 4103.9,
       "issue": 0,
       "error": "",
       "png": "real-sites/rust.png",
-      "png_md5": "060600dd631fa3feff6a6ae28f41a08d"
+      "png_md5": "67ab70552fd4bd21c331a32d9e933c41"
     },
     {
       "id": "wikipedia",
@@ -54,21 +54,23 @@
       "source": "https://es.wikipedia.org/wiki/Rust",
       "mode": "live",
       "result": "DEGRADADO",
-      "display_items": 442,
-      "element_count": 520,
+      "display_items": 490,
+      "element_count": 592,
       "body_text": "\nIr al contenido\n\n\t\n\t\t\n\t\t\t\n\t\t\t\t\n\n\t\n\t\n\nMenú principal\n\t\n\t\n\n\n\t\t\t\t\n\t\t\n\n\t\n\tMenú principal\n\tmover a la barra lateral\n\tocultar\n\n\n\t\n\n\t\n\t\tNavegación\n\t\n\t\n\t\t\n\t\t\n\t\t\t\n\t\t\tPortadaPortal de la comunidadActualidadCambios recientesPáginas nuevasPágina aleatoriaAyudaNotificar un errorPáginas especiales\n\t\t\n\t\t\n\t\n\n\n\t\n\n\n\t\t\t\t\n\n\t\n\n\n\t\t\n\t\t\t\n\n\t\n\t\n\t\t\n\t\t\n\t\n\n\n\t\t\n\t\t\n\t\t\t\n\n\t\n\nBuscar\n\t\n\t\n\t\t\n\t\t\t\n\t\t\t\t\n\t\t\t\t\t\n\t\t\t\t\t\t\n\t\t\t\t\t\t\n\t\t\t\t\t\n\t\t\t\t\t\n\t\t\t\t\n\t\t\t\tBuscar\n\t\t\t\n\t\t\n\t\n\n\n\t\t\t\n\t\n\t\n\n\t\n\t\t\n\t\t\n\t\t\t\n\t\t\t\n\t\t\n\t\t\n\t\n\n\n\t\n\n\t\n\t\t\n\t\t\n\t\t\t\n\t\t\t\n\t\t\n\t\t\n\t\n\n\n\t\n\t\t\n\n\t\n\t\n\nAparienci",
       "status": 200,
       "warnings": [
-        "performance budget: styles_pre_script 274 ms > 200ms"
+        "inserted script https://en.wikipedia.org/w/index.php?title=MediaWiki:Gadget-ReferenceTooltips.js&action=raw&ctype=text/javascript failed: JavaScript error: TypeError: right-hand side of 'in' should be an object, got `object` (https://en.wikipedia.org/w/index.php?title=MediaWiki:Gadget-ReferenceTooltips.js&action=raw&ctype=text/javascript:937:2)\n    at <main> (https://en.wikipedia.org/w/index.php?title=MediaWiki:Gadget-ReferenceTooltips.js&action=raw&ctype=text/javascript:6:15)\n    at <main> (https://en.wikipedia.org/w/index.php?title=MediaWiki:Gadget-ReferenceTooltips.js&action=raw&ctype=text/javascript:937:2)",
+        "inserted script https://es.wikipedia.org/wiki/Rust failed: JavaScript error: TypeError: cannot convert 'null' or 'undefined' to object (https://es.wikipedia.org/wiki/Rust:11:550)\n    at addScript (https://es.wikipedia.org/w/load.php?lang=es&modules=startup&only=scripts&raw=1&skin=vector-2022:8:1026)\n    at load (https://es.wikipedia.org/w/load.php?lang=es&modules=startup&only=scripts&raw=1&skin=vector-2022:19:80)\n    at <main> (https://es.wikipedia.org/wiki/Rust:2:826)\n    at apply (native)\n    at fire (https://es.wikipedia.org/w/load.php?lang=es&modules=ext.centralNotice.bannerHistoryLogger%2CchoiceData%2Cdisplay%2CgeoIP%2Cimpre:462:81)\n    at fireWith (https://es.wikipedia.org/w/load.php?lang=es&modules=ext.centralNotice.bannerHistoryLogger%2CchoiceData%2Cdisplay%2CgeoIP%2Cimpre:463:268)\n    at <main> (https://es.wikipedia.org/w/load.php?lang=es&modules=ext.centralNotice.bannerHistoryLogger%2CchoiceData%2Cdisplay%2CgeoIP%2Cimpre:466:810)\n    at <main> (https://es.wikipedia.org/w/load.php?lang=es&modules=ext.centralNotice.bannerHistoryLogger%2CchoiceData%2Cdisplay%2CgeoIP%2Cimpre:645:868)\n    at enqueue (https://es.wikipedia.org/w/load.php?lang=es&modules=startup&only=scripts&raw=1&skin=vector-2022:10:264)\n    at <main> (https://es.wikipedia.org/w/load.php?lang=es&modules=ext.centralNotice.bannerHistoryLogger%2CchoiceData%2Cdisplay%2CgeoIP%2Cimpre:645:833)\n    at <main> (https://es.wikipedia.org/wiki/Rust:1:32)\n    at <main> (https://es.wikipedia.org/wiki/Rust:11:550)",
+        "performance budget: backgrounds 574 ms > 500ms"
       ],
       "console_errors": 0,
       "images_failed": 0,
-      "scripts_failed": 0,
-      "time_ms": 1109.9,
+      "scripts_failed": 2,
+      "time_ms": 2993.3,
       "issue": 1013,
       "error": "",
       "png": "real-sites/wikipedia.png",
-      "png_md5": "7fdb344692b0cbcc39efc3637a922c21"
+      "png_md5": "ae1b83c32f1607d1474ced52743c5cf2"
     },
     {
       "id": "hn",
@@ -77,19 +79,19 @@
       "source": "https://news.ycombinator.com",
       "mode": "live",
       "result": "PASS",
-      "display_items": 2744,
+      "display_items": 2736,
       "element_count": 778,
-      "body_text": "Hacker Newsnew | past | comments | ask | show | jobs | submitlogin1.Amazon Ergo: A fast, cost-effective open-weights model (aboutamazon.com)705 points by mtw14 4 hours ago  | 310 comments2.Advent of Code 2026 (adventofcode.com)262 points by saisundar 4 hours ago  | 477 comments3.ATProto's private data protocol is now in beta (atproto.com)150 points by pfraze 3 hours ago  | 53 comments4.Ty 1.0: Fast Python type checker and language server (astral.sh)343 points by burntsushi 5 hours ago  | 85 comments5.How to",
+      "body_text": "Hacker Newsnew | past | comments | ask | show | jobs | submitlogin1.CellGemma – Model built to help accelerate discovery of new cancer therapies (deepmind.google)93 points by estebandalelr 1 hour ago  | 16 comments2.Amazon Ergo: A fast, cost-effective open-weights model (aboutamazon.com)1480 points by mtw14 16 hours ago  | 594 comments3.TinyGo 0.45.0 (github.com/tinygo-org)159 points by iaaan 6 hours ago  | 14 comments4.Code-driven AI illustrations are more useful than images from image models (simonwilliso",
       "status": 200,
       "warnings": [],
       "console_errors": 0,
       "images_failed": 0,
       "scripts_failed": 0,
-      "time_ms": 1559.5,
+      "time_ms": 1504.1,
       "issue": 1011,
       "error": "",
       "png": "real-sites/hn.png",
-      "png_md5": "7d93105ae3a92a52c13b1074fa6ddac0"
+      "png_md5": "abee869dc12cc1cfa693796507d96db2"
     },
     {
       "id": "kernel_docs",
@@ -98,7 +100,7 @@
       "source": "https://www.kernel.org/doc/html/latest/",
       "mode": "live",
       "result": "PASS",
-      "display_items": 1323,
+      "display_items": 1273,
       "element_count": 315,
       "body_text": "\n  \n    \n      \n        \n            \n              \n            \nThe Linux Kernel\n\n\n\n7.4.0-rc5\n\n\n\n\n\n\n\n\n  Quick search\n    \n    \n      \n      \n    \n    \n\n\n\n\n\nContents\n\n\n\n\nWorking with the development community\n\nDevelopment process\nSubmitting patches\nCode of conduct\nMaintainer handbook\nAll development-process docs\n\nInternal API manuals\n\nCore API\nDriver APIs\nSubsystems\nLocking\n\nDevelopment tools and processes\n\nLicensing rules\nWriting documentation\nDevelopment tools\nTesting guide\nHacking guide\nTracing\nFault in",
       "status": 200,
@@ -106,11 +108,11 @@
       "console_errors": 0,
       "images_failed": 0,
       "scripts_failed": 0,
-      "time_ms": 753.2,
+      "time_ms": 772.8,
       "issue": 0,
       "error": "",
       "png": "real-sites/kernel_docs.png",
-      "png_md5": "47d082d670a398cc807321f5b1c4103f"
+      "png_md5": "bcea463bf9ac25b5c915850fc8b7d31a"
     },
     {
       "id": "gnu_coreutils",
@@ -118,20 +120,20 @@
       "note": "Manual texinfo en HTML: índices densos y tablas de nodos; 581 cajas medidas",
       "source": "https://www.gnu.org/software/coreutils/manual/html_node/index.html",
       "mode": "live",
-      "result": "PASS",
-      "display_items": 581,
-      "element_count": 809,
-      "body_text": "\n\n\n\n\n\n\n\n\n\n\n\n\nNext: Introduction, Up: (dir)   [Contents][Index]\n\n\nGNU Coreutils ¶\n\nThis manual documents version 9.12 of the GNU core\nutilities, including the standard programs for text and file manipulation.\n\nCopyright © 1994–2026 Free Software Foundation, Inc.\n\n\nPermission is granted to copy, distribute and/or modify this document\nunder the terms of the GNU Free Documentation License, Version 1.3 or\nany later version published by the Free Software Foundation; with no\nInvariant Sections, with no Front-Cover",
-      "status": 200,
+      "result": "ERROR",
+      "display_items": 0,
+      "element_count": 0,
+      "body_text": "",
+      "status": null,
       "warnings": [],
       "console_errors": 0,
       "images_failed": 0,
       "scripts_failed": 0,
-      "time_ms": 1591.0,
+      "time_ms": 0.0,
       "issue": 0,
-      "error": "",
+      "error": "render: fetching the document failed: TCP connect failed: connection timed out",
       "png": "real-sites/gnu_coreutils.png",
-      "png_md5": "a697b535a95216bd000ee9730ef6f9f7"
+      "png_md5": ""
     },
     {
       "id": "commonmark",
@@ -148,7 +150,7 @@
       "console_errors": 0,
       "images_failed": 0,
       "scripts_failed": 0,
-      "time_ms": 1325.3,
+      "time_ms": 1508.4,
       "issue": 0,
       "error": "",
       "png": "real-sites/commonmark.png",
@@ -172,11 +174,11 @@
       "console_errors": 0,
       "images_failed": 0,
       "scripts_failed": 0,
-      "time_ms": 656.6,
+      "time_ms": 848.0,
       "issue": 0,
       "error": "",
       "png": "real-sites/rust_book.png",
-      "png_md5": "ded7d925d179c5b08a8516cfa54e79d4"
+      "png_md5": "a1abc9c3611467cb5ab1f040648da19f"
     },
     {
       "id": "sqlite_lang",
@@ -185,19 +187,18 @@
       "source": "https://www.sqlite.org/lang_select.html",
       "mode": "live",
       "result": "DEGRADADO",
-      "display_items": 1027,
+      "display_items": 1043,
       "element_count": 1401,
       "body_text": "\n\n\n\n\n\n\nSmall. Fast. Reliable.Choose any three.\n\n\n\nHome\nMenu\nAbout\nDocumentation\nDownload\nLicense\nSupport\nPurchase\n\nSearch\n\n\n\n\nAbout\nDocumentation\nDownload\nSupport\nPurchase\n\n\n\n\n\nSearch Documentation\nSearch Changelog\n\n\n\n\n\n\n\n\n\n\nSELECT\n\n\nTable Of Contents\n1. Overview\n2. Simple Select Processing\n2.1. Determination of input data (FROM clause processing)\n2.2. Special handling of CROSS JOIN.\n2.3. WHERE clause filtering.\n2.4. Generation of the set of result rows\n2.5. Bare columns in an aggregate query\n2.5.1. Notes\n2",
       "status": 200,
       "warnings": [
-        "performance budget: total 3378 > 3s",
-        "performance budget: styles_pre_script 304 ms > 200ms",
-        "performance budget: images 910 ms > 500ms"
+        "performance budget: total 3789 > 3s",
+        "performance budget: images 958 ms > 500ms"
       ],
       "console_errors": 0,
       "images_failed": 0,
       "scripts_failed": 0,
-      "time_ms": 3396.5,
+      "time_ms": 3808.7,
       "issue": 0,
       "error": "",
       "png": "real-sites/sqlite_lang.png",
@@ -210,19 +211,19 @@
       "source": "https://text.npr.org/",
       "mode": "live",
       "result": "PASS",
-      "display_items": 97,
+      "display_items": 91,
       "element_count": 71,
-      "body_text": "\n\n  Text-Only Version Go To Full Site\n\n\n\n\n  \n    \n  \n\n  \n    NPR : National Public Radio\n    \n    Tuesday, December 1, 2026\n    \n      \n        Nvidia CEO Huang tells Congress he didn't compromise national security\n      \n        For some women, Jensen Huang's return is latest manifestation of tech bro culture\n      \n        Senate Democrats pick Chuck Schumer to serve as majority leader\n      \n        Schumer wins leadership vote. Does he 'see the writing on the wall'? Sanders aide asks\n      \n        What",
+      "body_text": "\n\n  Text-Only Version Go To Full Site\n\n\n\n\n  \n    \n  \n\n  \n    NPR : National Public Radio\n    \n    Wednesday, December 2, 2026\n    \n      \n        House sends sweeping permitting bill that's split environmentalists to Trump's desk\n      \n        Senate Democrats pick Chuck Schumer to serve as majority leader\n      \n        Schumer wins leadership vote. Does he 'see the writing on the wall'? Sanders aide asks\n      \n        Bill allowing Epstein survivors to sue the Justice Department passes in the House\n    ",
       "status": 200,
       "warnings": [],
       "console_errors": 0,
       "images_failed": 0,
       "scripts_failed": 0,
-      "time_ms": 1488.2,
+      "time_ms": 1451.2,
       "issue": 0,
       "error": "",
       "png": "real-sites/npr_text.png",
-      "png_md5": "f6d6a929835ea955d75859de89521372"
+      "png_md5": "64b3ca8b39b3d3155cb0a6bcad35cb6f"
     },
     {
       "id": "cnn_lite",
@@ -233,17 +234,17 @@
       "result": "PASS",
       "display_items": 332,
       "element_count": 223,
-      "body_text": "\n      \n    CNN\n    12/1/2026\n\n\n    \n        \n  \n      \n  Latest Stories\n  \n  \n    \n        Fort Hood shooter Nidal Hasan avoids his execution — for now. Here’s what comes next as he prepares to argue his fate\n    \n\n  \n    \n        How each senator voted in the Schumer-Van Hollen secret vote\n    \n\n  \n    \n        John Wayne’s name to be stripped from LA area airport over actor’s controversial comments\n    \n\n  \n    \n        Speaker Johnson forced to pull stock trading bill after GOP revolt\n    \n\n  \n    \n    ",
+      "body_text": "\n      \n    CNN\n    12/2/2026\n\n\n    \n        \n  \n      \n  Latest Stories\n  \n  \n    \n        Secretary Duffy to explain to Congress how an upgrade grounded nearly every plane nationwide\n    \n\n  \n    \n        Weeks after ghosting Trump, North Korea’s Kim gets the red carpet treatment in China. Here’s why that matters\n    \n\n  \n    \n        A celebrity photographer on Bowie, Blondie and a strange day with Hugo Chávez\n    \n\n  \n    \n        Instagram is flooded with AI-generated slop of foot-obsessed ‘Conan’\n    ",
       "status": 200,
       "warnings": [],
       "console_errors": 0,
       "images_failed": 0,
       "scripts_failed": 0,
-      "time_ms": 578.0,
+      "time_ms": 279.3,
       "issue": 0,
       "error": "",
       "png": "real-sites/cnn_lite.png",
-      "png_md5": "570dc7c142dddaf4a64932b56182c890"
+      "png_md5": "797e1eca053aa1859a96ce04b7c88fad"
     },
     {
       "id": "lobsters",
@@ -252,22 +253,21 @@
       "source": "https://lobste.rs/",
       "mode": "live",
       "result": "DEGRADADO",
-      "display_items": 9648,
-      "element_count": 811,
-      "body_text": "\n  \n    \n      \n        \n        \n          Lobsters\n        \n      \n\n      \n        \n          Active\n          Recent\n          Comments\n\n\n          Search\n\n\n            Login\n        \n      \n    \n\n\n  \n\n  \n\n\n    \n\n\n  \n\n\n\n  \n    69\n  \n  \n    \n        The Big List of Slop\n    \n      \n\n    practices\n\n\n\n        ohadravid.github.io\n\n\n    \n      \n           authored by \n        ohrv \n\n        7 hours ago\n\n           | \n          \n\n  caches\n  \n    Archive.org\n    Ghostarchive\n  \n\n\n\n\n          \n             | \n  ",
+      "display_items": 9541,
+      "element_count": 820,
+      "body_text": "\n  \n    \n      \n        \n        \n          Lobsters\n        \n      \n\n      \n        \n          Active\n          Recent\n          Comments\n\n\n          Search\n\n\n            Login\n        \n      \n    \n\n\n  \n\n  \n\n\n    \n\n\n  \n\n\n\n  \n    121\n  \n  \n    \n        The Big List of Slop\n    \n      \n\n    practices\n\n\n\n        ohadravid.github.io\n\n\n    \n      \n           authored by \n        ohrv \n\n        18 hours ago\n\n           | \n          \n\n  caches\n  \n    Archive.org\n    Ghostarchive\n  \n\n\n\n\n          \n             | \n",
       "status": 200,
       "warnings": [
-        "performance budget: styles_pre_script 447 ms > 200ms",
-        "performance budget: images 684 ms > 500ms"
+        "performance budget: images 720 ms > 500ms"
       ],
       "console_errors": 0,
       "images_failed": 0,
       "scripts_failed": 0,
-      "time_ms": 2291.2,
+      "time_ms": 2287.2,
       "issue": 0,
       "error": "",
       "png": "real-sites/lobsters.png",
-      "png_md5": "62aa2afbac05066485becd31da26e2d3"
+      "png_md5": "6c4f960e525f0a2911a7763bd0b8c14a"
     },
     {
       "id": "phoronix",
@@ -276,25 +276,36 @@
       "source": "https://www.phoronix.com/",
       "mode": "live",
       "result": "DEGRADADO",
-      "display_items": 10626,
-      "element_count": 783,
+      "display_items": 9207,
+      "element_count": 701,
       "body_text": "\n\t\t\n  \n\n\t\t\n\t\t\t\n\t\t\t\t\n\t\t\t\t\n\t\t\t\t\t\n\t\t\t\t\t    \n\t\t\t\t\t    \n\t\t\t\t\t    \n\t\t\t\t\t\n\t\t\t\t\n\t\t\t\n\t\t\n\t\t\n\t\t    \n\t\t        Articles & Reviews\n\t\t        News Archive\n\t\t        Forums\n\t\t        Premium Ad-Free\t\t  \tContact\n\t\t         Popular Categories\n\t\t        \t\t\t\tClose\n\t\t    \t\t    \n\t\t\n\t\t\n\t\t\t\n\t\t\t\t\n\t\t\t\t\t\n\t\t\t\t\t\n\t\t\t\t\t\n\t\t\t\t\t\tArticles & Reviews\n\t\t\t\t\t\n\t\t\t\t\t\n\t\t\t\t\t\tNews Archive\n\t\t\t\t\t\n\t\t\t\t\t\n\t\t\t\t\t\tForums\n\t\t\t\t\t\n\t\t\t\t\t\n\t\t\t\t\t\tPremium\n\t\t\t\t\t\t\t\t\t\t\n\t\t\t\t\t\tContact\n\t\t\t\t\t\n\t\t\t\t\t\n\t\t\t\t\t\t Categories\n\t\t\t\t\t\t\n\t\t\t\t\t\t\t\n\t\t         Computers Display Drivers Graphi",
       "status": 200,
       "warnings": [
-        "virtual-time budget exhausted (5000 ms); dropping 1 pending timer(s)",
-        "virtual-time budget exhausted (5000 ms); dropping 1 pending timer(s)",
-        "virtual-time budget exhausted (5000 ms); dropping 1 pending timer(s)",
-        "virtual-time budget exhausted (5000 ms); dropping 1 pending timer(s)",
-        "performance budget: images 671 ms > 500ms"
+        "inserted script https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js failed: JavaScript budget exceeded: RuntimeLimitError: reached the maximum number of recursive calls on this execution\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146273)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)",
+        "inserted script https://cdn.privacy-mgmt.com/unified/4.42.0/gdpr-tcf.e7290277d588e0de9bb9.bundle.js failed: JavaScript budget exceeded: RuntimeLimitError: reached the maximum number of recursive calls on this execution\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146273)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)",
+        "inserted script https://cdn.privacy-mgmt.com/unified/4.42.0/usnat-gpp.1af7b0a971740919848e.bundle.js failed: JavaScript budget exceeded: RuntimeLimitError: reached the maximum number of recursive calls on this execution\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146273)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)",
+        "timer callback failed: JavaScript error: RuntimeLimitError: reached the maximum number of recursive calls on this execution\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:54225)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146273)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)",
+        "timer callback failed: JavaScript error: RuntimeLimitError: reached the maximum number of recursive calls on this execution\n    at r (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97893)\n    at o (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98285)\n    at V (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98395)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146319)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)",
+        "timer callback failed: JavaScript error: RuntimeLimitError: reached the maximum number of recursive calls on this execution\n    at r (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97893)\n    at o (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98285)\n    at V (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98395)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146319)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)\n    at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)\n    at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)\n    at <main> (unknown at :233:103)\n    at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)\n    at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)",
+        "virtual-time budget exhausted (5000 ms); dropping 8 pending timer(s)",
+        "console.error: TypeError: not a callable function     at no (https://securepubads.g.doubleclick.net/pagead/managed/js/gpt/m202611120201/pubads_impl.js?cb=128850014:19:99927)     at <main> (https://securepubads.g.doubleclick.net/pagead/managed/js/gpt/m202611120201/pubads_impl.js?cb=128850014:23:62081)     at qo (https://securepubads.g.doubleclick.net/pagead/managed/js/gpt/m202611120201/pubads_impl.js?cb=128850014:23:61802)     at so (https://securepubads.g.doubleclick.net/pagead/managed/js/gpt/m202611120201/pubads_impl.js?cb=128850014:19:100235)     at Ry (https://securepubads.g.doubleclick.net/pagead/managed/js/gpt/m202611120201/pubads_impl.js?cb=128850014:19:164516)     at qF (https://securepubads.g.doubleclick.net/pagead/managed/js/gpt/m202611120201/pubads_impl.js?cb=128850014:19:211167)     at <main> (https://securepubads.g.doubleclick.net/pagead/managed/js/gpt/m202611120201/pubads_impl.js?cb=128850014:23:282278)     at apply (native)     at <main> (https://securepubads.g.doubleclick.net/pagead/managed/js/gpt/m202611120201/pubads_impl.js?cb=128850014:23:5818)     at <main> (https://securepubads.g.doubleclick.net/pagead/managed/js/gpt/m202611120201/pubads_impl.js?cb=128850014:23:4837)     at iK (https://securepubads.g.doubleclick.net/pagead/managed/js/gpt/m202611120201/pubads_impl.js?cb=128850014:19:244585)     at <main> (https://securepubads.g.doubleclick.net/pagead/managed/js/gpt/m202611120201/pubads_impl.js?cb=128850014:19:244880)     at b (https://securepubads.g.doubleclick.net/pagead/managed/js/gpt/m202611120201/pubads_impl.js?cb=128850014:19:245324) ",
+        "console.error: Uncaught RuntimeLimitError: reached the maximum number of recursive calls on this execution     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146273)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)",
+        "console.error: Uncaught RuntimeLimitError: reached the maximum number of recursive calls on this execution     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146273)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)",
+        "console.error: Uncaught RuntimeLimitError: reached the maximum number of recursive calls on this execution     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146273)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)",
+        "console.error: Uncaught JavaScript error: RuntimeLimitError: reached the maximum number of recursive calls on this execution     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:54225)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146273)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)",
+        "console.error: Uncaught JavaScript error: RuntimeLimitError: reached the maximum number of recursive calls on this execution     at r (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97893)     at o (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98285)     at V (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98395)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146319)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)",
+        "console.error: Uncaught JavaScript error: RuntimeLimitError: reached the maximum number of recursive calls on this execution     at r (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97893)     at o (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98285)     at V (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98395)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146319)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97408)     at <main> (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:146342)     at resolve (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:98928)     at <main> (unknown at :233:103)     at Y (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:96374)     at oe (https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js:1:97733)",
+        "performance budget: total 8711 > 3s",
+        "performance budget: images 563 ms > 500ms"
       ],
-      "console_errors": 0,
+      "console_errors": 7,
       "images_failed": 0,
-      "scripts_failed": 0,
-      "time_ms": 2453.3,
+      "scripts_failed": 3,
+      "time_ms": 8738.9,
       "issue": 0,
       "error": "",
       "png": "real-sites/phoronix.png",
-      "png_md5": "02a88b0575068ef8a515b9f44228ca5c"
+      "png_md5": "ced22296d29c2198af4f3ac28e9b5b2c"
     },
     {
       "id": "httpbin_forms",
@@ -303,7 +314,7 @@
       "source": "https://httpbin.org/forms/post",
       "mode": "live",
       "result": "PASS",
-      "display_items": 71,
+      "display_items": 167,
       "element_count": 43,
       "body_text": "\n  \n  \n   Customer name: \n   Telephone: \n   E-mail address: \n   \n     Pizza Size \n      Small \n      Medium \n      Large \n   \n   \n     Pizza Toppings \n      Bacon \n      Extra Cheese \n      Onion \n      Mushroom \n   \n   Preferred delivery time: \n   Delivery instructions: \n   Submit order\n  \n  \n",
       "status": 200,
@@ -311,11 +322,11 @@
       "console_errors": 0,
       "images_failed": 0,
       "scripts_failed": 0,
-      "time_ms": 494.4,
+      "time_ms": 472.9,
       "issue": 0,
       "error": "",
       "png": "real-sites/httpbin_forms.png",
-      "png_md5": "bf1eebf60480c7896146358d8731128e"
+      "png_md5": "b7f4e2095b2cb461a37d5090e46f60fb"
     },
     {
       "id": "iana_tld",
@@ -324,25 +335,24 @@
       "source": "https://www.iana.org/domains/root/db",
       "mode": "live",
       "result": "DEGRADADO",
-      "display_items": 233820,
+      "display_items": 246650,
       "element_count": 23225,
       "body_text": "\n\n\n\n\n    \n        \n            \n        \n        \n            \n                Domains\n                Protocols\n                Numbers\n                About\n            \n        \n    \n    \n    \n\n\n\n\n\n\n\n    \n        \n            \n    Root Zone Management\n\n        \n    \n\n    \n    \n    <style>\n        .rzdb-data {\n            visibility: visible !important;\n        }\n    </style>\n        <div  class=\"panel_information\" style=\"text-align: center\">\n            <p>JavaScript is disabled in your browser. Some fun",
       "status": 200,
       "warnings": [
         "page references 1610 images; loading only the 256 nearest to the viewport (cap)",
         "skipping image data:image/svg+xml;base64,PHN2ZyBjb2xvcj0iIzJlN2RjYSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayIgdmlld0JveD0iMCAwIDE2IDE2Ij4KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA8cGF0aCBkPSJNMyA4LjVMNi41IDEyTDEzIDQuNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJjdXJyZW50Q29sb3IiIHN0cm9rZS13aWR0aD0iMi4yIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjwvcGF0aD4KICAgICAgICAgICAgICAgICAgICAgICAgICAgIDwvc3ZnPg==: blocked by Content-Security-Policy",
-        "performance budget: total 102855 > 3s",
-        "performance budget: styles_pre_script 261 ms > 200ms",
-        "performance budget: images 603 ms > 500ms"
+        "performance budget: total 107265 > 3s",
+        "performance budget: images 744 ms > 500ms"
       ],
       "console_errors": 0,
       "images_failed": 1,
       "scripts_failed": 0,
-      "time_ms": 102897.3,
+      "time_ms": 107304.7,
       "issue": 0,
       "error": "",
       "png": "real-sites/iana_tld.png",
-      "png_md5": "9ee8e6bf4d705c5c9a14a417fef53c07"
+      "png_md5": "6c8ed761814f87d6be5a358a17904109"
     },
     {
       "id": "wikipedia_svg",
@@ -351,21 +361,25 @@
       "source": "https://en.wikipedia.org/wiki/SVG",
       "mode": "live",
       "result": "DEGRADADO",
-      "display_items": 8589,
-      "element_count": 4673,
+      "display_items": 9001,
+      "element_count": 4767,
       "body_text": "\nJump to content\n\n\t\n\t\t\n\t\t\t\n\t\t\t\t\n\n\t\n\t\n\nMain menu\n\t\n\t\n\n\n\t\t\t\t\n\t\t\n\n\t\n\tMain menu\n\tmove to sidebar\n\thide\n\n\n\t\n\n\t\n\t\tNavigation\n\t\n\t\n\t\t\n\t\t\n\t\t\t\n\t\t\tMain pageContentsCurrent eventsRandom articleAbout WikipediaContact us\n\t\t\n\t\t\n\t\n\n\n\t\n\n\t\n\t\tContribute\n\t\n\t\n\t\t\n\t\t\n\t\t\t\n\t\t\tHelpLearn to editCommunity portalRecent changesUpload fileSpecial pages\n\t\t\n\t\t\n\t\n\n\n\n\n\t\t\t\t\n\n\t\n\n\n\t\t\n\t\t\t\n\n\t\n\t\n\t\t\n\t\t\n\t\n\n\n\t\t\n\t\t\n\t\t\t\n\n\t\n\nSearch\n\t\n\t\n\t\t\n\t\t\t\n\t\t\t\t\n\t\t\t\t\t\n\t\t\t\t\t\t\n\t\t\t\t\t\t\n\t\t\t\t\t\n\t\t\t\t\t\n\t\t\t\t\n\t\t\t\tSearch\n\t\t\t\n\t\t\n\t\n\n\n\t\t\t\n\t\n\t\n\n\t\n\t\t\n\t\t\n\t\t\t\n\t\t\t\n\t\t\n\t\t\n\t\n\n\n\t\n\n\t\n\t\t\n\t\t\n\t\t",
       "status": 200,
       "warnings": [
-        "performance budget: backgrounds 624 ms > 500ms"
+        "timer callback failed: JavaScript error: TypeError: not a callable function (https://en.wikipedia.org/w/load.php?lang=en&modules=ext.centralNotice.bannerHistoryLogger%2CchoiceData%2Cdisplay%2CgeoIP%2Cimpre:482:653)\n    at <main> (https://en.wikipedia.org/w/load.php?lang=en&modules=ext.centralNotice.bannerHistoryLogger%2CchoiceData%2Cdisplay%2CgeoIP%2Cimpre:364:740)\n    at forEach (native)\n    at <main> (https://en.wikipedia.org/w/load.php?lang=en&modules=ext.centralNotice.bannerHistoryLogger%2CchoiceData%2Cdisplay%2CgeoIP%2Cimpre:364:679)\n    at forEach (native)\n    at <main> (https://en.wikipedia.org/w/load.php?lang=en&modules=ext.centralNotice.bannerHistoryLogger%2CchoiceData%2Cdisplay%2CgeoIP%2Cimpre:364:642)\n    at apply (native)\n    at fire (https://en.wikipedia.org/w/load.php?lang=en&modules=ext.centralNotice.bannerHistoryLogger%2CchoiceData%2Cdisplay%2CgeoIP%2Cimpre:668:907)\n    at <main> (https://en.wikipedia.org/w/load.php?lang=en&modules=ext.centralNotice.bannerHistoryLogger%2CchoiceData%2Cdisplay%2CgeoIP%2Cimpre:801:580)\n    at apply (native)\n    at mightThrow (https://en.wikipedia.org/w/load.php?lang=en&modules=ext.centralNotice.bannerHistoryLogger%2CchoiceData%2Cdisplay%2CgeoIP%2Cimpre:481:988)\n    at <main> (https://en.wikipedia.org/w/load.php?lang=en&modules=ext.centralNotice.bannerHistoryLogger%2CchoiceData%2Cdisplay%2CgeoIP%2Cimpre:482:653)",
+        "console.error: Uncaught JavaScript error: TypeError: not a callable function (https://en.wikipedia.org/w/load.php?lang=en&modules=ext.centralNotice.bannerHistoryLogger%2CchoiceData%2Cdisplay%2CgeoIP%2Cimpre:482:653)     at <main> (https://en.wikipedia.org/w/load.php?lang=en&modules=ext.centralNotice.bannerHistoryLogger%2CchoiceData%2Cdisplay%2CgeoIP%2Cimpre:364:740)     at forEach (native)     at <main> (https://en.wikipedia.org/w/load.php?lang=en&modules=ext.centralNotice.bannerHistoryLogger%2CchoiceData%2Cdisplay%2CgeoIP%2Cimpre:364:679)     at forEach (native)     at <main> (https://en.wikipedia.org/w/load.php?lang=en&modules=ext.centralNotice.bannerHistoryLogger%2CchoiceData%2Cdisplay%2CgeoIP%2Cimpre:364:642)     at apply (native)     at fire (https://en.wikipedia.org/w/load.php?lang=en&modules=ext.centralNotice.bannerHistoryLogger%2CchoiceData%2Cdisplay%2CgeoIP%2Cimpre:668:907)     at <main> (https://en.wikipedia.org/w/load.php?lang=en&modules=ext.centralNotice.bannerHistoryLogger%2CchoiceData%2Cdisplay%2CgeoIP%2Cimpre:801:580)     at apply (native)     at mightThrow (https://en.wikipedia.org/w/load.php?lang=en&modules=ext.centralNotice.bannerHistoryLogger%2CchoiceData%2Cdisplay%2CgeoIP%2Cimpre:481:988)     at <main> (https://en.wikipedia.org/w/load.php?lang=en&modules=ext.centralNotice.bannerHistoryLogger%2CchoiceData%2Cdisplay%2CgeoIP%2Cimpre:482:653)",
+        "console.warn: movePinnableElement: destination container not found  vector-toc-unpinned-container",
+        "performance budget: total 3254 > 3s",
+        "performance budget: backgrounds 768 ms > 500ms"
       ],
-      "console_errors": 0,
+      "console_errors": 1,
       "images_failed": 0,
       "scripts_failed": 0,
-      "time_ms": 1537.2,
+      "time_ms": 3276.2,
       "issue": 0,
       "error": "",
       "png": "real-sites/wikipedia_svg.png",
-      "png_md5": "fd0ea0cf42d8921a017a0cbab63e14d9"
+      "png_md5": "39bfd46d866ed328f0121a496f474778"
     },
     {
       "id": "archlinux",
@@ -373,22 +387,20 @@
       "note": "Portal con logo SVG de fondo, barra lateral y noticias; CSS externo",
       "source": "https://archlinux.org/",
       "mode": "live",
-      "result": "DEGRADADO",
-      "display_items": 300,
+      "result": "PASS",
+      "display_items": 315,
       "element_count": 330,
       "body_text": "\n    \n        \n\tArch Linux\n\t\n\t\t\n\t\t\tHome\n\t\t\tPackages\n\t\t\tForums\n\t\t\tWiki\n\t\t\tGitLab\n\t\t\tSecurity\n\t\t\tAUR\n\t\t\tDownload\n\t\t\n\t\n\n\n    \n    \n        \n            \n        \n        \n        \n            \n                \n                    \n\n\n    A simple, lightweight distribution\n\n    You've reached the website for Arch Linux, a\n    lightweight and flexible Linux® distribution that tries to Keep It\n    Simple.\n\n    Currently we have official packages optimized for the x86-64\n    architecture. We complement our official",
       "status": 200,
-      "warnings": [
-        "performance budget: styles_pre_script 215 ms > 200ms"
-      ],
+      "warnings": [],
       "console_errors": 0,
       "images_failed": 0,
       "scripts_failed": 0,
-      "time_ms": 1055.5,
+      "time_ms": 1023.7,
       "issue": 0,
       "error": "",
       "png": "real-sites/archlinux.png",
-      "png_md5": "05f8640336283a2d57f2ea075277f7d7"
+      "png_md5": "de7733dc9e6cf491bef38934ccdeec9f"
     },
     {
       "id": "jim_nielsen",
@@ -397,7 +409,7 @@
       "source": "https://blog.jim-nielsen.com/",
       "mode": "live",
       "result": "DEGRADADO",
-      "display_items": 67,
+      "display_items": 69,
       "element_count": 115,
       "body_text": "\n    \n      \n    Subscribe\n      \n    \n      \n        \n          \n            \n          \n          \n            \n          \n        \n        \n          \n            \n                    \n                      \n                    \n                    \n                    \n                      \n                    \n                    \n                    \n                      \n                    \n                    \n                    \n                      \n                    \n                    \n ",
       "status": 200,
@@ -410,11 +422,11 @@
       "console_errors": 0,
       "images_failed": 0,
       "scripts_failed": 0,
-      "time_ms": 1026.9,
+      "time_ms": 1043.1,
       "issue": 0,
       "error": "",
       "png": "real-sites/jim_nielsen.png",
-      "png_md5": "011f74f613cfc77da254689b02f603b0"
+      "png_md5": "70cf6563d359b1002680fde1bf65e768"
     },
     {
       "id": "daringfireball",
@@ -423,26 +435,25 @@
       "source": "https://daringfireball.net/",
       "mode": "live",
       "result": "DEGRADADO",
-      "display_items": 2416,
-      "element_count": 878,
-      "body_text": "\n\n\n\n\n\n\nBy John Gruber\n\n\nArchive\nThe Talk Show\nDithering\nProjects\nContact\nColophon\nFeeds / Social\n\nSponsorship\n\n\n\n\n\t\n\nWorkOS: Internal Apps, Protected From Day One\n\n\n \n\n\n\n\n\nCrooked FIFA May Scrap the Absurd Peace Prize It Gave to Crooked Trump ★\n\n\nTariq Panja, reporting for The New York Times (gift link):\n\n\n  Last December, Gianni Infantino, the president of FIFA, handed\nPresident Trump the global soccer body’s inaugural peace prize.\nMr. Trump may be the last to receive the award.\n\nFIFA recently assigned a c",
+      "display_items": 2466,
+      "element_count": 879,
+      "body_text": "\n\n\n\n\n\n\nBy John Gruber\n\n\nArchive\nThe Talk Show\nDithering\nProjects\nContact\nColophon\nFeeds / Social\n\nSponsorship\n\n\n\n\n\t\n\nWorkOS: Internal Apps, Protected From Day One\n\n\n \n\n\n\n\n\nMichael Caine Dies at 93 ★\n\n\nRobert Berkvist, writing for The New York Times (gift link):\n\n\n  Michael Caine, who rose from postwar poverty to dryly underplay\nhis way into becoming one of the most successful British actors of\nhis time, making well over 100 films and appearing as the playboy\ntitle character in “Alfie,” a philandering husban",
       "status": 200,
       "warnings": [
         "skipping media https://traffic.libsyn.com/secure/daringfireball/thetalkshow-458-david-pierce.mp3: HTTP response body is too large",
         "skipping media https://traffic.libsyn.com/secure/daringfireball/thetalkshow-457-christina-warren.mp3: HTTP response body is too large",
         "skipping <link media=\"print\">: media does not match the viewport",
         "skipping media https://traffic.libsyn.com/secure/daringfireball/thetalkshow-458-david-pierce.mp3: HTTP response body is too large",
-        "skipping media https://traffic.libsyn.com/secure/daringfireball/thetalkshow-457-christina-warren.mp3: HTTP response body is too large",
-        "performance budget: styles_pre_script 1137 ms > 200ms"
+        "skipping media https://traffic.libsyn.com/secure/daringfireball/thetalkshow-457-christina-warren.mp3: HTTP response body is too large"
       ],
       "console_errors": 0,
       "images_failed": 0,
       "scripts_failed": 0,
-      "time_ms": 54861.9,
+      "time_ms": 52949.2,
       "issue": 0,
       "error": "",
       "png": "real-sites/daringfireball.png",
-      "png_md5": "203ad80c28e3655eca56b7e09418d318"
+      "png_md5": "1c0f81959508e2dd6699526852d18a7a"
     },
     {
       "id": "rust_blog",
@@ -451,23 +462,22 @@
       "source": "https://blog.rust-lang.org/",
       "mode": "live",
       "result": "DEGRADADO",
-      "display_items": 883,
+      "display_items": 878,
       "element_count": 1753,
       "body_text": "\n    \n      \n        \n          \n          Rust Blog\n        \n      \n    \n      \n        Rust\n        Install\n        Learn\n        Tools\n        Governance\n        Community\n        🖌\n          \n            Light\n            Dark\n            System\n          \n        \n        \n      \n    \n  \n    \n      This is the main Rust blog. Rust teams use this blog to announce major developments in the world of Rust.\n    \n  \n  \n    \n      \n      See also:\n      \n        the \"Inside Rust\" blog,\n        release announc",
       "status": 200,
       "warnings": [
-        "performance budget: total 3424 > 3s",
-        "performance budget: styles_pre_script 383 ms > 200ms",
-        "performance budget: images 687 ms > 500ms"
+        "performance budget: total 3149 > 3s",
+        "performance budget: images 1253 ms > 500ms"
       ],
       "console_errors": 0,
       "images_failed": 0,
       "scripts_failed": 0,
-      "time_ms": 3439.6,
+      "time_ms": 3166.8,
       "issue": 0,
       "error": "",
       "png": "real-sites/rust_blog.png",
-      "png_md5": "248320fe6c3c37b90ed72d36cce77aec"
+      "png_md5": "c365b2cc76a73be0330be7d1e110ae5d"
     },
     {
       "id": "pjrc_store",
@@ -476,21 +486,22 @@
       "source": "https://www.pjrc.com/store/",
       "mode": "live",
       "result": "DEGRADADO",
-      "display_items": 477,
+      "display_items": 441,
       "element_count": 325,
       "body_text": "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nShopping Cart\n\nDownload Website\n\n\n\n\n\n\nHome\nProducts\nTeensy\nBlog\nForum\n\n\n\n\n\n\n\n\n\nPJRC Store\n\nProducts\nTeensy 32 bit\nTeensy 3.x Legacy\nTeensy 8 bit\n\nDiscontinued\n\n\tMP3 Player\n\t8051 Dev Board\n\n\nPayment Options\nPrivacy Policy\n\n\n\n\nDistributors\n\nSince March 2025, Teensy is manufactured at SparkFun Electronics.  You can still buy Teensy at these distributors, who now get them from SparkFun.\n\n\nAustralia\nCore Electronics\nK&A Electronics\nLittle Bird Electronics\nBelgium\nAntratek\nVelleman\nCanada\nABRA Ele",
       "status": 200,
       "warnings": [
-        "performance budget: images 1160 ms > 500ms"
+        "performance budget: total 3145 > 3s",
+        "performance budget: images 1543 ms > 500ms"
       ],
       "console_errors": 0,
       "images_failed": 0,
       "scripts_failed": 0,
-      "time_ms": 2476.7,
+      "time_ms": 3176.1,
       "issue": 0,
       "error": "",
       "png": "real-sites/pjrc_store.png",
-      "png_md5": "70f29e08aefb3a6ad1c413df5f9bc9e0"
+      "png_md5": "84b78704f7d9c446c487a954ed651368"
     },
     {
       "id": "adafruit",
@@ -499,28 +510,27 @@
       "source": "https://www.adafruit.com/",
       "mode": "live",
       "result": "DEGRADADO",
-      "display_items": 3338,
+      "display_items": 3466,
       "element_count": 463,
       "body_text": "\n \n         \n    Skip Navigation\n\n \n \n    \n    \n\n\t\n\n\t\t\n\t\t\t\n\t\t\t\t\n    \n        \n            ShopLearnBlogForumsIOLIVE!AdaBox\n        \n    \n\t\t\t\t\n\t\t\t\t\t\t\t\t\t\t\tSign In\n\t\t\t\t\t\t\t\t\t\t\t\n\t\t\t\t\t\t\n\t\t\t\t\t\t\tShopping cart, 0items.\n\t\t\t\t\t\t\n\t\t\t\t\t\n\t\t\t\t\n\t\t\t\n\n\t\t\n\t\t\n\t\t\t\n\t\t\t\t\n\n\t\t\t\t\t\t\t\t\t\t\t\n\t\t\t\t\t\t\t\t\t\n\t\t\t\t\n\t\t\t\t\ttoggle menu\n\t\t\t\t\t\n\t\t\t\t\n\t\t\t\t\n\t\t\t\t\t\n\t\t\t\t\t\tSearch\n\t\t\t\t\t\t\n\t\t\t\t\t\t\n\t\t\t\t\t\n\t\t\t\t\n\t\t\t\t\n\t\t\t\t\tShopping cart, 0items.\n\t\t\t\t\t\n\t\t\t\t\n\t\t\t\n\t\t\t\n\t\t\t\t\n\t\t\t\t\t\n\t\t\t\t\t\t\n\t\t\t\t\t\n\t\t\t\t\t\n\t\t\t\t\t\t\n\t\t\t\t\t\n\t\t\t\t\n\t\t\t\t\n\t\t\t\t\t\n\t\n\t\t\t\t\tSign In | Create Account\n\t\t \n\t\n\tNew Produ",
       "status": 200,
       "warnings": [
-        "timer callback failed: JavaScript error: ReferenceError: CartModel is not defined (unknown at :2:29756)\n    at <main> (unknown at :1:3456)\n    at apply (native)\n    at e (unknown at :2:29458)\n    at <main> (unknown at :2:29756)",
         "virtual-time budget exhausted (5000 ms); dropping 1 pending timer(s)",
         "virtual-time budget exhausted (5000 ms); dropping 1 pending timer(s)",
         "virtual-time budget exhausted (5000 ms); dropping 1 pending timer(s)",
-        "console.error: Uncaught (in promise) NotSupportedError: The media resource has no decodable data (unknown at :98:272) \"    at DOMException (unknown at :32:17)     at <main> (unknown at :262:29)     at <main> (unknown at :98:272) \"",
-        "console.warn: jQuery.Deferred exception: CartModel is not defined     at <main> (unknown at :1:3456)     at apply (native)     at e (unknown at :2:29458)     at <main> (unknown at :2:29756)  undefined",
-        "console.error: Uncaught JavaScript error: ReferenceError: CartModel is not defined (unknown at :2:29756)     at <main> (unknown at :1:3456)     at apply (native)     at e (unknown at :2:29458)     at <main> (unknown at :2:29756)",
-        "performance budget: images 592 ms > 500ms"
+        "virtual-time budget exhausted (5000 ms); dropping 1 pending timer(s)",
+        "virtual-time budget exhausted (5000 ms); dropping 1 pending timer(s)",
+        "console.error: Uncaught (in promise) NotSupportedError: The media resource has no decodable data (https://www.adafruit.com/includes/templates/shop2019/dist/adafruit_shop.modules.min.f3c4218466.js:98:272) \"    at DOMException (unknown at :32:17)     at <main> (unknown at :262:29)     at <main> (https://www.adafruit.com/includes/templates/shop2019/dist/adafruit_shop.modules.min.f3c4218466.js:98:272) \"",
+        "performance budget: images 915 ms > 500ms"
       ],
-      "console_errors": 2,
+      "console_errors": 1,
       "images_failed": 0,
       "scripts_failed": 0,
-      "time_ms": 1707.4,
+      "time_ms": 2343.9,
       "issue": 0,
       "error": "",
       "png": "real-sites/adafruit.png",
-      "png_md5": "47d2ef69da66488f929fbc269c3cee47"
+      "png_md5": "99d36409b6c096bcf63dccff716dc716"
     },
     {
       "id": "inter_fonts",
@@ -535,17 +545,16 @@
       "status": 200,
       "warnings": [
         "module https://rsms.me/inter/res/glyph-inspector.js?v= failed: JavaScript error: top-level await did not settle within the deterministic budget",
-        "performance budget: total 3234 > 3s",
-        "performance budget: styles_pre_script 228 ms > 200ms"
+        "performance budget: total 3434 > 3s"
       ],
       "console_errors": 0,
       "images_failed": 0,
       "scripts_failed": 1,
-      "time_ms": 3255.1,
+      "time_ms": 3454.2,
       "issue": 0,
       "error": "",
       "png": "real-sites/inter_fonts.png",
-      "png_md5": "28c689773715f703a94946af0b2ca523"
+      "png_md5": "2939d8aa640aba2988bac03c26f45f0e"
     },
     {
       "id": "wiby",
@@ -554,7 +563,7 @@
       "source": "https://wiby.me/",
       "mode": "live",
       "result": "PASS",
-      "display_items": 19,
+      "display_items": 27,
       "element_count": 26,
       "body_text": "     \n    Submit a page here!\n    Settings  \n    wiby\n     \n      \n            \n        \n      \n      surprise me... \n    \n    \n      \n      \n      \n      About | Privacy | Donate\n    \n      \n\n",
       "status": 200,
@@ -562,11 +571,11 @@
       "console_errors": 0,
       "images_failed": 0,
       "scripts_failed": 0,
-      "time_ms": 995.9,
+      "time_ms": 850.5,
       "issue": 0,
       "error": "",
       "png": "real-sites/wiby.png",
-      "png_md5": "19781664f3484c611d4d9710df6917a4"
+      "png_md5": "21c15c7ac8a82d020f89b0bae0b6220c"
     },
     {
       "id": "suckless",
@@ -575,7 +584,7 @@
       "source": "https://suckless.org/",
       "mode": "live",
       "result": "PASS",
-      "display_items": 7345,
+      "display_items": 7105,
       "element_count": 514,
       "body_text": "\n\t \n\tsuckless.org\n\t - \n\tsoftware that sucks less\n\n\n\n\thome\n\tdwm\n\tst\n\tcore\n\tsurf\n\ttools\n\tlibs\n\te.V.\n\t\n\t\tdownload\n\t\tsource\n\t\n\n\n\n\n\t\n\tabout\n\tcoding style/\n\tcommunity/\n\tconferences/\n\tdonations/\n\tfaq/\n\thacking/\n\tother projects/\n\tpeople/\n\tphilosophy/\n\tproject ideas/\n\trocks/\n\tsucks/\n\twiki/\n\t\n\n\n\n\nHome of dwm, dmenu and\nother quality software with a focus on simplicity, clarity, and frugality.\nRead more about our philosophy and join us on the mailing\nlist.\nNews\nAtom feed\n2026-07-27\n\nslock 1.7 released: download\n\nThis ",
       "status": 200,
@@ -583,11 +592,11 @@
       "console_errors": 0,
       "images_failed": 0,
       "scripts_failed": 0,
-      "time_ms": 517.4,
+      "time_ms": 584.4,
       "issue": 0,
       "error": "",
       "png": "real-sites/suckless.png",
-      "png_md5": "00624a6bcbf877389633faf997a85550"
+      "png_md5": "a51d8b5b9be33ea46acfafc221f38c8a"
     },
     {
       "id": "spacejam",
@@ -596,7 +605,7 @@
       "source": "https://www.spacejam.com/1996/",
       "mode": "live",
       "result": "DEGRADADO",
-      "display_items": 32,
+      "display_items": 122,
       "element_count": 118,
       "body_text": "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n",
       "status": 200,
@@ -605,16 +614,16 @@
         "virtual-time budget exhausted (5000 ms); dropping 1 pending timer(s)",
         "virtual-time budget exhausted (5000 ms); dropping 1 pending timer(s)",
         "virtual-time budget exhausted (5000 ms); dropping 1 pending timer(s)",
-        "performance budget: images 740 ms > 500ms"
+        "performance budget: images 731 ms > 500ms"
       ],
       "console_errors": 0,
       "images_failed": 0,
       "scripts_failed": 0,
-      "time_ms": 2274.2,
+      "time_ms": 2491.4,
       "issue": 0,
       "error": "",
       "png": "real-sites/spacejam.png",
-      "png_md5": "14beed06d464b2e135b3722da6b9188e"
+      "png_md5": "df51590ea18d4d4e02d62b13eab2b139"
     }
   ]
 }

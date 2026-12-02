@@ -284,6 +284,10 @@ mod state_stylesheet_text;
 /// Cascade collection, stylesheet resolution and CSP.
 #[path = "pipeline/styles.rs"]
 mod styles;
+/// Stylesheet-source signature used to decide whether the post-script pass can reuse
+/// the pre-script collection.
+#[path = "pipeline/stylesheet_signature.rs"]
+mod stylesheet_signature;
 /// Direct SVG document navigation.
 #[path = "pipeline/svg.rs"]
 mod svg;
