@@ -68,7 +68,8 @@ pub(crate) fn declared_globals(source: &str) -> Vec<String> {
                     expect_name = false;
                 }
                 after_dot = false;
-                index = end;
+                // Belt and braces: the scanner must always advance.
+                index = end.max(next);
             }
             '*' if expect_name => index = next,
             _ => {
@@ -83,15 +84,23 @@ pub(crate) fn declared_globals(source: &str) -> Vec<String> {
     names
 }
 
+/// `IdentifierStart` (ECMA-262 §12.7) as far as a shallow scan needs it.
+///
+/// The predicate must be *decidable*: an earlier version also accepted any
+/// non-ASCII character, while [`identifier_end`] only consumed alphanumeric
+/// ones, so a stray `·` or `«` in a bundle matched the "identifier" arm,
+/// produced an empty word, and moved the cursor zero bytes — an infinite loop
+/// that hung `es.wikipedia.org` past the 600 s harness timeout.
 fn is_identifier_start(character: char) -> bool {
-    character.is_alphabetic() || matches!(character, '_' | '$') || !character.is_ascii()
+    character == '_' || character == '$' || character.is_alphabetic()
 }
 
+/// `IdentifierPart` (ECMA-262 §12.7); always consumes at least one character.
 fn identifier_end(source: &str, start: usize) -> usize {
     let mut index = start;
     while index < source.len() {
         let character = source[index..].chars().next().unwrap_or('\0');
-        if character.is_alphanumeric() || matches!(character, '_' | '$') {
+        if character == '_' || character == '$' || character.is_alphanumeric() {
             index += character.len_utf8();
         } else {
             break;
@@ -250,5 +259,13 @@ mod tests {
     #[test]
     fn does_not_report_anonymous_class_expressions() {
         assert_eq!(declared_globals("const Factory = class {};"), ["Factory"]);
+    }
+
+    #[test]
+    fn non_ascii_punctuation_between_declarations_terminates() {
+        // `·`, `«` and `»` are alphabetic-neighbours but not identifier parts; the
+        // scanner used to stop advancing on them and hang the whole render.
+        let source = "const a = 1; · «b» — const c = 2;";
+        assert_eq!(declared_globals(source), ["a", "c"]);
     }
 }
