@@ -77,7 +77,7 @@ type AccessorPair = (NativeFn, Option<NativeFn>);
 /// Maximum source name length accepted by [`JsRuntime::eval`].
 const MAX_SOURCE_NAME: usize = 128;
 /// Maximum source bytes accepted by `eval`/module/import-map entry points (issue #569).
-const MAX_JS_SOURCE_BYTES: usize = 8 * 1024 * 1024;
+const MAX_JS_SOURCE_BYTES: usize = 16 * 1024 * 1024;
 
 /// Anti-DoS budget for script execution.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

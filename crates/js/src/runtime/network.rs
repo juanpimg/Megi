@@ -10,7 +10,7 @@ pub(crate) const MAX_FETCH_HEADERS: usize = 64;
 /// The JSON snapshot is kept in Rust (`host.history_state`), rooted as a JS value and copied to
 /// the host provider, so an unbounded state is unbounded retention (#663).
 pub(crate) const MAX_HISTORY_STATE_BYTES: usize = 1024 * 1024;
-pub(crate) const MAX_FETCH_BODY: usize = 8 * 1024 * 1024;
+pub(crate) const MAX_FETCH_BODY: usize = 16 * 1024 * 1024;
 
 /// Request headers the browser owns; page scripts must not set them through `fetch()`.
 pub(crate) const FORBIDDEN_FETCH_HEADERS: &[&str] = &[

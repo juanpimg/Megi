@@ -1,0 +1,25 @@
+# Maintainer: Megi Maintainers <megi@example.com>
+# This PKGBUILD is generated/updated by .github/workflows/aur.yml on each release.
+pkgname=megi-bin
+pkgver=0.0.0
+pkgrel=1
+pkgdesc="Megi browser engine (prebuilt Linux binaries)"
+arch=('x86_64')
+url="https://github.com/juanpimg/Megi"
+license=('MIT' 'Apache-2.0')
+depends=('fontconfig' 'freetype2' 'gcc-libs' 'glibc' 'libx11' 'libxcb' 'libxkbcommon' 'wayland')
+provides=('megi')
+conflicts=('megi' 'megi-git')
+options=('!strip')
+source=("${pkgname}-${pkgver}-x86_64-unknown-linux-gnu.tar.gz::https://github.com/juanpimg/Megi/releases/download/v${pkgver}/megi-v${pkgver}-x86_64-unknown-linux-gnu.tar.gz")
+sha256sums=('SKIP')
+
+package() {
+  cd "${srcdir}/megi-v${pkgver}-x86_64-unknown-linux-gnu"
+  install -Dm755 megi "${pkgdir}/usr/bin/megi"
+  install -Dm755 render "${pkgdir}/usr/bin/megi-render"
+  install -Dm755 test_harness "${pkgdir}/usr/bin/megi-test-harness"
+  install -Dm755 bench "${pkgdir}/usr/bin/megi-bench"
+  install -Dm644 LICENSE* "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE" 2>/dev/null || true
+  install -Dm644 README.md "${pkgdir}/usr/share/doc/${pkgname}/README.md"
+}

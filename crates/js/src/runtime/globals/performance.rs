@@ -4,6 +4,15 @@ use super::*;
 
 /// Builds the `performance` host object (User Timing Level 2, #2245).
 pub(crate) fn build_performance(context: &mut Context) -> JsObject {
+    let timing = build_performance_timing(context);
+    let navigation = ObjectInitializer::new(context)
+        .property(js_string!("type"), JsValue::from(0), Attribute::all())
+        .property(
+            js_string!("redirectCount"),
+            JsValue::from(0),
+            Attribute::all(),
+        )
+        .build();
     let mut init = ObjectInitializer::new(context);
     for (name, length, function) in [
         ("mark", 1, performance_mark as NativeFn),
@@ -29,7 +38,52 @@ pub(crate) fn build_performance(context: &mut Context) -> JsObject {
         JsValue::from(0.0_f64),
         Attribute::all(),
     );
+    init.property(
+        js_string!("timing"),
+        JsValue::from(timing),
+        Attribute::all(),
+    );
+    init.property(
+        js_string!("navigation"),
+        JsValue::from(navigation),
+        Attribute::all(),
+    );
     init.build()
+}
+
+fn build_performance_timing(context: &mut Context) -> JsObject {
+    const BASE_EPOCH_MS: f64 = 1_700_000_000_000.0;
+    let mut timing = ObjectInitializer::new(context);
+    for (name, offset) in [
+        ("navigationStart", 0.0),
+        ("unloadEventStart", 0.0),
+        ("unloadEventEnd", 0.0),
+        ("redirectStart", 0.0),
+        ("redirectEnd", 0.0),
+        ("fetchStart", 1.0),
+        ("domainLookupStart", 2.0),
+        ("domainLookupEnd", 3.0),
+        ("connectStart", 4.0),
+        ("connectEnd", 8.0),
+        ("secureConnectionStart", 5.0),
+        ("requestStart", 9.0),
+        ("responseStart", 15.0),
+        ("responseEnd", 22.0),
+        ("domLoading", 23.0),
+        ("domInteractive", 35.0),
+        ("domContentLoadedEventStart", 40.0),
+        ("domContentLoadedEventEnd", 42.0),
+        ("domComplete", 50.0),
+        ("loadEventStart", 51.0),
+        ("loadEventEnd", 52.0),
+    ] {
+        timing.property(
+            js_string!(name),
+            JsValue::from(BASE_EPOCH_MS + offset),
+            Attribute::all(),
+        );
+    }
+    timing.build()
 }
 
 fn performance_now(context: &mut Context) -> f64 {

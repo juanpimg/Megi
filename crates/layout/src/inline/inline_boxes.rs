@@ -14,7 +14,13 @@ pub(crate) struct ActiveBoxInfo {
 pub(crate) struct LineContext<'a> {
     pub(crate) container_x: f32,
     pub(crate) line_y: f32,
+    /// Width of the interval this line was broken against: the content width minus the
+    /// left/right floats that intersect it (CSS 2.2 §9.5).
     pub(crate) container_width: f32,
+    /// Full content width of the containing block. Percentage margins/padding of inline
+    /// boxes resolve against it, not against the (possibly float-narrowed) line interval
+    /// (CSS 2.2 §8.3, §10.3.7). Equal to `container_width` when the line is not narrowed.
+    pub(crate) percentage_width: f32,
     pub(crate) container_style: &'a ComputedStyle,
     pub(crate) strut_ascent: f32,
     pub(crate) strut_descent: f32,
@@ -302,7 +308,7 @@ pub(crate) fn close_remaining_boxes(
     active_stack: &mut Vec<ActiveBoxFrame>,
     line_children: &mut Vec<LayoutBox>,
     curr_x: f32,
-    container_width: f32,
+    percentage_width: f32,
     line_y: f32,
     line_height: f32,
 ) -> Vec<ActiveBoxInfo> {
@@ -312,7 +318,7 @@ pub(crate) fn close_remaining_boxes(
             resolve_length(
                 frame.style.margin.left,
                 frame.style.calc_lengths.margin_left,
-                container_width,
+                percentage_width,
             )
         } else {
             0.0
@@ -326,7 +332,7 @@ pub(crate) fn close_remaining_boxes(
             resolve_length(
                 frame.style.padding.left,
                 frame.style.calc_lengths.padding_left,
-                container_width,
+                percentage_width,
             )
         } else {
             0.0

@@ -32,8 +32,8 @@ pub const DEFAULT_MAX_DOCUMENT_BYTES: usize = 16 * 1024 * 1024;
 pub const DEFAULT_MAX_STYLESHEETS: usize = 32;
 /// Default maximum size of one external stylesheet (8 MiB).
 pub const DEFAULT_MAX_CSS_BYTES_PER_SHEET: usize = 8 * 1024 * 1024;
-/// Default total author-CSS budget (4 MiB, inline + external + imports).
-pub const DEFAULT_MAX_TOTAL_CSS_BYTES: usize = 4 * 1024 * 1024;
+/// Default total author-CSS budget (8 MiB, inline + external + imports).
+pub const DEFAULT_MAX_TOTAL_CSS_BYTES: usize = 8 * 1024 * 1024;
 /// Default maximum `@import` nesting depth.
 pub const DEFAULT_MAX_IMPORT_DEPTH: usize = 8;
 /// Default maximum number of distinct background images loaded per page.

@@ -6,15 +6,19 @@
 //!
 //! ## Scope and known simplifications
 //!
-//! * Floats are placed in the current formatting context and in-flow block children
-//!   are narrowed to the right/left float edge. Line boxes are shortened at block
-//!   granularity (a full float-aware inline layout is out of scope).
+//! * Floats are placed in the current formatting context. Floats nested in an inline
+//!   formatting context belong to that context and shorten the line boxes they
+//!   intersect (`inline::float_flow`, CSS 2.2 §9.5); in-flow *block* children that
+//!   start beside a float are narrowed for their whole height, so their own line boxes
+//!   do not recover the full width below the float's bottom edge. Floats of the parent
+//!   formatting context are still invisible to a nested IFC.
 //! * Absolutely positioned boxes are laid out after the normal flow of their parent;
 //!   `bottom`/percentage offsets against an auto-height positioned ancestor are treated
 //!   as `auto` (the ancestor height is not yet known at that point).
-//! * Floats/positioned boxes nested inside an inline formatting context are ignored by
-//!   the IFC; block-level children of an inline box are hoisted out of it by the tree
-//!   builder (CSS 2.2 §9.2.1.1, `tree_builder::fixups::split_blocks_out_of_inlines`).
+//! * Positioned (absolute/fixed) boxes nested inside an inline formatting context are
+//!   ignored by the IFC line boxes and positioned separately; block-level children of an
+//!   inline box are hoisted out of it by the tree builder (CSS 2.2 §9.2.1.1,
+//!   `tree_builder::fixups::split_blocks_out_of_inlines`).
 //! * `display: flex/grid/table*` are treated as independent formatting contexts for
 //!   margin collapsing purposes.
 //! * Margins of self-collapsing boxes (no border, padding, content or height) are not
