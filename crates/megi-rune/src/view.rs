@@ -68,9 +68,21 @@ fn tab_strip(s: &State) -> El {
 
     for (index, (active, tab)) in s.tab_strip().enumerate() {
         let id = tab.id;
-        let drop_target = s
-            .tab_drag
-            .is_some_and(|drag| drag.from != drag.to && drag.to == index);
+        let drag = s.tab_drag;
+        let drop_target = drag.is_some_and(|drag| drag.from != drag.to && drag.to == index);
+        // While dragging, the pressed tab follows the pointer and its neighbours open the slot
+        // it would land in; the offsets spring back when the move commits.
+        let offset_x = drag.map_or(0.0, |drag| {
+            if index == drag.from {
+                drag.dx
+            } else if drag.from < drag.to && index > drag.from && index <= drag.to {
+                -drag.w
+            } else if drag.from > drag.to && index >= drag.to && index < drag.from {
+                drag.w
+            } else {
+                0.0
+            }
+        });
         // A tab with no title of its own (a fresh page, or one whose <title> is still
         // empty) reads as "Nueva pestaña" in muted type instead of an empty chip.
         let untitled = tab.title.trim().is_empty();
@@ -93,6 +105,7 @@ fn tab_strip(s: &State) -> El {
                 .min_w(48.0)
                 .max_w(190.0)
                 .radius(RADIUS_MD)
+                .offset(offset_x, 0.0)
                 .fill(if active { panel() } else { Color::TRANSPARENT })
                 .border(if drop_target { 2.0 } else { 0.0 }, accent())
                 .hover_fill(hover())

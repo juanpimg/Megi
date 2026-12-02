@@ -214,7 +214,7 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [x] Drag para reordenar dentro de la tira.
 - [ ] Drag fuera de la ventana para crear nueva ventana (futuro).
 - [x] Indicador visual de drop (borde de acento en la pestaña destino).
-- [ ] Animación de reordenamiento.
+- [x] Animación de reordenamiento: la pestaña arrastrada sigue al puntero y las vecinas abren el hueco con `El::offset`, que vuelve a su sitio al soltar.
 
 ### 2.10 Múltiples ventanas
 - [x] Ctrl+N abre nueva ventana con su propio `State`, tabs y paneles (`rune::open_window`).
