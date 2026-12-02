@@ -52,8 +52,8 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 | Marcadores/favoritos | ⚠️ | Panel y estrella listos; faltan carpetas, drag-and-drop e import/export |
 | Ajustes | ❌ | Sin panel de preferencias |
 | Zoom | ❌ | Sin control de escala |
-| DevTools | ❌ | Sin inspector |
-| Atajos de teclado | ⚠️ parcial | Faltan Ctrl+F, Ctrl+D, Ctrl+H, Ctrl+J, Ctrl+Shift+I, Ctrl++/-/0, Ctrl+L, Ctrl+R, F5, Alt+←/→, Ctrl+T, Ctrl+N |
+| DevTools | 🟡 | Timings y avisos del motor; sin inspector DOM |
+| Atajos de teclado | ✅ mayoría | Faltan Ctrl+U, F11 y Ctrl+Shift+N |
 | Arrastrar pestañas | ❌ | Sin reorder drag |
 | Múltiples ventanas | ❌ | Una sola ventana |
 | Impresión | ❌ | Sin print dialog |
@@ -183,10 +183,11 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [x] Aplicar cambios en vivo (sin reiniciar).
 
 ### 2.7 DevTools básico
-- [ ] Ctrl+Shift+I abre inspector.
-- [ ] Tabs: Elements, Console, Network, Application.
+- [x] Ctrl+Shift+I abre el panel (y entrada en el menú de aplicación).
+- [x] Pestañas Rendimiento y Consola con datos reales del motor: `RenderTimings` por etapa con su porcentaje del total, y los avisos del renderer de la página en pantalla.
+- [ ] Tabs Elements, Network y Application (necesitan inspector DOM y waterfall; el loader ya registra peticiones, el panel solo las cuenta).
 - [ ] Highlight de elemento al hover.
-- [ ] Console con log/warn/error/info.
+- [ ] Console con log/warn/error/info del propio motor (hoy se listan los avisos del renderer).
 
 ### 2.8 Atajos de teclado completos
 - [x] Tabla completa de atajos (documentada en `docs/KEYBOARD-SHORTCUTS.md`).
@@ -195,7 +196,8 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [x] Alt+←/→ (back/forward), Ctrl+Tab/Ctrl+Shift+Tab (siguiente/anterior). ✅
 - [x] Ctrl+F (buscar), Ctrl+D (marcar), Ctrl+H (historial), Ctrl+J (descargas). ✅
 - [x] Ctrl++/-/0 (zoom), Ctrl+0 (reset). ✅
-- [ ] Ctrl+Shift+I (devtools), Ctrl+U (ver código fuente).
+- [x] Ctrl+Shift+I (devtools). ✅
+- [ ] Ctrl+U (ver código fuente).
 - [ ] F11 (pantalla completa), Ctrl+Shift+N (ventana privada, futuro).
 - [ ] Ayuda de atajos (Ctrl+? o menú).
 
