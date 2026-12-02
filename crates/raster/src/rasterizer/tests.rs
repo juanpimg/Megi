@@ -394,7 +394,7 @@ mod push_transform_tests {
             "inside shifted box"
         );
         assert_eq!(
-            pixmap.pixels[0 * 30 + 2],
+            pixmap.pixels[2],
             megi_display::Color::TRANSPARENT,
             "original position empty"
         );

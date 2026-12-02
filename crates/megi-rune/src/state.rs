@@ -24,12 +24,12 @@ pub use worker::{LinkRegion, NavSender, PAGE_H, PAGE_W};
 
 /// Whole UI state owned by `rune::run` and passed to `view`.
 pub struct State {
-    tabs: Vec<Tab>,
+    pub tabs: Vec<Tab>,
     pub active_tab: usize,
     next_tab_id: u64,
     pub nav: NavSender,
     results: Receiver<NavResult>,
-    viewport_w: f32,
+    pub viewport_w: f32,
     viewport_h: f32,
     pub page_rect: [f32; 4],
     pub hover_link: bool,
