@@ -116,6 +116,12 @@ pub fn border() -> Color {
     pick(oklcha(1.0, 0.0, 0.0, 0.09), oklcha(0.0, 0.0, 0.0, 0.32))
 }
 /// Focus ring.
+/// Drop shadow under a floating panel. It has to follow the theme: the same alpha that reads as
+/// depth over a dark page turns into a smudge over a light one.
+pub fn panel_shadow() -> Color {
+    pick(oklcha(0.0, 0.0, 0.0, 0.45), oklcha(0.0, 0.0, 0.0, 0.16))
+}
+
 pub fn focus_ring() -> Color {
     oklch(0.62, 0.16, 275.0)
 }

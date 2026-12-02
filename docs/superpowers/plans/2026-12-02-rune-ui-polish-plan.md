@@ -98,11 +98,11 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [ ] Menús: padding 5px, item padding 12×9, radio 6px item / 10px shell.
 
 ### 1.4 Sombras y elevación
-- [ ] Page container: sombra sutil `0 1px 3px rgba(0,0,0,0.2)` + borde 1px `oklcha(1,0,0,0.08)`.
+- [x] Page container: sombra sutil `0 1px 3px rgba(0,0,0,0.2)` + borde 1px `oklcha(1,0,0,0.08)`.
 - [x] Menús: sombra `0 8px 24px rgba(0,0,0,0.45)` (ya). ✅
 - [x] Toolbar: sombra `SHADOW_SM_*` (`view.rs::toolbar`, commit `5b5e8d1f`). ✅
 - [ ] Tooltips: sombra `0 4px 12px rgba(0,0,0,0.3)`.
-- [ ] Focus ring: `0 0 0 2px var(--focus)` (anillo accesible).
+- [x] Focus ring: `0 0 0 2px var(--focus)` (anillo accesible, token `focus_ring()`, ronda 48).
 
 ### 1.5 Animaciones
 - [x] Respetar `prefers-reduced-motion`: `crates/megi-rune/src/state/prefs.rs` lee
@@ -116,10 +116,12 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [ ] Scrollbar thumb: fade-in on hover, fade-out after 1.5s idle.
 
 ### 1.6 Estados
-- [ ] **Loading**: skeleton/shimmer en la página mientras carga; spinner en el botón reload. (barra fina superior ya en `view/content.rs`; falta el skeleton)
+- [ ] **Loading**: skeleton/shimmer en la página mientras carga; spinner en el botón reload.
+  Skeleton hecho (`view/content.rs::skeleton`); falta el shimmer y el spinner del reload.
 - [x] **Error**: banner rojo con icono, mensaje truncado, retry + dismiss (ya, mejorar icono). ✅
 - [ ] **Vacío**: página en blanco con placeholder "Nueva pestaña" + sugerencias (búsquedas rápidas).
-- [ ] **Sin conexión**: mensaje específico con icono wifi-off y retry.
+- [x] **Sin conexión**: mensaje específico con icono wifi-off y retry.
+  `content.rs::is_offline` clasifica el fallo de transporte y el banner antepone «Sin conexión.».
 - [x] **Tab sin título**: "Nueva pestaña" en gris (`view.rs::tab_strip`, `untitled`).
 - [x] **Tab cargando**: indicador de carga en la pestaña (`loading-bar` sobre la página; el glifo de la pestaña sigue pendiente). ✅
 

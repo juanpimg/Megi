@@ -2,6 +2,8 @@
 
 mod bookmarks_panel;
 mod content;
+#[cfg(test)]
+pub(crate) use content::content_is_offline_for_tests;
 mod devtools_panel;
 mod downloads_panel;
 mod help_panel;

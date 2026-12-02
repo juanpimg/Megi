@@ -7,6 +7,41 @@
 //! real client sees.
 
 #[cfg(test)]
+mod skeleton {
+    use crate::state::State;
+    use crate::view::view;
+    use rune::{Cx, Env, Runtime};
+
+    #[test]
+    fn a_loading_tab_shows_placeholder_bars() {
+        let mut state = State::default();
+        state.tab_mut().loading = true;
+        state.tab_mut().page_w = 0;
+        let mut rt = Runtime::new(
+            state,
+            view as fn(&State, &mut Cx<State>) -> rune::El,
+            (1024.0, 768.0),
+            Env::new(true, 1.0),
+        );
+        rt.frame(0.0);
+        let tree = rt.accessibility_json().to_string();
+        assert!(
+            tree.contains("page-skeleton"),
+            "a page still loading must show the skeleton"
+        );
+
+        rt.state.tab_mut().loading = false;
+        rt.frame(0.0);
+        assert!(
+            !rt.accessibility_json()
+                .to_string()
+                .contains("page-skeleton"),
+            "the skeleton must leave once the load finishes"
+        );
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use rune::{Cx, Env, Runtime};
     use serde_json::Value;
@@ -121,5 +156,33 @@ mod tests {
         let mut devtools = State::default();
         devtools.toggle_devtools();
         assert_named(&tree_of(devtools), "el panel de devtools");
+    }
+}
+
+#[cfg(test)]
+mod offline {
+    use crate::view::content_is_offline_for_tests as is_offline;
+
+    #[test]
+    fn a_transport_failure_reads_as_offline() {
+        for message in [
+            "no se pudo conectar con example.com",
+            "network error: connection refused",
+            "DNS lookup failed for example.com",
+            "operation timed out",
+        ] {
+            assert!(is_offline(message), "{message} must read as offline");
+        }
+    }
+
+    #[test]
+    fn a_page_failure_stays_a_page_failure() {
+        for message in [
+            "404 Not Found",
+            "unsupported content type text/plain",
+            "too many redirects",
+        ] {
+            assert!(!is_offline(message), "{message} is not a transport failure");
+        }
     }
 }

@@ -5,7 +5,7 @@ use rune::{Color, El, col, el, row, text};
 
 use super::tokens::{
     RADIUS_MD, SHADOW_MD_BLUR, SHADOW_MD_SPREAD, border, hover, muted, muted_dim,
-    panel as panel_fill,
+    panel as panel_fill, panel_shadow,
 };
 use super::truncate_chars;
 use crate::state::{ClearRange, State, unix_now_secs};
@@ -38,11 +38,7 @@ pub(super) fn panel(s: &State, search_input: El) -> El {
         .gap(4.0)
         .fill(panel_fill())
         .border(1.0, border())
-        .shadow(
-            SHADOW_MD_BLUR,
-            SHADOW_MD_SPREAD,
-            rune::oklcha(0.0, 0.0, 0.0, 0.45),
-        )
+        .shadow(SHADOW_MD_BLUR, SHADOW_MD_SPREAD, panel_shadow())
         .child(
             row()
                 .w_full()

@@ -13,6 +13,7 @@ use rune::{Color, El, col, el, row, text};
 use super::tokens::panel as panel_fill;
 use super::tokens::{
     RADIUS_MD, SHADOW_MD_BLUR, SHADOW_MD_SPREAD, accent, border, hover, muted, muted_dim,
+    panel_shadow,
 };
 use crate::state::{DevToolsTab, State};
 
@@ -33,11 +34,7 @@ pub(super) fn panel(s: &State) -> El {
         .gap(4.0)
         .fill(panel_fill())
         .border(1.0, border())
-        .shadow(
-            SHADOW_MD_BLUR,
-            SHADOW_MD_SPREAD,
-            rune::oklcha(0.0, 0.0, 0.0, 0.45),
-        )
+        .shadow(SHADOW_MD_BLUR, SHADOW_MD_SPREAD, panel_shadow())
         .child(
             row()
                 .w_full()
