@@ -4,7 +4,9 @@ use megi_webview::CursorKind;
 use rune::tok::type_;
 use rune::{Color, El, col, el, row, text, text_input};
 
-use super::{devtools_panel, downloads_panel, settings_panel, tokens::*, truncate_chars};
+use super::{
+    devtools_panel, downloads_panel, help_panel, settings_panel, tokens::*, truncate_chars,
+};
 use crate::state::State;
 
 fn error_banner(message: &str) -> El {
@@ -297,6 +299,11 @@ pub(super) fn content_pane(s: &State) -> El {
     // Devtools panel (plan 2.7): the timings and warnings of the frame on screen.
     if s.devtools_open {
         page = page.child(devtools_panel::panel(s));
+    }
+
+    // Shortcut reference (plan 2.8): the keyboard map, on Ctrl+? or from the app menu.
+    if s.help_open {
+        page = page.child(help_panel::panel(s));
     }
 
     // Loading indicator (plan 1.6): a 2px bar across the top of the page while the

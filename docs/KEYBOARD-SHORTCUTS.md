@@ -20,6 +20,7 @@ funcionalidad/accesibilidad del plan `2026-12-02-rune-ui-polish-plan.md`.
 | `Ctrl+H` | Abrir / cerrar el historial |
 | `Ctrl+J` | Abrir / cerrar las descargas |
 | `Ctrl+,` | Abrir / cerrar los ajustes |
+| `Ctrl+?` | Abrir / cerrar la ayuda de atajos |
 | `Ctrl++` / `Ctrl+-` | Acercar / alejar |
 | `Ctrl+0` | Restablecer zoom al 100 % |
 | `Esc` | Cerrar menú/panel, cancelar la edición de la URL o salir de un input web |
@@ -30,6 +31,5 @@ funcionalidad/accesibilidad del plan `2026-12-02-rune-ui-polish-plan.md`.
 ## Pendientes
 
 - `Ctrl+N` — nueva ventana (multi-ventana, fase 2.10).
-- `Ctrl+Shift+I` — DevTools (fase 2.7).
 - `F11` — pantalla completa (fase 2.8).
 - `Ctrl+U` — ver código fuente (fase 2.8).

@@ -145,6 +145,14 @@ pub fn on_shortcut(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
                 s.toggle_settings_panel();
                 return true;
             }
+            '?' => {
+                s.toggle_help_panel();
+                return true;
+            }
+            '/' if mods.shift => {
+                s.toggle_help_panel();
+                return true;
+            }
             'r' => {
                 s.reload();
                 return true;
@@ -203,6 +211,10 @@ pub fn on_shortcut(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
 /// Web-input typing, page scroll and the remaining non-shortcut keys.
 pub fn on_key(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
     if on_shortcut(s, event, tx) {
+        return true;
+    }
+    if s.help_open && matches!(event.key, Key::Escape) {
+        s.close_help_panel();
         return true;
     }
     let mods = event.mods;
@@ -294,6 +306,10 @@ pub fn on_key(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
 /// The panels are siblings, not a stack, so only one can be open at a time; closing "the open
 /// one" is therefore unambiguous and keeps Escape meaning "get out of here".
 fn dismiss_open_panel(s: &mut State) -> bool {
+    if s.help_open {
+        s.close_help_panel();
+        return true;
+    }
     if s.settings_open {
         s.close_settings_panel();
         return true;

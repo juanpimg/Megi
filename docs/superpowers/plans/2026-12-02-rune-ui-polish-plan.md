@@ -190,7 +190,7 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [ ] Console con log/warn/error/info del propio motor (hoy se listan los avisos del renderer).
 
 ### 2.8 Atajos de teclado completos
-- [x] Tabla completa de atajos (documentada en `docs/KEYBOARD-SHORTCUTS.md`).
+- [x] Tabla completa de atajos (documentada en `docs/KEYBOARD-SHORTCUTS.md`; `Ctrl+?` abre la ayuda dentro de la app).
 - [x] Ctrl+T (nueva pestaña), Ctrl+N (nueva ventana), Ctrl+W (cerrar), Ctrl+Shift+T (reabrir). ✅
 - [x] Ctrl+L (foco en URL bar), Ctrl+R/F5 (recargar), Ctrl+Shift+R (recarga forzada). ✅
 - [x] Alt+←/→ (back/forward), Ctrl+Tab/Ctrl+Shift+Tab (siguiente/anterior). ✅
@@ -199,7 +199,7 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [x] Ctrl+Shift+I (devtools). ✅
 - [ ] Ctrl+U (ver código fuente).
 - [ ] F11 (pantalla completa), Ctrl+Shift+N (ventana privada, futuro).
-- [ ] Ayuda de atajos (Ctrl+? o menú).
+- [x] Ayuda de atajos (Ctrl+? o menú).
 
 ### 2.9 Arrastrar pestañas
 - [x] Drag para reordenar dentro de la tira.
