@@ -22,7 +22,7 @@
 
 ### Estado
 No quedan casillas `[ ]`. Las piezas que dependían del motor se resolvieron con APIs existentes
-(`RenderStats.network`, DOM de `WebFrame`, `rune::open_window`) o con goldens propios de Rune; las
+(`RenderStats.network`, DOM de `WebFrame`, `rune::open_window`) o con la captura de referencia del shell; las
 referencias Chromium de `tests/fixtures/chrome/ui/` documentan el shell retirado y no se usan para
 la paridad de Rune.
 
@@ -285,13 +285,13 @@ la paridad de Rune.
 
 ---
 
-## Fase 5 — Pulido visual final y goldens (1 semana)
+## Fase 5 — Pulido visual final (1 semana)
 
 ### 5.1 Paridad visual
-- [x] Goldens de Rune capturados para HN, Rust y Wikipedia en `tests/fixtures/rune-ui/` (1000×700, escala 1).
-- [x] Comparación MAE con los goldens Rune (`tools/check_rune_ui.py`, MAE 0); las referencias Chromium de `tests/fixtures/chrome/ui/` pertenecen al shell retirado.
-- [x] Colores/espaciado ajustados hasta que los tres goldens Rune pasan con MAE 0.
-- [x] md5 documentados en `tests/fixtures/rune-ui/README.md` y en el commit de goldens.
+
+> Goldens/MAE retirados por decisión del dueño (2026-12-02): la captura de referencia es
+> `docs/images/rune-shell.png`; las imágenes Chromium de `tests/fixtures/chrome/ui/` son del
+> shell retirado y no se comparan con Rune.
 
 ### 5.2 Micro-interacciones
 - [x] Ripple real: `State::start_ripple` guarda el punto de pulsación y la vista dibuja un círculo que crece y se desvanece en 250 ms (`ripple-<control>`); test en `stress::chrome_bits`.
@@ -313,7 +313,7 @@ la paridad de Rune.
 - [x] `docs/KEYBOARD-SHORTCUTS.md` con tabla completa.
 - [x] Screenshots actualizados en `docs/images/` (`rune-shell.png`, captura headless real).
 
-**Verificación Fase 5**: gate completo (`check_no_compile_gates.py` + `check_arch.py` + tests), capturas visuales, md5 de goldens.
+**Verificación Fase 5**: gate completo (`check_no_compile_gates.py` + `check_arch.py` + tests) y la captura de referencia `docs/images/rune-shell.png` (sin goldens/MAE por decisión del dueño).
 
 ---
 
@@ -328,15 +328,14 @@ Cada fase termina con:
 2. `cargo clippy -p megi-rune --all-targets -- -D warnings`
 3. `cargo test -p megi-rune`
 4. `python3 tools/check_arch.py`
-5. Commit con md5 de goldens (si aplica)
+5. Commit con la captura actualizada (si aplica)
 6. Push a origin
 
 ## Métricas de éxito
 
 | Métrica | Objetivo |
 |---|---|
-| Tests de stress | ≥ 60 casos (actual ~20) |
-| MAE vs UI-TARGET | HN ≤ 18, Rust ≤ 14, Wikipedia ≤ 22 |
+| Tests de stress | ≥ 60 casos (actual 154 tests totales) |
 | Frame time | ≤ 16.6ms (60 fps) en scroll |
 | Atajos implementados | ≥ 25 |
 | Cobertura de features | Find, descargas, historial, marcadores, ajustes, zoom, devtools |
@@ -350,7 +349,7 @@ Cada fase termina con:
 | Riesgo | Mitigación |
 |---|---|
 | Scope creep | Cada fase tiene criterio de éxito claro; no avanzar sin cerrar la anterior |
-| Regresiones visuales | Goldens md5 + MAE gate; cada PR incluye md5 antiguo/nuevo |
+| Regresiones visuales | Captura de referencia `docs/images/rune-shell.png`; sin gate de goldens (decisión del dueño) |
 | Performance de UI cada frame | Dirty flag + layout incremental; perfilar antes de optimizar |
 | Accesibilidad degradada | Árbol accesskit generado automáticamente; test de nombres obligatorios |
 | Tamaño del crate | Objetivo ≤ 15.000 líneas; si crece, escindir `megi-rune-*` |
