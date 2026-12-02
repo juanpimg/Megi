@@ -1,4 +1,3 @@
-
 #![allow(dead_code)]
 
 use rune::tok::{self, motion, space, type_};
@@ -111,10 +110,10 @@ pub fn scrollbar_thumb() -> Color {
     pick(oklcha(1.0, 0.0, 0.0, 0.32), oklcha(0.0, 0.0, 0.0, 0.28))
 }
 
-pub const SPACING_XS: f32 = space::S1; 
-pub const SPACING_SM: f32 = space::S2; 
-pub const SPACING_MD: f32 = space::S3; 
-pub const SPACING_XL: f32 = space::S6; 
+pub const SPACING_XS: f32 = space::S1;
+pub const SPACING_SM: f32 = space::S2;
+pub const SPACING_MD: f32 = space::S3;
+pub const SPACING_XL: f32 = space::S6;
 
 pub const SPACING_LG: f32 = 16.0;
 pub const SPACING_XXL: f32 = 32.0;
@@ -137,9 +136,9 @@ pub const TAB_ICON: f32 = 16.0;
 
 pub const TAB_H: f32 = 28.0;
 
-pub const RADIUS_SM: f32 = tok::radius::SM; 
-pub const RADIUS_MD: f32 = tok::radius::MD; 
-pub const RADIUS_LG: f32 = tok::radius::LG; 
+pub const RADIUS_SM: f32 = tok::radius::SM;
+pub const RADIUS_MD: f32 = tok::radius::MD;
+pub const RADIUS_LG: f32 = tok::radius::LG;
 pub const RADIUS_PILL: f32 = 999.0;
 
 pub const RADIUS_XS: f32 = 4.0;

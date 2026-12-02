@@ -51,7 +51,7 @@ fuzz_target!(|data: &[u8]| {
     let options = megi_html::ParseOptions::default();
     let _ = megi_html::parse_document_with_options(&rebuilt, false, &options);
 
-                                // The original bytes must also survive a strict decode attempt without panicking; invalid
+                                                                // The original bytes must also survive a strict decode attempt without panicking; invalid
     // UTF-8 is a normal outcome, not an error condition for this target.
     if let Ok(text) = std::str::from_utf8(data) {
         let _ = megi_html::parse_document_with_options(text, false, &options);

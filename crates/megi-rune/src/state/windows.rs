@@ -9,7 +9,6 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use super::State;
 
 impl State {
-    /// Opens another shell window (desktop only), with its own tabs.
     pub fn open_new_window(&mut self) {
         #[cfg(not(test))]
         {
@@ -23,7 +22,6 @@ impl State {
     }
 }
 
-/// A stable, unique key for each window Rune opens.
 fn next_window_key() -> String {
     static NEXT: AtomicU64 = AtomicU64::new(2);
     format!("megi-window-{}", NEXT.fetch_add(1, Ordering::Relaxed))

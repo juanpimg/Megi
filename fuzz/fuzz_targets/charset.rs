@@ -38,13 +38,13 @@ fuzz_target!(|data: &[u8]| {
                 "unexpected charset label: {}",
                 decoded.charset
             );
-                                                                                                // A valid UTF-8 BOM wins and is stripped from the decoded text (#1647).
+                                                                                                                                                                                                // A valid UTF-8 BOM wins and is stripped from the decoded text (#1647).
             if let Some(rest) = data.strip_prefix(b"\xEF\xBB\xBF") {
                 assert!(
                     !decoded.text.starts_with('\u{FEFF}'),
                     "a UTF-8 BOM must be stripped from the decoded text"
                 );
-                                                                                                                                // Lossy decoding of invalid bytes after the BOM legitimately yields U+FFFD;
+                                                                                                                                                                                                                                                                // Lossy decoding of invalid bytes after the BOM legitimately yields U+FFFD;
                 // only demand a clean decode when the post-BOM bytes are valid UTF-8.
                 if std::str::from_utf8(rest).is_ok() {
                     assert!(
@@ -53,15 +53,15 @@ fuzz_target!(|data: &[u8]| {
                     );
                 }
             }
-                                                                                                // `String` is always valid UTF-8; touch it so the invariant is observed.
+                                                                                                                                                                                                // `String` is always valid UTF-8; touch it so the invariant is observed.
             let _ = decoded.text.chars().count();
         }
         Err(_) => {
-                                                                                                // Unsupported charsets and UTF-16 BOMs are typed errors, never panics.
+                                                                                                                                                                                                // Unsupported charsets and UTF-16 BOMs are typed errors, never panics.
         }
     }
 
-                                // A fixed UTF-8 content type on the same bytes exercises the declared-charset path
+                                                                // A fixed UTF-8 content type on the same bytes exercises the declared-charset path
     // independently of the derived one.
     let _ = megi_render::charset::decode_html(data, "text/html; charset=utf-8");
 });

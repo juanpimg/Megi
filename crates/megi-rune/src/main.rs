@@ -20,7 +20,6 @@ fn context_menu_scene(s: &mut State) {
     );
 }
 
-/// Builds the app every native window runs, so `Ctrl+N` opens the same shell.
 pub(crate) fn app_spec() -> AppSpec<State> {
     AppSpec::<State> {
         scenes: &[

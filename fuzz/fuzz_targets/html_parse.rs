@@ -17,7 +17,7 @@ use megi_core::Namespace;
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {
-                                // The HTML parser takes UTF-8; decode lossily so every fuzzer mutation is accepted and
+                                                                // The HTML parser takes UTF-8; decode lossily so every fuzzer mutation is accepted and
     // lone-surrogate/replacement-character handling is exercised too.
     let text = String::from_utf8_lossy(data);
 

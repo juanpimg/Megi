@@ -28,7 +28,7 @@ thread_local! {
     pub(crate) static MATCH_PASS_DEPTH: Cell<u32> = const { Cell::new(0) };
     pub(crate) static MATCH_EXHAUSTED: Cell<bool> = const { Cell::new(false) };
     pub(crate) static PARSER_NESTING: Cell<usize> = const { Cell::new(0) };
-                                /// Contextual reference element of `:scope` (Selectors Level 4 §3.5).
+                                                                /// Contextual reference element of `:scope` (Selectors Level 4 §3.5).
     pub(crate) static SCOPE_ROOT: Cell<Option<NodeId>> = const { Cell::new(None) };
 }
 

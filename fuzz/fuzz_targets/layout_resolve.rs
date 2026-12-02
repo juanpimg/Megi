@@ -26,7 +26,7 @@ fuzz_target!(|data: &[u8]| {
         None => (text.as_ref(), None),
     };
 
-                                // Deterministic calc()/clamp() rule derived from input bytes reaches length and
+                                                                // Deterministic calc()/clamp() rule derived from input bytes reaches length and
     // constraint resolution even when the supplied CSS contains no math function (#2420).
     let a = u32::from(data[2]) % 256;
     let b = u32::from(data[3]) % 101;

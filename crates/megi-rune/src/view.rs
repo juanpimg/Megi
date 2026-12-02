@@ -9,14 +9,12 @@ mod overlay;
 mod settings_panel;
 pub(crate) mod tokens;
 
+use crate::state::{State, UrlSecurity, url_security};
 use rune::{
     Color, Cx, El, Key, LoopSpec, MotionIntent, Shape, col, el, oklcha, row, text, text_input,
     tok::{self, type_},
 };
 use tokens::*;
-
-use crate::state::{State, UrlSecurity, url_security};
-
 pub(super) fn truncate_chars(s: &str, max: usize) -> String {
     let mut chars = s.chars();
     let head: String = chars.by_ref().take(max).collect();
@@ -26,7 +24,6 @@ pub(super) fn truncate_chars(s: &str, max: usize) -> String {
         head
     }
 }
-
 fn icon(path: &'static str, size: f32, color: Color) -> El {
     let shape = Shape::new()
         .stroke_svg(path, 2.0, rune::LineCap::Round, color)
@@ -74,7 +71,6 @@ fn label_for(key: &str) -> &'static str {
     }
 }
 
-/// Keyboard hint shown in the button's tooltip.
 fn keys_for(key: &str) -> &'static [&'static str] {
     match key {
         "back" => &["Alt", "←"],
@@ -464,8 +460,7 @@ pub fn view(s: &State, _cx: &mut Cx<State>) -> El {
         .on_layout(|st: &mut State, r| {
             st.on_window_layout(r);
         });
-    // Skip-link (plan 3.3): first focusable element, lets keyboard users jump
-    // straight to the page content without tabbing through the whole chrome.
+
     root = root.child(
         el().key("skip-link")
             .role("link")
@@ -476,7 +471,11 @@ pub fn view(s: &State, _cx: &mut Cx<State>) -> El {
             .py(4.0)
             .radius(6.0)
             .hover_fill(hover())
-            .child(text("Saltar al contenido").font(type_::LABEL).color(muted())),
+            .child(
+                text("Saltar al contenido")
+                    .font(type_::LABEL)
+                    .color(muted()),
+            ),
     );
     if !s.is_fullscreen() {
         root = root

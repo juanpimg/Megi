@@ -74,7 +74,7 @@ fuzz_target!(|data: &[u8]| {
     if let Some(query) = megi_css::container::parse_query(&text) {
         queries.push(query);
     }
-                                // Line-shaped preludes: CSS seeds are multi-line, so this reaches many more grammars.
+                                                                // Line-shaped preludes: CSS seeds are multi-line, so this reaches many more grammars.
     for line in text.lines().take(16) {
         if line.len() > 256 {
             continue;
