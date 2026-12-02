@@ -4,6 +4,7 @@ mod content;
 mod devtools_panel;
 mod downloads_panel;
 mod menus;
+mod overlay;
 mod settings_panel;
 pub(crate) mod tokens;
 
@@ -44,10 +45,29 @@ fn security_icon(kind: UrlSecurity) -> El {
     }
 }
 
+/// The accessible name of a chrome control, keyed by its element key.
+///
+/// The toolbar is icon-only, so the visual label cannot double as the accessible one: a screen
+/// reader would otherwise announce "botón" seven times in a row. Keys are stable, so this table
+/// is the single place that decides what each control is called.
+fn label_for(key: &str) -> &'static str {
+    match key {
+        "back" => "Atrás",
+        "forward" => "Adelante",
+        "reload" => "Recargar",
+        "bookmark" => "Marcador",
+        "share" => "Compartir",
+        "menu" => "Menú",
+        "tab-new" => "Nueva pestaña",
+        _ => "Botón",
+    }
+}
+
 fn tool_button(key: &'static str, glyph: El, enabled: bool, action: fn(&mut State, f64)) -> El {
     let base = el()
         .key(key)
         .role("button")
+        .label(label_for(key))
         .size(TOOL_BUTTON_SIZE, TOOL_BUTTON_SIZE)
         .radius(RADIUS_MD)
         .center()

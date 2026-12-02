@@ -14,6 +14,10 @@ full = ["megi-webview/full"]
 rune.workspace = true
 megi-webview.workspace = true
 
+[dev-dependencies]
+# The accessibility audit walks Rune's `accessibility_json`, the same dump `--tree` prints.
+serde_json = "1"
+
 [lints]
 workspace = true
 

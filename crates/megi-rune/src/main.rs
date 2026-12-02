@@ -6,6 +6,7 @@
 
 #![forbid(unsafe_code)]
 
+mod a11y_audit;
 mod state;
 mod view;
 

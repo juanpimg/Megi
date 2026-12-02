@@ -59,7 +59,7 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 | Impresión | ❌ | Sin print dialog |
 | Tema claro/oscuro | ⚠️ | Solo oscuro hardcodeado |
 | Reducción de movimiento | ✅ | `state/prefs.rs` sondea `MEGI_REDUCED_MOTION` / `GTK_ANIMATIONS` / `gsettings` y la cromática usa `MOTION_INSTANT` |
-| Accesibilidad | ⚠️ | Roles presentes pero sin árbol accesskit cableado en Rune |
+| Accesibilidad | ⚠️ | Árbol accesskit lo genera Rune; la shell ya nombra todos sus controles y anuncia cambios de página. Faltan Tab orden lógico, skip-link y auditoría de contraste |
 | Estados vacíos/carga | ⚠️ | Página en blanco sin placeholder, tabs sin favicon |
 | Favicons | ❌ | Sin favicon en pestañas |
 | Animaciones | ⚠️ | Transiciones básicas, sin micro-interacciones |
@@ -221,21 +221,21 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 ### 3.1 Árbol accesskit
 - [ ] Cablear `accesskit_winit` en Rune (ya existe en browser, portar).
 - [ ] Generar `accesskit::Node` desde el árbol de Rune (roles, nombres, estados, foco).
-- [ ] Todo componente interactivo con `role` y `name` accesibles.
-- [ ] Test: ningún nodo interactivo sin nombre.
+- [x] Todo componente interactivo con `role` y `name` accesibles (`label_for` en `view.rs`, nombres en los 7 botones de icono).
+- [x] Test: ningún nodo interactivo sin nombre (`crates/megi-rune/src/a11y_audit.rs`, audita barra y los 5 paneles sobre `accessibility_json`).
 
 ### 3.2 Navegación por teclado
 - [ ] Tab/Shift+Tab recorre todos los controles interactivos en orden lógico.
 - [ ] Enter/Space activa botones.
-- [ ] Escape cierra menús/diálogos/barras de búsqueda.
+- [x] Escape cierra menús/diálogos/barras de búsqueda y también los paneles flotantes (`dismiss_open_panel`).
 - [ ] Flechas navegan dentro de menús y listas.
 - [ ] Focus visible (anillo de foco) en todos los controles.
 - [ ] Skip-link "Saltar al contenido" (oculto hasta focus).
 
 ### 3.3 Lector de pantalla
-- [ ] Anuncios de cambios de página ("Página cargada: título").
+- [x] Anuncios de cambios de página ("Página cargada: título") vía `page_announcement` + nodo `role=status`.
 - [ ] Anuncios de estado (cargando, error, completado).
-- [ ] Live regions para toasts y status pill.
+- [x] Live regions para toasts y status pill (`role="status"` ⇒ polite en Rune).
 - [ ] Labels descriptivos en todos los controles.
 
 ### 3.4 Contraste y tamaño

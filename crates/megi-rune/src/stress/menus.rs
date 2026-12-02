@@ -247,3 +247,39 @@ fn escape_restores_edited_url_bar_and_max_tabs_fit_in_strip() {
         "new-tab button stays accessible"
     );
 }
+
+#[test]
+fn escape_closes_every_floating_panel() {
+    let mut rt = rt((1280.0, 800.0));
+    // `Runtime::key` only reaches `on_key` through the focus owner, so give the page the focus
+    // first; otherwise every key is dropped and this test would prove nothing.
+    rt.update(|_, tx| tx.focus("page", false));
+    rt.frame(1.0 / 60.0);
+    let escape = || KeyEvent::from(Key::Escape);
+
+    rt.state.toggle_bookmarks_panel();
+    assert!(rt.state.bookmarks_open, "panel opened");
+    rt.key(escape());
+    rt.frame(1.0 / 60.0);
+    assert!(!rt.state.bookmarks_open, "bookmarks closed by escape");
+
+    rt.state.toggle_history_panel();
+    rt.key(escape());
+    rt.frame(1.0 / 60.0);
+    assert!(!rt.state.history_open, "history closed by escape");
+
+    rt.state.toggle_downloads_panel();
+    rt.key(escape());
+    rt.frame(1.0 / 60.0);
+    assert!(!rt.state.downloads_open, "downloads closed by escape");
+
+    rt.state.toggle_settings_panel();
+    rt.key(escape());
+    rt.frame(1.0 / 60.0);
+    assert!(!rt.state.settings_open, "settings closed by escape");
+
+    rt.state.toggle_devtools();
+    rt.key(escape());
+    rt.frame(1.0 / 60.0);
+    assert!(!rt.state.devtools_open, "devtools closed by escape");
+}

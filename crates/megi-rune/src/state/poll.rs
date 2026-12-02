@@ -12,7 +12,17 @@ impl State {
         let mut find_hits: Option<Vec<[f32; 4]>> = None;
         let mut download: Option<worker::DownloadPayload> = None;
         let mut devtools: Option<report::DevToolsReport> = None;
+        let now = unix_seconds();
+        if self
+            .page_announcement
+            .as_ref()
+            .is_some_and(|(_, until)| now >= *until)
+        {
+            self.page_announcement = None;
+            changed = true;
+        }
         let mut visited: Option<(String, String)> = None;
+        let mut announcement: Option<String> = None;
         let typing = self.url_edit_focused;
         while let Ok(result) = self.results.try_recv() {
             let superseded = result.generation < self.nav.current(result.tab_id);
@@ -50,6 +60,7 @@ impl State {
                     tab.title = result.title.clone().unwrap_or_else(|| title_from_url(&url));
                     if url_changed {
                         visited = Some((url.clone(), tab.title.clone()));
+                        announcement = Some(format!("Página cargada: {}", tab.title));
                     }
                     if !typing && (tab.loading || url_changed) {
                         tab.url_edit.replace_text(display_url(&url));
@@ -76,6 +87,9 @@ impl State {
         }
         if let Some((url, title)) = visited {
             self.record_visit(&url, &title, unix_seconds());
+        }
+        if let Some(message) = announcement {
+            self.page_announcement = Some((message, unix_seconds() + 3));
         }
         changed
     }

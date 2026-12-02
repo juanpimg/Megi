@@ -2288,6 +2288,7 @@ version = "0.1.0"
 dependencies = [
  "megi-webview",
  "rune",
+ "serde_json",
 ]
 
 [[package]]

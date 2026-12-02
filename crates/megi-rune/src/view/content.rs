@@ -434,54 +434,7 @@ pub(super) fn content_pane(s: &State) -> El {
         pane = pane.child(error_banner(err));
     }
 
-    // Status pill and toast float over the page: as in-flow siblings they would
-    // shrink it on every hover/notification and shift the pointer mapping.
-    let mut overlay = row()
-        .key("page-overlay")
-        .pin(Some(0.0), None, Some(0.0), Some(0.0))
-        .gap(8.0)
-        .items_end()
-        .justify_between();
-    let mut has_overlay = false;
-    if let Some(url) = &s.hover_url {
-        has_overlay = true;
-        overlay = overlay.child(
-            el().key("status-pill")
-                .role("status")
-                .radius(6.0)
-                .px(10.0)
-                .py(4.0)
-                .max_w((s.viewport_w - 40.0).max(80.0))
-                .fill(panel())
-                .child(
-                    text(truncate_chars(url, 80))
-                        .font(type_::LABEL)
-                        .color(muted())
-                        .truncate(),
-                ),
-        );
-    }
-    if let Some((message, _)) = &s.toast {
-        has_overlay = true;
-        overlay = overlay.child(
-            el().key("toast")
-                .role("status")
-                .radius(8.0)
-                .px(12.0)
-                .py(8.0)
-                .max_w((s.viewport_w - 40.0).max(80.0))
-                .fill(accent())
-                .child(
-                    text(message)
-                        .font(type_::LABEL)
-                        .color(Color::WHITE)
-                        .truncate(),
-                ),
-        );
-    }
-    if has_overlay {
-        pane = pane.child(overlay);
-    }
+    pane = super::overlay::attach(pane, s);
     pane
 }
 

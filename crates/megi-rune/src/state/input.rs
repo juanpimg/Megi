@@ -251,6 +251,12 @@ pub fn on_key(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
                 return true;
             }
             Key::Escape => {
+                // A focused web input keeps Escape for the page (it may close its own popup),
+                // but the shell's panels are above the page, so they win when one is open.
+                if dismiss_open_panel(s) {
+                    s.tab_mut().web_input_focused = false;
+                    return true;
+                }
                 s.tab_mut().web_input_focused = false;
                 s.key_in_web("Escape", "Escape", mods);
                 return true;
@@ -265,6 +271,7 @@ pub fn on_key(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
             true
         }
         Key::Escape if s.dismiss_open_menu() => true,
+        Key::Escape if dismiss_open_panel(s) => true,
         Key::Escape => {
             s.restore_url_bar();
             true
@@ -280,4 +287,32 @@ pub fn on_key(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
         }
         _ => false,
     }
+}
+
+/// Closes whichever floating panel is showing, innermost first.
+///
+/// The panels are siblings, not a stack, so only one can be open at a time; closing "the open
+/// one" is therefore unambiguous and keeps Escape meaning "get out of here".
+fn dismiss_open_panel(s: &mut State) -> bool {
+    if s.settings_open {
+        s.close_settings_panel();
+        return true;
+    }
+    if s.devtools_open {
+        s.close_devtools();
+        return true;
+    }
+    if s.bookmarks_open {
+        s.close_bookmarks_panel();
+        return true;
+    }
+    if s.history_open {
+        s.close_history_panel();
+        return true;
+    }
+    if s.downloads_open {
+        s.close_downloads_panel();
+        return true;
+    }
+    false
 }
