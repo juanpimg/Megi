@@ -103,9 +103,7 @@ impl FontDatabase {
                 // Arial, Helvetica, …) resolve to a metric-compatible face on Linux
                 // via fontconfig; fontdb does not consult fontconfig for named
                 // families, so add the substitute as the next candidate (#parity).
-                if !quoted
-                    && let Some(substitute) = fontconfig_substitute(&keyword)
-                {
+                if !quoted && let Some(substitute) = fontconfig_substitute(&keyword) {
                     expanded.push(Family::Name(substitute));
                 }
             }

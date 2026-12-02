@@ -52,9 +52,8 @@ fn fontconfig_substitute(name: &str) -> Option<&'static str> {
             Some("Noto Sans")
         }
         "arial" | "helvetica" => Some("Liberation Sans"),
-        "times new roman" | "georgia" | "cambria" | "garamond" | "palatino" | "palatino linotype" => {
-            Some("Noto Serif")
-        }
+        "times new roman" | "georgia" | "cambria" | "garamond" | "palatino"
+        | "palatino linotype" => Some("Noto Serif"),
         "courier new" | "courier" | "consolas" => Some("DejaVu Sans Mono"),
         "comic sans ms" => Some("DejaVu Sans"),
         _ => None,

@@ -227,6 +227,7 @@ mod decode;
 #[cfg(feature = "js")]
 mod devtools;
 pub mod error;
+mod font_subsets;
 pub mod frames;
 pub mod images;
 mod inline_svg;
@@ -239,8 +240,7 @@ pub mod scripts;
 mod shadow_dom;
 pub mod stylesheets;
 mod svg_assets;
-mod font_subsets;
-mod webfonts;
+pub mod webfonts;
 mod webfonts_fetch;
 #[cfg(feature = "js")]
 pub mod ws_bridge;
