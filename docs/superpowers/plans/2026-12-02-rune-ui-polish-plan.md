@@ -139,7 +139,9 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 ### 2.2 Zoom
 - [x] Ctrl++ / Ctrl+- / Ctrl+0 (reset 100%). ✅
 - [ ] Indicador de zoom en la barra de estado o menú.
-- [ ] Aplicar zoom al WebView (scale del page_rect).
+- [x] Aplicar zoom al WebView: el viewport CSS se divide por `zoom` (`State::on_page_layout`)
+      y el frame se pinta con `fit`, así que el contenido crece en la misma caja. Test
+      `zoom_tests` en `crates/megi-rune/src/state.rs` y `crates/webview/tests/resize_tests.rs`.
 - [ ] Persistir zoom por sitio (opcional).
 
 ### 2.3 Descargas

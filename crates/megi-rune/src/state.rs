@@ -32,6 +32,9 @@ pub struct State {
     pub viewport_w: f32,
     viewport_h: f32,
     pub page_rect: [f32; 4],
+    /// Last container rect the page was laid out in, kept so a zoom change can re-request
+    /// the viewport without waiting for another layout pass.
+    page_container: [f32; 4],
     pub hover_link: bool,
     pub hover_cursor: CursorKind,
     pub hover_url: Option<String>,
@@ -74,6 +77,7 @@ impl Default for State {
             viewport_w: 1280.0,
             viewport_h: 800.0,
             page_rect: [0.0; 4],
+            page_container: [0.0; 4],
             hover_link: false,
             hover_cursor: CursorKind::Default,
             hover_url: None,
@@ -191,14 +195,25 @@ impl State {
 
     pub fn zoom_in(&mut self) {
         self.zoom = (self.zoom + 0.1).min(3.0);
+        self.apply_zoom();
     }
 
     pub fn zoom_out(&mut self) {
         self.zoom = (self.zoom - 0.1).max(0.25);
+        self.apply_zoom();
     }
 
     pub fn zoom_reset(&mut self) {
         self.zoom = 1.0;
+        self.apply_zoom();
+    }
+
+    /// Re-requests the engine viewport for the current zoom without waiting for a relayout.
+    fn apply_zoom(&mut self) {
+        let rect = self.page_container;
+        if rect[2] >= 160.0 && rect[3] >= 120.0 {
+            self.on_page_layout(rect);
+        }
     }
 
     pub fn expire_toast(&mut self, now: f64) -> bool {
@@ -316,8 +331,12 @@ impl State {
         if rect[2] < 160.0 || rect[3] < 120.0 {
             return;
         }
-        let target_w = (rect[2].round() as u32).clamp(320, 2560);
-        let target_h = (rect[3].round() as u32).clamp(200, 1600);
+        self.page_container = rect;
+        // Zoom shrinks the CSS viewport: the frame is then painted into the same
+        // container with `fit`, so every glyph grows by exactly the zoom factor.
+        let zoom = self.zoom.clamp(0.25, 4.0);
+        let target_w = ((rect[2] / zoom).round() as u32).clamp(320, 2560);
+        let target_h = ((rect[3] / zoom).round() as u32).clamp(200, 1600);
         let tab = self.tab_mut();
         if tab.viewport_h.abs_diff(target_h) >= 4 {
             tab.viewport_h = target_h;
@@ -496,4 +515,43 @@ pub fn poll(s: &mut State, clock: f64, _tx: &mut Tx) -> bool {
     changed |= s.pump_debounced_resize(clock);
     changed |= s.expire_toast(clock);
     changed
+}
+
+#[cfg(test)]
+mod zoom_tests {
+    use super::*;
+
+    fn state_with_layout(width: f32, height: f32) -> State {
+        let mut state = State::default();
+        state.on_page_layout([0.0, 0.0, width, height]);
+        state
+    }
+
+    #[test]
+    fn layout_request_divides_the_viewport_by_the_zoom() {
+        let mut state = state_with_layout(1200.0, 800.0);
+        assert_eq!(state.desired_viewport, Some((1200, 800)));
+        state.zoom = 2.0;
+        state.on_page_layout([0.0, 0.0, 1200.0, 800.0]);
+        assert_eq!(state.desired_viewport, Some((600, 400)));
+    }
+
+    #[test]
+    fn zoom_controls_re_request_the_engine_viewport() {
+        let mut state = state_with_layout(1200.0, 800.0);
+        state.desired_viewport = None;
+        state.zoom_in();
+        assert_eq!(state.zoom, 1.1);
+        assert!(
+            state.desired_viewport.is_some(),
+            "zoom has to ask the engine for a new viewport"
+        );
+        state.zoom_out();
+        state.desired_viewport = None;
+        state.zoom_out();
+        assert_eq!(state.zoom, 0.9);
+        assert!(state.desired_viewport.is_some());
+        state.zoom_reset();
+        assert_eq!(state.zoom, 1.0);
+    }
 }
