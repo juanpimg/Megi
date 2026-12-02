@@ -317,14 +317,19 @@ fn modern_hsl_accepts_number_saturation_and_lightness() {
     assert_eq!((clamped.r, clamped.g, clamped.b, clamped.a), (0, 0, 0, 255));
 }
 
-/// CSS Color 5 light-dark() now defaults to the dark value to match modern
-/// sites (MDN) that default to a dark theme.
+/// CSS Color 5 §2: `light-dark()` resolves to the value its *used* scheme picks.
+/// A browser on a light system (and `megi-render` by default) picks the light
+/// value; `--color-scheme dark` picks the dark one.
 #[test]
-fn test_light_dark_picks_dark_value() {
+fn test_light_dark_follows_the_used_color_scheme() {
     assert_color(
         Color::parse("light-dark(red, blue)"),
-        (0, 0, 255),
+        (255, 0, 0),
         0,
-        "light-dark dark value",
+        "light-dark light value",
     );
+    let dark = megi_css::media::with_color_scheme(megi_css::media::ColorScheme::Dark, || {
+        Color::parse("light-dark(red, blue)")
+    });
+    assert_color(dark, (0, 0, 255), 0, "light-dark dark value");
 }

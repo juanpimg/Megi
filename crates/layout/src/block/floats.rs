@@ -188,20 +188,6 @@ pub(crate) fn position_float(
         margin_box.y + margin_box.height,
     )
 }
-/// Returns the horizontal space taken by floats at `y` inside `cb`.
-///
-/// One pass over the placed floats instead of two `filter`/`fold` chains (#691): the common
-/// case is a handful of floats, but a document can put thousands of them in one formatting
-/// context and this runs once per in-flow child.
-pub(crate) fn float_exclusions(
-    floats: &[PlacedFloat],
-    cb: Rect,
-    y: f32,
-    max_bottom: f32,
-) -> (f32, f32) {
-    float_exclusions_within(floats, cb, y, max_bottom, 0.0, 0.0)
-}
-
 /// Float exclusions measured from `cb.x + start_offset` instead of the containing block edge.
 ///
 /// CSS 2.2 §9.5 shortens the boxes that sit *beside* a float. A block whose own margin already

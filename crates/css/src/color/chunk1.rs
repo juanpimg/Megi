@@ -50,13 +50,19 @@ pub(crate) fn parse_modern(input: &str) -> Option<Color> {
         "hwb" => parse_hwb(inner),
         "hsl" => parse_hsl(inner),
         "color-mix" => parse_color_mix(inner),
-        // CSS Color 5 light-dark(<color>, <color>): the deterministic renderer
-        // uses the light value by default (#1962).
+        // CSS Color 5 §2 light-dark(<color>, <color>): the pair is resolved with
+        // the used `color-scheme`, so it must follow the same scheme the media
+        // queries see (`prefers-color-scheme`), not a fixed side. The renderer
+        // defaults to light like a browser on a light system, and `--color-scheme
+        // dark` (or `color-scheme: dark`) opts into the dark value.
         "light-dark" => {
             let parts = crate::properties::split_top_level_commas(inner);
-            // MDN and other modern sites default to a dark theme; pick the dark
-            // value to match their rendered reference.
-            let chosen = parts.get(1).or_else(|| parts.first())?;
+            let dark = crate::media::current_color_scheme() == crate::media::ColorScheme::Dark;
+            let chosen = if dark {
+                parts.get(1).or_else(|| parts.first())?
+            } else {
+                parts.first()?
+            };
             Color::parse(chosen.trim())
         }
         _ => None,
