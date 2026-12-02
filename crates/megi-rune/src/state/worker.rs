@@ -9,6 +9,7 @@ use megi_webview::{
     ClickOutcome, CursorKind, KeyOutcome, WebEvent, WebFrame, WebView, WebViewOptions,
 };
 
+use super::dom_outline::{DomNode, dom_outline};
 use super::static_pages::start_url;
 use super::urls::extract_document_title;
 
@@ -27,6 +28,7 @@ pub(crate) struct FrameParts {
     pub rgba: Vec<u8>,
     pub links: Vec<LinkRegion>,
     pub controls: Vec<InteractiveRegion>,
+    pub dom: Vec<DomNode>,
 }
 
 impl FrameParts {
@@ -40,6 +42,7 @@ impl FrameParts {
             rgba: frame.pixmap.to_rgba_bytes(),
             links: links_from_frame(frame),
             controls: controls_from_frame(web, frame),
+            dom: dom_outline(frame),
         }
     }
 }
@@ -201,6 +204,8 @@ pub(crate) struct NavResult {
     pub find_matches: Vec<[f32; 4]>,
     /// Payload of a requested download: name, bytes, or the failure reason.
     pub download: Option<DownloadPayload>,
+    /// DOM outline of the frame that just committed.
+    pub dom: Vec<DomNode>,
     /// Observability data of the frame that just committed.
     pub devtools: Option<super::report::DevToolsReport>,
 }
@@ -345,6 +350,7 @@ pub(crate) fn spawn_worker(results: Sender<NavResult>, requests: Receiver<NavReq
                     favicon: None,
                     find_matches: Vec::new(),
                     download: None,
+                    dom: Vec::new(),
                     devtools: None,
                 };
                 let (changed, reset_scroll, error): (bool, bool, Option<String>) = match &req.target
@@ -430,6 +436,7 @@ pub(crate) fn spawn_worker(results: Sender<NavResult>, requests: Receiver<NavReq
                     result.rgba = Some(parts.rgba);
                     result.links = parts.links;
                     result.controls = parts.controls;
+                    result.dom = parts.dom;
                     result.favicon = web.favicon().map(|icon| {
                         let rgba = icon
                             .pixels

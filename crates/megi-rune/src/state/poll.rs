@@ -80,6 +80,9 @@ impl State {
                     tab.links = result.links;
                     tab.controls = result.controls;
                 }
+                if !result.dom.is_empty() {
+                    tab.dom = result.dom;
+                }
                 if let Some((pixels, color)) = result.favicon {
                     tab.set_favicon(&pixels, color);
                 }
@@ -186,6 +189,7 @@ mod tests {
             find_matches: Vec::new(),
             reset_scroll: false,
             download: None,
+            dom: Vec::new(),
             devtools: None,
             error: Some("request timed out".to_owned()),
         };

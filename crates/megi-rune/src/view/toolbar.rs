@@ -78,6 +78,7 @@ pub(super) fn tool_button(
         return base.child(glyph);
     }
     base.hover_fill(hover())
+        .press_fill(accent().alpha(0.18))
         .on_press_tx(move |s: &mut State, tx: &mut rune::Tx| action(s, tx.clock()))
         .child(glyph)
 }

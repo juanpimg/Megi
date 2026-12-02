@@ -204,3 +204,94 @@ fn the_devtools_network_tab_lists_requests() {
         "the Network tab lists the loader event"
     );
 }
+
+#[test]
+fn opening_the_app_menu_focuses_its_first_item_and_arrows_walk_it() {
+    let mut rt = super::rt((1280.0, 800.0));
+    let (x, y) = rt.find("menu").expect("menu button");
+    rt.pointer_down(x, y);
+    rt.frame(1.0 / 60.0);
+    rt.pointer_up(x, y);
+    rt.frame(1.0 / 60.0);
+    rt.update(|s, tx| s.focus_probe = tx.focused().map(str::to_owned));
+    assert_eq!(
+        rt.state.focus_probe.as_deref(),
+        Some("am-new-tab"),
+        "the menu opens on its first item"
+    );
+
+    rt.key(KeyEvent::from(Key::Down));
+    rt.frame(1.0 / 60.0);
+    rt.update(|s, tx| s.focus_probe = tx.focused().map(str::to_owned));
+    assert_eq!(rt.state.focus_probe.as_deref(), Some("am-close-tab"));
+}
+
+#[test]
+fn arrow_keys_walk_the_settings_list() {
+    let mut rt = super::rt((1280.0, 800.0));
+    rt.update(|s, _| s.toggle_settings_panel());
+    rt.frame(1.0 / 60.0);
+    rt.update(|_, tx| tx.focus("settings-engine", true));
+    rt.frame(1.0 / 60.0);
+
+    rt.key(KeyEvent::from(Key::Down));
+    rt.frame(1.0 / 60.0);
+    rt.update(|s, tx| s.focus_probe = tx.focused().map(str::to_owned));
+    assert_eq!(rt.state.focus_probe.as_deref(), Some("settings-theme"));
+}
+
+#[test]
+fn hovering_an_element_row_outlines_the_node_on_the_page() {
+    let mut rt = super::rt((1280.0, 800.0));
+    let id = rt
+        .state
+        .tab()
+        .dom
+        .iter()
+        .find(|node| node.rect.is_some())
+        .map(|node| node.id)
+        .expect("the start page has a painted element");
+
+    rt.update(|s, _| {
+        s.set_devtools_tab(crate::state::DevToolsTab::Elements);
+        s.toggle_devtools();
+    });
+    rt.frame(1.0 / 60.0);
+    let (x, y) = rt
+        .find(&format!("dom-node-{id}"))
+        .expect("the element row is on screen");
+    rt.pointer_move(x, y);
+    rt.frame(1.0 / 60.0);
+
+    assert_eq!(rt.state.highlight_node, Some(id));
+    assert!(
+        rt.find("dom-highlight").is_some(),
+        "the page draws the element's box"
+    );
+}
+
+#[test]
+fn the_devtools_console_names_error_warn_log_and_info() {
+    use crate::state::{DevToolsReport, DevToolsTab};
+
+    let mut rt = super::rt((1280.0, 800.0));
+    rt.update(|s, _| {
+        s.devtools = Some(DevToolsReport {
+            warnings: vec![
+                "error: missing image".to_owned(),
+                "warn: slow font".to_owned(),
+                "loaded stylesheet".to_owned(),
+            ],
+            display_items: 9,
+            requests: 2,
+            scripts_executed: 1,
+            ..DevToolsReport::default()
+        });
+        s.set_devtools_tab(DevToolsTab::Console);
+        s.toggle_devtools();
+    });
+    rt.frame(1.0 / 60.0);
+    for key in ["console-0", "console-1", "console-2", "console-info"] {
+        assert!(rt.find(key).is_some(), "the console shows {key}");
+    }
+}

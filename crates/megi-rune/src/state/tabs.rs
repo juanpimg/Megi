@@ -38,6 +38,8 @@ pub struct Tab {
     pub scroll_y: f32,
     pub links: Vec<super::LinkRegion>,
     pub controls: Vec<InteractiveRegion>,
+    /// DOM outline of the last committed frame, for the devtools Elements tab.
+    pub dom: Vec<super::dom_outline::DomNode>,
     pub web_input_focused: bool,
     pub url_edit: TextEdit,
     pub loaded_url: String,
@@ -147,6 +149,7 @@ fn tab_with(id: u64, data: &'static FrameParts, title: &str, shown: &str, url: S
         scroll_y: 0.0,
         links: data.links.clone(),
         controls: data.controls.clone(),
+        dom: data.dom.clone(),
         web_input_focused: false,
         url_edit: TextEdit::new(shown),
         loaded_url: url,

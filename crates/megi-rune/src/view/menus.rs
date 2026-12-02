@@ -40,12 +40,19 @@ fn menu_item<F: Fn(&mut State, f64) + 'static>(
 ) -> El {
     el().key(key)
         .role("menuitem")
+        .focusable(true)
+        .focus_selected(matches!(
+            key,
+            "am-new-tab" | "ctx-new-tab" | "tctx-duplicate"
+        ))
+        .press_on_return()
         .w(CONTEXT_MENU_W - 10.0)
         .px(12.0)
         .py(9.0)
         .radius(6.0)
         .press_scale(0.98)
         .hover_fill(hover_color)
+        .press_fill(accent().alpha(0.14))
         .press_scale(0.98)
         .motion(crate::state::prefs::motion())
         .on_press_tx(move |st: &mut State, tx: &mut rune::Tx| action(st, tx.clock()))
@@ -73,6 +80,8 @@ fn menu_shell(
     col()
         .key(key)
         .role("menu")
+        .focus_group()
+        .modal(false, dismiss)
         .absolute(x, y)
         .w(CONTEXT_MENU_W)
         .padding(5.0)

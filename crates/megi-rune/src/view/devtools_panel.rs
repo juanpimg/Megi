@@ -42,15 +42,29 @@ pub(super) fn panel(s: &State) -> El {
                 .items_center()
                 .gap(6.0)
                 .child(tab_button(
-                    "Rendimiento",
+                    "Rend.",
                     tab == DevToolsTab::Performance,
                     |st: &mut State| st.set_devtools_tab(DevToolsTab::Performance),
+                ))
+                .child(tab_button(
+                    "DOM",
+                    tab == DevToolsTab::Elements,
+                    |st: &mut State| {
+                        st.set_devtools_tab(DevToolsTab::Elements);
+                    },
                 ))
                 .child(tab_button(
                     "Red",
                     tab == DevToolsTab::Network,
                     |st: &mut State| {
                         st.set_devtools_tab(DevToolsTab::Network);
+                    },
+                ))
+                .child(tab_button(
+                    "App",
+                    tab == DevToolsTab::Application,
+                    |st: &mut State| {
+                        st.set_devtools_tab(DevToolsTab::Application);
                     },
                 ))
                 .child(tab_button(
@@ -77,7 +91,9 @@ pub(super) fn panel(s: &State) -> El {
         )
         .child(match tab {
             DevToolsTab::Performance => timing_rows(s),
+            DevToolsTab::Elements => element_rows(s),
             DevToolsTab::Network => network_rows(s),
+            DevToolsTab::Application => application_rows(s),
             DevToolsTab::Console => warning_rows(s),
         })
 }
@@ -157,6 +173,112 @@ fn timing_rows(s: &State) -> El {
     )
 }
 
+/// Live DOM outline; hovering a row outlines its painted box on the page.
+fn element_rows(s: &State) -> El {
+    let nodes = &s.tab().dom;
+    if nodes.is_empty() {
+        return empty("Sin DOM: navega a una página.");
+    }
+    let mut list = col().w_full().gap(1.0);
+    for node in nodes.iter().take(MAX_ROWS * 2) {
+        let id = node.id;
+        let label = if node.label.is_empty() {
+            node.tag.clone()
+        } else {
+            format!("{} · {}", node.tag, truncate_chars(&node.label, 30))
+        };
+        list = list.child(
+            el().key(format!("dom-node-{id}"))
+                .role("treeitem")
+                .focusable(true)
+                .press_on_return()
+                .h(18.0)
+                .pl((node.depth as f32) * 8.0)
+                .pr(4.0)
+                .radius(4.0)
+                .hover_fill(hover())
+                .on_hover_change(move |st: &mut State, hovered: bool, _tx: &mut rune::Tx| {
+                    if hovered {
+                        st.highlight_node = Some(id);
+                    } else if st.highlight_node == Some(id) {
+                        st.highlight_node = None;
+                    }
+                })
+                .on_press(move |st: &mut State| st.highlight_node = Some(id))
+                .child(
+                    text(label)
+                        .font(type_::LABEL)
+                        .color(if node.rect.is_some() {
+                            Color::WHITE
+                        } else {
+                            muted_dim()
+                        })
+                        .truncate(),
+                ),
+        );
+    }
+    if nodes.len() > MAX_ROWS * 2 {
+        list = list.child(
+            text(format!("y {} nodos más", nodes.len() - MAX_ROWS * 2))
+                .font(type_::LABEL)
+                .color(muted_dim()),
+        );
+    }
+    list
+}
+
+/// Document, engine and storage facts for the current tab.
+fn application_rows(s: &State) -> El {
+    let tab = s.tab();
+    let report = s.devtools.as_ref();
+    let mut list = col().w_full().gap(3.0);
+    list = list.child(info_row("URL", tab.loaded_url.clone()));
+    list = list.child(info_row("Título", tab.title.clone()));
+    list = list.child(info_row(
+        "Viewport",
+        format!("{} × {}", tab.page_w, tab.page_h),
+    ));
+    list = list.child(info_row(
+        "Documento",
+        format!("{} × {}", tab.content_w, tab.content_h),
+    ));
+    if let Some(report) = report {
+        list = list.child(info_row(
+            "Doc bytes",
+            format!("{} B", report.document_bytes),
+        ));
+        list = list.child(info_row(
+            "CSS",
+            format!(
+                "{} B · {} hojas",
+                report.css_bytes, report.external_stylesheets
+            ),
+        ));
+        list = list.child(info_row("Scripts", report.scripts_executed.to_string()));
+        list = list.child(info_row("Peticiones", report.requests.to_string()));
+        list = list.child(info_row(
+            "Pintado",
+            format!("{} ítems", report.display_items),
+        ));
+    }
+    list = list.child(info_row("Descargas", s.downloads_dir.display().to_string()));
+    list = list.child(info_row("Ajustes", s.settings_path.display().to_string()));
+    list
+}
+
+fn info_row(label: &'static str, value: String) -> El {
+    row()
+        .w_full()
+        .items_center()
+        .gap(8.0)
+        .child(text(label).font(type_::LABEL).color(muted()).grow(1.0))
+        .child(
+            text(truncate_chars(&value, 44))
+                .font(type_::LABEL)
+                .color(Color::WHITE),
+        )
+}
+
 /// Loader requests for the committed page, with status, size and duration.
 fn network_rows(s: &State) -> El {
     let Some(report) = s.devtools.as_ref() else {
@@ -215,28 +337,49 @@ fn network_rows(s: &State) -> El {
     list
 }
 
-/// Renderer warnings for the page on screen.
+/// Renderer warnings and console errors, grouped by level.
 fn warning_rows(s: &State) -> El {
     let Some(report) = s.devtools.as_ref() else {
         return empty("Sin datos: navega para ver la consola.");
     };
-    if report.warnings.is_empty() && report.console_errors == 0 {
-        return empty("Sin avisos.");
-    }
     let mut list = col().w_full().gap(3.0);
     if report.console_errors > 0 {
         list = list.child(
-            text(format!("{} error(es) de consola", report.console_errors))
-                .font(type_::LABEL)
-                .color(rune::oklch(0.70, 0.17, 25.0)),
+            row()
+                .key("console-errors")
+                .w_full()
+                .items_center()
+                .gap(6.0)
+                .child(text("ERROR").font(type_::LABEL).color(error_color()))
+                .child(
+                    text(format!("{} error(es) de consola", report.console_errors))
+                        .font(type_::LABEL)
+                        .color(muted()),
+                ),
         );
     }
-    for warning in report.warnings.iter().take(MAX_ROWS) {
+    for (index, warning) in report.warnings.iter().take(MAX_ROWS).enumerate() {
+        let lower = warning.to_lowercase();
+        let (level, color) = if lower.contains("error") {
+            ("ERROR", error_color())
+        } else if lower.contains("warn") {
+            ("WARN", rune::oklch(0.78, 0.16, 75.0))
+        } else {
+            ("LOG", muted())
+        };
         list = list.child(
-            text(warning.clone())
-                .font(type_::LABEL)
-                .color(muted())
-                .w_full(),
+            row()
+                .key(format!("console-{index}"))
+                .w_full()
+                .items_start()
+                .gap(6.0)
+                .child(text(level).font(type_::LABEL).color(color))
+                .child(
+                    text(warning.clone())
+                        .font(type_::LABEL)
+                        .color(muted())
+                        .grow(1.0),
+                ),
         );
     }
     if report.warnings.len() > MAX_ROWS {
@@ -246,7 +389,26 @@ fn warning_rows(s: &State) -> El {
                 .color(muted_dim()),
         );
     }
-    list
+    list.child(
+        row()
+            .key("console-info")
+            .w_full()
+            .items_center()
+            .gap(6.0)
+            .child(text("INFO").font(type_::LABEL).color(accent()))
+            .child(
+                text(format!(
+                    "{} ítems de pintado · {} peticiones · {} scripts",
+                    report.display_items, report.requests, report.scripts_executed
+                ))
+                .font(type_::LABEL)
+                .color(muted_dim()),
+            ),
+    )
+}
+
+fn error_color() -> Color {
+    rune::oklch(0.70, 0.17, 25.0)
 }
 
 /// A one-line placeholder for the empty states.

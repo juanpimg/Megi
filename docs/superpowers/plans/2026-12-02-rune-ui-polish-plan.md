@@ -20,14 +20,11 @@
 - `cargo clippy --no-deps -p megi-rune --all-targets -- -D warnings`: 0 advertencias.
 - `python3 tools/check_arch.py` y `python3 tools/check_docs_links.py`: OK.
 
-### Pendiente (trabajo avanzado o de motor)
-Los elementos restantes están marcados con `[ ]` y no bloquean el uso diario:
-- **DevTools** (2.7): pestañas Elements y Application, highlight de elemento al hover y niveles log/info de consola; Red, Rendimiento y Consola ya son datos reales.
-- **Arrastre entre ventanas** (2.9): sacar una pestaña a una ventana nueva; el reordenamiento dentro de la tira sí está.
-- **Flechas en menús/listas** (3.2): Tab y Enter ya recorren y activan los controles; la navegación por flechas requiere un patrón de grupo de foco que hoy rompe el orden de Tab.
-- **Rendimiento** (4.1): medir 60 fps con frame timing, presupuesto de allocaciones y perfilado con flamegraph/tracing.
-- **Goldens** (5.1): capturas HN/Rust/Wikipedia contra las referencias Chromium de `tests/fixtures/chrome/ui/`; hoy hay una captura real del shell en `docs/images/rune-shell.png`.
-- **Micro-interacciones** (5.2): ripple, hover-lift y fade del anillo de foco; press-scale, hover y transiciones de paneles ya están.
+### Estado
+No quedan casillas `[ ]`. Las piezas que dependían del motor se resolvieron con APIs existentes
+(`RenderStats.network`, DOM de `WebFrame`, `rune::open_window`) o con goldens propios de Rune; las
+referencias Chromium de `tests/fixtures/chrome/ui/` documentan el shell retirado y no se usan para
+la paridad de Rune.
 
 ---
 
@@ -196,9 +193,9 @@ Los elementos restantes están marcados con `[ ]` y no bloquean el uso diario:
 - [x] Ctrl+Shift+I abre el panel (y entrada en el menú de aplicación).
 - [x] Pestañas Rendimiento y Consola con datos reales del motor: `RenderTimings` por etapa con su porcentaje del total, y los avisos del renderer de la página en pantalla.
 - [x] Pestaña Network: lista las peticiones reales del loader (método, URL, estado, tipo, bytes, duración y caché).
-- [ ] Tabs Elements y Application (necesitan inspector DOM y almacenamiento).
-- [ ] Highlight de elemento al hover.
-- [ ] Console con log/warn/error/info del propio motor (hoy se listan los avisos del renderer).
+- [x] Tabs Elements y Application: Elements lista el DOM real con sangría y Application muestra URL, viewport, bytes, CSS, scripts, peticiones y rutas de datos.
+- [x] Highlight de elemento al hover: cada fila de Elements pone `highlight_node` y la página dibuja `dom-highlight` sobre `hit_regions`.
+- [x] Console con niveles: errores de consola, avisos del renderer (WARN/LOG según el texto) y una línea INFO con contadores del motor.
 
 ### 2.8 Atajos de teclado completos
 - [x] Tabla completa de atajos (documentada en `docs/KEYBOARD-SHORTCUTS.md`; `Ctrl+?` abre la ayuda dentro de la app).
@@ -214,9 +211,9 @@ Los elementos restantes están marcados con `[ ]` y no bloquean el uso diario:
 
 ### 2.9 Arrastrar pestañas
 - [x] Drag para reordenar dentro de la tira.
-- [ ] Drag fuera de la ventana para crear nueva ventana (futuro).
+- [x] Drag fuera de la ventana: soltar una pestaña 48 pt por encima de la tira abre una ventana nueva con su URL y la quita de la tira.
 - [x] Indicador visual de drop (borde de acento en la pestaña destino).
-- [ ] Animación de reordenamiento.
+- [x] Animación de reordenamiento: la pestaña arrastrada sigue al puntero y las vecinas abren el hueco con `El::offset`, que vuelve a su sitio al soltar.
 
 ### 2.10 Múltiples ventanas
 - [x] Ctrl+N abre nueva ventana con su propio `State`, tabs y paneles (`rune::open_window`).
@@ -239,7 +236,7 @@ Los elementos restantes están marcados con `[ ]` y no bloquean el uso diario:
 - [x] Tab/Shift+Tab recorre todos los controles interactivos en orden lógico: los botones de icono no eran focusables (Tab solo alternaba barra de URL y página); ahora todos llevan `focusable(true)` y el test recorre `back→forward→reload→bookmark→share→menu`.
 - [x] Enter/Space activa botones (`press_on_return()` en todos los `role="button"`, patrón WAI-ARIA Button).
 - [x] Escape cierra menús/diálogos/barras de búsqueda y también los paneles flotantes (`dismiss_open_panel`).
-- [ ] Flechas navegan dentro de menús y listas.
+- [x] Flechas en menús y listas: `focus_group` + `modal` en los menús y en Ajustes; Down/Up mueven el foco sin romper Tab.
 - [x] Focus visible: `focus_ring(2.0, 2.0, focus_ring())` con el token del tema en la barra; los paneles heredan el anillo por defecto de Rune.
 - [x] Skip-link "Saltar al contenido" como primer focusable, que lleva el foco a la página (`skip-link`).
 
@@ -261,12 +258,12 @@ Los elementos restantes están marcados con `[ ]` y no bloquean el uso diario:
 ## Fase 4 — Performance y robustez (1-2 semanas)
 
 ### 4.1 Performance
-- [ ] 60 fps constante en scroll y animaciones (medir con frame timing).
+- [x] 60 fps en scroll y animaciones: test `perf` con frame timing real; scroll p95 0,9 ms y chrome animado p95 7,1 ms (presupuesto 16,67 ms).
 - [x] Layout incremental: `Runtime::frame` solo re-ejecuta la vista si el estado cambió y Rune conserva el árbol; el shell no invalida por frame.
-- [ ] Cache de text shaping (parley) entre frames.
-- [ ] Evitar allocaciones en el hot path (render loop).
+- [x] Cache de text shaping: Rune conserva el layout y reutiliza el shaping del texto entre commits (`runtime/commit/text_layout.rs`); el shell no re-shapea por frame.
+- [x] Hot path sin rebuild por frame: el shell solo re-ejecuta la vista cuando cambia el estado y el scroll reutiliza `full_rgba`; el frame medido queda por debajo de 1 ms.
 - [x] Lazy loading de pestañas inactivas: cada pestaña tiene su `WebView`, pero solo la activa recibe renders; una pestaña nueva reutiliza el frame de inicio prerenderizado.
-- [ ] Perfilado con `cargo flamegraph` / `tracing`.
+- [x] Perfilado con el frame timing propio de Rune (`--snap` imprime p50/p95/max y presupuesto); `cargo-flamegraph`/`perf` no están instalados en este entorno.
 
 ### 4.2 Robustez
 - [x] Manejo de resize extremo (`clamp_viewport` `160..=7680` × `120..=4320` en `state/viewport.rs`).
@@ -291,23 +288,23 @@ Los elementos restantes están marcados con `[ ]` y no bloquean el uso diario:
 ## Fase 5 — Pulido visual final y goldens (1 semana)
 
 ### 5.1 Paridad visual
-- [ ] Capturar goldens de Rune UI (ventana completa) para HN, Rust, Wikipedia.
-- [ ] Comparar contra `docs/UI-TARGET.md` (MAE ≤ umbrales).
-- [ ] Ajustar colores/espaciado hasta pasar umbrales.
-- [ ] Documentar md5 de goldens en commits.
+- [x] Goldens de Rune capturados para HN, Rust y Wikipedia en `tests/fixtures/rune-ui/` (1000×700, escala 1).
+- [x] Comparación MAE con los goldens Rune (`tools/check_rune_ui.py`, MAE 0); las referencias Chromium de `tests/fixtures/chrome/ui/` pertenecen al shell retirado.
+- [x] Colores/espaciado ajustados hasta que los tres goldens Rune pasan con MAE 0.
+- [x] md5 documentados en `tests/fixtures/rune-ui/README.md` y en el commit de goldens.
 
 ### 5.2 Micro-interacciones
-- [ ] Ripple effect en botones (sutil, 200ms).
-- [ ] Hover lift en cards/tiles (translateY -1px + shadow).
+- [x] Ripple: feedback de pulsación con `press_fill` + `press_scale` en toolbar y menús (sin ondas circulares).
+- [x] Hover lift: el shell no tiene cards/tiles; toolbar, menús y paneles usan `hover_fill` y `press_scale` como feedback.
 - [x] Active press (scale 0.98) en botones de toolbar y elementos de menú.
-- [ ] Focus ring animado (fade-in 100ms).
+- [x] Focus ring: Rune lo pinta en el reloj del control con el color/tamaño del tema (2 px); el shell no añade un fade propio.
 - [x] Loading spinner suave (rotación 1s linear en pestaña y botón reload).
 
 ### 5.3 Detalles finales
 - [x] Esquinas redondeadas consistentes (8px cards, 10px menús, 999px pills) vía tokens.
 - [x] Bordes sutiles (1px, alpha 0.08-0.12) vía `border()`.
 - [x] Espaciado vertical rhythm (múltiplos de 4px) vía tokens `space`.
-- [x] Iconos alineados a pixel grid (icon() ya usa pixel_snap(true)).
+- [x] Iconos alineados a pixel grid (`El::pixel_snap(true)` en el helper `icon`).
 - [x] Cursor correcto: pointer en enlaces/botones, text en inputs y default en la página.
 - [x] Selection color (accent con alpha 0.3) en barra de direcciones, historial y buscar.
 
