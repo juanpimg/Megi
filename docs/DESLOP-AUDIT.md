@@ -42,7 +42,11 @@ El primer escaneo completo sobre `origin/main` produjo **219 hallazgos**:
 ### Delta acumulado verificado (2026-12-01)
 
 Sin compilar: `git show a868fb56:.deslop-please.allow` versus el archivo actual.
-El allowlist pasó de **219 a 208 entradas**: se eliminaron 14 y se añadieron 3.
+El allowlist pasó de **219 a 204 entradas**: se eliminaron 15 y se añadieron 0.
+El conteo se refresca con cada poda real del allowlist (la última, la de las
+entradas que dejaron de aplicar tras los refactors de `window`/`chrome` y de
+`megi_raster`), y este párrafo declara el número vigente para que
+`tools/check_deslop_doc.py` pueda comprobarlo.
 De las 13 eliminadas, 8 son del delta original del 2026-11-26 (entre ellas los
 `field-leak` de `Tokenizer::allow_cdata`, `ActiveBody::total_sent` y
 `Host::frame_node_next_handle`, arreglados moviendo la responsabilidad a métodos
