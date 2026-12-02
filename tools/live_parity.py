@@ -169,6 +169,49 @@ def chrome_capture(source: str, destination: Path, chrome: str) -> None:
         )
 
 
+#: Markers of a bot wall in the reference browser. Chrome headless gets challenged where a
+#: normal visit does not (phoronix.com served a Cloudflare interstitial, so Megi's faithful
+#: render scored 23 % "wrong" against a page that was never the real one). A site whose
+#: reference capture is a challenge cannot measure parity and is reported as skipped.
+CHALLENGE_MARKERS = (
+    "just a moment",
+    "verificacion de seguridad",
+    "verificación de seguridad",
+    "checking your browser",
+    "attention required",
+    "enable javascript and cookies to continue",
+    "ddos protection by",
+    "cf-browser-verification",
+    "cf-challenge",
+    "captcha-delivery.com",
+)
+
+
+def challenge_page(source: str, chrome: str) -> str | None:
+    """Return the marker that proves ``source`` served a bot wall to the reference browser."""
+    try:
+        process = subprocess.run(
+            [
+                chrome,
+                "--headless=new",
+                "--no-sandbox",
+                "--disable-gpu",
+                "--virtual-time-budget=3000",
+                "--dump-dom",
+                source,
+            ],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=TIMEOUT_SECONDS,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    dom = (process.stdout or "").lower()
+    return next((marker for marker in CHALLENGE_MARKERS if marker in dom), None)
+
+
 def measure(site: dict, out: Path, chrome: str, threshold: int, system_fonts: bool = True) -> dict:
     """Capture both engines for one site and return its parity entry."""
     site_id = str(site["id"])
@@ -177,6 +220,15 @@ def measure(site: dict, out: Path, chrome: str, threshold: int, system_fonts: bo
     chrome_png = out / f"{site_id}-chrome.png"
     payload = megi_capture(source, megi_png, system_fonts)
     chrome_capture(source, chrome_png, chrome)
+    blocked = challenge_page(source, chrome)
+    if blocked is not None:
+        return {
+            "id": site_id,
+            "url": source,
+            "skipped": f"the reference browser was challenged ({blocked})",
+            "display_items": payload.get("display_items"),
+            "warnings": len(payload.get("warnings", []) or []),
+        }
     entry = {
         "id": site_id,
         "url": source,
@@ -196,8 +248,13 @@ def markdown(report: dict) -> str:
         "|---|---:|---:|---:|---|",
     ]
     for site_id, entry in sorted(
-        report.items(), key=lambda item: item[1]["changed_pct"], reverse=True
+        report.items(),
+        key=lambda item: item[1].get("changed_pct", -1.0),
+        reverse=True,
     ):
+        if "skipped" in entry:
+            lines.append(f"| {site_id} | — | — | — | {entry['skipped']} |")
+            continue
         worst = entry["worst_tiles"][0]
         lines.append(
             f"| {site_id} | {entry['changed_pixels']} | {entry['changed_pct']} "
@@ -256,6 +313,9 @@ def main(argv: list[str]) -> int:
             print(f"live_parity: {site_id}: {error}", file=sys.stderr)
             continue
         entry = report[site_id]
+        if "skipped" in entry:
+            print(f"{site_id}: skipped ({entry['skipped']})", file=sys.stderr, flush=True)
+            continue
         print(
             f"{site_id}: {entry['changed_pct']}% changed, mean {entry['mean_abs_diff']}",
             flush=True,

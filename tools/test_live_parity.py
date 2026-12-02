@@ -157,5 +157,39 @@ class MarkdownTests(unittest.TestCase):
         self.assertTrue(lines[1].startswith("| clean |"))
 
 
+class ChallengeTests(unittest.TestCase):
+    """A challenged reference capture is not a parity measurement.
+
+    phoronix.com answers Chrome headless with a Cloudflare interstitial while Megi renders
+    the real page, so the score punished a faithful render. Such a site must be reported as
+    skipped, not scored, and it must not be able to break the table.
+    """
+
+    def test_table_reports_a_challenged_site_as_skipped(self) -> None:
+        report = {
+            "phoronix": {
+                "skipped": "the reference browser was challenged (just a moment)",
+                "display_items": 900,
+                "warnings": 2,
+            },
+            "clean": {
+                "changed_pixels": 1,
+                "changed_pct": 0.5,
+                "mean_abs_diff": 0.2,
+                "worst_tiles": [{"x": 0, "y": 0, "mean_abs_diff": 0.3}],
+            },
+        }
+        text = live_parity.markdown(report)
+        self.assertIn("| phoronix | — | — | — | the reference browser was challenged", text)
+        self.assertTrue(
+            text.index("| clean |") < text.index("| phoronix |"),
+            "scored sites are listed first and skipped ones trail the table",
+        )
+
+    def test_every_marker_is_lower_case(self) -> None:
+        for marker in live_parity.CHALLENGE_MARKERS:
+            self.assertEqual(marker, marker.lower())
+
+
 if __name__ == "__main__":
     unittest.main()
