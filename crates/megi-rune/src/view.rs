@@ -192,6 +192,39 @@ fn tab_strip(s: &State) -> El {
     ))
 }
 
+/// Optional bookmarks bar shown below the tab strip.
+fn bookmarks_bar(s: &State) -> El {
+    let entries = s.bookmarks.entries();
+    if entries.is_empty() {
+        return el().key("bookmarks-bar-none").h(0.0);
+    }
+    let mut bar = row()
+        .key("bookmarks-bar")
+        .w_full()
+        .h(28.0)
+        .fill(chrome_dark())
+        .items_center()
+        .px(TAB_PX)
+        .gap(4.0);
+    for (i, bm) in entries.iter().take(12).enumerate() {
+        let url = bm.url.clone();
+        bar = bar.child(
+            el().key(format!("bm-bar-{i}"))
+                .role("button")
+                .focusable(true)
+                .press_on_return()
+                .press_scale(0.97)
+                .cursor(rune::Cursor::Pointer)
+                .radius(RADIUS_MD)
+                .px(8.0)
+                .py(3.0)
+                .hover_fill(hover())
+                .on_press(move |st: &mut State| st.navigate(&url))
+                .child(text(truncate_chars(&bm.title, 18)).font(type_::LABEL).color(muted())),
+        );
+    }
+    bar
+}
 pub fn view(s: &State, _cx: &mut Cx<State>) -> El {
     // One palette per frame: the tokens read the atomic, so the choice must land before any
     // builder asks for a colour.
@@ -239,7 +272,8 @@ pub fn view(s: &State, _cx: &mut Cx<State>) -> El {
             } else {
                 el().key("loading-bar-idle").h(2.0).w_full()
             })
-            .child(tab_strip(s));
+            .child(tab_strip(s))
+            .child(bookmarks_bar(s));
     }
     root.child(
         row()
