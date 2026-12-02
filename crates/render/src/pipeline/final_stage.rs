@@ -144,6 +144,7 @@ fn finish_render(
     } = input;
     let ScriptStats {
         styles_pre_script,
+        styles_fetch,
         script_bytes,
         scripting_time,
         scripts_executed,
@@ -340,6 +341,7 @@ fn finish_render(
         decode_parse: decode_parse_time,
         styles: styles_time,
         styles_pre_script,
+        styles_fetch,
         fonts: fonts_time,
         images: images_time,
         backgrounds: backgrounds_time,

@@ -9,8 +9,8 @@ use megi_css::ComputedStyle;
 use megi_net::{ResourceLoader, Url};
 
 use super::imports::build_author_stylesheet_collection;
+use crate::stylesheets;
 use crate::{RenderError, RenderOptions};
-use crate::{stylesheets, webfonts};
 
 /// Author stylesheet summary for [`RenderStats`].
 pub(crate) struct StyleSummary {
@@ -76,14 +76,7 @@ pub(crate) fn collect_styles(
     media: &megi_css::MediaContext,
     csp: Option<&megi_net::csp::ContentSecurityPolicy>,
     warnings: &mut Vec<String>,
-) -> Result<
-    (
-        megi_css::StyleCollection,
-        StyleSummary,
-        Vec<webfonts::LocatedFontFace>,
-    ),
-    RenderError,
-> {
+) -> Result<super::imports::AuthorsCollected, RenderError> {
     let (vw, vh) = media.viewport.unwrap_or((1280.0, 720.0));
     let collected = megi_css::with_calc_viewport(vw, vh, || {
         stylesheets::collect_stylesheets(document, base_url, media)

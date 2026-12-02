@@ -41,6 +41,34 @@ struct ImportWalk<'a> {
     skipped: usize,
     max_depth: usize,
     css_bytes: &'a mut usize,
+    /// Wall time spent inside the resource loader for these sheets. Kept apart from the
+    /// parsing/cascade cost so `styles_pre_script` reports our own work: a sheet served
+    /// from a slow origin would otherwise decide whether the budget passes.
+    fetch_time: &'a mut std::time::Duration,
+}
+
+/// Loads one sheet through the walk's loader, charging the wall time to `fetch_time`.
+///
+/// The body is identical to calling [`load_stylesheet_text`] directly; the split exists so
+/// the pre-script budget can subtract network latency while the fetch stays visible in
+/// [`crate::RenderTimings::styles_fetch`].
+fn load_timed(
+    walk: &mut ImportWalk<'_>,
+    url: &Url,
+    integrity: Option<&str>,
+    use_cors: bool,
+) -> Result<Option<String>, RenderError> {
+    let started = std::time::Instant::now();
+    let loaded = load_stylesheet_text(
+        url,
+        integrity,
+        walk.loader,
+        walk.options,
+        walk.warnings,
+        use_cors,
+    );
+    *walk.fetch_time += started.elapsed();
+    loaded
 }
 
 /// Computes a content-and-attribute signature of stylesheet-producing elements (`<base>`,
@@ -114,6 +142,19 @@ pub(crate) fn stylesheet_signature(document: &Document) -> u64 {
     hash
 }
 
+/// The author sheets plus what acquiring them cost.
+///
+/// `fetch_time` is kept out of [`megi_css::StyleCollection`] on purpose: the pre-script
+/// budget measures the engine's own work, so a slow origin cannot decide whether the
+/// style stage passes ([`crate::RenderTimings::styles_pre_script`]).
+pub(crate) struct AuthorsCollected {
+    pub(crate) collection: megi_css::StyleCollection,
+    pub(crate) summary: StyleSummary,
+    pub(crate) fonts: Vec<webfonts::LocatedFontFace>,
+    /// Wall time spent inside the resource loader (network, TLS, pooled reuse).
+    pub(crate) fetch_time: std::time::Duration,
+}
+
 pub(crate) fn build_author_stylesheet_collection(
     collected: &stylesheets::CollectedStyles,
     base_url: &Url,
@@ -122,14 +163,7 @@ pub(crate) fn build_author_stylesheet_collection(
     media: &megi_css::MediaContext,
     csp: Option<&megi_net::csp::ContentSecurityPolicy>,
     warnings: &mut Vec<String>,
-) -> Result<
-    (
-        megi_css::StyleCollection,
-        StyleSummary,
-        Vec<webfonts::LocatedFontFace>,
-    ),
-    RenderError,
-> {
+) -> Result<AuthorsCollected, RenderError> {
     // Top-level `<link rel=stylesheet>` sources are independent transfers. Warm the
     // loader's cache in one bounded batch before the declaration-order walk so the
     // serial `load_stylesheet_text` calls become cache hits; the walk still parses and
@@ -155,8 +189,11 @@ pub(crate) fn build_author_stylesheet_collection(
         })
         .take(options.max_stylesheets)
         .collect();
+    let mut fetch_time = std::time::Duration::ZERO;
     if prefetch.len() > 1 {
+        let started = std::time::Instant::now();
         let _ = loader.load_many_checked(&prefetch);
+        fetch_time += started.elapsed();
     }
 
     let mut collection = megi_css::create_user_agent_style_collection();
@@ -196,6 +233,7 @@ pub(crate) fn build_author_stylesheet_collection(
         skipped: 0,
         max_depth: 0,
         css_bytes: &mut summary.css_bytes,
+        fetch_time: &mut fetch_time,
     };
 
     for source in &collected.sources {
@@ -268,15 +306,9 @@ pub(crate) fn build_author_stylesheet_collection(
                     }
                     continue;
                 }
-                let Some(text) = load_stylesheet_text(
-                    url,
-                    integrity.as_deref(),
-                    &mut *walk.loader,
-                    options,
-                    &mut *walk.warnings,
-                    *crossorigin,
-                )?
-                .map(|text| super::css_urls::absolutize_css_urls(&text, url)) else {
+                let Some(text) = load_timed(&mut walk, url, integrity.as_deref(), *crossorigin)?
+                    .map(|text| super::css_urls::absolutize_css_urls(&text, url))
+                else {
                     continue;
                 };
                 if !account_css_bytes(walk.css_bytes, text.len(), options) {
@@ -334,7 +366,12 @@ pub(crate) fn build_author_stylesheet_collection(
     summary.imports_loaded = walk.loaded;
     summary.imports_skipped = walk.skipped;
     summary.max_import_depth = walk.max_depth;
-    Ok((collection, summary, font_faces))
+    Ok(AuthorsCollected {
+        collection,
+        summary,
+        fonts: font_faces,
+        fetch_time,
+    })
 }
 
 /// Recursively loads and adds the `@import`ed sheets of `sheet` **before** its own rules.
@@ -447,15 +484,9 @@ fn walk_imports(
             continue;
         }
         walk.attempts += 1;
-        let Some(text) = load_stylesheet_text(
-            &url,
-            None,
-            &mut *walk.loader,
-            walk.options,
-            &mut *walk.warnings,
-            use_cors,
-        )?
-        .map(|text| super::css_urls::absolutize_css_urls(&text, &url)) else {
+        let Some(text) = load_timed(walk, &url, None, use_cors)?
+            .map(|text| super::css_urls::absolutize_css_urls(&text, &url))
+        else {
             continue;
         };
         if !account_css_bytes(walk.css_bytes, text.len(), walk.options) {

@@ -26,7 +26,7 @@ pub(crate) fn metadata_json(
             "\"script_virtual_time_ms\":{},\"script_timers_pending\":{},",
             "\"location_actions\":{},\"history_actions\":{},\"pushed_used\":{},\"pushed_discarded\":{},",
             "\"external_stylesheets\":{},\"inline_stylesheets\":{},\"css_bytes\":{},",
-            "\"timings_us\":{{\"fetch\":{},\"decode_parse\":{},\"styles\":{},\"styles_pre_script\":{},\"fonts\":{},\"images\":{},",
+            "\"timings_us\":{{\"fetch\":{},\"decode_parse\":{},\"styles\":{},\"styles_pre_script\":{},\"styles_fetch\":{},\"fonts\":{},\"images\":{},",
             "\"backgrounds\":{},\"scripting\":{},\"event_loop\":{},\"layout\":{},",
             "\"paint\":{},\"raster\":{},\"total\":{}}},",
             "\"warnings\":[{}]}}"
@@ -90,6 +90,7 @@ pub(crate) fn metadata_json(
         timings.decode_parse.as_micros(),
         timings.styles.as_micros(),
         timings.styles_pre_script.as_micros(),
+        timings.styles_fetch.as_micros(),
         timings.fonts.as_micros(),
         timings.images.as_micros(),
         timings.backgrounds.as_micros(),

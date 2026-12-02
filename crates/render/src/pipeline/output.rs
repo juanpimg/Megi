@@ -24,9 +24,18 @@ pub struct RenderTimings {
     /// Stylesheet collection, external loading and cascade/UA resolution for the
     /// post-script pass (the pass that feeds layout/paint).
     pub styles: Duration,
-    /// Pre-script style pass (R96): stylesheet collection/loading plus the author+UA
-    /// cascade snapshot exposed to `getComputedStyle`. Zero when the page ran no scripts.
+    /// Pre-script style pass (R96): parsing and the author+UA cascade snapshot exposed to
+    /// `getComputedStyle`. Zero when the page ran no scripts.
+    ///
+    /// Acquisition is excluded on purpose: this stage times the engine, while the loader
+    /// wait for the same sheets is reported separately in [`Self::styles_fetch`], so a slow
+    /// origin cannot decide whether the [performance budget](crate::PerformanceBudget)
+    /// passes.
     pub styles_pre_script: Duration,
+    /// Wall time the pre-script pass spent inside the resource loader acquiring stylesheets
+    /// (network, TLS, pooled reuse). `styles_pre_script + styles_fetch` is the wall time of
+    /// the whole pre-script window.
+    pub styles_fetch: Duration,
     /// Web-font (`@font-face`) fetching, WOFF2 decoding and registration.
     pub fonts: Duration,
     /// Layout (box tree + BFC/IFC with real metrics).

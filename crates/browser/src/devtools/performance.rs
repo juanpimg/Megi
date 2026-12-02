@@ -22,6 +22,7 @@ fn phases(timings: &RenderTimings) -> Vec<Phase> {
         ("DecodeParse", timings.decode_parse),
         ("Styles", timings.styles),
         ("StylesPreScript", timings.styles_pre_script),
+        ("StylesFetch", timings.styles_fetch),
         ("Fonts", timings.fonts),
         ("Layout", timings.layout),
         ("Images", timings.images),

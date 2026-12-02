@@ -393,3 +393,37 @@ cuatro `@import` y 120 ms por respuesta; exige `styles_pre_script < 360 ms`
 `@import` (`navbar.css` → `generic.css`) no puede solaparse con nada más; la
 re-ejecución live sí bajó de 300 a **268 ms** (y rust de 672 a **252 ms**,
 aunque su total sigue dominado por las fuentes de la CDN).
+
+## Adquisición y cascada separadas (2026-12-02)
+
+El presupuesto de 200 ms mezclaba dos costes que se mueven por razones opuestas:
+la espera del loader (latencia del origen) y el trabajo del motor (parseo +
+cascada). Con un origen lento el semáforo medía la red; con un CDN rápido podía
+esconder una regresión de parseo. `RenderTimings` ahora los publica por separado:
+
+- `styles_pre_script`: parseo de hojas y cascada autor+UA del snapshot pre-script.
+- `styles_fetch`: tiempo de pared dentro del loader para esas mismas hojas
+  (red, TLS, reutilización del pool). `styles_pre_script + styles_fetch` sigue
+  siendo la ventana completa, y `PerformanceBudget::total_of` suma ambas, así que
+  nada desaparece del cómputo global.
+
+El test `crates/render/tests/styles_fetch_tests.rs` fija el contrato: un servidor
+de loopback retrasa la hoja 300 ms y exige `styles_fetch >= 300 ms` con
+`styles_pre_script < 150 ms`.
+
+Medición live release tras el cambio (`render --json`):
+
+```text
+archlinux.org       styles_pre_script   3,6 ms | styles_fetch 219,8 ms | total 1103 ms
+es.wikipedia.org    styles_pre_script  21,3 ms | styles_fetch 229,2 ms | total 3166 ms
+```
+
+- archlinux deja de fallar por presupuesto y pasa a **PASS** en
+  `tools/real_site_check.py --live` (10 sitios PASS en vez de 9).
+- wikipedia tenía 233-298 KB de CSS: el motor cuesta 21 ms y la red 229 ms, así
+  que la medición local de 237 ms de la sección anterior ya incluía la descarga.
+
+Quedan como causas reales de DEGRADADO `total > 3s`, `images > 500ms`,
+`backgrounds > 500ms`, el presupuesto de tiempo virtual y los errores de script;
+esos sí incluyen adquisición por diseño (el presupuesto de imágenes mide lo que
+el usuario espera, igual que en Chrome).

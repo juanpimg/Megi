@@ -41,7 +41,11 @@ pub(crate) fn render_svg_document(
     );
     let mut warnings = Vec::new();
     let mut loader = ResourceLoader::with_options(options.fetch_options.clone());
-    let (stylesheet_collection, style_summary, _font_faces) = collect_styles(
+    let super::imports::AuthorsCollected {
+        collection: stylesheet_collection,
+        summary: style_summary,
+        ..
+    } = collect_styles(
         &document,
         &loaded.url,
         &mut loader,

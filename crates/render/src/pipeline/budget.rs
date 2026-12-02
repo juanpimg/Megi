@@ -34,6 +34,7 @@ impl PerformanceBudget {
             .saturating_add(timings.decode_parse)
             .saturating_add(timings.styles)
             .saturating_add(timings.styles_pre_script)
+            .saturating_add(timings.styles_fetch)
             .saturating_add(timings.fonts)
             .saturating_add(timings.layout)
             .saturating_add(timings.images)
@@ -90,6 +91,7 @@ mod tests {
             decode_parse: Duration::ZERO,
             styles: Duration::ZERO,
             styles_pre_script: Duration::ZERO,
+            styles_fetch: Duration::ZERO,
             fonts: Duration::ZERO,
             layout: Duration::ZERO,
             images: Duration::ZERO,

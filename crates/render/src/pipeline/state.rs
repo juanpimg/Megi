@@ -385,7 +385,10 @@ pub(crate) fn collect_timeline_events(
 
 /// Values produced by the scripting stage and only read when assembling the final output.
 pub(crate) struct ScriptStats {
+    /// Pre-script style resolution, excluding stylesheet acquisition (`styles_fetch`).
     pub(crate) styles_pre_script: Duration,
+    /// Wall time the pre-script pass spent inside the resource loader acquiring sheets.
+    pub(crate) styles_fetch: Duration,
     pub(crate) script_bytes: usize,
     pub(crate) scripting_time: Duration,
     pub(crate) scripts_executed: usize,

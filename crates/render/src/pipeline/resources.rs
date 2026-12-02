@@ -75,7 +75,12 @@ pub(crate) fn run_resource_stage<'a>(
         }
         _ => {
             style_warnings.append(&mut pre_warnings);
-            let (collection, summary, fonts) = collect_styles(
+            let super::imports::AuthorsCollected {
+                collection,
+                summary,
+                fonts,
+                ..
+            } = collect_styles(
                 &document,
                 &base_url,
                 &mut loader,

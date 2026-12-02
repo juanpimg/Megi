@@ -102,6 +102,9 @@ pub(crate) fn run_script_stage<'a>(
     // the post-script pass when scripts did not add/remove `<style>`/`<link>` elements;
     // otherwise the post-script pass recollects (script-inserted stylesheets still apply).
     let mut styles_pre_script = Duration::ZERO;
+    // Stylesheet acquisition (network/TLS) is charged to its own bucket: a slow origin must
+    // not decide whether the engine's own style stage fits the budget.
+    let mut styles_fetch = Duration::ZERO;
     let mut pre_script_styles: Option<Arc<HashMap<NodeId, ComputedStyle>>> = None;
     #[cfg(feature = "js")]
     let mut pre_script_pseudos: Option<Arc<megi_css::PseudoStyles>> = None;
@@ -117,7 +120,12 @@ pub(crate) fn run_script_stage<'a>(
         let pre_start = Instant::now();
         let stylesheet_signature_before = stylesheet_signature(&document);
         let pre_dom_sig = style_dom_signature(&document);
-        if let Ok((collection, summary, fonts)) = collect_styles(
+        if let Ok(super::imports::AuthorsCollected {
+            collection,
+            summary,
+            fonts,
+            fetch_time,
+        }) = collect_styles(
             &document,
             &base_url,
             &mut loader,
@@ -126,6 +134,7 @@ pub(crate) fn run_script_stage<'a>(
             csp.as_ref(),
             &mut pre_warnings,
         ) {
+            styles_fetch = fetch_time;
             let collection = Arc::new(collection);
             let (base_styles, base_pseudos) = resolve_base_styles_with_state(
                 &document,
@@ -170,7 +179,7 @@ pub(crate) fn run_script_stage<'a>(
             }
             reusable_stylesheets = Some((collection, summary, fonts, stylesheet_signature_before));
         }
-        styles_pre_script = pre_start.elapsed();
+        styles_pre_script = pre_start.elapsed().saturating_sub(styles_fetch);
     }
 
     let predecoded_media = crate::media::load_media_elements(
@@ -458,6 +467,7 @@ pub(crate) fn run_script_stage<'a>(
         },
         ScriptStats {
             styles_pre_script,
+            styles_fetch,
             script_bytes,
             scripting_time,
             scripts_executed,
