@@ -411,6 +411,29 @@ fn warning_rows(s: &State) -> El {
                 .color(muted_dim()),
         );
     }
+    for (index, (raw_level, message)) in report.console.iter().take(MAX_ROWS).enumerate() {
+        let lower = raw_level.to_ascii_lowercase();
+        let (badge, color) = match lower.as_str() {
+            "error" => ("ERROR", error_color()),
+            "warn" => ("WARN", rune::oklch(0.78, 0.16, 75.0)),
+            "info" => ("INFO", accent()),
+            _ => ("LOG", muted()),
+        };
+        list = list.child(
+            row()
+                .key(format!("console-msg-{index}"))
+                .w_full()
+                .items_start()
+                .gap(6.0)
+                .child(text(badge).font(type_::LABEL).color(color))
+                .child(
+                    text(message.clone())
+                        .font(type_::LABEL)
+                        .color(Color::WHITE)
+                        .grow(1.0),
+                ),
+        );
+    }
     list.child(
         row()
             .key("console-info")
