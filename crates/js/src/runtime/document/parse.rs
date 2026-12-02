@@ -90,6 +90,53 @@ pub(crate) fn document_get_elements_by_tag_name(
     node_list(context, nodes)
 }
 
+/// `document.styleSheets` — a minimal `StyleSheetList`-like array for React/Next
+/// hydration, which iterates it looking for the sheet whose `ownerNode` matches a
+/// `<style>`/`<link>` element. Each entry is a plain object exposing
+/// `ownerNode` (and `disabled`/`href`/`type`) so the lookup succeeds; full
+/// CSSStyleSheet semantics (cssRules, insertRule) are not modelled here.
+pub(crate) fn document_style_sheets_get(
+    _this: &JsValue,
+    _args: &[JsValue],
+    context: &mut Context,
+) -> JsResult<JsValue> {
+    let elements = with_context_host(context, |host| {
+        let mut out = Vec::new();
+        out.extend(host.document.get_elements_by_tag_name("style"));
+        for link in host.document.get_elements_by_tag_name("link") {
+            if let Some(node) = host.document.try_node(link)
+                && let Some(el) = node.as_element()
+                && el
+                    .get_attribute("rel")
+                    .is_some_and(|v| v.eq_ignore_ascii_case("stylesheet"))
+            {
+                out.push(link);
+            }
+        }
+        out
+    })
+    .unwrap_or_default();
+    let array = JsArray::from_iter([], context);
+    for element in elements {
+        let handle = with_context_host(context, |host| host.handle_for(element))
+            .and_then(|r| r.ok());
+        let node = if let Some(h) = handle {
+            crate::runtime::node_wrappers::wrap_handle_public(context, h).unwrap_or(JsValue::null())
+        } else {
+            JsValue::null()
+        };
+        let mut init = ObjectInitializer::new(context);
+        init.property(js_string!("ownerNode"), node, Attribute::all());
+        init.property(js_string!("disabled"), false, Attribute::all());
+        init.property(js_string!("href"), JsValue::null(), Attribute::all());
+        init.property(js_string!("type"), JsValue::from(js_string!("text/css")), Attribute::all());
+        let obj = init.build();
+        let rules = JsArray::from_iter([], context);
+        let _ = obj.set(js_string!("cssRules"), JsValue::from(rules), false, context);
+        array.push(obj, context)?;
+    }
+    Ok(JsValue::from(array))
+}
 pub(crate) fn document_get_elements_by_class_name(
     _this: &JsValue,
     args: &[JsValue],
