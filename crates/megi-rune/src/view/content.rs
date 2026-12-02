@@ -254,7 +254,7 @@ pub(super) fn content_pane(s: &State) -> El {
         .grow(1.0)
         .min_h(0.0)
         .child(page);
-    if let Some((thumb_y, thumb_h)) = s.scrollbar_metrics() {
+    if let Some((thumb_y, thumb_h)) = s.scrollbar_metrics().filter(|_| s.scrollbar_until > 0) {
         // Pinned so the bar never takes width away from the page.
         stage = stage.child(
             col()
