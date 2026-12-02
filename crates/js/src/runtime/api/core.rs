@@ -158,6 +158,24 @@ impl JsRuntime {
         });
     }
 
+    /// Installs a host media decode provider used by MSE segments.
+    pub fn set_media_decode_provider(&mut self, provider: crate::MediaDecodeProvider) {
+        let _ = with_context_host(&mut self.context, |host| {
+            host.set_media_decode_provider(provider);
+        });
+    }
+
+    /// Invokes the installed host media decode provider on `bytes` and `mime`.
+    pub fn decode_media(
+        &self,
+        bytes: &[u8],
+        mime: &str,
+    ) -> Option<Result<crate::DecodedMediaView, String>> {
+        host_ref(&self.context)
+            .ok()
+            .and_then(|host| host.decode_media(bytes, mime))
+    }
+
     /// Drains the captured `console.*` entries.
     pub fn take_console(&mut self) -> Vec<ConsoleEntry> {
         with_context_host(&mut self.context, |host| host.take_console()).unwrap_or_default()

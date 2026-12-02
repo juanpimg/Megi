@@ -73,11 +73,11 @@
 - Produces: `pub type MediaDecodeProvider = Box<dyn Fn(&[u8], &str) -> Result<DecodedMediaView, String> + Send + Sync>`
 - Produces: `Host::set_media_decode_provider(provider)`, `Host::decode_media(bytes, mime) -> Option<Result<...>>`
 
-- [ ] **Step 1: Write the failing test** — un provider falso devuelve un frame rojo 2×2 y PCM `[0.5, -0.5]`; `Host::decode_media(b"x", "video/webm")` devuelve `Some(Ok(view))`, y devuelve `None` si no hay provider.
-- [ ] **Step 2: Run it** — `cargo test -p megi-js --test mse_decode_provider_tests`; expected FAIL (provider/Host API missing).
-- [ ] **Step 3: Implement** the provider types, `Host` field, setter and `decode_media` wrapper; no MSE changes yet.
-- [ ] **Step 4: Run** the test; expected PASS.
-- [ ] **Step 5: Commit** `feat(js): add the media decode provider contract`.
+- [x] **Step 1: Write the failing test** — un provider falso devuelve un frame rojo 2×2 y PCM `[0.5, -0.5]`; `Host::decode_media(b"x", "video/webm")` devuelve `Some(Ok(view))`, y devuelve `None` si no hay provider.
+- [x] **Step 2: Run it** — `cargo test -p megi-js --test mse_decode_provider_tests`; expected FAIL (provider/Host API missing).
+- [x] **Step 3: Implement** the provider types, `Host` field, setter and `decode_media` wrapper; no MSE changes yet.
+- [x] **Step 4: Run** the test; expected PASS.
+- [x] **Step 5: Commit** `feat(js): add the media decode provider contract`.
 
 ### Task 2: Acumular y decodificar segmentos en `SourceBuffer`
 

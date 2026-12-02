@@ -250,8 +250,8 @@ pub use providers::{
 };
 #[cfg(feature = "js")]
 pub use runtime::{
-    Budget, JsRuntime, ModuleAsyncBudget, ModuleAsyncOutcome, SwNavigationResponse,
-    set_external_media_codecs,
+    Budget, DecodedMediaView, JsRuntime, MediaDecodeProvider, MediaFrameView, ModuleAsyncBudget,
+    ModuleAsyncOutcome, SwNavigationResponse, set_external_media_codecs,
 };
 
 /// Minimal stand-in types so the stub API keeps the same signatures without Boa.

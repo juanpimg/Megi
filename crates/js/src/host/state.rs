@@ -205,6 +205,8 @@ pub(crate) struct Host {
     pub(crate) wasm: crate::runtime::wasm::WasmRegistry,
     /// `<video>` / `<audio>` (`HTMLMediaElement`) playback & metadata state (M6#6).
     pub(crate) media: crate::runtime::media::MediaStore,
+    /// Optional host decoder for MSE segments (`SourceBuffer.appendBuffer`).
+    pub(crate) media_decode_provider: Option<crate::runtime::media::MediaDecodeProvider>,
     /// `document.domain` relaxation installed by the setter (HTML §7.1.1.2). `None`
     /// means the origin is untouched and the effective domain is the URL host.
     pub domain_override: Option<String>,

@@ -33,6 +33,7 @@ impl Host {
             computed_style_provider: None,
             inline_handlers: Vec::new(),
             media_provider: None,
+            media_decode_provider: None,
             viewport_provider: None,
             ready_state: "loading".to_string(),
             scroll_x: 0.0,
