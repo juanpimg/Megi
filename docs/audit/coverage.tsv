@@ -1353,7 +1353,7 @@ crates/fonts/tests/font_engine/em_scale.rs	169	test	F1	opencode-agent	2026-12-02
 crates/fonts/tests/font_engine/main.rs	12	test	F1	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/fonts/tests/font_engine/metrics.rs	77	test	F1	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/fonts/tests/font_engine/raster.rs	97	test	F1	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
-crates/fonts/tests/font_engine/shaping.rs	355	test	F1	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
+crates/fonts/tests/font_engine/shaping.rs	357	test	F1	opencode-agent	2026-12-02	covered	shaping	RTL run direction
 crates/fonts/tests/text_decoration_metrics.rs	69	test	F1	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/fonts/tests/web_fonts.rs	221	test	F1	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
 crates/html/Cargo.toml	18	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	rebased integration, ledger resealed
