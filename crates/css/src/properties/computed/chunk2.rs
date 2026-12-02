@@ -116,6 +116,7 @@ impl ComputedStyle {
             list_style_image: None,
 
             visibility: Visibility::Visible,
+            color_scheme: crate::media::ColorScheme::Light,
             opacity: 1.0,
             transform: None,
             transform_origin: crate::transform_origin::TransformOrigin::INITIAL,

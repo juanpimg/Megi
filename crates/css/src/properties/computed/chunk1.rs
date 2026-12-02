@@ -240,6 +240,8 @@ pub struct ComputedStyle {
 
     // Visibility
     pub visibility: Visibility,
+    /// CSS  (CSS Color Adjustment 1). Not inherited by default (initial: normal).
+    pub color_scheme: crate::media::ColorScheme,
     pub opacity: f32,
     /// CSS `transform` (2D, #1539). `None` means `none`/no transform. Not inherited.
     pub transform: Option<crate::transform::Transform>,
@@ -317,6 +319,7 @@ impl super::wide::WideKeywordTarget for ComputedStyle {
             "word-spacing" => self.word_spacing = initial.word_spacing,
             "letter-spacing" => self.letter_spacing = initial.letter_spacing,
             "visibility" => self.visibility = initial.visibility,
+            "color-scheme" => self.color_scheme = initial.color_scheme,
             "list-style-type" => self.list_style_type = initial.list_style_type,
             "list-style-image" => self.list_style_image = initial.list_style_image.clone(),
             "writing-mode" => self.writing_mode = initial.writing_mode,
@@ -380,6 +383,7 @@ impl super::wide::WideKeywordTarget for ComputedStyle {
             "background-color" => self.background_color = parent.background_color,
             "opacity" => self.opacity = parent.opacity,
             "visibility" => self.visibility = parent.visibility,
+        "color-scheme" => self.color_scheme = parent.color_scheme,
             "transform" => self.transform = parent.transform,
             "transform-origin" => self.transform_origin = parent.transform_origin,
             "aspect-ratio" => self.aspect_ratio = parent.aspect_ratio,

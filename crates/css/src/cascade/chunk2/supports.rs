@@ -94,6 +94,7 @@ fn declaration_supported(declaration: &Declaration) -> bool {
         "float",
         "clear",
         "visibility",
+        "color-scheme",
         "overflow",
         "white-space",
         "text-align",
@@ -201,6 +202,7 @@ fn keyword_value_supported(name: &str, value: &str) -> bool {
         "float" => crate::Float::parse(value).is_some(),
         "clear" => crate::Clear::parse(value).is_some(),
         "visibility" => crate::Visibility::parse(value).is_some(),
+        "color-scheme" => crate::media::ColorScheme::parse(value).is_some(),
         "overflow" => {
             let components: Vec<&str> = value.split_whitespace().collect();
             (1..=2).contains(&components.len())

@@ -158,6 +158,10 @@ impl ComputedStyle {
             .and_then(|d| Visibility::parse(&d.raw_value))
             .unwrap_or_else(|| parent.map_or(Visibility::Visible, |p| p.visibility));
 
+        let color_scheme = find_declaration(&entries, "color-scheme")
+            .and_then(|d| crate::media::ColorScheme::parse(&d.raw_value))
+            .unwrap_or_else(|| parent.map_or(crate::media::ColorScheme::Light, |p| p.color_scheme));
+
         let list_style_type = if let Some(decl) = find_declaration(&entries, "list-style-type") {
             ListStyleType::parse(&decl.raw_value)
                 .unwrap_or_else(|| parent.map_or(ListStyleType::Disc, |p| p.list_style_type))
@@ -473,6 +477,7 @@ impl ComputedStyle {
             list_style_type,
             list_style_image,
             visibility,
+            color_scheme,
             opacity,
             transform,
             transform_origin,

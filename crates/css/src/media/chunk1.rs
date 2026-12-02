@@ -14,6 +14,17 @@ pub enum ColorScheme {
     Dark,
 }
 
+impl ColorScheme {
+    pub fn parse(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "light" => Some(Self::Light),
+            "dark" => Some(Self::Dark),
+            "light dark" | "dark light" => Some(Self::Light), // default light; os pref not tracked
+            _ => None,
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct MediaContext {
     /// Viewport size in CSS pixels, if known.

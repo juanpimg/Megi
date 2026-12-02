@@ -82,8 +82,9 @@ fn reinstate_inheritance(
             .as_element()
             .and_then(|element| element.get_attribute("style"))
             .map(crate::parse_inline_style);
-        let cascaded =
-            crate::resolve_cascaded_properties(doc, node_id, collection, inline.as_deref());
+        let cascaded = crate::media::with_color_scheme(parent_style.color_scheme, || {
+            crate::resolve_cascaded_properties(doc, node_id, collection, inline.as_deref())
+        });
         let Some(style) = styles.get_mut(&node_id) else {
             continue;
         };
@@ -112,6 +113,7 @@ fn reinstate_inheritance(
         inherit!("word-spacing", word_spacing);
         inherit!("letter-spacing", letter_spacing);
         inherit!("visibility", visibility);
+        inherit!("color-scheme", color_scheme);
         inherit!("list-style-type", list_style_type);
         inherit!("list-style-image", list_style_image);
         inherit!("direction", direction);
