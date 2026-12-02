@@ -4614,7 +4614,7 @@ crates/js/src/providers.rs	190	src	F2	opencode-agent	2026-12-02	covered	origin i
 crates/js/src/runtime.rs	277	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/a11y.rs	423	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/api.rs	51	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/src/runtime/api/core.rs	400	src	F2	lead	2026-12-02	covered	JsRuntime public surface: eval, document install/take, providers, timers, pending scripts	reviewed
+crates/js/src/runtime/api/core.rs	418	src	F2	lead	2026-12-02	covered	JsRuntime public surface: eval, document install/take, providers, timers, pending scripts	reviewed
 crates/js/src/runtime/api/runtime_impl.rs	279	src	F2	concurrent-reseal-2026-12-02	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/buffer_source.rs	78	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/cssom/adopted.rs	143	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
