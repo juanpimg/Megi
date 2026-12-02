@@ -46,7 +46,7 @@ pub fn load_images(
 ///
 /// `layout` is a provisional box tree used to spend the `max_images` budget on the images
 /// nearest to `viewport` instead of the first ones in document order (see
-/// [`super::priority`]); `None` falls back to document order when the caller has no
+/// the priority policy); `None` falls back to document order when the caller has no
 /// geometry. Either way the loaded set is deterministic and bounded by the budgets.
 ///
 /// `fonts` is the page font database (bundled faces plus `@font-face` webfonts and, when

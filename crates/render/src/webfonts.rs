@@ -7,7 +7,7 @@
 //!    [`megi_net::ResourceLoader`] (so `--no-network` and the HTTP cache apply), decodes WOFF2
 //!    into sfnt bytes with [`megi_fonts::decode_web_font`] and registers each face under its CSS
 //!    `font-family` alias with [`megi_fonts::FontDatabase::load_font_data_family`]. Transfers go
-//!    through [`crate::webfonts_fetch`], which batches up to
+//!    through the webfonts fetch module, which batches up to
 //!    [`megi_net::MAX_BATCH_CONCURRENCY`] faces per round trip while the registry keeps walking
 //!    the faces in declaration order: the painted bytes never depend on the transfer schedule.
 //! 3. The resulting database starts from the deterministic bundled faces (optionally plus

@@ -245,7 +245,7 @@ pub fn collect_responsive_image_sources_with_limit(
     )
 }
 
-/// Like [`collect_responsive_image_sources_with_limit`], but spends the budget on the
+/// Like the limit-aware collector, but spends the budget on the
 /// images nearest to the reader instead of the ones closest to the top of the document.
 ///
 /// `layout` is the box tree used to locate each `<img>` (a provisional layout, computed
