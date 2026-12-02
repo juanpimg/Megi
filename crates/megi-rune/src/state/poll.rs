@@ -78,6 +78,14 @@ impl State {
                 tab.web_input_focused = result.web_input_focused;
                 if let Some(rgba) = result.rgba {
                     tab.set_full_frame(result.width, result.height, rgba, result.reset_scroll);
+                    tab.content_h = if result.full_page {
+                        result.height
+                    } else {
+                        result.content_height.max(result.height)
+                    };
+                    if result.full_page {
+                        tab.page_complete = true;
+                    }
                     tab.links = result.links;
                     tab.controls = result.controls;
                 }
@@ -89,6 +97,9 @@ impl State {
                 }
                 if let Some(url) = result.url {
                     let url_changed = tab.loaded_url != url;
+                    if url_changed {
+                        tab.page_complete = result.full_page;
+                    }
                     tab.loaded_url = url.clone();
                     tab.title = result.title.clone().unwrap_or_else(|| title_from_url(&url));
                     if url_changed {
@@ -102,7 +113,9 @@ impl State {
                 tab.nav_error = None;
             }
             tab.loading = false;
-            find_hits = Some(result.find_matches);
+            if !result.full_page || !result.find_matches.is_empty() {
+                find_hits = Some(result.find_matches);
+            }
             download = result.download;
             devtools = result.devtools;
             changed = true;
@@ -139,10 +152,12 @@ impl State {
     pub(crate) fn respawn_worker(&mut self) {
         let (req_tx, req_rx) = channel::<NavRequest>();
         let (res_tx, res_rx) = channel::<NavResult>();
-        spawn_worker(res_tx, req_rx);
+        let latest = Arc::new(Mutex::new(HashMap::new()));
+        spawn_worker(res_tx, req_rx, Arc::clone(&latest));
         self.nav = NavSender {
             tx: Arc::new(Mutex::new(req_tx)),
             generations: Arc::new(Mutex::new(HashMap::new())),
+            latest,
         };
         self.results = res_rx;
         let tab = self.tab_mut();
@@ -191,6 +206,8 @@ mod tests {
             reset_scroll: false,
             download: None,
             dom: Vec::new(),
+            content_height: 0,
+            full_page: false,
             devtools: None,
             error: Some("request timed out".to_owned()),
         };

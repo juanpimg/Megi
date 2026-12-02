@@ -49,12 +49,17 @@ pub struct Tab {
     pub loading_since: f64,
     pub can_back: bool,
     pub can_forward: bool,
+    /// Whether the full-page raster is available (false while only the viewport is loaded).
+    pub page_complete: bool,
     pub generation: u64,
     pub retry_attempts: u8,
 }
 
 impl Tab {
     pub fn max_scroll_y(&self) -> f32 {
+        if !self.page_complete {
+            return 0.0;
+        }
         self.content_h.saturating_sub(self.viewport_h.max(1)) as f32
     }
 
@@ -77,6 +82,12 @@ impl Tab {
     pub(super) fn apply_frame(&mut self, parts: FrameParts, web: &WebView) {
         let title = parts.title.unwrap_or_else(|| title_from_url(&parts.url));
         self.set_full_frame(parts.width, parts.height, parts.rgba, true);
+        self.content_h = if parts.full_page {
+            parts.height
+        } else {
+            parts.content_height.max(parts.height)
+        };
+        self.page_complete = parts.full_page;
         self.links = parts.links;
         self.controls = parts.controls;
         self.web_input_focused = web.has_focused_input();
@@ -160,6 +171,7 @@ fn tab_with(id: u64, data: &'static FrameParts, title: &str, shown: &str, url: S
         loading_since: -1.0,
         can_back: false,
         can_forward: false,
+        page_complete: true,
         generation: 0,
         retry_attempts: 0,
     };

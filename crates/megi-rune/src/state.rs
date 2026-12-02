@@ -14,6 +14,7 @@ mod history_actions;
 mod hover;
 mod input;
 mod interactions;
+mod nav_sender;
 mod navigation;
 mod poll;
 pub(crate) mod prefs;
@@ -47,6 +48,7 @@ pub use devtools::DevToolsTab;
 pub use downloads::Downloads;
 pub use history::{ClearRange, unix_now_secs};
 pub use input::{on_key, on_shortcut};
+pub use nav_sender::NavSender;
 #[cfg(test)]
 pub use report::{DevToolsReport, NetworkEntry};
 pub use settings::{Settings, Theme};
@@ -58,7 +60,7 @@ pub use urls::{
 };
 pub use viewport::clamp_viewport;
 pub(crate) use windows::init_state;
-pub use worker::{LinkRegion, NavSender};
+pub use worker::LinkRegion;
 
 /// Whole UI state owned by `rune::run` and passed to `view`.
 pub struct State {
@@ -180,7 +182,8 @@ impl Default for State {
     fn default() -> Self {
         let (req_tx, req_rx) = channel::<NavRequest>();
         let (res_tx, res_rx) = channel::<NavResult>();
-        spawn_worker(res_tx, req_rx);
+        let latest = Arc::new(Mutex::new(HashMap::new()));
+        spawn_worker(res_tx, req_rx, Arc::clone(&latest));
 
         let mut state = Self {
             tabs: vec![initial_tab(1)],
@@ -190,6 +193,7 @@ impl Default for State {
             nav: NavSender {
                 tx: Arc::new(Mutex::new(req_tx)),
                 generations: Arc::new(Mutex::new(HashMap::new())),
+                latest,
             },
             results: res_rx,
             viewport_w: 1280.0,
