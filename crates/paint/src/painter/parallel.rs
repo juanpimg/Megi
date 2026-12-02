@@ -61,6 +61,7 @@ pub(crate) fn run_parallel_paint<T, F>(
                     .text_mask_collectors
                     .load(std::sync::atomic::Ordering::Relaxed),
             ),
+            alt_texts: resources.alt_texts,
         };
         for item in items {
             paint_item(item, list, &sequential_res);
@@ -90,6 +91,7 @@ pub(crate) fn run_parallel_paint<T, F>(
                     // Workers execute their assigned subtrees sequentially.
                     parallel_threads: 1,
                     text_mask_collectors: AtomicUsize::new(0),
+                    alt_texts: None,
                 };
                 let mut local_list =
                     DisplayList::with_capacity(chunk.len().saturating_mul(16).max(64));

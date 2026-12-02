@@ -42,7 +42,7 @@ pub fn build_display_list_with_images_and_backgrounds(
     images: &ImageStore,
     backgrounds: &BackgroundImages,
 ) -> DisplayList {
-    build_display_list_inner(root, viewport, images, backgrounds, None, 1).0
+    build_display_list_inner(root, viewport, images, backgrounds, None, 1, None).0
 }
 
 /// Parallel variant of [`build_display_list`].
@@ -53,7 +53,7 @@ pub fn build_display_list_parallel(
 ) -> DisplayList {
     let images = ImageStore::new();
     let backgrounds = BackgroundImages::new();
-    build_display_list_inner(root, viewport, &images, &backgrounds, None, threads).0
+    build_display_list_inner(root, viewport, &images, &backgrounds, None, threads, None).0
 }
 
 /// Parallel variant of [`build_display_list_with_hit_regions`].
@@ -72,6 +72,7 @@ pub fn build_display_list_with_hit_regions_parallel(
         backgrounds,
         Some(&collector),
         threads,
+        None,
     )
 }
 
@@ -87,8 +88,43 @@ pub fn build_display_list_with_hit_regions(
     backgrounds: &BackgroundImages,
 ) -> (DisplayList, Vec<HitRegion>) {
     let collector = RefCell::new(RegionCollector::default());
-    build_display_list_inner(root, viewport, images, backgrounds, Some(&collector), 1)
+    build_display_list_inner(root, viewport, images, backgrounds, Some(&collector), 1, None)
 }
+/// Variant of [`build_display_list_with_hit_regions`] that also hands the painter a
+/// side table of alt text for broken images, so the placeholder can paint the text
+/// instead of only a gray box.
+pub fn build_display_list_with_hit_regions_and_alt_texts(
+    root: &LayoutBox,
+    viewport: Rect,
+    images: &ImageStore,
+    backgrounds: &BackgroundImages,
+    alt_texts: Option<&HashMap<megi_core::NodeId, String>>,
+) -> (DisplayList, Vec<HitRegion>) {
+    let collector = RefCell::new(RegionCollector::default());
+    build_display_list_inner(root, viewport, images, backgrounds, Some(&collector), 1, alt_texts)
+}
+
+/// Parallel variant of [`build_display_list_with_hit_regions_and_alt_texts`].
+pub fn build_display_list_with_hit_regions_parallel_and_alt_texts(
+    root: &LayoutBox,
+    viewport: Rect,
+    images: &ImageStore,
+    backgrounds: &BackgroundImages,
+    threads: usize,
+    alt_texts: Option<&HashMap<megi_core::NodeId, String>>,
+) -> (DisplayList, Vec<HitRegion>) {
+    let collector = RefCell::new(RegionCollector::default());
+    build_display_list_inner(
+        root,
+        viewport,
+        images,
+        backgrounds,
+        Some(&collector),
+        threads,
+        alt_texts,
+    )
+}
+
 /// Convenience hit-region variant without decoded images/backgrounds.
 pub fn build_display_list_and_hit_regions(
     root: &LayoutBox,
@@ -97,7 +133,7 @@ pub fn build_display_list_and_hit_regions(
     let images = ImageStore::new();
     let backgrounds = BackgroundImages::new();
     let collector = RefCell::new(RegionCollector::default());
-    build_display_list_inner(root, viewport, &images, &backgrounds, Some(&collector), 1)
+    build_display_list_inner(root, viewport, &images, &backgrounds, Some(&collector), 1, None)
 }
 fn build_display_list_inner(
     root: &LayoutBox,
@@ -106,6 +142,7 @@ fn build_display_list_inner(
     backgrounds: &BackgroundImages,
     regions: Option<&RefCell<RegionCollector>>,
     parallel_threads: usize,
+    alt_texts: Option<&HashMap<megi_core::NodeId, String>>,
 ) -> (DisplayList, Vec<HitRegion>) {
     let effects_present = tree_has_effects(root);
     let resources = PaintResources {
@@ -117,6 +154,7 @@ fn build_display_list_inner(
         parallel_threads: parallel_threads.max(1),
         // Fresh budget per pass: no global static to reset or share (#2296).
         text_mask_collectors: AtomicUsize::new(0),
+        alt_texts,
     };
     let canvas = canvas_background(root, effects_present);
     // Reserve a modest starting capacity: the painter emits roughly one item per

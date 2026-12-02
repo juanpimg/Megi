@@ -535,6 +535,7 @@ mod tests {
             effects_present: false,
             parallel_threads: 1,
             text_mask_collectors: AtomicUsize::new(0),
+        alt_texts: None,
         };
         let mut list = DisplayList::new();
         paint_text_run(&layout_box, "Hi", &mut list, &resources, None, 0.5, 100.0);

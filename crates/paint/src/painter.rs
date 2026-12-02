@@ -115,7 +115,9 @@ mod text;
 // Keep the crate-public entry points at `painter::*` (unchanged public API).
 pub use display_list::{
     build_display_list, build_display_list_and_hit_regions, build_display_list_parallel,
-    build_display_list_with_hit_regions, build_display_list_with_hit_regions_parallel,
+    build_display_list_with_hit_regions, build_display_list_with_hit_regions_and_alt_texts,
+    build_display_list_with_hit_regions_parallel,
+    build_display_list_with_hit_regions_parallel_and_alt_texts,
     build_display_list_with_images, build_display_list_with_images_and_backgrounds,
 };
 pub use parallel::default_parallel_threads;
@@ -184,6 +186,12 @@ struct PaintResources<'a> {
     /// State lives on the pass-owned resources, never in a process-wide static:
     /// concurrent passes must not share (or reset) each other's budget.
     text_mask_collectors: AtomicUsize,
+    /// Alt text for replaced elements that failed to load, keyed by node id.
+    ///
+    /// Paint has no document of its own, so the render stage hands it this
+    /// side table; a missing entry (or an empty alt) keeps the historical
+    /// gray placeholder.
+    alt_texts: Option<&'a HashMap<megi_core::NodeId, String>>,
 }
 
 impl PaintResources<'_> {

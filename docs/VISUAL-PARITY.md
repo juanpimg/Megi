@@ -93,8 +93,8 @@ pixel a pixel depende de shaping bidi/CJK y del hinting.
 2. **Fuentes en SVG inline**: `pipeline/svg.rs` sigue usando la DB empaquetada,
    aunque se active `--system-fonts`.
 3. **Imagen rota/placeholder**: Chrome muestra icono + texto alternativo
-   (`Rust Logo`); Megi pinta el bloque gris documentado con un marco más
-   oscuro. El texto alternativo sigue sin pintarse (paint no tiene el DOM).
+   (`Rust Logo`); Megi pinta el bloque gris con un marco y, si el elemento tiene
+   `alt`, el texto alternativo dentro de la caja.
 4. **Controles de formulario**: el `<select>` de `rust.html` no dibuja la flecha
    nativa de Chrome.
 5. **Legacy parcial**: `align`, `width`, `bgcolor`, `cellpadding` y `cellspacing`

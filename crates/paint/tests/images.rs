@@ -14,7 +14,8 @@ use megi_css::{Color, ComputedStyle, Display};
 use megi_image::RgbaImage;
 use megi_layout::{BoxType, LayoutBox, Rect};
 use megi_paint::{
-    DisplayItem, DisplayList, IMAGE_PLACEHOLDER, ImageStore, Pixmap, build_display_list,
+    BackgroundImages, DisplayItem, DisplayList, IMAGE_PLACEHOLDER, ImageStore, Pixmap,
+    build_display_list, build_display_list_with_hit_regions_and_alt_texts,
     build_display_list_with_images, rasterize_display_list,
 };
 
@@ -268,4 +269,22 @@ fn test_missing_image_placeholder_draws_a_frame() {
 
     let pixmap = render(&display_list);
     assert_eq!(pixmap.pixel(10, 10), IMAGE_PLACEHOLDER);
+}
+
+#[test]
+fn test_missing_image_placeholder_paints_alt_text() {
+    let (document, ids) = node_ids(1);
+    let root = tree_with_image(&document, ids[0], Rect::new(0.0, 0.0, 40.0, 20.0));
+    let empty = ImageStore::new();
+    let mut alt_texts = HashMap::new();
+    alt_texts.insert(ids[0], "Rust Logo".to_owned());
+    let (display_list, _) =
+        build_display_list_with_hit_regions_and_alt_texts(&root, VIEWPORT, &empty, &BackgroundImages::new(), Some(&alt_texts));
+
+    assert!(display_list.iter().any(|item| matches!(
+        item,
+        DisplayItem::Text { text, .. } if text == "Rust Logo"
+    )));
+    let pixmap = render(&display_list);
+    assert_eq!(pixmap.pixel(20, 10), IMAGE_PLACEHOLDER);
 }

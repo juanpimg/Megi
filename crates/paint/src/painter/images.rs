@@ -228,6 +228,37 @@ pub(super) fn paint_replaced_element(
                     });
                 }
             }
+            if let Some(alt_texts) = resources.alt_texts {
+                if let Some(alt) = alt_texts.get(&node_id) {
+                    let alt = alt.trim();
+                    if !alt.is_empty() {
+                        let font_size = layout_box
+                            .style
+                            .as_ref()
+                            .map_or(12.0, |style| style.font_size)
+                            .clamp(8.0, 16.0);
+                        let text: String = alt.chars().take(24).collect();
+                        list.push(DisplayItem::Text {
+                            text,
+                            rect: Rect::new(
+                                rect.x + 4.0,
+                                rect.y + 4.0,
+                                (rect.width - 8.0).max(0.0),
+                                font_size,
+                            ),
+                            color: scaled(Color::new(0x40, 0x40, 0x40, 255), alpha_scale),
+                            font_size,
+                            font_family: "sans-serif".to_owned(),
+                            font_weight: 400,
+                            font_italic: false,
+                            advance: font_size * 0.5,
+                            baseline: font_size,
+                            letter_spacing: 0.0,
+                            word_spacing: 0.0,
+                        });
+                    }
+                }
+            }
         }
     }
 }

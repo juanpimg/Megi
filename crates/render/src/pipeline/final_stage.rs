@@ -12,7 +12,9 @@ use std::time::Instant;
 use crate::PerformanceBudget;
 
 #[cfg(feature = "js")]
-use megi_core::Document;
+use std::collections::HashMap;
+
+use megi_core::{Document, NodeId};
 #[cfg(feature = "js")]
 use megi_net::{ResourceLoader, Scheme, Url};
 
@@ -229,20 +231,43 @@ fn finish_render(
     let paint_start = Instant::now();
     // Additive hit-testing: the painter records `HitRegion`s while emitting the same
     // display-list items, so the rasterized pixels/PNG are byte-identical.
+    // Broken images keep their `alt` text for the placeholder: paint has no document
+    // of its own, so hand it a small side table keyed by node id (#2390).
+    let alt_texts: HashMap<NodeId, String> = document
+        .descendants(document.root())
+        .filter_map(|node_id| {
+            let element = document.node(node_id).as_element()?;
+            if !element.local_name.eq_ignore_ascii_case("img") {
+                return None;
+            }
+            let alt = element.get_attribute("alt")?.trim();
+            if alt.is_empty() {
+                return None;
+            }
+            Some((node_id, alt.to_owned()))
+        })
+        .collect();
+    let alt_texts = if alt_texts.is_empty() {
+        None
+    } else {
+        Some(&alt_texts)
+    };
     let (display_list, hit_regions) = if threads > 1 {
-        megi_paint::build_display_list_with_hit_regions_parallel(
+        megi_paint::build_display_list_with_hit_regions_parallel_and_alt_texts(
             &layout_root,
             viewport,
             &loaded_images.store,
             &loaded_backgrounds.images,
             threads,
+            alt_texts,
         )
     } else {
-        megi_paint::build_display_list_with_hit_regions(
+        megi_paint::build_display_list_with_hit_regions_and_alt_texts(
             &layout_root,
             viewport,
             &loaded_images.store,
             &loaded_backgrounds.images,
+            alt_texts,
         )
     };
     let display_items = display_list.items.len();

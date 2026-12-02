@@ -47,7 +47,9 @@ pub use megi_raster::{deflate, inflate, png, rasterizer};
 pub use painter::{
     IMAGE_PLACEHOLDER, MAX_FLOAT_DEPTH, MAX_STACKING_CONTEXT_DEPTH, build_display_list,
     build_display_list_and_hit_regions, build_display_list_parallel,
-    build_display_list_with_hit_regions, build_display_list_with_hit_regions_parallel,
+    build_display_list_with_hit_regions, build_display_list_with_hit_regions_and_alt_texts,
+    build_display_list_with_hit_regions_parallel,
+    build_display_list_with_hit_regions_parallel_and_alt_texts,
     build_display_list_with_images, build_display_list_with_images_and_backgrounds,
     default_parallel_threads,
 };
