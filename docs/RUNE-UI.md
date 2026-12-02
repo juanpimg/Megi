@@ -55,8 +55,8 @@ fuera cuando el menú lo permite. Solo hay un panel abierto a la vez.
   local.
 - **Ajustes**: General, Apariencia (tema oscuro/claro), Privacidad, Descargas y Atajos; cada
   cambio se guarda al instante en `$XDG_CONFIG_HOME/megi/settings.tsv`.
-- **DevTools**: pestañas Rendimiento (timings reales del pipeline) y Consola (avisos del
-  renderer); se abre con `Ctrl+Shift+I`.
+- **DevTools**: pestañas Rendimiento (timings reales del pipeline), Red (peticiones del loader)
+  y Consola (avisos del renderer); se abre con `Ctrl+Shift+I`.
 - **Robustez y errores de red**: clasificación de errores (sin conexión, certificado TLS,
   timeout, otros) con banner contextual, reintento automático ante timeout (hasta 3 intentos),
   respawn transparente del hilo worker si el canal se desconecta, clamping de viewport y página

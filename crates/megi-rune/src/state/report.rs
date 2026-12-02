@@ -27,6 +27,21 @@ pub struct DevToolsReport {
     pub display_items: usize,
     /// Requests observed by the loader.
     pub requests: usize,
+    /// One row per request, newest first as the loader recorded them.
+    pub network: Vec<NetworkEntry>,
+}
+
+/// A loader observation flattened for the Network tab.
+#[derive(Clone, Debug, Default)]
+pub struct NetworkEntry {
+    pub method: String,
+    pub url: String,
+    pub status: u16,
+    pub content_type: String,
+    pub bytes: usize,
+    pub from_cache: bool,
+    pub duration_ms: f32,
+    pub error: Option<String>,
 }
 
 impl DevToolsReport {
@@ -58,6 +73,20 @@ impl DevToolsReport {
             console_errors: stats.console_errors,
             display_items: stats.display_items,
             requests: stats.network.len(),
+            network: stats
+                .network
+                .iter()
+                .map(|event| NetworkEntry {
+                    method: event.method.clone(),
+                    url: event.url.clone(),
+                    status: event.status,
+                    content_type: event.content_type.clone(),
+                    bytes: event.encoded_bytes,
+                    from_cache: event.from_cache,
+                    duration_ms: event.duration.as_secs_f32() * 1000.0,
+                    error: event.error.clone(),
+                })
+                .collect(),
         }
     }
 }

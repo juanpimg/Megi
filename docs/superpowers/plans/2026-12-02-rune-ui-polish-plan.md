@@ -194,7 +194,8 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 ### 2.7 DevTools básico
 - [x] Ctrl+Shift+I abre el panel (y entrada en el menú de aplicación).
 - [x] Pestañas Rendimiento y Consola con datos reales del motor: `RenderTimings` por etapa con su porcentaje del total, y los avisos del renderer de la página en pantalla.
-- [ ] Tabs Elements, Network y Application (necesitan inspector DOM y waterfall; el loader ya registra peticiones, el panel solo las cuenta).
+- [x] Pestaña Network: lista las peticiones reales del loader (método, URL, estado, tipo, bytes, duración y caché).
+- [ ] Tabs Elements y Application (necesitan inspector DOM y almacenamiento).
 - [ ] Highlight de elemento al hover.
 - [ ] Console con log/warn/error/info del propio motor (hoy se listan los avisos del renderer).
 

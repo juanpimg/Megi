@@ -44,6 +44,8 @@ pub use devtools::DevToolsTab;
 pub use downloads::Downloads;
 pub use history::{ClearRange, unix_now_secs};
 pub use input::{on_key, on_shortcut};
+#[cfg(test)]
+pub use report::{DevToolsReport, NetworkEntry};
 pub use settings::{Settings, Theme};
 pub use tab_drag::TabDrag;
 pub use tabs::{CONTEXT_MENU_H, CONTEXT_MENU_W, MAX_TABS, MENU_4_H, Tab};

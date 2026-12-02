@@ -1,8 +1,8 @@
 //! Devtools panel: what the last render cost and what it complained about.
 //!
-//! Two tabs. Rendimiento lists every pipeline stage with its share of the total, plus the
-//! counters the renderer already keeps (bytes, stylesheets, scripts, paint items). Consola
-//! lists the warnings the renderer raised for the page on screen.
+//! Three tabs. Rendimiento lists every pipeline stage with its share of the total, plus the
+//! counters the renderer already keeps (bytes, stylesheets, scripts, paint items). Red lists the
+//! loader's request observations. Consola lists the warnings the renderer raised for the page.
 //!
 //! The numbers are the engine's own `RenderTimings`/`RenderStats`, forwarded by the worker, so
 //! the panel never re-measures and never disagrees with `render --json`.
@@ -15,6 +15,7 @@ use super::tokens::{
     RADIUS_MD, SHADOW_MD_BLUR, SHADOW_MD_SPREAD, accent, border, hover, muted, muted_dim,
     panel_shadow,
 };
+use super::truncate_chars;
 use crate::state::{DevToolsTab, State};
 
 /// Widest panel, leaving the page readable next to it.
@@ -24,7 +25,7 @@ const MAX_ROWS: usize = 14;
 
 /// The floating devtools card, shown while the panel is open.
 pub(super) fn panel(s: &State) -> El {
-    let performance = s.devtools_tab == DevToolsTab::Performance;
+    let tab = s.devtools_tab;
     col()
         .key("devtools-panel")
         .pin(None, Some(8.0), Some(8.0), None)
@@ -40,12 +41,25 @@ pub(super) fn panel(s: &State) -> El {
                 .w_full()
                 .items_center()
                 .gap(6.0)
-                .child(tab_button("Rendimiento", performance, |st: &mut State| {
-                    st.set_devtools_tab(DevToolsTab::Performance);
-                }))
-                .child(tab_button("Consola", !performance, |st: &mut State| {
-                    st.set_devtools_tab(DevToolsTab::Console);
-                }))
+                .child(tab_button(
+                    "Rendimiento",
+                    tab == DevToolsTab::Performance,
+                    |st: &mut State| st.set_devtools_tab(DevToolsTab::Performance),
+                ))
+                .child(tab_button(
+                    "Red",
+                    tab == DevToolsTab::Network,
+                    |st: &mut State| {
+                        st.set_devtools_tab(DevToolsTab::Network);
+                    },
+                ))
+                .child(tab_button(
+                    "Consola",
+                    tab == DevToolsTab::Console,
+                    |st: &mut State| {
+                        st.set_devtools_tab(DevToolsTab::Console);
+                    },
+                ))
                 .child(el().grow(1.0))
                 .child(
                     el().key("devtools-close")
@@ -61,10 +75,10 @@ pub(super) fn panel(s: &State) -> El {
                         .child(super::close_glyph(12.0, muted())),
                 ),
         )
-        .child(if performance {
-            timing_rows(s)
-        } else {
-            warning_rows(s)
+        .child(match tab {
+            DevToolsTab::Performance => timing_rows(s),
+            DevToolsTab::Network => network_rows(s),
+            DevToolsTab::Console => warning_rows(s),
         })
 }
 
@@ -141,6 +155,64 @@ fn timing_rows(s: &State) -> El {
             .font(type_::LABEL)
             .color(accent()),
     )
+}
+
+/// Loader requests for the committed page, with status, size and duration.
+fn network_rows(s: &State) -> El {
+    let Some(report) = s.devtools.as_ref() else {
+        return empty("Sin datos: navega para ver la red.");
+    };
+    if report.network.is_empty() {
+        return empty("Sin peticiones registradas.");
+    }
+    let mut list = col().w_full().gap(3.0);
+    for (index, event) in report.network.iter().rev().take(MAX_ROWS).enumerate() {
+        let status = if let Some(error) = &event.error {
+            format!("error · {}", truncate_chars(error, 20))
+        } else if event.status == 0 {
+            "sin estado".to_owned()
+        } else {
+            format!("{} · {:.1} ms", event.status, event.duration_ms)
+        };
+        list = list.child(
+            col()
+                .key(format!("devtools-network-{index}"))
+                .w_full()
+                .gap(1.0)
+                .child(
+                    row()
+                        .w_full()
+                        .items_center()
+                        .gap(6.0)
+                        .child(
+                            text(event.method.clone())
+                                .font(type_::LABEL)
+                                .color(accent()),
+                        )
+                        .child(
+                            text(truncate_chars(&event.url, 44))
+                                .font(type_::LABEL)
+                                .color(Color::WHITE)
+                                .grow(1.0)
+                                .truncate(),
+                        )
+                        .child(text(status).font(type_::LABEL).color(muted_dim())),
+                )
+                .child(
+                    text(format!(
+                        "{} · {:.1} KB{}",
+                        event.content_type,
+                        event.bytes as f32 / 1024.0,
+                        if event.from_cache { " · caché" } else { "" }
+                    ))
+                    .font(type_::LABEL)
+                    .color(muted_dim())
+                    .w_full()
+                    .truncate(),
+                ),
+        );
+    }
+    list
 }
 
 /// Renderer warnings for the page on screen.
