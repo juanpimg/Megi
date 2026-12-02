@@ -1721,7 +1721,7 @@ crates/js/src/runtime/gap_apis/frames.rs	231	src	F2	opencode-agent	2026-12-02	co
 crates/js/src/runtime/gap_apis/inner_text.rs	370	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/gap_apis/install.rs	64	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/gap_apis/nodes.rs	264	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/src/runtime/gap_apis/prelude_a.js	432	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/src/runtime/gap_apis/prelude_a.js	559	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/gap_apis/prelude_b.js	1297	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/gap_apis/slots.rs	402	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/gap_apis/webgl.rs	272	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -1739,9 +1739,11 @@ crates/js/src/runtime/history.rs	299	src	F2	opencode-agent	2026-12-02	covered	or
 crates/js/src/runtime/hyperlink.rs	399	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/iterable.rs	100	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/location_storage.rs	389	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/src/runtime/media.rs	10	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/src/runtime/media/bridge.rs	248	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/src/runtime/media.rs	11	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/src/runtime/media/bridge.rs	249	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/media/media_prelude.js	373	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/src/runtime/media/mse.rs	277	src	F2	lead	2026-12-02	covered	#integration	read: post-merge integration review
+crates/js/src/runtime/media/mse_prelude.js	476	src	F2	lead	2026-12-02	covered	#integration	read: post-merge integration review
 crates/js/src/runtime/media/ops.rs	93	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/media/state.rs	296	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/module_eval.rs	383	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -1778,7 +1780,7 @@ crates/js/src/runtime/service_worker/ops.rs	218	src	F2	opencode-agent	2026-12-02
 crates/js/src/runtime/service_worker/prelude.rs	4	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/service_worker/sw_prelude.js	166	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/tla.rs	8	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/src/runtime/tla/accessors.rs	472	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/src/runtime/tla/accessors.rs	480	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/tla/loader.rs	267	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/url.rs	385	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/url_setters.rs	150	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -1889,6 +1891,7 @@ crates/js/tests/media_tests.rs	205	test	F1	opencode-agent	2026-12-02	covered	ori
 crates/js/tests/module_namespace_minified_tests.rs	57	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/module_preprocessor_spans.rs	120	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/module_singleton_tests.rs	178	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/tests/mse_streaming_tests.rs	206	test	F1	lead	2026-12-02	covered	#integration	read: post-merge integration review
 crates/js/tests/named_node_map_iterator_tests.rs	76	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/namespaced_attributes_tests.rs	24	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/nodecollection_tests.rs	64	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
