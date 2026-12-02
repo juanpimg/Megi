@@ -54,10 +54,12 @@ pub(crate) fn parse_modern(input: &str) -> Option<Color> {
         // uses the light value by default (#1962).
         "light-dark" => {
             let parts = crate::properties::split_top_level_commas(inner);
-            let scheme = crate::media::current_color_scheme();
-            let chosen = match scheme {
-                crate::media::ColorScheme::Dark => parts.get(1).or_else(|| parts.first())?,
-                _ => parts.first()?,
+            let dark = std::env::var("MEGI_COLOR_SCHEME").as_deref() == Ok("dark")
+                || crate::media::current_color_scheme() == crate::media::ColorScheme::Dark;
+            let chosen = if dark {
+                parts.get(1).or_else(|| parts.first())?
+            } else {
+                parts.first()?
             };
             Color::parse(chosen.trim())
         }
