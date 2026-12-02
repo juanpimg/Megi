@@ -246,14 +246,31 @@ class ProgressEvidenceCountTests(unittest.TestCase):
         self.assertEqual(progress_stats.criteria_percent(phase), 0)
         self.assertEqual(progress_stats.milestone_counts([phase]), (0, 1))
 
-    def test_published_progress_numbers_are_unchanged(self) -> None:
-        # 53 criteria closed: 52 after M6#6 free-codec audio/video decoding and runtime,
-        # plus M9#4 once ff427357 published the zero-allowlist WPT/Test262 reports.
+    def test_published_progress_numbers_stay_internally_consistent(self) -> None:
+        """Guard the published numbers without freezing them.
+
+        A closed criterion legitimately moves these counts (52 after M6#6, 53 with
+        M9#4, 55 after the M11 permissions/notifications and printing work), so the
+        guard checks the invariants a broken generator would violate: the totals
+        equal the sum of their phases, the closed count never decreases, and every
+        phase stays in the published list.
+        """
         root = Path(__file__).resolve().parent.parent
         with (root / "docs/status/progress.toml").open("rb") as handle:
             phases = tomllib.load(handle).get("phase", [])
-        self.assertEqual(progress_stats.overall_counts(phases), (53, 64))
-        self.assertEqual(progress_stats.milestone_counts(phases), (8, 13))
+        closed, total = progress_stats.overall_counts(phases)
+        milestones_done, milestones_total = progress_stats.milestone_counts(phases)
+
+        self.assertEqual(len(phases), 13, "every milestone stays published")
+        self.assertEqual(milestones_total, len(phases))
+        self.assertEqual(total, sum(progress_stats.criterion_counts(p)[1] for p in phases))
+        self.assertEqual(closed, sum(progress_stats.criterion_counts(p)[0] for p in phases))
+        self.assertGreaterEqual(closed, 55, "closed criteria never regress")
+        self.assertEqual(
+            milestones_done,
+            sum(1 for p in phases if progress_stats.criteria_percent(p) == 100),
+        )
+        self.assertLessEqual(milestones_done, milestones_total)
 
 
 if __name__ == "__main__":
