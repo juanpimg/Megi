@@ -370,3 +370,58 @@ fn clicking_the_address_bar_focuses_it_and_accepts_typing() {
     rt.frame(4.0 / 60.0);
     assert_eq!(rt.state.tab().url_edit.text, "abc");
 }
+
+#[test]
+fn a_plain_click_follows_the_link() {
+    let mut rt = rt((1280.0, 800.0));
+    rt.state.navigate_blocking(
+        "data:text/html,<a href='data:text/html,<h1>DEST</h1>' style='font-size:48px'>GO</a>",
+    );
+    rt.frame(1.0 / 60.0);
+
+    let link = rt.state.tab().links[0].clone();
+    let [px, py, pw, ph] = rt.state.page_rect;
+    let (sw, sh) = (rt.state.tab().page_w as f32, rt.state.tab().page_h as f32);
+    let scale = (pw / sw).min(ph / sh);
+    let cx = px + (pw - sw * scale) * 0.5 + (link.x + link.w * 0.5) * scale;
+    let cy = py + (ph - sh * scale) * 0.5 + (link.y + link.h * 0.5) * scale;
+
+    rt.pointer_down(cx, cy);
+    rt.frame(1.0 / 60.0);
+    rt.pointer_up(cx, cy);
+    wait_for_worker(&mut rt, |s| {
+        !s.tab().loading && s.tab().loaded_url.contains("DEST")
+    });
+
+    assert!(
+        rt.state.tab().loaded_url.contains("DEST"),
+        "the link must navigate, got {:?}",
+        rt.state.tab().loaded_url
+    );
+}
+
+#[test]
+fn a_js_click_that_assigns_location_navigates() {
+    let mut rt = rt((1280.0, 800.0));
+    rt.state.navigate_blocking(
+        "data:text/html,<a href='#' onclick=\"location.href='data:text/html,<h1>JSDEST</h1>'\">GO</a>",
+    );
+    rt.frame(1.0 / 60.0);
+
+    let [px, py, ..] = rt.state.page_rect;
+    let cx = px + 24.0;
+    let cy = py + 24.0;
+
+    rt.pointer_down(cx, cy);
+    rt.frame(1.0 / 60.0);
+    rt.pointer_up(cx, cy);
+    wait_for_worker(&mut rt, |s| {
+        !s.tab().loading && s.tab().loaded_url.contains("JSDEST")
+    });
+
+    assert!(
+        rt.state.tab().loaded_url.contains("JSDEST"),
+        "the onclick redirect must navigate, got {:?}",
+        rt.state.tab().loaded_url
+    );
+}

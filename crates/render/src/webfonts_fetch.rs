@@ -244,7 +244,7 @@ impl FaceSources {
                 (self.url(planned_face, planned_source), true, true)
             })
             .collect();
-        let results = loader.load_many_checked(&requests);
+        let results = loader.load_many_anonymous_cors(&requests);
         for (&(planned_face, planned_source), result) in wave.iter().zip(results) {
             let fetched = interpret(
                 &self.planned[planned_face].family,
