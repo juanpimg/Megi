@@ -29,7 +29,14 @@ pub(crate) type ForcedLayoutSnapshot = (u128, HashMap<NodeId, megi_js::host::Lay
 /// How many times one script phase may rebuild the layout for a measurement. Each pass is a
 /// full cascade plus layout; real libraries need one or two, and the cap keeps a pathological
 /// read/write loop bounded.
-pub(crate) const MAX_PASSES: usize = 32;
+pub(crate) const MAX_PASSES: usize = 8;
+
+/// Wall-clock ceiling for the forced passes of one script phase.
+///
+/// The pass count alone is not enough: a 246 000-box table (`iana.org/domains/root/db`) spends
+/// ~330 ms per pass, so eight passes are still 2,6 s. Once the ceiling is reached the last
+/// snapshot answers, which is what the module doc promises (#perf-audit).
+pub(crate) const MAX_FORCED_LAYOUT_MS: u64 = 1500;
 
 /// Installs the provider that answers geometry questions for `scripts`.
 pub(crate) fn install(
@@ -42,7 +49,19 @@ pub(crate) fn install(
     let layout_viewport = megi_layout::Rect::new(0.0, 0.0, viewport.0, viewport.1);
     let cache: Arc<Mutex<Option<ForcedLayoutSnapshot>>> = Arc::new(Mutex::new(None));
     let budget = Arc::new(AtomicUsize::new(MAX_PASSES));
+    let spent = Arc::new(Mutex::new(std::time::Duration::ZERO));
     host.layout_lookup = Some(Arc::new(move |document: &Document, node_id| {
+        // The budget check comes first: hashing the whole tree to decide whether the tree
+        // changed costs O(nodes), and a large page measures thousands of times (#perf-audit).
+        let remaining = budget.load(Ordering::Relaxed);
+        let elapsed = *spent.lock().unwrap_or_else(|poison| poison.into_inner());
+        let exhausted = remaining == 0 || elapsed.as_millis() as u64 >= MAX_FORCED_LAYOUT_MS;
+        if exhausted {
+            let slot = cache.lock().unwrap_or_else(|poison| poison.into_inner());
+            return slot
+                .as_ref()
+                .and_then(|(_, rects)| rects.get(&node_id).copied());
+        }
         let signature = style_dom_signature(document);
         let mut slot = cache.lock().unwrap_or_else(|poison| poison.into_inner());
         if let Some((cached, rects)) = slot.as_ref()
@@ -50,10 +69,10 @@ pub(crate) fn install(
         {
             return rects.get(&node_id).copied();
         }
-        let remaining = budget.load(Ordering::Relaxed);
+        budget.store(remaining - 1, Ordering::Relaxed);
+        let started = std::time::Instant::now();
         let layout_root = match collection.as_ref() {
-            Some(collection) if remaining > 0 => {
-                budget.store(remaining - 1, Ordering::Relaxed);
+            Some(collection) => {
                 let (fresh, fresh_pseudos) = resolve_base_styles_with_state(
                     document,
                     collection,
@@ -62,12 +81,13 @@ pub(crate) fn install(
                 );
                 layout_snapshot(document, &fresh, &fresh_pseudos, layout_viewport)
             }
-            _ => {
+            None => {
                 let empty_pseudos = megi_css::PseudoStyles::new();
                 let pseudos_ref = pseudos.as_deref().unwrap_or(&empty_pseudos);
                 layout_snapshot(document, &styles, pseudos_ref, layout_viewport)
             }
         };
+        *spent.lock().unwrap_or_else(|poison| poison.into_inner()) += started.elapsed();
         let mut rects = HashMap::new();
         if let Some(layout_root) = layout_root {
             collect_layout_rects(&layout_root, &mut rects);

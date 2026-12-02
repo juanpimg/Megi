@@ -207,7 +207,14 @@ pub(crate) fn run_due_timers(
             // undefined. Strict-mode callbacks (#2344) observe the host-passed `this`
             // directly, so passing undefined leaks to script.
             let this_arg = JsValue::from(context.global_object());
+            let started = std::time::Instant::now();
             let call_result = callback.call(&this_arg, &arguments, context);
+            if std::env::var_os("MEGI_TRACE_SCRIPTS").is_some() {
+                eprintln!(
+                    "trace: timer {id} interval={interval:?} animation={animation} took {} ms",
+                    started.elapsed().as_millis()
+                );
+            }
             if interval.is_none() {
                 release_timer_slots(context, id);
             }

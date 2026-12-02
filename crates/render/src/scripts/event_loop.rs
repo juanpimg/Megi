@@ -131,11 +131,20 @@ pub(crate) fn run_event_loop(
     state: &mut EventLoopState,
     warnings: &mut Vec<String>,
 ) {
+    // `MEGI_TRACE_SCRIPTS=1` prints where the event loop spends its wall time: the phase
+    // breakdown per spin plus one summary line. Kept cheap and off by default.
+    let trace = std::env::var_os("MEGI_TRACE_SCRIPTS").is_some();
+    let spin_start = std::time::Instant::now();
+    let mut spins: u64 = 0;
+    let mut loop_end = "";
     loop {
+        spins += 1;
         // #1534: deliver any pending WebSocket events before running timers. When sockets are
         // still open but no timer is due, pump briefly so a response can arrive before the
         // render finalizes (bounded to keep the pipeline deterministic and non-hanging).
+        let start_of_spin = std::time::Instant::now();
         runtime.poll_websockets();
+        let after_sockets = start_of_spin.elapsed();
         // #1826: frame/postMessage deliveries consume the same task budget as timers,
         // otherwise a self-reposting message handler could run unbounded. Also surface
         // delivery errors instead of silently dropping them.
@@ -146,7 +155,17 @@ pub(crate) fn run_event_loop(
                 state.limited = true;
             }
         }
+        let after_frames = start_of_spin.elapsed();
         drain_microtasks(runtime, warnings);
+        if trace {
+            eprintln!(
+                "trace: spin {spins}: sockets {} ms, frames {} ms, microtasks {} ms, pending timers {}",
+                after_sockets.as_millis(),
+                (after_frames - after_sockets).as_millis(),
+                (start_of_spin.elapsed() - after_frames).as_millis(),
+                runtime.pending_timers()
+            );
+        }
         let remaining = limits.max_tasks.saturating_sub(state.tasks);
         if remaining == 0 {
             if runtime.pending_timers() > 0 {
@@ -156,14 +175,24 @@ pub(crate) fn run_event_loop(
                     limits.max_tasks
                 ));
             }
-            return;
+            loop_end = "task budget";
+            break;
         }
         // Only run timers that are due on the *virtual* clock. `run_tasks`
         // follows the wall clock, so on a slow host it can fire a timer before
         // its delay has elapsed on the virtual timeline, making the number of
         // executed callbacks depend on machine speed (this was caught by CI:
         // the same render produced different task counts on different runs).
-        match runtime.run_until_with_budget(state.virtual_time_ms, remaining) {
+        let timers_start = std::time::Instant::now();
+        let outcome = runtime.run_until_with_budget(state.virtual_time_ms, remaining);
+        if trace {
+            eprintln!(
+                "trace: run_until(due) {} ms -> {:?}",
+                timers_start.elapsed().as_millis(),
+                outcome.as_ref().map(|n| *n)
+            );
+        }
+        match outcome {
             Ok(0) => {}
             Ok(ran) => {
                 state.tasks += ran;
@@ -173,7 +202,8 @@ pub(crate) fn run_event_loop(
             Err(error) => {
                 warnings.push(format!("timer callback failed: {error}"));
                 state.limited = true;
-                return;
+                loop_end = "callback failed";
+                break;
             }
         }
         if runtime.pending_timers() == 0 {
@@ -195,7 +225,8 @@ pub(crate) fn run_event_loop(
                     std::thread::sleep(std::time::Duration::from_millis(5));
                 }
             }
-            return;
+            loop_end = "no pending timers";
+            break;
         }
         if state.virtual_time_ms.saturating_sub(VIRTUAL_EPOCH_MS) >= limits.max_virtual_time_ms {
             state.limited = true;
@@ -204,11 +235,21 @@ pub(crate) fn run_event_loop(
                 limits.max_virtual_time_ms,
                 runtime.pending_timers()
             ));
-            return;
+            loop_end = "virtual-time budget";
+            break;
         }
         let next = state.virtual_time_ms.saturating_add(VIRTUAL_TIME_STEP_MS);
         let remaining = limits.max_tasks.saturating_sub(state.tasks);
-        match runtime.run_until_with_budget(next, remaining) {
+        let step_start = std::time::Instant::now();
+        let outcome = runtime.run_until_with_budget(next, remaining);
+        if trace {
+            eprintln!(
+                "trace: run_until(step) {} ms -> {:?}",
+                step_start.elapsed().as_millis(),
+                outcome.as_ref().map(|n| *n)
+            );
+        }
+        match outcome {
             Ok(ran) => {
                 state.tasks += ran;
                 state.iterations += 1;
@@ -219,9 +260,17 @@ pub(crate) fn run_event_loop(
             Err(error) => {
                 warnings.push(format!("timer callback failed: {error}"));
                 state.limited = true;
-                return;
+                break;
             }
         }
+    }
+    if trace {
+        eprintln!(
+            "trace: event loop spins={spins} elapsed={} ms tasks={} virtual={} ms ({loop_end})",
+            spin_start.elapsed().as_millis(),
+            state.tasks,
+            state.virtual_time_ms
+        );
     }
 }
 
