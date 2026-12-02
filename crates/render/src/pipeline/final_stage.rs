@@ -114,6 +114,26 @@ pub(crate) fn render_parsed_document_inner(
     finish_render(input, script_stats, resources)
 }
 
+/// Reports resident set size between stages when `MEGI_TRACE_PHASES=1` is set.
+///
+/// A page that dies of an allocation failure gives a bare "memory allocation failed"; this
+/// says which stage was holding the gigabytes (#perf-audit).
+fn trace_phase(name: &str) {
+    if std::env::var_os("MEGI_TRACE_PHASES").is_none() {
+        return;
+    }
+    let rss = std::fs::read_to_string("/proc/self/status")
+        .ok()
+        .and_then(|status| {
+            status
+                .lines()
+                .find_map(|line| line.strip_prefix("VmRSS:"))
+                .and_then(|value| value.split_whitespace().next()?.parse::<u64>().ok())
+        })
+        .unwrap_or(0);
+    eprintln!("phase: {name} rss={} MB", rss / 1024);
+}
+
 /// Lays out, paints, rasterizes and assembles the final `RenderOutput`.
 fn finish_render(
     input: ParsedDocumentInput<'_>,
@@ -181,6 +201,7 @@ fn finish_render(
         loaded_backgrounds,
     } = resources;
 
+    trace_phase("resources");
     let layout_start = Instant::now();
     // Mix font identities (not just the count) so a caller-shared cache cannot reuse
     // metrics computed with a different font file (#1218).
@@ -291,6 +312,7 @@ fn finish_render(
         &scaled_list
     };
     let pixmap = if threads > 1 {
+        trace_phase("pre-raster");
         megi_raster::rasterize_display_list_with_font_database_parallel(
             raster_list,
             raster_width,
@@ -301,6 +323,7 @@ fn finish_render(
         )
         .0
     } else {
+        trace_phase("pre-raster");
         megi_raster::rasterize_display_list_with_font_database(
             raster_list,
             raster_width,

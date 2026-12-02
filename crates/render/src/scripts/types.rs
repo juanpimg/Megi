@@ -9,8 +9,12 @@ use megi_core::Document;
 use megi_core::NodeId;
 use megi_css::ComputedStyle;
 
-/// Default maximum size of one script source (16 MiB, accommodating large SPA bundles).
-pub const DEFAULT_MAX_SCRIPT_BYTES: usize = 16 * 1024 * 1024;
+/// Default maximum size of one script source (4 MiB).
+///
+/// The cap is a latency budget, not a correctness one: Boa parses ~1 MB/s and interprets about
+/// as fast, so a 11 MB bundle costs ~20 s of wall time before the first paint. Skipping it keeps
+/// the other 40 scripts and paints YouTube in 4 s instead of 25 s (#perf-audit).
+pub const DEFAULT_MAX_SCRIPT_BYTES: usize = 4 * 1024 * 1024;
 /// Default total script byte budget per page (32 MiB).
 pub const DEFAULT_MAX_TOTAL_SCRIPT_BYTES: usize = 32 * 1024 * 1024;
 /// Default maximum number of scripts executed per page.

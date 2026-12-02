@@ -18,6 +18,9 @@ use super::{
     VideoFrame,
 };
 
+/// Ceiling on any single decoded stream kept in memory, whatever its frame size.
+pub const MAX_DECODED_BYTES: usize = 96 * 1024 * 1024;
+
 /// Returns `true` when both `ffmpeg` and `ffprobe` are on `PATH`.
 pub fn available() -> bool {
     program_on_path("ffmpeg") && program_on_path("ffprobe")
@@ -74,9 +77,30 @@ pub(crate) fn decode_with_ffmpeg(
         ));
     }
 
+    // WHATWG HTML §4.8.11.7 has no notion of "decode the whole file"; a page only ever shows a
+    // handful of frames. Asking ffmpeg for every frame buffers the entire video in raw RGBA,
+    // which is how a single `<video>` grew to gigabytes and OOM-killed the process.
+    let max_frames = limits.max_video_frames.max(1);
+    // A frame budget that scales with the frame size is not a budget: 4096×4096 × 64 frames is
+    // 4 GiB. Keep an absolute ceiling and derive the frame count from it (#perf-audit).
+    let frame_budget = frame_bytes
+        .saturating_mul(max_frames)
+        .min(MAX_DECODED_BYTES);
+    let max_frames = (frame_budget / frame_bytes).max(1).min(max_frames);
     let raw = run_ffmpeg(
         &paths.input,
-        &["-map", "0:v:0", "-f", "rawvideo", "-pix_fmt", "rgba", "-"],
+        &[
+            "-map",
+            "0:v:0",
+            "-frames:v",
+            &max_frames.to_string(),
+            "-f",
+            "rawvideo",
+            "-pix_fmt",
+            "rgba",
+            "-",
+        ],
+        frame_budget,
     )?;
     let frame_count = raw.len() / frame_bytes;
     if frame_count == 0 {
@@ -134,9 +158,16 @@ fn decode_audio(
     } else {
         probe.sample_rate
     };
+    let limit = limits
+        .max_audio_samples
+        .saturating_mul(usize::from(channels));
+    let max_seconds = (limit as f64 / f64::from(sample_rate)).max(0.001);
+    let seconds = format!("{max_seconds:.3}");
     let args = [
         "-map",
         "0:a:0",
+        "-t",
+        &seconds,
         "-f",
         "f32le",
         "-ac",
@@ -145,14 +176,11 @@ fn decode_audio(
         &sample_rate.to_string(),
         "-",
     ];
-    let raw = run_ffmpeg(input, &args)?;
+    let raw = run_ffmpeg(input, &args, limit.saturating_mul(4))?;
     if raw.len() < 4 {
         return Ok(None);
     }
     let sample_count = raw.len() / 4;
-    let limit = limits
-        .max_audio_samples
-        .saturating_mul(usize::from(channels));
     if sample_count > limit {
         return Err(MediaError::LimitExceeded {
             what: "media audio samples",
@@ -287,22 +315,52 @@ fn audio_codec(name: &str) -> Option<AudioCodec> {
     }
 }
 
-fn run_ffmpeg(input: &Path, args: &[&str]) -> Result<Vec<u8>, MediaError> {
-    let output = Command::new("ffmpeg")
+/// Runs ffmpeg and keeps at most `max_bytes` of its stdout.
+///
+/// `Command::output` reads to EOF into one `Vec`, so an unbounded decode is an unbounded
+/// allocation: the caps in [`MediaLimits`] must reach the child, not just the caller.
+fn run_ffmpeg(input: &Path, args: &[&str], max_bytes: usize) -> Result<Vec<u8>, MediaError> {
+    use std::io::Read;
+
+    let mut child = Command::new("ffmpeg")
         .args(["-v", "error", "-i"])
         .arg(input)
         .args(args)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .output()
+        .stderr(Stdio::null())
+        .spawn()
         .map_err(|_| MediaError::UnsupportedCodec("ffmpeg could not be started"))?;
-    if !output.status.success() {
+    let mut raw = Vec::new();
+    let read = child
+        .stdout
+        .take()
+        .map(|stdout| {
+            stdout
+                .take(max_bytes.saturating_add(1) as u64)
+                .read_to_end(&mut raw)
+        })
+        .transpose()
+        .map_err(|_| MediaError::Truncated("ffmpeg pipe"))?
+        .unwrap_or(0);
+    if read > max_bytes {
+        let _ = child.kill();
+        let _ = child.wait();
+        return Err(MediaError::LimitExceeded {
+            what: "media decode bytes",
+            limit: max_bytes as u64,
+            actual: read as u64,
+        });
+    }
+    let status = child
+        .wait()
+        .map_err(|_| MediaError::UnsupportedCodec("ffmpeg did not finish"))?;
+    if !status.success() {
         return Err(MediaError::UnsupportedCodec(
             "ffmpeg rejected the media stream",
         ));
     }
-    Ok(output.stdout)
+    Ok(raw)
 }
 
 fn run_text(program: &str, args: &[&str]) -> Result<String, MediaError> {

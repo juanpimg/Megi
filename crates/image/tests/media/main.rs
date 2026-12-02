@@ -12,6 +12,7 @@
 #[path = "../common/mod.rs"]
 mod common;
 
+mod media_budget_tests;
 mod media_can_play_type_tests;
 mod media_codec_honesty_tests;
 mod media_flac_tests;

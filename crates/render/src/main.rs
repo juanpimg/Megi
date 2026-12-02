@@ -43,6 +43,7 @@ options:
                  document origin; cross-origin CORS failures are non-fatal)
   --json         print machine-readable metadata to stdout
   --script-budget small|real  JS budget profile (default: real; hard anti-DoS caps apply)
+  --max-script-bytes N        Skip any script larger than N bytes (default: 16 MiB)
   --profile deterministic|performance  execution profile (default: deterministic)
   -h, --help     print this help";
 
@@ -61,6 +62,7 @@ pub(crate) struct Args {
     origin: Option<String>,
     json: bool,
     script_budget: ScriptBudgetProfile,
+    max_script_bytes: Option<usize>,
     color_scheme: String,
     execution_profile: ExecutionProfile,
     max_image_dim: Option<u32>,
@@ -120,9 +122,18 @@ fn run() -> Result<(), CliError> {
         origin: args.origin.clone(),
         max_image_dim: args.max_image_dim,
         time_ms: args.time_ms.unwrap_or(0.0),
-        scripting_limits: match args.script_budget {
-            ScriptBudgetProfile::Small => ScriptingLimits::default().clamped(),
-            ScriptBudgetProfile::Real => ScriptingLimits::for_real_sites().clamped(),
+        scripting_limits: {
+            let limits = match args.script_budget {
+                ScriptBudgetProfile::Small => ScriptingLimits::default().clamped(),
+                ScriptBudgetProfile::Real => ScriptingLimits::for_real_sites().clamped(),
+            };
+            match args.max_script_bytes {
+                Some(bytes) => ScriptingLimits {
+                    max_script_bytes: bytes,
+                    ..limits
+                },
+                None => limits,
+            }
         },
         execution_profile: args.execution_profile,
         ..RenderOptions::default()
@@ -242,6 +253,7 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Args, CliError> {
     let mut max_image_dim = None;
     let mut time_ms = None;
     let mut script_budget = ScriptBudgetProfile::Real;
+    let mut max_script_bytes: Option<usize> = None;
     let mut color_scheme = "light".to_string();
     let mut execution_profile = ExecutionProfile::Deterministic;
     let mut args = args;
@@ -267,6 +279,14 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Args, CliError> {
                         ));
                     }
                 };
+            }
+            "--max-script-bytes" => {
+                let value = args.next().ok_or_else(|| {
+                    CliError::Usage("--max-script-bytes requires a byte count".to_owned())
+                })?;
+                max_script_bytes = Some(value.parse::<usize>().map_err(|_| {
+                    CliError::Usage("--max-script-bytes must be a positive byte count".to_owned())
+                })?);
             }
             "--script-budget" => {
                 let value = args.next().ok_or_else(|| {
@@ -358,6 +378,7 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Args, CliError> {
         origin,
         json,
         script_budget,
+        max_script_bytes,
         color_scheme,
         execution_profile,
         max_image_dim,

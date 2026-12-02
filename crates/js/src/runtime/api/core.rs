@@ -233,7 +233,17 @@ impl JsRuntime {
         let normalized = crate::source_preprocess::normalize_script(script);
         let source =
             Source::from_bytes(normalized.as_bytes()).with_path(std::path::Path::new(&name));
+        let parse_started = std::time::Instant::now();
+        let profile = std::env::var_os("MEGI_PROFILE_EVAL").is_some();
         let result = self.context.eval(source);
+        if profile {
+            eprintln!(
+                "eval: {:>9} B {:>8} ms {}",
+                normalized.len(),
+                parse_started.elapsed().as_millis(),
+                name
+            );
+        }
 
         match result {
             Ok(value) => {

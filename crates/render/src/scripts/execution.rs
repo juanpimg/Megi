@@ -140,6 +140,9 @@ pub fn execute_scripts(
             stack_size_limit: limits.budget.stack_size_limit,
         };
         runtime.set_budget(budget);
+        // `MEGI_TRACE_SCRIPTS=1` reports what each script costs, which is the only way to tell a
+        // slow engine from one pathological bundle.
+        let trace_started = std::time::Instant::now();
         // `document.currentScript` is only non-null while this script is evaluating (#1887).
         runtime.set_current_script(Some(script.element));
         let result = if script.is_module {
@@ -222,6 +225,19 @@ pub fn execute_scripts(
         }
         // Promise jobs scheduled by the script (microtask checkpoint).
         event_loop::drain_microtasks(&mut runtime, warnings);
+        if std::env::var_os("MEGI_TRACE_SCRIPTS").is_some() {
+            eprintln!(
+                "trace: {:>8} B {:>8} ms {} {}",
+                script.text.len(),
+                trace_started.elapsed().as_millis(),
+                if script.is_module {
+                    "module"
+                } else {
+                    "classic"
+                },
+                script.source_name
+            );
+        }
     }
 
     // WHATWG HTML §4.12.1: scripts the page inserted while parsing or during a microtask
