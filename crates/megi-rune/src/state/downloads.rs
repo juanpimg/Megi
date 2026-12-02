@@ -14,21 +14,132 @@ use std::path::{Path, PathBuf};
 /// Newest entries kept on disk.
 pub const MAX_ENTRIES: usize = 50;
 
-/// One saved file.
+/// Transfer lifecycle of one download row.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum DownloadStatus {
+    Downloading {
+        received_bytes: u64,
+        total_bytes: Option<u64>,
+        bytes_per_sec: u64,
+    },
+    Completed {
+        total_bytes: u64,
+    },
+    Failed {
+        reason: String,
+    },
+    Cancelled,
+}
+
+impl Default for DownloadStatus {
+    fn default() -> Self {
+        Self::Completed { total_bytes: 0 }
+    }
+}
+
+/// One saved or active transfer.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DownloadEntry {
+    pub id: u64,
     /// File name on disk.
     pub name: String,
     /// Source URL.
     pub url: String,
     /// Absolute path the bytes were written to.
     pub path: String,
+    pub status: DownloadStatus,
 }
 
-/// Persisted download history.
-#[derive(Debug, Default)]
+impl DownloadEntry {
+    /// Builds a completed download entry.
+    #[must_use]
+    pub fn completed(
+        id: u64,
+        name: impl Into<String>,
+        url: impl Into<String>,
+        path: impl Into<String>,
+        total_bytes: u64,
+    ) -> Self {
+        Self {
+            id,
+            name: name.into(),
+            url: url.into(),
+            path: path.into(),
+            status: DownloadStatus::Completed { total_bytes },
+        }
+    }
+
+    /// Fraction `0.0..=1.0` while downloading with known size, or `None`.
+    #[must_use]
+    pub fn progress_fraction(&self) -> Option<f32> {
+        match self.status {
+            DownloadStatus::Downloading {
+                received_bytes,
+                total_bytes: Some(total),
+                ..
+            } if total > 0 => Some((received_bytes as f32 / total as f32).clamp(0.0, 1.0)),
+            DownloadStatus::Completed { .. } => Some(1.0),
+            _ => None,
+        }
+    }
+
+    /// `true` while bytes are actively arriving.
+    #[must_use]
+    pub const fn is_active(&self) -> bool {
+        matches!(self.status, DownloadStatus::Downloading { .. })
+    }
+
+    /// Concise status summary for the panel row.
+    #[must_use]
+    pub fn status_label(&self) -> String {
+        match &self.status {
+            DownloadStatus::Downloading {
+                received_bytes,
+                total_bytes,
+                bytes_per_sec,
+            } => {
+                let speed = Downloads::format_speed(*bytes_per_sec);
+                if let Some(total) = total_bytes.filter(|&t| t > 0) {
+                    let pct = ((*received_bytes as f64 / total as f64) * 100.0).clamp(0.0, 100.0);
+                    format!("{pct:.0}% · {speed}")
+                } else {
+                    format!("{} · {speed}", format_bytes(*received_bytes))
+                }
+            }
+            DownloadStatus::Completed { total_bytes } if *total_bytes > 0 => {
+                format!("Completada · {}", format_bytes(*total_bytes))
+            }
+            DownloadStatus::Completed { .. } => "Completada".to_owned(),
+            DownloadStatus::Failed { reason } => format!("Error: {reason}"),
+            DownloadStatus::Cancelled => "Cancelada".to_owned(),
+        }
+    }
+}
+
+/// Persisted download history plus active in-memory transfers.
+#[derive(Debug)]
 pub struct Downloads {
     entries: Vec<DownloadEntry>,
+    next_id: u64,
+}
+
+impl Default for Downloads {
+    fn default() -> Self {
+        Self {
+            entries: Vec::new(),
+            next_id: 1,
+        }
+    }
+}
+
+fn format_bytes(bytes: u64) -> String {
+    if bytes >= 1024 * 1024 {
+        format!("{:.1} MB", bytes as f64 / (1024.0 * 1024.0))
+    } else if bytes >= 1024 {
+        format!("{} KB", bytes / 1024)
+    } else {
+        format!("{bytes} B")
+    }
 }
 
 impl Downloads {
@@ -39,6 +150,7 @@ impl Downloads {
             return Self::default();
         };
         let mut entries = Vec::new();
+        let mut next_id = 1u64;
         for line in text.lines() {
             let mut fields = line.split('\t');
             let (Some(name), Some(url), Some(saved)) =
@@ -49,14 +161,17 @@ impl Downloads {
             if name.is_empty() || url.is_empty() {
                 continue;
             }
-            entries.push(DownloadEntry {
-                name: unescape(name),
-                url: unescape(url),
-                path: unescape(saved),
-            });
+            entries.push(DownloadEntry::completed(
+                next_id,
+                unescape(name),
+                unescape(url),
+                unescape(saved),
+                0,
+            ));
+            next_id += 1;
         }
         entries.truncate(MAX_ENTRIES);
-        Self { entries }
+        Self { entries, next_id }
     }
 
     /// Writes the list to `path`, creating the parent directory.
@@ -70,6 +185,9 @@ impl Downloads {
         }
         let mut text = String::new();
         for entry in &self.entries {
+            if !matches!(entry.status, DownloadStatus::Completed { .. }) {
+                continue;
+            }
             text.push_str(&escape(&entry.name));
             text.push('\t');
             text.push_str(&escape(&entry.url));
@@ -78,6 +196,90 @@ impl Downloads {
             text.push('\n');
         }
         std::fs::write(path, text)
+    }
+
+    /// Formats a throughput rate as `B/s`, `KB/s`, or `MB/s`.
+    #[must_use]
+    pub fn format_speed(bytes_per_sec: u64) -> String {
+        format!("{}/s", format_bytes(bytes_per_sec))
+    }
+
+    /// Registers a new active download at the front and returns its identifier.
+    pub fn start_download(&mut self, name: impl Into<String>, url: impl Into<String>) -> u64 {
+        let id = self.next_id;
+        self.next_id += 1;
+        self.push(DownloadEntry {
+            id,
+            name: name.into(),
+            url: url.into(),
+            path: String::new(),
+            status: DownloadStatus::Downloading {
+                received_bytes: 0,
+                total_bytes: None,
+                bytes_per_sec: 0,
+            },
+        });
+        id
+    }
+
+    /// Updates progress metrics on an active transfer.
+    pub fn update_progress(
+        &mut self,
+        id: u64,
+        received_bytes: u64,
+        total_bytes: Option<u64>,
+        bytes_per_sec: u64,
+    ) {
+        if let Some(entry) = self.entries.iter_mut().find(|e| e.id == id)
+            && entry.is_active()
+        {
+            entry.status = DownloadStatus::Downloading {
+                received_bytes,
+                total_bytes,
+                bytes_per_sec,
+            };
+        }
+    }
+
+    /// Marks transfer `id` as completed on disk.
+    pub fn mark_completed(
+        &mut self,
+        id: u64,
+        name: impl Into<String>,
+        path: impl Into<String>,
+        total_bytes: u64,
+    ) {
+        if let Some(entry) = self.entries.iter_mut().find(|e| e.id == id) {
+            entry.name = name.into();
+            entry.path = path.into();
+            entry.status = DownloadStatus::Completed { total_bytes };
+        }
+    }
+
+    /// Marks transfer `id` as failed with `reason`.
+    pub fn mark_failed(&mut self, id: u64, reason: impl Into<String>) {
+        if let Some(entry) = self.entries.iter_mut().find(|e| e.id == id) {
+            entry.status = DownloadStatus::Failed {
+                reason: reason.into(),
+            };
+        }
+    }
+
+    /// Cancels an active download, returning `true` if its state changed.
+    pub fn cancel(&mut self, id: u64) -> bool {
+        if let Some(entry) = self.entries.iter_mut().find(|e| e.id == id)
+            && entry.is_active()
+        {
+            entry.status = DownloadStatus::Cancelled;
+            return true;
+        }
+        false
+    }
+
+    /// Number of transfers currently in progress.
+    #[must_use]
+    pub fn active_count(&self) -> usize {
+        self.entries.iter().filter(|e| e.is_active()).count()
     }
 
     /// Records a finished download at the front, draining the oldest past the cap.
@@ -171,11 +373,13 @@ mod tests {
     fn entries_round_trip_through_the_file() {
         let path = temp("round");
         let mut list = Downloads::default();
-        list.push(DownloadEntry {
-            name: "informe.pdf".to_owned(),
-            url: "https://example.com/informe.pdf".to_owned(),
-            path: "/tmp/informe.pdf".to_owned(),
-        });
+        list.push(DownloadEntry::completed(
+            1,
+            "informe.pdf",
+            "https://example.com/informe.pdf",
+            "/tmp/informe.pdf",
+            0,
+        ));
         list.save(&path).expect("save");
 
         let loaded = Downloads::load(&path);
@@ -185,12 +389,14 @@ mod tests {
     #[test]
     fn newest_entry_comes_first() {
         let mut list = Downloads::default();
-        for name in ["a.txt", "b.txt"] {
-            list.push(DownloadEntry {
-                name: name.to_owned(),
-                url: format!("https://example.com/{name}"),
-                path: format!("/tmp/{name}"),
-            });
+        for (i, name) in ["a.txt", "b.txt"].into_iter().enumerate() {
+            list.push(DownloadEntry::completed(
+                i as u64 + 1,
+                name,
+                format!("https://example.com/{name}"),
+                format!("/tmp/{name}"),
+                0,
+            ));
         }
         assert_eq!(list.entries()[0].name, "b.txt");
     }
@@ -199,11 +405,13 @@ mod tests {
     fn the_cap_drains_the_oldest() {
         let mut list = Downloads::default();
         for index in 0..MAX_ENTRIES + 5 {
-            list.push(DownloadEntry {
-                name: format!("f{index}"),
-                url: "https://example.com".to_owned(),
-                path: "/tmp".to_owned(),
-            });
+            list.push(DownloadEntry::completed(
+                index as u64 + 1,
+                format!("f{index}"),
+                "https://example.com",
+                "/tmp",
+                0,
+            ));
         }
         assert_eq!(list.entries().len(), MAX_ENTRIES);
         assert_eq!(list.entries()[0].name, format!("f{}", MAX_ENTRIES + 4));
@@ -222,5 +430,25 @@ mod tests {
     fn missing_file_is_an_empty_list() {
         let loaded = Downloads::load(Path::new("/no/existe/downloads.tsv"));
         assert!(loaded.entries().is_empty());
+    }
+
+    #[test]
+    fn tracks_progress_speed_cancel_and_active_badge_count() {
+        let mut list = Downloads::default();
+        let id1 = list.start_download("video.mp4", "https://example.com/video.mp4");
+        let id2 = list.start_download("notes.pdf", "https://example.com/notes.pdf");
+        assert_eq!(list.active_count(), 2);
+
+        list.update_progress(id1, 512 * 1024, Some(1024 * 1024), 256 * 1024);
+        let first = list.entries().iter().find(|e| e.id == id1).unwrap();
+        assert!((first.progress_fraction().unwrap() - 0.5).abs() < 0.01);
+        assert_eq!(Downloads::format_speed(256 * 1024), "256 KB/s");
+        assert!(first.status_label().contains("50%"));
+
+        assert!(list.cancel(id2));
+        assert_eq!(list.active_count(), 1);
+        list.mark_completed(id1, "video.mp4", "/tmp/video.mp4", 1024 * 1024);
+        assert_eq!(list.active_count(), 0);
+        assert!(!list.cancel(id1), "completed downloads cannot be cancelled");
     }
 }

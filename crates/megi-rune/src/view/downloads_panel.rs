@@ -80,26 +80,85 @@ pub(super) fn panel(s: &State) -> El {
         );
     }
     for (index, entry) in s.downloads.entries().iter().take(12).enumerate() {
-        list = list.child(
-            col()
-                .key(format!("download-{index}"))
-                .w_full()
-                .gap(1.0)
-                .radius(6.0)
-                .px(6.0)
-                .py(4.0)
-                .hover_fill(hover())
+        let id = entry.id;
+        let is_active = entry.is_active();
+        let status = entry.status_label();
+        let mut row_col = col()
+            .key(format!("download-{index}"))
+            .w_full()
+            .gap(3.0)
+            .radius(6.0)
+            .px(6.0)
+            .py(5.0)
+            .hover_fill(hover())
+            .child(
+                text(truncate_chars(&entry.name, 40))
+                    .font(type_::LABEL)
+                    .color(Color::WHITE),
+            )
+            .child(
+                text(truncate_chars(&status, 48))
+                    .font(type_::LABEL)
+                    .color(muted_dim()),
+            );
+
+        if is_active {
+            let pct = entry.progress_fraction().unwrap_or(0.0).clamp(0.05, 1.0);
+            row_col = row_col.child(
+                el().key(format!("download-progress-{index}"))
+                    .w_full()
+                    .h(4.0)
+                    .radius(2.0)
+                    .fill(border())
+                    .child(el().w(300.0 * pct).h(4.0).radius(2.0).fill(accent())),
+            );
+        }
+
+        let mut actions = row().gap(6.0).items_center();
+        if is_active {
+            actions = actions.child(
+                el().key(format!("download-cancel-{index}"))
+                    .role("button")
+                    .label("Cancelar descarga")
+                    .focusable(true)
+                    .press_on_return()
+                    .radius(5.0)
+                    .px(6.0)
+                    .py(2.0)
+                    .hover_fill(hover())
+                    .on_press(move |st: &mut State| st.cancel_download(id))
+                    .child(text("Cancelar").font(type_::LABEL).color(muted())),
+            );
+        } else {
+            actions = actions
                 .child(
-                    text(truncate_chars(&entry.name, 40))
-                        .font(type_::LABEL)
-                        .color(Color::WHITE),
+                    el().key(format!("download-open-{index}"))
+                        .role("button")
+                        .label("Abrir archivo")
+                        .focusable(true)
+                        .press_on_return()
+                        .radius(5.0)
+                        .px(6.0)
+                        .py(2.0)
+                        .hover_fill(hover())
+                        .on_press(move |st: &mut State| st.open_download_file(index))
+                        .child(text("Abrir").font(type_::LABEL).color(muted())),
                 )
                 .child(
-                    text(truncate_chars(&entry.url, 52))
-                        .font(type_::LABEL)
-                        .color(muted_dim()),
-                ),
-        );
+                    el().key(format!("download-folder-{index}"))
+                        .role("button")
+                        .label("Mostrar en carpeta")
+                        .focusable(true)
+                        .press_on_return()
+                        .radius(5.0)
+                        .px(6.0)
+                        .py(2.0)
+                        .hover_fill(hover())
+                        .on_press(move |st: &mut State| st.reveal_download_folder(index))
+                        .child(text("Carpeta").font(type_::LABEL).color(muted())),
+                );
+        }
+        list = list.child(row_col.child(actions));
     }
     list
 }

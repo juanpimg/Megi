@@ -157,11 +157,11 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 
 ### 2.3 Descargas
 - [x] Panel de descargas (Ctrl+J) con lista de archivos.
-- [ ] Progreso por descarga (barra + porcentaje + velocidad).
-- [x] Estados: completado y fallido (descargando/cancelado pendientes).
-- [ ] Botón "abrir archivo" y "mostrar en carpeta".
-- [ ] Notificación toast al completar.
-- [ ] Badge de contador en el icono de descargas (toolbar).
+- [x] Progreso por descarga (barra + porcentaje + velocidad).
+- [x] Estados: completado, descargando, cancelado y fallido.
+- [x] Botón "abrir archivo" y "mostrar en carpeta".
+- [x] Notificación toast al completar.
+- [x] Badge de contador de descargas activas en la toolbar (`downloads-badge`).
 
 ### 2.4 Historial
 - [x] Panel de historial (Ctrl+H) con lista cronológica (`view/history_panel.rs`).

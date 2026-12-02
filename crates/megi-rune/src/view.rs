@@ -249,6 +249,25 @@ fn toolbar(s: &State) -> El {
             true,
             action_share,
         ))
+        .child(if s.active_downloads_count() > 0 {
+            el().key("downloads-badge")
+                .role("button")
+                .label("Descargas activas")
+                .focusable(true)
+                .press_on_return()
+                .radius(RADIUS_PILL)
+                .px(7.0)
+                .py(3.0)
+                .fill(accent())
+                .on_press(|st: &mut State| st.toggle_downloads_panel())
+                .child(
+                    text(format!("↓ {}", s.active_downloads_count()))
+                        .font(type_::LABEL)
+                        .color(Color::BLACK),
+                )
+        } else {
+            el().key("downloads-badge-none")
+        })
         .child(tool_button(
             "menu",
             icon("M4 7 H20 M4 12 H20 M4 17 H20", 18.0, muted()),

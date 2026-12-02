@@ -17,6 +17,12 @@ impl State {
     /// Asks the worker to fetch `href` for the active tab.
     pub fn start_download(&mut self, href: &str) {
         let tab_id = self.tab().id;
+        let name = href
+            .rsplit('/')
+            .next()
+            .filter(|s| !s.is_empty())
+            .unwrap_or("descarga");
+        let _ = self.downloads.start_download(name, href);
         self.downloads_error = None;
         self.nav.download(tab_id, href.to_owned());
     }
@@ -37,31 +43,116 @@ impl State {
 impl State {
     /// Writes a finished transfer to the download directory and records it.
     pub fn apply_download(&mut self, payload: DownloadPayload) {
+        let active_id = self
+            .downloads
+            .entries()
+            .iter()
+            .find(|e| e.is_active())
+            .map(|e| e.id);
         match payload {
-            DownloadPayload::Failed { reason } => self.downloads_error = Some(reason),
+            DownloadPayload::Failed { reason } => {
+                if let Some(id) = active_id {
+                    self.downloads.mark_failed(id, reason.clone());
+                }
+                self.downloads_error = Some(reason);
+            }
             DownloadPayload::Ready { name, bytes } => {
                 let dir = self.downloads_dir.clone();
+                let total_bytes = bytes.len() as u64;
                 match write_unique(&dir, &name, &bytes) {
                     Ok(path) => {
                         let url = self.tab().loaded_url.clone();
-                        self.downloads.push(DownloadEntry {
-                            name: path
-                                .file_name()
-                                .map(|n| n.to_string_lossy().into_owned())
-                                .unwrap_or(name),
-                            url,
-                            path: path.display().to_string(),
-                        });
+                        let saved_name = path
+                            .file_name()
+                            .map(|n| n.to_string_lossy().into_owned())
+                            .unwrap_or(name);
+                        let saved_path = path.display().to_string();
+                        if let Some(id) = active_id {
+                            self.downloads.update_progress(
+                                id,
+                                total_bytes,
+                                Some(total_bytes),
+                                total_bytes,
+                            );
+                            self.downloads.mark_completed(
+                                id,
+                                saved_name.clone(),
+                                saved_path,
+                                total_bytes,
+                            );
+                        } else {
+                            let next_id = self.downloads.entries().len() as u64 + 1;
+                            self.downloads.push(DownloadEntry::completed(
+                                next_id,
+                                saved_name.clone(),
+                                url,
+                                saved_path,
+                                total_bytes,
+                            ));
+                        }
                         self.persist_downloads();
                         self.downloads_error = None;
                         self.downloads_open = true;
+                        self.show_toast(&format!("Descarga completa: {saved_name}"), 0.0, 2.5);
                     }
                     Err(error) => {
+                        if let Some(id) = active_id {
+                            self.downloads.mark_failed(id, error.to_string());
+                        }
                         self.downloads_error = Some(format!("no se pudo guardar: {error}"));
                     }
                 }
             }
         }
+    }
+
+    /// Opens a completed download with the system handler (`xdg-open`).
+    pub fn open_download_file(&mut self, index: usize) {
+        let Some(path) = self.downloads.entries().get(index).map(|e| e.path.clone()) else {
+            return;
+        };
+        launch_xdg_open(self, Path::new(&path), "archivo");
+    }
+
+    /// Opens the parent directory containing the downloaded file.
+    pub fn reveal_download_folder(&mut self, index: usize) {
+        let Some(parent) = self
+            .downloads
+            .entries()
+            .get(index)
+            .and_then(|e| Path::new(&e.path).parent().map(PathBuf::from))
+        else {
+            return;
+        };
+        launch_xdg_open(self, &parent, "carpeta");
+    }
+
+    /// Cancels an active transfer by identifier.
+    pub fn cancel_download(&mut self, id: u64) {
+        if self.downloads.cancel(id) {
+            self.show_toast("Descarga cancelada", 0.0, 2.0);
+        }
+    }
+
+    /// Count of in-progress downloads shown in the toolbar badge.
+    #[must_use]
+    pub fn active_downloads_count(&self) -> usize {
+        self.downloads.active_count()
+    }
+}
+
+fn launch_xdg_open(state: &mut State, target: &Path, kind: &str) {
+    if !target.exists() {
+        state.show_toast(
+            &format!("No existe el {kind}: {}", target.display()),
+            0.0,
+            2.5,
+        );
+        return;
+    }
+    match std::process::Command::new("xdg-open").arg(target).spawn() {
+        Ok(_) => state.show_toast(&format!("Abriendo {kind}"), 0.0, 1.5),
+        Err(err) => state.show_toast(&format!("No se pudo abrir: {err}"), 0.0, 2.5),
     }
 }
 
@@ -188,5 +279,18 @@ mod action_tests {
         assert!(state.downloads_open);
         assert_eq!(std::fs::read(dir.join("nota.txt")).unwrap(), b"hola");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn active_download_can_cancel_and_missing_file_open_never_panics() {
+        let mut state = State::default();
+        let id = state
+            .downloads
+            .start_download("clip.mp4", "https://example.com/clip.mp4");
+        assert_eq!(state.active_downloads_count(), 1);
+        state.cancel_download(id);
+        assert_eq!(state.active_downloads_count(), 0);
+        state.open_download_file(0);
+        state.reveal_download_folder(0);
     }
 }
