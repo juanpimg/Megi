@@ -47,3 +47,24 @@ fn wheel_event_is_a_global_constructor_with_deltas() {
         .expect("WheelEvent");
     assert_eq!(out, "function|true|120|0");
 }
+
+#[test]
+fn element_prototype_still_has_attach_shadow_after_the_window_chain() {
+    let mut runtime = JsRuntime::new().expect("runtime");
+    runtime.set_budget(Budget::SMALL);
+    assert_eq!(
+        runtime
+            .eval("typeof Element.prototype.attachShadow", "shadow.js")
+            .expect("attachShadow type"),
+        "function"
+    );
+    let out = runtime
+        .eval(
+            "var host = document.createElement('div');
+             var root = host.attachShadow({mode:'open'});
+             [String(root instanceof ShadowRoot), String(root.host === host)].join('|')",
+            "shadow.js",
+        )
+        .expect("attachShadow");
+    assert_eq!(out, "true|true");
+}
