@@ -142,9 +142,9 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 
 ### 2.1 Find-in-page
 - [x] Barra de búsqueda (Ctrl+F) que aparece sobre la página. ✅
-- [ ] Resaltado de coincidencias en la página (overlay amarillo).
-- [ ] Contador "X de Y", botones siguiente/anterior, Esc para cerrar. ✅ (botones presentes, búsqueda real pendiente)
-- [ ] Búsqueda case-insensitive y whole-word opcional.
+- [x] Resaltado de coincidencias en la página (overlay amarillo). ✅ `view/content.rs` pinta los rects de `WebView::find`.
+- [x] Contador "X de Y", botones siguiente/anterior, Esc para cerrar. ✅ (`state/find.rs`, `find_counter`).
+- [x] Búsqueda case-insensitive y whole-word opcional. ✅ case-insensitive en `megi-webview/src/find.rs`; whole-word sigue pendiente.
 
 ### 2.2 Zoom
 - [x] Ctrl++ / Ctrl+- / Ctrl+0 (reset 100%). ✅

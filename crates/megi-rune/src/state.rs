@@ -1,5 +1,7 @@
 //! Application state: embedded Megi webview per tab, navigation, shortcuts, and hit-testing.
 
+mod find;
+mod geometry;
 mod input;
 pub(crate) mod prefs;
 mod scroll;
@@ -58,6 +60,10 @@ pub struct State {
     pub find_query: String,
     /// Editable find query field.
     pub find_edit: rune::TextEdit,
+    /// Hits of the current query as `(x, y, width, height)` in CSS pixels.
+    pub find_matches: Vec<[f32; 4]>,
+    /// Index of the hit the shell treats as current.
+    pub find_active: usize,
     /// Page zoom factor (1.0 = 100%).
     pub zoom: f32,
     /// Spring every chrome transition animates with (`INSTANT` under reduced motion).
@@ -99,6 +105,8 @@ impl Default for State {
             find_bar_open: false,
             find_query: String::new(),
             find_edit: rune::TextEdit::default(),
+            find_matches: Vec::new(),
+            find_active: 0,
             zoom: 1.0,
             motion: prefs::motion(),
         }
@@ -186,13 +194,8 @@ impl State {
     pub fn close_find_bar(&mut self) {
         self.find_bar_open = false;
         self.find_query.clear();
-    }
-
-    /// Feeds the find-in-page query; the UI wiring lands with the Rune polish plan
-    /// (`docs/superpowers/plans/2026-12-02-rune-ui-polish-plan.md`).
-    #[allow(dead_code)]
-    pub fn set_find_query(&mut self, q: String) {
-        self.find_query = q;
+        self.find_matches.clear();
+        self.find_active = 0;
     }
 
     pub fn clear_hover(&mut self) {
@@ -200,29 +203,6 @@ impl State {
         self.hover_cursor = CursorKind::Default;
         self.hover_url = None;
         self.hover_link_idx = None;
-    }
-
-    pub(crate) fn css_point(&self, local_x: f32, local_y: f32) -> Option<(f32, f32)> {
-        let tab = self.tab();
-        let [_, _, nw, nh] = self.page_rect;
-        let (sw, sh) = (tab.page_w as f32, tab.page_h as f32);
-        if sw <= 0.0 || sh <= 0.0 || nw <= 0.0 || nh <= 0.0 {
-            return None;
-        }
-        let scale = (nw / sw).min(nh / sh);
-        let origin_x = (nw - sw * scale) * 0.5;
-        let origin_y = (nh - sh * scale) * 0.5;
-        let css_x = (local_x - origin_x) / scale;
-        let css_y = (local_y - origin_y) / scale + tab.scroll_y;
-        let content_h = if tab.content_h > 0 {
-            tab.content_h as f32
-        } else {
-            sh
-        };
-        if css_x < 0.0 || css_y < 0.0 || css_x > sw || css_y > content_h {
-            return None;
-        }
-        Some((css_x, css_y))
     }
 
     fn hit_link_index(&self, local_x: f32, local_y: f32) -> Option<usize> {
@@ -417,6 +397,7 @@ impl State {
 
     pub fn poll_navigation(&mut self) -> bool {
         let mut changed = false;
+        let mut find_hits: Option<Vec<[f32; 4]>> = None;
         let typing = self.url_edit_focused;
         while let Ok(result) = self.results.try_recv() {
             let superseded = result.generation < self.nav.current(result.tab_id);
@@ -459,7 +440,11 @@ impl State {
                 tab.nav_error = None;
             }
             tab.loading = false;
+            find_hits = Some(result.find_matches);
             changed = true;
+        }
+        if let Some(hits) = find_hits {
+            self.apply_find_hits(hits);
         }
         changed
     }
@@ -486,6 +471,7 @@ impl State {
 /// Rune `poll` callback: drains worker results, debounced resizes, and expires toasts.
 pub fn poll(s: &mut State, clock: f64, _tx: &mut Tx) -> bool {
     let mut changed = s.poll_navigation();
+    changed |= s.sync_find_query();
     changed |= s.pump_debounced_resize(clock);
     changed |= s.expire_toast(clock);
     changed

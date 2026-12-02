@@ -60,7 +60,7 @@ pub(super) fn content_pane(s: &State) -> El {
             }
         }
     };
-    let page = el()
+    let mut page = el()
         .key("page")
         .focusable(true)
         .w_full()
@@ -104,6 +104,27 @@ pub(super) fn content_pane(s: &State) -> El {
                 st.click_page_local(p.x, p.y, new_tab, tx.clock());
             },
         );
+
+    // Find-in-page highlights: pinned over the page at the same scale it is
+    // drawn with, so they line up without touching the rendered pixels.
+    if s.find_bar_open && !s.find_matches.is_empty() {
+        for (index, hit) in s.find_matches.iter().enumerate() {
+            let Some(rect) = s.css_rect(*hit) else {
+                continue;
+            };
+            let current = index == s.find_active;
+            page = page.child(
+                el().key(format!("find-hit-{index}"))
+                    .pin(Some(rect[0]), Some(rect[1]), None, None)
+                    .size(rect[2], rect[3])
+                    .fill(if current {
+                        rune::oklcha(0.85, 0.18, 90.0, 0.55)
+                    } else {
+                        rune::oklcha(0.9, 0.16, 95.0, 0.28)
+                    }),
+            );
+        }
+    }
 
     let mut stage = row()
         .key("page-stage")
@@ -163,13 +184,19 @@ pub(super) fn content_pane(s: &State) -> El {
                         .on_edit(|st: &mut State| &mut st.find_edit),
                 )
                 .child(
+                    text(find_counter(s))
+                        .key("find-counter")
+                        .font(type_::LABEL)
+                        .color(muted()),
+                )
+                .child(
                     el().key("find-prev")
                         .role("button")
                         .size(24.0, 24.0)
                         .radius(4.0)
                         .center()
                         .hover_fill(hover())
-                        .on_press(|st: &mut State| st.close_find_bar())
+                        .on_press(|st: &mut State| st.step_find(-1))
                         .child(text("↑").font(type_::LABEL).color(muted())),
                 )
                 .child(
@@ -179,7 +206,7 @@ pub(super) fn content_pane(s: &State) -> El {
                         .radius(4.0)
                         .center()
                         .hover_fill(hover())
-                        .on_press(|st: &mut State| st.close_find_bar())
+                        .on_press(|st: &mut State| st.step_find(1))
                         .child(text("↓").font(type_::LABEL).color(muted())),
                 )
                 .child(
@@ -250,4 +277,15 @@ pub(super) fn content_pane(s: &State) -> El {
         pane = pane.child(overlay);
     }
     pane
+}
+
+/// "n de m" for the find bar, or an empty label when nothing matched.
+fn find_counter(s: &State) -> String {
+    if s.find_query.trim().is_empty() {
+        return String::new();
+    }
+    if s.find_matches.is_empty() {
+        return "sin resultados".to_owned();
+    }
+    format!("{} de {}", s.find_active + 1, s.find_matches.len())
 }

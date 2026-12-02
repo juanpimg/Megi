@@ -185,6 +185,7 @@ pub(crate) enum NavTarget {
         alt: bool,
         meta: bool,
     },
+    Find(String),
     Close,
 }
 
@@ -212,6 +213,8 @@ pub(crate) struct NavResult {
     pub error: Option<String>,
     /// Tab icon: RGBA8 16x16 pixels and the fallback dot colour.
     pub favicon: Option<(Vec<u8>, [u8; 3])>,
+    /// Find-in-page hits as `(x, y, width, height)` in CSS pixels.
+    pub find_matches: Vec<[f32; 4]>,
 }
 
 impl NavTarget {
@@ -275,6 +278,10 @@ impl NavSender {
     }
     pub fn resize(&self, tab_id: u64, width: u32, height: u32) {
         self.send(tab_id, NavTarget::Resize(width, height));
+    }
+    /// Asks the worker to search the committed document of `tab_id`.
+    pub fn find(&self, tab_id: u64, query: &str) {
+        self.send(tab_id, NavTarget::Find(query.to_owned()));
     }
     pub fn click(&self, tab_id: u64, x: f32, y: f32) {
         self.send(tab_id, NavTarget::Click { x, y });
@@ -343,6 +350,7 @@ pub(crate) fn spawn_worker(results: Sender<NavResult>, requests: Receiver<NavReq
                     reset_scroll: false,
                     error: None,
                     favicon: None,
+                    find_matches: Vec::new(),
                 };
                 let (changed, reset_scroll, error): (bool, bool, Option<String>) = match &req.target
                 {
@@ -396,6 +404,14 @@ pub(crate) fn spawn_worker(results: Sender<NavResult>, requests: Receiver<NavReq
                         Ok(KeyOutcome::Ignored) => (false, false, None),
                         Err(e) => (false, false, Some(format!("{e}"))),
                     },
+                    NavTarget::Find(query) => {
+                        result.find_matches = web
+                            .find(query)
+                            .into_iter()
+                            .map(|hit| [hit.rect.x, hit.rect.y, hit.rect.width, hit.rect.height])
+                            .collect();
+                        (false, false, None)
+                    }
                     NavTarget::Close => (false, false, None),
                 };
                 result.reset_scroll = reset_scroll;
