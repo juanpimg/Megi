@@ -239,11 +239,11 @@
 - Produces: a `performance` profile budget for a 30 s MSE stream; frame scheduling at 60 fps; no timer starvation.
 - Produces: a published benchmark in `docs/PERFORMANCE.md`.
 
-- [ ] **Step 1: Write the failing benchmark** — 30 s stream, 60 fps; assert p95 frame interval < 20 ms and no `virtual-time budget exhausted`.
-- [ ] **Step 2: Run**; expected FAIL (current budget).
-- [ ] **Step 3: Implement** the budget/profile changes.
-- [ ] **Step 4: Run**; expected PASS.
-- [ ] **Step 5: Commit** `perf(render): sustain 60 fps MSE playback`.
+- [x] **Step 1: Write the failing benchmark** — 30 s stream, 60 fps; assert p95 frame interval < 20 ms and no `virtual-time budget exhausted`.
+- [x] **Step 2: Run**; expected FAIL (current budget).
+- [x] **Step 3: Implement** the budget/profile changes.
+- [x] **Step 4: Run**; expected PASS.
+- [x] **Step 5: Commit** `perf(render): sustain 60 fps MSE playback`.
 
 ### Task 12: E2E offline "YouTube-like" y gate real
 

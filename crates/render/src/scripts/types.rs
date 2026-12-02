@@ -4,7 +4,9 @@ use std::sync::{Arc, Mutex};
 
 use crate::{HistoryAction, LocationAction};
 
-use megi_core::{Document, NodeId};
+#[cfg(feature = "js")]
+use megi_core::Document;
+use megi_core::NodeId;
 use megi_css::ComputedStyle;
 
 /// Default maximum size of one script source (16 MiB, accommodating large SPA bundles).
@@ -35,7 +37,7 @@ pub const DEFAULT_MAX_VIRTUAL_TIME_MS: u64 = 1_000;
 /// limits are clamped to these regardless of how large a site's scripts request.
 pub const HARD_MAX_TOTAL_LOOP_ITERATIONS: u64 = 50_000_000;
 pub const HARD_MAX_TASKS: usize = 200_000;
-pub const HARD_MAX_VIRTUAL_TIME_MS: u64 = 10_000;
+pub const HARD_MAX_VIRTUAL_TIME_MS: u64 = 60_000;
 
 /// Real-site defaults (10x the conservative ones) for `megi-render` on complex pages.
 /// Still bounded by the hard ceilings above; the deterministic test harness keeps the
@@ -137,6 +139,16 @@ impl ScriptingLimits {
                 stack_size_limit: 40_960,
             },
             ..Self::default()
+        }
+    }
+
+    /// Extended budgets for 60 fps media/WebGPU workloads (YouTube MSE 30s+ playback, M10).
+    pub fn for_performance() -> Self {
+        Self {
+            total_loop_iterations: HARD_MAX_TOTAL_LOOP_ITERATIONS,
+            max_tasks: 100_000,
+            max_virtual_time_ms: 35_000,
+            ..Self::for_real_sites()
         }
     }
 

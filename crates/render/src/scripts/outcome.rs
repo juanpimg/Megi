@@ -1,6 +1,8 @@
 //! Script execution result types (`ScriptExecution` and `ConsoleMessage`).
 
-use megi_core::{Document, NodeId};
+use megi_core::Document;
+#[cfg(feature = "js")]
+use megi_core::NodeId;
 
 use super::{HistoryAction, LocationAction};
 
