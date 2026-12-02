@@ -347,6 +347,23 @@ impl State {
         self.clear_hover();
     }
 
+    /// Moves tab `from` to slot `to`, preserving the active tab's identity.
+    pub fn move_tab(&mut self, from: usize, to: usize) -> bool {
+        if from >= self.tabs.len() || to >= self.tabs.len() || from == to {
+            return false;
+        }
+        let active_id = self.tabs[self.active_tab].id;
+        let tab = self.tabs.remove(from);
+        self.tabs.insert(to, tab);
+        self.active_tab = self
+            .tabs
+            .iter()
+            .position(|tab| tab.id == active_id)
+            .unwrap_or(0);
+        self.clear_hover();
+        true
+    }
+
     /// Moves the active tab by `delta` positions, wrapping around the strip.
     pub fn cycle_tab(&mut self, delta: isize) {
         let count = self.tabs.len() as isize;
@@ -378,5 +395,27 @@ mod favicon_tests {
         tab.set_favicon(&[], [1, 2, 3]);
         assert!(tab.favicon.is_none(), "no pixels means no icon");
         assert_eq!(tab.favicon_color, [1, 2, 3]);
+    }
+}
+
+#[cfg(test)]
+mod order_tests {
+    use super::*;
+
+    #[test]
+    fn moving_a_tab_keeps_the_active_tab_and_the_order() {
+        let mut state = State::default();
+        state.new_tab();
+        state.new_tab();
+        let ids: Vec<u64> = state.tabs.iter().map(|tab| tab.id).collect();
+        state.select_tab(ids[1]);
+        assert!(state.move_tab(0, 2));
+        assert_eq!(
+            state.tabs.iter().map(|tab| tab.id).collect::<Vec<_>>(),
+            vec![ids[1], ids[2], ids[0]]
+        );
+        assert_eq!(state.tab().id, ids[1], "the active tab stays active");
+        assert!(!state.move_tab(0, 0), "a no-op does not move");
+        assert!(!state.move_tab(0, 9), "out-of-range is rejected");
     }
 }

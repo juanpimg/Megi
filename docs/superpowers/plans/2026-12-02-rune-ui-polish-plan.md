@@ -200,9 +200,9 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [ ] Ayuda de atajos (Ctrl+? o menú).
 
 ### 2.9 Arrastrar pestañas
-- [ ] Drag para reordenar dentro de la tira.
+- [x] Drag para reordenar dentro de la tira.
 - [ ] Drag fuera de la ventana para crear nueva ventana (futuro).
-- [ ] Indicador visual de drop (línea vertical).
+- [x] Indicador visual de drop (borde de acento en la pestaña destino).
 - [ ] Animación de reordenamiento.
 
 ### 2.10 Múltiples ventanas
