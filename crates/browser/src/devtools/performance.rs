@@ -101,11 +101,11 @@ mod tests {
             serde_json::from_str(&get_metrics(&timings, json!(1))).expect("metrics JSON");
         let trace: serde_json::Value =
             serde_json::from_str(&get_trace(&timings, json!(2))).expect("trace JSON");
-        assert_eq!(metrics["result"]["metrics"][5]["name"], "Layout");
-        assert_eq!(metrics["result"]["metrics"][5]["value"], 123);
-        assert_eq!(trace["result"]["traceEvents"][5]["name"], "Layout");
-        assert_eq!(trace["result"]["traceEvents"][5]["args"]["dur"], 123);
-        assert_eq!(metrics["result"]["metrics"][12]["name"], "Total");
-        assert_eq!(metrics["result"]["metrics"][12]["value"], 456);
+        assert_eq!(metrics["result"]["metrics"][6]["name"], "Layout");
+        assert_eq!(metrics["result"]["metrics"][6]["value"], 123);
+        assert_eq!(trace["result"]["traceEvents"][6]["name"], "Layout");
+        assert_eq!(trace["result"]["traceEvents"][6]["args"]["dur"], 123);
+        assert_eq!(metrics["result"]["metrics"][13]["name"], "Total");
+        assert_eq!(metrics["result"]["metrics"][13]["value"], 456);
     }
 }

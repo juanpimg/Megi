@@ -124,7 +124,6 @@ pub fn discover_scripts(
 /// `loader` must be the shared [`megi_net::ResourceLoader`] so script fetches share the HTTP
 /// cache with stylesheets/images/backgrounds. `no_network` blocks `http(s)` script sources
 /// with a warning (offline rendering). All failures are non-fatal.
-
 pub fn load_scripts(
     candidates: &[ScriptCandidate],
     base_url: &Url,
