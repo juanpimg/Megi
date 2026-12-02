@@ -1,4 +1,9 @@
 //! The showcase fixture rendered byte-for-byte to the golden PNG.
+//!
+//! The golden was last reblessed when shrink-to-fit boxes stopped counting their
+//! own padding twice (md5 `518fbdf9e34d86cf09676bac6271caa3` →
+//! `3b2d1219d29ba8540771c70b526d2121`); the only pixels that moved are the tag
+//! chips, each 4px narrower because their horizontal padding is now applied once.
 
 use super::common::*;
 
