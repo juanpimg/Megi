@@ -31,7 +31,7 @@ pub(crate) fn schedule_timer(
             let source = format!("(function() {{\n{code}\n}})");
             let normalized = crate::source_preprocess::normalize_script(&source);
             let function = context
-                .eval(boa_engine::Source::from_bytes(normalized.as_bytes()))
+                .eval(boa_engine::Source::from_bytes(normalized.as_bytes()).with_path(std::path::Path::new("timer")))
                 .map_err(|error| js_error(error.to_string()))?;
             Some(function)
         }

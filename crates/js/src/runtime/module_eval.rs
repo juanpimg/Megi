@@ -167,7 +167,7 @@ pub(crate) fn eval_module_graph(
     apply_budget(context, budget);
     let value = {
         let normalized = crate::source_preprocess::normalize_script(&script);
-        context.eval(Source::from_bytes(normalized.as_bytes()))
+        context.eval(Source::from_bytes(normalized.as_bytes()).with_path(std::path::Path::new(url)))
     }
     .map_err(module_error)?;
     for index in 0..parsed.imports.len() {

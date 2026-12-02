@@ -166,7 +166,7 @@ impl JsRuntime {
         let name: String = source_name.chars().take(MAX_SOURCE_NAME).collect();
         // Boa 0.22 rejects a line-leading comma in a declarator list; normalize user code.
         let normalized = crate::source_preprocess::normalize_script(script);
-        let source = Source::from_bytes(normalized.as_bytes());
+        let source = Source::from_bytes(normalized.as_bytes()).with_path(std::path::Path::new(&name));
         let result = self.context.eval(source);
 
         match result {
@@ -216,7 +216,7 @@ impl JsRuntime {
             // an anonymous `class` expression) must not create a phantom global.
             if self
                 .context
-                .eval(Source::from_bytes(name.as_bytes()))
+                .eval(Source::from_bytes(name.as_bytes()).with_path(std::path::Path::new(&name)))
                 .is_err()
             {
                 continue;
@@ -225,7 +225,7 @@ impl JsRuntime {
                 |_this, _arguments, name: &boa_engine::JsString, context| {
                     let source = name.to_std_string_escaped();
                     context
-                        .eval(Source::from_bytes(source.as_bytes()))
+                        .eval(Source::from_bytes(source.as_bytes()).with_path(std::path::Path::new(&source)))
                         .or(Ok(JsValue::undefined()))
                 },
                 key.clone(),
