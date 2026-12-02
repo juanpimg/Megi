@@ -54,9 +54,9 @@ pub fn current_os_matrix() -> NativeCapabilityMatrix {
     };
 
     let notify_status = if find_executable("notify-send").is_some() {
-        (CapabilityStatus::BestEffort, "notify-send")
+        (CapabilityStatus::Enforced, "notify-send")
     } else {
-        (CapabilityStatus::Unsupported, "none")
+        (CapabilityStatus::BestEffort, "headless-log")
     };
 
     let deep_link_status = if find_executable("xdg-mime").is_some() {
@@ -82,13 +82,13 @@ pub fn current_os_matrix() -> NativeCapabilityMatrix {
             capability: Capability::Notifications,
             status: notify_status.0,
             backend: notify_status.1.to_owned(),
-            note: "Pending M11#2 OS notifications + JS Notification API".to_owned(),
+            note: "PermissionBroker + OS notify-send + Notification JS API".to_owned(),
         },
         CapabilityMatrixEntry {
             capability: Capability::Permissions,
-            status: CapabilityStatus::BestEffort,
+            status: CapabilityStatus::Enforced,
             backend: "PermissionBroker".to_owned(),
-            note: "Host broker active; navigator.permissions queued in M11#2".to_owned(),
+            note: "Host PermissionBroker + navigator.permissions.query()".to_owned(),
         },
         CapabilityMatrixEntry {
             capability: Capability::DeepLinks,

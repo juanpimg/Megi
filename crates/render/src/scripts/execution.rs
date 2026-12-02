@@ -41,6 +41,7 @@ pub fn execute_scripts(
         event_loop: std::time::Duration::ZERO,
         location_actions: Vec::new(),
         history_actions: Vec::new(),
+        notifications: Vec::new(),
     };
     if scripts.is_empty() {
         return execution;
@@ -86,6 +87,17 @@ pub fn execute_scripts(
     );
     for (node, meta) in &host.media_metadata {
         runtime.seed_media_metadata(*node, meta.clone());
+    }
+    if !host.permission_grants.is_empty() {
+        let grants = host
+            .permission_grants
+            .iter()
+            .map(|(name, state)| megi_js::host::PermissionGrant {
+                name: name.clone(),
+                state: state.clone(),
+            })
+            .collect();
+        runtime.set_permission_grants(grants);
     }
 
     runtime.set_ready_state("loading");
@@ -266,6 +278,7 @@ pub fn execute_scripts(
         timers_pending: 0,
         location_actions: Vec::new(),
         history_actions: Vec::new(),
+        notifications: Vec::new(),
         events_dispatched: 0,
         event_loop: std::time::Duration::ZERO,
     }

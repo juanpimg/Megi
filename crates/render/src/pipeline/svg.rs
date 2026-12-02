@@ -174,6 +174,7 @@ pub(crate) fn render_svg_document(
         document_url: loaded.url.clone(),
         location_actions: Vec::new(),
         history_actions: Vec::new(),
+        notifications: Vec::new(),
         stats: RenderStats {
             network: Vec::new(),
             document_bytes: loaded.bytes.len(),

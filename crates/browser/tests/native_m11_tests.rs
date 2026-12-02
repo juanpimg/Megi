@@ -5,6 +5,7 @@ use std::path::PathBuf;
 
 use megi_browser::native::{
     Capability, CapabilityStatus, CredentialStore, FileInputSpec, FileSelectionOutcome,
+    NotificationBackendKind, NotificationOutcome, NotificationRequest, OsNotifications,
     PermissionBroker, PermissionDecision, PermissionState, apply_file_selection_to_dom,
     current_os_matrix, parse_accept_filters, select_files_for_input,
 };
@@ -207,4 +208,52 @@ fn native_capability_matrix_declares_all_six_capabilities() {
                 | CapabilityStatus::Unsupported
         ));
     }
+}
+
+#[cfg(unix)]
+#[test]
+fn notifications_require_granted_permission_and_dispatch_via_os_backend() {
+    let dir = unique_tmp_dir("notify");
+    let log_file = dir.join("notify.log");
+    let script = write_fake_dialog_script(
+        &dir,
+        "fake-notify-send.sh",
+        &format!(
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\n",
+            log_file.display()
+        ),
+    );
+    let notifier =
+        OsNotifications::with_backend_binary(NotificationBackendKind::NotifySend, script);
+    let mut broker = PermissionBroker::new();
+    let req = NotificationRequest {
+        title: "Alerta".to_owned(),
+        body: "Descarga completa".to_owned(),
+        tag: None,
+    };
+
+    // Denied permission must NEVER invoke OS binary.
+    let denied = notifier.dispatch(&mut broker, "https://blocked.example", &req, || {
+        PermissionDecision::Deny
+    });
+    assert_eq!(denied, NotificationOutcome::Denied);
+    assert!(!log_file.exists());
+
+    // Opaque origin must ALWAYS be denied.
+    let opaque = notifier.dispatch(&mut broker, "data:text/html,x", &req, || {
+        PermissionDecision::Allow
+    });
+    assert_eq!(opaque, NotificationOutcome::Denied);
+    assert!(!log_file.exists());
+
+    // Explicit consent dispatches via OS notify-send helper.
+    let sent = notifier.dispatch(&mut broker, "https://ok.example", &req, || {
+        PermissionDecision::Allow
+    });
+    assert_eq!(sent, NotificationOutcome::Sent);
+    let recorded = std::fs::read_to_string(&log_file).expect("notify log written");
+    assert!(recorded.contains("Alerta"), "{recorded}");
+    assert!(recorded.contains("Descarga completa"), "{recorded}");
+
+    let _ = std::fs::remove_dir_all(&dir);
 }

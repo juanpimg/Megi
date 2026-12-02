@@ -314,6 +314,9 @@ pub struct ScriptingHostContext {
     /// Pre-decoded `<video>` / `<audio>` metadata seeded into `JsRuntime` before scripts run (M6#6).
     #[cfg(feature = "js")]
     pub media_metadata: std::collections::HashMap<NodeId, megi_js::runtime::MediaMetadata>,
+    /// Host-seeded `(name, state)` permission grants for `navigator.permissions` / `Notification` (M11#2).
+    #[cfg(feature = "js")]
+    pub permission_grants: Vec<(String, String)>,
 }
 
 /// Callback that computes deterministic CSS animation and transition events for a document.
@@ -385,6 +388,8 @@ impl ScriptingHostContext {
             timeline_events_provider: None,
             #[cfg(feature = "js")]
             media_metadata: std::collections::HashMap::new(),
+            #[cfg(feature = "js")]
+            permission_grants: Vec::new(),
         }
     }
 
@@ -421,6 +426,8 @@ impl ScriptingHostContext {
             timeline_events_provider: None,
             #[cfg(feature = "js")]
             media_metadata: std::collections::HashMap::new(),
+            #[cfg(feature = "js")]
+            permission_grants: Vec::new(),
         }
     }
 }
@@ -470,6 +477,8 @@ pub struct ScriptExecution {
     pub location_actions: Vec<LocationAction>,
     /// `history.pushState/replaceState/back/forward/go` actions, in order.
     pub history_actions: Vec<HistoryAction>,
+    /// Notifications emitted by `new Notification(...)` when permission was `"granted"` (M11#2).
+    pub notifications: Vec<crate::RenderNotification>,
     /// Lifecycle events successfully dispatched (`DOMContentLoaded`, `load`).
     pub events_dispatched: usize,
     /// Wall-clock duration of the event-loop stage (microtasks + events + timers).

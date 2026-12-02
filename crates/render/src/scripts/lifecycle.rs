@@ -266,4 +266,13 @@ pub(crate) fn run_lifecycle_events(
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner()),
     );
+    execution.notifications = runtime
+        .take_notifications()
+        .into_iter()
+        .map(|n| crate::RenderNotification {
+            title: n.title,
+            body: n.body,
+            tag: n.tag,
+        })
+        .collect();
 }

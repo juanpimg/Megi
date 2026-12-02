@@ -421,6 +421,7 @@ pub(crate) fn install_browser_features(context: &mut Context) -> Result<(), JsEr
             .set(js_string!(name), value, false, context)
             .map_err(|error| JsError::Internal(error.to_string()))?;
     }
+    install_notification_global(context)?;
     install_frame_globals(context)?;
     Ok(())
 }

@@ -119,6 +119,21 @@ impl JsRuntime {
             .unwrap_or_default()
     }
 
+    /// Seeds origin-scoped permission states for `navigator.permissions` and `Notification` (M11#2).
+    pub fn set_permission_grants(&mut self, grants: Vec<crate::host::PermissionGrant>) {
+        let _ = with_context_host(&mut self.context, |host| {
+            host.permission_grants = grants;
+        });
+    }
+
+    /// Drains notifications queued by `new Notification(...)` while permission was `"granted"`.
+    pub fn take_notifications(&mut self) -> Vec<crate::host::HostNotification> {
+        with_context_host(&mut self.context, |host| {
+            std::mem::take(&mut host.notifications)
+        })
+        .unwrap_or_default()
+    }
+
     /// Drains the captured `console.*` entries.
     pub fn take_console(&mut self) -> Vec<ConsoleEntry> {
         with_context_host(&mut self.context, |host| host.take_console()).unwrap_or_default()

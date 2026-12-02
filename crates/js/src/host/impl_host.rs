@@ -50,6 +50,8 @@ impl Host {
             cookie_provider: None,
             cookies_fallback: Vec::new(),
             performance_entries: Vec::new(),
+            permission_grants: Vec::new(),
+            notifications: Vec::new(),
             observers: Vec::new(),
             intersection_observers: Vec::new(),
             observer_index: HashMap::new(),

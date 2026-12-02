@@ -402,6 +402,7 @@ pub(crate) struct ScriptStats {
     pub(crate) event_loop_time: Duration,
     pub(crate) location_actions: Vec<LocationAction>,
     pub(crate) history_actions: Vec<HistoryAction>,
+    pub(crate) notifications: Vec<crate::RenderNotification>,
     pub(crate) script_limited: bool,
 }
 

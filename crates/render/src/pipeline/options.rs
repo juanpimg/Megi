@@ -307,6 +307,9 @@ pub struct RenderOptions {
     /// Structured DOM/UI events (keyboard, input, focus, change, submit) forwarded from the
     /// host shell into the page's live JS realm after `load` (#1504).
     pub host_dom_events: Vec<HostDomEvent>,
+    /// Origin-scoped permission grants `(name, "granted" | "denied" | "prompt")` forwarded
+    /// into `navigator.permissions` and `Notification` (M11#2).
+    pub permission_grants: Vec<(String, String)>,
     /// Enable deterministic cooperative Web Workers (R194). Default `true`; worker
     /// scripts are loaded from `file://` URLs only (the renderer owns all I/O).
     pub enable_workers: bool,
@@ -416,9 +419,18 @@ impl Default for RenderOptions {
             execution_profile: ExecutionProfile::Deterministic,
             parallel_threads: None,
             host_dom_events: Vec::new(),
+            permission_grants: Vec::new(),
             load_offscreen_images: false,
         }
     }
+}
+
+/// A desktop notification queued by `new Notification(...)` during script execution (M11#2).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RenderNotification {
+    pub title: String,
+    pub body: String,
+    pub tag: Option<String>,
 }
 
 impl RenderOptions {

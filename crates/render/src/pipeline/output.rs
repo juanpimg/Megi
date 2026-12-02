@@ -210,6 +210,8 @@ pub struct RenderOutput {
     /// [`HistoryAction`]; the in-page `history.length`/`history.state` already reflect
     /// push/replace).
     pub history_actions: Vec<HistoryAction>,
+    /// Desktop notifications emitted by `new Notification(...)` when permission was `"granted"` (M11#2).
+    pub notifications: Vec<crate::RenderNotification>,
     /// Pipeline observability data.
     pub stats: RenderStats,
 }

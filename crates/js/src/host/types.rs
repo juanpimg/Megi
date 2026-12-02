@@ -451,7 +451,22 @@ impl FromIterator<(String, String)> for StorageMap {
     }
 }
 
-/// Shared, mutable host state.
+/// Notification enqueued by `new Notification(title, options)` when permission is `"granted"` (M11#2).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HostNotification {
+    pub title: String,
+    pub body: String,
+    pub tag: Option<String>,
+}
+
+/// Host-injected permission state for `(name -> "granted" | "denied" | "prompt")` (M11#2).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PermissionGrant {
+    pub name: String,
+    pub state: String,
+}
+
+/// Captures the reason why a realm terminated early or failed during execution.
 pub const MAX_CONSOLE_ENTRIES: usize = 4096;
 
 /// Maximum UTF-8 bytes kept for a single captured console message (#2310).

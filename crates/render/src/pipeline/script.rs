@@ -344,6 +344,7 @@ pub(crate) fn run_script_stage<'a>(
         #[cfg(feature = "js")]
         {
             host_context.media_metadata = crate::media::build_media_metadata(&predecoded_media);
+            host_context.permission_grants = options.permission_grants.clone();
         }
         let mut execution = scripts::execute_scripts(
             document,
@@ -389,6 +390,7 @@ pub(crate) fn run_script_stage<'a>(
         event_loop_time,
         location_actions,
         history_actions,
+        notifications,
         script_limited,
     ) = match scripting_execution {
         Some(execution) => (
@@ -403,6 +405,7 @@ pub(crate) fn run_script_stage<'a>(
             execution.event_loop,
             execution.location_actions,
             execution.history_actions,
+            execution.notifications,
             execution.limited,
         ),
         None => (
@@ -415,6 +418,7 @@ pub(crate) fn run_script_stage<'a>(
             0,
             0,
             Duration::ZERO,
+            Vec::new(),
             Vec::new(),
             Vec::new(),
             false,
@@ -481,6 +485,7 @@ pub(crate) fn run_script_stage<'a>(
             event_loop_time,
             location_actions,
             history_actions,
+            notifications,
             script_limited,
         },
     ))

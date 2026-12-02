@@ -235,6 +235,10 @@ pub(crate) struct Host {
     pub(crate) shadow_adopted_sheets: std::collections::HashMap<NodeId, Vec<boa_engine::JsValue>>,
     /// User Timing entries created by `performance.mark`/`measure` (#2245).
     pub performance_entries: Vec<PerformanceEntry>,
+    /// Host-seeded permission states for `navigator.permissions` / `Notification` (M11#2).
+    pub permission_grants: Vec<PermissionGrant>,
+    /// Notifications emitted by `new Notification(...)` when permission is `"granted"` (M11#2).
+    pub notifications: Vec<HostNotification>,
 }
 
 /// One queued custom element reaction (WHATWG HTML §4.13.5 "custom element reactions").

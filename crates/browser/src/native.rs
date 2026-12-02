@@ -6,6 +6,7 @@
 mod credentials;
 mod files;
 mod matrix;
+mod notifications;
 mod permissions;
 
 pub use credentials::{
@@ -16,6 +17,9 @@ pub use files::{
     parse_accept_filters, select_files_for_input,
 };
 pub use matrix::{CapabilityMatrixEntry, NativeCapabilityMatrix, current_os_matrix};
+pub use notifications::{
+    NotificationBackendKind, NotificationOutcome, NotificationRequest, OsNotifications,
+};
 pub use permissions::{
     Capability, CapabilityStatus, PermissionAuditEntry, PermissionBroker, PermissionDecision,
     PermissionState, is_origin_allowed_for,

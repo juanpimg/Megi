@@ -4,6 +4,7 @@ use super::*;
 pub(crate) fn build_navigator(context: &mut Context) -> JsObject {
     let languages = JsArray::from_iter([JsValue::from(js_string!("en-US"))], context);
     let plugins = JsArray::from_iter([], context);
+    let permissions = build_permissions(context);
     let mut init = ObjectInitializer::new(context);
     init.property(
         js_string!("userAgent"),
@@ -34,6 +35,11 @@ pub(crate) fn build_navigator(context: &mut Context) -> JsObject {
     init.property(
         js_string!("plugins"),
         JsValue::from(plugins),
+        Attribute::all(),
+    );
+    init.property(
+        js_string!("permissions"),
+        JsValue::from(permissions),
         Attribute::all(),
     );
     init.function(

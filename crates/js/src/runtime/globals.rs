@@ -7,9 +7,11 @@ mod features;
 mod install;
 mod media_ops;
 mod performance;
+mod permissions;
 
 pub(crate) use builders::*;
 pub(crate) use event_target::*;
 pub(crate) use features::*;
 pub(crate) use install::*;
 pub(crate) use performance::*;
+pub(crate) use permissions::*;

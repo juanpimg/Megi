@@ -315,8 +315,8 @@ pub use options::{
     DEFAULT_MAX_STYLESHEETS, DEFAULT_MAX_TOTAL_BACKGROUND_BYTES, DEFAULT_MAX_TOTAL_CSS_BYTES,
     DEFAULT_MAX_TOTAL_WEB_FONT_BYTES, DEFAULT_MAX_WEB_FONT_BYTES, DEFAULT_MAX_WEB_FONTS,
     ExecutionProfile, HistoryAction, HostDomEvent, HostEventTarget, HostUiEventKind,
-    LocationAction, MAX_VIEWPORT_AREA, MAX_VIEWPORT_DIMENSION, RenderOptions, ScriptingMode,
-    Viewport,
+    LocationAction, MAX_VIEWPORT_AREA, MAX_VIEWPORT_DIMENSION, RenderNotification, RenderOptions,
+    ScriptingMode, Viewport,
 };
 pub use output::{RenderOutput, RenderStats, RenderTimings};
 #[cfg(all(feature = "pac", feature = "js"))]

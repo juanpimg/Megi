@@ -11,7 +11,6 @@ use std::time::Instant;
 
 use crate::PerformanceBudget;
 
-#[cfg(feature = "js")]
 use std::collections::HashMap;
 
 use megi_core::{Document, NodeId};
@@ -158,6 +157,7 @@ fn finish_render(
         event_loop_time,
         location_actions,
         history_actions,
+        notifications,
         script_limited,
     } = script;
     let ResourceStageOutput {
@@ -366,6 +366,7 @@ fn finish_render(
         document_url,
         location_actions,
         history_actions,
+        notifications,
         stats: RenderStats {
             network: {
                 let mut events = Vec::new();
