@@ -12,12 +12,15 @@ fn error_banner(message: &str) -> El {
         .key("error-banner")
         .role("alert")
         .w_full()
-        .radius(8.0)
+        .radius(RADIUS_MD)
         .px(12.0)
         .py(8.0)
         .gap(10.0)
         .items_center()
         .fill(error_bg())
+        .child(
+            text("⚠").font(type_::LABEL).color(Color::WHITE),
+        )
         .child(
             text(truncate_chars(message, 120))
                 .font(type_::LABEL)
