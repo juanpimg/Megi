@@ -3,6 +3,7 @@
 mod content;
 mod downloads_panel;
 mod menus;
+mod settings_panel;
 pub(crate) mod tokens;
 
 use rune::tok::{self, type_};

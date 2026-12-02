@@ -4,7 +4,7 @@ use megi_webview::CursorKind;
 use rune::tok::type_;
 use rune::{Color, El, col, el, row, text, text_input};
 
-use super::{downloads_panel, tokens::*, truncate_chars};
+use super::{downloads_panel, settings_panel, tokens::*, truncate_chars};
 use crate::state::State;
 
 fn error_banner(message: &str) -> El {
@@ -289,10 +289,15 @@ pub(super) fn content_pane(s: &State) -> El {
         page = page.child(downloads_panel::panel(s));
     }
 
+    // Settings panel (plan 2.6): every switch saves as it flips.
+    if s.settings_open {
+        page = page.child(settings_panel::panel(s));
+    }
+
     // Loading indicator (plan 1.6): a 2px bar across the top of the page while the
     // worker renders. Static rather than animated, so it needs no reduced-motion
     // branch and never steals attention from the content.
-    if s.tab().loading {
+    if s.tab().loading && s.settings.show_loading_bar {
         page = page.child(
             el().key("loading-bar")
                 .pin(Some(0.0), Some(0.0), Some(0.0), None)

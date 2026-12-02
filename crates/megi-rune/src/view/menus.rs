@@ -181,6 +181,15 @@ pub(super) fn app_menu(s: &State, bg: Color, hover_color: Color) -> El {
             },
         ))
         .child(menu_item(
+            "Ajustes",
+            "am-settings",
+            hover_color,
+            |st, _now| {
+                st.toggle_settings_panel();
+                st.close_app_menu();
+            },
+        ))
+        .child(menu_item(
             "Descargas",
             "am-downloads",
             hover_color,

@@ -12,6 +12,8 @@ mod hover;
 mod input;
 pub(crate) mod prefs;
 mod scroll;
+mod settings;
+mod settings_actions;
 mod tabs;
 mod toast;
 mod urls;
@@ -26,11 +28,12 @@ use megi_webview::{CursorKind, WebView, WebViewOptions};
 use rune::Tx;
 
 use tabs::initial_tab;
-use urls::{display_url, normalize_url, title_from_url};
+use urls::{display_url, normalize_url_with, title_from_url};
 use worker::{FrameParts, NavRequest, NavResult, spawn_worker, start_url};
 
 pub use downloads::Downloads;
 pub use input::on_key;
+pub use settings::Settings;
 pub use tabs::{CONTEXT_MENU_H, CONTEXT_MENU_W, MAX_TABS, MENU_4_H, Tab};
 pub use urls::{UrlSecurity, resolve_href, url_security};
 pub use worker::{LinkRegion, NavSender, PAGE_H, PAGE_W};
@@ -93,6 +96,11 @@ pub struct State {
     pub downloads_open: bool,
     /// Last failure, shown in the panel.
     pub downloads_error: Option<String>,
+    /// Persisted preferences.
+    pub settings: Settings,
+    pub(crate) settings_path: std::path::PathBuf,
+    /// Whether the settings panel is showing.
+    pub settings_open: bool,
     /// Hits of the current query as `(x, y, width, height)` in CSS pixels.
     pub find_matches: Vec<[f32; 4]>,
     /// Index of the hit the shell treats as current.
@@ -151,12 +159,17 @@ impl Default for State {
             downloads_dir: Downloads::default_dir(),
             downloads_open: false,
             downloads_error: None,
+            settings: Settings::default(),
+            settings_path: std::path::PathBuf::new(),
+            settings_open: false,
             find_matches: Vec::new(),
             find_active: 0,
             zoom: 1.0,
             motion: prefs::motion(),
         };
         state.downloads_path = Downloads::default_path();
+        state.settings_path = Settings::default_path();
+        state.load_settings();
         state.load_bookmarks();
         state.load_history();
         state.load_downloads();
@@ -310,7 +323,7 @@ impl State {
         let target = if url.trim().is_empty() {
             start_url()
         } else {
-            normalize_url(url)
+            normalize_url_with(url, self.settings.search_engine.prefix())
         };
         self.clear_hover();
         let tab = self.tab_mut();

@@ -33,12 +33,6 @@ pub fn url_security(url: &str) -> UrlSecurity {
     }
 }
 
-/// Default search engine, as a URL prefix the query is appended to.
-///
-/// Chromium keeps this in the search-engine table of the profile; Megi has no
-/// settings yet, so the default lives here as the single place to change.
-const DEFAULT_SEARCH_ENGINE: &str = "https://duckduckgo.com/?q=";
-
 /// Schemes a browser navigates to (or hands to the operating system) instead of
 /// searching for. Chromium calls this the "known scheme" test in its URL fixer;
 /// the list is deliberately closed so that a typo such as `htp://x` searches.
@@ -98,9 +92,10 @@ fn host_looks_like_a_host(host: &str) -> bool {
 /// state"), so it is escaped before the parser sees the term; everything else
 /// (spaces, non-ASCII) is left to the parser, which applies the special-query
 /// percent-encode set.
-fn search_url(term: &str) -> String {
+/// Builds the search URL for `term` with an explicit engine prefix.
+fn search_url_with(term: &str, prefix: &str) -> String {
     let escaped = term.replace('#', "%23");
-    let candidate = format!("{DEFAULT_SEARCH_ENGINE}{escaped}");
+    let candidate = format!("{prefix}{escaped}");
     match Url::parse(&candidate) {
         Ok(url) => url.as_str(),
         Err(_) => candidate,
@@ -148,7 +143,11 @@ pub fn display_url(url: &str) -> String {
 /// The output of the host branch is the WHATWG URL serialiser's form, which is
 /// what `net::url::Url` already puts on the wire — hence `example.com` becomes
 /// `https://example.com/` with the empty path a special URL always carries.
-pub fn normalize_url(input: &str) -> String {
+/// Normalises what the user types, searching with the shell's configured engine.
+///
+/// The prefix comes from the settings panel, so changing the engine takes effect on the next
+/// address-bar submission without a restart.
+pub fn normalize_url_with(input: &str, search_prefix: &str) -> String {
     let text = input.trim();
     // A known scheme is a URL; the text is passed through untouched so that
     // `data:` and `javascript:` blobs reach the engine byte-for-byte.
@@ -167,7 +166,7 @@ pub fn normalize_url(input: &str) -> String {
     }
     match Url::parse(&format!("https://{text}")) {
         Ok(url) if host_looks_like_a_host(url.host()) => url.as_str(),
-        _ => search_url(text),
+        _ => search_url_with(text, search_prefix),
     }
 }
 
@@ -226,21 +225,29 @@ pub fn title_from_url(url: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{normalize_url, resolve_href};
+    use super::{normalize_url_with, resolve_href};
+
+    const ENGINE: &str = "https://duckduckgo.com/?q=";
 
     /// A page URL with a raw non-ASCII path, the shape Wikipedia links give us.
     const BASE: &str = "https://es.wikipedia.org/wiki/Historia_de_España";
 
     #[test]
     fn absolute_url_passes_through() {
-        assert_eq!(normalize_url("https://example.com"), "https://example.com");
+        assert_eq!(
+            normalize_url_with("https://example.com", ENGINE),
+            "https://example.com"
+        );
     }
 
     #[test]
     fn bare_host_gets_https() {
-        assert_eq!(normalize_url("example.com"), "https://example.com/");
         assert_eq!(
-            normalize_url("example.com/docs/x.html"),
+            normalize_url_with("example.com", ENGINE),
+            "https://example.com/"
+        );
+        assert_eq!(
+            normalize_url_with("example.com/docs/x.html", ENGINE),
             "https://example.com/docs/x.html"
         );
     }
@@ -258,7 +265,11 @@ mod tests {
             "tel:+34600000000",
             "ftp://host/x",
         ] {
-            assert_eq!(normalize_url(input), input, "{input} is already a URL");
+            assert_eq!(
+                normalize_url_with(input, ENGINE),
+                input,
+                "{input} is already a URL"
+            );
         }
     }
 
@@ -266,7 +277,7 @@ mod tests {
     fn text_with_spaces_searches() {
         // The query state applies the special-query percent-encode set.
         assert_eq!(
-            normalize_url("rust borrow checker"),
+            normalize_url_with("rust borrow checker", ENGINE),
             "https://duckduckgo.com/?q=rust%20borrow%20checker"
         );
     }
@@ -275,14 +286,20 @@ mod tests {
     fn single_label_is_not_a_host() {
         // Chromium only prepends a scheme when the text parses as a host, so a
         // lone word is a search term.
-        assert_eq!(normalize_url("rust"), "https://duckduckgo.com/?q=rust");
+        assert_eq!(
+            normalize_url_with("rust", ENGINE),
+            "https://duckduckgo.com/?q=rust"
+        );
     }
 
     #[test]
     fn localhost_and_ip_hosts_are_hosts() {
-        assert_eq!(normalize_url("localhost:8080"), "https://localhost:8080/");
         assert_eq!(
-            normalize_url("127.0.0.1:3000/x"),
+            normalize_url_with("localhost:8080", ENGINE),
+            "https://localhost:8080/"
+        );
+        assert_eq!(
+            normalize_url_with("127.0.0.1:3000/x", ENGINE),
             "https://127.0.0.1:3000/x"
         );
     }
