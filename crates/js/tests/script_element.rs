@@ -1,3 +1,5 @@
+#![cfg(feature = "js")]
+
 //! `HTMLScriptElement` content attributes (WHATWG HTML §4.12.1, Web IDL §2.2 reflection).
 //!
 //! Script-inserted scripts are configured through these IDL attributes, so a missing setter

@@ -44,6 +44,7 @@ impl JsError {
     /// Maps a Boa error message to a typed error: budget limits, syntax errors and
     /// everything else as a runtime exception. Lives with the type so the
     /// classification is not a separate item that knows `JsError` (#2303).
+    #[cfg(feature = "js")]
     pub(crate) fn classify(message: &str) -> Self {
         let lower = message.to_ascii_lowercase();
         if lower.contains("loop iteration limit")

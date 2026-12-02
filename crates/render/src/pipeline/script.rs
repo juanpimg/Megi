@@ -15,7 +15,6 @@ use super::state::{
     CachedPostStyles, ParsedDocumentInput, ScriptContext, ScriptStats, SharedPostStylesCache,
     needs_pre_script_finalization, style_dom_signature,
 };
-#[cfg(feature = "js")]
 use super::styles::{
     StyleSummary, collect_styles, document_csp, finalize_resolved_styles,
     resolve_base_styles_with_state,

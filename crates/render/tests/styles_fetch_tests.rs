@@ -1,3 +1,5 @@
+#![cfg(feature = "js")]
+
 //! The pre-script stage reports its own work, not the origin's latency.
 //!
 //! `styles_pre_script` feeds a [performance budget](megi_render::PerformanceBudget) whose

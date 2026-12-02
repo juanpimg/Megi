@@ -1,3 +1,5 @@
+#![cfg(feature = "js")]
+
 //! Script-scope visibility: `class`/`let`/`const` bindings declared by one classic
 //! script must be readable by code compiled earlier (ECMA-262 §9.1.1.4, §16.1.7,
 //! WHATWG HTML §8.1.3.1). Real bundles rely on it: a jQuery `ready` callback created

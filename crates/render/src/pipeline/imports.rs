@@ -2,7 +2,6 @@
 //!
 //! Moved verbatim from `lib.rs`.
 
-#[cfg(feature = "js")]
 use std::collections::HashMap;
 
 use megi_net::{ResourceLoader, Url};
@@ -14,9 +13,9 @@ use crate::{stylesheets, webfonts};
 
 /// Pre-parsed external `<link>` sheets (with their resolved `@import`s in cascade order)
 /// keyed by `Url::cache_key()`.
-#[cfg(feature = "js")]
 pub(crate) use super::stylesheet_signature::stylesheet_signature;
 
+#[cfg_attr(not(feature = "js"), allow(dead_code))]
 pub(crate) type ExternalSheetCache =
     HashMap<String, Vec<(Option<megi_css::ImportRule>, megi_css::Stylesheet)>>;
 

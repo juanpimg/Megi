@@ -14,6 +14,7 @@ use megi_net::{ResourceLoader, Scheme, Url};
 pub struct LoadedMediaEntry {
     pub decoded: Option<DecodedMedia>,
     pub poster: Option<RgbaImage>,
+    #[cfg_attr(not(feature = "js"), allow(dead_code))]
     pub resolved_url: String,
     pub is_audio: bool,
 }

@@ -13,7 +13,9 @@ use crate::PerformanceBudget;
 
 use std::collections::HashMap;
 
-use megi_core::{Document, NodeId};
+#[cfg(feature = "js")]
+use megi_core::Document;
+use megi_core::NodeId;
 #[cfg(feature = "js")]
 use megi_net::{ResourceLoader, Scheme, Url};
 
