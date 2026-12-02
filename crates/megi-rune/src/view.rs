@@ -12,7 +12,9 @@ mod settings_panel;
 pub(crate) mod tokens;
 
 use rune::tok::{self, type_};
-use rune::{Color, Cx, El, Key, Shape, col, el, oklcha, row, text, text_input};
+use rune::{
+    Color, Cx, El, Key, LoopSpec, MotionIntent, Shape, col, el, oklcha, row, text, text_input,
+};
 use tokens::*;
 
 use crate::state::{State, UrlSecurity, url_security};
@@ -40,6 +42,17 @@ fn icon(path: &'static str, size: f32, color: Color) -> El {
 /// size per font, which is exactly what the plan's icon sizes exist to prevent.
 pub(super) fn close_glyph(size: f32, color: Color) -> El {
     icon("M7 7 L17 17 M17 7 L7 17", size, color)
+}
+
+/// A rotating arc for a tab that is still loading.
+fn spinner(size: f32, color: Color) -> El {
+    let arc = Shape::new()
+        .stroke_svg("M12 3 A9 9 0 0 1 21 12", 2.5, rune::LineCap::Round, color)
+        .view_box(24.0, 24.0);
+    el().size(size, size)
+        .shape(arc)
+        .motion_intent(MotionIntent::PULSE)
+        .looping(LoopSpec::rotation(1.0))
 }
 
 fn security_icon(kind: UrlSecurity) -> El {
@@ -87,6 +100,7 @@ fn tool_button(key: &'static str, glyph: El, enabled: bool, action: fn(&mut Stat
         .center()
         .fill(Color::TRANSPARENT)
         .focus_ring(2.0, 2.0, focus_ring())
+        .press_scale(0.98)
         .motion(crate::state::prefs::motion());
     if !enabled {
         return base.child(glyph);
@@ -308,7 +322,7 @@ fn tab_strip(s: &State) -> El {
         let title = if untitled {
             "Nueva pestaña".to_owned()
         } else if tab.loading {
-            format!("⟳ {}", truncate_chars(&tab.title, 18))
+            truncate_chars(&tab.title, 18)
         } else {
             truncate_chars(&tab.title, 20)
         };
@@ -359,7 +373,12 @@ fn tab_strip(s: &State) -> El {
                                 .child({
                                     let mut label =
                                         row().items_center().gap(TAB_ICON_GAP).min_w(0.0);
-                                    if let Some(icon) = tab.favicon.as_ref() {
+                                    if tab.loading {
+                                        label = label.child(
+                                            spinner(11.0, accent())
+                                                .key(format!("tab-spinner-{id}")),
+                                        );
+                                    } else if let Some(icon) = tab.favicon.as_ref() {
                                         label = label.child(
                                             el().size(TAB_ICON, TAB_ICON)
                                                 .pixels_fit(icon, rune::SurfaceFit::Fill),
