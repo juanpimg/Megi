@@ -114,6 +114,8 @@ pub enum WebEvent {
 /// An embeddable engine instance. `Send` state is owned; the host drives it.
 pub struct WebView {
     options: WebViewOptions,
+    /// Decoded tab icons per origin, shared by every frame of this view.
+    favicons: std::cell::RefCell<favicon::FaviconCache>,
     history: Vec<String>,
     index: usize,
     frame: Option<WebFrame>,
@@ -131,6 +133,7 @@ impl WebView {
     pub fn new(options: WebViewOptions) -> Result<Self, WebError> {
         Ok(Self {
             options,
+            favicons: std::cell::RefCell::new(favicon::FaviconCache::default()),
             history: Vec::new(),
             index: 0,
             frame: None,
@@ -242,7 +245,12 @@ impl WebView {
             storage: Some(Arc::clone(&self.storage)),
             ..RenderOptions::default()
         };
-        Some(favicon::for_page(&frame.document, &document_url, &options))
+        Some(favicon::for_page_cached(
+            &mut self.favicons.borrow_mut(),
+            &frame.document,
+            &document_url,
+            &options,
+        ))
     }
 
     /// Topmost DOM node under `(x, y)`, in CSS pixels.

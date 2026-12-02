@@ -5597,11 +5597,11 @@ crates/test_harness/tests/closed_loop/tokenizer.rs	172	test	F1	opencode-agent	20
 crates/test_harness/tests/closed_loop/tree.rs	89	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/test_harness/tests/wpt_runner.rs	226	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/webview/Cargo.toml	29	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/webview/src/favicon.rs	411	src	F2	lead	2026-12-02	covered	Tab favicon: link rel=icon / favicon.ico fetch, decode to 16x16, origin dot fallback	
+crates/webview/src/favicon.rs	422	src	F2	lead	2026-12-02	covered	Tab favicon: link rel=icon / favicon.ico fetch, decode to 16x16, origin dot fallback	
 crates/webview/src/interact.rs	367	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/webview/src/interact_api.rs	376	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/webview/src/interact_form.rs	234	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/webview/src/lib.rs	349	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/webview/src/lib.rs	357	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/webview/src/mobile.rs	266	src	F2	lead	2026-12-02	covered	#integration	MobileWebView backend for Android/iOS hosts (surface, input, lifecycle)
 crates/webview/src/video_layer.rs	357	src	F2	lead	2026-12-02	covered	#YT-4/#YT-5/#AUR	read: header and module doc at the top of the file
 crates/webview/tests/embed.rs	59	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5736,8 +5736,14 @@ docs/audit/repros/browser/worker-forge2.html	15	docs	F3	opencode-agent	2026-12-0
 docs/audit/repros/browser/worker-tamper.html	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/audit/repros/browser/ws-nohandshake.html	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/audit/repros/browser/ws-nohandshake2.html	11	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+docs/branding/README.md	33	docs	F3	lead	2026-12-02	covered	Branding decision doc: dragon mascot, palette, usage rules	
 docs/branding/concepts/dragon-v1.png	0	binary	-			exempt		not read line by line: binary
 docs/branding/concepts/round4-board.png	0	binary	-			exempt		not read line by line: binary
+docs/branding/logo/dragon-final-1024.png	0	binary	-			exempt		not read line by line: binary
+docs/branding/logo/dragon-final-512.png	0	binary	-			exempt		not read line by line: binary
+docs/branding/logo/dragon-final-transparent.png	0	binary	-			exempt		not read line by line: binary
+docs/branding/logo/dragon-final.png	0	binary	-			exempt		not read line by line: binary
+docs/branding/logo/previews/logo-sizes.png	0	binary	-			exempt		not read line by line: binary
 docs/images/images-e2e.png	0	binary	-			exempt		not read line by line: binary
 docs/images/phase4-basic.png	0	binary	-			exempt		not read line by line: binary
 docs/images/render-fixture.png	0	binary	-			exempt		not read line by line: binary
@@ -5908,7 +5914,7 @@ docs/superpowers/plans/2026-11-24-wpt-harness-plan.md	351	docs	F3	opencode-agent
 docs/superpowers/plans/2026-11-26-line-by-line-audit-plan.md	197	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/superpowers/plans/2026-11-26-ui-quality-unblock-plan.md	326	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/superpowers/plans/2026-12-01-ui-framework-plan.md	500	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/superpowers/plans/2026-12-02-rune-ui-polish-plan.md	349	docs	F3	lead	2026-12-02	covered	Rune UI polish plan: visual tokens, functional completeness, accessibility, 60 fps budget	
+docs/superpowers/plans/2026-12-02-rune-ui-polish-plan.md	351	docs	F3	lead	2026-12-02	covered	Rune UI polish plan: visual tokens, functional completeness, accessibility, 60 fps budget	
 docs/superpowers/plans/2026-12-02-youtube-playback-plan.md	315	docs	F3	lead	2026-12-02	covered	YouTube playback plan: MSE pipeline, adaptive segments, 60fps compositor	
 docs/superpowers/specs/2026-11-24-megi-ambition-design.md	169	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/superpowers/specs/2026-12-01-ui-framework-design.md	238	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed

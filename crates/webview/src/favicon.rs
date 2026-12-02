@@ -120,6 +120,17 @@ pub fn fetch(
     }
 }
 
+/// [`for_page`] through `cache`: a hit skips the network entirely.
+pub fn for_page_cached(
+    cache: &mut FaviconCache,
+    document: &Document,
+    document_url: &crate::net::Url,
+    options: &crate::render::RenderOptions,
+) -> Favicon {
+    let key = origin_key(document_url);
+    cache.get_or_insert_with(&key, || for_page(document, document_url, options))
+}
+
 /// Builds the tab favicon for a rendered page: decoded `<link rel=icon>`/`favicon.ico`
 /// when available, otherwise the deterministic origin dot.
 pub fn for_page(

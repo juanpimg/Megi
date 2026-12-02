@@ -127,7 +127,9 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
       `Tab::set_favicon` → `pixels_fit(..., SurfaceFit::Fill)` a 16 px en la tira.
       Sin icono decodificable no se dibuja nada (el punto de color queda como
       `Tab::favicon_color` para el siguiente paso).
-- [ ] Cache de favicons por host (el fetch se repite en cada carga).
+- [x] Cache de favicons por host: `FaviconCache` (64 orígenes, desalojo FIFO) dentro de
+      `WebView`, así que recargar o cambiar de pestaña no repite el fetch;
+      `crates/webview/tests/favicon_cache_tests.rs` cuenta las peticiones reales.
 
 **Verificación Fase 1**: `cargo test -p megi-rune` verde, stress tests pasan, captura visual comparada con UI-TARGET.md.
 
