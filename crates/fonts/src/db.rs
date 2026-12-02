@@ -40,6 +40,27 @@ const GENERIC_FAMILIES: &[&str] = &[
     "fangsong",
 ];
 
+/// Fontconfig substitution map: common font family names that are not installed on
+/// Linux (Verdana, Arial, Helvetica, …) mapped to the face fontconfig would pick.
+/// Chrome resolves these via fontconfig; Megi must substitute explicitly because
+/// fontdb does not consult fontconfig for named (non-generic) families. Keys are
+/// lowercase ASCII.
+fn fontconfig_substitute(name: &str) -> Option<&'static str> {
+    match name {
+        "verdana" | "tahoma" | "trebuchet ms" | "calibri" | "segoe ui" | "helvetica neue"
+        | "lucida console" | "lucida sans" | "impact" | "monaco" | "menlo" | "arial black" => {
+            Some("Noto Sans")
+        }
+        "arial" | "helvetica" => Some("Liberation Sans"),
+        "times new roman" | "georgia" | "cambria" | "garamond" | "palatino" | "palatino linotype" => {
+            Some("Noto Serif")
+        }
+        "courier new" | "courier" | "consolas" => Some("DejaVu Sans Mono"),
+        "comic sans ms" => Some("DejaVu Sans"),
+        _ => None,
+    }
+}
+
 /// CSS Fonts 4 §3.1: `system-ui` is the default UI font of the platform, not the
 /// `sans-serif` generic. Linux fontconfig (and therefore Chrome) maps it to
 /// Noto Sans; keep that first so a system font DB resolves the same face. The

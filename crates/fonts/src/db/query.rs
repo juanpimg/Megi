@@ -99,6 +99,15 @@ impl FontDatabase {
             if generic.is_none() || !GENERIC_FAMILIES.contains(&keyword.as_str()) {
                 // Explicit family name (also keeps e.g. "emoji"/"math" as names).
                 expanded.push(Family::Name(literal));
+                // Fontconfig substitution: common non-installed families (Verdana,
+                // Arial, Helvetica, …) resolve to a metric-compatible face on Linux
+                // via fontconfig; fontdb does not consult fontconfig for named
+                // families, so add the substitute as the next candidate (#parity).
+                if !quoted
+                    && let Some(substitute) = fontconfig_substitute(&keyword)
+                {
+                    expanded.push(Family::Name(substitute));
+                }
             }
         }
         expanded
