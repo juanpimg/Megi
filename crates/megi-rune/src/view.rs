@@ -3,6 +3,7 @@
 mod content;
 mod devtools_panel;
 mod downloads_panel;
+mod help_panel;
 mod menus;
 mod overlay;
 mod settings_panel;
@@ -213,6 +214,15 @@ fn toolbar(s: &State) -> El {
                 .justify_center()
                 .child(address_bar(s)),
         )
+        .child(if (s.zoom - 1.0).abs() > 0.01 {
+            text(format!("{:.0}%", s.zoom * 100.0))
+                .key("zoom-indicator")
+                .font(type_::LABEL)
+                .color(muted())
+                .px(4.0)
+        } else {
+            el().key("zoom-indicator-none")
+        })
         .child(tool_button(
             "bookmark",
             icon(

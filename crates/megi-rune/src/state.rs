@@ -7,6 +7,7 @@ mod download_actions;
 mod downloads;
 mod find;
 mod geometry;
+mod help_actions;
 mod history;
 mod history_actions;
 mod hover;
@@ -117,6 +118,8 @@ pub struct State {
     pub(crate) settings_path: std::path::PathBuf,
     /// Whether the settings panel is showing.
     pub settings_open: bool,
+    /// Whether the keyboard-shortcut reference is showing.
+    pub help_open: bool,
     /// Observability of the last committed frame, for the devtools panel.
     pub devtools: Option<report::DevToolsReport>,
     /// Whether the devtools panel is showing.
@@ -188,6 +191,7 @@ impl Default for State {
             settings: Settings::default(),
             settings_path: std::path::PathBuf::new(),
             settings_open: false,
+            help_open: false,
             devtools: None,
             devtools_open: false,
             devtools_tab: DevToolsTab::default(),

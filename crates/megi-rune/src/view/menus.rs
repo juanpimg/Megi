@@ -207,6 +207,15 @@ pub(super) fn app_menu(s: &State, bg: Color, hover_color: Color) -> El {
             },
         ))
         .child(menu_item(
+            "Atajos de teclado",
+            "am-help",
+            hover_color,
+            |st, _now| {
+                st.toggle_help_panel();
+                st.close_app_menu();
+            },
+        ))
+        .child(menu_item(
             "Descargar página",
             "am-download-page",
             hover_color,
