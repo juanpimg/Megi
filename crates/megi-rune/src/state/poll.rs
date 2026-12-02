@@ -17,6 +17,10 @@ impl State {
         let mut download: Option<worker::DownloadPayload> = None;
         let mut devtools: Option<report::DevToolsReport> = None;
         let now = unix_seconds();
+        if self.scrollbar_until > 0 && now >= self.scrollbar_until {
+            self.scrollbar_until = 0;
+            changed = true;
+        }
         if self
             .page_announcement
             .as_ref()

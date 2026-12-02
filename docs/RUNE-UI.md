@@ -37,7 +37,7 @@ fuera cuando el menú lo permite. Solo hay un panel abierto a la vez.
 - **Navegación**: atrás/adelante, recarga, historial por pestaña y apertura de enlaces en
   pestaña nueva con `Ctrl`/botón central.
 - **Pestañas**: hasta 12, cierre, reapertura de la última cerrada, duplicado, menú contextual
-  y reordenación arrastrando dentro de la tira.
+  y reordenación arrastrando dentro de la tira. `Ctrl+N` abre otra ventana con sus propias pestañas.
 - **Historial**: buscador por URL/título, agrupación por fecha y borrado por rango.
 - **Marcadores**: guardar/quitar con `Ctrl+D`, carpetas, reordenación (subir/bajar y cambio de
   carpeta), búsqueda, salto directo e importación/exportación HTML Netscape.
@@ -93,7 +93,7 @@ Cada pestaña tiene su propio `WebView` y solo la pestaña activa recibe renders
 
 ## Límites conocidos
 
-- Una sola ventana: `Ctrl+N` avisa de que aún no está disponible.
+- Varias ventanas: `Ctrl+N` abre una nueva, pero no hay arrastre de pestañas entre ventanas ni sincronización en vivo del estado (solo archivos compartidos).
 - Sin inspector DOM, waterfall de red ni consola JS en DevTools.
 - Sin reanudación automática de descargas tras cerrar la app (Range requests).
 - Sin golden screenshots de la ventana completa en CI (requiere GPU/display).

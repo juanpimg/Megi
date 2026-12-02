@@ -25,6 +25,7 @@ mod tabs;
 mod toast;
 mod urls;
 mod viewport;
+mod windows;
 mod worker;
 
 use std::collections::HashMap;
@@ -80,6 +81,11 @@ pub struct State {
     pub last_closed_url: Option<String>,
     pub last_copied_url: Option<String>,
     pub toast: Option<(String, f64)>,
+    /// Unix second until which the scrollbar stays visible after a scroll.
+    pub scrollbar_until: u64,
+    /// How many extra windows this shell asked for (tests only; real windows are OS state).
+    #[cfg(test)]
+    pub windows_opened: u32,
     /// What a screen reader should announce after a page commits: the title it just loaded.
     ///
     /// The toast is for actions the user took; this one is for the document under their hands,
@@ -180,6 +186,9 @@ impl Default for State {
             last_closed_url: None,
             last_copied_url: None,
             toast: None,
+            scrollbar_until: 0,
+            #[cfg(test)]
+            windows_opened: 0,
             page_announcement: None,
             #[cfg(test)]
             focus_probe: None,
@@ -476,7 +485,7 @@ pub fn poll(s: &mut State, clock: f64, _tx: &mut Tx) -> bool {
 }
 
 /// Seconds since the Unix epoch, for the visit log.
-fn unix_seconds() -> u64 {
+pub(crate) fn unix_seconds() -> u64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|elapsed| elapsed.as_secs())

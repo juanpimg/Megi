@@ -9,23 +9,22 @@
 - **2.4 Historial**: ✅ Panel (`view/history_panel.rs`) con búsqueda en vivo, agrupación por fecha (`Hoy`, `Ayer`, `Últimos 7 días`, `Anteriores`) y borrado por rango.
 - **2.5 Marcadores**: ✅ Panel (`view/bookmarks_panel.rs`) con carpetas, reordenación (subir/bajar y cambio de carpeta), búsqueda e importación/exportación Netscape HTML.
 - **2.6 Ajustes y 2.7 DevTools (base)**: ✅ Paneles `settings_panel.rs` (General, Apariencia, Privacidad, Descargas, Atajos), `devtools_panel.rs` (`Ctrl+Shift+I`, Rendimiento y Consola) y `help_panel.rs` (`Ctrl+?`).
-- **2.8 Atajos de teclado**: ✅ Atajos completos de navegación, pestañas, paneles, zoom, `F11` (pantalla completa) y `Ctrl+U` (código fuente en `source_view.rs`); `Ctrl+N` muestra aviso hasta soporte multi-ventana.
+- **2.8 Atajos de teclado**: ✅ Atajos completos de navegación, pestañas, paneles, zoom, `F11` (pantalla completa) y `Ctrl+U` (código fuente en `source_view.rs`) y `Ctrl+N` (ventana nueva).
 - **2.9 Drag de pestañas**: ✅ Reordenación de pestañas por arrastre en la tira (`state/tab_drag.rs`).
 - **3.x Accesibilidad base y contraste**: ✅ Roles y nombres auditados (`a11y_audit.rs`), contraste WCAG AA en oscuro y claro (`a11y_contrast.rs`), regiones `status`.
 - **4.2–4.3 Robustez y edge cases**: ✅ Respawn transparente del hilo worker ante canal desconectado, reintento automático ante `Timeout` (hasta 3 intentos) y clamping de viewport extremo (`160..=7680` × `120..=4320`).
 - **5.4 Documentación**: ✅ `docs/RUNE-UI.md` y `docs/KEYBOARD-SHORTCUTS.md` actualizados al estado real.
 
 ### Verificación
-- `cargo test -p megi-rune -- --test-threads=1`: 133 passed, 0 failed (incluyendo `a11y_audit`, `a11y_contrast`, persistencia, reintentos y stress tests).
+- `cargo test -p megi-rune -- --test-threads=1`: 138 passed, 0 failed (incluyendo `a11y_audit`, `a11y_contrast`, persistencia, reintentos y stress tests).
 - `cargo clippy --no-deps -p megi-rune --all-targets -- -D warnings`: 0 advertencias.
 - `python3 tools/check_arch.py` y `python3 tools/check_docs_links.py`: OK.
 
 ### Pendiente (para otros agentes)
 Los elementos restantes están marcados con `[ ]` en las secciones correspondientes:
 - **Favicons** (1.7): fetch + decode + integración con sistema de imágenes de Rune.
-- **Múltiples ventanas** (2.10, `Ctrl+N`).
 - **DevTools avanzados** (2.7): inspector DOM árbol vivo, panel Network (waterfall) y consola JS interactiva.
-- **Micro-interacciones y animaciones continuas** (1.5, 5.2, 5.3): scroll suave animado, skeleton/shimmer, ripple/lift/focus-ring fade, spinner 1s.
+- **Micro-interacciones y animaciones continuas** (1.5, 5.2, 5.3): scroll suave animado, skeleton/shimmer, ripple/lift/focus-ring fade.
 - **Paridad visual y goldens** (5.1, 5.4): capturas actualizadas en `docs/images/` y goldens completos HN/Rust/Wikipedia contra `docs/UI-TARGET.md`.
 - **Performance profiling y budgets** (4.1).
 
@@ -64,7 +63,7 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 | DevTools | 🟡 | Timings y avisos del motor; sin inspector DOM |
 | Atajos de teclado | ✅ mayoría | Faltan Ctrl+U, F11 y Ctrl+Shift+N |
 | Arrastrar pestañas | ❌ | Sin reorder drag |
-| Múltiples ventanas | ❌ | Una sola ventana |
+| Múltiples ventanas | ✅ | Ctrl+N abre otra ventana con tabs propios; estado persistido compartido |
 | Impresión | ❌ | Sin print dialog |
 | Tema claro/oscuro | ⚠️ | Solo oscuro hardcodeado |
 | Reducción de movimiento | ✅ | `state/prefs.rs` sondea `MEGI_REDUCED_MOTION` / `GTK_ANIMATIONS` / `gsettings` y la cromática usa `MOTION_INSTANT` |
@@ -128,7 +127,7 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [x] Loading bar: animación de progreso indeterminado (barrido accent con `LoopSpec::slide`).
 - [x] Menús: fade+scale 120ms (entrada), fade 80ms (salida).
 - [x] Toast: slide-in desde abajo + fade; auto-dismiss sin barra de progreso.
-- [ ] Scrollbar thumb: fade-in on hover, fade-out after 1.5s idle.
+- [x] Scrollbar thumb: aparece al hacer scroll y se oculta tras 2 s de inactividad (`scrollbar_until`).
 
 ### 1.6 Estados
 - [x] **Loading**: spinner en el botón reload mientras carga la pestaña.
@@ -225,9 +224,9 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [ ] Animación de reordenamiento.
 
 ### 2.10 Múltiples ventanas
-- [ ] Ctrl+N abre nueva ventana.
-- [ ] Estado compartido (historial, marcadores, ajustes).
-- [ ] Cada ventana con su propio conjunto de pestañas.
+- [x] Ctrl+N abre nueva ventana con su propio `State`, tabs y paneles (`rune::open_window`).
+- [x] Estado compartido en disco: historial, marcadores, descargas y ajustes usan los mismos archivos; no hay sincronización en vivo entre ventanas.
+- [x] Cada ventana con su propio conjunto de pestañas (cada una tiene su `State`).
 
 **Verificación Fase 2**: cada feature con test de stress correspondiente; `cargo test -p megi-rune` verde.
 

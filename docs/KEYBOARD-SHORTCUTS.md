@@ -7,6 +7,7 @@ funcionalidad/accesibilidad del plan `2026-12-02-rune-ui-polish-plan.md`.
 | Atajo | Acción |
 |---|---|
 | `Ctrl+T` | Nueva pestaña |
+| `Ctrl+N` | Nueva ventana |
 | `Ctrl+W` | Cerrar pestaña |
 | `Ctrl+Shift+T` | Reabrir la última pestaña cerrada |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Siguiente / anterior pestaña |
@@ -33,4 +34,3 @@ funcionalidad/accesibilidad del plan `2026-12-02-rune-ui-polish-plan.md`.
 
 ## Pendientes
 
-- `Ctrl+N` — nueva ventana (multi-ventana, fase 2.10).
