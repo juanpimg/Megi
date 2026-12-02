@@ -90,11 +90,11 @@
 - Produces: `SourceBuffer.appendBuffer` acumula `_appended: Uint8Array`; en microtask llama `__megi_mse_decode`; emite `updatestart/update/updateend` solo tras decodificar.
 - Produces: `SourceBuffer._decoded: DecodedMediaView` y `_ranges` coherentes con `buffered`.
 
-- [ ] **Step 1: Write the failing test** — append de init segment + un media segment VP9/Opus (fixture local, skip si no hay ffmpeg); `buffered.end(0) > 0` y `_decoded.frames.len() >= 2`.
-- [ ] **Step 2: Run** `cargo test -p megi-js --test mse_streaming_tests`; expected FAIL (no decode).
-- [ ] **Step 3: Implement** the accumulation + native call + error event on decode failure.
-- [ ] **Step 4: Run**; expected PASS (or skip explícito sin ffmpeg).
-- [ ] **Step 5: Commit** `feat(js): decode appended MSE segments`.
+- [x] **Step 1: Write the failing test** — append de init segment + un media segment VP9/Opus (fixture local, skip si no hay ffmpeg); `buffered.end(0) > 0` y `_decoded.frames.len() >= 2`.
+- [x] **Step 2: Run** `cargo test -p megi-js --test mse_streaming_tests`; expected FAIL (no decode).
+- [x] **Step 3: Implement** the accumulation + native call + error event on decode failure.
+- [x] **Step 4: Run**; expected PASS (or skip explícito sin ffmpeg).
+- [x] **Step 5: Commit** `feat(js): decode appended MSE segments`.
 
 ### Task 3: `MseMediaStore` por elemento
 

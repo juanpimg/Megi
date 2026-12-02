@@ -135,11 +135,32 @@
     fireEv(this, 'removesourcebuffer');
   };
 
+  function toUint8View(data) {
+    if (data instanceof Uint8Array) return data;
+    if (data && typeof ArrayBuffer !== 'undefined' && ArrayBuffer.isView && ArrayBuffer.isView(data)) {
+      return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+    }
+    if (typeof ArrayBuffer !== 'undefined' && data instanceof ArrayBuffer) {
+      return new Uint8Array(data);
+    }
+    return new Uint8Array(0);
+  }
+
+  function concatUint8(prev, next) {
+    var total = prev.byteLength + next.byteLength;
+    var merged = new Uint8Array(total);
+    merged.set(prev, 0);
+    merged.set(next, prev.byteLength);
+    return merged;
+  }
+
   function SourceBuffer(mediaSource, mime) {
     mixinEventTarget(this);
     this._mediaSource = mediaSource;
     this._mime = String(mime || '');
     this._ranges = [];
+    this._appended = new Uint8Array(0);
+    this._decoded = null;
     this._timescale = 1000;
     this.mode = 'segments';
     this.updating = false;
@@ -176,6 +197,7 @@
     }
     var info = global.__megi_mse_inspect_segment(data, this._timescale);
     if (info && info.timescale > 0) this._timescale = info.timescale;
+    this._appended = concatUint8(this._appended, toUint8View(data));
     this.updating = true;
     var sb = this;
     var ms = this._mediaSource;
@@ -186,7 +208,35 @@
           ms._duration = info.initDuration;
         }
       }
-      if (info && typeof info.segmentStart === 'number' && typeof info.segmentEnd === 'number') {
+      var isInitOnly = Boolean(
+        info && typeof info.initDuration === 'number' && typeof info.segmentStart !== 'number'
+      );
+      var decoded = (!isInitOnly && typeof global.__megi_mse_decode === 'function')
+        ? global.__megi_mse_decode(sb._appended, sb._mime)
+        : null;
+      if (decoded && decoded.hasProvider) {
+        if (!decoded.ok) {
+          sb.updating = false;
+          fireEv(sb, 'error');
+          fireEv(sb, 'updateend');
+          return;
+        }
+        sb._decoded = decoded;
+        var spanStart = (info && typeof info.segmentStart === 'number')
+          ? info.segmentStart
+          : 0;
+        var spanEnd = (info && typeof info.segmentEnd === 'number')
+          ? info.segmentEnd
+          : (typeof decoded.durationSecs === 'number' ? decoded.durationSecs : 0);
+        var ds = Math.max(sb.appendWindowStart, spanStart + sb.timestampOffset);
+        var de = Math.min(sb.appendWindowEnd, spanEnd + sb.timestampOffset);
+        if (de > ds) {
+          sb._ranges = mergeRange(sb._ranges, ds, de);
+          if (Number.isNaN(ms._duration) || de > ms._duration) {
+            ms._duration = de;
+          }
+        }
+      } else if (info && typeof info.segmentStart === 'number' && typeof info.segmentEnd === 'number') {
         var s = Math.max(sb.appendWindowStart, info.segmentStart + sb.timestampOffset);
         var e = Math.min(sb.appendWindowEnd, info.segmentEnd + sb.timestampOffset);
         if (e > s) {

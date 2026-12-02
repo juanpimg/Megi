@@ -5,15 +5,18 @@
 //! ISO BMFF (fMP4) and WebM segments.
 
 use boa_engine::object::ObjectInitializer;
+use boa_engine::object::builtins::JsArray;
 use boa_engine::property::Attribute;
 use boa_engine::{Context, JsNativeError, JsResult, JsValue, NativeFunction, Source, js_string};
 
+use crate::host::host_ref;
 use crate::runtime::buffer_source::extract_buffer_source_bytes;
+use crate::runtime::media::DecodedMediaView;
 
 const MSE_PRELUDE: &str = include_str!("mse_prelude.js");
 
 /// W3C MSE §3.1 codec support check for `MediaSource.isTypeSupported`.
-pub(crate) fn is_mse_type_supported(mime: &str) -> bool {
+pub(crate) fn is_mse_type_supported(mime: &str, external: bool) -> bool {
     let trimmed = mime.trim();
     if trimmed.is_empty() {
         return false;
@@ -35,7 +38,6 @@ pub(crate) fn is_mse_type_supported(mime: &str) -> bool {
         .filter(|s| !s.is_empty())
         .map(str::to_ascii_lowercase)
         .collect();
-    let external = super::external_media_codecs();
     match essence.as_str() {
         "video/mp4" | "audio/mp4" => {
             external
@@ -92,7 +94,12 @@ fn mse_is_type_supported(
         Some(v) if !v.is_undefined() => v.to_string(context)?.to_std_string_escaped(),
         _ => String::new(),
     };
-    Ok(JsValue::from(is_mse_type_supported(&mime)))
+    let has_provider = host_ref(context)
+        .ok()
+        .and_then(|h| h.media_decode_provider())
+        .is_some();
+    let external = super::external_media_codecs() || has_provider;
+    Ok(JsValue::from(is_mse_type_supported(&mime, external)))
 }
 
 struct SegmentInspection {
@@ -287,6 +294,89 @@ fn mse_inspect_segment(
     Ok(JsValue::from(out))
 }
 
+fn build_decoded_view_js(view: &DecodedMediaView, context: &mut Context) -> JsResult<JsValue> {
+    let frames_array = JsArray::new(context)?;
+    for frame in &view.frames {
+        let fobj = ObjectInitializer::new(context)
+            .property(js_string!("ptsSecs"), frame.pts_secs, Attribute::all())
+            .property(js_string!("width"), frame.width, Attribute::all())
+            .property(js_string!("height"), frame.height, Attribute::all())
+            .property(
+                js_string!("byteLength"),
+                frame.rgba.len() as f64,
+                Attribute::all(),
+            )
+            .build();
+        frames_array.push(JsValue::from(fobj), context)?;
+    }
+    let out = ObjectInitializer::new(context)
+        .property(js_string!("hasProvider"), true, Attribute::all())
+        .property(js_string!("ok"), true, Attribute::all())
+        .property(
+            js_string!("durationSecs"),
+            view.duration_secs,
+            Attribute::all(),
+        )
+        .property(js_string!("width"), view.width, Attribute::all())
+        .property(js_string!("height"), view.height, Attribute::all())
+        .property(js_string!("sampleRate"), view.sample_rate, Attribute::all())
+        .property(js_string!("channels"), view.channels, Attribute::all())
+        .property(
+            js_string!("pcmLength"),
+            view.pcm.len() as f64,
+            Attribute::all(),
+        )
+        .property(
+            js_string!("frames"),
+            JsValue::from(frames_array),
+            Attribute::all(),
+        )
+        .build();
+    Ok(JsValue::from(out))
+}
+
+fn mse_decode_segment(
+    _this: &JsValue,
+    args: &[JsValue],
+    context: &mut Context,
+) -> JsResult<JsValue> {
+    let Some(obj) = args.first().and_then(JsValue::as_object) else {
+        return Err(JsNativeError::typ()
+            .with_message("__megi_mse_decode requires a BufferSource")
+            .into());
+    };
+    let Some(bytes) = extract_buffer_source_bytes(&obj, context)? else {
+        return Err(JsNativeError::typ()
+            .with_message("decode source is not a BufferSource")
+            .into());
+    };
+    let mime = match args.get(1) {
+        Some(v) if !v.is_undefined() => v.to_string(context)?.to_std_string_escaped(),
+        _ => String::new(),
+    };
+    let provider = host_ref(context)
+        .ok()
+        .and_then(|h| h.media_decode_provider());
+    let Some(provider) = provider else {
+        let out = ObjectInitializer::new(context)
+            .property(js_string!("hasProvider"), false, Attribute::all())
+            .property(js_string!("ok"), false, Attribute::all())
+            .build();
+        return Ok(JsValue::from(out));
+    };
+    match provider(&bytes, &mime) {
+        Ok(view) => build_decoded_view_js(&view, context),
+        Err(error) => {
+            let out = ObjectInitializer::new(context)
+                .property(js_string!("hasProvider"), true, Attribute::all())
+                .property(js_string!("ok"), false, Attribute::all())
+                .property(js_string!("error"), js_string!(error), Attribute::all())
+                .build();
+            Ok(JsValue::from(out))
+        }
+    }
+}
+
 pub(crate) fn install_js(context: &mut Context) -> Result<(), String> {
     context
         .register_global_builtin_callable(
@@ -300,6 +390,13 @@ pub(crate) fn install_js(context: &mut Context) -> Result<(), String> {
             js_string!("__megi_mse_inspect_segment"),
             2,
             NativeFunction::from_fn_ptr(mse_inspect_segment),
+        )
+        .map_err(|e| e.to_string())?;
+    context
+        .register_global_builtin_callable(
+            js_string!("__megi_mse_decode"),
+            2,
+            NativeFunction::from_fn_ptr(mse_decode_segment),
         )
         .map_err(|e| e.to_string())?;
     context

@@ -47,6 +47,12 @@ impl crate::host::Host {
         self.media_decode_provider = Some(provider);
     }
 
+    /// Clones the installed decode provider, if any, so callers can drop host borrows first.
+    #[must_use]
+    pub fn media_decode_provider(&self) -> Option<MediaDecodeProvider> {
+        self.media_decode_provider.as_ref().map(Arc::clone)
+    }
+
     /// Invokes the installed decode provider on `bytes` and `mime`, returning `None` if absent.
     pub fn decode_media(
         &self,
