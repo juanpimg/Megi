@@ -448,7 +448,9 @@ jobs:
       # Verifies every workspace crate can be packaged (manifest/path-dependency
       # requirements) without building the packages.
       - name: cargo package (no verify)
-        run: cargo package --workspace --locked --allow-dirty --no-verify
+        # megi-rune is the temporary Rune shell (publish = false) and depends on the
+        # anomalyco/rune git revision, which cargo package cannot resolve from crates.io.
+        run: cargo package --workspace --exclude megi-rune --locked --allow-dirty --no-verify
 
   security:
     name: Dependency security (audit/deny)

@@ -63,6 +63,17 @@ skip = [
     { name = "redox_syscall", version = "=0.4.1" },
     { name = "redox_syscall", version = "=0.5.18" },
     { name = "windows-sys", version = "=0.52.0" },
+    # Transitive duplicates pulled by the temporary `rune` shell dependency
+    # (anomalyco/rune). They disappear when megi-rune moves to the native UI (M9).
+    { name = "block2", version = "=0.5.1" },
+    { name = "foldhash", version = "=0.1.5" },
+    { name = "hashbrown", version = "=0.15.5" },
+    { name = "hashbrown", version = "=0.16.1" },
+    { name = "miniz_oxide", version = "=0.8.9" },
+    { name = "objc2-app-kit", version = "=0.2.2" },
+    { name = "png", version = "=0.17.16" },
+    { name = "roxmltree", version = "=0.20.0" },
+    { name = "rustc-hash", version = "=1.1.0" },
 ]
 skip-tree = []
 
