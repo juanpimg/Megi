@@ -210,6 +210,8 @@ pub(crate) struct NavResult {
     pub web_input_focused: bool,
     pub reset_scroll: bool,
     pub error: Option<String>,
+    /// Tab icon: RGBA8 16x16 pixels and the fallback dot colour.
+    pub favicon: Option<(Vec<u8>, [u8; 3])>,
 }
 
 impl NavTarget {
@@ -340,6 +342,7 @@ pub(crate) fn spawn_worker(results: Sender<NavResult>, requests: Receiver<NavReq
                     web_input_focused: false,
                     reset_scroll: false,
                     error: None,
+                    favicon: None,
                 };
                 let (changed, reset_scroll, error): (bool, bool, Option<String>) = match &req.target
                 {
@@ -406,6 +409,13 @@ pub(crate) fn spawn_worker(results: Sender<NavResult>, requests: Receiver<NavReq
                     result.rgba = Some(parts.rgba);
                     result.links = parts.links;
                     result.controls = parts.controls;
+                    result.favicon = web.favicon().map(|icon| {
+                        let rgba = icon
+                            .pixels
+                            .map(|pixels| pixels.to_vec())
+                            .unwrap_or_default();
+                        (rgba, icon.color)
+                    });
                 } else if let Some(e) = error {
                     result.error = Some(e);
                 }

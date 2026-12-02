@@ -206,7 +206,7 @@ pub mod download;
 pub mod error;
 pub mod extensions;
 /// Tab favicons and deterministic fallback dots.
-pub mod favicon;
+pub use megi_webview::favicon;
 pub mod find;
 pub mod forms;
 pub mod headless;

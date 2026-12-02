@@ -452,6 +452,9 @@ impl State {
                     tab.links = result.links;
                     tab.controls = result.controls;
                 }
+                if let Some((pixels, color)) = result.favicon {
+                    tab.set_favicon(&pixels, color);
+                }
                 if let Some(url) = result.url {
                     let url_changed = tab.loaded_url != url;
                     tab.loaded_url = url.clone();

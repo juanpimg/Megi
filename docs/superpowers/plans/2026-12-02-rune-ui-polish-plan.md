@@ -120,9 +120,14 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 - [ ] **Tab cargando**: spinner animado en lugar de "⟳".
 
 ### 1.7 Favicons
-- [ ] Extraer favicon del documento (link rel=icon / /favicon.ico).
-- [ ] Mostrar en la pestaña (16px, con fallback a icono de globo).
-- [ ] Cache de favicons por host.
+- [x] Extraer favicon del documento (`link rel=icon` / `/favicon.ico`):
+      `megi_webview::favicon` (movido desde `crates/browser` porque `browser` ya depende de
+      `rune` y el shell no puede importarlo) con `for_page(document, url, options)`.
+- [x] Mostrar en la pestaña: `WebView::favicon()` → `NavResult::favicon` →
+      `Tab::set_favicon` → `pixels_fit(..., SurfaceFit::Fill)` a 16 px en la tira.
+      Sin icono decodificable no se dibuja nada (el punto de color queda como
+      `Tab::favicon_color` para el siguiente paso).
+- [ ] Cache de favicons por host (el fetch se repite en cada carga).
 
 **Verificación Fase 1**: `cargo test -p megi-rune` verde, stress tests pasan, captura visual comparada con UI-TARGET.md.
 

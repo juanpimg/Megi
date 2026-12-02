@@ -14,6 +14,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod favicon;
 mod interact;
 mod interact_api;
 mod interact_form;
@@ -225,6 +226,23 @@ impl WebView {
     /// it is looking. There is no second copy for callers that only sample.
     pub fn with_frame<R>(&self, read: impl FnOnce(&WebFrame) -> R) -> Option<R> {
         self.frame.as_ref().map(read)
+    }
+
+    /// The tab icon of the current frame: the document's `<link rel="...icon...">` or the
+    /// conventional `/favicon.ico`, decoded to 16x16, with the deterministic origin dot
+    /// as fallback. Shells draw it in the tab strip (browser chrome and the Rune shell
+    /// share this path so both agree on what a tab looks like).
+    pub fn favicon(&self) -> Option<favicon::Favicon> {
+        let frame = self.frame.as_ref()?;
+        let document_url = crate::net::Url::parse(&frame.url).ok()?;
+        let options = RenderOptions {
+            viewport: self.options.viewport,
+            no_network: self.options.no_network,
+            cookie_jar: Some(Arc::clone(&self.cookie_jar)),
+            storage: Some(Arc::clone(&self.storage)),
+            ..RenderOptions::default()
+        };
+        Some(favicon::for_page(&frame.document, &document_url, &options))
     }
 
     /// Topmost DOM node under `(x, y)`, in CSS pixels.

@@ -24,6 +24,10 @@ pub struct Tab {
     pub id: u64,
     pub title: String,
     pub page: Pixels,
+    /// 16x16 tab icon, or `None` while the page has none (the strip draws the dot).
+    pub favicon: Option<Pixels>,
+    /// Fallback dot colour for the tab icon.
+    pub favicon_color: [u8; 3],
     pub page_w: u32,
     pub page_h: u32,
     pub full_rgba: Arc<Vec<u8>>,
@@ -78,6 +82,18 @@ impl Tab {
         self.nav_error = None;
     }
 
+    /// Stores the decoded 16x16 tab icon; an empty payload keeps the fallback dot.
+    pub(super) fn set_favicon(&mut self, rgba: &[u8], color: [u8; 3]) {
+        self.favicon_color = color;
+        if rgba.len() != 16 * 16 * 4 {
+            self.favicon = None;
+            return;
+        }
+        let pixels = Pixels::new();
+        pixels.set(16, 16, rgba.to_vec());
+        self.favicon = Some(pixels);
+    }
+
     pub fn set_full_frame(&mut self, width: u32, height: u32, rgba: Vec<u8>, reset_scroll: bool) {
         self.content_w = width;
         self.content_h = height;
@@ -92,10 +108,14 @@ impl Tab {
 pub(crate) fn initial_tab(id: u64) -> Tab {
     let data = start_page_data();
     let page = Pixels::new();
+    let favicon = None;
+    let favicon_color = [96, 106, 128];
     let mut tab = Tab {
         id,
         title: "Historia de España".to_owned(),
         page,
+        favicon,
+        favicon_color,
         page_w: data.width,
         page_h: PAGE_H.min(data.height),
         full_rgba: Arc::new(data.rgba.clone()),
@@ -335,5 +355,28 @@ impl State {
         }
         let next = (self.active_tab as isize + delta).rem_euclid(count) as usize;
         self.select_tab_at(next);
+    }
+}
+
+#[cfg(test)]
+mod favicon_tests {
+    use super::*;
+
+    #[test]
+    fn a_decoded_icon_replaces_the_fallback_dot() {
+        let mut tab = initial_tab(1);
+        assert!(tab.favicon.is_none(), "a fresh tab has no icon");
+        tab.set_favicon(&[200u8; 16 * 16 * 4], [10, 20, 30]);
+        assert_eq!(tab.favicon_color, [10, 20, 30]);
+        let icon = tab.favicon.as_ref().expect("decoded icon");
+        assert_eq!(icon.size(), (16, 16));
+    }
+
+    #[test]
+    fn an_empty_payload_keeps_the_fallback_dot() {
+        let mut tab = initial_tab(1);
+        tab.set_favicon(&[], [1, 2, 3]);
+        assert!(tab.favicon.is_none(), "no pixels means no icon");
+        assert_eq!(tab.favicon_color, [1, 2, 3]);
     }
 }

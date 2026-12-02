@@ -3920,7 +3920,6 @@ crates/browser/src/extensions.rs	10	src	F2	lead	2026-12-02	covered	#integration	
 crates/browser/src/extensions/manifest.rs	218	src	F2	lead	2026-12-02	covered	#integration	MV3 manifest parser: permission enum, content-script rules, origin matcher
 crates/browser/src/extensions/runtime.rs	138	src	F2	lead	2026-12-02	covered	#integration	Extension host: origin consent, per-extension storage namespace, audit trail
 crates/browser/src/extensions/tests.rs	106	src	F2	lead	2026-12-02	covered	#integration	MV3 TDD tests: manifest parsing, origin isolation, consent and storage boundaries
-crates/browser/src/favicon.rs	415	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/browser/src/find.rs	35	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/browser/src/find/overlay.rs	165	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/browser/src/find/search.rs	207	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5000,16 +4999,17 @@ crates/layout/tests/typography_sticky.rs	349	test	F1	opencode-agent	2026-12-02	c
 crates/megi-rune/Cargo.toml	22	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/main.rs	49	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/start.html	84	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/megi-rune/src/state.rs	496	src	F2	lead	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/state.rs	499	src	F2	lead	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/state/input.rs	249	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/state/scroll.rs	69	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/megi-rune/src/state/tabs.rs	339	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/state/tabs.rs	382	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/state/urls.rs	334	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/megi-rune/src/state/worker.rs	439	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/state/viewport.rs	66	src	F2	lead	2026-12-02	covered	Page zoom: CSS viewport divided by the shell zoom factor	
+crates/megi-rune/src/state/worker.rs	449	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/stress.rs	489	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/stress/interact.rs	358	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/stress/menus.rs	249	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/megi-rune/src/view.rs	318	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/view.rs	327	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/view/content.rs	253	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/view/menus.rs	211	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/view/tokens.rs	161	src	F2	lead	2026-12-02	covered	Rune UI design tokens: spacing/typography/colour scale consumed by the polished shell	
@@ -5597,16 +5597,17 @@ crates/test_harness/tests/closed_loop/tokenizer.rs	172	test	F1	opencode-agent	20
 crates/test_harness/tests/closed_loop/tree.rs	89	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/test_harness/tests/wpt_runner.rs	226	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/webview/Cargo.toml	29	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/webview/src/favicon.rs	411	src	F2	lead	2026-12-02	covered	Tab favicon: link rel=icon / favicon.ico fetch, decode to 16x16, origin dot fallback	
 crates/webview/src/interact.rs	367	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/webview/src/interact_api.rs	376	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/webview/src/interact_form.rs	234	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/webview/src/lib.rs	331	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/webview/src/lib.rs	349	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/webview/src/mobile.rs	266	src	F2	lead	2026-12-02	covered	#integration	MobileWebView backend for Android/iOS hosts (surface, input, lifecycle)
 crates/webview/src/video_layer.rs	357	src	F2	lead	2026-12-02	covered	#YT-4/#YT-5/#AUR	read: header and module doc at the top of the file
 crates/webview/tests/embed.rs	59	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/webview/tests/interact.rs	140	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/webview/tests/mobile_tests.rs	112	test	F1	lead	2026-12-02	covered	#integration	mobile backend tests: surface sizing, touch mapping, lifecycle transitions
-crates/webview/tests/resize_tests.rs	31	test	F1	lead	2026-12-02	covered	WebView resize test: a narrower viewport must render narrower (zoom path)	
+crates/webview/tests/resize_tests.rs	31	test	F1	lead	2026-12-02	covered	Resize reaches the next rendered frame	
 crates/webview/tests/video_layer_tests.rs	57	test	F1	lead	2026-12-02	covered	#YT-4/#YT-5/#AUR	read: header and module doc at the top of the file
 deny.toml	86	manifest	F3	lead	2026-11-17	covered	#1317,#1320	manifest metadata verified in the F3 pass
 docs/A11Y-LIVE-VERIFICATION.md	54	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5735,6 +5736,8 @@ docs/audit/repros/browser/worker-forge2.html	15	docs	F3	opencode-agent	2026-12-0
 docs/audit/repros/browser/worker-tamper.html	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/audit/repros/browser/ws-nohandshake.html	1	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/audit/repros/browser/ws-nohandshake2.html	11	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+docs/branding/concepts/dragon-v1.png	0	binary	-			exempt		not read line by line: binary
+docs/branding/concepts/round4-board.png	0	binary	-			exempt		not read line by line: binary
 docs/images/images-e2e.png	0	binary	-			exempt		not read line by line: binary
 docs/images/phase4-basic.png	0	binary	-			exempt		not read line by line: binary
 docs/images/render-fixture.png	0	binary	-			exempt		not read line by line: binary
@@ -5905,7 +5908,7 @@ docs/superpowers/plans/2026-11-24-wpt-harness-plan.md	351	docs	F3	opencode-agent
 docs/superpowers/plans/2026-11-26-line-by-line-audit-plan.md	197	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/superpowers/plans/2026-11-26-ui-quality-unblock-plan.md	326	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/superpowers/plans/2026-12-01-ui-framework-plan.md	500	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/superpowers/plans/2026-12-02-rune-ui-polish-plan.md	344	docs	F3	lead	2026-12-02	covered	Rune UI polish plan: visual tokens, functional completeness, accessibility, 60 fps budget	
+docs/superpowers/plans/2026-12-02-rune-ui-polish-plan.md	349	docs	F3	lead	2026-12-02	covered	Rune UI polish plan: visual tokens, functional completeness, accessibility, 60 fps budget	
 docs/superpowers/plans/2026-12-02-youtube-playback-plan.md	315	docs	F3	lead	2026-12-02	covered	YouTube playback plan: MSE pipeline, adaptive segments, 60fps compositor	
 docs/superpowers/specs/2026-11-24-megi-ambition-design.md	169	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/superpowers/specs/2026-12-01-ui-framework-design.md	238	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed

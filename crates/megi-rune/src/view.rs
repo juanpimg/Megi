@@ -240,16 +240,25 @@ fn tab_strip(s: &State) -> El {
                                 .justify_between()
                                 .gap(6.0)
                                 .px(10.0)
-                                .child(
-                                    text(title)
-                                        .font(type_::LABEL)
-                                        .color(if active {
-                                            tok::theme(true).text
-                                        } else {
-                                            muted()
-                                        })
-                                        .truncate(),
-                                )
+                                .child({
+                                    let mut label = row().items_center().gap(6.0).min_w(0.0);
+                                    if let Some(icon) = tab.favicon.as_ref() {
+                                        label = label.child(
+                                            el().size(16.0, 16.0)
+                                                .pixels_fit(icon, rune::SurfaceFit::Fill),
+                                        );
+                                    }
+                                    label.child(
+                                        text(title)
+                                            .font(type_::LABEL)
+                                            .color(if active {
+                                                tok::theme(true).text
+                                            } else {
+                                                muted()
+                                            })
+                                            .truncate(),
+                                    )
+                                })
                                 .child(
                                     el().key(format!("tab-close-{id}"))
                                         .role("button")
