@@ -98,6 +98,8 @@ pub struct State {
     pub url_edit_focused: bool,
     /// Whether the find-in-page bar is visible.
     pub find_bar_open: bool,
+    /// Whether the skip link has keyboard focus (it stays invisible until then).
+    pub skip_focused: bool,
     /// Current find-in-page query.
     pub find_query: String,
     /// Editable find query field.
@@ -194,6 +196,7 @@ impl Default for State {
             focus_probe: None,
             url_edit_focused: false,
             find_bar_open: false,
+            skip_focused: false,
             find_query: String::new(),
             find_edit: rune::TextEdit::default(),
             bookmarks: bookmarks::Bookmarks::default(),

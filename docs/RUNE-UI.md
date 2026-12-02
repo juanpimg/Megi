@@ -4,6 +4,8 @@
 Rune sobre el motor propio (`megi-webview`). Es el único shell gráfico que se distribuye; el
 antiguo `megi-browser` queda como biblioteca headless y `megi-native` como CLI sin ventana.
 
+![La ventana de Rune mostrando la página de inicio](images/rune-shell.png)
+
 ## Arrancar
 
 ```sh

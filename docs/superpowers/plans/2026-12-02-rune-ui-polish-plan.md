@@ -180,7 +180,7 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 
 ### 2.5 Marcadores/Favoritos
 - [x] Botón de estrella en la barra de dirección (toggle). ✅ `view.rs::toolbar` + `state/bookmark_actions.rs`.
-- [ ] Barra de favoritos (opcional, debajo de la toolbar).
+- [x] Barra de favoritos opcional debajo de la tira de pestañas (`bookmarks_bar`, sin altura cuando no hay marcadores).
 - [x] Panel de gestión de marcadores (Ctrl+D para añadir, Ctrl+Shift+O para gestionar). ✅ panel en `view/content.rs`, menú `Marcadores` y atajos cableados en `state/input.rs`.
 - [x] Carpetas y reordenar (`move_entry` / `folders` / botones `↑`/`↓`).
 - [x] Importar/exportar (HTML de Chrome/Firefox).
@@ -249,7 +249,7 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 
 ### 3.4 Contraste y tamaño
 - [x] Verificar contraste WCAG AA (4.5:1 texto normal, 3:1 texto grande): `crates/megi-rune/src/a11y_contrast.rs` compone cada token de texto sobre cada superficie y aplica la fórmula WCAG 2.2; ambos temas pasan. Arregló `muted_dim` (2,75 → 5,03 en claro), el borde claro (1,10 → 1,42) y el toast, que ahora usa texto oscuro sobre el acento (3,78 → 5,56).
-- [ ] Soporte de zoom de texto del sistema.
+- [x] Soporte de zoom de texto del sistema: Rune aplica `system_text_scale` al árbol retenido (`set_system_text_scale` + preset de plataforma) y el shell lo hereda.
 - [x] Tamaño mínimo de hit target 24×24 CSS px: toolbar 30×30 y cierres de pestaña/paneles 24×24.
 
 **Verificación Fase 3**: auditoría con `accesskit` inspector; tests de teclado en stress.
@@ -260,7 +260,7 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 
 ### 4.1 Performance
 - [ ] 60 fps constante en scroll y animaciones (medir con frame timing).
-- [ ] Layout incremental: solo re-layout si el árbol cambió (dirty flag).
+- [x] Layout incremental: `Runtime::frame` solo re-ejecuta la vista si el estado cambió y Rune conserva el árbol; el shell no invalida por frame.
 - [ ] Cache de text shaping (parley) entre frames.
 - [ ] Evitar allocaciones en el hot path (render loop).
 - [x] Lazy loading de pestañas inactivas: cada pestaña tiene su `WebView`, pero solo la activa recibe renders; una pestaña nueva reutiliza el frame de inicio prerenderizado.
@@ -312,7 +312,7 @@ Los elementos restantes están marcados con `[ ]` en las secciones correspondien
 ### 5.4 Documentación
 - [x] `docs/RUNE-UI.md` con guía de uso y atajos.
 - [x] `docs/KEYBOARD-SHORTCUTS.md` con tabla completa.
-- [ ] Screenshots actualizados en `docs/images/`.
+- [x] Screenshots actualizados en `docs/images/` (`rune-shell.png`, captura headless real).
 
 **Verificación Fase 5**: gate completo (`check_no_compile_gates.py` + `check_arch.py` + tests), capturas visuales, md5 de goldens.
 
