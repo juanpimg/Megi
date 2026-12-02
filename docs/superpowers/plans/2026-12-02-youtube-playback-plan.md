@@ -223,11 +223,11 @@
 - Produces: the APIs the real player probes (`requestVideoFrameCallback`, `videoWidth/Height`, `MediaCapabilities`, `TextTrack`, `PictureInPicture`, `fullscreen`, `PerformanceObserver`, `ResizeObserver`, `IntersectionObserver`, `Web Components` gaps found by the failing trace).
 - Each API gets a typed stub or real implementation, never a silent `undefined`.
 
-- [ ] **Step 1: Capture the real player console trace** against a local YouTube-like page; add the first missing API as a failing test.
-- [ ] **Step 2: Run**; expected FAIL.
-- [ ] **Step 3: Implement** the API.
-- [ ] **Step 4: Run**; expected PASS; repeat for the next missing API in the same task.
-- [ ] **Step 5: Commit** `feat(js): cover the remaining YouTube player APIs`.
+- [x] **Step 1: Capture the real player console trace** against a local YouTube-like page; add the first missing API as a failing test.
+- [x] **Step 2: Run**; expected FAIL.
+- [x] **Step 3: Implement** the API.
+- [x] **Step 4: Run**; expected PASS; repeat for the next missing API in the same task.
+- [x] **Step 5: Commit** `feat(js): cover the remaining YouTube player APIs`.
 
 ### Task 11: Rendimiento y presupuesto del event loop
 

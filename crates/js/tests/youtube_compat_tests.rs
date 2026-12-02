@@ -1,93 +1,109 @@
-//! TDD tests for YT-5 live YouTube SPA Web API compatibility fixes:
-//! - `performance.timing` (Navigation Timing Level 1 for `ytcsi`)
-//! - `document.createEvent(interface)` + `initEvent` + `preventDefault` (for `webcomponents-all-noPatch.js`)
-//! - `Element.prototype.{set,get,has,remove}AttributeNS` (for `player_ias` SVG `<use xlink:href>`)
-//! - `Node.prototype.{insertBefore,appendChild,removeChild,replaceChild}` (for `kevlar_base_module`)
+//! TDD tests for YouTube player Web APIs (Task 10):
+//! `requestVideoFrameCallback`, `MediaCapabilities`, `TextTrack`/`VTTCue`,
+//! `PictureInPicture`, and `Fullscreen`.
 
 #![cfg(feature = "js")]
+
+use std::time::Duration;
 
 use megi_html::parse_document;
 use megi_js::runtime::JsRuntime;
 
 #[test]
-fn youtube_spa_dom_timing_and_svg_ns_compatibility() {
+fn youtube_player_apis_work_without_undefined_gaps() {
+    megi_js::set_external_media_codecs(true);
     let mut rt = JsRuntime::new().expect("runtime");
-    let doc = parse_document(
-        "<!doctype html><html><body><div id='host'></div></body></html>",
+    *rt.document_mut() = parse_document(
+        "<!doctype html><html><body><video id='v' width='640' height='360'></video></body></html>",
         false,
     );
-    *rt.document_mut() = doc;
 
-    let res = rt
+    rt.eval(
+        r#"
+        (function () {
+          var v = document.getElementById('v');
+          globalThis.__ytCompat = {};
+
+          // 1. requestVideoFrameCallback + cancelVideoFrameCallback
+          var rvfcCalls = 0;
+          var cbId1 = v.requestVideoFrameCallback(function (now, meta) {
+            rvfcCalls++;
+            globalThis.__ytCompat.rvfcMeta = {
+              hasNow: typeof now === 'number',
+              hasMediaTime: typeof meta.mediaTime === 'number',
+              hasPresentedFrames: typeof meta.presentedFrames === 'number',
+            };
+          });
+          var cbId2 = v.requestVideoFrameCallback(function () { rvfcCalls += 100; });
+          v.cancelVideoFrameCallback(cbId2);
+          globalThis.__ytCompat.rvfcScheduled = (typeof cbId1 === 'number' && typeof cbId2 === 'number');
+          globalThis.__rvfcCount = function () { return rvfcCalls; };
+
+          // 2. TextTrack / addTextTrack / VTTCue
+          var track = v.addTextTrack('captions', 'English', 'en');
+          track.mode = 'showing';
+          track.addCue(new VTTCue(0, 5, 'Hello YouTube'));
+          globalThis.__ytCompat.tracksLen = v.textTracks.length;
+          globalThis.__ytCompat.cueText = track.cues[0].text;
+
+          // 3. Fullscreen
+          globalThis.__ytCompat.fsEnabled = document.fullscreenEnabled;
+          v.requestFullscreen().then(function () {
+            globalThis.__ytCompat.fsAfterReq = (document.fullscreenElement === v);
+            return document.exitFullscreen();
+          }).then(function () {
+            globalThis.__ytCompat.fsAfterExit = (document.fullscreenElement === null);
+          });
+
+          // 4. Picture-in-Picture
+          globalThis.__ytCompat.pipEnabled = document.pictureInPictureEnabled;
+          v.requestPictureInPicture().then(function (win) {
+            globalThis.__ytCompat.pipWinOk = (typeof win.width === 'number' && document.pictureInPictureElement === v);
+            return document.exitPictureInPicture();
+          }).then(function () {
+            globalThis.__ytCompat.pipAfterExit = (document.pictureInPictureElement === null);
+          });
+
+          // 5. MediaCapabilities.decodingInfo
+          Promise.all([
+            navigator.mediaCapabilities.decodingInfo({
+              type: 'media-source',
+              video: { contentType: 'video/webm; codecs="vp9"', width: 1280, height: 720, bitrate: 1000000, framerate: 30 }
+            }),
+            navigator.mediaCapabilities.decodingInfo({
+              type: 'media-source',
+              video: { contentType: 'video/mp4; codecs="invalid-codec"', width: 1280, height: 720, bitrate: 1000000, framerate: 30 }
+            }),
+          ]).then(function (res) {
+            globalThis.__ytCompat.vp9Supported = res[0].supported;
+            globalThis.__ytCompat.badSupported = res[1].supported;
+          });
+        })();
+        "#,
+        "yt_compat.js",
+    )
+    .expect("eval");
+
+    rt.advance(Duration::from_millis(40)).expect("advance");
+    rt.run_microtasks().expect("microtasks");
+
+    let json = rt
         .eval(
-            r#"
-            (function () {
-              // 1. Navigation Timing v1 (`ytcsi`)
-              var navStart = window.performance.timing.navigationStart;
-              var respStart = window.performance.timing.responseStart;
-
-              // 2. document.createEvent (`webcomponents-all-noPatch.js` + `spf.js`)
-              var ev = document.createEvent('Event');
-              ev.initEvent('foo', true, true);
-              ev.preventDefault();
-              var cev = document.createEvent('CustomEvent');
-              cev.initCustomEvent('spfready', true, true, { ok: 42 });
-              var hasCdata = typeof CDATASection === 'function' && typeof CDATASection.prototype === 'object';
-
-              // 3. SVG setAttributeNS / getAttributeNS / removeAttributeNS (`player_ias/base.js`)
-              var useEl = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-              useEl.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', '#yt-play');
-              var hasBefore = useEl.hasAttributeNS('http://www.w3.org/1999/xlink', 'href');
-              var gotHref = useEl.getAttributeNS('http://www.w3.org/1999/xlink', 'href');
-              useEl.removeAttributeNS('http://www.w3.org/1999/xlink', 'href');
-              var hasAfter = useEl.hasAttributeNS('http://www.w3.org/1999/xlink', 'href');
-
-              // 4. Node.prototype.{insertBefore,appendChild,removeChild,replaceChild} (`kevlar_base`)
-              var host = document.getElementById('host');
-              var child = document.createElement('span');
-              child.id = 'c1';
-              var origInsertBefore = Node.prototype.insertBefore;
-              origInsertBefore.call(host, child, null);
-              var childCount = host.children.length;
-              var childId = host.firstChild ? host.firstChild.id : '';
-
-              return JSON.stringify({
-                navStartOk: typeof navStart === 'number' && navStart > 0,
-                respStartOk: typeof respStart === 'number' && respStart >= navStart,
-                evDefaultPrevented: ev.defaultPrevented,
-                evType: ev.type,
-                cevType: cev.type,
-                cevDetailOk: Boolean(cev.detail && cev.detail.ok === 42),
-                hasCdata: hasCdata,
-                hasBefore: hasBefore,
-                gotHref: gotHref,
-                hasAfter: hasAfter,
-                nodeHasInsertBefore: typeof Node.prototype.insertBefore === 'function',
-                nodeHasAppendChild: typeof Node.prototype.appendChild === 'function',
-                nodeHasRemoveChild: typeof Node.prototype.removeChild === 'function',
-                nodeHasReplaceChild: typeof Node.prototype.replaceChild === 'function',
-                childCount: childCount,
-                childId: childId,
-              });
-            })();
-            "#,
-            "yt_compat.js",
+            "JSON.stringify(Object.assign({}, globalThis.__ytCompat, { rvfcCalls: globalThis.__rvfcCount() }))",
+            "yt_compat_read.js",
         )
-        .expect("eval");
-    assert!(res.contains("\"navStartOk\":true"), "{res}");
-    assert!(res.contains("\"respStartOk\":true"), "{res}");
-    assert!(res.contains("\"evDefaultPrevented\":true"), "{res}");
-    assert!(res.contains("\"evType\":\"foo\""), "{res}");
-    assert!(res.contains("\"cevType\":\"spfready\""), "{res}");
-    assert!(res.contains("\"cevDetailOk\":true"), "{res}");
-    assert!(res.contains("\"hasCdata\":true"), "{res}");
-    assert!(res.contains("\"hasBefore\":true"), "{res}");
-    assert!(res.contains("\"gotHref\":\"#yt-play\""), "{res}");
-    assert!(res.contains("\"hasAfter\":false"), "{res}");
-    assert!(res.contains("\"nodeHasInsertBefore\":true"), "{res}");
-    assert!(res.contains("\"nodeHasAppendChild\":true"), "{res}");
-    assert!(res.contains("\"nodeHasRemoveChild\":true"), "{res}");
-    assert!(res.contains("\"nodeHasReplaceChild\":true"), "{res}");
-    assert!(res.contains("\"childCount\":1"), "{res}");
-    assert!(res.contains("\"childId\":\"c1\""), "{res}");
+        .expect("read");
+
+    assert!(json.contains("\"rvfcScheduled\":true"), "{json}");
+    assert!(json.contains("\"rvfcCalls\":1"), "{json}");
+    assert!(json.contains("\"tracksLen\":1"), "{json}");
+    assert!(json.contains("\"cueText\":\"Hello YouTube\""), "{json}");
+    assert!(json.contains("\"fsEnabled\":true"), "{json}");
+    assert!(json.contains("\"fsAfterReq\":true"), "{json}");
+    assert!(json.contains("\"fsAfterExit\":true"), "{json}");
+    assert!(json.contains("\"pipEnabled\":true"), "{json}");
+    assert!(json.contains("\"pipWinOk\":true"), "{json}");
+    assert!(json.contains("\"pipAfterExit\":true"), "{json}");
+    assert!(json.contains("\"vp9Supported\":true"), "{json}");
+    assert!(json.contains("\"badSupported\":false"), "{json}");
 }

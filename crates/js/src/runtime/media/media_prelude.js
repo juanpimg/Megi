@@ -363,6 +363,171 @@
   setInterfaceTag(HTMLAudioElement, 'HTMLAudioElement');
   setInterfaceTag(HTMLSourceElement, 'HTMLSourceElement');
 
+  // TextTrack / VTTCue / requestVideoFrameCallback / PictureInPicture / MediaCapabilities
+  function VTTCue(startTime, endTime, text) {
+    this.startTime = Number(startTime) || 0;
+    this.endTime = Number(endTime) || 0;
+    this.text = text === undefined ? '' : String(text);
+    this.id = '';
+    this.pauseOnExit = false;
+  }
+
+  function TextTrack(kind, label, language) {
+    this.kind = kind || 'subtitles';
+    this.label = label || '';
+    this.language = language || '';
+    this.mode = 'hidden';
+    this.cues = [];
+    this.activeCues = [];
+    this.oncuechange = null;
+  }
+  TextTrack.prototype.addCue = function (cue) {
+    if (cue) this.cues.push(cue);
+  };
+  TextTrack.prototype.removeCue = function (cue) {
+    var idx = this.cues.indexOf(cue);
+    if (idx >= 0) this.cues.splice(idx, 1);
+  };
+
+  function TextTrackList() {
+    this._tracks = [];
+  }
+  Object.defineProperty(TextTrackList.prototype, 'length', {
+    get: function () { return this._tracks.length; },
+    enumerable: true,
+    configurable: true,
+  });
+  TextTrackList.prototype._push = function (track) {
+    var i = this._tracks.length;
+    this._tracks.push(track);
+    this[i] = track;
+  };
+  TextTrackList.prototype.getTrackById = function (id) {
+    for (var i = 0; i < this._tracks.length; i++) {
+      if (this._tracks[i].id === id) return this._tracks[i];
+    }
+    return null;
+  };
+  if (typeof Symbol !== 'undefined' && Symbol.iterator) {
+    TextTrackList.prototype[Symbol.iterator] = function () {
+      var idx = 0;
+      var items = this._tracks;
+      return {
+        next: function () {
+          return idx < items.length ? { value: items[idx++], done: false } : { value: undefined, done: true };
+        }
+      };
+    };
+  }
+
+  Object.defineProperty(HTMLMediaElement.prototype, 'textTracks', {
+    get: function () {
+      if (!this._megiTextTracks) this._megiTextTracks = new TextTrackList();
+      return this._megiTextTracks;
+    },
+    enumerable: true,
+    configurable: true,
+  });
+  HTMLMediaElement.prototype.addTextTrack = function (kind, label, language) {
+    var list = this.textTracks;
+    var track = new TextTrack(kind, label, language);
+    list._push(track);
+    return track;
+  };
+
+  var vfcSeq = 0;
+  var vfcPending = Object.create(null);
+  HTMLVideoElement.prototype.requestVideoFrameCallback = function (cb) {
+    if (typeof cb !== 'function') throw new TypeError('requestVideoFrameCallback requires a callback');
+    var id = ++vfcSeq;
+    var el = this;
+    vfcPending[id] = true;
+    var schedule = typeof global.requestAnimationFrame === 'function'
+      ? global.requestAnimationFrame
+      : function (fn) { return setTimeout(function () { fn(Date.now()); }, 16); };
+    schedule(function (now) {
+      if (!vfcPending[id]) return;
+      delete vfcPending[id];
+      var t = typeof now === 'number' ? now : Date.now();
+      cb(t, {
+        presentationTime: t,
+        expectedDisplayTime: t + 16.6,
+        width: el.videoWidth || el.width || 0,
+        height: el.videoHeight || el.height || 0,
+        mediaTime: Number(el.currentTime) || 0,
+        presentedFrames: id,
+      });
+    });
+    return id;
+  };
+  HTMLVideoElement.prototype.cancelVideoFrameCallback = function (id) {
+    delete vfcPending[id];
+  };
+
+  HTMLVideoElement.prototype.requestPictureInPicture = function () {
+    var el = this;
+    if (typeof global.document !== 'undefined') {
+      global.document._megiPipElement = el;
+    }
+    fireSimple(el, 'enterpictureinpicture');
+    return Promise.resolve({
+      width: el.videoWidth || el.width || 300,
+      height: el.videoHeight || el.height || 150,
+      onresize: null,
+    });
+  };
+  if (typeof global.document !== 'undefined') {
+    Object.defineProperty(global.document, 'pictureInPictureEnabled', {
+      get: function () { return true; },
+      configurable: true,
+    });
+    Object.defineProperty(global.document, 'pictureInPictureElement', {
+      get: function () { return global.document._megiPipElement || null; },
+      configurable: true,
+    });
+    global.document.exitPictureInPicture = function () {
+      var prev = global.document._megiPipElement;
+      global.document._megiPipElement = null;
+      if (prev) fireSimple(prev, 'leavepictureinpicture');
+      return Promise.resolve();
+    };
+  }
+
+  if (typeof global.navigator === 'object' && global.navigator) {
+    global.navigator.mediaCapabilities = {
+      decodingInfo: function (config) {
+        if (!config || typeof config !== 'object') {
+          return Promise.reject(new TypeError('Invalid MediaDecodingConfiguration'));
+        }
+        var ok = true;
+        var check = function (mime) {
+          if (config.type === 'media-source' && global.MediaSource && typeof global.MediaSource.isTypeSupported === 'function') {
+            return global.MediaSource.isTypeSupported(mime);
+          }
+          return Boolean(can_play_type_call(mime));
+        };
+        function can_play_type_call(mime) {
+          return HTMLMediaElement.prototype.canPlayType.call({}, mime);
+        }
+        if (config.video && config.video.contentType) {
+          ok = ok && check(config.video.contentType);
+        }
+        if (config.audio && config.audio.contentType) {
+          ok = ok && check(config.audio.contentType);
+        }
+        return Promise.resolve({
+          supported: ok,
+          smooth: ok,
+          powerEfficient: false,
+          keySystemAccess: null,
+        });
+      }
+    };
+  }
+
+  global.VTTCue = VTTCue;
+  global.TextTrack = TextTrack;
+  global.TextTrackList = TextTrackList;
   global.MediaError = MediaError;
   global.TimeRanges = TimeRanges;
   global.HTMLMediaElement = HTMLMediaElement;

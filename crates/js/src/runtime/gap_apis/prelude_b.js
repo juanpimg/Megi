@@ -591,18 +591,30 @@ if (typeof ResizeObserver !== 'function') {
     takeRecords() { return []; }
   };
 }
-if (typeof Element !== 'undefined' && Element.prototype && typeof Element.prototype.requestFullscreen !== 'function') {
-  Element.prototype.requestFullscreen = function () { return Promise.resolve(); };
+if (typeof Element !== 'undefined' && Element.prototype) {
+  Element.prototype.requestFullscreen = function () {
+    if (typeof document !== 'undefined') {
+      document._megiFullscreenElement = this;
+      try { document.dispatchEvent(new Event('fullscreenchange')); } catch (_e) {}
+    }
+    return Promise.resolve();
+  };
   Element.prototype.requestPointerLock = function () {};
 }
-if (typeof document !== 'undefined' && typeof document.exitFullscreen !== 'function') {
-  document.exitFullscreen = function () { return Promise.resolve(); };
-}
-if (typeof document !== 'undefined' && !('fullscreenElement' in document)) {
-  Object.defineProperty(document, 'fullscreenElement', { get: function () { return null; }, configurable: true });
-}
-if (typeof document !== 'undefined' && !('fullscreenEnabled' in document)) {
-  Object.defineProperty(document, 'fullscreenEnabled', { get: function () { return false; }, configurable: true });
+if (typeof document !== 'undefined') {
+  document.exitFullscreen = function () {
+    document._megiFullscreenElement = null;
+    try { document.dispatchEvent(new Event('fullscreenchange')); } catch (_e) {}
+    return Promise.resolve();
+  };
+  Object.defineProperty(document, 'fullscreenElement', {
+    get: function () { return document._megiFullscreenElement || null; },
+    configurable: true,
+  });
+  Object.defineProperty(document, 'fullscreenEnabled', {
+    get: function () { return true; },
+    configurable: true,
+  });
 }
 
 // Standard browser globals used for feature-detection (#1924/#1926/#1925/#1941/
