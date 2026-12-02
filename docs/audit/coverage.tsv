@@ -5000,7 +5000,7 @@ crates/layout/tests/typography_sticky.rs	349	test	F1	opencode-agent	2026-12-02	c
 crates/megi-rune/Cargo.toml	22	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/main.rs	49	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/start.html	84	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/megi-rune/src/state.rs	499	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/state.rs	496	src	F2	lead	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/state/input.rs	249	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/state/scroll.rs	69	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/state/tabs.rs	339	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5606,6 +5606,7 @@ crates/webview/src/video_layer.rs	357	src	F2	lead	2026-12-02	covered	#YT-4/#YT-5
 crates/webview/tests/embed.rs	59	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/webview/tests/interact.rs	140	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/webview/tests/mobile_tests.rs	112	test	F1	lead	2026-12-02	covered	#integration	mobile backend tests: surface sizing, touch mapping, lifecycle transitions
+crates/webview/tests/resize_tests.rs	31	test	F1	lead	2026-12-02	covered	WebView resize test: a narrower viewport must render narrower (zoom path)	
 crates/webview/tests/video_layer_tests.rs	57	test	F1	lead	2026-12-02	covered	#YT-4/#YT-5/#AUR	read: header and module doc at the top of the file
 deny.toml	86	manifest	F3	lead	2026-11-17	covered	#1317,#1320	manifest metadata verified in the F3 pass
 docs/A11Y-LIVE-VERIFICATION.md	54	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5904,7 +5905,7 @@ docs/superpowers/plans/2026-11-24-wpt-harness-plan.md	351	docs	F3	opencode-agent
 docs/superpowers/plans/2026-11-26-line-by-line-audit-plan.md	197	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/superpowers/plans/2026-11-26-ui-quality-unblock-plan.md	326	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/superpowers/plans/2026-12-01-ui-framework-plan.md	500	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/superpowers/plans/2026-12-02-rune-ui-polish-plan.md	342	docs	F3	lead	2026-12-02	covered	Rune UI polish plan: visual tokens, functional completeness, accessibility, 60 fps budget	
+docs/superpowers/plans/2026-12-02-rune-ui-polish-plan.md	344	docs	F3	lead	2026-12-02	covered	Rune UI polish plan: visual tokens, functional completeness, accessibility, 60 fps budget	
 docs/superpowers/plans/2026-12-02-youtube-playback-plan.md	315	docs	F3	lead	2026-12-02	covered	YouTube playback plan: MSE pipeline, adaptive segments, 60fps compositor	
 docs/superpowers/specs/2026-11-24-megi-ambition-design.md	169	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/superpowers/specs/2026-12-01-ui-framework-design.md	238	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
