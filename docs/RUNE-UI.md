@@ -98,6 +98,7 @@ Cada pestaña tiene su propio `WebView` y solo la pestaña activa recibe renders
 
 - Varias ventanas: `Ctrl+N` abre una nueva, pero no hay arrastre de pestañas entre ventanas ni sincronización en vivo del estado (solo archivos compartidos).
 - DevTools no edita el DOM, no dibuja un waterfall temporal ni ofrece una consola JS interactiva; sí muestra el árbol, las peticiones y los niveles de consola.
+- Las páginas con mucho JavaScript (YouTube) aún pueden tardar o quedarse en su skeleton: usa el build `--release` y ten en cuenta que el motor JS es más lento que un navegador de escritorio. Una carga de más de 20 s muestra un aviso con reintento (`state/watchdog.rs`).
 - Sin reanudación automática de descargas tras cerrar la app (Range requests).
 - Sin golden screenshots de la ventana completa en CI (requiere GPU/display).
 - Sin diálogo de impresión ni DRM.

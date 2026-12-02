@@ -29,6 +29,7 @@ mod tabs;
 mod toast;
 mod urls;
 mod viewport;
+mod watchdog;
 mod windows;
 mod worker;
 
@@ -398,6 +399,7 @@ impl State {
 /// Rune `poll` callback: drains worker results, debounced resizes, and expires toasts.
 pub fn poll(s: &mut State, clock: f64, _tx: &mut Tx) -> bool {
     let mut changed = s.tick_interactions(clock);
+    changed |= s.expire_slow_loads(clock);
     changed |= s.poll_navigation();
     changed |= s.sync_find_query();
     changed |= s.sync_history_query();
