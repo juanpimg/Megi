@@ -4,7 +4,7 @@
 //! pinned row, because as in-flow siblings they would shrink the page on every hover and shift
 //! the pointer mapping the shell uses to forward clicks.
 
-use rune::{Color, El, el, row, text};
+use rune::{Color, El, Transition, el, row, text};
 
 use super::tokens::{TEXT_STATUS, accent, border, muted, panel};
 use super::truncate_chars;
@@ -68,6 +68,8 @@ pub(super) fn attach(pane: El, s: &State) -> El {
                 .py(8.0)
                 .max_w((s.viewport_w - 40.0).max(80.0))
                 .fill(accent())
+                .motion(crate::state::prefs::motion())
+                .transition(Transition::offset(0.0, 8.0).combined(Transition::opacity()))
                 .child(
                     text(message)
                         .font(TEXT_STATUS)

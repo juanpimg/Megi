@@ -88,6 +88,12 @@ pub(super) fn content_pane(s: &State) -> El {
         .w_full()
         .grow(1.0)
         .radius(8.0)
+        .border(1.0, border())
+        .shadow(
+            SHADOW_SM_BLUR,
+            SHADOW_SM_SPREAD,
+            rune::oklcha(0.0, 0.0, 0.0, 0.20),
+        )
         .pixels_fit(&tab.page, rune::SurfaceFit::Fit)
         .cursor(cursor)
         .min_h(0.0)
