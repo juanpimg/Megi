@@ -66,6 +66,17 @@ pub(crate) fn presentational_declarations(doc: &Document, node_id: NodeId) -> Ve
             declarations.extend(crate::parser::parse_list_of_declarations(&css));
         }
     }
+    // WHATWG HTML §15.3.1: `link` on `<body>` sets the colour of (unvisited) links
+    // in the document. Megi resolves presentational hints per element, so an `<a>`
+    // resolves the hint against its nearest ancestor `<body>`. `vlink`/`alink` need
+    // visited/active state that the cascade does not track yet and are left as a
+    // follow-up.
+    if element.local_name == "a"
+        && let Some(colour) = body_link_color(doc, node_id)
+    {
+        let css = format!("color: #{:02x}{:02x}{:02x}", colour.r, colour.g, colour.b);
+        declarations.extend(crate::parser::parse_list_of_declarations(&css));
+    }
     // WHATWG HTML §15.3.7: `width` on a table, table cell or column box maps to the
     // `width` property. Cells matter for the automatic table layout: `<td width="25%">`
     // reserves a quarter of the table (§17.5.2.2).
@@ -349,6 +360,27 @@ fn cell_valign_from_ancestor_row(doc: &Document, node_id: NodeId) -> Option<&'st
             // Cells only inherit the hint from the table they belong to.
             "table" => return None,
             _ => {}
+        }
+    }
+    None
+}
+
+/// Resolves the nearest ancestor `<body>`'s `link` attribute into a colour.
+fn body_link_color(doc: &Document, node_id: NodeId) -> Option<crate::properties::Color> {
+    for ancestor in doc.ancestors(node_id) {
+        let Some(node) = doc.try_node(ancestor) else {
+            continue;
+        };
+        let Some(element) = node.as_element() else {
+            continue;
+        };
+        if element.namespace != megi_core::Namespace::Html {
+            continue;
+        }
+        if element.local_name == "body" {
+            return element
+                .get_attribute("link")
+                .and_then(crate::properties::Color::parse);
         }
     }
     None

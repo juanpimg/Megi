@@ -1,62 +1,56 @@
 {
   "commit": "9e66501",
-  "measured_at": "2026-11-18",
-  "test_count": 2848,
-  "oversized_files": {
-    "crates/js/src/runtime/globals/features.rs": 519,
-    "crates/layout/src/bidi.rs": 531
-  },
-  "forbidden_patterns": {
-    "crates/js/tests/websocket_api_tests.rs:30": ") -> (JsRuntime, std::rc::Rc<std::cell::RefCell<Vec<String>>>) {",
-    "crates/js/src/host/context.rs:10": "pub(crate) type ContextHost = Rc<RefCell<Host>>;",
-    "crates/js/src/events/core.rs:10": "pub(crate) fn host_handle(context: &Context) -> JsResult<Rc<RefCell<Host>>> {",
-    "crates/js/src/events/core.rs:12": ".get_data::<Rc<RefCell<Host>>>()",
-    "crates/js/src/events/core.rs:52": "host: Rc<RefCell<Host>>,",
-    "crates/js/src/runtime/frames/state.rs:257": ") -> Option<Rc<RefCell<IframeState>>> {",
-    "crates/js/src/runtime/frames/state.rs:261": ".and_then(|slot| slot.as_ref().map(Rc::clone))",
-    "crates/js/src/runtime/frames/bridge.rs:187": ") -> Result<(u32, Rc<RefCell<IframeState>>), JsError> {",
-    "crates/js/src/runtime/frames/bridge.rs:192": "return Some((idx, Rc::clone(rc)));",
-    "crates/js/src/runtime/frames/bridge.rs:327": "let state_rc = Rc::new(RefCell::new(IframeState {",
-    "crates/js/src/runtime/frames/bridge.rs:343": "host.frames.push(Some(Rc::clone(&state_rc)));",
-    "crates/js/src/events.rs:64": "Rc::new(RefCell::new(Host::new(",
-    "crates/js/src/runtime/api/core.rs:29": "let module_loader = Rc::new(MegiModuleLoader {",
-    "crates/js/src/runtime/api/core.rs:36": "let allow_eval = Rc::new(std::cell::Cell::new(true));",
-    "crates/js/src/runtime/api/core.rs:39": ".host_hooks(Rc::new(CspEvalHooks {",
-    "crates/js/src/runtime/api/core.rs:40": "allow_eval: Rc::clone(&allow_eval),",
-    "crates/js/src/runtime/api/core.rs:48": "Rc::new(RefCell::new(Host::new(document, url))),",
-    "crates/js/src/runtime/frames/runtime_impl.rs:91": ".and_then(|slot| slot.as_ref().map(Rc::clone));",
-    "crates/js/src/runtime.rs:146": "allow_eval: Rc<std::cell::Cell<bool>>,",
-    "crates/js/src/runtime.rs:192": "allow_eval: Rc<std::cell::Cell<bool>>,",
-    "crates/js/src/host/state.rs:164": "pub frames: Vec<Option<Rc<RefCell<crate::runtime::IframeState>>>>,",
-    "crates/js/src/host.rs:58": "Rc::new(RefCell::new(Host::new(",
-    "crates/js/src/runtime/tla/loader.rs:44": "self: Rc<Self>,",
-    "crates/js/src/runtime/tla/loader.rs:125": "self: Rc<Self>,"
-  },
   "edges": {
+    "bench": [
+      "css",
+      "core",
+      "fonts",
+      "html",
+      "image",
+      "layout",
+      "paint",
+      "render"
+    ],
+    "browser": [
+      "css",
+      "core",
+      "fonts",
+      "html",
+      "image",
+      "layout",
+      "net",
+      "paint",
+      "render"
+    ],
     "core": [],
+    "css": [
+      "core"
+    ],
+    "fonts": [],
     "html": [
       "core"
     ],
-    "css": [
-      "core"
+    "image": [],
+    "js": [
+      "css",
+      "core",
+      "html"
     ],
     "layout": [
       "css",
       "core",
       "fonts"
     ],
-    "fonts": [],
-    "image": [],
+    "net": [
+      "image",
+      "js"
+    ],
     "paint": [
       "css",
       "core",
       "fonts",
       "image",
       "layout"
-    ],
-    "net": [
-      "image",
-      "js"
     ],
     "render": [
       "css",
@@ -70,22 +64,6 @@
       "paint",
       "svg"
     ],
-    "browser": [
-      "css",
-      "core",
-      "fonts",
-      "html",
-      "image",
-      "layout",
-      "net",
-      "paint",
-      "render"
-    ],
-    "js": [
-      "css",
-      "core",
-      "html"
-    ],
     "svg": [
       "fonts",
       "image"
@@ -95,16 +73,43 @@
       "core",
       "html",
       "js"
-    ],
-    "bench": [
-      "css",
-      "core",
-      "fonts",
-      "html",
-      "image",
-      "layout",
-      "paint",
-      "render"
     ]
-  }
+  },
+  "forbidden_patterns": {
+    "crates/js/src/events.rs:64": "Rc::new(RefCell::new(Host::new(",
+    "crates/js/src/events/core.rs:10": "pub(crate) fn host_handle(context: &Context) -> JsResult<Rc<RefCell<Host>>> {",
+    "crates/js/src/events/core.rs:12": ".get_data::<Rc<RefCell<Host>>>()",
+    "crates/js/src/events/core.rs:52": "host: Rc<RefCell<Host>>,",
+    "crates/js/src/host.rs:58": "Rc::new(RefCell::new(Host::new(",
+    "crates/js/src/host/context.rs:10": "pub(crate) type ContextHost = Rc<RefCell<Host>>;",
+    "crates/js/src/host/state.rs:169": "pub frames: Vec<Option<Rc<RefCell<crate::runtime::IframeState>>>>,",
+    "crates/js/src/runtime.rs:146": "allow_eval: Rc<std::cell::Cell<bool>>,",
+    "crates/js/src/runtime.rs:192": "allow_eval: Rc<std::cell::Cell<bool>>,",
+    "crates/js/src/runtime/api/core.rs:29": "let module_loader = Rc::new(MegiModuleLoader {",
+    "crates/js/src/runtime/api/core.rs:36": "let allow_eval = Rc::new(std::cell::Cell::new(true));",
+    "crates/js/src/runtime/api/core.rs:39": ".host_hooks(Rc::new(CspEvalHooks {",
+    "crates/js/src/runtime/api/core.rs:40": "allow_eval: Rc::clone(&allow_eval),",
+    "crates/js/src/runtime/api/core.rs:48": "Rc::new(RefCell::new(Host::new(document, url))),",
+    "crates/js/src/runtime/frames/bridge.rs:187": ") -> Result<(u32, Rc<RefCell<IframeState>>), JsError> {",
+    "crates/js/src/runtime/frames/bridge.rs:192": "return Some((idx, Rc::clone(rc)));",
+    "crates/js/src/runtime/frames/bridge.rs:327": "let state_rc = Rc::new(RefCell::new(IframeState {",
+    "crates/js/src/runtime/frames/bridge.rs:343": "host.frames.push(Some(Rc::clone(&state_rc)));",
+    "crates/js/src/runtime/frames/runtime_impl.rs:91": ".and_then(|slot| slot.as_ref().map(Rc::clone));",
+    "crates/js/src/runtime/frames/state.rs:257": ") -> Option<Rc<RefCell<IframeState>>> {",
+    "crates/js/src/runtime/frames/state.rs:261": ".and_then(|slot| slot.as_ref().map(Rc::clone))",
+    "crates/js/src/runtime/tla/loader.rs:125": "self: Rc<Self>,",
+    "crates/js/src/runtime/tla/loader.rs:44": "self: Rc<Self>,",
+    "crates/js/tests/websocket_api_tests.rs:30": ") -> (JsRuntime, std::rc::Rc<std::cell::RefCell<Vec<String>>>) {"
+  },
+  "measured_at": "2026-11-18",
+  "oversized_files": {
+    "crates/css/src/media/chunk2.rs": 501,
+    "crates/css/tests/cascade_core.rs": 516,
+    "crates/js/src/events/dispatch.rs": 511,
+    "crates/js/src/runtime/dom_utils.rs": 555,
+    "crates/js/src/runtime/globals/features.rs": 519,
+    "crates/layout/src/bidi.rs": 531,
+    "crates/paint/src/painter/backgrounds.rs": 502
+  },
+  "test_count": 2848
 }

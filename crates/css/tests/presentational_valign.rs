@@ -44,3 +44,20 @@ fn presentational_valign_on_cell_maps_to_vertical_align() {
     assert_eq!(styles[&invalid].vertical_align, VerticalAlign::Baseline);
     assert_eq!(styles[&authored].vertical_align, VerticalAlign::Bottom);
 }
+
+/// WHATWG HTML §15.3.1: the legacy `link` attribute on `<body>` is a
+/// presentational hint mapped to `color` on the links it contains.
+#[test]
+fn presentational_body_link_maps_to_link_color() {
+    let mut doc = Document::new();
+    let root = doc.root();
+    let html = append(&mut doc, root, "html", &[]);
+    let body = append(&mut doc, html, "body", &[("link", "#ff0000")]);
+    let link = append(&mut doc, body, "a", &[]);
+
+    let styles = megi_css::resolve_document_styles(&doc, Some(""));
+    assert_eq!(
+        styles[&link].color,
+        megi_css::Color::new(0xFF, 0x00, 0x00, 0xFF)
+    );
+}
