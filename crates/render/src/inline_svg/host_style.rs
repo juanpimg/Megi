@@ -285,6 +285,20 @@ mod tests {
         assert_eq!(host.color, None);
     }
 
+    /// Descendant selectors targeting an inline `<svg>` (e.g. mdBook's `.fa-svg svg`)
+    /// must also resolve the box, otherwise the icon falls back to its intrinsic size.
+    #[test]
+    fn a_descendant_selector_box_is_resolved_for_the_svg_element() {
+        let html = "<html><head><style>.fa-svg svg { width: 1em; height: 1em }</style></head>\
+                    <body><span class=\"fa-svg\"><svg></svg></span></body></html>";
+        let document = megi_html::parse_document(html, false);
+        let svg_ids = document.get_elements_by_tag_name("svg");
+        let hosts = resolve(&document, &svg_ids, None);
+        let host = hosts.get(&svg_ids[0]).expect("styled SVG has a host style");
+        assert_eq!(host.declarations, "width: 16px;height: 16px;");
+        assert_eq!(host.color, None);
+    }
+
     /// No author styling means no declarations: the substitute stays as it was.
     #[test]
     fn an_unstyled_svg_resolves_to_no_host_style() {
