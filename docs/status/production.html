@@ -13,8 +13,8 @@
 </head>
 <body>
   <h1>Megi Production Acceptance Gate</h1>
-  <p><span class="badge" style="background:#b06000">NOT PRODUCTION READY (7/10 bars PASS)</span></p>
-  <p>Blocking bars: real_sites_100, sandbox_3os_enforced, external_audit_and_bus_factor</p>
+  <p><span class="badge" style="background:#b06000">NOT PRODUCTION READY (6/10 bars PASS)</span></p>
+  <p>Blocking bars: real_sites_100, sandbox_3os_enforced, media_graphics_e2e, external_audit_and_bus_factor</p>
   <table>
     <thead>
       <tr><th>Bar</th><th>Status</th><th>Measured Artifact Evidence</th><th>Declared Scope / Notes</th></tr>
@@ -22,10 +22,10 @@
     <tbody>
       <tr><td><code>wpt_allowlist_zero</code></td><td style="color:#137333;font-weight:600">PASS</td><td>596/596 subtests PASS, allowlist=0</td><td>adopted WPT subset, NOT full WPT conformance</td></tr>
       <tr><td><code>test262_allowlist_zero</code></td><td style="color:#137333;font-weight:600">PASS</td><td>13/13 cases PASS, allowlist=0</td><td>ECMAScript language expressions/smoke subset, NOT full Test262 conformance</td></tr>
-      <tr><td><code>real_sites_100</code></td><td style="color:#c5221f;font-weight:600">MISSING</td><td>11/26 sites PASS with 0 warnings (production bar requires &gt;=100)</td><td>-</td></tr>
+      <tr><td><code>real_sites_100</code></td><td style="color:#c5221f;font-weight:600">MISSING</td><td>10/26 sites PASS with 0 warnings (production bar requires &gt;=100)</td><td>-</td></tr>
       <tr><td><code>sandbox_3os_enforced</code></td><td style="color:#c5221f;font-weight:600">MISSING</td><td>linux=pass(12), macos=unsupported(12), windows=unsupported(12)</td><td>-</td></tr>
       <tr><td><code>security_zero_leaks_and_fuzz</code></td><td style="color:#137333;font-weight:600">PASS</td><td>fuzz_targets=35 (need &gt;=31), linux_negative_matrix=pass</td><td>-</td></tr>
-      <tr><td><code>media_graphics_e2e</code></td><td style="color:#137333;font-weight:600">PASS</td><td>M6 criteria 6/6</td><td>-</td></tr>
+      <tr><td><code>media_graphics_e2e</code></td><td style="color:#c5221f;font-weight:600">MISSING</td><td>M6 criteria 5/6</td><td>-</td></tr>
       <tr><td><code>devtools_webdriver</code></td><td style="color:#137333;font-weight:600">PASS</td><td>M7 criteria 5/5</td><td>-</td></tr>
       <tr><td><code>performance_benchmarks</code></td><td style="color:#137333;font-weight:600">PASS</td><td>M8 criteria 5/5, bench-baseline.json=present</td><td>-</td></tr>
       <tr><td><code>signed_distribution</code></td><td style="color:#137333;font-weight:600">PASS</td><td>3 targets=ok, cosign=True</td><td>-</td></tr>

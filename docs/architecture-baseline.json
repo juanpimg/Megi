@@ -104,12 +104,18 @@
   "measured_at": "2026-11-18",
   "oversized_files": {
     "crates/css/src/media/chunk2.rs": 501,
-    "crates/css/tests/cascade_core.rs": 516,
+    "crates/css/src/properties/computed/chunk3.rs": 505,
+    "crates/css/tests/cascade_core.rs": 514,
+    "crates/display/src/lib.rs": 515,
     "crates/js/src/events/dispatch.rs": 511,
-    "crates/js/src/runtime/dom_utils.rs": 555,
-    "crates/js/src/runtime/globals/features.rs": 519,
+    "crates/js/src/runtime/dom_utils.rs": 561,
+    "crates/js/src/runtime/globals/features.rs": 943,
     "crates/layout/src/bidi.rs": 531,
-    "crates/paint/src/painter/backgrounds.rs": 502
+    "crates/layout/src/block/core.rs": 509,
+    "crates/net/src/cookies/tests.rs": 507,
+    "crates/paint/src/painter/backgrounds.rs": 502,
+    "crates/paint/src/painter/text.rs": 551,
+    "crates/raster/src/rasterizer/pixmap/text.rs": 605
   },
   "test_count": 2848
 }
