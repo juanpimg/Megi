@@ -397,8 +397,27 @@ thread_local! {
     static CURRENT_COLOR_SCHEME: Cell<ColorScheme> = const { Cell::new(ColorScheme::Light) };
 }
 
+use std::sync::atomic::{AtomicU8, Ordering};
+
+/// Global color-scheme override (0=unset/use thread-local, 1=light, 2=dark).
+static GLOBAL_COLOR_SCHEME: AtomicU8 = AtomicU8::new(0);
+
+/// Sets the global color-scheme override (for render --color-scheme flag).
+pub fn set_global_color_scheme(scheme: ColorScheme) {
+    GLOBAL_COLOR_SCHEME.store(match scheme { ColorScheme::Dark => 2, _ => 1 }, Ordering::Relaxed);
+}
+
+/// Clears the global override.
+pub fn clear_global_color_scheme() {
+    GLOBAL_COLOR_SCHEME.store(0, Ordering::Relaxed);
+}
+
 pub fn current_color_scheme() -> ColorScheme {
-    CURRENT_COLOR_SCHEME.with(Cell::get)
+    match GLOBAL_COLOR_SCHEME.load(Ordering::Relaxed) {
+        1 => ColorScheme::Light,
+        2 => ColorScheme::Dark,
+        _ => CURRENT_COLOR_SCHEME.with(Cell::get),
+    }
 }
 
 pub fn with_color_scheme<T>(scheme: ColorScheme, f: impl FnOnce() -> T) -> T {

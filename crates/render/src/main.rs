@@ -61,6 +61,7 @@ pub(crate) struct Args {
     origin: Option<String>,
     json: bool,
     script_budget: ScriptBudgetProfile,
+    color_scheme: String,
     execution_profile: ExecutionProfile,
     max_image_dim: Option<u32>,
     time_ms: Option<f64>,
@@ -127,6 +128,10 @@ fn run() -> Result<(), CliError> {
         ..RenderOptions::default()
     };
 
+    match args.color_scheme.as_str() {
+        "dark" => megi_css::media::set_global_color_scheme(megi_css::media::ColorScheme::Dark),
+        _ => megi_css::media::set_global_color_scheme(megi_css::media::ColorScheme::Light),
+    }
     let input = normalize_input(&args.input)?;
     let output =
         render_url(&input, &options).map_err(|error| CliError::Render(error.to_string()))?;
@@ -237,6 +242,7 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Args, CliError> {
     let mut max_image_dim = None;
     let mut time_ms = None;
     let mut script_budget = ScriptBudgetProfile::Real;
+    let mut color_scheme = "light".to_string();
     let mut execution_profile = ExecutionProfile::Deterministic;
     let mut args = args;
     while let Some(argument) = args.next() {
@@ -249,6 +255,19 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Args, CliError> {
             "--sw-offline" => sw_offline = true,
             "--no-scripting" => no_scripting = true,
             "--system-fonts" => system_fonts = true,
+            "--color-scheme" => {
+                let value = args.next().ok_or_else(|| {
+                    CliError::Usage("--color-scheme requires light|dark".to_owned())
+                })?;
+                color_scheme = match value.as_str() {
+                    "light" | "dark" => value,
+                    other => {
+                        return Err(CliError::Usage(format!(
+                            "unknown --color-scheme value (use light|dark)"
+                        )));
+                    }
+                };
+            }
             "--script-budget" => {
                 let value = args.next().ok_or_else(|| {
                     CliError::Usage("--script-budget requires small|real".to_owned())
@@ -339,6 +358,7 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Args, CliError> {
         origin,
         json,
         script_budget,
+        color_scheme,
         execution_profile,
         max_image_dim,
         time_ms,

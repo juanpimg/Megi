@@ -203,7 +203,7 @@ pub(crate) fn collect_intrinsic_widths(
                         } else {
                             inner_min.max(child_min)
                         };
-                    } else if is_inline_level(child) {
+                    } else if is_inline_level(child) && is_in_flow(child) {
                         // Inline-level siblings share a line: the max-content size of the
                         // line is the sum of the runs, not the widest one (CSS Sizing 3
                         // §5.1). Taking the maximum made `float: right` spans holding two
