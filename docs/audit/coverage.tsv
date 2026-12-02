@@ -4968,7 +4968,7 @@ crates/megi-rune/src/start.html	84	src	F2	opencode-agent	2026-12-02	covered	orig
 crates/megi-rune/src/state.rs	479	src	F2	lead	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/state/bookmark_actions.rs	100	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the shell panels	
 crates/megi-rune/src/state/bookmarks.rs	198	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the shell panels	
-crates/megi-rune/src/state/download_actions.rs	151	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the downloads panel	
+crates/megi-rune/src/state/download_actions.rs	192	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the downloads panel	
 crates/megi-rune/src/state/downloads.rs	226	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the downloads panel	
 crates/megi-rune/src/state/find.rs	87	src	F2	lead	2026-12-02	covered	shell find bookkeeping	
 crates/megi-rune/src/state/geometry.rs	80	src	F2	lead	2026-12-02	covered	css rect mapping	
