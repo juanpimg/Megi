@@ -30,6 +30,11 @@
 //!   RST_STREAM, GOAWAY), one GET at a time, with a transparent fallback to the
 //!   HTTP/1.1 client when the server negotiates `http/1.1` (or for non-GET
 //!   methods). Limits: no multiplexing, no server push, no full flow control.
+//! - **[`stun`]**: STUN (RFC 5389/8489) message codec — method/class encoding, transaction
+//!   IDs, padded attributes, `XOR-MAPPED-ADDRESS` (IPv4/IPv6), `MESSAGE-INTEGRITY`
+//!   (HMAC-SHA1), `FINGERPRINT` (CRC-32) and a UDP Binding client. It is the ICE/WebRTC
+//!   foundation for M10; tests include the RFC 5769 sample request/response and a loopback
+//!   Binding exchange.
 //! - **[`loader`]**: [`ResourceLoader`] with the HTTP cache (freshness, conditional
 //!   revalidation, `Vary`) that dispatches to `http`/`https`/`file`/`data`, returning
 //!   [`loader::Resource`] values (URL + bytes + resolved content type).
@@ -152,6 +157,7 @@ pub mod mime;
 pub mod mixed_content;
 #[cfg(feature = "pac")]
 pub mod pac;
+pub mod stun;
 
 /// Evaluates a PAC script's `FindProxyForURL` function.
 ///
