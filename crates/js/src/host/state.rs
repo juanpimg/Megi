@@ -245,6 +245,10 @@ pub(crate) struct Host {
     pub performance_profile: bool,
     /// Per-realm software WebGPU resource arena (M10#1).
     pub(crate) webgpu: crate::runtime::webgpu::WebGpuStore,
+    /// Optional host XR device adapter injected via [`crate::JsRuntime::set_xr_device_adapter`] (M10#2).
+    pub(crate) xr_adapter: Option<std::sync::Arc<dyn crate::host::XrDeviceAdapter>>,
+    /// Per-realm WebXR session registry (M10#2).
+    pub(crate) webxr: crate::runtime::webxr::WebXrStore,
 }
 
 /// One queued custom element reaction (WHATWG HTML §4.13.5 "custom element reactions").

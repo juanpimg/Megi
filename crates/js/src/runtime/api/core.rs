@@ -148,6 +148,16 @@ impl JsRuntime {
         });
     }
 
+    /// Attaches a host [`crate::host::XrDeviceAdapter`] to back `navigator.xr` (M10#2).
+    pub fn set_xr_device_adapter(
+        &mut self,
+        adapter: std::sync::Arc<dyn crate::host::XrDeviceAdapter>,
+    ) {
+        let _ = with_context_host(&mut self.context, |host| {
+            host.xr_adapter = Some(adapter);
+        });
+    }
+
     /// Drains the captured `console.*` entries.
     pub fn take_console(&mut self) -> Vec<ConsoleEntry> {
         with_context_host(&mut self.context, |host| host.take_console()).unwrap_or_default()

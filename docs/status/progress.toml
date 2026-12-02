@@ -37,12 +37,12 @@ tests = 4490
 tests_commit = "07810ea2"
 tests_date = "2026-12-02"
 crates = 19
-rust_lines = 332798
+rust_lines = 334306
 unsafe_forbidden_crates = 19
 
 [gate]
 status = "PASS"
-verified_commit = "a0d2feb8"
+verified_commit = "42df1f83"
 tokenizer = "7050 / 7050"
 tree = "3904 / 3904"
 serializer = "230 / 230"
@@ -212,9 +212,9 @@ id = "M10"
 title = "Plataforma extendida"
 items = [
   "WebGPU sobre perfil `performance` — implementado en Rust puro (`#![forbid(unsafe_code)]`, 0 deps nuevas) tras ADR `docs/adr/2026-11-24-webgpu-xr.md`: `navigator.gpu` (`crates/js/src/runtime/webgpu/{mod,state,wgsl,globals,encoder}.rs`) expone `GPUBufferUsage`, `GPUShaderStage`, `GPUMapMode`, `requestAdapter()` (`null` bajo perfil `deterministic` y adaptador funcional bajo `ExecutionProfile::Performance`), `requestDevice()`, `createBuffer()`, `createShaderModule()` con intérprete WGSL `@compute` puro en arena (`crates/js/src/runtime/webgpu/wgsl.rs`), `createComputePipeline()`, `createBindGroup()`, `createCommandEncoder()`, `beginComputePass()`, `queue.writeBuffer()`/`submit()` y `mapAsync()`/`getMappedRange()`; propagación de perfil desde `RenderOptions` en `crates/render/src/scripts/{types,execution}.rs` y `crates/render/src/pipeline/script.rs`; verificado con `cargo test -p megi-js --test webgpu_tests` (2 passed/0 failed), `cargo test -p megi-render --test webgpu_profile_tests` (1 passed/0 failed), `cargo clippy --no-deps -p megi-js --all-targets -- -D warnings` (EXIT=0) y `cargo run --release -p megi-test-harness -- --summary` (`Conformance gate: PASS`); límite explícito: el intérprete WGSL cubre compute pipelines y operaciones de storage buffer 1D/lineales sin rasterización 3D hardware",
+  "WebXR con adaptadores por dispositivo — implementado en Rust puro (`#![forbid(unsafe_code)]`, 0 deps nuevas) en `crates/js/src/host/xr.rs` y `crates/js/src/runtime/webxr/{mod,state,globals}.rs` con inyección en `JsRuntime::set_xr_device_adapter`: `navigator.xr` expone `isSessionSupported()`, `requestSession()`, `XRSession` (`requestReferenceSpace`, `requestAnimationFrame`, `addEventListener('end')`, `end`) y `XRFrame.getViewerPose()` devolviendo `XRRigidTransform` (`position.{x,y,z,w}`, `orientation`) y `XRView[]`; sin adaptador conectado degrada de forma determinista (`isSessionSupported` -> `false`, `requestSession` rechaza con `NotSupportedError`); verificado con `cargo test -p megi-js --test webxr_tests` (2 passed/0 failed), `cargo clippy --no-deps -p megi-js --all-targets -- -D warnings` (EXIT=0) y `cargo run --release -p megi-test-harness -- --summary` (`Conformance gate: PASS`); límite explícito: las poses y vistas provienen de un trait `XrDeviceAdapter` inyectado por el host, sin driver hardware OpenXR/ARKit nativo aún",
 ]
 pending = [
-  "WebXR con adaptadores por dispositivo",
   "WebRTC completo (señalización, STUN/TURN, media)",
   "Extensiones con permisos y sync E2E",
   "Mobile publicado en Android e iOS",

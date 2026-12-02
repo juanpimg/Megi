@@ -376,3 +376,5 @@ mod frame_node_handle_tests {
 
 mod timer_queue;
 pub(crate) use timer_queue::*;
+mod xr;
+pub use xr::*;

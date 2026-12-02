@@ -55,6 +55,8 @@ impl Host {
             print_requests: 0,
             performance_profile: false,
             webgpu: crate::runtime::webgpu::WebGpuStore::default(),
+            xr_adapter: None,
+            webxr: crate::runtime::webxr::WebXrStore::default(),
             observers: Vec::new(),
             intersection_observers: Vec::new(),
             observer_index: HashMap::new(),
