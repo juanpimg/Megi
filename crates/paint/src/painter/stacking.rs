@@ -25,7 +25,14 @@ pub(super) fn paint_stacking_context(
         let (ox, oy) = style.transform_origin.resolve(border.width, border.height);
         let transform = transform.resolve(border.width, border.height);
         let effective = transform.around_origin(border.x + ox, border.y + oy);
-        Some([effective.a, effective.b, effective.c, effective.d, effective.e, effective.f])
+        Some([
+            effective.a,
+            effective.b,
+            effective.c,
+            effective.d,
+            effective.e,
+            effective.f,
+        ])
     });
     if let Some(matrix) = transform_matrix {
         list.push(DisplayItem::PushTransform { matrix });

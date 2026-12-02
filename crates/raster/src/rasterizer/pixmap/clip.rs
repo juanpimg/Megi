@@ -149,7 +149,10 @@ impl Pixmap {
 
     /// Returns the current (top) transform, or identity.
     pub fn current_transform(&self) -> [f32; 6] {
-        self.transform_stack.last().copied().unwrap_or([1.0, 0.0, 0.0, 1.0, 0.0, 0.0])
+        self.transform_stack
+            .last()
+            .copied()
+            .unwrap_or([1.0, 0.0, 0.0, 1.0, 0.0, 0.0])
     }
 
     /// Applies the current transform to a rect (AABB for rotate/scale).
@@ -159,10 +162,22 @@ impl Pixmap {
             return rect;
         }
         let corners = [
-            (m[0]*rect.x + m[2]*rect.y + m[4], m[1]*rect.x + m[3]*rect.y + m[5]),
-            (m[0]*(rect.x+rect.width) + m[2]*rect.y + m[4], m[1]*(rect.x+rect.width) + m[3]*rect.y + m[5]),
-            (m[0]*rect.x + m[2]*(rect.y+rect.height) + m[4], m[1]*rect.x + m[3]*(rect.y+rect.height) + m[5]),
-            (m[0]*(rect.x+rect.width) + m[2]*(rect.y+rect.height) + m[4], m[1]*(rect.x+rect.width) + m[3]*(rect.y+rect.height) + m[5]),
+            (
+                m[0] * rect.x + m[2] * rect.y + m[4],
+                m[1] * rect.x + m[3] * rect.y + m[5],
+            ),
+            (
+                m[0] * (rect.x + rect.width) + m[2] * rect.y + m[4],
+                m[1] * (rect.x + rect.width) + m[3] * rect.y + m[5],
+            ),
+            (
+                m[0] * rect.x + m[2] * (rect.y + rect.height) + m[4],
+                m[1] * rect.x + m[3] * (rect.y + rect.height) + m[5],
+            ),
+            (
+                m[0] * (rect.x + rect.width) + m[2] * (rect.y + rect.height) + m[4],
+                m[1] * (rect.x + rect.width) + m[3] * (rect.y + rect.height) + m[5],
+            ),
         ];
         let xs: Vec<f32> = corners.iter().map(|p| p.0).collect();
         let ys: Vec<f32> = corners.iter().map(|p| p.1).collect();
@@ -170,20 +185,24 @@ impl Pixmap {
         let max_x = xs.iter().cloned().fold(f32::NEG_INFINITY, f32::max);
         let min_y = ys.iter().cloned().fold(f32::INFINITY, f32::min);
         let max_y = ys.iter().cloned().fold(f32::NEG_INFINITY, f32::max);
-        Rect::new(min_x, min_y, (max_x-min_x).max(0.0), (max_y-min_y).max(0.0))
+        Rect::new(
+            min_x,
+            min_y,
+            (max_x - min_x).max(0.0),
+            (max_y - min_y).max(0.0),
+        )
     }
 }
-
 
 /// Composes two 2x3 affine matrices: result = a * b.
 fn compose_transform(a: &[f32; 6], b: &[f32; 6]) -> [f32; 6] {
     [
-        a[0]*b[0] + a[2]*b[1],
-        a[1]*b[0] + a[3]*b[1],
-        a[0]*b[2] + a[2]*b[3],
-        a[1]*b[2] + a[3]*b[3],
-        a[0]*b[4] + a[2]*b[5] + a[4],
-        a[1]*b[4] + a[3]*b[5] + a[5],
+        a[0] * b[0] + a[2] * b[1],
+        a[1] * b[0] + a[3] * b[1],
+        a[0] * b[2] + a[2] * b[3],
+        a[1] * b[2] + a[3] * b[3],
+        a[0] * b[4] + a[2] * b[5] + a[4],
+        a[1] * b[4] + a[3] * b[5] + a[5],
     ]
 }
 

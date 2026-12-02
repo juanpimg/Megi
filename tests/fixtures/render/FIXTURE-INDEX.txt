@@ -25,6 +25,7 @@ custom_element_hero_reveal.html
 defined_pseudo_class_defined.html
 defined_pseudo_class_undefined.html
 dsd_slot.html
+dynamic_script_insertion.html
 filter_effects.html
 find.html
 flex_column.html

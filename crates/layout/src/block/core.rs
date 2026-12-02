@@ -455,10 +455,7 @@ pub(crate) fn layout_block_children(
         // (CSS 2.2 §9.5: "line boxes next to a float are shortened"). The exclusion is
         // measured from the child's own margin box: a child whose margin already clears the
         // float is not beside it and keeps its full width (#suckless.org navbar).
-        let (child_start_margin, child_end_margin) = (
-            child.dimensions.margin.left.max(0.0),
-            child.dimensions.margin.right.max(0.0),
-        );
+        let (child_start_margin, child_end_margin) = specified_horizontal_margins(child, cb.width);
         let (left_exclusion, right_exclusion) = float_exclusions_within(
             &floats,
             cb,
@@ -487,4 +484,23 @@ pub(crate) fn layout_block_children(
         index += 1;
     }
     result
+}
+
+/// The child's specified horizontal margins with `auto` treated as zero.
+///
+/// `LayoutBox::dimensions` is only filled once the child has been laid out, so the float
+/// exclusion has to be measured from the margins the style asks for (CSS 2.2 §10.3.3 resolves
+/// `auto` against the used width, which the child does not know yet).
+fn specified_horizontal_margins(child: &LayoutBox, cb_width: f32) -> (f32, f32) {
+    let Some(style) = child.style.as_ref() else {
+        return (0.0, 0.0);
+    };
+    let margin = |length: Length, calc: Option<megi_css::calc::CalcValue>| match length {
+        Length::Auto => 0.0,
+        other => resolve_length(other, calc, cb_width),
+    };
+    (
+        margin(style.margin.left, style.calc_lengths.margin_left).max(0.0),
+        margin(style.margin.right, style.calc_lengths.margin_right).max(0.0),
+    )
 }

@@ -190,17 +190,30 @@ pub(crate) fn paint_items(
                 pixmap.draw_border(shift(pixmap.transform_rect(*rect), dx, dy), *sides);
             }
             DisplayItem::RoundedRect { rect, radii, color } => {
-                pixmap.fill_rounded_rect(shift(pixmap.transform_rect(*rect), dx, dy), *radii, *color);
+                pixmap.fill_rounded_rect(
+                    shift(pixmap.transform_rect(*rect), dx, dy),
+                    *radii,
+                    *color,
+                );
             }
             DisplayItem::RoundedBorder { rect, sides, radii } => {
-                pixmap.draw_rounded_border(shift(pixmap.transform_rect(*rect), dx, dy), *sides, *radii);
+                pixmap.draw_rounded_border(
+                    shift(pixmap.transform_rect(*rect), dx, dy),
+                    *sides,
+                    *radii,
+                );
             }
             DisplayItem::BoxShadow {
                 rect,
                 radii,
                 shadow,
             } => {
-                pixmap.draw_box_shadow(shift(pixmap.transform_rect(*rect), dx, dy), *radii, *shadow, budget);
+                pixmap.draw_box_shadow(
+                    shift(pixmap.transform_rect(*rect), dx, dy),
+                    *radii,
+                    *shadow,
+                    budget,
+                );
             }
             DisplayItem::TextDecoration { rect, color } => {
                 pixmap.fill_rect(shift(pixmap.transform_rect(*rect), dx, dy), *color);

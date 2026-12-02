@@ -8,7 +8,7 @@ use std::collections::HashMap;
 
 use megi_core::{Document, Namespace, NodeId};
 use megi_css::{ComputedStyle, Display, Float, Length, Overflow};
-use megi_layout::{BoxType, LayoutBox, Rect, layout_document};
+use megi_layout::{BoxType, LayoutBox, Rect, TextMeasurer, layout_document};
 
 fn make_block_style(width: Length, height: Length) -> ComputedStyle {
     let mut style = ComputedStyle::initial();
@@ -392,5 +392,78 @@ fn many_floats_and_blocks_complete_correctly() {
     assert!(
         tree.dimensions.content.height > 0.0,
         "stacked floats and in-flow blocks must produce content height"
+    );
+}
+
+#[test]
+fn test_float_right_span_holding_two_links_stays_on_one_line() {
+    // CSS Sizing 3 §5.1: the max-content size of a line is the sum of its inline runs. Taking
+    // the widest run instead shrank `float: right` spans that hold several links and wrapped
+    // them — suckless.org's "download source" menu painted on two rows instead of one.
+    let (mut doc, mut styles, _html, body) = setup_document();
+    let menu = make_div(&mut doc, body);
+    styles.insert(menu, make_block_style(Length::Auto, Length::Auto));
+    let span = doc.create_element(Namespace::Html, "span", vec![]);
+    doc.append_child(menu, span);
+    let first = doc.create_text_node("download");
+    let second = doc.create_text_node("source");
+    doc.append_child(span, first);
+    doc.append_child(span, second);
+    let mut span_style = make_block_style(Length::Auto, Length::Auto);
+    span_style.display = Display::Inline;
+    span_style.float = Float::Right;
+    styles.insert(span, span_style);
+    let text_style = || {
+        let mut style = make_block_style(Length::Auto, Length::Auto);
+        style.display = Display::Inline;
+        style
+    };
+    styles.insert(first, text_style());
+    styles.insert(second, text_style());
+
+    let tree = layout_doc(&doc, &styles);
+    let placed = &tree.children[0].children[0].children[0];
+    let line = placed
+        .children
+        .first()
+        .expect("float must lay out its line box");
+    let expected = megi_layout::DefaultTextMeasurer.measure_text("downloadsource", "", 16.0);
+    assert_close(
+        placed.dimensions.content.width,
+        expected,
+        "the float must be as wide as both runs together",
+    );
+    assert_close(
+        line.dimensions.content.width,
+        expected,
+        "both runs must share one line inside the float",
+    );
+}
+
+#[test]
+fn test_block_margin_that_clears_a_float_is_not_shifted_again() {
+    // CSS 2.2 §9.5 shortens the boxes that sit beside a float. `#nav { float: left; width:
+    // 200px }` next to `#main { margin-left: 200px }` (suckless.org) starts at 200px, not at
+    // 400px: the margin already clears the float, so there is nothing left to avoid.
+    let (mut doc, mut styles, container) = setup_container();
+    styles.insert(container, make_block_style(Length::Px(800.0), Length::Auto));
+    let nav = make_div(&mut doc, container);
+    styles.insert(nav, make_float_style(Float::Left, 200.0, 40.0));
+    let main = make_div(&mut doc, container);
+    let mut main_style = make_block_style(Length::Auto, Length::Auto);
+    main_style.margin.left = Length::Px(200.0);
+    styles.insert(main, main_style);
+
+    let tree = layout_doc(&doc, &styles);
+    let main_layout = &tree.children[0].children[0].children[1];
+    assert_close(
+        main_layout.dimensions.content.x,
+        200.0,
+        "the margin already clears the float",
+    );
+    assert_close(
+        main_layout.dimensions.content.width,
+        600.0,
+        "the block keeps the width its margin leaves",
     );
 }

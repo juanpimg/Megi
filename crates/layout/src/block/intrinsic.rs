@@ -203,6 +203,14 @@ pub(crate) fn collect_intrinsic_widths(
                         } else {
                             inner_min.max(child_min)
                         };
+                    } else if is_inline_level(child) {
+                        // Inline-level siblings share a line: the max-content size of the
+                        // line is the sum of the runs, not the widest one (CSS Sizing 3
+                        // §5.1). Taking the maximum made `float: right` spans holding two
+                        // links shrink to the longest link and wrap — suckless.org's
+                        // "download source" menu stacked onto two lines.
+                        inner_min = inner_min.max(child_min);
+                        inner_max += child_max;
                     } else {
                         inner_min = inner_min.max(child_min);
                         inner_max = inner_max.max(child_max);
