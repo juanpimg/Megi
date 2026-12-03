@@ -10,9 +10,43 @@
 
 use std::borrow::Cow;
 
+/// Fast byte pre-check: true only if any line break is followed by whitespace and `,`.
+fn has_line_leading_comma(source: &str) -> bool {
+    let bytes = source.as_bytes();
+    let len = bytes.len();
+    let mut i = 0;
+    while i < len {
+        let mut after_break = match bytes[i] {
+            b'\n' | b'\r' => i + 1,
+            0xE2 if bytes.get(i + 1) == Some(&0x80)
+                && matches!(bytes.get(i + 2), Some(&0xA8 | &0xA9)) =>
+            {
+                i + 3
+            }
+            _ => {
+                i += 1;
+                continue;
+            }
+        };
+        while after_break < len
+            && matches!(
+                bytes[after_break],
+                b' ' | b'\t' | b'\x0B' | b'\x0C' | b'\r' | b'\n'
+            )
+        {
+            after_break += 1;
+        }
+        if bytes.get(after_break) == Some(&b',') {
+            return true;
+        }
+        i = after_break;
+    }
+    false
+}
+
 /// Rewrites line-leading commas inside a declarator list.
 pub(crate) fn normalize_script(source: &str) -> Cow<'_, str> {
-    if !source.bytes().any(|byte| byte == b'\n' || byte == b'\r') {
+    if !has_line_leading_comma(source) {
         return Cow::Borrowed(source);
     }
     let mut out = String::with_capacity(source.len());

@@ -57,6 +57,7 @@ impl JsRuntime {
         } else {
             install_globals(&mut context)?;
         }
+        context.set_optimizer_options(boa_engine::optimizer::OptimizerOptions::empty());
         Ok(Self {
             context,
             budget: Budget::default(),
@@ -227,12 +228,9 @@ impl JsRuntime {
         .unwrap_or_default()
     }
 
-    /// Runs a full garbage collection over the realm.
-    ///
-    /// A page that has just finished running its bundles holds a large amount of unreachable
-    /// parser and wrapper state until the collector happens to run; collecting at the stage
-    /// boundary releases it before layout and raster allocate their own buffers (#perf-audit).
+    /// Runs a full garbage collection over the realm, clearing cached compiled scripts first.
     pub fn collect_garbage(&mut self) {
+        self.script_cache.clear();
         boa_engine::gc::force_collect();
     }
 
@@ -317,11 +315,11 @@ impl JsRuntime {
     /// with the declarative record. Known divergence, matching no engine: the
     /// global object property is truthy where Chrome reports `undefined`.
     pub(crate) fn mirror_declared_globals(&mut self, names: &[String]) {
+        if names.is_empty() {
+            return;
+        }
         let global = self.context.global_object();
-        // One probe for every name in the script: `typeof` on a name in its temporal
-        // dead zone throws, so the whole probe is wrapped per name inside a single
-        // program. Compiling one program per declaration used to cost a parse of the
-        // script again for every `class`/`let`/`const` it declared.
+        // One probe for every name in the script (`typeof` on TDZ throws).
         let mut probe = String::from("(function(){var r=[];");
         for name in names {
             probe.push_str("try{r.push(typeof ");
@@ -336,13 +334,12 @@ impl JsRuntime {
             .and_then(|value| value.to_string(&mut self.context).ok())
             .map(|text| text.to_std_string_escaped())
             .unwrap_or_default();
+        let probed_types: Vec<&str> = probed.split(',').collect();
         for (index, name) in names.iter().enumerate() {
-            // `typeof` answers "undefined" for a missing binding and "!" for a name in
-            // its temporal dead zone; neither should become a global property.
-            if probed.split(',').nth(index).unwrap_or("!") == "!" {
-                continue;
-            }
-            if probed.split(',').nth(index).unwrap_or("undefined") == "undefined" {
+            if matches!(
+                probed_types.get(index).copied(),
+                None | Some("!") | Some("undefined")
+            ) {
                 continue;
             }
             let key = js_string!(name.as_str());
