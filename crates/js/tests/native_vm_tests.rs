@@ -475,8 +475,8 @@ fn dom_host_bridge_window_alias() {
 #[test]
 fn dom_host_bridge_serializes_inner_html() {
     use megi_core::{Attribute, Document, Namespace};
-    use megi_js::vm::host::DomHost;
     use megi_js::vm::Vm;
+    use megi_js::vm::host::DomHost;
 
     let mut doc = Document::new();
     let html = doc.create_element(Namespace::Html, "html", Vec::new());
@@ -520,5 +520,39 @@ fn console_warn_and_error_builtins() {
     assert_eq!(
         vm.console_output().to_vec(),
         vec!["a 1", "[warn] b", "[error] c"]
+    );
+}
+
+#[test]
+fn fetch_builtin_queues_a_response() {
+    let doc = megi_core::Document::new();
+    let host = megi_js::vm::host::DomHost::new(doc).with_fetch_body("hello");
+    let mut vm = Vm::new().with_host(Box::new(host));
+    let queued = vm
+        .eval("var out=''; fetch('/x', function(r) { out = r.status + ':' + r.text(); }); out;")
+        .expect("fetch queues the callback");
+    assert_eq!(queued.format(&vm.heap), "");
+    vm.run_timers();
+    let done = vm.eval("out;").expect("read fetch result");
+    assert_eq!(done.format(&vm.heap), "200:hello");
+}
+
+#[test]
+fn array_predicate_builtins() {
+    let script = r#"
+        var a = [1, 2, 3];
+        a.every(function(x) { return x > 0; }) + ":" +
+        a.every(function(x) { return x > 1; }) + ":" +
+        a.some(function(x) { return x == 2; }) + ":" +
+        a.some(function(x) { return x > 9; }) + ":" +
+        a.find(function(x) { return x > 1; }) + ":" +
+        a.findIndex(function(x) { return x > 1; }) + ":" +
+        a.find(function(x) { return x > 9; });
+    "#;
+    let mut vm = Vm::new();
+    let result = vm.eval(script).expect("array predicate builtins");
+    assert_eq!(
+        result.format(&vm.heap),
+        "true:false:true:false:2:1:undefined"
     );
 }

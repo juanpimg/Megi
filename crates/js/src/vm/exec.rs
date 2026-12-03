@@ -83,6 +83,8 @@ pub struct Vm {
     /// Error raised inside a callback invoked by a native builtin; checked by
     /// the dispatch loop after each opcode so builtins need no Result return.
     pub(super) last_error: Option<VmError>,
+    /// Body returned by `Response.text()` while a queued fetch is delivered.
+    pub(super) fetch_response_body: Option<String>,
     /// Host bridge for native ids >= 52 (DOM/Web APIs installed later).
     pub(super) host: Option<Box<dyn VmHost>>,
 }
@@ -111,6 +113,7 @@ impl Vm {
             compiled_scripts: HashMap::new(),
             rng_state: 0x9E37_79B9_7F4A_7C15,
             last_error: None,
+            fetch_response_body: None,
             host: None,
         };
         vm.install_builtins();

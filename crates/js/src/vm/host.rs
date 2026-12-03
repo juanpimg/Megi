@@ -17,6 +17,8 @@ pub struct DomHost {
     listeners: HashMap<(NodeId, String), Vec<FuncId>>,
     timers: Vec<(u32, FuncId)>,
     next_timer: u32,
+    fetches: Vec<(String, FuncId)>,
+    fetch_body: String,
 }
 
 impl DomHost {
@@ -29,7 +31,16 @@ impl DomHost {
             listeners: HashMap::new(),
             timers: Vec::new(),
             next_timer: 1,
+            fetches: Vec::new(),
+            fetch_body: String::new(),
         }
+    }
+
+    /// Sets the body returned by queued fetches (test/embedder controlled).
+    #[must_use]
+    pub fn with_fetch_body(mut self, body: &str) -> Self {
+        self.fetch_body = body.to_owned();
+        self
     }
 
     fn wrap_node(id: NodeId, heap: &mut Heap) -> Value {
@@ -136,6 +147,16 @@ impl super::VmHost for DomHost {
                 }
                 Value::Bool(true)
             }
+            75 => {
+                let url = args
+                    .first()
+                    .map_or_else(String::new, |v| v.format(&vm.heap));
+                let Some(Value::Func(func)) = args.get(1).copied() else {
+                    return Value::Undefined;
+                };
+                self.fetches.push((url, func));
+                Value::Bool(true)
+            }
             _ => self.call_sync(id, this_val, args, &mut vm.heap),
         }
     }
@@ -144,6 +165,23 @@ impl super::VmHost for DomHost {
         let timers = std::mem::take(&mut self.timers);
         for (_, func) in timers {
             vm.call_callback(func, Vec::new());
+        }
+        let fetches = std::mem::take(&mut self.fetches);
+        let body = self.fetch_body.clone();
+        for (_, func) in fetches {
+            let response = vm.heap.alloc_object(None);
+            for (name, value) in [("status", Value::Int(200))] {
+                let key = vm.heap.intern(name);
+                vm.heap.set_prop(response, key, value);
+            }
+            let body_key = vm.heap.intern("__body");
+            let body_val = vm.heap.intern(&body);
+            vm.heap.set_prop(response, body_key, Value::Str(body_val));
+            let text_key = vm.heap.intern("text");
+            vm.heap.set_prop(response, text_key, Value::NativeFunc(76));
+            vm.fetch_response_body = Some(body.clone());
+            vm.call_callback(func, vec![Value::Obj(response)]);
+            vm.fetch_response_body = None;
         }
     }
 }

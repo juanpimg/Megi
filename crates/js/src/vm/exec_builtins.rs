@@ -87,6 +87,9 @@ impl Vm {
             self.heap
                 .set_prop(self.global_obj, k, Value::NativeFunc(id));
         }
+        let fetch_key = self.heap.intern("fetch");
+        self.heap
+            .set_prop(self.global_obj, fetch_key, Value::NativeFunc(75));
 
         let document = self.heap.alloc_object(None);
         for (name, id) in [
@@ -149,6 +152,10 @@ impl Vm {
                 self.rng_state = x;
                 // The shifted value fits in 53 bits, so the cast is exact.
                 Value::from_f64((x >> 11) as f64 * (1.0 / 9_007_199_254_740_992.0))
+            }
+            76 => {
+                let body = self.fetch_response_body.clone().unwrap_or_default();
+                Value::Str(self.heap.intern(&body))
             }
             0 | 71 | 72 => {
                 let parts: Vec<String> = args.iter().map(|v| v.format(&self.heap)).collect();
@@ -291,6 +298,12 @@ impl Vm {
                 Value::from_f64(base.powf(exponent))
             }
             _ => {
+                // Callback-taking Array.prototype ids live alongside host ids,
+                // so dispatch them explicitly before the generic host fallback.
+                if (48..=51).contains(&id) || (77..=80).contains(&id) {
+                    let owned = args.to_vec();
+                    return array_callback_builtin(id, this_val, owned, self);
+                }
                 if id >= 52 {
                     let owned = args.to_vec();
                     let mut host = self.host.take();

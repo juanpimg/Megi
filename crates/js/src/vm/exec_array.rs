@@ -28,6 +28,10 @@ pub(super) fn array_method(name: &str) -> Option<u16> {
         "filter" => Some(49),
         "forEach" => Some(50),
         "reduce" => Some(51),
+        "every" => Some(77),
+        "some" => Some(78),
+        "find" => Some(79),
+        "findIndex" => Some(80),
         _ => None,
     }
 }
@@ -220,6 +224,33 @@ pub(super) fn array_callback_builtin(
             }
             acc
         }
+        77 => Value::Bool(elements.iter().enumerate().all(|(index, &value)| {
+            vm.call_callback(func, vec![value, Value::Int(index as i32), this_val])
+                .to_bool(&vm.heap)
+        })),
+        78 => Value::Bool(elements.iter().enumerate().any(|(index, &value)| {
+            vm.call_callback(func, vec![value, Value::Int(index as i32), this_val])
+                .to_bool(&vm.heap)
+        })),
+        79 => {
+            for (index, &value) in elements.iter().enumerate() {
+                let keep = vm.call_callback(func, vec![value, Value::Int(index as i32), this_val]);
+                if keep.to_bool(&vm.heap) {
+                    return value;
+                }
+            }
+            Value::Undefined
+        }
+        80 => {
+            for (index, &value) in elements.iter().enumerate() {
+                let keep = vm.call_callback(func, vec![value, Value::Int(index as i32), this_val]);
+                if keep.to_bool(&vm.heap) {
+                    return Value::Int(index as i32);
+                }
+            }
+            Value::Int(-1)
+        }
+
         _ => Value::Undefined,
     }
 }
