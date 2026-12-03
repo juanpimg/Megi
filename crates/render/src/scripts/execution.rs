@@ -281,6 +281,20 @@ pub fn execute_scripts(
         &mut execution,
         warnings,
     );
+    runtime.collect_garbage();
+    if std::env::var_os("MEGI_TRACE_PHASES").is_some() {
+        let usage = runtime.host_usage();
+        eprintln!(
+            "phase: realm nodes={} document_nodes={} listeners={} observers={} records={} scripts={} console={}",
+            usage.nodes,
+            usage.document_nodes,
+            usage.listeners,
+            usage.observers,
+            usage.observer_records,
+            usage.pending_scripts,
+            usage.console
+        );
+    }
     execution.document = runtime.take_document();
     execution
 }

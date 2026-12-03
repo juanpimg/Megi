@@ -201,6 +201,39 @@ impl JsRuntime {
         .unwrap_or_default()
     }
 
+    /// Counts the per-realm structures that can grow while a page runs.
+    ///
+    /// A render that dies of an allocation failure needs to know *which* table grew, and
+    /// this is the cheap way to find out without a profiler (#perf-audit).
+    pub fn host_usage(&mut self) -> crate::host::HostUsage {
+        with_context_host(&mut self.context, |host| {
+            let root = host.document.root();
+            crate::host::HostUsage {
+                nodes: host.nodes.len(),
+                listeners: host.listeners.len(),
+                observers: host.observers.len(),
+                observer_records: host
+                    .observers
+                    .iter()
+                    .map(|observer| observer.records.len())
+                    .sum(),
+                document_nodes: host.document.descendants_inclusive(root).count(),
+                pending_scripts: host.pending_scripts.len(),
+                console: host.console.len(),
+            }
+        })
+        .unwrap_or_default()
+    }
+
+    /// Runs a full garbage collection over the realm.
+    ///
+    /// A page that has just finished running its bundles holds a large amount of unreachable
+    /// parser and wrapper state until the collector happens to run; collecting at the stage
+    /// boundary releases it before layout and raster allocate their own buffers (#perf-audit).
+    pub fn collect_garbage(&mut self) {
+        boa_engine::gc::force_collect();
+    }
+
     /// Sets `document.title`.
     pub fn set_title(&mut self, title: impl Into<String>) {
         let _ = with_context_host(&mut self.context, |host| host.title = title.into());

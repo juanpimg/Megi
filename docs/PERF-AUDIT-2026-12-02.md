@@ -177,6 +177,29 @@ Escalado medido de `appendChild` sobre HTML sintético (lineal, sin coste cuadr�
 154 ms, 1000 → 200 ms, 2000 → 354 ms, 4000 → 642 ms, 8000 → 1155 ms (≈0,13 ms por nodo, con
 parseo y pintado incluidos).
 
+## 4-ter. Dónde está la memoria: tres mediciones que acotan el pico
+
+`MEGI_TRACE_PHASES=1` ahora imprime el RSS tras parsear, tras ejecutar scripts, al cargar recursos
+y antes de rasterizar, y `MEGI_TRACE_PHASES=1` también volca los contadores del realm (`nodes`,
+`document_nodes`, `listeners`, `observers`, `records`, `scripts`, `console`).
+
+| Medición | RSS | Nodos | Coste por nodo |
+|---|---:|---:|---:|
+| `iana` sin scripts (`--no-scripting`) | 284 MB | 44 908 | **6,3 KB** |
+| `iana` con scripts | 1 275 MB | 44 908 | 28 KB |
+| `wikipedia/Rust` | 100 MB | 1 264 | 79 KB (con todos los estilos del artículo) |
+| DOM sintético, 20 000 nodos, sólo `innerHTML` | 123 MB | 20 000 | **4,8 KB** |
+
+Conclusiones que se pueden defender con estos números:
+
+1. El pico de `iana` no está en el layout ni en el raster: tras parsear son 25 MB y tras ejecutar
+   los scripts ya son **1 221 MB**. El realm de DataTables añade ~990 MB sobre un DOM de 284 MB.
+2. El DOM solo cuesta ~6 KB por nodo (medido también en HTML sintético), así que un documento de
+   45 000 nodos se lleva una cuarta parte de giga sin que haya JavaScript de por medio.
+3. `boa_engine::gc::force_collect()` en el límite de la etapa de scripts libera lo que quedó
+   inalcanzable (1 276 → 1 215 MB en `iana`, 493 MB en GitHub), pero no mueve el pico: lo que
+   pesa sigue siendo alcanzable desde el DOM que la página construyó.
+
 ## 5. Lo que queda por hacer, por orden de impacto
 
 1. **Caché de compilación por origen.** El 46 % del coste de un bundle es parseo, y una

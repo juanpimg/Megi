@@ -237,7 +237,7 @@ pub use events::{JsEventTarget, JsUiEventKind};
 pub use host::ConsoleEntry;
 #[cfg(feature = "js")]
 pub use host::{
-    CookieProvider, SandboxFlags, ViewportInfo, XrDeviceAdapter, XrFrameData, XrPose,
+    CookieProvider, HostUsage, SandboxFlags, ViewportInfo, XrDeviceAdapter, XrFrameData, XrPose,
     XrSessionMode, XrViewSpec,
 };
 pub use import_map::ImportMap;
