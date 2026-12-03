@@ -470,4 +470,37 @@ fn dom_host_bridge_window_alias() {
         .eval("window.document.getElementById('title').textContent() + '!'")
         .expect("window alias");
     assert_eq!(result, Value::Str(vm.heap.intern("Hello!")));
+#[test]
+fn dom_host_bridge_serializes_inner_html() {
+    use megi_core::{Attribute, Document, Namespace};
+    use megi_js::vm::host::DomHost;
+    use megi_js::vm::{Value, Vm};
+
+    let mut doc = Document::new();
+    let html = doc.create_element(Namespace::Html, "html", Vec::new());
+    let body = doc.create_element(Namespace::Html, "body", Vec::new());
+    doc.append_child(html, body).unwrap();
+    doc.append_child(doc.root(), html).unwrap();
+    let p = doc.create_element(
+        Namespace::Html,
+        "p",
+        vec![Attribute::new("class", "hero"), Attribute::new("id", "title")],
+    );
+    doc.append_child(body, p).unwrap();
+    doc.set_text_content(p, "Hello").unwrap();
+
+    let mut vm = Vm::new().with_host(Box::new(DomHost::new(doc)));
+    let inner = vm
+        .eval("document.body().innerHTML();")
+        .expect("innerHTML getter");
+    assert_eq!(inner.format(&vm.heap), "<p class=\"hero\" id=\"title\">Hello</p>");
+    let outer = vm
+        .eval("document.getElementById('title').outerHTML();")
+        .expect("outerHTML getter");
+    assert_eq!(
+        outer.format(&vm.heap),
+        "<p class=\"hero\" id=\"title\">Hello</p>"
+    );
+}
+
 }
