@@ -278,6 +278,28 @@ pub const BUNDLED_FONTS: &[(&str, &[u8])] = &[
         "LiberationSerif-Bold.ttf",
         include_bytes!("../assets/LiberationSerif-Bold.ttf"),
     ),
+    // Chrome's Linux `sans-serif` is Arial, substituted by fontconfig with the
+    // metric-compatible Liberation Sans; without it the bundled generic fell
+    // through to DejaVu Sans, which is measurably wider (#live-parity).
+    (
+        "LiberationSans-Regular.ttf",
+        include_bytes!("../assets/LiberationSans-Regular.ttf"),
+    ),
+    (
+        "LiberationSans-Bold.ttf",
+        include_bytes!("../assets/LiberationSans-Bold.ttf"),
+    ),
+    // Chrome's Linux `monospace` is DejaVu Sans Mono; without a bundled face the
+    // `pre`/`code` UA style degraded to the proportional sans last resort, so code
+    // blocks on documentation pages were painted in the wrong font class.
+    (
+        "DejaVuSansMono.ttf",
+        include_bytes!("../assets/DejaVuSansMono.ttf"),
+    ),
+    (
+        "DejaVuSansMono-Bold.ttf",
+        include_bytes!("../assets/DejaVuSansMono-Bold.ttf"),
+    ),
 ];
 
 /// Internal marker prepended to family names that were quoted in the source. Quoted

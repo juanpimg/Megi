@@ -85,7 +85,20 @@ Cambios que produjeron estas mejoras (todos en `main`):
   determinista las pintaba con la sans de último recurso, más ancha que la
   referencia. El gate `hn_visual_parity_tests` baja de MAE 17.393 a 16.140
   (límite 18.0); los goldens de `basic`/`showcase`/`canvas_full`/`webgl_triangle`
-  no cambian porque fijan su propia `font-family`.
+  no cambiaron entonces porque fijan su propia `font-family` (ver la viñeta
+  siguiente para el cambio de la sans).
+
+- `Liberation Sans` y `DejaVu Sans Mono` se incorporan a las *bundled* junto a
+  `Liberation Serif` (misma licencia SIL OFL 1.1): Chromium en Linux resuelve
+  `sans-serif` a Arial → Liberation Sans y `monospace` a DejaVu Sans Mono, así que
+  el modo determinista ya no pinta la sans con la DejaVu Sans de último recurso
+  (más ancha) ni el `pre`/`code` de la hoja UA con una fuente proporcional. Efecto
+  medido contra capturas de Chrome del mismo fichero `file://` a 1024×768: el
+  golden `rust_nav` pasa de 1.34 % a 1.25 % de píxeles distintos (media 1.786 →
+  1.722), `phase4/basic` de 8.78 % a 6.76 % (media 8.663 → 5.661) y `showcase` de
+  26.13 % a 25.14 % (media 24.471 → 22.459). Los tres goldens y `dsd_slot` se
+  rebendicen con el comando documentado en cada test; `hn_visual_parity_tests`
+  sigue en MAE 16.140 porque HN no declara tipografía y va por la serif.
 
 ## Corpus completo (100 sitios, snapshot local de cada motor)
 

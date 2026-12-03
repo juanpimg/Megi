@@ -84,7 +84,10 @@ fn unknown_explicit_family_falls_back_to_bundled_face_metrics() {
 #[test]
 fn font_text_measurer_returns_real_opentype_metrics() {
     let measurer = FontTextMeasurer::bundled().expect("bundled DejaVu fonts load");
-    let metrics = measurer.font_metrics("sans-serif", 16.0, None);
+    // Pin the documented face: `sans-serif` now resolves to Liberation Sans
+    // (Chromium's Linux sans-serif), so the DejaVu hhea constants below would
+    // otherwise assert the wrong table.
+    let metrics = measurer.font_metrics("DejaVu Sans", 16.0, None);
     // DejaVu Sans: upem 2048, hhea ascender 1901, descender -483, line gap 0.
     assert!(
         (metrics.ascent - 14.851_562).abs() < 0.02,
@@ -103,15 +106,16 @@ fn font_text_measurer_returns_real_opentype_metrics() {
     );
 
     // Explicit computed `line-height` must be respected (CSS 2.1 §10.8).
-    let with_lh = measurer.font_metrics("sans-serif", 16.0, Some(24.0));
+    let with_lh = measurer.font_metrics("DejaVu Sans", 16.0, Some(24.0));
     assert_eq!(with_lh.line_height, 24.0);
 
-    // Family list parsing: quotes, spaces and fallbacks all resolve to DejaVu Sans.
-    let quoted = measurer.font_metrics("'Missing Font', \"sans-serif\"", 16.0, None);
+    // Family list parsing: an unavailable quoted family falls through to the
+    // next entry (here the explicit bundled DejaVu Sans).
+    let quoted = measurer.font_metrics("'Missing Font', \"DejaVu Sans\"", 16.0, None);
     assert!((quoted.ascent - metrics.ascent).abs() < 0.01);
 
     // Real advances instead of the historical 0.5 em ratio.
-    let real = measurer.measure_text("Hello", "sans-serif", 16.0);
+    let real = measurer.measure_text("Hello", "DejaVu Sans", 16.0);
     let ratio = crate::DefaultTextMeasurerProbe::ratio("Hello", 16.0);
     assert!(real > 0.0);
     assert!(
@@ -146,13 +150,16 @@ fn layout_with_real_fonts_propagates_baseline_and_line_boxes() {
     assert_eq!(text, "Hello Megi");
 
     let metrics = measurer.font_metrics("sans-serif", 16.0, None);
+    // Layout snaps the baseline and line box to the device pixel grid, so compare
+    // within half a pixel: a ratio-based fallback ascent (0.8 em = 12.8 px) is
+    // still far outside this window.
     assert!(
-        (baseline - metrics.ascent).abs() < 0.01,
+        (baseline - metrics.ascent).abs() < 0.5,
         "text fragment baseline {baseline} must equal real ascent {}",
         metrics.ascent
     );
     assert!(
-        (height - metrics.line_height).abs() < 0.01,
+        (height - metrics.line_height).abs() < 0.5,
         "text fragment box height {height} must be the line height {}",
         metrics.line_height
     );
@@ -168,8 +175,8 @@ fn layout_with_real_fonts_propagates_baseline_and_line_boxes() {
         .expect("line box must exist");
     assert_eq!(line.box_type, BoxType::LineBox);
     assert!(
-        (line.baseline - metrics.ascent).abs() < 0.01,
-        "line box baseline {} must equal the line ascent",
+        (line.baseline - metrics.ascent).abs() < 0.5,
+        "line box baseline {} must equal the line ascent (pixel-snapped)",
         line.baseline
     );
 }

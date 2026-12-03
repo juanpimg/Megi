@@ -59,7 +59,7 @@ cargo run --release -p megi-render -- tests/fixtures/render/images.html docs/ima
 ![Render básico Fase 4](images/phase4-basic.png)
 
 Render determinista a 800×600 validando las capacidades fundamentales de rasterizado:
-- Tipografía real con *shaping* y máscaras analíticas de glifos (fuente DejaVu Sans y soporte WOFF2).
+- Tipografía real con *shaping* y máscaras analíticas de glifos (fuentes Liberation Sans/Serif y DejaVu Sans Mono empaquetadas, y soporte WOFF2).
 - Bordes independientes por lado (`solid`, `dashed`, `dotted`, `double`).
 - Antialiasing subpíxel y propagación de color de fondo del canvas (CSS 2.2 §14.2).
 - Contextos de apilamiento (*stacking contexts*) con `z-index`, `position: relative` y compositing con `opacity`.

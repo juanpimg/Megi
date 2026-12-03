@@ -101,7 +101,10 @@ fn select_caret_stays_inside_the_border_box() {
 
 /// Golden generado por el propio pipeline (`render` bin) tras el fix del caret.
 /// Sin el fix, el `::after` queda fuera del borde (rect y=85.6 vs borde y=91.7).
-/// md5 golden: `ad28dad9fbdccc8e53213bd6ee2f672c`
+/// md5 golden: `3c0a4171f1551a68ff15263650349e15` (regenerated when the bundled
+/// `sans-serif` became Liberation Sans, Chromium's Arial/Helvetica substitute;
+/// verified against a headless-Chrome capture of the same fixture: changed pixels
+/// 1.34 % -> 1.25 %, mean channel delta 1.786 -> 1.722)
 /// (el fixture es idéntico al de `origin/main`; el PNG cambió por el caret,
 /// después por el fix de escala em: `ab_glyph::PxScale` es la altura de caja
 /// de la fuente, no el em, así que la tinta se pintaba ~0.88x en DejaVu Sans,

@@ -218,7 +218,11 @@ mod system_ui_tests {
         let sans = db
             .font(&["sans-serif"], 400, FontStyle::Normal, Stretch::Normal)
             .expect("sans-serif resolves against bundled fonts");
-        assert_eq!(sans.family_name(), "DejaVu Sans");
+        assert_eq!(
+            sans.family_name(),
+            "Liberation Sans",
+            "Chrome's Linux sans-serif is Arial → Liberation Sans, bundled"
+        );
 
         let quoted = format!("{QUOTED_FAMILY_PREFIX}system-ui");
         let literal = db
@@ -327,7 +331,11 @@ mod generic_serif_tests {
         let sans = db
             .font(&["sans-serif"], 400, FontStyle::Normal, Stretch::Normal)
             .expect("sans-serif resolves against bundled fonts");
-        assert_eq!(sans.family_name(), "DejaVu Sans");
+        assert_eq!(
+            sans.family_name(),
+            "Liberation Sans",
+            "Chrome's Linux sans-serif is Arial → Liberation Sans, bundled"
+        );
     }
 
     /// A database with no faces must keep its documented contract: an unresolved
@@ -346,3 +354,33 @@ mod generic_serif_tests {
 #[cfg(test)]
 #[path = "tests_digest.rs"]
 mod tests_digest;
+
+#[cfg(test)]
+mod bundled_chrome_faces {
+    use super::*;
+
+    /// The deterministic bundled database must answer the three CSS generics with
+    /// the faces Chromium on Linux picks: `sans-serif` is Arial → Liberation Sans,
+    /// the standard font is Times New Roman → Liberation Serif, and `monospace` is
+    /// DejaVu Sans Mono. Without the Liberation faces the generic fell through to
+    /// the last-resort DejaVu Sans (wider than the reference), and without a mono
+    /// face the `pre`/`code` UA style rendered code in a proportional font.
+    #[test]
+    fn bundled_database_resolves_generics_to_chrome_linux_faces() {
+        let db = FontDatabase::new_with_bundled_fonts();
+        for (families, expected) in [
+            (vec!["sans-serif"], "Liberation Sans"),
+            (vec!["serif"], "Liberation Serif"),
+            (vec!["monospace"], "DejaVu Sans Mono"),
+            // fontconfig substitution for the two Blink Linux defaults.
+            (vec!["Times New Roman"], "Liberation Serif"),
+            (vec!["Arial"], "Liberation Sans"),
+            (vec!["monospace", "sans-serif"], "DejaVu Sans Mono"),
+        ] {
+            let font = db
+                .font(&families, 400, FontStyle::Normal, Stretch::Normal)
+                .expect("bundled face");
+            assert_eq!(font.family_name(), expected, "font-family: {families:?}");
+        }
+    }
+}

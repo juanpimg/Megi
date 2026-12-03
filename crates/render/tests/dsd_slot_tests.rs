@@ -209,6 +209,8 @@ fn host_color_inherits_into_the_shadow_tree() {
 }
 
 /// Golden PNG of the whole fixture; regenerate with `cargo run --release -p megi-render --bin render`.
+/// Regenerated when the bundled `sans-serif` became Liberation Sans (Chromium's
+/// Linux Arial substitute), which changes the metrics of `font: 16px sans-serif`.
 #[test]
 fn fixture_png_is_byte_identical_to_golden() {
     let output = render_fixture("dsd_slot.html");

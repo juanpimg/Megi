@@ -50,7 +50,7 @@ fn text_items(display_list: &DisplayList) -> Vec<(&str, Rect, f32)> {
 #[test]
 fn test_text_decoration_lines_are_painted_at_expected_offsets() {
     let (pixmap, display_list) = render(
-        "<!doctype html><html><body style=\"margin:0;color:#000;font-family:sans-serif;\
+        "<!doctype html><html><body style=\"margin:0;color:#000;font-family:'DejaVu Sans';\
          font-size:32px\"><p style=\"margin:0;text-decoration:underline overline \
          line-through\">HH</p></body></html>",
         300,
@@ -253,7 +253,7 @@ fn text_decoration_thickness_uses_the_clamped_font_size() {
     // #1865: glyphs are rasterised at the clamped size (1024 px), so the decoration
     // thickness must use the same clamped font size instead of the raw 2000 px.
     let (_, list) = render(
-        "<!doctype html><html><body style=\"margin:0;font-family:sans-serif;\
+        "<!doctype html><html><body style=\"margin:0;font-family:'DejaVu Sans';\
          font-size:2000px;text-decoration:underline\">HH</body></html>",
         200,
         120,
@@ -291,7 +291,7 @@ fn text_decoration_lines_follow_the_face_tables() {
     const SIZE: f32 = 40.0;
     const UPEM: f32 = 2048.0;
     let (_, list) = render_with_measurer(
-        "<!doctype html><html><body style=\"margin:0;font-family:sans-serif;font-size:40px\">\
+        "<!doctype html><html><body style=\"margin:0;font-family:'DejaVu Sans';font-size:40px\">\
          <p style=\"margin:0;padding-top:40px;text-decoration:underline overline \
          line-through\">HH</p></body></html>",
         400,
@@ -368,7 +368,7 @@ fn text_decoration_lines_follow_the_face_tables() {
 fn text_decoration_lines_fall_back_to_em_heuristics_without_face_tables() {
     const SIZE: f32 = 32.0;
     let (_, list) = render_with_measurer(
-        "<!doctype html><html><body style=\"margin:0;font-family:sans-serif;font-size:32px\">\
+        "<!doctype html><html><body style=\"margin:0;font-family:'DejaVu Sans';font-size:32px\">\
          <p style=\"margin:0;padding-top:30px;text-decoration:underline overline \
          line-through\">HH</p></body></html>",
         400,

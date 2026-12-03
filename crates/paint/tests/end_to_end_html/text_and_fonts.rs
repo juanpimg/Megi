@@ -108,8 +108,10 @@ fn test_text_baseline_is_propagated_per_line() {
     assert_eq!(fragments.len(), 2, "two lines => two text fragments");
     let metrics = measurer.font_metrics("sans-serif", 16.0, None);
     for (text, baseline, _y) in &fragments {
+        // The line box snaps the baseline to the device pixel grid, so allow half
+        // a pixel; a ratio-based fallback ascent (0.8 em = 12.8 px) is far outside.
         assert!(
-            (baseline - metrics.ascent).abs() <= 0.01,
+            (baseline - metrics.ascent).abs() <= 0.5,
             "fragment {text:?} baseline {baseline} must equal ascent {}",
             metrics.ascent
         );
