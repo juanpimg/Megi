@@ -16,6 +16,7 @@ mod exec_collections;
 mod exec_json;
 mod exec_object;
 mod exec_ops;
+mod exec_promise;
 mod exec_string;
 mod fused;
 pub mod heap;

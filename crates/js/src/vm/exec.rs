@@ -85,6 +85,8 @@ pub struct Vm {
     pub(super) last_error: Option<VmError>,
     /// Body returned by `Response.text()` while a queued fetch is delivered.
     pub(super) fetch_response_body: Option<String>,
+    /// Fulfilled Promise callbacks waiting for `run_timers`.
+    pub(super) microtasks: Vec<(super::value::FuncId, Vec<Value>)>,
     /// Host bridge for native ids >= 52 (DOM/Web APIs installed later).
     pub(super) host: Option<Box<dyn VmHost>>,
 }
@@ -114,6 +116,7 @@ impl Vm {
             rng_state: 0x9E37_79B9_7F4A_7C15,
             last_error: None,
             fetch_response_body: None,
+            microtasks: Vec::new(),
             host: None,
         };
         vm.install_builtins();
@@ -215,6 +218,10 @@ impl Vm {
             host.run_timers(self);
         }
         self.host = host;
+        while !self.microtasks.is_empty() {
+            let (func, args) = self.microtasks.remove(0);
+            self.call_callback(func, args);
+        }
     }
 
     /// Calls a user function synchronously from a native builtin (for example

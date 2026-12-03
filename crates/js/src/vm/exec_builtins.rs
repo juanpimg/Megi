@@ -7,6 +7,7 @@ use super::exec_array::{array_builtin, array_callback_builtin};
 use super::exec_collections::{error_builtin, map_builtin, set_builtin};
 use super::exec_json::json_builtin;
 use super::exec_object::object_builtin;
+use super::exec_promise::promise_builtin;
 use super::exec_string::string_builtin;
 use super::parse_numbers::{global_parse_float, global_parse_int};
 use super::value::Value;
@@ -131,6 +132,7 @@ impl Vm {
             ("String", 13),
             ("Number", 14),
             ("Boolean", 15),
+            ("Promise", 101),
         ] {
             let key = self.heap.intern(name);
             self.heap
@@ -338,6 +340,10 @@ impl Vm {
                 if id == 93 {
                     let owned = args.to_vec();
                     return error_builtin(id, this_val, &owned, &mut self.heap);
+                }
+                if (99..=100).contains(&id) {
+                    let owned = args.to_vec();
+                    return promise_builtin(id, this_val, &owned, self);
                 }
                 if (48..=51).contains(&id) || (77..=80).contains(&id) {
                     let owned = args.to_vec();

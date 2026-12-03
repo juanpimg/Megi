@@ -604,3 +604,18 @@ fn queue_microtask_runs_on_timers() {
     let result = vm.eval("out;").expect("after microtask");
     assert_eq!(result.format(&vm.heap), "now:later");
 }
+
+#[test]
+fn promise_resolve_and_then() {
+    let mut vm = Vm::new();
+    let script = r#"
+        var out = 'now';
+        Promise.resolve('ok').then(function(v) { out = v + '!'; });
+        out;
+    "#;
+    let result = vm.eval(script).expect("Promise.resolve/then");
+    assert_eq!(result.format(&vm.heap), "now");
+    vm.run_timers();
+    let result = vm.eval("out;").expect("after microtask");
+    assert_eq!(result.format(&vm.heap), "ok!");
+}
