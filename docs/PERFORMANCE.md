@@ -545,5 +545,9 @@ python3 tools/perf_audit.py --fixtures --runs 3 --out /tmp/perf-fixtures.json
 python3 tools/perf_audit.py --live --runs 1 --out /tmp/perf-live.json
 ```
 
+La baseline versionada (`docs/status/bench-baseline.json`, addendum
+`real-sites-r39`) incluye las filas `real-site/{hn,rust,wikipedia}`, así que el
+gate semanal las compara con el mismo umbral de 20 % / 0.5 ms.
+
 El informe completo y las cifras conseguidas están en
 [docs/PERF-AUDIT-2026-12-03.md](PERF-AUDIT-2026-12-03.md).

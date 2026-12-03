@@ -99,8 +99,12 @@ python3 tools/audit_coverage.py --check --strict # 0 pending
   borde (`Tab.bands` + `NavTarget::Region`) y conserva la altura real del
   documento. La primera banda puede esperar al render de página completa si el
   worker sigue ocupado.
-- El botón `vector-toc-toggle` de Wikipedia se pinta a 79 px (Chrome: 22 px)
-  porque el texto visually-hidden cuenta en el ancho intrínseco.
+- El botón `vector-toc-toggle` de Wikipedia ya mide 22 px: la causa era el
+  espacio colapsable de los nodos `"\n\t"` midiéndose como texto (76 px) en
+  `collect_intrinsic_widths`. CSS Text 3 §4.1.1 lo colapsa a un espacio y
+  conserva el separador entre elementos en línea.
+- La baseline del gate incluye `real-site/{hn,rust,wikipedia}` (3 pasadas,
+  mediana por fila) y `bench_compare.py` los compara con el mismo umbral.
 - `tools/update_coverage.py --check` falla por el sello de conformidad obsoleto
   (`check_conformance_freshness.py`: STALE), previo a esta ronda; el harness se
   ejecutó y dio PASS, pero el sello no se actualiza a mano.
