@@ -170,7 +170,14 @@ impl Parser {
             TokenKind::True => Ok(Expr::Literal(crate::Value::Bool(true))),
             TokenKind::False => Ok(Expr::Literal(crate::Value::Bool(false))),
             TokenKind::Null => Ok(Expr::Literal(crate::Value::Null)),
-            TokenKind::Ident => Ok(Expr::Ident(token.text)),
+            TokenKind::Ident => {
+                if self.at(TokenKind::Arrow) {
+                    self.bump();
+                    let body = self.arrow_body()?;
+                    return Ok(Expr::Function(None, vec![token.text], body, false));
+                }
+                Ok(Expr::Ident(token.text))
+            }
             TokenKind::This => Ok(Expr::This),
             TokenKind::Await => Ok(Expr::Await(Box::new(self.unary()?))),
             TokenKind::Regex => {
@@ -310,6 +317,39 @@ impl Parser {
                 Ok(Expr::Object(items))
             }
             TokenKind::LParen => {
+                if self.at(TokenKind::RParen) && self.peek_kind() == TokenKind::Arrow {
+                    self.bump();
+                    self.bump();
+                    let body = self.arrow_body()?;
+                    return Ok(Expr::Function(None, Vec::new(), body, false));
+                }
+                let mut scan = self.lexer.clone();
+                let mut param_tokens = Vec::new();
+                loop {
+                    let kind = scan.next_token().kind;
+                    if kind == TokenKind::Eof || kind == TokenKind::RParen {
+                        break;
+                    }
+                    param_tokens.push(kind);
+                }
+                let is_arrow = param_tokens
+                    .iter()
+                    .all(|kind| *kind == TokenKind::Ident || *kind == TokenKind::Comma)
+                    && scan.next_token().kind == TokenKind::Arrow;
+                if is_arrow {
+                    let mut params = Vec::new();
+                    while !self.at(TokenKind::RParen) {
+                        let text = self.bump().text;
+                        if !text.is_empty() {
+                            params.push(text);
+                        }
+                        self.eat(TokenKind::Comma);
+                    }
+                    self.bump();
+                    self.bump();
+                    let body = self.arrow_body()?;
+                    return Ok(Expr::Function(None, params, body, false));
+                }
                 let expr = self.expression(1)?;
                 self.expect(TokenKind::RParen, ")")?;
                 Ok(expr)
@@ -318,6 +358,19 @@ impl Parser {
                 message: format!("unexpected token {:?}", token.kind),
                 offset: token.offset,
             }),
+        }
+    }
+
+    fn arrow_body(&mut self) -> PResult<Vec<crate::parser::Stmt>> {
+        if self.at(TokenKind::LBrace) {
+            match self.block()? {
+                crate::parser::Stmt::Block(body) => Ok(body),
+                _ => unreachable!(),
+            }
+        } else {
+            Ok(vec![crate::parser::Stmt::Return(Some(
+                self.expression(1)?,
+            ))])
         }
     }
 }

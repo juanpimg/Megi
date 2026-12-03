@@ -13,6 +13,8 @@ fn install_node_methods(
         ("appendChild", 412),
         ("setAttribute", 413),
         ("getAttributeNode", 414),
+        ("getAttribute", 622),
+        ("querySelectorAll", 623),
         ("insertAdjacentHTML", 416),
         ("insertAdjacentText", 417),
         ("normalize", 418),
@@ -27,6 +29,14 @@ fn install_node_methods(
     realm
         .define_getter(object, "firstChild", 620)
         .expect("firstChild getter");
+    realm
+        .define_getter(object, "length", 630)
+        .expect("NodeList.length getter");
+    for index in 0..256 {
+        realm
+            .define_getter(object, &index.to_string(), 1000 + index)
+            .expect("NodeList index getter");
+    }
     realm
         .define_setter(object, "outerHTML", 421)
         .expect("outerHTML setter");
@@ -227,6 +237,9 @@ impl JsRuntime {
         native_realm
             .set_property(doc_object, "normalize", Value::Native(419))
             .expect("document.normalize native");
+        native_realm
+            .set_property(doc_object, "querySelectorAll", Value::Native(623))
+            .expect("document.querySelectorAll native");
         native_realm.define_global_value("document", Value::Object(doc_object));
         let html = crate::host::host_ref(&context)
             .expect("JavaScript host installed in context")
@@ -268,7 +281,28 @@ impl JsRuntime {
             )
             .expect("document.documentElement native");
         let window_object = native_realm.create_object();
+        native_realm
+            .set_property(window_object, "print", Value::Native(640))
+            .expect("window.print native");
         native_realm.define_global_value("window", Value::Object(window_object));
+        let location_object = native_realm.create_object();
+        native_realm
+            .define_setter(location_object, "href", 650)
+            .expect("location.href setter");
+        native_realm.define_global_value("location", Value::Object(location_object));
+        let history_object = native_realm.create_object();
+        native_realm
+            .set_property(history_object, "pushState", Value::Native(651))
+            .expect("history.pushState native");
+        native_realm.define_global_value("history", Value::Object(history_object));
+        native_realm.define_global_value("setTimeout", Value::Native(660));
+        native_realm.define_global_value("setInterval", Value::Native(661));
+        native_realm
+            .set_property(window_object, "addEventListener", Value::Native(670))
+            .expect("window.addEventListener native");
+        native_realm
+            .set_property(window_object, "__takeEventListener", Value::Native(673))
+            .expect("window event accessor");
         {
             let mut shared = native_state.lock().expect("native state lock");
             shared.node_objects.push((body_object, body));
@@ -501,8 +535,17 @@ impl JsRuntime {
         if use_native {
             let budget = megi_js_native::Budget::from(self.budget);
             let state = self.native_state.clone();
+            let mut style_targets = Vec::new();
             if let Some(state) = &state {
                 let mut shared = state.lock().expect("native state lock");
+                style_targets = shared
+                    .node_objects
+                    .iter()
+                    .filter(|(handle, _)| {
+                        !shared.style_objects.iter().any(|(node, _)| node == handle)
+                    })
+                    .map(|(handle, _)| *handle)
+                    .collect();
                 let host = crate::host::host_ref(&self.context)
                     .expect("JavaScript host installed in context");
                 shared.document = Some(host.document.clone());
@@ -512,8 +555,25 @@ impl JsRuntime {
                 shared.write_warned = host.document_write_warned;
             }
             if let Some(realm) = &mut self.native_realm {
+                for handle in style_targets {
+                    let style = realm.create_object();
+                    realm
+                        .define_setter(style, "backgroundColor", 680)
+                        .expect("style.backgroundColor setter");
+                    realm
+                        .set_property(handle, "style", megi_js_native::Value::Object(style))
+                        .expect("element.style");
+                    if let Some(state) = &state {
+                        state
+                            .lock()
+                            .expect("native state lock")
+                            .style_objects
+                            .push((handle, style));
+                    }
+                }
                 realm.reset_budget(budget);
                 let result = realm.eval(script, source_name).map(|v| v.to_js_string());
+                eprintln!("native eval {source_name} => {result:?}");
                 if let Some(state) = &state {
                     let mut shared = state.lock().expect("native state lock");
                     let warnings = std::mem::take(&mut shared.warnings);
@@ -521,6 +581,10 @@ impl JsRuntime {
                     let write_bytes = shared.write_bytes;
                     let warned = shared.write_warned;
                     let native_observers = shared.observers.len();
+                    let native_print_requests = shared.print_requests;
+                    let native_location_assignments = std::mem::take(&mut shared.location_assignments);
+                    let native_history_pushes = std::mem::take(&mut shared.history_pushes);
+                    let native_timers = std::mem::take(&mut shared.timers);
                     drop(shared);
                     crate::runtime::with_context_host(&mut self.context, |host| {
                         if let Some(document) = updated {
@@ -528,6 +592,28 @@ impl JsRuntime {
                         }
                         host.document_write_bytes = write_bytes;
                         host.document_write_warned = warned;
+                        host.print_requests = host
+                            .print_requests
+                            .saturating_add(native_print_requests);
+                        for url in native_location_assignments {
+                            if let Some(provider) = host.location_provider.as_ref() {
+                                provider(crate::host::LocationAction::Assign(url));
+                            }
+                        }
+                        for (state, url) in native_history_pushes {
+                            if let Some(provider) = host.history_provider.as_ref() {
+                                provider(crate::host::HistoryAction::Push { state, url });
+                            }
+                        }
+                        for (id, delay, repeat) in native_timers {
+                            let now = host.now_ms();
+                            host.timers.push(crate::host::TimerEntry {
+                                id,
+                                due_ms: now.saturating_add(delay),
+                                interval_ms: repeat.then_some(delay.max(1)),
+                                animation: false,
+                            });
+                        }
                         if host.observers.len() < native_observers {
                             host.observers.resize_with(native_observers, || {
                                 crate::host::ObserverRegistration {

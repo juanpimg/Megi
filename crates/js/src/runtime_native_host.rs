@@ -31,6 +31,19 @@ const INSERT_ADJACENT_TEXT: u32 = 417;
 const NODE_NORMALIZE: u32 = 418;
 const DOCUMENT_NORMALIZE: u32 = 419;
 const OUTER_HTML_SET: u32 = 421;
+const GET_ATTRIBUTE: u32 = 622;
+const QUERY_SELECTOR_ALL: u32 = 623;
+const LIST_LENGTH_GET: u32 = 630;
+const LIST_ITEM_GET_BASE: u32 = 1000;
+const LIST_ITEM_GET_END: u32 = LIST_ITEM_GET_BASE + 255;
+const WINDOW_PRINT: u32 = 640;
+const LOCATION_HREF_SET: u32 = 650;
+const HISTORY_PUSH_STATE: u32 = 651;
+const SET_TIMEOUT: u32 = 660;
+const SET_INTERVAL: u32 = 661;
+const ADD_EVENT_LISTENER: u32 = 670;
+const TAKE_EVENT_LISTENER: u32 = 673;
+const STYLE_SET: u32 = 680;
 const FIRST_CHILD_GET: u32 = 620;
 pub(crate) const RECORD_TYPE: u32 = 600;
 const RECORD_TYPE_END: u32 = RECORD_TYPE + 5;
@@ -69,6 +82,12 @@ pub(crate) struct NativeRuntimeState {
     pub max_write_bytes: usize,
     pub max_write_nodes: usize,
     pub write_warned: bool,
+    pub print_requests: u32,
+    pub location_assignments: Vec<String>,
+    pub history_pushes: Vec<(String, Option<String>)>,
+    pub timers: Vec<(u64, u64, bool)>,
+    pub next_timer_id: u64,
+    pub listeners: Vec<(String, Value)>,
     pub warnings: Vec<String>,
     /// JS object handle -> arena node id.
     pub node_objects: Vec<(u32, NodeId)>,
@@ -83,6 +102,10 @@ pub(crate) struct NativeRuntimeState {
     pub record_owners: Vec<(u32, usize, usize)>,
     pub record_arrays: Vec<u32>,
     pub record_objects: Vec<u32>,
+    /// NodeList object handle -> matched nodes, used by indexed getters.
+    pub list_objects: Vec<(u32, Vec<NodeId>)>,
+    /// Node object handle -> style object handle used by CSS property setters.
+    pub style_objects: Vec<(u32, u32)>,
     pub next_snapshot: usize,
     /// Once a realm needs Boa (workers, uncaught errors), stay in that realm.
     pub force_boa: bool,
@@ -382,6 +405,124 @@ impl Host for RuntimeNativeHost {
         let mut state = self.state.lock().ok()?;
         let arg = |index: usize| args.get(index);
         match id {
+            WINDOW_PRINT => {
+                state.print_requests = state.print_requests.saturating_add(1);
+                Some(Value::Undefined)
+            }
+            LOCATION_HREF_SET => {
+                state.location_assignments.push(js_string(arg(1)?));
+                Some(Value::Undefined)
+            }
+            SET_TIMEOUT | SET_INTERVAL => {
+                let repeat = id == SET_INTERVAL;
+                let raw = arg(1)?.to_number();
+                let delay = if raw.is_finite() { raw.max(0.0) } else { 0.0 } as u64;
+                let timer_id = state.next_timer_id;
+                state.next_timer_id = state.next_timer_id.saturating_add(1);
+                state.timers.push((timer_id, delay, repeat));
+                Some(Value::Number(timer_id as f64))
+            }
+            ADD_EVENT_LISTENER => {
+                let event_type = js_string(arg(0)?);
+                let callback = arg(1)?.clone();
+                if !matches!(callback, Value::Undefined | Value::Null) {
+                    state.listeners.push((event_type, callback));
+                }
+                Some(Value::Undefined)
+            }
+            STYLE_SET => {
+                let Value::Object(style_handle) = this else {
+                    return Some(Value::Undefined);
+                };
+                let node = state
+                    .style_objects
+                    .iter()
+                    .find(|(_, handle)| *handle == *style_handle)
+                    .and_then(|(handle, _)| {
+                        state
+                            .node_objects
+                            .iter()
+                            .find(|(id, _)| id == handle)
+                            .map(|(_, node)| *node)
+                    });
+                if let Some(node) = node {
+                    let property = js_string(arg(0)?);
+                    let value = js_string(arg(1)?);
+                    let mut css_name = String::new();
+                    for (index, character) in property.chars().enumerate() {
+                        if character.is_uppercase() && index > 0 {
+                            css_name.push('-');
+                        }
+                        css_name.extend(character.to_lowercase());
+                    }
+                    set_attribute(&mut state, node, "style", &format!("{css_name}:{value}"));
+                }
+                Some(Value::Undefined)
+            }
+            TAKE_EVENT_LISTENER => {
+                let event_type = js_string(arg(0)?);
+                let position = state
+                    .listeners
+                    .iter()
+                    .position(|(name, _)| *name == event_type);
+                let callback = position
+                    .map(|index| state.listeners.remove(index).1)
+                    .unwrap_or(Value::Undefined);
+                Some(callback)
+            }
+            HISTORY_PUSH_STATE => {
+                let state_json = match arg(0)? {
+                    Value::Object(_) | Value::Function(_, _) => "{}".to_owned(),
+                    value => js_string(value),
+                };
+                let url = match arg(2)? {
+                    Value::Null | Value::Undefined => None,
+                    value => Some(js_string(value)),
+                };
+                state.history_pushes.push((state_json, url));
+                Some(Value::Undefined)
+            }
+            GET_ATTRIBUTE => {
+                let node = node_of(&state, this)?;
+                let name = js_string(arg(0)?);
+                let value = state
+                    .document
+                    .as_ref()?
+                    .node(node)
+                    .as_element()?
+                    .get_attribute(&name)?
+                    .to_owned();
+                Some(Value::String(value))
+            }
+            QUERY_SELECTOR_ALL => {
+                let document = state.document.as_ref()?;
+                let root = node_of(&state, this).unwrap_or_else(|| document.root());
+                let matches =
+                    megi_css::query::query_selector_all_from(document, root, &js_string(arg(0)?));
+                let handle = state.spare_objects.pop()?;
+                state.list_objects.push((handle, matches));
+                Some(Value::Object(handle))
+            }
+            LIST_LENGTH_GET => {
+                let handle = handle(this)?;
+                let length = state
+                    .list_objects
+                    .iter()
+                    .find(|(id, _)| *id == handle)
+                    .map(|(_, nodes)| nodes.len())?;
+                Some(Value::Number(length as f64))
+            }
+            LIST_ITEM_GET_BASE..=LIST_ITEM_GET_END => {
+                let handle = handle(this)?;
+                let index = (id - LIST_ITEM_GET_BASE) as usize;
+                let nodes = state
+                    .list_objects
+                    .iter()
+                    .find(|(id, _)| *id == handle)
+                    .map(|(_, nodes)| nodes.clone())?;
+                let node = nodes.get(index).copied()?;
+                object_of(&mut state, node).map(Value::Object)
+            }
             DOCUMENT_WRITE | DOCUMENT_WRITELN => {
                 let mut text = String::new();
                 for value in args {
