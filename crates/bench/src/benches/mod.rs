@@ -15,6 +15,7 @@ mod js_hot;
 mod layout;
 mod parallel;
 mod png;
+mod real_sites;
 
 use backdrop::{
     register_backdrop_blur_rows, register_backdrop_stage_rows, register_effect_fixture_pipelines,
@@ -29,6 +30,7 @@ use js_hot::register_js_hot;
 use layout::{register_feature_e2e, register_layout_and_paint};
 use parallel::register_parallel;
 use png::register_png_rows;
+use real_sites::register_real_sites;
 
 use std::hint::black_box;
 use std::sync::Arc;
@@ -135,6 +137,7 @@ pub fn register(suite: &mut Suite, opts: &Options) {
     register_image(suite);
     register_js_hot(suite, opts.scale);
     register_render_pipeline(suite);
+    register_real_sites(suite);
     register_png_rows(suite);
     register_parallel(suite, opts.scale);
     #[cfg(feature = "fonts")]
