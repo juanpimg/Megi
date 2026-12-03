@@ -5330,7 +5330,7 @@ crates/raster/tests/parallel_raster_tests.rs	145	test	F1	opencode-agent	2026-12-
 crates/render/Cargo.toml	42	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/backgrounds.rs	52	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/backgrounds/collect.rs	85	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/src/backgrounds/load.rs	258	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/src/backgrounds/load.rs	272	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/backgrounds/tests.rs	169	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/backgrounds/types.rs	86	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/browser_host.rs	498	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5701,7 +5701,7 @@ docs/GOVERNANCE.md	28	docs	F3	lead	2026-12-02	covered	#integration	project gover
 docs/ISOLATION-STRATEGY.md	51	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/JAVASCRIPT-STRATEGY.md	259	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/KEYBOARD-SHORTCUTS.md	36	docs	F3	lead	2026-12-02	covered	tab drag and shortcuts landed upstream	
-docs/PERF-AUDIT-2026-12-02.md	367	docs	F3	lead	2026-12-02	covered	read: webfont subset filtering and script cap	
+docs/PERF-AUDIT-2026-12-02.md	386	docs	F3	lead	2026-12-02	covered	read: webfont subset filtering and script cap	
 docs/PERF-AUDIT-2026-12-03.md	112	docs	F3	opencode	2026-12-03	covered	#2495,perf-round	
 docs/PERFORMANCE.md	553	docs	F3	opencode	2026-12-03	covered	#2498,whitespace-intrinsic	reviewed
 docs/REAL-SITE-STYLE-BUDGET.md	429	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -7014,3 +7014,4 @@ tools/wp_plan.py	192	tool	F3	opencode-agent	2026-12-02	covered	origin integratio
 tools/wp_schema.py	80	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/wpt_gate.py	242	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/wpt_report.py	288	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/tests/background_prefetch_tests.rs	97	test	F1	lead	2026-12-03	covered	#perf	read: background prefetch test
