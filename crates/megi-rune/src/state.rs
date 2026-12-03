@@ -1,5 +1,6 @@
 //! Application state: embedded Megi webview per tab, navigation, shortcuts, and hit-testing.
 
+mod audio;
 mod bands;
 mod bookmark_actions;
 mod bookmarks;
@@ -15,6 +16,7 @@ mod history_actions;
 mod hover;
 mod input;
 mod interactions;
+mod media_loop;
 mod nav_sender;
 mod navigation;
 mod poll;

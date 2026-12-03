@@ -1,15 +1,18 @@
 //! Background render worker and Megi `WebView` communication channel.
 
 use std::collections::HashMap;
-use std::sync::mpsc::{Receiver, Sender};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread;
+use std::time::{Duration, Instant};
 
 use megi_webview::{
     ClickOutcome, CursorKind, KeyOutcome, WebEvent, WebFrame, WebView, WebViewOptions,
 };
 
+use super::audio::AudioPlayer;
 use super::dom_outline::{DomNode, dom_outline};
+use super::media_loop::{controls_from_frame, links_from_frame, step_active_videos};
 use super::static_pages::start_url;
 use super::urls::extract_document_title;
 
@@ -71,81 +74,6 @@ pub struct InteractiveRegion {
     pub w: f32,
     pub h: f32,
     pub cursor: CursorKind,
-}
-
-/// Collects `<a href>` painted rectangles from a rendered `WebFrame`.
-pub(crate) fn links_from_frame(frame: &megi_webview::WebFrame) -> Vec<LinkRegion> {
-    let doc = &frame.document;
-    let regions = &frame.hit_regions;
-    let mut links = Vec::new();
-    for region in regions {
-        let Some(node) = region.node_id else { continue };
-        if region.rect.width <= 0.0 || region.rect.height <= 0.0 {
-            continue;
-        }
-        let cx = region.rect.x + region.rect.width * 0.5;
-        let cy = region.rect.y + region.rect.height * 0.5;
-        let Some(link) = megi_webview::display::find_link_at(doc, regions, cx, cy) else {
-            continue;
-        };
-        let mut cur = Some(node);
-        let mut belongs = false;
-        while let Some(n) = cur {
-            if n == link.node_id {
-                belongs = true;
-                break;
-            }
-            let parent = doc.node(n).parent;
-            cur = parent.filter(|p| doc.node(*p).as_element().is_some());
-        }
-        if !belongs {
-            continue;
-        }
-        let href = link.href.trim().to_owned();
-        let lower = href.to_ascii_lowercase();
-        if href.is_empty()
-            || href.starts_with('#')
-            || lower.starts_with("javascript:")
-            || lower.starts_with("mailto:")
-        {
-            continue;
-        }
-        links.push(LinkRegion {
-            x: region.rect.x,
-            y: region.rect.y,
-            w: region.rect.width,
-            h: region.rect.height,
-            href,
-        });
-    }
-    links
-}
-
-/// Collects interactive control rectangles (`<input>`, `<button>`, `<select>`, `<textarea>`, `onclick`)
-/// from a rendered `WebFrame` so the UI thread can update the cursor without blocking on the worker.
-pub(crate) fn controls_from_frame(
-    web: &WebView,
-    frame: &megi_webview::WebFrame,
-) -> Vec<InteractiveRegion> {
-    let mut out = Vec::new();
-    for region in &frame.hit_regions {
-        if region.rect.width <= 0.0 || region.rect.height <= 0.0 {
-            continue;
-        }
-        let cx = region.rect.x + region.rect.width * 0.5;
-        let cy = region.rect.y + region.rect.height * 0.5;
-        let cursor = web.cursor_at(cx, cy);
-        if cursor != CursorKind::Default {
-            out.push(InteractiveRegion {
-                x: region.rect.x,
-                y: region.rect.y,
-                w: region.rect.width,
-                h: region.rect.height,
-                cursor,
-            });
-        }
-    }
-    out
 }
 
 #[derive(Clone)]
@@ -223,6 +151,8 @@ pub(crate) struct NavResult {
     pub full_page: bool,
     /// Whether this result is a scroll band.
     pub band: bool,
+    /// Whether this result is an in-place 60 fps video pixel update.
+    pub video_frame: bool,
     /// First document row of a band (0 for normal frames).
     pub region_top: u32,
     /// Timeline of the last navigation, when the engine recorded one.
@@ -253,11 +183,39 @@ pub(crate) fn spawn_worker(
         .stack_size(64 * 1024 * 1024)
         .spawn(move || {
             let mut views: HashMap<u64, WebView> = HashMap::new();
-            while let Ok(req) = requests.recv() {
+            let mut audio_players: HashMap<u64, AudioPlayer> = HashMap::new();
+            let mut last_video_tick = Instant::now();
+            loop {
+                let has_video = views.values().any(WebView::has_active_video);
+                let req = if has_video {
+                    match requests.recv_timeout(Duration::from_millis(16)) {
+                        Ok(req) => req,
+                        Err(RecvTimeoutError::Timeout) => {
+                            let dt = last_video_tick.elapsed().as_secs_f64();
+                            last_video_tick = Instant::now();
+                            if !step_active_videos(&mut views, &latest, &results, dt) {
+                                break;
+                            }
+                            continue;
+                        }
+                        Err(RecvTimeoutError::Disconnected) => break,
+                    }
+                } else {
+                    match requests.recv() {
+                        Ok(req) => {
+                            last_video_tick = Instant::now();
+                            req
+                        }
+                        Err(_) => break,
+                    }
+                };
                 if matches!(req.target, NavTarget::Close) {
                     views.remove(&req.tab_id);
+                    audio_players.remove(&req.tab_id);
                     continue;
                 }
+                let is_fresh_nav =
+                    req.target.supersedes() || matches!(req.target, NavTarget::Click { .. });
                 let web = views.entry(req.tab_id).or_insert_with(|| {
                     let mut opts =
                         WebViewOptions::new(PAGE_W, PAGE_H).expect("valid viewport dimensions");
@@ -288,6 +246,7 @@ pub(crate) fn spawn_worker(
                     content_height: 0,
                     full_page: false,
                     band: false,
+                    video_frame: false,
                     region_top: 0,
                     timeline: None,
                     devtools: None,
@@ -407,6 +366,18 @@ pub(crate) fn spawn_worker(
                 }
                 result.can_back = web.can_back();
                 result.can_forward = web.can_forward();
+                if changed {
+                    let tracks = web.take_audio_tracks();
+                    if !tracks.is_empty() {
+                        audio_players
+                            .entry(req.tab_id)
+                            .or_default()
+                            .play_tracks(tracks);
+                    } else if is_fresh_nav && let Some(player) = audio_players.get_mut(&req.tab_id)
+                    {
+                        player.stop();
+                    }
+                }
                 if results.send(result).is_err() {
                     break;
                 }
@@ -449,6 +420,7 @@ pub(crate) fn spawn_worker(
                                 content_height: 0,
                                 full_page: true,
                                 band: false,
+                                video_frame: false,
                                 region_top: 0,
                                 timeline: web.timeline().cloned(),
                                 devtools: None,
@@ -471,6 +443,16 @@ pub(crate) fn spawn_worker(
                             }
                             if results.send(full).is_err() {
                                 break;
+                            }
+                            let tracks = web.take_audio_tracks();
+                            let already_playing = audio_players
+                                .get(&req.tab_id)
+                                .is_some_and(AudioPlayer::is_playing);
+                            if !tracks.is_empty() && !already_playing {
+                                audio_players
+                                    .entry(req.tab_id)
+                                    .or_default()
+                                    .play_tracks(tracks);
                             }
                         }
                     }

@@ -96,11 +96,13 @@ impl State {
                         rgba,
                         result.reset_scroll,
                     );
-                    if result.full_page {
-                        tab.page_complete = true;
+                    if !result.video_frame {
+                        if result.full_page {
+                            tab.page_complete = true;
+                        }
+                        tab.links = result.links;
+                        tab.controls = result.controls;
                     }
-                    tab.links = result.links;
-                    tab.controls = result.controls;
                 }
                 if !result.dom.is_empty() {
                     tab.dom = result.dom;
@@ -128,12 +130,14 @@ impl State {
                 }
                 tab.nav_error = None;
             }
-            tab.loading = false;
-            if !result.full_page || !result.find_matches.is_empty() {
-                find_hits = Some(result.find_matches);
+            if !result.video_frame {
+                tab.loading = false;
+                if !result.full_page || !result.find_matches.is_empty() {
+                    find_hits = Some(result.find_matches);
+                }
+                download = result.download;
+                devtools = result.devtools;
             }
-            download = result.download;
-            devtools = result.devtools;
             changed = true;
         }
         if let Some((tab_id, retry_url, attempt)) = retry_request {
@@ -225,6 +229,7 @@ mod tests {
             content_height: 0,
             full_page: false,
             band: false,
+            video_frame: false,
             region_top: 0,
             timeline: None,
             devtools: None,
@@ -242,5 +247,53 @@ mod tests {
         assert!(state.poll_navigation());
         assert!(state.tab().nav_error.is_some());
         assert!(!state.tab().loading);
+    }
+
+    #[test]
+    fn video_frame_updates_pixels_without_clearing_links_or_loading() {
+        let mut state = State::default();
+        let (tx, rx) = std::sync::mpsc::channel::<NavResult>();
+        state.results = rx;
+        state.tab_mut().links = vec![worker::LinkRegion {
+            x: 1.0,
+            y: 1.0,
+            w: 10.0,
+            h: 10.0,
+            href: "https://example.test".to_owned(),
+        }];
+        state.tab_mut().loading = true;
+
+        tx.send(NavResult {
+            tab_id: 1,
+            generation: state.nav.current(1),
+            url: None,
+            title: None,
+            can_back: false,
+            can_forward: false,
+            width: 2,
+            height: 2,
+            rgba: Some([0, 255, 0, 255].repeat(4)),
+            favicon: None,
+            links: Vec::new(),
+            controls: Vec::new(),
+            web_input_focused: false,
+            find_matches: Vec::new(),
+            reset_scroll: false,
+            download: None,
+            dom: Vec::new(),
+            content_height: 2,
+            full_page: false,
+            band: false,
+            video_frame: true,
+            region_top: 0,
+            timeline: None,
+            devtools: None,
+            error: None,
+        })
+        .unwrap();
+
+        assert!(state.poll_navigation());
+        assert_eq!(state.tab().links.len(), 1);
+        assert!(state.tab().loading);
     }
 }
