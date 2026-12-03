@@ -20,6 +20,16 @@
 //!
 //! ## Defensive limits (non-fatal)
 //!
+//! ## What the fragment keeps from the page
+//!
+//! The substitute is a standalone document, so it must carry two things the author only
+//! expressed outside it: the `<symbol>` definitions a `<use href="#id">` points at
+//! (SVG 2 §14.1 — references are document-scoped and each fragment is rasterized alone) and
+//! the author box when the `<svg>` has no `viewBox`, because such a fragment has no
+//! intrinsic size of its own (SVG 2 §7.2).
+//!
+//! ## Defensive limits (non-fatal), continued
+//!
 //! * at most [`DEFAULT_MAX_INLINE_SVGS`] inline SVGs per document by default (configurable
 //!   with [`crate::RenderOptions::max_inline_svgs`]);
 //! * at most [`MAX_INLINE_SVG_BYTES`] serialized bytes per SVG and
@@ -125,6 +135,9 @@ pub fn replace_inline_svgs(
     // nodes are still in the tree, before replacement, so the CSS cascade sees their real
     // parents and their type/descendant selectors still match.
     let host_styles = host_style::resolve(document, &candidates, styles);
+    // Symbols live in the document, not in the fragment: `<use href="#icon">` in one SVG
+    // points at a `<symbol>` of the sprite in another (SVG 2 §14.1).
+    let symbols = document_symbols(document);
     let cap = max_inline_svgs;
     let mut total_bytes = 0usize;
     let mut limit_warned = false;
@@ -160,11 +173,7 @@ pub fn replace_inline_svgs(
             continue;
         }
         let host = host_styles.get(&node_id);
-        let markup = svg_markup(
-            document,
-            node_id,
-            host.and_then(|host| host.color.as_deref()),
-        );
+        let markup = svg_markup(document, node_id, host, &symbols);
         if markup.len() > MAX_INLINE_SVG_BYTES {
             report.skipped += 1;
             report.warnings.push(format!(
@@ -264,7 +273,12 @@ fn inline_svg_depth(document: &Document, root_id: NodeId) -> usize {
 
 /// Serializes the inline SVG to standalone SVG markup (repairing `xmlns` declarations and
 /// injecting the inherited `color` when the author did not declare one on the SVG root).
-fn svg_markup(document: &Document, node_id: NodeId, inherited_color: Option<&str>) -> String {
+fn svg_markup(
+    document: &Document,
+    node_id: NodeId,
+    host: Option<&host_style::HostStyle>,
+    symbols: &std::collections::HashMap<String, String>,
+) -> String {
     let serialized = megi_html::serialize_outer_html(document, node_id);
     let element = document.node(node_id).as_element();
     let has_xmlns = element.is_some_and(|el| {
@@ -282,7 +296,24 @@ fn svg_markup(document: &Document, node_id: NodeId, inherited_color: Option<&str
     }
     let mut markup = String::with_capacity(serialized.len() + 128);
     markup.push_str("<svg");
-    if let Some(color) = inherited_color {
+    // A `<svg>` sized only by CSS has no intrinsic size; carry the author box so the
+    // fragment rasterizes at the size the page will stretch it to. Only without a
+    // `viewBox`: with one, the intrinsic rasterization followed by the box stretch is
+    // already the right mapping, and forcing the box would rescale the content instead.
+    let scalable = element.is_some_and(|el| el.get_attribute("viewBox").is_none());
+    let missing =
+        |name: &str| scalable && element.is_some_and(|el| el.get_attribute(name).is_none());
+    if missing("width")
+        && let Some(width) = host.and_then(|host| host.width)
+    {
+        markup.push_str(&format!(" width=\"{width}\""));
+    }
+    if missing("height")
+        && let Some(height) = host.and_then(|host| host.height)
+    {
+        markup.push_str(&format!(" height=\"{height}\""));
+    }
+    if let Some(color) = host.and_then(|host| host.color.as_deref()) {
         markup.push_str(" color=\"");
         markup.push_str(color);
         markup.push('"');
@@ -294,7 +325,122 @@ fn svg_markup(document: &Document, node_id: NodeId, inherited_color: Option<&str
         markup.push_str(" xmlns:xlink=\"http://www.w3.org/1999/xlink\"");
     }
     markup.push_str(&serialized[4..]);
+    inject_document_symbols(&mut markup, symbols);
     markup
+}
+
+/// Copies the symbols a fragment references but does not define.
+///
+/// SVG 2 §14.1 makes `#id` references document-scoped: a Bootstrap-style sprite
+/// (`<svg width="0" height="0">` full of `<symbol>`) is referenced by `<use>` elements in
+/// *other* SVGs. Each fragment is rasterized on its own, so the symbol has to travel with
+/// the fragment; otherwise every icon renders as an empty box.
+fn inject_document_symbols(
+    markup: &mut String,
+    symbols: &std::collections::HashMap<String, String>,
+) {
+    if symbols.is_empty() || !markup.contains("<use") {
+        return;
+    }
+    let referenced = referenced_ids(markup);
+    if referenced.is_empty() {
+        return;
+    }
+    let defined = defined_ids(markup);
+    let missing: Vec<&String> = referenced
+        .iter()
+        .filter(|id| !defined.contains(*id))
+        .collect();
+    if missing.is_empty() {
+        return;
+    }
+    let Some(open_end) = markup.find('>') else {
+        return;
+    };
+    let mut defs = String::from("<defs>");
+    for id in missing {
+        if let Some(symbol) = symbols.get(id.as_str()) {
+            defs.push_str(symbol);
+        }
+    }
+    defs.push_str("</defs>");
+    markup.insert_str(open_end + 1, &defs);
+}
+
+/// Every `#id` a fragment points at through `href` or `xlink:href`.
+fn referenced_ids(markup: &str) -> Vec<String> {
+    let bytes = markup.as_bytes();
+    let mut ids = Vec::new();
+    let mut index = 0usize;
+    while let Some(found) = markup[index..].find("href") {
+        let at = index + found;
+        index = at + 4;
+        // Only attributes, not text: the character before must be whitespace or a quote.
+        if at > 0 && !matches!(bytes[at - 1], b' ' | b'\t' | b'\n' | b'\r' | b'"' | b'\'') {
+            continue;
+        }
+        let mut cursor = index;
+        while cursor < bytes.len() && matches!(bytes[cursor], b' ') {
+            cursor += 1;
+        }
+        if cursor >= bytes.len() || bytes[cursor] != b'=' {
+            continue;
+        }
+        cursor += 1;
+        while cursor < bytes.len() && matches!(bytes[cursor], b' ' | b'"' | b'\'') {
+            cursor += 1;
+        }
+        if cursor < bytes.len() && bytes[cursor] == b'#' {
+            let start = cursor + 1;
+            let mut end = start;
+            while end < bytes.len() && !matches!(bytes[end], b'"' | b'\'' | b'>' | b' ') {
+                end += 1;
+            }
+            if end > start {
+                ids.push(markup[start..end].to_owned());
+            }
+        }
+    }
+    ids
+}
+
+/// Every `id` the fragment itself declares.
+fn defined_ids(markup: &str) -> std::collections::HashSet<String> {
+    let mut ids = std::collections::HashSet::new();
+    let mut index = 0usize;
+    while let Some(found) = markup[index..].find("id=\"") {
+        let start = index + found + 4;
+        let Some(len) = markup[start..].find('"') else {
+            break;
+        };
+        ids.insert(markup[start..start + len].to_owned());
+        index = start + len;
+    }
+    ids
+}
+
+/// Serialized markup of every element the document gives an `id`, for `<use>` resolution.
+fn document_symbols(document: &Document) -> std::collections::HashMap<String, String> {
+    let mut symbols = std::collections::HashMap::new();
+    for node_id in document.descendants(document.root()) {
+        let Some(element) = document.node(node_id).as_element() else {
+            continue;
+        };
+        if element.local_name == "svg" {
+            continue;
+        }
+        let Some(id) = element.attributes.iter().find(|a| a.local_name == "id") else {
+            continue;
+        };
+        if symbols.contains_key(&id.value) {
+            continue;
+        }
+        let markup = megi_html::serialize_outer_html(document, node_id);
+        if markup.len() <= MAX_INLINE_SVG_BYTES {
+            symbols.insert(id.value.clone(), markup);
+        }
+    }
+    symbols
 }
 
 /// Attributes of the synthetic `<img>`: `src`, the relevant presentation/identity ones and
@@ -355,5 +501,70 @@ fn style_attribute(
         (false, true) => Some(Attribute::new("style", author.to_owned())),
         (true, false) => Some(Attribute::new("style", declarations.to_owned())),
         (false, false) => Some(Attribute::new("style", format!("{author};{declarations}"))),
+    }
+}
+
+#[cfg(test)]
+mod symbol_tests {
+    use super::*;
+
+    fn fragment(html: &str) -> String {
+        let mut document = megi_html::parse_document(html, false);
+        replace_inline_svgs(&mut document, 64, None);
+        for node in document.descendants(document.root()) {
+            let Some(element) = document.node(node).as_element() else {
+                continue;
+            };
+            if element.local_name != "img" {
+                continue;
+            }
+            let Some(source) = element.attributes.iter().find(|a| a.local_name == "src") else {
+                continue;
+            };
+            let encoded = source
+                .value
+                .trim_start_matches("data:image/svg+xml;base64,");
+            if let Ok(bytes) = megi_net::base64_decode(encoded) {
+                return String::from_utf8_lossy(&bytes).into_owned();
+            }
+        }
+        String::new()
+    }
+
+    #[test]
+    fn a_use_carries_the_symbol_from_another_svg() {
+        let markup = fragment(
+            "<body><svg xmlns='http://www.w3.org/2000/svg' width='0' height='0'>\
+             <symbol id='icon' viewBox='0 0 16 16'><path d='M0 0h16v16z'/></symbol></svg>\
+             <svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'>\
+             <use href='#icon'/></svg></body>",
+        );
+        assert!(
+            markup.contains("<symbol id=\"icon\""),
+            "the symbol must travel with the fragment: {markup}"
+        );
+    }
+
+    #[test]
+    fn a_svg_sized_only_by_css_carries_the_author_box() {
+        let markup = fragment(
+            "<head><style>.icon{width:40px;height:32px}</style></head><body>\
+             <svg class='icon' xmlns='http://www.w3.org/2000/svg'>\
+             <path d='M0 0h16v16z'/></svg></body>",
+        );
+        assert!(
+            markup.contains("width=\"40\"") && markup.contains("height=\"32\""),
+            "a CSS-sized svg must rasterize at the author box: {markup}"
+        );
+    }
+
+    #[test]
+    fn a_use_of_a_local_symbol_is_not_duplicated() {
+        let markup = fragment(
+            "<body><svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'>\
+             <symbol id='icon' viewBox='0 0 16 16'><path d='M0 0h16v16z'/></symbol>\
+             <use href='#icon'/></svg></body>",
+        );
+        assert_eq!(markup.matches("<symbol").count(), 1, "{markup}");
     }
 }

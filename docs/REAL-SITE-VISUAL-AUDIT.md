@@ -638,6 +638,34 @@ Chrome, pero **empeora las webs reales** — pjrc_store 35,39 → 37,68 %, sqlit
 wikipedia 14,60 → 15,03 % — porque el acortado de líneas por float todavía no cubre todos los casos.
 Así que el experimento se revirtió y queda como limitación conocida, no como arreglo.
 
+### Ronda 52: los iconos SVG (2026-12-03)
+
+Dos defectos hacían que los iconos de cualquier web con sprite salieran vacíos o diminutos.
+Reproducido en mínimo (Chrome 233 px del icono, Megi 0):
+
+1. **`<use href="#id">` no veía símbolos de otro `<svg>`.** El patrón de Bootstrap Icons:
+   un `<svg width="0" height="0">` lleno de `<symbol>` y, más abajo, iconos sueltos que
+   los referencian. Cada SVG inline se serializa a su propio `data:` URL y se rasteriza
+   aislado, así que el símbolo no existía. SVG 2 §14.1 hace las referencias `#id`
+   documentales, no locales al fragmento: el marcado ahora copia a un `<defs>` los
+   símbolos que el fragmento referencia y no define.
+2. **Un `<svg>` dimensionado solo por CSS no tenía tamaño intrínseco.** Sin `width`/
+   `height` de atributo el rasterizador elegía su propio viewport (300×150 o el del
+   `viewBox`) y el icono se estiraba desde ahí. Ahora el fragmento lleva el recuadro del
+   autor cuando el elemento no declara ninguno — y solo si NO tiene `viewBox`, porque con
+   `viewBox` el rasterizado intrínseco más el estiramiento ya es el mapeo correcto (forzarlo
+   reescalaba el contenido, lo cazaron `inline_svg_css_box_tests`).
+
+Efecto medido: `erlang.org` pinta el logo y los iconos del menú; el caso mínimo pasa de
+0 a 30 px pintados. Regresión: `crates/render/src/inline_svg.rs::symbol_tests` (símbolo
+compartido, símbolo local no duplicado, recuadro CSS).
+
+**Pendiente conocido:** un `<symbol>` sin `width`/`height` no escala su `viewBox` al
+viewport del `<use>` — `crates/svg/src/document/smil_value.rs:210
+nested_viewport_transform` toma como viewport el `viewBox` del propio símbolo, así que el
+icono sale a su tamaño en unidades de usuario (9×10 px donde Chrome da 32×43). El arreglo
+necesita propagar el viewport del documento al `Builder`.
+
 ### Lectura de la tabla
 
 - **`cnn_lite` 98,6 %** no es un fallo de layout: Chrome pinta un diálogo de

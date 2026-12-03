@@ -34,13 +34,22 @@ const MAX_STYLE_TEXT_BYTES: usize = 256 * 1024;
 const MAX_STYLE_ELEMENTS: usize = 128;
 
 /// What the synthetic `<img>` inherits from the inline `<svg>` it replaced.
-#[derive(Debug, Default, Clone, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, PartialEq)]
 pub(super) struct HostStyle {
     /// `#rrggbb[aa]` for the `color` presentation attribute of the serialized SVG, when the
     /// host's computed color is not the rasterizer's default.
     pub color: Option<String>,
     /// Inline declarations reproducing the author's box on the substitute element.
     pub declarations: String,
+    /// CSS width in px, when the author sized the SVG only through CSS.
+    ///
+    /// The serialized fragment keeps the element's attributes; a `<svg>` with no `width`
+    /// has no intrinsic size, so the rasterizer would pick its own viewport and the icon
+    /// inside would come out absurdly small once the substitute `<img>` is stretched by
+    /// the author box (SVG 2 §7.2, css-sizing 3 §5.1).
+    pub width: Option<f32>,
+    /// CSS height in px, when the author sized the SVG only through CSS.
+    pub height: Option<f32>,
 }
 
 /// Longest prefix of `text` within `remaining` bytes that ends on a UTF-8 char boundary.
@@ -133,7 +142,13 @@ fn resolve_from_collection(
             super::css_declarations::essential_declarations(style, &initial)
         });
         let color = inherited_color(document, svg_id, &styles);
-        if declarations.is_empty() && color.is_none() {
+        let width = styles
+            .get(&svg_id)
+            .and_then(|style| px_size(style.width, style.calc_lengths.width));
+        let height = styles
+            .get(&svg_id)
+            .and_then(|style| px_size(style.height, style.calc_lengths.height));
+        if declarations.is_empty() && color.is_none() && width.is_none() && height.is_none() {
             continue;
         }
         hosts.insert(
@@ -141,10 +156,24 @@ fn resolve_from_collection(
             HostStyle {
                 color,
                 declarations,
+                width,
+                height,
             },
         );
     }
     hosts
+}
+
+/// A definite CSS size in px, ignoring `auto`, percentages and containing-block maths.
+fn px_size(length: megi_css::Length, calc: Option<megi_css::CalcValue>) -> Option<f32> {
+    if let Some(value) = calc {
+        // A percentage component would need the containing block, which is not known here.
+        return (value.percent == 0.0 && value.px > 0.0).then_some(value.px);
+    }
+    match length {
+        megi_css::Length::Px(value) if value > 0.0 => Some(value),
+        _ => None,
+    }
 }
 
 /// The `color` the serialized SVG must carry, when it is not the rasterizer's default.
