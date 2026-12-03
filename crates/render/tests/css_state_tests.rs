@@ -177,8 +177,21 @@ fn visited_links_use_the_author_visited_colour() {
     let output = render_fixture("visited_links.html");
     assert_eq!(id_color(&output, "seen"), VISITED_GREY, "a:visited");
     assert_eq!(id_color(&output, "fresh"), BLACK, "a:link");
+    let seen_run = output
+        .display_list
+        .items
+        .iter()
+        .find_map(|item| match item {
+            megi_display::DisplayItem::Text {
+                text, rect, color, ..
+            } if text == "visited" => Some((*rect, *color)),
+            _ => None,
+        })
+        .expect("the visited link must paint a text run");
+    assert_eq!(seen_run.1, VISITED_GREY, "a:visited text run colour");
+    let ink = count_near_color(&output.pixmap, VISITED_GREY, 8);
     assert!(
-        count_near_color(&output.pixmap, VISITED_GREY, 8) > 10,
-        "visited link text must paint grey in the PNG"
+        ink > 10,
+        "visited link text must paint grey in the PNG, got {ink} px"
     );
 }

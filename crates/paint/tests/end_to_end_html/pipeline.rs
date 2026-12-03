@@ -311,6 +311,10 @@ fn test_fixture_png_is_compressed_below_400_kb() {
     );
 }
 
+/// Golden regenerated on 2026-12-03 after `FontMetrics` started rounding the vertical
+/// metrics to whole CSS pixels like Chromium (16px Liberation Serif: 14 + 3 + 1 = 18px,
+/// not 18.398px). The reblessed image is measurably closer to headless Chrome:
+/// 6.76 % changed pixels / mean 5.661 before, 3.20 % / 3.08 after.
 #[test]
 fn test_render_basic_html_png_matches_golden() {
     let source = fixture("basic.html");

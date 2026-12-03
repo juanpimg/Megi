@@ -89,8 +89,9 @@ fn wiki_tabs_labels_are_not_wrapped_or_compressed() {
         account.width
     );
     let history = single_run(&runs, "Ver historial");
-    // Bundled Liberation Sans is ~1px narrower than the platform face this
-    // threshold was measured with; one full line is the contract, not 75px.
+    // Headless Chromium measures 73.16px for this label at `font: 14px sans-serif`
+    // (Arial metrics, which the bundled Liberation Sans mirrors); the old 75.0 floor
+    // was tuned for the wider DejaVu Sans the engine used to bundle.
     assert!(
         history.width >= 70.0,
         "\"Ver historial\" collapsed to {:.2}px; expected one full line",
@@ -131,6 +132,12 @@ fn wiki_tabs_do_not_overlap_or_cross_the_border() {
 /// tab row by one pixel. Measured on a clean checkout with no local changes, and
 /// `wiki_tabs_do_not_overlap_or_cross_the_border` (the geometry contract) still
 /// passes, so this is a stale capture rather than a regression.
+///
+/// Restamped again on 2026-12-03 after rounding the vertical font metrics to whole CSS
+/// pixels like Chromium; against headless Chrome the mean difference improved from
+/// 0.945 to 0.771. Headless Chromium measures the same labels at 73.94 / 108.19 / 51.36 /
+/// 47.47 / 60.70 / 28.03 / 36.58 / 73.16 px with `sans-serif` 14px, matching the engine
+/// to within a pixel.
 #[test]
 fn wiki_tabs_png_is_byte_identical() {
     let output = render_wiki_tabs();

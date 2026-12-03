@@ -5,6 +5,10 @@
 //! 10×10 arrow is laid out inside a 4px-wide table cell and bleeds over the first letter of
 //! the title, so the grey triangle plus "E" reads as "Æ" (and "I" as "Ä"). This fixture
 //! reproduces the exact HN row markup and CSS declarations.
+//!
+//! Golden regenerated on 2026-12-03 after rounding vertical font metrics to whole CSS
+//! pixels like Chromium; against headless Chrome the mean difference improved from
+//! 1.912 to 1.004.
 
 use std::path::Path;
 

@@ -8,6 +8,10 @@
 //! el caret, que es la parte no solapada de este work package.
 //!
 //! CSS 2.2 §9.6/§10.3.7 (posicionamiento absoluto y altura usada).
+//!
+//! Golden regenerated on 2026-12-03 after rounding the vertical font metrics to whole
+//! CSS pixels like Chromium; against headless Chrome the mean difference improved from
+//! 1.722 to 1.687.
 
 use std::path::PathBuf;
 

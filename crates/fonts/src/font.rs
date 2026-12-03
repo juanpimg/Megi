@@ -192,10 +192,15 @@ impl Font {
         let face = self.ttf_face()?;
         let upem = f32::from(face.units_per_em().max(1));
         let scale = size_px / upem;
-        let ascent = (f32::from(face.ascender()) * scale).max(0.0);
+        // Chromium rounds each vertical metric to whole CSS pixels before it builds
+        // the line box (SkScalarRoundToScalar), so `line-height: normal` on 16px
+        // Liberation Serif is 14 + 3 + 1 = 18px, not the font's 18.398px. Matching
+        // that keeps line boxes on the same grid as the reference engine, which is
+        // what stops dense text (news lists, tables) from accumulating drift.
+        let ascent = (f32::from(face.ascender()) * scale).max(0.0).round();
         // `descender` is negative in OpenType; expose the magnitude as positive.
-        let descent = (-f32::from(face.descender()) * scale).max(0.0);
-        let line_gap = (f32::from(face.line_gap()) * scale).max(0.0);
+        let descent = (-f32::from(face.descender()) * scale).max(0.0).round();
+        let line_gap = (f32::from(face.line_gap()) * scale).max(0.0).round();
         // A hostile/odd font can report metrics that scale to non-finite or negative
         // values; fall back to the em-derived defaults instead of poisoning layout (#1237).
         let x_height =

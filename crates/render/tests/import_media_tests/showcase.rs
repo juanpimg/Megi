@@ -45,6 +45,9 @@ fn showcase_routes() -> HashMap<String, RouteResponse> {
     routes
 }
 
+/// Golden regenerated on 2026-12-03 after the Chromium-style rounding of vertical font
+/// metrics and the legacy-table UA fixes; against headless Chrome the mean difference
+/// improved from 22.459 to 22.424.
 fn golden_png() -> Vec<u8> {
     std::fs::read(fixture_dir().join("showcase/golden.png"))
         .expect("showcase golden.png must exist (regenerate with the documented command)")
