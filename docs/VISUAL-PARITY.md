@@ -13,6 +13,13 @@ Es una medición de render, no una métrica de conformidad WPT.
      --virtual-time-budget=3000 --screenshot=out-chrome.png \
      file:///home/jp/Megi/tests/fixtures/real-sites/example.html
    ```
+   **`--headless=new` no es opcional.** El modo *headless* antiguo (sin `=new`)
+   compone distinto: sobre `hn.html` produce otra maquetación (cuerpo de 993 px
+   frente a 1009 px, fondo ligeramente distinto) y comparar sus capturas con las
+   del modo nuevo da un 12,05 % de píxeles cambiados sin que Megi intervenga. Las
+   referencias versionadas se capturaron con modo nuevo; cualquier referencia
+   nueva debe usar exactamente las flags de arriba.
+
 2. Megi, mismo viewport:
    ```bash
    ./target/debug/render tests/fixtures/real-sites/example.html out-megi.png \
