@@ -144,6 +144,20 @@ pub fn load_backgrounds_with_pseudos(
             .push(reference.raw_url.clone());
     }
 
+    // Fetch every referenced background in one batch, the way stylesheet imports and
+    // `<img>` already do: the loader keeps the responses, so the loop below reuses them
+    // instead of paying one round trip per image (#2404).
+    if order.len() > 1 {
+        let requests: Vec<(&Url, bool, bool)> = order
+            .iter()
+            .filter_map(|key| resolved.get(key))
+            .map(|url| (url, false, false))
+            .collect();
+        if !requests.is_empty() {
+            let _ = loader.load_many_checked(&requests);
+        }
+    }
+
     for cache_key in order {
         let Some(url) = resolved.get(&cache_key) else {
             continue;

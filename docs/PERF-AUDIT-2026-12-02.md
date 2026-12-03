@@ -323,6 +323,25 @@ Con `iana.org/domains/root/db` y `--no-scripting`, el mapa está bien dimensiona
 
 Consecuencia para la planificación: adelgazar `ComputedStyle` sólo atacaría el 38 % del coste de ese paso, y adelgazarlo es un cambio que cruza `css`, `layout`, `paint` y `render`. Un refactor de ese tamaño no se paga con este dato; la palanca barata sería guardar `ComputedStyle` detrás de un puntero para que el índice no repita los 1 680 B por entrada, y eso ya no ahorra nada aquí porque la capacidad es correcta.
 
+## 4-nonies. Las imágenes de fondo se pedían de una en una (arreglado)
+
+`load_backgrounds_with_pseudos` recorría las referencias y hacía `load_no_cors_checked` dentro del
+bucle: una ida y vuelta por imagen. Las hojas de estilo y los `<img>` ya usaban el lote
+(`load_many_checked`), así que el pase de fondos era el único que seguía secuencial.
+
+Medido con un servidor local que retrasa 50 ms cada respuesta y sirve ocho fondos:
+
+| | `backgrounds` | `total` |
+|---|---:|---:|
+| antes | 408 ms | 470 ms |
+| después | 52 ms | 113 ms |
+
+La segunda medida con lote dio 260 ms (el pool abre unas pocas conexiones por origen), así que la
+ganancia depende del paralelismo disponible, pero el orden deja de ser lineal con el número de
+imágenes. Regresión: `crates/render/tests/background_prefetch_tests.rs` sirve seis fondos con 60 ms
+de retardo en hilos separados y exige que el total quede por debajo del sumatorio secuencial (era
+RED con `took 409.636709ms for 6 images of 60ms each`).
+
 ## 5. Lo que queda por hacer, por orden de impacto
 
 1. **Caché de compilación por origen.** El 46 % del coste de un bundle es parseo, y una
