@@ -323,6 +323,11 @@ impl Vm {
                     Value::Undefined
                 }
             }
+            Value::NativeFunc(fid) => match (fid, self.heap.get_str(key)) {
+                (14, "isInteger") => Value::NativeFunc(94),
+                (14, "isFinite") => Value::NativeFunc(95),
+                _ => Value::Undefined,
+            },
             Value::Str(sid) => match self.heap.get_str(key) {
                 "length" => Value::Int(self.heap.get_str(sid).chars().count() as i32),
                 "charAt" => Value::NativeFunc(20),

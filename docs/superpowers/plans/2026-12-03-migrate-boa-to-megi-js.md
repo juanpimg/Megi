@@ -63,3 +63,4 @@
 - **M-JS3 (parcial)**: colección `Set` como factory callable (el parser aún no soporta `new`), con `has`, `add` y `size` (ids 81–84) sobre el heap del VM nativo. Tests: `cargo test -p megi-js --no-default-features --lib --test native_vm_tests` (7 + 29).
 - **M-JS3 (parcial)**: `Map` como factory (ids 85–89) con `get`/`set`/`has`/`size`, claves con `strict_eq` y semántica de constructor que conserva el último valor para claves duplicadas. Tests: `cargo test -p megi-js --no-default-features --lib --test native_vm_tests` (7 + 29).
 - **M-JS3 (parcial)**: `Error`, `TypeError`, `RangeError` (ids 90-92) con `toString` (93); tests 7 + 30.
+- **M-JS3 (parcial)**: `Number.isInteger`/`Number.isFinite` (ids 94/95) accesibles como propiedades del global `Number`; tests 7 + 31.

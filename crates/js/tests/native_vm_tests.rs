@@ -580,3 +580,11 @@ fn error_builtin_factories() {
     let result = vm.eval(script).expect("error factories");
     assert_eq!(result.format(&vm.heap), "Error:boom:Error: boom:TypeError");
 }
+
+#[test]
+fn number_predicate_builtins() {
+    let mut vm = Vm::new();
+    let script = "Number.isInteger(42) + ':' + Number.isInteger(4.2) + ':' + Number.isFinite(1/0) + ':' + Number.isFinite(2);";
+    let result = vm.eval(script).expect("number predicates");
+    assert_eq!(result.format(&vm.heap), "true:false:false:true");
+}

@@ -312,6 +312,15 @@ impl Vm {
             81 => set_builtin(81, this_val, args, &mut self.heap),
             85 => map_builtin(85, this_val, args, &mut self.heap),
             90 | 91 | 92 => error_builtin(id, this_val, args, &mut self.heap),
+            94 | 95 => {
+                let value = args.first().copied().unwrap_or(Value::Undefined);
+                let number = value.to_f64(&self.heap);
+                if id == 94 {
+                    Value::Bool(number.is_finite() && number.fract() == 0.0)
+                } else {
+                    Value::Bool(number.is_finite())
+                }
+            }
             _ => {
                 // Callback-taking Array.prototype ids live alongside host ids,
                 // so dispatch them explicitly before the generic host fallback.
