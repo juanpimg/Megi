@@ -215,6 +215,13 @@ pub(crate) fn collect_intrinsic_widths(
                         } else {
                             inner_min.max(child_min)
                         };
+                    } else if child.is_float {
+                        // CSS 2.2 §9.5: consecutive floats sit side by side, so a
+                        // container's max-content size is their sum. Taking the
+                        // maximum made IANA's `#nav` (float: right, four float: left
+                        // items) shrink to one link and stack the rest vertically.
+                        inner_min = inner_min.max(child_min);
+                        inner_max += child_max;
                     } else if is_inline_level(child) && is_in_flow(child) {
                         // Inline-level siblings share a line: the max-content size of the
                         // line is the sum of the runs, not the widest one (CSS Sizing 3
