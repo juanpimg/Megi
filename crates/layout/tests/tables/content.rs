@@ -292,3 +292,46 @@ fn test_nested_table_in_a_rowspanned_cell_takes_the_first_column() {
         links_box.dimensions.border_box()
     );
 }
+
+#[test]
+fn anonymous_cells_contribute_their_replaced_child_width() {
+    // CSS 2.1 §17.2.1 wraps an inline child of a table in anonymous row/cell boxes.
+    // Those generated boxes must contribute intrinsic widths like real cells; before
+    // the fix `intrinsic_content_widths` ignored `AnonymousTableCell`, so a floated
+    // `display: table` figure with an `<img width=250>` collapsed to 0 and its
+    // caption wrapped one word per line (Wikipedia Vector 2022 figures).
+    let (mut doc, mut styles, body) = setup();
+    let table = mk(&mut doc, body, "table");
+    styles.insert(table, table_style(Length::Auto));
+
+    let img = doc.create_element(
+        Namespace::Html,
+        "img",
+        vec![
+            Attribute {
+                namespace: Namespace::None,
+                prefix: None,
+                local_name: "width".to_owned(),
+                value: "250".to_owned(),
+            },
+            Attribute {
+                namespace: Namespace::None,
+                prefix: None,
+                local_name: "height".to_owned(),
+                value: "246".to_owned(),
+            },
+        ],
+    );
+    doc.append_child(table, img);
+    let mut img_style = ComputedStyle::initial();
+    img_style.display = Display::Inline;
+    styles.insert(img, img_style);
+
+    let tree = layout_tree(&doc, &styles);
+    let table_box = &tree.children[0].children[0];
+    assert!(
+        table_box.dimensions.content.width >= 250.0,
+        "anonymous cell must contribute the image width, got {}",
+        table_box.dimensions.content.width
+    );
+}

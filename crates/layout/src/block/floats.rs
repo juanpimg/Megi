@@ -4,7 +4,7 @@ use super::*;
 use crate::box_tree::LayoutBox;
 use crate::inline::TextMeasurer;
 use megi_core::geometry::Rect;
-use megi_css::Float;
+use megi_css::{Clear, Float};
 
 /// Maximum number of floats tracked in one formatting context (issue #1417).
 ///
@@ -64,6 +64,26 @@ pub(crate) fn place_float(
     let margin_box_h = child.dimensions.border_box().height + margin_top + margin_bottom;
 
     let mut top = cb.y + flow_offset;
+    // CSS 2.2 §9.5.2: `clear` also applies to a float, moving it below every float
+    // on the requested side. MediaWiki's figures use `clear: right` so thumbnails
+    // stack vertically instead of sitting side by side and squeezing the article.
+    if let Some(style) = child.style.as_ref() {
+        let clear_bottom = match style.clear {
+            Clear::None => None,
+            side => floats
+                .iter()
+                .filter(|placed| match side {
+                    Clear::Left => placed.side == Float::Left,
+                    Clear::Right => placed.side == Float::Right,
+                    _ => true,
+                })
+                .map(|placed| placed.margin_box.y + placed.margin_box.height)
+                .reduce(f32::max),
+        };
+        if let Some(bottom) = clear_bottom {
+            top = top.max(bottom);
+        }
+    }
     // A NaN-sized or over-wide float can never satisfy the fit test, so moving down cannot
     // make progress: it used to loop until f32 rounding absorbed the step (~2^24 iterations
     // for finite values, forever for NaN). Per CSS 2.2 §9.5.1 an over-wide float has no room

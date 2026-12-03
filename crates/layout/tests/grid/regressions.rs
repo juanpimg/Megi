@@ -216,3 +216,67 @@ fn test_spanning_item_grows_the_auto_rows_it_spans() {
         "the spanning item must fill both rows, got {item_height}"
     );
 }
+
+#[test]
+fn a_spanning_item_does_not_grow_rows_it_shares_with_a_flexible_track() {
+    // CSS Grid §12.5: a spanning item is not distributed into intrinsic tracks when
+    // the span includes a flexible track; the `1fr` row absorbs it. Wikipedia's
+    // `.mw-body` grid is `min-content min-content min-content 1fr` with a
+    // `columnEnd` item spanning all four rows; distributing its 124px panel across
+    // the titlebar/toolbar rows added ~50px of dead space above the article.
+    let mut container = grid_container_style(Length::Px(948.0), Length::Px(600.0));
+    container.grid_template_rows = template(vec![
+        TrackSize::Auto,
+        TrackSize::Auto,
+        TrackSize::Auto,
+        fr(1.0),
+    ]);
+    container.grid_template_columns = template(vec![px(900.0), px(48.0)]);
+    container.grid_template_areas = Some(megi_css::GridTemplateAreas {
+        rows: 4,
+        columns: 2,
+        cells: vec![
+            Some("titlebar".to_owned()),
+            None,
+            Some("toolbar".to_owned()),
+            Some("side".to_owned()),
+            Some("content".to_owned()),
+            Some("side".to_owned()),
+            Some("footer".to_owned()),
+            Some("side".to_owned()),
+        ],
+    });
+
+    let area = |name: &str, height: f32| {
+        let mut style = item_style(Length::Auto, Length::Px(height));
+        style.grid_area = Some(name.to_owned());
+        style
+    };
+    let case = layout_case(
+        container,
+        vec![
+            area("titlebar", 44.0),
+            area("toolbar", 32.0),
+            area("side", 170.0),
+            area("content", 10.0),
+            area("footer", 10.0),
+        ],
+    );
+    let titlebar = case.item(0).dimensions.content;
+    let toolbar = case.item(1).dimensions.content;
+    assert!(
+        (titlebar.height - 44.0).abs() < 0.5,
+        "titlebar must keep its 44px height, got {}",
+        titlebar.height
+    );
+    assert!(
+        (toolbar.y - 44.0).abs() < 0.5,
+        "toolbar must start after the titlebar, got y={}",
+        toolbar.y
+    );
+    assert!(
+        (toolbar.height - 32.0).abs() < 0.5,
+        "toolbar must keep its 32px height, got {}",
+        toolbar.height
+    );
+}

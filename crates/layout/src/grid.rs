@@ -286,6 +286,11 @@ pub(crate) fn layout_grid_children(
     let mut widths = vec![0.0_f32; columns.len()];
     let mut auto_columns: Vec<(usize, f32)> = Vec::new();
     let mut fr_columns: Vec<(usize, f32, f32)> = Vec::new();
+    // `minmax(<length>, <length>)` tracks start at their minimum and grow toward
+    // their maximum; treating them as fixed at the maximum made Wikipedia's
+    // `minmax(0,59.25rem)` column swallow the whole row and collapse the
+    // `min-content` appearance column to zero.
+    let mut growable_fixed: Vec<(usize, f32)> = Vec::new();
     let mut fixed_total = 0.0_f32;
     for (index, track) in columns.iter().enumerate() {
         match track {
@@ -305,11 +310,14 @@ pub(crate) fn layout_grid_children(
                 let _ = min;
                 match max {
                     TrackMax::Fixed(length) => {
-                        let size = definite_length(*length, None, Some(container_width))
+                        let limit = definite_length(*length, None, Some(container_width))
                             .unwrap_or(0.0)
                             .max(minimum);
-                        widths[index] = size;
-                        fixed_total += size;
+                        widths[index] = minimum;
+                        fixed_total += minimum;
+                        if limit > minimum {
+                            growable_fixed.push((index, limit - minimum));
+                        }
                     }
                     TrackMax::Fraction(fraction) => {
                         if !column_collapsed[index] {
@@ -347,6 +355,26 @@ pub(crate) fn layout_grid_children(
     let auto_total: f32 = auto_columns.iter().map(|(column, _)| widths[*column]).sum();
     let mut free =
         container_width - column_gap * column_gap_pairs as f32 - fixed_total - auto_total;
+    // CSS Grid §12.6 (Maximize Tracks): grow the bounded `minmax()` tracks up to
+    // their growth limits before the flexible tracks take the rest.
+    if free > 0.0 && !growable_fixed.is_empty() {
+        let mut open = growable_fixed.clone();
+        while free > 0.001 && !open.is_empty() {
+            let share = free / open.len() as f32;
+            let mut progressed = false;
+            open.retain_mut(|(column, growth)| {
+                let take = share.min(*growth);
+                widths[*column] += take;
+                *growth -= take;
+                free -= take;
+                progressed |= take > 0.0;
+                *growth > 0.001
+            });
+            if !progressed {
+                break;
+            }
+        }
+    }
     if free < 0.0 {
         let scale = if auto_total > 0.0 {
             ((container_width - column_gap * column_gap_pairs as f32 - fixed_total).max(0.0)

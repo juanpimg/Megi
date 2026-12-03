@@ -132,7 +132,9 @@ pub(crate) fn collect_intrinsic_widths(
         | BoxType::Table(_)
         | BoxType::InlineTable(_)
         | BoxType::TableRowGroup(_)
-        | BoxType::TableRow(_) => {
+        | BoxType::TableRow(_)
+        | BoxType::AnonymousTableRow
+        | BoxType::AnonymousTableCell => {
             if let Some(style) = layout_box.style.as_ref() {
                 // A definite `width` on a block is its intrinsic contribution even when the
                 // box has no in-flow children (CSS Sizing 3 §3). HN's `.votearrow` is exactly
@@ -178,6 +180,16 @@ pub(crate) fn collect_intrinsic_widths(
                     if child.style.as_ref().is_some_and(|child_style| {
                         matches!(child_style.position, Position::Absolute | Position::Fixed)
                     }) {
+                        continue;
+                    }
+                    // CSS 2.1 §17.4: a caption is outside the table's grid and does not
+                    // size the table; the columns (cells) do. A floated table whose
+                    // caption is a long sentence must still shrink to its image.
+                    if matches!(
+                        layout_box.box_type,
+                        BoxType::Table(_) | BoxType::InlineTable(_)
+                    ) && matches!(child.box_type, BoxType::TableCaption(_))
+                    {
                         continue;
                     }
                     let mut child_min = 0.0;
@@ -283,10 +295,6 @@ pub(crate) fn collect_intrinsic_widths(
             *minimum = minimum.max(width + edges);
             *maximum = maximum.max(width + edges);
         }
-        BoxType::LineBox
-        | BoxType::LineBreak
-        | BoxType::TableColumn(_)
-        | BoxType::AnonymousTableRow
-        | BoxType::AnonymousTableCell => {}
+        BoxType::LineBox | BoxType::LineBreak | BoxType::TableColumn(_) => {}
     }
 }
