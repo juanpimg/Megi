@@ -919,6 +919,26 @@ if (typeof document !== 'undefined') {
   if (typeof Element === 'function' && Element.prototype && typeof Node === 'function' && Node.prototype && Node.prototype.isPrototypeOf && !Node.prototype.isPrototypeOf(Element.prototype)) {
     try { Object.setPrototypeOf(Element.prototype, Node.prototype); } catch (_e) {}
   }
+  if (typeof Element === 'function' && Element.prototype && typeof document !== 'undefined' && typeof document.createElement === 'function') {
+    try {
+      var __sampleEl = document.createElement('div');
+      ['setAttribute', 'getAttribute', 'hasAttribute', 'removeAttribute', 'toggleAttribute', 'querySelector', 'querySelectorAll', 'getElementsByTagName', 'getElementsByClassName', 'getBoundingClientRect', 'getClientRects', 'focus', 'blur'].forEach(function (m) {
+        if (typeof Element.prototype[m] !== 'function' && typeof __sampleEl[m] === 'function') {
+          Element.prototype[m] = __sampleEl[m];
+        }
+      });
+    } catch (_e) {}
+  }
+  if (typeof EventTarget === 'function' && EventTarget.prototype && typeof document !== 'undefined' && typeof document.createDocumentFragment === 'function') {
+    try {
+      var __sampleTarget = document.createDocumentFragment();
+      ['addEventListener', 'removeEventListener', 'dispatchEvent'].forEach(function (m) {
+        if (typeof EventTarget.prototype[m] !== 'function' && typeof __sampleTarget[m] === 'function') {
+          EventTarget.prototype[m] = __sampleTarget[m];
+        }
+      });
+    } catch (_e) {}
+  }
   if (typeof DOMParser !== 'function') {
     function DOMParser() {}
     DOMParser.prototype.parseFromString = function () { return {}; };

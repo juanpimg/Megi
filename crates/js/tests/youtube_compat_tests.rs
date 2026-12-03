@@ -166,6 +166,9 @@ fn polymer_dom_prototypes_and_script_src_url_reflection() {
                 elemIsNode: host instanceof Node,
                 shadowIsNode: shadow instanceof Node,
                 elemAppendChildIsFn: typeof Element.prototype.appendChild === 'function',
+                elemSetAttrIsFn: typeof Element.prototype.setAttribute === 'function',
+                elemQuerySelectorIsFn: typeof Element.prototype.querySelector === 'function',
+                eventTargetAddListenerIsFn: typeof EventTarget.prototype.addEventListener === 'function',
                 divBaseUri: host.baseURI,
                 s1Src: s1.src,
                 s1Attr: s1.getAttribute('src'),
@@ -185,6 +188,9 @@ fn polymer_dom_prototypes_and_script_src_url_reflection() {
     assert!(out.contains("\"elemIsNode\":true"), "{out}");
     assert!(out.contains("\"shadowIsNode\":true"), "{out}");
     assert!(out.contains("\"elemAppendChildIsFn\":true"), "{out}");
+    assert!(out.contains("\"elemSetAttrIsFn\":true"), "{out}");
+    assert!(out.contains("\"elemQuerySelectorIsFn\":true"), "{out}");
+    assert!(out.contains("\"eventTargetAddListenerIsFn\":true"), "{out}");
     assert!(
         out.contains("\"divBaseUri\":\"https://www.youtube.com/watch?v=jNQXAC9IVRw\""),
         "{out}"
