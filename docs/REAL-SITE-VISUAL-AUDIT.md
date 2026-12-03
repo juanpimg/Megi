@@ -906,6 +906,13 @@ Descartadas por instrumentación directa, todas con `MEGI_TRACE_PHASES=1`:
 * Las máscaras de glifos, las imágenes, los fondos y los canvas no son la causa: ocultarlos
   con `display:none` no baja el pico (1084–1088 MiB en las tres variantes).
 
+Localizado con una sonda por ítem (`DBG before/after N` leyendo `VmRSS` dentro de
+`paint_items`): en erlang.org la primera banda arranca en 72 MB y **el ítem 9, un `Text`**,
+es el que salta a 1072 MB; los ítems 0–8 (colores, rectángulos redondeados, clips) no mueven
+la cifra y la imagen siguiente entra ya con el pico hecho. Ese texto es monoespaciado, de
+familia vacía, `font-size: 16px`, 43 caracteres y **rect de altura 0** — y no es una máscara
+gigante: instrumentando `TextCache::mask` ninguna máscara pasa de 100 000 px.
+
 Escala con el **área del viewport al cuadrado** (4× de área → 16× de memoria) y sólo con
 scripting activo, así que es una capa que el DOM crea y el rasterizador procesa a tamaño
 completo: los sospechosos son los buffers `f32` de `crates/raster/src/rasterizer/blur/`
