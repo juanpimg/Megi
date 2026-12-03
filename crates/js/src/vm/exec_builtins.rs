@@ -315,6 +315,15 @@ impl Vm {
                 Value::from_f64(base.powf(exponent))
             }
             81 => set_builtin(81, this_val, args, &mut self.heap),
+            102 => {
+                let value = args.first().copied().unwrap_or(Value::Undefined);
+                self.promise_resolution = Some(value);
+                Value::Undefined
+            }
+            103 => {
+                self.promise_resolution = Some(Value::Undefined);
+                Value::Undefined
+            }
             85 => map_builtin(85, this_val, args, &mut self.heap),
             90 | 91 | 92 => error_builtin(id, this_val, args, &mut self.heap),
             94 | 95 => {
@@ -341,7 +350,7 @@ impl Vm {
                     let owned = args.to_vec();
                     return error_builtin(id, this_val, &owned, &mut self.heap);
                 }
-                if (99..=100).contains(&id) {
+                if (99..=101).contains(&id) {
                     let owned = args.to_vec();
                     return promise_builtin(id, this_val, &owned, self);
                 }

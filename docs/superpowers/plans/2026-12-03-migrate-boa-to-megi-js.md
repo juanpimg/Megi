@@ -66,3 +66,4 @@
 - **M-JS3 (parcial)**: `Number.isInteger`/`Number.isFinite` (ids 94/95) accesibles como propiedades del global `Number`; tests 7 + 31.
 - **M-JS4 (parcial)**: `queueMicrotask` (id 98) encola callbacks en la cola de timers del `VmHost`, drenada por `Vm::run_timers`; requiere un host instalado Verificado con tests 7 + 32.
 - **M-JS3 (parcial)**: `Promise.resolve(v)` y `.then(cb)` (ids 99/100), con microtareas en `Vm` drenadas por `run_timers()`. Tests: 7 + 33.
+- **M-JS3 (parcial)**: `Promise(function(resolve){...})` ya crea promesas resueltas de forma síncrona (ids 101-103) y encadena `.then` con microtareas; sigue sin haber regex ni `new` en el parser. Tests: `cargo test -p megi-js --no-default-features --test native_vm_tests` (7 + 34).

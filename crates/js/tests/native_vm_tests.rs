@@ -619,3 +619,19 @@ fn promise_resolve_and_then() {
     let result = vm.eval("out;").expect("after microtask");
     assert_eq!(result.format(&vm.heap), "ok!");
 }
+
+#[test]
+fn promise_executor_factory() {
+    let script = r#"
+        var p = Promise(function(resolve) { resolve(42); });
+        var out = 'pending';
+        p.then(function(value) { out = value; });
+        out;
+    "#;
+    let mut vm = Vm::new();
+    let result = vm.eval(script).expect("promise executor");
+    assert_eq!(result.format(&vm.heap), "pending");
+    vm.run_timers();
+    let result = vm.eval("out;").expect("promise microtask");
+    assert_eq!(result.format(&vm.heap), "42");
+}

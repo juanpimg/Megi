@@ -87,6 +87,8 @@ pub struct Vm {
     pub(super) fetch_response_body: Option<String>,
     /// Fulfilled Promise callbacks waiting for `run_timers`.
     pub(super) microtasks: Vec<(super::value::FuncId, Vec<Value>)>,
+    /// Value passed to `resolve()` by a synchronous Promise executor.
+    pub(super) promise_resolution: Option<Value>,
     /// Host bridge for native ids >= 52 (DOM/Web APIs installed later).
     pub(super) host: Option<Box<dyn VmHost>>,
 }
@@ -117,6 +119,7 @@ impl Vm {
             last_error: None,
             fetch_response_body: None,
             microtasks: Vec::new(),
+            promise_resolution: None,
             host: None,
         };
         vm.install_builtins();

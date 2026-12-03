@@ -9,17 +9,21 @@ use super::value::{FuncId, Value};
 
 use super::Vm;
 
-/// Dispatches ids 99 (`Promise.resolve`) and 100 (`then`).
+/// Dispatches ids 99 (`Promise.resolve`), 100 (`then`) and 101 (executor factory).
 pub(super) fn promise_builtin(id: u16, this_val: Value, args: &[Value], vm: &mut Vm) -> Value {
     match id {
-        99 => {
-            let value = args.first().copied().unwrap_or(Value::Undefined);
-            let obj = vm.heap.alloc_object(None);
-            let value_key = vm.heap.intern("__value");
-            vm.heap.set_prop(obj, value_key, value);
-            let then_key = vm.heap.intern("then");
-            vm.heap.set_prop(obj, then_key, Value::NativeFunc(100));
-            Value::Obj(obj)
+        99 => fulfilled(args.first().copied().unwrap_or(Value::Undefined), vm),
+        101 => {
+            let Some(Value::Func(executor)) = args.first().copied() else {
+                return Value::Undefined;
+            };
+            vm.promise_resolution = None;
+            vm.call_callback(
+                executor,
+                vec![Value::NativeFunc(102), Value::NativeFunc(103)],
+            );
+            let value = vm.promise_resolution.take().unwrap_or(Value::Undefined);
+            fulfilled(value, vm)
         }
         100 => {
             let Some(value) = property(this_val, "__value", &vm.heap) else {
@@ -47,4 +51,13 @@ fn property(value: Value, name: &str, heap: &Heap) -> Option<Value> {
         }
     }
     None
+}
+
+fn fulfilled(value: Value, vm: &mut Vm) -> Value {
+    let obj = vm.heap.alloc_object(None);
+    let value_key = vm.heap.intern("__value");
+    vm.heap.set_prop(obj, value_key, value);
+    let then_key = vm.heap.intern("then");
+    vm.heap.set_prop(obj, then_key, Value::NativeFunc(100));
+    Value::Obj(obj)
 }
