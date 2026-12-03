@@ -1,0 +1,40 @@
+# Plan de migración: `boa_engine` → motor JS propio (`megi-js`)
+
+**Spec de referencia:** [2026-12-03-custom-js-engine-design.md](../specs/2026-12-03-custom-js-engine-design.md)  
+**Fecha:** 2026-12-03  
+**Objetivo:** Sustituir `boa_engine` por una VM de bytecode 100 % Rust seguro en `crates/js`, sin romper `megi-render` ni `megi-webview` durante la transición.
+
+---
+
+## Fases de ejecución
+
+### Fase M-JS0 — Frontera de aislamiento (`JsBackend`)
+- Introducir un backend seleccionable en `crates/js` (feature `boa-backend` por defecto durante la transición, `native-vm` para el motor propio).
+- Mover cualquier tipo público que hoy exponga tipos de `boa_engine` hacia tipos propios de `megi-js` (`JsValue`, `JsError`, `JsRuntime`).
+- **Criterio de salida:** `megi-render` y `megi-webview` compilan sin importar símbolos de `boa_engine`.
+
+### Fase M-JS1 — Lexer y Parser con *Lazy Parsing*
+- Implementar lexer UTF-8/UTF-16 conforme a ECMAScript (identificadores, strings, template literals, números, operadores, regex literals, comentarios, ASI).
+- Implementar parser de descenso recursivo / Pratt con modo **lazy** para cuerpos de función (emitiendo offsets de fuente para compilación bajo demanda).
+- **Criterio de salida:** tests unitarios de parseo + parseo completo de bundles reales (`player_ias/base.js`) en < 500 ms.
+
+### Fase M-JS2 — Compilador a bytecode por registros, VM y GC en arenas
+- Definir `Chunk` / `OpCode` (registros virtuales, constantes, saltos, cierres/upvalues, llamadas, acceso a propiedades).
+- Implementar heap en arenas con `Gc` (*mark-and-sweep* sin `Rc`/`RefCell` ni `unsafe`) y `Shape` (*hidden classes*) + *inline cache* básico.
+- **Criterio de salida:** ejecución de expresiones, closures, prototipos, bucles, excepciones `try/catch/finally` y reciclaje de memoria verificado por tests.
+
+### Fase M-JS3 — Builtins ECMAScript esenciales
+- `Object`, `Function`, `Array`, `String`, `Number`, `Boolean`, `Symbol`, `Math`, `JSON`, `Date`, `Error`.
+- `Promise` + cola de microtasks determinista, `Map`, `Set`, `WeakMap`, `WeakSet`.
+- `ArrayBuffer`, `DataView`, `TypedArray` (`Uint8Array`, `Int32Array`, `Float64Array`) y `RegExp`.
+- **Criterio de salida:** suite de `megi-js` (`script_cache_tests`, `mse_streaming_tests`, `youtube_compat_tests`) en verde sobre `native-vm`.
+
+### Fase M-JS4 — Bridge DOM / Web APIs y validación E2E
+- Conectar `window`, `document`, `Element`, `EventTarget`, `MutationObserver`, `console`, `setTimeout`/`setInterval`, `requestAnimationFrame`, `fetch` y `MediaSource` al nuevo `native-vm`.
+- Ejecutar `cargo test -p megi-render --test youtube_e2e_tests` y `megi-webview` contra `native-vm`.
+
+### Fase M-JS5 — Retirada definitiva de `boa_engine`
+- Cambiar el backend por defecto de `crates/js` a `native-vm`.
+- Eliminar `boa_engine` (y sus dependencias transitivas exclusivas) de `crates/js/Cargo.toml` y `Cargo.lock`.
+- Actualizar `AGENTS.md` §2 (retirar la excepción de `ContextHost` de Boa).
+- **Criterio de salida:** `cargo test --workspace`, `check_arch.py` y benchmark `--release` de YouTube Watch con mejora medible frente a `32.87 s` de scripting.
