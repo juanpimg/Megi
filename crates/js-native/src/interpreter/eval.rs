@@ -572,20 +572,28 @@ impl Interpreter {
         Value::Object(handle)
     }
 
-    pub(super) fn iterable_values(&self, value: &Value) -> Vec<Value> {
+    pub(super) fn iterable_values(&mut self, value: &Value) -> Vec<Value> {
         match value {
             Value::String(text) => text.chars().map(|c| Value::String(c.to_string())).collect(),
             Value::Object(id) => {
-                let slot = &self.objects[*id as usize];
-                if let Some(array) = &slot.array {
+                let id = *id;
+                if let Some(array) = &self.objects[id as usize].array {
                     return array.clone();
                 }
-                let len = slot
-                    .get("length")
+                // ECMA-262 §7.4.7: array-like platform objects expose length
+                // and indexed values through native getters (HTMLCollection,
+                // NodeList, DOMTokenList, CSSStyleDeclaration...). Read them
+                // through `member` so the getters actually run.
+                let len = self
+                    .member(Value::Object(id), "length")
+                    .ok()
                     .map(|value| value.to_number())
                     .unwrap_or(0.0) as usize;
                 (0..len)
-                    .filter_map(|index| slot.get(&index.to_string()))
+                    .map(|index| {
+                        self.member(Value::Object(id), &index.to_string())
+                            .unwrap_or(Value::Undefined)
+                    })
                     .collect()
             }
             _ => Vec::new(),
