@@ -187,6 +187,32 @@ fn mirror(
     Ok(JsValue::undefined())
 }
 
+/// WHATWG HTML §2.6.5: resolves a `USVString` URL attribute (`src`) against the document URL.
+pub(crate) fn resolved_src_get(this: &JsValue, context: &mut Context) -> JsResult<JsValue> {
+    let node_id = this_node(this, context)?;
+    let (raw, doc_url) = with_context_host(context, |host| {
+        let attr = host
+            .document
+            .try_node(node_id)
+            .and_then(|node| node.as_element())
+            .and_then(|element| element.get_attribute("src").map(str::to_owned));
+        (attr, host.url.clone())
+    })
+    .unwrap_or((None, String::new()));
+    let Some(raw) = raw else {
+        return Ok(string_value(String::new()));
+    };
+    if raw.is_empty() {
+        return Ok(string_value(String::new()));
+    }
+    let resolved = url::parse(&doc_url, None)
+        .and_then(|base| url::parse(&raw, Some(&base)))
+        .or_else(|| url::parse(&raw, None))
+        .map(|parsed| parsed.serialize())
+        .unwrap_or(raw);
+    Ok(string_value(resolved))
+}
+
 pub(crate) fn hyperlink_href_get(
     this: &JsValue,
     _args: &[JsValue],

@@ -894,15 +894,30 @@ if (typeof document !== 'undefined') {
     if (typeof Node[nodeType] !== 'number') Node[nodeType] = nodeConstants[nodeType];
     if (typeof Node.prototype[nodeType] !== 'number') Node.prototype[nodeType] = nodeConstants[nodeType];
   }
+  if (typeof EventTarget === 'function' && EventTarget.prototype && Object.getPrototypeOf(Node.prototype) !== EventTarget.prototype) {
+    try { Object.setPrototypeOf(Node.prototype, EventTarget.prototype); } catch (_e) {}
+  }
   if (typeof Node === 'function' && Node.prototype && typeof document !== 'undefined' && typeof document.createDocumentFragment === 'function') {
     try {
       var __sampleNode = document.createDocumentFragment();
-      ['insertBefore', 'appendChild', 'removeChild', 'replaceChild', 'cloneNode', 'contains', 'compareDocumentPosition'].forEach(function (m) {
+      ['insertBefore', 'appendChild', 'removeChild', 'replaceChild', 'cloneNode', 'contains', 'compareDocumentPosition', 'getRootNode'].forEach(function (m) {
         if (typeof Node.prototype[m] !== 'function' && typeof __sampleNode[m] === 'function') {
           Node.prototype[m] = __sampleNode[m];
         }
       });
     } catch (_e) {}
+  }
+  if (typeof Node === 'function' && Node.prototype && typeof Object.getOwnPropertyDescriptor(Node.prototype, 'baseURI') === 'undefined') {
+    Object.defineProperty(Node.prototype, 'baseURI', {
+      get: function () {
+        if (typeof document !== 'undefined' && document.baseURI) return document.baseURI;
+        return typeof location !== 'undefined' ? location.href : '';
+      },
+      configurable: true
+    });
+  }
+  if (typeof Element === 'function' && Element.prototype && typeof Node === 'function' && Node.prototype && Node.prototype.isPrototypeOf && !Node.prototype.isPrototypeOf(Element.prototype)) {
+    try { Object.setPrototypeOf(Element.prototype, Node.prototype); } catch (_e) {}
   }
   if (typeof DOMParser !== 'function') {
     function DOMParser() {}
@@ -943,7 +958,7 @@ if (typeof document !== 'undefined') {
       return Array.prototype.filter.call(nodes, function (node) { return node.nodeType === 1; });
     };
   }
-  if (typeof DocumentFragment !== 'function') define('DocumentFragment', StubCtor('DocumentFragment'));
+  if (typeof DocumentFragment !== 'function') define('DocumentFragment', StubCtor('DocumentFragment', typeof Node !== 'undefined' ? Node : null));
   // WHATWG DOM §4.2: importNode is cloneNode into the current document. The offline
   // runner's document is already the owner, so delegation preserves node identity.
   if (typeof document !== 'undefined' && typeof document.importNode !== 'function') {

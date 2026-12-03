@@ -193,7 +193,7 @@ pub(crate) fn node_lang_set(this: &JsValue, a: &[JsValue], c: &mut Context) -> J
     string_attribute_set(this, "lang", a, c)
 }
 pub(crate) fn node_src_get(this: &JsValue, _a: &[JsValue], c: &mut Context) -> JsResult<JsValue> {
-    string_attribute_get(this, "src", c)
+    crate::runtime::hyperlink::resolved_src_get(this, c)
 }
 pub(crate) fn node_src_set(this: &JsValue, a: &[JsValue], c: &mut Context) -> JsResult<JsValue> {
     let out = string_attribute_set(this, "src", a, c)?;

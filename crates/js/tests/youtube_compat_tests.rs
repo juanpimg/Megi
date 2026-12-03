@@ -136,3 +136,68 @@ fn window_constructor_and_wheel_event_exist_for_youtube_polymer() {
     assert!(out.contains("\"deltaY\":120"), "{out}");
     assert!(out.contains("\"wheelIsEvent\":true"), "{out}");
 }
+
+#[test]
+fn polymer_dom_prototypes_and_script_src_url_reflection() {
+    let doc = parse_document(
+        "<!doctype html><html><body><script id='s1' src='/s/player/05692067/player_ias.vflset/es_ES/annotations_module.js'></script><script id='s2'></script><div id='host'></div></body></html>",
+        false,
+    );
+    let mut rt = JsRuntime::with_document(
+        doc,
+        "https://www.youtube.com/watch?v=jNQXAC9IVRw".to_owned(),
+    )
+    .expect("runtime");
+
+    let out = rt
+        .eval(
+            r#"
+            (function () {
+              var s1 = document.getElementById('s1');
+              var s2 = document.getElementById('s2');
+              var host = document.getElementById('host');
+              var shadow = host.attachShadow({ mode: 'open' });
+              var resolvedFromSrc = new URL(s1.src).href;
+              return JSON.stringify({
+                hasNodeGetRootNode: typeof Node.prototype.getRootNode === 'function',
+                elemProtoInheritsNode: Node.prototype.isPrototypeOf(Element.prototype),
+                fragProtoInheritsNode: Node.prototype.isPrototypeOf(DocumentFragment.prototype),
+                shadowProtoInheritsNode: Node.prototype.isPrototypeOf(ShadowRoot.prototype),
+                elemIsNode: host instanceof Node,
+                shadowIsNode: shadow instanceof Node,
+                elemAppendChildIsFn: typeof Element.prototype.appendChild === 'function',
+                divBaseUri: host.baseURI,
+                s1Src: s1.src,
+                s1Attr: s1.getAttribute('src'),
+                s2Src: s2.src,
+                resolvedFromSrc: resolvedFromSrc,
+              });
+            })();
+            "#,
+            "polymer_dom_src.js",
+        )
+        .expect("eval");
+
+    assert!(out.contains("\"hasNodeGetRootNode\":true"), "{out}");
+    assert!(out.contains("\"elemProtoInheritsNode\":true"), "{out}");
+    assert!(out.contains("\"fragProtoInheritsNode\":true"), "{out}");
+    assert!(out.contains("\"shadowProtoInheritsNode\":true"), "{out}");
+    assert!(out.contains("\"elemIsNode\":true"), "{out}");
+    assert!(out.contains("\"shadowIsNode\":true"), "{out}");
+    assert!(out.contains("\"elemAppendChildIsFn\":true"), "{out}");
+    assert!(
+        out.contains("\"divBaseUri\":\"https://www.youtube.com/watch?v=jNQXAC9IVRw\""),
+        "{out}"
+    );
+    assert!(
+        out.contains("\"s1Src\":\"https://www.youtube.com/s/player/05692067/player_ias.vflset/es_ES/annotations_module.js\""),
+        "{out}"
+    );
+    assert!(
+        out.contains(
+            "\"s1Attr\":\"/s/player/05692067/player_ias.vflset/es_ES/annotations_module.js\""
+        ),
+        "{out}"
+    );
+    assert!(out.contains("\"s2Src\":\"\""), "{out}");
+}
