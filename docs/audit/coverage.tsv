@@ -4563,20 +4563,27 @@ crates/image/tests/webp_tests/container.rs	88	test	F1	opencode-agent	2026-12-02	
 crates/image/tests/webp_tests/lossless.rs	87	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/image/tests/webp_tests/lossy.rs	152	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/image/tests/webp_tests/main.rs	173	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js-native/Cargo.toml	11	manifest	F3	lead	2026-12-03	covered		dependency-free native JS crate manifest reviewed
-crates/js-native/src/interpreter.rs	451	src	F2	lead	2026-12-03	covered		interpreter state, budget and native builtin dispatch reviewed
+crates/js-native/Cargo.toml	11	manifest	F3	lead	2026-12-03	covered	-	reviewed by lead
+crates/js-native/src/interpreter.rs	451	src	F2	lead	2026-12-03	covered	-	reviewed by lead
 crates/js-native/src/interpreter/builtins.rs	434	src	F2	lead	2026-12-03	covered	-	reviewed by lead
 crates/js-native/src/interpreter/builtins/json.rs	168	src	F2	lead	2026-12-03	covered	-	reviewed by lead
-crates/js-native/src/interpreter/eval.rs	421	src	F2	lead	2026-12-03	covered		expression evaluation, member calls and microtask drain reviewed
+crates/js-native/src/interpreter/classes.rs	99	src	F2	lead	2026-12-03	covered	-	reviewed by lead
+crates/js-native/src/interpreter/eval.rs	421	src	F2	lead	2026-12-03	covered	-	reviewed by lead
+crates/js-native/src/interpreter/module.rs	106	src	F2	lead	2026-12-03	covered	-	reviewed by lead
+crates/js-native/src/interpreter/native.rs	115	src	F2	lead	2026-12-03	covered	-	reviewed by lead
 crates/js-native/src/interpreter/promise.rs	195	src	F2	lead	2026-12-03	covered	-	reviewed by lead
-crates/js-native/src/lexer.rs	367	src	F2	lead	2026-12-03	covered		tokenizer for the ES5 subset reviewed
-crates/js-native/src/lib.rs	22	src	F2	lead	2026-12-03	covered		native engine public surface reviewed
-crates/js-native/src/parser.rs	448	src	F2	lead	2026-12-03	covered		declaration/statement parser reviewed
-crates/js-native/src/parser/expr.rs	404	src	F2	lead	2026-12-03	covered		Pratt expression parser reviewed
-crates/js-native/src/value.rs	275	src	F2	lead	2026-12-03	covered		value model and coercions reviewed
+crates/js-native/src/lexer.rs	367	src	F2	lead	2026-12-03	covered	-	reviewed by lead
+crates/js-native/src/lib.rs	22	src	F2	lead	2026-12-03	covered	-	reviewed by lead
+crates/js-native/src/parser.rs	448	src	F2	lead	2026-12-03	covered	-	reviewed by lead
+crates/js-native/src/parser/expr.rs	404	src	F2	lead	2026-12-03	covered	-	reviewed by lead
+crates/js-native/src/parser/module.rs	153	src	F2	lead	2026-12-03	covered	-	reviewed by lead
+crates/js-native/src/value.rs	275	src	F2	lead	2026-12-03	covered	-	reviewed by lead
+crates/js-native/tests/async_tests.rs	25	test	F1	lead	2026-12-03	covered	-	reviewed by lead
 crates/js-native/tests/builtins_tests.rs	94	test	F1	lead	2026-12-03	covered	-	reviewed by lead
-crates/js-native/tests/eval_tests.rs	62	test	F1	lead	2026-12-03	covered		native engine evaluation tests reviewed
-crates/js-native/tests/prelude_parse_tests.rs	58	test	F1	lead	2026-12-03	covered		real runtime prelude parse gate reviewed
+crates/js-native/tests/class_tests.rs	31	test	F1	lead	2026-12-03	covered	-	reviewed by lead
+crates/js-native/tests/eval_tests.rs	62	test	F1	lead	2026-12-03	covered	-	reviewed by lead
+crates/js-native/tests/module_tests.rs	44	test	F1	lead	2026-12-03	covered	-	reviewed by lead
+crates/js-native/tests/prelude_parse_tests.rs	58	test	F1	lead	2026-12-03	covered	-	reviewed by lead
 crates/js-native/tests/promise_tests.rs	39	test	F1	lead	2026-12-03	covered	-	reviewed by lead
 crates/js/Cargo.toml	25	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/canvas/color.rs	18	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
