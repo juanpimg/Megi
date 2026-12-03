@@ -71,7 +71,9 @@ La captura del viewport (PNG live, no golden) pasó de
   presupuesto de aviso de 100 MiB (`PerformanceBudget::check_rss`).
 - `WebView::render_region(top, height)`: rasteriza una banda con el mismo layout
   de altura completa; sus píxeles coinciden con el recorte de `render_full_page`
-  (`crates/webview/tests/scroll_band_tests.rs`).
+  (`crates/webview/tests/scroll_band_tests.rs`). Rune la usa desde `Tab.bands` y
+  `NavTarget::Region`; `stress::bands` cubre un salto a 9000 px y el descarte de
+  bandas al navegar.
 - Cache de scripts por realm (`megi-js`): `scripts_parsed`, `scripts_reused` en
   `RenderStats`; el mismo fuente y nombre se evalúa sin reparsear.
 - `scripts_skipped`: scripts descartados por tamaño/tipo/fallo, visibles en el
@@ -93,9 +95,10 @@ python3 tools/audit_coverage.py --check --strict # 0 pending
 
 ## Límites conocidos
 
-- El raster de página completa sigue siendo 8192 px; las bandas existen en
-  `WebView` pero el shell Rune todavía no las pide al hacer scroll más allá de
-  ese tope. Es el siguiente trabajo de producto.
+- El raster inicial sigue limitado a 8192 px; Rune pide bandas al acercarse al
+  borde (`Tab.bands` + `NavTarget::Region`) y conserva la altura real del
+  documento. La primera banda puede esperar al render de página completa si el
+  worker sigue ocupado.
 - El botón `vector-toc-toggle` de Wikipedia se pinta a 79 px (Chrome: 22 px)
   porque el texto visually-hidden cuenta en el ancho intrínseco.
 - `tools/update_coverage.py --check` falla por el sello de conformidad obsoleto

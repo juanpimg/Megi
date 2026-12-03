@@ -223,7 +223,10 @@ impl WebView {
             self.options.viewport
         };
         base_opts.viewport = target_viewport;
-        let region_top = page_load::apply_scope(scope, &mut base_opts, target_viewport.height);
+        let document_height = self.frame.as_ref().map_or(target_viewport.height, |frame| {
+            frame.content_height.max(target_viewport.height)
+        });
+        let region_top = page_load::apply_scope(scope, &mut base_opts, document_height);
         base_opts.host_dom_events = host_dom_events;
         base_opts.form_post = form_post;
         let output = render_url(url, &base_opts).map_err(|e| WebError::Load(e.to_string()))?;

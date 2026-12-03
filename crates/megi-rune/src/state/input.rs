@@ -18,6 +18,7 @@ impl State {
         }
         tab.scroll_y = next;
         tab.refresh_slice();
+        self.request_band();
         self.scrollbar_until = super::unix_seconds() + 2;
         self.clear_hover();
         true
@@ -33,9 +34,24 @@ impl State {
         }
         tab.scroll_y = next;
         tab.refresh_slice();
+        self.request_band();
         self.scrollbar_until = super::unix_seconds() + 2;
         self.clear_hover();
         true
+    }
+
+    /// Asks the worker for the next band covering the visible range or its prefetch.
+    fn request_band(&mut self) {
+        let request = {
+            let tab = self.tab_mut();
+            tab.missing_band().map(|(top, height)| {
+                tab.begin_band(top);
+                (tab.id, top, height)
+            })
+        };
+        if let Some((id, top, height)) = request {
+            self.nav.region(id, top, height);
+        }
     }
 
     /// Scrolls by `pages` viewports (90% of viewport height per page).

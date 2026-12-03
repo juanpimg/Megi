@@ -1,5 +1,6 @@
 //! Application state: embedded Megi webview per tab, navigation, shortcuts, and hit-testing.
 
+mod bands;
 mod bookmark_actions;
 mod bookmarks;
 mod devtools;

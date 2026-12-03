@@ -59,6 +59,19 @@ impl State {
                 continue;
             }
             tab.generation = result.generation;
+            if result.band {
+                if let Some(rgba) = result.rgba {
+                    tab.insert_band(super::bands::Band {
+                        top: result.region_top,
+                        height: result.height,
+                        rgba: std::sync::Arc::new(rgba),
+                    });
+                    changed = true;
+                } else {
+                    tab.bands.cancel();
+                }
+                continue;
+            }
             tab.can_back = result.can_back;
             tab.can_forward = result.can_forward;
             if let Some(err) = &result.error {
@@ -77,12 +90,12 @@ impl State {
                 tab.retry_attempts = 0;
                 tab.web_input_focused = result.web_input_focused;
                 if let Some(rgba) = result.rgba {
-                    tab.set_full_frame(result.width, result.height, rgba, result.reset_scroll);
-                    tab.content_h = if result.full_page {
-                        result.height
-                    } else {
-                        result.content_height.max(result.height)
-                    };
+                    tab.set_full_frame(
+                        result.width,
+                        result.content_height.max(result.height),
+                        rgba,
+                        result.reset_scroll,
+                    );
                     if result.full_page {
                         tab.page_complete = true;
                     }
@@ -211,6 +224,8 @@ mod tests {
             dom: Vec::new(),
             content_height: 0,
             full_page: false,
+            band: false,
+            region_top: 0,
             timeline: None,
             devtools: None,
             error: Some("request timed out".to_owned()),

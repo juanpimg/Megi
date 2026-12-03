@@ -345,11 +345,11 @@ Tasks 1–4 can run in parallel with Tasks 5–6 after the timeline contract lan
 | 5. Viewport-first | Hecha | #2491; `load_viewport`/`render_full_page` |
 | 6. Worker de dos fases | Hecha | #2491; `NavSender.latest` descarta navegaciones obsoletas |
 | 7. Estado del shell | Hecha | #2491; `page_complete`, `max_scroll_y`, `page-preparing` |
-| 8. Bandas de scroll | Parcial | API `WebView::render_region` + `scroll_y`/`raster_height` con píxeles idénticos al recorte; falta que Rune pida bandas al superar 8192 px |
+| 8. Bandas de scroll | Hecha | `WebView::render_region` + `scroll_y`/`raster_height`; `Tab.bands` pide y cachea bandas al acercarse al borde de 8192 px, con `stress::bands` |
 | 9. Cache de scripts | Hecha | `crates/js/src/runtime/script_cache.rs`; `scripts_parsed`/`scripts_reused` |
 | 10. Admisión y fallback | Hecha | `scripts_skipped` + banner `script-skipped-banner` |
 | 11. Suite de frames/RSS | Hecha | `stress::perf` (scroll/RSS) + presupuesto RSS |
 | 12. Informe y docs | Hecha | `docs/PERF-AUDIT-2026-12-03.md` |
 
-Pendiente de producto: integrar las bandas en la caché de `Tab` y pedirlas al hacer
-scroll más allá del raster de 8192 px.
+Las bandas ya se piden desde Rune; el worker las renderiza con el layout de altura
+completa y la generación de navegación descarta las de un documento anterior.

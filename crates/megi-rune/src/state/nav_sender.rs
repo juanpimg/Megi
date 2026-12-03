@@ -61,6 +61,9 @@ impl NavSender {
     pub fn reload(&self, tab_id: u64) {
         self.send(tab_id, NavTarget::Reload);
     }
+    pub fn region(&self, tab_id: u64, top: u32, height: u32) {
+        self.send(tab_id, NavTarget::Region { top, height });
+    }
     pub fn resize(&self, tab_id: u64, width: u32, height: u32) {
         self.send(tab_id, NavTarget::Resize(width, height));
     }
