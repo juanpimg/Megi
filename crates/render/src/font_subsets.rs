@@ -54,14 +54,15 @@ pub(super) fn ranges_intersect(ranges: &[(u32, u32)], used: &[(u32, u32)]) -> bo
 /// where the megabytes go on sites that ship five weights to use two.
 pub(super) fn used_face_keys(
     styles: &std::collections::HashMap<NodeId, megi_css::ComputedStyle>,
-) -> Vec<(String, u16)> {
-    let mut keys: Vec<(String, u16)> = Vec::new();
+) -> Vec<(String, u16, bool)> {
+    let mut keys: Vec<(String, u16, bool)> = Vec::new();
     for style in styles.values() {
         let family = style.font_family.trim().to_ascii_lowercase();
         if family.is_empty() {
             continue;
         }
-        let key = (family, style.font_weight);
+        let italic = !matches!(style.font_style, megi_css::properties::FontStyle::Normal);
+        let key = (family, style.font_weight, italic);
         if !keys.contains(&key) {
             keys.push(key);
         }
@@ -74,17 +75,43 @@ pub(super) fn used_face_keys(
 /// The family list in `font-family` may name several families, so each comma-separated name is
 /// tested. A face whose weight is not listed still counts when an element asks for the family
 /// without a weight the sheet declares, which keeps variable-ish setups working.
-pub(super) fn face_is_used(family: &str, weight: &str, used: &[(String, u16)]) -> bool {
-    let Some(face_weight) = weight.trim().parse::<u16>().ok() else {
+pub(super) fn face_is_used(
+    family: &str,
+    weight: &str,
+    style: &str,
+    used: &[(String, u16, bool)],
+) -> bool {
+    let Some((min, max)) = weight_bounds(weight) else {
         return true;
     };
+    // A face with `font-style: normal` can still render italic text (synthesised), and the
+    // reverse needs the real face, so only an oblique/italic face nobody selected is dropped.
+    let face_italic = is_italic(style);
     let family = family.trim().to_ascii_lowercase();
-    used.iter().any(|(used_family, used_weight)| {
-        *used_weight == face_weight
+    used.iter().any(|(used_family, used_weight, used_italic)| {
+        (min..=max).contains(used_weight)
+            && (!face_italic || *used_italic)
             && used_family
                 .split(',')
                 .any(|name| name.trim().trim_matches('"').trim_matches('\'') == family)
     })
+}
+
+/// Inclusive weight range a face declares, accepting the `100 900` form of a variable font.
+fn weight_bounds(weight: &str) -> Option<(u16, u16)> {
+    let mut parts = weight.split_whitespace();
+    let first = parts.next()?.parse::<u16>().ok()?;
+    match parts.next() {
+        Some(second) => {
+            let second = second.parse::<u16>().ok()?;
+            Some((first.min(second), first.max(second)))
+        }
+        None => Some((first, first)),
+    }
+}
+
+fn is_italic(style: &str) -> bool {
+    style.trim().eq_ignore_ascii_case("italic") || style.trim().eq_ignore_ascii_case("oblique")
 }
 
 /// Faces the page can actually paint with, and how many were dropped.
@@ -96,7 +123,7 @@ pub(super) fn face_is_used(family: &str, weight: &str, used: &[(String, u16)]) -
 pub(super) fn usable_faces(
     faces: &[super::webfonts_fetch::LocatedFontFace],
     used: Option<&[(u32, u32)]>,
-    used_faces: &[(String, u16)],
+    used_faces: &[(String, u16, bool)],
     retain_by_use: bool,
 ) -> (Vec<super::webfonts_fetch::LocatedFontFace>, usize) {
     let mut usable = Vec::with_capacity(faces.len());
@@ -107,7 +134,8 @@ pub(super) fn usable_faces(
                 && !face.unicode_ranges.is_empty()
                 && !ranges_intersect(&face.unicode_ranges, used)
         });
-        if out_of_range || (retain_by_use && !face_is_used(&face.family, &face.weight, used_faces))
+        if out_of_range
+            || (retain_by_use && !face_is_used(&face.family, &face.weight, &face.style, used_faces))
         {
             skipped += 1;
             continue;
@@ -123,12 +151,12 @@ pub(super) fn usable_faces(
 /// rather than none.
 pub(super) fn retains_by_use(
     faces: &[super::webfonts_fetch::LocatedFontFace],
-    used_faces: &[(String, u16)],
+    used_faces: &[(String, u16, bool)],
 ) -> bool {
     !used_faces.is_empty()
         && faces
             .iter()
-            .any(|(_, face)| face_is_used(&face.family, &face.weight, used_faces))
+            .any(|(_, face)| face_is_used(&face.family, &face.weight, &face.style, used_faces))
 }
 
 #[cfg(test)]
@@ -162,7 +190,7 @@ mod tests {
             face("Inter", "700", vec![(0x0, 0xFF)]),
         ];
         let used = [('a' as u32, 'z' as u32)];
-        let used_faces = vec![("inter".to_string(), 400u16)];
+        let used_faces = vec![("inter".to_string(), 400u16, false)];
         let (usable, skipped) = usable_faces(&faces, Some(&used), &used_faces, true);
         assert_eq!(
             skipped, 2,
@@ -170,10 +198,41 @@ mod tests {
         );
         assert_eq!(usable.len(), 1);
         assert_eq!(usable[0].1.weight, "400");
-        assert!(face_is_used("Inter", "400", &used_faces));
+        assert!(face_is_used("Inter", "400", "normal", &used_faces));
     }
 
     use megi_core::{Document, Namespace};
+
+    #[test]
+    fn a_variable_weight_range_covers_the_weights_the_page_uses() {
+        let used = vec![("inter".to_string(), 650u16, false)];
+        assert!(
+            face_is_used("Inter", "100 900", "normal", &used),
+            "a variable face covers every weight in its range"
+        );
+        assert!(!face_is_used("Inter", "700 800", "normal", &used));
+    }
+
+    // An italic face nobody selected is never downloaded; the upright face still covers the
+    // family because the browser synthesises oblique text from it.
+    #[test]
+    fn an_unselected_italic_face_is_dropped_but_the_upright_one_stays() {
+        let upright_only = vec![("ibm plex mono".to_string(), 400u16, false)];
+        assert!(!face_is_used(
+            "IBM Plex Mono",
+            "400",
+            "italic",
+            &upright_only
+        ));
+        assert!(face_is_used(
+            "IBM Plex Mono",
+            "400",
+            "normal",
+            &upright_only
+        ));
+        let with_italic = vec![("ibm plex mono".to_string(), 400u16, true)];
+        assert!(face_is_used("IBM Plex Mono", "400", "italic", &with_italic));
+    }
 
     #[test]
     fn a_contiguous_run_becomes_one_interval() {

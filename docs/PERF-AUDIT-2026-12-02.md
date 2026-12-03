@@ -241,6 +241,27 @@ hijos paralelizables (`MIN_PARALLEL_BLOCK_CHILDREN` en `crates/layout/src/block/
 esta página es un bloque grande, así que la fase dominante es secuencial. El margen está en
 paralelizar dentro de un contenedor grande, no en añadir hilos.
 
+## 4-sexies. El filtro de caras entiende pesos variables e itálicas
+
+Dos huecos en el filtro dejaban pasar descargas que ningún elemento podía usar:
+
+- `font-weight: 100 900` (fuente variable) no parsea como `u16`, así que
+  `face_is_used` devolvía «quizá» y se descargaba la cara. Ahora se interpreta como rango
+  inclusivo y se compara con el peso que la página pide.
+- Una cara `font-style: italic` se descargaba aunque ningún elemento fuese en cursiva. Ahora se
+  descarta la itálica no seleccionada; la cara upright sigue cubriendo la familia, que es lo que
+  hace el motor al sintetizar la oblicua (CSS Fonts 4 §5, `font-synthesis` por defecto).
+
+Medido (`--json`, 1280×800):
+
+| Sitio | `fonts` | caras | bytes |
+|---|---:|---:|---:|
+| `iana.org/domains/root/db` | 0,96 s → **0,30 s** | 4 → 2 | 4,62 MB → **2,18 MB** |
+| `blog.rust-lang.org` | 0,36 s | 6 → 3 | 119 612 B → **58 684 B** |
+| `youtube.com`, `tokio.rs` | sin cambio | 1, 6 | — |
+
+Total de `iana`: 8,17 s → 7,44 s.
+
 ## 5. Lo que queda por hacer, por orden de impacto
 
 1. **Caché de compilación por origen.** El 46 % del coste de un bundle es parseo, y una

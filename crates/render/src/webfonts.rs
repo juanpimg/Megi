@@ -205,7 +205,7 @@ fn load_webfonts_for_text(
     csp: Option<(&megi_net::csp::ContentSecurityPolicy, &Url)>,
     system_fonts: bool,
     used: Option<&[(u32, u32)]>,
-    used_faces: &[(String, u16)],
+    used_faces: &[(String, u16, bool)],
     warnings: &mut Vec<String>,
 ) -> LoadedWebFonts {
     let db_start = std::time::Instant::now();

@@ -4094,12 +4094,12 @@ crates/css/src/cascade/chunk1.rs	294	src	F2	opencode-agent	2026-12-02	covered	or
 crates/css/src/cascade/chunk1/presentational.rs	500	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/chunk2.rs	467	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/chunk2/nesting.rs	127	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/css/src/cascade/chunk2/supports.rs	483	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/css/src/cascade/chunk2/supports.rs	503	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/chunk3.rs	490	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/chunk4.rs	257	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/chunk4/document.rs	245	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/chunk4/parallel.rs	211	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/css/src/cascade/chunk5.rs	456	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/css/src/cascade/chunk5.rs	595	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/chunk6.rs	205	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/index.rs	288	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/index_tests.rs	135	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4133,24 +4133,24 @@ crates/css/src/parser/chunk1.rs	372	src	F2	opencode-agent	2026-12-02	covered	ori
 crates/css/src/parser/chunk2.rs	433	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/parser/chunk3.rs	188	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/parser/rules.rs	119	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/css/src/properties.rs	159	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/css/src/properties.rs	160	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/properties/calc.rs	262	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/properties/computed.rs	25	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/css/src/properties/computed/chunk1.rs	413	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/css/src/properties/computed/chunk2.rs	389	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/css/src/properties/computed/chunk3.rs	507	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/css/src/properties/computed/chunk1.rs	425	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/css/src/properties/computed/chunk2.rs	393	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/css/src/properties/computed/chunk3.rs	513	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/properties/computed/chunk4.rs	321	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/css/src/properties/computed/chunk5.rs	307	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/css/src/properties/computed/chunk5.rs	393	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/properties/computed/spacing.rs	28	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/properties/computed/wide.rs	147	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/properties/declarations.rs	92	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/properties/mask.rs	159	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/css/src/properties/parse.rs	121	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/css/src/properties/parse.rs	122	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/properties/parse/chunk1.rs	355	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/properties/parse/chunk2.rs	384	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/properties/parse/chunk3.rs	372	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/properties/parse/chunk4.rs	391	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/css/src/properties/parse/chunk5.rs	344	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/css/src/properties/parse/chunk5.rs	364	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/properties/values.rs	43	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/properties/values/background.rs	369	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/properties/values/border.rs	213	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4173,8 +4173,8 @@ crates/css/src/selector/chunk4.rs	347	src	F2	opencode-agent	2026-12-02	covered	o
 crates/css/src/selector/chunk5.rs	409	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/selector/chunk6.rs	413	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/serialize.rs	267	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/css/src/shorthand.rs	79	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/css/src/shorthand/chunk1.rs	368	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/css/src/shorthand.rs	80	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/css/src/shorthand/chunk1.rs	393	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/shorthand/chunk2.rs	395	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/shorthand/chunk3.rs	221	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/shorthand/wide.rs	192	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5198,7 +5198,7 @@ crates/paint/src/background.rs	444	src	F2	opencode-agent	2026-12-02	covered	orig
 crates/paint/src/background/tests.rs	251	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/src/lib.rs	261	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/src/painter.rs	369	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/paint/src/painter/backgrounds.rs	523	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/paint/src/painter/backgrounds.rs	563	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/src/painter/blocks.rs	252	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/src/painter/display_list.rs	285	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/src/painter/effects.rs	215	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5239,6 +5239,7 @@ crates/paint/tests/gradients/conic.rs	244	test	F1	opencode-agent	2026-12-02	cove
 crates/paint/tests/gradients/main.rs	7	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/tests/hit_testing.rs	355	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/tests/images.rs	311	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/paint/tests/outline.rs	263	test	F1	lead	2026-12-03	covered	read: outline painting per CSS UI 4 §2	new in the outline merge
 crates/paint/tests/img_dimension_hints.rs	34	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/tests/offscreen_budget.rs	204	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/tests/parallel_paint_tests.rs	121	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5314,7 +5315,7 @@ crates/render/src/decode.rs	64	src	F2	opencode-agent	2026-12-02	covered	origin i
 crates/render/src/devtools.rs	52	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/dom_summary.rs	155	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/error.rs	135	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/src/font_subsets.rs	201	src	F2	lead	2026-12-02	covered	read: codepoint ranges used to filter @font-face subsets	
+crates/render/src/font_subsets.rs	260	src	F2	lead	2026-12-02	covered	read: codepoint ranges used to filter @font-face subsets	
 crates/render/src/frames.rs	427	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/images.rs	56	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/images/load.rs	371	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5668,7 +5669,7 @@ docs/GOVERNANCE.md	28	docs	F3	lead	2026-12-02	covered	#integration	project gover
 docs/ISOLATION-STRATEGY.md	51	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/JAVASCRIPT-STRATEGY.md	259	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/KEYBOARD-SHORTCUTS.md	36	docs	F3	lead	2026-12-02	covered	tab drag and shortcuts landed upstream	
-docs/PERF-AUDIT-2026-12-02.md	285	docs	F3	lead	2026-12-02	covered	read: webfont subset filtering and script cap	
+docs/PERF-AUDIT-2026-12-02.md	306	docs	F3	lead	2026-12-02	covered	read: webfont subset filtering and script cap	
 docs/PERFORMANCE.md	530	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/REAL-SITE-STYLE-BUDGET.md	429	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/REAL-SITE-VISUAL-AUDIT.md	670	docs	F3	lead	2026-12-02	covered	real-site audit: 122-site corpus, per-cause budget breakdown, remaining script errors	reviewed
