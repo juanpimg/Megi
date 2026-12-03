@@ -919,8 +919,13 @@ llama a `system_generic_font` → `system_fallback_db()` (`crates/fonts/src/db.r
 `FontDatabase::from_system()`), es decir **carga e indexa todas las fuentes instaladas del host durante el pintado**.
 Encaja con todas las medidas: sólo con scripting (ese texto lo inyecta la página), escala con el viewport porque multiplica
 las bandas que compiten por la misma inicialización, y `~/.cache/megi/` está vacío en este host, así que ni la caché de
-índices amortigua el coste. Arreglo propuesto (no aplicado): que la base empaquetada resuelva las genéricas que puede
-cubrir antes de tocar el sistema, o sacar la carga de fuentes del sistema del camino de pintado.
+índices amortigua el coste. El backtrace de `system_fallback_db()` lo confirma y precisa la ruta: `FontDatabase::font` ← `measure_text` ←
+`final_stage`, es decir **la carga entra por la MEDICIÓN de texto del layout**, no por el rasterizado. Dos intentos
+descartados en el mismo turno, ambos medidos con el mismo render: (a) preferir la cara local antes de
+`system_generic_font` — sigue en 1086 MB, porque el inicializador también cuelga de `scan_faces_for_char`
+(`crates/fonts/src/db/query.rs:321`) cuando la cadena local no cubre un carácter; (b) `taskset -c 0` — 1088 MB, así que
+no es contención entre hilos. Arreglo propuesto (no aplicado): sacar la base del sistema del camino de medición
+(medir con la base empaquetada y resolver fuentes reales sólo al pintar), que es además lo que hace un navegador.
 
 Escala con el **área del viewport al cuadrado** (4× de área → 16× de memoria) y sólo con
 scripting activo, así que es una capa que el DOM crea y el rasterizador procesa a tamaño
