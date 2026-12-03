@@ -6,6 +6,8 @@ use super::*;
 mod nesting;
 #[path = "chunk2/supports.rs"]
 mod supports;
+#[path = "chunk2/supports_values.rs"]
+mod supports_values;
 
 /// Compiles one style rule (selectors + expanded declarations) without assigning a source
 /// order; callers set `source_order` before inserting it.
