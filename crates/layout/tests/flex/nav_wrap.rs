@@ -238,3 +238,42 @@ fn row_flex_container_height_is_the_tallest_item_not_the_sum() {
         );
     }
 }
+
+/// A row flex item never shrinks below its min-content size, even when the line is
+/// already full: the line overflows instead (CSS Flexbox 1 §4.5/§9.7).
+///
+/// Shrinking the items instead made a navbar wrap one word per line and grow three
+/// times taller than its content (#postgresql-navbar: `ul 412x108` where Chrome has
+/// `748x62`).
+#[test]
+fn flex_items_keep_their_min_content_width_and_overflow_the_line() {
+    let container = {
+        let mut style = flex_container_style(Length::Px(100.0), Length::Auto);
+        style.flex_direction = FlexDirection::Row;
+        style.flex_wrap = FlexWrap::NoWrap;
+        style
+    };
+    let mut item = item_style(Length::Auto, Length::Auto);
+    item.font_size = 16.0;
+
+    let (mut doc, mut styles, html) = setup();
+    let ul = add_element(&mut doc, html, &mut styles, container);
+    let mut ids = Vec::new();
+    for _ in 0..2 {
+        let li = add_element(&mut doc, ul, &mut styles, item.clone());
+        let text = doc.create_text_node("Install");
+        assert!(doc.append_child(li, text));
+        ids.push(li);
+    }
+    let root =
+        layout_document(&doc, &styles, Rect::new(0.0, 0.0, 1000.0, 700.0)).expect("layout result");
+
+    for (index, id) in ids.iter().enumerate() {
+        let child = find_box(&root, *id);
+        assert!(
+            (child.dimensions.content.width - 56.0).abs() < 0.5,
+            "item {index} must keep its 56px min-content width inside a 100px line, got {}",
+            child.dimensions.content.width
+        );
+    }
+}

@@ -876,6 +876,36 @@ erlang.org: `images_loaded 11`, `images_failed 0`, sin aviso de sprite. Queda un
 distinto y real en esa página: **pico de RSS 1085 MiB** para 670 ítems, que es la próxima
 línea de trabajo de memoria.
 
+### Ronda 56: el navbar era el mínimo automático del flex (arreglado)
+
+La pista de la ronda anterior apuntaba a `crates/layout/src/flex`, y ahí estaba. Con `MEGI_DBG_FLEX=1` en el
+cálculo de la altura de línea salió:
+
+    DBG flex row items=9 lines=1 measured=108 sizes=[108.0, 85.0, 85.0, 85.0, 85.0, 85.0, 108.0, 85.0, 85.0]
+
+Los `li` medían **85–108 px de alto** porque medían **28 px de ancho**: el texto se partía letra a letra. La causa
+está en `crates/layout/src/flex/minimum.rs`: el tamaño mínimo automático (CSS Flexbox 1 §4.5) se recortaba
+siempre con el espacio que quedaba en la línea (`auto_min_main = min_content.min(cap)`), así que cuando la línea
+se llenaba los ítems se encogían **por debajo de su `min-content`** — justo lo que la norma prohíbe: el ítem
+mantiene su tamaño mínimo y la línea desborda (§9.7).
+
+Arreglo: el recorte se aplica **sólo** cuando el `min-content` del propio ítem ya es más ancho que el contenedor
+(una palabra sin puntos de corte, que es el caso que el recorte quería resolver). En cualquier otro caso vale el
+`min-content` puro.
+
+Medido en la página real: `.navbar-collapse` pasa de `962×108` a `962×62`, el `ul` de `412×108` a `748×62` y cada
+`li` de `28×108` a `62×62`, con el texto en una sola línea.
+
+| sitio | antes | después |
+|---|---:|---:|
+| postgresql_org | 57,65 % | **51,75 %** |
+| hn | 13,70 % | **13,45 %** |
+| iana_tld | 16,21 % | 16,46 % |
+
+`iana_tld` sube 0,25 puntos; el resto mejora. Regresión añadida:
+`crates/layout/tests/flex/nav_wrap.rs::flex_items_keep_their_min_content_width_and_overflow_the_line` (dos ítems
+de 56 px en una línea de 100 px deben seguir midiendo 56; era RED con `got 50`).
+
 ### Ronda 55: los 108 px del navbar, aislados hasta donde llegan los overrides
 
 Cuatro experimentos más sobre la página real (cada uno, un `<style>` inyectado al principio del `<head>`):

@@ -47,16 +47,25 @@ pub(super) fn resolve_automatic_minimums(
                 Some(container_main),
             );
             let min_content = specified.map_or(min_content, |size| min_content.min(size.max(0.0)));
-            let others: f32 = line
-                .iter()
-                .filter(|&&other| other != index)
-                .map(|&other| items[other].outer_main(row))
-                .sum();
-            let gaps = gap * (line.len().saturating_sub(1) as f32);
-            let cap = (container_main - others - gaps - item.edges_main(row)).max(0.0);
+            // CSS Flexbox 1 §4.5 keeps an item at its min-content size and lets the
+            // line overflow; only a contribution wider than the whole container is
+            // capped, so a single unbreakable word still wraps instead of pushing the
+            // line past the viewport (#2349, overflow tests).
+            let auto_min = if min_content > container_main {
+                let others: f32 = line
+                    .iter()
+                    .filter(|&&other| other != index)
+                    .map(|&other| items[other].outer_main(row))
+                    .sum();
+                let gaps = gap * (line.len().saturating_sub(1) as f32);
+                let cap = (container_main - others - gaps - item.edges_main(row)).max(0.0);
+                min_content.min(cap)
+            } else {
+                min_content
+            };
             let item = &mut items[index];
             item.min_content_main = min_content;
-            item.auto_min_main = min_content.min(cap);
+            item.auto_min_main = auto_min;
         }
     }
 }

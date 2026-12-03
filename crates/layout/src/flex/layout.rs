@@ -196,6 +196,13 @@ pub(crate) fn layout_flex_children(
         } else {
             Some(container_width)
         };
+        if std::env::var_os("MEGI_DBG_FLEX").is_some() && items.len() == 9 && row {
+            let sizes: Vec<f32> = line.iter().map(|i| items[*i].outer_cross(row)).collect();
+            eprintln!(
+                "DBG flex row items=9 lines={} measured={measured} definite_h={definite_height:?} sizes={sizes:?}",
+                lines.len()
+            );
+        }
         line_cross.push(if lines.len() == 1 {
             cross_limit.map_or(measured, |size| size.max(measured))
         } else {
