@@ -5396,7 +5396,7 @@ crates/render/src/pipeline/url.rs	413	src	F2	opencode-agent	2026-12-02	covered	o
 crates/render/src/scripts.rs	113	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/scripts/classic.rs	428	src	F2	autonomous-2026-12-02	2026-12-02	covered	origin integration	clippy empty-line-after-doc fix
 crates/render/src/scripts/dynamic.rs	267	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/src/scripts/event_loop.rs	401	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/src/scripts/event_loop.rs	454	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/scripts/execution.rs	341	src	F2	concurrent-reseal-2026-12-02	2026-12-02	covered	origin integration	reviewed
 crates/render/src/scripts/lifecycle.rs	280	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/scripts/module_path.rs	498	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5407,7 +5407,7 @@ crates/render/src/scripts/outcome.rs	69	src	F2	lead	2026-12-02	covered	read: per
 crates/render/src/scripts/providers.rs	299	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/scripts/reserved_names.rs	138	src	F2	lead	2026-12-02	covered		reviewed
 crates/render/src/scripts/tests.rs	495	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/src/scripts/types.rs	472	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/src/scripts/types.rs	481	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/scripts/types_tests.rs	45	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/shadow_dom.rs	381	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/stylesheets.rs	470	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
