@@ -42,11 +42,13 @@ mod impl_host;
 mod intersection_types;
 mod state;
 mod types;
+mod usage;
 
 pub(crate) use context::*;
 pub(crate) use intersection_types::*;
 pub(crate) use state::*;
 pub use types::*;
+pub use usage::HostUsage;
 
 #[cfg(test)]
 mod context_host_tests {

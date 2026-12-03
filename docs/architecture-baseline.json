@@ -80,7 +80,7 @@
     "crates/js/src/events/core.rs:10": "pub(crate) fn host_handle(context: &Context) -> JsResult<Rc<RefCell<Host>>> {",
     "crates/js/src/events/core.rs:12": ".get_data::<Rc<RefCell<Host>>>()",
     "crates/js/src/events/core.rs:52": "host: Rc<RefCell<Host>>,",
-    "crates/js/src/host.rs:58": "Rc::new(RefCell::new(Host::new(",
+    "crates/js/src/host.rs:60": "Rc::new(RefCell::new(Host::new(",
     "crates/js/src/host/context.rs:10": "pub(crate) type ContextHost = Rc<RefCell<Host>>;",
     "crates/js/src/host/state.rs:169": "pub frames: Vec<Option<Rc<RefCell<crate::runtime::IframeState>>>>,",
     "crates/js/src/runtime.rs:146": "allow_eval: Rc<std::cell::Cell<bool>>,",
