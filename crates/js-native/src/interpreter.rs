@@ -106,6 +106,9 @@ pub struct Interpreter {
     modules: HashMap<String, String>,
     loading: HashSet<String>,
     host: Option<Box<dyn Host>>,
+    /// ECMA-262 §20: native constructors (String, Array, ...) expose a real
+    /// `prototype` object on which WebIDL preludes install methods.
+    native_prototypes: HashMap<u32, u32>,
     /// Warnings emitted by host callbacks, drained by the embedder after eval.
     pub(crate) host_console: Vec<String>,
 }
@@ -127,6 +130,7 @@ impl Interpreter {
             modules: HashMap::new(),
             loading: HashSet::new(),
             host: None,
+            native_prototypes: HashMap::new(),
             host_console: Vec::new(),
         };
         machine.globals = machine.new_env(None);
@@ -171,6 +175,25 @@ impl Interpreter {
             "Symbol".into(),
             Value::Object(symbol_object),
         );
+        // ECMA-262 §20: every native constructor has an own `prototype` object.
+        // WebIDL preludes install methods there (e.g. String.prototype.substr).
+        for (id, name) in [
+            (3u32, "Number"),
+            (4, "String"),
+            (5, "Boolean"),
+            (6, "Object"),
+            (7, "Array"),
+            (9, "Error"),
+            (76, "TypeError"),
+            (77, "RangeError"),
+            (78, "SyntaxError"),
+            (79, "ReferenceError"),
+        ] {
+            let proto = machine.new_object(None);
+            machine.objects[proto as usize].set("constructor".into(), Value::Native(id));
+            let _ = name;
+            machine.native_prototypes.insert(id, proto);
+        }
         machine
     }
 

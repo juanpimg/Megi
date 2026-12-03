@@ -222,6 +222,13 @@ impl Interpreter {
     }
 
     pub(super) fn member(&mut self, object: Value, property: &str) -> Result<Value, JsError> {
+        // ECMA-262 §20: native constructors expose an own prototype object.
+        if property == "prototype"
+            && let Value::Native(id) = &object
+            && let Some(proto) = self.native_prototypes.get(id).copied()
+        {
+            return Ok(Value::Object(proto));
+        }
         match object {
             Value::Object(id) => {
                 let getter = self

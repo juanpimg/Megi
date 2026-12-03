@@ -92,3 +92,18 @@ fn object_helpers_work() {
     );
     assert_eq!(eval("Object.keys({a:1,b:2}).length"), "2");
 }
+
+#[test]
+fn native_constructors_expose_a_prototype_object() {
+    // ECMA-262 §20: String/Array/Object/Number/etc. are constructors with an
+    // own `prototype` object. WebIDL preludes install methods on them
+    // (`Object.defineProperty(String.prototype, 'substr', ...)`).
+    for expr in [
+        "typeof String.prototype",
+        "typeof Array.prototype",
+        "typeof Object.prototype",
+        "typeof Number.prototype",
+    ] {
+        assert_eq!(eval(expr), "object", "{expr}");
+    }
+}

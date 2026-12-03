@@ -100,3 +100,28 @@ fn gap_apis_prelude_now_runs_further_with_auto_prototype() {
         "prelude must not be a syntax error: {result:?}"
     );
 }
+
+#[test]
+fn gap_apis_prelude_error_is_now_deeper_in_host_globals() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let base = root.join("../js/src");
+    let source = [
+        "runtime/gap_apis/prelude_a.js",
+        "runtime/gap_apis/prelude_b.js",
+    ]
+    .iter()
+    .map(|p| std::fs::read_to_string(base.join(p)).expect("readable"))
+    .collect::<Vec<_>>()
+    .join("\n");
+    let result = megi_js_native::eval(&source);
+    match &result {
+        Err(megi_js_native::JsError::Runtime(m)) => {
+            assert!(
+                !m.contains("not iterable") && !m.contains("prototype"),
+                "regression: {m}"
+            );
+        }
+        Err(megi_js_native::JsError::Syntax { .. }) => panic!("syntax regression"),
+        _ => {}
+    }
+}
