@@ -4219,7 +4219,7 @@ crates/css/tests/numeric_ranges.rs	189	test	F1	opencode-agent	2026-12-02	covered
 crates/css/tests/overflow_axes.rs	61	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/tests/parallel_style_tests.rs	160	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/tests/parser_depth.rs	68	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/css/tests/presentational_font.rs	98	test	F1			pending		
+crates/css/tests/presentational_font.rs	98	test	F1	opencode-agent	2026-12-03	covered	legacy font element hints	reviewed
 crates/css/tests/presentational_valign.rs	202	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/tests/proptest_css.proptest-regressions	0	generated	-			exempt		not read line by line: generated
 crates/css/tests/proptest_css.rs	178	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5716,6 +5716,8 @@ docs/adr/2026-11-24-webgpu-xr.md	30	docs	F3	lead	2026-12-02	covered	#M10-WebGPU	
 docs/architecture-baseline.json	138	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/architecture-deps.toml	50	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/audit/README.md	36	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+docs/audit/coverage.tsv	0	generated	-			exempt		not read line by line: generated
+docs/audit/coverage.tsv	0	generated	-			exempt		not read line by line: generated
 docs/audit/coverage.tsv	0	generated	-			exempt		not read line by line: generated
 docs/audit/external/report.md	28	docs	F3	lead	2026-12-02	covered	#integration	external audit findings tracked against milestones
 docs/audit/negative-matrix.toml	378	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
