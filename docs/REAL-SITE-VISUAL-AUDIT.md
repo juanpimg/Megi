@@ -897,6 +897,15 @@ imágenes. Tres medidas que lo acotan:
 | sin `filter`/`box-shadow` (override CSS) | 1087 MiB |
 | `--parallel-threads 1` / 2 / 4 | 1087 MiB |
 
+Descartadas por instrumentación directa, todas con `MEGI_TRACE_PHASES=1`:
+
+* `blur_rgba` no se ejecuta en la página (cero llamadas), así que no son los planos `f32`.
+* Ningún `Pixmap::new` pide más de 4 Mpx (el propio lienzo son 786 kpx = 3 MB).
+* Ningún grupo offscreen ni sombra reserva más de 2 Mpx contra el presupuesto de raster
+  (`MAX_OFFSCREEN_PIXELS` son 64 Mpx, o sea 256 MB de techo, muy por debajo del pico).
+* Las máscaras de glifos, las imágenes, los fondos y los canvas no son la causa: ocultarlos
+  con `display:none` no baja el pico (1084–1088 MiB en las tres variantes).
+
 Escala con el **área del viewport al cuadrado** (4× de área → 16× de memoria) y sólo con
 scripting activo, así que es una capa que el DOM crea y el rasterizador procesa a tamaño
 completo: los sospechosos son los buffers `f32` de `crates/raster/src/rasterizer/blur/`
