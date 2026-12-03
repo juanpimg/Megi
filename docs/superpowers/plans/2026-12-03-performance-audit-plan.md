@@ -333,3 +333,23 @@ Tasks 1–4 can run in parallel with Tasks 5–6 after the timeline contract lan
 - **Type consistency:** `NavigationTimeline`, `PageRender`, `WebFrame.content_height`, `NavResult.full_page`, `Tab.page_complete`, `RenderStats.peak_rss_bytes`, `WebView::render_region` are named once and reused.
 - **Review Focus:** each of the five failure modes has a test in Tasks 5–8 or 10–11.
 - **Proportion:** the plan fixes the measured bottleneck first (full-page render) and only then optimizes JS; it does not re-plan the font subsetting or 2 MiB script cap already shipped on `main`.
+
+## Estado (2026-12-03)
+
+| Tarea | Estado | Evidencia |
+|---|---|---|
+| 1. Timeline | Hecha | `crates/webview/src/timeline.rs`; visible en DevTools |
+| 2. RSS pico y presupuesto | Hecha | `crates/render/src/memory.rs`, `peak_rss_bytes` en JSON y `check_rss` (100 MiB) |
+| 3. Bench de sitios reales | Hecha | `real-site/{hn,rust,wikipedia}` + `tools/perf_audit.py` |
+| 4. Gate de rendimiento | Cubierta por el gate existente | `bench.yml` + `tools/bench_compare.py`; las filas nuevas se añaden al regenerar la baseline |
+| 5. Viewport-first | Hecha | #2491; `load_viewport`/`render_full_page` |
+| 6. Worker de dos fases | Hecha | #2491; `NavSender.latest` descarta navegaciones obsoletas |
+| 7. Estado del shell | Hecha | #2491; `page_complete`, `max_scroll_y`, `page-preparing` |
+| 8. Bandas de scroll | Parcial | API `WebView::render_region` + `scroll_y`/`raster_height` con píxeles idénticos al recorte; falta que Rune pida bandas al superar 8192 px |
+| 9. Cache de scripts | Hecha | `crates/js/src/runtime/script_cache.rs`; `scripts_parsed`/`scripts_reused` |
+| 10. Admisión y fallback | Hecha | `scripts_skipped` + banner `script-skipped-banner` |
+| 11. Suite de frames/RSS | Hecha | `stress::perf` (scroll/RSS) + presupuesto RSS |
+| 12. Informe y docs | Hecha | `docs/PERF-AUDIT-2026-12-03.md` |
+
+Pendiente de producto: integrar las bandas en la caché de `Tab` y pedirlas al hacer
+scroll más allá del raster de 8192 px.

@@ -39,6 +39,24 @@ fn count_color(pixmap: &megi_paint::Pixmap, color: megi_css::Color) -> usize {
         .count()
 }
 
+/// Counts pixels whose RGB channels are within `tolerance` of `color`.
+///
+/// Text antialiasing (and the generic-family metrics) leaves few fully covered pixels
+/// on thin serif strokes; requiring an exact match made this paint assertion depend on
+/// the platform font rather than on the visited-link colour.
+fn count_near_color(pixmap: &megi_paint::Pixmap, color: megi_css::Color, tolerance: u8) -> usize {
+    pixmap
+        .pixels
+        .iter()
+        .filter(|pixel| {
+            pixel.a == color.a
+                && pixel.r.abs_diff(color.r) <= tolerance
+                && pixel.g.abs_diff(color.g) <= tolerance
+                && pixel.b.abs_diff(color.b) <= tolerance
+        })
+        .count()
+}
+
 const GREEN_BORDER: megi_css::Color = megi_css::Color::new(0x00, 0xFF, 0x00, 0xFF);
 const DARK_GREEN: megi_css::Color = megi_css::Color::new(0x00, 0x66, 0x00, 0xFF);
 const RED: megi_css::Color = megi_css::Color::new(0xFF, 0x00, 0x00, 0xFF);
@@ -160,7 +178,7 @@ fn visited_links_use_the_author_visited_colour() {
     assert_eq!(id_color(&output, "seen"), VISITED_GREY, "a:visited");
     assert_eq!(id_color(&output, "fresh"), BLACK, "a:link");
     assert!(
-        count_color(&output.pixmap, VISITED_GREY) > 10,
+        count_near_color(&output.pixmap, VISITED_GREY, 8) > 10,
         "visited link text must paint grey in the PNG"
     );
 }
