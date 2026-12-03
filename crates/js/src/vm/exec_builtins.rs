@@ -349,6 +349,12 @@ impl Vm {
                     let owned = args.to_vec();
                     return set_builtin(id, this_val, &owned, &mut self.heap);
                 }
+                if id == 122 {
+                    return array_builtin(id, this_val, args, &mut self.heap);
+                }
+                if id == 121 {
+                    return array_builtin(id, this_val, args, &mut self.heap);
+                }
                 if id == 121 {
                     return array_builtin(id, this_val, args, &mut self.heap);
                 }

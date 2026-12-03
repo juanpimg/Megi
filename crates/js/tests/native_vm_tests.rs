@@ -691,9 +691,7 @@ fn array_flat_builtin() {
 #[test]
 fn array_fill_builtin() {
     let mut vm = Vm::new();
-    let result = vm
-        .eval("[1,2,3].fill(7).join(',');")
-        .expect("fill builtin");
+    let result = vm.eval("[1,2,3].fill(7).join(',');").expect("fill builtin");
     assert_eq!(result.format(&vm.heap), "7,7,7");
 }
 
@@ -713,4 +711,13 @@ fn array_unshift_builtin() {
         .eval("var a = [2, 3]; a.unshift(0, 1) + ':' + a.join(',');")
         .expect("Array.prototype.unshift");
     assert_eq!(result.format(&vm.heap), "4:0,1,2,3");
+}
+
+#[test]
+fn array_last_index_of_builtin() {
+    let mut vm = Vm::new();
+    let result = vm
+        .eval("[1,2,1,3].lastIndexOf(1) + ':' + [1,2].lastIndexOf(9);")
+        .expect("lastIndexOf builtin");
+    assert_eq!(result.format(&vm.heap), "2:-1");
 }

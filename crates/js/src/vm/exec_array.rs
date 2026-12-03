@@ -35,6 +35,9 @@ pub(super) fn array_method(name: &str) -> Option<u16> {
         "flat" => Some(119),
         "fill" => Some(120),
         "unshift" => Some(121),
+        "lastIndexOf" => Some(122),
+        "fill" => Some(120),
+        "unshift" => Some(121),
         "sort" => Some(107),
         _ => None,
     }
@@ -206,10 +209,21 @@ pub(super) fn array_builtin(id: u16, this_val: Value, args: &[Value], heap: &mut
             for (offset, value) in args.iter().copied().enumerate() {
                 values.insert(offset, value);
             }
+            let len = values.len() as i32;
             if let Some(obj) = heap.object_mut(id) {
                 obj.array_elements = Some(values);
             }
-            Value::Int(0)
+            Value::Int(len)
+        }
+        122 => {
+            let needle = args.first().copied().unwrap_or(Value::Undefined);
+            let found = match this_val {
+                Value::Obj(id) => heap
+                    .array_elements(id)
+                    .and_then(|values| values.iter().rposition(|v| v.strict_eq(needle))),
+                _ => None,
+            };
+            Value::Int(found.map_or(-1, |i| i as i32))
         }
         _ => Value::Undefined,
     }
