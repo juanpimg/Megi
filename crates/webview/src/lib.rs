@@ -36,7 +36,8 @@ use megi_display::{HitLink, HitRegion};
 use megi_net::CookieJar;
 use megi_raster::Pixmap;
 use megi_render::{
-    HostDomEvent, LocationAction, RenderError, RenderOptions, RenderStorage, Viewport, render_url,
+    HostDomEvent, LocationAction, RenderCache, RenderError, RenderOptions, RenderStorage, Viewport,
+    render_url_cached,
 };
 
 pub use download::Download;
@@ -152,6 +153,7 @@ pub struct WebView {
     options: WebViewOptions,
     /// Decoded tab icons per origin, shared by every frame of this view.
     favicons: std::cell::RefCell<favicon::FaviconCache>,
+    cache: std::cell::RefCell<RenderCache>,
     history: Vec<String>,
     index: usize,
     frame: Option<WebFrame>,
@@ -175,6 +177,7 @@ impl WebView {
         Ok(Self {
             options,
             favicons: std::cell::RefCell::new(favicon::FaviconCache::default()),
+            cache: std::cell::RefCell::new(RenderCache::new()),
             history: Vec::new(),
             index: 0,
             frame: None,
@@ -217,7 +220,8 @@ impl WebView {
 
         let target_viewport = if matches!(scope, RenderScope::FullPage | RenderScope::Region { .. })
         {
-            page_load::target_viewport(
+            page_load::resolve_target_viewport(
+                self.frame.as_ref().filter(|_| base_override.is_none()),
                 url,
                 &base_opts,
                 self.options.viewport.width,
@@ -234,7 +238,8 @@ impl WebView {
         let region_top = page_load::apply_scope(scope, &mut base_opts, document_height);
         base_opts.host_dom_events = host_dom_events;
         base_opts.form_post = form_post;
-        let output = render_url(url, &base_opts).map_err(|e| WebError::Load(e.to_string()))?;
+        let output = render_url_cached(url, &base_opts, &mut self.cache.borrow_mut())
+            .map_err(|e| WebError::Load(e.to_string()))?;
         let display_url = base_override
             .map(str::to_owned)
             .unwrap_or_else(|| output.document_url.as_str().to_owned());

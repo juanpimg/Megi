@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use megi_core::{Document, NodeId, NodeKind};
 use megi_css::{ComputedStyle, PseudoElement, PseudoStyles};
-use megi_layout::{LayoutBox, Rect, TextMeasurer};
+use megi_layout::{BoxType, LayoutBox, Rect, TextMeasurer};
 
 const MAX_LAYOUT_CACHE_ENTRIES: usize = 16;
 const MAX_CSS_CACHE_ENTRIES: usize = 64;
@@ -21,7 +21,7 @@ pub struct RenderCacheStats {
 /// Reusable in-process cache for repeated `render_url_cached` invocations.
 #[derive(Clone, Debug, Default)]
 pub struct RenderCache {
-    layout_entries: Vec<(u64, LayoutBox)>,
+    layout_entries: Vec<(u64, Vec<NodeId>, LayoutBox)>,
     /// `(FNV prefilter, exact source text, parsed sheet)`. The source text is kept so a
     /// hash collision cannot return a different stylesheet (#1223).
     css_entries: Vec<(u64, String, megi_css::Stylesheet)>,
@@ -111,10 +111,24 @@ impl RenderCache {
             replaced_sizes,
             font_digest,
         );
-        if let Some(pos) = self.layout_entries.iter().position(|(k, _)| *k == fp) {
+        let new_nodes = collect_preorder_nodes(document);
+        if let Some(pos) = self
+            .layout_entries
+            .iter()
+            .position(|(k, cached_nodes, _)| *k == fp && cached_nodes.len() == new_nodes.len())
+        {
             self.stats.layout_hits += 1;
             let entry = self.layout_entries.remove(pos);
-            let cloned = entry.1.clone();
+            let mut cloned = entry.2.clone();
+            if entry.1 != new_nodes {
+                let remap: HashMap<NodeId, NodeId> = entry
+                    .1
+                    .iter()
+                    .copied()
+                    .zip(new_nodes.iter().copied())
+                    .collect();
+                remap_layout_node_ids(&mut cloned, &remap);
+            }
             self.layout_entries.push(entry);
             return Some((cloned, true));
         }
@@ -130,8 +144,54 @@ impl RenderCache {
         if self.layout_entries.len() >= MAX_LAYOUT_CACHE_ENTRIES {
             self.layout_entries.remove(0);
         }
-        self.layout_entries.push((fp, layout_root.clone()));
+        self.layout_entries
+            .push((fp, new_nodes, layout_root.clone()));
         Some((layout_root, false))
+    }
+}
+
+fn collect_preorder_nodes(document: &Document) -> Vec<NodeId> {
+    let mut nodes = Vec::new();
+    let mut stack = vec![document.root()];
+    while let Some(id) = stack.pop() {
+        nodes.push(id);
+        let children: Vec<NodeId> = document.children(id).collect();
+        for child in children.into_iter().rev() {
+            stack.push(child);
+        }
+    }
+    nodes
+}
+
+fn remap_layout_node_ids(root: &mut LayoutBox, remap: &HashMap<NodeId, NodeId>) {
+    let mut stack = vec![root];
+    while let Some(bx) = stack.pop() {
+        match &mut bx.box_type {
+            BoxType::BlockNode(id)
+            | BoxType::InlineNode(id)
+            | BoxType::InlineBlock(id)
+            | BoxType::Replaced(id)
+            | BoxType::Table(id)
+            | BoxType::InlineTable(id)
+            | BoxType::TableRowGroup(id)
+            | BoxType::TableRow(id)
+            | BoxType::TableCell(id)
+            | BoxType::TableCaption(id)
+            | BoxType::TableColumn(id) => {
+                if let Some(&new_id) = remap.get(id) {
+                    *id = new_id;
+                }
+            }
+            BoxType::AnonymousBlock
+            | BoxType::TextNode(_)
+            | BoxType::LineBox
+            | BoxType::LineBreak
+            | BoxType::AnonymousTableRow
+            | BoxType::AnonymousTableCell => {}
+        }
+        for child in &mut bx.children {
+            stack.push(child);
+        }
     }
 }
 
@@ -312,5 +372,36 @@ mod cache_tests {
                 ..Default::default()
             }
         );
+    }
+
+    #[test]
+    fn layout_cache_hit_remaps_node_ids_for_reparsed_document() {
+        let url = "data:text/html,<!doctype html><html><body><div><input type='text'></div></body></html>";
+        let opts = crate::RenderOptions {
+            no_network: true,
+            ..crate::RenderOptions::default()
+        };
+        let mut cache = RenderCache::new();
+        let first = crate::render_url_cached(url, &opts, &mut cache).expect("first render");
+        assert!(!first.stats.cache_layout_hit);
+
+        let second = crate::render_url_cached(url, &opts, &mut cache).expect("cached render");
+        assert!(second.stats.cache_layout_hit);
+        assert_ne!(
+            first.document.root(),
+            second.document.root(),
+            "reparsed documents must have distinct arena seeds"
+        );
+
+        let mut stack = vec![&second.layout];
+        while let Some(bx) = stack.pop() {
+            if let Some(id) = bx.node_id() {
+                assert!(
+                    second.document.try_node(id).is_some(),
+                    "remapped NodeId {id:?} must resolve in reparsed document"
+                );
+            }
+            stack.extend(&bx.children);
+        }
     }
 }

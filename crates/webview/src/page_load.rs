@@ -1,6 +1,8 @@
 //! Viewport-first and full-page loading on [`WebView`].
 
-use megi_render::{MAX_VIEWPORT_DIMENSION, RenderOptions, ScriptingMode, Viewport, render_url};
+use megi_render::{
+    MAX_VIEWPORT_DIMENSION, RenderOptions, ScriptingMode, Viewport, render_url_cached,
+};
 
 use crate::{NavigationMark, NavigationTimeline, WebError, WebFrame, WebView, interact};
 
@@ -15,6 +17,30 @@ pub(crate) enum RenderScope {
     Region { top: u32, height: u32 },
 }
 
+/// Reuses the committed frame's measured `content_height` when available, falling back
+/// to [`target_viewport`] only when no viewport pass has measured the document yet.
+pub(crate) fn resolve_target_viewport(
+    frame: Option<&WebFrame>,
+    url: &str,
+    base_opts: &RenderOptions,
+    width: u32,
+    min_height: u32,
+    form_post: &Option<(String, Vec<u8>)>,
+) -> Result<Viewport, WebError> {
+    if form_post.is_none()
+        && let Some(committed) = frame
+        && committed.url == url
+        && committed.content_height > 0
+    {
+        let target_h = committed
+            .content_height
+            .max(min_height)
+            .clamp(1, MAX_VIEWPORT_DIMENSION);
+        return Viewport::new(width, target_h).map_err(WebError::Render);
+    }
+    target_viewport(url, base_opts, width, min_height, form_post)
+}
+
 /// Probes the document and returns the full-height layout viewport.
 pub(crate) fn target_viewport(
     url: &str,
@@ -27,7 +53,9 @@ pub(crate) fn target_viewport(
     probe_opts.scripting = ScriptingMode::Disabled;
     probe_opts.encode_png = false;
     probe_opts.form_post = form_post.clone();
-    let probe = render_url(url, &probe_opts).map_err(|error| WebError::Load(error.to_string()))?;
+    let mut cache = megi_render::RenderCache::new();
+    let probe = render_url_cached(url, &probe_opts, &mut cache)
+        .map_err(|error| WebError::Load(error.to_string()))?;
     let layout_h = interact::scrollable_content_height(&probe.layout)
         .max(probe.layout.dimensions.margin_box().height);
     let target_h = (layout_h.ceil() as u32)
@@ -104,6 +132,11 @@ impl WebView {
     /// pixels match the corresponding rows of the full-page raster; only the band is
     /// painted and rasterized. `WebFrame::region_top` reports the clamped top.
     pub fn render_region(&mut self, top: u32, height: u32) -> Result<WebFrame, WebError> {
+        if let Some(frame) = self.frame.as_ref()
+            && let Some(cropped) = crop_full_frame(frame, top, height)
+        {
+            return Ok(cropped);
+        }
         let Some(url) = self.frame.as_ref().map(|frame| frame.url.clone()) else {
             return Err(WebError::Load(
                 "no document to render a region of".to_owned(),
@@ -117,5 +150,69 @@ impl WebView {
             RenderScope::Region { top, height },
         )?;
         Ok(frame)
+    }
+}
+
+/// Slices rows `[clamped_top .. clamped_top + clamped_h]` directly from a committed full-page raster.
+fn crop_full_frame(frame: &WebFrame, top: u32, height: u32) -> Option<WebFrame> {
+    if !frame.full_page || frame.pixmap.width == 0 || frame.pixmap.height == 0 {
+        return None;
+    }
+    let doc_height = frame.content_height.max(frame.pixmap.height);
+    let clamped_top = top.min(doc_height.saturating_sub(1));
+    let clamped_h = height
+        .clamp(1, MAX_VIEWPORT_DIMENSION)
+        .min(doc_height - clamped_top)
+        .max(1);
+    if clamped_top.saturating_add(clamped_h) > frame.pixmap.height {
+        return None;
+    }
+    let w = frame.pixmap.width;
+    let start = (clamped_top as usize).checked_mul(w as usize)?;
+    let len = (clamped_h as usize).checked_mul(w as usize)?;
+    let end = start.checked_add(len)?;
+    let src_slice = frame.pixmap.pixels.get(start..end)?;
+    let mut pixmap = megi_raster::Pixmap::new(w, clamped_h);
+    if pixmap.pixels.len() != len {
+        return None;
+    }
+    pixmap.pixels.copy_from_slice(src_slice);
+    Some(WebFrame {
+        url: frame.url.clone(),
+        pixmap,
+        png: Vec::new(),
+        hit_regions: Vec::new(),
+        document: frame.document.clone(),
+        content_height: frame.content_height,
+        content_width: frame.content_width,
+        full_page: false,
+        region_top: clamped_top,
+        video_tracks: Vec::new(),
+        stats: frame.stats.clone(),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::WebViewOptions;
+
+    #[test]
+    fn resolve_target_viewport_reuses_committed_content_height_without_probe() {
+        let mut view =
+            WebView::new(WebViewOptions::new(200, 120).expect("viewport")).expect("view");
+        let html =
+            "data:text/html,<body style='margin:0'><div style='height:900px'>hi</div></body>";
+        view.load_viewport(html).expect("load_viewport");
+        let opts = RenderOptions {
+            no_network: true,
+            ..RenderOptions::default()
+        };
+        let vp = view
+            .with_frame(|frame| {
+                resolve_target_viewport(Some(frame), html, &opts, 200, 120, &None).expect("vp")
+            })
+            .expect("committed frame");
+        assert!(vp.height >= 900);
     }
 }
