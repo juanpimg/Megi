@@ -116,6 +116,10 @@ impl Vm {
             ("max", 4),
             ("min", 5),
             ("sqrt", 6),
+            ("round", 16),
+            ("trunc", 17),
+            ("sign", 18),
+            ("pow", 19),
         ] {
             let k = self.heap.intern(name);
             self.heap.set_prop(math, k, Value::NativeFunc(id));
@@ -269,6 +273,34 @@ impl Vm {
                     .unwrap_or(Value::Undefined)
                     .to_bool(&self.heap),
             ),
+            16 => Value::from_f64(args.first().copied().map_or(f64::NAN, |v| {
+                let n = v.to_f64(&self.heap);
+                if n.is_finite() { (n + 0.5).floor() } else { n }
+            })),
+            17 => Value::from_f64(
+                args.first()
+                    .copied()
+                    .map_or(f64::NAN, |v| v.to_f64(&self.heap).trunc()),
+            ),
+            18 => Value::from_f64(args.first().copied().map_or(f64::NAN, |v| {
+                let n = v.to_f64(&self.heap);
+                if n == 0.0 || n.is_nan() {
+                    n
+                } else {
+                    n.signum()
+                }
+            })),
+            19 => {
+                let base = args
+                    .first()
+                    .copied()
+                    .map_or(f64::NAN, |v| v.to_f64(&self.heap));
+                let exponent = args
+                    .get(1)
+                    .copied()
+                    .map_or(f64::NAN, |v| v.to_f64(&self.heap));
+                Value::from_f64(base.powf(exponent))
+            }
             _ => Value::Undefined,
         }
     }

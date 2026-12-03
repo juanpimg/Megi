@@ -181,3 +181,21 @@ fn global_constructor_builtins() {
     assert_eq!(vm.eval("Boolean(0)").expect("bool"), Value::Bool(false));
     assert_eq!(vm.eval("Boolean('x')").expect("bool"), Value::Bool(true));
 }
+
+#[test]
+fn math_rounding_and_power_builtins() {
+    let mut vm = Vm::new();
+    assert_eq!(vm.eval("Math.round(2.5)").expect("round"), Value::Int(3));
+    assert_eq!(
+        vm.eval("Math.round(-2.5)").expect("neg round"),
+        Value::Int(-2)
+    );
+    assert_eq!(vm.eval("Math.trunc(-2.7)").expect("trunc"), Value::Int(-2));
+    assert_eq!(vm.eval("Math.sign(-9)").expect("sign"), Value::Int(-1));
+    assert_eq!(vm.eval("Math.pow(2, 10)").expect("pow"), Value::Int(1024));
+    let root = vm.eval("Math.pow(2, 0.5)").expect("fractional pow");
+    assert!(
+        (root.to_f64(&vm.heap) - 2.0_f64.sqrt()).abs() < 1e-12,
+        "{root:?}"
+    );
+}
