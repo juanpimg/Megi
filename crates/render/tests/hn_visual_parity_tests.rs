@@ -61,6 +61,8 @@ fn hn_snapshot_visual_parity_is_within_the_gate_limit() {
     .expect("decode Chromium reference");
     let screenshot = render_hn_snapshot();
     let value = mae(&screenshot, &reference);
+    // Printed so a regression report shows how much headroom the gate has left.
+    println!("HN MAE {value:.3} (gate 18.0)");
     assert!(
         value <= 18.0,
         "HN MAE {value:.3} exceeds the gate limit 18.0; \

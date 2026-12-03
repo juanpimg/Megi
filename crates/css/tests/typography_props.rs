@@ -118,3 +118,33 @@ fn typography_initial_values_are_neutral() {
     );
     let _ = Display::Block;
 }
+
+/// CSS Fonts 4 §4.1 leaves the initial `font-family` to the user agent. Chromium's
+/// Linux standard font is `Times New Roman`, and it is observable: on a document
+/// without authored typography, `getComputedStyle(document.body).fontFamily`
+/// answers `"Times New Roman"` in Chrome. Megi used to answer `sans-serif`, which
+/// painted every legacy page (Hacker News, plain HTML, 68k.news) in the wrong font
+/// class and a few percent wider than the reference engine (#live-parity).
+#[test]
+fn initial_font_family_is_the_chromium_standard_font() {
+    let (doc, body, p) = setup();
+    let styles = compute_styles(&doc, "");
+    assert_eq!(
+        styles[&body].font_family, "Times New Roman",
+        "body must inherit the initial standard-font family"
+    );
+    assert_eq!(
+        styles[&p].font_family, "Times New Roman",
+        "descendants inherit the standard-font family"
+    );
+
+    // An authored family still wins, and `font: initial` restores the standard font
+    // instead of leaving the previous family in place.
+    let styles = compute_styles(&doc, "body { font-family: Georgia, serif; }");
+    assert_eq!(styles[&p].font_family, "Georgia, serif");
+    let styles = compute_styles(&doc, "p { font-family: initial; }");
+    assert_eq!(
+        styles[&p].font_family, "Times New Roman",
+        "`initial` on a non-inherited property cannot keep the parent family"
+    );
+}

@@ -100,7 +100,7 @@ impl ComputedStyle {
             font_size: 16.0,
             font_weight: 400,
             font_style: FontStyle::Normal,
-            font_family: "sans-serif".to_string(),
+            font_family: INITIAL_FONT_FAMILY.to_string(),
             custom_properties: None,
             line_height: None,
             line_height_factor: None,

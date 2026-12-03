@@ -71,11 +71,16 @@ impl ComputedStyle {
         // CSS Cascading 4 §7.3 / CSS Fonts 4 §4.1: an explicit `inherit` takes
         // the parent's computed family list, not a literal family named "inherit".
         let font_family = match find_declaration(&entries, "font-family") {
-            Some(decl) if decl.raw_value.trim().eq_ignore_ascii_case("inherit") => {
-                parent.map_or_else(|| "sans-serif".to_string(), |p| p.font_family.clone())
-            }
+            Some(decl) if decl.raw_value.trim().eq_ignore_ascii_case("inherit") => parent
+                .map_or_else(
+                    || INITIAL_FONT_FAMILY.to_string(),
+                    |p| p.font_family.clone(),
+                ),
             Some(decl) => decl.raw_value.clone(),
-            None => parent.map_or_else(|| "sans-serif".to_string(), |p| p.font_family.clone()),
+            None => parent.map_or_else(
+                || INITIAL_FONT_FAMILY.to_string(),
+                |p| p.font_family.clone(),
+            ),
         };
 
         let direction = if let Some(decl) = find_declaration(&entries, "direction") {
