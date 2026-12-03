@@ -776,6 +776,33 @@ pintado:
   mixto sigue gobernando los subrecursos) y la página pinta 655 items sin errores.
 - `https://www.gnu.org/...` no es un defecto del motor: el host no es alcanzable.
 
+### Ronda 47 (2026-12-03): `display: flow-root` y flotantes en línea
+
+`iana_tld` bajó de 24,19 % a **16,34 %** con dos arreglos de motor, ambos con test de
+regresión y prueba de rojo→verde:
+
+| Sitio | Antes | Después | Qué lo movió |
+|---|---:|---:|---|
+| iana_tld | 24,19 % | **16,34 %** | `#header { display: flow-root }` |
+| archlinux | 14,86 % | 14,86 % | sin cambio |
+| pjrc_store | 34,41 % | 34,41 % | sin cambio (su desfase es imagen/texto) |
+| suckless | 15,55 % | 15,55 % | sin cambio |
+
+1. **`display: flow-root` se parseaba como `block`.** El comentario del parser decía que
+   así se conservaba la maquinaria de BFC, pero `establishes_independent_formatting_context`
+   no incluye `Block`, de modo que `calculate_block_height` (§10.6.7) nunca encerraba los
+   flotantes. En IANA, `#header` contiene un logo `float: left` y un menú `float: right`:
+   medía **0 px de alto** y el `h1` se pintaba encima del logo. Ahora hay variante propia
+   `Display::FlowRoot`, la caja es raíz de contexto de formato, y la cabecera mide 155 px.
+2. **Un contenedor no sumaba los flotantes que caben en la misma línea.** En
+   `collect_intrinsic_widths` un hijo flotado caía en la rama de bloques (`max`), así que
+   `#nav` (`float: right` con cuatro `li` `float: left`) medía 84 px en lugar de 272 y el
+   menú se dibujaba en vertical. CSS 2.2 §9.5 los coloca uno al lado del otro mientras
+   quepa: el tamaño `max-content` es la suma y el `min-content` sigue siendo el mayor.
+
+Ambos cambios son de motor, no del sitio: cualquier página con `flow-root` o con un
+contenedor flotado de elementos flotados se pinta como en Chrome.
+
 Lo que la tabla deja claro para las siguientes rondas: el suelo de rasterizado
 (4–8 %) no se puede bajar con este métrico, y por encima de él las diferencias son
 (a) sustitución de fuentes, (b) flotantes junto a bloques en flujo, (c) tablas que
