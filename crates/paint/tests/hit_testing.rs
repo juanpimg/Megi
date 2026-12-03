@@ -313,14 +313,18 @@ fn test_rounded_overflow_clip_clips_child_hit_regions() {
     parent_style.overflow_x = megi_css::Overflow::Hidden;
     parent_style.overflow_y = megi_css::Overflow::Hidden;
     parent_style.overflow = megi_css::Overflow::Hidden;
-    for corner in [
-        &mut parent_style.border_radius.top_left,
-        &mut parent_style.border_radius.top_right,
-        &mut parent_style.border_radius.bottom_right,
-        &mut parent_style.border_radius.bottom_left,
-    ] {
-        corner.x = megi_css::Length::Px(8.0);
-        corner.y = megi_css::Length::Px(8.0);
+    {
+        // One DerefMut borrow of the shared style handle, then borrow its fields.
+        let radius = &mut parent_style.border_radius;
+        for corner in [
+            &mut radius.top_left,
+            &mut radius.top_right,
+            &mut radius.bottom_right,
+            &mut radius.bottom_left,
+        ] {
+            corner.x = megi_css::Length::Px(8.0);
+            corner.y = megi_css::Length::Px(8.0);
+        }
     }
     let mut parent = box_with_rect(ids[1], parent_style, Rect::new(0.0, 0.0, 50.0, 50.0));
 

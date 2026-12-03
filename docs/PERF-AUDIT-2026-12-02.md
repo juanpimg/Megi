@@ -321,7 +321,55 @@ phase: document rss=25 MB  ->  phase: styles rss=142 MB
 
 Con `iana.org/domains/root/db` y `--no-scripting`, el mapa está bien dimensionado (capacidad 28 672 para 27 978 entradas, sin sobreasignación) y ocupa **45,9 MB**: 44,6 MB de `ComputedStyle` (1 680 B cada uno) más el índice. Pero el paso sube el residente **117 MB**, así que ~71 MB son memoria transitoria del propio cálculo (mapas de declaraciones por nodo y sus claves), no el resultado.
 
-Consecuencia para la planificación: adelgazar `ComputedStyle` sólo atacaría el 38 % del coste de ese paso, y adelgazarlo es un cambio que cruza `css`, `layout`, `paint` y `render`. Un refactor de ese tamaño no se paga con este dato; la palanca barata sería guardar `ComputedStyle` detrás de un puntero para que el índice no repita los 1 680 B por entrada, y eso ya no ahorra nada aquí porque la capacidad es correcta.
+Consecuencia que se dedujo entonces: adelgazar `ComputedStyle` sólo atacaría el 38 % del coste de ese paso, y adelgazarlo es un cambio que cruza `css`, `layout`, `paint` y `render`. La deducción de entonces («guardar `ComputedStyle` detrás de un puntero ya no ahorra nada») quedó **refutada por la medición de 4-decies**: el ahorro no venía de la capacidad del mapa, sino de que cada acierto de la caché y cada snapshot clonaban 1 680 B por nodo.
+
+## 4-decies. Compartir el payload de `ComputedStyle` (arreglado)
+
+Sonda nueva sobre la cascada real de `iana.org/domains/root/db` con `--no-scripting`
+(instrumentación temporal en `crates/css/src/cascade/chunk4/document.rs`, retirada
+después):
+
+```text
+style-stats: entries=27979 unique_fingerprints=98 unique_values=99 unique_keys=118 cache=58 seen=116 hits=27803
+style-stats: entries=27978 unique_fingerprints=97 unique_values=98 unique_keys=117 cache=58 seen=114 hits=27803
+```
+
+Es decir, **99 estilos distintos para 27 978 elementos**: la caché por valor ya existente
+acierta 27 803 veces, pero cada acierto inserta `cached.clone()` y copia los 1 680 B. Los
+snapshots de estilos del pipeline y los clones de transiciones multiplican esa copia.
+Adelgazar los campos (opción b) toca cuatro crates para ahorrar como mucho una fracción;
+compartir el valor ya calculado (opción c) ataca la causa directa.
+
+`crates/css/src/properties/computed/chunk1.rs` separa `ComputedStyleInner` (los campos,
+sin cambios de semántica) de `ComputedStyle`, que pasa a ser un `Arc<ComputedStyleInner>`
+de 8 bytes con `Deref`/`DerefMut` mediante `Arc::make_mut`: los 27 803 aciertos y los
+snapshots comparten puntero, y la animación de un nodo copia el payload sólo cuando
+escribe (copy-on-write). Se revisaron los dos constructores de struct en `chunk2.rs` y
+`chunk3.rs` y un préstamo mutable en `crates/paint/tests/hit_testing.rs`.
+
+Medición ANTES/DESPUÉS con `MEGI_TRACE_PHASES=1`, mismo binario release, misma URL y
+mismas opciones (tres repeticiones; RSS de `phase: styles`):
+
+| Hito | ANTES | DESPUÉS | Delta |
+|---|---:|---:|---:|
+| `document` | 25–26 MB | 25–26 MB | sin cambio |
+| `styles` | **142 / 142 / 143 MB** | **39 / 40 / 40 MB** | **−~102 MB (−72 %)** |
+| `fonts` | 146 MB | 49 MB | −97 MB |
+| `images` | 148 MB | 76 MB | −72 MB |
+| `png` (pico) | **149 MB** | **82 MB** | **−67 MB (−45 %)** |
+
+El golden PNG es byte-idéntico antes y después (`md5sum
+c79b2392cb8f487058aee0bfb90a2cae` en seis renders). Regresión nueva en
+`crates/css/src/cascade/chunk5/tests/tests_more.rs`:
+`identical_elements_share_one_style_payload_and_mutate_independently` comprueba con
+`Arc::ptr_eq` que los elementos idénticos comparten payload y que escribir el estilo de
+uno no altera al vecino. Test de tamaño en `crates/css/src/properties/computed.rs`
+(`size_of::<ComputedStyle>() <= size_of::<Arc<()>>()`).
+
+Descartadas con datos: (a) no materializar estilos de texto no aplica — la sonda da 0
+textos estilizados; (b) boxear campos individuales ahorraría menos y cruza cuatro
+crates; (d) reservar capacidad en los HashMap de `chunk5.rs` y bajar
+`DEFAULT_MAX_TOTAL_DECODED_PIXELS` ya se había medido sin efecto.
 
 ## 4-nonies. Las imágenes de fondo se pedían de una en una (arreglado)
 
@@ -384,3 +432,31 @@ done
 MEGI_TRACE_SCRIPTS=1 ./target/release/render https://www.youtube.com/ /tmp/yt.png 2>&1 \
   | grep '^trace:'
 ```
+
+## 8. Verificación del cambio de estilos compartidos (rama `wt-stylemem`)
+
+| Comando | Código |
+|---|---:|
+| `cargo fmt --all -- --check` | 0 |
+| `cargo clippy -p megi-css -p megi-render --all-targets -- -D warnings` | 0 |
+| `cargo clippy --workspace --all-targets -- -D warnings` | 0 |
+| `cargo check --workspace --no-default-features` | 0 |
+| `cargo check --workspace --all-targets` | 0 |
+| `cargo test -p megi-css` | 0 |
+| `python3 tools/check_arch.py` | 0 (`39 legacy items (informational)`) |
+| `python3 tools/check_docs_links.py` | 0 |
+| `cargo test --workspace` | 101 — dos fallos preexistentes (ver abajo) |
+| `deslop-please --allow .deslop-please.allow` | 1 — 22 hallazgos preexistentes en `megi-rune`/`megi-js`, ninguno en los ficheros tocados; en HEAD limpio da 23 |
+
+`cargo test --workspace` falla en `crates/layout/tests/replaced.rs::test_other_replaced_defaults`
+y `author_max_width_100_percent_still_caps_atomic_inline` con
+`assertion failed: (replaced.dimensions.content.width - 20.0).abs() < 0.001` y
+`author max-width:100% must still cap the input, got 160`. Se reproducen igual en un
+worktree `HEAD` sin cambios (commit f3bf2fbc), así que son deuda del cambio previo de
+ancho de `input[type=text]`, no una regresión de este trabajo.
+
+Limitaciones: `Deref`/`DerefMut` hacen `Arc::make_mut` en cada acceso de escritura,
+así que el coste de CPU por mutación de estilo es ahora una comparación de recuento de
+referencias; ese coste de CPU no se ha medido de forma aislada; la medición
+de RSS depende del entorno y de la versión de la página de IANA; el golden cubre una
+URL concreta y el test de `Arc::ptr_eq` cubre la semántica de compartir/escribir.

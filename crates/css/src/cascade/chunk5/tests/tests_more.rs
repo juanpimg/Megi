@@ -20,6 +20,48 @@ fn uppercase_inline_property_names_apply() {
     );
 }
 #[test]
+fn identical_elements_share_one_style_payload_and_mutate_independently() {
+    // The style map has one entry per element. A page with thousands of identically
+    // styled cells must keep a single payload, and an animation on one cell must not
+    // write through to its siblings (copy-on-write).
+    let mut doc = Document::new();
+    let html = doc.create_element(Namespace::Html, "html", vec![]);
+    let body = doc.create_element(Namespace::Html, "body", vec![]);
+    doc.append_child(doc.root(), html);
+    doc.append_child(html, body);
+    let mut ids = Vec::new();
+    for _ in 0..128 {
+        let cell = doc.create_element(Namespace::Html, "td", vec![]);
+        doc.append_child(body, cell);
+        ids.push(cell);
+    }
+    let collection = collection_with("td { color: rgb(7, 8, 9); }");
+    let (mut styles, _) =
+        crate::cascade::resolve_document_styles_from_collection(&doc, &collection);
+
+    let expected = Color::new(7, 8, 9, 255);
+    for id in &ids {
+        assert_eq!(styles.get(id).expect("computed style").color, expected);
+    }
+    // The first occurrence populates the cache; from the second on all cells share.
+    assert!(
+        std::sync::Arc::ptr_eq(&styles[&ids[1]].inner, &styles[&ids[2]].inner),
+        "identical styles must share one payload"
+    );
+
+    styles.get_mut(&ids[0]).expect("first cell").color = Color::new(1, 2, 3, 255);
+    assert_eq!(
+        styles.get(&ids[1]).expect("second cell").color,
+        expected,
+        "writing one style must not alias its siblings"
+    );
+    assert_eq!(
+        styles.get(&ids[0]).expect("first cell").color,
+        Color::new(1, 2, 3, 255)
+    );
+}
+
+#[test]
 fn keyframes_are_collected_and_last_definition_wins() {
     let collection = collection_with(
         "@keyframes pulse { from { opacity: 0 } to { opacity: 1 } } \

@@ -31,9 +31,13 @@ impl PartialEq for StyleFingerprint {
     }
 }
 
-/// Complete computed style for an element in the DOM tree.
+/// Full computed style payload shared by [`ComputedStyle`] handles.
+///
+/// Kept private to this module: callers only see `ComputedStyle`, which dereferences
+/// to this type and clones it copy-on-write.
 #[derive(Clone, Debug, PartialEq)]
-pub struct ComputedStyle {
+#[doc(hidden)]
+pub struct ComputedStyleInner {
     // Display and Positioning
     pub display: Display,
     pub position: Position,
@@ -289,6 +293,33 @@ pub struct ComputedStyle {
     /// Excluded from `PartialEq`; `0` means "not computed" (hand-built styles), in which
     /// case layout falls back to hashing the style value itself.
     pub(crate) style_fingerprint: StyleFingerprint,
+}
+
+/// Cheap handle to a computed style: one shared payload for all elements with the
+/// same style, with copy-on-write writes so mutation never aliases another element.
+///
+/// The style map has one entry per element; keeping the handle pointer-sized turns
+/// ~28k × 1.7 KiB of duplicated styles into ~28k pointers plus one payload per
+/// distinct style value. Equality stays value-based (`Arc<T>` delegates to `T`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct ComputedStyle {
+    pub(crate) inner: std::sync::Arc<ComputedStyleInner>,
+}
+
+impl std::ops::Deref for ComputedStyle {
+    type Target = ComputedStyleInner;
+
+    #[inline]
+    fn deref(&self) -> &Self::Target {
+        &self.inner
+    }
+}
+
+impl std::ops::DerefMut for ComputedStyle {
+    #[inline]
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        std::sync::Arc::make_mut(&mut self.inner)
+    }
 }
 
 impl Default for ComputedStyle {
