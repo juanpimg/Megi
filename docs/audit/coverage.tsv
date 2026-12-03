@@ -5354,9 +5354,9 @@ crates/render/src/images/selection.rs	327	src	F2	opencode-agent	2026-12-02	cover
 crates/render/src/images/sources.rs	424	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/images/tests.rs	218	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/images/types.rs	115	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/src/inline_svg.rs	359	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/src/inline_svg.rs	392	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/inline_svg/css_declarations.rs	271	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/src/inline_svg/host_style.rs	310	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/src/inline_svg/host_style.rs	339	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/lib.rs	335	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/main.rs	480	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/media.rs	476	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5564,19 +5564,19 @@ crates/svg/src/css/mod.rs	22	src	F2	opencode-agent	2026-12-02	covered	origin int
 crates/svg/src/css/model.rs	195	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/svg/src/css/parser.rs	241	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/svg/src/css/tests.rs	109	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/svg/src/document.rs	172	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/svg/src/document/build.rs	166	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/svg/src/document.rs	194	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/svg/src/document/build.rs	167	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/svg/src/document/builder.rs	209	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/svg/src/document/effects.rs	362	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/svg/src/document/effects.rs	363	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/svg/src/document/model.rs	359	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/svg/src/document/paint.rs	124	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/svg/src/document/paint.rs	125	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/svg/src/document/parse.rs	195	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/svg/src/document/shapes.rs	332	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/svg/src/document/smil.rs	287	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/svg/src/document/smil_value.rs	242	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/svg/src/document/smil_value.rs	254	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/svg/src/document/style.rs	291	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/svg/src/document/text.rs	212	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/svg/src/document/visit.rs	258	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/svg/src/document/visit.rs	270	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/svg/src/gradient.rs	399	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/svg/src/gradient/tests.rs	131	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/svg/src/lib.rs	381	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5707,7 +5707,7 @@ docs/PERF-AUDIT-2026-12-02.md	386	docs	F3	lead	2026-12-02	covered	read: webfont 
 docs/PERF-AUDIT-2026-12-03.md	112	docs	F3	opencode	2026-12-03	covered	#2495,perf-round	
 docs/PERFORMANCE.md	553	docs	F3	opencode	2026-12-03	covered	#2498,whitespace-intrinsic	reviewed
 docs/REAL-SITE-STYLE-BUDGET.md	429	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/REAL-SITE-VISUAL-AUDIT.md	1077	docs	F3	opencode	2026-12-03	covered	#2498,whitespace-intrinsic	reviewed
+docs/REAL-SITE-VISUAL-AUDIT.md	1107	docs	F3	opencode	2026-12-03	covered	#2498,whitespace-intrinsic	reviewed
 docs/RELEASE.md	45	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/RUNE-UI.md	113	docs	F3	lead	2026-12-02	covered	read: reviewed after the shell merge	
 docs/SHOWCASE.md	70	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -7016,3 +7016,4 @@ tools/wp_plan.py	192	tool	F3	opencode-agent	2026-12-02	covered	origin integratio
 tools/wp_schema.py	80	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/wpt_gate.py	242	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/wpt_report.py	288	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/src/inline_svg/symbols.rs	173	src	F2	lead	2026-12-03	covered	#SVG	read: symbol transfer module
