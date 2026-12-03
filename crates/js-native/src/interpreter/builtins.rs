@@ -1,0 +1,434 @@
+//! Built-ins shared by Megi's own preludes: `Object`, `Array` and `JSON`.
+
+use self::json::{Json, parse_json, quote_json};
+use super::*;
+use crate::value::format_number;
+
+mod json;
+
+impl Interpreter {
+    pub(super) fn builtin(
+        &mut self,
+        id: u32,
+        this: Value,
+        args: &[Value],
+    ) -> Result<Value, JsError> {
+        let arg = |index: usize| args.get(index).cloned().unwrap_or(Value::Undefined);
+        match id {
+            40 => {
+                let Value::Object(handle) = arg(0) else {
+                    return Err(JsError::Runtime("Object.keys requires an object".into()));
+                };
+                let slot = &self.objects[handle as usize];
+                let mut keys = Vec::new();
+                if let Some(array) = &slot.array {
+                    for index in 0..array.len() {
+                        keys.push(Value::String(index.to_string()));
+                    }
+                }
+                for (key, _) in &slot.properties {
+                    if !keys
+                        .iter()
+                        .any(|value| value == &Value::String(key.clone()))
+                    {
+                        keys.push(Value::String(key.clone()));
+                    }
+                }
+                Ok(Value::Object(self.new_object(Some(keys))))
+            }
+            41 => {
+                let Value::Object(target) = arg(0) else {
+                    return Err(JsError::Runtime("Object.assign requires an object".into()));
+                };
+                for source in &args[1..] {
+                    let Value::Object(source) = source else {
+                        continue;
+                    };
+                    let properties = self.objects[*source as usize].properties.clone();
+                    for (key, value) in properties {
+                        self.objects[target as usize].set(key, value);
+                    }
+                }
+                Ok(Value::Object(target))
+            }
+            42 => {
+                let Value::Object(target) = arg(0) else {
+                    return Err(JsError::Runtime(
+                        "Object.defineProperty requires an object".into(),
+                    ));
+                };
+                let key = arg(1).to_js_string();
+                let value = match arg(2) {
+                    Value::Object(descriptor) => self.objects[descriptor as usize]
+                        .get("value")
+                        .unwrap_or(Value::Undefined),
+                    other => other,
+                };
+                self.objects[target as usize].set(key, value);
+                Ok(Value::Object(target))
+            }
+            43 => {
+                let Value::Object(handle) = arg(0) else {
+                    return Err(JsError::Runtime(
+                        "Object.getOwnPropertyNames requires an object".into(),
+                    ));
+                };
+                let slot = &self.objects[handle as usize];
+                let mut keys = Vec::new();
+                if let Some(array) = &slot.array {
+                    for index in 0..array.len() {
+                        keys.push(Value::String(index.to_string()));
+                    }
+                }
+                for (key, _) in &slot.properties {
+                    keys.push(Value::String(key.clone()));
+                }
+                Ok(Value::Object(self.new_object(Some(keys))))
+            }
+            44 => Ok(Value::Bool(match arg(0) {
+                Value::Object(handle) => self.objects[handle as usize].array.is_some(),
+                _ => false,
+            })),
+            45 => Ok(Value::String(self.stringify(&arg(0)))),
+            46 => {
+                let json = crate::interpreter::builtins::parse_json(&arg(0).to_js_string())
+                    .ok_or_else(|| JsError::Runtime("invalid JSON".into()))?;
+                Ok(self.materialize(json))
+            }
+            50 => {
+                let separator = if matches!(arg(0), Value::Undefined) {
+                    ",".to_owned()
+                } else {
+                    arg(0).to_js_string()
+                };
+                match this {
+                    Value::Object(handle) => {
+                        let values = self.objects[handle as usize]
+                            .array
+                            .clone()
+                            .unwrap_or_default();
+                        let items = values
+                            .iter()
+                            .map(|value| match value {
+                                Value::Undefined | Value::Null => String::new(),
+                                other => other.to_js_string(),
+                            })
+                            .collect::<Vec<_>>()
+                            .join(&separator);
+                        Ok(Value::String(items))
+                    }
+                    _ => Err(JsError::Runtime("join requires an array".into())),
+                }
+            }
+            51 => match this {
+                Value::Object(handle) => {
+                    let values = args.to_vec();
+                    let slot = &mut self.objects[handle as usize];
+                    let array = slot.array.get_or_insert_with(Vec::new);
+                    array.extend(values);
+                    Ok(Value::Number(array.len() as f64))
+                }
+                _ => Err(JsError::Runtime("push requires an array".into())),
+            },
+            52 => match this {
+                Value::Object(handle) => {
+                    let slot = &mut self.objects[handle as usize];
+                    Ok(slot
+                        .array
+                        .get_or_insert_with(Vec::new)
+                        .pop()
+                        .unwrap_or(Value::Undefined))
+                }
+                _ => Err(JsError::Runtime("pop requires an array".into())),
+            },
+            53 => match this {
+                Value::Object(handle) => {
+                    let values = self.objects[handle as usize]
+                        .array
+                        .clone()
+                        .unwrap_or_default();
+                    let needle = arg(0);
+                    Ok(Value::Number(
+                        values
+                            .iter()
+                            .position(|value| value == &needle)
+                            .map(|index| index as f64)
+                            .unwrap_or(-1.0),
+                    ))
+                }
+                _ => Err(JsError::Runtime("indexOf requires an array".into())),
+            },
+            54 | 55 => {
+                let Value::Object(handle) = this else {
+                    return Err(JsError::Runtime("iteration requires an array".into()));
+                };
+                let callback = arg(0);
+                let array_value = Value::Object(handle);
+                let values = self.objects[handle as usize]
+                    .array
+                    .clone()
+                    .unwrap_or_default();
+                let mut mapped = Vec::with_capacity(values.len());
+                for (index, value) in values.into_iter().enumerate() {
+                    let result = self.call(
+                        callback.clone(),
+                        Value::Undefined,
+                        &[value, Value::Number(index as f64), array_value.clone()],
+                    )?;
+                    if id == 55 {
+                        mapped.push(result);
+                    }
+                }
+                if id == 55 {
+                    Ok(Value::Object(self.new_object(Some(mapped))))
+                } else {
+                    Ok(Value::Undefined)
+                }
+            }
+            9 | 76..=79 => {
+                let name = match id {
+                    76 => "TypeError",
+                    77 => "RangeError",
+                    78 => "SyntaxError",
+                    79 => "ReferenceError",
+                    _ => "Error",
+                };
+                let handle = match this {
+                    Value::Object(handle) => handle,
+                    _ => self.new_object(None),
+                };
+                self.objects[handle as usize].set("name".into(), Value::String(name.into()));
+                self.objects[handle as usize]
+                    .set("message".into(), Value::String(arg(0).to_js_string()));
+                Ok(Value::Undefined)
+            }
+            56..=59 => {
+                let Value::Object(handle) = this else {
+                    return Err(JsError::Runtime("iteration requires an array".into()));
+                };
+                let array_value = Value::Object(handle);
+                let callback = arg(0);
+                let values = self.objects[handle as usize]
+                    .array
+                    .clone()
+                    .unwrap_or_default();
+                if id == 56 {
+                    let mut kept = Vec::new();
+                    for (index, value) in values.into_iter().enumerate() {
+                        let result = self.call(
+                            callback.clone(),
+                            Value::Undefined,
+                            &[
+                                value.clone(),
+                                Value::Number(index as f64),
+                                array_value.clone(),
+                            ],
+                        )?;
+                        if result.is_truthy() {
+                            kept.push(value);
+                        }
+                    }
+                    return Ok(Value::Object(self.new_object(Some(kept))));
+                }
+                if id == 57 || id == 58 {
+                    let wanted = id == 57;
+                    for (index, value) in values.into_iter().enumerate() {
+                        let result = self.call(
+                            callback.clone(),
+                            Value::Undefined,
+                            &[value, Value::Number(index as f64), array_value.clone()],
+                        )?;
+                        if result.is_truthy() == wanted {
+                            return Ok(Value::Bool(wanted));
+                        }
+                    }
+                    return Ok(Value::Bool(!wanted));
+                }
+                let mut accumulator = if matches!(arg(1), Value::Undefined) {
+                    values.first().cloned().unwrap_or(Value::Undefined)
+                } else {
+                    arg(1)
+                };
+                for (index, value) in values.into_iter().enumerate() {
+                    if matches!(arg(1), Value::Undefined) && index == 0 {
+                        continue;
+                    }
+                    accumulator = self.call(
+                        callback.clone(),
+                        Value::Undefined,
+                        &[
+                            accumulator,
+                            value,
+                            Value::Number(index as f64),
+                            array_value.clone(),
+                        ],
+                    )?;
+                }
+                Ok(accumulator)
+            }
+            60..=72 => {
+                let text = this.to_js_string();
+                let chars = text.chars().collect::<Vec<_>>();
+                let string = |value: String| Value::String(value);
+                Ok(match id {
+                    60 => string(
+                        chars
+                            .get(arg(0).to_number() as usize)
+                            .map(char::to_string)
+                            .unwrap_or_default(),
+                    ),
+                    61 => Value::Number(
+                        chars
+                            .get(arg(0).to_number() as usize)
+                            .map(|c| *c as u32 as f64)
+                            .unwrap_or(f64::NAN),
+                    ),
+                    62 => Value::Number(
+                        text.find(&arg(0).to_js_string())
+                            .map(|index| index as f64)
+                            .unwrap_or(-1.0),
+                    ),
+                    63 => {
+                        let start = arg(0).to_number().max(0.0) as usize;
+                        let end = if matches!(arg(1), Value::Undefined) {
+                            chars.len()
+                        } else {
+                            (arg(1).to_number() as usize).min(chars.len())
+                        };
+                        string(
+                            chars
+                                .get(start..end.min(chars.len()))
+                                .unwrap_or_default()
+                                .iter()
+                                .collect(),
+                        )
+                    }
+                    64 => {
+                        let separator = arg(0).to_js_string();
+                        let parts = if separator.is_empty() {
+                            chars.iter().map(char::to_string).collect::<Vec<_>>()
+                        } else {
+                            text.split(&separator)
+                                .map(str::to_owned)
+                                .collect::<Vec<_>>()
+                        };
+                        Value::Object(
+                            self.new_object(Some(parts.into_iter().map(Value::String).collect())),
+                        )
+                    }
+                    65 => {
+                        let start = arg(0).to_number().max(0.0) as usize;
+                        let end = if matches!(arg(1), Value::Undefined) {
+                            chars.len()
+                        } else {
+                            (arg(1).to_number() as usize).min(chars.len())
+                        };
+                        string(
+                            chars
+                                .get(start..end.min(chars.len()))
+                                .unwrap_or_default()
+                                .iter()
+                                .collect(),
+                        )
+                    }
+                    66 => string(text.to_lowercase()),
+                    67 => string(text.to_uppercase()),
+                    68 => string(text.trim().to_owned()),
+                    69 => Value::Bool(text.starts_with(&arg(0).to_js_string())),
+                    70 => Value::Bool(text.ends_with(&arg(0).to_js_string())),
+                    71 => Value::Bool(text.contains(&arg(0).to_js_string())),
+                    _ => {
+                        let needle = arg(0).to_js_string();
+                        let replacement = arg(1).to_js_string();
+                        string(text.replacen(&needle, &replacement, 1))
+                    }
+                })
+            }
+            73..=75 => {
+                let bound_this = arg(0);
+                if id == 73 {
+                    return self.call(this, bound_this, &args[1..]);
+                }
+                if id == 74 {
+                    let values = match args.get(1) {
+                        Some(Value::Object(handle)) => self.objects[*handle as usize]
+                            .array
+                            .clone()
+                            .unwrap_or_default(),
+                        _ => Vec::new(),
+                    };
+                    return self.call(this, bound_this, &values);
+                }
+                Ok(Value::Bound(
+                    Box::new(this),
+                    Box::new(bound_this),
+                    args[1..].to_vec(),
+                ))
+            }
+            _ => Err(JsError::Internal(format!("unknown builtin {id}"))),
+        }
+    }
+
+    fn stringify(&self, value: &Value) -> String {
+        match value {
+            Value::Undefined
+            | Value::Function(_, _)
+            | Value::Bound(_, _, _)
+            | Value::Native(_)
+            | Value::Promise(_) => "null".into(),
+            Value::Null => "null".into(),
+            Value::Bool(value) => value.to_string(),
+            Value::Number(value) => format_number(*value),
+            Value::String(value) => quote_json(value),
+            Value::Regex(source, flags) => quote_json(&format!("/{source}/{flags}")),
+            Value::Object(handle) => {
+                let slot = &self.objects[*handle as usize];
+                if let Some(array) = &slot.array {
+                    let items = array
+                        .iter()
+                        .map(|value| self.stringify(value))
+                        .collect::<Vec<_>>()
+                        .join(",");
+                    return format!("[{items}]");
+                }
+                let items = slot
+                    .properties
+                    .iter()
+                    .filter(|(_, value)| {
+                        !matches!(
+                            value,
+                            Value::Undefined | Value::Function(_, _) | Value::Native(_)
+                        )
+                    })
+                    .map(|(key, value)| format!("{}:{}", quote_json(key), self.stringify(value)))
+                    .collect::<Vec<_>>()
+                    .join(",");
+                format!("{{{items}}}")
+            }
+        }
+    }
+
+    fn materialize(&mut self, json: Json) -> Value {
+        match json {
+            Json::Null => Value::Null,
+            Json::Bool(value) => Value::Bool(value),
+            Json::Number(value) => Value::Number(value),
+            Json::String(value) => Value::String(value),
+            Json::Array(items) => {
+                let values = items
+                    .into_iter()
+                    .map(|item| self.materialize(item))
+                    .collect::<Vec<_>>();
+                Value::Object(self.new_object(Some(values)))
+            }
+            Json::Object(properties) => {
+                let object = self.new_object(None);
+                for (key, value) in properties {
+                    let value = self.materialize(value);
+                    self.objects[object as usize].set(key, value);
+                }
+                Value::Object(object)
+            }
+        }
+    }
+}

@@ -37,8 +37,10 @@ impl Interpreter {
                 let saved = std::mem::replace(&mut self.current_this, Value::Object(object));
                 let result = self.call(callee, Value::Object(object), &values);
                 self.current_this = saved;
-                result?;
-                Ok(Value::Object(object))
+                match result? {
+                    Value::Promise(handle) => Ok(Value::Promise(handle)),
+                    _ => Ok(Value::Object(object)),
+                }
             }
             Expr::Unary(op, operand) => {
                 let value = self.evaluate(operand, env)?;
@@ -86,28 +88,74 @@ impl Interpreter {
                 self.member(object, &property)
             }
             Expr::Call(callee, args) => {
-                let this_value = match callee.as_ref() {
-                    Expr::Member(object, _) => self.evaluate(object, env)?,
-                    _ => Value::Undefined,
-                };
-                let callee = self.evaluate(callee, env)?;
                 let mut values = Vec::with_capacity(args.len());
                 for arg in args {
                     values.push(self.evaluate(arg, env)?);
                 }
-                self.call(callee, this_value, &values)
+                match callee.as_ref() {
+                    Expr::Member(object, property) => {
+                        let this_value = self.evaluate(object, env)?;
+                        let function = self.member(this_value.clone(), property)?;
+                        self.call(function, this_value, &values)
+                    }
+                    Expr::Index(object, property) => {
+                        let this_value = self.evaluate(object, env)?;
+                        let property = self.evaluate(property, env)?.to_js_string();
+                        let function = self.member(this_value.clone(), &property)?;
+                        self.call(function, this_value, &values)
+                    }
+                    _ => {
+                        let function = self.evaluate(callee, env)?;
+                        self.call(function, Value::Undefined, &values)
+                    }
+                }
             }
         }
     }
 
     pub(super) fn member(&mut self, object: Value, property: &str) -> Result<Value, JsError> {
         match object {
-            Value::Object(id) => Ok(self.objects[id as usize]
-                .get(property)
-                .unwrap_or(Value::Undefined)),
-            Value::String(text) if property == "length" => {
-                Ok(Value::Number(text.chars().count() as f64))
+            Value::Object(id) => {
+                let slot = &self.objects[id as usize];
+                let builtin = if slot.array.is_some() {
+                    match property {
+                        "join" => Some(50),
+                        "push" => Some(51),
+                        "pop" => Some(52),
+                        "indexOf" => Some(53),
+                        "forEach" => Some(54),
+                        "map" => Some(55),
+                        "filter" => Some(56),
+                        "some" => Some(57),
+                        "every" => Some(58),
+                        "reduce" => Some(59),
+                        _ => None,
+                    }
+                } else {
+                    None
+                };
+                Ok(builtin
+                    .map(Value::Native)
+                    .or_else(|| slot.get(property))
+                    .unwrap_or(Value::Undefined))
             }
+            Value::String(text) => Ok(match property {
+                "length" => Value::Number(text.chars().count() as f64),
+                "charAt" => Value::Native(60),
+                "charCodeAt" => Value::Native(61),
+                "indexOf" => Value::Native(62),
+                "slice" => Value::Native(63),
+                "split" => Value::Native(64),
+                "substring" => Value::Native(65),
+                "toLowerCase" => Value::Native(66),
+                "toUpperCase" => Value::Native(67),
+                "trim" => Value::Native(68),
+                "startsWith" => Value::Native(69),
+                "endsWith" => Value::Native(70),
+                "includes" => Value::Native(71),
+                "replace" => Value::Native(72),
+                _ => Value::Undefined,
+            }),
             Value::Native(0) => Ok(match property {
                 "log" => Value::Native(20),
                 "info" => Value::Native(21),
@@ -122,6 +170,43 @@ impl Interpreter {
                 "max" => Value::Native(13),
                 "min" => Value::Native(14),
                 "PI" => Value::Number(std::f64::consts::PI),
+                _ => Value::Undefined,
+            }),
+            Value::Native(6) => Ok(match property {
+                "keys" => Value::Native(40),
+                "assign" => Value::Native(41),
+                "defineProperty" => Value::Native(42),
+                "getOwnPropertyNames" => Value::Native(43),
+                _ => Value::Undefined,
+            }),
+            Value::Native(7) => Ok(match property {
+                "isArray" => Value::Native(44),
+                _ => Value::Undefined,
+            }),
+            Value::Native(8) => Ok(match property {
+                "stringify" => Value::Native(45),
+                "parse" => Value::Native(46),
+                _ => Value::Undefined,
+            }),
+            Value::Native(80) => Ok(match property {
+                "resolve" => Value::Native(81),
+                "reject" => Value::Native(82),
+                "all" => Value::Native(83),
+                "race" => Value::Native(84),
+                _ => Value::Undefined,
+            }),
+            Value::Function(_, _) | Value::Bound(_, _, _) | Value::Native(_) => {
+                Ok(match property {
+                    "call" => Value::Native(73),
+                    "apply" => Value::Native(74),
+                    "bind" => Value::Native(75),
+                    _ => Value::Undefined,
+                })
+            }
+            Value::Promise(_) => Ok(match property {
+                "then" => Value::Native(85),
+                "catch" => Value::Native(86),
+                "finally" => Value::Native(87),
                 _ => Value::Undefined,
             }),
             Value::Regex(_, _) if property == "test" => Ok(Value::Native(30)),
@@ -222,6 +307,11 @@ impl Interpreter {
         args: &[Value],
     ) -> Result<Value, JsError> {
         match callee {
+            Value::Bound(target, bound_this, bound_args) => {
+                let mut all = bound_args;
+                all.extend_from_slice(args);
+                self.call(*target, *bound_this, &all)
+            }
             Value::Function(index, captured) => {
                 if self.budget.recursion_limit == 0 {
                     return Err(JsError::Budget("recursion_limit"));
@@ -265,6 +355,12 @@ impl Interpreter {
         args: &[Value],
     ) -> Result<Value, JsError> {
         let arg = |index: usize| args.get(index).cloned().unwrap_or(Value::Undefined);
+        if (80..=90).contains(&id) {
+            return self.promise_builtin(id, this, args);
+        }
+        if (40..=75).contains(&id) || matches!(id, 9 | 76..=79) {
+            return self.builtin(id, this, args);
+        }
         Ok(match id {
             30 => {
                 let (source, flags) = match this {

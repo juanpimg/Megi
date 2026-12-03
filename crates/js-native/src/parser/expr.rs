@@ -226,7 +226,7 @@ impl Parser {
                     self.bump();
                     return Ok(Expr::Ident("new.target".into()));
                 }
-                let callee = self.unary()?;
+                let callee = self.primary()?;
                 let mut args = Vec::new();
                 if self.eat(TokenKind::LParen) {
                     while !self.at(TokenKind::RParen) {

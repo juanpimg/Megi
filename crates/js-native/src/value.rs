@@ -14,6 +14,10 @@ pub enum Value {
     /// Closure: handle into `Interpreter::functions` plus its lexical environment.
     Function(u32, u32),
     Native(u32),
+    /// `Function.prototype.bind`: captured target, receiver and leading arguments.
+    Bound(Box<Value>, Box<Value>, Vec<Value>),
+    /// Handle into `Interpreter::promises`.
+    Promise(u32),
     /// Regular literal with source and flags; `.test` is implemented by the host.
     Regex(String, String),
 }
@@ -26,8 +30,8 @@ impl Value {
             Self::Bool(_) => "boolean",
             Self::Number(_) => "number",
             Self::String(_) => "string",
-            Self::Object(_) | Self::Native(_) | Self::Regex(_, _) => "object",
-            Self::Function(_, _) => "function",
+            Self::Object(_) | Self::Native(_) | Self::Promise(_) | Self::Regex(_, _) => "object",
+            Self::Function(_, _) | Self::Bound(_, _, _) => "function",
         }
     }
 
@@ -65,9 +69,10 @@ impl Value {
             Self::Bool(value) => value.to_string(),
             Self::Number(value) => format_number(*value),
             Self::String(value) => value.clone(),
-            Self::Object(_) => "[object Object]".into(),
-            Self::Function(_, _) => "function () { [native code] }".into(),
-            Self::Native(_) => "function () { [native code] }".into(),
+            Self::Object(_) | Self::Promise(_) => "[object Object]".into(),
+            Self::Function(_, _) | Self::Bound(_, _, _) | Self::Native(_) => {
+                "function () { [native code] }".into()
+            }
             Self::Regex(source, flags) => format!("/{source}/{flags}"),
         }
     }

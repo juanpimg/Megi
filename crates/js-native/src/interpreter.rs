@@ -1,6 +1,6 @@
 //! Owned, `Send + Sync` ECMAScript subset interpreter (ECMA-262 §14).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 
 use crate::parser::{BinaryOp, Expr, Program, Stmt, UnaryOp, parse_program};
 use crate::value::{FunctionSlot, ObjectSlot, Value};
@@ -47,6 +47,35 @@ enum Flow {
     Continue,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum PromiseState {
+    Pending,
+    Fulfilled,
+    Rejected,
+}
+
+#[derive(Clone)]
+pub(super) struct Reaction {
+    pub(super) on_fulfilled: Value,
+    pub(super) on_rejected: Value,
+    pub(super) promise: u32,
+}
+
+#[derive(Clone)]
+pub(super) struct PromiseSlot {
+    pub(super) state: PromiseState,
+    pub(super) value: Value,
+    pub(super) reactions: Vec<Reaction>,
+}
+
+#[derive(Clone)]
+pub(super) struct Microtask {
+    pub(super) callback: Value,
+    pub(super) argument: Value,
+    pub(super) promise: u32,
+    pub(super) reject: bool,
+}
+
 /// No `Rc`, no `RefCell`, no lifetimes: the whole machine crosses threads.
 pub struct Interpreter {
     objects: Vec<ObjectSlot>,
@@ -58,6 +87,8 @@ pub struct Interpreter {
     heap_bytes: usize,
     console: Vec<String>,
     current_this: Value,
+    promises: Vec<PromiseSlot>,
+    microtasks: VecDeque<Microtask>,
 }
 
 impl Interpreter {
@@ -72,6 +103,8 @@ impl Interpreter {
             heap_bytes: 0,
             console: Vec::new(),
             current_this: Value::Undefined,
+            promises: Vec::new(),
+            microtasks: VecDeque::new(),
         };
         machine.globals = machine.new_env(None);
         for name in ["undefined", "NaN", "Infinity"] {
@@ -89,6 +122,15 @@ impl Interpreter {
             ("Number", 3),
             ("String", 4),
             ("Boolean", 5),
+            ("Object", 6),
+            ("Array", 7),
+            ("JSON", 8),
+            ("Error", 9),
+            ("TypeError", 76),
+            ("RangeError", 77),
+            ("SyntaxError", 78),
+            ("ReferenceError", 79),
+            ("Promise", 80),
         ] {
             machine.declare(machine.globals, name.into(), Value::Native(id));
         }
@@ -115,11 +157,13 @@ impl Interpreter {
 
     pub fn execute_program(&mut self, program: &Program) -> Result<Value, JsError> {
         let env = self.new_env(Some(self.globals));
-        match self.execute_block(&program.body, env)? {
-            Flow::Return(value) | Flow::Value(value) => Ok(value),
-            Flow::Throw(value) => Err(JsError::Runtime(value.to_js_string())),
-            Flow::Normal | Flow::Break | Flow::Continue => Ok(Value::Undefined),
-        }
+        let result = match self.execute_block(&program.body, env)? {
+            Flow::Return(value) | Flow::Value(value) => value,
+            Flow::Throw(value) => return Err(JsError::Runtime(value.to_js_string())),
+            Flow::Normal | Flow::Break | Flow::Continue => Value::Undefined,
+        };
+        self.drain_microtasks()?;
+        Ok(result)
     }
 
     fn charge(&mut self) -> Result<(), JsError> {
@@ -380,4 +424,6 @@ impl Interpreter {
     }
 }
 
+mod builtins;
 mod eval;
+mod promise;

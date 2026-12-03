@@ -1,6 +1,19 @@
-# ADR-001 — Estrategia JavaScript para la Fase 6 (`docs/JAVASCRIPT-STRATEGY.md`)
+# Estrategia JavaScript de Megi (`docs/JAVASCRIPT-STRATEGY.md`)
 
-- **Estado**: **ACEPTADO (ADR-001) — decisión vigente**. Boa 0.22 sigue siendo el motor; la evolución (JIT o migración) se decide con datos del corpus en **M8** del roadmap aprobado (`docs/superpowers/plans/2026-11-24-js-evolution-plan.md`). Las cifras de fases antiguas son históricas.
+## ADR-002 — Motor JavaScript propio (decisión vigente, 2026-12-03)
+
+- **Estado**: **ACEPTADO**. El dueño ordenó migrar de `boa_engine` a la implementación propia de Megi. ADR-001 queda como registro histórico: su recomendación de no reimplementar el lenguaje ha sido superada por una decisión explícita del dueño.
+- **Motor**: `megi-js-native` (crate hoja, `std` puro, `#![forbid(unsafe_code)]`, sin dependencias ni lifetimes, `Send + Sync`).
+- **Integración**: feature aditiva `native-js` en `crates/js`; Boa permanece como motor por defecto hasta que la nueva implementación pase los mismos gates. El corte final elimina `boa_engine` y la feature de compatibilidad.
+- **Fases**: F1 parser/intérprete del subconjunto ES5 de los preludes (hecho, commit `bdfa3495`); F2 built-ins y bridge de host; F3 módulos/Promise/TLA/import maps; F4 conmutación del caller real, eliminación de Boa y gates completos.
+- **Reglas**: se mantienen `#![forbid(unsafe_code)]`, cero `Rc`/`RefCell`/`Weak`, cero dependencias de parseo JS y contratos owned entre crates. Cualquier regresión de WPT/Test262/suites `scripted_*` bloquea la conmutación.
+- **Verificación**: cada fase se mergea en `main` con TDD y la batería de gates de `AGENTS.md` §6; la fase final incluye A/B de rendimiento frente a la línea base registrada en `PROGRESS.md`.
+
+---
+
+# ADR-001 — Estrategia JavaScript para la Fase 6 (histórico)
+
+- **Estado**: **ACEPTADO históricamente, SUPEREDIDO por ADR-001 successor**. Boa 0.22 fue el motor elegido en 2026-11-10; la decisión vigente es la migración propia descrita arriba. Las cifras de fases antiguas son históricas.
 - **Fecha**: 2026-11-10 (Europe/Madrid)
 - **Decisor**: dueño del proyecto · **Implementación**: Fase 6, plan WP-6.1–6.7
 - **Rama / HEAD**: `main` (HEAD vigente y métricas en `PROGRESS.md`)

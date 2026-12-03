@@ -4563,6 +4563,16 @@ crates/image/tests/webp_tests/container.rs	88	test	F1	opencode-agent	2026-12-02	
 crates/image/tests/webp_tests/lossless.rs	87	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/image/tests/webp_tests/lossy.rs	152	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/image/tests/webp_tests/main.rs	173	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js-native/Cargo.toml	11	manifest	F3	lead	2026-12-03	covered		dependency-free native JS crate manifest reviewed
+crates/js-native/src/interpreter.rs	429	src	F2	lead	2026-12-03	covered		interpreter state, budget and native builtin dispatch reviewed
+crates/js-native/src/interpreter/eval.rs	464	src	F2	lead	2026-12-03	covered		expression evaluation, member calls and microtask drain reviewed
+crates/js-native/src/lexer.rs	357	src	F2	lead	2026-12-03	covered		tokenizer for the ES5 subset reviewed
+crates/js-native/src/lib.rs	22	src	F2	lead	2026-12-03	covered		native engine public surface reviewed
+crates/js-native/src/parser.rs	407	src	F2	lead	2026-12-03	covered		declaration/statement parser reviewed
+crates/js-native/src/parser/expr.rs	394	src	F2	lead	2026-12-03	covered		Pratt expression parser reviewed
+crates/js-native/src/value.rs	272	src	F2	lead	2026-12-03	covered		value model and coercions reviewed
+crates/js-native/tests/eval_tests.rs	62	test	F1	lead	2026-12-03	covered		native engine evaluation tests reviewed
+crates/js-native/tests/prelude_parse_tests.rs	58	test	F1	lead	2026-12-03	covered		real runtime prelude parse gate reviewed
 crates/js/Cargo.toml	25	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/canvas/color.rs	18	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/canvas/gradient.rs	196	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4597,6 +4607,7 @@ crates/js/src/host/xr.rs	79	src	F2	lead	2026-12-02	covered	#M10-WebXR	read: XrDe
 crates/js/src/import_map.rs	298	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/import_map/parser.rs	246	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/lib.rs	335	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/src/native.rs	33	src	F2	lead	2026-12-03	covered		native-js feature bridge reviewed
 crates/js/src/providers.rs	190	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime.rs	287	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/a11y.rs	423	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4836,6 +4847,7 @@ crates/js/tests/mse_store_tests.rs	154	test	F1	lead	2026-12-02	covered	read: per
 crates/js/tests/mse_streaming_tests.rs	494	test	F1	lead	2026-12-02	covered	#integration	read: post-merge integration review
 crates/js/tests/named_node_map_iterator_tests.rs	76	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/namespaced_attributes_tests.rs	24	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/tests/native_engine_tests.rs	37	test	F1	lead	2026-12-03	covered		native feature integration tests reviewed
 crates/js/tests/navigator_id_tests.rs	46	test	F1	lead	2026-12-03	covered	#navigator-id	read: regression test for the legacy NavigatorID members ace.js sniffs
 crates/js/tests/nodecollection_tests.rs	64	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/parent_node_tests.rs	284	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5734,7 +5746,7 @@ docs/FUZZING.md	330	docs	F3	opencode-agent	2026-12-02	covered	origin integration
 docs/GETTING-STARTED.md	98	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/GOVERNANCE.md	28	docs	F3	lead	2026-12-02	covered	#integration	project governance: decision records, WP lifecycle and review duties
 docs/ISOLATION-STRATEGY.md	51	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/JAVASCRIPT-STRATEGY.md	259	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+docs/JAVASCRIPT-STRATEGY.md	272	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/KEYBOARD-SHORTCUTS.md	36	docs	F3	lead	2026-12-02	covered	tab drag and shortcuts landed upstream	
 docs/PERF-AUDIT-2026-12-02.md	462	docs	F3	lead	2026-12-02	covered	read: webfont subset filtering and script cap	
 docs/PERF-AUDIT-2026-12-03.md	112	docs	F3	opencode	2026-12-03	covered	#2495,perf-round	
