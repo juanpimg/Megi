@@ -358,7 +358,7 @@ impl Vm {
                     let owned = args.to_vec();
                     return regexp_builtin(id, this_val, &owned, &mut self.heap);
                 }
-                if (99..=101).contains(&id) {
+                if (99..=101).contains(&id) || id == 111 {
                     let owned = args.to_vec();
                     return promise_builtin(id, this_val, &owned, self);
                 }

@@ -648,3 +648,15 @@ fn regexp_builtin_subset() {
         .expect("RegExp exec");
     assert_eq!(result.format(&vm.heap), "bb");
 }
+
+#[test]
+fn promise_all_builtin() {
+    let mut vm = Vm::new();
+    let result = vm
+        .eval("var p = Promise.all([Promise.resolve(1), Promise.resolve(2)]); var out = ''; p.then(function(v) { out = v.join('-'); }); out;")
+        .expect("Promise.all");
+    assert_eq!(result.format(&vm.heap), "");
+    vm.run_timers();
+    let result = vm.eval("out;").expect("microtask result");
+    assert_eq!(result.format(&vm.heap), "1-2");
+}

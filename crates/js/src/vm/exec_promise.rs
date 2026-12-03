@@ -25,6 +25,18 @@ pub(super) fn promise_builtin(id: u16, this_val: Value, args: &[Value], vm: &mut
             let value = vm.promise_resolution.take().unwrap_or(Value::Undefined);
             fulfilled(value, vm)
         }
+        111 => {
+            let mut values = Vec::new();
+            if let Some(Value::Obj(source)) = args.first().copied()
+                && let Some(elements) = vm.heap.array_elements(source)
+            {
+                for value in elements {
+                    values.push(property(*value, "__value", &vm.heap).unwrap_or(Value::Undefined));
+                }
+            }
+            let array = vm.heap.alloc_array(values);
+            fulfilled(Value::Obj(array), vm)
+        }
         100 => {
             let Some(value) = property(this_val, "__value", &vm.heap) else {
                 return Value::Undefined;

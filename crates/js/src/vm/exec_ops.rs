@@ -327,6 +327,7 @@ impl Vm {
                 (14, "isInteger") => Value::NativeFunc(94),
                 (14, "isFinite") => Value::NativeFunc(95),
                 (101, "resolve") => Value::NativeFunc(99),
+                (101, "all") => Value::NativeFunc(111),
                 _ => Value::Undefined,
             },
             Value::Str(sid) => match self.heap.get_str(key) {
