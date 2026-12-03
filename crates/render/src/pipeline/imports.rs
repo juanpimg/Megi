@@ -26,6 +26,7 @@ struct ImportWalk<'a> {
     media: &'a megi_css::MediaContext,
     base_url: &'a Url,
     csp: Option<&'a megi_net::csp::ContentSecurityPolicy>,
+    css_cache: Option<&'a crate::cache::SharedCssCache>,
     warnings: &'a mut Vec<String>,
     visited: std::collections::HashSet<String>,
     loaded: usize,
@@ -84,6 +85,17 @@ pub(crate) struct AuthorsCollected {
     pub(crate) fetch_time: std::time::Duration,
 }
 
+fn parse_cached_sheet(
+    css_cache: Option<&crate::cache::SharedCssCache>,
+    css_text: &str,
+) -> megi_css::Stylesheet {
+    match css_cache {
+        Some(cache) => cache.parse_stylesheet(css_text),
+        None => megi_css::parse_stylesheet(css_text),
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn build_author_stylesheet_collection(
     collected: &stylesheets::CollectedStyles,
     base_url: &Url,
@@ -91,6 +103,7 @@ pub(crate) fn build_author_stylesheet_collection(
     options: &RenderOptions,
     media: &megi_css::MediaContext,
     csp: Option<&megi_net::csp::ContentSecurityPolicy>,
+    css_cache: Option<&crate::cache::SharedCssCache>,
     warnings: &mut Vec<String>,
 ) -> Result<AuthorsCollected, RenderError> {
     // Top-level `<link rel=stylesheet>` sources are independent transfers. Warm the
@@ -152,6 +165,7 @@ pub(crate) fn build_author_stylesheet_collection(
         media,
         base_url,
         csp,
+        css_cache,
         warnings,
         visited: std::collections::HashSet::new(),
         loaded: 0,
@@ -187,7 +201,7 @@ pub(crate) fn build_author_stylesheet_collection(
                     }
                     continue;
                 }
-                let sheet = megi_css::parse_stylesheet(text);
+                let sheet = parse_cached_sheet(walk.css_cache, text);
                 font_faces.extend(
                     sheet
                         .font_faces
@@ -252,7 +266,7 @@ pub(crate) fn build_author_stylesheet_collection(
                 }
                 // Register the top-level URL so an import cycle back to it is detected.
                 walk.visited.insert(url.cache_key());
-                let sheet = megi_css::parse_stylesheet(&text);
+                let sheet = parse_cached_sheet(walk.css_cache, &text);
                 font_faces.extend(
                     sheet
                         .font_faces
@@ -429,7 +443,7 @@ fn walk_imports(
             }
             continue;
         }
-        let imported = megi_css::parse_stylesheet(&text);
+        let imported = parse_cached_sheet(walk.css_cache, &text);
         walk.loaded += 1;
         walk.max_depth = walk.max_depth.max(depth + 1);
         font_faces.extend(

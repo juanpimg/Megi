@@ -18,6 +18,7 @@ use boa_engine::{Context, JsResult, JsValue, Script, Source};
 
 /// Upper bounds for the per-realm parsed-script cache.
 const MAX_ENTRIES: usize = 256;
+const MAX_ENTRY_BYTES: usize = 512 * 1024;
 const MAX_BYTES: usize = 16 * 1024 * 1024;
 
 /// One cached script plus the exact source used to verify a hash hit.
@@ -120,7 +121,7 @@ impl ScriptCache {
 
     /// Retains a parsed script, evicting the least recently used entries when needed.
     fn remember(&mut self, key: u64, name: &str, source: &str, script: &Script) {
-        if self.max_entries == 0 || source.len() > self.max_bytes {
+        if self.max_entries == 0 || source.len() > self.max_bytes.min(MAX_ENTRY_BYTES) {
             return;
         }
         while self.count >= self.max_entries || self.bytes + source.len() > self.max_bytes {

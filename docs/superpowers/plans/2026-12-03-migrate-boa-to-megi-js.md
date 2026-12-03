@@ -1,0 +1,57 @@
+# Plan de migración: `boa_engine` → motor JS propio (`megi-js`)
+
+**Spec de referencia:** [2026-12-03-custom-js-engine-design.md](../specs/2026-12-03-custom-js-engine-design.md)  
+**Fecha:** 2026-12-03  
+**Objetivo:** Sustituir `boa_engine` por una VM de bytecode 100 % Rust seguro en `crates/js`, sin romper `megi-render` ni `megi-webview` durante la transición.
+
+---
+
+## Fases de ejecución
+
+### Fase M-JS0 — Frontera de aislamiento (`JsBackend`)
+- Introducir un backend seleccionable en `crates/js` (feature `boa-backend` por defecto durante la transición, `native-vm` para el motor propio).
+- Mover cualquier tipo público que hoy exponga tipos de `boa_engine` hacia tipos propios de `megi-js` (`JsValue`, `JsError`, `JsRuntime`).
+- **Criterio de salida:** `megi-render` y `megi-webview` compilan sin importar símbolos de `boa_engine`.
+
+### Fase M-JS1 — Lexer y Parser con *Lazy Parsing*
+- Implementar lexer UTF-8/UTF-16 conforme a ECMAScript (identificadores, strings, template literals, números, operadores, regex literals, comentarios, ASI).
+- Implementar parser de descenso recursivo / Pratt con modo **lazy** para cuerpos de función (emitiendo offsets de fuente para compilación bajo demanda).
+- **Criterio de salida:** tests unitarios de parseo + parseo completo de bundles reales (`player_ias/base.js`) en < 500 ms.
+
+### Fase M-JS2 — Compilador a bytecode por registros, VM y GC en arenas
+- Definir `Chunk` / `OpCode` (registros virtuales, constantes, saltos, cierres/upvalues, llamadas, acceso a propiedades).
+- Implementar heap en arenas con `Gc` (*mark-and-sweep* sin `Rc`/`RefCell` ni `unsafe`) y `Shape` (*hidden classes*) + *inline cache* básico.
+- **Criterio de salida:** ejecución de expresiones, closures, prototipos, bucles, excepciones `try/catch/finally` y reciclaje de memoria verificado por tests.
+
+### Fase M-JS3 — Builtins ECMAScript esenciales
+- `Object`, `Function`, `Array`, `String`, `Number`, `Boolean`, `Symbol`, `Math`, `JSON`, `Date`, `Error`.
+- `Promise` + cola de microtasks determinista, `Map`, `Set`, `WeakMap`, `WeakSet`.
+- `ArrayBuffer`, `DataView`, `TypedArray` (`Uint8Array`, `Int32Array`, `Float64Array`) y `RegExp`.
+- **Criterio de salida:** suite de `megi-js` (`script_cache_tests`, `mse_streaming_tests`, `youtube_compat_tests`) en verde sobre `native-vm`.
+
+### Fase M-JS4 — Bridge DOM / Web APIs y validación E2E
+- Conectar `window`, `document`, `Element`, `EventTarget`, `MutationObserver`, `console`, `setTimeout`/`setInterval`, `requestAnimationFrame`, `fetch` y `MediaSource` al nuevo `native-vm`.
+- Ejecutar `cargo test -p megi-render --test youtube_e2e_tests` y `megi-webview` contra `native-vm`.
+
+### Fase M-JS5 — Retirada definitiva de `boa_engine`
+- Cambiar el backend por defecto de `crates/js` a `native-vm`.
+- Eliminar `boa_engine` (y sus dependencias transitivas exclusivas) de `crates/js/Cargo.toml` y `Cargo.lock`.
+- Actualizar `AGENTS.md` §2 (retirar la excepción de `ContextHost` de Boa).
+- **Criterio de salida:** `cargo test --workspace`, `check_arch.py` y benchmark `--release` de YouTube Watch con mejora medible frente a `32.87 s` de scripting.
+
+---
+
+## Progreso
+
+- **M-JS3 (parcial)**: `crates/js/src/vm/exec_builtins.rs` ya expone `parseInt` (radix 2..=36 con prefijo `0x` y signo), `parseFloat` (prefijo numérico más largo, exponente e `Infinity`) los globales de conversión `String`/`Number`/`Boolean` y `Math.round`/`trunc`/`sign`/`pow`; `exec_string.rs` cubre `String.prototype` (`charAt`, `slice`, `indexOf`, `toUpperCase`, `toLowerCase`, `trim`, `includes`, `split`) y `exec_array.rs` cubre `Array.prototype` sin callbacks (`push`, `pop`, `shift`, `join`, `indexOf`, `includes`, `slice`, `reverse`, `concat`, `toString`). Verificado con `cargo test -p megi-js --no-default-features --test native_vm_tests` (13/13). Quedan los métodos con callback (`map`/`filter`/`forEach`/`reduce`), `JSON`, `Promise`, colecciones y TypedArray.
+- **Medición A/B (árbol actual)**: un probe temporal (no versionado) comparó 100 evaluaciones de un bucle aritmético de 20.000 iteraciones: VM nativo 15,8–15,9 s, Boa 189–193 s (≈11,9–12,3× **más lento** que Boa; 260.011 pasos por evaluación). Conclusión: el VM nativo aún no es un sustituto de rendimiento; M-JS4/M-JS5 no deben activarlo por defecto hasta optimizar el despacho/compilación y medir cargas reales de DOM.
+- **M-JS2 (optimización)**: `bytecode.rs` añadió operadores fundidos `AddImm`/`SubImm`/`MulImm`/`LtImm`/`LeImm`/`GtImm`/`GeImm` (`fused.rs` decide cuándo el operando derecho es un literal entero; `x++`/`x--` también se funden). Medición A/B en el mismo bucle de 20.000 iteraciones: 260.011 → 220.010 pasos y 188,4 ms → 131,8 ms por evaluación (~1,43× más rápido; máquina compartida, cargas variables). Tests: `cargo test -p megi-js --no-default-features --lib --test native_vm_tests` (3 + 13 verdes).
+- **M-JS2 (optimización 2)**: las condiciones de bucle con comparación contra un literal entero (`i < 20000`) se compilan como un único `JumpIfFalseImm` (`ImmCmp::{Lt,Le,Gt,Ge}`), soportado por `fused::fused_jump_if_false` y `Compiler::compile_loop_condition`. Mismo bucle de 20.000 iteraciones: 220.010 → 200.010 pasos y 131,8 ms → 123,3 ms por evaluación (~1,07× adicional; máquina compartida). Tests: lib 4/4 + integración 13/13.
+- **M-JS2 (optimización)**: `compile_assign` now fuses `i = i + 1` (and `+=`/`-=`/`*=`) into a single `AddLocalImm`/`SubLocalImm`/`MulLocalImm` opcode; `collect_local_names` now registers `var` declared in a `for` initializer as a function local. Benchmark on the 20k-iteration loop: 200.015 → 160.015 steps and 101 → 31 ms per evaluation (~3.2× additional; shared machine). Scoped verification: `cargo test -p megi-js --no-default-features --lib --test native_vm_tests` 5 + 13 green.
+- **M-JS2 (optimización)**: `t = t + i` (ambos operandos locales) se compila como `AddLocalLocal`/`SubLocalLocal`/`MulLocalLocal`, evitando dos `Move`, un `Add` y un `StoreLocal` por iteración. Mismo bucle de 20.000 iteraciones en una función: 160.015 → 100.015 pasos y ~31 → ~21,5 ms por evaluación (~1,44× adicional; máquina compartida). Tests: lib 6/6 + integración 13/13.
+- **M-JS3 (JSON)**: `exec_json.rs` añade `JSON.parse`/`JSON.stringify` (ids 37/38) con profundidad acotada a 64, escapes JSON completos, claves ordenadas, detección de ciclos y `NaN`/∞ → `null`; `Heap::shape()` expone la shape para enumerar propiedades. Tests `cargo test -p megi-js --no-default-features --lib --test native_vm_tests` → 6/6 + 14/14.
+- **M-JS2 (eval cache)**: `Vm` guarda `source -> ChunkId` para que `eval` repita un mismo script sin lexear/parsear/compilar de nuevo. Medición acotada: 2.000 `eval("1;")` 23,32 ms → 3,80 ms (11,66 → 1,90 µs por evaluación, ~6,1×). Test `script_cache_tests::repeated_eval_reuses_the_compiled_chunk`.
+- **M-JS3 (ampliación)**: `Object.assign` (id 39) y `String.prototype` (`charCodeAt`, `substring`, `startsWith`, `endsWith`, `padStart`, `replace` con patrón literal, ids 40–45); `exec_builtins.rs` se aligeró moviendo los analizadores numéricos a `parse_numbers.rs`. `cargo test -p megi-js --no-default-features --lib --test native_vm_tests` → 7 + 15 verdes.
+- **M-JS3 (parcial)**: `Date.now` y `Math.random` (ids 46/47) ya están disponibles en VM nativa; `Math.random` usa xorshift64* con semilla fija y `Date.now` lee `SystemTime`. Tests: `cargo test -p megi-js --no-default-features --lib --test native_vm_tests` (7 + 16).
+- **M-JS3/M-JS4**: `map`/`filter`/`forEach`/`reduce` usan callbacks síncronos (`Vm::call_callback`, `last_error`) y se añadió un puente de host genérico (`VmHost`, ids ≥52) con `Vm::with_host`; tests lib 7/7 + integración 18/18.
+- **M-JS4 (inicio)**: `DomHost` expone un `Document` real de `megi-core` al VM nativo mediante `VmHost`; `document.getElementById`, `createElement` y nodos con `textContent`, `setAttribute` y `appendChild`. Verificado con `cargo test -p megi-js --no-default-features --lib --test native_vm_tests` (7 + 19).

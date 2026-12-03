@@ -217,6 +217,7 @@ pub mod providers;
 pub mod runtime;
 #[cfg(feature = "native-js")]
 pub(crate) mod runtime_native_host;
+pub mod vm;
 #[cfg(feature = "js")]
 pub mod websocket;
 #[cfg(feature = "js")]

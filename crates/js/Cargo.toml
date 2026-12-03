@@ -13,6 +13,7 @@ default = ["js", "native-js"]
 js = ["dep:boa_engine"]
 native-js = ["dep:megi-js-native"]
 engine-native = ["native-js"]
+native-vm = []
 
 [dependencies]
 megi-core.workspace = true

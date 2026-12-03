@@ -1,0 +1,405 @@
+//! Pratt expression parser and literal decoders for Megi's native JS VM.
+
+use super::ast::{
+    AssignOp, AssignTarget, BinOp, Expr, FunctionAst, FunctionBody, LogicalOp, Stmt, UnaryOp,
+};
+use super::parser::Parser;
+use super::token::{TokenKind, VmError};
+
+impl<'a> Parser<'a> {
+    pub(super) fn parse_expr(&mut self, min_bp: u8) -> Result<Expr, VmError> {
+        let mut lhs = self.parse_prefix()?;
+        loop {
+            if let Some(next_lhs) = self.try_postfix(&lhs)? {
+                lhs = next_lhs;
+                continue;
+            }
+            if min_bp <= 2 && self.cur.kind == TokenKind::Question {
+                self.advance()?;
+                let then_expr = self.parse_expr(0)?;
+                self.expect(TokenKind::Colon)?;
+                let else_expr = self.parse_expr(2)?;
+                lhs = Expr::Conditional {
+                    cond: Box::new(lhs),
+                    then_expr: Box::new(then_expr),
+                    else_expr: Box::new(else_expr),
+                };
+                continue;
+            }
+            if let Some(assign_op) = token_to_assign_op(self.cur.kind) {
+                if 2 < min_bp {
+                    break;
+                }
+                let target = expr_to_target(lhs, self.cur.span.start)?;
+                self.advance()?;
+                let value = self.parse_expr(2)?;
+                lhs = Expr::Assign {
+                    target,
+                    op: assign_op,
+                    value: Box::new(value),
+                };
+                continue;
+            }
+            let Some((l_bp, r_bp)) = infix_bp(self.cur.kind) else {
+                break;
+            };
+            if l_bp < min_bp {
+                break;
+            }
+            let op_tok = self.advance()?;
+            let rhs = self.parse_expr(r_bp)?;
+            lhs = build_infix(op_tok.kind, lhs, rhs);
+        }
+        Ok(lhs)
+    }
+
+    fn parse_prefix(&mut self) -> Result<Expr, VmError> {
+        match self.cur.kind {
+            TokenKind::PlusPlus | TokenKind::MinusMinus => {
+                let inc = self.cur.kind == TokenKind::PlusPlus;
+                let off = self.cur.span.start;
+                self.advance()?;
+                let operand = self.parse_expr(15)?;
+                Ok(Expr::Update {
+                    target: expr_to_target(operand, off)?,
+                    increment: inc,
+                    prefix: true,
+                })
+            }
+            TokenKind::Minus => self.unary(UnaryOp::Neg),
+            TokenKind::Plus => self.unary(UnaryOp::Pos),
+            TokenKind::Bang => self.unary(UnaryOp::Not),
+            TokenKind::Tilde => self.unary(UnaryOp::BitNot),
+            TokenKind::TypeOf => self.unary(UnaryOp::TypeOf),
+            TokenKind::Void => self.unary(UnaryOp::Void),
+            _ => self.parse_primary(),
+        }
+    }
+
+    fn unary(&mut self, op: UnaryOp) -> Result<Expr, VmError> {
+        self.advance()?;
+        Ok(Expr::Unary {
+            op,
+            expr: Box::new(self.parse_expr(15)?),
+        })
+    }
+
+    fn try_postfix(&mut self, lhs: &Expr) -> Result<Option<Expr>, VmError> {
+        match self.cur.kind {
+            TokenKind::LParen => {
+                self.advance()?;
+                let mut args = Vec::new();
+                while self.cur.kind != TokenKind::RParen && self.cur.kind != TokenKind::Eof {
+                    args.push(self.parse_expr(1)?);
+                    if !self.eat(TokenKind::Comma)? {
+                        break;
+                    }
+                }
+                self.expect(TokenKind::RParen)?;
+                Ok(Some(Expr::Call {
+                    callee: Box::new(lhs.clone()),
+                    args,
+                }))
+            }
+            TokenKind::Dot => {
+                self.advance()?;
+                let tok = self.expect(TokenKind::Ident)?;
+                Ok(Some(Expr::Member {
+                    object: Box::new(lhs.clone()),
+                    prop: self.slice(tok.span).to_owned(),
+                }))
+            }
+            TokenKind::LBracket => {
+                self.advance()?;
+                let idx = self.parse_expr(0)?;
+                self.expect(TokenKind::RBracket)?;
+                Ok(Some(Expr::Index {
+                    object: Box::new(lhs.clone()),
+                    index: Box::new(idx),
+                }))
+            }
+            TokenKind::PlusPlus | TokenKind::MinusMinus if !self.cur.line_before => {
+                let inc = self.cur.kind == TokenKind::PlusPlus;
+                let off = self.cur.span.start;
+                self.advance()?;
+                Ok(Some(Expr::Update {
+                    target: expr_to_target(lhs.clone(), off)?,
+                    increment: inc,
+                    prefix: false,
+                }))
+            }
+            _ => Ok(None),
+        }
+    }
+
+    fn parse_primary(&mut self) -> Result<Expr, VmError> {
+        match self.cur.kind {
+            TokenKind::Null => {
+                self.advance()?;
+                Ok(Expr::Null)
+            }
+            TokenKind::True => {
+                self.advance()?;
+                Ok(Expr::Bool(true))
+            }
+            TokenKind::False => {
+                self.advance()?;
+                Ok(Expr::Bool(false))
+            }
+            TokenKind::This => {
+                self.advance()?;
+                Ok(Expr::This)
+            }
+            TokenKind::Number => {
+                let tok = self.advance()?;
+                let val = parse_number(self.slice(tok.span)).ok_or_else(|| VmError::Syntax {
+                    message: "invalid number".to_owned(),
+                    offset: tok.span.start,
+                })?;
+                Ok(Expr::Number(val))
+            }
+            TokenKind::String => {
+                let tok = self.advance()?;
+                Ok(Expr::Str(unescape_string(self.slice(tok.span))))
+            }
+            TokenKind::Ident => {
+                let tok = self.advance()?;
+                let name = self.slice(tok.span).to_owned();
+                if self.cur.kind == TokenKind::Arrow && !self.cur.line_before {
+                    self.advance()?;
+                    return Ok(Expr::Func(self.parse_arrow_body(vec![name])?));
+                }
+                if name == "undefined" {
+                    Ok(Expr::Undefined)
+                } else {
+                    Ok(Expr::Ident(name))
+                }
+            }
+            TokenKind::Function => Ok(Expr::Func(self.parse_function(true)?)),
+            TokenKind::LParen => self.parse_paren_or_arrow(),
+            TokenKind::LBracket => self.parse_array_literal(),
+            TokenKind::LBrace => self.parse_object_literal(),
+            other => Err(VmError::Syntax {
+                message: format!("unexpected token {other:?}"),
+                offset: self.cur.span.start,
+            }),
+        }
+    }
+
+    fn parse_paren_or_arrow(&mut self) -> Result<Expr, VmError> {
+        let saved = self.clone();
+        if let Ok(params) = self.parse_param_list()
+            && self.cur.kind == TokenKind::Arrow
+            && !self.cur.line_before
+        {
+            self.advance()?;
+            return Ok(Expr::Func(self.parse_arrow_body(params)?));
+        }
+        *self = saved;
+        self.advance()?;
+        let expr = self.parse_expr(0)?;
+        self.expect(TokenKind::RParen)?;
+        Ok(expr)
+    }
+
+    fn parse_arrow_body(&mut self, params: Vec<String>) -> Result<FunctionAst, VmError> {
+        let body = if self.cur.kind == TokenKind::LBrace {
+            self.parse_func_body()?
+        } else {
+            FunctionBody::Eager(vec![Stmt::Return(Some(self.parse_expr(1)?))])
+        };
+        Ok(FunctionAst {
+            name: None,
+            params,
+            body,
+        })
+    }
+
+    fn parse_array_literal(&mut self) -> Result<Expr, VmError> {
+        self.advance()?;
+        let mut items = Vec::new();
+        while self.cur.kind != TokenKind::RBracket && self.cur.kind != TokenKind::Eof {
+            items.push(self.parse_expr(1)?);
+            if !self.eat(TokenKind::Comma)? {
+                break;
+            }
+        }
+        self.expect(TokenKind::RBracket)?;
+        Ok(Expr::Array(items))
+    }
+
+    fn parse_object_literal(&mut self) -> Result<Expr, VmError> {
+        self.advance()?;
+        let mut entries = Vec::new();
+        while self.cur.kind != TokenKind::RBrace && self.cur.kind != TokenKind::Eof {
+            let (key, shorthand) = match self.cur.kind {
+                TokenKind::Ident => {
+                    let tok = self.advance()?;
+                    let name = self.slice(tok.span).to_owned();
+                    let is_short = self.cur.kind != TokenKind::Colon;
+                    (name, is_short)
+                }
+                TokenKind::String => {
+                    let tok = self.advance()?;
+                    (unescape_string(self.slice(tok.span)), false)
+                }
+                _ => {
+                    return Err(VmError::Syntax {
+                        message: "expected property key".to_owned(),
+                        offset: self.cur.span.start,
+                    });
+                }
+            };
+            let val = if shorthand {
+                Expr::Ident(key.clone())
+            } else {
+                self.expect(TokenKind::Colon)?;
+                self.parse_expr(1)?
+            };
+            entries.push((key, val));
+            if !self.eat(TokenKind::Comma)? {
+                break;
+            }
+        }
+        self.expect(TokenKind::RBrace)?;
+        Ok(Expr::Object(entries))
+    }
+}
+
+fn expr_to_target(expr: Expr, offset: u32) -> Result<AssignTarget, VmError> {
+    match expr {
+        Expr::Ident(name) => Ok(AssignTarget::Ident(name)),
+        Expr::Member { object, prop } => Ok(AssignTarget::Member { object, prop }),
+        Expr::Index { object, index } => Ok(AssignTarget::Index { object, index }),
+        _ => Err(VmError::Syntax {
+            message: "invalid assignment target".to_owned(),
+            offset,
+        }),
+    }
+}
+
+fn token_to_assign_op(kind: TokenKind) -> Option<AssignOp> {
+    match kind {
+        TokenKind::Eq => Some(AssignOp::Assign),
+        TokenKind::PlusEq => Some(AssignOp::AddAssign),
+        TokenKind::MinusEq => Some(AssignOp::SubAssign),
+        TokenKind::StarEq => Some(AssignOp::MulAssign),
+        TokenKind::SlashEq => Some(AssignOp::DivAssign),
+        TokenKind::PercentEq => Some(AssignOp::ModAssign),
+        _ => None,
+    }
+}
+
+fn infix_bp(kind: TokenKind) -> Option<(u8, u8)> {
+    Some(match kind {
+        TokenKind::PipePipe | TokenKind::QuestionQuestion => (3, 4),
+        TokenKind::AmpAmp => (5, 6),
+        TokenKind::Pipe => (7, 8),
+        TokenKind::Caret => (9, 10),
+        TokenKind::Amp => (11, 12),
+        TokenKind::EqEq | TokenKind::BangEq | TokenKind::EqEqEq | TokenKind::BangEqEq => (13, 14),
+        TokenKind::Lt | TokenKind::Le | TokenKind::Gt | TokenKind::Ge => (15, 16),
+        TokenKind::Shl | TokenKind::Shr | TokenKind::Ushr => (17, 18),
+        TokenKind::Plus | TokenKind::Minus => (19, 20),
+        TokenKind::Star | TokenKind::Slash | TokenKind::Percent => (21, 22),
+        TokenKind::StarStar => (24, 23),
+        _ => return None,
+    })
+}
+
+fn build_infix(kind: TokenKind, lhs: Expr, rhs: Expr) -> Expr {
+    if let Some(op) = match kind {
+        TokenKind::AmpAmp => Some(LogicalOp::And),
+        TokenKind::PipePipe => Some(LogicalOp::Or),
+        TokenKind::QuestionQuestion => Some(LogicalOp::Nullish),
+        _ => None,
+    } {
+        return Expr::Logical {
+            op,
+            lhs: Box::new(lhs),
+            rhs: Box::new(rhs),
+        };
+    }
+    let op = match kind {
+        TokenKind::Plus => BinOp::Add,
+        TokenKind::Minus => BinOp::Sub,
+        TokenKind::Star => BinOp::Mul,
+        TokenKind::Slash => BinOp::Div,
+        TokenKind::Percent => BinOp::Mod,
+        TokenKind::StarStar => BinOp::Pow,
+        TokenKind::Amp => BinOp::BitAnd,
+        TokenKind::Pipe => BinOp::BitOr,
+        TokenKind::Caret => BinOp::BitXor,
+        TokenKind::Shl => BinOp::Shl,
+        TokenKind::Shr => BinOp::Shr,
+        TokenKind::Ushr => BinOp::Ushr,
+        TokenKind::EqEq => BinOp::Eq,
+        TokenKind::EqEqEq => BinOp::StrictEq,
+        TokenKind::BangEq => BinOp::Ne,
+        TokenKind::BangEqEq => BinOp::StrictNe,
+        TokenKind::Lt => BinOp::Lt,
+        TokenKind::Le => BinOp::Le,
+        TokenKind::Gt => BinOp::Gt,
+        TokenKind::Ge => BinOp::Ge,
+        _ => unreachable!("guarded by infix_bp"),
+    };
+    Expr::Binary {
+        op,
+        lhs: Box::new(lhs),
+        rhs: Box::new(rhs),
+    }
+}
+
+fn unescape_string(raw: &str) -> String {
+    let inner = raw.get(1..raw.len().saturating_sub(1)).unwrap_or(raw);
+    let mut out = String::with_capacity(inner.len());
+    let mut chars = inner.chars();
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        match chars.next() {
+            Some('n') => out.push('\n'),
+            Some('r') => out.push('\r'),
+            Some('t') => out.push('\t'),
+            Some('0') => out.push('\0'),
+            Some('\\') => out.push('\\'),
+            Some('\'') => out.push('\''),
+            Some('"') => out.push('"'),
+            Some('x') => {
+                if let (Some(a), Some(b)) = (chars.next(), chars.next())
+                    && let Ok(v) = u8::from_str_radix(&format!("{a}{b}"), 16)
+                {
+                    out.push(v as char);
+                }
+            }
+            Some(other) => out.push(other),
+            None => break,
+        }
+    }
+    out
+}
+
+fn parse_number(raw: &str) -> Option<f64> {
+    let cleaned: String = raw.chars().filter(|&c| c != '_').collect();
+    if let Some(hex) = cleaned
+        .strip_prefix("0x")
+        .or_else(|| cleaned.strip_prefix("0X"))
+    {
+        return u64::from_str_radix(hex, 16).ok().map(|v| v as f64);
+    }
+    if let Some(bin) = cleaned
+        .strip_prefix("0b")
+        .or_else(|| cleaned.strip_prefix("0B"))
+    {
+        return u64::from_str_radix(bin, 2).ok().map(|v| v as f64);
+    }
+    if let Some(oct) = cleaned
+        .strip_prefix("0o")
+        .or_else(|| cleaned.strip_prefix("0O"))
+    {
+        return u64::from_str_radix(oct, 8).ok().map(|v| v as f64);
+    }
+    cleaned.parse::<f64>().ok()
+}

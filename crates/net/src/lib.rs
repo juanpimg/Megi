@@ -226,6 +226,7 @@ pub use integrity::{
 };
 pub use loader::{
     HEURISTIC_FRESHNESS, MAX_BATCH_CONCURRENCY, NetworkEvent, Resource, ResourceLoader,
+    SharedHttpCache,
 };
 pub use mime::{MimeHint, resolve_content_type, sniff};
 pub use mixed_content::{MixedContentAction, MixedContentPolicy};

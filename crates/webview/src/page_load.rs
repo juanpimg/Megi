@@ -119,6 +119,21 @@ impl WebView {
         let Some(url) = self.frame.as_ref().map(|frame| frame.url.clone()) else {
             return Err(WebError::Load("no document to complete".to_owned()));
         };
+        let viewport_width = self.options.viewport.width;
+        let already_covered = self.frame.as_ref().is_some_and(|frame| {
+            frame.pixmap.width == viewport_width
+                && (frame.full_page
+                    || (frame.pixmap.height > 0 && frame.content_height <= frame.pixmap.height))
+        });
+        if already_covered {
+            if let Some(frame) = self.frame.as_mut() {
+                frame.full_page = true;
+            }
+            if let Some(timeline) = self.timeline.as_mut() {
+                timeline.mark(NavigationMark::FullPageReady);
+            }
+            return Ok(self.frame.as_ref().expect("frame just checked"));
+        }
         let (frame, _) = self.render_with(&url, None, Vec::new(), None, RenderScope::FullPage)?;
         self.commit_frame(frame);
         if let Some(timeline) = self.timeline.as_mut() {
@@ -215,5 +230,36 @@ mod tests {
             })
             .expect("committed frame");
         assert!(vp.height >= 900);
+    }
+
+    #[test]
+    fn render_full_page_short_circuits_when_viewport_already_covers_content() {
+        let mut view =
+            WebView::new(WebViewOptions::new(200, 120).expect("viewport")).expect("view");
+        let html = "data:text/html,<body style='margin:0'><div style='height:60px'>hi</div></body>";
+        view.load_viewport(html).expect("load_viewport");
+        assert!(!view.frame.as_ref().expect("frame").full_page);
+        let before = view.cache.borrow().stats();
+
+        let full = view.render_full_page().expect("render_full_page");
+        assert!(full.full_page);
+        let after = view.cache.borrow().stats();
+        assert_eq!(after.layout_misses, before.layout_misses);
+        assert_eq!(after.layout_hits, before.layout_hits);
+    }
+
+    #[test]
+    fn repeated_render_reuses_css_and_layout_cache() {
+        let mut view =
+            WebView::new(WebViewOptions::new(200, 120).expect("viewport")).expect("view");
+        let html = "data:text/html,<style>div{color:red}</style><div>hi</div>";
+        view.load_viewport(html).expect("first load");
+        view.load_viewport(html).expect("second load");
+        let stats = view.cache.borrow().stats();
+        assert!(stats.css_hits > 0, "expected css cache hit: {stats:?}");
+        assert!(
+            stats.layout_hits > 0,
+            "expected layout cache hit: {stats:?}"
+        );
     }
 }

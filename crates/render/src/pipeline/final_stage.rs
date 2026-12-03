@@ -97,6 +97,8 @@ pub(crate) fn render_pre_scripted_document(
         content_encoding: None,
         limit_violations: megi_html::LimitViolations::default(),
         cache: None,
+        shared_http_cache: None,
+        shared_css_cache: None,
         frame_depth,
         frame_ctx,
         fetch_time: Duration::ZERO,
@@ -157,6 +159,8 @@ fn finish_render(
         content_encoding,
         limit_violations,
         cache,
+        shared_http_cache,
+        shared_css_cache: _,
         frame_depth: _,
         frame_ctx: _,
         budget: _,
@@ -401,6 +405,10 @@ fn finish_render(
         raster: raster_time,
         total,
     };
+
+    if let Some(ref http_cache) = shared_http_cache {
+        loader.export_shared_cache(http_cache);
+    }
 
     Ok(RenderOutput {
         png,

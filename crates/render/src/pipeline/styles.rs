@@ -77,12 +77,30 @@ pub(crate) fn collect_styles(
     csp: Option<&megi_net::csp::ContentSecurityPolicy>,
     warnings: &mut Vec<String>,
 ) -> Result<super::imports::AuthorsCollected, RenderError> {
+    collect_styles_cached(
+        document, base_url, loader, options, media, csp, None, warnings,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn collect_styles_cached(
+    document: &Document,
+    base_url: &Url,
+    loader: &mut ResourceLoader,
+    options: &RenderOptions,
+    media: &megi_css::MediaContext,
+    csp: Option<&megi_net::csp::ContentSecurityPolicy>,
+    css_cache: Option<&crate::cache::SharedCssCache>,
+    warnings: &mut Vec<String>,
+) -> Result<super::imports::AuthorsCollected, RenderError> {
     let (vw, vh) = media.viewport.unwrap_or((1280.0, 720.0));
     let collected = megi_css::with_calc_viewport(vw, vh, || {
         stylesheets::collect_stylesheets(document, base_url, media)
     });
     warnings.extend(collected.warnings.iter().cloned());
-    build_author_stylesheet_collection(&collected, base_url, loader, options, media, csp, warnings)
+    build_author_stylesheet_collection(
+        &collected, base_url, loader, options, media, csp, css_cache, warnings,
+    )
 }
 
 /// Adds `additional` bytes to the author CSS budget.

@@ -1,0 +1,181 @@
+//! Compact AST nodes supporting lazy vs eager function bodies.
+
+use super::token::Span;
+
+/// Top-level parsed JavaScript program.
+#[derive(Debug, Clone)]
+pub struct Program {
+    pub stmts: Vec<Stmt>,
+}
+
+/// Function body representation: deferred byte span for lazy parsing, or eager statements.
+#[derive(Debug, Clone)]
+pub enum FunctionBody {
+    Lazy(Span),
+    Eager(Vec<Stmt>),
+}
+
+/// Parsed function declaration or expression (classic or arrow).
+#[derive(Debug, Clone)]
+pub struct FunctionAst {
+    pub name: Option<String>,
+    pub params: Vec<String>,
+    pub body: FunctionBody,
+}
+
+/// JavaScript statement AST node.
+#[derive(Debug, Clone)]
+pub enum Stmt {
+    VarDecl {
+        name: String,
+        init: Option<Expr>,
+    },
+    FuncDecl(FunctionAst),
+    Block(Vec<Stmt>),
+    If {
+        cond: Expr,
+        then_branch: Box<Stmt>,
+        else_branch: Option<Box<Stmt>>,
+    },
+    While {
+        cond: Expr,
+        body: Box<Stmt>,
+    },
+    For {
+        init: Option<Box<Stmt>>,
+        cond: Option<Expr>,
+        update: Option<Expr>,
+        body: Box<Stmt>,
+    },
+    Return(Option<Expr>),
+    Break,
+    Continue,
+    Throw(Expr),
+    Try {
+        body: Vec<Stmt>,
+        catch_param: Option<String>,
+        catch_body: Option<Vec<Stmt>>,
+        finally_body: Option<Vec<Stmt>>,
+    },
+    Expr(Expr),
+    Empty,
+}
+
+/// Unary prefix operators.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UnaryOp {
+    Neg,
+    Pos,
+    Not,
+    BitNot,
+    TypeOf,
+    Void,
+}
+
+/// Binary non-short-circuiting operators.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BinOp {
+    Add,
+    Sub,
+    Mul,
+    Div,
+    Mod,
+    Pow,
+    BitAnd,
+    BitOr,
+    BitXor,
+    Shl,
+    Shr,
+    Ushr,
+    Eq,
+    StrictEq,
+    Ne,
+    StrictNe,
+    Lt,
+    Le,
+    Gt,
+    Ge,
+}
+
+/// Short-circuiting logical operators.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LogicalOp {
+    And,
+    Or,
+    Nullish,
+}
+
+/// Compound assignment operators.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AssignOp {
+    Assign,
+    AddAssign,
+    SubAssign,
+    MulAssign,
+    DivAssign,
+    ModAssign,
+}
+
+/// Assignable l-value targets.
+#[derive(Debug, Clone)]
+pub enum AssignTarget {
+    Ident(String),
+    Member { object: Box<Expr>, prop: String },
+    Index { object: Box<Expr>, index: Box<Expr> },
+}
+
+/// JavaScript expression AST node.
+#[derive(Debug, Clone)]
+pub enum Expr {
+    Null,
+    Undefined,
+    Bool(bool),
+    Number(f64),
+    Str(String),
+    Ident(String),
+    This,
+    Unary {
+        op: UnaryOp,
+        expr: Box<Expr>,
+    },
+    Binary {
+        op: BinOp,
+        lhs: Box<Expr>,
+        rhs: Box<Expr>,
+    },
+    Logical {
+        op: LogicalOp,
+        lhs: Box<Expr>,
+        rhs: Box<Expr>,
+    },
+    Assign {
+        target: AssignTarget,
+        op: AssignOp,
+        value: Box<Expr>,
+    },
+    Update {
+        target: AssignTarget,
+        increment: bool,
+        prefix: bool,
+    },
+    Conditional {
+        cond: Box<Expr>,
+        then_expr: Box<Expr>,
+        else_expr: Box<Expr>,
+    },
+    Call {
+        callee: Box<Expr>,
+        args: Vec<Expr>,
+    },
+    Member {
+        object: Box<Expr>,
+        prop: String,
+    },
+    Index {
+        object: Box<Expr>,
+        index: Box<Expr>,
+    },
+    Array(Vec<Expr>),
+    Object(Vec<(String, Expr)>),
+    Func(FunctionAst),
+}

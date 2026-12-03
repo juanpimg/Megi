@@ -1,0 +1,378 @@
+//! Tests for Megi's native safe-Rust JS VM (M-JS1/M-JS2): works with `--no-default-features`.
+
+use megi_js::vm::{Value, Vm, VmBudget, VmError};
+
+#[test]
+fn arithmetic_precedence_and_strings() {
+    let mut vm = Vm::new();
+    let v = vm.eval("1 + 2 * 3 - (4 / 2) + 2 ** 3").expect("arith");
+    assert_eq!(v, Value::Int(13));
+
+    let s = vm.eval("'hello' + ' ' + (20 + 22)").expect("concat");
+    assert_eq!(s.format(&vm.heap), "hello 42");
+}
+
+#[test]
+fn loops_functions_and_recursion() {
+    let mut vm = Vm::new();
+    let res = vm
+        .eval(
+            r#"
+            function fib(n) {
+                if (n <= 1) return n;
+                return fib(n - 1) + fib(n - 2);
+            }
+            let sum = 0;
+            for (let i = 0; i < 10; i++) {
+                if (i === 5) continue;
+                sum += i;
+                if (i === 8) break;
+            }
+            fib(15) + sum;
+            "#,
+        )
+        .expect("fib");
+    // sum of 0..=8 minus 5 = 36 - 5 = 31; fib(15) = 610
+    assert_eq!(res, Value::Int(641));
+}
+
+#[test]
+fn arrow_functions_and_console_log() {
+    let mut vm = Vm::new();
+    let res = vm
+        .eval(
+            r#"
+            const add = (a, b) => a + b;
+            const sq = x => { return x * x; };
+            console.log("val", add(3, sq(4)));
+            add(3, sq(4));
+            "#,
+        )
+        .expect("arrow");
+    assert_eq!(res, Value::Int(19));
+    assert_eq!(vm.console_output(), &["val 19".to_owned()]);
+}
+
+#[test]
+fn objects_arrays_and_inline_cache_hits() {
+    let mut vm = Vm::new();
+    let res = vm
+        .eval(
+            r#"
+            function sumPoint(p) {
+                return p.x + p.y;
+            }
+            let pts = [];
+            for (let i = 0; i < 20; i++) {
+                pts.push({ x: i, y: i * 2 });
+            }
+            let total = 0;
+            for (let i = 0; i < pts.length; i++) {
+                total += sumPoint(pts[i]);
+            }
+            total;
+            "#,
+        )
+        .expect("ic loop");
+    // sum_{i=0..19} 3*i = 3 * 190 = 570
+    assert_eq!(res, Value::Int(570));
+    assert!(vm.stats.ic_hits > 10, "expected IC hits: {:?}", vm.stats);
+}
+
+#[test]
+fn try_catch_and_throw() {
+    let mut vm = Vm::new();
+    let res = vm
+        .eval(
+            r#"
+            let out = "";
+            try {
+                throw "boom";
+            } catch (e) {
+                out = "caught:" + e;
+            }
+            out;
+            "#,
+        )
+        .expect("try/catch");
+    assert_eq!(res.format(&vm.heap), "caught:boom");
+}
+
+#[test]
+fn lazy_parsing_skips_uncalled_functions() {
+    let mut vm = Vm::new();
+    let mut src = String::new();
+    for i in 0..100 {
+        src.push_str(&format!(
+            "function unused_{i}(x) {{ let a = x + 1; let b = a * 2; return b - 1; }}\n"
+        ));
+    }
+    src.push_str("function used(n) { return n * 3; }\nused(14);");
+
+    let res = vm.eval(&src).expect("lazy eval");
+    assert_eq!(res, Value::Int(42));
+    assert_eq!(vm.stats.lazy_functions_skipped, 101);
+    assert_eq!(vm.stats.lazy_functions_compiled, 1);
+}
+
+#[test]
+fn arena_gc_reclaims_dead_objects() {
+    let mut vm = Vm::new();
+    vm.eval(
+        r#"
+        let live = { keep: 1 };
+        for (let i = 0; i < 50; i++) {
+            let garbage = { a: i, b: i + 1 };
+        }
+        "#,
+    )
+    .expect("alloc");
+    let before = vm.heap.live_object_count();
+    let reclaimed = vm.collect_garbage();
+    let after = vm.heap.live_object_count();
+    assert!(reclaimed >= 49, "reclaimed={reclaimed}, before={before}");
+    assert!(after < before);
+}
+
+#[test]
+fn step_budget_halts_infinite_loop() {
+    let mut vm = Vm::new();
+    vm.budget = VmBudget {
+        max_steps: 1_000,
+        ..VmBudget::default()
+    };
+    let err = vm.eval("while (true) {}").expect_err("must exhaust budget");
+    assert_eq!(err, VmError::BudgetExceeded("execution steps"));
+}
+
+#[test]
+fn global_parse_int_and_parse_float_builtins() {
+    let mut vm = Vm::new();
+    assert_eq!(vm.eval("parseInt('  42px')").expect("int"), Value::Int(42));
+    assert_eq!(vm.eval("parseInt('ff', 16)").expect("hex"), Value::Int(255));
+    assert_eq!(vm.eval("parseInt('0x10')").expect("prefix"), Value::Int(16));
+    assert_eq!(vm.eval("parseInt('10', 2)").expect("binary"), Value::Int(2));
+    let nan = vm.eval("parseInt('xyz')").expect("nan");
+    assert!(nan.to_f64(&vm.heap).is_nan(), "{nan:?}");
+    assert_eq!(
+        vm.eval("parseFloat('3.14abc')").expect("float"),
+        Value::Num(3.14)
+    );
+    assert_eq!(
+        vm.eval("parseFloat(' -0.5e2!')").expect("exponent"),
+        Value::Int(-50)
+    );
+    assert_eq!(
+        vm.eval("parseFloat('Infinity')").expect("inf"),
+        Value::Num(f64::INFINITY)
+    );
+}
+
+#[test]
+fn global_constructor_builtins() {
+    let mut vm = Vm::new();
+    assert_eq!(
+        vm.eval("String(42)").expect("string").format(&vm.heap),
+        "42"
+    );
+    assert_eq!(vm.eval("Number('7')").expect("number"), Value::Int(7));
+    let nan = vm.eval("Number('x')").expect("bad number");
+    assert!(nan.to_f64(&vm.heap).is_nan(), "{nan:?}");
+    assert_eq!(vm.eval("Boolean(0)").expect("bool"), Value::Bool(false));
+    assert_eq!(vm.eval("Boolean('x')").expect("bool"), Value::Bool(true));
+}
+
+#[test]
+fn math_rounding_and_power_builtins() {
+    let mut vm = Vm::new();
+    assert_eq!(vm.eval("Math.round(2.5)").expect("round"), Value::Int(3));
+    assert_eq!(
+        vm.eval("Math.round(-2.5)").expect("neg round"),
+        Value::Int(-2)
+    );
+    assert_eq!(vm.eval("Math.trunc(-2.7)").expect("trunc"), Value::Int(-2));
+    assert_eq!(vm.eval("Math.sign(-9)").expect("sign"), Value::Int(-1));
+    assert_eq!(vm.eval("Math.pow(2, 10)").expect("pow"), Value::Int(1024));
+    let root = vm.eval("Math.pow(2, 0.5)").expect("fractional pow");
+    assert!(
+        (root.to_f64(&vm.heap) - 2.0_f64.sqrt()).abs() < 1e-12,
+        "{root:?}"
+    );
+}
+
+#[test]
+fn string_prototype_builtins() {
+    let mut vm = Vm::new();
+    let res = vm
+        .eval(
+            r#"
+            const s = 'AbCdef';
+            s.toLowerCase() + ':' + s.charAt(2) + ':' + s.indexOf('C') + ':'
+                + s.slice(1, 4) + ':' + s.toUpperCase() + ':' + s.includes('cd');
+            "#,
+        )
+        .expect("string builtins");
+    assert_eq!(res.format(&vm.heap), "abcdef:C:2:bCd:ABCDEF:false");
+    assert_eq!(vm.eval("'  hi  '.trim()").unwrap().format(&vm.heap), "hi");
+    assert_eq!(vm.eval("'a,b,c'.split(',').length").unwrap(), Value::Int(3));
+    assert_eq!(vm.eval("'abc'.slice(-2)").unwrap().format(&vm.heap), "bc");
+}
+
+#[test]
+fn array_prototype_builtins() {
+    let mut vm = Vm::new();
+    let res = vm
+        .eval(
+            r#"
+            const a = [1, 2, 3];
+            const popped = a.pop();
+            const shifted = a.shift();
+            a.push(4);
+            const joined = a.join('-');
+            const found = a.indexOf(4);
+            const missing = a.includes(9);
+            const sliced = a.slice(1).join(',');
+            const reversed = a.reverse().join('');
+            popped + ':' + shifted + ':' + joined + ':' + found + ':'
+                + missing + ':' + sliced + ':' + reversed;
+            "#,
+        )
+        .expect("array builtins");
+    assert_eq!(res.format(&vm.heap), "3:1:2-4:1:false:4:42");
+    assert_eq!(
+        vm.eval("[1, 2].concat([3], 4).join(',')")
+            .unwrap()
+            .format(&vm.heap),
+        "1,2,3,4"
+    );
+    assert_eq!(vm.eval("[].pop()").unwrap(), Value::Undefined);
+    assert_eq!(
+        vm.eval("[1, null, 2].join('-')").unwrap().format(&vm.heap),
+        "1--2"
+    );
+}
+
+#[test]
+fn json_parse_and_stringify_builtins() {
+    let mut vm = Vm::new();
+    let res = vm
+        .eval(
+            r#"
+            var parsed = JSON.parse('{"a":1,"b":[true,null,"x"]}');
+            var round = JSON.stringify(parsed);
+            parsed.a + ':' + parsed.b.length + ':' + round;
+            "#,
+        )
+        .expect("json builtins");
+    assert_eq!(
+        res.format(&vm.heap),
+        "1:3:{\"a\":1,\"b\":[true,null,\"x\"]}"
+    );
+    assert_eq!(
+        vm.eval("JSON.stringify([1,'a',null])")
+            .unwrap()
+            .format(&vm.heap),
+        "[1,\"a\",null]"
+    );
+    assert_eq!(
+        vm.eval("JSON.stringify({x: 1/0})")
+            .unwrap()
+            .format(&vm.heap),
+        "{\"x\":null}"
+    );
+}
+
+#[test]
+fn string_extras_and_object_assign() {
+    let mut vm = Vm::new();
+    let result = vm
+        .eval(
+            r#"
+            var s = "hello";
+            var a = Object.assign({a: 1}, {b: 2}, {a: 3});
+            [
+                s.charCodeAt(1), s.substring(1, 4), s.startsWith("he"),
+                s.endsWith("lo"), s.padStart(7, "-"), s.replace("l", "L"),
+                a.a, a.b
+            ].join("|")
+            "#,
+        )
+        .expect("string extras and Object.assign");
+    assert_eq!(
+        result.format(&vm.heap),
+        "101|ell|true|true|--hello|heLlo|3|2"
+    );
+}
+
+#[test]
+fn date_now_and_math_random_builtins() {
+    let mut vm = Vm::new();
+    let value = vm
+        .eval("Date.now() > 1000000000000;")
+        .expect("date builtin");
+    assert_eq!(value.format(&vm.heap), "true");
+    let value = vm
+        .eval("var a = Math.random(); var b = Math.random(); a >= 0 && a < 1 && b >= 0 && b < 1 && a != b;")
+        .expect("random builtin");
+    assert_eq!(value.format(&vm.heap), "true");
+}
+
+#[test]
+fn array_callback_builtins() {
+    let script = r#"
+        var a = [1, 2, 3];
+        var doubled = a.map(function(x) { return x * 2; });
+        var big = a.filter(function(x) { return x > 1; });
+        var sum = a.reduce(function(acc, x) { return acc + x; }, 0);
+        var seen = 0;
+        a.forEach(function(x) { seen = seen + x; });
+        doubled.join(",") + "|" + big.join(",") + "|" + sum + "|" + seen;
+    "#;
+    let mut vm = Vm::new();
+    let result = vm.eval(script).expect("array callback builtins");
+    assert_eq!(result.format(&vm.heap), "2,4,6|2,3|6|6");
+}
+
+struct AddHost;
+
+impl megi_js::vm::VmHost for AddHost {
+    fn call(
+        &mut self,
+        id: u16,
+        _this: Value,
+        args: &[Value],
+        heap: &mut megi_js::vm::heap::Heap,
+    ) -> Value {
+        if id == 52 && args.len() == 2 {
+            Value::Int(args[0].to_i32(heap) + args[1].to_i32(heap))
+        } else {
+            Value::Undefined
+        }
+    }
+}
+
+#[test]
+fn host_bridge_calls_native_code() {
+    let mut vm = Vm::new().with_host(Box::new(AddHost));
+    let result = vm.eval("host.add(20, 22);").expect("host bridge");
+    assert_eq!(result, Value::Int(42));
+}
+
+#[test]
+fn dom_host_bridge_reads_real_core_dom() {
+    use megi_core::{Attribute, Document, Namespace};
+    use megi_js::vm::host::DomHost;
+
+    let mut doc = Document::new();
+    let html = doc.create_element(Namespace::Html, "html", Vec::new());
+    let heading = doc.create_element(Namespace::Html, "h1", vec![Attribute::new("id", "title")]);
+    doc.set_text_content(heading, "Hello")
+        .expect("text content");
+    doc.append_child(html, heading);
+    doc.append_child(doc.root(), html);
+    let mut vm = Vm::new().with_host(Box::new(DomHost::new(doc)));
+    let result = vm
+        .eval("var el = document.getElementById('title'); el.textContent() + '!';")
+        .expect("dom host bridge");
+    assert_eq!(result.format(&vm.heap), "Hello!");
+}

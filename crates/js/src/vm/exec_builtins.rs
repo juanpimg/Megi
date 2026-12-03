@@ -1,0 +1,375 @@
+//! Built-in native globals and arithmetic/comparison helpers for [`Vm`].
+
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use super::exec::Vm;
+use super::exec_array::{array_builtin, array_callback_builtin};
+use super::exec_json::json_builtin;
+use super::exec_object::object_builtin;
+use super::exec_string::string_builtin;
+use super::parse_numbers::{global_parse_float, global_parse_int};
+use super::value::Value;
+
+impl Vm {
+    pub(super) fn install_builtins(&mut self) {
+        let console = self.heap.alloc_object(None);
+        let log_key = self.heap.intern("log");
+        self.heap.set_prop(console, log_key, Value::NativeFunc(0));
+        let console_key = self.heap.intern("console");
+        self.heap
+            .set_prop(self.global_obj, console_key, Value::Obj(console));
+
+        let math = self.heap.alloc_object(None);
+        for (name, id) in [
+            ("floor", 1_u16),
+            ("ceil", 2),
+            ("abs", 3),
+            ("max", 4),
+            ("min", 5),
+            ("sqrt", 6),
+            ("round", 16),
+            ("trunc", 17),
+            ("sign", 18),
+            ("pow", 19),
+            ("random", 47),
+        ] {
+            let k = self.heap.intern(name);
+            self.heap.set_prop(math, k, Value::NativeFunc(id));
+        }
+        let math_key = self.heap.intern("Math");
+        self.heap
+            .set_prop(self.global_obj, math_key, Value::Obj(math));
+
+        let array_obj = self.heap.alloc_object(None);
+        let is_arr = self.heap.intern("isArray");
+        self.heap.set_prop(array_obj, is_arr, Value::NativeFunc(7));
+        let arr_key = self.heap.intern("Array");
+        self.heap
+            .set_prop(self.global_obj, arr_key, Value::Obj(array_obj));
+
+        let obj_ctor = self.heap.alloc_object(None);
+        let keys_fn = self.heap.intern("keys");
+        self.heap.set_prop(obj_ctor, keys_fn, Value::NativeFunc(8));
+        let assign_fn = self.heap.intern("assign");
+        self.heap
+            .set_prop(obj_ctor, assign_fn, Value::NativeFunc(39));
+        let obj_key = self.heap.intern("Object");
+        self.heap
+            .set_prop(self.global_obj, obj_key, Value::Obj(obj_ctor));
+
+        let json = self.heap.alloc_object(None);
+        for (name, id) in [("parse", 37_u16), ("stringify", 38)] {
+            let k = self.heap.intern(name);
+            self.heap.set_prop(json, k, Value::NativeFunc(id));
+        }
+        let json_key = self.heap.intern("JSON");
+        self.heap
+            .set_prop(self.global_obj, json_key, Value::Obj(json));
+
+        let date = self.heap.alloc_object(None);
+        let now_key = self.heap.intern("now");
+        self.heap.set_prop(date, now_key, Value::NativeFunc(46));
+        let date_key = self.heap.intern("Date");
+        self.heap
+            .set_prop(self.global_obj, date_key, Value::Obj(date));
+
+        let host = self.heap.alloc_object(None);
+        let add_key = self.heap.intern("add");
+        self.heap.set_prop(host, add_key, Value::NativeFunc(52));
+        let host_key = self.heap.intern("host");
+        self.heap
+            .set_prop(self.global_obj, host_key, Value::Obj(host));
+
+        let document = self.heap.alloc_object(None);
+        for (name, id) in [("getElementById", 53_u16), ("createElement", 54)] {
+            let k = self.heap.intern(name);
+            self.heap.set_prop(document, k, Value::NativeFunc(id));
+        }
+        let document_key = self.heap.intern("document");
+        self.heap
+            .set_prop(self.global_obj, document_key, Value::Obj(document));
+
+        let isnan_key = self.heap.intern("isNaN");
+        self.heap
+            .set_prop(self.global_obj, isnan_key, Value::NativeFunc(9));
+        for (name, id) in [
+            ("parseInt", 11_u16),
+            ("parseFloat", 12),
+            ("String", 13),
+            ("Number", 14),
+            ("Boolean", 15),
+        ] {
+            let key = self.heap.intern(name);
+            self.heap
+                .set_prop(self.global_obj, key, Value::NativeFunc(id));
+        }
+    }
+
+    pub(super) fn call_native(
+        &mut self,
+        id: u16,
+        this_val: Value,
+        args_begin: usize,
+        argc: usize,
+    ) -> Value {
+        let args = &self.regs[args_begin..args_begin + argc];
+        match id {
+            46 => {
+                let millis = SystemTime::now()
+                    .duration_since(UNIX_EPOCH)
+                    .map_or(0_u64, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX));
+                Value::from_f64(millis as f64)
+            }
+            47 => {
+                let mut x = self.rng_state;
+                x ^= x << 13;
+                x ^= x >> 7;
+                x ^= x << 17;
+                self.rng_state = x;
+                // The shifted value fits in 53 bits, so the cast is exact.
+                Value::from_f64((x >> 11) as f64 * (1.0 / 9_007_199_254_740_992.0))
+            }
+            0 => {
+                let parts: Vec<String> = args.iter().map(|v| v.format(&self.heap)).collect();
+                self.console_log.push(parts.join(" "));
+                Value::Undefined
+            }
+            1 => Value::from_f64(
+                args.first()
+                    .copied()
+                    .unwrap_or(Value::Undefined)
+                    .to_f64(&self.heap)
+                    .floor(),
+            ),
+            2 => Value::from_f64(
+                args.first()
+                    .copied()
+                    .unwrap_or(Value::Undefined)
+                    .to_f64(&self.heap)
+                    .ceil(),
+            ),
+            3 => Value::from_f64(
+                args.first()
+                    .copied()
+                    .unwrap_or(Value::Undefined)
+                    .to_f64(&self.heap)
+                    .abs(),
+            ),
+            4 => Value::from_f64(
+                args.iter()
+                    .map(|v| v.to_f64(&self.heap))
+                    .fold(f64::NEG_INFINITY, f64::max),
+            ),
+            5 => Value::from_f64(
+                args.iter()
+                    .map(|v| v.to_f64(&self.heap))
+                    .fold(f64::INFINITY, f64::min),
+            ),
+            6 => Value::from_f64(
+                args.first()
+                    .copied()
+                    .unwrap_or(Value::Undefined)
+                    .to_f64(&self.heap)
+                    .sqrt(),
+            ),
+            7 => Value::Bool(matches!(
+                args.first().copied(),
+                Some(Value::Obj(oid)) if self.heap.array_elements(oid).is_some()
+            )),
+            8 => {
+                let arr = self.heap.alloc_array(Vec::new());
+                Value::Obj(arr)
+            }
+            9 => Value::Bool(
+                args.first()
+                    .copied()
+                    .unwrap_or(Value::Undefined)
+                    .to_f64(&self.heap)
+                    .is_nan(),
+            ),
+            10 => {
+                let pushed: Vec<Value> = args.to_vec();
+                if let Value::Obj(oid) = this_val
+                    && let Some(obj) = self.heap.object_mut(oid)
+                    && let Some(elems) = &mut obj.array_elements
+                {
+                    elems.extend(pushed);
+                    return Value::Int(elems.len() as i32);
+                }
+                Value::Undefined
+            }
+            11 => {
+                let text = args
+                    .first()
+                    .copied()
+                    .unwrap_or(Value::Undefined)
+                    .format(&self.heap);
+                let radix = args
+                    .get(1)
+                    .copied()
+                    .unwrap_or(Value::Undefined)
+                    .to_i32(&self.heap);
+                Value::from_f64(global_parse_int(&text, radix))
+            }
+            12 => {
+                let text = args
+                    .first()
+                    .copied()
+                    .unwrap_or(Value::Undefined)
+                    .format(&self.heap);
+                Value::from_f64(global_parse_float(&text))
+            }
+            13 => {
+                let value = args.first().copied().unwrap_or(Value::Undefined);
+                Value::Str(self.heap.intern(&value.format(&self.heap)))
+            }
+            14 => Value::from_f64(
+                args.first()
+                    .copied()
+                    .unwrap_or(Value::Undefined)
+                    .to_f64(&self.heap),
+            ),
+            15 => Value::Bool(
+                args.first()
+                    .copied()
+                    .unwrap_or(Value::Undefined)
+                    .to_bool(&self.heap),
+            ),
+            16 => Value::from_f64(args.first().copied().map_or(f64::NAN, |v| {
+                let n = v.to_f64(&self.heap);
+                if n.is_finite() { (n + 0.5).floor() } else { n }
+            })),
+            17 => Value::from_f64(
+                args.first()
+                    .copied()
+                    .map_or(f64::NAN, |v| v.to_f64(&self.heap).trunc()),
+            ),
+            18 => Value::from_f64(args.first().copied().map_or(f64::NAN, |v| {
+                let n = v.to_f64(&self.heap);
+                if n == 0.0 || n.is_nan() {
+                    n
+                } else {
+                    n.signum()
+                }
+            })),
+            19 => {
+                let base = args
+                    .first()
+                    .copied()
+                    .map_or(f64::NAN, |v| v.to_f64(&self.heap));
+                let exponent = args
+                    .get(1)
+                    .copied()
+                    .map_or(f64::NAN, |v| v.to_f64(&self.heap));
+                Value::from_f64(base.powf(exponent))
+            }
+            _ => {
+                if id >= 52 {
+                    let owned = args.to_vec();
+                    return self.host.as_mut().map_or(Value::Undefined, |host| {
+                        host.call(id, this_val, &owned, &mut self.heap)
+                    });
+                }
+                if id >= 48 {
+                    let owned = args.to_vec();
+                    return array_callback_builtin(id, this_val, owned, self);
+                }
+                let value = string_builtin(id, this_val, args, &mut self.heap);
+                if value != Value::Undefined {
+                    return value;
+                }
+                let value = array_builtin(id, this_val, args, &mut self.heap);
+                if value != Value::Undefined {
+                    return value;
+                }
+                let value = object_builtin(id, this_val, args, &mut self.heap);
+                if value != Value::Undefined {
+                    return value;
+                }
+                json_builtin(id, args, &mut self.heap)
+            }
+        }
+    }
+
+    pub(super) fn eval_add(&mut self, a: Value, b: Value) -> Value {
+        if matches!(a, Value::Str(_)) || matches!(b, Value::Str(_)) {
+            let mut s = a.format(&self.heap);
+            s.push_str(&b.format(&self.heap));
+            return Value::Str(self.heap.intern(&s));
+        }
+        if let (Value::Int(x), Value::Int(y)) = (a, b)
+            && let Some(sum) = x.checked_add(y)
+        {
+            return Value::Int(sum);
+        }
+        Value::from_f64(a.to_f64(&self.heap) + b.to_f64(&self.heap))
+    }
+
+    pub(super) fn num_bin(
+        &mut self,
+        base: usize,
+        dst: u16,
+        lhs: u16,
+        rhs: u16,
+        f: fn(f64, f64) -> f64,
+    ) {
+        let a = self.regs[base + lhs as usize].to_f64(&self.heap);
+        let b = self.regs[base + rhs as usize].to_f64(&self.heap);
+        self.regs[base + dst as usize] = Value::from_f64(f(a, b));
+    }
+
+    pub(super) fn bit_bin(
+        &mut self,
+        base: usize,
+        dst: u16,
+        lhs: u16,
+        rhs: u16,
+        f: fn(i32, i32) -> i32,
+    ) {
+        let a = self.regs[base + lhs as usize].to_i32(&self.heap);
+        let b = self.regs[base + rhs as usize].to_i32(&self.heap);
+        self.regs[base + dst as usize] = Value::Int(f(a, b));
+    }
+
+    pub(super) fn cmp_bin(
+        &mut self,
+        base: usize,
+        dst: u16,
+        lhs: u16,
+        rhs: u16,
+        f: fn(f64, f64) -> bool,
+    ) {
+        let a = self.regs[base + lhs as usize];
+        let b = self.regs[base + rhs as usize];
+        let res = if let (Value::Str(sa), Value::Str(sb)) = (a, b) {
+            let la = self.heap.get_str(sa);
+            let lb = self.heap.get_str(sb);
+            la < lb && f(0.0, 1.0)
+                || la <= lb && f(0.0, 0.0) && !f(1.0, 0.0)
+                || la > lb && f(1.0, 0.0)
+                || la >= lb && f(0.0, 0.0) && !f(0.0, 1.0)
+        } else {
+            f(a.to_f64(&self.heap), b.to_f64(&self.heap))
+        };
+        self.regs[base + dst as usize] = Value::Bool(res);
+    }
+
+    pub(super) fn abstract_eq(&self, a: Value, b: Value) -> bool {
+        if matches!(
+            (a, b),
+            (Value::Null, Value::Undefined) | (Value::Undefined, Value::Null)
+        ) {
+            return true;
+        }
+        if a.strict_eq(b) {
+            return true;
+        }
+        match (a, b) {
+            (Value::Str(_), Value::Int(_) | Value::Num(_))
+            | (Value::Int(_) | Value::Num(_), Value::Str(_))
+            | (Value::Bool(_), _)
+            | (_, Value::Bool(_)) => a.to_f64(&self.heap) == b.to_f64(&self.heap),
+            _ => false,
+        }
+    }
+}

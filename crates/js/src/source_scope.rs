@@ -18,6 +18,14 @@
 
 /// Returns the top-level `class`, `let`, `const` and `function` names of `source`.
 pub(crate) fn declared_globals(source: &str) -> Vec<String> {
+    if !source.contains("class")
+        && !source.contains("let")
+        && !source.contains("const")
+        && !source.contains("function")
+    {
+        return Vec::new();
+    }
+    let bytes = source.as_bytes();
     let mut names: Vec<String> = Vec::new();
     let mut depth = 0usize;
     let mut index = 0usize;
@@ -25,58 +33,86 @@ pub(crate) fn declared_globals(source: &str) -> Vec<String> {
     // after `function*`, which still expects a name.
     let mut expect_name = false;
     let mut after_dot = false;
-    while index < source.len() {
-        let character = source[index..].chars().next().unwrap_or('\0');
-        let next = index + character.len_utf8();
-        match character {
-            '/' if source[next..].starts_with('/') => {
-                index = skip_line_comment(source, index);
-            }
-            '/' if source[next..].starts_with('*') => {
-                index = skip_block_comment(source, index);
-            }
-            '"' | '\'' => index = skip_quoted(source, index, character),
-            '`' => index = skip_template(source, index),
-            '{' => {
-                depth += 1;
-                expect_name = false;
-                index = next;
-            }
-            '}' => {
-                depth = depth.saturating_sub(1);
-                expect_name = false;
-                index = next;
-            }
-            '.' => {
-                after_dot = true;
-                index = next;
-            }
-            character if character.is_whitespace() => index = next,
-            character if is_identifier_start(character) => {
-                let end = identifier_end(source, index);
-                let word = &source[index..end];
-                if depth == 0 && !after_dot {
-                    if matches!(word, "class" | "let" | "const" | "function") {
-                        expect_name = true;
-                    } else if expect_name && !is_reserved(word) {
-                        names.push(word.to_owned());
-                        expect_name = false;
+    while index < bytes.len() {
+        let b = bytes[index];
+        if b < 0x80 {
+            let next = index + 1;
+            match b {
+                b'/' if bytes.get(next) == Some(&b'/') => {
+                    index = skip_line_comment(source, index);
+                }
+                b'/' if bytes.get(next) == Some(&b'*') => {
+                    index = skip_block_comment(source, index);
+                }
+                b'"' | b'\'' => index = skip_quoted(source, index, b as char),
+                b'`' => index = skip_template(source, index),
+                b'{' => {
+                    depth += 1;
+                    expect_name = false;
+                    index = next;
+                }
+                b'}' => {
+                    depth = depth.saturating_sub(1);
+                    expect_name = false;
+                    index = next;
+                }
+                b'.' => {
+                    after_dot = true;
+                    index = next;
+                }
+                b' ' | b'\t' | b'\n' | b'\r' | b'\x0B' | b'\x0C' => index = next,
+                b'a'..=b'z' | b'A'..=b'Z' | b'_' | b'$' => {
+                    let mut end = next;
+                    while end < bytes.len()
+                        && (bytes[end].is_ascii_alphanumeric()
+                            || bytes[end] == b'_'
+                            || bytes[end] == b'$')
+                    {
+                        end += 1;
+                    }
+                    if end < bytes.len() && bytes[end] >= 0x80 {
+                        end = identifier_end(source, index);
+                    }
+                    let word = &source[index..end];
+                    if depth == 0 && !after_dot {
+                        if matches!(word, "class" | "let" | "const" | "function") {
+                            expect_name = true;
+                        } else if expect_name && !is_reserved(word) {
+                            names.push(word.to_owned());
+                            expect_name = false;
+                        } else {
+                            expect_name = false;
+                        }
                     } else {
                         expect_name = false;
                     }
-                } else {
-                    expect_name = false;
+                    after_dot = false;
+                    index = end.max(next);
                 }
-                after_dot = false;
-                // Belt and braces: the scanner must always advance.
-                index = end.max(next);
+                b'*' if expect_name => index = next,
+                _ => {
+                    expect_name = false;
+                    after_dot = false;
+                    index = next;
+                }
             }
-            '*' if expect_name => index = next,
-            _ => {
-                expect_name = false;
-                after_dot = false;
-                index = next;
+            continue;
+        }
+        let character = source[index..].chars().next().unwrap_or('\0');
+        let next = index + character.len_utf8();
+        if is_identifier_start(character) {
+            let end = identifier_end(source, index);
+            let word = &source[index..end];
+            if depth == 0 && !after_dot && expect_name && !is_reserved(word) {
+                names.push(word.to_owned());
             }
+            expect_name = false;
+            after_dot = false;
+            index = end.max(next);
+        } else {
+            expect_name = false;
+            after_dot = false;
+            index = next;
         }
     }
     names.sort_unstable();

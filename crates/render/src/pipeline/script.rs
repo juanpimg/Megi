@@ -16,17 +16,14 @@ use super::state::{
     needs_pre_script_finalization, style_dom_signature,
 };
 use super::styles::{
-    StyleSummary, collect_styles, document_csp, finalize_resolved_styles,
+    StyleSummary, collect_styles_cached, document_csp, finalize_resolved_styles,
     resolve_base_styles_with_state,
 };
 use crate::{RenderError, ScriptingMode};
 use crate::{frames, scripts, stylesheets, webfonts};
 
 #[allow(unused_variables)] // input fields are threaded unchanged to the next stage
-/// How many times a script phase may rebuild the layout for a `getBoundingClientRect`-style
-/// question. Each pass is a full cascade plus layout; the cap keeps a measurement loop (or a
-/// pathological resize handler) from turning scripting into an unbounded layout thrash, while
-/// staying far above what real libraries need (DataTables measures once per table).
+/// Pre-script styles, bounded JS evaluation and event-loop stage.
 pub(crate) fn run_script_stage<'a>(
     input: ParsedDocumentInput<'a>,
 ) -> Result<(ParsedDocumentInput<'a>, ScriptContext, ScriptStats), RenderError> {
@@ -46,6 +43,8 @@ pub(crate) fn run_script_stage<'a>(
         content_encoding,
         limit_violations,
         cache,
+        shared_http_cache,
+        shared_css_cache,
         frame_depth,
         frame_ctx,
         budget,
@@ -60,8 +59,7 @@ pub(crate) fn run_script_stage<'a>(
         .is_some_and(|flags| !flags.allow_same_origin);
     #[cfg(not(feature = "js"))]
     let opaque_origin = false;
-    // Base URL for every relative subresource (scripts, stylesheets, images, backgrounds).
-    // `<base href>` (or `--base`) sets the URL used for every relative resource.
+    // Base URL and CSP for subresources (scripts, stylesheets, images, backgrounds).
     let mut warnings = Vec::new();
     let override_base = match &options.base_override {
         Some(base) => Some(document_url.join(base).map_err(RenderError::Url)?),
@@ -71,21 +69,13 @@ pub(crate) fn run_script_stage<'a>(
         stylesheets::find_base_url(&document, override_base.as_ref().unwrap_or(&document_url));
     warnings.extend(base_warnings);
     if override_base.is_some() && base_url == document_url {
-        // `--base` should win over a missing `<base>`; keep the explicit value.
         base_url = override_base.clone().unwrap_or(document_url.clone());
     }
     let csp = document_csp(document_headers, &document);
-
-    // Media context shared by the stylesheet cascade, the pre-script style snapshot and
-    // the script `matchMedia`/viewport providers (same viewport as layout).
     let media_context = megi_css::MediaContext::with_viewport(
         options.viewport.width as f32,
         options.viewport.height as f32,
     );
-
-    // Discover the page's classic scripts early (cheap DOM walk): the pre-script style
-    // snapshot is only computed for pages that will actually run scripts. Discovery
-    // warnings are collected once and merged with the scripting stage warnings.
     let mut script_warnings = Vec::new();
     let script_requested = !frame_ctx.skip_scripts && options.scripting == ScriptingMode::Enabled;
     let script_candidates = if script_requested && cfg!(feature = "js") {
@@ -126,13 +116,14 @@ pub(crate) fn run_script_stage<'a>(
             summary,
             fonts,
             fetch_time,
-        }) = collect_styles(
+        }) = collect_styles_cached(
             &document,
             &base_url,
             &mut loader,
             options,
             &media_context,
             csp.as_ref(),
+            shared_css_cache.as_ref(),
             &mut pre_warnings,
         ) {
             styles_fetch = fetch_time;
@@ -443,6 +434,8 @@ pub(crate) fn run_script_stage<'a>(
             content_encoding,
             limit_violations,
             cache,
+            shared_http_cache,
+            shared_css_cache: shared_css_cache.clone(),
             frame_depth,
             frame_ctx,
             budget,
@@ -458,6 +451,7 @@ pub(crate) fn run_script_stage<'a>(
             image_sizes,
             reusable_stylesheets,
             cached_post_styles,
+            shared_css_cache,
             pre_warnings,
             transition_from_styles: options
                 .transition_from_styles

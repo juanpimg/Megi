@@ -231,8 +231,10 @@ mod core;
 mod fetch;
 mod helpers;
 mod load;
+mod shared_cache;
 
 pub use load::MAX_BATCH_CONCURRENCY;
+pub use shared_cache::SharedHttpCache;
 
 #[cfg(test)]
 mod tests;

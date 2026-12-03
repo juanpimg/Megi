@@ -1,0 +1,352 @@
+//! Arena heap, hidden-class shapes, string interner, and mark-and-sweep GC.
+
+use std::collections::HashMap;
+
+use super::bytecode::Chunk;
+use super::token::Span;
+use super::value::{ChunkId, FuncId, ObjId, ShapeId, StrId, Value};
+
+/// Hidden class mapping property keys (`StrId`) to dense slot indices and transition edges.
+#[derive(Debug, Default)]
+pub struct Shape {
+    pub props: HashMap<StrId, u32>,
+    pub transitions: HashMap<StrId, ShapeId>,
+}
+
+/// Arena-allocated JavaScript object (plain object or dense array).
+#[derive(Debug)]
+pub struct JsObject {
+    pub shape: ShapeId,
+    pub slots: Vec<Value>,
+    pub proto: Option<ObjId>,
+    pub array_elements: Option<Vec<Value>>,
+    pub marked: bool,
+}
+
+/// Function body before or after lazy bytecode compilation.
+#[derive(Debug)]
+pub enum FuncBody {
+    Lazy { source_id: u32, span: Span },
+    Compiled(ChunkId),
+}
+
+/// JavaScript function closure/metadata descriptor.
+#[derive(Debug)]
+pub struct JsFunction {
+    pub name: Option<StrId>,
+    pub params: Vec<StrId>,
+    pub body: FuncBody,
+}
+
+/// Contiguous arena heap owning strings, shapes, objects, functions, chunks, and sources.
+#[derive(Debug, Default)]
+pub struct Heap {
+    strings: Vec<String>,
+    string_map: HashMap<String, StrId>,
+    shapes: Vec<Shape>,
+    objects: Vec<Option<JsObject>>,
+    free_objects: Vec<u32>,
+    functions: Vec<JsFunction>,
+    chunks: Vec<Chunk>,
+    sources: Vec<String>,
+}
+
+impl Heap {
+    /// Creates an initialized heap with empty shape `0`.
+    #[must_use]
+    pub fn new() -> Self {
+        let mut heap = Self::default();
+        heap.shapes.push(Shape::default());
+        heap
+    }
+
+    /// Interns a UTF-8 string and returns its `Copy` `StrId`.
+    pub fn intern(&mut self, s: &str) -> StrId {
+        if let Some(&id) = self.string_map.get(s) {
+            return id;
+        }
+        let id = StrId(self.strings.len() as u32);
+        let owned = s.to_owned();
+        self.strings.push(owned.clone());
+        self.string_map.insert(owned, id);
+        id
+    }
+
+    /// Resolves an interned string handle.
+    #[must_use]
+    pub fn get_str(&self, id: StrId) -> &str {
+        self.strings.get(id.0 as usize).map_or("", String::as_str)
+    }
+
+    /// Stores script source text and returns its `source_id`.
+    pub fn push_source(&mut self, source: String) -> u32 {
+        let id = self.sources.len() as u32;
+        self.sources.push(source);
+        id
+    }
+
+    /// Retrieves stored source text by id.
+    #[must_use]
+    pub fn get_source(&self, id: u32) -> &str {
+        self.sources.get(id as usize).map_or("", String::as_str)
+    }
+
+    /// Allocates a new plain JS object with optional prototype.
+    pub fn alloc_object(&mut self, proto: Option<ObjId>) -> ObjId {
+        self.alloc_raw(JsObject {
+            shape: ShapeId(0),
+            slots: Vec::new(),
+            proto,
+            array_elements: None,
+            marked: false,
+        })
+    }
+
+    /// Allocates a dense array object.
+    pub fn alloc_array(&mut self, elements: Vec<Value>) -> ObjId {
+        self.alloc_raw(JsObject {
+            shape: ShapeId(0),
+            slots: Vec::new(),
+            proto: None,
+            array_elements: Some(elements),
+            marked: false,
+        })
+    }
+
+    fn alloc_raw(&mut self, obj: JsObject) -> ObjId {
+        if let Some(slot) = self.free_objects.pop() {
+            self.objects[slot as usize] = Some(obj);
+            ObjId(slot)
+        } else {
+            let id = ObjId(self.objects.len() as u32);
+            self.objects.push(Some(obj));
+            id
+        }
+    }
+
+    /// Immutable access to a hidden-class shape.
+    #[must_use]
+    pub fn shape(&self, id: ShapeId) -> &Shape {
+        &self.shapes[id.0 as usize]
+    }
+
+    /// Number of currently live objects in the arena.
+    #[must_use]
+    pub fn live_object_count(&self) -> usize {
+        self.objects.len() - self.free_objects.len()
+    }
+
+    /// Immutable access to an object slot.
+    #[must_use]
+    pub fn object(&self, id: ObjId) -> Option<&JsObject> {
+        self.objects.get(id.0 as usize).and_then(Option::as_ref)
+    }
+
+    /// Mutable access to an object slot.
+    pub fn object_mut(&mut self, id: ObjId) -> Option<&mut JsObject> {
+        self.objects.get_mut(id.0 as usize).and_then(Option::as_mut)
+    }
+
+    /// Array backing slice if object is an array.
+    #[must_use]
+    pub fn array_elements(&self, id: ObjId) -> Option<&[Value]> {
+        self.object(id).and_then(|o| o.array_elements.as_deref())
+    }
+
+    /// Looks up a named property via the object's shape + prototype chain.
+    /// Returns `(value, receiver_shape, slot_index)` when found directly on `id`.
+    #[must_use]
+    pub fn get_prop(&self, id: ObjId, key: StrId) -> Option<(Value, Option<(ShapeId, u32)>)> {
+        let mut cur = Some(id);
+        let mut is_receiver = true;
+        while let Some(obj_id) = cur {
+            let obj = self.object(obj_id)?;
+            if is_receiver
+                && let Some(elems) = &obj.array_elements
+                && self.get_str(key) == "length"
+            {
+                return Some((Value::Int(elems.len() as i32), None));
+            }
+            if let Some(&slot) = self.shapes[obj.shape.0 as usize].props.get(&key) {
+                let val = obj
+                    .slots
+                    .get(slot as usize)
+                    .copied()
+                    .unwrap_or(Value::Undefined);
+                let cache_info = if is_receiver {
+                    Some((obj.shape, slot))
+                } else {
+                    None
+                };
+                return Some((val, cache_info));
+            }
+            cur = obj.proto;
+            is_receiver = false;
+        }
+        None
+    }
+
+    /// Sets property `key` on `id`, transitioning shapes if adding a new own property.
+    /// Returns `(new_shape, slot_index)`.
+    pub fn set_prop(&mut self, id: ObjId, key: StrId, val: Value) -> (ShapeId, u32) {
+        let Some(current_shape) = self.object(id).map(|o| o.shape) else {
+            return (ShapeId(0), 0);
+        };
+        if let Some(&slot) = self.shapes[current_shape.0 as usize].props.get(&key) {
+            if let Some(obj) = self.object_mut(id) {
+                if obj.slots.len() <= slot as usize {
+                    obj.slots.resize(slot as usize + 1, Value::Undefined);
+                }
+                obj.slots[slot as usize] = val;
+            }
+            return (current_shape, slot);
+        }
+
+        let next_shape =
+            if let Some(&existing) = self.shapes[current_shape.0 as usize].transitions.get(&key) {
+                existing
+            } else {
+                let mut props = self.shapes[current_shape.0 as usize].props.clone();
+                let slot = props.len() as u32;
+                props.insert(key, slot);
+                let new_id = ShapeId(self.shapes.len() as u32);
+                self.shapes.push(Shape {
+                    props,
+                    transitions: HashMap::new(),
+                });
+                self.shapes[current_shape.0 as usize]
+                    .transitions
+                    .insert(key, new_id);
+                new_id
+            };
+
+        let slot = self.shapes[next_shape.0 as usize].props[&key];
+        if let Some(obj) = self.object_mut(id) {
+            obj.shape = next_shape;
+            if obj.slots.len() <= slot as usize {
+                obj.slots.resize(slot as usize + 1, Value::Undefined);
+            }
+            obj.slots[slot as usize] = val;
+        }
+        (next_shape, slot)
+    }
+
+    /// Reads an array element or stringified object property by index `Value`.
+    #[must_use]
+    pub fn get_index(&mut self, id: ObjId, idx: Value) -> Value {
+        if let Value::Int(i) = idx
+            && i >= 0
+            && let Some(obj) = self.object(id)
+            && let Some(elems) = &obj.array_elements
+        {
+            return elems.get(i as usize).copied().unwrap_or(Value::Undefined);
+        }
+        let key_str = idx.format(self);
+        let key = self.intern(&key_str);
+        self.get_prop(id, key).map_or(Value::Undefined, |(v, _)| v)
+    }
+
+    /// Writes an array element or property by index `Value`.
+    pub fn set_index(&mut self, id: ObjId, idx: Value, val: Value) {
+        if let Value::Int(i) = idx
+            && i >= 0
+            && let Some(obj) = self.object_mut(id)
+            && let Some(elems) = &mut obj.array_elements
+        {
+            let pos = i as usize;
+            if pos >= elems.len() {
+                elems.resize(pos + 1, Value::Undefined);
+            }
+            elems[pos] = val;
+            return;
+        }
+        let key_str = idx.format(self);
+        let key = self.intern(&key_str);
+        self.set_prop(id, key, val);
+    }
+
+    /// Registers a function descriptor and returns its `FuncId`.
+    pub fn alloc_function(&mut self, func: JsFunction) -> FuncId {
+        let id = FuncId(self.functions.len() as u32);
+        self.functions.push(func);
+        id
+    }
+
+    /// Immutable function access.
+    #[must_use]
+    pub fn function(&self, id: FuncId) -> Option<&JsFunction> {
+        self.functions.get(id.0 as usize)
+    }
+
+    /// Mutable function access (used to replace `Lazy` with `Compiled`).
+    pub fn function_mut(&mut self, id: FuncId) -> Option<&mut JsFunction> {
+        self.functions.get_mut(id.0 as usize)
+    }
+
+    /// Registers a compiled bytecode chunk.
+    pub fn alloc_chunk(&mut self, chunk: Chunk) -> ChunkId {
+        let id = ChunkId(self.chunks.len() as u32);
+        self.chunks.push(chunk);
+        id
+    }
+
+    /// Immutable chunk access.
+    #[must_use]
+    pub fn chunk(&self, id: ChunkId) -> Option<&Chunk> {
+        self.chunks.get(id.0 as usize)
+    }
+
+    /// Mutable chunk access (updates inline caches).
+    pub fn chunk_mut(&mut self, id: ChunkId) -> Option<&mut Chunk> {
+        self.chunks.get_mut(id.0 as usize)
+    }
+
+    /// Performs iterative mark-and-sweep collection over the object arena.
+    /// Returns the number of objects reclaimed.
+    pub fn gc_collect(&mut self, roots: &[Value]) -> usize {
+        let mut worklist = Vec::new();
+        for &val in roots {
+            if let Value::Obj(id) = val {
+                worklist.push(id);
+            }
+        }
+        while let Some(id) = worklist.pop() {
+            let Some(obj) = self.objects.get_mut(id.0 as usize).and_then(Option::as_mut) else {
+                continue;
+            };
+            if obj.marked {
+                continue;
+            }
+            obj.marked = true;
+            if let Some(proto) = obj.proto {
+                worklist.push(proto);
+            }
+            for &val in &obj.slots {
+                if let Value::Obj(child) = val {
+                    worklist.push(child);
+                }
+            }
+            if let Some(elems) = &obj.array_elements {
+                for &val in elems {
+                    if let Value::Obj(child) = val {
+                        worklist.push(child);
+                    }
+                }
+            }
+        }
+
+        let mut reclaimed = 0;
+        for (idx, slot) in self.objects.iter_mut().enumerate() {
+            if let Some(obj) = slot {
+                if obj.marked {
+                    obj.marked = false;
+                } else {
+                    *slot = None;
+                    self.free_objects.push(idx as u32);
+                    reclaimed += 1;
+                }
+            }
+        }
+        reclaimed
+    }
+}

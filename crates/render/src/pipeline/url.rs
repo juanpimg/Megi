@@ -171,6 +171,13 @@ pub(crate) fn render_url_with_context(
     loader.absorb_pool_from(&mut document_loader);
     // The navigation request and its subresources share one DevTools waterfall.
     loader.absorb_network_events_from(&mut document_loader);
+    let (shared_http_cache, shared_css_cache) = match cache.as_deref() {
+        Some(c) => (Some(c.http_cache().clone()), Some(c.css_cache().clone())),
+        None => (None, None),
+    };
+    if let Some(ref http_cache) = shared_http_cache {
+        loader.import_shared_cache(http_cache);
+    }
     let fetch_time = fetch_start.elapsed();
     if loaded.bytes.len() > options.max_document_bytes {
         return Err(RenderError::DocumentTooLarge {
@@ -238,6 +245,8 @@ pub(crate) fn render_url_with_context(
         content_encoding: loaded.content_encoding,
         limit_violations: parse.limit_violations,
         cache,
+        shared_http_cache,
+        shared_css_cache,
         frame_depth,
         frame_ctx,
         fetch_time,

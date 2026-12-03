@@ -173,6 +173,7 @@ impl WebView {
             events: VecDeque::new(),
             cookie_jar: Arc::new(Mutex::new(CookieJar::new())),
             storage: Arc::new(Mutex::new(RenderStorage::default())),
+            #[allow(clippy::default_constructed_unit_structs)]
             script_cache: script_cache::WebViewScriptCache::default(),
         })
     }
@@ -210,6 +211,7 @@ impl WebView {
             storage: Some(Arc::clone(&self.storage)),
             base_override: base_override.map(str::to_owned),
             scripting_limits,
+            execution_profile: megi_render::ExecutionProfile::Performance,
             ..RenderOptions::default()
         };
         self.script_cache.apply_to(&mut base_opts, url);

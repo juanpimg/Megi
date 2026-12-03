@@ -1,6 +1,7 @@
 //! Bounded deterministic caches for parsed CSS stylesheets and laid-out box trees (#947, #990).
 
 use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
 
 use megi_core::{Document, NodeId, NodeKind};
 use megi_css::{ComputedStyle, PseudoElement, PseudoStyles};
@@ -8,6 +9,59 @@ use megi_layout::{BoxType, LayoutBox, Rect, TextMeasurer};
 
 const MAX_LAYOUT_CACHE_ENTRIES: usize = 16;
 const MAX_CSS_CACHE_ENTRIES: usize = 64;
+
+#[derive(Clone, Debug, Default)]
+struct CssCacheState {
+    entries: Vec<(u64, String, megi_css::Stylesheet)>,
+    hits: usize,
+    misses: usize,
+}
+
+/// Thread-safe parsed stylesheet cache shared across renders via [`RenderCache`].
+#[derive(Clone, Debug, Default)]
+pub(crate) struct SharedCssCache {
+    inner: Arc<Mutex<CssCacheState>>,
+}
+
+impl SharedCssCache {
+    pub(crate) fn parse_stylesheet(&self, css_text: &str) -> megi_css::Stylesheet {
+        let key_hash = fnv1a_bytes(css_text.as_bytes());
+        {
+            let mut state = self.inner.lock().unwrap_or_else(|p| p.into_inner());
+            if let Some(pos) = state.entries.iter().position(|(h, source, _)| {
+                *h == key_hash && source.len() == css_text.len() && source == css_text
+            }) {
+                state.hits += 1;
+                let entry = state.entries.remove(pos);
+                let sheet = entry.2.clone();
+                state.entries.push(entry);
+                return sheet;
+            }
+        }
+        let sheet = megi_css::parse_stylesheet(css_text);
+        let mut state = self.inner.lock().unwrap_or_else(|p| p.into_inner());
+        state.misses += 1;
+        if state.entries.len() >= MAX_CSS_CACHE_ENTRIES {
+            state.entries.remove(0);
+        }
+        state
+            .entries
+            .push((key_hash, css_text.to_owned(), sheet.clone()));
+        sheet
+    }
+
+    pub(crate) fn clear(&self) {
+        let mut state = self.inner.lock().unwrap_or_else(|p| p.into_inner());
+        state.entries.clear();
+        state.hits = 0;
+        state.misses = 0;
+    }
+
+    pub(crate) fn stats(&self) -> (usize, usize) {
+        let state = self.inner.lock().unwrap_or_else(|p| p.into_inner());
+        (state.hits, state.misses)
+    }
+}
 
 /// Hit/miss counters for [`RenderCache`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -22,9 +76,8 @@ pub struct RenderCacheStats {
 #[derive(Clone, Debug, Default)]
 pub struct RenderCache {
     layout_entries: Vec<(u64, Vec<NodeId>, LayoutBox)>,
-    /// `(FNV prefilter, exact source text, parsed sheet)`. The source text is kept so a
-    /// hash collision cannot return a different stylesheet (#1223).
-    css_entries: Vec<(u64, String, megi_css::Stylesheet)>,
+    css_cache: SharedCssCache,
+    http_cache: megi_net::SharedHttpCache,
     stats: RenderCacheStats,
 }
 
@@ -36,36 +89,34 @@ impl RenderCache {
 
     /// Returns accumulated cache hit/miss counters.
     pub fn stats(&self) -> RenderCacheStats {
-        self.stats
+        let (css_hits, css_misses) = self.css_cache.stats();
+        RenderCacheStats {
+            layout_hits: self.stats.layout_hits,
+            layout_misses: self.stats.layout_misses,
+            css_hits,
+            css_misses,
+        }
     }
 
     /// Clears all cached entries and resets statistics.
     pub fn clear(&mut self) {
         self.layout_entries.clear();
-        self.css_entries.clear();
+        self.css_cache.clear();
+        self.http_cache.clear();
         self.stats = RenderCacheStats::default();
     }
 
     /// Parses a stylesheet or returns a cached clone when the exact source text matches.
     pub fn parse_stylesheet(&mut self, css_text: &str) -> megi_css::Stylesheet {
-        let key_hash = fnv1a_bytes(css_text.as_bytes());
-        if let Some(pos) = self.css_entries.iter().position(|(h, source, _)| {
-            *h == key_hash && source.len() == css_text.len() && source == css_text
-        }) {
-            self.stats.css_hits += 1;
-            let entry = self.css_entries.remove(pos);
-            let sheet = entry.2.clone();
-            self.css_entries.push(entry);
-            return sheet;
-        }
-        self.stats.css_misses += 1;
-        let sheet = megi_css::parse_stylesheet(css_text);
-        if self.css_entries.len() >= MAX_CSS_CACHE_ENTRIES {
-            self.css_entries.remove(0);
-        }
-        self.css_entries
-            .push((key_hash, css_text.to_owned(), sheet.clone()));
-        sheet
+        self.css_cache.parse_stylesheet(css_text)
+    }
+
+    pub(crate) fn http_cache(&self) -> &megi_net::SharedHttpCache {
+        &self.http_cache
+    }
+
+    pub(crate) fn css_cache(&self) -> &SharedCssCache {
+        &self.css_cache
     }
 
     /// Computes or reuses a [`LayoutBox`] keyed by DOM + style + viewport + replaced-size fingerprint.
@@ -355,9 +406,11 @@ mod cache_tests {
         let mut cache = RenderCache::new();
         // Inject an entry whose FNV key matches `b` but whose exact source is `a`:
         // a `(hash, len)`-only cache would wrongly return sheet_a on this lookup (#1223).
-        cache
-            .css_entries
-            .push((fnv1a_bytes(b.as_bytes()), a.to_string(), sheet_a.clone()));
+        cache.css_cache.inner.lock().unwrap().entries.push((
+            fnv1a_bytes(b.as_bytes()),
+            a.to_string(),
+            sheet_a.clone(),
+        ));
         let sheet_b = cache.parse_stylesheet(b);
 
         assert_ne!(
