@@ -135,6 +135,17 @@ fn offline_youtube_dash_and_mse_player_e2e_produces_yt_ok_and_distinct_frames() 
         "expected YT_OK at t=1.25 in console, got {:?}",
         out_1.stats.console
     );
+    assert!(
+        out_0.video_tracks.len() == 1 && !out_0.video_tracks[0].frames.is_empty(),
+        "expected exported MSE video track with frames, got {:?}",
+        out_0.video_tracks.len()
+    );
+    assert!(
+        out_0.video_tracks[0].rect_width > 0 && out_0.video_tracks[0].rect_height > 0,
+        "expected laid-out video rect, got {}x{}",
+        out_0.video_tracks[0].rect_width,
+        out_0.video_tracks[0].rect_height
+    );
     assert_ne!(
         out_0.png, out_1.png,
         "seeking in offline YouTube fixture must advance rendered pixels"

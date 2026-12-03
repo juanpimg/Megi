@@ -80,7 +80,7 @@ impl WebView {
         self.history.truncate(self.index + 1);
         self.history.push(url.to_owned());
         self.index = self.history.len() - 1;
-        self.frame = Some(frame);
+        self.commit_frame(frame);
         self.timeline = Some(timeline);
         Ok(self.frame.as_ref().expect("frame just stored"))
     }
@@ -91,7 +91,7 @@ impl WebView {
             return Err(WebError::Load("no document to complete".to_owned()));
         };
         let (frame, _) = self.render_with(&url, None, Vec::new(), None, RenderScope::FullPage)?;
-        self.frame = Some(frame);
+        self.commit_frame(frame);
         if let Some(timeline) = self.timeline.as_mut() {
             timeline.mark(NavigationMark::FullPageReady);
         }

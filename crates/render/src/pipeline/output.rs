@@ -224,6 +224,8 @@ pub struct RenderOutput {
     pub notifications: Vec<crate::RenderNotification>,
     /// True if page scripts invoked `window.print()` (WHATWG HTML §8.9.2, M11#3).
     pub print_requested: bool,
+    /// Decoded `<video>`/`<audio>` streams bound to their DOM nodes and viewport layout rects.
+    pub video_tracks: Vec<crate::media_mse::RenderedVideoTrack>,
     /// Pipeline observability data.
     pub stats: RenderStats,
 }

@@ -204,6 +204,7 @@ fn finish_render(
         measurer,
         loaded_images,
         loaded_backgrounds,
+        mut video_tracks,
     } = resources;
 
     trace_phase("resources");
@@ -267,6 +268,7 @@ fn finish_render(
         (root, false)
     };
     let layout_time = layout_start.elapsed();
+    crate::media_mse::finalize_video_tracks(&layout_root, band_top, &mut video_tracks);
 
     let paint_start = Instant::now();
     // Additive hit-testing: the painter records `HitRegion`s while emitting the same
@@ -413,6 +415,7 @@ fn finish_render(
         history_actions,
         notifications,
         print_requested,
+        video_tracks,
         stats: RenderStats {
             network: {
                 let mut events = Vec::new();

@@ -20,6 +20,7 @@ pub mod find;
 mod interact;
 mod interact_api;
 mod interact_form;
+mod media_playback;
 mod meta_refresh;
 pub mod mobile;
 mod page_load;
@@ -41,6 +42,7 @@ use megi_render::{
 pub use download::Download;
 pub use find::FindMatch;
 pub use interact::{ClickOutcome, CursorKind, KeyOutcome};
+pub use megi_render::{RenderedAudioTrack, RenderedVideoFrame, RenderedVideoTrack};
 use meta_refresh::meta_refresh_target;
 use page_load::RenderScope;
 pub use timeline::{NavigationMark, NavigationTimeline};
@@ -122,6 +124,8 @@ pub struct WebFrame {
     pub full_page: bool,
     /// Top of this band in document CSS pixels (0 for a frame that starts at the top).
     pub region_top: u32,
+    /// Decoded `<video>`/`<audio>` tracks for host 60 fps playback and audio output.
+    pub video_tracks: Vec<RenderedVideoTrack>,
     /// Observability data of the render that produced this frame.
     pub stats: megi_render::RenderStats,
 }
@@ -151,6 +155,7 @@ pub struct WebView {
     history: Vec<String>,
     index: usize,
     frame: Option<WebFrame>,
+    media: media_playback::MediaPlaybackState,
     timeline: Option<NavigationTimeline>,
     events: VecDeque<WebEvent>,
     cookie_jar: Arc<Mutex<CookieJar>>,
@@ -173,6 +178,7 @@ impl WebView {
             history: Vec::new(),
             index: 0,
             frame: None,
+            media: media_playback::MediaPlaybackState::default(),
             timeline: None,
             events: VecDeque::new(),
             cookie_jar: Arc::new(Mutex::new(CookieJar::new())),
@@ -194,7 +200,6 @@ impl WebView {
             scripting_limits.max_virtual_time_ms = scripting_limits
                 .max_virtual_time_ms
                 .min(self.options.first_frame_virtual_time_ms);
-            scripting_limits.max_tasks = scripting_limits.max_tasks.min(2_000);
         } else {
             scripting_limits.max_virtual_time_ms = scripting_limits
                 .max_virtual_time_ms
@@ -249,6 +254,7 @@ impl WebView {
             content_width,
             full_page: matches!(scope, RenderScope::FullPage),
             region_top,
+            video_tracks: output.video_tracks,
             stats: output.stats,
         };
         Ok((frame, output.location_actions))
@@ -278,7 +284,7 @@ impl WebView {
         self.history.truncate(self.index + 1);
         self.history.push(url.to_owned());
         self.index = self.history.len() - 1;
-        self.frame = Some(frame);
+        self.commit_frame(frame);
         Ok(self.frame.as_ref().expect("frame just stored"))
     }
 
@@ -297,7 +303,7 @@ impl WebView {
             self.history.truncate(self.index + 1);
             self.history.push(target);
             self.index = self.history.len() - 1;
-            self.frame = Some(frame);
+            self.commit_frame(frame);
             match next {
                 Some(next) => target = next,
                 None => {
@@ -447,7 +453,7 @@ impl WebView {
         // leave current_url()/can_back() describing a page that is not displayed.
         let frame = self.render(&url).ok()?;
         self.index = target;
-        self.frame = Some(frame);
+        self.commit_frame(frame);
         self.frame.as_ref()
     }
 
@@ -460,7 +466,7 @@ impl WebView {
         let url = self.history[target].clone();
         let frame = self.render(&url).ok()?;
         self.index = target;
-        self.frame = Some(frame);
+        self.commit_frame(frame);
         self.frame.as_ref()
     }
 
@@ -468,7 +474,7 @@ impl WebView {
     pub fn reload(&mut self) -> Option<&WebFrame> {
         let url = self.history.get(self.index)?.clone();
         let frame = self.render(&url).ok()?;
-        self.frame = Some(frame);
+        self.commit_frame(frame);
         self.frame.as_ref()
     }
 }

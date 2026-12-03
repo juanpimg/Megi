@@ -1,9 +1,64 @@
 //! MSE segment decoding provider, post-script merge, and video overlay painting (Task 4).
 
+use std::collections::HashMap;
+use std::sync::Arc;
+
 use megi_image::media::VideoFrame;
 
 #[cfg(feature = "js")]
-use crate::media::{LoadedMediaEntry, LoadedMediaMap};
+use crate::media::LoadedMediaEntry;
+use crate::media::LoadedMediaMap;
+
+/// Single decoded RGBA frame paired with its presentation timestamp.
+#[derive(Clone, Debug, PartialEq)]
+pub struct RenderedVideoFrame {
+    /// Presentation timestamp in seconds.
+    pub pts_secs: f64,
+    /// Frame width in pixels.
+    pub width: u32,
+    /// Frame height in pixels.
+    pub height: u32,
+    /// Tightly packed RGBA8 pixel buffer (`width * height * 4` bytes).
+    pub rgba: Arc<[u8]>,
+}
+
+/// Decoded interleaved PCM audio attached to a media element.
+#[derive(Clone, Debug, PartialEq)]
+pub struct RenderedAudioTrack {
+    /// PCM sample rate in Hz.
+    pub sample_rate: u32,
+    /// Number of interleaved audio channels.
+    pub channels: u16,
+    /// Effective audio duration in seconds.
+    pub duration_secs: f64,
+    /// Interleaved normalized `f32` PCM samples.
+    pub samples: Arc<[f32]>,
+}
+
+/// Decoded video/audio media stream bound to its DOM node and layout rectangle.
+#[derive(Clone, Debug, PartialEq)]
+pub struct RenderedVideoTrack {
+    /// Raw `NodeId` of the `<video>` or `<audio>` element.
+    pub node_id: u64,
+    /// Viewport X coordinate in CSS pixels resolved from layout.
+    pub rect_x: u32,
+    /// Viewport Y coordinate in CSS pixels resolved from layout.
+    pub rect_y: u32,
+    /// Viewport width in CSS pixels resolved from layout.
+    pub rect_width: u32,
+    /// Viewport height in CSS pixels resolved from layout.
+    pub rect_height: u32,
+    /// Stream duration in seconds.
+    pub duration_secs: f64,
+    /// Intrinsic video width in pixels (`0` for audio-only).
+    pub width: u32,
+    /// Intrinsic video height in pixels (`0` for audio-only).
+    pub height: u32,
+    /// Decoded video frames sorted by presentation timestamp.
+    pub frames: Vec<RenderedVideoFrame>,
+    /// Optional decoded interleaved PCM audio track.
+    pub audio: Option<RenderedAudioTrack>,
+}
 
 pub(crate) fn mse_frame_at(frames: &[VideoFrame], time_secs: f64) -> Option<&VideoFrame> {
     let idx = frames.partition_point(|f| f.pts_secs <= time_secs);
@@ -157,6 +212,187 @@ pub(crate) fn merge_mse_media(mse: &megi_js::MseMediaStore, loaded: &mut LoadedM
                     is_audio: false,
                 },
             );
+        }
+    }
+}
+
+fn to_rendered_frames(frames: &[VideoFrame]) -> Vec<RenderedVideoFrame> {
+    frames
+        .iter()
+        .map(|f| RenderedVideoFrame {
+            pts_secs: f.pts_secs,
+            width: f.image.width,
+            height: f.image.height,
+            rgba: Arc::from(f.image.data.as_slice()),
+        })
+        .collect()
+}
+
+pub(crate) fn collect_predecoded_tracks(loaded: &LoadedMediaMap) -> Vec<RenderedVideoTrack> {
+    let mut tracks = Vec::new();
+    for (&node, entry) in loaded {
+        let frames = if let Some(mse) = &entry.mse_frames {
+            to_rendered_frames(mse)
+        } else if let Some(dec) = &entry.decoded {
+            to_rendered_frames(&dec.video_frames)
+        } else {
+            Vec::new()
+        };
+        let audio = entry
+            .decoded
+            .as_ref()
+            .and_then(|dec| dec.audio.as_ref())
+            .filter(|a| !a.samples.is_empty() && a.sample_rate > 0 && a.channels > 0)
+            .map(|a| RenderedAudioTrack {
+                sample_rate: a.sample_rate,
+                channels: a.channels,
+                duration_secs: a.duration_secs,
+                samples: Arc::from(a.samples.as_slice()),
+            });
+        if frames.is_empty() && audio.is_none() {
+            continue;
+        }
+        let duration_secs = if entry.mse_duration > 0.0 {
+            entry.mse_duration
+        } else {
+            entry.decoded.as_ref().map_or(0.0, |d| d.duration_secs)
+        };
+        let width = if entry.mse_width > 0 {
+            entry.mse_width
+        } else {
+            entry.decoded.as_ref().map_or(0, |d| d.video_width)
+        };
+        let height = if entry.mse_height > 0 {
+            entry.mse_height
+        } else {
+            entry.decoded.as_ref().map_or(0, |d| d.video_height)
+        };
+        tracks.push(RenderedVideoTrack {
+            node_id: node.get() as u64,
+            rect_x: 0,
+            rect_y: 0,
+            rect_width: 0,
+            rect_height: 0,
+            duration_secs,
+            width,
+            height,
+            frames,
+            audio,
+        });
+    }
+    tracks.sort_by_key(|t| t.node_id);
+    tracks
+}
+
+#[cfg(feature = "js")]
+pub(crate) fn merge_mse_tracks(tracks: &mut Vec<RenderedVideoTrack>, mse: &megi_js::MseMediaStore) {
+    for (node, src) in mse.entries() {
+        let node_u64 = node.get() as u64;
+        let has_video = !src.frames.is_empty();
+        let has_audio = !src.pcm.is_empty() && src.sample_rate > 0 && src.channels > 0;
+        if !has_video && !has_audio {
+            continue;
+        }
+        let audio = has_audio.then(|| RenderedAudioTrack {
+            sample_rate: src.sample_rate,
+            channels: src.channels,
+            duration_secs: src.duration_secs,
+            samples: Arc::from(src.pcm.as_slice()),
+        });
+        if let Some(existing) = tracks.iter_mut().find(|t| t.node_id == node_u64) {
+            if existing.frames.is_empty() && has_video {
+                existing.frames = src
+                    .frames
+                    .iter()
+                    .map(|f| RenderedVideoFrame {
+                        pts_secs: f.pts_secs,
+                        width: f.width,
+                        height: f.height,
+                        rgba: Arc::from(f.rgba.as_slice()),
+                    })
+                    .collect();
+            }
+            if existing.duration_secs <= 0.0 && src.duration_secs > 0.0 {
+                existing.duration_secs = src.duration_secs;
+            }
+            if existing.width == 0 && src.width > 0 {
+                existing.width = src.width;
+            }
+            if existing.height == 0 && src.height > 0 {
+                existing.height = src.height;
+            }
+            if audio.is_some() {
+                existing.audio = audio;
+            }
+        } else {
+            let frames = src
+                .frames
+                .iter()
+                .map(|f| RenderedVideoFrame {
+                    pts_secs: f.pts_secs,
+                    width: f.width,
+                    height: f.height,
+                    rgba: Arc::from(f.rgba.as_slice()),
+                })
+                .collect();
+            tracks.push(RenderedVideoTrack {
+                node_id: node_u64,
+                rect_x: 0,
+                rect_y: 0,
+                rect_width: 0,
+                rect_height: 0,
+                duration_secs: src.duration_secs,
+                width: src.width,
+                height: src.height,
+                frames,
+                audio,
+            });
+        }
+    }
+    tracks.sort_by_key(|t| t.node_id);
+}
+
+pub(crate) fn finalize_video_tracks(
+    layout_root: &megi_layout::LayoutBox,
+    band_top: f32,
+    tracks: &mut [RenderedVideoTrack],
+) {
+    if tracks.is_empty() {
+        return;
+    }
+    let mut rects: HashMap<u64, (f32, f32, f32, f32)> = HashMap::new();
+    let mut stack = vec![layout_root];
+    let mut visited = 0usize;
+    while let Some(current) = stack.pop() {
+        if visited >= 100_000 {
+            break;
+        }
+        visited += 1;
+        if !current.is_pseudo
+            && let Some(node_id) = current.node_id()
+        {
+            let content = current.dimensions.content;
+            rects.entry(node_id.get() as u64).or_insert((
+                content.x,
+                content.y,
+                content.width,
+                content.height,
+            ));
+        }
+        for child in current.children.iter().rev() {
+            stack.push(child);
+        }
+    }
+    for track in tracks {
+        if let Some(&(x, y, w, h)) = rects.get(&track.node_id)
+            && w > 0.0
+            && h > 0.0
+        {
+            let rel_y = y - band_top;
+            track.rect_x = x.max(0.0).round() as u32;
+            track.rect_y = rel_y.max(0.0).round() as u32;
+            track.rect_width = w.max(0.0).round() as u32;
+            track.rect_height = h.max(0.0).round() as u32;
         }
     }
 }

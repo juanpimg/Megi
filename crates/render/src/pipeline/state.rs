@@ -436,4 +436,5 @@ pub(crate) struct ResourceStageOutput {
     pub(crate) measurer: megi_layout::FontTextMeasurer,
     pub(crate) loaded_images: images::LoadedImages,
     pub(crate) loaded_backgrounds: backgrounds::LoadedBackgrounds,
+    pub(crate) video_tracks: Vec<crate::media_mse::RenderedVideoTrack>,
 }

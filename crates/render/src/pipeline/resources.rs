@@ -335,6 +335,11 @@ pub(crate) fn run_resource_stage<'a>(
     );
     let backgrounds_time = backgrounds_start.elapsed();
 
+    #[allow(unused_mut)]
+    let mut video_tracks = crate::media_mse::collect_predecoded_tracks(&predecoded_media);
+    #[cfg(feature = "js")]
+    crate::media_mse::merge_mse_tracks(&mut video_tracks, &mse_media);
+
     if let Some(warning) = initial_warning {
         warnings.push(warning);
     }
@@ -379,6 +384,7 @@ pub(crate) fn run_resource_stage<'a>(
             measurer,
             loaded_images,
             loaded_backgrounds,
+            video_tracks,
         },
     ))
 }

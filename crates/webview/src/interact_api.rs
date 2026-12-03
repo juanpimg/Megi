@@ -362,7 +362,7 @@ impl WebView {
         )?;
         let mut frame = frame;
         frame.url = base_url.to_owned();
-        self.frame = Some(frame);
+        self.commit_frame(frame);
 
         if let Some(redirect) = resolve_location_action(&location_actions, base_url) {
             self.load(&redirect)?;
