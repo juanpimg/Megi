@@ -291,28 +291,35 @@ pub fn decode_media(bytes: &[u8], limits: &MediaLimits) -> Result<DecodedMedia, 
                 audio: Some(track),
             })
         }
-        MediaFormat::WebM => {
-            let webm = webm::decode_webm(bytes, limits)?;
-            if (webm.frames.is_empty() || webm.has_audio) && external::available() {
-                // VP9/AV1 + Opus/AAC WebM: hand the container to the optional
-                // process-isolated ffmpeg backend instead of pretending it decoded.
-                // If ffmpeg cannot decode this particular stream, keep the honest pure
-                // result (no frames) instead of turning it into a hard error.
-                if let Ok(decoded) = external::decode_with_ffmpeg(bytes, limits, MediaFormat::WebM)
+        MediaFormat::WebM => match webm::decode_webm(bytes, limits) {
+            Ok(webm) => {
+                if (webm.frames.is_empty() || webm.has_audio)
+                    && external::available()
+                    && let Ok(decoded) =
+                        external::decode_with_ffmpeg(bytes, limits, MediaFormat::WebM)
                 {
                     return Ok(decoded);
                 }
+                Ok(DecodedMedia {
+                    format: MediaFormat::WebM,
+                    duration_secs: webm.duration_secs,
+                    video_codec: webm.codec,
+                    video_width: webm.width,
+                    video_height: webm.height,
+                    video_frames: webm.frames,
+                    audio: webm.audio,
+                })
             }
-            Ok(DecodedMedia {
-                format: MediaFormat::WebM,
-                duration_secs: webm.duration_secs,
-                video_codec: webm.codec,
-                video_width: webm.width,
-                video_height: webm.height,
-                video_frames: webm.frames,
-                audio: webm.audio,
-            })
-        }
+            Err(err) => {
+                if external::available()
+                    && let Ok(decoded) =
+                        external::decode_with_ffmpeg(bytes, limits, MediaFormat::WebM)
+                {
+                    return Ok(decoded);
+                }
+                Err(err)
+            }
+        },
         MediaFormat::Mp4 => external::decode_with_ffmpeg(bytes, limits, MediaFormat::Mp4),
         MediaFormat::Unknown => Err(MediaError::InvalidContainer("unrecognized media header")),
     }

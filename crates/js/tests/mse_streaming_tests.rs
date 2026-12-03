@@ -360,3 +360,75 @@ fn source_buffer_fires_error_event_when_decode_fails() {
     assert!(out.contains("\"updateend\""), "{out}");
     assert!(!out.contains("\"update\""), "{out}");
 }
+
+#[test]
+fn init_only_segments_with_zero_duration_wait_for_media_chunks() {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    megi_js::set_external_media_codecs(true);
+    let mut rt = JsRuntime::new().expect("runtime");
+    *rt.document_mut() = parse_document(
+        "<!doctype html><html><body><video id='v'></video></body></html>",
+        false,
+    );
+    let decode_calls = Arc::new(AtomicUsize::new(0));
+    let seen = Arc::clone(&decode_calls);
+    rt.set_media_decode_provider(Arc::new(move |_bytes, _mime| {
+        seen.fetch_add(1, Ordering::Relaxed);
+        Ok(megi_js::DecodedMediaView {
+            duration_secs: 1.0,
+            sample_rate: 48_000,
+            channels: 2,
+            pcm: vec![0.1; 1024],
+            ..Default::default()
+        })
+    }));
+
+    rt.eval(
+        r#"
+        (function () {
+          function u32be(n) { return [(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255]; }
+          function box(tag, payload) {
+            return u32be(8 + payload.length).concat([tag.charCodeAt(0),tag.charCodeAt(1),tag.charCodeAt(2),tag.charCodeAt(3)], payload);
+          }
+          function fullbox(tag, v, f, payload) {
+            return box(tag, [v, (f>>>16)&255, (f>>>8)&255, f&255].concat(payload));
+          }
+          // fMP4 init segment with mvhd duration = 0 (common in live/YouTube DASH).
+          var ftyp = box('ftyp', [0x69,0x73,0x6f,0x35,0,0,0,0,0x69,0x73,0x6f,0x35]);
+          var mvhd = fullbox('mvhd', 0, 0, [0,0,0,0, 0,0,0,0].concat(u32be(1000)).concat(u32be(0)));
+          var moov = box('moov', mvhd);
+          var mp4Init = new Uint8Array(ftyp.concat(moov));
+          // WebM init segment: EBML header + Tracks ID (0x1654AE6B), no Cluster.
+          var webmInit = new Uint8Array([0x1A,0x45,0xDF,0xA3, 0x01,0x00, 0x16,0x54,0xAE,0x6B, 0x80]);
+          globalThis.__initOk = false;
+          var ms = new MediaSource();
+          ms.addEventListener('sourceopen', function () {
+            var sbA = ms.addSourceBuffer('audio/mp4; codecs="mp4a.40.2"');
+            var sbB = ms.addSourceBuffer('audio/webm; codecs="opus"');
+            sbA.addEventListener('update', function () {
+              sbB.appendBuffer(webmInit);
+            });
+            sbB.addEventListener('update', function () {
+              globalThis.__initOk = true;
+            });
+            sbA.appendBuffer(mp4Init);
+          });
+          document.getElementById('v').srcObject = ms;
+        })();
+        "#,
+        "init_only.js",
+    )
+    .expect("eval");
+    rt.run_microtasks().expect("microtasks");
+    assert_eq!(
+        rt.eval("Boolean(globalThis.__initOk)", "ok.js").unwrap(),
+        "true"
+    );
+    assert_eq!(
+        decode_calls.load(Ordering::Relaxed),
+        0,
+        "init-only fMP4 (duration=0) and WebM (Tracks without Cluster) must not trigger decode"
+    );
+}

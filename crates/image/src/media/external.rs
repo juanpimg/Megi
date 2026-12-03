@@ -59,7 +59,19 @@ pub(crate) fn decode_with_ffmpeg(
 
     let probe = probe(&paths.input)?;
     if probe.width == 0 || probe.height == 0 {
-        return Err(MediaError::UnsupportedCodec("media has no video stream"));
+        let Some(audio) = decode_audio(&paths.input, &probe, limits)? else {
+            return Err(MediaError::UnsupportedCodec("media has no video stream"));
+        };
+        let duration_secs = audio.duration_secs;
+        return Ok(DecodedMedia {
+            format,
+            duration_secs,
+            video_codec: None,
+            video_width: 0,
+            video_height: 0,
+            video_frames: Vec::new(),
+            audio: Some(audio),
+        });
     }
     if probe.width > limits.max_dimension || probe.height > limits.max_dimension {
         return Err(MediaError::LimitExceeded {
@@ -405,5 +417,47 @@ impl TempMedia {
 impl Drop for TempMedia {
     fn drop(&mut self) {
         let _ = std::fs::remove_file(&self.input);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn decode_audio_only_mp4_via_ffmpeg_succeeds_without_video_stream() {
+        if !available() {
+            return;
+        }
+        let temp = TempMedia::new(MediaFormat::Mp4).expect("temp");
+        let produced = Command::new("ffmpeg")
+            .args([
+                "-y",
+                "-v",
+                "error",
+                "-f",
+                "lavfi",
+                "-i",
+                "sine=frequency=440:duration=0.25",
+                "-c:a",
+                "aac",
+                "-f",
+                "mp4",
+            ])
+            .arg(&temp.input)
+            .output()
+            .expect("ffmpeg sine");
+        assert!(
+            produced.status.success(),
+            "ffmpeg failed: {}",
+            String::from_utf8_lossy(&produced.stderr)
+        );
+        let bytes = std::fs::read(&temp.input).expect("read");
+        let decoded = decode_with_ffmpeg(&bytes, &MediaLimits::default(), MediaFormat::Mp4)
+            .expect("audio-only MP4 must decode");
+        assert!(decoded.video_frames.is_empty());
+        let audio = decoded.audio.expect("audio track");
+        assert!(!audio.samples.is_empty());
+        assert!(decoded.duration_secs > 0.1);
     }
 }

@@ -12,6 +12,8 @@ struct SegmentInspection {
     seg_start: Option<f64>,
     seg_end: Option<f64>,
     has_boxes: bool,
+    has_init: bool,
+    has_media: bool,
     encrypted: bool,
 }
 
@@ -49,7 +51,21 @@ fn walk_isobmff(mut data: &[u8], fallback_timescale: u32, info: &mut SegmentInsp
         info.has_boxes = true;
         let payload = &data[hdr..total];
         match &tag {
-            b"moov" | b"trak" | b"mdia" | b"minf" | b"stbl" | b"moof" | b"traf" => {
+            b"ftyp" => {
+                info.has_init = true;
+            }
+            b"moov" => {
+                info.has_init = true;
+                walk_isobmff(payload, info.timescale.unwrap_or(fallback_timescale), info);
+            }
+            b"moof" => {
+                info.has_media = true;
+                walk_isobmff(payload, info.timescale.unwrap_or(fallback_timescale), info);
+            }
+            b"mdat" => {
+                info.has_media = true;
+            }
+            b"trak" | b"mdia" | b"minf" | b"stbl" | b"traf" => {
                 walk_isobmff(payload, info.timescale.unwrap_or(fallback_timescale), info);
             }
             b"pssh" | b"encv" | b"enca" | b"sinf" => {
@@ -174,11 +190,16 @@ pub(crate) fn mse_inspect_segment(
         seg_start: None,
         seg_end: None,
         has_boxes: false,
+        has_init: false,
+        has_media: false,
         encrypted: false,
     };
     walk_isobmff(&bytes, fallback_ts, &mut info);
 
     let is_webm = bytes.starts_with(&[0x1A, 0x45, 0xDF, 0xA3]);
+    let webm_has_tracks = is_webm && bytes.windows(4).any(|w| w == [0x16, 0x54, 0xAE, 0x6B]);
+    let webm_has_cluster = is_webm && bytes.windows(4).any(|w| w == [0x1F, 0x43, 0xB6, 0x75]);
+    let init_only = (info.has_init && !info.has_media) || (webm_has_tracks && !webm_has_cluster);
     let init_dur = info.init_duration.map(JsValue::from).unwrap_or_default();
     let ts = info.timescale.map(JsValue::from).unwrap_or_default();
     let start = info.seg_start.map(JsValue::from).unwrap_or_default();
@@ -190,6 +211,7 @@ pub(crate) fn mse_inspect_segment(
             info.has_boxes || is_webm || !bytes.is_empty(),
             Attribute::all(),
         )
+        .property(js_string!("initOnly"), init_only, Attribute::all())
         .property(js_string!("initDuration"), init_dur, Attribute::all())
         .property(js_string!("timescale"), ts, Attribute::all())
         .property(js_string!("segmentStart"), start, Attribute::all())

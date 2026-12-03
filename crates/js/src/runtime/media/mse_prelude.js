@@ -232,7 +232,7 @@
         }
       }
       var isInitOnly = Boolean(
-        info && typeof info.initDuration === 'number' && typeof info.segmentStart !== 'number'
+        info && (info.initOnly || (typeof info.initDuration === 'number' && typeof info.segmentStart !== 'number'))
       );
       var decoded = (!isInitOnly && typeof global.__megi_mse_decode === 'function')
         ? global.__megi_mse_decode(sb._appended, sb._mime, ms._mediaElement, sb.timestampOffset)
