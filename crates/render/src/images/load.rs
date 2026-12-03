@@ -459,6 +459,12 @@ mod empty_sprite_tests {
     }
 
     #[test]
+    fn a_zero_width_painted_svg_is_a_broken_image() {
+        let corrupt = br#"<svg width="0" height="10"><rect width="10" height="10"/></svg>"#;
+        assert!(!is_empty_sprite(corrupt));
+    }
+
+    #[test]
     fn a_painted_svg_is_a_real_image() {
         let logo = br#"<svg viewBox="0 0 1594 1397"><path d="M0 0"/></svg>"#;
         assert!(!is_empty_sprite(logo));
