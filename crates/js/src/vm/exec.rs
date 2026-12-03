@@ -13,7 +13,9 @@ use super::value::{ChunkId, FuncId, ObjId, Value};
 /// The VM never sees host structs: implementations translate ids and values
 /// into their own APIs, keeping the `js` crate independent of DOM/Web crates.
 pub trait VmHost {
-    fn call(&mut self, id: u16, this_val: Value, args: &[Value], heap: &mut Heap) -> Value;
+    fn call(&mut self, id: u16, this_val: Value, args: &[Value], vm: &mut Vm) -> Value;
+    /// Runs host-owned deferred work (e.g. timers) after an `eval` returns.
+    fn run_timers(&mut self, _vm: &mut Vm) {}
 }
 
 /// Execution limits preventing runaway scripts or allocation bombs.
@@ -203,6 +205,15 @@ impl Vm {
         }
     }
 
+    /// Runs deferred work queued by the host (timers) after `eval` returns.
+    pub fn run_timers(&mut self) {
+        let mut host = self.host.take();
+        if let Some(host) = host.as_mut() {
+            host.run_timers(self);
+        }
+        self.host = host;
+    }
+
     /// Calls a user function synchronously from a native builtin (for example
     /// `Array.prototype.map`). The callback gets its own frame but returns into
     /// a scratch register of the caller, so the caller keeps running after the
@@ -216,11 +227,11 @@ impl Vm {
             }
         };
         let caller_depth = self.frames.len();
-        if caller_depth == 0 || caller_depth >= self.budget.max_call_depth {
+        if caller_depth >= self.budget.max_call_depth {
             self.last_error = Some(VmError::BudgetExceeded("call depth"));
             return Value::Undefined;
         }
-        let caller_base = self.frames.last().expect("caller").base;
+        let caller_base = self.frames.last().map_or(0, |frame| frame.base);
         let scratch = self.regs.len();
         let new_base = scratch + 1;
         let Some(num_regs) = self.heap.chunk(chunk_id).map(|c| c.num_regs as usize) else {

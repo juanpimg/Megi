@@ -80,8 +80,21 @@ impl Vm {
         self.heap
             .set_prop(self.global_obj, host_key, Value::Obj(host));
 
+        for (name, id) in [("setTimeout", 65_u16), ("clearTimeout", 66)] {
+            let k = self.heap.intern(name);
+            self.heap
+                .set_prop(self.global_obj, k, Value::NativeFunc(id));
+        }
+
         let document = self.heap.alloc_object(None);
-        for (name, id) in [("getElementById", 53_u16), ("createElement", 54)] {
+        for (name, id) in [
+            ("getElementById", 53_u16),
+            ("createElement", 54),
+            ("body", 58),
+            ("getElementsByTagName", 59),
+            ("querySelector", 67),
+            ("querySelectorAll", 68),
+        ] {
             let k = self.heap.intern(name);
             self.heap.set_prop(document, k, Value::NativeFunc(id));
         }
@@ -103,6 +116,12 @@ impl Vm {
             self.heap
                 .set_prop(self.global_obj, key, Value::NativeFunc(id));
         }
+
+        // `window` is the global object itself, so `window.document` and
+        // `window.setTimeout` reach the same bindings as the bare names.
+        let window_key = self.heap.intern("window");
+        self.heap
+            .set_prop(self.global_obj, window_key, Value::Obj(self.global_obj));
     }
 
     pub(super) fn call_native(
@@ -266,9 +285,14 @@ impl Vm {
             _ => {
                 if id >= 52 {
                     let owned = args.to_vec();
-                    return self.host.as_mut().map_or(Value::Undefined, |host| {
-                        host.call(id, this_val, &owned, &mut self.heap)
-                    });
+                    let mut host = self.host.take();
+                    let result = if let Some(host) = host.as_mut() {
+                        host.call(id, this_val, &owned, self)
+                    } else {
+                        Value::Undefined
+                    };
+                    self.host = host;
+                    return result;
                 }
                 if id >= 48 {
                     let owned = args.to_vec();

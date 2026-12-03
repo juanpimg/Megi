@@ -3,14 +3,20 @@
 //! Node handles are opaque objects carrying the packed `NodeId` in a private
 //! `__node` property; scripts never see raw indices or host structs.
 
+use std::collections::HashMap;
+
 use megi_core::{Attribute, Document, Namespace, NodeId};
 
+use super::Vm;
 use super::heap::Heap;
-use super::value::Value;
+use super::value::{FuncId, Value};
 
 /// Host bridge backed by an owned core DOM document.
 pub struct DomHost {
     doc: Document,
+    listeners: HashMap<(NodeId, String), Vec<FuncId>>,
+    timers: Vec<(u32, FuncId)>,
+    next_timer: u32,
 }
 
 impl DomHost {
@@ -18,7 +24,12 @@ impl DomHost {
     /// query and mutate it without sharing mutable references with the VM.
     #[must_use]
     pub fn new(doc: Document) -> Self {
-        Self { doc }
+        Self {
+            doc,
+            listeners: HashMap::new(),
+            timers: Vec::new(),
+            next_timer: 1,
+        }
     }
 
     fn wrap_node(id: NodeId, heap: &mut Heap) -> Value {
@@ -29,6 +40,11 @@ impl DomHost {
             ("textContent", 55_u16),
             ("setAttribute", 56),
             ("appendChild", 57),
+            ("getAttribute", 60),
+            ("children", 61),
+            ("nodeName", 62),
+            ("addEventListener", 63_u16),
+            ("dispatchEvent", 64),
         ] {
             let key = heap.intern(name);
             heap.set_prop(obj, key, Value::NativeFunc(native_id));
@@ -50,10 +66,87 @@ impl DomHost {
         }
         None
     }
+
+    fn query(doc: &Document, selector: &str) -> Vec<NodeId> {
+        if let Some(id) = selector.strip_prefix('#') {
+            return doc.get_element_by_id(id).into_iter().collect();
+        }
+        if let Some(class) = selector.strip_prefix('.') {
+            return doc.get_elements_by_class_name(class);
+        }
+        doc.get_elements_by_tag_name(selector)
+    }
 }
 
 impl super::VmHost for DomHost {
-    fn call(&mut self, id: u16, this_val: Value, args: &[Value], heap: &mut Heap) -> Value {
+    fn call(&mut self, id: u16, this_val: Value, args: &[Value], vm: &mut Vm) -> Value {
+        match id {
+            65 => {
+                let Some(Value::Func(func)) = args.first().copied() else {
+                    return Value::Undefined;
+                };
+                let id = self.next_timer;
+                self.next_timer += 1;
+                self.timers.push((id, func));
+                Value::Int(id as i32)
+            }
+            66 => {
+                let Some(id) = args.first().map(|v| v.to_i32(&vm.heap)) else {
+                    return Value::Bool(false);
+                };
+                let before = self.timers.len();
+                self.timers.retain(|(timer_id, _)| *timer_id as i32 != id);
+                Value::Bool(self.timers.len() < before)
+            }
+            // Node.addEventListener: synchronous callbacks stored in the host.
+            63 => {
+                let (Some(node), Some(Value::Func(func))) =
+                    (Self::node_from(this_val, &vm.heap), args.get(1).copied())
+                else {
+                    return Value::Undefined;
+                };
+                let ty = args
+                    .first()
+                    .map_or_else(String::new, |v| v.format(&vm.heap));
+                self.listeners.entry((node, ty)).or_default().push(func);
+                Value::Bool(true)
+            }
+            // Node.dispatchEvent: invokes listeners with an event object.
+            64 => {
+                let Some(node) = Self::node_from(this_val, &vm.heap) else {
+                    return Value::Undefined;
+                };
+                let ty = args
+                    .first()
+                    .map_or_else(String::new, |v| v.format(&vm.heap));
+                let funcs = self
+                    .listeners
+                    .get(&(node, ty.clone()))
+                    .cloned()
+                    .unwrap_or_default();
+                let event = vm.heap.alloc_object(None);
+                let ty_key = vm.heap.intern("type");
+                let ty_val = vm.heap.intern(&ty);
+                vm.heap.set_prop(event, ty_key, Value::Str(ty_val));
+                for func in funcs {
+                    vm.call_callback(func, vec![Value::Obj(event)]);
+                }
+                Value::Bool(true)
+            }
+            _ => self.call_sync(id, this_val, args, &mut vm.heap),
+        }
+    }
+
+    fn run_timers(&mut self, vm: &mut Vm) {
+        let timers = std::mem::take(&mut self.timers);
+        for (_, func) in timers {
+            vm.call_callback(func, Vec::new());
+        }
+    }
+}
+
+impl DomHost {
+    fn call_sync(&mut self, id: u16, this_val: Value, args: &[Value], heap: &mut Heap) -> Value {
         match id {
             // document.getElementById
             53 => {
@@ -91,6 +184,73 @@ impl super::VmHost for DomHost {
                     });
                 Value::Bool(ok)
             }
+            // document.body
+            58 => self
+                .doc
+                .body()
+                .map_or(Value::Null, |id| Self::wrap_node(id, heap)),
+            // document.getElementsByTagName
+            59 => {
+                let tag = args.first().map_or_else(String::new, |v| v.format(heap));
+                let nodes = self
+                    .doc
+                    .get_elements_by_tag_name(&tag)
+                    .into_iter()
+                    .map(|id| Self::wrap_node(id, heap))
+                    .collect();
+                Value::Obj(heap.alloc_array(nodes))
+            }
+            // document.querySelector / querySelectorAll: support the common
+            // "#id", ".class" and tag-name selectors used by web scripts.
+            67 => {
+                let selector = args.first().map_or_else(String::new, |v| v.format(heap));
+                Self::query(&self.doc, &selector)
+                    .first()
+                    .map_or(Value::Null, |&id| Self::wrap_node(id, heap))
+            }
+            68 => {
+                let selector = args.first().map_or_else(String::new, |v| v.format(heap));
+                let nodes = Self::query(&self.doc, &selector)
+                    .into_iter()
+                    .map(|id| Self::wrap_node(id, heap))
+                    .collect();
+                Value::Obj(heap.alloc_array(nodes))
+            }
+            // Node.getAttribute
+            60 => {
+                let (Some(id), Some(name)) = (
+                    Self::node_from(this_val, heap),
+                    args.first().map(|v| v.format(heap)),
+                ) else {
+                    return Value::Undefined;
+                };
+                self.doc
+                    .node(id)
+                    .as_element()
+                    .and_then(|element| element.get_attribute(&name))
+                    .map_or(Value::Null, |value| Value::Str(heap.intern(value)))
+            }
+            // Node.children
+            61 => {
+                let Some(id) = Self::node_from(this_val, heap) else {
+                    return Value::Undefined;
+                };
+                let children = self
+                    .doc
+                    .children_ids(id)
+                    .map(|child| Self::wrap_node(child, heap))
+                    .collect();
+                Value::Obj(heap.alloc_array(children))
+            }
+            // Node.nodeName
+            62 => Self::node_from(this_val, heap).map_or(Value::Undefined, |id| {
+                let name = self
+                    .doc
+                    .try_node(id)
+                    .and_then(|node| node.as_element())
+                    .map_or_else(|| "#text".to_owned(), |e| e.local_name.to_uppercase());
+                Value::Str(heap.intern(&name))
+            }),
             // Node.appendChild
             57 => {
                 let (Some(parent), Some(child)) = (

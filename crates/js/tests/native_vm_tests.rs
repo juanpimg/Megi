@@ -336,15 +336,9 @@ fn array_callback_builtins() {
 struct AddHost;
 
 impl megi_js::vm::VmHost for AddHost {
-    fn call(
-        &mut self,
-        id: u16,
-        _this: Value,
-        args: &[Value],
-        heap: &mut megi_js::vm::heap::Heap,
-    ) -> Value {
+    fn call(&mut self, id: u16, _this: Value, args: &[Value], vm: &mut Vm) -> Value {
         if id == 52 && args.len() == 2 {
-            Value::Int(args[0].to_i32(heap) + args[1].to_i32(heap))
+            Value::Int(args[0].to_i32(&vm.heap) + args[1].to_i32(&vm.heap))
         } else {
             Value::Undefined
         }
@@ -375,4 +369,105 @@ fn dom_host_bridge_reads_real_core_dom() {
         .eval("var el = document.getElementById('title'); el.textContent() + '!';")
         .expect("dom host bridge");
     assert_eq!(result.format(&vm.heap), "Hello!");
+}
+
+#[test]
+fn dom_host_bridge_collections_and_attributes() {
+    use megi_core::{Attribute, Document, Namespace};
+    use megi_js::vm::host::DomHost;
+
+    let mut doc = Document::new();
+    let html = doc.create_element(Namespace::Html, "html", Vec::new());
+    let body = doc.create_element(Namespace::Html, "body", Vec::new());
+    let heading = doc.create_element(Namespace::Html, "h1", vec![Attribute::new("id", "title")]);
+    doc.node_mut(heading)
+        .as_element_mut()
+        .expect("element")
+        .set_attribute(Attribute::new("class", "hero"), true);
+    doc.set_text_content(heading, "Hello")
+        .expect("text content");
+    doc.append_child(body, heading);
+    doc.append_child(html, body);
+    doc.append_child(doc.root(), html);
+    let mut vm = Vm::new().with_host(Box::new(DomHost::new(doc)));
+    let result = vm
+        .eval("var b = document.body(); var list = document.getElementsByTagName('h1'); b.nodeName() + ':' + list.length + ':' + list[0].getAttribute('class') + ':' + b.children().length;")
+        .expect("dom collections");
+    assert_eq!(result.format(&vm.heap), "BODY:1:hero:1");
+}
+
+#[test]
+fn dom_host_bridge_events() {
+    use megi_core::{Document, Namespace};
+    use megi_js::vm::host::DomHost;
+
+    let mut doc = Document::new();
+    let html = doc.create_element(Namespace::Html, "html", Vec::new());
+    let body = doc.create_element(Namespace::Html, "body", Vec::new());
+    let para = doc.create_element(Namespace::Html, "p", Vec::new());
+    doc.append_child(body, para);
+    doc.append_child(html, body);
+    doc.append_child(doc.root(), html);
+    let mut vm = Vm::new().with_host(Box::new(DomHost::new(doc)));
+    let result = vm
+        .eval("var b = document.body(); var count = 0; b.addEventListener('click', function(ev) { count = count + 1; if (ev.type === 'click') { count = count + 10; } }); b.dispatchEvent('click'); count;")
+        .expect("dom events");
+    assert_eq!(result, Value::Int(11));
+}
+
+#[test]
+fn host_timers_are_queued_and_run_on_demand() {
+    use megi_core::Document;
+    use megi_js::vm::host::DomHost;
+    let doc = Document::new();
+    let mut vm = Vm::new().with_host(Box::new(DomHost::new(doc)));
+    vm.eval("var order = 'now'; setTimeout(function(){ order = order + ',late'; }, 0);")
+        .expect("queue timer");
+    assert_eq!(vm.eval("order;").expect("before").format(&vm.heap), "now");
+    vm.run_timers();
+    assert_eq!(
+        vm.eval("order;").expect("after").format(&vm.heap),
+        "now,late"
+    );
+}
+
+#[test]
+fn dom_host_bridge_query_selector() {
+    use megi_core::{Attribute, Document, Namespace};
+    use megi_js::vm::host::DomHost;
+
+    let mut doc = Document::new();
+    let html = doc.create_element(Namespace::Html, "html", Vec::new());
+    let body = doc.create_element(Namespace::Html, "body", Vec::new());
+    let heading = doc.create_element(Namespace::Html, "h1", vec![Attribute::new("id", "title")]);
+    doc.node_mut(heading)
+        .as_element_mut()
+        .expect("element")
+        .set_attribute(Attribute::new("class", "hero"), true);
+    doc.set_text_content(heading, "Hello").expect("text");
+    doc.append_child(body, heading);
+    doc.append_child(html, body);
+    doc.append_child(doc.root(), html);
+    let mut vm = Vm::new().with_host(Box::new(DomHost::new(doc)));
+    let result = vm.eval("var a = document.querySelector('#title').textContent(); var b = document.querySelector('.hero').nodeName(); var all = document.querySelectorAll('h1'); a + ':' + b + ':' + all.length + ':' + all[0].textContent();").expect("query selector");
+    assert_eq!(result.format(&vm.heap), "Hello:H1:1:Hello");
+}
+
+#[test]
+fn dom_host_bridge_window_alias() {
+    use megi_core::{Attribute, Document, Namespace};
+    use megi_js::vm::host::DomHost;
+
+    let mut doc = Document::new();
+    let html = doc.create_element(Namespace::Html, "html", Vec::new());
+    doc.append_child(doc.root(), html);
+    let title = doc.create_element(Namespace::Html, "h1", vec![Attribute::new("id", "title")]);
+    doc.set_text_content(title, "Hello").ok();
+    doc.append_child(html, title);
+
+    let mut vm = Vm::new().with_host(Box::new(DomHost::new(doc)));
+    let result = vm
+        .eval("window.document.getElementById('title').textContent() + '!'")
+        .expect("window alias");
+    assert_eq!(result, Value::Str(vm.heap.intern("Hello!")));
 }
