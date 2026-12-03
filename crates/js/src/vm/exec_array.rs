@@ -28,6 +28,7 @@ pub(super) fn array_method(name: &str) -> Option<u16> {
         "filter" => Some(49),
         "forEach" => Some(50),
         "reduce" => Some(51),
+        "reduceRight" => Some(123),
         "every" => Some(77),
         "some" => Some(78),
         "find" => Some(79),
@@ -271,6 +272,22 @@ pub(super) fn array_callback_builtin(
         }
         51 => {
             let mut iter = elements.into_iter().enumerate();
+            let mut acc = match args.get(1).copied() {
+                Some(initial) => initial,
+                None => {
+                    let Some((_, first)) = iter.next() else {
+                        return Value::Undefined;
+                    };
+                    first
+                }
+            };
+            for (index, value) in iter {
+                acc = vm.call_callback(func, vec![acc, value, Value::Int(index as i32), this_val]);
+            }
+            acc
+        }
+        123 => {
+            let mut iter = elements.into_iter().enumerate().rev();
             let mut acc = match args.get(1).copied() {
                 Some(initial) => initial,
                 None => {

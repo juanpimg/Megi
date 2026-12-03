@@ -721,3 +721,12 @@ fn array_last_index_of_builtin() {
         .expect("lastIndexOf builtin");
     assert_eq!(result.format(&vm.heap), "2:-1");
 }
+
+#[test]
+fn array_reduce_right_builtin() {
+    let mut vm = Vm::new();
+    let result = vm
+        .eval("[1,2,3].reduceRight(function(a, b) { return a - b; }, 0);")
+        .expect("reduceRight builtin");
+    assert_eq!(result.format(&vm.heap), "-6");
+}
