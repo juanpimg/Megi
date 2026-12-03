@@ -4219,6 +4219,7 @@ crates/css/tests/numeric_ranges.rs	189	test	F1	opencode-agent	2026-12-02	covered
 crates/css/tests/overflow_axes.rs	61	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/tests/parallel_style_tests.rs	160	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/tests/parser_depth.rs	68	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/css/tests/presentational_font.rs	98	test	F1			pending		
 crates/css/tests/presentational_valign.rs	202	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/tests/proptest_css.proptest-regressions	0	generated	-			exempt		not read line by line: generated
 crates/css/tests/proptest_css.rs	178	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4886,9 +4887,9 @@ crates/layout/src/calc.rs	73	src	F2	opencode-agent	2026-12-02	covered	origin int
 crates/layout/src/flex.rs	145	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/flex/helpers.rs	475	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/flex/item_pass.rs	139	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/layout/src/flex/layout.rs	384	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/layout/src/flex/layout.rs	391	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/flex/lines.rs	74	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/layout/src/flex/minimum.rs	62	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/layout/src/flex/minimum.rs	71	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/grid.rs	439	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/grid/geometry.rs	111	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/grid/names.rs	249	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4948,7 +4949,7 @@ crates/layout/tests/flex/alignment.rs	209	test	F1	opencode-agent	2026-12-02	cove
 crates/layout/tests/flex/cyclic_percentage.rs	196	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/tests/flex/main.rs	138	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/tests/flex/min_auto.rs	123	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/layout/tests/flex/nav_wrap.rs	240	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/layout/tests/flex/nav_wrap.rs	279	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/tests/flex/placement.rs	293	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/tests/flex/stretch.rs	46	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/tests/float_budget.rs	168	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5702,7 +5703,7 @@ docs/PERF-AUDIT-2026-12-02.md	367	docs	F3	lead	2026-12-02	covered	read: webfont 
 docs/PERF-AUDIT-2026-12-03.md	112	docs	F3	opencode	2026-12-03	covered	#2495,perf-round	
 docs/PERFORMANCE.md	553	docs	F3	opencode	2026-12-03	covered	#2498,whitespace-intrinsic	reviewed
 docs/REAL-SITE-STYLE-BUDGET.md	429	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/REAL-SITE-VISUAL-AUDIT.md	1047	docs	F3	opencode	2026-12-03	covered	#2498,whitespace-intrinsic	reviewed
+docs/REAL-SITE-VISUAL-AUDIT.md	1077	docs	F3	opencode	2026-12-03	covered	#2498,whitespace-intrinsic	reviewed
 docs/RELEASE.md	45	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/RUNE-UI.md	113	docs	F3	lead	2026-12-02	covered	read: reviewed after the shell merge	
 docs/SHOWCASE.md	70	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
