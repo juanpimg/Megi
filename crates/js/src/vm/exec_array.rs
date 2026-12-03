@@ -24,6 +24,10 @@ pub(super) fn array_method(name: &str) -> Option<u16> {
         "reverse" => Some(34),
         "concat" => Some(35),
         "toString" => Some(36),
+        "map" => Some(48),
+        "filter" => Some(49),
+        "forEach" => Some(50),
+        "reduce" => Some(51),
         _ => None,
     }
 }
@@ -155,6 +159,66 @@ pub(super) fn array_builtin(id: u16, this_val: Value, args: &[Value], heap: &mut
                 }
             }
             Value::Obj(heap.alloc_array(copied))
+        }
+        _ => Value::Undefined,
+    }
+}
+
+/// Dispatches callback-taking array methods (ids 48–51). These need a `Vm`
+/// reference because they call user functions synchronously via
+/// [`crate::vm::Vm::call_callback`].
+pub(super) fn array_callback_builtin(
+    id: u16,
+    this_val: Value,
+    args: Vec<Value>,
+    vm: &mut super::exec::Vm,
+) -> Value {
+    let Value::Obj(array_id) = this_val else {
+        return Value::Undefined;
+    };
+    let elements: Vec<Value> = vm.heap.array_elements(array_id).unwrap_or(&[]).to_vec();
+    let Some(&Value::Func(func)) = args.first() else {
+        return Value::Undefined;
+    };
+    match id {
+        48 => {
+            let mut out = Vec::with_capacity(elements.len());
+            for (index, value) in elements.into_iter().enumerate() {
+                out.push(vm.call_callback(func, vec![value, Value::Int(index as i32), this_val]));
+            }
+            Value::Obj(vm.heap.alloc_array(out))
+        }
+        49 => {
+            let mut out = Vec::new();
+            for (index, value) in elements.into_iter().enumerate() {
+                let keep = vm.call_callback(func, vec![value, Value::Int(index as i32), this_val]);
+                if keep.to_bool(&vm.heap) {
+                    out.push(value);
+                }
+            }
+            Value::Obj(vm.heap.alloc_array(out))
+        }
+        50 => {
+            for (index, value) in elements.into_iter().enumerate() {
+                vm.call_callback(func, vec![value, Value::Int(index as i32), this_val]);
+            }
+            Value::Undefined
+        }
+        51 => {
+            let mut iter = elements.into_iter().enumerate();
+            let mut acc = match args.get(1).copied() {
+                Some(initial) => initial,
+                None => {
+                    let Some((_, first)) = iter.next() else {
+                        return Value::Undefined;
+                    };
+                    first
+                }
+            };
+            for (index, value) in iter {
+                acc = vm.call_callback(func, vec![acc, value, Value::Int(index as i32), this_val]);
+            }
+            acc
         }
         _ => Value::Undefined,
     }

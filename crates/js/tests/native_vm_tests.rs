@@ -316,3 +316,38 @@ fn date_now_and_math_random_builtins() {
         .expect("random builtin");
     assert_eq!(value.format(&vm.heap), "true");
 }
+
+#[test]
+fn array_callback_builtins() {
+    let script = r#"
+        var a = [1, 2, 3];
+        var doubled = a.map(function(x) { return x * 2; });
+        var big = a.filter(function(x) { return x > 1; });
+        var sum = a.reduce(function(acc, x) { return acc + x; }, 0);
+        var seen = 0;
+        a.forEach(function(x) { seen = seen + x; });
+        doubled.join(",") + "|" + big.join(",") + "|" + sum + "|" + seen;
+    "#;
+    let mut vm = Vm::new();
+    let result = vm.eval(script).expect("array callback builtins");
+    assert_eq!(result.format(&vm.heap), "2,4,6|2,3|6|6");
+}
+
+struct AddHost;
+
+impl megi_js::vm::VmHost for AddHost {
+    fn call(&mut self, id: u16, args: &[Value], heap: &mut megi_js::vm::heap::Heap) -> Value {
+        if id == 52 && args.len() == 2 {
+            Value::Int(args[0].to_i32(heap) + args[1].to_i32(heap))
+        } else {
+            Value::Undefined
+        }
+    }
+}
+
+#[test]
+fn host_bridge_calls_native_code() {
+    let mut vm = Vm::new().with_host(Box::new(AddHost));
+    let result = vm.eval("host.add(20, 22);").expect("host bridge");
+    assert_eq!(result, Value::Int(42));
+}

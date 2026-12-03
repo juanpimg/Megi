@@ -3,7 +3,7 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::exec::Vm;
-use super::exec_array::array_builtin;
+use super::exec_array::{array_builtin, array_callback_builtin};
 use super::exec_json::json_builtin;
 use super::exec_object::object_builtin;
 use super::exec_string::string_builtin;
@@ -72,6 +72,13 @@ impl Vm {
         let date_key = self.heap.intern("Date");
         self.heap
             .set_prop(self.global_obj, date_key, Value::Obj(date));
+
+        let host = self.heap.alloc_object(None);
+        let add_key = self.heap.intern("add");
+        self.heap.set_prop(host, add_key, Value::NativeFunc(52));
+        let host_key = self.heap.intern("host");
+        self.heap
+            .set_prop(self.global_obj, host_key, Value::Obj(host));
 
         let isnan_key = self.heap.intern("isNaN");
         self.heap
@@ -248,6 +255,16 @@ impl Vm {
                 Value::from_f64(base.powf(exponent))
             }
             _ => {
+                if id >= 52 {
+                    let owned = args.to_vec();
+                    return self.host.as_mut().map_or(Value::Undefined, |host| {
+                        host.call(id, &owned, &mut self.heap)
+                    });
+                }
+                if id >= 48 {
+                    let owned = args.to_vec();
+                    return array_callback_builtin(id, this_val, owned, self);
+                }
                 let value = string_builtin(id, this_val, args, &mut self.heap);
                 if value != Value::Undefined {
                     return value;

@@ -8,6 +8,14 @@ use super::parser::{parse_function_body, parse_program};
 use super::token::VmError;
 use super::value::{ChunkId, FuncId, ObjId, Value};
 
+/// Host callbacks invoked through native ids >= 52.
+///
+/// The VM never sees host structs: implementations translate ids and values
+/// into their own APIs, keeping the `js` crate independent of DOM/Web crates.
+pub trait VmHost {
+    fn call(&mut self, id: u16, args: &[Value], heap: &mut Heap) -> Value;
+}
+
 /// Execution limits preventing runaway scripts or allocation bombs.
 #[derive(Clone, Copy, Debug)]
 pub struct VmBudget {
@@ -70,6 +78,11 @@ pub struct Vm {
     pub(super) compiled_scripts: HashMap<String, ChunkId>,
     /// xorshift64* state for `Math.random` (no external RNG dependency).
     pub(super) rng_state: u64,
+    /// Error raised inside a callback invoked by a native builtin; checked by
+    /// the dispatch loop after each opcode so builtins need no Result return.
+    pub(super) last_error: Option<VmError>,
+    /// Host bridge for native ids >= 52 (DOM/Web APIs installed later).
+    pub(super) host: Option<Box<dyn VmHost>>,
 }
 
 impl Default for Vm {
@@ -95,9 +108,18 @@ impl Vm {
             stats: VmStats::default(),
             compiled_scripts: HashMap::new(),
             rng_state: 0x9E37_79B9_7F4A_7C15,
+            last_error: None,
+            host: None,
         };
         vm.install_builtins();
         vm
+    }
+
+    /// Attaches a host bridge for native ids >= 52.
+    #[must_use]
+    pub fn with_host(mut self, host: Box<dyn VmHost>) -> Self {
+        self.host = Some(host);
+        self
     }
 
     /// Evaluates a top-level JS source string using lazy parsing for function bodies.
@@ -175,7 +197,80 @@ impl Vm {
             if let Err(err) = self.exec_op(frame, op) {
                 self.handle_runtime_error(err)?;
             }
+            if let Some(err) = self.last_error.take() {
+                self.handle_runtime_error(err)?;
+            }
         }
+    }
+
+    /// Calls a user function synchronously from a native builtin (for example
+    /// `Array.prototype.map`). The callback gets its own frame but returns into
+    /// a scratch register of the caller, so the caller keeps running after the
+    /// callback finishes.
+    pub(super) fn call_callback(&mut self, func_id: FuncId, args: Vec<Value>) -> Value {
+        let chunk_id = match self.ensure_compiled(func_id) {
+            Ok(id) => id,
+            Err(err) => {
+                self.last_error = Some(err);
+                return Value::Undefined;
+            }
+        };
+        let caller_depth = self.frames.len();
+        if caller_depth == 0 || caller_depth >= self.budget.max_call_depth {
+            self.last_error = Some(VmError::BudgetExceeded("call depth"));
+            return Value::Undefined;
+        }
+        let caller_base = self.frames.last().expect("caller").base;
+        let scratch = self.regs.len();
+        let new_base = scratch + 1;
+        let Some(num_regs) = self.heap.chunk(chunk_id).map(|c| c.num_regs as usize) else {
+            self.last_error = Some(VmError::Type("callback chunk missing".to_owned()));
+            return Value::Undefined;
+        };
+        self.regs.resize(new_base + num_regs, Value::Undefined);
+        self.regs[scratch] = Value::Undefined;
+        for (index, arg) in args.into_iter().enumerate() {
+            if index < num_regs {
+                self.regs[new_base + index] = arg;
+            }
+        }
+        self.frames.push(CallFrame {
+            chunk: chunk_id,
+            pc: 0,
+            base: new_base,
+            this_val: Value::Undefined,
+            ret_dst: (scratch - caller_base) as u16,
+            try_depth: self.try_stack.len(),
+        });
+        while self.frames.len() > caller_depth {
+            let Some(&frame) = self.frames.last() else {
+                break;
+            };
+            let Some(op) = self
+                .heap
+                .chunk(frame.chunk)
+                .and_then(|c| c.code.get(frame.pc as usize).copied())
+            else {
+                let top = self.frames.pop().expect("frame");
+                self.regs.truncate(top.base.max(1));
+                continue;
+            };
+            self.frames.last_mut().expect("frame").pc += 1;
+            self.stats.steps += 1;
+            if self.stats.steps > self.budget.max_steps {
+                self.last_error = Some(VmError::BudgetExceeded("execution steps"));
+                return Value::Undefined;
+            }
+            if let Err(err) = self.exec_op(frame, op) {
+                self.last_error = Some(err);
+                return Value::Undefined;
+            }
+            if let Some(err) = self.last_error.take() {
+                self.handle_runtime_error(err).ok();
+                return Value::Undefined;
+            }
+        }
+        self.regs.get(scratch).copied().unwrap_or(Value::Undefined)
     }
 
     pub(super) fn ensure_compiled(&mut self, func_id: FuncId) -> Result<ChunkId, VmError> {

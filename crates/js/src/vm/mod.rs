@@ -25,7 +25,7 @@ mod parser_expr;
 pub mod token;
 pub mod value;
 
-pub use exec::{Vm, VmBudget, VmStats};
+pub use exec::{Vm, VmBudget, VmHost, VmStats};
 pub use token::VmError;
 pub use value::Value;
 
