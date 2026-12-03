@@ -169,9 +169,11 @@ pub(super) fn build_pseudo_box(
             Display::TableColumn | Display::TableColumnGroup => BoxType::TableColumn(originating),
             Display::InlineBlock => BoxType::InlineBlock(originating),
             _ if blockified => BoxType::BlockNode(originating),
-            Display::Block | Display::Flex | Display::Grid | Display::ListItem => {
-                BoxType::BlockNode(originating)
-            }
+            Display::Block
+            | Display::FlowRoot
+            | Display::Flex
+            | Display::Grid
+            | Display::ListItem => BoxType::BlockNode(originating),
             _ => BoxType::InlineNode(originating),
         }
     };

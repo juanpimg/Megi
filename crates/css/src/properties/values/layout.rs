@@ -24,6 +24,9 @@ pub enum Display {
     TableColumn,
     TableCell,
     TableCaption,
+    /// `display: flow-root` (CSS Display 3 §2.7): a block container that establishes a
+    /// block formatting context, so its height encloses the floats it contains.
+    FlowRoot,
 }
 
 impl Display {
@@ -31,11 +34,11 @@ impl Display {
         match s.trim().to_ascii_lowercase().as_str() {
             "inline" => Some(Self::Inline),
             "block" => Some(Self::Block),
-            // CSS Display 3 §2.4: `flow-root` is a block-level block container
-            // that establishes a block formatting context. Megi has no separate
-            // `Display` variant for it: mapping to `Block` keeps the block-level
-            // behaviour and the existing BFC machinery for floated content.
-            "flow-root" => Some(Self::Block),
+            // CSS Display 3 §2.7: `flow-root` is block-level and establishes a block
+            // formatting context, so `calculate_block_height` must enclose its floats
+            // (IANA's `#header { display: flow-root }` sits directly above a float: left
+            // logo and a float: right menu; collapsing to `Block` gave it height 0).
+            "flow-root" => Some(Self::FlowRoot),
             "inline-block" => Some(Self::InlineBlock),
             "none" => Some(Self::None),
             "flex" => Some(Self::Flex),

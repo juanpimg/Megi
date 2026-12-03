@@ -133,9 +133,11 @@ pub(super) fn build_box_for_node(
                 BoxType::BlockNode(node_id)
             } else {
                 match style.display {
-                    Display::Block | Display::Flex | Display::Grid | Display::ListItem => {
-                        BoxType::BlockNode(node_id)
-                    }
+                    Display::Block
+                    | Display::FlowRoot
+                    | Display::Flex
+                    | Display::Grid
+                    | Display::ListItem => BoxType::BlockNode(node_id),
                     _ => BoxType::InlineNode(node_id),
                 }
             };

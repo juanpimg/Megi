@@ -97,6 +97,8 @@ pub(crate) fn establishes_independent_formatting_context(layout_box: &LayoutBox)
             // context, so their children's margins must not collapse outward
             // (Wikipedia's .central-textlogo-wrapper / .central-textlogo, #1884).
             || style.display == Display::InlineBlock
+            // CSS Display 3 §2.7: `flow-root` establishes a block formatting context.
+            || style.display == Display::FlowRoot
             || matches!(
                 style.display,
                 Display::Table | Display::TableRow | Display::TableCell

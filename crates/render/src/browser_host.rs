@@ -286,6 +286,7 @@ fn display_css(display: Display) -> &'static str {
     match display {
         Display::Inline => "inline",
         Display::Block => "block",
+        Display::FlowRoot => "flow-root",
         Display::InlineBlock => "inline-block",
         Display::None => "none",
         Display::Flex => "flex",
