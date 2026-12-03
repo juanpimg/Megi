@@ -37,6 +37,35 @@ pub(crate) fn run_pending_scripts(
         if pending.is_empty() {
             return;
         }
+        if pending.len() > 1 && !host.no_network {
+            let batch: Vec<(Url, bool)> = pending
+                .iter()
+                .filter_map(|script| {
+                    let src = script.src.as_deref()?;
+                    let url = document_url.join(src).ok()?;
+                    let lower = url.as_str().to_ascii_lowercase();
+                    if lower.contains("wrappermessaging")
+                        || lower.contains("privacy-mgmt")
+                        || lower.contains("consent")
+                        || lower.contains("tinypass")
+                    {
+                        return None;
+                    }
+                    if let Some(policy) = &host.csp
+                        && !policy.allows_external(&url, document_url)
+                    {
+                        return None;
+                    }
+                    matches!(url.scheme(), Scheme::Http | Scheme::Https)
+                        .then_some((url, script.is_module))
+                })
+                .collect();
+            if batch.len() > 1 {
+                let refs: Vec<(&Url, bool, bool)> =
+                    batch.iter().map(|(u, cors)| (u, *cors, true)).collect();
+                let _ = loader.load_many_checked(&refs);
+            }
+        }
         for script in pending {
             let source_name = match &script.src {
                 Some(src) => match document_url.join(src) {

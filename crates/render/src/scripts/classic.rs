@@ -137,6 +137,55 @@ pub fn load_scripts(
     )
 }
 
+/// Prefetches eligible HTTP(S) external scripts into `loader`'s HTTP cache concurrently so the
+/// ordered execution loop below turns serial loads into cache hits without altering CSP/warnings.
+fn prefetch_external_scripts(
+    candidates: &[ScriptCandidate],
+    base_url: &Url,
+    loader: &mut ResourceLoader,
+    limits: ScriptingLimits,
+    no_network: bool,
+    csp: Option<&megi_net::csp::ContentSecurityPolicy>,
+) {
+    if no_network {
+        return;
+    }
+    let mut seen_module_urls: HashSet<String> = HashSet::new();
+    let mut batch: Vec<(Url, bool)> = Vec::new();
+    let mut attempts = 0usize;
+    let mut non_skipped_limit = 0usize;
+    for candidate in candidates {
+        if non_skipped_limit >= limits.max_scripts || attempts >= limits.max_script_attempts {
+            break;
+        }
+        let Some(src) = &candidate.src else {
+            non_skipped_limit += 1;
+            continue;
+        };
+        let Ok(url) = base_url.join(src) else {
+            continue;
+        };
+        if let Some(policy) = csp
+            && !policy.allows_external(&url, base_url)
+        {
+            continue;
+        }
+        if candidate.is_module && !seen_module_urls.insert(url.cache_key()) {
+            continue;
+        }
+        attempts += 1;
+        non_skipped_limit += 1;
+        if matches!(url.scheme(), Scheme::Http | Scheme::Https) {
+            batch.push((url, candidate.is_module || candidate.crossorigin));
+        }
+    }
+    if batch.len() > 1 {
+        let refs: Vec<(&Url, bool, bool)> =
+            batch.iter().map(|(u, cors)| (u, *cors, true)).collect();
+        let _ = loader.load_many_checked(&refs);
+    }
+}
+
 /// Like [`load_scripts`] but enforces a Content Security Policy (#1526) on every script.
 pub fn load_scripts_with_csp(
     candidates: &[ScriptCandidate],
@@ -147,6 +196,7 @@ pub fn load_scripts_with_csp(
     warnings: &mut Vec<String>,
     csp: Option<&megi_net::csp::ContentSecurityPolicy>,
 ) -> ScriptLoadReport {
+    prefetch_external_scripts(candidates, base_url, loader, limits, no_network, csp);
     let mut report = ScriptLoadReport::default();
     let mut seen_urls: HashSet<String> = HashSet::new();
     // `max_scripts` bounds the scripts that execute; `max_script_attempts` bounds the
