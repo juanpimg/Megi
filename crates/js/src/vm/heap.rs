@@ -124,6 +124,12 @@ impl Heap {
         }
     }
 
+    /// Immutable access to a hidden-class shape.
+    #[must_use]
+    pub fn shape(&self, id: ShapeId) -> &Shape {
+        &self.shapes[id.0 as usize]
+    }
+
     /// Number of currently live objects in the arena.
     #[must_use]
     pub fn live_object_count(&self) -> usize {

@@ -49,7 +49,12 @@ pub(crate) mod fused_op_tests {
             rhs: Box::new(Expr::Ident("y".into())),
         };
         compiler
-            .compile_assign(&AssignTarget::Ident("x".into()), AssignOp::Assign, &value, 2)
+            .compile_assign(
+                &AssignTarget::Ident("x".into()),
+                AssignOp::Assign,
+                &value,
+                2,
+            )
             .unwrap();
         assert!(
             matches!(

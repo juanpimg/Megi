@@ -2,6 +2,7 @@
 
 use super::exec::Vm;
 use super::exec_array::array_builtin;
+use super::exec_json::json_builtin;
 use super::exec_string::string_builtin;
 use super::value::Value;
 
@@ -143,6 +144,15 @@ impl Vm {
         let obj_key = self.heap.intern("Object");
         self.heap
             .set_prop(self.global_obj, obj_key, Value::Obj(obj_ctor));
+
+        let json = self.heap.alloc_object(None);
+        for (name, id) in [("parse", 37_u16), ("stringify", 38)] {
+            let k = self.heap.intern(name);
+            self.heap.set_prop(json, k, Value::NativeFunc(id));
+        }
+        let json_key = self.heap.intern("JSON");
+        self.heap
+            .set_prop(self.global_obj, json_key, Value::Obj(json));
 
         let isnan_key = self.heap.intern("isNaN");
         self.heap
@@ -305,11 +315,14 @@ impl Vm {
             }
             _ => {
                 let value = string_builtin(id, this_val, args, &mut self.heap);
-                if value == Value::Undefined && id >= 28 {
-                    array_builtin(id, this_val, args, &mut self.heap)
-                } else {
-                    value
+                if value != Value::Undefined {
+                    return value;
                 }
+                let value = array_builtin(id, this_val, args, &mut self.heap);
+                if value != Value::Undefined {
+                    return value;
+                }
+                json_builtin(id, args, &mut self.heap)
             }
         }
     }

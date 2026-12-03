@@ -251,3 +251,33 @@ fn array_prototype_builtins() {
         "1--2"
     );
 }
+
+#[test]
+fn json_parse_and_stringify_builtins() {
+    let mut vm = Vm::new();
+    let res = vm
+        .eval(
+            r#"
+            var parsed = JSON.parse('{"a":1,"b":[true,null,"x"]}');
+            var round = JSON.stringify(parsed);
+            parsed.a + ':' + parsed.b.length + ':' + round;
+            "#,
+        )
+        .expect("json builtins");
+    assert_eq!(
+        res.format(&vm.heap),
+        "1:3:{\"a\":1,\"b\":[true,null,\"x\"]}"
+    );
+    assert_eq!(
+        vm.eval("JSON.stringify([1,'a',null])")
+            .unwrap()
+            .format(&vm.heap),
+        "[1,\"a\",null]"
+    );
+    assert_eq!(
+        vm.eval("JSON.stringify({x: 1/0})")
+            .unwrap()
+            .format(&vm.heap),
+        "{\"x\":null}"
+    );
+}
