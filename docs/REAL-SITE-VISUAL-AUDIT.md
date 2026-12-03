@@ -731,3 +731,52 @@ Limitación conocida de esta ronda: el botón `vector-toc-toggle` se pinta a 79 
 (Chrome lo hace a 22 px) porque el texto visually-hidden de su segundo `<span>`
 sigue contando en el ancho intrínseco; queda como defecto visual menor con test
 pendiente.
+
+### Ronda 46 (2026-12-03): barrido tras la familia inicial de Chromium
+
+`ce1791f4` cambió la familia inicial del motor a la estándar de Chromium, lo que mueve
+las métricas de texto de todo el motor. Barrido completo (`python3 tools/live_parity.py
+--out /tmp/lpR63`, 1024×768, fuentes del sistema, Chrome `--virtual-time-budget=3000`):
+
+| Sitio | % cambiados | Diff media | Peor zona |
+|---|---:|---:|---|
+| cnn_lite | 98,60 | 153,3 | consentimiento de cookies (Chrome pinta un panel que Megi no monta) |
+| adafruit | 73,95 | 104,1 | banner de consentimiento + `<video>` sin decodificar |
+| pjrc_store | 34,41 | 38,0 | imagen del producto desplazada respecto al texto |
+| spacejam | 33,44 | 23,7 | estrellas del fondo (ya a la fase correcta) |
+| inter_fonts | 25,36 | 49,5 | tipografía variable |
+| iana_tld | 24,19 | 14,4 | tabla de 1626 filas que desborda su contenedor |
+| wikipedia_svg | 19,48 | 19,7 | banner `ext.centralNotice` |
+| rust_blog | 16,56 | 27,5 | columna y métrica de Fira Sans |
+| sqlite_lang | 15,85 | 24,3 | cabecera con flotante y `clear:both` |
+| suckless | 15,55 | 19,3 | menú de una fila (correcto) frente a sustitución de fuente |
+| archlinux | 14,86 | 10,7 | barra de navegación |
+| hn | 13,72 | 12,9 | sustitución de Verdana |
+| npr_text | 13,60 | 15,4 | métrica de texto |
+| lobsters | 13,27 | 9,8 | sustitución de fuente |
+| daringfireball | 11,22 | 8,5 | métrica de texto |
+| example | 7,77 | 7,0 | suelo de rasterizado (antialiasing por glifo) |
+| commonmark | 6,94 | 6,9 | ídem |
+| rust | 5,21 | 5,6 | ídem |
+| rust_book | 4,82 | 7,4 | ídem |
+| jim_nielsen | 4,68 | 5,6 | ídem |
+| rust_edition | 4,30 | 6,1 | ídem |
+
+`gnu_coreutils` no puntúa: `TCP connect failed: connection timed out`, y `curl -m 20`
+tampoco conecta desde este host. `phoronix` queda fuera porque Chrome recibe un muro
+de verificación de Cloudflare.
+
+Dos fallos de carga quedaron resueltos en esta ronda; ambos eran de red, no de
+pintado:
+
+- `https://68k.news/` (FrogNews) responde `301` a `http://frogfind.com/news` y el motor
+  abortaba con *blocked mixed content*. `fetch_pooled_following_redirects` ignoraba
+  `FetchOptions::allow_https_downgrade` (pasaba `false` literal) y el renderer nunca lo
+  pedía para la navegación. Ahora la navegación sí lo activa (el bloqueo de contenido
+  mixto sigue gobernando los subrecursos) y la página pinta 655 items sin errores.
+- `https://www.gnu.org/...` no es un defecto del motor: el host no es alcanzable.
+
+Lo que la tabla deja claro para las siguientes rondas: el suelo de rasterizado
+(4–8 %) no se puede bajar con este métrico, y por encima de él las diferencias son
+(a) sustitución de fuentes, (b) flotantes junto a bloques en flujo, (c) tablas que
+desbordan, (d) paneles que sólo existen si el JS del sitio se ejecuta por completo.
