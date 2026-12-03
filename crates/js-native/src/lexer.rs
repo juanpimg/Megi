@@ -222,10 +222,18 @@ impl Lexer {
                 let text = std::str::from_utf8(&self.source[start..self.pos]).unwrap_or("0");
                 return Self::simple(TokenKind::Number, text, start);
             }
-            while self.peek().is_some_and(|b| {
-                b.is_ascii_digit() || b == b'.' || b == b'e' || b == b'E' || b == b'+' || b == b'-'
-            }) {
-                self.pos += 1;
+            while let Some(next) = self.peek() {
+                if next.is_ascii_digit() || next == b'.' || next == b'e' || next == b'E' {
+                    self.pos += 1;
+                    // `+`/`-` are exponents only immediately after `e`/`E`.
+                    if matches!(next, b'e' | b'E')
+                        && self.peek().is_some_and(|sign| matches!(sign, b'+' | b'-'))
+                    {
+                        self.pos += 1;
+                    }
+                    continue;
+                }
+                break;
             }
             let text = std::str::from_utf8(&self.source[start..self.pos]).unwrap_or("0");
             return Self::simple(TokenKind::Number, text, start);

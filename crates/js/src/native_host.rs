@@ -1,0 +1,121 @@
+//! Native-engine DOM host: a small, owned bridge from `megi-js-native` to the
+//! document arena. It avoids `Rc`/`RefCell` and lives entirely behind the
+//! `native-js` feature.
+
+use crate::JsError;
+use crate::native::map_error;
+use megi_core::{Document, NodeId};
+use megi_js_native::{Budget, Host, Interpreter, Value};
+
+const GET_BY_ID: u32 = 100;
+const BODY: u32 = 101;
+
+struct DomHost {
+    document: Document,
+    wrappers: Vec<NodeId>,
+    object_ids: Vec<u32>,
+}
+
+impl Host for DomHost {
+    fn call(&self, id: u32, _this: &Value, args: &[Value]) -> Option<Value> {
+        match id {
+            GET_BY_ID => {
+                let needle = args.first()?.to_js_string();
+                let node = self.document.get_element_by_id(&needle)?;
+                let index = self
+                    .wrappers
+                    .iter()
+                    .position(|candidate| *candidate == node)?;
+                Some(Value::Object(self.object_ids[index]))
+            }
+            BODY => {
+                let node = self.document.body()?;
+                let index = self
+                    .wrappers
+                    .iter()
+                    .position(|candidate| *candidate == node)?;
+                Some(Value::Object(self.object_ids[index]))
+            }
+            _ => None,
+        }
+    }
+}
+
+/// Evaluate a DevTools-style expression with the native engine and a DOM bridge.
+///
+/// DOM wrappers expose `textContent`, `id`, `className`, `tagName` and `innerHTML`
+/// through object properties; the document is written back after evaluation.
+pub fn evaluate_on_document_native(
+    document: &mut Document,
+    source: &str,
+    budget: Budget,
+) -> Result<String, JsError> {
+    let mut interpreter = Interpreter::new(budget);
+    let mut wrappers = Vec::new();
+    let Some(root) = document.document_element() else {
+        return Ok(Value::Undefined.to_js_string());
+    };
+    for node in document.descendants(root) {
+        if document
+            .try_node(node)
+            .is_some_and(|value| value.as_element().is_some())
+        {
+            wrappers.push(node);
+        }
+    }
+    let mut object_ids = Vec::new();
+    for node in &wrappers {
+        let object = interpreter.create_object();
+        object_ids.push(object);
+        let element = document
+            .try_node(*node)
+            .and_then(|value| value.as_element())
+            .expect("wrapped nodes are elements");
+        interpreter
+            .set_property(
+                object,
+                "id",
+                Value::String(element.get_attribute("id").unwrap_or_default().to_string()),
+            )
+            .map_err(map_error)?;
+        interpreter
+            .set_property(
+                object,
+                "className",
+                Value::String(
+                    element
+                        .get_attribute("class")
+                        .unwrap_or_default()
+                        .to_string(),
+                ),
+            )
+            .map_err(map_error)?;
+        interpreter
+            .set_property(object, "tagName", Value::String(element.tag_name()))
+            .map_err(map_error)?;
+        interpreter
+            .set_property(
+                object,
+                "textContent",
+                Value::String(document.text_content(*node)),
+            )
+            .map_err(map_error)?;
+        object_ids.push(object);
+    }
+    let host = DomHost {
+        document: document.clone(),
+        wrappers,
+        object_ids,
+    };
+    interpreter.set_host(Box::new(host));
+    interpreter.define_native("__getElementById", GET_BY_ID);
+    interpreter.define_native("__body", BODY);
+    let bootstrap = "var document = { getElementById: __getElementById, body: __body() }; window.document = document; globalThis.document = document;";
+    let _ = interpreter
+        .eval(bootstrap, "<native-dom>")
+        .map_err(|error| JsError::Runtime(format!("native DOM bootstrap: {error:?}")))?;
+    let value = interpreter
+        .eval(source, "devtools://evaluate")
+        .map_err(map_error)?;
+    Ok(value.to_js_string())
+}

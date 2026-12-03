@@ -8,6 +8,17 @@ use crate::JsError;
 
 pub use megi_js_native::{Budget, Interpreter, JsError as NativeError, Value};
 
+impl From<crate::runtime::Budget> for Budget {
+    fn from(value: crate::runtime::Budget) -> Self {
+        Self {
+            loop_iterations: value.loop_iterations,
+            max_steps: value.loop_iterations.saturating_mul(4),
+            recursion_limit: value.recursion_limit as u32,
+            max_heap_bytes: value.stack_size_limit.saturating_mul(64),
+        }
+    }
+}
+
 /// Evaluate an ECMAScript subset script with Megi's own interpreter.
 ///
 /// The completion value is stringified exactly as `JsRuntime::eval` does, so a
@@ -21,7 +32,7 @@ pub fn eval_native(source: &str, budget: Budget) -> Result<String, JsError> {
     Ok(value.to_js_string())
 }
 
-fn map_error(error: NativeError) -> JsError {
+pub(crate) fn map_error(error: NativeError) -> JsError {
     match error {
         NativeError::Syntax { message, offset } => {
             JsError::Syntax(format!("{message} at {offset}"))

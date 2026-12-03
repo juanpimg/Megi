@@ -5,6 +5,14 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use crate::parser::{BinaryOp, Expr, Program, Stmt, UnaryOp, parse_program};
 use crate::value::{FunctionSlot, ObjectSlot, Value};
 
+/// Host callbacks injected by the embedder (DOM, timers, navigation).
+///
+/// IDs >= 100 are reserved for the host. The interface is object-safe, owned and
+/// `Send + Sync`, so a runtime can cross threads without `Rc`/`RefCell`.
+pub trait Host: Send + Sync {
+    fn call(&self, id: u32, this: &Value, args: &[Value]) -> Option<Value>;
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Budget {
     pub loop_iterations: u64,
@@ -91,6 +99,7 @@ pub struct Interpreter {
     microtasks: VecDeque<Microtask>,
     modules: HashMap<String, String>,
     loading: HashSet<String>,
+    host: Option<Box<dyn Host>>,
 }
 
 impl Interpreter {
@@ -109,6 +118,7 @@ impl Interpreter {
             microtasks: VecDeque::new(),
             modules: HashMap::new(),
             loading: HashSet::new(),
+            host: None,
         };
         machine.globals = machine.new_env(None);
         for name in ["undefined", "NaN", "Infinity"] {
@@ -138,7 +148,42 @@ impl Interpreter {
         ] {
             machine.declare(machine.globals, name.into(), Value::Native(id));
         }
+        let global = machine.new_object(None);
+        machine.declare(machine.globals, "globalThis".into(), Value::Object(global));
+        machine.declare(machine.globals, "window".into(), Value::Object(global));
         machine
+    }
+
+    /// Install the embedder's host callback table (DOM access, timers, navigation).
+    pub fn set_host(&mut self, host: Box<dyn Host>) {
+        self.host = Some(host);
+    }
+
+    /// Create an owned object handle for host-provided DOM wrappers.
+    pub fn create_object(&mut self) -> u32 {
+        self.new_object(None)
+    }
+
+    /// Set a property on an object handle created by [`Self::create_object`].
+    pub fn set_property(&mut self, object: u32, key: &str, value: Value) -> Result<(), JsError> {
+        self.set_member(Value::Object(object), key, value)
+    }
+
+    /// Replace the execution budget before evaluating a new script.
+    pub fn reset_budget(&mut self, budget: Budget) {
+        self.budget = budget;
+        self.steps = 0;
+    }
+
+    /// Bind a value to a global name (used by embedders installing DOM globals).
+    pub fn define_global_value(&mut self, name: &str, value: Value) {
+        self.declare(self.globals, name.to_owned(), value);
+    }
+
+    /// Bind a host function id to a global name. Ids must be >= 100.
+    pub fn define_native(&mut self, name: &str, id: u32) {
+        assert!(id >= 100, "ids below 100 are reserved for built-ins");
+        self.declare(self.globals, name.into(), Value::Native(id));
     }
 
     pub fn console_output(&self) -> Vec<String> {
@@ -160,7 +205,9 @@ impl Interpreter {
     }
 
     pub fn execute_program(&mut self, program: &Program) -> Result<Value, JsError> {
-        let env = self.new_env(Some(self.globals));
+        // Top-level `var` and function declarations belong to the global
+        // environment so globals survive across successive `eval` calls.
+        let env = self.globals;
         let result = match self.execute_block(&program.body, env)? {
             Flow::Return(value) | Flow::Value(value) => value,
             Flow::Throw(value) => return Err(JsError::Runtime(value.to_js_string())),
@@ -259,7 +306,7 @@ impl Interpreter {
                         Some(expr) => self.evaluate(expr, env)?,
                         None => Value::Undefined,
                     };
-                    self.assign_or_declare(self.globals, name, value);
+                    self.assign_or_declare(env, name, value);
                 }
                 Ok(Flow::Normal)
             }

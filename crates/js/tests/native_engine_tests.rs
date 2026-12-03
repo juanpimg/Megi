@@ -21,6 +21,19 @@ fn native_engine_runs_a_dom_style_es5_script() {
 }
 
 #[test]
+fn native_engine_reads_real_dom_nodes() {
+    let mut document =
+        megi_html::parse_document("<html><body><p id='target'>HOLA</p></body></html>", false);
+    let result = megi_js::native_host::evaluate_on_document_native(
+        &mut document,
+        "document.getElementById('target').textContent",
+        Budget::default(),
+    )
+    .expect("native DOM evaluation must work");
+    assert_eq!(result, "HOLA");
+}
+
+#[test]
 fn native_engine_maps_budget_errors_to_megi_errors() {
     let error = eval_native(
         "while (true) {}",
@@ -34,4 +47,10 @@ fn native_engine_maps_budget_errors_to_megi_errors() {
         matches!(error, megi_js::JsError::Budget(_)),
         "got {error:?}"
     );
+}
+
+#[test]
+fn native_eval_one_plus_one() {
+    let budget = megi_js::native::Budget::from(megi_js::Budget::default());
+    assert_eq!(megi_js::native::eval_native("1+1", budget).unwrap(), "2");
 }

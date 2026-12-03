@@ -209,6 +209,8 @@ pub mod host;
 pub mod import_map;
 #[cfg(feature = "native-js")]
 pub mod native;
+#[cfg(feature = "native-js")]
+pub mod native_host;
 #[cfg(feature = "js")]
 pub mod providers;
 #[cfg(feature = "js")]

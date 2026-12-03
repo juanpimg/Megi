@@ -9,9 +9,10 @@ repository.workspace = true
 description = "Megi Engine — embedded JavaScript runtime (Boa) with minimal DOM bindings"
 
 [features]
-default = ["js"]
+default = ["js", "native-js"]
 js = ["dep:boa_engine"]
 native-js = ["dep:megi-js-native"]
+engine-native = ["native-js"]
 
 [dependencies]
 megi-core.workspace = true

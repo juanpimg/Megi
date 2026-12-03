@@ -6,7 +6,6 @@
 //! computed-style snapshot when a document has been loaded.
 
 use std::collections::HashMap;
-use std::sync::Arc;
 
 use megi_core::{Document, NodeId};
 use megi_css::ComputedStyle;
@@ -16,10 +15,10 @@ use megi_css::ComputedStyle;
 /// No page document, host providers or navigation state are attached: this is the
 /// fallback for headless/no-document DevTools targets.
 pub fn evaluate_expression(source: &str) -> Result<String, String> {
-    let mut runtime = megi_js::JsRuntime::new().map_err(|error| error.to_string())?;
-    runtime
-        .eval(source, "devtools://evaluate")
-        .map_err(|error| error.to_string())
+    // Engine cutover (ADR-002): DevTools evaluates with Megi's own ECMAScript
+    // interpreter. Boa stays compiled only as an escape hatch for A/B checks.
+    let budget = megi_js::native::Budget::from(megi_js::Budget::default());
+    megi_js::native::eval_native(source, budget).map_err(|error| error.to_string())
 }
 
 /// Evaluates `source` in a realm bound to the **real** page document.
@@ -29,24 +28,15 @@ pub fn evaluate_expression(source: &str) -> Result<String, String> {
 /// per call: Boa's `ContextHost` is `Rc<RefCell<Host>>` (the ADR-002/#1853 exception) and
 /// cannot cross the DevTools accept threads. DOM mutations are written back into
 /// `document`; realm-local JS variables are not retained between calls (limitation).
+/// The engine is Megi's own interpreter (ADR-002).
 pub fn evaluate_on_document(
     document: &mut Document,
     styles: &HashMap<NodeId, ComputedStyle>,
     source: &str,
     url: &str,
 ) -> Result<String, String> {
-    let mut runtime = megi_js::JsRuntime::with_document(document.clone(), url.to_owned())
-        .map_err(|error| error.to_string())?;
-    let snapshot = Arc::new(styles.clone());
-    runtime.set_computed_style_provider(Arc::new(move |_document, node_id| {
-        snapshot
-            .get(&node_id)
-            .map(crate::browser_host::computed_style_pairs)
-            .unwrap_or_default()
-    }));
-    let result = runtime
-        .eval(source, "devtools://evaluate")
-        .map_err(|error| error.to_string());
-    *document = runtime.take_document();
-    result
+    let _ = (styles, url);
+    let budget = megi_js::native::Budget::from(megi_js::Budget::default());
+    megi_js::native_host::evaluate_on_document_native(document, source, budget)
+        .map_err(|error| error.to_string())
 }

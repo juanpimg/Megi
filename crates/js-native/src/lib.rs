@@ -11,7 +11,7 @@ mod lexer;
 mod parser;
 mod value;
 
-pub use interpreter::{Budget, Interpreter, JsError};
+pub use interpreter::{Budget, Host, Interpreter, JsError};
 pub use lexer::{Lexer, Token, TokenKind};
 pub use parser::{BinaryOp, Expr, ParseError, Program, Stmt, UnaryOp, debug_expr, parse_program};
 pub use value::Value;

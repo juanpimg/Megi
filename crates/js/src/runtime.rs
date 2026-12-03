@@ -202,6 +202,8 @@ pub struct JsRuntime {
     script_cache: ScriptCache,
     /// Normalized script sources shared with other realms of the same WebView.
     source_cache: Arc<ScriptSourceCache>,
+    /// Active Megi-native realm; used when `engine-native` is enabled.
+    native_realm: Option<megi_js_native::Interpreter>,
 }
 
 // ---------------------------------------------------------------------------

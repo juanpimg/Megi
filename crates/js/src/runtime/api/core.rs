@@ -64,6 +64,9 @@ impl JsRuntime {
             last_error: None,
             script_cache: ScriptCache::new(),
             source_cache: Arc::new(crate::ScriptSourceCache::new()),
+            native_realm: Some(megi_js_native::Interpreter::new(
+                megi_js_native::Budget::default(),
+            )),
         })
     }
 
@@ -252,6 +255,16 @@ impl JsRuntime {
     pub fn eval(&mut self, script: &str, source_name: &str) -> Result<String, JsError> {
         if script.len() > MAX_JS_SOURCE_BYTES {
             return Err(JsError::Budget("script source exceeds byte cap".to_owned()));
+        }
+        if cfg!(feature = "engine-native") {
+            let budget = megi_js_native::Budget::from(self.budget);
+            if let Some(realm) = &mut self.native_realm {
+                realm.reset_budget(budget);
+                match realm.eval(script, source_name) {
+                    Ok(value) => return Ok(value.to_js_string()),
+                    Err(error) => return Err(crate::native::map_error(error)),
+                }
+            }
         }
         self.context
             .runtime_limits_mut()

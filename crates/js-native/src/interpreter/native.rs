@@ -10,6 +10,14 @@ impl Interpreter {
         args: &[Value],
     ) -> Result<Value, JsError> {
         let arg = |index: usize| args.get(index).cloned().unwrap_or(Value::Undefined);
+        if id >= 100 {
+            if let Some(host) = self.host.as_ref()
+                && let Some(value) = host.call(id, &this, args)
+            {
+                return Ok(value);
+            }
+            return Ok(Value::Undefined);
+        }
         if (80..=90).contains(&id) {
             return self.promise_builtin(id, this, args);
         }

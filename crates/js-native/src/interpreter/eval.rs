@@ -17,7 +17,7 @@ impl Interpreter {
             Expr::Assign(target, value) => {
                 let value = self.evaluate(value, env)?;
                 match target.as_ref() {
-                    Expr::Ident(name) => self.assign_or_declare(self.globals, name, value.clone()),
+                    Expr::Ident(name) => self.assign_or_declare(env, name, value.clone()),
                     Expr::Member(object, property) => {
                         let object = self.evaluate(object, env)?;
                         self.set_member(object, property, value.clone())?;
