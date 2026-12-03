@@ -298,5 +298,21 @@ fn string_extras_and_object_assign() {
             "#,
         )
         .expect("string extras and Object.assign");
-    assert_eq!(result.format(&vm.heap), "101|ell|true|true|--hello|heLlo|3|2");
+    assert_eq!(
+        result.format(&vm.heap),
+        "101|ell|true|true|--hello|heLlo|3|2"
+    );
+}
+
+#[test]
+fn date_now_and_math_random_builtins() {
+    let mut vm = Vm::new();
+    let value = vm
+        .eval("Date.now() > 1000000000000;")
+        .expect("date builtin");
+    assert_eq!(value.format(&vm.heap), "true");
+    let value = vm
+        .eval("var a = Math.random(); var b = Math.random(); a >= 0 && a < 1 && b >= 0 && b < 1 && a != b;")
+        .expect("random builtin");
+    assert_eq!(value.format(&vm.heap), "true");
 }

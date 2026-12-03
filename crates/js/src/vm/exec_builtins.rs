@@ -1,5 +1,7 @@
 //! Built-in native globals and arithmetic/comparison helpers for [`Vm`].
 
+use std::time::{SystemTime, UNIX_EPOCH};
+
 use super::exec::Vm;
 use super::exec_array::array_builtin;
 use super::exec_json::json_builtin;
@@ -29,6 +31,7 @@ impl Vm {
             ("trunc", 17),
             ("sign", 18),
             ("pow", 19),
+            ("random", 47),
         ] {
             let k = self.heap.intern(name);
             self.heap.set_prop(math, k, Value::NativeFunc(id));
@@ -63,6 +66,13 @@ impl Vm {
         self.heap
             .set_prop(self.global_obj, json_key, Value::Obj(json));
 
+        let date = self.heap.alloc_object(None);
+        let now_key = self.heap.intern("now");
+        self.heap.set_prop(date, now_key, Value::NativeFunc(46));
+        let date_key = self.heap.intern("Date");
+        self.heap
+            .set_prop(self.global_obj, date_key, Value::Obj(date));
+
         let isnan_key = self.heap.intern("isNaN");
         self.heap
             .set_prop(self.global_obj, isnan_key, Value::NativeFunc(9));
@@ -88,6 +98,21 @@ impl Vm {
     ) -> Value {
         let args = &self.regs[args_begin..args_begin + argc];
         match id {
+            46 => {
+                let millis = SystemTime::now()
+                    .duration_since(UNIX_EPOCH)
+                    .map_or(0_u64, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX));
+                Value::from_f64(millis as f64)
+            }
+            47 => {
+                let mut x = self.rng_state;
+                x ^= x << 13;
+                x ^= x >> 7;
+                x ^= x << 17;
+                self.rng_state = x;
+                // The shifted value fits in 53 bits, so the cast is exact.
+                Value::from_f64((x >> 11) as f64 * (1.0 / 9_007_199_254_740_992.0))
+            }
             0 => {
                 let parts: Vec<String> = args.iter().map(|v| v.format(&self.heap)).collect();
                 self.console_log.push(parts.join(" "));

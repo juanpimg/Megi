@@ -68,6 +68,8 @@ pub struct Vm {
     /// Source text to compiled chunk, so repeated `eval` calls skip lexing,
     /// parsing and compilation. Chunks are immutable once in the heap.
     pub(super) compiled_scripts: HashMap<String, ChunkId>,
+    /// xorshift64* state for `Math.random` (no external RNG dependency).
+    pub(super) rng_state: u64,
 }
 
 impl Default for Vm {
@@ -92,6 +94,7 @@ impl Vm {
             budget: VmBudget::default(),
             stats: VmStats::default(),
             compiled_scripts: HashMap::new(),
+            rng_state: 0x9E37_79B9_7F4A_7C15,
         };
         vm.install_builtins();
         vm
