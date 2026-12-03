@@ -175,16 +175,25 @@ pub(crate) fn resolve_document_cascade(
     resolve_document_cascade_parallel(doc, collection, 1)
 }
 
+/// Forced-layout snapshot with intrinsic sizes for replaced elements decoded before scripting.
 #[cfg(feature = "js")]
-pub(crate) fn layout_snapshot(
+pub(crate) fn layout_snapshot_with_sizes(
     doc: &Document,
     styles: &HashMap<NodeId, ComputedStyle>,
     pseudos: &megi_css::PseudoStyles,
     viewport: megi_layout::Rect,
+    replaced_sizes: &HashMap<NodeId, (f32, f32)>,
 ) -> Option<megi_layout::LayoutBox> {
     #[cfg(test)]
     PRE_LAYOUT_RUN_COUNT.with(|c| c.set(c.get() + 1));
-    megi_layout::layout_document_with_pseudos(doc, styles, pseudos, viewport)
+    megi_layout::layout_document_with_measurer_and_pseudos(
+        doc,
+        styles,
+        pseudos,
+        viewport,
+        &megi_layout::DefaultTextMeasurer,
+        Some(replaced_sizes),
+    )
 }
 
 /// Resolves base cascaded styles without applying `::backdrop`, `<img>` hints,

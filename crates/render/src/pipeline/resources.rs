@@ -46,6 +46,7 @@ pub(crate) fn run_resource_stage<'a>(
         base_url,
         csp,
         media_context,
+        image_sizes,
         reusable_stylesheets,
         cached_post_styles,
         mut pre_warnings,
@@ -296,6 +297,18 @@ pub(crate) fn run_resource_stage<'a>(
             .insert(frame.node, std::sync::Arc::new(frame.image));
         loaded_images.sizes.insert(frame.node, frame.size);
     }
+
+    // Keep any later forced-layout pass in sync with the authoritative decoded sizes
+    // (SVG replacements and iframes included), not just the pre-script probe.
+    image_sizes
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner())
+        .extend(
+            loaded_images
+                .sizes
+                .iter()
+                .map(|(&node, &size)| (node, size)),
+        );
 
     super::final_stage::trace_phase("images");
     let backgrounds_start = Instant::now();

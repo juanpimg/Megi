@@ -20,8 +20,33 @@ use std::sync::{Arc, Mutex};
 use megi_core::{Document, NodeId};
 
 use super::state::style_dom_signature;
-use super::styles::{collect_layout_rects, layout_snapshot, resolve_base_styles_with_state};
+use super::styles::{
+    collect_layout_rects, layout_snapshot_with_sizes, resolve_base_styles_with_state,
+};
 use crate::scripts::ScriptingHostContext;
+
+/// Order-independent fingerprint of the shared intrinsic-size map.
+///
+/// Mixed into the cache key so an image discovered after a pass invalidates the rects; a
+/// burst of measurements still pays one layout per `(tree, sizes)` pair.
+fn sizes_signature(sizes: &HashMap<NodeId, (f32, f32)>) -> u128 {
+    let mut signature = 0u128;
+    for (&node, &(width, height)) in sizes {
+        let mut item = 0xcbf2_9ce4_8422_2325_9e37_79b9_7f4a_7c15u128;
+        for bytes in [
+            node.get().to_le_bytes(),
+            width.to_bits().to_le_bytes(),
+            height.to_bits().to_le_bytes(),
+        ] {
+            for byte in bytes {
+                item ^= u128::from(byte).wrapping_add(0x55);
+                item = item.wrapping_mul(0x0100_0000_01b3);
+            }
+        }
+        signature ^= item;
+    }
+    signature
+}
 
 /// One forced-layout pass: the tree signature it was computed from plus every rect in it.
 pub(crate) type ForcedLayoutSnapshot = (u128, HashMap<NodeId, megi_js::host::LayoutRect>);
@@ -45,6 +70,7 @@ pub(crate) fn install(
     pseudos: Option<Arc<megi_css::PseudoStyles>>,
     collection: Option<Arc<megi_css::StyleCollection>>,
     viewport: (f32, f32),
+    image_sizes: Arc<Mutex<HashMap<NodeId, (f32, f32)>>>,
 ) {
     let layout_viewport = megi_layout::Rect::new(0.0, 0.0, viewport.0, viewport.1);
     let cache: Arc<Mutex<Option<ForcedLayoutSnapshot>>> = Arc::new(Mutex::new(None));
@@ -62,7 +88,13 @@ pub(crate) fn install(
                 .as_ref()
                 .and_then(|(_, rects)| rects.get(&node_id).copied());
         }
-        let signature = style_dom_signature(document);
+        // Clone the small size map out of the lock: layout must not hold the mutex while it
+        // walks the tree, and the resource stage may update the shared map later in the frame.
+        let sizes = image_sizes
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner())
+            .clone();
+        let signature = style_dom_signature(document) ^ sizes_signature(&sizes);
         let mut slot = cache.lock().unwrap_or_else(|poison| poison.into_inner());
         if let Some((cached, rects)) = slot.as_ref()
             && *cached == signature
@@ -79,12 +111,18 @@ pub(crate) fn install(
                     megi_css::StateContext::new(),
                     viewport,
                 );
-                layout_snapshot(document, &fresh, &fresh_pseudos, layout_viewport)
+                layout_snapshot_with_sizes(
+                    document,
+                    &fresh,
+                    &fresh_pseudos,
+                    layout_viewport,
+                    &sizes,
+                )
             }
             None => {
                 let empty_pseudos = megi_css::PseudoStyles::new();
                 let pseudos_ref = pseudos.as_deref().unwrap_or(&empty_pseudos);
-                layout_snapshot(document, &styles, pseudos_ref, layout_viewport)
+                layout_snapshot_with_sizes(document, &styles, pseudos_ref, layout_viewport, &sizes)
             }
         };
         *spent.lock().unwrap_or_else(|poison| poison.into_inner()) += started.elapsed();

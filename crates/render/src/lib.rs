@@ -282,6 +282,10 @@ mod resources;
 /// Scripting stage.
 #[path = "pipeline/script.rs"]
 mod script;
+/// Timeline-measurement provider wiring for the scripting stage.
+#[cfg(feature = "js")]
+#[path = "pipeline/script_timeline.rs"]
+mod script_timeline;
 /// Internal state threaded through pipeline stages.
 #[path = "pipeline/state.rs"]
 mod state;

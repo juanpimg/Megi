@@ -59,6 +59,8 @@ pub(crate) struct ScriptContext {
     pub(crate) base_url: Url,
     pub(crate) csp: Option<megi_net::csp::ContentSecurityPolicy>,
     pub(crate) media_context: megi_css::MediaContext,
+    /// Intrinsic image sizes shared with the forced-layout provider (CSSOM View §3.3).
+    pub(crate) image_sizes: Arc<Mutex<HashMap<NodeId, (f32, f32)>>>,
     pub(crate) reusable_stylesheets: Option<(
         Arc<megi_css::StyleCollection>,
         super::styles::StyleSummary,

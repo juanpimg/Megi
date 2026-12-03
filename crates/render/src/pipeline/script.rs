@@ -198,6 +198,9 @@ pub(crate) fn run_script_stage<'a>(
     let mut media_positions: HashMap<NodeId, f64> = HashMap::new();
     #[cfg(feature = "js")]
     let mut mse_media = megi_js::MseMediaStore::default();
+    // Intrinsic image sizes discovered before scripts run, shared with the forced-layout
+    // provider: a script that measures an <img> must see the real size on the first render.
+    let image_sizes: Arc<Mutex<HashMap<NodeId, (f32, f32)>>> = Arc::new(Mutex::new(HashMap::new()));
     // Canvas 2D surfaces painted by scripts (#1545); inserted into the image store after images load.
     // The map is only meaningful with the `js` feature: without scripts there is no canvas.
     #[cfg(feature = "js")]
@@ -252,6 +255,30 @@ pub(crate) fn run_script_stage<'a>(
         #[cfg(feature = "js")]
         {
             if let Some(styles) = pre_script_styles.clone() {
+                // Same loader as the resource stage: its HTTP cache turns the later image
+                // fetch into a hit, so probing sizes here costs no second download.
+                let probed = crate::images::probe_image_sizes(
+                    &document,
+                    &base_url,
+                    &mut loader,
+                    &media_context,
+                    crate::images::ImageLimits {
+                        max_images: options.max_images,
+                        max_inline_svgs: options.max_inline_svgs,
+                        max_image_bytes: options.max_image_bytes,
+                        max_total_bytes: options.max_total_image_bytes,
+                        max_total_decoded_pixels: options.max_total_decoded_pixels,
+                        max_image_dim: options.max_image_dim,
+                        device_pixel_ratio: options.device_pixel_ratio,
+                        load_offscreen_images: options.load_offscreen_images,
+                    },
+                    csp.as_ref(),
+                    options.no_network,
+                );
+                image_sizes
+                    .lock()
+                    .unwrap_or_else(|poison| poison.into_inner())
+                    .extend(probed);
                 super::forced_layout::install(
                     &mut host_context,
                     styles,
@@ -263,54 +290,22 @@ pub(crate) fn run_script_stage<'a>(
                         options.viewport.width as f32,
                         options.viewport.height as f32,
                     ),
+                    Arc::clone(&image_sizes),
                 );
             }
             host_context.sandbox_flags = frame_ctx.sandbox_flags;
         }
         #[cfg(feature = "js")]
-        {
-            host_context.animation_time_ms = options.time_ms;
-            let transition_from = options
-                .transition_from_styles
-                .clone()
-                .or_else(|| pre_script_styles.clone());
-            let timeline_media = media_context.clone();
-            let timeline_base = base_url.clone();
-            let timeline_csp = csp.clone();
-            let timeline_viewport = (
-                options.viewport.width as f32,
-                options.viewport.height as f32,
-            );
-            let pre_collection = reusable_stylesheets
-                .as_ref()
-                .map(|(collection, _, _, _)| Arc::clone(collection));
-            let pre_sheet_sig = reusable_stylesheets
-                .as_ref()
-                .map(|(_, _, _, sig)| *sig)
-                .unwrap_or(0);
-            let external_sheets = reusable_stylesheets
-                .as_ref()
-                .map(|(_, summary, _, _)| summary.external_sheets.clone())
-                .unwrap_or_default();
-            let timeline_cache = Arc::clone(&cached_post_styles);
-            host_context.timeline_events_provider = Some(Arc::new(
-                move |post_doc: &megi_core::Document, elapsed_ms: f32| {
-                    super::state::collect_timeline_events(
-                        post_doc,
-                        elapsed_ms,
-                        &timeline_base,
-                        &timeline_media,
-                        timeline_csp.as_ref(),
-                        pre_collection.as_ref(),
-                        pre_sheet_sig,
-                        &external_sheets,
-                        transition_from.as_ref(),
-                        timeline_viewport,
-                        &timeline_cache,
-                    )
-                },
-            ));
-        }
+        super::script_timeline::install(super::script_timeline::Context {
+            host: &mut host_context,
+            options,
+            media: &media_context,
+            base_url: &base_url,
+            csp: csp.as_ref(),
+            pre_styles: &pre_script_styles,
+            reusable: &reusable_stylesheets,
+            cache: &cached_post_styles,
+        });
         host_context.frame_depth = frame_depth;
         host_context.storage = if opaque_origin {
             None
@@ -456,6 +451,7 @@ pub(crate) fn run_script_stage<'a>(
             base_url,
             csp,
             media_context,
+            image_sizes,
             reusable_stylesheets,
             cached_post_styles,
             pre_warnings,
