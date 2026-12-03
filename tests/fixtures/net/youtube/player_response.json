@@ -1,0 +1,60 @@
+{
+  "responseContext": { "visitorData": "FIXTURE_VISITOR" },
+  "playabilityStatus": {
+    "status": "OK",
+    "playableInEmbed": true
+  },
+  "videoDetails": {
+    "videoId": "dQw4w9WgXcQ",
+    "title": "Synthetic offline YouTube fixture",
+    "author": "Megi Fixture Channel",
+    "lengthSeconds": "213",
+    "isLiveContent": false
+  },
+  "streamingData": {
+    "expiresInSeconds": "21540",
+    "formats": [
+      {
+        "itag": 18,
+        "mimeType": "video/mp4; codecs=\"avc1.42001E, mp4a.40.2\"",
+        "width": 640,
+        "height": 360,
+        "bitrate": 444226,
+        "qualityLabel": "360p",
+        "fps": 25,
+        "audioSampleRate": "44100",
+        "audioChannels": 2,
+        "signatureCipher": "s=AE0AE0s2JYwRAIgFAKE&sp=sig&url=https%3A%2F%2Frr9.sn.example%2Fvideoplayback%3Fmt%3D18%26n%3DABC123xyz"
+      }
+    ],
+    "adaptiveFormats": [
+      {
+        "itag": 247,
+        "mimeType": "video/webm; codecs=\"vp9\"",
+        "width": 1280,
+        "height": 720,
+        "bitrate": 867871,
+        "averageBitrate": 664165,
+        "contentLength": "17686717",
+        "qualityLabel": "720p",
+        "fps": 25,
+        "url": "https://rr9.sn.example/videoplayback?itag=247",
+        "initRange": { "start": "0", "end": "219" },
+        "indexRange": { "start": "220", "end": "860" }
+      },
+      {
+        "itag": 251,
+        "mimeType": "audio/webm; codecs=\"opus\"",
+        "bitrate": 136544,
+        "averageBitrate": 128930,
+        "contentLength": "3433755",
+        "audioQuality": "AUDIO_QUALITY_MEDIUM",
+        "audioSampleRate": "48000",
+        "audioChannels": 2,
+        "url": "https://rr9.sn.example/videoplayback?itag=251",
+        "initRange": { "start": "0", "end": "258" },
+        "indexRange": { "start": "259", "end": "629" }
+      }
+    ]
+  }
+}

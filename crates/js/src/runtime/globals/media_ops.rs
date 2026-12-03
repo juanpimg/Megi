@@ -5,6 +5,10 @@ use megi_core::NodeId;
 
 use crate::error::JsError;
 use crate::host::{Host, host_cell, host_ref};
+use crate::runtime::media::audio::{
+    AudioOps, decode_wave_pcm, default_analyser_data, next_audio_id,
+};
+use crate::runtime::media::audio_bridge::install_audio_js;
 use crate::runtime::media::{
     MediaAction, MediaCommand, MediaOps, MediaSnapshot, can_play_type_mime, install_js,
 };
@@ -30,6 +34,34 @@ fn snapshot_media(context: &mut Context, handle: u32) -> MediaSnapshot {
         return host.media.snapshot(host.document.root(), false);
     };
     host.media.snapshot(node, element_has_loop(&host, node))
+}
+
+/// Monotonic audio clock supplied by the host, or 0.0 in worker realms.
+fn audio_clock(context: &mut Context) -> f64 {
+    host_cell(context)
+        .ok()
+        .map(|host| (host.now_ms() as f64) / 1000.0)
+        .unwrap_or(0.0)
+}
+
+/// Registers a native allocation and returns a fresh id; JS keeps the samples.
+fn audio_alloc(context: &mut Context, _channels: u32, _length: u32, _sample_rate: u32) -> u32 {
+    let _ = context;
+    next_audio_id()
+}
+
+/// Installs the narrow `AudioOps` table and the Web Audio / MediaSession prelude.
+fn install_audio(context: &mut Context) -> Result<(), JsError> {
+    AudioOps::install(
+        context,
+        AudioOps {
+            current_time: audio_clock,
+            alloc_buffer: audio_alloc,
+            decode_wav: decode_wave_pcm,
+            analyser_data: |id| default_analyser_data(id, 256),
+        },
+    );
+    install_audio_js(context).map_err(JsError::Internal)
 }
 
 pub(super) fn install_media(context: &mut Context) -> Result<(), JsError> {
@@ -102,7 +134,8 @@ pub(super) fn install_media(context: &mut Context) -> Result<(), JsError> {
             },
         },
     );
-    install_js(context).map_err(JsError::Internal)
+    install_js(context).map_err(JsError::Internal)?;
+    install_audio(context)
 }
 
 #[cfg(test)]

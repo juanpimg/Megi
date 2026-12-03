@@ -197,12 +197,23 @@
     return merged;
   }
 
+  // ISO-BMFF init segments (`ftyp`+`moov`) are small; keep only those bytes so a
+  // media segment can be decoded without re-sending the whole append history.
+  // W3C MSE §3.5.5 appendBuffer: a SourceBuffer does not retain prior media data.
+  var MAX_INIT_SEGMENT_BYTES = 1 << 20;
+
+  function isInitOnlyInfo(info) {
+    return Boolean(info && (info.initOnly ||
+      (typeof info.initDuration === 'number' && typeof info.segmentStart !== 'number')));
+  }
+
   function SourceBuffer(mediaSource, mime) {
     mixinEventTarget(this);
     this._mediaSource = mediaSource;
     this._mime = String(mime || '');
     this._ranges = [];
     this._appended = new Uint8Array(0);
+    this._initBytes = new Uint8Array(0);
     this._rollbackLen = 0;
     this._decoded = null;
     this._opSeq = 0;
@@ -246,17 +257,22 @@
     }
     var info = global.__megi_mse_inspect_segment(data, this._timescale);
     if (info && info.timescale > 0) this._timescale = info.timescale;
-    this._rollbackLen = this._appended.byteLength;
-    this._appended = concatUint8(this._appended, toUint8View(data));
+    var isInitAppend = isInitOnlyInfo(info);
+    var view = toUint8View(data);
+    if (isInitAppend && view.byteLength <= MAX_INIT_SEGMENT_BYTES) {
+      this._initBytes = view.slice();
+    }
+    // W3C MSE §3.5.5: only the init segment plus the current media segment are
+    // handed to the decoder. Never re-send the accumulated append history.
+    this._appended = isInitAppend ? new Uint8Array(0) : concatUint8(this._initBytes, view);
     this.updating = true;
     var sb = this;
-    var rollbackLen = this._rollbackLen;
     var seq = ++this._opSeq;
     queueMicrotask(function () {
       if (sb._opSeq !== seq || !sb.updating) return;
       fireEv(sb, 'updatestart');
       if (info && info.encrypted) {
-        sb._appended = sb._appended.subarray(0, rollbackLen);
+        sb._appended = new Uint8Array(0);
         sb.updating = false;
         if (ms && ms._mediaElement) {
           ms._mediaElement._megiErrorCode = 4;
@@ -274,11 +290,16 @@
           ms._duration = info.initDuration;
         }
       }
-      var isInitOnly = Boolean(
-        info && (info.initOnly || (typeof info.initDuration === 'number' && typeof info.segmentStart !== 'number'))
-      );
-      var decoded = (!isInitOnly && typeof global.__megi_mse_decode === 'function')
-        ? global.__megi_mse_decode(sb._appended, sb._mime, ms._mediaElement, sb.timestampOffset)
+      // ISO-BMFF `tfdt`/`trun` carry the real media timeline. The Rust decoder
+      // emits segment-relative PTS, so shift by the container's decode time
+      // (W3C MSE §3.5.5, ISO/IEC 14496-12 §8.8.7). Without this, a YouTube
+      // segment at t=120 s renders as if it were at t=0 and A/V drifts apart.
+      var spanStart = (info && Number.isFinite(info.segmentStart))
+        ? Math.max(0, info.segmentStart)
+        : 0;
+      var decodeOffset = sb.timestampOffset + spanStart;
+      var decoded = (!isInitAppend && typeof global.__megi_mse_decode === 'function')
+        ? global.__megi_mse_decode(sb._appended, sb._mime, ms._mediaElement, decodeOffset)
         : null;
       if (decoded && decoded.hasProvider) {
         if (!decoded.ok) {
@@ -288,9 +309,6 @@
           return;
         }
         sb._decoded = decoded;
-        var spanStart = (info && typeof info.segmentStart === 'number')
-          ? info.segmentStart
-          : 0;
         var spanEnd = (info && typeof info.segmentEnd === 'number')
           ? info.segmentEnd
           : (typeof decoded.durationSecs === 'number' ? decoded.durationSecs : 0);
@@ -358,7 +376,7 @@
     }
     this._opSeq++;
     if (this.updating) {
-      this._appended = this._appended.subarray(0, this._rollbackLen);
+      this._appended = new Uint8Array(0);
       this.updating = false;
       fireEv(this, 'abort');
       fireEv(this, 'updateend');
@@ -380,6 +398,7 @@
     }
     this._mime = String(mime);
     this._appended = new Uint8Array(0);
+    this._initBytes = new Uint8Array(0);
     this._rollbackLen = 0;
   };
 
