@@ -129,6 +129,25 @@ Cambios que produjeron estas mejoras (todos en `main`):
   la referencia, pero su MAE empeora (13.50 % → 13.77 %) porque el resto de la
   página queda ~23 px más abajo; ver la discrepancia de abajo.
 
+- Las imágenes que no se pueden mostrar ya no reservan una caja gris de
+  300×150: un `<img>` roto se maqueta como lo hace Chrome (WHATWG HTML §4.8.4.3),
+  con su texto `alt` participando en la línea y sin recuadro de reemplazo. La
+  etapa de imágenes de `render` marca el fallo con `megi_layout::BROKEN_IMAGE_SIZE`
+  (una talla negativa imposible para una imagen real) y el constructor del árbol
+  convierte el elemento en una caja inline (o bloque, si el autor lo pide) cuyo
+  contenido es el `alt`; el icono de 16 px de Chrome se reserva como un espacio
+  `em` porque el pintor no tiene glifo para él. Las imágenes *diferidas* (fuera de
+  la banda del viewport) o *recortadas* por el presupuesto siguen mostrando el
+  marcador gris, porque de ellas solo se desconoce el tamaño, no fallan. Efecto
+  medido sobre las 11 instantáneas con referencia de Chrome (`--no-network`):
+  `wayland_fd` 18.09 % → **7.48 %** (media 19.411 → 5.564), `rust` 11.98 % →
+  **7.35 %** (12.126 → 10.539), `nginx_docs` 9.85 % → **4.21 %** (7.472 → 4.387),
+  `lua_manual` 13.12 % → **8.79 %** (11.985 → 10.580), `frogfind` 4.33 % → 2.71 %
+  y `wikipedia_en` 4.39 % → 3.86 %; la prueba de paridad de HN contra Chrome baja su
+  MAE de **16.140 a 11.184** (su logo `y18.svg` y su `s.gif` son imágenes rotas en la
+  instantánea). `gnu_gdb`, `68k.news`, `openbsd_faq` y `example` no cambian porque sus
+  diferencias dominantes no son imágenes rotas.
+
 ### Discrepancias conocidas
 
 - **Modo quirks y el margen superior del primer hijo del `body`.** En documentos

@@ -70,6 +70,14 @@ pub struct LoadedImages {
     pub loaded: usize,
     /// Images that failed (fetch error, too large, unsupported format, ...).
     pub failed: usize,
+    /// `<img>` nodes whose image cannot be displayed at all: URL resolution, CSP,
+    /// `--no-network`, fetch, byte/pixel budgets, decode, SVG rendering or the format
+    /// check rejected it. Browsers render these as *broken images* (their `alt` text
+    /// takes part in the flow) instead of a replaced element with a guessed size, so
+    /// `render` records [`megi_layout::BROKEN_IMAGE_SIZE`] for each of them in
+    /// [`Self::sizes`]. Images skipped only because they are deferred (viewport band)
+    /// or capped (image budget) are **not** broken: they keep the placeholder box.
+    pub broken: Vec<NodeId>,
     /// Real page `<img>` references discarded solely by the `max_images` cap (#2250).
     /// Synthetic inline-SVG replacements are never counted here: they have their own budget.
     pub capped: usize,

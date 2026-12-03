@@ -30,6 +30,17 @@ pub use inline::{
 };
 pub use megi_core::{Dimensions, EdgeSizes, Rect};
 pub use text::FontTextMeasurer;
+
+/// Replaced-element size that marks an image the loader could not display.
+///
+/// A real image never reports a negative intrinsic size, so `render` records this
+/// sentinel in the `replaced_sizes` map for an `<img>` whose fetch, decode or
+/// policy check failed. `layout` then lays the element out the way a browser lays
+/// out a *broken* image (WHATWG HTML §4.8.4.3, "updating the image data"): an
+/// empty inline box when the `alt` text is empty, an inline box carrying the `alt`
+/// text otherwise. The grey placeholder box that paints deferred or capped images
+/// is preserved for every size that is absent from the map.
+pub const BROKEN_IMAGE_SIZE: (f32, f32) = (-1.0, -1.0);
 pub use tree_builder::{
     build_layout_tree, build_layout_tree_with_pseudos, build_layout_tree_with_replaced_sizes,
 };

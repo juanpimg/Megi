@@ -40,6 +40,16 @@ fn count_color(pixmap: &megi_paint::Pixmap, color: megi_css::Color) -> usize {
         .count()
 }
 
+/// Counts ink pixels (anything clearly darker than white); used to prove that a
+/// broken image's `alt` text was laid out and painted instead of a placeholder box.
+fn count_ink(pixmap: &megi_paint::Pixmap) -> usize {
+    pixmap
+        .pixels
+        .iter()
+        .filter(|pixel| pixel.a > 0 && pixel.r < 128 && pixel.g < 128 && pixel.b < 128)
+        .count()
+}
+
 /// Minimal loopback HTTP server for exactly `expected` connections.
 struct TestServer {
     base: String,
@@ -176,11 +186,19 @@ fn test_fixture_image_is_loaded_layouted_and_painted() {
     ] {
         assert!(count > 100, "{name} quadrant must paint, got {count} px");
     }
-    // The missing image leaves a documented gray placeholder.
+    // The missing image is a *broken* image: Chrome flows its `alt` text into the
+    // line and paints no placeholder box (WHATWG HTML §4.8.4.3).
+    // Glyph antialiasing on a white background can produce the odd pixel that
+    // equals the placeholder grey exactly; a real placeholder box is hundreds of
+    // pixels (20x20) or tens of thousands (300x150).
     let placeholder = count_color(&output.pixmap, megi_paint::IMAGE_PLACEHOLDER);
     assert!(
-        placeholder > 100,
-        "missing image placeholder, got {placeholder} px"
+        placeholder < 100,
+        "a broken image must not paint the placeholder box, got {placeholder} px"
+    );
+    assert!(
+        count_ink(&output.pixmap) > 50,
+        "the alt text must be laid out and painted"
     );
     assert!(output.png.len() > 1000);
 }
@@ -216,9 +234,9 @@ fn test_http_image_is_fetched_and_painted() {
 }
 
 #[test]
-fn test_missing_http_image_warns_and_uses_placeholder() {
+fn test_missing_http_image_warns_and_renders_its_alt_text() {
     let page = "<!doctype html><html><body style=\"margin:0\">\
-                <img src=\"/missing.png\" style=\"width:20px;height:20px\"></body></html>";
+                <img src=\"/missing.png\" alt=\"Missing logo\"></body></html>";
     let mut routes = HashMap::new();
     routes.insert(
         "/page.html".to_string(),
@@ -243,7 +261,15 @@ fn test_missing_http_image_warns_and_uses_placeholder() {
         "{:?}",
         output.stats.warnings
     );
-    assert!(count_color(&output.pixmap, megi_paint::IMAGE_PLACEHOLDER) > 100);
+    // Glyph antialiasing on a white background can produce the odd pixel that
+    // equals the placeholder grey exactly; a real placeholder box is hundreds of
+    // pixels (20x20) or tens of thousands (300x150).
+    let placeholder = count_color(&output.pixmap, megi_paint::IMAGE_PLACEHOLDER);
+    assert!(
+        placeholder < 100,
+        "a broken image must not paint the placeholder box, got {placeholder} px"
+    );
+    assert!(count_ink(&output.pixmap) > 20, "the alt text must paint");
 }
 
 #[test]
@@ -251,7 +277,7 @@ fn test_unsupported_webp_image_is_a_warning_not_an_error() {
     // A well-formed VP8 lossy chunk: detected but outside the decoded VP8L subset.
     let webp = b"RIFF\x0c\0\0\0WEBPVP8 \0\0\0\0".to_vec();
     let page = "<!doctype html><html><body style=\"margin:0\">\
-                <img src=\"/photo.webp\" style=\"width:20px;height:20px\"></body></html>";
+                <img src=\"/photo.webp\" alt=\"Photo\"></body></html>";
     let mut routes = HashMap::new();
     routes.insert(
         "/page.html".to_string(),
@@ -272,13 +298,18 @@ fn test_unsupported_webp_image_is_a_warning_not_an_error() {
         "{:?}",
         output.stats.warnings
     );
-    assert!(count_color(&output.pixmap, megi_paint::IMAGE_PLACEHOLDER) > 100);
+    let placeholder = count_color(&output.pixmap, megi_paint::IMAGE_PLACEHOLDER);
+    assert!(
+        placeholder < 100,
+        "an unsupported image is broken, not a placeholder, got {placeholder} px"
+    );
+    assert!(count_ink(&output.pixmap) > 20, "the alt text must paint");
 }
 
 #[test]
 fn test_no_network_skips_http_images_with_a_warning() {
     let page = "<!doctype html><html><body style=\"margin:0\">\
-                <img src=\"http://127.0.0.1:9/nope.png\" style=\"width:20px;height:20px\">\
+                <img src=\"http://127.0.0.1:9/nope.png\" alt=\"Remote\">\
                 </body></html>";
     let data_url = format!(
         "data:text/html;base64,{}",
@@ -299,7 +330,12 @@ fn test_no_network_skips_http_images_with_a_warning() {
         "{:?}",
         output.stats.warnings
     );
-    assert!(count_color(&output.pixmap, megi_paint::IMAGE_PLACEHOLDER) > 100);
+    let placeholder = count_color(&output.pixmap, megi_paint::IMAGE_PLACEHOLDER);
+    assert!(
+        placeholder < 100,
+        "a skipped network image is broken, not a placeholder, got {placeholder} px"
+    );
+    assert!(count_ink(&output.pixmap) > 20, "the alt text must paint");
 }
 
 #[test]

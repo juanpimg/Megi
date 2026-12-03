@@ -7,7 +7,12 @@
 //! ## Policy (mirrors the stylesheet loader)
 //!
 //! - Missing/blocked/failed subresources are **non-fatal**: the render yields a
-//!   gray placeholder box (painted by `megi_paint::IMAGE_PLACEHOLDER`) and a warning.
+//!   warning, and an `<img>` that cannot be displayed is laid out the way browsers
+//!   render a *broken image* (WHATWG HTML §4.8.4.3): its `alt` text takes part in the
+//!   surrounding line instead of a guessed replaced box, and no placeholder is
+//!   painted. Deferred (outside the viewport band) and budget-capped images are not
+//!   broken: they keep the gray placeholder box (painted by
+//!   `megi_paint::IMAGE_PLACEHOLDER`) because their size is simply not known yet.
 //! - PNG, baseline/progressive JPEG, GIF (first frame), **lossless WebP (VP8L)** and
 //!   **lossy WebP (VP8 keyframe)** are decoded with the in-tree `image` crate;
 //!   unsupported JPEG variants and corrupt/unsupported WebP payloads produce a

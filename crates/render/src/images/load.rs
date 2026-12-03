@@ -72,6 +72,7 @@ pub fn load_images_with_context(
         sizes: HashMap::new(),
         loaded: 0,
         failed: 0,
+        broken: Vec::new(),
         capped: 0,
         deferred: 0,
         downloaded_bytes: 0,
@@ -79,6 +80,14 @@ pub fn load_images_with_context(
         svgs_rendered: 0,
         warnings: Vec::new(),
     };
+    // A broken `<img>` is recorded twice: in the diagnostic list and in the replaced-size
+    // map, where `layout` recognises `BROKEN_IMAGE_SIZE` and flows the `alt` text instead
+    // of reserving a guessed box (WHATWG HTML §4.8.4.3).
+    fn mark_broken(result: &mut LoadedImages, node_id: megi_core::NodeId) {
+        result.broken.push(node_id);
+        result.sizes.insert(node_id, megi_layout::BROKEN_IMAGE_SIZE);
+    }
+
     // Identical URLs are fetched once (the loader coalesces requests). The decoded bitmap is
     // shared through an `Arc` across every `<img>` whose response has the same bytes and
     // content type — cache-busted CDN aliases therefore pay for only one decode. The raw
@@ -142,6 +151,7 @@ pub fn load_images_with_context(
             Ok(url) => url,
             Err(error) => {
                 result.failed += 1;
+                mark_broken(&mut result, node_id);
                 result
                     .warnings
                     .push(format!("skipping image {src:?}: invalid URL ({error})"));
@@ -152,6 +162,7 @@ pub fn load_images_with_context(
             && !policy.allows_image(&url, base_url)
         {
             result.failed += 1;
+            mark_broken(&mut result, node_id);
             result.warnings.push(format!(
                 "skipping image {url}: blocked by Content-Security-Policy"
             ));
@@ -159,6 +170,7 @@ pub fn load_images_with_context(
         }
         if no_network && matches!(url.scheme(), Scheme::Http | Scheme::Https) {
             result.failed += 1;
+            mark_broken(&mut result, node_id);
             result
                 .warnings
                 .push(format!("skipping image {url} (--no-network is set)"));
@@ -219,6 +231,7 @@ pub fn load_images_with_context(
             Ok(resource) => resource,
             Err(error) => {
                 result.failed += 1;
+                mark_broken(&mut result, node_id);
                 result
                     .warnings
                     .push(format!("skipping image {url}: {error}"));
@@ -227,6 +240,7 @@ pub fn load_images_with_context(
         };
         if resource.bytes.len() > limits.max_image_bytes {
             result.failed += 1;
+            mark_broken(&mut result, node_id);
             result.warnings.push(format!(
                 "skipping image {url}: {} bytes exceeds max_image_bytes ({})",
                 resource.bytes.len(),
@@ -262,6 +276,7 @@ pub fn load_images_with_context(
             // #1666: count every skipped image as failed instead of abandoning the loop, so
             // telemetry reflects all images the page referenced.
             result.failed += 1;
+            mark_broken(&mut result, node_id);
             result.warnings.push(format!(
                 "image byte budget exhausted at {url} ({} bytes total, max {})",
                 result.downloaded_bytes + resource.bytes.len(),
@@ -290,6 +305,7 @@ pub fn load_images_with_context(
                         > limits.max_total_decoded_pixels
                     {
                         result.failed += 1;
+                        mark_broken(&mut result, node_id);
                         result.warnings.push(format!(
                             "skipping image {url}: decoded pixel budget exhausted ({} + {} > {} pixels)",
                             result.decoded_pixels, pixels, limits.max_total_decoded_pixels
@@ -314,6 +330,7 @@ pub fn load_images_with_context(
                 }
                 Err(error) => {
                     result.failed += 1;
+                    mark_broken(&mut result, node_id);
                     let message = format!("skipping image {url}: {error}");
                     // Broken/unsupported VP8 lossy payloads (e.g. VP8X containers or a
                     // truncated keyframe) keep an explicit WebP-lossy warning.
@@ -339,6 +356,7 @@ pub fn load_images_with_context(
                         > limits.max_total_decoded_pixels
                     {
                         result.failed += 1;
+                        mark_broken(&mut result, node_id);
                         result.warnings.push(format!(
                             "skipping image {url}: decoded pixel budget exhausted ({} + {} > {} pixels)",
                             result.decoded_pixels, pixels, limits.max_total_decoded_pixels
@@ -365,6 +383,7 @@ pub fn load_images_with_context(
                 }
                 Err(error) => {
                     result.failed += 1;
+                    mark_broken(&mut result, node_id);
                     result
                         .warnings
                         .push(format!("skipping image {url}: SVG render failed ({error})"));
@@ -373,6 +392,7 @@ pub fn load_images_with_context(
         } else {
             let format = megi_image::detect_format(&resource.bytes);
             result.failed += 1;
+            mark_broken(&mut result, node_id);
             result.warnings.push(format!(
                 "skipping image {url}: unsupported format {format:?} (PNG, JPEG, GIF, WebP, AVIF and SVG are decoded)"
             ));
