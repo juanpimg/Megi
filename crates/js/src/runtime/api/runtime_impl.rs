@@ -229,6 +229,11 @@ impl JsRuntime {
             .unwrap_or(0)
     }
 
+    /// Earliest live timer due timestamp in milliseconds, if any timer is pending.
+    pub fn next_timer_due_ms(&mut self) -> Option<u64> {
+        with_context_host(&mut self.context, |host| host.timers.next_due_ms()).flatten()
+    }
+
     /// Current scheduler time in milliseconds (virtual clock after `advance`/`run_until`).
     pub fn now_ms(&self) -> u64 {
         host_ref(&self.context)

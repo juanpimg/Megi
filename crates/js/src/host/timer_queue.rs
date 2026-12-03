@@ -49,6 +49,21 @@ impl TimerQueue {
         self.animation_count
     }
 
+    /// Earliest live timer deadline in milliseconds, discarding stale cancelled/rescheduled entries.
+    pub(crate) fn next_due_ms(&mut self) -> Option<u64> {
+        loop {
+            let item = self.heap.peek()?.0;
+            let is_live = self
+                .live
+                .get(&item.id)
+                .is_some_and(|meta| meta.due_ms == item.due_ms);
+            if is_live {
+                return Some(item.due_ms);
+            }
+            self.heap.pop();
+        }
+    }
+
     /// Enqueues a newly scheduled timer in O(log n) amortized time.
     pub(crate) fn push(&mut self, entry: TimerEntry) {
         let is_new = self
@@ -202,5 +217,32 @@ mod tests {
         }
         assert_eq!(q.len(), 0);
         assert!(q.heap.len() <= 64);
+    }
+
+    #[test]
+    fn next_due_ms_skips_cancelled_and_tracks_rescheduled_timers() {
+        let mut q = TimerQueue::default();
+        assert_eq!(q.next_due_ms(), None);
+
+        q.push(TimerEntry {
+            id: 1,
+            due_ms: 100,
+            interval_ms: None,
+            animation: false,
+        });
+        q.push(TimerEntry {
+            id: 2,
+            due_ms: 500,
+            interval_ms: Some(250),
+            animation: false,
+        });
+        assert_eq!(q.next_due_ms(), Some(100));
+        assert!(q.cancel(1, false));
+        assert_eq!(q.next_due_ms(), Some(500));
+
+        assert_eq!(q.pop_due(500).map(|e| e.id), Some(2));
+        assert_eq!(q.next_due_ms(), Some(750));
+        assert!(q.cancel(2, false));
+        assert_eq!(q.next_due_ms(), None);
     }
 }

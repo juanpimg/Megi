@@ -168,7 +168,7 @@ pub(crate) fn run_event_loop(
         }
         let remaining = limits.max_tasks.saturating_sub(state.tasks);
         if remaining == 0 {
-            if runtime.pending_timers() > 0 {
+            if runtime.pending_timers() > 0 && !state.limited {
                 state.limited = true;
                 warnings.push(format!(
                     "timer task budget exhausted ({} tasks); dropping remaining callbacks",
@@ -183,30 +183,33 @@ pub(crate) fn run_event_loop(
         // its delay has elapsed on the virtual timeline, making the number of
         // executed callbacks depend on machine speed (this was caught by CI:
         // the same render produced different task counts on different runs).
-        let timers_start = std::time::Instant::now();
-        let outcome = runtime.run_until_with_budget(state.virtual_time_ms, remaining);
-        if trace {
-            eprintln!(
-                "trace: run_until(due) {} ms -> {:?}",
-                timers_start.elapsed().as_millis(),
-                outcome.as_ref().map(|n| *n)
-            );
-        }
-        match outcome {
-            Ok(0) => {}
-            Ok(ran) => {
-                state.tasks += ran;
-                state.iterations += 1;
-                continue;
+        let next_due = runtime.next_timer_due_ms();
+        if next_due.is_some_and(|due| due <= state.virtual_time_ms) {
+            let timers_start = std::time::Instant::now();
+            let outcome = runtime.run_until_with_budget(state.virtual_time_ms, remaining);
+            if trace {
+                eprintln!(
+                    "trace: run_until(due) {} ms -> {:?}",
+                    timers_start.elapsed().as_millis(),
+                    outcome.as_ref().map(|n| *n)
+                );
             }
-            Err(error) => {
-                warnings.push(format!("timer callback failed: {error}"));
-                state.limited = true;
-                loop_end = "callback failed";
-                break;
+            match outcome {
+                Ok(0) => {}
+                Ok(ran) => {
+                    state.tasks += ran;
+                    state.iterations += 1;
+                    continue;
+                }
+                Err(error) => {
+                    warnings.push(format!("timer callback failed: {error}"));
+                    state.limited = true;
+                    loop_end = "callback failed";
+                    break;
+                }
             }
         }
-        if runtime.pending_timers() == 0 {
+        let Some(next_due) = runtime.next_timer_due_ms() else {
             if runtime.has_websockets() {
                 // #2376: never sleep in the deterministic profile (settle = 0); the
                 // real-site profile opts into a bounded wall-clock window so real sockets
@@ -227,18 +230,23 @@ pub(crate) fn run_event_loop(
             }
             loop_end = "no pending timers";
             break;
-        }
-        if state.virtual_time_ms.saturating_sub(VIRTUAL_EPOCH_MS) >= limits.max_virtual_time_ms {
-            state.limited = true;
-            warnings.push(format!(
-                "virtual-time budget exhausted ({} ms); dropping {} pending timer(s)",
-                limits.max_virtual_time_ms,
-                runtime.pending_timers()
-            ));
+        };
+        let max_deadline = VIRTUAL_EPOCH_MS.saturating_add(limits.max_virtual_time_ms);
+        if state.virtual_time_ms >= max_deadline || next_due > max_deadline {
+            if !state.limited {
+                state.limited = true;
+                warnings.push(format!(
+                    "virtual-time budget exhausted ({} ms); dropping {} pending timer(s)",
+                    limits.max_virtual_time_ms,
+                    runtime.pending_timers()
+                ));
+            }
             loop_end = "virtual-time budget";
             break;
         }
-        let next = state.virtual_time_ms.saturating_add(VIRTUAL_TIME_STEP_MS);
+        let next = next_due
+            .max(state.virtual_time_ms.saturating_add(VIRTUAL_TIME_STEP_MS))
+            .min(max_deadline);
         let remaining = limits.max_tasks.saturating_sub(state.tasks);
         let step_start = std::time::Instant::now();
         let outcome = runtime.run_until_with_budget(next, remaining);
@@ -253,8 +261,8 @@ pub(crate) fn run_event_loop(
             Ok(ran) => {
                 state.tasks += ran;
                 state.iterations += 1;
-                // The loop advances the virtual clock by exactly one step, so
-                // the timeline does not depend on how long the host took.
+                // Jump directly to `next` (earliest pending timer <= max_deadline) instead of
+                // spinning empty 1 ms ticks while still preserving deterministic virtual timestamps.
                 state.virtual_time_ms = next;
             }
             Err(error) => {
@@ -356,5 +364,38 @@ mod tests {
             state.tasks, 4,
             "frame deliveries must count against max_tasks (#1826)"
         );
+    }
+
+    #[test]
+    fn distant_timer_jumps_directly_without_empty_spins() {
+        let doc = megi_html::parse_document("<!doctype html><html><body></body></html>", false);
+        let mut runtime = megi_js::JsRuntime::with_document(doc, "https://app.example/t".into())
+            .expect("runtime");
+        let _ = runtime.run_until(VIRTUAL_EPOCH_MS);
+        runtime
+            .eval(
+                "window.__fired = 0; window.__at = 0; \
+                 setTimeout(function () { window.__fired += 1; window.__at = Date.now(); }, 5000);",
+                "t",
+            )
+            .expect("eval");
+        let limits = ScriptingLimits {
+            max_virtual_time_ms: 10_000,
+            ..ScriptingLimits::default()
+        };
+        let mut state = EventLoopState {
+            virtual_time_ms: VIRTUAL_EPOCH_MS,
+            ..EventLoopState::default()
+        };
+        let mut warnings = Vec::new();
+        run_event_loop(&mut runtime, &limits, &mut state, &mut warnings);
+        assert!(warnings.is_empty(), "{warnings:?}");
+        assert_eq!(state.tasks, 1);
+        assert!(
+            state.iterations <= 2,
+            "expected direct jump to 5000 ms, got {} iterations",
+            state.iterations
+        );
+        assert_eq!(state.virtual_time_ms, VIRTUAL_EPOCH_MS + 5000);
     }
 }
