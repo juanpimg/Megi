@@ -155,6 +155,16 @@ impl Interpreter {
     pub(super) fn member(&mut self, object: Value, property: &str) -> Result<Value, JsError> {
         match object {
             Value::Object(id) => {
+                let getter = self
+                    .objects
+                    .get(id as usize)
+                    .and_then(|slot| slot.getters.get(property).copied());
+                if let Some(getter) = getter {
+                    return self.call_native(getter, Value::Object(id), &[]);
+                }
+                if property == "innerHTML" && self.host.is_some() {
+                    return self.call_native(303, Value::Object(id), &[]);
+                }
                 let slot = &self.objects[id as usize];
                 let builtin = if slot.array.is_some() {
                     match property {
@@ -201,6 +211,7 @@ impl Interpreter {
                 "endsWith" => Value::Native(70),
                 "includes" => Value::Native(71),
                 "replace" => Value::Native(72),
+                "repeat" => Value::Native(91),
                 _ => Value::Undefined,
             }),
             Value::Native(0) => Ok(match property {
@@ -278,6 +289,21 @@ impl Interpreter {
                 Ok(())
             }
             Value::Object(id) => {
+                let setter = self
+                    .objects
+                    .get(id as usize)
+                    .ok_or_else(|| JsError::Internal("bad object handle".into()))?
+                    .setters
+                    .get(property)
+                    .copied();
+                if let Some(setter) = setter {
+                    self.call_native(
+                        setter,
+                        Value::Object(id),
+                        &[Value::String(property.into()), value],
+                    )?;
+                    return Ok(());
+                }
                 let object = self
                     .objects
                     .get_mut(id as usize)

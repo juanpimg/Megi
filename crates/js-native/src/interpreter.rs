@@ -100,6 +100,8 @@ pub struct Interpreter {
     modules: HashMap<String, String>,
     loading: HashSet<String>,
     host: Option<Box<dyn Host>>,
+    /// Warnings emitted by host callbacks, drained by the embedder after eval.
+    pub(crate) host_console: Vec<String>,
 }
 
 impl Interpreter {
@@ -119,6 +121,7 @@ impl Interpreter {
             modules: HashMap::new(),
             loading: HashSet::new(),
             host: None,
+            host_console: Vec::new(),
         };
         machine.globals = machine.new_env(None);
         for name in ["undefined", "NaN", "Infinity"] {
@@ -159,6 +162,16 @@ impl Interpreter {
         self.host = Some(host);
     }
 
+    /// Queue a warning emitted by a host callback for the embedder to drain.
+    pub fn host_warning(&mut self, message: String) {
+        self.host_console.push(message);
+    }
+
+    /// Drain host warnings since the last evaluation.
+    pub fn drain_host_warnings(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.host_console)
+    }
+
     /// Create an owned object handle for host-provided DOM wrappers.
     pub fn create_object(&mut self) -> u32 {
         self.new_object(None)
@@ -184,6 +197,28 @@ impl Interpreter {
     pub fn define_native(&mut self, name: &str, id: u32) {
         assert!(id >= 100, "ids below 100 are reserved for built-ins");
         self.declare(self.globals, name.into(), Value::Native(id));
+    }
+
+    /// Install a host setter for one property of an object handle.
+    pub fn define_setter(&mut self, object: u32, key: &str, id: u32) -> Result<(), JsError> {
+        assert!(id >= 100, "ids below 100 are reserved for built-ins");
+        let slot = self
+            .objects
+            .get_mut(object as usize)
+            .ok_or_else(|| JsError::Internal("bad object handle".into()))?;
+        slot.setters.insert(key.to_owned(), id);
+        Ok(())
+    }
+
+    /// Install a host getter for one property of an object handle.
+    pub fn define_getter(&mut self, object: u32, key: &str, id: u32) -> Result<(), JsError> {
+        assert!(id >= 100, "ids below 100 are reserved for built-ins");
+        let slot = self
+            .objects
+            .get_mut(object as usize)
+            .ok_or_else(|| JsError::Internal("bad object handle".into()))?;
+        slot.getters.insert(key.to_owned(), id);
+        Ok(())
     }
 
     pub fn console_output(&self) -> Vec<String> {
@@ -275,6 +310,8 @@ impl Interpreter {
             properties: Vec::new(),
             array,
             prototype: None,
+            setters: std::collections::HashMap::new(),
+            getters: std::collections::HashMap::new(),
         });
         (self.objects.len() - 1) as u32
     }

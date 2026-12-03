@@ -266,7 +266,7 @@ impl Interpreter {
                 }
                 Ok(accumulator)
             }
-            60..=72 => {
+            60..=72 | 91 => {
                 let text = this.to_js_string();
                 let chars = text.chars().collect::<Vec<_>>();
                 let string = |value: String| Value::String(value);
@@ -337,6 +337,10 @@ impl Interpreter {
                     69 => Value::Bool(text.starts_with(&arg(0).to_js_string())),
                     70 => Value::Bool(text.ends_with(&arg(0).to_js_string())),
                     71 => Value::Bool(text.contains(&arg(0).to_js_string())),
+                    91 => {
+                        let count = arg(0).to_number().max(0.0) as usize;
+                        string(text.repeat(count))
+                    }
                     _ => {
                         let needle = arg(0).to_js_string();
                         let replacement = arg(1).to_js_string();

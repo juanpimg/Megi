@@ -49,6 +49,18 @@ fn native_engine_maps_budget_errors_to_megi_errors() {
     );
 }
 
+#[cfg(feature = "engine-native")]
+#[test]
+fn native_eval_document_write_is_available() {
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    assert_eq!(
+        runtime
+            .eval("document.write('a'); typeof document.write", "<test>")
+            .expect("eval"),
+        "object"
+    );
+}
+
 #[test]
 fn native_eval_one_plus_one() {
     let budget = megi_js::native::Budget::from(megi_js::Budget::default());

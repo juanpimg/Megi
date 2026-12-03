@@ -204,6 +204,8 @@ pub struct JsRuntime {
     source_cache: Arc<ScriptSourceCache>,
     /// Active Megi-native realm; used when `engine-native` is enabled.
     native_realm: Option<megi_js_native::Interpreter>,
+    native_state:
+        Option<std::sync::Arc<std::sync::Mutex<crate::runtime_native_host::NativeRuntimeState>>>,
 }
 
 // ---------------------------------------------------------------------------

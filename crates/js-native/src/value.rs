@@ -237,6 +237,9 @@ pub struct ObjectSlot {
     pub properties: Vec<(String, Value)>,
     pub array: Option<Vec<Value>>,
     pub prototype: Option<u32>,
+    /// Host setter callback ids, used by embedded DOM bindings (`innerHTML`, …).
+    pub setters: std::collections::HashMap<String, u32>,
+    pub getters: std::collections::HashMap<String, u32>,
 }
 
 impl ObjectSlot {

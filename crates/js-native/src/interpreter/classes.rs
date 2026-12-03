@@ -93,6 +93,8 @@ impl Interpreter {
             properties: Vec::new(),
             array: None,
             prototype,
+            setters: std::collections::HashMap::new(),
+            getters: std::collections::HashMap::new(),
         });
         (self.objects.len() - 1) as u32
     }

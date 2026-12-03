@@ -1,4 +1,5 @@
 use super::*;
+use megi_js_native::Value;
 
 impl JsRuntime {
     /// Creates a runtime for an empty HTML document.
@@ -57,6 +58,42 @@ impl JsRuntime {
         } else {
             install_globals(&mut context)?;
         }
+        let native_state = std::sync::Arc::new(std::sync::Mutex::new(
+            crate::runtime_native_host::NativeRuntimeState::default(),
+        ));
+        let mut native_realm = megi_js_native::Interpreter::new(megi_js_native::Budget::default());
+        {
+            let doc = crate::host::host_ref(&context)
+                .expect("JavaScript host installed in context")
+                .document
+                .clone();
+            native_state.lock().expect("native state lock").document = Some(doc);
+        }
+        native_realm.set_host(Box::new(
+            crate::runtime_native_host::RuntimeNativeHost::new(std::sync::Arc::clone(
+                &native_state,
+            )),
+        ));
+        let doc_object = native_realm.create_object();
+        native_realm
+            .set_property(doc_object, "write", Value::Native(300))
+            .expect("document.write native");
+        native_realm
+            .set_property(doc_object, "writeln", Value::Native(301))
+            .expect("document.writeln native");
+        native_realm.define_global_value("document", Value::Object(doc_object));
+        let body_object = native_realm.create_object();
+        native_realm
+            .define_setter(body_object, "innerHTML", 302)
+            .expect("innerHTML setter");
+        native_realm
+            .define_getter(body_object, "innerHTML", 303)
+            .expect("innerHTML getter");
+        native_realm
+            .set_property(doc_object, "body", Value::Object(body_object))
+            .expect("document.body native");
+        native_state.lock().expect("native state lock").body_object = Some(body_object);
+
         Ok(Self {
             context,
             budget: Budget::default(),
@@ -64,9 +101,8 @@ impl JsRuntime {
             last_error: None,
             script_cache: ScriptCache::new(),
             source_cache: Arc::new(crate::ScriptSourceCache::new()),
-            native_realm: Some(megi_js_native::Interpreter::new(
-                megi_js_native::Budget::default(),
-            )),
+            native_realm: Some(native_realm),
+            native_state: Some(native_state),
         })
     }
 
@@ -258,12 +294,42 @@ impl JsRuntime {
         }
         if cfg!(feature = "engine-native") {
             let budget = megi_js_native::Budget::from(self.budget);
+            let state = self.native_state.clone();
+            if let Some(state) = &state {
+                let mut shared = state.lock().expect("native state lock");
+                let host = crate::host::host_ref(&self.context)
+                    .expect("JavaScript host installed in context");
+                shared.document = Some(host.document.clone());
+                shared.write_bytes = host.document_write_bytes;
+                shared.max_write_bytes = host.max_document_write_bytes;
+                shared.max_write_nodes = host.max_document_write_nodes;
+                shared.write_warned = host.document_write_warned;
+            }
             if let Some(realm) = &mut self.native_realm {
                 realm.reset_budget(budget);
-                match realm.eval(script, source_name) {
-                    Ok(value) => return Ok(value.to_js_string()),
-                    Err(error) => return Err(crate::native::map_error(error)),
+                let result = realm.eval(script, source_name).map(|v| v.to_js_string());
+                if let Some(state) = &state {
+                    let mut shared = state.lock().expect("native state lock");
+                    let warnings = std::mem::take(&mut shared.warnings);
+                    let updated = shared.document.take();
+                    let write_bytes = shared.write_bytes;
+                    let warned = shared.write_warned;
+                    drop(shared);
+                    crate::runtime::with_context_host(&mut self.context, |host| {
+                        if let Some(document) = updated {
+                            host.document = document;
+                        }
+                        host.document_write_bytes = write_bytes;
+                        host.document_write_warned = warned;
+                        for message in warnings {
+                            host.push_console(crate::host::ConsoleEntry {
+                                level: "warn".into(),
+                                message,
+                            });
+                        }
+                    });
                 }
+                return result.map_err(crate::native::map_error);
             }
         }
         self.context
