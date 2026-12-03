@@ -38,3 +38,9 @@
 - Eliminar `boa_engine` (y sus dependencias transitivas exclusivas) de `crates/js/Cargo.toml` y `Cargo.lock`.
 - Actualizar `AGENTS.md` §2 (retirar la excepción de `ContextHost` de Boa).
 - **Criterio de salida:** `cargo test --workspace`, `check_arch.py` y benchmark `--release` de YouTube Watch con mejora medible frente a `32.87 s` de scripting.
+
+---
+
+## Progreso
+
+- **M-JS3 (parcial)**: `crates/js/src/vm/exec_builtins.rs` ya expone `parseInt` (radix 2..=36 con prefijo `0x` y signo), `parseFloat` (prefijo numérico más largo, exponente e `Infinity`) y los globales de conversión `String`/`Number`/`Boolean`; verificado con `cargo test -p megi-js --no-default-features --test native_vm_tests` (10/10). Quedan los builtins de prototipos, `JSON`, `Promise`, colecciones y TypedArray.

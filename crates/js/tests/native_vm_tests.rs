@@ -144,3 +144,40 @@ fn step_budget_halts_infinite_loop() {
     let err = vm.eval("while (true) {}").expect_err("must exhaust budget");
     assert_eq!(err, VmError::BudgetExceeded("execution steps"));
 }
+
+#[test]
+fn global_parse_int_and_parse_float_builtins() {
+    let mut vm = Vm::new();
+    assert_eq!(vm.eval("parseInt('  42px')").expect("int"), Value::Int(42));
+    assert_eq!(vm.eval("parseInt('ff', 16)").expect("hex"), Value::Int(255));
+    assert_eq!(vm.eval("parseInt('0x10')").expect("prefix"), Value::Int(16));
+    assert_eq!(vm.eval("parseInt('10', 2)").expect("binary"), Value::Int(2));
+    let nan = vm.eval("parseInt('xyz')").expect("nan");
+    assert!(nan.to_f64(&vm.heap).is_nan(), "{nan:?}");
+    assert_eq!(
+        vm.eval("parseFloat('3.14abc')").expect("float"),
+        Value::Num(3.14)
+    );
+    assert_eq!(
+        vm.eval("parseFloat(' -0.5e2!')").expect("exponent"),
+        Value::Int(-50)
+    );
+    assert_eq!(
+        vm.eval("parseFloat('Infinity')").expect("inf"),
+        Value::Num(f64::INFINITY)
+    );
+}
+
+#[test]
+fn global_constructor_builtins() {
+    let mut vm = Vm::new();
+    assert_eq!(
+        vm.eval("String(42)").expect("string").format(&vm.heap),
+        "42"
+    );
+    assert_eq!(vm.eval("Number('7')").expect("number"), Value::Int(7));
+    let nan = vm.eval("Number('x')").expect("bad number");
+    assert!(nan.to_f64(&vm.heap).is_nan(), "{nan:?}");
+    assert_eq!(vm.eval("Boolean(0)").expect("bool"), Value::Bool(false));
+    assert_eq!(vm.eval("Boolean('x')").expect("bool"), Value::Bool(true));
+}
