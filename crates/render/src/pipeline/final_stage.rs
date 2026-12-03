@@ -131,7 +131,8 @@ pub(crate) fn trace_phase(name: &str) {
                 .and_then(|value| value.split_whitespace().next()?.parse::<u64>().ok())
         })
         .unwrap_or(0);
-    eprintln!("phase: {name} rss={} MB", rss / 1024);
+    let hwm = crate::memory::peak_rss_bytes() / (1024 * 1024);
+    eprintln!("phase: {name} rss={} MB hwm={hwm} MB", rss / 1024);
 }
 
 /// Lays out, paints, rasterizes and assembles the final `RenderOutput`.
@@ -327,11 +328,13 @@ fn finish_render(
         threads,
         measurer.database(),
     )?;
+    trace_phase("rastered");
     let raster_time = raster_start.elapsed();
     // Encode the deterministic PNG eagerly unless the caller asked to skip it because it
     // will paint overlays on the pixmap and encode once at the end (`--chrome`/`--find`).
     let png = if options.encode_png {
         let png = pixmap.to_png();
+        trace_phase("png");
         if png.is_empty() {
             return Err(RenderError::LayoutFailed);
         }
