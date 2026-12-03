@@ -59,6 +59,7 @@ pub(super) fn fused_op(op: BinOp, val: i32) -> Option<Op> {
 pub(super) trait WithDstLhs {
     fn with_dst_lhs(self, dst: u16, lhs: u16) -> Self;
     fn with_slot_dst(self, slot: u16, dst: u16) -> Self;
+    fn with_local_local(self, slot: u16, dst: u16, lhs: u16, rhs: u16) -> Self;
 }
 
 impl WithDstLhs for Op {
@@ -77,6 +78,30 @@ impl WithDstLhs for Op {
             Op::LeImm { val, .. } => Op::LeImm { dst, lhs, val },
             Op::GtImm { val, .. } => Op::GtImm { dst, lhs, val },
             Op::GeImm { val, .. } => Op::GeImm { dst, lhs, val },
+            other => other,
+        }
+    }
+
+    fn with_local_local(self, slot: u16, dst: u16, lhs: u16, rhs: u16) -> Self {
+        match self {
+            Op::AddLocalLocal { .. } => Op::AddLocalLocal {
+                slot,
+                dst,
+                lhs,
+                rhs,
+            },
+            Op::SubLocalLocal { .. } => Op::SubLocalLocal {
+                slot,
+                dst,
+                lhs,
+                rhs,
+            },
+            Op::MulLocalLocal { .. } => Op::MulLocalLocal {
+                slot,
+                dst,
+                lhs,
+                rhs,
+            },
             other => other,
         }
     }
@@ -125,6 +150,31 @@ pub(super) fn local_assign_op(op: AssignOp, val: i32) -> Option<Op> {
             slot: 0,
             dst: 0,
             val,
+        },
+        _ => return None,
+    })
+}
+
+/// Fuses `local = local <op> local` into one arithmetic opcode.
+pub(super) fn local_local_op(op: BinOp) -> Option<Op> {
+    Some(match op {
+        BinOp::Add => Op::AddLocalLocal {
+            slot: 0,
+            dst: 0,
+            lhs: 0,
+            rhs: 0,
+        },
+        BinOp::Sub => Op::SubLocalLocal {
+            slot: 0,
+            dst: 0,
+            lhs: 0,
+            rhs: 0,
+        },
+        BinOp::Mul => Op::MulLocalLocal {
+            slot: 0,
+            dst: 0,
+            lhs: 0,
+            rhs: 0,
         },
         _ => return None,
     })

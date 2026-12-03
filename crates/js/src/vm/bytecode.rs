@@ -73,6 +73,25 @@ pub enum Op {
         dst: u16,
         val: i32,
     },
+    /// Fused `local = local <op> local`; reads both operands from local slots.
+    AddLocalLocal {
+        slot: u16,
+        dst: u16,
+        lhs: u16,
+        rhs: u16,
+    },
+    SubLocalLocal {
+        slot: u16,
+        dst: u16,
+        lhs: u16,
+        rhs: u16,
+    },
+    MulLocalLocal {
+        slot: u16,
+        dst: u16,
+        lhs: u16,
+        rhs: u16,
+    },
     LtImm {
         dst: u16,
         lhs: u16,

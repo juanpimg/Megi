@@ -34,6 +34,39 @@ pub(crate) mod fused_op_tests {
     }
 
     #[test]
+    fn local_to_local_assign_emits_one_fused_op() {
+        let mut heap = Heap::new();
+        let mut compiler = Compiler::new(&mut heap, 0, false);
+        for (name, slot) in [("x", 0), ("y", 1)] {
+            let sid = compiler.heap.intern(name);
+            compiler.locals.insert(sid, slot);
+        }
+        compiler.local_count = 2;
+        compiler.next_temp = 2;
+        let value = Expr::Binary {
+            op: BinOp::Add,
+            lhs: Box::new(Expr::Ident("x".into())),
+            rhs: Box::new(Expr::Ident("y".into())),
+        };
+        compiler
+            .compile_assign(&AssignTarget::Ident("x".into()), AssignOp::Assign, &value, 2)
+            .unwrap();
+        assert!(
+            matches!(
+                compiler.chunk.code[0],
+                Op::AddLocalLocal {
+                    slot: 0,
+                    dst: 2,
+                    lhs: 0,
+                    rhs: 1
+                }
+            ),
+            "unexpected code: {:?}",
+            compiler.chunk.code
+        );
+    }
+
+    #[test]
     fn local_compound_assign_emits_one_fused_op() {
         let mut heap = Heap::new();
         let mut compiler = Compiler::new(&mut heap, 0, false);

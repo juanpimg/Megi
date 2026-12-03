@@ -3,7 +3,7 @@
 use super::ast::{AssignOp, AssignTarget, BinOp, Expr, LogicalOp, UnaryOp};
 use super::bytecode::Op;
 use super::compiler::Compiler;
-use super::fused::{WithDstLhs, fused_op, integer_literal, local_assign_op};
+use super::fused::{WithDstLhs, fused_op, integer_literal, local_assign_op, local_local_op};
 use super::token::VmError;
 use super::value::Value;
 
@@ -316,25 +316,22 @@ impl<'a> Compiler<'a> {
         value: &Expr,
         dst: u16,
     ) -> Result<(), VmError> {
-        // `i = i + 1` is the hot loop-increment shape; treat it as `i += 1`.
+        // `t = t + i`: both operands are locals, so no Move/StoreLocal is needed.
         if op == AssignOp::Assign
             && let AssignTarget::Ident(name) = target
             && let Expr::Binary { op: bin, lhs, rhs } = value
             && let Expr::Ident(lhs_name) = lhs.as_ref()
             && lhs_name == name
-            && let Some(val) = integer_literal(rhs)
+            && let Expr::Ident(rhs_name) = rhs.as_ref()
             && let Some(slot) = self.local_slot(name)
-            && let Some(assign_op) = match bin {
-                BinOp::Add => Some(AssignOp::AddAssign),
-                BinOp::Sub => Some(AssignOp::SubAssign),
-                BinOp::Mul => Some(AssignOp::MulAssign),
-                _ => None,
-            }
-            && let Some(placeholder) = local_assign_op(assign_op, val)
+            && let Some(rhs_slot) = self.local_slot(rhs_name)
+            && let Some(placeholder) = local_local_op(*bin)
         {
-            self.chunk.emit(placeholder.with_slot_dst(slot, dst));
+            self.chunk
+                .emit(placeholder.with_local_local(slot, dst, slot, rhs_slot));
             return Ok(());
         }
+        // `i = i + 1` is the hot loop-increment shape; treat it as `i += 1`.
         if op == AssignOp::Assign
             && let AssignTarget::Ident(name) = target
             && let Expr::Binary { op: bin, lhs, rhs } = value
