@@ -206,6 +206,8 @@ pub struct JsRuntime {
     native_realm: Option<megi_js_native::Interpreter>,
     native_state:
         Option<std::sync::Arc<std::sync::Mutex<crate::runtime_native_host::NativeRuntimeState>>>,
+    /// Console entries produced by the native engine realm.
+    native_console: Vec<ConsoleEntry>,
 }
 
 // ---------------------------------------------------------------------------

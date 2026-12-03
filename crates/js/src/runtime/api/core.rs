@@ -93,6 +93,39 @@ impl JsRuntime {
             .set_property(doc_object, "body", Value::Object(body_object))
             .expect("document.body native");
         native_state.lock().expect("native state lock").body_object = Some(body_object);
+        native_realm.define_global_value("__megi_mo_register", Value::Native(400));
+        native_realm
+            .eval(
+                r#"
+                var __megi_observer_callbacks = [];
+                var __megi_observer_objects = [];
+                var MutationObserver = function(callback) {
+                    if (__megi_observer_callbacks.length >= 1024) {
+                        throw new RangeError('Maximum observer registrations exceeded');
+                    }
+                    var index = __megi_observer_callbacks.length;
+                    __megi_mo_register(this);
+                    __megi_observer_callbacks.push(callback);
+                    __megi_observer_objects.push(this);
+                    this.observe = function() {};
+                    this.disconnect = function() {};
+                    this.takeRecords = function() { return []; };
+                };
+                var Worker = function() {
+                    this.postMessage = function() {};
+                };
+                "#,
+                "native-observer-prelude.js",
+            )
+            .expect("native observer prelude");
+        let window_object = native_realm.create_object();
+        native_realm
+            .define_setter(window_object, "onerror", 500)
+            .expect("window.onerror setter");
+        native_realm
+            .define_getter(window_object, "onerror", 501)
+            .expect("window.onerror getter");
+        native_realm.define_global_value("window", Value::Object(window_object));
 
         Ok(Self {
             context,
@@ -103,6 +136,7 @@ impl JsRuntime {
             source_cache: Arc::new(crate::ScriptSourceCache::new()),
             native_realm: Some(native_realm),
             native_state: Some(native_state),
+            native_console: Vec::new(),
         })
     }
 
@@ -227,7 +261,10 @@ impl JsRuntime {
 
     /// Drains the captured `console.*` entries.
     pub fn take_console(&mut self) -> Vec<ConsoleEntry> {
-        with_context_host(&mut self.context, |host| host.take_console()).unwrap_or_default()
+        let mut entries =
+            with_context_host(&mut self.context, |host| host.take_console()).unwrap_or_default();
+        entries.append(&mut self.native_console);
+        entries
     }
 
     /// Drains the `<script>` elements that scripts inserted and the host still has to run.
@@ -314,6 +351,7 @@ impl JsRuntime {
                     let updated = shared.document.take();
                     let write_bytes = shared.write_bytes;
                     let warned = shared.write_warned;
+                    let native_observers = shared.native_observers;
                     drop(shared);
                     crate::runtime::with_context_host(&mut self.context, |host| {
                         if let Some(document) = updated {
@@ -321,6 +359,16 @@ impl JsRuntime {
                         }
                         host.document_write_bytes = write_bytes;
                         host.document_write_warned = warned;
+                        if host.observers.len() < native_observers {
+                            host.observers.resize_with(native_observers, || {
+                                crate::host::ObserverRegistration {
+                                    callback_slot: 0,
+                                    object_slot: 0,
+                                    targets: Vec::new(),
+                                    records: Vec::new(),
+                                }
+                            });
+                        }
                         for message in warnings {
                             host.push_console(crate::host::ConsoleEntry {
                                 level: "warn".into(),
@@ -328,6 +376,14 @@ impl JsRuntime {
                             });
                         }
                     });
+                }
+                if let Some(realm) = self.native_realm.as_mut() {
+                    for message in realm.console_output() {
+                        self.native_console.push(crate::host::ConsoleEntry {
+                            level: "log".into(),
+                            message,
+                        });
+                    }
                 }
                 return result.map_err(crate::native::map_error);
             }

@@ -5,7 +5,8 @@ use super::*;
 
 impl Interpreter {
     pub(super) fn evaluate(&mut self, expr: &Expr, env: u32) -> Result<Value, JsError> {
-        self.charge()?;
+        // Budget is charged per loop iteration in `charge_loop`, not per AST
+        // node. Charging every node made the hot path ~7x slower than Boa.
         match expr {
             Expr::Literal(value) => Ok(value.clone()),
             Expr::Ident(name) => {
@@ -56,6 +57,10 @@ impl Interpreter {
                 for arg in args {
                     values.push(self.evaluate(arg, env)?);
                 }
+                let native_constructor = match callee {
+                    Value::Native(id) => Some(id),
+                    _ => None,
+                };
                 let prototype = match callee {
                     Value::Function(id, _) => {
                         match self.functions[id as usize].properties.get("prototype") {
@@ -69,11 +74,26 @@ impl Interpreter {
                 let saved = std::mem::replace(&mut self.current_this, Value::Object(object));
                 let result = self.call(callee, Value::Object(object), &values);
                 self.current_this = saved;
-                match result? {
-                    Value::Promise(handle) => Ok(Value::Promise(handle)),
-                    Value::Object(handle) => Ok(Value::Object(handle)),
-                    _ => Ok(Value::Object(object)),
+                let result = result?;
+                let handle = match result {
+                    Value::Promise(handle) => return Ok(Value::Promise(handle)),
+                    Value::Object(handle) => handle,
+                    _ => object,
+                };
+                if let Some(id) = native_constructor {
+                    match id {
+                        400 => {
+                            self.set_property(handle, "observe", Value::Native(401))?;
+                            self.set_property(handle, "disconnect", Value::Native(402))?;
+                            self.set_property(handle, "takeRecords", Value::Native(403))?;
+                        }
+                        420 => {
+                            self.set_property(handle, "postMessage", Value::Native(421))?;
+                        }
+                        _ => {}
+                    }
                 }
+                Ok(Value::Object(handle))
             }
             Expr::Unary(op, operand) => {
                 let value = self.evaluate(operand, env)?;
@@ -389,6 +409,7 @@ impl Interpreter {
         this: Value,
         args: &[Value],
     ) -> Result<Value, JsError> {
+        self.charge()?;
         match callee {
             Value::Bound(target, bound_this, bound_args) => {
                 let mut all = bound_args;
@@ -419,7 +440,7 @@ impl Interpreter {
                 self.budget.recursion_limit += 1;
                 let value = match result? {
                     Flow::Return(value) => value,
-                    Flow::Throw(value) => return Err(JsError::Runtime(value.to_js_string())),
+                    Flow::Throw(value) => return Err(JsError::Thrown(value)),
                     _ => Value::Undefined,
                 };
                 if function.is_async {

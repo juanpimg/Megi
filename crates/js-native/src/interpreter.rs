@@ -11,6 +11,9 @@ use crate::value::{FunctionSlot, ObjectSlot, Value};
 /// `Send + Sync`, so a runtime can cross threads without `Rc`/`RefCell`.
 pub trait Host: Send + Sync {
     fn call(&self, id: u32, this: &Value, args: &[Value]) -> Option<Value>;
+    fn take_callbacks(&self) -> Vec<(Value, Vec<Value>)> {
+        Vec::new()
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -32,10 +35,11 @@ impl Default for Budget {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum JsError {
     Syntax { message: String, offset: usize },
     Runtime(String),
+    Thrown(Value),
     Budget(&'static str),
     Internal(String),
 }
@@ -43,7 +47,9 @@ pub enum JsError {
 #[derive(Clone, Debug, Default)]
 struct EnvSlot {
     parent: Option<u32>,
-    bindings: HashMap<String, Value>,
+    // Environments are tiny (usually 1-5 bindings). A Vec avoids hashing a
+    // String on every hot-path identifier read.
+    bindings: Vec<(String, Value)>,
 }
 
 enum Flow {
@@ -239,13 +245,49 @@ impl Interpreter {
         self.execute_program(&program)
     }
 
+    pub fn thrown_message(&mut self, value: &Value) -> String {
+        if let Value::Object(handle) = value {
+            let name = self
+                .member(value.clone(), "name")
+                .unwrap_or(Value::Undefined)
+                .to_js_string();
+            let message = self
+                .member(value.clone(), "message")
+                .unwrap_or(Value::Undefined)
+                .to_js_string();
+            if !name.is_empty() && name != "[object Object]" {
+                let name = if name == "Error" || name.ends_with("Error") {
+                    name
+                } else {
+                    format!("Error: {name}")
+                };
+                return if message.is_empty() {
+                    name
+                } else {
+                    format!("{name}: {message}")
+                };
+            }
+            if !message.is_empty() && message != "[object Object]" {
+                return message;
+            }
+            let _ = handle;
+        }
+        value.to_js_string()
+    }
+
+    /// Runs a previously parsed program. Callers that repeat a script should
+    /// parse it once with `megi_js_native::parse_program` and reuse the AST.
+    pub fn eval_ast(&mut self, program: &Program) -> Result<Value, JsError> {
+        self.execute_program(program)
+    }
+
     pub fn execute_program(&mut self, program: &Program) -> Result<Value, JsError> {
         // Top-level `var` and function declarations belong to the global
         // environment so globals survive across successive `eval` calls.
         let env = self.globals;
         let result = match self.execute_block(&program.body, env)? {
             Flow::Return(value) | Flow::Value(value) => value,
-            Flow::Throw(value) => return Err(JsError::Runtime(value.to_js_string())),
+            Flow::Throw(value) => return Err(JsError::Thrown(value)),
             Flow::Normal | Flow::Break | Flow::Continue => Value::Undefined,
         };
         self.drain_microtasks()?;
@@ -271,19 +313,28 @@ impl Interpreter {
     fn new_env(&mut self, parent: Option<u32>) -> u32 {
         self.envs.push(EnvSlot {
             parent,
-            bindings: HashMap::new(),
+            bindings: Vec::new(),
         });
         (self.envs.len() - 1) as u32
     }
 
     fn declare(&mut self, env: u32, name: String, value: Value) {
-        self.envs[env as usize].bindings.insert(name, value);
+        let bindings = &mut self.envs[env as usize].bindings;
+        if let Some(slot) = bindings.iter_mut().find(|(existing, _)| existing == &name) {
+            slot.1 = value;
+        } else {
+            bindings.push((name, value));
+        }
     }
 
     fn lookup(&self, mut env: u32, name: &str) -> Option<Value> {
         loop {
-            if let Some(value) = self.envs[env as usize].bindings.get(name) {
-                return Some(value.clone());
+            if let Some(slot) = self.envs[env as usize]
+                .bindings
+                .iter()
+                .find(|(existing, _)| existing == name)
+            {
+                return Some(slot.1.clone());
             }
             env = self.envs[env as usize].parent?;
         }
@@ -291,10 +342,12 @@ impl Interpreter {
 
     fn assign(&mut self, mut env: u32, name: &str, value: Value) -> bool {
         loop {
-            if self.envs[env as usize].bindings.contains_key(name) {
-                self.envs[env as usize]
-                    .bindings
-                    .insert(name.to_owned(), value);
+            if let Some(slot) = self.envs[env as usize]
+                .bindings
+                .iter_mut()
+                .find(|(existing, _)| existing == name)
+            {
+                slot.1 = value;
                 return true;
             }
             let Some(parent) = self.envs[env as usize].parent else {
@@ -462,7 +515,8 @@ impl Interpreter {
             Stmt::Try(try_body, catch, finally) => {
                 let result = self.execute_block(try_body, env);
                 let mut flow = match (result, catch) {
-                    (Ok(Flow::Throw(value)), Some((name, body))) => {
+                    (Err(JsError::Thrown(value)), Some((name, body)))
+                    | (Ok(Flow::Throw(value)), Some((name, body))) => {
                         let catch_env = self.new_env(Some(env));
                         self.declare(catch_env, name.clone(), value);
                         self.execute_block(body, catch_env)

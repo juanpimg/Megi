@@ -13,6 +13,7 @@ const DOCUMENT_WRITE: u32 = 300;
 const DOCUMENT_WRITELN: u32 = 301;
 const INNER_HTML_SET: u32 = 302;
 const INNER_HTML_GET: u32 = 303;
+const OBSERVER_REGISTER: u32 = 400;
 
 #[derive(Default)]
 pub(crate) struct NativeRuntimeState {
@@ -23,6 +24,8 @@ pub(crate) struct NativeRuntimeState {
     pub max_write_nodes: usize,
     pub write_warned: bool,
     pub warnings: Vec<String>,
+    /// Observer registrations created through the native engine realm.
+    pub native_observers: usize,
 }
 
 pub(crate) struct RuntimeNativeHost {
@@ -52,6 +55,10 @@ impl Host for RuntimeNativeHost {
         let max_write_bytes = state.max_write_bytes;
         let max_write_nodes = state.max_write_nodes;
         let mut text = String::new();
+        if id == OBSERVER_REGISTER {
+            state.native_observers += 1;
+            return Some(Value::Number(state.native_observers as f64));
+        }
         match id {
             DOCUMENT_WRITE | DOCUMENT_WRITELN => {
                 for arg in args {

@@ -38,6 +38,7 @@ pub(crate) fn map_error(error: NativeError) -> JsError {
             JsError::Syntax(format!("{message} at {offset}"))
         }
         NativeError::Runtime(message) => JsError::Runtime(message),
+        NativeError::Thrown(value) => JsError::Runtime(format!("thrown value: {value:?}")),
         NativeError::Budget(name) => JsError::Budget(name.into()),
         NativeError::Internal(message) => JsError::Internal(message),
     }

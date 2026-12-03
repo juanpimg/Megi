@@ -60,3 +60,10 @@ fn interpreter_is_send_sync() {
     assert_send_sync::<Interpreter>();
     assert_send_sync::<Value>();
 }
+
+#[test]
+fn eval_ast_reuses_parsed_program() {
+    let mut interpreter = megi_js_native::Interpreter::new(megi_js_native::Budget::default());
+    let program = megi_js_native::parse_program("var x = 1; x + 2;").expect("parse");
+    assert_eq!(interpreter.eval_ast(&program).unwrap().to_js_string(), "3");
+}

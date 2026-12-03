@@ -6,11 +6,13 @@
 
 #![forbid(unsafe_code)]
 
+pub mod bytecode;
 mod interpreter;
 mod lexer;
 mod parser;
 mod value;
 
+pub use bytecode::{BytecodeProgram, Op, compile_number_program, run_number_program};
 pub use interpreter::{Budget, Host, Interpreter, JsError};
 pub use lexer::{Lexer, Token, TokenKind};
 pub use parser::{BinaryOp, Expr, ParseError, Program, Stmt, UnaryOp, debug_expr, parse_program};
