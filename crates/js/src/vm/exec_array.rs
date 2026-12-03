@@ -32,6 +32,7 @@ pub(super) fn array_method(name: &str) -> Option<u16> {
         "some" => Some(78),
         "find" => Some(79),
         "findIndex" => Some(80),
+        "sort" => Some(107),
         _ => None,
     }
 }

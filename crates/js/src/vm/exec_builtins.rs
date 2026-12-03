@@ -8,6 +8,7 @@ use super::exec_collections::{error_builtin, map_builtin, set_builtin};
 use super::exec_json::json_builtin;
 use super::exec_object::object_builtin;
 use super::exec_promise::promise_builtin;
+use super::exec_regexp::regexp_builtin;
 use super::exec_string::string_builtin;
 use super::parse_numbers::{global_parse_float, global_parse_int};
 use super::value::Value;
@@ -101,6 +102,9 @@ impl Vm {
         let microtask_key = self.heap.intern("queueMicrotask");
         self.heap
             .set_prop(self.global_obj, microtask_key, Value::NativeFunc(98));
+        let regexp_key = self.heap.intern("RegExp");
+        self.heap
+            .set_prop(self.global_obj, regexp_key, Value::NativeFunc(108));
         for (name, id) in [("Error", 90), ("TypeError", 91), ("RangeError", 92)] {
             let key = self.heap.intern(name);
             self.heap
@@ -350,11 +354,15 @@ impl Vm {
                     let owned = args.to_vec();
                     return error_builtin(id, this_val, &owned, &mut self.heap);
                 }
+                if (108..=110).contains(&id) {
+                    let owned = args.to_vec();
+                    return regexp_builtin(id, this_val, &owned, &mut self.heap);
+                }
                 if (99..=101).contains(&id) {
                     let owned = args.to_vec();
                     return promise_builtin(id, this_val, &owned, self);
                 }
-                if (48..=51).contains(&id) || (77..=80).contains(&id) {
+                if (48..=51).contains(&id) || (77..=80).contains(&id) || id == 107 {
                     let owned = args.to_vec();
                     return array_callback_builtin(id, this_val, owned, self);
                 }

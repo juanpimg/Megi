@@ -635,3 +635,16 @@ fn promise_executor_factory() {
     let result = vm.eval("out;").expect("promise microtask");
     assert_eq!(result.format(&vm.heap), "42");
 }
+
+#[test]
+fn regexp_builtin_subset() {
+    let mut vm = Vm::new();
+    let result = vm
+        .eval("var r = RegExp('a.c'); r.test('abc') + ':' + r.test('xbc') + ':' + RegExp('^ab$').test('ab') + ':' + RegExp('[0-9]+').test('x42y');")
+        .expect("RegExp test");
+    assert_eq!(result.format(&vm.heap), "true:false:true:true");
+    let result = vm
+        .eval("RegExp('b+').exec('abbc')[0];")
+        .expect("RegExp exec");
+    assert_eq!(result.format(&vm.heap), "bb");
+}
