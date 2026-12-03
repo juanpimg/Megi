@@ -4950,6 +4950,7 @@ crates/layout/tests/float_budget.rs	168	test	F1	opencode-agent	2026-12-02	covere
 crates/layout/tests/float_clear.rs	77	test	F1	opencode	2026-12-03	covered	#2493,vector-layout	
 crates/layout/tests/float_tables.rs	145	test	F1	opencode	2026-12-03	covered	#2493,vector-layout	
 crates/layout/tests/floats.rs	469	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/layout/tests/floats_flow_root.rs	74	test	F1	lead	2026-12-03	covered	flow-root encloses floats	read: CSS Display 3 2.7 regression
 crates/layout/tests/fonts_integration.rs	240	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/tests/grid/basic.rs	224	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/tests/grid/common.rs	124	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
