@@ -873,6 +873,28 @@ erlang.org: `images_loaded 11`, `images_failed 0`, sin aviso de sprite. Queda un
 distinto y real en esa página: **pico de RSS 1085 MiB** para 670 ítems, que es la próxima
 línea de trabajo de memoria.
 
+### Ronda 55: los 108 px del navbar, aislados hasta donde llegan los overrides
+
+Cuatro experimentos más sobre la página real (cada uno, un `<style>` inyectado al principio del `<head>`):
+
+| override | resultado |
+|---|---|
+| `.navbar-nav{display:block!important}` | `ul` pasa a `131×420`, el colapse a `962×420` → los overrides **sí** se aplican |
+| `li{height:auto!important;align-self:flex-start!important}` | sin cambio: `ul 412×108`, `li 28×108` |
+| `.navbar-collapse{height:auto!important;align-items:flex-start!important}` | sin cambio: 108 |
+| `ul.navbar-nav{height:auto!important;align-items:flex-start!important;align-content:flex-start!important}` | sin cambio: 108 |
+
+El contenido real de cada `li` mide lo que debe: `a.nav-link` es `inline`, `8×23`, `line-height: 22.8px`, sin padding,
+y el `li` tiene `padding: 8px` → **39 px** de alto natural. Con `display:block` en el `ul` los nueve se apilan
+(`9 × 46 ≈ 420`), así que el contenido está bien y el 108 nace del algoritmo flex: mientras el `ul` es `flex`,
+ninguna de las tres propiedades que deberían romper el círculo (`height`, `align-items`, `align-content`) lo
+cambia.
+
+Con eso queda acotado a `crates/layout/src/flex`: la altura del contenedor con dirección `row` se está resolviendo
+**antes** de que los ítems tengan su altura hipotética, y el valor que sobrevive es el de una línea media. El
+siguiente paso ya no es sondear CSS sino poner un `dbg!` en el cálculo de la altura de línea del eje cruzado y
+correrlo contra `/tmp/pg5.html`.
+
 ### Ronda 54: qué NO es el navbar de postgresql.org
 
 Añadí tres sondas más y todas acotan el problema sin serlo todavía:
