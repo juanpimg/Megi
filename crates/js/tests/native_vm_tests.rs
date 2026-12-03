@@ -556,3 +556,16 @@ fn array_predicate_builtins() {
         "true:false:true:false:2:1:undefined"
     );
 }
+
+#[test]
+fn map_builtin_collection() {
+    let mut vm = Vm::new();
+    let result = vm
+        .eval("var m = Map([['a', 1], ['b', 2], ['a', 3]]); m.get('a') + ':' + m.get('b') + ':' + m.has('c') + ':' + m.size();")
+        .expect("map builtin");
+    assert_eq!(result.format(&vm.heap), "3:2:false:2");
+    let result = vm
+        .eval("m.set('c', 9); m.get('c') + ':' + m.size();")
+        .expect("map set");
+    assert_eq!(result.format(&vm.heap), "9:3");
+}
