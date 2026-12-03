@@ -22,12 +22,17 @@
 //! - The Brotli stream is inflation-checked with a bounded `take(MAX_SFNT_BYTES + 1)` before
 //!   the decoder runs: it must inflate to at least the declared table total (otherwise the
 //!   decoder's unchecked slice ranges panic) and no more than [`MAX_SFNT_BYTES`].
-//! - No subsetting, color-font (`COLR`/`CBDT`) or variation-specific handling beyond
-//!   what the WOFF2 container itself requires.
+//! - Variable fonts decode to their default instance: axis values are not applied.
+//!   A WOFF2 `glyf` overlap bitmap whose size differs from `woff2-patched` 0.4's
+//!   4-byte-rounded expectation is padded in the container before retrying the decode
+//!   ([`variable::repair_woff2_glyf_overlap`]).
+//! - No subsetting or color-font (`COLR`/`CBDT`) handling.
 
 use std::io::Read;
 
 use crate::error::FontError;
+
+mod variable;
 
 /// Maximum reconstructed sfnt size accepted from one WOFF2 container.
 pub const MAX_SFNT_BYTES: usize = 64 * 1024 * 1024;
@@ -184,6 +189,30 @@ pub fn is_woff2(bytes: &[u8]) -> bool {
     woff2::decode::is_woff2(bytes)
 }
 
+/// Runs the third-party WOFF2 decoder on already-validated bytes.
+///
+/// The decoder has unchecked slice ranges and trusts the header sizes (see the module
+/// limits); a panic on hostile input must become a typed error rather than unwind
+/// through the renderer.
+fn convert_woff2(bytes: &[u8]) -> Result<Vec<u8>, FontError> {
+    let mut cursor = std::io::Cursor::new(bytes);
+    let converted = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        woff2::convert_woff2_to_ttf(&mut cursor)
+    }))
+    .map_err(|_| FontError::InvalidWebFont {
+        reason: "WOFF2 decoder panicked on malformed input".to_string(),
+    })?;
+    let sfnt = converted.map_err(|error| FontError::InvalidWebFont {
+        reason: error.to_string(),
+    })?;
+    if sfnt.len() > MAX_SFNT_BYTES {
+        return Err(FontError::InvalidWebFont {
+            reason: format!("reconstructed font exceeds {MAX_SFNT_BYTES} bytes"),
+        });
+    }
+    Ok(sfnt)
+}
+
 /// Decodes WOFF2 bytes into raw sfnt (TTF/OTF) bytes.
 ///
 /// Raw TTF/OTF input is returned unchanged (copy), so callers can use this as a
@@ -201,26 +230,20 @@ pub fn decode_web_font(bytes: &[u8]) -> Result<Vec<u8>, FontError> {
         return Ok(bytes.to_vec());
     }
     validate_woff2_header(bytes)?;
-    let mut cursor = std::io::Cursor::new(bytes);
-    // The third-party decoder has unchecked slice ranges and trusts the header sizes (see
-    // the module limits); a panic on hostile input must become a typed error rather than
-    // unwind through the renderer. The header/directory validation bounds the declared
-    // allocations; a Brotli stream that inflates past them is a documented residual.
-    let converted = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        woff2::convert_woff2_to_ttf(&mut cursor)
-    }))
-    .map_err(|_| FontError::InvalidWebFont {
-        reason: "WOFF2 decoder panicked on malformed input".to_string(),
-    })?;
-    let sfnt = converted.map_err(|error| FontError::InvalidWebFont {
-        reason: error.to_string(),
-    })?;
-    if sfnt.len() > MAX_SFNT_BYTES {
-        return Err(FontError::InvalidWebFont {
-            reason: format!("reconstructed font exceeds {MAX_SFNT_BYTES} bytes"),
-        });
+    match convert_woff2(bytes) {
+        Ok(sfnt) => Ok(sfnt),
+        Err(original_error) => {
+            // `woff2-patched` 0.4 miscomputes the size of the `glyf` overlap bitmap.
+            // Repair the container and retry once; unrelated malformed fonts keep
+            // their original error.
+            let repaired = match variable::repair_woff2_glyf_overlap(bytes) {
+                Some(repaired) => repaired,
+                None => return Err(original_error),
+            };
+            validate_woff2_header(&repaired)?;
+            convert_woff2(&repaired).map_err(|_| original_error)
+        }
     }
-    Ok(sfnt)
 }
 
 #[cfg(test)]
@@ -243,5 +266,23 @@ mod tests {
             "../tests/fixtures/OpenSans-Regular-latin.woff2"
         ))
         .expect("valid WOFF2 fixture must pass validation");
+    }
+
+    /// A variable font with `fvar`/`gvar` axes and a `glyf` overlap bitmap (19 glyphs →
+    /// fontTools writes 2 bitmap bytes, `woff2-patched` expects 4) must decode into sfnt.
+    /// Fixture built locally from `/usr/share/fonts/inter/InterVariable.ttf` with
+    /// `subset(text="Hola")` and `flagOverlapSimple` forced on the `H` glyph.
+    #[test]
+    fn decodes_variable_font_with_overlap_simple_bitmap() {
+        let sfnt = decode_web_font(include_bytes!(
+            "../tests/fixtures/InterVariable-overlap-latin.woff2"
+        ))
+        .expect("variable WOFF2 must decode");
+        let count = be_u16(&sfnt, 4) as usize;
+        let has_fvar = (0..count).any(|index| {
+            let offset = 12 + 16 * index;
+            sfnt.get(offset..offset + 4) == Some(&b"fvar"[..])
+        });
+        assert!(has_fvar, "decoded sfnt must retain the fvar table");
     }
 }
