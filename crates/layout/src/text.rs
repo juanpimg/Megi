@@ -131,6 +131,7 @@ impl FontTextMeasurer {
     /// Resolves a CSS family value into the owned family-name list used by `fonts`.
     fn families(font_family: &str) -> Vec<String> {
         let mut families = megi_fonts::db::parse_font_families(font_family);
+        megi_fonts::db::ensure_chrome_default_fallback(&mut families);
         megi_fonts::db::ensure_generic_fallback(&mut families);
         families
     }

@@ -75,6 +75,22 @@ fn fontconfig_substitute(name: &str) -> Option<&'static str> {
     }
 }
 
+/// Chrome's Linux named-family fallback policy. Blink accepts fontconfig's
+/// metric-compatible MS-core aliases only; a generic fontconfig answer (Noto
+/// Sans / Noto Serif / Noto Sans Mono, also the answer for Consolas, Palatino,
+/// Comic Sans MS, …) is rejected in favour of the UA standard font. Measured in
+/// headless Chrome at 10pt: Verdana 302.66px = Times New Roman, but
+/// `fc-match Verdana` = Noto Sans at 347.91px. Keep [`fontconfig_substitute`]
+/// as the raw map so its host truth stays testable separately.
+fn chrome_substitute(name: &str) -> Option<&'static str> {
+    match name {
+        "arial" | "helvetica" | "times new roman" | "courier new" | "courier" => {
+            fontconfig_substitute(name)
+        }
+        _ => None,
+    }
+}
+
 /// CSS Fonts 4 §3.1: `system-ui` is the default UI font of the platform, not the
 /// `sans-serif` generic. Linux fontconfig (and therefore Chrome) maps it to
 /// Noto Sans; keep that first so a system font DB resolves the same face. The
@@ -322,12 +338,26 @@ pub(crate) fn system_fallback_db() -> &'static FontDatabase {
     SYSTEM_FALLBACK_DB.get_or_init(FontDatabase::from_system)
 }
 
-/// Parses a CSS `font-family` value into a priority list of family names.
-///
-/// Splits on commas, trims ASCII whitespace and strips single/double quotes
-/// around family names (CSS Fonts 3 §3.1). Returns `["sans-serif"]` when the
-/// value contains no usable family (CSS initial `font-family` is UA-defined).
-/// Appends the default generic family when the list has no generic entry.
+/// Blink's UA default for an exhausted list of named families is
+/// `standard_font_family` = "Times New Roman" (Liberation Serif via fontconfig),
+/// not the `sans-serif` generic. CSS Fonts 3 §5.2. Call this **before**
+/// [`ensure_generic_fallback`] so an author-supplied generic still wins; quoted
+/// names are left alone because they are literal family names (#1239).
+pub fn ensure_chrome_default_fallback(families: &mut Vec<String>) {
+    let needs_default = !families.is_empty()
+        && families.iter().all(|name| {
+            !name.starts_with(QUOTED_FAMILY_PREFIX) && {
+                let keyword = unmark_family(name).to_ascii_lowercase();
+                !GENERIC_FAMILIES.contains(&keyword.as_str())
+                    && chrome_substitute(&keyword).is_none()
+            }
+        });
+    if needs_default {
+        families.push("Times New Roman".to_owned());
+    }
+}
+
+/// Appends the default generic family when a CSS `font-family` list has none.
 ///
 /// CSS Fonts 3 §5.2 requires the UA to fall back to its default font when none
 /// of the requested families is available. The low-level

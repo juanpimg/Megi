@@ -109,7 +109,9 @@ impl TextCache {
             .or_insert_with(|| {
                 let mut families = megi_fonts::db::parse_font_families(font_family);
                 // CSS Fonts §5.2: an unavailable explicit family falls back to the
-                // UA default face instead of the 8x8 bitmap stub (#1976).
+                // UA default face instead of the 8x8 bitmap stub (#1976). Blink's
+                // default is "Times New Roman"; an authored generic still wins.
+                megi_fonts::db::ensure_chrome_default_fallback(&mut families);
                 megi_fonts::db::ensure_generic_fallback(&mut families);
                 families
             })

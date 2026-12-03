@@ -4263,7 +4263,7 @@ crates/fonts/assets/LiberationSans-Regular.ttf	0	binary	-			exempt		not read lin
 crates/fonts/assets/LiberationSerif-Bold.ttf	0	binary	-			exempt		not read line by line: binary
 crates/fonts/assets/LiberationSerif-Regular.ttf	0	binary	-			exempt		not read line by line: binary
 crates/fonts/examples/report.rs	68	example	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/fonts/src/db.rs	457	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/fonts/src/db.rs	487	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/db/fallback.rs	21	src	F2	lead	2026-12-03	covered	#font-fallback	read: system fallback opt-out
 crates/fonts/src/db/font_cache.rs	400	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/db/font_cache/language_ids.rs	110	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4665,7 +4665,7 @@ crates/js/src/runtime/media/bridge.rs	258	src	F2	opencode-agent	2026-12-02	cover
 crates/js/src/runtime/media/isobmff.rs	227	src	F2	lead	2026-12-02	covered	read: perf-audit fixes for media budgets and script caps	
 crates/js/src/runtime/media/media_prelude.js	551	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/media/mse.rs	333	src	F2	lead	2026-12-02	covered	#integration	read: post-merge integration review
-crates/js/src/runtime/media/mse_prelude.js	584	src	F2	lead	2026-12-02	covered	#integration	read: post-merge integration review
+crates/js/src/runtime/media/mse_prelude.js	657	src	F2	lead	2026-12-02	covered	#integration	read: post-merge integration review
 crates/js/src/runtime/media/mse_store.rs	256	src	F2	lead	2026-12-02	covered	read: perf-audit fixes for media budgets and script caps	
 crates/js/src/runtime/media/ops.rs	136	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/media/providers.rs	87	src	F2	lead	2026-12-02	covered	read: perf-audit fixes for media budgets and script caps	
@@ -4825,7 +4825,7 @@ crates/js/tests/mse_abr_tests.rs	132	test	F1	lead	2026-12-02	covered	read: perf-
 crates/js/tests/mse_decode_provider_tests.rs	59	test	F1	lead	2026-12-02	covered	read: perf-audit fixes for media budgets and script caps	
 crates/js/tests/mse_semantics_tests.rs	244	test	F1	lead	2026-12-02	covered	read: perf-audit fixes for media budgets and script caps	
 crates/js/tests/mse_store_tests.rs	154	test	F1	lead	2026-12-02	covered	read: perf-audit fixes for media budgets and script caps	
-crates/js/tests/mse_streaming_tests.rs	434	test	F1	lead	2026-12-02	covered	#integration	read: post-merge integration review
+crates/js/tests/mse_streaming_tests.rs	494	test	F1	lead	2026-12-02	covered	#integration	read: post-merge integration review
 crates/js/tests/named_node_map_iterator_tests.rs	76	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/namespaced_attributes_tests.rs	24	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/navigator_id_tests.rs	46	test	F1	lead	2026-12-03	covered	#navigator-id	read: regression test for the legacy NavigatorID members ace.js sniffs
@@ -4920,7 +4920,7 @@ crates/layout/src/table/columns.rs	299	src	F2	opencode-agent	2026-12-02	covered	
 crates/layout/src/table/legacy.rs	493	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/table/legacy/columns.rs	142	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/table/structure.rs	147	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/layout/src/text.rs	455	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/layout/src/text.rs	456	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/tree_builder.rs	96	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/tree_builder/box_for_node.rs	471	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/tree_builder/cache.rs	145	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5326,7 +5326,7 @@ crates/raster/src/rasterizer/shapes/draw.rs	361	src	F2	opencode-agent	2026-12-02
 crates/raster/src/rasterizer/shapes/geometry.rs	317	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/src/rasterizer/tests.rs	490	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/src/rasterizer/text.rs	62	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/raster/src/rasterizer/text/cache.rs	257	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/raster/src/rasterizer/text/cache.rs	259	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/src/rasterizer/text/effects.rs	199	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/tests/golden.rs	14	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/tests/parallel_raster_tests.rs	145	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -7022,3 +7022,4 @@ crates/render/src/inline_svg/symbols.rs	173	src	F2	lead	2026-12-03	covered	#SVG	
 crates/layout/src/tree_builder/replaced_size.rs	71	src	F2	lead	2026-12-03	covered	#SYNC	read: synced after merge
 crates/render/src/images/probe.rs	83	src	F2	lead	2026-12-03	covered	#SYNC	read: synced after merge
 crates/render/src/pipeline/script_timeline.rs	81	src	F2	lead	2026-12-03	covered	#SYNC	read: synced after merge
+crates/fonts/tests/chrome_family_fallback.rs	88	test	F1	lead	2026-12-03	covered	#SYNC	read: synced after merge
