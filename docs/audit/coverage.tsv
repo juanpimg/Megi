@@ -4092,7 +4092,7 @@ crates/css/src/calc/parser.rs	350	src	F2	opencode-agent	2026-12-02	covered	origi
 crates/css/src/calc/tests.rs	96	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade.rs	183	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/chunk1.rs	294	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/css/src/cascade/chunk1/presentational.rs	500	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/css/src/cascade/chunk1/presentational.rs	598	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/chunk2.rs	469	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/chunk2/nesting.rs	127	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/chunk2/supports.rs	134	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4142,7 +4142,7 @@ crates/css/src/properties/computed.rs	37	src	F2	opencode-agent	2026-12-02	covere
 crates/css/src/properties/computed/chunk1.rs	425	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/properties/computed/chunk2.rs	393	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/properties/computed/chunk3.rs	518	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/css/src/properties/computed/chunk4.rs	321	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/css/src/properties/computed/chunk4.rs	322	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/properties/computed/chunk5.rs	393	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/properties/computed/spacing.rs	28	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/properties/computed/wide.rs	147	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4177,7 +4177,7 @@ crates/css/src/selector/chunk5.rs	409	src	F2	opencode-agent	2026-12-02	covered	o
 crates/css/src/selector/chunk6.rs	413	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/serialize.rs	267	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/shorthand.rs	80	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/css/src/shorthand/chunk1.rs	393	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/css/src/shorthand/chunk1.rs	402	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/shorthand/chunk2.rs	395	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/shorthand/chunk3.rs	221	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/shorthand/wide.rs	192	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5707,7 +5707,7 @@ docs/RELEASE.md	45	docs	F3	opencode-agent	2026-12-02	covered	origin integration	
 docs/RUNE-UI.md	113	docs	F3	lead	2026-12-02	covered	read: reviewed after the shell merge	
 docs/SHOWCASE.md	70	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/UI-TARGET.md	120	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/VISUAL-PARITY.md	312	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+docs/VISUAL-PARITY.md	333	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/adr/2026-11-24-drm-eme-decision.md	19	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/adr/2026-11-24-js-jit-decision.md	73	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/adr/2026-11-24-webgl-strategy.md	59	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
