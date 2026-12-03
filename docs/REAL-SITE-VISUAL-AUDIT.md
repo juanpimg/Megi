@@ -668,3 +668,38 @@ Lección de método: cuando la traza apunta a una columna que no es la de la
 llamada, bisecar el bundle recortándolo y cerrando el IIFE
 (`… ;}(window,document);`) localiza el tramo culpable sin depender de la posición
 reportada.
+
+### Ronda 45 (2026-12-03): flotantes de tabla y pistas de grid de Vector 2022
+
+La captura de `es.wikipedia.org/wiki/Edad_Media` a 1264×675 enseñaba el artículo
+empezando a 605 px, dos figuras flotantes una al lado de otra y el texto reducido a
+106 px de ancho. La causa no era una regla de Wikipedia: eran seis defectos del
+motor que se sumaban.
+
+| Defecto | Norma | Arreglo | Regresión |
+|---|---|---|---|
+| Las celdas anónimas de tabla no aportaban ancho intrínseco (el `<img width=250>` contaba 0) | CSS 2.1 §17.2.1 | `AnonymousTableRow`/`AnonymousTableCell` entran en `collect_intrinsic_widths` | `tables/content.rs::anonymous_cells_contribute_their_replaced_child_width` |
+| La leyenda `display: table-caption` dimensionaba la tabla flotante (923 px en vez de 256) | CSS 2.1 §17.4 | las leyendas no contribuyen al ancho intrínseco de su tabla | `float_tables.rs::a_floated_table_shrinks_to_its_cell_and_anchors_to_the_right_edge` |
+| La exclusión del flotante usaba el ancho intrínseco erróneo (842 px sobre una figura de 0 px), así que el párrafo siguiente quedaba a 106 px | CSS 2.2 §9.5 | el ancho intrínseco correcto deja la exclusión en 280 px | ídem |
+| `clear: right` no se aplicaba a los propios flotantes; las dos figuras de MediaWiki quedaban lado a lado | CSS 2.2 §9.5.2 | `place_float` baja el flotante al fondo de los flotantes del lado pedido | `float_clear.rs::clear_right_stacks_a_second_float_below_the_first` |
+| `minmax(0, 59.25rem)` se trataba como fijo en su máximo y la columna `min-content` de Apariencia colapsaba a 0 | CSS Grid §12.6 | las pistas `minmax()` empiezan en su mínimo y crecen hasta su límite | `grid/regressions.rs::a_spanning_item_does_not_grow_rows_it_shares_with_a_flexible_track` |
+| Un ítem que abarca filas `min-content` y una fila `1fr` repartía su altura entre las intrínsecas y añadía ~50 px de aire sobre el artículo | CSS Grid §12.5 | el ítem que cruza una pista flexible no se reparte en las intrínsecas | ídem |
+
+Medición local (release, 1264×675, `target/release/render ... --json`):
+
+| Métrica | Antes | Después | Chrome 1264×675 |
+|---|---:|---:|---:|
+| Altura del documento | 192 773 px | **66 636 px** | (71 311 px a 785 de ancho) |
+| Ancho de `#mw2Q` | 0 px | **256 px** | 259 px |
+| `#mw4Q` (párrafo) | 106 × 2 783 px | **667 × 391 px** | 737 × 520 px |
+| `#bodyContent` y | 604,8 px | **123,6 px** | 167 px a 785 de ancho |
+| Figura y texto | sin imágenes en el primer viewport | texto a 737 px y una figura a la derecha | igual |
+
+La captura del viewport pasó de `9d5a92283f6520577e482d8d3957171d` a
+`25a9a8aded2014a733a1e01df01eb985` (PNG live, no golden). La página ya no
+desplaza el artículo bajo el pliegue y el ancho de línea coincide con Chrome.
+
+Limitación conocida de esta ronda: el botón `vector-toc-toggle` se pinta a 79 px
+(Chrome lo hace a 22 px) porque el texto visually-hidden de su segundo `<span>`
+sigue contando en el ancho intrínseco; queda como defecto visual menor con test
+pendiente.

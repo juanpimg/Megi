@@ -130,9 +130,33 @@ pub(super) fn finish_grid_layout(
     // spanning items at 0 — github.com `.DataMarquee__track` then had height 0 and
     // its `overflow: hidden` viewport clipped the whole marquee away.
     let auto_row_indices: Vec<usize> = auto_rows.iter().map(|(row, _)| *row).collect();
+    // CSS Grid §12.5: a spanning item's content is absorbed by the flexible track it
+    // covers, so it must not grow the intrinsic tracks it also spans. Wikipedia's
+    // `.mw-body` grid has `min-content min-content min-content 1fr` rows and a
+    // `columnEnd` item spanning all four; distributing its panel height across the
+    // titlebar/toolbar rows used to add ~50px of dead space above the article.
+    let flexible_rows: Vec<usize> = row_tracks
+        .iter()
+        .enumerate()
+        .filter(|(_, track)| {
+            matches!(track, TrackSize::Fraction(_))
+                || matches!(
+                    track,
+                    TrackSize::MinMax {
+                        max: TrackMax::Fraction(_),
+                        ..
+                    }
+                )
+        })
+        .map(|(index, _)| index)
+        .collect();
     let mut spanning_rows: Vec<(usize, usize, f32)> = items
         .iter()
         .filter(|item| item.placement.row_span > 1)
+        .filter(|item| {
+            !(item.placement.row..item.placement.row + item.placement.row_span)
+                .any(|row| flexible_rows.contains(&row))
+        })
         .map(|item| {
             (
                 item.placement.row_span,
