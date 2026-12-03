@@ -4790,7 +4790,7 @@ crates/js/src/vm/exec_collections.rs	236	src	F2	opencode-agent	2026-12-03	covere
 crates/js/src/vm/exec_json.rs	345	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/exec_object.rs	44	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/exec_ops.rs	441	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
-crates/js/src/vm/exec_promise.rs	63	src	F2			pending		
+crates/js/src/vm/exec_promise.rs	63	src	F2	opencode-agent	2026-12-03	covered	Promise resolve and then microtasks	reviewed
 crates/js/src/vm/exec_string.rs	152	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/fused.rs	181	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/fused_tests.rs	103	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
