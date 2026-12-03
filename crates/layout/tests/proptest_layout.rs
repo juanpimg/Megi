@@ -96,6 +96,27 @@ fn display_strategy() -> impl Strategy<Value = Display> {
     ]
 }
 
+/// Lays out a chain of `depth` nested divs and validates the box tree.
+fn lay_out_deep_block(depth: usize) {
+    let mut doc = Document::new();
+    let html = doc.create_element(Namespace::Html, "html", vec![]);
+    let body = doc.create_element(Namespace::Html, "body", vec![]);
+    doc.append_child(doc.root(), html);
+    doc.append_child(html, body);
+    let mut cur = body;
+    for _ in 0..depth {
+        let div = doc.create_element(Namespace::Html, "div", vec![]);
+        doc.append_child(cur, div);
+        cur = div;
+    }
+    let txt = doc.create_text_node("deep");
+    doc.append_child(cur, txt);
+    let styles = resolve_document_styles_with_viewport(&doc, None, 800.0, 600.0);
+    let root = layout_document(&doc, &styles, Rect::new(0.0, 0.0, 800.0, 600.0))
+        .expect("layout must produce a root for a valid document");
+    assert_finite_non_negative_box_tree(&root);
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(64))]
 
@@ -170,23 +191,15 @@ proptest! {
 
     #[test]
     fn deep_block_nesting_never_overflows_stack(depth in 1usize..250) {
-        let mut doc = Document::new();
-        let html = doc.create_element(Namespace::Html, "html", vec![]);
-        let body = doc.create_element(Namespace::Html, "body", vec![]);
-        doc.append_child(doc.root(), html);
-        doc.append_child(html, body);
-        let mut cur = body;
-        for _ in 0..depth {
-            let div = doc.create_element(Namespace::Html, "div", vec![]);
-            doc.append_child(cur, div);
-            cur = div;
-        }
-        let txt = doc.create_text_node("deep");
-        doc.append_child(cur, txt);
-        let styles = resolve_document_styles_with_viewport(&doc, None, 800.0, 600.0);
-        let root = layout_document(&doc, &styles, Rect::new(0.0, 0.0, 800.0, 600.0))
-            .expect("layout must produce a root for a valid document");
-        assert_finite_non_negative_box_tree(&root);
+        // The libtest harness uses a 2 MiB thread stack; the render worker and real
+        // shells give layout 64 MiB. Run the recursion on a production-sized stack so
+        // this test measures the depth guard, not the harness default.
+        std::thread::Builder::new()
+            .stack_size(8 * 1024 * 1024)
+            .spawn(move || lay_out_deep_block(depth))
+            .expect("thread spawns")
+            .join()
+            .expect("deep layout must not overflow the production stack");
     }
 
     #[test]

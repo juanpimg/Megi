@@ -1105,3 +1105,19 @@ Lo que la tabla deja claro para las siguientes rondas: el suelo de rasterizado
 (4–8 %) no se puede bajar con este métrico, y por encima de él las diferencias son
 (a) sustitución de fuentes, (b) flotantes junto a bloques en flujo, (c) tablas que
 desbordan, (d) paneles que sólo existen si el JS del sitio se ejecuta por completo.
+
+### Ronda 46 (2026-12-03): gate completo y sprites de ancho cero
+
+- La heurística de «sprite vacío» exigía un `<symbol>` además de una dimensión
+  cero. Un `<svg width="0" height="10"><rect…>` ya no se cuenta como cargado:
+  vuelve al camino de error, incrementa `images_failed` y deja el aviso de SVG.
+  Regresión: `images/load.rs::a_zero_width_painted_svg_is_a_broken_image`.
+- Las métricas verticales de fuente se redondean a píxeles CSS enteros, como
+  Chromium; los tests de `fonts_integration` esperan `ascent 15`, `descent 4` y
+  comparan la baseline de layout con tolerancia de medio píxel.
+- `crates/image/tests/fixtures/png/basic.png` se regeneró desde
+  `tests/fixtures/phase4/basic.html`; el decoder de imagen y el test de pintado
+  vuelven a compartir la misma cadena (md5 `cb79927b… → 51931420…`).
+- `cargo test --workspace -- --test-threads=1` → **4 708 passed, 0 failed,
+  3 ignored**, sin `--skip`.
+- `python3 tools/update_coverage.py --check` → up to date.
