@@ -310,6 +310,19 @@ sospechas:
 
 El DOM en sí son 25 MB: el coste está en lo que se construye *encima* de él.
 
+## 4-octies. El mapa de estilos no es el culpable (medido)
+
+`MEGI_TRACE_STYLES=1` imprime el tamaño exacto del mapa que sale del cálculo de estilos:
+
+```
+DBG styles len=27978 cap=28672 entry=1680 map_mb=45.9 content_mb=44.6
+phase: document rss=25 MB  ->  phase: styles rss=142 MB
+```
+
+Con `iana.org/domains/root/db` y `--no-scripting`, el mapa está bien dimensionado (capacidad 28 672 para 27 978 entradas, sin sobreasignación) y ocupa **45,9 MB**: 44,6 MB de `ComputedStyle` (1 680 B cada uno) más el índice. Pero el paso sube el residente **117 MB**, así que ~71 MB son memoria transitoria del propio cálculo (mapas de declaraciones por nodo y sus claves), no el resultado.
+
+Consecuencia para la planificación: adelgazar `ComputedStyle` sólo atacaría el 38 % del coste de ese paso, y adelgazarlo es un cambio que cruza `css`, `layout`, `paint` y `render`. Un refactor de ese tamaño no se paga con este dato; la palanca barata sería guardar `ComputedStyle` detrás de un puntero para que el índice no repita los 1 680 B por entrada, y eso ya no ahorra nada aquí porque la capacidad es correcta.
+
 ## 5. Lo que queda por hacer, por orden de impacto
 
 1. **Caché de compilación por origen.** El 46 % del coste de un bundle es parseo, y una

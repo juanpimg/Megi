@@ -168,7 +168,7 @@ pub(crate) enum NavTarget {
         alt: bool,
         meta: bool,
     },
-    Find(String),
+    Find(String, bool),
     Download(String),
     /// Rasterize a vertical band of the committed document (on-demand scroll).
     Region {
@@ -348,9 +348,9 @@ pub(crate) fn spawn_worker(
                         Ok(KeyOutcome::Ignored) => (false, false, None, false),
                         Err(e) => (false, false, Some(format!("{e}")), false),
                     },
-                    NavTarget::Find(query) => {
+                    NavTarget::Find(query, whole_word) => {
                         result.find_matches = web
-                            .find(query)
+                            .find_whole_word(query, *whole_word)
                             .into_iter()
                             .map(|hit| [hit.rect.x, hit.rect.y, hit.rect.width, hit.rect.height])
                             .collect();

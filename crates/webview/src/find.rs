@@ -26,6 +26,36 @@ pub struct FindMatch {
 /// Matching is case-insensitive and literal (no regular expressions), which is
 /// what the shell's find bar offers.
 pub fn find_matches(document: &Document, regions: &[HitRegion], query: &str) -> Vec<FindMatch> {
+    find_matches_whole_word(document, regions, query, false)
+}
+
+/// True when `index` starts a word: the character before is not alphanumeric
+/// and not an underscore, which is what browsers treat as a word boundary.
+fn starts_a_word(text: &str, index: usize) -> bool {
+    match text[..index].chars().next_back() {
+        Some(previous) => !previous.is_alphanumeric() && previous != '_',
+        None => true,
+    }
+}
+
+/// True when the occurrence at `index` ends a word.
+fn ends_a_word(text: &str, index: usize, len: usize) -> bool {
+    match text[index + len..].chars().next() {
+        Some(next) => !next.is_alphanumeric() && next != '_',
+        None => true,
+    }
+}
+
+/// Collects the occurrences of `query`, optionally requiring whole words.
+///
+/// `whole_word` keeps an occurrence only when it is bounded by non-word
+/// characters on both sides, the way the shell's "whole word" option asks.
+pub fn find_matches_whole_word(
+    document: &Document,
+    regions: &[HitRegion],
+    query: &str,
+    whole_word: bool,
+) -> Vec<FindMatch> {
     let needle = query.trim().to_lowercase();
     if needle.is_empty() {
         return Vec::new();
@@ -49,6 +79,12 @@ pub fn find_matches(document: &Document, regions: &[HitRegion], query: &str) -> 
         let mut offset = 0;
         while let Some(position) = text[offset..].find(&needle) {
             let index = offset + position;
+            if whole_word
+                && !(starts_a_word(&text, index) && ends_a_word(&text, index, needle.len()))
+            {
+                offset = index + needle.len();
+                continue;
+            }
             // Later occurrences on the same node reuse the line boxes in order,
             // so a wrapped paragraph highlights each line once per occurrence.
             let rect = rects[(found_in_node(&text, &needle, index)).min(rects.len() - 1)];
@@ -103,4 +139,23 @@ fn line_rects(
         rects.dedup();
     }
     lines
+}
+
+impl crate::WebView {
+    /// Occurrences of `query` in the committed page, in reading order.
+    ///
+    /// The shell highlights them over the frame it already paints, so this never
+    /// re-runs layout.
+    #[must_use]
+    pub fn find(&self, query: &str) -> Vec<FindMatch> {
+        self.find_whole_word(query, false)
+    }
+
+    /// Find with the shell's "whole word" option.
+    pub fn find_whole_word(&self, query: &str, whole_word: bool) -> Vec<FindMatch> {
+        let Some(frame) = self.frame.as_ref() else {
+            return Vec::new();
+        };
+        find_matches_whole_word(&frame.document, &frame.hit_regions, query, whole_word)
+    }
 }

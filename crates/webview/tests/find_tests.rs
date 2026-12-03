@@ -40,3 +40,17 @@ fn occurrences_inside_one_text_node_each_get_a_rectangle() {
     let view = page("<p>alpha alpha alpha</p>");
     assert_eq!(view.find("alpha").len(), 3);
 }
+
+#[test]
+fn whole_word_ignores_matches_inside_longer_words() {
+    let view = page("<p>concatenate the cat here</p><p>cat.</p>");
+    let loose = view.find("cat");
+    let strict = view.find_whole_word("cat", true);
+    assert!(
+        loose.len() > strict.len(),
+        "whole-word must drop the occurrence inside 'concatenate', got {} loose and {} strict",
+        loose.len(),
+        strict.len()
+    );
+    assert_eq!(strict.len(), 2, "both standalone words must still match");
+}

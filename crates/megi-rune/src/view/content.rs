@@ -378,6 +378,23 @@ pub(super) fn content_pane(s: &State) -> El {
                         .color(muted()),
                 )
                 .child(
+                    el().key("find-whole-word")
+                        .role("button")
+                        .label("Solo palabras completas")
+                        .focusable(true)
+                        .press_on_return()
+                        .size(24.0, 24.0)
+                        .radius(4.0)
+                        .center()
+                        .hover_fill(hover())
+                        .on_press(|st: &mut State| st.toggle_find_whole_word())
+                        .child(text("Aa").font(type_::LABEL).color(if s.find_whole_word {
+                            accent()
+                        } else {
+                            muted()
+                        })),
+                )
+                .child(
                     el().key("find-prev")
                         .role("button")
                         .focusable(true)

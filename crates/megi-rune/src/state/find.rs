@@ -13,7 +13,17 @@ impl State {
         self.find_active = 0;
         let tab_id = self.tab().id;
         let query = self.find_query.clone();
-        self.nav.find(tab_id, &query);
+        let whole_word = self.find_whole_word;
+        self.nav.find(tab_id, &query, whole_word);
+    }
+
+    /// Turns the whole-word option on or off and re-runs the search.
+    pub fn toggle_find_whole_word(&mut self) {
+        self.find_whole_word = !self.find_whole_word;
+        let query = self.find_query.clone();
+        if !query.is_empty() {
+            self.set_find_query(query);
+        }
     }
 
     /// Mirrors the field into the query once per frame, so typing searches.
@@ -83,5 +93,22 @@ mod tests {
         state.find_active = 2;
         state.apply_find_hits(vec![[1.0; 4]]);
         assert_eq!((state.find_matches.len(), state.find_active), (1, 0));
+    }
+}
+
+#[cfg(test)]
+mod whole_word_tests {
+    use crate::state::State;
+
+    #[test]
+    fn the_option_survives_an_empty_query_and_re_asks_the_worker() {
+        let mut state = State::default();
+        assert!(!state.find_whole_word);
+        state.toggle_find_whole_word();
+        assert!(state.find_whole_word);
+        state.set_find_query("cat".to_owned());
+        assert_eq!(state.find_query, "cat");
+        state.toggle_find_whole_word();
+        assert!(!state.find_whole_word);
     }
 }

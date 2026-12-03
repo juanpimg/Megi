@@ -73,8 +73,8 @@ impl NavSender {
         self.send(tab_id, NavTarget::Download(href));
     }
 
-    pub fn find(&self, tab_id: u64, query: &str) {
-        self.send(tab_id, NavTarget::Find(query.to_owned()));
+    pub fn find(&self, tab_id: u64, query: &str, whole_word: bool) {
+        self.send(tab_id, NavTarget::Find(query.to_owned(), whole_word));
     }
     pub fn click(&self, tab_id: u64, x: f32, y: f32) {
         self.send(tab_id, NavTarget::Click { x, y });

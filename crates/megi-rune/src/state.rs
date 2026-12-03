@@ -127,6 +127,8 @@ pub struct State {
     pub profile: profile::FrameProfile,
     /// Current find-in-page query.
     pub find_query: String,
+    /// Whether the find bar only matches whole words.
+    pub find_whole_word: bool,
     /// Editable find query field.
     pub find_edit: rune::TextEdit,
     /// Saved pages.
@@ -234,6 +236,7 @@ impl Default for State {
             clock: 0.0,
             profile: profile::FrameProfile::default(),
             find_query: String::new(),
+            find_whole_word: false,
             find_edit: rune::TextEdit::default(),
             bookmarks: bookmarks::Bookmarks::default(),
             history: history::History::default(),

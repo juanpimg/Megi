@@ -338,18 +338,6 @@ impl WebView {
     /// conventional `/favicon.ico`, decoded to 16x16, with the deterministic origin dot
     /// as fallback. Shells draw it in the tab strip (browser chrome and the Rune shell
     /// share this path so both agree on what a tab looks like).
-    /// Occurrences of `query` in the committed page, in reading order.
-    ///
-    /// The shell highlights them over the frame it already paints, so this never
-    /// re-runs layout.
-    #[must_use]
-    pub fn find(&self, query: &str) -> Vec<FindMatch> {
-        let Some(frame) = self.frame.as_ref() else {
-            return Vec::new();
-        };
-        find::find_matches(&frame.document, &frame.hit_regions, query)
-    }
-
     pub fn favicon(&self) -> Option<favicon::Favicon> {
         let frame = self.frame.as_ref()?;
         let document_url = crate::net::Url::parse(&frame.url).ok()?;
