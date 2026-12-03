@@ -4574,6 +4574,7 @@ crates/js/src/host/intersection_types.rs	78	src	F2	opencode-agent	2026-12-02	cov
 crates/js/src/host/state.rs	303	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/host/timer_queue.rs	206	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/host/types.rs	491	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/src/host/usage.rs	23	src	F2	lead	2026-12-03	covered	read: per-realm counters for handles, listeners, observers and console	HostUsage printed by MEGI_TRACE_PHASES
 crates/js/src/host/xr.rs	79	src	F2	lead	2026-12-02	covered	#M10-WebXR	read: XrDeviceAdapter trait + pose/frame value types
 crates/js/src/import_map.rs	298	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/import_map/parser.rs	246	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5313,7 +5314,7 @@ crates/render/src/decode.rs	64	src	F2	opencode-agent	2026-12-02	covered	origin i
 crates/render/src/devtools.rs	52	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/dom_summary.rs	155	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/error.rs	135	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/src/font_subsets.rs	118	src	F2	lead	2026-12-02	covered	read: codepoint ranges used to filter @font-face subsets	
+crates/render/src/font_subsets.rs	201	src	F2	lead	2026-12-02	covered	read: codepoint ranges used to filter @font-face subsets	
 crates/render/src/frames.rs	427	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/images.rs	56	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/images/load.rs	371	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5667,7 +5668,7 @@ docs/GOVERNANCE.md	28	docs	F3	lead	2026-12-02	covered	#integration	project gover
 docs/ISOLATION-STRATEGY.md	51	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/JAVASCRIPT-STRATEGY.md	259	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/KEYBOARD-SHORTCUTS.md	36	docs	F3	lead	2026-12-02	covered	tab drag and shortcuts landed upstream	
-docs/PERF-AUDIT-2026-12-02.md	244	docs	F3	lead	2026-12-02	covered	read: webfont subset filtering and script cap	
+docs/PERF-AUDIT-2026-12-02.md	261	docs	F3	lead	2026-12-02	covered	read: webfont subset filtering and script cap	
 docs/PERFORMANCE.md	530	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/REAL-SITE-STYLE-BUDGET.md	429	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/REAL-SITE-VISUAL-AUDIT.md	670	docs	F3	lead	2026-12-02	covered	real-site audit: 122-site corpus, per-cause budget breakdown, remaining script errors	reviewed
