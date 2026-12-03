@@ -6,7 +6,7 @@ use megi_webview::WebView;
 use rune::{Pixels, TextEdit};
 
 use super::State;
-use super::scroll::upload_visible_slice;
+use super::bands::BandCache;
 use super::static_pages::{new_tab_page_data, new_tab_url, start_page_data, start_url};
 use super::urls::{display_url, title_from_url};
 use super::worker::{FrameParts, InteractiveRegion, PAGE_H};
@@ -51,6 +51,8 @@ pub struct Tab {
     pub can_forward: bool,
     /// Whether the full-page raster is available (false while only the viewport is loaded).
     pub page_complete: bool,
+    /// Bands rasterized on demand past the initial 8192-px surface.
+    pub bands: BandCache,
     /// Scripts the renderer dropped before execution (size cap or fetch error).
     pub scripts_skipped: usize,
     /// Timeline of the last navigation.
@@ -69,28 +71,39 @@ impl Tab {
 
     pub fn refresh_slice(&mut self) {
         self.scroll_y = self.scroll_y.clamp(0.0, self.max_scroll_y());
-        let (sw, sh) = upload_visible_slice(
-            &self.page,
-            &self.full_rgba,
-            self.content_w,
-            self.content_h,
-            self.viewport_h,
-            self.scroll_y,
-        );
-        self.page_w = sw;
-        self.page_h = sh;
+        let slice_h = self.viewport_h.max(1).min(self.content_h);
+        let max_y = self.content_h.saturating_sub(slice_h);
+        let start = (self.scroll_y.round().max(0.0) as u32).min(max_y);
+        let row_bytes = self.content_w as usize * 4;
+        if row_bytes == 0 {
+            return;
+        }
+        let base_rows = self.raster_rows();
+        let mut rgba = Vec::with_capacity(row_bytes * slice_h as usize);
+        for y in start..start.saturating_add(slice_h) {
+            match self
+                .bands
+                .row(y, self.content_w, &self.full_rgba, base_rows)
+            {
+                Some(row) => rgba.extend_from_slice(row),
+                None => rgba.extend(std::iter::repeat_n(255, row_bytes)),
+            }
+        }
+        self.page.set(self.content_w, slice_h, rgba);
+        self.page_w = self.content_w;
+        self.page_h = slice_h;
     }
 
     /// Applies a freshly rendered frame to this tab: pixels, links, controls, URL bar
     /// text and the back/forward flags the shell paints.
     pub(super) fn apply_frame(&mut self, parts: FrameParts, web: &WebView) {
         let title = parts.title.unwrap_or_else(|| title_from_url(&parts.url));
-        self.set_full_frame(parts.width, parts.height, parts.rgba, true);
-        self.content_h = if parts.full_page {
-            parts.height
-        } else {
-            parts.content_height.max(parts.height)
-        };
+        self.set_full_frame(
+            parts.width,
+            parts.content_height.max(parts.height),
+            parts.rgba,
+            true,
+        );
         self.page_complete = parts.full_page;
         self.links = parts.links;
         self.controls = parts.controls;
@@ -115,10 +128,17 @@ impl Tab {
         self.favicon = Some(pixels);
     }
 
-    pub fn set_full_frame(&mut self, width: u32, height: u32, rgba: Vec<u8>, reset_scroll: bool) {
+    pub fn set_full_frame(
+        &mut self,
+        width: u32,
+        content_h: u32,
+        rgba: Vec<u8>,
+        reset_scroll: bool,
+    ) {
         self.content_w = width;
-        self.content_h = height;
+        self.content_h = content_h;
         self.full_rgba = Arc::new(rgba);
+        self.bands.clear();
         if reset_scroll {
             self.scroll_y = 0.0;
         }
@@ -176,6 +196,7 @@ fn tab_with(id: u64, data: &'static FrameParts, title: &str, shown: &str, url: S
         can_back: false,
         can_forward: false,
         page_complete: true,
+        bands: BandCache::default(),
         scripts_skipped: 0,
         timeline: None,
         generation: 0,

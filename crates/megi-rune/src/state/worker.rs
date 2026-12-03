@@ -170,6 +170,11 @@ pub(crate) enum NavTarget {
     },
     Find(String),
     Download(String),
+    /// Rasterize a vertical band of the committed document (on-demand scroll).
+    Region {
+        top: u32,
+        height: u32,
+    },
     Close,
 }
 
@@ -216,6 +221,10 @@ pub(crate) struct NavResult {
     pub content_height: u32,
     /// Whether this result is the full-page raster or only the first viewport.
     pub full_page: bool,
+    /// Whether this result is a scroll band.
+    pub band: bool,
+    /// First document row of a band (0 for normal frames).
+    pub region_top: u32,
     /// Timeline of the last navigation, when the engine recorded one.
     pub timeline: Option<megi_webview::NavigationTimeline>,
     /// Observability data of the frame that just committed.
@@ -278,6 +287,8 @@ pub(crate) fn spawn_worker(
                     dom: Vec::new(),
                     content_height: 0,
                     full_page: false,
+                    band: false,
+                    region_top: 0,
                     timeline: None,
                     devtools: None,
                 };
@@ -355,6 +366,17 @@ pub(crate) fn spawn_worker(
                         });
                         (false, false, None, false)
                     }
+                    NavTarget::Region { top, height } => match web.render_region(*top, *height) {
+                        Ok(frame) => {
+                            result.band = true;
+                            result.region_top = frame.region_top;
+                            result.width = frame.pixmap.width;
+                            result.height = frame.pixmap.height;
+                            result.rgba = Some(frame.pixmap.to_rgba_bytes());
+                            (false, false, None, false)
+                        }
+                        Err(error) => (false, false, Some(format!("{error}")), false),
+                    },
                     NavTarget::Close => (false, false, None, false),
                 };
                 result.reset_scroll = reset_scroll;
@@ -426,6 +448,8 @@ pub(crate) fn spawn_worker(
                                 dom: Vec::new(),
                                 content_height: 0,
                                 full_page: true,
+                                band: false,
+                                region_top: 0,
                                 timeline: web.timeline().cloned(),
                                 devtools: None,
                             };
