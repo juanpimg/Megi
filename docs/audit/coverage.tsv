@@ -5000,7 +5000,7 @@ crates/megi-rune/src/a11y_contrast.rs	161	src	F2	lead	2026-12-02	covered	WCAG AA
 crates/megi-rune/src/main.rs	57	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/new_tab.html	35	src	F2	lead	2026-12-02	covered	read: reviewed after the shell merge	
 crates/megi-rune/src/start.html	84	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/megi-rune/src/state.rs	432	src	F2	lead	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/state.rs	435	src	F2	lead	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/state/bands.rs	218	src	F2	opencode	2026-12-03	covered	#2496,rune-bands	
 crates/megi-rune/src/state/bookmark_actions.rs	191	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the shell panels	
 crates/megi-rune/src/state/bookmarks.rs	403	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the shell panels	
@@ -5008,7 +5008,7 @@ crates/megi-rune/src/state/devtools.rs	93	src	F2	lead	2026-12-02	covered	devtool
 crates/megi-rune/src/state/dom_outline.rs	79	src	F2	lead	2026-12-02	covered	read: perf-audit fixes for media budgets and script caps	
 crates/megi-rune/src/state/download_actions.rs	293	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the downloads panel	
 crates/megi-rune/src/state/downloads.rs	454	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the downloads panel	
-crates/megi-rune/src/state/find.rs	87	src	F2	lead	2026-12-02	covered	shell find bookkeeping	
+crates/megi-rune/src/state/find.rs	114	src	F2	lead	2026-12-02	covered	shell find bookkeeping	
 crates/megi-rune/src/state/geometry.rs	96	src	F2	lead	2026-12-02	covered	css rect mapping	
 crates/megi-rune/src/state/help_actions.rs	15	src	F2	lead	2026-12-02	covered	read: reviewed while closing the shell states pass	
 crates/megi-rune/src/state/history.rs	362	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring history and hit-testing	
@@ -5045,7 +5045,7 @@ crates/megi-rune/src/stress/perf.rs	81	src	F2	lead	2026-12-02	covered	read: perf
 crates/megi-rune/src/stress/shortcuts.rs	79	src	F2	lead	2026-12-02	covered	tab drag and shortcuts landed upstream	
 crates/megi-rune/src/view.rs	318	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/view/bookmarks_panel.rs	171	src	F2	lead	2026-12-02	covered	read: reviewed while closing the shell states pass	
-crates/megi-rune/src/view/content.rs	465	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/view/content.rs	482	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/view/devtools_panel.rs	494	src	F2	lead	2026-12-02	covered	devtools panel wiring	
 crates/megi-rune/src/view/downloads_panel.rs	161	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the downloads panel	
 crates/megi-rune/src/view/help_panel.rs	94	src	F2	lead	2026-12-02	covered	read: reviewed while closing the shell states pass	
@@ -5655,11 +5655,11 @@ crates/test_harness/tests/wpt_runner.rs	226	test	F1	opencode-agent	2026-12-02	co
 crates/webview/Cargo.toml	29	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/webview/src/download.rs	92	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the downloads panel	
 crates/webview/src/favicon.rs	422	src	F2	lead	2026-12-02	covered	Tab favicon: link rel=icon / favicon.ico fetch, decode to 16x16, origin dot fallback	
-crates/webview/src/find.rs	106	src	F2	lead	2026-12-02	covered	find-in-page matching over hit regions	
+crates/webview/src/find.rs	161	src	F2	lead	2026-12-02	covered	find-in-page matching over hit regions	
 crates/webview/src/interact.rs	367	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/webview/src/interact_api.rs	382	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/webview/src/interact_form.rs	234	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/webview/src/lib.rs	500	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/webview/src/lib.rs	488	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/webview/src/meta_refresh.rs	80	src	F2	lead	2026-12-02	covered	read: upstream merge in this round	
 crates/webview/src/mobile.rs	266	src	F2	lead	2026-12-02	covered	#integration	MobileWebView backend for Android/iOS hosts (surface, input, lifecycle)
 crates/webview/src/page_load.rs	121	src	F2	lead	2026-12-03	covered	read: navigation timeline and peak RSS instrumentation	
@@ -5668,7 +5668,7 @@ crates/webview/src/video_layer.rs	357	src	F2	lead	2026-12-02	covered	#YT-4/#YT-5
 crates/webview/tests/download_tests.rs	47	test	F1	lead	2026-12-02	covered	#rune-shell: read while wiring the downloads panel	
 crates/webview/tests/embed.rs	59	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/webview/tests/favicon_cache_tests.rs	86	test	F1	lead	2026-12-02	covered	Favicon cache: one icon fetch per origin across reloads	
-crates/webview/tests/find_tests.rs	42	test	F1	lead	2026-12-02	covered	find-in-page contract tests	
+crates/webview/tests/find_tests.rs	56	test	F1	lead	2026-12-02	covered	find-in-page contract tests	
 crates/webview/tests/interact.rs	140	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/webview/tests/mobile_tests.rs	112	test	F1	lead	2026-12-02	covered	#integration	mobile backend tests: surface sizing, touch mapping, lifecycle transitions
 crates/webview/tests/resize_tests.rs	31	test	F1	lead	2026-12-02	covered	Resize reaches the next rendered frame	
@@ -5693,7 +5693,7 @@ docs/GOVERNANCE.md	28	docs	F3	lead	2026-12-02	covered	#integration	project gover
 docs/ISOLATION-STRATEGY.md	51	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/JAVASCRIPT-STRATEGY.md	259	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/KEYBOARD-SHORTCUTS.md	36	docs	F3	lead	2026-12-02	covered	tab drag and shortcuts landed upstream	
-docs/PERF-AUDIT-2026-12-02.md	354	docs	F3	lead	2026-12-02	covered	read: webfont subset filtering and script cap	
+docs/PERF-AUDIT-2026-12-02.md	367	docs	F3	lead	2026-12-02	covered	read: webfont subset filtering and script cap	
 docs/PERF-AUDIT-2026-12-03.md	108	docs	F3	opencode	2026-12-03	covered	#2495,perf-round	
 docs/PERFORMANCE.md	549	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/REAL-SITE-STYLE-BUDGET.md	429	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
