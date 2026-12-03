@@ -228,12 +228,15 @@ pub struct FunctionSlot {
     pub body: Vec<Stmt>,
     #[allow(dead_code)]
     pub env: u32,
+    pub is_async: bool,
+    pub properties: std::collections::HashMap<String, Value>,
 }
 
 #[derive(Clone, Debug, Default)]
 pub struct ObjectSlot {
     pub properties: Vec<(String, Value)>,
     pub array: Option<Vec<Value>>,
+    pub prototype: Option<u32>,
 }
 
 impl ObjectSlot {

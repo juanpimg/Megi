@@ -1,4 +1,5 @@
 //! Expression evaluation and runtime operations.
+use super::native::{compare, loose_equal, strict_equal};
 
 use super::*;
 
@@ -7,7 +8,12 @@ impl Interpreter {
         self.charge()?;
         match expr {
             Expr::Literal(value) => Ok(value.clone()),
-            Expr::Ident(name) => Ok(self.lookup(env, name).unwrap_or(Value::Undefined)),
+            Expr::Ident(name) => {
+                if name == "super" {
+                    return Ok(self.super_object());
+                }
+                Ok(self.lookup(env, name).unwrap_or(Value::Undefined))
+            }
             Expr::Assign(target, value) => {
                 let value = self.evaluate(value, env)?;
                 match target.as_ref() {
@@ -25,15 +31,41 @@ impl Interpreter {
                 }
                 Ok(value)
             }
+            Expr::Await(expr) => {
+                let value = self.evaluate(expr, env)?;
+                match value {
+                    Value::Promise(handle) => {
+                        let slot = &self.promises[handle as usize];
+                        match slot.state {
+                            PromiseState::Fulfilled => Ok(slot.value.clone()),
+                            PromiseState::Rejected => {
+                                Err(JsError::Runtime(slot.value.to_js_string()))
+                            }
+                            PromiseState::Pending => Ok(Value::Undefined),
+                        }
+                    }
+                    value => Ok(value),
+                }
+            }
             Expr::This => Ok(self.current_this.clone()),
             Expr::Regex(source, flags) => Ok(Value::Regex(source.clone(), flags.clone())),
+            Expr::Class(superclass, items) => self.eval_class(superclass, items, env),
             Expr::New(callee, args) => {
                 let callee = self.evaluate(callee, env)?;
                 let mut values = Vec::with_capacity(args.len());
                 for arg in args {
                     values.push(self.evaluate(arg, env)?);
                 }
-                let object = self.new_object(None);
+                let prototype = match callee {
+                    Value::Function(id, _) => {
+                        match self.functions[id as usize].properties.get("prototype") {
+                            Some(Value::Object(id)) => Some(*id),
+                            _ => None,
+                        }
+                    }
+                    _ => None,
+                };
+                let object = self.new_prototype_object(prototype);
                 let saved = std::mem::replace(&mut self.current_this, Value::Object(object));
                 let result = self.call(callee, Value::Object(object), &values);
                 self.current_this = saved;
@@ -75,8 +107,8 @@ impl Interpreter {
                 }
                 Ok(Value::Object(object))
             }
-            Expr::Function(name, params, body) => {
-                self.make_function(name.clone(), params.clone(), body.clone(), env)
+            Expr::Function(name, params, body, is_async) => {
+                self.make_function(name.clone(), params.clone(), body.clone(), env, *is_async)
             }
             Expr::Member(object, property) => {
                 let object = self.evaluate(object, env)?;
@@ -94,9 +126,16 @@ impl Interpreter {
                 }
                 match callee.as_ref() {
                     Expr::Member(object, property) => {
+                        let is_super =
+                            matches!(object.as_ref(), Expr::Ident(name) if name == "super");
                         let this_value = self.evaluate(object, env)?;
                         let function = self.member(this_value.clone(), property)?;
-                        self.call(function, this_value, &values)
+                        let receiver = if is_super {
+                            self.current_this.clone()
+                        } else {
+                            this_value
+                        };
+                        self.call(function, receiver, &values)
                     }
                     Expr::Index(object, property) => {
                         let this_value = self.evaluate(object, env)?;
@@ -134,10 +173,18 @@ impl Interpreter {
                 } else {
                     None
                 };
-                Ok(builtin
-                    .map(Value::Native)
-                    .or_else(|| slot.get(property))
-                    .unwrap_or(Value::Undefined))
+                if let Some(value) = builtin.map(Value::Native).or_else(|| slot.get(property)) {
+                    return Ok(value);
+                }
+                let mut proto = slot.prototype;
+                while let Some(id) = proto {
+                    let parent = self.objects[id as usize].clone();
+                    if let Some(value) = parent.get(property) {
+                        return Ok(value);
+                    }
+                    proto = parent.prototype;
+                }
+                Ok(Value::Undefined)
             }
             Value::String(text) => Ok(match property {
                 "length" => Value::Number(text.chars().count() as f64),
@@ -188,14 +235,17 @@ impl Interpreter {
                 "parse" => Value::Native(46),
                 _ => Value::Undefined,
             }),
-            Value::Native(80) => Ok(match property {
+            Value::Bound(_, _, _) | Value::Native(_) => Ok(match property {
                 "resolve" => Value::Native(81),
                 "reject" => Value::Native(82),
                 "all" => Value::Native(83),
                 "race" => Value::Native(84),
                 _ => Value::Undefined,
             }),
-            Value::Function(_, _) | Value::Bound(_, _, _) | Value::Native(_) => {
+            Value::Function(handle, _) => {
+                if let Some(value) = self.functions[handle as usize].properties.get(property) {
+                    return Ok(value.clone());
+                }
                 Ok(match property {
                     "call" => Value::Native(73),
                     "apply" => Value::Native(74),
@@ -221,6 +271,12 @@ impl Interpreter {
         value: Value,
     ) -> Result<(), JsError> {
         match object {
+            Value::Function(id, _) => {
+                self.functions[id as usize]
+                    .properties
+                    .insert(property.to_owned(), value);
+                Ok(())
+            }
             Value::Object(id) => {
                 let object = self
                     .objects
@@ -295,7 +351,7 @@ impl Interpreter {
                 Value::Number(((left.to_number() as i64) >> (right.to_number() as u32 & 63)) as f64)
             }
             BinaryOp::In => Value::Bool(false),
-            BinaryOp::Instanceof => Value::Bool(false),
+            BinaryOp::Instanceof => Value::Bool(self.is_instance_of(&left, &right)),
             BinaryOp::And | BinaryOp::Or => unreachable!("handled above"),
         })
     }
@@ -334,11 +390,17 @@ impl Interpreter {
                 let result = self.execute_block(&function.body, env);
                 self.current_this = saved_this;
                 self.budget.recursion_limit += 1;
-                Ok(match result? {
+                let value = match result? {
                     Flow::Return(value) => value,
                     Flow::Throw(value) => return Err(JsError::Runtime(value.to_js_string())),
                     _ => Value::Undefined,
-                })
+                };
+                if function.is_async {
+                    return Ok(Value::Promise(
+                        self.new_promise(PromiseState::Fulfilled, value),
+                    ));
+                }
+                Ok(value)
             }
             Value::Native(id) => self.call_native(id, this, args),
             _ => Err(JsError::Runtime(format!(
@@ -346,72 +408,6 @@ impl Interpreter {
                 callee.type_of()
             ))),
         }
-    }
-
-    pub(super) fn call_native(
-        &mut self,
-        id: u32,
-        this: Value,
-        args: &[Value],
-    ) -> Result<Value, JsError> {
-        let arg = |index: usize| args.get(index).cloned().unwrap_or(Value::Undefined);
-        if (80..=90).contains(&id) {
-            return self.promise_builtin(id, this, args);
-        }
-        if (40..=75).contains(&id) || matches!(id, 9 | 76..=79) {
-            return self.builtin(id, this, args);
-        }
-        Ok(match id {
-            30 => {
-                let (source, flags) = match this {
-                    Value::Regex(source, flags) => (source, flags),
-                    _ => (String::new(), String::new()),
-                };
-                Value::Bool(crate::value::regex_test(
-                    &source,
-                    &flags,
-                    &arg(0).to_js_string(),
-                ))
-            }
-            0 | 20 | 21 | 22 | 23 => {
-                self.console.push(
-                    args.iter()
-                        .map(Value::to_js_string)
-                        .collect::<Vec<_>>()
-                        .join(" "),
-                );
-                Value::Undefined
-            }
-            10 => Value::Number(arg(0).to_number().floor()),
-            11 => Value::Number(arg(0).to_number().ceil()),
-            12 => Value::Number(arg(0).to_number().round()),
-            13 => Value::Number(
-                args.iter()
-                    .map(Value::to_number)
-                    .fold(f64::NEG_INFINITY, f64::max),
-            ),
-            14 => Value::Number(
-                args.iter()
-                    .map(Value::to_number)
-                    .fold(f64::INFINITY, f64::min),
-            ),
-            2 => {
-                let text = arg(0).to_js_string();
-                let radix = arg(1).to_number() as u32;
-                let digits = if radix == 0 || radix == 10 {
-                    text.trim().parse::<f64>().unwrap_or(f64::NAN)
-                } else {
-                    i64::from_str_radix(text.trim(), radix)
-                        .map(|v| v as f64)
-                        .unwrap_or(f64::NAN)
-                };
-                Value::Number(digits)
-            }
-            3 => Value::Number(arg(0).to_number()),
-            4 => Value::String(arg(0).to_js_string()),
-            5 => Value::Bool(arg(0).is_truthy()),
-            _ => Value::Undefined,
-        })
     }
 }
 
@@ -421,44 +417,5 @@ impl Flow {
             Flow::Normal => Flow::Value(value),
             other => other,
         }
-    }
-}
-
-fn strict_equal(left: &Value, right: &Value) -> bool {
-    match (left, right) {
-        (Value::Number(a), Value::Number(b)) => a == b,
-        (Value::String(a), Value::String(b)) => a == b,
-        (Value::Bool(a), Value::Bool(b)) => a == b,
-        (Value::Undefined, Value::Undefined)
-        | (Value::Null, Value::Null)
-        | (Value::Undefined, Value::Null)
-        | (Value::Null, Value::Undefined) => true,
-        _ => false,
-    }
-}
-
-fn loose_equal(left: &Value, right: &Value) -> bool {
-    match (left, right) {
-        (Value::Undefined, Value::Undefined)
-        | (Value::Null, Value::Null)
-        | (Value::Undefined, Value::Null)
-        | (Value::Null, Value::Undefined) => true,
-        (
-            Value::Number(_) | Value::String(_) | Value::Bool(_),
-            Value::Number(_) | Value::String(_) | Value::Bool(_),
-        ) => left.to_number() == right.to_number(),
-        _ => strict_equal(left, right),
-    }
-}
-
-fn compare<F: Fn(f64, f64) -> bool, S: Fn(&str, &str) -> bool>(
-    left: &Value,
-    right: &Value,
-    numbers: F,
-    strings: S,
-) -> bool {
-    match (left, right) {
-        (Value::String(a), Value::String(b)) => strings(a, b),
-        _ => numbers(left.to_number(), right.to_number()),
     }
 }

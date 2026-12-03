@@ -1,6 +1,6 @@
 //! Owned, `Send + Sync` ECMAScript subset interpreter (ECMA-262 §14).
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 
 use crate::parser::{BinaryOp, Expr, Program, Stmt, UnaryOp, parse_program};
 use crate::value::{FunctionSlot, ObjectSlot, Value};
@@ -89,6 +89,8 @@ pub struct Interpreter {
     current_this: Value,
     promises: Vec<PromiseSlot>,
     microtasks: VecDeque<Microtask>,
+    modules: HashMap<String, String>,
+    loading: HashSet<String>,
 }
 
 impl Interpreter {
@@ -105,6 +107,8 @@ impl Interpreter {
             current_this: Value::Undefined,
             promises: Vec::new(),
             microtasks: VecDeque::new(),
+            modules: HashMap::new(),
+            loading: HashSet::new(),
         };
         machine.globals = machine.new_env(None);
         for name in ["undefined", "NaN", "Infinity"] {
@@ -223,6 +227,7 @@ impl Interpreter {
         self.objects.push(ObjectSlot {
             properties: Vec::new(),
             array,
+            prototype: None,
         });
         (self.objects.len() - 1) as u32
     }
@@ -275,9 +280,14 @@ impl Interpreter {
                 }
                 Ok(Flow::Normal)
             }
-            Stmt::Function(name, params, body) => {
-                let function =
-                    self.make_function(Some(name.clone()), params.clone(), body.clone(), env)?;
+            Stmt::Function(name, params, body, is_async) => {
+                let function = self.make_function(
+                    Some(name.clone()),
+                    params.clone(),
+                    body.clone(),
+                    env,
+                    *is_async,
+                )?;
                 self.declare(env, name.clone(), function);
                 Ok(Flow::Normal)
             }
@@ -385,6 +395,12 @@ impl Interpreter {
             }
             Stmt::Break => Ok(Flow::Break),
             Stmt::Continue => Ok(Flow::Continue),
+            Stmt::Class(name, superclass, items) => {
+                let value = self.eval_class(superclass, items, env)?;
+                self.declare(env, name.clone(), value);
+                Ok(Flow::Normal)
+            }
+            stmt => self.execute_module_stmt(stmt, env),
         }
     }
 
@@ -412,6 +428,7 @@ impl Interpreter {
         params: Vec<String>,
         body: Vec<Stmt>,
         env: u32,
+        is_async: bool,
     ) -> Result<Value, JsError> {
         self.alloc(params.len() * 32 + 128)?;
         self.functions.push(FunctionSlot {
@@ -419,11 +436,16 @@ impl Interpreter {
             params,
             body,
             env,
+            is_async,
+            properties: HashMap::new(),
         });
         Ok(Value::Function((self.functions.len() - 1) as u32, env))
     }
 }
 
 mod builtins;
+mod classes;
 mod eval;
+mod module;
+mod native;
 mod promise;

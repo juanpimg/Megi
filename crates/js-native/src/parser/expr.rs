@@ -172,6 +172,7 @@ impl Parser {
             TokenKind::Null => Ok(Expr::Literal(crate::Value::Null)),
             TokenKind::Ident => Ok(Expr::Ident(token.text)),
             TokenKind::This => Ok(Expr::This),
+            TokenKind::Await => Ok(Expr::Await(Box::new(self.unary()?))),
             TokenKind::Regex => {
                 let body = &token.text[1..token.text.rfind('/').unwrap_or(token.text.len() - 1)];
                 let flags = token.text.rsplit('/').next().unwrap_or("").to_string();
@@ -181,10 +182,12 @@ impl Parser {
                 if matches!(self.current.kind, TokenKind::Ident) && self.current.text != "extends" {
                     self.bump();
                 }
-                if self.at(TokenKind::Ident) && self.current.text == "extends" {
+                let superclass = if self.at(TokenKind::Ident) && self.current.text == "extends" {
                     self.bump();
-                    let _superclass = self.expression(6)?;
-                }
+                    Some(Box::new(self.expression(6)?))
+                } else {
+                    None
+                };
                 self.expect(TokenKind::LBrace, "{")?;
                 let mut items = Vec::new();
                 while !self.at(TokenKind::RBrace) && !self.at(TokenKind::Eof) {
@@ -209,13 +212,13 @@ impl Parser {
                         items.push((key, value));
                     } else {
                         let (params, body) = self.function_tail()?;
-                        items.push((key, Expr::Function(None, params, body)));
+                        items.push((key, Expr::Function(None, params, body, false)));
                     }
                     self.eat(TokenKind::Semicolon);
                     self.eat(TokenKind::Comma);
                 }
                 self.expect(TokenKind::RBrace, "}")?;
-                Ok(Expr::Object(items))
+                Ok(Expr::Class(superclass, items))
             }
             TokenKind::New => {
                 if self.at(TokenKind::Dot)
@@ -246,7 +249,7 @@ impl Parser {
                     None
                 };
                 let (params, body) = self.function_tail()?;
-                Ok(Expr::Function(name, params, body))
+                Ok(Expr::Function(name, params, body, false))
             }
             TokenKind::LBracket => {
                 let mut items = Vec::new();
@@ -294,7 +297,7 @@ impl Parser {
                         };
                     let value = if is_method {
                         let (params, body) = self.function_tail()?;
-                        Expr::Function(None, params, body)
+                        Expr::Function(None, params, body, false)
                     } else {
                         self.expression(1)?
                     };
@@ -362,6 +365,13 @@ fn is_property_name(kind: TokenKind) -> bool {
             | TokenKind::For
             | TokenKind::Break
             | TokenKind::Continue
+            | TokenKind::From
+            | TokenKind::As
+            | TokenKind::Import
+            | TokenKind::Export
+            | TokenKind::Default
+            | TokenKind::Async
+            | TokenKind::Await
     )
 }
 

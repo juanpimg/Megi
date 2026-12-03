@@ -45,14 +45,16 @@ pub enum Expr {
     Unary(UnaryOp, Box<Expr>),
     Assign(Box<Expr>, Box<Expr>),
     This,
+    Await(Box<Expr>),
     New(Box<Expr>, Vec<Expr>),
     Regex(String, String),
     Call(Box<Expr>, Vec<Expr>),
     Member(Box<Expr>, String),
     Index(Box<Expr>, Box<Expr>),
-    Function(Option<String>, Vec<String>, Vec<Stmt>),
+    Function(Option<String>, Vec<String>, Vec<Stmt>, bool),
     Array(Vec<Expr>),
     Object(Vec<(String, Expr)>),
+    Class(Option<Box<Expr>>, Vec<(String, Expr)>),
     Conditional(Box<Expr>, Box<Expr>, Box<Expr>),
 }
 
@@ -64,7 +66,7 @@ pub enum Stmt {
     Var(Vec<(String, Option<Expr>)>),
     Let(Vec<(String, Option<Expr>)>),
     Const(Vec<(String, Expr)>),
-    Function(String, Vec<String>, Vec<Stmt>),
+    Function(String, Vec<String>, Vec<Stmt>, bool),
     If(Expr, Box<Stmt>, Option<Box<Stmt>>),
     While(Expr, Box<Stmt>),
     For(Option<Box<Stmt>>, Option<Expr>, Option<Expr>, Box<Stmt>),
@@ -74,6 +76,11 @@ pub enum Stmt {
     Continue,
     Throw(Expr),
     Try(Vec<Stmt>, Option<(String, Vec<Stmt>)>, Option<Vec<Stmt>>),
+    Import(Vec<(String, String)>, Option<String>, String),
+    ExportNamed(Vec<(String, String)>),
+    ExportDecl(Box<Stmt>),
+    ExportDefault(Expr),
+    Class(String, Option<Box<Expr>>, Vec<(String, Expr)>),
 }
 
 #[derive(Clone, Debug)]
@@ -139,6 +146,27 @@ impl Parser {
         }
     }
 
+    fn eat_word(&mut self, word: &str) -> bool {
+        if self.at(TokenKind::Ident) && self.current.text == word {
+            self.bump();
+            true
+        } else {
+            false
+        }
+    }
+
+    fn expect_word(&mut self, word: &str) -> PResult<()> {
+        if self.at(TokenKind::Ident) && self.current.text == word {
+            self.bump();
+            Ok(())
+        } else {
+            Err(ParseError {
+                message: format!("expected {word}"),
+                offset: self.current.offset,
+            })
+        }
+    }
+
     fn expect(&mut self, kind: TokenKind, what: &str) -> PResult<Token> {
         if self.at(kind) {
             Ok(self.bump())
@@ -183,7 +211,19 @@ impl Parser {
             }
             TokenKind::LBrace => self.block(),
             TokenKind::Var | TokenKind::Let | TokenKind::Const => self.declaration(),
+            TokenKind::Ident
+                if self.current.text == "async" && self.peek_kind() == TokenKind::Function =>
+            {
+                self.bump();
+                self.bump();
+                let name = self.expect(TokenKind::Ident, "function name")?.text;
+                let (params, body) = self.function_tail()?;
+                Ok(Stmt::Function(name, params, body, true))
+            }
             TokenKind::Function => self.function_declaration(),
+            TokenKind::Class => self.class_declaration(),
+            TokenKind::Import => self.import_declaration(),
+            TokenKind::Export => self.export_declaration(),
             TokenKind::Return => {
                 self.bump();
                 let value = if self.at(TokenKind::Semicolon)
@@ -383,7 +423,7 @@ impl Parser {
         self.expect(TokenKind::Function, "function")?;
         let name = self.expect(TokenKind::Ident, "function name")?.text;
         let (params, body) = self.function_tail()?;
-        Ok(Stmt::Function(name, params, body))
+        Ok(Stmt::Function(name, params, body, false))
     }
 
     fn function_tail(&mut self) -> PResult<(Vec<String>, Vec<Stmt>)> {
@@ -404,4 +444,5 @@ impl Parser {
 }
 
 mod expr;
+mod module;
 pub use expr::debug_expr;

@@ -3,7 +3,7 @@
 use super::*;
 
 impl Interpreter {
-    fn new_promise(&mut self, state: PromiseState, value: Value) -> u32 {
+    pub(super) fn new_promise(&mut self, state: PromiseState, value: Value) -> u32 {
         self.promises.push(PromiseSlot {
             state,
             value,
