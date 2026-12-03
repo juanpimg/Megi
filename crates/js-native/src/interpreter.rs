@@ -602,15 +602,24 @@ impl Interpreter {
         is_async: bool,
     ) -> Result<Value, JsError> {
         self.alloc(params.len() * 32 + 128)?;
+        let function_id = self.functions.len() as u32;
+        // ECMA-262 §10.2.4: an ordinary function gets an own `prototype` object
+        // whose `constructor` points back to the function. WebIDL preludes
+        // install methods on it (`Foo.prototype.bar = ...`).
+        let prototype = self.new_object(None);
+        self.objects[prototype as usize]
+            .set("constructor".into(), Value::Function(function_id, env));
+        let mut properties = HashMap::new();
+        properties.insert("prototype".into(), Value::Object(prototype));
         self.functions.push(FunctionSlot {
             name,
             params,
             body,
             env,
             is_async,
-            properties: HashMap::new(),
+            properties,
         });
-        Ok(Value::Function((self.functions.len() - 1) as u32, env))
+        Ok(Value::Function(function_id, env))
     }
 }
 

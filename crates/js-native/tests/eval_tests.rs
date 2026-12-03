@@ -86,3 +86,32 @@ fn spreading_a_non_iterable_throws_catchable_type_error() {
         Value::String("ab12".into())
     );
 }
+
+#[test]
+fn gap_apis_prelude_advances_past_prototype_installation() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let base = root.join("../js/src");
+    let source = [
+        "runtime/gap_apis/prelude_a.js",
+        "runtime/gap_apis/prelude_b.js",
+    ]
+    .iter()
+    .map(|p| std::fs::read_to_string(base.join(p)).expect("readable"))
+    .collect::<Vec<_>>()
+    .join("\n");
+    // The auto-prototype fix (§10.2.4) moved the prelude past
+    // `Foo.prototype.bar = ...`. It now stops at a missing host global
+    // (`Object.defineProperty requires an object`). Assert it is never a
+    // parser or prototype error — that would be a regression.
+    let result = megi_js_native::eval(&source);
+    assert!(
+        !matches!(result, Err(megi_js_native::JsError::Syntax { .. })),
+        "prelude must not be a syntax error: {result:?}"
+    );
+    if let Err(megi_js_native::JsError::Runtime(message)) = &result {
+        assert!(
+            !message.contains("prototype"),
+            "prototype installation regressed: {message}"
+        );
+    }
+}

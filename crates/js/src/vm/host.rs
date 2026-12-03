@@ -45,6 +45,9 @@ impl DomHost {
             ("nodeName", 62),
             ("addEventListener", 63_u16),
             ("dispatchEvent", 64),
+            // WHATWG DOM §7.3: innerHTML / outerHTML serialization.
+            ("innerHTML", 69),
+            ("outerHTML", 70),
         ] {
             let key = heap.intern(name);
             heap.set_prop(obj, key, Value::NativeFunc(native_id));
@@ -261,6 +264,14 @@ impl DomHost {
                 };
                 Value::Bool(self.doc.append_child(parent, child))
             }
+            // innerHTML getter (WHATWG DOM §7.3): serialize the element's children.
+            69 => Self::node_from(this_val, heap).map_or(Value::Undefined, |id| {
+                Value::Str(heap.intern(&megi_html::serialize_fragment(&self.doc, id)))
+            }),
+            // outerHTML getter: serialize the element including itself.
+            70 => Self::node_from(this_val, heap).map_or(Value::Undefined, |id| {
+                Value::Str(heap.intern(&megi_html::serialize_outer_html(&self.doc, id)))
+            }),
             _ => Value::Undefined,
         }
     }
