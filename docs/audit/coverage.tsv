@@ -4161,7 +4161,7 @@ crates/css/src/properties/values/color.rs	354	src	F2	opencode-agent	2026-12-02	c
 crates/css/src/properties/values/content.rs	279	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/properties/values/effect.rs	106	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/properties/values/gradient.rs	133	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/css/src/properties/values/layout.rs	252	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/css/src/properties/values/layout.rs	255	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/properties/values/length.rs	157	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/properties/values/mask.rs	20	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/properties/values/misc.rs	80	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4251,19 +4251,23 @@ crates/display/tests/contract.rs	16	test	F1	opencode-agent	2026-12-02	covered	or
 crates/fonts/Cargo.toml	25	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/assets/DejaVuSans-Bold.ttf	0	binary	-			exempt		not read line by line: binary
 crates/fonts/assets/DejaVuSans.ttf	0	binary	-			exempt		not read line by line: binary
+crates/fonts/assets/DejaVuSansMono-Bold.ttf	0	binary	-			exempt		not read line by line: binary
+crates/fonts/assets/DejaVuSansMono.ttf	0	binary	-			exempt		not read line by line: binary
 crates/fonts/assets/LICENSE-DejaVu.txt	187	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/assets/LICENSE-Liberation.txt	120	docs	F3	lead	2026-12-03	covered	#license	read: SIL Open Font License 1.1 text shipped with the Liberation fixtures
+crates/fonts/assets/LiberationSans-Bold.ttf	0	binary	-			exempt		not read line by line: binary
+crates/fonts/assets/LiberationSans-Regular.ttf	0	binary	-			exempt		not read line by line: binary
 crates/fonts/assets/LiberationSerif-Bold.ttf	0	binary	-			exempt		not read line by line: binary
 crates/fonts/assets/LiberationSerif-Regular.ttf	0	binary	-			exempt		not read line by line: binary
 crates/fonts/examples/report.rs	68	example	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/fonts/src/db.rs	433	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/fonts/src/db.rs	455	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/db/font_cache.rs	400	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/db/font_cache/language_ids.rs	110	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/db/font_cache/tests.rs	228	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/db/load.rs	498	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/db/query.rs	482	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/db/shape.rs	465	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/fonts/src/db/tests.rs	348	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/fonts/src/db/tests.rs	386	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/db/tests_digest.rs	182	src	F2	lead	2026-12-03	covered	read: split out of db/tests.rs for the line budget	moved verbatim
 crates/fonts/src/decoration.rs	76	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/error.rs	65	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4865,8 +4869,8 @@ crates/layout/src/block/absolute.rs	304	src	F2	opencode-agent	2026-12-02	covered
 crates/layout/src/block/core.rs	514	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/block/floats.rs	304	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/block/height.rs	158	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/layout/src/block/intrinsic.rs	300	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/layout/src/block/margin.rs	155	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/layout/src/block/intrinsic.rs	307	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/layout/src/block/margin.rs	157	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/block/parallel.rs	128	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/block/positioning.rs	269	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/block/sizing.rs	389	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4908,10 +4912,10 @@ crates/layout/src/table/legacy/columns.rs	142	src	F2	opencode-agent	2026-12-02	c
 crates/layout/src/table/structure.rs	147	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/text.rs	455	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/tree_builder.rs	95	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/layout/src/tree_builder/box_for_node.rs	437	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/layout/src/tree_builder/box_for_node.rs	439	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/tree_builder/cache.rs	145	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/tree_builder/contents.rs	94	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/layout/src/tree_builder/element_boxes.rs	223	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/layout/src/tree_builder/element_boxes.rs	225	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/tree_builder/fixups.rs	259	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/tree_builder/parallel.rs	294	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/tests/adversarial_harness/box_splitting.rs	244	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4946,7 +4950,7 @@ crates/layout/tests/float_budget.rs	168	test	F1	opencode-agent	2026-12-02	covere
 crates/layout/tests/float_clear.rs	77	test	F1	opencode	2026-12-03	covered	#2493,vector-layout	
 crates/layout/tests/float_tables.rs	145	test	F1	opencode	2026-12-03	covered	#2493,vector-layout	
 crates/layout/tests/floats.rs	469	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/layout/tests/fonts_integration.rs	233	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/layout/tests/fonts_integration.rs	240	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/tests/grid/basic.rs	224	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/tests/grid/common.rs	124	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/tests/grid/flow_areas.rs	399	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5241,7 +5245,7 @@ crates/paint/tests/effects.rs	389	test	F1	opencode-agent	2026-12-02	covered	orig
 crates/paint/tests/end_to_end_html/main.rs	21	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/tests/end_to_end_html/pipeline.rs	384	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/tests/end_to_end_html/support.rs	86	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/paint/tests/end_to_end_html/text_and_fonts.rs	303	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/paint/tests/end_to_end_html/text_and_fonts.rs	305	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/tests/filter_blend.rs	414	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/tests/gradients/basic.rs	433	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/tests/gradients/color.rs	151	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5316,7 +5320,7 @@ crates/render/src/backgrounds/collect.rs	85	src	F2	opencode-agent	2026-12-02	cov
 crates/render/src/backgrounds/load.rs	258	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/backgrounds/tests.rs	169	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/backgrounds/types.rs	86	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/src/browser_host.rs	479	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/src/browser_host.rs	480	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/cache.rs	316	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/charset.rs	365	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/charset/charset_gbk.rs	51	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5336,7 +5340,7 @@ crates/render/src/images/sources.rs	424	src	F2	opencode-agent	2026-12-02	covered
 crates/render/src/images/tests.rs	218	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/images/types.rs	107	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/inline_svg.rs	359	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/src/inline_svg/css_declarations.rs	270	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/src/inline_svg/css_declarations.rs	271	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/inline_svg/host_style.rs	310	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/lib.rs	333	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/main.rs	480	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5399,7 +5403,7 @@ crates/render/tests/document_cookie_tests.rs	113	test	F1	opencode-agent	2026-12-
 crates/render/tests/document_fonts_render_tests.rs	105	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/dom_observability_tests.rs	171	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/dpr_raster_tests.rs	75	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/tests/dsd_slot_tests.rs	222	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/tests/dsd_slot_tests.rs	224	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/dynamic_script_insertion_tests.rs	75	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/e2e_task_fixtures.rs	166	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/encode_png_tests.rs	62	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5498,7 +5502,7 @@ crates/render/tests/referrer_policy_tests.rs	355	test	F1	opencode-agent	2026-12-
 crates/render/tests/render_cache.rs	48	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/replaced_max_width_tests.rs	86	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/responsive_images_tests.rs	233	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/tests/rust_nav_tests.rs	120	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/tests/rust_nav_tests.rs	123	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/scripting_tests/common.rs	136	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/scripting_tests/fixtures.rs	186	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/scripting_tests/http.rs	279	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5688,7 +5692,7 @@ docs/RELEASE.md	45	docs	F3	opencode-agent	2026-12-02	covered	origin integration	
 docs/RUNE-UI.md	113	docs	F3	lead	2026-12-02	covered	read: reviewed after the shell merge	
 docs/SHOWCASE.md	70	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/UI-TARGET.md	120	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/VISUAL-PARITY.md	279	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+docs/VISUAL-PARITY.md	292	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/adr/2026-11-24-drm-eme-decision.md	19	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/adr/2026-11-24-js-jit-decision.md	73	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/adr/2026-11-24-webgl-strategy.md	59	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
