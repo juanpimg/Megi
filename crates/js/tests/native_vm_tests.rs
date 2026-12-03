@@ -281,3 +281,22 @@ fn json_parse_and_stringify_builtins() {
         "{\"x\":null}"
     );
 }
+
+#[test]
+fn string_extras_and_object_assign() {
+    let mut vm = Vm::new();
+    let result = vm
+        .eval(
+            r#"
+            var s = "hello";
+            var a = Object.assign({a: 1}, {b: 2}, {a: 3});
+            [
+                s.charCodeAt(1), s.substring(1, 4), s.startsWith("he"),
+                s.endsWith("lo"), s.padStart(7, "-"), s.replace("l", "L"),
+                a.a, a.b
+            ].join("|")
+            "#,
+        )
+        .expect("string extras and Object.assign");
+    assert_eq!(result.format(&vm.heap), "101|ell|true|true|--hello|heLlo|3|2");
+}
