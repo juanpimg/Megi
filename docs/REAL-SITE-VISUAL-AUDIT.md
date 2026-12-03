@@ -873,6 +873,30 @@ erlang.org: `images_loaded 11`, `images_failed 0`, sin aviso de sprite. Queda un
 distinto y real en esa página: **pico de RSS 1085 MiB** para 670 ítems, que es la próxima
 línea de trabajo de memoria.
 
+### Ronda 52: postgresql.org y las dimensiones intrínsecas
+
+`https://www.postgresql.org/` queda en 57,69 % sobre todo por la barra de navegación: mide **994×156** donde
+Chrome pinta ~56. Sondas sobre el HTML local con `<base href>`:
+
+- El `<img class="logo">` mide 64×32, así que la imagen no es la que hincha la barra.
+- Los hijos del `.navbar` son `580×32` (marca), dos invisibles y `962×108` (`#pgNavbar.navbar-collapse`).
+- Dentro, `ul.navbar-nav` es `flex` y mide `412×108` con sus **9 hijos en fila** (x = 31, 59, 91, 131…), pero
+  **cada `li` mide `28×108`**: el `align-items: stretch` del flex los estira a la altura del contenedor y algo
+  dentro pide 108.
+- `flex-direction: row` desde un bloque `@media` sí se aplica (caso mínimo `/tmp/fd.html`: 3 items en fila, 1008×10),
+  y `!important` dentro de `@media` también (`/tmp/imp.html`), así que no es la cascada de Bootstrap.
+- A 1200 px de ancho la barra baja a 133, o sea que el exceso no desaparece al crecer el viewport.
+
+Hipótesis viva: algún descendiente (el `<form>` de búsqueda o el `dropdown`) aporta 108 px de altura mínima y el
+`stretch` lo reparte a todos los `li`. Falta medir cada descendiente por separado.
+
+**Hallazgo colateral de la misma ronda:** `HTMLImageElement.naturalWidth` y `naturalHeight` no existían
+(`undefined`, comprobado en dos sondas). Ya están implementados: el render publica la tabla
+`NodeId → (ancho, alto)` con `JsRuntime::set_image_sizes` y los accessors viven en
+`crates/js/src/runtime/image_element.rs` (sólo `<img>`, como manda WHATWG HTML §4.8.4). Sin la tabla publicada
+reportan `0`, que es lo que un navegador da para una imagen sin cargar. Cablearlos al pipeline exige que la
+descarga de imágenes ocurra antes del stage de scripting; hoy ocurre después.
+
 ### Ronda 51 (2026-12-03): el pico de 1 GB está en el rasterizado
 
 `MEGI_TRACE_PHASES=1` ahora imprime `rss` y `hwm` (`VmHWM`, el máximo del proceso) en cada

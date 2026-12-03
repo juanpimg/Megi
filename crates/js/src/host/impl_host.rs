@@ -19,6 +19,7 @@ impl Host {
             listeners: Vec::new(),
             worker_dom_listeners: Vec::new(),
             free_listener_slots: Vec::new(),
+            image_sizes: HashMap::new(),
             timers: TimerQueue::default(),
             next_timer_id: 1,
             document_write_bytes: 0,

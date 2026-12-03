@@ -20,6 +20,11 @@ pub(crate) struct Host {
     pub listeners: Vec<Listener>,
     /// Reusable slots in the JS `__megi_listeners` array freed by `removeEventListener` / `once` (#567).
     pub free_listener_slots: Vec<u32>,
+    /// Intrinsic pixel size of each decoded image, by node.
+    ///
+    /// Filled by the render after the resource stage: `naturalWidth` and
+    /// `naturalHeight` read it (WHATWG HTML §4.8.4).
+    pub image_sizes: HashMap<NodeId, (u32, u32)>,
     /// Scheduled timers.
     pub timers: TimerQueue,
     /// Next timer id (insertion order for `(due, id)` ordering).

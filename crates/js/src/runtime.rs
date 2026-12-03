@@ -219,6 +219,7 @@ mod geometry;
 mod globals;
 mod history;
 mod hyperlink;
+mod image_element;
 mod iterable;
 mod location_storage;
 pub(crate) mod media;

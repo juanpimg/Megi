@@ -248,6 +248,12 @@ pub(crate) fn node_wrapper(context: &mut Context, handle: u32) -> JsResult<JsVal
     // `<script>` wrappers. A script-created script is configured through them
     // (`s.type = 'module'; s.async = false`), and the flat table must not leak `.type` or
     // `.defer` onto every `<div>`.
+    // WHATWG HTML §4.8.4: `naturalWidth`/`naturalHeight` are read-only and exist on
+    // `<img>` only; the table they read is installed by the render once it has decoded
+    // the resource.
+    if element_name.as_deref() == Some("img") {
+        crate::runtime::image_element::install_natural_size(context, &wrapper)?;
+    }
     if element_name.as_deref() == Some("script") {
         for (name, kind) in crate::runtime::SCRIPT_ACCESSORS {
             let (get, set): AccessorPair = crate::runtime::accessor_functions(kind);
