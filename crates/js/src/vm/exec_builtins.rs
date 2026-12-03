@@ -4,7 +4,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::exec::Vm;
 use super::exec_array::{array_builtin, array_callback_builtin};
-use super::exec_collections::{map_builtin, set_builtin};
+use super::exec_collections::{error_builtin, map_builtin, set_builtin};
 use super::exec_json::json_builtin;
 use super::exec_object::object_builtin;
 use super::exec_string::string_builtin;
@@ -97,6 +97,11 @@ impl Vm {
         let map_key = self.heap.intern("Map");
         self.heap
             .set_prop(self.global_obj, map_key, Value::NativeFunc(85));
+        for (name, id) in [("Error", 90), ("TypeError", 91), ("RangeError", 92)] {
+            let key = self.heap.intern(name);
+            self.heap
+                .set_prop(self.global_obj, key, Value::NativeFunc(id));
+        }
 
         let document = self.heap.alloc_object(None);
         for (name, id) in [
@@ -306,6 +311,7 @@ impl Vm {
             }
             81 => set_builtin(81, this_val, args, &mut self.heap),
             85 => map_builtin(85, this_val, args, &mut self.heap),
+            90 | 91 | 92 => error_builtin(id, this_val, args, &mut self.heap),
             _ => {
                 // Callback-taking Array.prototype ids live alongside host ids,
                 // so dispatch them explicitly before the generic host fallback.
@@ -317,9 +323,9 @@ impl Vm {
                     let owned = args.to_vec();
                     return map_builtin(id, this_val, &owned, &mut self.heap);
                 }
-                if false {
+                if id == 93 {
                     let owned = args.to_vec();
-                    return set_builtin(id, this_val, &owned, &mut self.heap);
+                    return error_builtin(id, this_val, &owned, &mut self.heap);
                 }
                 if (48..=51).contains(&id) || (77..=80).contains(&id) {
                     let owned = args.to_vec();

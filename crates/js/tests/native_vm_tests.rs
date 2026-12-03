@@ -569,3 +569,14 @@ fn map_builtin_collection() {
         .expect("map set");
     assert_eq!(result.format(&vm.heap), "9:3");
 }
+
+#[test]
+fn error_builtin_factories() {
+    let mut vm = Vm::new();
+    let script = r#"
+        var e = Error("boom");
+        e.name + ':' + e.message + ':' + e.toString() + ':' + TypeError("t").name;
+    "#;
+    let result = vm.eval(script).expect("error factories");
+    assert_eq!(result.format(&vm.heap), "Error:boom:Error: boom:TypeError");
+}

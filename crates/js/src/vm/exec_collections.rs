@@ -199,3 +199,38 @@ pub(super) fn map_builtin(id: u16, this_val: Value, args: &[Value], heap: &mut H
         _ => Value::Undefined,
     }
 }
+
+/// Dispatches ids 90 (`Error`), 91 (`TypeError`), 92 (`RangeError`) and
+/// 93 (`Error.prototype.toString`).
+pub(super) fn error_builtin(id: u16, this_val: Value, args: &[Value], heap: &mut Heap) -> Value {
+    match id {
+        90 | 91 | 92 => {
+            let name = match id {
+                90 => "Error",
+                91 => "TypeError",
+                _ => "RangeError",
+            };
+            let message = args.first().map_or_else(String::new, |v| v.format(heap));
+            let obj = heap.alloc_object(None);
+            let name_key = heap.intern("name");
+            let message_key = heap.intern("message");
+            let to_string_key = heap.intern("toString");
+            let name_val = Value::Str(heap.intern(name));
+            let message_val = Value::Str(heap.intern(&message));
+            heap.set_prop(obj, name_key, name_val);
+            heap.set_prop(obj, message_key, message_val);
+            heap.set_prop(obj, to_string_key, Value::NativeFunc(93));
+            Value::Obj(obj)
+        }
+        93 => {
+            let name = property(this_val, "name", heap)
+                .map(|v| v.format(heap))
+                .unwrap_or_else(|| "Error".to_owned());
+            let message = property(this_val, "message", heap)
+                .map(|v| v.format(heap))
+                .unwrap_or_default();
+            Value::Str(heap.intern(&format!("{name}: {message}")))
+        }
+        _ => Value::Undefined,
+    }
+}
