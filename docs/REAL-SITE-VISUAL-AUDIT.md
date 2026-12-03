@@ -911,7 +911,16 @@ Localizado con una sonda por ítem (`DBG before/after N` leyendo `VmRSS` dentro 
 es el que salta a 1072 MB; los ítems 0–8 (colores, rectángulos redondeados, clips) no mueven
 la cifra y la imagen siguiente entra ya con el pico hecho. Ese texto es monoespaciado, de
 familia vacía, `font-size: 16px`, 43 caracteres y **rect de altura 0** — y no es una máscara
-gigante: instrumentando `TextCache::mask` ninguna máscara pasa de 100 000 px.
+gigante: instrumentando `TextCache::mask` ninguna máscara pasa de 100 000 px. La sonda sobre
+`TextCache::shape` cierra el diagnóstico: **ese único `shape()` tarda 740–825 ms y sube el RSS de 71 a 1072 MB**, mientras
+los siguientes (familia `Montserrat`) tardan ~100 µs y no reservan nada. La causa es que un `font-family` vacío se
+convierte en `["sans-serif"]`, `has_generic` es cierto y `Database::font_for_rendering` (`crates/fonts/src/db/shape.rs:75`)
+llama a `system_generic_font` → `system_fallback_db()` (`crates/fonts/src/db.rs:318`, un `OnceLock<FontDatabase>` con
+`FontDatabase::from_system()`), es decir **carga e indexa todas las fuentes instaladas del host durante el pintado**.
+Encaja con todas las medidas: sólo con scripting (ese texto lo inyecta la página), escala con el viewport porque multiplica
+las bandas que compiten por la misma inicialización, y `~/.cache/megi/` está vacío en este host, así que ni la caché de
+índices amortigua el coste. Arreglo propuesto (no aplicado): que la base empaquetada resuelva las genéricas que puede
+cubrir antes de tocar el sistema, o sacar la carga de fuentes del sistema del camino de pintado.
 
 Escala con el **área del viewport al cuadrado** (4× de área → 16× de memoria) y sólo con
 scripting activo, así que es una capa que el DOM crea y el rasterizador procesa a tamaño
