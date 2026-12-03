@@ -21,6 +21,7 @@ mod query;
 mod shape;
 
 #[cfg(test)]
+mod fallback;
 mod tests;
 
 /// Generic CSS families. Requesting one of these always falls back to a real

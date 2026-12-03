@@ -213,10 +213,8 @@ fn load_webfonts_for_text(
         FontDatabase::new_with_bundled_and_system_fonts()
     } else {
         let mut bundled = FontDatabase::new_with_bundled_fonts();
-        // Measured on erlang.org: letting a bundled database resolve an unknown
-        // family against the system scans every installed face inside the layout
-        // measurement (~700 ms and a ~1 GiB spike) for a single monospaced run.
-        // Bundled-only renders stay self-contained; `--system-fonts` opts in.
+        // A system lookup scans every installed face (~700 ms, ~1 GiB peak on
+        // erlang.org), so bundled-only renders stay self-contained.
         bundled.set_allow_system_fallback(false);
         bundled
     };
