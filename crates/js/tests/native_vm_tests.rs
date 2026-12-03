@@ -156,7 +156,7 @@ fn global_parse_int_and_parse_float_builtins() {
     assert!(nan.to_f64(&vm.heap).is_nan(), "{nan:?}");
     assert_eq!(
         vm.eval("parseFloat('3.14abc')").expect("float"),
-        Value::Num(3.14)
+        Value::Num(314.0 / 100.0)
     );
     assert_eq!(
         vm.eval("parseFloat(' -0.5e2!')").expect("exponent"),

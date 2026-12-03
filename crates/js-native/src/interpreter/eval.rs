@@ -8,6 +8,7 @@ impl Interpreter {
         // Budget is charged per loop iteration in `charge_loop`, not per AST
         // node. Charging every node made the hot path ~7x slower than Boa.
         match expr {
+            Expr::Spread(_) => Ok(Value::Undefined),
             Expr::Literal(value) => Ok(value.clone()),
             Expr::Ident(name) => {
                 if name == "super" {
@@ -116,7 +117,16 @@ impl Interpreter {
             Expr::Array(items) => {
                 let mut values = Vec::with_capacity(items.len());
                 for item in items {
-                    values.push(self.evaluate(item, env)?);
+                    if let Expr::Spread(inner) = item {
+                        let value = self.evaluate(inner, env)?;
+                        // ECMA-262 §7.4.7: spreading a non-iterable is a TypeError.
+                        if !self.is_iterable(&value) {
+                            return Err(JsError::Thrown(self.type_error("object is not iterable")));
+                        }
+                        values.extend(self.iterable_values(&value));
+                    } else {
+                        values.push(self.evaluate(item, env)?);
+                    }
                 }
                 Ok(Value::Object(self.new_object(Some(values))))
             }
@@ -137,8 +147,8 @@ impl Interpreter {
             }
             Expr::Index(object, property) => {
                 let object = self.evaluate(object, env)?;
-                let property = self.evaluate(property, env)?.to_js_string();
-                self.member(object, &property)
+                let property = self.evaluate(property, env)?;
+                self.member_value(object, property)
             }
             Expr::Call(callee, args) => {
                 let mut values = Vec::with_capacity(args.len());
@@ -160,8 +170,8 @@ impl Interpreter {
                     }
                     Expr::Index(object, property) => {
                         let this_value = self.evaluate(object, env)?;
-                        let property = self.evaluate(property, env)?.to_js_string();
-                        let function = self.member(this_value.clone(), &property)?;
+                        let property = self.evaluate(property, env)?;
+                        let function = self.member_value(this_value.clone(), property)?;
                         self.call(function, this_value, &values)
                     }
                     _ => {
@@ -171,6 +181,44 @@ impl Interpreter {
                 }
             }
         }
+    }
+
+    pub(super) fn member_value(
+        &mut self,
+        object: Value,
+        property: Value,
+    ) -> Result<Value, JsError> {
+        match property {
+            Value::Symbol(0) => self.symbol_iterator(object),
+            other => self.member(object, &other.to_js_string()),
+        }
+    }
+
+    /// Implements lookups of `Symbol.iterator` for the array-like platform
+    /// objects exposed by the DOM bridge. Arrays and objects that carry a
+    /// `length` property plus indexed getters are iterable; the well-known
+    /// symbol itself maps to a native iterator factory (id 690).
+    fn symbol_iterator(&mut self, object: Value) -> Result<Value, JsError> {
+        match &object {
+            Value::Object(_) => {
+                let iterable = self.iterable_values(&object);
+                if !iterable.is_empty() || self.has_length(&object) {
+                    return Ok(Value::Native(690));
+                }
+                Ok(Value::Undefined)
+            }
+            Value::String(_) => Ok(Value::Native(690)),
+            _ => Ok(Value::Undefined),
+        }
+    }
+
+    fn has_length(&self, object: &Value) -> bool {
+        let Value::Object(id) = object else {
+            return false;
+        };
+        self.objects
+            .get(*id as usize)
+            .is_some_and(|slot| slot.get("length").is_some() || slot.getters.contains_key("length"))
     }
 
     pub(super) fn member(&mut self, object: Value, property: &str) -> Result<Value, JsError> {
@@ -464,6 +512,53 @@ impl Flow {
         match self {
             Flow::Normal => Flow::Value(value),
             other => other,
+        }
+    }
+}
+
+impl Interpreter {
+    /// ECMA-262 §7.4.7 `GetIterator`: strings and objects with an indexed
+    /// getter (an array, an array-like with `length`, or a `Symbol.iterator`
+    /// member) are iterable. Everything else must raise a `TypeError`.
+    pub(super) fn is_iterable(&self, value: &Value) -> bool {
+        match value {
+            Value::String(_) => true,
+            Value::Object(id) => {
+                let slot = &self.objects[*id as usize];
+                slot.array.is_some()
+                    || slot.get("length").is_some()
+                    || slot.get("__iterator__").is_some()
+            }
+            _ => false,
+        }
+    }
+
+    /// Build a thrown native `TypeError` value with a `name` and `message`, so
+    /// a JS `catch (e)` can observe `e.name === "TypeError"`.
+    pub(super) fn type_error(&mut self, message: &str) -> Value {
+        let handle = self.new_object(None);
+        self.objects[handle as usize].set("name".into(), Value::String("TypeError".into()));
+        self.objects[handle as usize].set("message".into(), Value::String(message.into()));
+        Value::Object(handle)
+    }
+
+    pub(super) fn iterable_values(&self, value: &Value) -> Vec<Value> {
+        match value {
+            Value::String(text) => text.chars().map(|c| Value::String(c.to_string())).collect(),
+            Value::Object(id) => {
+                let slot = &self.objects[*id as usize];
+                if let Some(array) = &slot.array {
+                    return array.clone();
+                }
+                let len = slot
+                    .get("length")
+                    .map(|value| value.to_number())
+                    .unwrap_or(0.0) as usize;
+                (0..len)
+                    .filter_map(|index| slot.get(&index.to_string()))
+                    .collect()
+            }
+            _ => Vec::new(),
         }
     }
 }

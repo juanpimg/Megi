@@ -9,6 +9,7 @@ use megi_js_native::{Budget, Host, Interpreter, Value};
 
 const GET_BY_ID: u32 = 100;
 const BODY: u32 = 101;
+const QUERY_SELECTOR: u32 = 102;
 
 struct DomHost {
     document: Document,
@@ -30,6 +31,15 @@ impl Host for DomHost {
             }
             BODY => {
                 let node = self.document.body()?;
+                let index = self
+                    .wrappers
+                    .iter()
+                    .position(|candidate| *candidate == node)?;
+                Some(Value::Object(self.object_ids[index]))
+            }
+            QUERY_SELECTOR => {
+                let needle = args.first()?.to_js_string();
+                let node = megi_css::query::query_selector(&self.document, &needle)?;
                 let index = self
                     .wrappers
                     .iter()
@@ -96,6 +106,18 @@ pub fn evaluate_on_document_native(
         interpreter
             .set_property(
                 object,
+                "value",
+                Value::String(
+                    element
+                        .get_attribute("value")
+                        .unwrap_or_default()
+                        .to_string(),
+                ),
+            )
+            .map_err(map_error)?;
+        interpreter
+            .set_property(
+                object,
                 "textContent",
                 Value::String(document.text_content(*node)),
             )
@@ -109,7 +131,8 @@ pub fn evaluate_on_document_native(
     interpreter.set_host(Box::new(host));
     interpreter.define_native("__getElementById", GET_BY_ID);
     interpreter.define_native("__body", BODY);
-    let bootstrap = "var document = { getElementById: __getElementById, body: __body() }; window.document = document; globalThis.document = document;";
+    interpreter.define_native("__querySelector", QUERY_SELECTOR);
+    let bootstrap = "var document = { getElementById: __getElementById, querySelector: __querySelector, body: __body() }; window.document = document; globalThis.document = document;";
     let _ = interpreter
         .eval(bootstrap, "<native-dom>")
         .map_err(|error| JsError::Runtime(format!("native DOM bootstrap: {error:?}")))?;

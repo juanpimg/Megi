@@ -160,6 +160,17 @@ impl Interpreter {
         let global = machine.new_object(None);
         machine.declare(machine.globals, "globalThis".into(), Value::Object(global));
         machine.declare(machine.globals, "window".into(), Value::Object(global));
+        // ECMA-262 §20.4: the well-known symbols live on the `Symbol` function
+        // object. Only `Symbol.iterator` is exposed; handle 0 is reserved for it.
+        let symbol_object = machine.new_object(None);
+        machine
+            .set_property(symbol_object, "iterator", Value::Symbol(0))
+            .expect("Symbol.iterator");
+        machine.declare(
+            machine.globals,
+            "Symbol".into(),
+            Value::Object(symbol_object),
+        );
         machine
     }
 
@@ -181,6 +192,10 @@ impl Interpreter {
     /// Create an owned object handle for host-provided DOM wrappers.
     pub fn create_object(&mut self) -> u32 {
         self.new_object(None)
+    }
+
+    pub fn create_array(&mut self, values: Vec<Value>) -> u32 {
+        self.new_object(Some(values))
     }
 
     /// Set a property on an object handle created by [`Self::create_object`].
@@ -500,6 +515,24 @@ impl Interpreter {
                 for key in keys {
                     self.charge_loop()?;
                     self.assign_or_declare(env, name, Value::String(key));
+                    match self.execute(body, env)? {
+                        Flow::Break => break,
+                        Flow::Return(value) => return Ok(Flow::Return(value)),
+                        _ => {}
+                    }
+                }
+                Ok(Flow::Normal)
+            }
+            Stmt::ForOf(name, iterable, body) => {
+                let value = self.evaluate(iterable, env)?;
+                // ECMA-262 §7.4.7: `for...of` over a non-iterable is a TypeError.
+                if !self.is_iterable(&value) {
+                    return Err(JsError::Thrown(self.type_error("object is not iterable")));
+                }
+                let values = self.iterable_values(&value);
+                for item in values {
+                    self.charge_loop()?;
+                    self.assign_or_declare(env, name, item);
                     match self.execute(body, env)? {
                         Flow::Break => break,
                         Flow::Return(value) => return Ok(Flow::Return(value)),

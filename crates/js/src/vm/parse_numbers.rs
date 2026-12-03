@@ -90,8 +90,5 @@ pub(super) fn global_parse_float_positive(text: &str) -> f64 {
     if end == 0 {
         return f64::NAN;
     }
-    match text[..end].parse::<f64>() {
-        Ok(value) => value,
-        Err(_) => f64::NAN,
-    }
+    text[..end].parse::<f64>().unwrap_or(f64::NAN)
 }

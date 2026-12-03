@@ -53,6 +53,7 @@ pub enum Expr {
     Index(Box<Expr>, Box<Expr>),
     Function(Option<String>, Vec<String>, Vec<Stmt>, bool),
     Array(Vec<Expr>),
+    Spread(Box<Expr>),
     Object(Vec<(String, Expr)>),
     Class(Option<Box<Expr>>, Vec<(String, Expr)>),
     Conditional(Box<Expr>, Box<Expr>, Box<Expr>),
@@ -71,6 +72,7 @@ pub enum Stmt {
     While(Expr, Box<Stmt>),
     For(Option<Box<Stmt>>, Option<Expr>, Option<Expr>, Box<Stmt>),
     ForIn(String, Expr, Box<Stmt>),
+    ForOf(String, Expr, Box<Stmt>),
     Return(Option<Expr>),
     Break,
     Continue,
@@ -261,9 +263,13 @@ impl Parser {
                 self.bump();
                 self.expect(TokenKind::LParen, "(")?;
                 let mut for_in_name = None;
+                let mut for_of_name = None;
                 let init = if self.eat(TokenKind::Semicolon) {
                     None
-                } else if matches!(self.current.kind, TokenKind::Var | TokenKind::Let) {
+                } else if matches!(
+                    self.current.kind,
+                    TokenKind::Var | TokenKind::Let | TokenKind::Const
+                ) {
                     let keyword = self.bump().kind;
                     let name = self.expect(TokenKind::Ident, "loop binding")?.text;
                     if self.eat(TokenKind::In) {
@@ -271,7 +277,7 @@ impl Parser {
                         None
                     } else if self.at(TokenKind::Ident) && self.current.text == "of" {
                         self.bump();
-                        for_in_name = Some(name);
+                        for_of_name = Some(name);
                         None
                     } else {
                         let value = if self.eat(TokenKind::Assign) {
@@ -304,6 +310,11 @@ impl Parser {
                     let iterable = self.expression(1)?;
                     self.expect(TokenKind::RParen, ")")?;
                     return Ok(Stmt::ForIn(name, iterable, Box::new(self.statement()?)));
+                }
+                if let Some(name) = for_of_name {
+                    let iterable = self.expression(1)?;
+                    self.expect(TokenKind::RParen, ")")?;
+                    return Ok(Stmt::ForOf(name, iterable, Box::new(self.statement()?)));
                 }
                 let test = if self.at(TokenKind::Semicolon) {
                     None

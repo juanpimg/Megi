@@ -261,7 +261,11 @@ impl Parser {
             TokenKind::LBracket => {
                 let mut items = Vec::new();
                 while !self.at(TokenKind::RBracket) {
-                    items.push(self.expression(1)?);
+                    if self.eat(TokenKind::Spread) {
+                        items.push(crate::Expr::Spread(Box::new(self.expression(1)?)));
+                    } else {
+                        items.push(self.expression(1)?);
+                    }
                     if !self.eat(TokenKind::Comma) {
                         break;
                     }
@@ -368,9 +372,7 @@ impl Parser {
                 _ => unreachable!(),
             }
         } else {
-            Ok(vec![crate::parser::Stmt::Return(Some(
-                self.expression(1)?,
-            ))])
+            Ok(vec![crate::parser::Stmt::Return(Some(self.expression(1)?))])
         }
     }
 }

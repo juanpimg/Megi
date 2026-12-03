@@ -101,19 +101,13 @@ impl JsRuntime {
         // Listeners must use the currently configured budget, not the one left over
         // from the last script evaluation (#1215).
         #[cfg(feature = "engine-native")]
-        if matches!(target, crate::events::JsEventTarget::Window)
-            && self.native_realm.is_some()
-        {
+        if matches!(target, crate::events::JsEventTarget::Window) && self.native_realm.is_some() {
             let escaped = event_type.replace('\\', "\\\\").replace('"', "\\\"");
             let source = format!(
                 "(function(){{var cb=window.__takeEventListener(\"{escaped}\");if(cb){{cb();}}}})()"
             );
-            if let Some(realm) = self.native_realm.as_mut() {
-                eprintln!("native dispatch {event_type} {source}");
-                return realm
-                    .eval(&source, "native-event")
-                    .map(|_| true)
-                    .map_err(crate::native::map_error);
+            if self.native_realm.is_some() {
+                return self.eval(&source, "native-event").map(|_| true);
             }
         }
         self.apply_current_budget();

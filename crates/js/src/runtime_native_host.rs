@@ -44,6 +44,7 @@ const SET_INTERVAL: u32 = 661;
 const ADD_EVENT_LISTENER: u32 = 670;
 const TAKE_EVENT_LISTENER: u32 = 673;
 const STYLE_SET: u32 = 680;
+const GET_ELEMENT_BY_ID: u32 = 700;
 const FIRST_CHILD_GET: u32 = 620;
 pub(crate) const RECORD_TYPE: u32 = 600;
 const RECORD_TYPE_END: u32 = RECORD_TYPE + 5;
@@ -91,6 +92,8 @@ pub(crate) struct NativeRuntimeState {
     pub warnings: Vec<String>,
     /// JS object handle -> arena node id.
     pub node_objects: Vec<(u32, NodeId)>,
+    /// DOM id -> JS object handle, populated from the parsed document.
+    pub id_objects: Vec<(String, u32)>,
     /// Pre-created JS objects handed out by `createElement`/`createTextNode`.
     pub spare_objects: Vec<u32>,
     pub observers: Vec<NativeObserver>,
@@ -502,6 +505,14 @@ impl Host for RuntimeNativeHost {
                 let handle = state.spare_objects.pop()?;
                 state.list_objects.push((handle, matches));
                 Some(Value::Object(handle))
+            }
+            GET_ELEMENT_BY_ID => {
+                let id = js_string(arg(0)?);
+                state
+                    .id_objects
+                    .iter()
+                    .find(|(name, _)| *name == id)
+                    .map(|(_, handle)| Value::Object(*handle))
             }
             LIST_LENGTH_GET => {
                 let handle = handle(this)?;

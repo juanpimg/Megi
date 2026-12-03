@@ -20,6 +20,9 @@ pub enum Value {
     Promise(u32),
     /// Regular literal with source and flags; `.test` is implemented by the host.
     Regex(String, String),
+    /// Well-known/registered symbol (ECMA-262 §6.1.5). The handle indexes a
+    /// descriptor table in `Interpreter`; handle 0 is `Symbol.iterator`.
+    Symbol(u32),
 }
 
 impl Value {
@@ -31,6 +34,7 @@ impl Value {
             Self::Number(_) => "number",
             Self::String(_) => "string",
             Self::Object(_) | Self::Native(_) | Self::Promise(_) | Self::Regex(_, _) => "object",
+            Self::Symbol(_) => "symbol",
             Self::Function(_, _) | Self::Bound(_, _, _) => "function",
         }
     }
@@ -74,6 +78,7 @@ impl Value {
                 "function () { [native code] }".into()
             }
             Self::Regex(source, flags) => format!("/{source}/{flags}"),
+            Self::Symbol(_) => "Symbol(Symbol.iterator)".into(),
         }
     }
 }

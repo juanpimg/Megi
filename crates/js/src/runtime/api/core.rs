@@ -73,6 +73,7 @@ impl JsRuntime {
     ) -> Result<Self, JsError> {
         // ARCH-EXCEPTION(#1853): Boa 0.22 ModuleLoader is stored as Rc<dyn ModuleLoader>.
         // Plan: #1853 — swap to arena handle if/when Boa accepts an owned loader.
+        let native_document = document.clone();
         let module_loader = Rc::new(MegiModuleLoader {
             base_url: url.clone(),
             cache: RefCell::new(HashMap::new()),
@@ -221,6 +222,30 @@ impl JsRuntime {
             install_node_methods(&mut native_realm, id, remove_attr.as_ref());
             spare_objects.push(id);
         }
+        let mut id_objects = Vec::new();
+        for node_id in native_document.descendants(native_document.root()) {
+            let Some(id) = native_document
+                .node(node_id)
+                .as_element()
+                .and_then(|element| element.get_attribute("id"))
+                .map(str::to_owned)
+            else {
+                continue;
+            };
+            if id_objects
+                .iter()
+                .any(|(name, _): &(String, u32)| *name == id)
+            {
+                continue;
+            }
+            let handle = native_realm.create_object();
+            install_node_methods(&mut native_realm, handle, remove_attr.as_ref());
+            let style_handle = native_realm.create_object();
+            native_realm
+                .set_property(handle, "style", Value::Object(style_handle))
+                .expect("element.style placeholder");
+            id_objects.push((id, handle));
+        }
         let doc_object = native_realm.create_object();
         native_realm
             .set_property(doc_object, "write", Value::Native(300))
@@ -240,6 +265,9 @@ impl JsRuntime {
         native_realm
             .set_property(doc_object, "querySelectorAll", Value::Native(623))
             .expect("document.querySelectorAll native");
+        native_realm
+            .set_property(doc_object, "getElementById", Value::Native(700))
+            .expect("document.getElementById native");
         native_realm.define_global_value("document", Value::Object(doc_object));
         let html = crate::host::host_ref(&context)
             .expect("JavaScript host installed in context")
@@ -307,6 +335,13 @@ impl JsRuntime {
             let mut shared = native_state.lock().expect("native state lock");
             shared.node_objects.push((body_object, body));
             shared.node_objects.push((document_element_object, html));
+            for (id, handle) in id_objects {
+                let Some(node) = native_document.get_element_by_id(&id) else {
+                    continue;
+                };
+                shared.node_objects.push((handle, node));
+                shared.id_objects.push((id, handle));
+            }
             shared.record_arrays = record_arrays;
             shared.record_objects = record_objects;
             shared.record_snapshots = vec![Vec::new(); 8];
@@ -571,7 +606,6 @@ impl JsRuntime {
                 }
                 realm.reset_budget(budget);
                 let result = realm.eval(script, source_name).map(|v| v.to_js_string());
-                eprintln!("native eval {source_name} => {result:?}");
                 if let Some(state) = &state {
                     let mut shared = state.lock().expect("native state lock");
                     let warnings = std::mem::take(&mut shared.warnings);
@@ -580,7 +614,8 @@ impl JsRuntime {
                     let warned = shared.write_warned;
                     let native_observers = shared.observers.len();
                     let native_print_requests = shared.print_requests;
-                    let native_location_assignments = std::mem::take(&mut shared.location_assignments);
+                    let native_location_assignments =
+                        std::mem::take(&mut shared.location_assignments);
                     let native_history_pushes = std::mem::take(&mut shared.history_pushes);
                     let native_timers = std::mem::take(&mut shared.timers);
                     drop(shared);
@@ -590,9 +625,8 @@ impl JsRuntime {
                         }
                         host.document_write_bytes = write_bytes;
                         host.document_write_warned = warned;
-                        host.print_requests = host
-                            .print_requests
-                            .saturating_add(native_print_requests);
+                        host.print_requests =
+                            host.print_requests.saturating_add(native_print_requests);
                         for url in native_location_assignments {
                             if let Some(provider) = host.location_provider.as_ref() {
                                 provider(crate::host::LocationAction::Assign(url));

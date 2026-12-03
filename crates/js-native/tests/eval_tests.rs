@@ -67,3 +67,22 @@ fn eval_ast_reuses_parsed_program() {
     let program = megi_js_native::parse_program("var x = 1; x + 2;").expect("parse");
     assert_eq!(interpreter.eval_ast(&program).unwrap().to_js_string(), "3");
 }
+
+#[test]
+fn spreading_a_non_iterable_throws_catchable_type_error() {
+    // ECMA-262 §7.4.7: `[...42]` raises a TypeError, observable via catch.
+    assert_eq!(
+        run("try { var x = [...42]; return 'no-throw'; } catch (e) { return e.name; }"),
+        Value::String("TypeError".into())
+    );
+    // for...of over a non-iterable raises the same error.
+    assert_eq!(
+        run("try { for (var v of null) {} return 'no-throw'; } catch (e) { return e.name; }"),
+        Value::String("TypeError".into())
+    );
+    // Strings and arrays remain iterable.
+    assert_eq!(
+        run("var a = [...'ab']; var b = [...[1,2]]; return a.join('') + b.join('');"),
+        Value::String("ab12".into())
+    );
+}

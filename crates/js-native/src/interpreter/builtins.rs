@@ -379,7 +379,8 @@ impl Interpreter {
             | Value::Function(_, _)
             | Value::Bound(_, _, _)
             | Value::Native(_)
-            | Value::Promise(_) => "null".into(),
+            | Value::Promise(_)
+            | Value::Symbol(_) => "null".into(),
             Value::Null => "null".into(),
             Value::Bool(value) => value.to_string(),
             Value::Number(value) => format_number(*value),

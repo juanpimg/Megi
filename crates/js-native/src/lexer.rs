@@ -65,6 +65,7 @@ pub enum TokenKind {
     Semicolon,
     Comma,
     Dot,
+    Spread,
     LParen,
     RParen,
     LBrace,
@@ -362,6 +363,9 @@ impl Lexer {
             (b'!', _) => self.token(TokenKind::Bang, start, 1),
             (b';', _) => self.token(TokenKind::Semicolon, start, 1),
             (b',', _) => self.token(TokenKind::Comma, start, 1),
+            (b'.', Some(b'.')) if self.source.get(self.pos + 2) == Some(&b'.') => {
+                self.token(TokenKind::Spread, start, 3)
+            }
             (b'.', _) => self.token(TokenKind::Dot, start, 1),
             (b'(', _) => self.token(TokenKind::LParen, start, 1),
             (b')', _) => self.token(TokenKind::RParen, start, 1),
