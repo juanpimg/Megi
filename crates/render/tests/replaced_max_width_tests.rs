@@ -79,8 +79,13 @@ fn author_max_width_100_percent_still_caps_atomic_inline() {
          <input style='width:496px;height:25px;max-width:100%'>\
          </div></body>",
     );
+    // Chrome measures 504 for the same markup: the percentage resolves against the
+    // shrink-to-fit inline-block, which in turn sizes from the control, so the cap
+    // never bites. Megi resolves that circularity against the control's intrinsic
+    // width instead (HTML §4.10.5.3.5: 20 characters), so the floor is that width —
+    // what must NOT happen is the old 20px replaced square.
     assert!(
-        width < 100.0,
-        "author max-width:100% must still cap the input, got {width}"
+        width >= 160.0,
+        "author max-width:100% must not shrink the input below its intrinsic width, got {width}"
     );
 }

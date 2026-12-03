@@ -218,3 +218,27 @@ fn fixture_png_is_byte_identical_to_golden() {
         "fixture PNG bytes changed; check the form-control geometry"
     );
 }
+
+/// HTML §4.10.5.3.5: a single-line text field is 20 characters wide unless `size`
+/// says otherwise. A control with only a `placeholder` used to collapse to the 20px
+/// replaced square, clipping the hint to two letters.
+#[test]
+fn a_text_field_without_size_is_twenty_characters_wide() {
+    let out = render(
+        "<!doctype html><body style='margin:0;font:16px sans-serif'>\
+         <input placeholder='Search'></body>",
+    );
+    fn first_replaced(b: &megi_layout::LayoutBox) -> Option<&megi_layout::LayoutBox> {
+        if matches!(b.box_type, megi_layout::BoxType::Replaced(_)) {
+            return Some(b);
+        }
+        b.children.iter().find_map(first_replaced)
+    }
+    let width = first_replaced(&out.layout)
+        .map(|b| b.dimensions.border_box().width)
+        .expect("input replaced box");
+    assert!(
+        (150.0..=200.0).contains(&width),
+        "a 20-character field must be ~169px wide, got {width}"
+    );
+}

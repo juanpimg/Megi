@@ -466,11 +466,31 @@ pub(super) fn build_box_for_node(
                             (characters as f32 * 8.0).max(20.0)
                         });
                     let select_width = select_content.as_ref().map(|(_, width)| *width);
+                    // HTML §4.10.5.3.5: a single-line text field is 20 characters wide
+                    // unless `size` says otherwise, so an `<input>` with only a
+                    // placeholder gets a field the text fits in. `replaced_default_size`
+                    // returns a 20x20 square, which is the checkbox/radio box, not a field.
+                    let text_field_width = element
+                        .map(|el| {
+                            el.get_attribute("type")
+                                .unwrap_or("")
+                                .trim()
+                                .to_ascii_lowercase()
+                        })
+                        .filter(|type_| {
+                            tag == "input"
+                                && matches!(
+                                    type_.as_str(),
+                                    "" | "text" | "search" | "email" | "password" | "url" | "tel"
+                                )
+                        })
+                        .map(|_| 20.0 * 8.0);
                     (
                         attribute_width
                             .or(size_width)
                             .or(button_width)
                             .or(select_width)
+                            .or(text_field_width)
                             .unwrap_or(default_width),
                         attribute_height.unwrap_or(default_height),
                     )
