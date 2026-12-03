@@ -71,6 +71,7 @@ impl Interpreter {
                 self.current_this = saved;
                 match result? {
                     Value::Promise(handle) => Ok(Value::Promise(handle)),
+                    Value::Object(handle) => Ok(Value::Object(handle)),
                     _ => Ok(Value::Object(object)),
                 }
             }
