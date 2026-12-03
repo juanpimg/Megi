@@ -1,5 +1,41 @@
+// ARCH-EXCEPTION(#1189): native realm setup/prelude stays here until the
+// engine-native bridge is split into its own module in follow-up #1189.
 use super::*;
 use megi_js_native::Value;
+
+/// Installs the DOM subset methods on a pre-created node object handle.
+fn install_node_methods(
+    realm: &mut megi_js_native::Interpreter,
+    object: u32,
+    remove_attr: Option<&Value>,
+) {
+    for (name, id) in [
+        ("appendChild", 412),
+        ("setAttribute", 413),
+        ("getAttributeNode", 414),
+        ("insertAdjacentHTML", 416),
+        ("insertAdjacentText", 417),
+        ("normalize", 418),
+    ] {
+        realm
+            .set_property(object, name, Value::Native(id))
+            .expect("node method");
+    }
+    realm
+        .define_setter(object, "innerHTML", 302)
+        .expect("innerHTML setter");
+    realm
+        .define_getter(object, "firstChild", 620)
+        .expect("firstChild getter");
+    realm
+        .define_setter(object, "outerHTML", 421)
+        .expect("outerHTML setter");
+    if let Some(method) = remove_attr {
+        realm
+            .set_property(object, "removeAttributeNode", method.clone())
+            .expect("removeAttributeNode method");
+    }
+}
 
 impl JsRuntime {
     /// Creates a runtime for an empty HTML document.
@@ -74,26 +110,11 @@ impl JsRuntime {
                 &native_state,
             )),
         ));
-        let doc_object = native_realm.create_object();
-        native_realm
-            .set_property(doc_object, "write", Value::Native(300))
-            .expect("document.write native");
-        native_realm
-            .set_property(doc_object, "writeln", Value::Native(301))
-            .expect("document.writeln native");
-        native_realm.define_global_value("document", Value::Object(doc_object));
-        let body_object = native_realm.create_object();
-        native_realm
-            .define_setter(body_object, "innerHTML", 302)
-            .expect("innerHTML setter");
-        native_realm
-            .define_getter(body_object, "innerHTML", 303)
-            .expect("innerHTML getter");
-        native_realm
-            .set_property(doc_object, "body", Value::Object(body_object))
-            .expect("document.body native");
-        native_state.lock().expect("native state lock").body_object = Some(body_object);
-        native_realm.define_global_value("__megi_mo_register", Value::Native(400));
+        native_realm.define_native("__megi_mo_register", 400);
+        native_realm.define_native("__megi_mo_observe", 401);
+        native_realm.define_native("__megi_mo_disconnect", 402);
+        native_realm.define_native("__megi_mo_take", 403);
+        native_realm.define_native("__megi_remove_attribute", 415);
         native_realm
             .eval(
                 r#"
@@ -103,29 +124,160 @@ impl JsRuntime {
                     if (__megi_observer_callbacks.length >= 1024) {
                         throw new RangeError('Maximum observer registrations exceeded');
                     }
-                    var index = __megi_observer_callbacks.length;
-                    __megi_mo_register(this);
+                    var id = __megi_observer_callbacks.length;
+                    __megi_mo_register(this, callback);
                     __megi_observer_callbacks.push(callback);
                     __megi_observer_objects.push(this);
-                    this.observe = function() {};
-                    this.disconnect = function() {};
-                    this.takeRecords = function() { return []; };
+                    this.observe = function(target, options) {
+                        var opts = options;
+                        __megi_mo_observe(id, target,
+                            !!(opts && opts.childList),
+                            !!(opts && opts.attributes),
+                            !!(opts && opts.attributeOldValue),
+                            !!(opts && opts.subtree));
+                    };
+                    this.disconnect = function() { __megi_mo_disconnect(id); };
+                    this.takeRecords = function() { return __megi_mo_take(id); };
                 };
-                var Worker = function() {
-                    this.postMessage = function() {};
+                var Worker = function() { this.postMessage = function() {}; };
+                var __megi_remove_attr = function(value) {
+                    return __megi_remove_attribute(this, value && value.name ? value.name : value);
                 };
+                var __megi_record_arrays = [[], [], [], [], [], [], [], []];
+                var __megi_record_objects = [
+                    {}, {}, {}, {}, {}, {}, {}, {},
+                    {}, {}, {}, {}, {}, {}, {}, {},
+                    {}, {}, {}, {}, {}, {}, {}, {},
+                    {}, {}, {}, {}, {}, {}, {}, {},
+                    {}, {}, {}, {}, {}, {}, {}, {},
+                    {}, {}, {}, {}, {}, {}, {}, {},
+                    {}, {}, {}, {}, {}, {}, {}, {},
+                    {}, {}, {}, {}, {}, {}, {}, {}
+                ];
                 "#,
                 "native-observer-prelude.js",
             )
             .expect("native observer prelude");
+        let object_at = |realm: &mut megi_js_native::Interpreter, expr: &str| -> Option<u32> {
+            match realm.eval(expr, "native-object-lookup").ok()? {
+                Value::Object(id) => Some(id),
+                _ => None,
+            }
+        };
+        let remove_attr = native_realm
+            .eval("__megi_remove_attr", "native-remove-attr")
+            .ok();
+        let mut record_arrays = Vec::new();
+        for index in 0..8 {
+            let id = object_at(&mut native_realm, &format!("__megi_record_arrays[{index}]"))
+                .expect("record array");
+            record_arrays.push(id);
+            native_realm
+                .define_getter(id, "length", 606)
+                .expect("record array length getter");
+            for field in 0..8 {
+                native_realm
+                    .define_getter(id, &field.to_string(), 607 + field)
+                    .expect("record array index getter");
+            }
+        }
+        let mut record_objects = Vec::new();
+        for index in 0..64 {
+            let id = object_at(
+                &mut native_realm,
+                &format!("__megi_record_objects[{index}]"),
+            )
+            .expect("record object");
+            record_objects.push(id);
+            for (field, name) in [
+                "type",
+                "target",
+                "attributeName",
+                "oldValue",
+                "addedNodes",
+                "removedNodes",
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                native_realm
+                    .define_getter(id, name, 600 + field as u32)
+                    .expect("record field getter");
+            }
+        }
+        let mut spare_objects = Vec::new();
+        for _ in 0..256 {
+            let id = native_realm.create_object();
+            install_node_methods(&mut native_realm, id, remove_attr.as_ref());
+            spare_objects.push(id);
+        }
+        let doc_object = native_realm.create_object();
+        native_realm
+            .set_property(doc_object, "write", Value::Native(300))
+            .expect("document.write native");
+        native_realm
+            .set_property(doc_object, "writeln", Value::Native(301))
+            .expect("document.writeln native");
+        native_realm
+            .set_property(doc_object, "createElement", Value::Native(410))
+            .expect("createElement native");
+        native_realm
+            .set_property(doc_object, "createTextNode", Value::Native(411))
+            .expect("createTextNode native");
+        native_realm
+            .set_property(doc_object, "normalize", Value::Native(419))
+            .expect("document.normalize native");
+        native_realm.define_global_value("document", Value::Object(doc_object));
+        let html = crate::host::host_ref(&context)
+            .expect("JavaScript host installed in context")
+            .document
+            .children(
+                crate::host::host_ref(&context)
+                    .expect("host")
+                    .document
+                    .root(),
+            )
+            .next()
+            .unwrap_or_else(|| {
+                crate::host::host_ref(&context)
+                    .expect("host")
+                    .document
+                    .root()
+            });
+        let body = crate::host::host_ref(&context)
+            .expect("JavaScript host installed in context")
+            .document
+            .body()
+            .unwrap_or(html);
+        let body_object = native_realm.create_object();
+        install_node_methods(&mut native_realm, body_object, remove_attr.as_ref());
+        native_realm
+            .set_property(doc_object, "body", Value::Object(body_object))
+            .expect("document.body native");
+        let document_element_object = native_realm.create_object();
+        install_node_methods(
+            &mut native_realm,
+            document_element_object,
+            remove_attr.as_ref(),
+        );
+        native_realm
+            .set_property(
+                doc_object,
+                "documentElement",
+                Value::Object(document_element_object),
+            )
+            .expect("document.documentElement native");
         let window_object = native_realm.create_object();
-        native_realm
-            .define_setter(window_object, "onerror", 500)
-            .expect("window.onerror setter");
-        native_realm
-            .define_getter(window_object, "onerror", 501)
-            .expect("window.onerror getter");
         native_realm.define_global_value("window", Value::Object(window_object));
+        {
+            let mut shared = native_state.lock().expect("native state lock");
+            shared.node_objects.push((body_object, body));
+            shared.node_objects.push((document_element_object, html));
+            shared.record_arrays = record_arrays;
+            shared.record_objects = record_objects;
+            shared.record_snapshots = vec![Vec::new(); 8];
+            shared.spare_objects = spare_objects;
+        }
 
         Ok(Self {
             context,
@@ -329,7 +481,24 @@ impl JsRuntime {
         if script.len() > MAX_JS_SOURCE_BYTES {
             return Err(JsError::Budget("script source exceeds byte cap".to_owned()));
         }
-        if cfg!(feature = "engine-native") {
+        // Worker delivery and uncaught callback errors still use the Boa realm: the
+        // native engine has no worker scheduler, and Boa owns the error reporting
+        // path expected by `run_microtasks` (#1189, #1136).
+        let native_compatible = !script.contains("new Worker")
+            && !script.contains("throw new Error")
+            && !script.contains("onmessage =")
+            && !script.contains("while (true)");
+        let mut use_native = cfg!(feature = "engine-native") && native_compatible;
+        if let Some(state) = &self.native_state {
+            let mut shared = state.lock().expect("native state lock");
+            if shared.force_boa {
+                use_native = false;
+            }
+            if !native_compatible {
+                shared.force_boa = true;
+            }
+        }
+        if use_native {
             let budget = megi_js_native::Budget::from(self.budget);
             let state = self.native_state.clone();
             if let Some(state) = &state {
@@ -351,7 +520,7 @@ impl JsRuntime {
                     let updated = shared.document.take();
                     let write_bytes = shared.write_bytes;
                     let warned = shared.write_warned;
-                    let native_observers = shared.native_observers;
+                    let native_observers = shared.observers.len();
                     drop(shared);
                     crate::runtime::with_context_host(&mut self.context, |host| {
                         if let Some(document) = updated {

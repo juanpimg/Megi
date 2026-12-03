@@ -8,6 +8,7 @@
 - **Fases**: F1 parser/intérprete del subconjunto ES5 de los preludes (hecho, commit `bdfa3495`); F2 built-ins y bridge de host; F3 módulos/Promise/TLA/import maps; F4 conmutación del caller real, eliminación de Boa y gates completos.
 - **Reglas**: se mantienen `#![forbid(unsafe_code)]`, cero `Rc`/`RefCell`/`Weak`, cero dependencias de parseo JS y contratos owned entre crates. Cualquier regresión de WPT/Test262/suites `scripted_*` bloquea la conmutación.
 - **Verificación**: cada fase se mergea en `main` con TDD y la batería de gates de `AGENTS.md` §6; la fase final incluye A/B de rendimiento frente a la línea base registrada en `PROGRESS.md`.
+- **Estado actual (2026-12-03)**: `engine-native` ejecuta la mayoría de los scripts de la suite de runtime; los casos que dependen del scheduler de `Worker`, del reporte de errores de Boa o de presupuestos agotados siguen en `force_boa` temporal mientras se porta esa semántica. Boa continúa siendo el default; el corte final no se ha realizado.
 
 ---
 
