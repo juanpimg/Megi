@@ -21,6 +21,8 @@ pub struct DevToolsReport {
     pub external_stylesheets: usize,
     /// Scripts that ran.
     pub scripts_executed: usize,
+    /// Scripts dropped before execution (size cap, unsupported type, fetch error).
+    pub scripts_skipped: usize,
     /// Captured `console.*` entries (level + message).
     pub console: Vec<(String, String)>,
     /// Console errors reported by page scripts.
@@ -79,6 +81,7 @@ impl DevToolsReport {
             css_bytes: stats.css_bytes,
             external_stylesheets: stats.external_stylesheets,
             scripts_executed: stats.scripts_executed,
+            scripts_skipped: stats.scripts_skipped,
             console_errors: stats.console_errors,
             display_items: stats.display_items,
             requests: stats.network.len(),

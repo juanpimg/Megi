@@ -13,6 +13,8 @@ pub struct PerformanceBudget {
     pub styles_pre_script: Duration,
     pub images: Duration,
     pub backgrounds: Duration,
+    /// Peak resident set size allowed for one render (100 MiB).
+    pub max_rss_bytes: u64,
 }
 
 impl Default for PerformanceBudget {
@@ -22,6 +24,7 @@ impl Default for PerformanceBudget {
             styles_pre_script: Duration::from_millis(200),
             images: Duration::from_millis(500),
             backgrounds: Duration::from_millis(500),
+            max_rss_bytes: 100 * 1024 * 1024,
         }
     }
 }
@@ -79,11 +82,38 @@ impl PerformanceBudget {
         }
         out
     }
+
+    /// Returns the RSS warning when the measured peak exceeds the budget.
+    #[must_use]
+    pub fn check_rss(&self, peak_rss_bytes: u64) -> Option<String> {
+        (peak_rss_bytes > self.max_rss_bytes).then(|| {
+            format!(
+                "performance budget: peak RSS {} MiB > {} MiB",
+                peak_rss_bytes / (1024 * 1024),
+                self.max_rss_bytes / (1024 * 1024)
+            )
+        })
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rss_over_budget_is_reported_once() {
+        let budget = PerformanceBudget {
+            max_rss_bytes: 1024,
+            ..PerformanceBudget::default()
+        };
+        assert!(budget.check_rss(1024).is_none());
+        let warning = budget.check_rss(2048).expect("over budget");
+        assert!(warning.contains("peak RSS"));
+        assert!(
+            warning.contains("2048") || warning.contains("0 MiB"),
+            "{warning}"
+        );
+    }
 
     fn timings() -> RenderTimings {
         RenderTimings {

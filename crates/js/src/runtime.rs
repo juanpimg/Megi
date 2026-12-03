@@ -53,6 +53,7 @@ use boa_engine::{
 use megi_core::{Attribute as DomAttribute, Document, Namespace, NodeId};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet, VecDeque};
+
 use std::path::Path;
 use std::rc::Rc;
 
@@ -64,6 +65,7 @@ use crate::host::{
     MutationKind, MutationRecord, ObserverRegistration, ObserverTarget, SandboxFlags, StorageKind,
     StorageProvider, host_cell, host_ref,
 };
+use script_cache::ScriptCache;
 
 impl From<BoaError> for JsError {
     fn from(error: BoaError) -> Self {
@@ -194,6 +196,8 @@ pub struct JsRuntime {
     allow_eval: Rc<std::cell::Cell<bool>>,
     /// Last JS exception message (diagnostics).
     last_error: Option<String>,
+    /// Parsed classic scripts reused within this realm.
+    script_cache: ScriptCache,
 }
 
 // ---------------------------------------------------------------------------
@@ -218,6 +222,7 @@ mod hyperlink;
 mod iterable;
 mod location_storage;
 pub(crate) mod media;
+mod script_cache;
 mod script_element;
 pub use media::MediaMetadata;
 mod module_eval;

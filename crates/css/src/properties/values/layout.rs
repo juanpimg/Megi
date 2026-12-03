@@ -65,13 +65,13 @@ mod wiki_header_tests {
     use super::Display;
 
     #[test]
-    fn wiki_header_flow_root_computes_block() {
+    fn wiki_header_flow_root_is_a_formatting_context_root() {
         // CSS Display 3 §2.4: `flow-root` is a block-level block container that
         // establishes a new block formatting context. Wikipedia's Vector skin
         // sets `display:flow-root` on its headings; an unknown keyword must not
         // silently compute to `inline` (which turns a flex item into an
         // anonymous block and drops its `flex-grow`).
-        assert_eq!(Display::parse("flow-root"), Some(Display::Block));
+        assert_eq!(Display::parse("flow-root"), Some(Display::FlowRoot));
     }
 }
 

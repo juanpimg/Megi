@@ -63,6 +63,12 @@ Todos en `docs/superpowers/plans/`:
 
 Los planes de subsistema de 2026-11-24 se completaron y se retiraron tras cerrar M0–M12; su contenido sigue en el historial de git.
 
+## Informes de rendimiento
+
+- `docs/PERF-AUDIT-2026-12-02.md` — baseline de sitios reales y presupuestos.
+- `docs/PERF-AUDIT-2026-12-03.md` — viewport-first, timeline, RSS, bandas de
+  scroll y los seis defectos de maquetación de Vector 2022.
+
 ## Motor de work packages
 
 **Esquema**: `docs/work-packages/SCHEMA.md` (validador `tools/wp_schema.py`). Campos obligatorios: `id` (`WP-<FUENTE>-<clave>`), `source`, `file`, `expected`, `actual`, `spec`, `acceptance`, `verify_cmd`, `metric`, `milestone`. Prioridad = `impact × frequency`.

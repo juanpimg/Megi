@@ -36,6 +36,10 @@ pub struct ScriptExecution {
     pub frame_documents: Vec<(NodeId, Document, megi_js::SandboxFlags, String)>,
     /// Scripts evaluated without an error.
     pub executed: usize,
+    /// Classic scripts parsed in the realm (cache misses).
+    pub scripts_parsed: usize,
+    /// Classic scripts served from the parsed-script cache.
+    pub scripts_reused: usize,
     /// Scripts that raised an exception or exhausted a budget.
     pub failed: usize,
     /// Captured `console.*` entries in execution order.

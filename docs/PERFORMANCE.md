@@ -528,3 +528,22 @@ ninguna herramienta cambia sus umbrales de regresión.
   `backdrop-filter`, grupos redondeados o máscaras) mantienen el bucle secuencial de ítems acelerando
   únicamente el desenfoque separable multicanal; la línea de texto (`inline`) dentro de un bloque se evalúa
   por bloque y no se divide internamente en paralelo.
+
+## Navegación real y bandas de scroll
+
+La latencia de navegación se mide aparte del bench de etapas: el primer frame
+visible no debe esperar al raster de página completa. La ronda de 2026-12-03 dejó
+`load_viewport` + `render_full_page` + `render_region(top, height)` en
+`megi-webview`, con un timeline (`Requested` → `FirstFrame` → `FullPageReady`) y
+`peak_rss_bytes` en `RenderStats`.
+
+```bash
+# corpus offline (determinista)
+python3 tools/perf_audit.py --fixtures --runs 3 --out /tmp/perf-fixtures.json
+
+# una pasada live (red real, release)
+python3 tools/perf_audit.py --live --runs 1 --out /tmp/perf-live.json
+```
+
+El informe completo y las cifras conseguidas están en
+[docs/PERF-AUDIT-2026-12-03.md](PERF-AUDIT-2026-12-03.md).
