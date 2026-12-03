@@ -803,6 +803,30 @@ regresión y prueba de rojo→verde:
 Ambos cambios son de motor, no del sitio: cualquier página con `flow-root` o con un
 contenedor flotado de elementos flotados se pinta como en Chrome.
 
+### Ronda 48 (2026-12-03): dos «99,9 %» que eran muros de bot
+
+`fedora_docs` y `arch_wiki` puntuaban 99,91 % y 99,89 %: no era el motor, era la
+referencia. Chrome headless recibe el challenge de **Anubis** (prueba de trabajo de
+Techaro) con la página «Acceso denegado», mientras Megi obtiene el documento real. El
+detector de muros de `tools/live_parity.py` ya conocía Cloudflare; ahora reconoce
+`acceso denegado`, `access denied: error code`, `anubis from techaro` y
+`protected by anubis`, y los dos sitios se reportan como omitidos en vez de penalizar
+un render fiel.
+
+Quedan dos sitios nuevos por encima del 40 % con captura válida:
+
+| Sitio | % | Primer diagnóstico |
+|---|---:|---|
+| nixos_wiki | 58,69 | `cannot decode web font … roboto-flex-latin-wdth…`: fuente variable no soportada |
+| postgresql_org | 57,69 | `.navbar` mide 994x156 (flex) frente a ~56 de Chrome: el `img.logo` sin dimensiones toma 300x150 |
+
+El caso de `postgresql_org` apunta a un hueco estructural: las imágenes se decodifican
+en la etapa `resources`, que corre **después** del scripting, así que cualquier medición
+de `getBoundingClientRect` hecha por la página devuelve el tamaño por defecto del
+elemento sustituido (300x150) y las librerías (DataTables, Bootstrap) toman decisiones
+con datos falsos. En un `<img>` sin `width`/`height` eso se propaga al layout final sólo
+si la página no vuelve a medir.
+
 Lo que la tabla deja claro para las siguientes rondas: el suelo de rasterizado
 (4–8 %) no se puede bajar con este métrico, y por encima de él las diferencias son
 (a) sustitución de fuentes, (b) flotantes junto a bloques en flujo, (c) tablas que
