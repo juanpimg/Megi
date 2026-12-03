@@ -11,7 +11,7 @@ description = "Megi Engine — first real browser pipeline: URL → HTML → ext
 [features]
 # JavaScript integration is on by default; `--no-default-features` builds a renderer
 # whose `ScriptingMode` default is `Disabled` and that does not link the `js` crate/engine.
-default = ["js"]
+default = ["js", "engine-native"]
 js = ["dep:megi-js"]
 # Opt into the safe-Rust native JS engine for compatible scripts.
 engine-native = ["js", "megi-js/engine-native"]
