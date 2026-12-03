@@ -20,8 +20,8 @@ mod load;
 mod query;
 mod shape;
 
-#[cfg(test)]
 mod fallback;
+#[cfg(test)]
 mod tests;
 
 /// Generic CSS families. Requesting one of these always falls back to a real
