@@ -42,6 +42,7 @@ impl ComputedStyle {
             "large" => 18.0,
             "x-large" => 24.0,
             "xx-large" => 32.0,
+            "xxx-large" => 48.0,
             "smaller" => parent_size / 1.2,
             "larger" => parent_size * 1.2,
             _ => {

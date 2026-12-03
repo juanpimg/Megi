@@ -6,8 +6,17 @@ use super::*;
 /// Physical sides in CSS expansion order (top, right, bottom, left).
 pub(crate) const SIDES: [&str; 4] = ["top", "right", "bottom", "left"];
 
-pub(crate) const FONT_SIZE_KEYWORDS: [&str; 9] = [
-    "xx-small", "x-small", "small", "medium", "large", "x-large", "xx-large", "smaller", "larger",
+pub(crate) const FONT_SIZE_KEYWORDS: [&str; 10] = [
+    "xx-small",
+    "x-small",
+    "small",
+    "medium",
+    "large",
+    "x-large",
+    "xx-large",
+    "xxx-large",
+    "smaller",
+    "larger",
 ];
 
 pub(crate) const FONT_STRETCH_KEYWORDS: [&str; 7] = [

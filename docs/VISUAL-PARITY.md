@@ -119,6 +119,27 @@ Cambios que produjeron estas mejoras (todos en `main`):
   (filas separadoras de HN), y una caja reemplazada con `display: block`
   (`is_block_level_replaced`) se trata como bloque en la construcción del árbol,
   sin el descendente de la línea base del strut.
+- HTML §15.3.2: pistas presentacionales del elemento `<font>` (`color`, `face` y
+  `size`). `size` se mapea a las palabras clave de CSS Fonts con el valor mínimo
+  histórico (`1`→`x-small` 10 px … `7`→`xxx-large` 48 px), acepta valores
+  relativos `+n`/`-n` respecto al 3 y se recorta a `1..=7`, igual que Chrome; el
+  mapeo se verificó con `getComputedStyle` en Chrome headless. Efecto medido:
+  `frogfind` baja de 4.68 % a 4.33 % (media 4.548 → 3.600) y la cabecera de
+  `68k.news` deja de ser negra y de 32 px para pintarse verde a 48 px como en
+  la referencia, pero su MAE empeora (13.50 % → 13.77 %) porque el resto de la
+  página queda ~23 px más abajo; ver la discrepancia de abajo.
+
+### Discrepancias conocidas
+
+- **Modo quirks y el margen superior del primer hijo del `body`.** En documentos
+  sin doctype estándar (p. ej. `<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2
+  Final//EN">`, el de `68k.news`) Chrome *descarta* el margen superior del
+  primer bloque en flujo del `body` cuando procede de la hoja UA (`h1` con
+  `margin-top: 21.44px` pintado en y=0), pero sí lo aplica si el autor lo
+  declara explícitamente. Megi respeta el margen en ambos casos, así que estas
+  páginas quedan desplazadas hacia abajo la altura de ese margen. No se emula
+  todavía: el comportamiento depende de la hoja UA de Blink y de la procedencia
+  del margen, y no hay una regla publicada que lo describa.
 
 ## Corpus completo (100 sitios, snapshot local de cada motor)
 

@@ -11,8 +11,9 @@ use crate::shorthand::expand_declarations;
 ///
 /// Only the hints needed for real-site parity are implemented: `bgcolor` on the legacy
 /// colourable elements, `width` on `<table>`, cells and columns, `cellspacing` /
-/// `cellpadding` on `<table>`, and `align` on table cells, rows and row groups
-/// (WHATWG HTML §15.3.3). Values are validated before being turned into CSS text, so a
+/// `cellpadding` on `<table>`, `align` on table cells, rows and row groups
+/// (WHATWG HTML §15.3.3), and the `<font>` element's `color`/`face`/`size`
+/// (§15.3.2). Values are validated before being turned into CSS text, so a
 /// hostile attribute cannot inject extra declarations.
 pub(crate) fn presentational_declarations(doc: &Document, node_id: NodeId) -> Vec<Declaration> {
     let Some(element) = doc.node(node_id).as_element() else {
@@ -174,6 +175,31 @@ pub(crate) fn presentational_declarations(doc: &Document, node_id: NodeId) -> Ve
     if auto && let Some(direction) = auto_direction(doc, node_id) {
         let css = format!("direction: {direction}");
         declarations.extend(crate::parser::parse_list_of_declarations(&css));
+    }
+    // WHATWG HTML §15.3.2: `<font>` is the pre-CSS typesetting element. `color`
+    // maps to `color`, `face` to `font-family` and `size` to the legacy size
+    // keywords. Pages from the table-layout era (68k.news, Hacker News mirrors,
+    // personal home pages) carry their only typography this way, so without the
+    // hints the same text renders at the initial 16px black.
+    if element.local_name == "font" {
+        if let Some(colour) = element
+            .get_attribute("color")
+            .and_then(crate::properties::Color::parse)
+        {
+            let css = format!("color: #{:02x}{:02x}{:02x}", colour.r, colour.g, colour.b);
+            declarations.extend(crate::parser::parse_list_of_declarations(&css));
+        }
+        if let Some(font_size) = element
+            .get_attribute("size")
+            .and_then(legacy_font_size_keyword)
+        {
+            let css = format!("font-size: {font_size}");
+            declarations.extend(crate::parser::parse_list_of_declarations(&css));
+        }
+        if let Some(font_family) = element.get_attribute("face").and_then(legacy_font_family) {
+            let css = format!("font-family: {font_family}");
+            declarations.extend(crate::parser::parse_list_of_declarations(&css));
+        }
     }
     // WHATWG HTML §15.2.3: `cellspacing` maps to `border-spacing` on the table box.
     if element.local_name == "table"
@@ -383,6 +409,78 @@ fn cell_align_from_ancestor_row(doc: &Document, node_id: NodeId) -> Option<&'sta
         }
     }
     None
+}
+
+/// Maps the legacy `<font size>` attribute to a CSS `font-size` keyword.
+///
+/// WHATWG HTML §15.3.2: values `1`…`7` are absolute legacy sizes, where `1` is
+/// `x-small`, `3` (the default) is `medium` and `7` is `xxx-large`. A value with a
+/// leading `+`/`-` is relative to the default size `3` and then clamped to `1…7`;
+/// both spellings resolve to an *absolute* keyword, so a relative size inside a
+/// larger parent does not scale with it (Chromium behaves the same way).
+fn legacy_font_size_keyword(value: &str) -> Option<&'static str> {
+    // Sizes are one digit plus an optional sign; anything longer is hostile input.
+    let value = value.trim();
+    if value.is_empty() || value.len() > 4 {
+        return None;
+    }
+    let (relative, digits) = match value.as_bytes().first() {
+        Some(b'+') => (true, &value[1..]),
+        Some(b'-') => (true, &value[1..]),
+        _ => (false, value),
+    };
+    let parsed: i64 = digits.parse().ok()?;
+    let size = if !relative {
+        parsed
+    } else if value.starts_with('-') {
+        3 - parsed
+    } else {
+        3 + parsed
+    };
+    Some(match size.clamp(1, 7) {
+        1 => "x-small",
+        2 => "small",
+        3 => "medium",
+        4 => "large",
+        5 => "x-large",
+        6 => "xx-large",
+        _ => "xxx-large",
+    })
+}
+
+/// Validates the legacy `<font face>` list and returns it ready for CSS.
+///
+/// WHATWG HTML §15.3.2: the attribute is a comma-separated list of family names.
+/// Only plain family names are echoed back (letters, digits, spaces, hyphens and
+/// underscores), so a hostile attribute cannot inject declarations; family names
+/// that need quoting are dropped rather than emitted unquoted.
+fn legacy_font_family(value: &str) -> Option<String> {
+    let value = value.trim();
+    if value.is_empty() || value.len() > 256 {
+        return None;
+    }
+    let mut families = Vec::new();
+    for family in value.split(',') {
+        let family = family.trim();
+        if family.is_empty() || family.len() > 64 {
+            continue;
+        }
+        if !family
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, ' ' | '-' | '_'))
+        {
+            continue;
+        }
+        families.push(family);
+        if families.len() == 8 {
+            break;
+        }
+    }
+    if families.is_empty() {
+        None
+    } else {
+        Some(families.join(", "))
+    }
 }
 
 /// Accepts the legacy length forms of `width` (a number of pixels or a percentage).
