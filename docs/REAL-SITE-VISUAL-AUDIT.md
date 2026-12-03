@@ -827,6 +827,37 @@ elemento sustituido (300x150) y las librerías (DataTables, Bootstrap) toman dec
 con datos falsos. En un `<img>` sin `width`/`height` eso se propaga al layout final sólo
 si la página no vuelve a medir.
 
+### Ronda 49 (2026-12-03): tres layouts por render y el tamaño de las imágenes
+
+El caso mínimo (`/tmp/logo.html`, dos `<img>` del SVG `1594×1397` de erlang.org) traza
+**tres** pasadas de layout en un solo render:
+
+```
+DBG img slot=6 from_api=None     map=None        # provisional (banda de imágenes)
+DBG img slot=6 from_api=None     map=None        # scripting (forced layout)
+DBG img slot=6 from_api=Some((1594.0,1397.0))    map=Some(2)   # final
+```
+
+Sólo la tercera conoce los tamaños. Cualquier medición que haga la página —`getBoundingClientRect`,
+`offsetHeight`, lo que Bootstrap y DataTables usan para decidir— ocurre en la segunda y ve el
+tamaño por defecto del elemento sustituido, `300×150` (`replaced_default_size`). Con `width="60"`
+eso da **60×150** donde el navegador da 60×52, que en erlang.org y en postgresql.org deja la
+cabecera 100 px más alta y empuja todo el contenido.
+
+Dos consecuencias prácticas:
+
+1. El tamaño intrínseco llega al layout final, así que la imagen se pinta bien; lo que queda mal
+   es lo que la página decidió **antes** con números falsos.
+2. `erlang_org` mide 240 px de cabecera **también con `--no-scripting`**, o sea que ahí el SVG no
+   entra en el mapa de tamaños (el render de la página carga 10 imágenes y falla 1): el defecto
+   del pase de medición explica los sitios que dependen de JS, y el SVG sin tamaño explica el
+   resto.
+
+El arreglo correcto es dar al provider de geometría una caché `URL → (ancho, alto)` alimentada
+antes del stage de scripting (descarga de cabecera o decodificación de solo dimensiones), no
+mover el orden del pipeline: `resources` construye la lista de nodos que el scripting va a
+consultar, y adelantarlo cambiaría qué imágenes existen cuando la página decide cargarlas.
+
 Lo que la tabla deja claro para las siguientes rondas: el suelo de rasterizado
 (4–8 %) no se puede bajar con este métrico, y por encima de él las diferencias son
 (a) sustitución de fuentes, (b) flotantes junto a bloques en flujo, (c) tablas que

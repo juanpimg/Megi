@@ -5694,7 +5694,7 @@ docs/PERF-AUDIT-2026-12-02.md	354	docs	F3	lead	2026-12-02	covered	read: webfont 
 docs/PERF-AUDIT-2026-12-03.md	105	docs	F3	opencode	2026-12-03	covered	#2495,perf-round	
 docs/PERFORMANCE.md	549	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/REAL-SITE-STYLE-BUDGET.md	429	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/REAL-SITE-VISUAL-AUDIT.md	809	docs	F3	opencode	2026-12-03	covered	#2493,vector-layout	reviewed
+docs/REAL-SITE-VISUAL-AUDIT.md	864	docs	F3	opencode	2026-12-03	covered	#2493,vector-layout	reviewed
 docs/RELEASE.md	45	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/RUNE-UI.md	113	docs	F3	lead	2026-12-02	covered	read: reviewed after the shell merge	
 docs/SHOWCASE.md	70	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -6886,7 +6886,7 @@ tools/check_wpt_report_md.py	55	tool	F3	opencode-agent	2026-12-02	covered	origin
 tools/coverage_report.py	171	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/depth_inventory.py	210	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/dev.sh	71	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-tools/live_parity.py	333	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+tools/live_parity.py	339	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/megi.sh	15	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/perf_audit.py	198	tool	F3	opencode	2026-12-03	covered	#2494,perf-audit	
 tools/png_check.py	369	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -6962,7 +6962,7 @@ tools/test_fuzz_targets.py	63	tool	F3	opencode-agent	2026-12-02	covered	origin i
 tools/test_gitleaks_config.py	126	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/test_image_docs.py	59	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/test_inspector.py	291	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-tools/test_live_parity.py	195	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+tools/test_live_parity.py	201	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/test_mobile_packaging.py	65	tool	F3	concurrent-reseal-2026-12-02	2026-12-02	covered	#integration	tests for the mobile packaging workflow generator
 tools/test_perf_audit.py	91	tool	F3	opencode	2026-12-03	covered	#2494,perf-audit	
 tools/test_perf_measurer_doc.py	61	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
