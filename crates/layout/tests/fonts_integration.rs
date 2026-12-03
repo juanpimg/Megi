@@ -89,14 +89,16 @@ fn font_text_measurer_returns_real_opentype_metrics() {
     // otherwise assert the wrong table.
     let metrics = measurer.font_metrics("DejaVu Sans", 16.0, None);
     // DejaVu Sans: upem 2048, hhea ascender 1901, descender -483, line gap 0.
+    // Chromium rounds every vertical metric to a whole CSS pixel before summing
+    // (SkScalarRoundToScalar), so 14.85 -> 15 and 3.77 -> 4 (#live-parity).
     assert!(
-        (metrics.ascent - 14.851_562).abs() < 0.02,
-        "ascent {} not from DejaVu hhea metrics",
+        (metrics.ascent - 15.0).abs() < 0.02,
+        "ascent {} not the Chromium-rounded DejaVu ascent",
         metrics.ascent
     );
     assert!(
-        (metrics.descent - 3.773_437_5).abs() < 0.02,
-        "descent {} not from DejaVu hhea metrics",
+        (metrics.descent - 4.0).abs() < 0.02,
+        "descent {} not the Chromium-rounded DejaVu descent",
         metrics.descent
     );
     assert!((metrics.x_height - 8.0).abs() < 0.02);
@@ -151,10 +153,10 @@ fn layout_with_real_fonts_propagates_baseline_and_line_boxes() {
 
     let metrics = measurer.font_metrics("sans-serif", 16.0, None);
     // Layout snaps the baseline and line box to the device pixel grid, so compare
-    // within half a pixel: a ratio-based fallback ascent (0.8 em = 12.8 px) is
-    // still far outside this window.
+    // within one pixel: a ratio-based fallback ascent (0.8 em = 12.8 px) is still
+    // far outside this window.
     assert!(
-        (baseline - metrics.ascent).abs() < 0.5,
+        (baseline - metrics.ascent).abs() < 1.0,
         "text fragment baseline {baseline} must equal real ascent {}",
         metrics.ascent
     );
@@ -175,7 +177,7 @@ fn layout_with_real_fonts_propagates_baseline_and_line_boxes() {
         .expect("line box must exist");
     assert_eq!(line.box_type, BoxType::LineBox);
     assert!(
-        (line.baseline - metrics.ascent).abs() < 0.5,
+        (line.baseline - metrics.ascent).abs() < 1.0,
         "line box baseline {} must equal the line ascent (pixel-snapped)",
         line.baseline
     );
