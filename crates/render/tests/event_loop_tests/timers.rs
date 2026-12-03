@@ -15,9 +15,9 @@ fn timer_with_delay_mutates_the_dom_and_the_png() {
     assert!(enabled.stats.script_events >= 2, "lifecycle events missing");
     assert_eq!(enabled.stats.script_timers_pending, 0);
     assert!(
-        enabled.stats.warnings.is_empty(),
+        render_warnings(&enabled).is_empty(),
         "{:?}",
-        enabled.stats.warnings
+        render_warnings(&enabled)
     );
 
     let disabled = render_fixture("js_event_timeout.html", &disabled_options());

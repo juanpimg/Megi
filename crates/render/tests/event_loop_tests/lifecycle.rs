@@ -12,9 +12,9 @@ fn domcontentloaded_listeners_on_document_and_window_mutate_the_dom() {
     assert!(output.stats.script_events >= 2);
     assert_eq!(output.stats.script_tasks, 0);
     assert!(
-        output.stats.warnings.is_empty(),
+        render_warnings(&output).is_empty(),
         "{:?}",
-        output.stats.warnings
+        render_warnings(&output)
     );
 }
 

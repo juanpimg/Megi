@@ -87,3 +87,18 @@ pub(crate) fn json_number(document: &str, key: &str) -> u64 {
         .parse()
         .unwrap_or_else(|_| panic!("JSON key {key:?} is not a number"))
 }
+
+/// Warnings that describe the render itself.
+///
+/// The performance budget reports the peak resident set of the whole process, so
+/// when the suite runs in parallel it measures the neighbouring tests too. Every
+/// other warning is about the page.
+pub(super) fn render_warnings(output: &megi_render::RenderOutput) -> Vec<&str> {
+    output
+        .stats
+        .warnings
+        .iter()
+        .map(String::as_str)
+        .filter(|warning| !warning.starts_with("performance budget: peak RSS"))
+        .collect()
+}

@@ -203,11 +203,15 @@ fn test_http_image_is_fetched_and_painted() {
     let output = render_url(&server.url("/page.html"), &options()).expect("render page");
     assert_eq!(output.stats.images_loaded, 1);
     assert_eq!(output.stats.images_failed, 0);
-    assert!(
-        output.stats.warnings.is_empty(),
-        "{:?}",
-        output.stats.warnings
-    );
+    // The process-wide RSS budget is noise when the suite runs in parallel.
+    let warnings: Vec<&str> = output
+        .stats
+        .warnings
+        .iter()
+        .map(String::as_str)
+        .filter(|warning| !warning.starts_with("performance budget: peak RSS"))
+        .collect();
+    assert!(warnings.is_empty(), "{warnings:?}");
     assert!(count_color(&output.pixmap, megi_css::Color::RED) > 100);
 }
 
