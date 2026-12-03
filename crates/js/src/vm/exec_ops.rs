@@ -37,6 +37,24 @@ impl Vm {
                 let b = self.regs[base + rhs as usize];
                 self.regs[base + dst as usize] = self.eval_add(a, b);
             }
+            Op::AddLocalImm { slot, dst, val } => {
+                let a = self.regs[base + slot as usize];
+                let result = self.eval_add(a, Value::Int(val));
+                self.regs[base + dst as usize] = result;
+                self.regs[base + slot as usize] = result;
+            }
+            Op::SubLocalImm { slot, dst, val } => {
+                let a = self.regs[base + slot as usize].to_f64(&self.heap);
+                let result = Value::from_f64(a - val as f64);
+                self.regs[base + dst as usize] = result;
+                self.regs[base + slot as usize] = result;
+            }
+            Op::MulLocalImm { slot, dst, val } => {
+                let a = self.regs[base + slot as usize].to_f64(&self.heap);
+                let result = Value::from_f64(a * val as f64);
+                self.regs[base + dst as usize] = result;
+                self.regs[base + slot as usize] = result;
+            }
             Op::AddImm { dst, lhs, val } => {
                 let a = self.regs[base + lhs as usize];
                 self.regs[base + dst as usize] = self.eval_add(a, Value::Int(val));

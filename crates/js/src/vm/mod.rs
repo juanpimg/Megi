@@ -25,3 +25,6 @@ pub mod value;
 pub use exec::{Vm, VmBudget, VmStats};
 pub use token::VmError;
 pub use value::Value;
+
+#[cfg(test)]
+mod fused_tests;

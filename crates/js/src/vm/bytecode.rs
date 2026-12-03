@@ -57,6 +57,22 @@ pub enum Op {
         lhs: u16,
         val: i32,
     },
+    /// Fused `local += immediate`; writes the new value to both `slot` and `dst`.
+    AddLocalImm {
+        slot: u16,
+        dst: u16,
+        val: i32,
+    },
+    SubLocalImm {
+        slot: u16,
+        dst: u16,
+        val: i32,
+    },
+    MulLocalImm {
+        slot: u16,
+        dst: u16,
+        val: i32,
+    },
     LtImm {
         dst: u16,
         lhs: u16,

@@ -3,7 +3,7 @@
 use super::ast::{AssignOp, AssignTarget, BinOp, Expr, LogicalOp, UnaryOp};
 use super::bytecode::Op;
 use super::compiler::Compiler;
-use super::fused::{WithDstLhs, fused_op, integer_literal};
+use super::fused::{WithDstLhs, fused_op, integer_literal, local_assign_op};
 use super::token::VmError;
 use super::value::Value;
 
@@ -309,16 +309,61 @@ impl<'a> Compiler<'a> {
         Ok(())
     }
 
-    fn compile_assign(
+    pub(super) fn compile_assign(
         &mut self,
         target: &AssignTarget,
         op: AssignOp,
         value: &Expr,
         dst: u16,
     ) -> Result<(), VmError> {
+        // `i = i + 1` is the hot loop-increment shape; treat it as `i += 1`.
+        if op == AssignOp::Assign
+            && let AssignTarget::Ident(name) = target
+            && let Expr::Binary { op: bin, lhs, rhs } = value
+            && let Expr::Ident(lhs_name) = lhs.as_ref()
+            && lhs_name == name
+            && let Some(val) = integer_literal(rhs)
+            && let Some(slot) = self.local_slot(name)
+            && let Some(assign_op) = match bin {
+                BinOp::Add => Some(AssignOp::AddAssign),
+                BinOp::Sub => Some(AssignOp::SubAssign),
+                BinOp::Mul => Some(AssignOp::MulAssign),
+                _ => None,
+            }
+            && let Some(placeholder) = local_assign_op(assign_op, val)
+        {
+            self.chunk.emit(placeholder.with_slot_dst(slot, dst));
+            return Ok(());
+        }
+        if op == AssignOp::Assign
+            && let AssignTarget::Ident(name) = target
+            && let Expr::Binary { op: bin, lhs, rhs } = value
+            && let Expr::Ident(lhs_name) = lhs.as_ref()
+            && lhs_name == name
+            && let Some(val) = integer_literal(rhs)
+            && let Some(slot) = self.local_slot(name)
+            && let Some(assign_op) = match bin {
+                BinOp::Add => Some(AssignOp::AddAssign),
+                BinOp::Sub => Some(AssignOp::SubAssign),
+                BinOp::Mul => Some(AssignOp::MulAssign),
+                _ => None,
+            }
+            && let Some(placeholder) = local_assign_op(assign_op, val)
+        {
+            self.chunk.emit(placeholder.with_slot_dst(slot, dst));
+            return Ok(());
+        }
         if op == AssignOp::Assign {
             self.compile_expr_into(value, dst)?;
             self.write_target(target, dst)?;
+            return Ok(());
+        }
+        if let AssignTarget::Ident(name) = target
+            && let Some(val) = integer_literal(value)
+            && let Some(slot) = self.local_slot(name)
+            && let Some(placeholder) = local_assign_op(op, val)
+        {
+            self.chunk.emit(placeholder.with_slot_dst(slot, dst));
             return Ok(());
         }
         let cur = self.alloc_temp();
@@ -446,40 +491,5 @@ impl<'a> Compiler<'a> {
             arg_count: arg_count as u8,
         });
         Ok(())
-    }
-}
-
-#[cfg(test)]
-mod fused_op_tests {
-    use super::*;
-    use crate::vm::compiler::compile_program;
-    use crate::vm::heap::Heap;
-    use crate::vm::parser::parse_program;
-
-    #[test]
-    fn integer_literals_emit_fused_arithmetic_ops() {
-        let program = parse_program("var x = 3; x + 1; x - 2; x < 8; x++;", false).unwrap();
-        let mut heap = Heap::new();
-        let (chunk_id, _) = compile_program(&mut heap, 0, &program).unwrap();
-        let code = &heap.chunk(chunk_id).unwrap().code;
-        assert!(
-            code.iter()
-                .any(|op| matches!(op, Op::AddImm { val: 1, .. })),
-            "expected a fused add-immediate: {code:?}"
-        );
-        assert!(
-            code.iter()
-                .any(|op| matches!(op, Op::SubImm { val: 2, .. })),
-            "expected a fused sub-immediate: {code:?}"
-        );
-        assert!(
-            code.iter().any(|op| matches!(op, Op::LtImm { val: 8, .. })),
-            "expected a fused compare-immediate: {code:?}"
-        );
-        assert!(
-            code.iter()
-                .any(|op| matches!(op, Op::AddImm { val: 1, .. })),
-            "expected `x++` to emit an add-immediate: {code:?}"
-        );
     }
 }

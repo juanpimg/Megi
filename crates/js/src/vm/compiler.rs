@@ -99,7 +99,7 @@ pub(super) struct Compiler<'a> {
 }
 
 impl<'a> Compiler<'a> {
-    fn new(heap: &'a mut Heap, source_id: u32, top_level: bool) -> Self {
+    pub(super) fn new(heap: &'a mut Heap, source_id: u32, top_level: bool) -> Self {
         Self {
             heap,
             chunk: Chunk::default(),
@@ -160,6 +160,15 @@ impl<'a> Compiler<'a> {
         self.chunk.emit(Op::SetGlobal { name: sid, src });
     }
 
+    /// Register holding a known local, if `name` is not a global lookup.
+    pub(super) fn local_slot(&mut self, name: &str) -> Option<u16> {
+        if self.top_level {
+            return None;
+        }
+        let sid = self.heap.intern(name);
+        self.locals.get(&sid).copied()
+    }
+
     pub(super) fn load_ident_into(&mut self, name: &str, dst: u16) {
         let sid = self.heap.intern(name);
         if !self.top_level
@@ -217,7 +226,13 @@ fn collect_local_names(stmts: &[Stmt], out: &mut HashSet<String>) {
                     collect_local_names(std::slice::from_ref(eb), out);
                 }
             }
-            Stmt::While { body, .. } | Stmt::For { body, .. } => {
+            Stmt::While { body, .. } => {
+                collect_local_names(std::slice::from_ref(body), out);
+            }
+            Stmt::For { init, body, .. } => {
+                if let Some(Stmt::VarDecl { name, .. }) = init.as_deref() {
+                    out.insert(name.clone());
+                }
                 collect_local_names(std::slice::from_ref(body), out);
             }
             Stmt::Try {

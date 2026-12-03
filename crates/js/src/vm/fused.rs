@@ -1,6 +1,6 @@
 //! Peephole helpers for integer-literal operands.
 
-use super::ast::{BinOp, Expr};
+use super::ast::{AssignOp, BinOp, Expr};
 use super::bytecode::{ImmCmp, Op};
 use super::value::Value;
 
@@ -58,6 +58,7 @@ pub(super) fn fused_op(op: BinOp, val: i32) -> Option<Op> {
 
 pub(super) trait WithDstLhs {
     fn with_dst_lhs(self, dst: u16, lhs: u16) -> Self;
+    fn with_slot_dst(self, slot: u16, dst: u16) -> Self;
 }
 
 impl WithDstLhs for Op {
@@ -79,6 +80,15 @@ impl WithDstLhs for Op {
             other => other,
         }
     }
+
+    fn with_slot_dst(self, slot: u16, dst: u16) -> Self {
+        match self {
+            Op::AddLocalImm { val, .. } => Op::AddLocalImm { slot, dst, val },
+            Op::SubLocalImm { val, .. } => Op::SubLocalImm { slot, dst, val },
+            Op::MulLocalImm { val, .. } => Op::MulLocalImm { slot, dst, val },
+            other => other,
+        }
+    }
 }
 
 /// Fuses a loop condition like `i < 8` into one compare-and-jump opcode.
@@ -95,5 +105,27 @@ pub(super) fn fused_jump_if_false(op: BinOp, val: i32) -> Option<Op> {
         val,
         cmp,
         target: 0,
+    })
+}
+
+/// Compound assignment to a local slot with an integer literal right operand.
+pub(super) fn local_assign_op(op: AssignOp, val: i32) -> Option<Op> {
+    Some(match op {
+        AssignOp::AddAssign => Op::AddLocalImm {
+            slot: 0,
+            dst: 0,
+            val,
+        },
+        AssignOp::SubAssign => Op::SubLocalImm {
+            slot: 0,
+            dst: 0,
+            val,
+        },
+        AssignOp::MulAssign => Op::MulLocalImm {
+            slot: 0,
+            dst: 0,
+            val,
+        },
+        _ => return None,
     })
 }
