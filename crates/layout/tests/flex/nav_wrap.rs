@@ -188,3 +188,53 @@ fn fractional_advances_keep_wrapping_flex_row_on_one_line() {
             .collect::<Vec<_>>()
     );
 }
+
+/// A row flex container is as tall as its tallest line, not as the sum of the items.
+///
+/// The `<ul>`/`<li>` shape of a navbar is the interesting case: the `<li>`s keep
+/// `display: list-item` and a flex container blockifies them (CSS Flexbox 1 §4), so
+/// they must still form one row of one line height instead of stacking.
+#[test]
+fn row_flex_container_height_is_the_tallest_item_not_the_sum() {
+    let container = {
+        let mut style = flex_container_style(Length::Auto, Length::Auto);
+        style.flex_direction = FlexDirection::Row;
+        style.flex_wrap = FlexWrap::NoWrap;
+        style
+    };
+    // A `<ul>`'s children keep `display: list-item`: a flex container blockifies them
+    // (CSS Flexbox 1 §4), so they must still lay out in one row.
+    let mut item = item_style(Length::Auto, Length::Auto);
+    item.display = Display::ListItem;
+    item.padding.left = Length::Px(8.0);
+    item.padding.right = Length::Px(8.0);
+    item.font_size = 16.0;
+
+    let (mut doc, mut styles, html) = setup();
+    let ul = add_element(&mut doc, html, &mut styles, container);
+    let mut ids = Vec::new();
+    for _ in 0..3 {
+        let li = add_element(&mut doc, ul, &mut styles, item.clone());
+        // DefaultTextMeasurer: 7 chars * 0.5 * 16px = 56px of text, one line of 16px.
+        let text = doc.create_text_node("Install");
+        assert!(doc.append_child(li, text));
+        ids.push(li);
+    }
+    let root =
+        layout_document(&doc, &styles, Rect::new(0.0, 0.0, 1000.0, 700.0)).expect("layout result");
+
+    let list = find_box(&root, ul);
+    assert!(
+        (list.dimensions.content.height - 19.2).abs() < 0.5,
+        "a row container of three one-line items must be one line tall, got {}",
+        list.dimensions.content.height
+    );
+    for id in ids {
+        let child = find_box(&root, id);
+        assert!(
+            (child.dimensions.content.height - 19.2).abs() < 0.5,
+            "each item keeps its own height, got {}",
+            child.dimensions.content.height
+        );
+    }
+}

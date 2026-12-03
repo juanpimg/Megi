@@ -873,6 +873,28 @@ erlang.org: `images_loaded 11`, `images_failed 0`, sin aviso de sprite. Queda un
 distinto y real en esa página: **pico de RSS 1085 MiB** para 670 ítems, que es la próxima
 línea de trabajo de memoria.
 
+### Ronda 54: qué NO es el navbar de postgresql.org
+
+Añadí tres sondas más y todas acotan el problema sin serlo todavía:
+
+- **`ul.navbar-nav` sí es `flex`, `row`, `nowrap`** (leído con el `flexDirection`/`flexWrap` recién expuestos)
+  y sus `li` están **en fila** (li0 en x=31, li1 en x=59), pero cada uno mide `28×108`: se estiran al alto del
+  `ul`, que es 108.
+- Los hijos del `.navbar-collapse` son `ul 412×108`, `form 400×38` y `form.theme 149×38`, y el propio
+  `.navbar-collapse` reporta `height: 108px` como valor **usado**. O sea: hay una altura de 108 que entra por el
+  contenedor y el 108 de los `li` es su consecuencia, no la causa.
+- Clonando el `ul` recortado a 1…9 hijos (con `position: absolute`) las alturas salen `39, 78, 117, 156, 195,
+  234, 273` — **+39 por hijo**, es decir el clon sí apila. Pero el mismo `ul` en su sitio está en fila. La
+  diferencia entre ambos escenarios es lo que hay que explicar.
+- Casos mínimos aislados **funcionan**: un `ul{display:flex;flex-direction:row;flex-wrap:nowrap}` con tres
+  `li` mide `784×35` en flujo normal y `152×35` en `position:absolute`, con los `li` en fila. También pasa el
+  test nuevo `crates/layout/tests/flex/nav_wrap.rs::row_flex_container_height_is_the_tallest_line_not_the_sum`
+  (tres `li` con `display: list-item` → una línea de 19,2 px, no tres).
+
+Queda como regresión el test de arriba y la conclusión operativa: el bug necesita el contexto de Bootstrap
+(`.navbar-collapse` con altura usada definida) y hay que instrumentar `crates/layout/src/flex` con esa página,
+no seguir con casos mínimos que pasan.
+
 ### Ronda 53: el navbar de postgresql.org, con la evidencia en contra
 
 Seguí la barra de navegación con sondas propias y **descarté la hipótesis del `flex-wrap`**, que era la
