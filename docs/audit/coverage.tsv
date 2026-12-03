@@ -4092,14 +4092,14 @@ crates/css/src/calc/tests.rs	96	src	F2	opencode-agent	2026-12-02	covered	origin 
 crates/css/src/cascade.rs	183	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/chunk1.rs	294	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/chunk1/presentational.rs	500	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/css/src/cascade/chunk2.rs	467	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/css/src/cascade/chunk2.rs	469	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/chunk2/nesting.rs	127	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/css/src/cascade/chunk2/supports.rs	503	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/css/src/cascade/chunk2/supports.rs	134	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/chunk3.rs	490	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/chunk4.rs	257	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/chunk4/document.rs	245	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/chunk4/parallel.rs	211	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/css/src/cascade/chunk5.rs	595	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/css/src/cascade/chunk5.rs	443	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/chunk6.rs	205	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/index.rs	288	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/index_tests.rs	135	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4250,14 +4250,14 @@ crates/fonts/assets/DejaVuSans-Bold.ttf	0	binary	-			exempt		not read line by li
 crates/fonts/assets/DejaVuSans.ttf	0	binary	-			exempt		not read line by line: binary
 crates/fonts/assets/LICENSE-DejaVu.txt	187	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/examples/report.rs	68	example	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/fonts/src/db.rs	404	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/fonts/src/db.rs	418	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/db/font_cache.rs	400	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/db/font_cache/language_ids.rs	110	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/db/font_cache/tests.rs	228	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/db/load.rs	498	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/db/query.rs	482	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/db/shape.rs	465	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/fonts/src/db/tests.rs	425	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/fonts/src/db/tests.rs	518	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/decoration.rs	76	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/error.rs	65	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/font.rs	571	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5239,9 +5239,9 @@ crates/paint/tests/gradients/conic.rs	244	test	F1	opencode-agent	2026-12-02	cove
 crates/paint/tests/gradients/main.rs	7	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/tests/hit_testing.rs	355	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/tests/images.rs	311	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/paint/tests/outline.rs	263	test	F1	lead	2026-12-03	covered	read: outline painting per CSS UI 4 §2	new in the outline merge
 crates/paint/tests/img_dimension_hints.rs	34	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/tests/offscreen_budget.rs	204	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/paint/tests/outline.rs	263	test	F1	lead	2026-12-03	covered	read: outline painting per CSS UI 4 §2	new in the outline merge
 crates/paint/tests/parallel_paint_tests.rs	121	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/tests/png_format.rs	214	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/tests/png_regions.rs	202	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -6979,3 +6979,5 @@ tools/wp_plan.py	192	tool	F3	opencode-agent	2026-12-02	covered	origin integratio
 tools/wp_schema.py	80	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/wpt_gate.py	242	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/wpt_report.py	288	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/css/src/cascade/chunk2/supports_values.rs	376	src	F2	lead	2026-12-03	covered	read: split out of supports.rs / chunk5.rs for the line budget	moved verbatim
+crates/css/src/cascade/chunk5/tests/tests_more.rs	157	src	F2	lead	2026-12-03	covered	read: split out of supports.rs / chunk5.rs for the line budget	moved verbatim
