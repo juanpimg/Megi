@@ -4,10 +4,25 @@
 //! as function-expression names in sloppy code (#1969). Only the binding name of such
 //! function expressions is rewritten; jQuery UI depends on the rewrite.
 
+fn needs_sanitization(source: &str) -> bool {
+    source.contains("function") && (source.contains("using") || source.contains("let"))
+}
+
+/// Zero-copy fast path for owned script sources: avoids allocating/scanning when absent.
+pub(crate) fn sanitize_reserved_function_names_owned(source: String) -> String {
+    if !needs_sanitization(&source) {
+        return source;
+    }
+    sanitize_reserved_function_names(&source)
+}
+
 /// Boa 0.22 rejects `function using(...)` / `function let(...)` (contextual reserved words)
 /// even though ECMA-262 allows them as function-expression names in sloppy code (#1969).
 /// Rename only the binding name of such function expressions; jQuery UI relies on this.
 pub(crate) fn sanitize_reserved_function_names(source: &str) -> String {
+    if !needs_sanitization(source) {
+        return source.to_owned();
+    }
     let bytes = source.as_bytes();
     let len = bytes.len();
     let mut out = String::with_capacity(len);
@@ -135,4 +150,21 @@ fn copy_template(source: &str, start: usize, out: &mut String) -> usize {
         }
     }
     index
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fast_path_preserves_ordinary_js_and_rewrites_contextual_names() {
+        let plain = "function init(x) { return x + 1; }".to_owned();
+        let ptr_before = plain.as_ptr();
+        let out_plain = sanitize_reserved_function_names_owned(plain);
+        assert_eq!(out_plain.as_ptr(), ptr_before);
+
+        let rewritten =
+            sanitize_reserved_function_names_owned("var f = function using(){};".to_owned());
+        assert_eq!(rewritten, "var f = function __megi_using(){};");
+    }
 }

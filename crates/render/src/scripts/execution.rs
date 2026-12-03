@@ -123,9 +123,22 @@ pub fn execute_scripts(
     let mut remaining_loops = limits.total_loop_iterations;
 
     // Timers pumped while driving top-level `await` count against the page timer budget.
+    let scripting_started = std::time::Instant::now();
     let mut module_tasks = 0usize;
     let mut module_virtual_ms = 0u64;
     for script in scripts {
+        if limits.max_scripting_wall_ms > 0
+            && (scripting_started.elapsed().as_millis() as u64) >= limits.max_scripting_wall_ms
+        {
+            if !execution.limited {
+                execution.limited = true;
+                warnings.push(format!(
+                    "scripting wall-clock budget exhausted ({} ms); skipping remaining scripts",
+                    limits.max_scripting_wall_ms
+                ));
+            }
+            break;
+        }
         let grant = limits.budget.loop_iterations.min(remaining_loops);
         if grant == 0 {
             execution.limited = true;
@@ -250,6 +263,7 @@ pub fn execute_scripts(
         document_url,
         host,
         limits,
+        scripting_started,
         &mut remaining_loops,
         &mut execution,
         warnings,
@@ -279,6 +293,7 @@ pub fn execute_scripts(
         document_url,
         host,
         limits,
+        scripting_started,
         &mut remaining_loops,
         &mut execution,
         warnings,

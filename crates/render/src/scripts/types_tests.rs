@@ -38,8 +38,12 @@ fn clamped_limits_never_exceed_hard_anti_dos_caps() {
     assert_eq!(clamped.max_tasks, HARD_MAX_TASKS);
     assert_eq!(clamped.max_virtual_time_ms, HARD_MAX_VIRTUAL_TIME_MS);
     hostile.websocket_settle_ms = u64::MAX;
-    assert_eq!(
-        hostile.clamped().websocket_settle_ms,
-        HARD_MAX_WEBSOCKET_SETTLE_MS
-    );
+    hostile.max_event_loop_wall_ms = u64::MAX;
+    hostile.max_scripting_wall_ms = u64::MAX;
+    let clamped = hostile.clamped();
+    assert_eq!(clamped.websocket_settle_ms, HARD_MAX_WEBSOCKET_SETTLE_MS);
+    assert_eq!(clamped.max_event_loop_wall_ms, HARD_MAX_EVENT_LOOP_WALL_MS);
+    assert_eq!(clamped.max_scripting_wall_ms, HARD_MAX_SCRIPTING_WALL_MS);
+    assert_eq!(ScriptingLimits::default().max_event_loop_wall_ms, 0);
+    assert_eq!(ScriptingLimits::default().max_scripting_wall_ms, 0);
 }

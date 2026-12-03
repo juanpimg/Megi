@@ -8,7 +8,7 @@ use std::collections::HashSet;
 use megi_core::Document;
 use megi_net::{ResourceLoader, Scheme, Url};
 
-use super::reserved_names::sanitize_reserved_function_names;
+use super::reserved_names::sanitize_reserved_function_names_owned;
 use super::types::{LoadedScript, ScriptCandidate, ScriptLoadReport, ScriptingLimits};
 
 /// Returns `true` when `type_attr` denotes a classic JavaScript script.
@@ -356,7 +356,7 @@ pub fn load_scripts_with_csp(
             ));
             continue;
         }
-        let text = sanitize_reserved_function_names(&text);
+        let text = sanitize_reserved_function_names_owned(text);
         report.script_bytes += text.len();
         report.scripts.push(LoadedScript {
             element: candidate.element,

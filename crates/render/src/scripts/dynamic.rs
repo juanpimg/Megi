@@ -19,11 +19,13 @@ use super::{event_loop, modules};
 pub(crate) const MAX_SCRIPT_WAVES: usize = 16;
 
 /// Runs every `<script>` a script inserted, in insertion order, until the queue drains.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn run_pending_scripts(
     runtime: &mut megi_js::JsRuntime,
     document_url: &Url,
     host: &ScriptingHostContext,
     limits: ScriptingLimits,
+    scripting_started: std::time::Instant,
     remaining_loops: &mut u64,
     execution: &mut ScriptExecution,
     warnings: &mut Vec<String>,
@@ -32,7 +34,20 @@ pub(crate) fn run_pending_scripts(
         .with_allow_file(document_url.is_file());
     loader.set_mixed_content_context(Some(document_url.scheme()));
     let mut total_bytes = 0usize;
+    let trace = std::env::var_os("MEGI_TRACE_SCRIPTS").is_some();
     for _wave in 0..MAX_SCRIPT_WAVES {
+        if limits.max_scripting_wall_ms > 0
+            && (scripting_started.elapsed().as_millis() as u64) >= limits.max_scripting_wall_ms
+        {
+            if !execution.limited {
+                execution.limited = true;
+                warnings.push(format!(
+                    "scripting wall-clock budget exhausted ({} ms); skipping remaining dynamic scripts",
+                    limits.max_scripting_wall_ms
+                ));
+            }
+            return;
+        }
         let pending = runtime.take_pending_scripts();
         if pending.is_empty() {
             return;
@@ -67,6 +82,18 @@ pub(crate) fn run_pending_scripts(
             }
         }
         for script in pending {
+            if limits.max_scripting_wall_ms > 0
+                && (scripting_started.elapsed().as_millis() as u64) >= limits.max_scripting_wall_ms
+            {
+                if !execution.limited {
+                    execution.limited = true;
+                    warnings.push(format!(
+                        "scripting wall-clock budget exhausted ({} ms); skipping remaining dynamic scripts",
+                        limits.max_scripting_wall_ms
+                    ));
+                }
+                return;
+            }
             let source_name = match &script.src {
                 Some(src) => match document_url.join(src) {
                     Ok(url) => url.as_str().to_owned(),
@@ -144,6 +171,7 @@ pub(crate) fn run_pending_scripts(
                 stack_size_limit: limits.budget.stack_size_limit,
             };
             runtime.set_budget(budget);
+            let script_started = std::time::Instant::now();
             runtime.set_current_script(Some(script.node));
             let result = if script.is_module {
                 let base = source_name.clone();
@@ -172,6 +200,19 @@ pub(crate) fn run_pending_scripts(
                 runtime.eval(&text, &source_name).map(|_| ())
             };
             runtime.set_current_script(None);
+            if trace {
+                eprintln!(
+                    "trace: {:>8} B {:>8} ms dynamic {} {}",
+                    text.len(),
+                    script_started.elapsed().as_millis(),
+                    if script.is_module {
+                        "module"
+                    } else {
+                        "classic"
+                    },
+                    source_name
+                );
+            }
             match result {
                 Ok(()) => {
                     execution.executed += 1;
