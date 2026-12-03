@@ -4986,7 +4986,7 @@ crates/layout/tests/overflow/main.rs	177	test	F1	opencode-agent	2026-12-02	cover
 crates/layout/tests/overflow_axes.rs	76	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/tests/parallel_layout_tests.rs	437	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/tests/positioning.rs	389	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/layout/tests/proptest_layout.rs	287	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/layout/tests/proptest_layout.rs	300	test	F1	opencode	2026-12-03	covered	origin integration	reviewed
 crates/layout/tests/pseudo_elements.rs	183	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/tests/replaced.rs	434	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/tests/tables/basic.rs	265	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5348,7 +5348,7 @@ crates/render/src/error.rs	135	src	F2	opencode-agent	2026-12-02	covered	origin i
 crates/render/src/font_subsets.rs	260	src	F2	lead	2026-12-02	covered	read: codepoint ranges used to filter @font-face subsets	
 crates/render/src/frames.rs	427	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/images.rs	61	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/src/images/load.rs	473	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/src/images/load.rs	479	src	F2	opencode	2026-12-03	covered	origin integration	reviewed
 crates/render/src/images/priority.rs	262	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/images/selection.rs	327	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/images/sources.rs	424	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5707,7 +5707,7 @@ docs/PERF-AUDIT-2026-12-02.md	386	docs	F3	lead	2026-12-02	covered	read: webfont 
 docs/PERF-AUDIT-2026-12-03.md	112	docs	F3	opencode	2026-12-03	covered	#2495,perf-round	
 docs/PERFORMANCE.md	553	docs	F3	opencode	2026-12-03	covered	#2498,whitespace-intrinsic	reviewed
 docs/REAL-SITE-STYLE-BUDGET.md	429	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/REAL-SITE-VISUAL-AUDIT.md	1107	docs	F3	opencode	2026-12-03	covered	#2498,whitespace-intrinsic	reviewed
+docs/REAL-SITE-VISUAL-AUDIT.md	1123	docs	F3	opencode	2026-12-03	covered	#2498,whitespace-intrinsic	reviewed
 docs/RELEASE.md	45	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/RUNE-UI.md	113	docs	F3	lead	2026-12-02	covered	read: reviewed after the shell merge	
 docs/SHOWCASE.md	70	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
