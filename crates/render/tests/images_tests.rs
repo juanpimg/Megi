@@ -50,6 +50,14 @@ fn count_ink(pixmap: &megi_paint::Pixmap) -> usize {
         .count()
 }
 
+/// Asserts that a broken image painted no placeholder box. Glyph antialiasing on a
+/// white background can produce the odd pixel that equals the placeholder grey
+/// exactly; a real box is hundreds of pixels (20x20) or tens of thousands (300x150).
+fn assert_no_placeholder(pixmap: &megi_paint::Pixmap, context: &str) {
+    let count = count_color(pixmap, megi_paint::IMAGE_PLACEHOLDER);
+    assert!(count < 100, "{context}: got {count} placeholder px");
+}
+
 /// Minimal loopback HTTP server for exactly `expected` connections.
 struct TestServer {
     base: String,
@@ -188,14 +196,7 @@ fn test_fixture_image_is_loaded_layouted_and_painted() {
     }
     // The missing image is a *broken* image: Chrome flows its `alt` text into the
     // line and paints no placeholder box (WHATWG HTML §4.8.4.3).
-    // Glyph antialiasing on a white background can produce the odd pixel that
-    // equals the placeholder grey exactly; a real placeholder box is hundreds of
-    // pixels (20x20) or tens of thousands (300x150).
-    let placeholder = count_color(&output.pixmap, megi_paint::IMAGE_PLACEHOLDER);
-    assert!(
-        placeholder < 100,
-        "a broken image must not paint the placeholder box, got {placeholder} px"
-    );
+    assert_no_placeholder(&output.pixmap, "broken fixture image");
     assert!(
         count_ink(&output.pixmap) > 50,
         "the alt text must be laid out and painted"
@@ -261,14 +262,7 @@ fn test_missing_http_image_warns_and_renders_its_alt_text() {
         "{:?}",
         output.stats.warnings
     );
-    // Glyph antialiasing on a white background can produce the odd pixel that
-    // equals the placeholder grey exactly; a real placeholder box is hundreds of
-    // pixels (20x20) or tens of thousands (300x150).
-    let placeholder = count_color(&output.pixmap, megi_paint::IMAGE_PLACEHOLDER);
-    assert!(
-        placeholder < 100,
-        "a broken image must not paint the placeholder box, got {placeholder} px"
-    );
+    assert_no_placeholder(&output.pixmap, "missing http image");
     assert!(count_ink(&output.pixmap) > 20, "the alt text must paint");
 }
 
@@ -298,11 +292,7 @@ fn test_unsupported_webp_image_is_a_warning_not_an_error() {
         "{:?}",
         output.stats.warnings
     );
-    let placeholder = count_color(&output.pixmap, megi_paint::IMAGE_PLACEHOLDER);
-    assert!(
-        placeholder < 100,
-        "an unsupported image is broken, not a placeholder, got {placeholder} px"
-    );
+    assert_no_placeholder(&output.pixmap, "unsupported WebP");
     assert!(count_ink(&output.pixmap) > 20, "the alt text must paint");
 }
 
@@ -330,11 +320,7 @@ fn test_no_network_skips_http_images_with_a_warning() {
         "{:?}",
         output.stats.warnings
     );
-    let placeholder = count_color(&output.pixmap, megi_paint::IMAGE_PLACEHOLDER);
-    assert!(
-        placeholder < 100,
-        "a skipped network image is broken, not a placeholder, got {placeholder} px"
-    );
+    assert_no_placeholder(&output.pixmap, "no-network image");
     assert!(count_ink(&output.pixmap) > 20, "the alt text must paint");
 }
 
