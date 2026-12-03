@@ -42,6 +42,35 @@ fn intrinsic_width(style: &ComputedStyle) -> Option<f32> {
     }
 }
 
+/// CSS Text 1 §4.1.1: a collapsible whitespace-only run at the start or end of
+/// an inline formatting context is removed. It carries no word separation, so
+/// counting it in max-content widths inflates inline wrappers such as
+/// `<a>\n  <img>\n</a>`.
+fn is_collapsible_whitespace(box_: &LayoutBox) -> bool {
+    let BoxType::TextNode(text) = &box_.box_type else {
+        return false;
+    };
+    let preserved = box_
+        .style
+        .as_ref()
+        .is_some_and(|style| matches!(style.white_space, WhiteSpace::Pre | WhiteSpace::PreWrap));
+    !preserved && text.chars().all(char::is_whitespace)
+}
+
+/// Indices of the first and last children that contribute to intrinsic widths.
+fn contributing_child_range(layout_box: &LayoutBox) -> (usize, usize) {
+    let children = &layout_box.children;
+    let first = children
+        .iter()
+        .position(|child| !is_collapsible_whitespace(child))
+        .unwrap_or(children.len());
+    let last = children
+        .iter()
+        .rposition(|child| !is_collapsible_whitespace(child))
+        .unwrap_or(0);
+    (first, last)
+}
+
 pub(crate) fn collect_intrinsic_widths(
     layout_box: &LayoutBox,
     cb_width: f32,
@@ -122,7 +151,11 @@ pub(crate) fn collect_intrinsic_widths(
                 let nowrap = matches!(style.white_space, WhiteSpace::Nowrap | WhiteSpace::Pre);
                 let mut inner_min = 0.0_f32;
                 let mut inner_max = 0.0_f32;
-                for child in &layout_box.children {
+                let (first, last) = contributing_child_range(layout_box);
+                for (index, child) in layout_box.children.iter().enumerate() {
+                    if index < first || index > last {
+                        continue;
+                    }
                     // Absolutely positioned descendants do not contribute to intrinsic
                     // widths (CSS 2.2 §10.3.5).
                     if child.style.as_ref().is_some_and(|child_style| {
@@ -200,7 +233,11 @@ pub(crate) fn collect_intrinsic_widths(
                 let mut inner_min = 0.0_f32;
                 let mut inner_max = 0.0_f32;
                 let mut flex_items = 0usize;
-                for child in &layout_box.children {
+                let (first, last) = contributing_child_range(layout_box);
+                for (index, child) in layout_box.children.iter().enumerate() {
+                    if index < first || index > last {
+                        continue;
+                    }
                     // Absolutely positioned descendants do not contribute to intrinsic
                     // widths (CSS 2.2 §10.3.5).
                     if child.style.as_ref().is_some_and(|child_style| {
@@ -303,16 +340,19 @@ pub(crate) fn collect_intrinsic_widths(
             }
         }
         BoxType::Replaced(_) => {
-            let (width, _) = layout_box.intrinsic_size.unwrap_or((300.0, 150.0));
+            let (natural_width, natural_height) =
+                layout_box.intrinsic_size.unwrap_or((300.0, 150.0));
             let style = layout_box.style.as_ref();
-            let edges = style.map_or(0.0, |style| {
+            let margins = style.map_or(0.0, |style| {
                 resolve_length(style.margin.left, style.calc_lengths.margin_left, cb_width)
                     + resolve_length(
                         style.margin.right,
                         style.calc_lengths.margin_right,
                         cb_width,
                     )
-                    + style.border_width.left
+            });
+            let decoration = style.map_or(0.0, |style| {
+                style.border_width.left
                     + style.border_width.right
                     + resolve_length(
                         style.padding.left,
@@ -325,8 +365,49 @@ pub(crate) fn collect_intrinsic_widths(
                         cb_width,
                     )
             });
-            *minimum = minimum.max(width + edges);
-            *maximum = maximum.max(width + edges);
+            let edges = margins + decoration;
+            // CSS Sizing 3 §5: a replaced element's intrinsic contribution uses its
+            // *computed* width, not always its natural width. A definite height with
+            // `width: auto` derives the width through the intrinsic aspect ratio
+            // (HTML §4.10.5: `<img height=...>` and `.navbar .logo { height: 2rem }`).
+            // PostgreSQL's 540x557 logo is 31px wide in Chrome; using the raw 540px
+            // here pushed the nav collapse onto its own line.
+            let specified_width = style.and_then(|style| intrinsic_width(style));
+            let specified_height = style.and_then(|style| {
+                if let Some(calc) = style.calc_lengths.height {
+                    (calc.percent == 0.0).then(|| crate::calc::sanitize(calc.px))
+                } else {
+                    match style.height {
+                        Length::Px(px) => Some(crate::calc::sanitize(px)),
+                        _ => None,
+                    }
+                }
+            });
+            let border_box = style.is_some_and(|style| style.box_sizing == BoxSizing::BorderBox);
+            let content_width = if let Some(width) = specified_width {
+                if border_box {
+                    (width - decoration).max(0.0)
+                } else {
+                    width
+                }
+            } else if let Some(height) = specified_height {
+                let ratio = style
+                    .and_then(|style| {
+                        crate::block::aspect_ratio_for_box(style, true, layout_box.intrinsic_size)
+                    })
+                    .or_else(|| (natural_height > 0.0).then_some(natural_width / natural_height));
+                let height = if border_box {
+                    (height - decoration).max(0.0)
+                } else {
+                    height
+                };
+                ratio.map_or(natural_width, |ratio| height * ratio)
+            } else {
+                natural_width
+            };
+            let contribution = content_width + edges;
+            *minimum = minimum.max(contribution);
+            *maximum = maximum.max(contribution);
         }
         BoxType::LineBox | BoxType::LineBreak | BoxType::TableColumn(_) => {}
     }

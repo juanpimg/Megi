@@ -4,7 +4,122 @@
 //! padding and wraps rows that fit (CSS Flexbox 1 §5.3.3).
 
 use super::*;
-use megi_layout::{FontMetrics, TextMeasurer, layout_document_with_measurer};
+use megi_layout::{
+    FontMetrics, TextMeasurer, layout_document_with_measurer, layout_document_with_replaced_sizes,
+};
+
+/// Regression: a CSS `height` on an image with `width: auto` must scale its
+/// intrinsic contribution by the image's aspect ratio. PostgreSQL's navbar logo
+/// is 540x557 natural but `.navbar .logo { height: 2rem }`, so Chrome gives it a
+/// ~31px flex base; using the raw 540px intrinsic width pushed the collapse onto
+/// a second line (CSS Sizing 3 §5, HTML §4.10.5).
+#[test]
+fn img_css_height_scales_intrinsic_flex_base_size() {
+    let nav = {
+        let mut style = flex_container_style(Length::Px(962.0), Length::Auto);
+        style.flex_wrap = FlexWrap::Wrap;
+        style
+    };
+    let brand = item_style(Length::Auto, Length::Auto);
+    let mut logo = ComputedStyle::initial();
+    logo.width = Length::Auto;
+    logo.height = Length::Px(32.0);
+
+    let (mut doc, mut styles, html) = setup();
+    let nav_id = add_element(&mut doc, html, &mut styles, nav);
+    let brand_id = add_element(&mut doc, nav_id, &mut styles, brand);
+    let logo_id = doc.create_element(Namespace::Html, "img", vec![]);
+    doc.append_child(brand_id, logo_id);
+    styles.insert(logo_id, logo);
+    let collapse_id = add_element(
+        &mut doc,
+        nav_id,
+        &mut styles,
+        item_style(Length::Px(900.0), Length::Px(32.0)),
+    );
+
+    let mut replaced_sizes = HashMap::new();
+    replaced_sizes.insert(logo_id, (540.0, 557.0));
+    let root = layout_document_with_replaced_sizes(
+        &doc,
+        &styles,
+        Rect::new(0.0, 0.0, 1024.0, 768.0),
+        &replaced_sizes,
+    )
+    .expect("layout result");
+
+    let brand_box = find_box(&root, brand_id);
+    let scaled = 32.0 * 540.0 / 557.0;
+    assert!(
+        (brand_box.dimensions.content.width - scaled).abs() < 1.0,
+        "an auto-width 540x557 image at height 32px contributes ~{scaled:.1}px, got {}",
+        brand_box.dimensions.content.width
+    );
+    let collapse = find_box(&root, collapse_id);
+    assert!(
+        (collapse.dimensions.content.y - brand_box.dimensions.content.y).abs() < 0.5,
+        "31px brand + 900px collapse fit in 962px; they must stay on one line"
+    );
+}
+
+/// Regression: leading/trailing collapsible whitespace inside an inline box must
+/// not contribute to its max-content contribution. PostgreSQL's brand anchor is
+/// formatted as `\n <img> \n`, and each text node added ~8-10px to the intrinsic
+/// width, making the 31px logo measure 98px and forcing the nav to wrap
+/// (CSS Text 1 §4.1.1: white space at the start/end of a line is removed).
+#[test]
+fn leading_and_trailing_whitespace_are_ignored_in_intrinsic_width() {
+    let nav = {
+        let mut style = flex_container_style(Length::Px(962.0), Length::Auto);
+        style.flex_wrap = FlexWrap::Wrap;
+        style
+    };
+    let mut brand = item_style(Length::Auto, Length::Auto);
+    brand.display = Display::InlineBlock;
+    let mut logo = ComputedStyle::initial();
+    logo.width = Length::Auto;
+    logo.height = Length::Px(32.0);
+
+    let (mut doc, mut styles, html) = setup();
+    let nav_id = add_element(&mut doc, html, &mut styles, nav);
+    let brand_id = add_element(&mut doc, nav_id, &mut styles, brand);
+    let before = doc.create_text_node("\n              ");
+    assert!(doc.append_child(brand_id, before));
+    let logo_id = doc.create_element(Namespace::Html, "img", vec![]);
+    doc.append_child(brand_id, logo_id);
+    styles.insert(logo_id, logo);
+    let after = doc.create_text_node("\n            ");
+    assert!(doc.append_child(brand_id, after));
+    let collapse_id = add_element(
+        &mut doc,
+        nav_id,
+        &mut styles,
+        item_style(Length::Px(920.0), Length::Px(32.0)),
+    );
+
+    let mut replaced_sizes = HashMap::new();
+    replaced_sizes.insert(logo_id, (540.0, 557.0));
+    let root = layout_document_with_replaced_sizes(
+        &doc,
+        &styles,
+        Rect::new(0.0, 0.0, 1024.0, 768.0),
+        &replaced_sizes,
+    )
+    .expect("layout result");
+
+    let scaled = 32.0 * 540.0 / 557.0;
+    let brand_box = find_box(&root, brand_id);
+    assert!(
+        (brand_box.dimensions.content.width - scaled).abs() < 1.0,
+        "surrounding whitespace must not widen the brand: expected ~{scaled:.1}px, got {}",
+        brand_box.dimensions.content.width
+    );
+    let collapse = find_box(&root, collapse_id);
+    assert!(
+        (collapse.dimensions.content.y - brand_box.dimensions.content.y).abs() < 0.5,
+        "31px brand + 920px collapse fit in 962px; they must stay on one line"
+    );
+}
 
 #[test]
 fn flex_item_padding_is_not_double_counted_in_base_size() {
