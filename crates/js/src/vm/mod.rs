@@ -14,6 +14,7 @@ mod exec_array;
 mod exec_builtins;
 mod exec_ops;
 mod exec_string;
+mod fused;
 pub mod heap;
 pub mod lexer;
 pub mod parser;

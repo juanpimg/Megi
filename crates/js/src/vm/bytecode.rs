@@ -32,6 +32,42 @@ pub enum Op {
         dst: u16,
         val: i32,
     },
+    /// Fused `lhs + immediate`; emitted for integer literal right operands.
+    AddImm {
+        dst: u16,
+        lhs: u16,
+        val: i32,
+    },
+    SubImm {
+        dst: u16,
+        lhs: u16,
+        val: i32,
+    },
+    MulImm {
+        dst: u16,
+        lhs: u16,
+        val: i32,
+    },
+    LtImm {
+        dst: u16,
+        lhs: u16,
+        val: i32,
+    },
+    LeImm {
+        dst: u16,
+        lhs: u16,
+        val: i32,
+    },
+    GtImm {
+        dst: u16,
+        lhs: u16,
+        val: i32,
+    },
+    GeImm {
+        dst: u16,
+        lhs: u16,
+        val: i32,
+    },
     LoadUndef(u16),
     LoadNull(u16),
     LoadBool {

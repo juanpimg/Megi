@@ -37,6 +37,16 @@ impl Vm {
                 let b = self.regs[base + rhs as usize];
                 self.regs[base + dst as usize] = self.eval_add(a, b);
             }
+            Op::AddImm { dst, lhs, val } => {
+                let a = self.regs[base + lhs as usize];
+                self.regs[base + dst as usize] = self.eval_add(a, Value::Int(val));
+            }
+            Op::SubImm { dst, lhs, val } => {
+                self.num_imm(base, dst, lhs, val, |a, b| a - b);
+            }
+            Op::MulImm { dst, lhs, val } => {
+                self.num_imm(base, dst, lhs, val, |a, b| a * b);
+            }
             Op::Sub { dst, lhs, rhs } => self.num_bin(base, dst, lhs, rhs, |a, b| a - b),
             Op::Mul { dst, lhs, rhs } => self.num_bin(base, dst, lhs, rhs, |a, b| a * b),
             Op::Div { dst, lhs, rhs } => self.num_bin(base, dst, lhs, rhs, |a, b| a / b),
@@ -80,6 +90,10 @@ impl Vm {
             Op::Le { dst, lhs, rhs } => self.cmp_bin(base, dst, lhs, rhs, |a, b| a <= b),
             Op::Gt { dst, lhs, rhs } => self.cmp_bin(base, dst, lhs, rhs, |a, b| a > b),
             Op::Ge { dst, lhs, rhs } => self.cmp_bin(base, dst, lhs, rhs, |a, b| a >= b),
+            Op::LtImm { dst, lhs, val } => self.cmp_imm(base, dst, lhs, val, |a, b| a < b),
+            Op::LeImm { dst, lhs, val } => self.cmp_imm(base, dst, lhs, val, |a, b| a <= b),
+            Op::GtImm { dst, lhs, val } => self.cmp_imm(base, dst, lhs, val, |a, b| a > b),
+            Op::GeImm { dst, lhs, val } => self.cmp_imm(base, dst, lhs, val, |a, b| a >= b),
             Op::Neg { dst, src } => {
                 let n = -self.regs[base + src as usize].to_f64(&self.heap);
                 self.regs[base + dst as usize] = Value::from_f64(n);
@@ -275,6 +289,19 @@ impl Vm {
                 chunk.ic_slots[ic_idx as usize].slot = slot;
             }
         }
+    }
+
+    /// Arithmetic with a compile-time integer operand (no register read or
+    /// constant-pool lookup for the right-hand side).
+    fn num_imm(&mut self, base: usize, dst: u16, lhs: u16, rhs: i32, f: fn(f64, f64) -> f64) {
+        let a = self.regs[base + lhs as usize].to_f64(&self.heap);
+        self.regs[base + dst as usize] = Value::from_f64(f(a, rhs as f64));
+    }
+
+    /// Comparison against a compile-time integer operand.
+    fn cmp_imm(&mut self, base: usize, dst: u16, lhs: u16, rhs: i32, f: fn(f64, f64) -> bool) {
+        let a = self.regs[base + lhs as usize].to_f64(&self.heap);
+        self.regs[base + dst as usize] = Value::Bool(f(a, rhs as f64));
     }
 
     fn exec_call(

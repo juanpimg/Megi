@@ -4745,18 +4745,19 @@ crates/js/src/script_source_cache.rs	201	src	F2	opencode-agent	2026-12-03	covere
 crates/js/src/source_preprocess.rs	240	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/source_scope.rs	307	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/vm/ast.rs	181	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
-crates/js/src/vm/bytecode.rs	284	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
+crates/js/src/vm/bytecode.rs	320	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
 crates/js/src/vm/compiler.rs	248	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
-crates/js/src/vm/compiler_expr.rs	443	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
+crates/js/src/vm/compiler_expr.rs	485	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
 crates/js/src/vm/compiler_stmt.rs	230	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
 crates/js/src/vm/exec.rs	214	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
 crates/js/src/vm/exec_array.rs	161	src	F2	opencode-agent	2026-12-03	covered	Array.prototype subset for the native VM	reviewed
 crates/js/src/vm/exec_builtins.rs	398	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
-crates/js/src/vm/exec_ops.rs	330	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
+crates/js/src/vm/exec_ops.rs	357	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
 crates/js/src/vm/exec_string.rs	80	src	F2	opencode-agent	2026-12-03	covered	native VM String.prototype subset	reviewed
+crates/js/src/vm/fused.rs	76	src	F2	opencode-agent	2026-12-03	covered	fused immediate arithmetic ops	reviewed
 crates/js/src/vm/heap.rs	346	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
 crates/js/src/vm/lexer.rs	351	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
-crates/js/src/vm/mod.rs	26	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
+crates/js/src/vm/mod.rs	27	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
 crates/js/src/vm/parser.rs	336	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
 crates/js/src/vm/parser_expr.rs	405	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
 crates/js/src/vm/token.rs	181	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
@@ -5925,7 +5926,7 @@ docs/superpowers/plans/2026-11-24-megi-ambition-master-plan.md	106	docs	F3	openc
 docs/superpowers/plans/2026-12-01-ui-framework-plan.md	500	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/superpowers/plans/2026-12-02-rune-ui-polish-plan.md	363	docs	F3	lead	2026-12-02	covered	Rune UI polish plan: visual tokens, functional completeness, accessibility, 60 fps budget	
 docs/superpowers/plans/2026-12-02-youtube-playback-plan.md	315	docs	F3	lead	2026-12-02	covered	YouTube playback plan: MSE pipeline, adaptive segments, 60fps compositor	
-docs/superpowers/plans/2026-12-03-migrate-boa-to-megi-js.md	47	docs	F3	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
+docs/superpowers/plans/2026-12-03-migrate-boa-to-megi-js.md	48	docs	F3	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
 docs/superpowers/plans/2026-12-03-performance-audit-plan.md	355	docs	F3	opencode	2026-12-03	covered	#2495,perf-round	
 docs/superpowers/specs/2026-11-24-megi-ambition-design.md	169	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/superpowers/specs/2026-12-01-ui-framework-design.md	238	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed

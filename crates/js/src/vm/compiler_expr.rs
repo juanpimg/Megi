@@ -3,6 +3,7 @@
 use super::ast::{AssignOp, AssignTarget, BinOp, Expr, LogicalOp, UnaryOp};
 use super::bytecode::Op;
 use super::compiler::Compiler;
+use super::fused::{WithDstLhs, fused_op, integer_literal};
 use super::token::VmError;
 use super::value::Value;
 
@@ -130,6 +131,14 @@ impl<'a> Compiler<'a> {
         rhs: &Expr,
         dst: u16,
     ) -> Result<(), VmError> {
+        if let Some(val) = integer_literal(rhs)
+            && let Some(op) = fused_op(op, val)
+        {
+            let l = self.alloc_temp();
+            self.compile_expr_into(lhs, l)?;
+            self.chunk.emit(op.with_dst_lhs(dst, l));
+            return Ok(());
+        }
         let l = self.alloc_temp();
         let r = self.alloc_temp();
         self.compile_expr_into(lhs, l)?;
@@ -336,21 +345,19 @@ impl<'a> Compiler<'a> {
         dst: u16,
     ) -> Result<(), VmError> {
         let cur = self.alloc_temp();
-        let one = self.alloc_temp();
         let next = self.alloc_temp();
         self.read_target(target, cur)?;
-        self.chunk.emit(Op::LoadInt { dst: one, val: 1 });
         let op = if increment {
-            Op::Add {
+            Op::AddImm {
                 dst: next,
                 lhs: cur,
-                rhs: one,
+                val: 1,
             }
         } else {
-            Op::Sub {
+            Op::SubImm {
                 dst: next,
                 lhs: cur,
-                rhs: one,
+                val: 1,
             }
         };
         self.chunk.emit(op);
@@ -439,5 +446,40 @@ impl<'a> Compiler<'a> {
             arg_count: arg_count as u8,
         });
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod fused_op_tests {
+    use super::*;
+    use crate::vm::compiler::compile_program;
+    use crate::vm::heap::Heap;
+    use crate::vm::parser::parse_program;
+
+    #[test]
+    fn integer_literals_emit_fused_arithmetic_ops() {
+        let program = parse_program("var x = 3; x + 1; x - 2; x < 8; x++;", false).unwrap();
+        let mut heap = Heap::new();
+        let (chunk_id, _) = compile_program(&mut heap, 0, &program).unwrap();
+        let code = &heap.chunk(chunk_id).unwrap().code;
+        assert!(
+            code.iter()
+                .any(|op| matches!(op, Op::AddImm { val: 1, .. })),
+            "expected a fused add-immediate: {code:?}"
+        );
+        assert!(
+            code.iter()
+                .any(|op| matches!(op, Op::SubImm { val: 2, .. })),
+            "expected a fused sub-immediate: {code:?}"
+        );
+        assert!(
+            code.iter().any(|op| matches!(op, Op::LtImm { val: 8, .. })),
+            "expected a fused compare-immediate: {code:?}"
+        );
+        assert!(
+            code.iter()
+                .any(|op| matches!(op, Op::AddImm { val: 1, .. })),
+            "expected `x++` to emit an add-immediate: {code:?}"
+        );
     }
 }
