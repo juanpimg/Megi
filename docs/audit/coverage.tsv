@@ -5688,7 +5688,8 @@ crates/test_harness/tests/closed_loop/main.rs	25	test	F1	opencode-agent	2026-12-
 crates/test_harness/tests/closed_loop/tokenizer.rs	172	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/test_harness/tests/closed_loop/tree.rs	89	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/test_harness/tests/wpt_runner.rs	226	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/webview/Cargo.toml	29	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/webview/Cargo.toml	34	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/webview/src/bin/megi_probe.rs	386	src	F2	lead	2026-12-03	covered	#engine-probe	
 crates/webview/src/download.rs	92	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the downloads panel	
 crates/webview/src/error.rs	24	src	F2	lead	2026-12-03	covered	#yt-merge	read before marking
 crates/webview/src/favicon.rs	422	src	F2	lead	2026-12-02	covered	Tab favicon: link rel=icon / favicon.ico fetch, decode to 16x16, origin dot fallback	
@@ -5696,11 +5697,12 @@ crates/webview/src/find.rs	161	src	F2	lead	2026-12-02	covered	find-in-page match
 crates/webview/src/interact.rs	367	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/webview/src/interact_api.rs	382	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/webview/src/interact_form.rs	234	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/webview/src/lib.rs	488	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/webview/src/lib.rs	498	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/webview/src/media_playback.rs	226	src	F2	opencode-agent	2026-12-03	covered	upstream media-playback work	line count refreshed; not line-by-line reviewed by this agent
 crates/webview/src/meta_refresh.rs	80	src	F2	lead	2026-12-02	covered	read: upstream merge in this round	
 crates/webview/src/mobile.rs	266	src	F2	lead	2026-12-02	covered	#integration	MobileWebView backend for Android/iOS hosts (surface, input, lifecycle)
 crates/webview/src/page_load.rs	219	src	F2	lead	2026-12-03	covered	read: navigation timeline and peak RSS instrumentation	
+crates/webview/src/script_budget.rs	12	src	F2	lead	2026-12-03	covered	#engine-probe	
 crates/webview/src/script_cache.rs	46	src	F2	lead	2026-12-03	covered	#yt-merge	read before marking
 crates/webview/src/timeline.rs	80	src	F2	lead	2026-12-03	covered	read: navigation timeline and peak RSS instrumentation	
 crates/webview/src/video_layer.rs	357	src	F2	lead	2026-12-02	covered	#YT-4/#YT-5/#AUR	read: header and module doc at the top of the file
@@ -5710,6 +5712,7 @@ crates/webview/tests/favicon_cache_tests.rs	86	test	F1	lead	2026-12-02	covered	F
 crates/webview/tests/find_tests.rs	56	test	F1	lead	2026-12-02	covered	find-in-page contract tests	
 crates/webview/tests/interact.rs	140	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/webview/tests/mobile_tests.rs	112	test	F1	lead	2026-12-02	covered	#integration	mobile backend tests: surface sizing, touch mapping, lifecycle transitions
+crates/webview/tests/progressive_scripts_tests.rs	77	test	F1	lead	2026-12-03	covered	#engine-probe	
 crates/webview/tests/resize_tests.rs	31	test	F1	lead	2026-12-02	covered	Resize reaches the next rendered frame	
 crates/webview/tests/scroll_band_tests.rs	67	test	F1	opencode	2026-12-03	covered	#2495,perf-round	
 crates/webview/tests/video_layer_tests.rs	57	test	F1	lead	2026-12-02	covered	#YT-4/#YT-5/#AUR	read: header and module doc at the top of the file
@@ -5726,6 +5729,7 @@ docs/CANVAS-OPS-BOUNDARY.md	61	docs	F3	opencode-agent	2026-12-02	covered	origin 
 docs/CONTRIBUTOR-ONBOARDING.md	6	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/DESLOP-AUDIT.md	90	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/DPR-RASTER-BOUNDARY.md	79	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+docs/ENGINE-PROBE.md	45	docs	F3	lead	2026-12-03	covered	#engine-probe	
 docs/FUZZING.md	330	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/GETTING-STARTED.md	98	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/GOVERNANCE.md	28	docs	F3	lead	2026-12-02	covered	#integration	project governance: decision records, WP lifecycle and review duties

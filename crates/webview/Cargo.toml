@@ -8,6 +8,11 @@ authors.workspace = true
 repository.workspace = true
 description = "Megi Engine — platform-agnostic embeddable WebView API (no windowing dependencies)"
 
+[[bin]]
+name = "megi_probe"
+path = "src/bin/megi_probe.rs"
+required-features = ["full"]
+
 [features]
 default = []
 full = ["megi-render/js", "megi-render/pac"]

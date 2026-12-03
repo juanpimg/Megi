@@ -25,6 +25,7 @@ mod media_playback;
 mod meta_refresh;
 pub mod mobile;
 mod page_load;
+mod script_budget;
 mod script_cache;
 mod timeline;
 pub mod video_layer;
@@ -87,6 +88,8 @@ impl WebViewOptions {
         })
     }
 }
+
+pub use script_budget::VIEWPORT_MAX_SCRIPT_BYTES;
 
 /// A rendered, owned frame ready for presentation by any backend.
 pub struct WebFrame {
@@ -188,6 +191,13 @@ impl WebView {
             scripting_limits.max_virtual_time_ms = scripting_limits
                 .max_virtual_time_ms
                 .min(self.options.first_frame_virtual_time_ms);
+            // Progressive scripting: a first paint must not wait for multi-megabyte bundles.
+            // YouTube's 840 KiB `ytcfg` inline script alone costs ~20 s in a release build;
+            // deferring it to `render_full_page` keeps the viewport under the shell's 20 s
+            // watchdog without dropping the script from the final document.
+            scripting_limits.max_script_bytes = scripting_limits
+                .max_script_bytes
+                .min(VIEWPORT_MAX_SCRIPT_BYTES);
         } else {
             scripting_limits.max_virtual_time_ms = scripting_limits
                 .max_virtual_time_ms
