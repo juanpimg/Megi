@@ -190,6 +190,8 @@ pub struct StyleCollection {
 }
 
 mod presentational;
+mod presentational_direction;
+mod presentational_values;
 #[allow(unused_imports)]
 pub(crate) use presentational::apply_presentational_hints;
 #[allow(unused_imports)]

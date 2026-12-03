@@ -2,6 +2,11 @@
 //!
 //! Kept in a sized submodule of `chunk1` so the cascade facade and this mapping both stay
 //! under the architecture file-size cap.
+use super::presentational_direction::auto_direction;
+use super::presentational_values::{
+    cell_align_from_ancestor_row, cellpadding_from_ancestor_table, presentational_align,
+    presentational_length, presentational_pixels,
+};
 
 #[allow(unused_imports)]
 use super::*;
@@ -300,117 +305,6 @@ pub(crate) fn presentational_declarations(doc: &Document, node_id: NodeId) -> Ve
     declarations
 }
 
-/// HTML §3.2.6.5: direction of the first strong character in `node_id`'s content.
-///
-/// Subtrees that set their own `dir`, `<bdi>` elements and non-rendered or foreign
-/// content (script/style/template/textarea/svg/math) do not contribute, matching the
-/// "auto" directionality algorithm.
-fn auto_direction(doc: &Document, node_id: NodeId) -> Option<&'static str> {
-    let mut stack: Vec<NodeId> = doc.children(node_id).collect();
-    stack.reverse();
-    while let Some(id) = stack.pop() {
-        let Some(node) = doc.try_node(id) else {
-            continue;
-        };
-        if let Some(text) = node.as_text() {
-            if let Some(direction) = text.chars().find_map(strong_direction) {
-                return Some(direction);
-            }
-            continue;
-        }
-        let Some(element) = node.as_element() else {
-            continue;
-        };
-        let name = element.local_name.as_str();
-        let skip = element.get_attribute("dir").is_some()
-            || matches!(
-                name,
-                "bdi" | "script" | "style" | "template" | "textarea" | "svg" | "math"
-            );
-        if skip {
-            continue;
-        }
-        let children: Vec<NodeId> = doc.children(id).collect();
-        for child in children.into_iter().rev() {
-            stack.push(child);
-        }
-    }
-    None
-}
-
-/// UAX #9 strong classes `R`/`AL` (RTL) and `L` (LTR); digits and marks are skipped.
-fn strong_direction(ch: char) -> Option<&'static str> {
-    let code = ch as u32;
-    let arabic_digit = matches!(code, 0x0660..=0x0669 | 0x06F0..=0x06F9);
-    if !arabic_digit
-        && ch.is_alphabetic()
-        && matches!(code, 0x0590..=0x08FF | 0xFB1D..=0xFDFF | 0xFE70..=0xFEFF)
-    {
-        return Some("rtl");
-    }
-    if ch.is_alphabetic() {
-        return Some("ltr");
-    }
-    None
-}
-
-/// Maps the legacy `align` attribute of table parts to its `text-align` keyword.
-///
-/// WHATWG HTML §15.3.3 defines only `left`, `right`, `center` and `justify` (ASCII
-/// case-insensitive); missing/unknown values produce no declaration, so the UA or author
-/// alignment applies. The value is validated (and bounded) before being echoed into CSS
-/// text, so the attribute cannot inject extra declarations.
-fn presentational_align(value: &str) -> Option<&'static str> {
-    let value = value.trim();
-    // `justify` is the longest keyword (seven bytes); reject hostile values before
-    // allocating the lowercased copy.
-    if value.len() > 7 {
-        return None;
-    }
-    match value.to_ascii_lowercase().as_str() {
-        "left" => Some("left"),
-        "right" => Some("right"),
-        "center" => Some("center"),
-        "justify" => Some("justify"),
-        _ => None,
-    }
-}
-
-/// Returns the `text-align` keyword of the nearest ancestor row or row group carrying a
-/// valid `align` attribute.
-///
-/// WHATWG HTML §15.3.3: the hint belongs to the element that carries the attribute; a
-/// browser reaches its cells through CSS inheritance, while Megi resolves hints per node,
-/// so the cell resolves the ancestor hint explicitly. The walk stops at the enclosing
-/// `<table>`: a nested table is a different table and keeps its own alignment.
-fn cell_align_from_ancestor_row(doc: &Document, node_id: NodeId) -> Option<&'static str> {
-    for ancestor in doc.ancestors(node_id) {
-        let Some(node) = doc.try_node(ancestor) else {
-            continue;
-        };
-        let Some(element) = node.as_element() else {
-            continue;
-        };
-        if element.namespace != megi_core::Namespace::Html {
-            continue;
-        }
-        match element.local_name.as_str() {
-            "tr" | "thead" | "tbody" | "tfoot" => {
-                if let Some(align) = element
-                    .get_attribute("align")
-                    .and_then(presentational_align)
-                {
-                    return Some(align);
-                }
-            }
-            // Cells only inherit the hint from the table they belong to.
-            "table" => return None,
-            _ => {}
-        }
-    }
-    None
-}
-
 /// Maps the legacy `<font size>` attribute to a CSS `font-size` keyword.
 ///
 /// WHATWG HTML §15.3.2: values `1`…`7` are absolute legacy sizes, where `1` is
@@ -481,63 +375,6 @@ fn legacy_font_family(value: &str) -> Option<String> {
     } else {
         Some(families.join(", "))
     }
-}
-
-/// Accepts the legacy length forms of `width` (a number of pixels or a percentage).
-fn presentational_length(value: &str) -> Option<String> {
-    let value = value.trim();
-    if value.is_empty() || value.len() > 32 {
-        return None;
-    }
-    let (number, suffix) = match value.strip_suffix('%') {
-        Some(number) => (number, "%"),
-        None => (value, "px"),
-    };
-    let parsed: f32 = number.parse().ok()?;
-    if !parsed.is_finite() || parsed < 0.0 {
-        return None;
-    }
-    Some(format!("{number}{suffix}"))
-}
-
-/// Parses a legacy non-negative pixel length (`cellspacing` / `cellpadding`).
-///
-/// HTML §15.2.3 restricts both attributes to non-negative integers, but real pages also
-/// carry fractional values; accept any finite non-negative number and reject everything
-/// else so the UA defaults apply. The attribute is not echoed back into CSS text, so the
-/// formatting cannot be abused to inject declarations.
-fn presentational_pixels(value: &str) -> Option<f32> {
-    let value = value.trim();
-    if value.is_empty() || value.len() > 32 {
-        return None;
-    }
-    let parsed: f32 = value.parse().ok()?;
-    if !parsed.is_finite() || parsed < 0.0 {
-        return None;
-    }
-    Some(parsed)
-}
-
-/// Returns the `cellpadding` of the nearest ancestor `<table>`, if any.
-///
-/// WHATWG HTML §15.2.4: the attribute applies to the cells that belong to the table. A
-/// nested table is a different table, so its cells keep the UA padding instead of
-/// inheriting the outer attribute.
-fn cellpadding_from_ancestor_table(doc: &Document, node_id: NodeId) -> Option<f32> {
-    for ancestor in doc.ancestors(node_id) {
-        let Some(node) = doc.try_node(ancestor) else {
-            continue;
-        };
-        let Some(element) = node.as_element() else {
-            continue;
-        };
-        if element.namespace == megi_core::Namespace::Html && element.local_name == "table" {
-            return element
-                .get_attribute("cellpadding")
-                .and_then(presentational_pixels);
-        }
-    }
-    None
 }
 
 /// Inserts presentational hints into the cascade winner map before inline styles.
