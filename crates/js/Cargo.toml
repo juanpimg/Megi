@@ -11,6 +11,7 @@ description = "Megi Engine — embedded JavaScript runtime (Boa) with minimal DO
 [features]
 default = ["js"]
 js = ["dep:boa_engine"]
+native-vm = []
 
 [dependencies]
 megi-core.workspace = true

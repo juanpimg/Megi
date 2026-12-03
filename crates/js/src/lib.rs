@@ -211,6 +211,7 @@ pub mod import_map;
 pub mod providers;
 #[cfg(feature = "js")]
 pub mod runtime;
+pub mod vm;
 #[cfg(feature = "js")]
 pub mod websocket;
 #[cfg(feature = "js")]

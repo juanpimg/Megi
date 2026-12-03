@@ -1,0 +1,443 @@
+//! Expression lowering into register bytecode for [`super::compiler::Compiler`].
+
+use super::ast::{AssignOp, AssignTarget, BinOp, Expr, LogicalOp, UnaryOp};
+use super::bytecode::Op;
+use super::compiler::Compiler;
+use super::token::VmError;
+use super::value::Value;
+
+impl<'a> Compiler<'a> {
+    pub(super) fn compile_expr_into(&mut self, expr: &Expr, dst: u16) -> Result<(), VmError> {
+        let saved = self.next_temp;
+        match expr {
+            Expr::Null => {
+                self.chunk.emit(Op::LoadNull(dst));
+            }
+            Expr::Undefined => {
+                self.chunk.emit(Op::LoadUndef(dst));
+            }
+            Expr::Bool(val) => {
+                self.chunk.emit(Op::LoadBool { dst, val: *val });
+            }
+            Expr::Number(n) => {
+                let val = Value::from_f64(*n);
+                if let Value::Int(i) = val {
+                    self.chunk.emit(Op::LoadInt { dst, val: i });
+                } else {
+                    let idx = self.chunk.add_const(val);
+                    self.chunk.emit(Op::LoadConst { dst, idx });
+                }
+            }
+            Expr::Str(s) => {
+                let sid = self.heap.intern(s);
+                let idx = self.chunk.add_const(Value::Str(sid));
+                self.chunk.emit(Op::LoadConst { dst, idx });
+            }
+            Expr::Ident(name) => self.load_ident_into(name, dst),
+            Expr::This => {
+                self.chunk.emit(Op::LoadThis(dst));
+            }
+            Expr::Unary { op, expr } => self.compile_unary(*op, expr, dst)?,
+            Expr::Binary { op, lhs, rhs } => self.compile_binary(*op, lhs, rhs, dst)?,
+            Expr::Logical { op, lhs, rhs } => self.compile_logical(*op, lhs, rhs, dst)?,
+            Expr::Assign { target, op, value } => self.compile_assign(target, *op, value, dst)?,
+            Expr::Update {
+                target,
+                increment,
+                prefix,
+            } => self.compile_update(target, *increment, *prefix, dst)?,
+            Expr::Conditional {
+                cond,
+                then_expr,
+                else_expr,
+            } => self.compile_conditional(cond, then_expr, else_expr, dst)?,
+            Expr::Call { callee, args } => self.compile_call(callee, args, dst)?,
+            Expr::Member { object, prop } => {
+                let obj_reg = self.alloc_temp();
+                self.compile_expr_into(object, obj_reg)?;
+                let key = self.heap.intern(prop);
+                let ic = self.chunk.alloc_ic();
+                self.chunk.emit(Op::GetProp {
+                    dst,
+                    obj: obj_reg,
+                    key,
+                    ic,
+                });
+            }
+            Expr::Index { object, index } => {
+                let obj_reg = self.alloc_temp();
+                let idx_reg = self.alloc_temp();
+                self.compile_expr_into(object, obj_reg)?;
+                self.compile_expr_into(index, idx_reg)?;
+                self.chunk.emit(Op::GetIndex {
+                    dst,
+                    obj: obj_reg,
+                    idx: idx_reg,
+                });
+            }
+            Expr::Array(items) => {
+                let count = items.len() as u16;
+                let start = self.alloc_consecutive(count);
+                for (i, item) in items.iter().enumerate() {
+                    self.compile_expr_into(item, start + i as u16)?;
+                }
+                self.chunk.emit(Op::NewArray { dst, start, count });
+            }
+            Expr::Object(entries) => {
+                self.chunk.emit(Op::NewObject(dst));
+                let val_reg = self.alloc_temp();
+                for (k, v) in entries {
+                    self.compile_expr_into(v, val_reg)?;
+                    let key = self.heap.intern(k);
+                    let ic = self.chunk.alloc_ic();
+                    self.chunk.emit(Op::SetProp {
+                        obj: dst,
+                        key,
+                        val: val_reg,
+                        ic,
+                    });
+                }
+            }
+            Expr::Func(func) => {
+                let func_id = self.compile_function_ast(func)?;
+                let idx = self.chunk.add_const(Value::Func(func_id));
+                self.chunk.emit(Op::LoadConst { dst, idx });
+            }
+        }
+        self.next_temp = saved;
+        Ok(())
+    }
+
+    fn compile_unary(&mut self, op: UnaryOp, expr: &Expr, dst: u16) -> Result<(), VmError> {
+        let src = self.alloc_temp();
+        self.compile_expr_into(expr, src)?;
+        let instr = match op {
+            UnaryOp::Neg => Op::Neg { dst, src },
+            UnaryOp::Pos => Op::Pos { dst, src },
+            UnaryOp::Not => Op::Not { dst, src },
+            UnaryOp::BitNot => Op::BitNot { dst, src },
+            UnaryOp::TypeOf => Op::TypeOf { dst, src },
+            UnaryOp::Void => Op::LoadUndef(dst),
+        };
+        self.chunk.emit(instr);
+        Ok(())
+    }
+
+    fn compile_binary(
+        &mut self,
+        op: BinOp,
+        lhs: &Expr,
+        rhs: &Expr,
+        dst: u16,
+    ) -> Result<(), VmError> {
+        let l = self.alloc_temp();
+        let r = self.alloc_temp();
+        self.compile_expr_into(lhs, l)?;
+        self.compile_expr_into(rhs, r)?;
+        let instr = match op {
+            BinOp::Add => Op::Add {
+                dst,
+                lhs: l,
+                rhs: r,
+            },
+            BinOp::Sub => Op::Sub {
+                dst,
+                lhs: l,
+                rhs: r,
+            },
+            BinOp::Mul => Op::Mul {
+                dst,
+                lhs: l,
+                rhs: r,
+            },
+            BinOp::Div => Op::Div {
+                dst,
+                lhs: l,
+                rhs: r,
+            },
+            BinOp::Mod => Op::Mod {
+                dst,
+                lhs: l,
+                rhs: r,
+            },
+            BinOp::Pow => Op::Pow {
+                dst,
+                lhs: l,
+                rhs: r,
+            },
+            BinOp::BitAnd => Op::BitAnd {
+                dst,
+                lhs: l,
+                rhs: r,
+            },
+            BinOp::BitOr => Op::BitOr {
+                dst,
+                lhs: l,
+                rhs: r,
+            },
+            BinOp::BitXor => Op::BitXor {
+                dst,
+                lhs: l,
+                rhs: r,
+            },
+            BinOp::Shl => Op::Shl {
+                dst,
+                lhs: l,
+                rhs: r,
+            },
+            BinOp::Shr => Op::Shr {
+                dst,
+                lhs: l,
+                rhs: r,
+            },
+            BinOp::Ushr => Op::Ushr {
+                dst,
+                lhs: l,
+                rhs: r,
+            },
+            BinOp::Eq => Op::Eq {
+                dst,
+                lhs: l,
+                rhs: r,
+            },
+            BinOp::StrictEq => Op::StrictEq {
+                dst,
+                lhs: l,
+                rhs: r,
+            },
+            BinOp::Ne => Op::Ne {
+                dst,
+                lhs: l,
+                rhs: r,
+            },
+            BinOp::StrictNe => Op::StrictNe {
+                dst,
+                lhs: l,
+                rhs: r,
+            },
+            BinOp::Lt => Op::Lt {
+                dst,
+                lhs: l,
+                rhs: r,
+            },
+            BinOp::Le => Op::Le {
+                dst,
+                lhs: l,
+                rhs: r,
+            },
+            BinOp::Gt => Op::Gt {
+                dst,
+                lhs: l,
+                rhs: r,
+            },
+            BinOp::Ge => Op::Ge {
+                dst,
+                lhs: l,
+                rhs: r,
+            },
+        };
+        self.chunk.emit(instr);
+        Ok(())
+    }
+
+    fn compile_logical(
+        &mut self,
+        op: LogicalOp,
+        lhs: &Expr,
+        rhs: &Expr,
+        dst: u16,
+    ) -> Result<(), VmError> {
+        self.compile_expr_into(lhs, dst)?;
+        let jskip = match op {
+            LogicalOp::And => self.chunk.emit(Op::JumpIfFalse {
+                cond: dst,
+                target: 0,
+            }),
+            LogicalOp::Or => self.chunk.emit(Op::JumpIfTrue {
+                cond: dst,
+                target: 0,
+            }),
+            LogicalOp::Nullish => self.chunk.emit(Op::JumpIfNullish {
+                cond: dst,
+                target: 0,
+            }),
+        };
+        if matches!(op, LogicalOp::Nullish) {
+            let jmp_rhs = self.chunk.emit(Op::Jump(0));
+            let rhs_pc = self.chunk.code.len() as u32;
+            self.chunk.patch_jump(jskip, rhs_pc);
+            self.compile_expr_into(rhs, dst)?;
+            let end_pc = self.chunk.code.len() as u32;
+            self.chunk.patch_jump(jmp_rhs, end_pc);
+        } else {
+            self.compile_expr_into(rhs, dst)?;
+            let end_pc = self.chunk.code.len() as u32;
+            self.chunk.patch_jump(jskip, end_pc);
+        }
+        Ok(())
+    }
+
+    fn compile_conditional(
+        &mut self,
+        cond: &Expr,
+        then_expr: &Expr,
+        else_expr: &Expr,
+        dst: u16,
+    ) -> Result<(), VmError> {
+        let creg = self.alloc_temp();
+        self.compile_expr_into(cond, creg)?;
+        let jfalse = self.chunk.emit(Op::JumpIfFalse {
+            cond: creg,
+            target: 0,
+        });
+        self.compile_expr_into(then_expr, dst)?;
+        let jend = self.chunk.emit(Op::Jump(0));
+        let else_pc = self.chunk.code.len() as u32;
+        self.chunk.patch_jump(jfalse, else_pc);
+        self.compile_expr_into(else_expr, dst)?;
+        let end_pc = self.chunk.code.len() as u32;
+        self.chunk.patch_jump(jend, end_pc);
+        Ok(())
+    }
+
+    fn compile_assign(
+        &mut self,
+        target: &AssignTarget,
+        op: AssignOp,
+        value: &Expr,
+        dst: u16,
+    ) -> Result<(), VmError> {
+        if op == AssignOp::Assign {
+            self.compile_expr_into(value, dst)?;
+            self.write_target(target, dst)?;
+            return Ok(());
+        }
+        let cur = self.alloc_temp();
+        let rhs = self.alloc_temp();
+        self.read_target(target, cur)?;
+        self.compile_expr_into(value, rhs)?;
+        let compound = match op {
+            AssignOp::AddAssign => Op::Add { dst, lhs: cur, rhs },
+            AssignOp::SubAssign => Op::Sub { dst, lhs: cur, rhs },
+            AssignOp::MulAssign => Op::Mul { dst, lhs: cur, rhs },
+            AssignOp::DivAssign => Op::Div { dst, lhs: cur, rhs },
+            AssignOp::ModAssign => Op::Mod { dst, lhs: cur, rhs },
+            AssignOp::Assign => unreachable!(),
+        };
+        self.chunk.emit(compound);
+        self.write_target(target, dst)
+    }
+
+    fn compile_update(
+        &mut self,
+        target: &AssignTarget,
+        increment: bool,
+        prefix: bool,
+        dst: u16,
+    ) -> Result<(), VmError> {
+        let cur = self.alloc_temp();
+        let one = self.alloc_temp();
+        let next = self.alloc_temp();
+        self.read_target(target, cur)?;
+        self.chunk.emit(Op::LoadInt { dst: one, val: 1 });
+        let op = if increment {
+            Op::Add {
+                dst: next,
+                lhs: cur,
+                rhs: one,
+            }
+        } else {
+            Op::Sub {
+                dst: next,
+                lhs: cur,
+                rhs: one,
+            }
+        };
+        self.chunk.emit(op);
+        self.write_target(target, next)?;
+        self.chunk.emit(Op::Move {
+            dst,
+            src: if prefix { next } else { cur },
+        });
+        Ok(())
+    }
+
+    fn read_target(&mut self, target: &AssignTarget, dst: u16) -> Result<(), VmError> {
+        match target {
+            AssignTarget::Ident(name) => self.load_ident_into(name, dst),
+            AssignTarget::Member { object, prop } => {
+                let obj = self.alloc_temp();
+                self.compile_expr_into(object, obj)?;
+                let key = self.heap.intern(prop);
+                let ic = self.chunk.alloc_ic();
+                self.chunk.emit(Op::GetProp { dst, obj, key, ic });
+            }
+            AssignTarget::Index { object, index } => {
+                let obj = self.alloc_temp();
+                let idx = self.alloc_temp();
+                self.compile_expr_into(object, obj)?;
+                self.compile_expr_into(index, idx)?;
+                self.chunk.emit(Op::GetIndex { dst, obj, idx });
+            }
+        }
+        Ok(())
+    }
+
+    fn write_target(&mut self, target: &AssignTarget, src: u16) -> Result<(), VmError> {
+        match target {
+            AssignTarget::Ident(name) => self.store_ident(name, src),
+            AssignTarget::Member { object, prop } => {
+                let obj = self.alloc_temp();
+                self.compile_expr_into(object, obj)?;
+                let key = self.heap.intern(prop);
+                let ic = self.chunk.alloc_ic();
+                self.chunk.emit(Op::SetProp {
+                    obj,
+                    key,
+                    val: src,
+                    ic,
+                });
+            }
+            AssignTarget::Index { object, index } => {
+                let obj = self.alloc_temp();
+                let idx = self.alloc_temp();
+                self.compile_expr_into(object, obj)?;
+                self.compile_expr_into(index, idx)?;
+                self.chunk.emit(Op::SetIndex { obj, idx, val: src });
+            }
+        }
+        Ok(())
+    }
+
+    fn compile_call(&mut self, callee: &Expr, args: &[Expr], dst: u16) -> Result<(), VmError> {
+        let callee_reg = self.alloc_temp();
+        let this_reg = self.alloc_temp();
+        if let Expr::Member { object, prop } = callee {
+            self.compile_expr_into(object, this_reg)?;
+            let key = self.heap.intern(prop);
+            let ic = self.chunk.alloc_ic();
+            self.chunk.emit(Op::GetProp {
+                dst: callee_reg,
+                obj: this_reg,
+                key,
+                ic,
+            });
+        } else {
+            self.chunk.emit(Op::LoadUndef(this_reg));
+            self.compile_expr_into(callee, callee_reg)?;
+        }
+        let arg_count = args.len() as u16;
+        let arg_start = self.alloc_consecutive(arg_count);
+        for (i, arg) in args.iter().enumerate() {
+            self.compile_expr_into(arg, arg_start + i as u16)?;
+        }
+        self.chunk.emit(Op::Call {
+            dst,
+            callee: callee_reg,
+            this_reg,
+            arg_start,
+            arg_count: arg_count as u8,
+        });
+        Ok(())
+    }
+}

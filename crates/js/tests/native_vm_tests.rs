@@ -1,0 +1,146 @@
+//! Tests for Megi's native safe-Rust JS VM (M-JS1/M-JS2): works with `--no-default-features`.
+
+use megi_js::vm::{Value, Vm, VmBudget, VmError};
+
+#[test]
+fn arithmetic_precedence_and_strings() {
+    let mut vm = Vm::new();
+    let v = vm.eval("1 + 2 * 3 - (4 / 2) + 2 ** 3").expect("arith");
+    assert_eq!(v, Value::Int(13));
+
+    let s = vm.eval("'hello' + ' ' + (20 + 22)").expect("concat");
+    assert_eq!(s.format(&vm.heap), "hello 42");
+}
+
+#[test]
+fn loops_functions_and_recursion() {
+    let mut vm = Vm::new();
+    let res = vm
+        .eval(
+            r#"
+            function fib(n) {
+                if (n <= 1) return n;
+                return fib(n - 1) + fib(n - 2);
+            }
+            let sum = 0;
+            for (let i = 0; i < 10; i++) {
+                if (i === 5) continue;
+                sum += i;
+                if (i === 8) break;
+            }
+            fib(15) + sum;
+            "#,
+        )
+        .expect("fib");
+    // sum of 0..=8 minus 5 = 36 - 5 = 31; fib(15) = 610
+    assert_eq!(res, Value::Int(641));
+}
+
+#[test]
+fn arrow_functions_and_console_log() {
+    let mut vm = Vm::new();
+    let res = vm
+        .eval(
+            r#"
+            const add = (a, b) => a + b;
+            const sq = x => { return x * x; };
+            console.log("val", add(3, sq(4)));
+            add(3, sq(4));
+            "#,
+        )
+        .expect("arrow");
+    assert_eq!(res, Value::Int(19));
+    assert_eq!(vm.console_output(), &["val 19".to_owned()]);
+}
+
+#[test]
+fn objects_arrays_and_inline_cache_hits() {
+    let mut vm = Vm::new();
+    let res = vm
+        .eval(
+            r#"
+            function sumPoint(p) {
+                return p.x + p.y;
+            }
+            let pts = [];
+            for (let i = 0; i < 20; i++) {
+                pts.push({ x: i, y: i * 2 });
+            }
+            let total = 0;
+            for (let i = 0; i < pts.length; i++) {
+                total += sumPoint(pts[i]);
+            }
+            total;
+            "#,
+        )
+        .expect("ic loop");
+    // sum_{i=0..19} 3*i = 3 * 190 = 570
+    assert_eq!(res, Value::Int(570));
+    assert!(vm.stats.ic_hits > 10, "expected IC hits: {:?}", vm.stats);
+}
+
+#[test]
+fn try_catch_and_throw() {
+    let mut vm = Vm::new();
+    let res = vm
+        .eval(
+            r#"
+            let out = "";
+            try {
+                throw "boom";
+            } catch (e) {
+                out = "caught:" + e;
+            }
+            out;
+            "#,
+        )
+        .expect("try/catch");
+    assert_eq!(res.format(&vm.heap), "caught:boom");
+}
+
+#[test]
+fn lazy_parsing_skips_uncalled_functions() {
+    let mut vm = Vm::new();
+    let mut src = String::new();
+    for i in 0..100 {
+        src.push_str(&format!(
+            "function unused_{i}(x) {{ let a = x + 1; let b = a * 2; return b - 1; }}\n"
+        ));
+    }
+    src.push_str("function used(n) { return n * 3; }\nused(14);");
+
+    let res = vm.eval(&src).expect("lazy eval");
+    assert_eq!(res, Value::Int(42));
+    assert_eq!(vm.stats.lazy_functions_skipped, 101);
+    assert_eq!(vm.stats.lazy_functions_compiled, 1);
+}
+
+#[test]
+fn arena_gc_reclaims_dead_objects() {
+    let mut vm = Vm::new();
+    vm.eval(
+        r#"
+        let live = { keep: 1 };
+        for (let i = 0; i < 50; i++) {
+            let garbage = { a: i, b: i + 1 };
+        }
+        "#,
+    )
+    .expect("alloc");
+    let before = vm.heap.live_object_count();
+    let reclaimed = vm.collect_garbage();
+    let after = vm.heap.live_object_count();
+    assert!(reclaimed >= 49, "reclaimed={reclaimed}, before={before}");
+    assert!(after < before);
+}
+
+#[test]
+fn step_budget_halts_infinite_loop() {
+    let mut vm = Vm::new();
+    vm.budget = VmBudget {
+        max_steps: 1_000,
+        ..VmBudget::default()
+    };
+    let err = vm.eval("while (true) {}").expect_err("must exhaust budget");
+    assert_eq!(err, VmError::BudgetExceeded("execution steps"));
+}

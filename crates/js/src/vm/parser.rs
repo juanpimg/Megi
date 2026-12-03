@@ -1,0 +1,336 @@
+//! Recursive-descent statement parser with lazy function-body skipping.
+
+use super::ast::{FunctionAst, FunctionBody, Program, Stmt};
+use super::lexer::Lexer;
+use super::token::{Span, Token, TokenKind, VmError};
+
+/// Parses a full top-level JavaScript program. When `lazy` is `true`, function
+/// bodies remain unparsed `Span`s until first invocation.
+pub fn parse_program(source: &str, lazy: bool) -> Result<Program, VmError> {
+    let mut parser = Parser::new(source, 0, lazy)?;
+    let mut stmts = Vec::new();
+    while parser.cur.kind != TokenKind::Eof {
+        stmts.push(parser.parse_stmt()?);
+    }
+    Ok(Program { stmts })
+}
+
+/// Parses the body inside `{ ... }` (inclusive `Span` returned by lazy parsing).
+pub fn parse_function_body(
+    source: &str,
+    body_span: Span,
+    lazy: bool,
+) -> Result<Vec<Stmt>, VmError> {
+    let mut parser = Parser::new(source, body_span.start as usize, lazy)?;
+    parser.expect(TokenKind::LBrace)?;
+    let mut stmts = Vec::new();
+    while parser.cur.kind != TokenKind::RBrace && parser.cur.kind != TokenKind::Eof {
+        stmts.push(parser.parse_stmt()?);
+    }
+    parser.expect(TokenKind::RBrace)?;
+    Ok(stmts)
+}
+
+#[derive(Clone)]
+pub(super) struct Parser<'a> {
+    pub(super) source: &'a str,
+    pub(super) lexer: Lexer<'a>,
+    pub(super) cur: Token,
+    pub(super) lazy: bool,
+}
+
+impl<'a> Parser<'a> {
+    fn new(source: &'a str, offset: usize, lazy: bool) -> Result<Self, VmError> {
+        let mut lexer = Lexer::at_offset(source, offset);
+        let cur = lexer.next_token()?;
+        Ok(Self {
+            source,
+            lexer,
+            cur,
+            lazy,
+        })
+    }
+
+    pub(super) fn slice(&self, span: Span) -> &'a str {
+        self.source
+            .get(span.start as usize..span.end as usize)
+            .unwrap_or("")
+    }
+
+    pub(super) fn advance(&mut self) -> Result<Token, VmError> {
+        let prev = self.cur;
+        self.cur = self.lexer.next_token()?;
+        Ok(prev)
+    }
+
+    pub(super) fn eat(&mut self, kind: TokenKind) -> Result<bool, VmError> {
+        if self.cur.kind == kind {
+            self.advance()?;
+            Ok(true)
+        } else {
+            Ok(false)
+        }
+    }
+
+    pub(super) fn expect(&mut self, kind: TokenKind) -> Result<Token, VmError> {
+        if self.cur.kind == kind {
+            self.advance()
+        } else {
+            Err(VmError::Syntax {
+                message: format!("expected {kind:?}, got {:?}", self.cur.kind),
+                offset: self.cur.span.start,
+            })
+        }
+    }
+
+    pub(super) fn eat_semi(&mut self) -> Result<(), VmError> {
+        if self.cur.kind == TokenKind::Semi {
+            self.advance()?;
+            Ok(())
+        } else if self.cur.line_before
+            || matches!(self.cur.kind, TokenKind::RBrace | TokenKind::Eof)
+        {
+            Ok(())
+        } else {
+            Err(VmError::Syntax {
+                message: format!("expected ';' before {:?}", self.cur.kind),
+                offset: self.cur.span.start,
+            })
+        }
+    }
+
+    pub(super) fn parse_stmt(&mut self) -> Result<Stmt, VmError> {
+        match self.cur.kind {
+            TokenKind::Semi => {
+                self.advance()?;
+                Ok(Stmt::Empty)
+            }
+            TokenKind::LBrace => Ok(Stmt::Block(self.parse_block_stmts()?)),
+            TokenKind::Var | TokenKind::Let | TokenKind::Const => {
+                let s = self.parse_var_decl()?;
+                self.eat_semi()?;
+                Ok(s)
+            }
+            TokenKind::Function => Ok(Stmt::FuncDecl(self.parse_function(false)?)),
+            TokenKind::If => self.parse_if(),
+            TokenKind::While => self.parse_while(),
+            TokenKind::For => self.parse_for(),
+            TokenKind::Return => self.parse_return(),
+            TokenKind::Break => {
+                self.advance()?;
+                self.eat_semi()?;
+                Ok(Stmt::Break)
+            }
+            TokenKind::Continue => {
+                self.advance()?;
+                self.eat_semi()?;
+                Ok(Stmt::Continue)
+            }
+            TokenKind::Throw => {
+                self.advance()?;
+                let expr = self.parse_expr(0)?;
+                self.eat_semi()?;
+                Ok(Stmt::Throw(expr))
+            }
+            TokenKind::Try => self.parse_try(),
+            _ => {
+                let expr = self.parse_expr(0)?;
+                self.eat_semi()?;
+                Ok(Stmt::Expr(expr))
+            }
+        }
+    }
+
+    fn parse_block_stmts(&mut self) -> Result<Vec<Stmt>, VmError> {
+        self.expect(TokenKind::LBrace)?;
+        let mut stmts = Vec::new();
+        while self.cur.kind != TokenKind::RBrace && self.cur.kind != TokenKind::Eof {
+            stmts.push(self.parse_stmt()?);
+        }
+        self.expect(TokenKind::RBrace)?;
+        Ok(stmts)
+    }
+
+    fn parse_var_decl(&mut self) -> Result<Stmt, VmError> {
+        self.advance()?;
+        let mut decls = Vec::new();
+        loop {
+            let name_tok = self.expect(TokenKind::Ident)?;
+            let name = self.slice(name_tok.span).to_owned();
+            let init = if self.eat(TokenKind::Eq)? {
+                Some(self.parse_expr(1)?)
+            } else {
+                None
+            };
+            decls.push(Stmt::VarDecl { name, init });
+            if !self.eat(TokenKind::Comma)? {
+                break;
+            }
+        }
+        if decls.len() == 1 {
+            Ok(decls.pop().expect("len == 1"))
+        } else {
+            Ok(Stmt::Block(decls))
+        }
+    }
+
+    pub(super) fn parse_function(&mut self, optional_name: bool) -> Result<FunctionAst, VmError> {
+        self.expect(TokenKind::Function)?;
+        let name = if self.cur.kind == TokenKind::Ident {
+            let tok = self.advance()?;
+            Some(self.slice(tok.span).to_owned())
+        } else if optional_name {
+            None
+        } else {
+            return Err(VmError::Syntax {
+                message: "function declaration requires a name".to_owned(),
+                offset: self.cur.span.start,
+            });
+        };
+        let params = self.parse_param_list()?;
+        let body = self.parse_func_body()?;
+        Ok(FunctionAst { name, params, body })
+    }
+
+    pub(super) fn parse_param_list(&mut self) -> Result<Vec<String>, VmError> {
+        self.expect(TokenKind::LParen)?;
+        let mut params = Vec::new();
+        while self.cur.kind != TokenKind::RParen && self.cur.kind != TokenKind::Eof {
+            let tok = self.expect(TokenKind::Ident)?;
+            params.push(self.slice(tok.span).to_owned());
+            if !self.eat(TokenKind::Comma)? {
+                break;
+            }
+        }
+        self.expect(TokenKind::RParen)?;
+        Ok(params)
+    }
+
+    pub(super) fn parse_func_body(&mut self) -> Result<FunctionBody, VmError> {
+        if self.lazy {
+            if self.cur.kind != TokenKind::LBrace {
+                return Err(VmError::Syntax {
+                    message: "expected '{' before function body".to_owned(),
+                    offset: self.cur.span.start,
+                });
+            }
+            let mut body_lexer = Lexer::at_offset(self.source, self.cur.span.start as usize);
+            let span = body_lexer.skip_braced_body()?;
+            self.lexer = body_lexer;
+            self.cur = self.lexer.next_token()?;
+            Ok(FunctionBody::Lazy(span))
+        } else {
+            Ok(FunctionBody::Eager(self.parse_block_stmts()?))
+        }
+    }
+
+    fn parse_if(&mut self) -> Result<Stmt, VmError> {
+        self.advance()?;
+        self.expect(TokenKind::LParen)?;
+        let cond = self.parse_expr(0)?;
+        self.expect(TokenKind::RParen)?;
+        let then_branch = Box::new(self.parse_stmt()?);
+        let else_branch = if self.eat(TokenKind::Else)? {
+            Some(Box::new(self.parse_stmt()?))
+        } else {
+            None
+        };
+        Ok(Stmt::If {
+            cond,
+            then_branch,
+            else_branch,
+        })
+    }
+
+    fn parse_while(&mut self) -> Result<Stmt, VmError> {
+        self.advance()?;
+        self.expect(TokenKind::LParen)?;
+        let cond = self.parse_expr(0)?;
+        self.expect(TokenKind::RParen)?;
+        let body = Box::new(self.parse_stmt()?);
+        Ok(Stmt::While { cond, body })
+    }
+
+    fn parse_for(&mut self) -> Result<Stmt, VmError> {
+        self.advance()?;
+        self.expect(TokenKind::LParen)?;
+        let init = if self.eat(TokenKind::Semi)? {
+            None
+        } else if matches!(
+            self.cur.kind,
+            TokenKind::Var | TokenKind::Let | TokenKind::Const
+        ) {
+            let decl = self.parse_var_decl()?;
+            self.expect(TokenKind::Semi)?;
+            Some(Box::new(decl))
+        } else {
+            let expr = self.parse_expr(0)?;
+            self.expect(TokenKind::Semi)?;
+            Some(Box::new(Stmt::Expr(expr)))
+        };
+        let cond = if self.eat(TokenKind::Semi)? {
+            None
+        } else {
+            let expr = self.parse_expr(0)?;
+            self.expect(TokenKind::Semi)?;
+            Some(expr)
+        };
+        let update = if self.cur.kind == TokenKind::RParen {
+            None
+        } else {
+            Some(self.parse_expr(0)?)
+        };
+        self.expect(TokenKind::RParen)?;
+        let body = Box::new(self.parse_stmt()?);
+        Ok(Stmt::For {
+            init,
+            cond,
+            update,
+            body,
+        })
+    }
+
+    fn parse_return(&mut self) -> Result<Stmt, VmError> {
+        self.advance()?;
+        if self.cur.line_before
+            || matches!(
+                self.cur.kind,
+                TokenKind::Semi | TokenKind::RBrace | TokenKind::Eof
+            )
+        {
+            self.eat(TokenKind::Semi)?;
+            return Ok(Stmt::Return(None));
+        }
+        let expr = self.parse_expr(0)?;
+        self.eat_semi()?;
+        Ok(Stmt::Return(Some(expr)))
+    }
+
+    fn parse_try(&mut self) -> Result<Stmt, VmError> {
+        self.advance()?;
+        let body = self.parse_block_stmts()?;
+        let (catch_param, catch_body) = if self.eat(TokenKind::Catch)? {
+            let param = if self.eat(TokenKind::LParen)? {
+                let tok = self.expect(TokenKind::Ident)?;
+                self.expect(TokenKind::RParen)?;
+                Some(self.slice(tok.span).to_owned())
+            } else {
+                None
+            };
+            (param, Some(self.parse_block_stmts()?))
+        } else {
+            (None, None)
+        };
+        let finally_body = if self.eat(TokenKind::Finally)? {
+            Some(self.parse_block_stmts()?)
+        } else {
+            None
+        };
+        Ok(Stmt::Try {
+            body,
+            catch_param,
+            catch_body,
+            finally_body,
+        })
+    }
+}

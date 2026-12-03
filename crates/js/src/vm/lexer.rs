@@ -1,0 +1,351 @@
+//! Byte-oriented JavaScript lexer with O(n) brace-body skipping for lazy parsing.
+
+use super::token::{Span, Token, TokenKind, VmError};
+
+/// Zero-copy JavaScript lexer operating over UTF-8 source text.
+#[derive(Clone)]
+pub struct Lexer<'a> {
+    src: &'a [u8],
+    pos: usize,
+    line_before: bool,
+}
+
+impl<'a> Lexer<'a> {
+    /// Creates a lexer starting at byte offset `0`.
+    #[must_use]
+    pub fn new(source: &'a str) -> Self {
+        Self {
+            src: source.as_bytes(),
+            pos: 0,
+            line_before: false,
+        }
+    }
+
+    /// Creates a lexer starting at a specific byte offset.
+    #[must_use]
+    pub fn at_offset(source: &'a str, offset: usize) -> Self {
+        Self {
+            src: source.as_bytes(),
+            pos: offset.min(source.len()),
+            line_before: true,
+        }
+    }
+
+    /// Current byte cursor.
+    #[must_use]
+    pub const fn pos(&self) -> usize {
+        self.pos
+    }
+
+    /// Reads the next lexical token.
+    pub fn next_token(&mut self) -> Result<Token, VmError> {
+        self.line_before = false;
+        self.skip_ws_and_comments()?;
+        let start = self.pos as u32;
+        let line_before = self.line_before;
+        let Some(&b) = self.src.get(self.pos) else {
+            return Ok(Token {
+                kind: TokenKind::Eof,
+                span: Span::new(start, start),
+                line_before: true,
+            });
+        };
+
+        let kind = if b == b'\'' || b == b'"' {
+            self.scan_string(b)?;
+            TokenKind::String
+        } else if b.is_ascii_digit() || (b == b'.' && self.peek_is_digit(1)) {
+            self.scan_number()?;
+            TokenKind::Number
+        } else if is_ident_start(b) {
+            self.scan_ident()
+        } else {
+            self.scan_punct(b)?
+        };
+
+        Ok(Token {
+            kind,
+            span: Span::new(start, self.pos as u32),
+            line_before,
+        })
+    }
+
+    /// Skips a `{ ... }` block starting at `{` (or just after `{` when `pos` points to `{`).
+    ///
+    /// Returns the half-open `Span` covering `{` through matching `}`.
+    pub fn skip_braced_body(&mut self) -> Result<Span, VmError> {
+        self.skip_ws_and_comments()?;
+        let start = self.pos as u32;
+        if self.src.get(self.pos) != Some(&b'{') {
+            return Err(VmError::Syntax {
+                message: "expected '{' before function body".to_owned(),
+                offset: start,
+            });
+        }
+        self.pos += 1;
+        let mut depth: u32 = 1;
+
+        while let Some(&b) = self.src.get(self.pos) {
+            match b {
+                b'{' => {
+                    depth += 1;
+                    self.pos += 1;
+                }
+                b'}' => {
+                    depth -= 1;
+                    self.pos += 1;
+                    if depth == 0 {
+                        return Ok(Span::new(start, self.pos as u32));
+                    }
+                }
+                b'\'' | b'"' => self.scan_string(b)?,
+                b'`' => self.scan_template_raw()?,
+                b'/' if self.src.get(self.pos + 1) == Some(&b'/') => self.skip_line_comment(),
+                b'/' if self.src.get(self.pos + 1) == Some(&b'*') => self.skip_block_comment()?,
+                _ => self.pos += 1,
+            }
+        }
+
+        Err(VmError::Syntax {
+            message: "unterminated '{' block".to_owned(),
+            offset: start,
+        })
+    }
+
+    fn peek_is_digit(&self, offset: usize) -> bool {
+        self.src
+            .get(self.pos + offset)
+            .is_some_and(u8::is_ascii_digit)
+    }
+
+    fn skip_ws_and_comments(&mut self) -> Result<(), VmError> {
+        while let Some(&b) = self.src.get(self.pos) {
+            match b {
+                b' ' | b'\t' | 0x0B | 0x0C => self.pos += 1,
+                b'\n' | b'\r' => {
+                    self.line_before = true;
+                    self.pos += 1;
+                }
+                b'/' if self.src.get(self.pos + 1) == Some(&b'/') => self.skip_line_comment(),
+                b'/' if self.src.get(self.pos + 1) == Some(&b'*') => self.skip_block_comment()?,
+                _ => break,
+            }
+        }
+        Ok(())
+    }
+
+    fn skip_line_comment(&mut self) {
+        self.pos += 2;
+        while let Some(&b) = self.src.get(self.pos) {
+            if b == b'\n' || b == b'\r' {
+                self.line_before = true;
+                break;
+            }
+            self.pos += 1;
+        }
+    }
+
+    fn skip_block_comment(&mut self) -> Result<(), VmError> {
+        let start = self.pos as u32;
+        self.pos += 2;
+        while self.pos + 1 < self.src.len() {
+            let b = self.src[self.pos];
+            if b == b'\n' || b == b'\r' {
+                self.line_before = true;
+            }
+            if b == b'*' && self.src[self.pos + 1] == b'/' {
+                self.pos += 2;
+                return Ok(());
+            }
+            self.pos += 1;
+        }
+        Err(VmError::Syntax {
+            message: "unterminated block comment".to_owned(),
+            offset: start,
+        })
+    }
+
+    fn scan_string(&mut self, quote: u8) -> Result<(), VmError> {
+        let start = self.pos as u32;
+        self.pos += 1;
+        while let Some(&b) = self.src.get(self.pos) {
+            if b == quote {
+                self.pos += 1;
+                return Ok(());
+            }
+            if b == b'\\' {
+                self.pos += 2;
+                continue;
+            }
+            self.pos += 1;
+        }
+        Err(VmError::Syntax {
+            message: "unterminated string literal".to_owned(),
+            offset: start,
+        })
+    }
+
+    fn scan_template_raw(&mut self) -> Result<(), VmError> {
+        let start = self.pos as u32;
+        self.pos += 1;
+        while let Some(&b) = self.src.get(self.pos) {
+            if b == b'`' {
+                self.pos += 1;
+                return Ok(());
+            }
+            if b == b'\\' {
+                self.pos += 2;
+                continue;
+            }
+            self.pos += 1;
+        }
+        Err(VmError::Syntax {
+            message: "unterminated template literal".to_owned(),
+            offset: start,
+        })
+    }
+
+    fn scan_number(&mut self) -> Result<(), VmError> {
+        if self.src[self.pos] == b'0' {
+            match self.src.get(self.pos + 1).copied() {
+                Some(b'x' | b'X') => {
+                    return self.scan_radix(2, |c| c.is_ascii_hexdigit() || c == b'_');
+                }
+                Some(b'b' | b'B') => {
+                    return self.scan_radix(2, |c| c == b'0' || c == b'1' || c == b'_');
+                }
+                Some(b'o' | b'O') => {
+                    return self.scan_radix(2, |c| (b'0'..=b'7').contains(&c) || c == b'_');
+                }
+                _ => {}
+            }
+        }
+        self.scan_digits();
+        if self.src.get(self.pos) == Some(&b'.') {
+            self.pos += 1;
+            self.scan_digits();
+        }
+        if matches!(self.src.get(self.pos), Some(b'e' | b'E')) {
+            self.pos += 1;
+            if matches!(self.src.get(self.pos), Some(b'+' | b'-')) {
+                self.pos += 1;
+            }
+            if !self.peek_is_digit(0) {
+                return Err(VmError::Syntax {
+                    message: "invalid numeric exponent".to_owned(),
+                    offset: self.pos as u32,
+                });
+            }
+            self.scan_digits();
+        }
+        Ok(())
+    }
+
+    fn scan_radix(&mut self, prefix_len: usize, pred: impl Fn(u8) -> bool) -> Result<(), VmError> {
+        let start = self.pos as u32;
+        self.pos += prefix_len;
+        let begin = self.pos;
+        while self.src.get(self.pos).copied().is_some_and(&pred) {
+            self.pos += 1;
+        }
+        if self.pos == begin {
+            return Err(VmError::Syntax {
+                message: "empty radix number literal".to_owned(),
+                offset: start,
+            });
+        }
+        Ok(())
+    }
+
+    fn scan_digits(&mut self) {
+        while let Some(&b) = self.src.get(self.pos) {
+            if b.is_ascii_digit() || b == b'_' {
+                self.pos += 1;
+            } else {
+                break;
+            }
+        }
+    }
+
+    fn scan_ident(&mut self) -> TokenKind {
+        let start = self.pos;
+        self.pos += 1;
+        while let Some(&b) = self.src.get(self.pos) {
+            if is_ident_continue(b) {
+                self.pos += 1;
+            } else {
+                break;
+            }
+        }
+        let slice = std::str::from_utf8(&self.src[start..self.pos]).unwrap_or("");
+        TokenKind::keyword(slice).unwrap_or(TokenKind::Ident)
+    }
+
+    fn scan_punct(&mut self, b: u8) -> Result<TokenKind, VmError> {
+        let b1 = self.src.get(self.pos + 1).copied().unwrap_or(0);
+        let b2 = self.src.get(self.pos + 2).copied().unwrap_or(0);
+        let (kind, len) = match (b, b1, b2) {
+            (b'=', b'=', b'=') => (TokenKind::EqEqEq, 3),
+            (b'!', b'=', b'=') => (TokenKind::BangEqEq, 3),
+            (b'>', b'>', b'>') => (TokenKind::Ushr, 3),
+            (b'=', b'=', _) => (TokenKind::EqEq, 2),
+            (b'=', b'>', _) => (TokenKind::Arrow, 2),
+            (b'!', b'=', _) => (TokenKind::BangEq, 2),
+            (b'<', b'=', _) => (TokenKind::Le, 2),
+            (b'>', b'=', _) => (TokenKind::Ge, 2),
+            (b'<', b'<', _) => (TokenKind::Shl, 2),
+            (b'>', b'>', _) => (TokenKind::Shr, 2),
+            (b'&', b'&', _) => (TokenKind::AmpAmp, 2),
+            (b'|', b'|', _) => (TokenKind::PipePipe, 2),
+            (b'?', b'?', _) => (TokenKind::QuestionQuestion, 2),
+            (b'*', b'*', _) => (TokenKind::StarStar, 2),
+            (b'+', b'+', _) => (TokenKind::PlusPlus, 2),
+            (b'-', b'-', _) => (TokenKind::MinusMinus, 2),
+            (b'+', b'=', _) => (TokenKind::PlusEq, 2),
+            (b'-', b'=', _) => (TokenKind::MinusEq, 2),
+            (b'*', b'=', _) => (TokenKind::StarEq, 2),
+            (b'/', b'=', _) => (TokenKind::SlashEq, 2),
+            (b'%', b'=', _) => (TokenKind::PercentEq, 2),
+            (b'(', _, _) => (TokenKind::LParen, 1),
+            (b')', _, _) => (TokenKind::RParen, 1),
+            (b'{', _, _) => (TokenKind::LBrace, 1),
+            (b'}', _, _) => (TokenKind::RBrace, 1),
+            (b'[', _, _) => (TokenKind::LBracket, 1),
+            (b']', _, _) => (TokenKind::RBracket, 1),
+            (b';', _, _) => (TokenKind::Semi, 1),
+            (b',', _, _) => (TokenKind::Comma, 1),
+            (b'.', _, _) => (TokenKind::Dot, 1),
+            (b':', _, _) => (TokenKind::Colon, 1),
+            (b'?', _, _) => (TokenKind::Question, 1),
+            (b'+', _, _) => (TokenKind::Plus, 1),
+            (b'-', _, _) => (TokenKind::Minus, 1),
+            (b'*', _, _) => (TokenKind::Star, 1),
+            (b'/', _, _) => (TokenKind::Slash, 1),
+            (b'%', _, _) => (TokenKind::Percent, 1),
+            (b'=', _, _) => (TokenKind::Eq, 1),
+            (b'!', _, _) => (TokenKind::Bang, 1),
+            (b'<', _, _) => (TokenKind::Lt, 1),
+            (b'>', _, _) => (TokenKind::Gt, 1),
+            (b'&', _, _) => (TokenKind::Amp, 1),
+            (b'|', _, _) => (TokenKind::Pipe, 1),
+            (b'^', _, _) => (TokenKind::Caret, 1),
+            (b'~', _, _) => (TokenKind::Tilde, 1),
+            _ => {
+                return Err(VmError::Syntax {
+                    message: format!("unexpected byte 0x{b:02x}"),
+                    offset: self.pos as u32,
+                });
+            }
+        };
+        self.pos += len;
+        Ok(kind)
+    }
+}
+
+fn is_ident_start(b: u8) -> bool {
+    b.is_ascii_alphabetic() || b == b'_' || b == b'$' || b >= 0x80
+}
+
+fn is_ident_continue(b: u8) -> bool {
+    b.is_ascii_alphanumeric() || b == b'_' || b == b'$' || b >= 0x80
+}

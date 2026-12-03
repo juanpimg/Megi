@@ -1,0 +1,24 @@
+//! Native safe-Rust JavaScript engine (`megi-js` M-JS1/M-JS2 foundation).
+//!
+//! Uses lazy function-body parsing, arena-allocated objects with hidden-class
+//! shapes, mark-and-sweep GC without `Rc`/`RefCell`, and a register-based
+//! bytecode VM with inline property caching.
+
+pub mod ast;
+pub mod bytecode;
+pub mod compiler;
+mod compiler_expr;
+mod compiler_stmt;
+pub mod exec;
+mod exec_builtins;
+mod exec_ops;
+pub mod heap;
+pub mod lexer;
+pub mod parser;
+mod parser_expr;
+pub mod token;
+pub mod value;
+
+pub use exec::{Vm, VmBudget, VmStats};
+pub use token::VmError;
+pub use value::Value;

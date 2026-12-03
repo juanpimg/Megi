@@ -1,0 +1,319 @@
+//! Bytecode dispatch, inline-cached property access, and function calls for [`Vm`].
+
+use super::bytecode::{Op, UNINIT_SHAPE};
+use super::exec::{CallFrame, TryHandler, Vm};
+use super::token::VmError;
+use super::value::{StrId, Value};
+
+impl Vm {
+    pub(super) fn exec_op(&mut self, frame: CallFrame, op: Op) -> Result<(), VmError> {
+        let base = frame.base;
+        match op {
+            Op::LoadConst { dst, idx } => {
+                let val = self.heap.chunk(frame.chunk).expect("chunk").constants[idx as usize];
+                self.regs[base + dst as usize] = val;
+            }
+            Op::LoadInt { dst, val } => self.regs[base + dst as usize] = Value::Int(val),
+            Op::LoadUndef(dst) => self.regs[base + dst as usize] = Value::Undefined,
+            Op::LoadNull(dst) => self.regs[base + dst as usize] = Value::Null,
+            Op::LoadBool { dst, val } => self.regs[base + dst as usize] = Value::Bool(val),
+            Op::Move { dst, src } => {
+                self.regs[base + dst as usize] = self.regs[base + src as usize];
+            }
+            Op::LoadThis(dst) => self.regs[base + dst as usize] = frame.this_val,
+            Op::GetGlobal { dst, name } => {
+                let val = self
+                    .heap
+                    .get_prop(self.global_obj, name)
+                    .map_or(Value::Undefined, |(v, _)| v);
+                self.regs[base + dst as usize] = val;
+            }
+            Op::SetGlobal { name, src } => {
+                let val = self.regs[base + src as usize];
+                self.heap.set_prop(self.global_obj, name, val);
+            }
+            Op::Add { dst, lhs, rhs } => {
+                let a = self.regs[base + lhs as usize];
+                let b = self.regs[base + rhs as usize];
+                self.regs[base + dst as usize] = self.eval_add(a, b);
+            }
+            Op::Sub { dst, lhs, rhs } => self.num_bin(base, dst, lhs, rhs, |a, b| a - b),
+            Op::Mul { dst, lhs, rhs } => self.num_bin(base, dst, lhs, rhs, |a, b| a * b),
+            Op::Div { dst, lhs, rhs } => self.num_bin(base, dst, lhs, rhs, |a, b| a / b),
+            Op::Mod { dst, lhs, rhs } => self.num_bin(base, dst, lhs, rhs, |a, b| a % b),
+            Op::Pow { dst, lhs, rhs } => self.num_bin(base, dst, lhs, rhs, f64::powf),
+            Op::BitAnd { dst, lhs, rhs } => self.bit_bin(base, dst, lhs, rhs, |a, b| a & b),
+            Op::BitOr { dst, lhs, rhs } => self.bit_bin(base, dst, lhs, rhs, |a, b| a | b),
+            Op::BitXor { dst, lhs, rhs } => self.bit_bin(base, dst, lhs, rhs, |a, b| a ^ b),
+            Op::Shl { dst, lhs, rhs } => {
+                self.bit_bin(base, dst, lhs, rhs, |a, b| a.wrapping_shl(b as u32 & 31));
+            }
+            Op::Shr { dst, lhs, rhs } => {
+                self.bit_bin(base, dst, lhs, rhs, |a, b| a.wrapping_shr(b as u32 & 31));
+            }
+            Op::Ushr { dst, lhs, rhs } => {
+                let a = self.regs[base + lhs as usize].to_i32(&self.heap) as u32;
+                let b = self.regs[base + rhs as usize].to_i32(&self.heap) as u32 & 31;
+                self.regs[base + dst as usize] = Value::from_f64(f64::from(a >> b));
+            }
+            Op::Eq { dst, lhs, rhs } => {
+                let a = self.regs[base + lhs as usize];
+                let b = self.regs[base + rhs as usize];
+                self.regs[base + dst as usize] = Value::Bool(self.abstract_eq(a, b));
+            }
+            Op::StrictEq { dst, lhs, rhs } => {
+                let a = self.regs[base + lhs as usize];
+                let b = self.regs[base + rhs as usize];
+                self.regs[base + dst as usize] = Value::Bool(a.strict_eq(b));
+            }
+            Op::Ne { dst, lhs, rhs } => {
+                let a = self.regs[base + lhs as usize];
+                let b = self.regs[base + rhs as usize];
+                self.regs[base + dst as usize] = Value::Bool(!self.abstract_eq(a, b));
+            }
+            Op::StrictNe { dst, lhs, rhs } => {
+                let a = self.regs[base + lhs as usize];
+                let b = self.regs[base + rhs as usize];
+                self.regs[base + dst as usize] = Value::Bool(!a.strict_eq(b));
+            }
+            Op::Lt { dst, lhs, rhs } => self.cmp_bin(base, dst, lhs, rhs, |a, b| a < b),
+            Op::Le { dst, lhs, rhs } => self.cmp_bin(base, dst, lhs, rhs, |a, b| a <= b),
+            Op::Gt { dst, lhs, rhs } => self.cmp_bin(base, dst, lhs, rhs, |a, b| a > b),
+            Op::Ge { dst, lhs, rhs } => self.cmp_bin(base, dst, lhs, rhs, |a, b| a >= b),
+            Op::Neg { dst, src } => {
+                let n = -self.regs[base + src as usize].to_f64(&self.heap);
+                self.regs[base + dst as usize] = Value::from_f64(n);
+            }
+            Op::Pos { dst, src } => {
+                let n = self.regs[base + src as usize].to_f64(&self.heap);
+                self.regs[base + dst as usize] = Value::from_f64(n);
+            }
+            Op::Not { dst, src } => {
+                let b = !self.regs[base + src as usize].to_bool(&self.heap);
+                self.regs[base + dst as usize] = Value::Bool(b);
+            }
+            Op::BitNot { dst, src } => {
+                let n = !self.regs[base + src as usize].to_i32(&self.heap);
+                self.regs[base + dst as usize] = Value::Int(n);
+            }
+            Op::TypeOf { dst, src } => {
+                let s = self.regs[base + src as usize].typeof_str();
+                let id = self.heap.intern(s);
+                self.regs[base + dst as usize] = Value::Str(id);
+            }
+            Op::Jump(target) => self.frames.last_mut().expect("frame").pc = target,
+            Op::JumpIfFalse { cond, target } => {
+                if !self.regs[base + cond as usize].to_bool(&self.heap) {
+                    self.frames.last_mut().expect("frame").pc = target;
+                }
+            }
+            Op::JumpIfTrue { cond, target } => {
+                if self.regs[base + cond as usize].to_bool(&self.heap) {
+                    self.frames.last_mut().expect("frame").pc = target;
+                }
+            }
+            Op::JumpIfNullish { cond, target } => {
+                if matches!(
+                    self.regs[base + cond as usize],
+                    Value::Null | Value::Undefined
+                ) {
+                    self.frames.last_mut().expect("frame").pc = target;
+                }
+            }
+            Op::NewObject(dst) => {
+                self.ensure_heap_budget()?;
+                let id = self.heap.alloc_object(None);
+                self.regs[base + dst as usize] = Value::Obj(id);
+            }
+            Op::NewArray { dst, start, count } => {
+                self.ensure_heap_budget()?;
+                let begin = base + start as usize;
+                let elems = self.regs[begin..begin + count as usize].to_vec();
+                let id = self.heap.alloc_array(elems);
+                self.regs[base + dst as usize] = Value::Obj(id);
+            }
+            Op::GetProp { dst, obj, key, ic } => self.exec_get_prop(frame, dst, obj, key, ic),
+            Op::SetProp { obj, key, val, ic } => self.exec_set_prop(frame, obj, key, val, ic),
+            Op::GetIndex { dst, obj, idx } => self.exec_get_index(base, dst, obj, idx),
+            Op::SetIndex { obj, idx, val } => {
+                if let Value::Obj(id) = self.regs[base + obj as usize] {
+                    let i = self.regs[base + idx as usize];
+                    let v = self.regs[base + val as usize];
+                    self.heap.set_index(id, i, v);
+                }
+            }
+            Op::Call {
+                dst,
+                callee,
+                this_reg,
+                arg_start,
+                arg_count,
+            } => self.exec_call(base, dst, callee, this_reg, arg_start, arg_count)?,
+            Op::Return(reg) => self.exec_return(base, reg),
+            Op::Throw(reg) => {
+                let msg = self.regs[base + reg as usize].format(&self.heap);
+                return Err(VmError::Thrown(msg));
+            }
+            Op::PushTry {
+                catch_pc,
+                catch_reg,
+            } => {
+                self.try_stack.push(TryHandler {
+                    frame_depth: self.frames.len(),
+                    catch_pc,
+                    catch_reg,
+                });
+            }
+            Op::PopTry => {
+                self.try_stack.pop();
+            }
+        }
+        Ok(())
+    }
+
+    fn exec_get_index(&mut self, base: usize, dst: u16, obj: u16, idx: u16) {
+        let val = match self.regs[base + obj as usize] {
+            Value::Obj(id) => {
+                let i = self.regs[base + idx as usize];
+                self.heap.get_index(id, i)
+            }
+            Value::Str(sid) => {
+                let i = self.regs[base + idx as usize].to_f64(&self.heap) as usize;
+                if let Some(ch) = self.heap.get_str(sid).chars().nth(i) {
+                    let mut buf = [0_u8; 4];
+                    let s = ch.encode_utf8(&mut buf);
+                    Value::Str(self.heap.intern(s))
+                } else {
+                    Value::Undefined
+                }
+            }
+            _ => Value::Undefined,
+        };
+        self.regs[base + dst as usize] = val;
+    }
+
+    fn exec_return(&mut self, base: usize, reg: u16) {
+        let ret_val = self.regs[base + reg as usize];
+        let popped = self.frames.pop().expect("frame");
+        self.try_stack.truncate(popped.try_depth);
+        if self.frames.is_empty() {
+            self.regs[0] = ret_val;
+        } else {
+            self.regs.truncate(popped.base);
+            let caller_base = self.frames.last().expect("caller").base;
+            self.regs[caller_base + popped.ret_dst as usize] = ret_val;
+        }
+    }
+
+    fn exec_get_prop(&mut self, frame: CallFrame, dst: u16, obj: u16, key: StrId, ic_idx: u16) {
+        let base = frame.base;
+        let val = match self.regs[base + obj as usize] {
+            Value::Obj(obj_id) => {
+                let ic = self.heap.chunk(frame.chunk).expect("chunk").ic_slots[ic_idx as usize];
+                if ic.shape != UNINIT_SHAPE
+                    && let Some(o) = self.heap.object(obj_id)
+                    && o.shape == ic.shape
+                    && let Some(&cached) = o.slots.get(ic.slot as usize)
+                {
+                    self.stats.ic_hits += 1;
+                    self.regs[base + dst as usize] = cached;
+                    return;
+                }
+                if self.heap.array_elements(obj_id).is_some() && self.heap.get_str(key) == "push" {
+                    Value::NativeFunc(10)
+                } else if let Some((found, cache_info)) = self.heap.get_prop(obj_id, key) {
+                    self.stats.ic_misses += 1;
+                    if let Some((shape, slot)) = cache_info
+                        && let Some(chunk) = self.heap.chunk_mut(frame.chunk)
+                    {
+                        chunk.ic_slots[ic_idx as usize].shape = shape;
+                        chunk.ic_slots[ic_idx as usize].slot = slot;
+                    }
+                    found
+                } else {
+                    self.stats.ic_misses += 1;
+                    Value::Undefined
+                }
+            }
+            Value::Str(sid) if self.heap.get_str(key) == "length" => {
+                Value::Int(self.heap.get_str(sid).chars().count() as i32)
+            }
+            _ => Value::Undefined,
+        };
+        self.regs[base + dst as usize] = val;
+    }
+
+    fn exec_set_prop(&mut self, frame: CallFrame, obj: u16, key: StrId, val: u16, ic_idx: u16) {
+        let base = frame.base;
+        let v = self.regs[base + val as usize];
+        if let Value::Obj(obj_id) = self.regs[base + obj as usize] {
+            let ic = self.heap.chunk(frame.chunk).expect("chunk").ic_slots[ic_idx as usize];
+            if ic.shape != UNINIT_SHAPE
+                && let Some(o) = self.heap.object_mut(obj_id)
+                && o.shape == ic.shape
+                && let Some(slot_ref) = o.slots.get_mut(ic.slot as usize)
+            {
+                *slot_ref = v;
+                self.stats.ic_hits += 1;
+                return;
+            }
+            self.stats.ic_misses += 1;
+            let (shape, slot) = self.heap.set_prop(obj_id, key, v);
+            if let Some(chunk) = self.heap.chunk_mut(frame.chunk) {
+                chunk.ic_slots[ic_idx as usize].shape = shape;
+                chunk.ic_slots[ic_idx as usize].slot = slot;
+            }
+        }
+    }
+
+    fn exec_call(
+        &mut self,
+        base: usize,
+        dst: u16,
+        callee_reg: u16,
+        this_reg: u16,
+        arg_start: u16,
+        arg_count: u8,
+    ) -> Result<(), VmError> {
+        let callee = self.regs[base + callee_reg as usize];
+        let this_val = self.regs[base + this_reg as usize];
+        let args_begin = base + arg_start as usize;
+        let argc = arg_count as usize;
+
+        match callee {
+            Value::NativeFunc(id) => {
+                let res = self.call_native(id, this_val, args_begin, argc);
+                self.regs[base + dst as usize] = res;
+                Ok(())
+            }
+            Value::Func(func_id) => {
+                if self.frames.len() >= self.budget.max_call_depth {
+                    return Err(VmError::BudgetExceeded("call depth"));
+                }
+                let chunk_id = self.ensure_compiled(func_id)?;
+                let param_len = self.heap.function(func_id).map_or(0, |f| f.params.len());
+                let new_base = self.regs.len();
+                let num_regs = self.heap.chunk(chunk_id).expect("chunk").num_regs as usize;
+                self.regs
+                    .resize(new_base + num_regs.max(param_len).max(1), Value::Undefined);
+                let copy_count = argc.min(param_len);
+                for i in 0..copy_count {
+                    self.regs[new_base + i] = self.regs[args_begin + i];
+                }
+                self.frames.push(CallFrame {
+                    chunk: chunk_id,
+                    pc: 0,
+                    base: new_base,
+                    this_val,
+                    ret_dst: dst,
+                    try_depth: self.try_stack.len(),
+                });
+                Ok(())
+            }
+            other => Err(VmError::Type(format!(
+                "{} is not a function",
+                other.typeof_str()
+            ))),
+        }
+    }
+}
