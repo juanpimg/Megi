@@ -858,6 +858,21 @@ antes del stage de scripting (descarga de cabecera o decodificación de solo dim
 mover el orden del pipeline: `resources` construye la lista de nodos que el scripting va a
 consultar, y adelantarlo cambiaría qué imágenes existen cuando la página decide cargarlas.
 
+### Ronda 50 (2026-12-03): un sprite de 0×0 contaba como imagen rota
+
+erlang.org inlina su banco de símbolos como `data:image/svg+xml;base64,...` con
+`width="0" height="0"`. SVG 2 §7.2 dice que un `svg` externo con ancho o alto cero no
+establece viewport y no pinta nada, pero el renderizador lo rechazaba con
+`invalid SVG value: non-positive intrinsic size`, lo apuntaba como `images_failed` y dejaba
+un aviso. Como `tools/real_site_check.py` marca el sitio entero como DEGRADADO ante
+cualquier aviso, el efecto era desproporcionado.
+
+Ahora `is_empty_sprite` reconoce el caso (ancho o alto declarado a cero en la etiqueta
+raíz), la imagen cuenta como cargada con tamaño `0×0` y no se guarda bitmap. Medido en
+erlang.org: `images_loaded 11`, `images_failed 0`, sin aviso de sprite. Queda un aviso
+distinto y real en esa página: **pico de RSS 1085 MiB** para 670 ítems, que es la próxima
+línea de trabajo de memoria.
+
 Lo que la tabla deja claro para las siguientes rondas: el suelo de rasterizado
 (4–8 %) no se puede bajar con este métrico, y por encima de él las diferencias son
 (a) sustitución de fuentes, (b) flotantes junto a bloques en flujo, (c) tablas que
