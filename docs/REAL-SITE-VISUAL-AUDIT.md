@@ -873,6 +873,35 @@ erlang.org: `images_loaded 11`, `images_failed 0`, sin aviso de sprite. Queda un
 distinto y real en esa página: **pico de RSS 1085 MiB** para 670 ítems, que es la próxima
 línea de trabajo de memoria.
 
+### Ronda 53: el navbar de postgresql.org, con la evidencia en contra
+
+Seguí la barra de navegación con sondas propias y **descarté la hipótesis del `flex-wrap`**, que era la
+buena pinta: forzando `.navbar{flex-wrap:nowrap!important}` la barra no baja a ~56 sino que **sube a 285**
+(y con el `wrap` normal mide 156). Es decir, envolver no es lo que la hincha.
+
+Lo medido, con `getBoundingClientRect` sobre los descendientes de `#pgNavbar`:
+
+| elemento | con `wrap` (original) | forzando `nowrap` |
+|---|---|---|
+| `.navbar` | 994×156 | 994×285 |
+| `.navbar-collapse` | 962×108 | 619×269 |
+| `ul.navbar-nav` | 412×108 | 274×269 |
+| cada `li.nav-item.p-2` | 28×108 … 56×108 | 21×269 … 56×269 |
+
+Los anchos de los `li` son los naturales (28, 31, 41, 56, 44, 47, 38, 35, 53 y suman ~412), están **en fila**
+(x = 31, 59, 91, 131…) y **todos comparten la altura del `ul`**: es un `align-items: stretch`. Pero forzar
+`align-items: flex-start` en `.navbar` y en `.navbar-collapse` no cambia nada, y ningún hijo de los `li` llega
+a 40 px de alto, así que la altura no viene de su contenido. La altura del `ul` (108 con `wrap`, 269 con
+`nowrap`) **cambia con el modo de envolvimiento**, o sea que se está resolviendo en el reparto de líneas del
+contenedor flex y no en el contenido.
+
+Es un caso de `flex-wrap: wrap` con altura automática que Megi resuelve mal; el siguiente paso es instrumentar
+`crates/layout/src/flex` (altura de línea frente a `align-content`) con este fixture mínimo, no seguir mirando
+el CSS de postgresql. Queda abierto con esa pista.
+
+Paridad tras la ronda, con el binario release reconstruido: `iana_tld` 16,21 %, `hn` 13,70 % (bajó desde 14,06),
+`daringfireball` 11,22 %, `postgresql_org` 57,65 %.
+
 ### Ronda 52: postgresql.org y las dimensiones intrínsecas
 
 `https://www.postgresql.org/` queda en 57,69 % sobre todo por la barra de navegación: mide **994×156** donde
