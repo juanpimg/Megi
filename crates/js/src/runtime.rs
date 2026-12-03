@@ -56,8 +56,10 @@ use std::collections::{HashMap, HashSet, VecDeque};
 
 use std::path::Path;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use crate::ModuleOutcome;
+use crate::ScriptSourceCache;
 use crate::error::JsError;
 use crate::host::{
     ConsoleEntry, HistoryAction, Host, IntersectionMargin, IntersectionObserverRegistration,
@@ -198,6 +200,8 @@ pub struct JsRuntime {
     last_error: Option<String>,
     /// Parsed classic scripts reused within this realm.
     script_cache: ScriptCache,
+    /// Normalized script sources shared with other realms of the same WebView.
+    source_cache: Arc<ScriptSourceCache>,
 }
 
 // ---------------------------------------------------------------------------

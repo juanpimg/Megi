@@ -1,5 +1,4 @@
 use super::*;
-use crate::runtime::script_cache::ScriptCache;
 
 impl JsRuntime {
     /// Creates a runtime for an empty HTML document.
@@ -64,6 +63,7 @@ impl JsRuntime {
             allow_eval,
             last_error: None,
             script_cache: ScriptCache::new(),
+            source_cache: Arc::new(crate::ScriptSourceCache::new()),
         })
     }
 
@@ -81,16 +81,6 @@ impl JsRuntime {
     /// Returns the current budget.
     pub const fn budget(&self) -> Budget {
         self.budget
-    }
-
-    /// Classic scripts parsed in this realm (cache misses).
-    pub const fn script_parses(&self) -> u64 {
-        self.script_cache.parses()
-    }
-
-    /// Classic scripts served from the per-realm cache.
-    pub const fn script_cache_hits(&self) -> u64 {
-        self.script_cache.hits()
     }
 
     /// Read-only access to the document.
@@ -275,7 +265,10 @@ impl JsRuntime {
 
         let name: String = source_name.chars().take(MAX_SOURCE_NAME).collect();
         // Boa 0.22 rejects a line-leading comma in a declarator list; normalize user code.
-        let normalized = crate::source_preprocess::normalize_script(script);
+        // The Arc keeps the normalized bytes alive across realms; compilation stays realm-local.
+        let normalized = self
+            .source_cache
+            .get_or_insert(&name, &crate::source_preprocess::normalize_script(script));
         let parse_started = std::time::Instant::now();
         let profile = std::env::var_os("MEGI_PROFILE_EVAL").is_some();
         let result = self

@@ -4,6 +4,9 @@ use megi_core::Document;
 use megi_net::Url;
 
 #[cfg(feature = "js")]
+use std::sync::Arc;
+
+#[cfg(feature = "js")]
 use super::module_path::needs_native_module_path;
 use super::types::{LoadedScript, ScriptExecution, ScriptingHostContext, ScriptingLimits};
 #[cfg(feature = "js")]
@@ -62,10 +65,16 @@ pub fn execute_scripts(
         modules::import_map_source(&execution.document, limits.max_script_bytes, warnings);
 
     // Keep the original document so a runtime-construction failure is not fatal.
-    let mut runtime = match megi_js::JsRuntime::with_document(
-        execution.document.clone(),
-        document_url.as_str().to_owned(),
-    ) {
+    let document_url_string = document_url.as_str().to_owned();
+    let runtime_result = match host.script_source_cache.as_ref() {
+        Some(cache) => megi_js::JsRuntime::with_document_and_source_cache(
+            execution.document.clone(),
+            document_url_string,
+            Arc::clone(cache),
+        ),
+        None => megi_js::JsRuntime::with_document(execution.document.clone(), document_url_string),
+    };
+    let mut runtime = match runtime_result {
         Ok(runtime) => runtime,
         Err(error) => {
             warnings.push(format!("cannot start the JavaScript runtime: {error}"));

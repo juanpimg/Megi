@@ -305,6 +305,9 @@ pub struct ScriptingHostContext {
     pub device_pixel_ratio: f32,
     /// Shared `localStorage` (see [`RenderStorage`]); `None` = per-render memory only.
     pub storage: Option<Arc<Mutex<RenderStorage>>>,
+    /// Shared normalized-script-source cache for this WebView (`None` = per-render cache).
+    #[cfg(feature = "js")]
+    pub script_source_cache: Option<Arc<megi_js::ScriptSourceCache>>,
     /// Shared cookie jar backing `document.cookie` (and HTTP requests); `None` = per-render jar.
     pub cookie_jar: Option<Arc<Mutex<megi_net::CookieJar>>>,
     /// Fetch configuration used by the ES module loader (`http(s)` imports share the same
@@ -409,6 +412,8 @@ impl ScriptingHostContext {
             viewport,
             device_pixel_ratio: 1.0,
             storage: None,
+            #[cfg(feature = "js")]
+            script_source_cache: None,
             cookie_jar: None,
             fetch_options: megi_net::FetchOptions::default(),
             no_network: false,
@@ -449,6 +454,8 @@ impl ScriptingHostContext {
             viewport: (800, 600),
             device_pixel_ratio: 1.0,
             storage: None,
+            #[cfg(feature = "js")]
+            script_source_cache: None,
             cookie_jar: None,
             fetch_options: megi_net::FetchOptions::default(),
             no_network: false,

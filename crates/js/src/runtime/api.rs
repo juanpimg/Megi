@@ -14,6 +14,7 @@ impl JsRuntime {
 // Binding methods (split verbatim from the former monolithic api.rs).
 mod core;
 mod runtime_impl;
+mod script_cache_api;
 
 #[cfg(test)]
 mod context_bridge_migration_tests {

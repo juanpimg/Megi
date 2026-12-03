@@ -15,6 +15,7 @@
 #![forbid(unsafe_code)]
 
 pub mod download;
+mod error;
 pub mod favicon;
 pub mod find;
 mod interact;
@@ -24,11 +25,12 @@ mod media_playback;
 mod meta_refresh;
 pub mod mobile;
 mod page_load;
+mod script_cache;
 mod timeline;
 pub mod video_layer;
 
 use std::collections::VecDeque;
-use std::fmt;
+
 use std::sync::{Arc, Mutex};
 
 use megi_core::Document;
@@ -41,6 +43,7 @@ use megi_render::{
 };
 
 pub use download::Download;
+pub use error::WebError;
 pub use find::FindMatch;
 pub use interact::{ClickOutcome, CursorKind, KeyOutcome};
 pub use megi_render::{RenderedAudioTrack, RenderedVideoFrame, RenderedVideoTrack};
@@ -84,26 +87,6 @@ impl WebViewOptions {
         })
     }
 }
-
-/// Errors surfaced to an embedding host.
-#[derive(Debug)]
-pub enum WebError {
-    /// The requested viewport was rejected by the renderer.
-    Render(RenderError),
-    /// The navigation target could not be rendered.
-    Load(String),
-}
-
-impl fmt::Display for WebError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Render(e) => write!(f, "invalid viewport: {e}"),
-            Self::Load(msg) => write!(f, "load failed: {msg}"),
-        }
-    }
-}
-
-impl std::error::Error for WebError {}
 
 /// A rendered, owned frame ready for presentation by any backend.
 pub struct WebFrame {
@@ -162,6 +145,7 @@ pub struct WebView {
     events: VecDeque<WebEvent>,
     cookie_jar: Arc<Mutex<CookieJar>>,
     storage: Arc<Mutex<RenderStorage>>,
+    script_cache: script_cache::WebViewScriptCache,
 }
 
 /// Maximum number of host events retained in [`WebView`] before the oldest
@@ -186,6 +170,7 @@ impl WebView {
             events: VecDeque::new(),
             cookie_jar: Arc::new(Mutex::new(CookieJar::new())),
             storage: Arc::new(Mutex::new(RenderStorage::default())),
+            script_cache: script_cache::WebViewScriptCache::default(),
         })
     }
 
@@ -217,6 +202,7 @@ impl WebView {
             scripting_limits,
             ..RenderOptions::default()
         };
+        self.script_cache.apply_to(&mut base_opts, url);
 
         let target_viewport = if matches!(scope, RenderScope::FullPage | RenderScope::Region { .. })
         {
@@ -280,6 +266,7 @@ impl WebView {
         url: &str,
         form_post: Option<(String, Vec<u8>)>,
     ) -> Result<&WebFrame, WebError> {
+        self.script_cache.clear_for_navigation();
         let scope = if self.options.full_page {
             RenderScope::FullPage
         } else {
@@ -299,6 +286,7 @@ impl WebView {
     /// [`MAX_META_REFRESH_HOPS`], so redirect pages that only have a meta tag do not leave the
     /// user on the intermediate document.
     pub fn load(&mut self, url: &str) -> Result<&WebFrame, WebError> {
+        self.script_cache.clear_for_navigation();
         let mut timeline = NavigationTimeline::start();
         timeline.mark(NavigationMark::Requested);
         let mut target = url.to_owned();
@@ -477,6 +465,7 @@ impl WebView {
 
     /// Reloads the current entry.
     pub fn reload(&mut self) -> Option<&WebFrame> {
+        self.script_cache.clear_for_navigation();
         let url = self.history.get(self.index)?.clone();
         let frame = self.render(&url).ok()?;
         self.commit_frame(frame);

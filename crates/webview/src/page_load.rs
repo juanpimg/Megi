@@ -100,6 +100,7 @@ impl WebView {
     /// sees the document without waiting for a potentially 8192-px surface. Call
     /// [`Self::render_full_page`] afterwards when scrolling needs the rest.
     pub fn load_viewport(&mut self, url: &str) -> Result<&WebFrame, WebError> {
+        self.script_cache.clear_for_navigation();
         let mut timeline = NavigationTimeline::start();
         timeline.mark(NavigationMark::Requested);
         let (frame, _) = self.render_with(url, None, Vec::new(), None, RenderScope::Viewport)?;

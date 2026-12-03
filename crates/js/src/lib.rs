@@ -219,6 +219,8 @@ pub mod xhr;
 pub use error::JsError;
 
 #[cfg(feature = "js")]
+mod script_source_cache;
+#[cfg(feature = "js")]
 mod source_preprocess;
 #[cfg(feature = "js")]
 mod source_scope;
@@ -253,6 +255,10 @@ pub use runtime::{
     Budget, DecodedMediaView, JsRuntime, MediaDecodeProvider, MediaFrameView, ModuleAsyncBudget,
     ModuleAsyncOutcome, MseMediaStore, MseSourceData, SwNavigationResponse,
     set_external_media_codecs,
+};
+#[cfg(feature = "js")]
+pub use script_source_cache::{
+    DEFAULT_SOURCE_CACHE_BYTES, DEFAULT_SOURCE_CACHE_ENTRIES, ScriptSourceCache,
 };
 
 /// Minimal stand-in types so the stub API keeps the same signatures without Boa.

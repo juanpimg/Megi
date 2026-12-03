@@ -317,6 +317,10 @@ pub(crate) fn run_script_stage<'a>(
         } else {
             cookie_jar.clone()
         };
+        #[cfg(feature = "js")]
+        {
+            host_context.script_source_cache = options.script_source_cache.clone();
+        }
         host_context.enable_workers = options.enable_workers;
         host_context.host_events = options.host_events.clone();
         host_context.host_dom_events = options.host_dom_events.clone();

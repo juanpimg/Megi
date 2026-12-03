@@ -319,6 +319,8 @@ pub use devtools::evaluate_expression;
 pub use devtools::evaluate_on_document;
 pub use error::RenderError;
 pub use media_mse::{RenderedAudioTrack, RenderedVideoFrame, RenderedVideoTrack};
+#[cfg(feature = "js")]
+pub use megi_js::ScriptSourceCache;
 pub use scripts::{ConsoleMessage, RenderStorage, ScriptBudget, ScriptingLimits};
 
 pub use options::{

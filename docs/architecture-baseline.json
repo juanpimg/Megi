@@ -115,7 +115,13 @@
     "crates/js/src/runtime/api/core.rs:40": ".host_hooks(Rc::new(CspEvalHooks {",
     "crates/js/src/runtime/api/core.rs:41": "allow_eval: Rc::clone(&allow_eval),",
     "crates/js/src/runtime/api/core.rs:49": "Rc::new(RefCell::new(Host::new(document, url))),",
-    "crates/js/src/host/state.rs:174": "pub frames: Vec<Option<Rc<RefCell<crate::runtime::IframeState>>>>,"
+    "crates/js/src/host/state.rs:174": "pub frames: Vec<Option<Rc<RefCell<crate::runtime::IframeState>>>>,",
+    "crates/js/src/runtime/api/core.rs:29": "let module_loader = Rc::new(MegiModuleLoader {",
+    "crates/js/src/runtime/api/core.rs:36": "let allow_eval = Rc::new(std::cell::Cell::new(true));",
+    "crates/js/src/runtime/api/core.rs:39": ".host_hooks(Rc::new(CspEvalHooks {",
+    "crates/js/src/runtime/api/core.rs:48": "Rc::new(RefCell::new(Host::new(document, url))),",
+    "crates/js/src/runtime.rs:152": "allow_eval: Rc<std::cell::Cell<bool>>,",
+    "crates/js/src/runtime.rs:198": "allow_eval: Rc<std::cell::Cell<bool>>,"
   },
   "measured_at": "2026-11-18",
   "oversized_files": {

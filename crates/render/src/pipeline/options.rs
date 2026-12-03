@@ -310,6 +310,13 @@ pub struct RenderOptions {
     /// always a fresh per-render area. `None` (default) keeps storage in memory for this
     /// render only.
     pub storage: Option<Arc<Mutex<RenderStorage>>>,
+    /// Shared normalized-script-source cache across renders of one WebView.
+    ///
+    /// Boa compiled scripts are realm-bound, so each render still parses its own AST.
+    /// Passing the same handle to successive renders avoids re-normalizing the bytes;
+    /// clear it at a navigation boundary. `None` (default) keeps it per render.
+    #[cfg(feature = "js")]
+    pub script_source_cache: Option<Arc<megi_js::ScriptSourceCache>>,
     /// Events the host wants dispatched on `window` after `load` (R155), e.g.
     /// `"hashchange"` or `"popstate"`. Listeners can mutate the DOM and run timers; the
     /// final styles/layout/paint pass includes their effects. Empty by default.
@@ -424,6 +431,8 @@ impl Default for RenderOptions {
             form_post: None,
             accept_server_push: false,
             storage: None,
+            #[cfg(feature = "js")]
+            script_source_cache: None,
             host_events: Vec::new(),
             device_pixel_ratio: 1.0,
             raster_scale: 1.0,
