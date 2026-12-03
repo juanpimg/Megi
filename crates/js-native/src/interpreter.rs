@@ -374,6 +374,18 @@ impl Interpreter {
             {
                 return Some(slot.1.clone());
             }
+            // ECMA-262 §16 / HTML: `window` is the global object, so a property
+            // installed on it (`window.URL = ...`) is a bare global variable.
+            if env == self.globals
+                && let Some(Value::Object(global)) = self.envs[env as usize]
+                    .bindings
+                    .iter()
+                    .find(|(existing, _)| existing == "globalThis")
+                    .map(|slot| &slot.1)
+                && let Some(value) = self.objects[*global as usize].get(name)
+            {
+                return Some(value);
+            }
             env = self.envs[env as usize].parent?;
         }
     }

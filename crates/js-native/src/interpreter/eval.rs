@@ -311,6 +311,11 @@ impl Interpreter {
                 "assign" => Value::Native(41),
                 "defineProperty" => Value::Native(42),
                 "getOwnPropertyNames" => Value::Native(43),
+                // ECMA-262 §20.1: prototype / descriptor helpers used by WebIDL.
+                "create" => Value::Native(92),
+                "setPrototypeOf" => Value::Native(93),
+                "getPrototypeOf" => Value::Native(94),
+                "getOwnPropertyDescriptor" => Value::Native(95),
                 _ => Value::Undefined,
             }),
             Value::Native(7) => Ok(match property {

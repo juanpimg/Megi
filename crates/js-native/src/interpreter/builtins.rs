@@ -85,6 +85,82 @@ impl Interpreter {
                 }
                 Ok(Value::Object(self.new_object(Some(keys))))
             }
+            // Object.create (ECMA-262 §20.1.2.2): object with the given prototype.
+            92 => {
+                let prototype = match arg(0) {
+                    Value::Object(handle) => Some(handle),
+                    Value::Null => None,
+                    _ => {
+                        return Err(JsError::Runtime(
+                            "Object.create: prototype must be an object or null".into(),
+                        ));
+                    }
+                };
+                let object = self.new_object(None);
+                self.objects[object as usize].prototype = prototype;
+                Ok(Value::Object(object))
+            }
+            // Object.setPrototypeOf (ECMA-262 §20.1.2.13).
+            93 => {
+                let Value::Object(target) = arg(0) else {
+                    return Err(JsError::Runtime(
+                        "Object.setPrototypeOf requires an object".into(),
+                    ));
+                };
+                let prototype = match arg(1) {
+                    Value::Object(handle) => Some(handle),
+                    Value::Null => None,
+                    _ => {
+                        return Err(JsError::Runtime(
+                            "Object.setPrototypeOf: prototype must be an object or null".into(),
+                        ));
+                    }
+                };
+                self.objects[target as usize].prototype = prototype;
+                Ok(Value::Object(target))
+            }
+            // Object.getPrototypeOf (ECMA-262 §20.1.2.9).
+            94 => Ok(match arg(0) {
+                Value::Object(handle) => self.objects[handle as usize]
+                    .prototype
+                    .map_or(Value::Null, Value::Object),
+                _ => Value::Null,
+            }),
+            // Object.getOwnPropertyDescriptor (ECMA-262 §20.1.2.6): minimal
+            // value descriptor; accessors expose get/set when present.
+            95 => {
+                let Value::Object(handle) = arg(0) else {
+                    return Err(JsError::Runtime(
+                        "Object.getOwnPropertyDescriptor requires an object".into(),
+                    ));
+                };
+                let key = arg(1).to_js_string();
+                let (value, getter, setter) = {
+                    let slot = &self.objects[handle as usize];
+                    (
+                        slot.get(&key),
+                        slot.getters.get(&key).copied(),
+                        slot.setters.get(&key).copied(),
+                    )
+                };
+                if value.is_none() && getter.is_none() {
+                    return Ok(Value::Undefined);
+                }
+                let descriptor = self.new_object(None);
+                if let Some(value) = value {
+                    let _ = self.set_property(descriptor, "value", value);
+                    let _ = self.set_property(descriptor, "writable", Value::Bool(true));
+                }
+                if let Some(getter) = getter {
+                    let _ = self.set_property(descriptor, "get", Value::Native(getter));
+                }
+                if let Some(setter) = setter {
+                    let _ = self.set_property(descriptor, "set", Value::Native(setter));
+                }
+                let _ = self.set_property(descriptor, "enumerable", Value::Bool(true));
+                let _ = self.set_property(descriptor, "configurable", Value::Bool(true));
+                Ok(Value::Object(descriptor))
+            }
             44 => Ok(Value::Bool(match arg(0) {
                 Value::Object(handle) => self.objects[handle as usize].array.is_some(),
                 _ => false,
