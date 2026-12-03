@@ -286,6 +286,30 @@ materializar estilo para nodos que no se pintan; no hay victoria barata ahí.
 sitios del barrido pagan la contención de CPU y de red de los 120 renders anteriores. Las cifras
 de esta auditoría se tomaron de uno en uno; la mediana del corpus live es 2,12 s.
 
+## 4-octies. El pico de iana, desglosado por fase
+
+Con `MEGI_TRACE_PHASES=1` y los hitos nuevos (`document`, `styles`, `fonts`, `images`) en
+`crates/render/src/pipeline/resources.rs`:
+
+| Hito | RSS |
+|---|---:|
+| `document` (HTML parseado, DOM construido) | 25 MB |
+| `styles` (cascada completa) | **142 MB** (+117) |
+| `fonts` | 144 MB (+2) |
+| `images` | **260 MB** (+116) |
+| `pre-raster` | 260 MB |
+
+`https://www.iana.org/domains/root/db`, 44 908 nodos de documento. Dos conclusiones que antes eran
+sospechas:
+
+* **Los estilos computados cuestan 117 MB**, no los 75 MB que sugiere `size_of` × nodos: el mapa
+  añade su sobrecarga de carga y coexiste con la colección de reglas y los pseudo-estilos.
+* **Las imágenes cuestan 116 MB** y no dependen del presupuesto de píxeles por defecto: bajar
+  `DEFAULT_MAX_TOTAL_DECODED_PIXELS` de 64 M a 32 M no movió el pico (ya se quedaba en ~29 M
+  píxeles decodificados), así que el presupuesto no es la palanca aquí.
+
+El DOM en sí son 25 MB: el coste está en lo que se construye *encima* de él.
+
 ## 5. Lo que queda por hacer, por orden de impacto
 
 1. **Caché de compilación por origen.** El 46 % del coste de un bundle es parseo, y una

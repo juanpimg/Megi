@@ -62,6 +62,10 @@ pub(crate) fn run_resource_stage<'a>(
         canvas_surfaces,
     } = script;
 
+    // Marks the memory the fetched document already holds before any resource is decoded;
+    // the pair of traces separates document+DOM from stylesheets, fonts and images.
+    super::final_stage::trace_phase("document");
+
     // Build the cascade pool before serializing inline SVGs: it already contains `<link>`
     // stylesheets, `@import`s and custom properties, which the `currentColor` pass consumes
     // (CSS Color 4 §5, CSS Variables 1 §3). Style warnings are buffered so the original order
@@ -152,6 +156,7 @@ pub(crate) fn run_resource_stage<'a>(
     };
     let styles_time = styles_start.elapsed();
 
+    super::final_stage::trace_phase("styles");
     let fonts_start = Instant::now();
     let loaded_webfonts = webfonts::load_webfonts_for_document(
         &document,
@@ -180,6 +185,7 @@ pub(crate) fn run_resource_stage<'a>(
     } = loaded_webfonts;
     let measurer = megi_layout::FontTextMeasurer::from_database(font_database);
 
+    super::final_stage::trace_phase("fonts");
     let images_start = Instant::now();
     // Spending the image budget by visibility needs the geometry of every `<img>`, which only
     // exists after layout. When the budget is going to drop something, lay the document out
@@ -291,6 +297,7 @@ pub(crate) fn run_resource_stage<'a>(
         loaded_images.sizes.insert(frame.node, frame.size);
     }
 
+    super::final_stage::trace_phase("images");
     let backgrounds_start = Instant::now();
     let remaining_decoded_pixels = options
         .max_total_decoded_pixels

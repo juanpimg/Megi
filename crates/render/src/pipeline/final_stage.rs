@@ -118,7 +118,7 @@ pub(crate) fn render_parsed_document_inner(
 ///
 /// A page that dies of an allocation failure gives a bare "memory allocation failed"; this
 /// says which stage was holding the gigabytes (#perf-audit).
-fn trace_phase(name: &str) {
+pub(crate) fn trace_phase(name: &str) {
     if std::env::var_os("MEGI_TRACE_PHASES").is_none() {
         return;
     }
