@@ -475,6 +475,24 @@ zod 4.1.13 funcionando en aislamiento. Falta localizar la primitiva exacta
 (inline cache de acceso a propiedades frente a mutaciones de prototipo es el
 sospechoso con más evidencia circunstancial, sin prueba todavía).
 
+### El ancho por defecto de un campo de texto
+
+`<input>` sin `size` ni `value` caía al tamaño por defecto de un elemento reemplazado,
+20×20 px: el campo de búsqueda de erlang.org medía 20 px y el `placeholder` se cortaba a
+dos letras. HTML §4.10.5.3.5 dice que un campo de una línea mide **20 caracteres** salvo
+que `size` diga otra cosa, así que ahora los tipos de texto (text, search, email, password,
+url, tel) reciben ese ancho (~169 px con la fuente por defecto). El 20×20 queda para
+checkbox, radio y compañía, que es su caja real.
+
+Medido en el banco `/tmp/ph.html`: antes los cinco campos medían entre 30 y 70 px y el texto
+salía cortado ("Se", "Buscar aq", "you@exar"); ahora cada uno mide lo que su contenido
+necesita.
+
+Efecto lateral honesto: el test `author_max_width_100_percent_still_caps_atomic_inline`
+exigía que un `max-width:100%` de autor encogiera el control por debajo de 100 px, que era
+consecuencia del ancho de 20 px. Chrome mide 504 px en ese mismo markup, así que la guarda
+pasa a exigir que el control no baje de su ancho intrínseco.
+
 ## Paridad live Megi vs Chrome
 
 Medición del **2026-12-02** con `tools/live_parity.py` (ver

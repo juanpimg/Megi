@@ -16,6 +16,7 @@ mod cache;
 mod contents;
 mod fixups;
 mod parallel;
+mod replaced_size;
 
 use box_for_node::build_box_for_node;
 use cache::{CounterScope, StyleCache};

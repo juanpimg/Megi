@@ -1,6 +1,5 @@
 use super::*;
 
-use super::cache::replaced_default_size;
 use super::contents::{is_contents, push_children_reversed};
 use super::fixups::{
     normalize_block_children, row_fixup_children, row_group_fixup_children,
@@ -432,68 +431,24 @@ pub(super) fn build_box_for_node(
                     })
                 });
                 let element = node.as_element();
-                let attribute_number = |name: &str| -> Option<f32> {
-                    element
-                        .and_then(|el| el.get_attribute(name))
-                        .and_then(|value| value.trim().trim_end_matches("px").parse::<f32>().ok())
-                        .filter(|value| value.is_finite() && *value >= 0.0 && *value <= 10000.0)
-                };
-                let attribute_width = attribute_number("width");
-                let attribute_height = attribute_number("height");
+                // HTML §4.10.5.1: submit/reset/button labels are their `value`;
+                // the intrinsic width must fit the label or it clips (#2247).
+                let label_width = element
+                    .map(|el| {
+                        el.get_attribute("type")
+                            .unwrap_or("")
+                            .trim()
+                            .to_ascii_lowercase()
+                    })
+                    .filter(|type_| matches!(type_.as_str(), "submit" | "reset" | "button"))
+                    .and_then(|_| input_control_text(doc, node_id))
+                    .map(|label| {
+                        let characters = label.chars().count().saturating_sub(1);
+                        (characters as f32 * 8.0).max(20.0)
+                    })
+                    .or_else(|| select_content.as_ref().map(|(_, width)| *width));
                 layout_box.intrinsic_size = Some(from_api.unwrap_or_else(|| {
-                    let (default_width, default_height) = replaced_default_size(&tag);
-                    // HTML §15.4: <input size=N> sizes a text field to roughly N
-                    // average character advances (~8px at the default font).
-                    // google.com's search box uses size=57 (#2247).
-                    let size_width = if tag == "input" {
-                        attribute_number("size").map(|size| (size * 8.0).max(20.0))
-                    } else {
-                        None
-                    };
-                    // HTML §4.10.5.1: submit/reset/button labels are their `value`;
-                    // the intrinsic width must fit the label or it clips (#2247).
-                    let button_width = element
-                        .map(|el| {
-                            el.get_attribute("type")
-                                .unwrap_or("")
-                                .trim()
-                                .to_ascii_lowercase()
-                        })
-                        .filter(|type_| matches!(type_.as_str(), "submit" | "reset" | "button"))
-                        .and_then(|_| input_control_text(doc, node_id))
-                        .map(|label| {
-                            let characters = label.chars().count().saturating_sub(1);
-                            (characters as f32 * 8.0).max(20.0)
-                        });
-                    let select_width = select_content.as_ref().map(|(_, width)| *width);
-                    // HTML §4.10.5.3.5: a single-line text field is 20 characters wide
-                    // unless `size` says otherwise, so an `<input>` with only a
-                    // placeholder gets a field the text fits in. `replaced_default_size`
-                    // returns a 20x20 square, which is the checkbox/radio box, not a field.
-                    let text_field_width = element
-                        .map(|el| {
-                            el.get_attribute("type")
-                                .unwrap_or("")
-                                .trim()
-                                .to_ascii_lowercase()
-                        })
-                        .filter(|type_| {
-                            tag == "input"
-                                && matches!(
-                                    type_.as_str(),
-                                    "" | "text" | "search" | "email" | "password" | "url" | "tel"
-                                )
-                        })
-                        .map(|_| 20.0 * 8.0);
-                    (
-                        attribute_width
-                            .or(size_width)
-                            .or(button_width)
-                            .or(select_width)
-                            .or(text_field_width)
-                            .unwrap_or(default_width),
-                        attribute_height.unwrap_or(default_height),
-                    )
+                    super::replaced_size::intrinsic_size(&tag, element, label_width)
                 }));
             }
             Some(layout_box)
