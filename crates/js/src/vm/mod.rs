@@ -12,6 +12,7 @@ mod compiler_stmt;
 pub mod exec;
 mod exec_builtins;
 mod exec_ops;
+mod exec_string;
 pub mod heap;
 pub mod lexer;
 pub mod parser;

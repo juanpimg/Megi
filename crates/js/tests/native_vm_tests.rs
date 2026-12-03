@@ -199,3 +199,21 @@ fn math_rounding_and_power_builtins() {
         "{root:?}"
     );
 }
+
+#[test]
+fn string_prototype_builtins() {
+    let mut vm = Vm::new();
+    let res = vm
+        .eval(
+            r#"
+            const s = 'AbCdef';
+            s.toLowerCase() + ':' + s.charAt(2) + ':' + s.indexOf('C') + ':'
+                + s.slice(1, 4) + ':' + s.toUpperCase() + ':' + s.includes('cd');
+            "#,
+        )
+        .expect("string builtins");
+    assert_eq!(res.format(&vm.heap), "abcdef:C:2:bCd:ABCDEF:false");
+    assert_eq!(vm.eval("'  hi  '.trim()").unwrap().format(&vm.heap), "hi");
+    assert_eq!(vm.eval("'a,b,c'.split(',').length").unwrap(), Value::Int(3));
+    assert_eq!(vm.eval("'abc'.slice(-2)").unwrap().format(&vm.heap), "bc");
+}

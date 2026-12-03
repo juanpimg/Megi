@@ -235,9 +235,18 @@ impl Vm {
                     Value::Undefined
                 }
             }
-            Value::Str(sid) if self.heap.get_str(key) == "length" => {
-                Value::Int(self.heap.get_str(sid).chars().count() as i32)
-            }
+            Value::Str(sid) => match self.heap.get_str(key) {
+                "length" => Value::Int(self.heap.get_str(sid).chars().count() as i32),
+                "charAt" => Value::NativeFunc(20),
+                "slice" => Value::NativeFunc(21),
+                "indexOf" => Value::NativeFunc(22),
+                "toUpperCase" => Value::NativeFunc(23),
+                "toLowerCase" => Value::NativeFunc(24),
+                "trim" => Value::NativeFunc(25),
+                "includes" => Value::NativeFunc(26),
+                "split" => Value::NativeFunc(27),
+                _ => Value::Undefined,
+            },
             _ => Value::Undefined,
         };
         self.regs[base + dst as usize] = val;

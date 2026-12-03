@@ -1,6 +1,7 @@
 //! Built-in native globals and arithmetic/comparison helpers for [`Vm`].
 
 use super::exec::Vm;
+use super::exec_string::string_builtin;
 use super::value::Value;
 
 /// ECMAScript `parseInt` on a decoded string: radix 2..=36, optional sign and
@@ -301,7 +302,7 @@ impl Vm {
                     .map_or(f64::NAN, |v| v.to_f64(&self.heap));
                 Value::from_f64(base.powf(exponent))
             }
-            _ => Value::Undefined,
+            _ => string_builtin(id, this_val, args, &mut self.heap),
         }
     }
 

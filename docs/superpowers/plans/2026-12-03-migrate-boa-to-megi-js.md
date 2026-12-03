@@ -43,4 +43,4 @@
 
 ## Progreso
 
-- **M-JS3 (parcial)**: `crates/js/src/vm/exec_builtins.rs` ya expone `parseInt` (radix 2..=36 con prefijo `0x` y signo), `parseFloat` (prefijo numérico más largo, exponente e `Infinity`) los globales de conversión `String`/`Number`/`Boolean` y `Math.round`/`trunc`/`sign`/`pow`; verificado con `cargo test -p megi-js --no-default-features --test native_vm_tests` (11/11). Quedan los builtins de prototipos, `JSON`, `Promise`, colecciones y TypedArray.
+- **M-JS3 (parcial)**: `crates/js/src/vm/exec_builtins.rs` ya expone `parseInt` (radix 2..=36 con prefijo `0x` y signo), `parseFloat` (prefijo numérico más largo, exponente e `Infinity`) los globales de conversión `String`/`Number`/`Boolean` y `Math.round`/`trunc`/`sign`/`pow` y `String.prototype` (`charAt`, `slice`, `indexOf`, `toUpperCase`, `toLowerCase`, `trim`, `includes`, `split`); verificado con `cargo test -p megi-js --no-default-features --test native_vm_tests` (12/12). Quedan los builtins de prototipos, `JSON`, `Promise`, colecciones y TypedArray.

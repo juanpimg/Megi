@@ -4750,11 +4750,11 @@ crates/js/src/vm/compiler.rs	248	src	F2	opencode-agent	2026-12-03	covered	native
 crates/js/src/vm/compiler_expr.rs	443	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
 crates/js/src/vm/compiler_stmt.rs	230	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
 crates/js/src/vm/exec.rs	214	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
-crates/js/src/vm/exec_builtins.rs	389	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
-crates/js/src/vm/exec_ops.rs	319	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
+crates/js/src/vm/exec_builtins.rs	390	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
+crates/js/src/vm/exec_ops.rs	328	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
 crates/js/src/vm/heap.rs	346	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
 crates/js/src/vm/lexer.rs	351	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
-crates/js/src/vm/mod.rs	24	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
+crates/js/src/vm/mod.rs	25	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
 crates/js/src/vm/parser.rs	336	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
 crates/js/src/vm/parser_expr.rs	405	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
 crates/js/src/vm/token.rs	181	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
@@ -4846,7 +4846,7 @@ crates/js/tests/mse_store_tests.rs	154	test	F1	lead	2026-12-02	covered	read: per
 crates/js/tests/mse_streaming_tests.rs	494	test	F1	lead	2026-12-02	covered	#integration	read: post-merge integration review
 crates/js/tests/named_node_map_iterator_tests.rs	76	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/namespaced_attributes_tests.rs	24	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/tests/native_vm_tests.rs	201	test	F1	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
+crates/js/tests/native_vm_tests.rs	219	test	F1	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
 crates/js/tests/navigator_id_tests.rs	46	test	F1	lead	2026-12-03	covered	#navigator-id	read: regression test for the legacy NavigatorID members ace.js sniffs
 crates/js/tests/nodecollection_tests.rs	64	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/parent_node_tests.rs	284	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
