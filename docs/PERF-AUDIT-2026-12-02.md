@@ -217,6 +217,30 @@ recuentos (`fonts_loaded`, `fonts_skipped`), los topes de bytes y el límite por
 | `blog.rust-lang.org` | — | 1,52 s | 0,26 s (6 caras) |
 | `rsms.me/inter` | — | 2,23 s | 1,17 s (24 caras) |
 
+## 4-quinquies. Lo que NO es el problema (medido, para no repetirlo)
+
+Tres hipótesis plausibles, las tres descartadas con instrumentos:
+
+**Operaciones DOM.** Un banco por operación sobre 500 nodos (`/tmp/domops/*.html`, diferencias
+contra una página base de 101 ms): `querySelectorAll` 200 llamadas +40 ms, `getBoundingClientRect`
+2 000 llamadas +55 ms, `classList.toggle` 5 000 +28 ms, `getComputedStyle` 2 000 +16 ms,
+`setAttribute` 5 000 +3 ms, `textContent` 2 000 +0 ms. Ninguna operación es catastrófica y
+`appendChild` escala lineal (500 nodos 154 ms → 8 000 nodos 1 155 ms). El DOM del motor no tiene
+un coste cuadrático escondido.
+
+**Parseo de los bundles.** El script más caro de `doc.rust-lang.org/rustdoc/`
+(`book-609e4cb8.js`, 30 932 B, 719 ms dentro de la página) se evalúa en **4 ms** cuando se
+ejecuta aislado (`MEGI_PROFILE_FILE=… cargo test -p megi-js --release --test eval_profile`): lo
+que cuesta es el trabajo que ese script dispara sobre el documento (resaltado de código de
+`highlight.js` sobre todos los bloques), no su análisis sintáctico.
+
+**Escalado del layout.** `zig_learn.html`, la página más pesada del corpus local (251 028
+ítems), tarda lo mismo con 1 hilo que con 16: `layout` 0,50 s → 0,45 s, `total` 0,77 s → 0,68 s
+(`--parallel-threads N`, bandera nueva). El paralelismo de bloques exige contenedores con ≥16
+hijos paralelizables (`MIN_PARALLEL_BLOCK_CHILDREN` en `crates/layout/src/block/parallel.rs`) y
+esta página es un bloque grande, así que la fase dominante es secuencial. El margen está en
+paralelizar dentro de un contenedor grande, no en añadir hilos.
+
 ## 5. Lo que queda por hacer, por orden de impacto
 
 1. **Caché de compilación por origen.** El 46 % del coste de un bundle es parseo, y una

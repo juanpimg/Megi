@@ -63,6 +63,7 @@ pub(crate) struct Args {
     json: bool,
     script_budget: ScriptBudgetProfile,
     max_script_bytes: Option<usize>,
+    parallel_threads: Option<usize>,
     color_scheme: String,
     execution_profile: ExecutionProfile,
     max_image_dim: Option<u32>,
@@ -136,6 +137,7 @@ fn run() -> Result<(), CliError> {
             }
         },
         execution_profile: args.execution_profile,
+        parallel_threads: args.parallel_threads,
         ..RenderOptions::default()
     };
 
@@ -254,6 +256,7 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Args, CliError> {
     let mut time_ms = None;
     let mut script_budget = ScriptBudgetProfile::Real;
     let mut max_script_bytes: Option<usize> = None;
+    let mut parallel_threads: Option<usize> = None;
     let mut color_scheme = "light".to_string();
     let mut execution_profile = ExecutionProfile::Deterministic;
     let mut args = args;
@@ -279,6 +282,20 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Args, CliError> {
                         ));
                     }
                 };
+            }
+            "--parallel-threads" => {
+                let value = args.next().ok_or_else(|| {
+                    CliError::Usage("--parallel-threads requires a worker count".to_owned())
+                })?;
+                let count: usize = value.parse().map_err(|_| {
+                    CliError::Usage("--parallel-threads must be a positive worker count".to_owned())
+                })?;
+                if count == 0 {
+                    return Err(CliError::Usage(
+                        "--parallel-threads must be a positive worker count".to_owned(),
+                    ));
+                }
+                parallel_threads = Some(count);
             }
             "--max-script-bytes" => {
                 let value = args.next().ok_or_else(|| {
@@ -379,6 +396,7 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Args, CliError> {
         json,
         script_budget,
         max_script_bytes,
+        parallel_threads,
         color_scheme,
         execution_profile,
         max_image_dim,
