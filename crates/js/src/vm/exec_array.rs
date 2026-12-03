@@ -37,8 +37,6 @@ pub(super) fn array_method(name: &str) -> Option<u16> {
         "fill" => Some(120),
         "unshift" => Some(121),
         "lastIndexOf" => Some(122),
-        "fill" => Some(120),
-        "unshift" => Some(121),
         "sort" => Some(107),
         _ => None,
     }

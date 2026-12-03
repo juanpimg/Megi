@@ -39,6 +39,11 @@ pub(crate) struct TimerQueue {
 }
 
 impl TimerQueue {
+    /// Ids of all active (non-cancelled) timers.
+    pub(crate) fn ids(&self) -> impl Iterator<Item = u64> + '_ {
+        self.live.keys().copied()
+    }
+
     /// Number of active (non-cancelled) timers.
     pub(crate) fn len(&self) -> usize {
         self.live.len()

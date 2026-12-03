@@ -51,6 +51,20 @@ const STRING_LIST_ITEM_BASE: u32 = 693;
 const STRING_LIST_ITEM_END: u32 = STRING_LIST_ITEM_BASE + 255;
 const STYLE_GET: u32 = 949;
 const COMPUTED_STYLE_GET: u32 = 950;
+const GET_BOUNDING_CLIENT_RECT: u32 = 951;
+const RECT_X: u32 = 952;
+const RECT_Y: u32 = 953;
+const RECT_WIDTH: u32 = 954;
+const RECT_HEIGHT: u32 = 955;
+const RECT_LEFT: u32 = 956;
+const RECT_TOP: u32 = 957;
+const RECT_RIGHT: u32 = 958;
+const RECT_BOTTOM: u32 = 959;
+const TEXT_CONTENT_SET: u32 = 960;
+const OFFSET_WIDTH: u32 = 961;
+const OFFSET_HEIGHT: u32 = 962;
+const CLIENT_WIDTH: u32 = 963;
+const CLIENT_HEIGHT: u32 = 964;
 const GET_ELEMENT_BY_ID: u32 = 700;
 const FIRST_CHILD_GET: u32 = 620;
 pub(crate) const RECORD_TYPE: u32 = 600;
@@ -94,6 +108,8 @@ pub(crate) struct NativeRuntimeState {
     pub location_assignments: Vec<String>,
     pub history_pushes: Vec<(String, Option<String>)>,
     pub timers: Vec<(u64, u64, bool)>,
+    /// Callback values for native timers, keyed by the same id as `timers`.
+    pub timer_callbacks: Vec<(u64, Value)>,
     pub next_timer_id: u64,
     pub listeners: Vec<(String, Value)>,
     pub warnings: Vec<String>,
@@ -123,6 +139,12 @@ pub(crate) struct NativeRuntimeState {
     pub next_snapshot: usize,
     /// Once a realm needs Boa (workers, uncaught errors), stay in that realm.
     pub force_boa: bool,
+    /// Layout geometry provider shared with the Boa host.
+    pub layout_provider: Option<crate::providers::LayoutProvider>,
+    /// Rect returned by the last getBoundingClientRect call.
+    pub current_rect: Option<crate::host::LayoutRect>,
+    /// Pre-created object exposing getters for `current_rect`.
+    pub rect_object: Option<u32>,
 }
 
 pub(crate) struct RuntimeNativeHost {
@@ -419,6 +441,59 @@ impl Host for RuntimeNativeHost {
         let mut state = self.state.lock().ok()?;
         let arg = |index: usize| args.get(index);
         match id {
+            OFFSET_WIDTH | OFFSET_HEIGHT | CLIENT_WIDTH | CLIENT_HEIGHT => {
+                let node = node_of(&state, this)?;
+                let doc = state.document.clone()?;
+                let provider = state.layout_provider.clone()?;
+                let rect = provider(&doc, node).unwrap_or(crate::host::LayoutRect {
+                    border_box: (0.0, 0.0, 0.0, 0.0),
+                    content_box: (0.0, 0.0, 0.0, 0.0),
+                });
+                let (bounds, dim) = match id {
+                    OFFSET_WIDTH => (rect.border_box, 2),
+                    OFFSET_HEIGHT => (rect.border_box, 3),
+                    CLIENT_WIDTH => (rect.content_box, 2),
+                    CLIENT_HEIGHT => (rect.content_box, 3),
+                    _ => return None,
+                };
+                Some(Value::Number(f64::from(match dim {
+                    2 => bounds.2,
+                    _ => bounds.3,
+                })))
+            }
+            TEXT_CONTENT_SET => {
+                let node = node_of(&state, this)?;
+                let text = js_string(arg(1)?);
+                let doc = state.document.as_mut()?;
+                let _ = doc.set_text_content(node, &text);
+                Some(Value::Undefined)
+            }
+            GET_BOUNDING_CLIENT_RECT => {
+                let node = node_of(&state, this)?;
+                let doc = state.document.clone()?;
+                let provider = state.layout_provider.clone()?;
+                state.current_rect =
+                    Some(provider(&doc, node).unwrap_or(crate::host::LayoutRect {
+                        border_box: (0.0, 0.0, 0.0, 0.0),
+                        content_box: (0.0, 0.0, 0.0, 0.0),
+                    }));
+                state.rect_object.map(Value::Object)
+            }
+            RECT_X | RECT_Y | RECT_WIDTH | RECT_HEIGHT | RECT_LEFT | RECT_TOP | RECT_RIGHT
+            | RECT_BOTTOM => {
+                let rect = state.current_rect?;
+                let (x, y, width, height) = rect.border_box;
+                let value = match id {
+                    RECT_X | RECT_LEFT => x,
+                    RECT_Y | RECT_TOP => y,
+                    RECT_WIDTH => width,
+                    RECT_HEIGHT => height,
+                    RECT_RIGHT => x + width,
+                    RECT_BOTTOM => y + height,
+                    _ => return None,
+                };
+                Some(Value::Number(f64::from(value)))
+            }
             WINDOW_PRINT => {
                 state.print_requests = state.print_requests.saturating_add(1);
                 Some(Value::Undefined)
@@ -433,6 +508,10 @@ impl Host for RuntimeNativeHost {
                 let delay = if raw.is_finite() { raw.max(0.0) } else { 0.0 } as u64;
                 let timer_id = state.next_timer_id;
                 state.next_timer_id = state.next_timer_id.saturating_add(1);
+                let callback = arg(0)?.clone();
+                if !matches!(callback, Value::Undefined | Value::Null) {
+                    state.timer_callbacks.push((timer_id, callback));
+                }
                 state.timers.push((timer_id, delay, repeat));
                 Some(Value::Number(timer_id as f64))
             }

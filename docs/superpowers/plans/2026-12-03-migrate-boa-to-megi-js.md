@@ -74,3 +74,5 @@
 - **M-JS3 (ampliación)**: `Array.prototype.unshift` (id 121) en la VM nativa. Tests: 7 + 42.
 - **M-JS3 (ampliación)**: `Array.prototype.lastIndexOf` (id 122) y corrección del valor devuelto por `unshift` (nueva longitud). Tests: 7 + 43.
 - **M-JS3 (ampliación)**: `Array.prototype.reduceRight` (id 123) con callback y valor inicial opcional. Tests: 7 + 44.
+- **M-JS4 (parcial)**: puente de geometría nativa (`getBoundingClientRect`, rect getters, `offsetWidth/offsetHeight/clientWidth/clientHeight`, `textContent` setter) en `megi-js-native`; con el feature opcional `engine-native`, `js_geometry_tests` pasa 3/4. Queda la entrega de callbacks de `setTimeout` nativos (el fixture `timer_after_layout_measures` sigue vacío), así que no se activa por defecto.
+- **M-JS4 (avance)**: el backend nativo integrado ya expone geometría DOM y timers; `js_geometry_tests` pasa 4/4 con `engine-native`. El puente copia el documento mutado por callbacks nativos de vuelta al host de Boa. Sigue siendo opt-in pendiente de validación de sitios completos.

@@ -14,6 +14,7 @@ fn install_node_methods(
         ("setAttribute", 413),
         ("getAttributeNode", 414),
         ("getAttribute", 622),
+        ("getBoundingClientRect", 951),
         ("querySelectorAll", 623),
         ("insertAdjacentHTML", 416),
         ("insertAdjacentText", 417),
@@ -26,6 +27,19 @@ fn install_node_methods(
     realm
         .define_setter(object, "innerHTML", 302)
         .expect("innerHTML setter");
+    realm
+        .define_setter(object, "textContent", 960)
+        .expect("textContent setter");
+    for (name, id) in [
+        ("offsetWidth", 961),
+        ("offsetHeight", 962),
+        ("clientWidth", 963),
+        ("clientHeight", 964),
+    ] {
+        realm
+            .define_getter(object, name, id)
+            .expect("element metric getter");
+    }
     realm
         .define_getter(object, "firstChild", 620)
         .expect("firstChild getter");
@@ -130,6 +144,24 @@ impl JsRuntime {
                 &native_state,
             )),
         ));
+        {
+            let rect_object = native_realm.create_object();
+            for (name, id) in [
+                ("x", 952),
+                ("y", 953),
+                ("width", 954),
+                ("height", 955),
+                ("left", 956),
+                ("top", 957),
+                ("right", 958),
+                ("bottom", 959),
+            ] {
+                native_realm
+                    .define_getter(rect_object, name, id)
+                    .expect("rect getter");
+            }
+            native_state.lock().expect("native state lock").rect_object = Some(rect_object);
+        }
         native_realm.define_native("__megi_mo_register", 400);
         native_realm.define_native("__megi_mo_observe", 401);
         native_realm.define_native("__megi_mo_disconnect", 402);
@@ -611,6 +643,7 @@ impl JsRuntime {
                 let host = crate::host::host_ref(&self.context)
                     .expect("JavaScript host installed in context");
                 shared.document = Some(host.document.clone());
+                shared.layout_provider = host.layout_provider.clone();
                 shared.write_bytes = host.document_write_bytes;
                 shared.max_write_bytes = host.max_document_write_bytes;
                 shared.max_write_nodes = host.max_document_write_nodes;
@@ -638,7 +671,7 @@ impl JsRuntime {
                 if let Some(state) = &state {
                     let mut shared = state.lock().expect("native state lock");
                     let warnings = std::mem::take(&mut shared.warnings);
-                    let updated = shared.document.take();
+                    let updated = shared.document.clone();
                     let write_bytes = shared.write_bytes;
                     let warned = shared.write_warned;
                     let native_observers = shared.observers.len();

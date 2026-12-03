@@ -229,6 +229,41 @@ impl JsRuntime {
             let message = error.to_string();
             let _ = crate::events::report_uncaught(&mut self.context, &message, "<timer>");
         }
+        // The native engine's timers are mirrored into the Boa host scheduler so
+        // the virtual clock stays authoritative. Their callbacks live only in the
+        // native state, so fire the ones whose scheduler entry has been consumed.
+        let Some(native_state) = self.native_state.as_ref() else {
+            return result;
+        };
+        let live_ids: Vec<u64> = host_ref(&self.context)
+            .map(|host| host.timers.ids().collect())
+            .unwrap_or_default();
+        let Ok(mut state) = native_state.lock() else {
+            return result;
+        };
+        let mut fired = Vec::new();
+        state.timer_callbacks.retain(|(id, callback)| {
+            if live_ids.contains(id) {
+                true
+            } else {
+                fired.push(callback.clone());
+                false
+            }
+        });
+        drop(state);
+        if let Some(realm) = &mut self.native_realm {
+            for callback in fired {
+                realm.define_global_value("__megi_native_timer_callback", callback);
+                let _ = realm.eval("__megi_native_timer_callback();", "<timer>");
+            }
+        }
+        // Native callbacks mutate the native realm's cloned document; publish
+        // those changes back to the Boa host so later DOM reads see them.
+        if let Ok(state) = native_state.lock()
+            && let Some(document) = state.document.clone()
+        {
+            let _ = with_context_host(&mut self.context, |host| host.document = document);
+        }
         result
     }
 

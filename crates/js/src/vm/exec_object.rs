@@ -36,6 +36,18 @@ pub(super) fn object_builtin(id: u16, _this_val: Value, args: &[Value], heap: &m
             }
             return Value::Obj(obj);
         }
+        124 => {
+            let Some(Value::Obj(source)) = args.first().copied() else {
+                return Value::Bool(false);
+            };
+            let Some(key) = args.get(1).map(|v| v.format(heap)) else {
+                return Value::Bool(false);
+            };
+            let found = own_properties(source, heap)
+                .iter()
+                .any(|(id, _)| heap.get_str(*id) == key);
+            return Value::Bool(found);
+        }
         118 => {
             let Some(Value::Obj(source)) = args.first().copied() else {
                 return Value::Undefined;

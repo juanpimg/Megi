@@ -61,6 +61,9 @@ impl Vm {
         let values_fn = self.heap.intern("values");
         self.heap
             .set_prop(obj_ctor, values_fn, Value::NativeFunc(118));
+        let has_own_fn = self.heap.intern("hasOwn");
+        self.heap
+            .set_prop(obj_ctor, has_own_fn, Value::NativeFunc(124));
         let obj_key = self.heap.intern("Object");
         self.heap
             .set_prop(self.global_obj, obj_key, Value::Obj(obj_ctor));
@@ -363,6 +366,9 @@ impl Vm {
                 }
                 if id == 119 {
                     return array_builtin(id, this_val, args, &mut self.heap);
+                }
+                if id == 124 {
+                    return object_builtin(id, this_val, args, &mut self.heap);
                 }
                 if (118..=118).contains(&id) {
                     let owned = args.to_vec();
