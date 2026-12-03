@@ -109,6 +109,9 @@ pub struct Interpreter {
     /// ECMA-262 §20: native constructors (String, Array, ...) expose a real
     /// `prototype` object on which WebIDL preludes install methods.
     native_prototypes: HashMap<u32, u32>,
+    /// Properties installed on native constructors by the WebIDL preludes
+    /// (e.g. `Array.from = function ...`). Keyed by native id.
+    native_properties: HashMap<u32, HashMap<String, Value>>,
     /// Warnings emitted by host callbacks, drained by the embedder after eval.
     pub(crate) host_console: Vec<String>,
 }
@@ -131,6 +134,7 @@ impl Interpreter {
             loading: HashSet::new(),
             host: None,
             native_prototypes: HashMap::new(),
+            native_properties: HashMap::new(),
             host_console: Vec::new(),
         };
         machine.globals = machine.new_env(None);

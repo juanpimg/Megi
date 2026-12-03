@@ -107,3 +107,13 @@ fn native_constructors_expose_a_prototype_object() {
         assert_eq!(eval(expr), "object", "{expr}");
     }
 }
+
+#[test]
+fn define_property_accepts_function_targets() {
+    // ECMA-262 20.1.2.3: functions are objects; WebIDL preludes rename
+    // generated constructors with Object.defineProperty(C, 'name', ...).
+    let out = eval(
+        "(function(){ function C(){}; Object.defineProperty(C,'name',{value:'Renamed'}); return C.name; })()",
+    );
+    assert_eq!(out, "Renamed");
+}

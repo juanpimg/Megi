@@ -223,11 +223,22 @@ impl Interpreter {
 
     pub(super) fn member(&mut self, object: Value, property: &str) -> Result<Value, JsError> {
         // ECMA-262 §20: native constructors expose an own prototype object.
-        if property == "prototype"
-            && let Value::Native(id) = &object
-            && let Some(proto) = self.native_prototypes.get(id).copied()
-        {
-            return Ok(Value::Object(proto));
+        if let Value::Native(id) = &object {
+            if property == "prototype"
+                && let Some(proto) = self.native_prototypes.get(id).copied()
+            {
+                return Ok(Value::Object(proto));
+            }
+            // WebIDL preludes install/replace properties on native constructors
+            // (e.g. `Array.from = function ...`).
+            if let Some(value) = self
+                .native_properties
+                .get(id)
+                .and_then(|props| props.get(property))
+                .cloned()
+            {
+                return Ok(value);
+            }
         }
         match object {
             Value::Object(id) => {
@@ -366,6 +377,13 @@ impl Interpreter {
             Value::Function(id, _) => {
                 self.functions[id as usize]
                     .properties
+                    .insert(property.to_owned(), value);
+                Ok(())
+            }
+            Value::Native(id) => {
+                self.native_properties
+                    .entry(id)
+                    .or_default()
                     .insert(property.to_owned(), value);
                 Ok(())
             }

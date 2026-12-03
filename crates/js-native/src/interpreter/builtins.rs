@@ -52,11 +52,9 @@ impl Interpreter {
                 Ok(Value::Object(target))
             }
             42 => {
-                let Value::Object(target) = arg(0) else {
-                    return Err(JsError::Runtime(
-                        "Object.defineProperty requires an object".into(),
-                    ));
-                };
+                // ECMA-262 §20.1.2.3: functions are objects too. WebIDL
+                // preludes rename generated constructors via
+                // Object.defineProperty(C, 'name', { value: ... }).
                 let key = arg(1).to_js_string();
                 let value = match arg(2) {
                     Value::Object(descriptor) => self.objects[descriptor as usize]
@@ -64,8 +62,21 @@ impl Interpreter {
                         .unwrap_or(Value::Undefined),
                     other => other,
                 };
-                self.objects[target as usize].set(key, value);
-                Ok(Value::Object(target))
+                match arg(0) {
+                    Value::Object(target) => {
+                        self.objects[target as usize].set(key, value);
+                        Ok(Value::Object(target))
+                    }
+                    Value::Function(target, _) => {
+                        self.functions[target as usize]
+                            .properties
+                            .insert(key, value);
+                        Ok(arg(0).clone())
+                    }
+                    _ => Err(JsError::Runtime(
+                        "Object.defineProperty requires an object".into(),
+                    )),
+                }
             }
             43 => {
                 let Value::Object(handle) = arg(0) else {
