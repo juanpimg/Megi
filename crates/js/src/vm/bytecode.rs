@@ -21,6 +21,15 @@ impl Default for InlineCache {
     }
 }
 
+/// Comparison kind for a fused compare-and-jump instruction.
+#[derive(Clone, Copy, Debug)]
+pub enum ImmCmp {
+    Lt,
+    Le,
+    Gt,
+    Ge,
+}
+
 /// Register-based bytecode instruction.
 #[derive(Clone, Copy, Debug)]
 pub enum Op {
@@ -212,6 +221,13 @@ pub enum Op {
         src: u16,
     },
 
+    /// Evaluate `lhs <cmp> val` and jump when the result is false.
+    JumpIfFalseImm {
+        lhs: u16,
+        val: i32,
+        cmp: ImmCmp,
+        target: u32,
+    },
     Jump(u32),
     JumpIfFalse {
         cond: u16,
@@ -311,6 +327,7 @@ impl Chunk {
     pub fn patch_jump(&mut self, pc: u32, target: u32) {
         match &mut self.code[pc as usize] {
             Op::Jump(dst) => *dst = target,
+            Op::JumpIfFalseImm { target: dst, .. } => *dst = target,
             Op::JumpIfFalse { target: dst, .. }
             | Op::JumpIfTrue { target: dst, .. }
             | Op::JumpIfNullish { target: dst, .. } => *dst = target,

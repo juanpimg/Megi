@@ -1,7 +1,7 @@
 //! Peephole helpers for integer-literal operands.
 
 use super::ast::{BinOp, Expr};
-use super::bytecode::Op;
+use super::bytecode::{ImmCmp, Op};
 use super::value::Value;
 
 /// Integer literal right operands avoid a `LoadInt` plus a temporary register.
@@ -63,6 +63,12 @@ pub(super) trait WithDstLhs {
 impl WithDstLhs for Op {
     fn with_dst_lhs(self, dst: u16, lhs: u16) -> Self {
         match self {
+            Op::JumpIfFalseImm { val, cmp, .. } => Op::JumpIfFalseImm {
+                lhs,
+                val,
+                cmp,
+                target: 0,
+            },
             Op::AddImm { val, .. } => Op::AddImm { dst, lhs, val },
             Op::SubImm { val, .. } => Op::SubImm { dst, lhs, val },
             Op::MulImm { val, .. } => Op::MulImm { dst, lhs, val },
@@ -73,4 +79,21 @@ impl WithDstLhs for Op {
             other => other,
         }
     }
+}
+
+/// Fuses a loop condition like `i < 8` into one compare-and-jump opcode.
+pub(super) fn fused_jump_if_false(op: BinOp, val: i32) -> Option<Op> {
+    let cmp = match op {
+        BinOp::Lt => ImmCmp::Lt,
+        BinOp::Le => ImmCmp::Le,
+        BinOp::Gt => ImmCmp::Gt,
+        BinOp::Ge => ImmCmp::Ge,
+        _ => return None,
+    };
+    Some(Op::JumpIfFalseImm {
+        lhs: 0,
+        val,
+        cmp,
+        target: 0,
+    })
 }

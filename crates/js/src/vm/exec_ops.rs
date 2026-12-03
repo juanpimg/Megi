@@ -1,6 +1,6 @@
 //! Bytecode dispatch, inline-cached property access, and function calls for [`Vm`].
 
-use super::bytecode::{Op, UNINIT_SHAPE};
+use super::bytecode::{ImmCmp, Op, UNINIT_SHAPE};
 use super::exec::{CallFrame, TryHandler, Vm};
 use super::token::VmError;
 use super::value::{StrId, Value};
@@ -116,6 +116,24 @@ impl Vm {
                 self.regs[base + dst as usize] = Value::Str(id);
             }
             Op::Jump(target) => self.frames.last_mut().expect("frame").pc = target,
+            Op::JumpIfFalseImm {
+                lhs,
+                val,
+                cmp,
+                target,
+            } => {
+                let a = self.regs[base + lhs as usize].to_f64(&self.heap);
+                let b = val as f64;
+                let truth = match cmp {
+                    ImmCmp::Lt => a < b,
+                    ImmCmp::Le => a <= b,
+                    ImmCmp::Gt => a > b,
+                    ImmCmp::Ge => a >= b,
+                };
+                if !truth {
+                    self.frames.last_mut().expect("frame").pc = target;
+                }
+            }
             Op::JumpIfFalse { cond, target } => {
                 if !self.regs[base + cond as usize].to_bool(&self.heap) {
                     self.frames.last_mut().expect("frame").pc = target;

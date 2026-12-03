@@ -3,6 +3,7 @@
 use super::ast::{Expr, Stmt};
 use super::bytecode::Op;
 use super::compiler::{Compiler, LoopCtx};
+use super::fused::{WithDstLhs, fused_jump_if_false, integer_literal};
 use super::token::VmError;
 
 impl<'a> Compiler<'a> {
@@ -114,15 +115,36 @@ impl<'a> Compiler<'a> {
         Ok(())
     }
 
+    /// Emits a loop condition ending in an integer literal as a single
+    /// compare-and-jump op, returning its patchable PC when possible.
+    fn compile_loop_condition(&mut self, cond: &Expr) -> Result<Option<u32>, VmError> {
+        if let Expr::Binary { op, lhs, rhs } = cond
+            && let Some(val) = integer_literal(rhs)
+            && let Some(op) = fused_jump_if_false(*op, val)
+        {
+            let lhs_reg = self.alloc_temp();
+            self.compile_expr_into(lhs, lhs_reg)?;
+            let pc = self.chunk.emit(op.with_dst_lhs(0, lhs_reg));
+            self.next_temp = lhs_reg;
+            return Ok(Some(pc));
+        }
+        Ok(None)
+    }
+
     fn compile_while(&mut self, cond: &Expr, body: &Stmt) -> Result<(), VmError> {
         let head_pc = self.chunk.code.len() as u32;
-        let cond_reg = self.alloc_temp();
-        self.compile_expr_into(cond, cond_reg)?;
-        let jexit = self.chunk.emit(Op::JumpIfFalse {
-            cond: cond_reg,
-            target: 0,
-        });
-        self.next_temp = cond_reg;
+        let jexit = if let Some(pc) = self.compile_loop_condition(cond)? {
+            pc
+        } else {
+            let cond_reg = self.alloc_temp();
+            self.compile_expr_into(cond, cond_reg)?;
+            let pc = self.chunk.emit(Op::JumpIfFalse {
+                cond: cond_reg,
+                target: 0,
+            });
+            self.next_temp = cond_reg;
+            pc
+        };
         self.loops.push(LoopCtx {
             break_jumps: Vec::new(),
             continue_jumps: Vec::new(),
@@ -154,13 +176,18 @@ impl<'a> Compiler<'a> {
         let head_pc = self.chunk.code.len() as u32;
         let mut jexit = None;
         if let Some(c) = cond {
-            let cond_reg = self.alloc_temp();
-            self.compile_expr_into(c, cond_reg)?;
-            jexit = Some(self.chunk.emit(Op::JumpIfFalse {
-                cond: cond_reg,
-                target: 0,
-            }));
-            self.next_temp = cond_reg;
+            jexit = Some(if let Some(pc) = self.compile_loop_condition(c)? {
+                pc
+            } else {
+                let cond_reg = self.alloc_temp();
+                self.compile_expr_into(c, cond_reg)?;
+                let pc = self.chunk.emit(Op::JumpIfFalse {
+                    cond: cond_reg,
+                    target: 0,
+                });
+                self.next_temp = cond_reg;
+                pc
+            });
         }
         self.loops.push(LoopCtx {
             break_jumps: Vec::new(),
@@ -226,5 +253,26 @@ impl<'a> Compiler<'a> {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod jump_fusion_tests {
+    use super::*;
+    use crate::vm::compiler::compile_program;
+    use crate::vm::heap::Heap;
+    use crate::vm::parser::parse_program;
+
+    #[test]
+    fn while_condition_with_integer_literal_emits_fused_jump() {
+        let program = parse_program("var x = 0; while (x < 8) { x = x + 1; }", false).unwrap();
+        let mut heap = Heap::new();
+        let (chunk_id, _) = compile_program(&mut heap, 0, &program).unwrap();
+        let code = &heap.chunk(chunk_id).unwrap().code;
+        assert!(
+            code.iter()
+                .any(|op| matches!(op, Op::JumpIfFalseImm { val: 8, .. })),
+            "expected a fused compare-and-jump: {code:?}"
+        );
     }
 }
