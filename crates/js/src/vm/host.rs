@@ -81,6 +81,54 @@ impl DomHost {
     }
 }
 
+fn escape_html(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for ch in text.chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            _ => out.push(ch),
+        }
+    }
+    out
+}
+
+fn serialize(doc: &Document, id: NodeId, out: &mut String, include_self: bool) {
+    let Some(node) = doc.try_node(id) else {
+        return;
+    };
+    let children: Vec<NodeId> = doc.children_ids(id).collect();
+    if include_self {
+        if let Some(text) = node.as_text() {
+            out.push_str(&escape_html(text));
+            return;
+        }
+        if let Some(element) = node.as_element() {
+            out.push('<');
+            out.push_str(&element.local_name);
+            for attr in &element.attributes {
+                let (name, value) = (&attr.local_name, &attr.value);
+                out.push(' ');
+                out.push_str(name);
+                out.push_str("=\"");
+                out.push_str(&escape_html(value));
+                out.push('"');
+            }
+            out.push('>');
+        }
+    }
+    for child in children {
+        serialize(doc, child, out, true);
+    }
+    if include_self && node.as_element().is_some() {
+        out.push_str("</");
+        out.push_str(&node.as_element().unwrap().local_name);
+        out.push('>');
+    }
+}
+
 impl super::VmHost for DomHost {
     fn call(&mut self, id: u16, this_val: Value, args: &[Value], vm: &mut Vm) -> Value {
         match id {

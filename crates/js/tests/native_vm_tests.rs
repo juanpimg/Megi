@@ -472,41 +472,53 @@ fn dom_host_bridge_window_alias() {
     assert_eq!(result, Value::Str(vm.heap.intern("Hello!")));
 }
 
+    #[test]
+    fn dom_host_bridge_serializes_inner_html() {
+        use megi_core::{Attribute, Document, Namespace};
+        use megi_js::vm::host::DomHost;
+        use megi_js::vm::{Value, Vm};
+
+        let mut doc = Document::new();
+        let html = doc.create_element(Namespace::Html, "html", Vec::new());
+        let body = doc.create_element(Namespace::Html, "body", Vec::new());
+        doc.append_child(html, body);
+        doc.append_child(doc.root(), html);
+        let p = doc.create_element(
+            Namespace::Html,
+            "p",
+            vec![
+                Attribute::new("class", "hero"),
+                Attribute::new("id", "title"),
+            ],
+        );
+        doc.append_child(body, p);
+        doc.set_text_content(p, "Hello").unwrap();
+
+        let mut vm = Vm::new().with_host(Box::new(DomHost::new(doc)));
+        let inner = vm
+            .eval("document.body().innerHTML();")
+            .expect("innerHTML getter");
+        assert_eq!(
+            inner.format(&vm.heap),
+            "<p class=\"hero\" id=\"title\">Hello</p>"
+        );
+        let outer = vm
+            .eval("document.getElementById('title').outerHTML();")
+            .expect("outerHTML getter");
+        assert_eq!(
+            outer.format(&vm.heap),
+            "<p class=\"hero\" id=\"title\">Hello</p>"
+        );
+    }
 #[test]
-fn dom_host_bridge_serializes_inner_html() {
-    use megi_core::{Attribute, Document, Namespace};
-    use megi_js::vm::Vm;
-    use megi_js::vm::host::DomHost;
-
-    let mut doc = Document::new();
-    let html = doc.create_element(Namespace::Html, "html", Vec::new());
-    let body = doc.create_element(Namespace::Html, "body", Vec::new());
-    doc.append_child(html, body);
-    doc.append_child(doc.root(), html);
-    let p = doc.create_element(
-        Namespace::Html,
-        "p",
-        vec![
-            Attribute::new("class", "hero"),
-            Attribute::new("id", "title"),
-        ],
-    );
-    doc.append_child(body, p);
-    doc.set_text_content(p, "Hello").unwrap();
-
-    let mut vm = Vm::new().with_host(Box::new(DomHost::new(doc)));
-    let inner = vm
-        .eval("document.body().innerHTML();")
-        .expect("innerHTML getter");
+fn console_warn_and_error_builtins() {
+    let mut vm = Vm::new();
+    let result = vm
+        .eval("console.log('a', 1); console.warn('b'); console.error('c'); 'done';")
+        .expect("console builtins");
+    assert_eq!(result.format(&vm.heap), "done");
     assert_eq!(
-        inner.format(&vm.heap),
-        "<p class=\"hero\" id=\"title\">Hello</p>"
-    );
-    let outer = vm
-        .eval("document.getElementById('title').outerHTML();")
-        .expect("outerHTML getter");
-    assert_eq!(
-        outer.format(&vm.heap),
-        "<p class=\"hero\" id=\"title\">Hello</p>"
+        vm.console_output().to_vec(),
+        vec!["a 1", "[warn] b", "[error] c"]
     );
 }

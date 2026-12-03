@@ -13,8 +13,10 @@ use super::value::Value;
 impl Vm {
     pub(super) fn install_builtins(&mut self) {
         let console = self.heap.alloc_object(None);
-        let log_key = self.heap.intern("log");
-        self.heap.set_prop(console, log_key, Value::NativeFunc(0));
+        for (name, id) in [("log", 0_u16), ("warn", 71), ("error", 72)] {
+            let key = self.heap.intern(name);
+            self.heap.set_prop(console, key, Value::NativeFunc(id));
+        }
         let console_key = self.heap.intern("console");
         self.heap
             .set_prop(self.global_obj, console_key, Value::Obj(console));
@@ -148,9 +150,15 @@ impl Vm {
                 // The shifted value fits in 53 bits, so the cast is exact.
                 Value::from_f64((x >> 11) as f64 * (1.0 / 9_007_199_254_740_992.0))
             }
-            0 => {
+            0 | 71 | 72 => {
                 let parts: Vec<String> = args.iter().map(|v| v.format(&self.heap)).collect();
-                self.console_log.push(parts.join(" "));
+                let prefix = match id {
+                    71 => "[warn] ",
+                    72 => "[error] ",
+                    _ => "",
+                };
+                self.console_log
+                    .push(format!("{prefix}{}", parts.join(" ")));
                 Value::Undefined
             }
             1 => Value::from_f64(
