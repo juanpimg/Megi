@@ -162,8 +162,20 @@ impl<'a> Builder<'a> {
                     let result = if target.local_name_lower() == "symbol" {
                         // A <symbol> is never painted directly; <use> instantiates its children
                         // through the symbol's viewBox/preserveAspectRatio viewport mapping (#38).
+                        // The `<use>` viewport: its own size, else the one it sits in.
+                        let use_viewport = {
+                            let width =
+                                parse_length(element.attribute("width"), 0.0).unwrap_or(0.0);
+                            let height =
+                                parse_length(element.attribute("height"), 0.0).unwrap_or(0.0);
+                            if width > 0.0 && height > 0.0 {
+                                Some((width, height))
+                            } else {
+                                Some(self.viewport)
+                            }
+                        };
                         let symbol_transform =
-                            use_transform.then(nested_viewport_transform(target));
+                            use_transform.then(nested_viewport_transform_in(target, use_viewport));
                         self.visit_children(
                             target,
                             ancestors,

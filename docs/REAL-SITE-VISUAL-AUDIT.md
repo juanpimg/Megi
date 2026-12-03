@@ -660,11 +660,13 @@ Efecto medido: `erlang.org` pinta el logo y los iconos del menú; el caso mínim
 0 a 30 px pintados. Regresión: `crates/render/src/inline_svg.rs::symbol_tests` (símbolo
 compartido, símbolo local no duplicado, recuadro CSS).
 
-**Pendiente conocido:** un `<symbol>` sin `width`/`height` no escala su `viewBox` al
-viewport del `<use>` — `crates/svg/src/document/smil_value.rs:210
-nested_viewport_transform` toma como viewport el `viewBox` del propio símbolo, así que el
-icono sale a su tamaño en unidades de usuario (9×10 px donde Chrome da 32×43). El arreglo
-necesita propagar el viewport del documento al `Builder`.
+3. **Un `<symbol>` no escalaba su `viewBox` al viewport del `<use>`.** `nested_viewport_transform`
+   tomaba como viewport el `viewBox` del propio símbolo, así que el icono salía a su tamaño
+   en unidades de usuario (9×10 px donde Chrome daba 32×43). SVG 2 §5.2 dice que el símbolo
+   se compone en el viewport del `<use>`, que es el tamaño del propio `<use>` o, si no lo
+   tiene, el del viewport donde está: ahora el `Builder` guarda el viewport intrínseco del
+   documento y `nested_viewport_transform_in` lo usa como respaldo. El caso mínimo pasa a
+   227 px pintados frente a 233 de Chrome.
 
 ### Lectura de la tabla
 

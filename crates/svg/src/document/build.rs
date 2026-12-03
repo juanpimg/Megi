@@ -72,6 +72,7 @@ impl Document {
         let filters = build_filters(&filter_elements);
         let mut builder = Builder {
             defs: &defs,
+            viewport: (width, height),
             rules: &rules,
             gradient_ids: &gradient_ids,
             pattern_ids: &pattern_ids,

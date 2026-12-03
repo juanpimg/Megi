@@ -75,6 +75,9 @@ struct Style {
 
 struct Builder<'a> {
     defs: &'a HashMap<String, &'a XmlElement>,
+    /// Intrinsic viewport of the document being built, used as the `<use>` viewport when a
+    /// referenced `<symbol>` declares no size of its own (SVG 2 §5.2, §7.2).
+    viewport: (f32, f32),
     rules: &'a [StyleRule],
     gradient_ids: &'a HashMap<String, u32>,
     pattern_ids: &'a HashMap<String, u32>,
@@ -149,6 +152,25 @@ mod tests {
             Paint::Solid(Color::rgba(0, 0, 255, 255))
         );
         assert_eq!(doc.shapes[0].stroke_width, 2.0);
+    }
+
+    #[test]
+    fn a_symbol_scales_its_view_box_to_the_use_viewport() {
+        // SVG 2 §5.2: a `<use>` of a `<symbol>` lays the symbol out in the use viewport,
+        // so a 16-unit viewBox inside a 40x40 viewport paints 2.5x larger.
+        let doc = build(
+            "<svg width='40' height='40'>\
+             <symbol id='s' viewBox='0 0 16 16'><rect width='16' height='16' fill='#c00'/></symbol>\
+             <use href='#s'/></svg>",
+        );
+        assert_eq!(doc.shapes.len(), 1);
+        let points = &doc.shapes[0].subpaths[0].points;
+        let max_x = points.iter().map(|(x, _)| *x).fold(f32::MIN, f32::max);
+        let max_y = points.iter().map(|(_, y)| *y).fold(f32::MIN, f32::max);
+        assert!(
+            (max_x - 40.0).abs() < 0.5 && (max_y - 40.0).abs() < 0.5,
+            "the symbol must fill the use viewport, got {max_x}x{max_y}"
+        );
     }
 
     #[test]

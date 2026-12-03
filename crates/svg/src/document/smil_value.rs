@@ -208,6 +208,16 @@ pub(crate) fn apply_animate_transform(
 }
 
 pub(crate) fn nested_viewport_transform(element: &XmlElement) -> Transform {
+    nested_viewport_transform_in(element, None)
+}
+
+/// Same as [`nested_viewport_transform`], with the viewport a `<use>` gives an implicit
+/// `<symbol>`: SVG 2 §5.2 says such a symbol is laid out in the `use` viewport, which is the
+/// referencing element's size or, when it has none, the viewport it sits in.
+pub(crate) fn nested_viewport_transform_in(
+    element: &XmlElement,
+    fallback: Option<(f32, f32)>,
+) -> Transform {
     let x = length_attr(element, "x");
     let y = length_attr(element, "y");
     let width = length_attr(element, "width");
@@ -218,7 +228,9 @@ pub(crate) fn nested_viewport_transform(element: &XmlElement) -> Transform {
     let (viewport_w, viewport_h) = if width > 0.0 && height > 0.0 {
         (width, height)
     } else {
-        (view.width, view.height)
+        fallback
+            .filter(|(w, h)| *w > 0.0 && *h > 0.0)
+            .unwrap_or((view.width, view.height))
     };
     let preserve = parse_preserve_aspect_ratio(element.attribute("preserveAspectRatio"));
     let nested = Document {

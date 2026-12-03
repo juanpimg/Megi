@@ -41,6 +41,7 @@ fn build_effect_shapes(
     let no_masks: [MaskSpec; 0] = [];
     let no_filters: [FilterSpec; 0] = [];
     let mut builder = Builder {
+        viewport: (0.0, 0.0),
         defs,
         rules,
         gradient_ids,
