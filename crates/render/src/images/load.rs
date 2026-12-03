@@ -410,7 +410,11 @@ fn is_empty_sprite(bytes: &[u8]) -> bool {
             })
             .unwrap_or(false)
     };
-    declares_zero("width") || declares_zero("height")
+    // A symbol bank is `<svg width="0" height="0">` where every shape lives inside
+    // `<symbol>` and is drawn through `<use>` (SVG 2 §7.2): the root paints nothing by
+    // design. A root that is only zero along one axis still has a size to report, so it
+    // stays a real (failing) render.
+    declares_zero("width") && declares_zero("height")
 }
 
 #[cfg(test)]
@@ -425,9 +429,13 @@ mod empty_sprite_tests {
     }
 
     #[test]
-    fn a_zero_width_alone_is_enough() {
-        let sprite = br#"<svg width="0" height="24"><symbol id="a"/></svg>"#;
-        assert!(is_empty_sprite(sprite));
+    fn one_zero_axis_is_not_a_symbol_bank() {
+        // `<svg width="0" height="24">` still has a size to report, so it stays a real
+        // render rather than a silently skipped sprite.
+        let skewed = br#"<svg width="0" height="24"><symbol id="a"/></svg>"#;
+        assert!(!is_empty_sprite(skewed));
+        let tall = br#"<svg width="24" height="0"><symbol id="a"/></svg>"#;
+        assert!(!is_empty_sprite(tall));
     }
 
     #[test]
