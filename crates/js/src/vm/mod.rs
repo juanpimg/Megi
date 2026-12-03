@@ -10,6 +10,7 @@ pub mod compiler;
 mod compiler_expr;
 mod compiler_stmt;
 pub mod exec;
+mod exec_array;
 mod exec_builtins;
 mod exec_ops;
 mod exec_string;

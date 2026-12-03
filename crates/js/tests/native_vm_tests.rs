@@ -217,3 +217,37 @@ fn string_prototype_builtins() {
     assert_eq!(vm.eval("'a,b,c'.split(',').length").unwrap(), Value::Int(3));
     assert_eq!(vm.eval("'abc'.slice(-2)").unwrap().format(&vm.heap), "bc");
 }
+
+#[test]
+fn array_prototype_builtins() {
+    let mut vm = Vm::new();
+    let res = vm
+        .eval(
+            r#"
+            const a = [1, 2, 3];
+            const popped = a.pop();
+            const shifted = a.shift();
+            a.push(4);
+            const joined = a.join('-');
+            const found = a.indexOf(4);
+            const missing = a.includes(9);
+            const sliced = a.slice(1).join(',');
+            const reversed = a.reverse().join('');
+            popped + ':' + shifted + ':' + joined + ':' + found + ':'
+                + missing + ':' + sliced + ':' + reversed;
+            "#,
+        )
+        .expect("array builtins");
+    assert_eq!(res.format(&vm.heap), "3:1:2-4:1:false:4:42");
+    assert_eq!(
+        vm.eval("[1, 2].concat([3], 4).join(',')")
+            .unwrap()
+            .format(&vm.heap),
+        "1,2,3,4"
+    );
+    assert_eq!(vm.eval("[].pop()").unwrap(), Value::Undefined);
+    assert_eq!(
+        vm.eval("[1, null, 2].join('-')").unwrap().format(&vm.heap),
+        "1--2"
+    );
+}

@@ -1,6 +1,7 @@
 //! Built-in native globals and arithmetic/comparison helpers for [`Vm`].
 
 use super::exec::Vm;
+use super::exec_array::array_builtin;
 use super::exec_string::string_builtin;
 use super::value::Value;
 
@@ -302,7 +303,14 @@ impl Vm {
                     .map_or(f64::NAN, |v| v.to_f64(&self.heap));
                 Value::from_f64(base.powf(exponent))
             }
-            _ => string_builtin(id, this_val, args, &mut self.heap),
+            _ => {
+                let value = string_builtin(id, this_val, args, &mut self.heap);
+                if value == Value::Undefined && id >= 28 {
+                    array_builtin(id, this_val, args, &mut self.heap)
+                } else {
+                    value
+                }
+            }
         }
     }
 

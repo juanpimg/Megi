@@ -219,8 +219,10 @@ impl Vm {
                     self.regs[base + dst as usize] = cached;
                     return;
                 }
-                if self.heap.array_elements(obj_id).is_some() && self.heap.get_str(key) == "push" {
-                    Value::NativeFunc(10)
+                if self.heap.array_elements(obj_id).is_some()
+                    && let Some(id) = super::exec_array::array_method(self.heap.get_str(key))
+                {
+                    Value::NativeFunc(id)
                 } else if let Some((found, cache_info)) = self.heap.get_prop(obj_id, key) {
                     self.stats.ic_misses += 1;
                     if let Some((shape, slot)) = cache_info
