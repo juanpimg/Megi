@@ -46,6 +46,7 @@ impl State {
 
     /// Stores the report of the frame that just committed.
     pub fn apply_devtools(&mut self, report: DevToolsReport) {
+        self.tab_mut().scripts_skipped = report.scripts_skipped;
         self.devtools = Some(report);
     }
 }

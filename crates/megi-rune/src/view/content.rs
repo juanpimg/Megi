@@ -304,6 +304,21 @@ pub(super) fn content_pane(s: &State) -> El {
                 ),
         );
     }
+    if s.tab().scripts_skipped > 0 {
+        stage = stage.child(
+            el().key("script-skipped-banner")
+                .pin(None, None, Some(8.0), Some(8.0))
+                .child(
+                    text("Parte de esta página no se ejecutó (script demasiado grande)")
+                        .font(type_::LABEL)
+                        .color(muted_dim())
+                        .px(10.0)
+                        .py(4.0)
+                        .radius(RADIUS_SM)
+                        .fill(panel()),
+                ),
+        );
+    }
     if let Some((thumb_y, thumb_h)) = s.scrollbar_metrics().filter(|_| s.scrollbar_until > 0) {
         // Pinned so the bar never takes width away from the page.
         stage = stage.child(

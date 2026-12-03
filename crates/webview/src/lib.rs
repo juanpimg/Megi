@@ -35,14 +35,14 @@ use megi_display::{HitLink, HitRegion};
 use megi_net::CookieJar;
 use megi_raster::Pixmap;
 use megi_render::{
-    HostDomEvent, LocationAction, MAX_VIEWPORT_DIMENSION, RenderError, RenderOptions,
-    RenderStorage, ScriptingMode, Viewport, render_url,
+    HostDomEvent, LocationAction, RenderError, RenderOptions, RenderStorage, Viewport, render_url,
 };
 
 pub use download::Download;
 pub use find::FindMatch;
 pub use interact::{ClickOutcome, CursorKind, KeyOutcome};
 use meta_refresh::meta_refresh_target;
+use page_load::RenderScope;
 pub use timeline::{NavigationMark, NavigationTimeline};
 
 /// Configuration for an embedded WebView.
@@ -120,6 +120,8 @@ pub struct WebFrame {
     pub content_width: u32,
     /// Whether this pixmap is the full document or only the first viewport.
     pub full_page: bool,
+    /// Top of this band in document CSS pixels (0 for a frame that starts at the top).
+    pub region_top: u32,
     /// Observability data of the render that produced this frame.
     pub stats: megi_render::RenderStats,
 }
@@ -185,10 +187,10 @@ impl WebView {
         base_override: Option<&str>,
         host_dom_events: Vec<HostDomEvent>,
         form_post: Option<(String, Vec<u8>)>,
-        full_page: bool,
+        scope: RenderScope,
     ) -> Result<(WebFrame, Vec<LocationAction>), WebError> {
         let mut scripting_limits = megi_render::ScriptingLimits::for_real_sites().clamped();
-        if !full_page {
+        if matches!(scope, RenderScope::Viewport) {
             scripting_limits.max_virtual_time_ms = scripting_limits
                 .max_virtual_time_ms
                 .min(self.options.first_frame_virtual_time_ms);
@@ -208,23 +210,20 @@ impl WebView {
             ..RenderOptions::default()
         };
 
-        let target_viewport = if full_page {
-            let mut probe_opts = base_opts.clone();
-            probe_opts.scripting = ScriptingMode::Disabled;
-            probe_opts.encode_png = false;
-            probe_opts.form_post = form_post.clone();
-            let probe = render_url(url, &probe_opts).map_err(|e| WebError::Load(e.to_string()))?;
-            let layout_h = interact::scrollable_content_height(&probe.layout)
-                .max(probe.layout.dimensions.margin_box().height);
-            let target_h = (layout_h.ceil() as u32)
-                .max(self.options.viewport.height)
-                .clamp(1, MAX_VIEWPORT_DIMENSION);
-            Viewport::new(self.options.viewport.width, target_h).map_err(WebError::Render)?
+        let target_viewport = if matches!(scope, RenderScope::FullPage | RenderScope::Region { .. })
+        {
+            page_load::target_viewport(
+                url,
+                &base_opts,
+                self.options.viewport.width,
+                self.options.viewport.height,
+                &form_post,
+            )?
         } else {
             self.options.viewport
         };
-
         base_opts.viewport = target_viewport;
+        let region_top = page_load::apply_scope(scope, &mut base_opts, target_viewport.height);
         base_opts.host_dom_events = host_dom_events;
         base_opts.form_post = form_post;
         let output = render_url(url, &base_opts).map_err(|e| WebError::Load(e.to_string()))?;
@@ -245,14 +244,20 @@ impl WebView {
             document: output.document,
             content_height,
             content_width,
-            full_page,
+            full_page: matches!(scope, RenderScope::FullPage),
+            region_top,
             stats: output.stats,
         };
         Ok((frame, output.location_actions))
     }
 
     fn render(&self, url: &str) -> Result<WebFrame, WebError> {
-        let (frame, _) = self.render_with(url, None, Vec::new(), None, self.options.full_page)?;
+        let scope = if self.options.full_page {
+            RenderScope::FullPage
+        } else {
+            RenderScope::Viewport
+        };
+        let (frame, _) = self.render_with(url, None, Vec::new(), None, scope)?;
         Ok(frame)
     }
 
@@ -261,8 +266,12 @@ impl WebView {
         url: &str,
         form_post: Option<(String, Vec<u8>)>,
     ) -> Result<&WebFrame, WebError> {
-        let (frame, _) =
-            self.render_with(url, None, Vec::new(), form_post, self.options.full_page)?;
+        let scope = if self.options.full_page {
+            RenderScope::FullPage
+        } else {
+            RenderScope::Viewport
+        };
+        let (frame, _) = self.render_with(url, None, Vec::new(), form_post, scope)?;
         self.history.truncate(self.index + 1);
         self.history.push(url.to_owned());
         self.index = self.history.len() - 1;

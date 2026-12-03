@@ -128,6 +128,12 @@ pub struct RenderStats {
     pub font_bytes: usize,
     /// Classic scripts evaluated without error.
     pub scripts_executed: usize,
+    /// Script candidates dropped before execution (unsupported type, size cap, fetch error).
+    pub scripts_skipped: usize,
+    /// Classic scripts parsed in the realm (parsed-script cache misses).
+    pub scripts_parsed: usize,
+    /// Classic scripts served from the parsed-script cache.
+    pub scripts_reused: usize,
     /// Scripts that raised a JavaScript exception or exhausted a budget.
     pub scripts_failed: usize,
     /// Accepted script source bytes (inline + external).

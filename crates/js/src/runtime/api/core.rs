@@ -1,4 +1,5 @@
 use super::*;
+use crate::runtime::script_cache::ScriptCache;
 
 impl JsRuntime {
     /// Creates a runtime for an empty HTML document.
@@ -62,6 +63,7 @@ impl JsRuntime {
             budget: Budget::default(),
             allow_eval,
             last_error: None,
+            script_cache: ScriptCache::new(),
         })
     }
 
@@ -79,6 +81,16 @@ impl JsRuntime {
     /// Returns the current budget.
     pub const fn budget(&self) -> Budget {
         self.budget
+    }
+
+    /// Classic scripts parsed in this realm (cache misses).
+    pub const fn script_parses(&self) -> u64 {
+        self.script_cache.parses()
+    }
+
+    /// Classic scripts served from the per-realm cache.
+    pub const fn script_cache_hits(&self) -> u64 {
+        self.script_cache.hits()
     }
 
     /// Read-only access to the document.
@@ -264,11 +276,11 @@ impl JsRuntime {
         let name: String = source_name.chars().take(MAX_SOURCE_NAME).collect();
         // Boa 0.22 rejects a line-leading comma in a declarator list; normalize user code.
         let normalized = crate::source_preprocess::normalize_script(script);
-        let source =
-            Source::from_bytes(normalized.as_bytes()).with_path(std::path::Path::new(&name));
         let parse_started = std::time::Instant::now();
         let profile = std::env::var_os("MEGI_PROFILE_EVAL").is_some();
-        let result = self.context.eval(source);
+        let result = self
+            .script_cache
+            .evaluate(&mut self.context, &name, &normalized);
         if profile {
             eprintln!(
                 "eval: {:>9} B {:>8} ms {}",

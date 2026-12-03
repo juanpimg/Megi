@@ -187,6 +187,16 @@ pub enum ExecutionProfile {
 pub struct RenderOptions {
     /// Output viewport.
     pub viewport: Viewport,
+    /// Vertical scroll offset in CSS pixels for band rasterization (default 0).
+    ///
+    /// The layout viewport is unchanged (the same width and height a full render would
+    /// use); only the paint viewport starts at `scroll_y` and the raster canvas is
+    /// translated by `-scroll_y`, so a band matches the corresponding full-page crop.
+    pub scroll_y: f32,
+    /// Height of the raster canvas in CSS pixels (defaults to the viewport height).
+    ///
+    /// Used together with [`Self::scroll_y`] to rasterize a band of a taller layout.
+    pub raster_height: Option<u32>,
     /// Refuse all `http:`/`https:` document and stylesheet URLs (`--no-network`).
     pub no_network: bool,
     /// Preloaded main-document response for a cached offline reload.
@@ -377,6 +387,8 @@ impl Default for RenderOptions {
     fn default() -> Self {
         Self {
             viewport: Viewport::default(),
+            scroll_y: 0.0,
+            raster_height: None,
             no_network: false,
             offline_document: None,
             base_override: None,

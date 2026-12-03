@@ -169,6 +169,9 @@ fn finish_render(
         script_bytes,
         scripting_time,
         scripts_executed,
+        scripts_skipped,
+        scripts_parsed,
+        scripts_reused,
         scripts_failed,
         console,
         script_tasks,
@@ -212,6 +215,16 @@ fn finish_render(
         0.0,
         options.viewport.width as f32,
         options.viewport.height as f32,
+    );
+    // A band keeps the layout viewport (so `vh`/percentages and line breaking match a
+    // full render) and narrows only the paint viewport and raster canvas.
+    let band_top = options.scroll_y.max(0.0);
+    let raster_height_css = options.raster_height.unwrap_or(options.viewport.height);
+    let paint_viewport = megi_layout::Rect::new(
+        0.0,
+        band_top,
+        options.viewport.width as f32,
+        raster_height_css as f32,
     );
     let threads = options
         .execution_profile
@@ -281,7 +294,7 @@ fn finish_render(
     let (display_list, hit_regions) = if threads > 1 {
         megi_paint::build_display_list_with_hit_regions_parallel_and_alt_texts(
             &layout_root,
-            viewport,
+            paint_viewport,
             &loaded_images.store,
             &loaded_backgrounds.images,
             threads,
@@ -290,7 +303,7 @@ fn finish_render(
     } else {
         megi_paint::build_display_list_with_hit_regions_and_alt_texts(
             &layout_root,
-            viewport,
+            paint_viewport,
             &loaded_images.store,
             &loaded_backgrounds.images,
             alt_texts,
@@ -304,35 +317,16 @@ fn finish_render(
     // pixels; only the raster copy of the display list is scaled. Identity keeps
     // the existing borrow (and the byte-identical golden output).
     let raster_scale = megi_display::RasterScale::new(options.raster_scale);
-    let (raster_width, raster_height) = options.viewport.raster_dimensions(raster_scale)?;
-    let scaled_list;
-    let raster_list: &megi_display::DisplayList = if raster_scale.is_identity() {
-        &display_list
-    } else {
-        scaled_list = raster_scale.apply(&display_list);
-        &scaled_list
-    };
-    let pixmap = if threads > 1 {
-        trace_phase("pre-raster");
-        megi_raster::rasterize_display_list_with_font_database_parallel(
-            raster_list,
-            raster_width,
-            raster_height,
-            megi_paint::RenderConfig::default(),
-            measurer.database(),
-            threads,
-        )
-        .0
-    } else {
-        trace_phase("pre-raster");
-        megi_raster::rasterize_display_list_with_font_database(
-            raster_list,
-            raster_width,
-            raster_height,
-            megi_paint::RenderConfig::default(),
-            measurer.database(),
-        )
-    };
+    trace_phase("pre-raster");
+    let pixmap = super::raster_stage::rasterize(
+        &display_list,
+        options.viewport,
+        band_top,
+        raster_height_css,
+        raster_scale,
+        threads,
+        measurer.database(),
+    )?;
     let raster_time = raster_start.elapsed();
     // Encode the deterministic PNG eagerly unless the caller asked to skip it because it
     // will paint overlays on the pixmap and encode once at the end (`--chrome`/`--find`).
@@ -346,6 +340,27 @@ fn finish_render(
         Vec::new()
     };
 
+    // Band frames expose hit regions relative to the band (CSS px), clipped to it.
+    let hit_regions: Vec<megi_display::HitRegion> =
+        if band_top > 0.0 || options.raster_height.is_some() {
+            let clip_bottom = band_top + raster_height_css as f32;
+            hit_regions
+                .into_iter()
+                .filter_map(|mut region| {
+                    let top = region.rect.y.max(band_top);
+                    let bottom = (region.rect.y + region.rect.height).min(clip_bottom);
+                    if bottom <= top {
+                        return None;
+                    }
+                    region.rect.y = top - band_top;
+                    region.rect.height = bottom - top;
+                    Some(region)
+                })
+                .collect()
+        } else {
+            hit_regions
+        };
+    let mut budget_check = Vec::new();
     let hit_region_count = hit_regions.len();
     let cookies_stored = cookie_jar
         .as_ref()
@@ -427,6 +442,9 @@ fn finish_render(
             fonts_failed,
             font_bytes,
             scripts_executed,
+            scripts_skipped,
+            scripts_parsed,
+            scripts_reused,
             scripts_failed,
             script_bytes,
             console,
@@ -449,10 +467,15 @@ fn finish_render(
             limit_violations,
             cache_layout_hit,
             timings: measured,
-            peak_rss_bytes: crate::memory::peak_rss_bytes(),
+            peak_rss_bytes: {
+                let peak = crate::memory::peak_rss_bytes();
+                budget_check.extend(PerformanceBudget::default().check_rss(peak));
+                peak
+            },
             warnings: {
                 let mut all = warnings;
                 all.extend(PerformanceBudget::default().check(&measured));
+                all.extend(budget_check);
                 all
             },
         },

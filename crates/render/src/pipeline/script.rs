@@ -60,7 +60,6 @@ pub(crate) fn run_script_stage<'a>(
         .is_some_and(|flags| !flags.allow_same_origin);
     #[cfg(not(feature = "js"))]
     let opaque_origin = false;
-
     // Base URL for every relative subresource (scripts, stylesheets, images, backgrounds).
     // `<base href>` (or `--base`) sets the URL used for every relative resource.
     let mut warnings = Vec::new();
@@ -192,9 +191,8 @@ pub(crate) fn run_script_stage<'a>(
         csp.as_ref(),
         &mut warnings,
     );
-
     let scripting_start = Instant::now();
-    let mut script_bytes = 0usize;
+    let (mut script_bytes, mut scripts_skipped) = (0usize, 0usize);
     let mut scripting_execution: Option<scripts::ScriptExecution> = None;
     #[cfg(feature = "js")]
     let mut media_positions: HashMap<NodeId, f64> = HashMap::new();
@@ -228,6 +226,7 @@ pub(crate) fn run_script_stage<'a>(
             )
         };
         script_bytes = load_report.script_bytes;
+        scripts_skipped = load_report.skipped;
         let mut host_context = scripts::ScriptingHostContext::new(
             pre_script_styles.clone(),
             media_context.clone(),
@@ -371,6 +370,9 @@ pub(crate) fn run_script_stage<'a>(
     let pre_scripted_frames = frames::PreScriptedFrameMap::new();
     let (
         scripts_executed,
+        scripts_skipped,
+        scripts_parsed,
+        scripts_reused,
         scripts_failed,
         console,
         script_tasks,
@@ -387,6 +389,9 @@ pub(crate) fn run_script_stage<'a>(
     ) = match scripting_execution {
         Some(execution) => (
             execution.executed,
+            scripts_skipped,
+            execution.scripts_parsed,
+            execution.scripts_reused,
             execution.failed,
             execution.console,
             execution.tasks_ran,
@@ -402,6 +407,9 @@ pub(crate) fn run_script_stage<'a>(
             execution.limited,
         ),
         None => (
+            scripts_skipped,
+            0,
+            0,
             0,
             0,
             Vec::new(),
@@ -471,6 +479,9 @@ pub(crate) fn run_script_stage<'a>(
             script_bytes,
             scripting_time,
             scripts_executed,
+            scripts_skipped,
+            scripts_parsed,
+            scripts_reused,
             scripts_failed,
             console,
             script_tasks,

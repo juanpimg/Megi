@@ -26,5 +26,6 @@ pub use rasterizer::{
     default_parallel_threads, rasterize_display_list, rasterize_display_list_parallel,
     rasterize_display_list_with_config, rasterize_display_list_with_font_database,
     rasterize_display_list_with_font_database_and_stats,
+    rasterize_display_list_with_font_database_offset,
     rasterize_display_list_with_font_database_parallel,
 };

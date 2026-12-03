@@ -31,6 +31,8 @@ pub fn execute_scripts(
         mse_media: megi_js::MseMediaStore::default(),
         frame_documents: Vec::new(),
         executed: 0,
+        scripts_parsed: 0,
+        scripts_reused: 0,
         failed: 0,
         console: Vec::new(),
         tasks_ran: 0,
@@ -295,6 +297,8 @@ pub fn execute_scripts(
             usage.console
         );
     }
+    execution.scripts_parsed = usize::try_from(runtime.script_parses()).unwrap_or(usize::MAX);
+    execution.scripts_reused = usize::try_from(runtime.script_cache_hits()).unwrap_or(usize::MAX);
     execution.document = runtime.take_document();
     execution
 }
@@ -318,6 +322,8 @@ pub fn execute_scripts(
     ScriptExecution {
         document,
         executed: 0,
+        scripts_parsed: 0,
+        scripts_reused: 0,
         failed: 0,
         console: Vec::new(),
         tasks_ran: 0,

@@ -270,6 +270,8 @@ mod imports;
 /// Public configuration types and resource caps.
 #[path = "pipeline/options.rs"]
 mod options;
+#[path = "pipeline/raster_stage.rs"]
+mod raster_stage;
 pub use budget::*;
 /// Observability and result types.
 #[path = "pipeline/output.rs"]
