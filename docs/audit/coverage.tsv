@@ -4603,7 +4603,7 @@ crates/js/src/runtime/a11y.rs	423	src	F2	opencode-agent	2026-12-02	covered	origi
 crates/js/src/runtime/api.rs	52	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/api/core.rs	492	src	F2	lead	2026-12-02	covered	JsRuntime public surface: eval, document install/take, providers, timers, pending scripts	reviewed
 crates/js/src/runtime/api/runtime_impl.rs	284	src	F2	concurrent-reseal-2026-12-02	2026-12-02	covered	origin integration	reviewed
-crates/js/src/runtime/api/script_cache_api.rs	55	src	F2			pending		
+crates/js/src/runtime/api/script_cache_api.rs	55	src	F2	lead	2026-12-03	covered	#yt-merge	read before marking
 crates/js/src/runtime/buffer_source.rs	78	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/cssom/adopted.rs	143	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/cssom/install.rs	117	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4663,9 +4663,9 @@ crates/js/src/runtime/image_element.rs	78	src	F2	lead	2026-12-03	covered	#comput
 crates/js/src/runtime/iterable.rs	100	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/location_storage.rs	389	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/media.rs	32	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/src/runtime/media/audio.rs	169	src	F2			pending		
-crates/js/src/runtime/media/audio_bridge.rs	218	src	F2			pending		
-crates/js/src/runtime/media/audio_prelude.js	444	src	F2			pending		
+crates/js/src/runtime/media/audio.rs	169	src	F2	lead	2026-12-03	covered	#yt-merge	read before marking
+crates/js/src/runtime/media/audio_bridge.rs	218	src	F2	lead	2026-12-03	covered	#yt-merge	read before marking
+crates/js/src/runtime/media/audio_prelude.js	444	src	F2	lead	2026-12-03	covered	#yt-merge	read before marking
 crates/js/src/runtime/media/bridge.rs	258	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/media/isobmff.rs	227	src	F2	lead	2026-12-02	covered	read: perf-audit fixes for media budgets and script caps	
 crates/js/src/runtime/media/media_prelude.js	551	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4744,7 +4744,7 @@ crates/js/src/runtime/workers/api.rs	372	src	F2	opencode-agent	2026-12-02	covere
 crates/js/src/runtime/workers/dom_proxy.rs	255	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/workers/messaging.rs	131	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/workers/state.rs	332	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/src/script_source_cache.rs	201	src	F2			pending		
+crates/js/src/script_source_cache.rs	201	src	F2	lead	2026-12-03	covered	#yt-merge	read before marking
 crates/js/src/source_preprocess.rs	206	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/source_scope.rs	271	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/websocket.rs	378	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4829,8 +4829,8 @@ crates/js/tests/module_preprocessor_spans.rs	120	test	F1	opencode-agent	2026-12-
 crates/js/tests/module_singleton_tests.rs	178	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/mse_abr_tests.rs	132	test	F1	lead	2026-12-02	covered	read: perf-audit fixes for media budgets and script caps	
 crates/js/tests/mse_decode_provider_tests.rs	59	test	F1	lead	2026-12-02	covered	read: perf-audit fixes for media budgets and script caps	
-crates/js/tests/mse_incremental_append_tests.rs	110	test	F1			pending		
-crates/js/tests/mse_real_timestamp_tests.rs	122	test	F1			pending		
+crates/js/tests/mse_incremental_append_tests.rs	110	test	F1	lead	2026-12-03	covered	#yt-merge	read before marking
+crates/js/tests/mse_real_timestamp_tests.rs	122	test	F1	lead	2026-12-03	covered	#yt-merge	read before marking
 crates/js/tests/mse_semantics_tests.rs	244	test	F1	lead	2026-12-02	covered	read: perf-audit fixes for media budgets and script caps	
 crates/js/tests/mse_store_tests.rs	154	test	F1	lead	2026-12-02	covered	read: perf-audit fixes for media budgets and script caps	
 crates/js/tests/mse_streaming_tests.rs	494	test	F1	lead	2026-12-02	covered	#integration	read: post-merge integration review
@@ -5176,12 +5176,12 @@ crates/net/src/websocket/frame.rs	342	src	F2	opencode-agent	2026-12-02	covered	o
 crates/net/src/websocket/handshake.rs	195	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/net/src/websocket/tests.rs	448	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/net/src/websocket/wrapper.rs	143	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/net/src/youtube.rs	23	src	F2			pending		
-crates/net/src/youtube/error.rs	71	src	F2			pending		
-crates/net/src/youtube/parse.rs	187	src	F2			pending		
-crates/net/src/youtube/resolve.rs	63	src	F2			pending		
-crates/net/src/youtube/tests.rs	137	src	F2			pending		
-crates/net/src/youtube/types.rs	276	src	F2			pending		
+crates/net/src/youtube.rs	23	src	F2	lead	2026-12-03	covered	#yt-merge	read before marking
+crates/net/src/youtube/error.rs	71	src	F2	lead	2026-12-03	covered	#yt-merge	read before marking
+crates/net/src/youtube/parse.rs	187	src	F2	lead	2026-12-03	covered	#yt-merge	read before marking
+crates/net/src/youtube/resolve.rs	63	src	F2	lead	2026-12-03	covered	#yt-merge	read before marking
+crates/net/src/youtube/tests.rs	137	src	F2	lead	2026-12-03	covered	#yt-merge	read before marking
+crates/net/src/youtube/types.rs	276	src	F2	lead	2026-12-03	covered	#yt-merge	read before marking
 crates/net/tests/advanced_tests/compression.rs	155	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/net/tests/advanced_tests/cookies.rs	106	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/net/tests/advanced_tests/cors.rs	299	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5574,7 +5574,7 @@ crates/render/tests/wiki_tabs_tests.rs	152	test	F1	opencode-agent	2026-12-02	cov
 crates/render/tests/worker_tests.rs	50	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/youtube_budget_tests.rs	122	test	F1	lead	2026-12-02	covered	read: perf-audit fixes for media budgets and script caps	
 crates/render/tests/youtube_e2e_tests.rs	153	test	F1	lead	2026-12-02	covered	read: perf-audit fixes for media budgets and script caps	
-crates/render/tests/youtube_live_tests.rs	185	test	F1			pending		
+crates/render/tests/youtube_live_tests.rs	185	test	F1	lead	2026-12-03	covered	#yt-merge	read before marking
 crates/sandbox/Cargo.toml	16	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/sandbox/src/lib.rs	153	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/sandbox/src/linux.rs	222	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5690,7 +5690,7 @@ crates/test_harness/tests/closed_loop/tree.rs	89	test	F1	opencode-agent	2026-12-
 crates/test_harness/tests/wpt_runner.rs	226	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/webview/Cargo.toml	29	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/webview/src/download.rs	92	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the downloads panel	
-crates/webview/src/error.rs	24	src	F2			pending		
+crates/webview/src/error.rs	24	src	F2	lead	2026-12-03	covered	#yt-merge	read before marking
 crates/webview/src/favicon.rs	422	src	F2	lead	2026-12-02	covered	Tab favicon: link rel=icon / favicon.ico fetch, decode to 16x16, origin dot fallback	
 crates/webview/src/find.rs	161	src	F2	lead	2026-12-02	covered	find-in-page matching over hit regions	
 crates/webview/src/interact.rs	367	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5701,7 +5701,7 @@ crates/webview/src/media_playback.rs	226	src	F2	opencode-agent	2026-12-03	covere
 crates/webview/src/meta_refresh.rs	80	src	F2	lead	2026-12-02	covered	read: upstream merge in this round	
 crates/webview/src/mobile.rs	266	src	F2	lead	2026-12-02	covered	#integration	MobileWebView backend for Android/iOS hosts (surface, input, lifecycle)
 crates/webview/src/page_load.rs	219	src	F2	lead	2026-12-03	covered	read: navigation timeline and peak RSS instrumentation	
-crates/webview/src/script_cache.rs	46	src	F2			pending		
+crates/webview/src/script_cache.rs	46	src	F2	lead	2026-12-03	covered	#yt-merge	read before marking
 crates/webview/src/timeline.rs	80	src	F2	lead	2026-12-03	covered	read: navigation timeline and peak RSS instrumentation	
 crates/webview/src/video_layer.rs	357	src	F2	lead	2026-12-02	covered	#YT-4/#YT-5/#AUR	read: header and module doc at the top of the file
 crates/webview/tests/download_tests.rs	47	test	F1	lead	2026-12-02	covered	#rune-shell: read while wiring the downloads panel	
@@ -6212,7 +6212,7 @@ tests/fixtures/js_corpus/modules/cycle_a.js	4	fixture	F1	opencode-agent	2026-12-
 tests/fixtures/js_corpus/modules/cycle_b.js	4	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tests/fixtures/js_corpus/wikipedia_null.html	34	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tests/fixtures/media/dash/manifest.mpd	21	fixture	F1	lead	2026-12-02	covered	read: perf-audit fixes for media budgets and script caps	
-tests/fixtures/net/youtube/player_response.json	60	fixture	F1			pending		
+tests/fixtures/net/youtube/player_response.json	60	fixture	F1	lead	2026-12-03	covered	#yt-merge	read before marking
 tests/fixtures/phase4/README.md	89	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tests/fixtures/phase4/basic.html	113	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tests/fixtures/phase4/basic.rgba	0	binary	-			exempt		not read line by line: binary
