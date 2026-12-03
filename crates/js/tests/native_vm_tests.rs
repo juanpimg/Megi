@@ -669,3 +669,12 @@ fn string_trim_start_and_end_builtins() {
         .expect("trimStart/trimEnd builtins");
     assert_eq!(result.format(&vm.heap), "hi  |  hi");
 }
+
+#[test]
+fn string_repeat_and_pad_end_builtins() {
+    let mut vm = Vm::new();
+    let result = vm
+        .eval("'ab'.repeat(3) + ':' + 'x'.padEnd(3, '-');")
+        .expect("repeat/padEnd builtins");
+    assert_eq!(result.format(&vm.heap), "ababab:x--");
+}

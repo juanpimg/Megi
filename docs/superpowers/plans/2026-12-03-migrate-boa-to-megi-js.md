@@ -70,3 +70,4 @@
 - **M-JS3 (casi completo)**: `RegExp(pattern)` (ids 108/109/110) con `test`/`exec` para literales, `.`, clases/rangos, `\d`/`\w`/`\s`, anclas `^`/`$` y cuantificadores `*`/`+`/`?`, sin dependencias externas. Tests: 7 + 35.
 - **M-JS3 (completado)**: `Promise.all` (id 111) agrega promesas ya resueltas en un array y usa la cola de microtareas existente. Tests: 7 + 36.
 - **M-JS3 (ampliación)**: `String.prototype.trimStart`/`trimEnd` (ids 112/113) disponibles en la VM nativa. Tests: 7 + 37.
+- **M-JS3 (ampliación)**: `String.prototype.repeat`/`padEnd` (ids 114/115) en la VM nativa. Tests: 7 + 38.

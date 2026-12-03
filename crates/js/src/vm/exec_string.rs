@@ -150,6 +150,28 @@ pub(super) fn string_builtin(id: u16, this_val: Value, args: &[Value], heap: &mu
         // String.prototype.trimStart / trimEnd
         112 => Value::Str(heap.intern(text.trim_start())),
         113 => Value::Str(heap.intern(text.trim_end())),
+        // String.prototype.repeat
+        114 => {
+            let count = args.first().map_or(0, |v| v.to_i32(heap)).max(0) as usize;
+            Value::Str(heap.intern(&text.repeat(count)))
+        }
+        // String.prototype.padEnd
+        115 => {
+            let target = args.first().map_or(0, |v| v.to_i32(heap)).max(0) as usize;
+            let pad = args
+                .get(1)
+                .map_or_else(|| " ".to_owned(), |v| v.format(heap));
+            let len = text.chars().count();
+            if pad.is_empty() || len >= target {
+                return Value::Str(sid);
+            }
+            let mut out = text.to_owned();
+            let pad_chars: Vec<char> = pad.chars().collect();
+            for i in 0..(target - len) {
+                out.push(pad_chars[i % pad_chars.len()]);
+            }
+            Value::Str(heap.intern(&out))
+        }
         _ => Value::Undefined,
     }
 }
