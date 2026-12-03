@@ -262,6 +262,30 @@ Medido (`--json`, 1280×800):
 
 Total de `iana`: 8,17 s → 7,44 s.
 
+## 4-septies. Lo que cuesta un nodo, y por qué el barrido en serie engaña
+
+`std::mem::size_of` sobre las estructuras del motor (medido con un `example` temporal, borrado
+después):
+
+| Estructura | Bytes |
+|---|---:|
+| `megi_css::ComputedStyle` | **1 672** |
+| `megi_layout::LayoutBox` | 232 |
+| `megi_core::Node` | 112 |
+| `megi_core::ElementData` | 80 |
+| `megi_display::DisplayItem` | 128 |
+
+`iana.org/domains/root/db` tiene 44 908 nodos de documento, así que solo los estilos computados
+son 44 908 × 1 672 B ≈ **75 MB**; el resto del pico de 284 MB sin scripts se reparte entre la
+arena del documento, la lista de pintado (236 458 ítems × 128 B ≈ 30 MB) y las imágenes. Cualquier
+recorte serio de memoria pasa por adelgazar `ComputedStyle` (boxear los campos grandes) o por no
+materializar estilo para nodos que no se pintan; no hay victoria barata ahí.
+
+**El barrido en serie sobrestima.** Un barrido de las 122 webs en serie reportó `phoronix.com`
+19,88 s, pero medido solo da **8,12 s** (`scripting` 5,06 s, 19 scripts, 409 539 B): los últimos
+sitios del barrido pagan la contención de CPU y de red de los 120 renders anteriores. Las cifras
+de esta auditoría se tomaron de uno en uno; la mediana del corpus live es 2,12 s.
+
 ## 5. Lo que queda por hacer, por orden de impacto
 
 1. **Caché de compilación por origen.** El 46 % del coste de un bundle es parseo, y una

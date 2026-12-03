@@ -5672,7 +5672,7 @@ docs/GOVERNANCE.md	28	docs	F3	lead	2026-12-02	covered	#integration	project gover
 docs/ISOLATION-STRATEGY.md	51	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/JAVASCRIPT-STRATEGY.md	259	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/KEYBOARD-SHORTCUTS.md	36	docs	F3	lead	2026-12-02	covered	tab drag and shortcuts landed upstream	
-docs/PERF-AUDIT-2026-12-02.md	306	docs	F3	lead	2026-12-02	covered	read: webfont subset filtering and script cap	
+docs/PERF-AUDIT-2026-12-02.md	330	docs	F3	lead	2026-12-02	covered	read: webfont subset filtering and script cap	
 docs/PERFORMANCE.md	530	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/REAL-SITE-STYLE-BUDGET.md	429	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/REAL-SITE-VISUAL-AUDIT.md	670	docs	F3	lead	2026-12-02	covered	real-site audit: 122-site corpus, per-cause budget breakdown, remaining script errors	reviewed
