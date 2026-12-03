@@ -5717,8 +5717,6 @@ docs/architecture-baseline.json	138	docs	F3	opencode-agent	2026-12-02	covered	or
 docs/architecture-deps.toml	50	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/audit/README.md	36	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/audit/coverage.tsv	0	generated	-			exempt		not read line by line: generated
-docs/audit/coverage.tsv	0	generated	-			exempt		not read line by line: generated
-docs/audit/coverage.tsv	0	generated	-			exempt		not read line by line: generated
 docs/audit/external/report.md	28	docs	F3	lead	2026-12-02	covered	#integration	external audit findings tracked against milestones
 docs/audit/negative-matrix.toml	378	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/branding/README.md	33	docs	F3	lead	2026-12-02	covered	Branding decision doc: dragon mascot, palette, usage rules	
