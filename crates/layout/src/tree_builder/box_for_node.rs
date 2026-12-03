@@ -82,17 +82,9 @@ pub(super) fn build_box_for_node(
             let blockified = (style.float != Float::None && !is_replaced_tag)
                 || matches!(style.position, Position::Absolute | Position::Fixed);
 
-            // WHATWG HTML §4.8.4.3: an `<img>` whose data could not be fetched, decoded
-            // or allowed is a *broken* image. Chrome lays it out as an ordinary inline
-            // (or block, when authored) box whose content is its `alt` text, never as a
-            // replaced element with a guessed size: the image contributes the alt text
-            // to the line and nothing else. `render` marks the failure by recording
-            // `BROKEN_IMAGE_SIZE` in the replaced-size map.
+            // A failed `<img>` is an inline box with alt text, not a replaced box.
             let broken_image = is_replaced_tag
-                && tag == "img"
-                && replaced_sizes
-                    .and_then(|sizes| sizes.get(&node_id))
-                    .is_some_and(|&size| size == crate::BROKEN_IMAGE_SIZE);
+                && super::broken_image::is_broken_image(node_id, &tag, replaced_sizes);
 
             // CSS 2.1 §17: table parts. `display` is authoritative; the HTML tag is a
             // fallback for documents whose UA stylesheet is incomplete (or for styles
@@ -280,23 +272,9 @@ pub(super) fn build_box_for_node(
                 counters.pop_deeper_than(depth);
             }
 
-            // WHATWG HTML §4.8.4.3: a broken `<img>` contributes its `alt` text to the
-            // line. Chrome also paints a 16 px broken-image icon before it; paint has no
-            // glyph for that icon, so the space is reserved as an em space (one em is
-            // 16 px at the default 16 px font, the size Chrome uses for the icon) and
-            // only the icon's ink is missing. An explicit empty `alt=""` renders nothing
-            // at all, while a missing `alt` attribute still shows the icon.
+            // The broken-image label reserves Chrome's 16 px icon as an em space.
             if broken_image {
-                let alt = node
-                    .as_element()
-                    .and_then(|element| element.get_attribute("alt"));
-                let label = match alt {
-                    Some(alt) if !alt.trim().is_empty() => {
-                        format!("\u{2003}{}", alt.trim())
-                    }
-                    Some(_) => String::new(),
-                    None => "\u{2003}".to_owned(),
-                };
+                let label = super::broken_image::broken_image_label(node);
                 if !label.is_empty() {
                     raw_children.push(generated_text_box(
                         &label,

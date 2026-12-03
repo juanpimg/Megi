@@ -158,14 +158,18 @@ Cambios que produjeron estas mejoras (todos en `main`):
 ### Discrepancias conocidas
 
 - **Modo quirks y el margen superior del primer hijo del `body`.** En documentos
-  sin doctype estándar (p. ej. `<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2
-  Final//EN">`, el de `68k.news`) Chrome *descarta* el margen superior del
-  primer bloque en flujo del `body` cuando procede de la hoja UA (`h1` con
-  `margin-top: 21.44px` pintado en y=0), pero sí lo aplica si el autor lo
-  declara explícitamente. Megi respeta el margen en ambos casos, así que estas
-  páginas quedan desplazadas hacia abajo la altura de ese margen. No se emula
-  todavía: el comportamiento depende de la hoja UA de Blink y de la procedencia
-  del margen, y no hay una regla publicada que lo describa.
+  `BackCompat` (sin doctype, HTML 3.2 —el de `68k.news—` o HTML 4.01 Transitional
+  sin identificador de sistema) Chrome *descarta* el margen superior del primer
+  bloque en flujo del `body` cuando se colapsa fuera de la página (`h1` con
+  `margin-top: 21.44px` computed pero pintado en y=0); el margen propio del `body`
+  se conserva, y un segundo bloque o un margen declarado por el autor sí se aplica.
+  Los documentos *standards* y *limited quirks* no descartan nada. Megi aplica
+  ahora la misma regla en `crates/layout/src/quirks.rs` (solo para
+  `QuirksMode::Quirks`): pone a cero el margen superior de la cadena de
+  colapso de primer hijo bajo el `body`, sin tocar el del `body` ni la geometría
+  posterior. Antes del cambio `68k_news` quedaba ~23 px más abajo que Chrome
+  (13.77 % de píxeles cambiados, diff media 16.357) y ahora 13.26 % / 14.716
+  con la banda de ink del encabezado alineada con Chrome (19–59 vs 18–59).
 
 ## Corpus completo (100 sitios, snapshot local de cada motor)
 

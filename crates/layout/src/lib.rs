@@ -12,6 +12,7 @@ mod calc;
 mod flex;
 mod grid;
 pub mod inline;
+mod quirks;
 pub mod table;
 pub mod text;
 pub mod tree_builder;
@@ -228,6 +229,10 @@ fn layout_document_with_measurer_and_pseudos_inner(
     } else {
         build_layout_tree_internal(doc, styles, pseudo_styles, replaced_sizes)?
     };
+
+    // Quirks-mode documents drop the top margin that would collapse out of the body
+    // (Chromium's `BackCompat` behaviour; see `quirks.rs` for the measurements).
+    quirks::drop_first_block_top_margin(&mut root_box, doc);
 
     let initial_containing_block = Dimensions {
         content: Rect::new(viewport.x, viewport.y, viewport.width, viewport.height),

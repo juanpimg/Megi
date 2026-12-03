@@ -12,6 +12,7 @@ use megi_css::{ComputedStyle, ContentItem, Display, Float, Position, PseudoEleme
 use crate::box_tree::{BoxType, LayoutBox, anonymous_style_from, is_collapsible_whitespace_box};
 
 mod box_for_node;
+mod broken_image;
 mod cache;
 mod contents;
 mod fixups;
