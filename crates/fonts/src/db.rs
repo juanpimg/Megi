@@ -263,6 +263,21 @@ pub const BUNDLED_FONTS: &[(&str, &[u8])] = &[
         "DejaVuSans-Bold.ttf",
         include_bytes!("../assets/DejaVuSans-Bold.ttf"),
     ),
+    // Chromium's Linux standard font is "Times New Roman", which fontconfig
+    // resolves to Liberation Serif; the CSS initial `font-family` therefore asks
+    // for a serif face on every page that authors no typography. Bundled-only
+    // renders used to answer with the sans last resort, which is measurably wider
+    // and wrong for exactly those legacy pages (the HN visual-parity gate exists
+    // for that regression). Liberation Serif is metric-compatible with Times New
+    // Roman and is what a system-fonts render picks anyway (#parity).
+    (
+        "LiberationSerif-Regular.ttf",
+        include_bytes!("../assets/LiberationSerif-Regular.ttf"),
+    ),
+    (
+        "LiberationSerif-Bold.ttf",
+        include_bytes!("../assets/LiberationSerif-Bold.ttf"),
+    ),
 ];
 
 /// Internal marker prepended to family names that were quoted in the source. Quoted

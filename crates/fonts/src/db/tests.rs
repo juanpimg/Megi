@@ -275,9 +275,11 @@ mod generic_serif_tests {
 
     /// Real-site typography (Wikipedia Vector 2022 h1):
     /// `'Linux Libertine','Georgia','Times','Source Serif 4',serif`. The render
-    /// pipeline uses a bundled-only DB (DejaVu Sans + Bold), so the trailing
-    /// `serif` generic must reach the shared system DB instead of degrading to
-    /// the last-resort sans face (CSS Fonts 4 §5.2).
+    /// pipeline uses a bundled-only DB (DejaVu Sans + Liberation Serif), so a
+    /// trailing `serif` generic must resolve to the bundled Chromium serif
+    /// instead of degrading to the last-resort sans face (CSS Fonts 4 §5.2).
+    /// Liberation Serif is the bundled face because Chromium's Linux serif is
+    /// "Times New Roman" → fontconfig → Liberation Serif.
     #[test]
     fn bundled_database_resolves_serif_generic_from_system_fonts() {
         let system = system_fallback_db();
@@ -309,10 +311,15 @@ mod generic_serif_tests {
         assert_ne!(serif_family, "DejaVu Sans", "test needs a real serif face");
         let font = db
             .font(&families, 400, FontStyle::Normal, Stretch::Normal)
-            .expect("serif generic must resolve through the system fallback DB");
+            .expect("serif generic must resolve through the bundled serif face");
         assert_eq!(
             font.family_name(),
-            serif_family,
+            "Liberation Serif",
+            "a trailing generic serif must resolve to the bundled Chromium serif"
+        );
+        assert_ne!(
+            font.family_name(),
+            "DejaVu Sans",
             "a trailing generic serif must not degrade to the bundled sans last resort"
         );
 

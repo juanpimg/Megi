@@ -8,7 +8,7 @@ use megi_paint::{Pixmap, build_display_list, rasterize_display_list, resolve_emb
 fn column_count_two_creates_two_ink_regions() {
     let doc = megi_html::parse_document(
         "<!doctype html><html><body style=\"margin:0\">\
-         <div style=\"width:160px;height:60px;background:white;color:black;font-size:14px;column-count:2;column-gap:10px\">aaaaaaaaaaaaaaaaaaaa</div>\
+         <div style=\"width:160px;height:60px;background:white;color:black;font-size:14px;column-count:2;column-gap:10px;font-family:'DejaVu Sans'\">aaaaaaaaaaaaaaaaaaaa</div>\
          </body></html>",
         false,
     );

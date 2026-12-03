@@ -77,6 +77,15 @@ Cambios que produjeron estas mejoras (todos en `main`):
   por defecto sigue siendo determinista y **ningún golden cambió** (md5 verificados
   antes y después para `basic.rgba`, `showcase/golden.png`, `canvas_full/golden.png`
   y `webgl_triangle/golden.png`).
+- `37b3cbb1` — `font-family` inicial es la fuente estándar de Chromium
+  (`Times New Roman`, que fontconfig resuelve a Liberation Serif), coherente con
+  `getComputedStyle` de Chrome en lugar de `sans-serif`.
+- `Liberation Serif` se incorpora a las fuentes *bundled*: las páginas que no
+  declaran tipografía (HN, HTML plano, 68k.news) pedían una serif y el modo
+  determinista las pintaba con la sans de último recurso, más ancha que la
+  referencia. El gate `hn_visual_parity_tests` baja de MAE 17.393 a 16.140
+  (límite 18.0); los goldens de `basic`/`showcase`/`canvas_full`/`webgl_triangle`
+  no cambian porque fijan su propia `font-family`.
 
 ## Corpus completo (100 sitios, snapshot local de cada motor)
 
