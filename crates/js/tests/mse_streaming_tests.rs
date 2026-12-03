@@ -432,3 +432,63 @@ fn init_only_segments_with_zero_duration_wait_for_media_chunks() {
         "init-only fMP4 (duration=0) and WebM (Tracks without Cluster) must not trigger decode"
     );
 }
+
+#[test]
+fn mse_video_fires_readiness_and_playing_events() {
+    megi_js::set_external_media_codecs(true);
+    let mut rt = JsRuntime::new().expect("runtime");
+    *rt.document_mut() = parse_document(
+        "<!doctype html><html><body><video id='v'></video></body></html>",
+        false,
+    );
+    rt.eval(
+        r#"
+        (function () {
+          function u32be(n) { return [(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255]; }
+          function box(tag, payload) {
+            return u32be(8 + payload.length).concat([tag.charCodeAt(0),tag.charCodeAt(1),tag.charCodeAt(2),tag.charCodeAt(3)], payload);
+          }
+          function fullbox(tag, v, f, payload) {
+            return box(tag, [v, (f>>>16)&255, (f>>>8)&255, f&255].concat(payload));
+          }
+          var ftyp = box('ftyp', [0x69,0x73,0x6f,0x35,0,0,0,0,0x69,0x73,0x6f,0x35]);
+          var mvhd = fullbox('mvhd', 0, 0, [0,0,0,0, 0,0,0,0].concat(u32be(1000)).concat(u32be(4000)));
+          var initSeg = new Uint8Array(ftyp.concat(box('moov', mvhd)));
+          var tfdt = fullbox('tfdt', 0, 0, u32be(0));
+          var trun = fullbox('trun', 0, 0x000100, u32be(1).concat(u32be(2000)));
+          var mediaSeg = new Uint8Array(box('moof', box('traf', tfdt.concat(trun))).concat(box('mdat', [1,2,3,4])));
+
+          var v = document.getElementById('v');
+          globalThis.__mseEvs = [];
+          ['loadedmetadata', 'durationchange', 'loadeddata', 'canplay', 'canplaythrough', 'play', 'playing'].forEach(function (ev) {
+            v.addEventListener(ev, function () { globalThis.__mseEvs.push(ev); });
+          });
+          var ms = new MediaSource();
+          ms.addEventListener('sourceopen', function () {
+            var sb = ms.addSourceBuffer('video/mp4; codecs="avc1.42E01E"');
+            sb.addEventListener('update', function () {
+              if (!globalThis.__sentMedia) {
+                globalThis.__sentMedia = true;
+                sb.appendBuffer(mediaSeg);
+              }
+            });
+            sb.appendBuffer(initSeg);
+          });
+          v.src = URL.createObjectURL(ms);
+          v.play();
+        })();
+        "#,
+        "mse_events.js",
+    )
+    .expect("eval");
+    rt.run_microtasks().expect("microtasks");
+    let out = rt
+        .eval("JSON.stringify(globalThis.__mseEvs)", "read_evs.js")
+        .expect("read");
+    assert!(out.contains("\"loadedmetadata\""), "{out}");
+    assert!(out.contains("\"loadeddata\""), "{out}");
+    assert!(out.contains("\"canplay\""), "{out}");
+    assert!(out.contains("\"canplaythrough\""), "{out}");
+    assert!(out.contains("\"play\""), "{out}");
+    assert!(out.contains("\"playing\""), "{out}");
+}

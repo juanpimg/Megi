@@ -42,6 +42,49 @@
     return true;
   }
 
+  function dispatchElementEvent(el, type) {
+    if (!el || typeof el !== 'object') return;
+    var ev = makeSimpleEvent(type);
+    if (typeof el.dispatchEvent === 'function') {
+      try { el.dispatchEvent(ev); } catch (_e) {}
+    } else {
+      fireEv(el, type);
+    }
+  }
+
+  function computeMseReadyState(ms) {
+    if (!ms) return 0;
+    var ranges = collectRanges(ms.sourceBuffers._items);
+    if (ranges.length > 0) return 4;
+    if (!Number.isNaN(ms._duration)) return 1;
+    return 0;
+  }
+
+  function notifyMediaReady(ms) {
+    if (!ms || !ms._mediaElement) return;
+    var video = ms._mediaElement;
+    var prev = video._megiLastReadyState || 0;
+    var next = computeMseReadyState(ms);
+    var prevDur = video._megiLastDuration;
+    var dur = ms.duration;
+    if (typeof dur === 'number' && !Number.isNaN(dur) && dur !== prevDur) {
+      video._megiLastDuration = dur;
+      dispatchElementEvent(video, 'durationchange');
+    }
+    if (prev < 1 && next >= 1) dispatchElementEvent(video, 'loadedmetadata');
+    if (prev < 2 && next >= 2) dispatchElementEvent(video, 'loadeddata');
+    if (prev < 3 && next >= 3) dispatchElementEvent(video, 'canplay');
+    if (prev < 4 && next >= 4) dispatchElementEvent(video, 'canplaythrough');
+    video._megiLastReadyState = next;
+    if (next >= 2 && video._megiPlayRequested && !video._megiPlayingDispatched) {
+      video._megiPlayingDispatched = true;
+      if (typeof global.__megi_media_play === 'function') {
+        try { global.__megi_media_play.call(video); } catch (_e) {}
+      }
+      dispatchElementEvent(video, 'playing');
+    }
+  }
+
   function mergeRange(ranges, start, end) {
     if (!(end > start)) return ranges.slice();
     var out = [];
@@ -270,6 +313,7 @@
         }
       }
       sb.updating = false;
+      notifyMediaReady(ms);
       fireEv(sb, 'update');
       fireEv(sb, 'updateend');
     });
@@ -302,6 +346,7 @@
         global.__megi_mse_remove(ms._mediaElement, s, e);
       }
       sb.updating = false;
+      notifyMediaReady(ms);
       fireEv(sb, 'update');
       fireEv(sb, 'updateend');
     });
@@ -569,11 +614,39 @@
 
     if (typeof origPlay === 'function') {
       proto.play = function () {
-        if (this._megiMediaSource && this.readyState >= 2) {
-          global.__megi_media_play.call(this);
-          return Promise.resolve();
+        if (this._megiMediaSource) {
+          this._megiPlayRequested = true;
+          if (typeof global.__megi_media_play === 'function') {
+            try { global.__megi_media_play.call(this); } catch (_e) {}
+          }
+          if (!this._megiPlayDispatched) {
+            this._megiPlayDispatched = true;
+            dispatchElementEvent(this, 'play');
+          }
+          var ready = computeMseReadyState(this._megiMediaSource);
+          if (ready >= 2 && !this._megiPlayingDispatched) {
+            this._megiPlayingDispatched = true;
+            dispatchElementEvent(this, 'playing');
+          }
+          return Promise.resolve(undefined);
         }
         return origPlay.call(this);
+      };
+    }
+    var origPause = proto.pause;
+    if (typeof origPause === 'function') {
+      proto.pause = function () {
+        if (this._megiMediaSource) {
+          this._megiPlayRequested = false;
+          this._megiPlayDispatched = false;
+          this._megiPlayingDispatched = false;
+          if (typeof global.__megi_media_pause === 'function') {
+            try { global.__megi_media_pause.call(this); } catch (_e) {}
+          }
+          dispatchElementEvent(this, 'pause');
+          return;
+        }
+        origPause.call(this);
       };
     }
   }
