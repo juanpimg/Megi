@@ -5353,7 +5353,7 @@ crates/render/src/memory.rs	46	src	F2	lead	2026-12-03	covered	read: navigation t
 crates/render/src/offline_demo.rs	183	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/pipeline/budget.rs	165	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/pipeline/css_urls.rs	206	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/src/pipeline/final_stage.rs	483	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/src/pipeline/final_stage.rs	486	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/pipeline/forced_layout.rs	99	src	F2	lead	2026-12-02	covered	#integration	forced synchronous layout provider for measurement APIs with per-signature cache and pass budget
 crates/render/src/pipeline/host_events.rs	76	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/pipeline/import_wave.rs	51	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5694,7 +5694,7 @@ docs/PERF-AUDIT-2026-12-02.md	354	docs	F3	lead	2026-12-02	covered	read: webfont 
 docs/PERF-AUDIT-2026-12-03.md	105	docs	F3	opencode	2026-12-03	covered	#2495,perf-round	
 docs/PERFORMANCE.md	549	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/REAL-SITE-STYLE-BUDGET.md	429	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/REAL-SITE-VISUAL-AUDIT.md	879	docs	F3	opencode	2026-12-03	covered	#2493,vector-layout	reviewed
+docs/REAL-SITE-VISUAL-AUDIT.md	910	docs	F3	opencode	2026-12-03	covered	#2493,vector-layout	reviewed
 docs/RELEASE.md	45	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/RUNE-UI.md	113	docs	F3	lead	2026-12-02	covered	read: reviewed after the shell merge	
 docs/SHOWCASE.md	70	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed

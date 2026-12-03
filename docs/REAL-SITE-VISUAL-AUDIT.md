@@ -873,6 +873,37 @@ erlang.org: `images_loaded 11`, `images_failed 0`, sin aviso de sprite. Queda un
 distinto y real en esa página: **pico de RSS 1085 MiB** para 670 ítems, que es la próxima
 línea de trabajo de memoria.
 
+### Ronda 51 (2026-12-03): el pico de 1 GB está en el rasterizado
+
+`MEGI_TRACE_PHASES=1` ahora imprime `rss` y `hwm` (`VmHWM`, el máximo del proceso) en cada
+frontera de etapa, con marcadores nuevos tras rasterizar y tras codificar el PNG. En
+erlang.org (1024×768):
+
+```
+phase: resources   rss=65 MB   hwm=68 MB
+phase: pre-raster  rss=70 MB   hwm=70 MB
+phase: rastered    rss=1074 MB hwm=1087 MB
+phase: png         rss=1077 MB hwm=1087 MB
+```
+
+Todo el pico cae dentro del rasterizado, no en el parseo, los estilos, las fuentes ni las
+imágenes. Tres medidas que lo acotan:
+
+| Variante | Pico |
+|---|---:|
+| con scripting, 1024×768 | 1087 MiB |
+| con scripting, 512×384 | 64 MiB |
+| sin scripting, 1024×768 | 46 MiB |
+| sin `filter`/`box-shadow` (override CSS) | 1087 MiB |
+| `--parallel-threads 1` / 2 / 4 | 1087 MiB |
+
+Escala con el **área del viewport al cuadrado** (4× de área → 16× de memoria) y sólo con
+scripting activo, así que es una capa que el DOM crea y el rasterizador procesa a tamaño
+completo: los sospechosos son los buffers `f32` de `crates/raster/src/rasterizer/blur/`
+(`planes[index].resize(width * height, …)`, cuatro planos más scratch: 20 B por píxel) si
+el rectángulo que reciben viene de una imagen de fondo y no del clip. Descartado el
+paralelismo: el pico es idéntico con 1 hilo.
+
 Lo que la tabla deja claro para las siguientes rondas: el suelo de rasterizado
 (4–8 %) no se puede bajar con este métrico, y por encima de él las diferencias son
 (a) sustitución de fuentes, (b) flotantes junto a bloques en flujo, (c) tablas que
