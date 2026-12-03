@@ -190,6 +190,12 @@ class ChallengeTests(unittest.TestCase):
         for marker in live_parity.CHALLENGE_MARKERS:
             self.assertEqual(marker, marker.lower())
 
+    def test_the_anubis_wall_is_recognised(self) -> None:
+        # docs.fedoraproject.org and wiki.archlinux.org answer the reference browser
+        # with Anubis, whose page says "Acceso denegado"; Megi gets the real page.
+        for marker in ("acceso denegado", "anubis from techaro"):
+            self.assertIn(marker, live_parity.CHALLENGE_MARKERS)
+
 
 if __name__ == "__main__":
     unittest.main()

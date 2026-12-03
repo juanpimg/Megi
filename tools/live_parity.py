@@ -184,6 +184,12 @@ CHALLENGE_MARKERS = (
     "cf-browser-verification",
     "cf-challenge",
     "captcha-delivery.com",
+    # Anubis (Techaro) proof-of-work wall: docs.fedoraproject.org and
+    # wiki.archlinux.org answer Chrome with it while Megi gets the real page.
+    "acceso denegado",
+    "access denied: error code",
+    "anubis from techaro",
+    "protected by anubis",
 )
 
 
