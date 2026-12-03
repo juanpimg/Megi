@@ -123,19 +123,7 @@ fn run() -> Result<(), CliError> {
         origin: args.origin.clone(),
         max_image_dim: args.max_image_dim,
         time_ms: args.time_ms.unwrap_or(0.0),
-        scripting_limits: {
-            let limits = match args.script_budget {
-                ScriptBudgetProfile::Small => ScriptingLimits::default().clamped(),
-                ScriptBudgetProfile::Real => ScriptingLimits::for_real_sites().clamped(),
-            };
-            match args.max_script_bytes {
-                Some(bytes) => ScriptingLimits {
-                    max_script_bytes: bytes,
-                    ..limits
-                },
-                None => limits,
-            }
-        },
+        scripting_limits: resolve_scripting_limits(&args),
         execution_profile: args.execution_profile,
         parallel_threads: args.parallel_threads,
         ..RenderOptions::default()
@@ -404,6 +392,25 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Args, CliError> {
     })
 }
 
+fn resolve_scripting_limits(args: &Args) -> ScriptingLimits {
+    let limits = match (args.script_budget, args.execution_profile) {
+        (ScriptBudgetProfile::Small, _) => ScriptingLimits::default().clamped(),
+        (ScriptBudgetProfile::Real, ExecutionProfile::Performance) => {
+            ScriptingLimits::for_performance().clamped()
+        }
+        (ScriptBudgetProfile::Real, ExecutionProfile::Deterministic) => {
+            ScriptingLimits::for_real_sites().clamped()
+        }
+    };
+    match args.max_script_bytes {
+        Some(bytes) => ScriptingLimits {
+            max_script_bytes: bytes,
+            ..limits
+        },
+        None => limits,
+    }
+}
+
 fn parse_dimension(args: &mut impl Iterator<Item = String>, flag: &str) -> Result<u32, CliError> {
     let value = args
         .next()
@@ -476,5 +483,18 @@ mod script_budget_cli_tests {
         ]))
         .expect_err("unknown profile");
         assert!(format!("{err:?}").contains("unknown --profile"));
+    }
+
+    #[test]
+    fn performance_profile_uses_performance_scripting_limits() {
+        let perf = parse_args(args(&[
+            "data:text/html,x",
+            "/tmp/x.png",
+            "--profile",
+            "performance",
+        ]))
+        .expect("performance");
+        let resolved = resolve_scripting_limits(&perf);
+        assert_eq!(resolved, ScriptingLimits::for_performance().clamped());
     }
 }

@@ -49,6 +49,8 @@ pub const HARD_MAX_VIRTUAL_TIME_MS: u64 = 60_000;
 pub const REAL_SITE_MAX_TOTAL_LOOP_ITERATIONS: u64 = 10_000_000;
 pub const REAL_SITE_MAX_TASKS: usize = 50_000;
 pub const REAL_SITE_MAX_VIRTUAL_TIME_MS: u64 = 5_000;
+/// Maximum size of one script source for real-world interactive sites (16 MiB, matches CLI `--help`).
+pub const REAL_SITE_MAX_SCRIPT_BYTES: usize = 16 * 1024 * 1024;
 /// Real wall-clock settle time for open WebSockets in the real-site profile (#2376).
 pub const REAL_SITE_WEBSOCKET_SETTLE_MS: u64 = 500;
 /// Hard cap for the opt-in WebSocket settle window (milliseconds).
@@ -133,6 +135,9 @@ impl ScriptingLimits {
     /// Budgets for real-world sites (#1881): 10x the conservative defaults, bounded by hard caps.
     pub fn for_real_sites() -> Self {
         Self {
+            max_fetch_calls: 256,
+            max_fetch_bytes: 128 * 1024 * 1024,
+            max_script_bytes: REAL_SITE_MAX_SCRIPT_BYTES,
             total_loop_iterations: REAL_SITE_MAX_TOTAL_LOOP_ITERATIONS,
             max_tasks: REAL_SITE_MAX_TASKS,
             max_virtual_time_ms: REAL_SITE_MAX_VIRTUAL_TIME_MS,
@@ -149,6 +154,9 @@ impl ScriptingLimits {
     /// Extended budgets for 60 fps media/WebGPU workloads (YouTube MSE 30s+ playback, M10).
     pub fn for_performance() -> Self {
         Self {
+            max_fetch_calls: 512,
+            max_fetch_bytes: 256 * 1024 * 1024,
+            max_total_bytes: 64 * 1024 * 1024,
             total_loop_iterations: HARD_MAX_TOTAL_LOOP_ITERATIONS,
             max_tasks: 100_000,
             max_virtual_time_ms: 35_000,

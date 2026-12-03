@@ -83,3 +83,40 @@ fn thirty_second_60fps_mse_playback_sustains_budget_without_starvation() {
     );
     assert!(p95 < 20.0, "expected p95 < 20ms, got {p95} ({line})");
 }
+
+#[test]
+fn real_sites_and_performance_allow_large_youtube_bundles_and_streaming() {
+    let real = ScriptingLimits::for_real_sites().clamped();
+    assert!(
+        real.max_script_bytes >= 16 * 1024 * 1024,
+        "expected >= 16 MiB max_script_bytes for real sites, got {}",
+        real.max_script_bytes
+    );
+    assert!(
+        real.max_fetch_calls >= 256,
+        "expected >= 256 fetch calls for real sites, got {}",
+        real.max_fetch_calls
+    );
+
+    let perf = ScriptingLimits::for_performance().clamped();
+    assert!(
+        perf.max_script_bytes >= 16 * 1024 * 1024,
+        "expected >= 16 MiB max_script_bytes for performance, got {}",
+        perf.max_script_bytes
+    );
+    assert!(
+        perf.max_fetch_calls >= 512,
+        "expected >= 512 fetch calls for streaming playback, got {}",
+        perf.max_fetch_calls
+    );
+    assert!(
+        perf.max_fetch_bytes >= 256 * 1024 * 1024,
+        "expected >= 256 MiB max_fetch_bytes for streaming playback, got {}",
+        perf.max_fetch_bytes
+    );
+    assert!(
+        perf.max_total_bytes >= 64 * 1024 * 1024,
+        "expected >= 64 MiB max_total_bytes for performance, got {}",
+        perf.max_total_bytes
+    );
+}
