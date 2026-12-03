@@ -423,3 +423,96 @@ mod identity_digest_tests {
         );
     }
 }
+
+#[cfg(test)]
+mod fontconfig_substitution_tests {
+    use super::*;
+
+    /// The map exists so a named family that is not installed resolves to the
+    /// face fontconfig would hand Blink. Pin the metric-critical entries: a
+    /// substitute with different advance widths silently changes the width of
+    /// every legacy page (real-site parity treats >16/255 changed pixels as a
+    /// mismatch, and `Times New Roman` is the Blink standard font).
+    #[test]
+    fn metrics_critical_families_match_fontconfig() {
+        assert_eq!(
+            fontconfig_substitute("times new roman"),
+            Some("Liberation Serif"),
+            "Times New Roman must use the metric-compatible Liberation Serif, not a \
+             generic serif; Noto Serif is wider and inflates every legacy page"
+        );
+        assert_eq!(fontconfig_substitute("arial"), Some("Liberation Sans"));
+        assert_eq!(
+            fontconfig_substitute("helvetica"),
+            Some("Nimbus Sans"),
+            "fontconfig aliases Helvetica to the URW clone with matching advances"
+        );
+        assert_eq!(
+            fontconfig_substitute("courier new"),
+            Some("Liberation Mono")
+        );
+        assert_eq!(fontconfig_substitute("courier"), Some("Nimbus Mono PS"));
+        assert_eq!(fontconfig_substitute("palatino"), Some("P052"));
+        assert_eq!(fontconfig_substitute("consolas"), Some("DejaVu Sans Mono"));
+    }
+
+    /// Families that fontconfig sends to Noto Sans keep a single entry each so a
+    /// typo cannot strand one of them on the last-resort face.
+    #[test]
+    fn noto_sans_aliases_are_covered() {
+        for family in [
+            "verdana",
+            "tahoma",
+            "trebuchet ms",
+            "calibri",
+            "segoe ui",
+            "helvetica neue",
+            "lucida console",
+            "lucida sans",
+            "impact",
+            "monaco",
+            "menlo",
+            "arial black",
+        ] {
+            assert_eq!(
+                fontconfig_substitute(family),
+                Some("Noto Sans"),
+                "{family} must resolve to the fontconfig default sans"
+            );
+        }
+        assert_eq!(fontconfig_substitute("georgia"), Some("Noto Serif"));
+        assert_eq!(fontconfig_substitute("comic sans ms"), Some("Z003"));
+        assert_eq!(fontconfig_substitute("unknown family"), None);
+    }
+
+    /// A declared family that fontconfig substitutes must be tried after the
+    /// literal name and before the generic fallbacks: `Times New Roman, serif`
+    /// cannot skip Liberation Serif and land on DejaVu Serif.
+    #[test]
+    fn substitute_is_tried_before_the_generic_fallbacks() {
+        let expanded = FontDatabase::expand_families(&["Times New Roman", "serif"]);
+        let names: Vec<String> = expanded
+            .iter()
+            .filter_map(|family| match family {
+                fontdb::Family::Name(name) => Some((*name).to_owned()),
+                _ => None,
+            })
+            .collect();
+        let literal = names
+            .iter()
+            .position(|name| name == "Times New Roman")
+            .expect("the declared family stays in the list");
+        let substitute = names
+            .iter()
+            .position(|name| name == "Liberation Serif")
+            .expect("the fontconfig substitute is added");
+        let generic = names
+            .iter()
+            .position(|name| name == "DejaVu Serif")
+            .expect("the serif fallbacks are added");
+        assert!(
+            literal < substitute && substitute < generic,
+            "order must be declared family, substitute, then generic fallbacks: {names:?}"
+        );
+    }
+}

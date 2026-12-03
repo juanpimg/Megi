@@ -45,17 +45,31 @@ const GENERIC_FAMILIES: &[&str] = &[
 /// Chrome resolves these via fontconfig; Megi must substitute explicitly because
 /// fontdb does not consult fontconfig for named (non-generic) families. Keys are
 /// lowercase ASCII.
+///
+/// Every entry mirrors `fc-match <family>` on a Debian/Ubuntu host (fontconfig's
+/// 45-generic/60-latin aliases), which is what Blink asks fontconfig for when the
+/// declared family is missing. The metric-compatible substitutions matter: mapping
+/// `Times New Roman` to Noto Serif instead of Liberation Serif painted every legacy
+/// page 3–5 % wider than Chrome, because Noto Serif is not metric-compatible with
+/// Times. Keep this table in sync with `fc-match`, not with taste.
 fn fontconfig_substitute(name: &str) -> Option<&'static str> {
     match name {
         "verdana" | "tahoma" | "trebuchet ms" | "calibri" | "segoe ui" | "helvetica neue"
         | "lucida console" | "lucida sans" | "impact" | "monaco" | "menlo" | "arial black" => {
             Some("Noto Sans")
         }
-        "arial" | "helvetica" => Some("Liberation Sans"),
-        "times new roman" | "georgia" | "cambria" | "garamond" | "palatino"
-        | "palatino linotype" => Some("Noto Serif"),
-        "courier new" | "courier" | "consolas" => Some("DejaVu Sans Mono"),
-        "comic sans ms" => Some("DejaVu Sans"),
+        "arial" => Some("Liberation Sans"),
+        // fontconfig aliases Helvetica to the URW clone, whose advance widths match
+        // Helvetica; Liberation Sans does not, so it must not stand in for it.
+        "helvetica" => Some("Nimbus Sans"),
+        "times new roman" => Some("Liberation Serif"),
+        "georgia" | "cambria" | "garamond" => Some("Noto Serif"),
+        // P052 is fontconfig's URW Palladio (Palatino clone).
+        "palatino" | "palatino linotype" => Some("P052"),
+        "courier new" => Some("Liberation Mono"),
+        "courier" => Some("Nimbus Mono PS"),
+        "consolas" => Some("DejaVu Sans Mono"),
+        "comic sans ms" => Some("Z003"),
         _ => None,
     }
 }
