@@ -1,0 +1,11 @@
+[package]
+name = "megi-js-native"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.91"
+description = "Megi's dependency-free ECMAScript subset interpreter"
+
+[dependencies]
+
+[lints]
+workspace = true

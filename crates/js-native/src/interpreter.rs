@@ -1,0 +1,383 @@
+//! Owned, `Send + Sync` ECMAScript subset interpreter (ECMA-262 §14).
+
+use std::collections::HashMap;
+
+use crate::parser::{BinaryOp, Expr, Program, Stmt, UnaryOp, parse_program};
+use crate::value::{FunctionSlot, ObjectSlot, Value};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Budget {
+    pub loop_iterations: u64,
+    pub max_steps: u64,
+    pub recursion_limit: u32,
+    pub max_heap_bytes: usize,
+}
+
+impl Default for Budget {
+    fn default() -> Self {
+        Self {
+            loop_iterations: 5_000_000,
+            max_steps: 50_000_000,
+            recursion_limit: 512,
+            max_heap_bytes: 64 << 20,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum JsError {
+    Syntax { message: String, offset: usize },
+    Runtime(String),
+    Budget(&'static str),
+    Internal(String),
+}
+
+#[derive(Clone, Debug, Default)]
+struct EnvSlot {
+    parent: Option<u32>,
+    bindings: HashMap<String, Value>,
+}
+
+enum Flow {
+    Normal,
+    Value(Value),
+    Return(Value),
+    Throw(Value),
+    Break,
+    Continue,
+}
+
+/// No `Rc`, no `RefCell`, no lifetimes: the whole machine crosses threads.
+pub struct Interpreter {
+    objects: Vec<ObjectSlot>,
+    functions: Vec<FunctionSlot>,
+    envs: Vec<EnvSlot>,
+    globals: u32,
+    budget: Budget,
+    steps: u64,
+    heap_bytes: usize,
+    console: Vec<String>,
+    current_this: Value,
+}
+
+impl Interpreter {
+    pub fn new(budget: Budget) -> Self {
+        let mut machine = Self {
+            objects: Vec::new(),
+            functions: Vec::new(),
+            envs: Vec::new(),
+            globals: 0,
+            budget,
+            steps: 0,
+            heap_bytes: 0,
+            console: Vec::new(),
+            current_this: Value::Undefined,
+        };
+        machine.globals = machine.new_env(None);
+        for name in ["undefined", "NaN", "Infinity"] {
+            let value = match name {
+                "NaN" => Value::Number(f64::NAN),
+                "Infinity" => Value::Number(f64::INFINITY),
+                _ => Value::Undefined,
+            };
+            machine.declare(machine.globals, name.into(), value);
+        }
+        for (name, id) in [
+            ("console", 0u32),
+            ("Math", 1),
+            ("parseInt", 2),
+            ("Number", 3),
+            ("String", 4),
+            ("Boolean", 5),
+        ] {
+            machine.declare(machine.globals, name.into(), Value::Native(id));
+        }
+        machine
+    }
+
+    pub fn console_output(&self) -> Vec<String> {
+        self.console.clone()
+    }
+    pub fn steps(&self) -> u64 {
+        self.steps
+    }
+    pub fn heap_bytes(&self) -> usize {
+        self.heap_bytes
+    }
+
+    pub fn eval(&mut self, source: &str, _source_name: &str) -> Result<Value, JsError> {
+        let program = parse_program(source).map_err(|e| JsError::Syntax {
+            message: e.message,
+            offset: e.offset,
+        })?;
+        self.execute_program(&program)
+    }
+
+    pub fn execute_program(&mut self, program: &Program) -> Result<Value, JsError> {
+        let env = self.new_env(Some(self.globals));
+        match self.execute_block(&program.body, env)? {
+            Flow::Return(value) | Flow::Value(value) => Ok(value),
+            Flow::Throw(value) => Err(JsError::Runtime(value.to_js_string())),
+            Flow::Normal | Flow::Break | Flow::Continue => Ok(Value::Undefined),
+        }
+    }
+
+    fn charge(&mut self) -> Result<(), JsError> {
+        self.steps += 1;
+        if self.steps > self.budget.max_steps {
+            return Err(JsError::Budget("steps"));
+        }
+        Ok(())
+    }
+
+    fn alloc(&mut self, bytes: usize) -> Result<(), JsError> {
+        self.heap_bytes += bytes;
+        if self.heap_bytes > self.budget.max_heap_bytes {
+            return Err(JsError::Budget("heap_bytes"));
+        }
+        Ok(())
+    }
+
+    fn new_env(&mut self, parent: Option<u32>) -> u32 {
+        self.envs.push(EnvSlot {
+            parent,
+            bindings: HashMap::new(),
+        });
+        (self.envs.len() - 1) as u32
+    }
+
+    fn declare(&mut self, env: u32, name: String, value: Value) {
+        self.envs[env as usize].bindings.insert(name, value);
+    }
+
+    fn lookup(&self, mut env: u32, name: &str) -> Option<Value> {
+        loop {
+            if let Some(value) = self.envs[env as usize].bindings.get(name) {
+                return Some(value.clone());
+            }
+            env = self.envs[env as usize].parent?;
+        }
+    }
+
+    fn assign(&mut self, mut env: u32, name: &str, value: Value) -> bool {
+        loop {
+            if self.envs[env as usize].bindings.contains_key(name) {
+                self.envs[env as usize]
+                    .bindings
+                    .insert(name.to_owned(), value);
+                return true;
+            }
+            let Some(parent) = self.envs[env as usize].parent else {
+                return false;
+            };
+            env = parent;
+        }
+    }
+
+    fn new_object(&mut self, array: Option<Vec<Value>>) -> u32 {
+        self.alloc(64).ok();
+        self.objects.push(ObjectSlot {
+            properties: Vec::new(),
+            array,
+        });
+        (self.objects.len() - 1) as u32
+    }
+
+    fn execute_block(&mut self, body: &[Stmt], env: u32) -> Result<Flow, JsError> {
+        let mut last = Value::Undefined;
+        for stmt in body {
+            match self.execute(stmt, env)? {
+                Flow::Normal => {}
+                Flow::Value(value) => last = value,
+                flow => return Ok(flow),
+            }
+        }
+        Ok(Flow::Normal.with_value(last))
+    }
+
+    fn execute(&mut self, stmt: &Stmt, env: u32) -> Result<Flow, JsError> {
+        self.charge()?;
+        match stmt {
+            Stmt::Empty => Ok(Flow::Normal),
+            Stmt::Block(body) => self.execute_block(body, env),
+            Stmt::Expr(expr) => {
+                let value = self.evaluate(expr, env)?;
+                Ok(Flow::Value(value))
+            }
+            Stmt::Var(items) => {
+                for (name, init) in items {
+                    let value = match init {
+                        Some(expr) => self.evaluate(expr, env)?,
+                        None => Value::Undefined,
+                    };
+                    self.assign_or_declare(self.globals, name, value);
+                }
+                Ok(Flow::Normal)
+            }
+            Stmt::Let(items) => {
+                for (name, init) in items {
+                    let value = match init {
+                        Some(expr) => self.evaluate(expr, env)?,
+                        None => Value::Undefined,
+                    };
+                    self.declare(env, name.clone(), value);
+                }
+                Ok(Flow::Normal)
+            }
+            Stmt::Const(items) => {
+                for (name, init) in items {
+                    let value = self.evaluate(init, env)?;
+                    self.declare(env, name.clone(), value);
+                }
+                Ok(Flow::Normal)
+            }
+            Stmt::Function(name, params, body) => {
+                let function =
+                    self.make_function(Some(name.clone()), params.clone(), body.clone(), env)?;
+                self.declare(env, name.clone(), function);
+                Ok(Flow::Normal)
+            }
+            Stmt::If(test, consequent, alternate) => {
+                if self.evaluate(test, env)?.is_truthy() {
+                    self.execute(consequent, env)
+                } else if let Some(alt) = alternate {
+                    self.execute(alt, env)
+                } else {
+                    Ok(Flow::Normal)
+                }
+            }
+            Stmt::While(test, body) => {
+                loop {
+                    self.charge_loop()?;
+                    if !self.evaluate(test, env)?.is_truthy() {
+                        break;
+                    }
+                    match self.execute(body, env)? {
+                        Flow::Break => break,
+                        Flow::Return(value) => return Ok(Flow::Return(value)),
+                        _ => {}
+                    }
+                }
+                Ok(Flow::Normal)
+            }
+            Stmt::For(init, test, update, body) => {
+                if let Some(init) = init {
+                    self.execute(init, env)?;
+                }
+                loop {
+                    self.charge_loop()?;
+                    if let Some(test) = test
+                        && !self.evaluate(test, env)?.is_truthy()
+                    {
+                        break;
+                    }
+                    match self.execute(body, env)? {
+                        Flow::Break => break,
+                        Flow::Return(value) => return Ok(Flow::Return(value)),
+                        _ => {}
+                    }
+                    if let Some(update) = update {
+                        self.evaluate(update, env)?;
+                    }
+                }
+                Ok(Flow::Normal)
+            }
+            Stmt::Return(value) => {
+                let value = match value {
+                    Some(expr) => self.evaluate(expr, env)?,
+                    None => Value::Undefined,
+                };
+                Ok(Flow::Return(value))
+            }
+            Stmt::ForIn(name, iterable, body) => {
+                let value = self.evaluate(iterable, env)?;
+                let keys: Vec<String> = match value {
+                    Value::Object(id) => {
+                        let object = &self.objects[id as usize];
+                        let mut keys: Vec<String> = object
+                            .properties
+                            .iter()
+                            .map(|(key, _)| key.clone())
+                            .collect();
+                        if let Some(array) = &object.array {
+                            keys.extend((0..array.len()).map(|index| index.to_string()));
+                        }
+                        keys
+                    }
+                    _ => Vec::new(),
+                };
+                for key in keys {
+                    self.charge_loop()?;
+                    self.assign_or_declare(env, name, Value::String(key));
+                    match self.execute(body, env)? {
+                        Flow::Break => break,
+                        Flow::Return(value) => return Ok(Flow::Return(value)),
+                        _ => {}
+                    }
+                }
+                Ok(Flow::Normal)
+            }
+            Stmt::Throw(value) => {
+                let value = self.evaluate(value, env)?;
+                Ok(Flow::Throw(value))
+            }
+            Stmt::Try(try_body, catch, finally) => {
+                let result = self.execute_block(try_body, env);
+                let mut flow = match (result, catch) {
+                    (Ok(Flow::Throw(value)), Some((name, body))) => {
+                        let catch_env = self.new_env(Some(env));
+                        self.declare(catch_env, name.clone(), value);
+                        self.execute_block(body, catch_env)
+                    }
+                    (result, _) => result,
+                };
+                if let Some(finally_body) = finally {
+                    let finally_flow = self.execute_block(finally_body, env)?;
+                    if matches!(finally_flow, Flow::Throw(_) | Flow::Return(_)) {
+                        flow = Ok(finally_flow);
+                    }
+                }
+                flow
+            }
+            Stmt::Break => Ok(Flow::Break),
+            Stmt::Continue => Ok(Flow::Continue),
+        }
+    }
+
+    fn charge_loop(&mut self) -> Result<(), JsError> {
+        self.steps += 1;
+        if self.steps > self.budget.max_steps {
+            return Err(JsError::Budget("steps"));
+        }
+        if self.budget.loop_iterations == 0 {
+            return Err(JsError::Budget("loop_iterations"));
+        }
+        self.budget.loop_iterations -= 1;
+        Ok(())
+    }
+
+    fn assign_or_declare(&mut self, env: u32, name: &str, value: Value) {
+        if !self.assign(env, name, value.clone()) {
+            self.declare(env, name.to_owned(), value);
+        }
+    }
+
+    fn make_function(
+        &mut self,
+        name: Option<String>,
+        params: Vec<String>,
+        body: Vec<Stmt>,
+        env: u32,
+    ) -> Result<Value, JsError> {
+        self.alloc(params.len() * 32 + 128)?;
+        self.functions.push(FunctionSlot {
+            name,
+            params,
+            body,
+            env,
+        });
+        Ok(Value::Function((self.functions.len() - 1) as u32, env))
+    }
+}
+
+mod eval;

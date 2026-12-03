@@ -3823,7 +3823,7 @@ AGENTS.md	179	docs	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE	read during rem
 CHANGELOG.md	1774	docs	F3	f3-tools	2026-11-17	covered	#1478-#1487	
 CONTRIBUTING.md	337	docs	F3	lead	2026-11-26	covered	AGENT-GATES-REMOTE-2	re-read after origin/main merge; stale line count refreshed
 Cargo.lock	0	generated	-			exempt		not read line by line: generated
-Cargo.toml	87	manifest	F3	lead	2026-11-17	covered	#1317,#1320	manifest metadata verified in the F3 pass
+Cargo.toml	89	manifest	F3	lead	2026-11-17	covered	#1317,#1320	manifest metadata verified in the F3 pass
 LICENSE	12	fixture	F1	lead	2026-11-17	covered		not code: license text
 LICENSE-APACHE	176	fixture	F1	lead	2026-11-17	covered		not code: license text
 LICENSE-MIT	23	fixture	F1	lead	2026-11-17	covered		not code: license text
@@ -4563,7 +4563,7 @@ crates/image/tests/webp_tests/container.rs	88	test	F1	opencode-agent	2026-12-02	
 crates/image/tests/webp_tests/lossless.rs	87	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/image/tests/webp_tests/lossy.rs	152	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/image/tests/webp_tests/main.rs	173	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/Cargo.toml	23	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/Cargo.toml	25	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/canvas/color.rs	18	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/canvas/gradient.rs	196	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/canvas/mod.rs	481	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4596,7 +4596,7 @@ crates/js/src/host/usage.rs	23	src	F2	lead	2026-12-03	covered	read: per-realm co
 crates/js/src/host/xr.rs	79	src	F2	lead	2026-12-02	covered	#M10-WebXR	read: XrDeviceAdapter trait + pose/frame value types
 crates/js/src/import_map.rs	298	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/import_map/parser.rs	246	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/src/lib.rs	333	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/src/lib.rs	335	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/providers.rs	190	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime.rs	287	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/a11y.rs	423	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5751,7 +5751,7 @@ docs/adr/2026-11-24-js-jit-decision.md	73	docs	F3	opencode-agent	2026-12-02	cove
 docs/adr/2026-11-24-webgl-strategy.md	59	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/adr/2026-11-24-webgpu-xr.md	30	docs	F3	lead	2026-12-02	covered	#M10-WebGPU	read: software WGSL compute path gated on the performance profile
 docs/architecture-baseline.json	144	docs	F3	lead	2026-12-03	covered	#yt-merge	re-read after merge
-docs/architecture-deps.toml	50	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+docs/architecture-deps.toml	52	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/audit/README.md	36	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/audit/coverage.tsv	0	generated	-			exempt		not read line by line: generated
 docs/audit/external/report.md	28	docs	F3	lead	2026-12-02	covered	#integration	external audit findings tracked against milestones

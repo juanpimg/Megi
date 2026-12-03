@@ -21,8 +21,10 @@ edges.fonts = ['core']
 edges.html = ['core']
 # image may import the crates listed below.
 edges.image = ['core']
+# js-native may import no engine crate (dependency-free leaf).
+edges.js_native = []
 # js may import the crates listed below.
-edges.js = ['core', 'css', 'html']
+edges.js = ['core', 'css', 'html', 'js_native']
 # layout may import the crates listed below.
 edges.layout = ['core', 'css', 'fonts']
 # net may import the crates listed below.

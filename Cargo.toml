@@ -16,6 +16,7 @@ members = [
     "crates/sandbox",
     "crates/browser",
     "crates/js",
+    "crates/js-native",
     "crates/svg",
     "crates/test_harness",
     "crates/bench",
@@ -47,6 +48,7 @@ megi-webview = { path = "crates/webview", version = "0.1.0" }
 rune = { git = "https://github.com/anomalyco/rune", rev = "675da8c0a7cdec93e57387a1016eb53d5ec38a00", version = "0.0.1" }
 megi-sandbox = { path = "crates/sandbox", version = "0.1.0" }
 megi-js = { path = "crates/js", version = "0.1.0" }
+megi-js-native = { path = "crates/js-native", version = "0.1.0" }
 megi-svg = { path = "crates/svg", version = "0.1.0" }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"

@@ -1,0 +1,407 @@
+//! Pratt parser for the ECMAScript subset used by Megi's own engine.
+
+use crate::lexer::{Lexer, Token, TokenKind};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BinaryOp {
+    Add,
+    Sub,
+    Mul,
+    Div,
+    Rem,
+    Eq,
+    StrictEq,
+    NotEq,
+    StrictNotEq,
+    Lt,
+    Le,
+    Gt,
+    Ge,
+    And,
+    Or,
+    BitOr,
+    BitXor,
+    BitAnd,
+    In,
+    Instanceof,
+    Shl,
+    Shr,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UnaryOp {
+    Neg,
+    Not,
+    Typeof,
+    Void,
+    Delete,
+}
+
+#[derive(Clone, Debug)]
+pub enum Expr {
+    Literal(crate::Value),
+    Ident(String),
+    Binary(Box<Expr>, BinaryOp, Box<Expr>),
+    Unary(UnaryOp, Box<Expr>),
+    Assign(Box<Expr>, Box<Expr>),
+    This,
+    New(Box<Expr>, Vec<Expr>),
+    Regex(String, String),
+    Call(Box<Expr>, Vec<Expr>),
+    Member(Box<Expr>, String),
+    Index(Box<Expr>, Box<Expr>),
+    Function(Option<String>, Vec<String>, Vec<Stmt>),
+    Array(Vec<Expr>),
+    Object(Vec<(String, Expr)>),
+    Conditional(Box<Expr>, Box<Expr>, Box<Expr>),
+}
+
+#[derive(Clone, Debug)]
+pub enum Stmt {
+    Empty,
+    Expr(Expr),
+    Block(Vec<Stmt>),
+    Var(Vec<(String, Option<Expr>)>),
+    Let(Vec<(String, Option<Expr>)>),
+    Const(Vec<(String, Expr)>),
+    Function(String, Vec<String>, Vec<Stmt>),
+    If(Expr, Box<Stmt>, Option<Box<Stmt>>),
+    While(Expr, Box<Stmt>),
+    For(Option<Box<Stmt>>, Option<Expr>, Option<Expr>, Box<Stmt>),
+    ForIn(String, Expr, Box<Stmt>),
+    Return(Option<Expr>),
+    Break,
+    Continue,
+    Throw(Expr),
+    Try(Vec<Stmt>, Option<(String, Vec<Stmt>)>, Option<Vec<Stmt>>),
+}
+
+#[derive(Clone, Debug)]
+pub struct Program {
+    pub body: Vec<Stmt>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ParseError {
+    pub message: String,
+    pub offset: usize,
+}
+
+type PResult<T> = Result<T, ParseError>;
+
+pub fn parse_program(source: &str) -> PResult<Program> {
+    Parser::new(source).program()
+}
+
+struct Parser {
+    lexer: Lexer,
+    source: String,
+    previous_end: usize,
+    current: Token,
+}
+
+impl Parser {
+    fn new(source: &str) -> Self {
+        let mut lexer = Lexer::new(source);
+        let current = lexer.next_token();
+        Self {
+            lexer,
+            source: source.to_owned(),
+            previous_end: 0,
+            current,
+        }
+    }
+
+    fn bump(&mut self) -> Token {
+        let old = self.current.clone();
+        self.previous_end = (old.offset + old.text.len()).min(self.source.len());
+        self.current = self.lexer.next_token();
+        old
+    }
+
+    fn at(&self, kind: TokenKind) -> bool {
+        self.current.kind == kind
+    }
+
+    fn peek_kind(&self) -> TokenKind {
+        self.lexer.clone().next_token().kind
+    }
+    fn peek_text(&self) -> String {
+        self.lexer.clone().next_token().text
+    }
+
+    fn eat(&mut self, kind: TokenKind) -> bool {
+        if self.at(kind) {
+            self.bump();
+            true
+        } else {
+            false
+        }
+    }
+
+    fn expect(&mut self, kind: TokenKind, what: &str) -> PResult<Token> {
+        if self.at(kind) {
+            Ok(self.bump())
+        } else {
+            Err(ParseError {
+                message: format!("expected {what}"),
+                offset: self.current.offset,
+            })
+        }
+    }
+
+    fn program(mut self) -> PResult<Program> {
+        let mut body = Vec::new();
+        while !self.at(TokenKind::Eof) {
+            body.push(self.statement()?);
+        }
+        Ok(Program { body })
+    }
+
+    fn semicolon(&mut self) -> PResult<()> {
+        let gap_start = self.previous_end.min(self.source.len());
+        let asi = self.source.as_bytes()[gap_start..self.current.offset].contains(&b'\n');
+        if self.eat(TokenKind::Semicolon)
+            || self.at(TokenKind::RBrace)
+            || self.at(TokenKind::Eof)
+            || asi
+        {
+            Ok(())
+        } else {
+            Err(ParseError {
+                message: "expected ;".into(),
+                offset: self.current.offset,
+            })
+        }
+    }
+
+    fn statement(&mut self) -> PResult<Stmt> {
+        match self.current.kind {
+            TokenKind::Semicolon => {
+                self.bump();
+                Ok(Stmt::Empty)
+            }
+            TokenKind::LBrace => self.block(),
+            TokenKind::Var | TokenKind::Let | TokenKind::Const => self.declaration(),
+            TokenKind::Function => self.function_declaration(),
+            TokenKind::Return => {
+                self.bump();
+                let value = if self.at(TokenKind::Semicolon)
+                    || self.at(TokenKind::RBrace)
+                    || self.at(TokenKind::Eof)
+                {
+                    None
+                } else {
+                    Some(self.expression(1)?)
+                };
+                self.semicolon()?;
+                Ok(Stmt::Return(value))
+            }
+            TokenKind::If => {
+                self.bump();
+                self.expect(TokenKind::LParen, "(")?;
+                let test = self.expression(1)?;
+                self.expect(TokenKind::RParen, ")")?;
+                let consequent = Box::new(self.statement()?);
+                let alternate = if self.eat(TokenKind::Else) {
+                    Some(Box::new(self.statement()?))
+                } else {
+                    None
+                };
+                Ok(Stmt::If(test, consequent, alternate))
+            }
+            TokenKind::While => {
+                self.bump();
+                self.expect(TokenKind::LParen, "(")?;
+                let test = self.expression(1)?;
+                self.expect(TokenKind::RParen, ")")?;
+                Ok(Stmt::While(test, Box::new(self.statement()?)))
+            }
+            TokenKind::For => {
+                self.bump();
+                self.expect(TokenKind::LParen, "(")?;
+                let mut for_in_name = None;
+                let init = if self.eat(TokenKind::Semicolon) {
+                    None
+                } else if matches!(self.current.kind, TokenKind::Var | TokenKind::Let) {
+                    let keyword = self.bump().kind;
+                    let name = self.expect(TokenKind::Ident, "loop binding")?.text;
+                    if self.eat(TokenKind::In) {
+                        for_in_name = Some(name);
+                        None
+                    } else if self.at(TokenKind::Ident) && self.current.text == "of" {
+                        self.bump();
+                        for_in_name = Some(name);
+                        None
+                    } else {
+                        let value = if self.eat(TokenKind::Assign) {
+                            self.expression(1)?
+                        } else {
+                            Expr::Literal(crate::Value::Undefined)
+                        };
+                        let items = vec![(
+                            name,
+                            if keyword == TokenKind::Let {
+                                None
+                            } else {
+                                Some(value)
+                            },
+                        )];
+                        let stmt = if keyword == TokenKind::Let {
+                            Stmt::Let(items)
+                        } else {
+                            Stmt::Var(items)
+                        };
+                        self.semicolon()?;
+                        Some(Box::new(stmt))
+                    }
+                } else {
+                    let stmt = Stmt::Expr(self.expression(1)?);
+                    self.semicolon()?;
+                    Some(Box::new(stmt))
+                };
+                if let Some(name) = for_in_name {
+                    let iterable = self.expression(1)?;
+                    self.expect(TokenKind::RParen, ")")?;
+                    return Ok(Stmt::ForIn(name, iterable, Box::new(self.statement()?)));
+                }
+                let test = if self.at(TokenKind::Semicolon) {
+                    None
+                } else {
+                    Some(self.expression(1)?)
+                };
+                self.expect(TokenKind::Semicolon, ";")?;
+                let update = if self.at(TokenKind::RParen) {
+                    None
+                } else {
+                    Some(self.expression(1)?)
+                };
+                self.expect(TokenKind::RParen, ")")?;
+                Ok(Stmt::For(init, test, update, Box::new(self.statement()?)))
+            }
+            TokenKind::Throw => {
+                self.bump();
+                let value = self.expression(1)?;
+                self.semicolon()?;
+                Ok(Stmt::Throw(value))
+            }
+            TokenKind::Try => {
+                self.bump();
+                let Stmt::Block(try_body) = self.block()? else {
+                    unreachable!()
+                };
+                let catch = if self.eat(TokenKind::Catch) {
+                    self.expect(TokenKind::LParen, "(")?;
+                    let name = self.expect(TokenKind::Ident, "catch binding")?.text;
+                    self.expect(TokenKind::RParen, ")")?;
+                    let Stmt::Block(body) = self.block()? else {
+                        unreachable!()
+                    };
+                    Some((name, body))
+                } else {
+                    None
+                };
+                let finally = if self.eat(TokenKind::Finally) {
+                    let Stmt::Block(body) = self.block()? else {
+                        unreachable!()
+                    };
+                    Some(body)
+                } else {
+                    None
+                };
+                if catch.is_none() && finally.is_none() {
+                    return Err(ParseError {
+                        message: "try requires catch or finally".into(),
+                        offset: self.current.offset,
+                    });
+                }
+                Ok(Stmt::Try(try_body, catch, finally))
+            }
+            TokenKind::Break => {
+                self.bump();
+                self.semicolon()?;
+                Ok(Stmt::Break)
+            }
+            TokenKind::Continue => {
+                self.bump();
+                self.semicolon()?;
+                Ok(Stmt::Continue)
+            }
+            _ => {
+                let expression = self.expression(1)?;
+                self.semicolon()?;
+                Ok(Stmt::Expr(expression))
+            }
+        }
+    }
+
+    fn block(&mut self) -> PResult<Stmt> {
+        self.expect(TokenKind::LBrace, "{")?;
+        let mut body = Vec::new();
+        while !self.at(TokenKind::RBrace) && !self.at(TokenKind::Eof) {
+            body.push(self.statement()?);
+        }
+        self.expect(TokenKind::RBrace, "}")?;
+        Ok(Stmt::Block(body))
+    }
+
+    fn declaration(&mut self) -> PResult<Stmt> {
+        let kind = self.bump().kind;
+        let mut items = Vec::new();
+        loop {
+            let name = self.expect(TokenKind::Ident, "identifier")?.text;
+            let init = if self.eat(TokenKind::Assign) {
+                Some(self.expression(1)?)
+            } else {
+                None
+            };
+            if kind == TokenKind::Const && init.is_none() {
+                return Err(ParseError {
+                    message: "const requires an initializer".into(),
+                    offset: self.current.offset,
+                });
+            }
+            items.push((name, init));
+            if !self.eat(TokenKind::Comma) {
+                break;
+            }
+        }
+        self.semicolon()?;
+        Ok(match kind {
+            TokenKind::Var => Stmt::Var(items),
+            TokenKind::Let => Stmt::Let(items),
+            _ => Stmt::Const(
+                items
+                    .into_iter()
+                    .map(|(n, v)| (n, v.unwrap_or(Expr::Literal(crate::Value::Undefined))))
+                    .collect(),
+            ),
+        })
+    }
+
+    fn function_declaration(&mut self) -> PResult<Stmt> {
+        self.expect(TokenKind::Function, "function")?;
+        let name = self.expect(TokenKind::Ident, "function name")?.text;
+        let (params, body) = self.function_tail()?;
+        Ok(Stmt::Function(name, params, body))
+    }
+
+    fn function_tail(&mut self) -> PResult<(Vec<String>, Vec<Stmt>)> {
+        self.expect(TokenKind::LParen, "(")?;
+        let mut params = Vec::new();
+        while !self.at(TokenKind::RParen) {
+            params.push(self.expect(TokenKind::Ident, "parameter")?.text);
+            if !self.eat(TokenKind::Comma) {
+                break;
+            }
+        }
+        self.expect(TokenKind::RParen, ")")?;
+        let Stmt::Block(body) = self.block()? else {
+            unreachable!()
+        };
+        Ok((params, body))
+    }
+}
+
+mod expr;
+pub use expr::debug_expr;

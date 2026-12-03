@@ -1,0 +1,58 @@
+use std::path::PathBuf;
+
+/// Preludes that Megi concatenates into one script before evaluating it.
+fn prelude_groups() -> Vec<(&'static str, Vec<PathBuf>)> {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let base = root.join("../js/src");
+    [
+        ("xhr", vec!["xhr/prelude_a.js", "xhr/prelude_b.js"]),
+        ("wasm", vec!["runtime/wasm/wasm_prelude.js"]),
+        (
+            "service_worker",
+            vec!["runtime/service_worker/sw_prelude.js"],
+        ),
+        ("mse", vec!["runtime/media/mse_prelude.js"]),
+        ("media", vec!["runtime/media/media_prelude.js"]),
+        ("audio", vec!["runtime/media/audio_prelude.js"]),
+        (
+            "gap_apis",
+            vec![
+                "runtime/gap_apis/prelude_a.js",
+                "runtime/gap_apis/prelude_b.js",
+            ],
+        ),
+        ("ce_registry", vec!["runtime/gap_apis/ce_registry.js"]),
+        ("fonts", vec!["runtime/fonts/fonts_api.js"]),
+    ]
+    .into_iter()
+    .map(|(name, paths)| (name, paths.into_iter().map(|p| base.join(p)).collect()))
+    .collect()
+}
+
+#[test]
+fn every_megi_runtime_prelude_parses_with_the_native_parser() {
+    let mut failures = Vec::new();
+    for (name, paths) in prelude_groups() {
+        let source = paths
+            .iter()
+            .map(|path| std::fs::read_to_string(path).expect("prelude must be readable"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        if let Err(error) = megi_js_native::parse_program(&source) {
+            let line = source[..error.offset.min(source.len())]
+                .bytes()
+                .filter(|b| *b == b'\n')
+                .count()
+                + 1;
+            failures.push(format!(
+                "{name}:{}: {} @{}",
+                line, error.message, error.offset
+            ));
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "native parser failures:\n{}",
+        failures.join("\n")
+    );
+}

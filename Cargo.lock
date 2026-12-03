@@ -2299,7 +2299,12 @@ dependencies = [
  "megi-core",
  "megi-css",
  "megi-html",
+ "megi-js-native",
 ]
+
+[[package]]
+name = "megi-js-native"
+version = "0.1.0"
 
 [[package]]
 name = "megi-layout"
