@@ -33,7 +33,9 @@ impl Value {
             Self::Bool(_) => "boolean",
             Self::Number(_) => "number",
             Self::String(_) => "string",
-            Self::Object(_) | Self::Native(_) | Self::Promise(_) | Self::Regex(_, _) => "object",
+            Self::Object(_) | Self::Promise(_) | Self::Regex(_, _) => "object",
+            // Native constructors and host methods are callable JS functions.
+            Self::Native(_) => "function",
             Self::Symbol(_) => "symbol",
             Self::Function(_, _) | Self::Bound(_, _, _) => "function",
         }

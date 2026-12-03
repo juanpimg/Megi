@@ -44,6 +44,13 @@ const SET_INTERVAL: u32 = 661;
 const ADD_EVENT_LISTENER: u32 = 670;
 const TAKE_EVENT_LISTENER: u32 = 673;
 const STYLE_SET: u32 = 680;
+const CLASS_NAME_SET: u32 = 681;
+const CLASS_LIST_GET: u32 = 691;
+const STRING_LIST_LENGTH: u32 = 692;
+const STRING_LIST_ITEM_BASE: u32 = 693;
+const STRING_LIST_ITEM_END: u32 = STRING_LIST_ITEM_BASE + 255;
+const STYLE_GET: u32 = 949;
+const COMPUTED_STYLE_GET: u32 = 950;
 const GET_ELEMENT_BY_ID: u32 = 700;
 const FIRST_CHILD_GET: u32 = 620;
 pub(crate) const RECORD_TYPE: u32 = 600;
@@ -96,6 +103,8 @@ pub(crate) struct NativeRuntimeState {
     pub id_objects: Vec<(String, u32)>,
     /// Pre-created JS objects handed out by `createElement`/`createTextNode`.
     pub spare_objects: Vec<u32>,
+    /// Pre-created DOMTokenList objects exposed by `element.classList`.
+    pub string_objects: Vec<u32>,
     pub observers: Vec<NativeObserver>,
     /// Observer object handle -> registration index.
     pub observer_objects: Vec<(u32, usize)>,
@@ -107,6 +116,8 @@ pub(crate) struct NativeRuntimeState {
     pub record_objects: Vec<u32>,
     /// NodeList object handle -> matched nodes, used by indexed getters.
     pub list_objects: Vec<(u32, Vec<NodeId>)>,
+    /// DOMTokenList object handle -> tokens, used by classList getters.
+    pub string_lists: Vec<(u32, Vec<String>)>,
     /// Node object handle -> style object handle used by CSS property setters.
     pub style_objects: Vec<(u32, u32)>,
     pub next_snapshot: usize,
@@ -514,14 +525,110 @@ impl Host for RuntimeNativeHost {
                     .find(|(name, _)| *name == id)
                     .map(|(_, handle)| Value::Object(*handle))
             }
-            LIST_LENGTH_GET => {
+            STYLE_GET | COMPUTED_STYLE_GET => {
+                let node = if id == COMPUTED_STYLE_GET {
+                    handle(arg(0)?).and_then(|object| {
+                        state
+                            .node_objects
+                            .iter()
+                            .find(|(handle, _)| *handle == object)
+                            .map(|(_, node)| *node)
+                    })
+                } else {
+                    node_of(&state, this)
+                }?;
+                let style = state
+                    .document
+                    .as_ref()?
+                    .node(node)
+                    .as_element()?
+                    .get_attribute("style")
+                    .unwrap_or_default()
+                    .to_owned();
+                let mut names = Vec::new();
+                for declaration in style.split(';') {
+                    let name = declaration.split_once(':').map(|(name, _)| name.trim())?;
+                    if !name.is_empty() {
+                        names.push(name.to_owned());
+                    }
+                }
+                let object_handle = state.string_objects.pop()?;
+                if let Some(entry) = state
+                    .string_lists
+                    .iter_mut()
+                    .find(|(handle, _)| *handle == object_handle)
+                {
+                    entry.1 = names;
+                } else {
+                    state.string_lists.push((object_handle, names));
+                }
+                Some(Value::Object(object_handle))
+            }
+            CLASS_NAME_SET => {
+                let node = node_of(&state, this)?;
+                // Native setters receive (property_name, assigned_value).
+                let value = js_string(arg(1)?);
+                let state = &mut *state;
+                state
+                    .document
+                    .as_mut()?
+                    .node_mut(node)
+                    .as_element_mut()?
+                    .set_attribute(Attribute::new("class", value), true);
+                Some(Value::Undefined)
+            }
+            CLASS_LIST_GET => {
+                let node = node_of(&state, this)?;
+                let tokens = state
+                    .document
+                    .as_ref()?
+                    .node(node)
+                    .as_element()?
+                    .get_attribute("class")
+                    .unwrap_or_default()
+                    .split_whitespace()
+                    .map(str::to_owned)
+                    .collect::<Vec<_>>();
+                let handle = state.string_objects.pop()?;
+                if let Some(entry) = state.string_lists.iter_mut().find(|(id, _)| *id == handle) {
+                    entry.1 = tokens;
+                } else {
+                    state.string_lists.push((handle, tokens));
+                }
+                Some(Value::Object(handle))
+            }
+            STRING_LIST_LENGTH => {
                 let handle = handle(this)?;
-                let length = state
-                    .list_objects
+                state
+                    .string_lists
                     .iter()
                     .find(|(id, _)| *id == handle)
-                    .map(|(_, nodes)| nodes.len())?;
-                Some(Value::Number(length as f64))
+                    .map(|(_, tokens)| Value::Number(tokens.len() as f64))
+            }
+            STRING_LIST_ITEM_BASE..=STRING_LIST_ITEM_END => {
+                let handle = handle(this)?;
+                let index = (id - STRING_LIST_ITEM_BASE) as usize;
+                state
+                    .string_lists
+                    .iter()
+                    .find(|(id, _)| *id == handle)
+                    .and_then(|(_, tokens)| tokens.get(index))
+                    .map(|token| Value::String(token.clone()))
+            }
+            LIST_LENGTH_GET => {
+                let handle = handle(this)?;
+                state
+                    .string_lists
+                    .iter()
+                    .find(|(id, _)| *id == handle)
+                    .map(|(_, tokens)| Value::Number(tokens.len() as f64))
+                    .or_else(|| {
+                        state
+                            .list_objects
+                            .iter()
+                            .find(|(id, _)| *id == handle)
+                            .map(|(_, nodes)| Value::Number(nodes.len() as f64))
+                    })
             }
             LIST_ITEM_GET_BASE..=LIST_ITEM_GET_END => {
                 let handle = handle(this)?;

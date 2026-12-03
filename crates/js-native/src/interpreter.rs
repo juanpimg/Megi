@@ -181,7 +181,7 @@ impl Interpreter {
         );
         // ECMA-262 §20: every native constructor has an own `prototype` object.
         // WebIDL preludes install methods there (e.g. String.prototype.substr).
-        for (id, name) in [
+        for (id, _name) in [
             (3u32, "Number"),
             (4, "String"),
             (5, "Boolean"),
@@ -195,7 +195,24 @@ impl Interpreter {
         ] {
             let proto = machine.new_object(None);
             machine.objects[proto as usize].set("constructor".into(), Value::Native(id));
-            let _ = name;
+            // ECMA-262 §23.1.3: Array.prototype exposes the generic array
+            // methods so `Array.prototype.map.call(arrayLike, fn)` works.
+            if id == 7 {
+                for (method, builtin) in [
+                    ("join", 50),
+                    ("push", 51),
+                    ("pop", 52),
+                    ("indexOf", 53),
+                    ("forEach", 54),
+                    ("map", 55),
+                    ("filter", 56),
+                    ("some", 57),
+                    ("every", 58),
+                    ("reduce", 59),
+                ] {
+                    machine.objects[proto as usize].set(method.into(), Value::Native(builtin));
+                }
+            }
             machine.native_prototypes.insert(id, proto);
         }
         machine

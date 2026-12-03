@@ -170,10 +170,8 @@ impl super::VmHost for DomHost {
         let body = self.fetch_body.clone();
         for (_, func) in fetches {
             let response = vm.heap.alloc_object(None);
-            for (name, value) in [("status", Value::Int(200))] {
-                let key = vm.heap.intern(name);
-                vm.heap.set_prop(response, key, value);
-            }
+            let status_key = vm.heap.intern("status");
+            vm.heap.set_prop(response, status_key, Value::Int(200));
             let body_key = vm.heap.intern("__body");
             let body_val = vm.heap.intern(&body);
             vm.heap.set_prop(response, body_key, Value::Str(body_val));

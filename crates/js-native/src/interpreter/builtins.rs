@@ -251,10 +251,21 @@ impl Interpreter {
                 };
                 let callback = arg(0);
                 let array_value = Value::Object(handle);
-                let values = self.objects[handle as usize]
-                    .array
-                    .clone()
-                    .unwrap_or_default();
+                // ECMA-262 §23.1.3: the generic array methods use
+                // `ToObject(this)` + `length` + indexed reads, so they work on
+                // array-like platform objects (DOMTokenList, CSSStyleDeclaration)
+                // as well as real arrays.
+                let length = self
+                    .member(Value::Object(handle), "length")
+                    .ok()
+                    .map(|value| value.to_number().max(0.0) as usize)
+                    .unwrap_or(0);
+                let values = (0..length)
+                    .map(|index| {
+                        self.member(Value::Object(handle), &index.to_string())
+                            .unwrap_or(Value::Undefined)
+                    })
+                    .collect::<Vec<_>>();
                 let mut mapped = Vec::with_capacity(values.len());
                 for (index, value) in values.into_iter().enumerate() {
                     let result = self.call(
@@ -352,6 +363,25 @@ impl Interpreter {
                     )?;
                 }
                 Ok(accumulator)
+            }
+            96..=98 => {
+                let target = this;
+                if id == 98 {
+                    let bound_this = arg(0);
+                    let bound_args = self.iterable_values(&arg(1));
+                    return Ok(Value::Bound(
+                        Box::new(target),
+                        Box::new(bound_this),
+                        bound_args,
+                    ));
+                }
+                let this_arg = arg(0);
+                let call_args = if id == 96 {
+                    args[1..].to_vec()
+                } else {
+                    self.iterable_values(&arg(1))
+                };
+                self.call(target, this_arg, &call_args)
             }
             60..=72 | 91 => {
                 let text = this.to_js_string();

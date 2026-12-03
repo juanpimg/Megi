@@ -32,6 +32,15 @@ fn install_node_methods(
     realm
         .define_getter(object, "length", 630)
         .expect("NodeList.length getter");
+    realm
+        .define_setter(object, "className", 681)
+        .expect("element.className setter");
+    realm
+        .define_getter(object, "classList", 691)
+        .expect("element.classList getter");
+    realm
+        .define_getter(object, "style", 949)
+        .expect("element.style getter");
     for index in 0..256 {
         realm
             .define_getter(object, &index.to_string(), 1000 + index)
@@ -222,6 +231,24 @@ impl JsRuntime {
             install_node_methods(&mut native_realm, id, remove_attr.as_ref());
             spare_objects.push(id);
         }
+        let mut string_objects = Vec::new();
+        for _ in 0..64 {
+            let id = native_realm.create_object();
+            native_realm
+                .define_getter(id, "length", 692)
+                .expect("DOMTokenList.length getter");
+            for index in 0..256 {
+                native_realm
+                    .define_getter(id, &index.to_string(), 693 + index)
+                    .expect("DOMTokenList index getter");
+            }
+            for method in ["forEach", "entries", "keys", "values"] {
+                native_realm
+                    .set_property(id, method, Value::Native(690))
+                    .expect("DOMTokenList iterator method");
+            }
+            string_objects.push(id);
+        }
         let mut id_objects = Vec::new();
         for node_id in native_document.descendants(native_document.root()) {
             let Some(id) = native_document
@@ -323,6 +350,7 @@ impl JsRuntime {
             .set_property(history_object, "pushState", Value::Native(651))
             .expect("history.pushState native");
         native_realm.define_global_value("history", Value::Object(history_object));
+        native_realm.define_global_value("getComputedStyle", Value::Native(950));
         native_realm.define_global_value("setTimeout", Value::Native(660));
         native_realm.define_global_value("setInterval", Value::Native(661));
         native_realm
@@ -346,6 +374,7 @@ impl JsRuntime {
             shared.record_objects = record_objects;
             shared.record_snapshots = vec![Vec::new(); 8];
             shared.spare_objects = spare_objects;
+            shared.string_objects = string_objects;
         }
 
         context.set_optimizer_options(boa_engine::optimizer::OptimizerOptions::empty());

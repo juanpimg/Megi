@@ -224,6 +224,15 @@ impl Interpreter {
     pub(super) fn member(&mut self, object: Value, property: &str) -> Result<Value, JsError> {
         // ECMA-262 §20: native constructors expose an own prototype object.
         if let Value::Native(id) = &object {
+            // ECMA-262 §19.2.3: every callable exposes Function.prototype
+            // `call`, `apply` and `bind`, including host-provided natives.
+            if matches!(property, "call" | "apply" | "bind") {
+                return Ok(Value::Native(match property {
+                    "call" => 96,
+                    "apply" => 97,
+                    _ => 98,
+                }));
+            }
             if property == "prototype"
                 && let Some(proto) = self.native_prototypes.get(id).copied()
             {
@@ -555,8 +564,15 @@ impl Interpreter {
             Value::String(_) => true,
             Value::Object(id) => {
                 let slot = &self.objects[*id as usize];
+                // WebIDL §3.7.9: an indexed getter makes the platform object
+                // iterable even when `length` is supplied by a host getter.
                 slot.array.is_some()
                     || slot.get("length").is_some()
+                    || slot.getters.contains_key("length")
+                    || slot
+                        .getters
+                        .keys()
+                        .any(|key| !key.is_empty() && key.bytes().all(|byte| byte.is_ascii_digit()))
                     || slot.get("__iterator__").is_some()
             }
             _ => false,

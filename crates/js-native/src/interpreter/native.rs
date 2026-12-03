@@ -21,7 +21,7 @@ impl Interpreter {
         if (80..=90).contains(&id) {
             return self.promise_builtin(id, this, args);
         }
-        if (40..=75).contains(&id) || matches!(id, 9 | 76..=79 | 91) {
+        if (40..=75).contains(&id) || matches!(id, 9 | 76..=79 | 91 | 96..=98) {
             return self.builtin(id, this, args);
         }
         Ok(match id {
