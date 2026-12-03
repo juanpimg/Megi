@@ -4592,6 +4592,7 @@ crates/js-native/tests/prelude_parse_tests.rs	127	test	F1	lead	2026-12-03	covere
 crates/js-native/tests/promise_tests.rs	39	test	F1	lead	2026-12-03	covered	-	reviewed by lead
 crates/js/Cargo.toml	27	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/examples/engine_ab.rs	68	example	F3	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
+crates/js/examples/zz_ab.rs	23	example	F3			pending		
 crates/js/src/canvas/color.rs	18	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/canvas/gradient.rs	196	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/canvas/mod.rs	481	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4785,10 +4786,10 @@ crates/js/src/vm/compiler_expr.rs	492	src	F2	opencode-agent	2026-12-03	covered	i
 crates/js/src/vm/compiler_stmt.rs	278	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/exec.rs	363	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/exec_array.rs	257	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
-crates/js/src/vm/exec_builtins.rs	486	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
+crates/js/src/vm/exec_builtins.rs	493	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/exec_collections.rs	236	src	F2	opencode-agent	2026-12-03	covered	minimal Set collection builtins	reviewed
 crates/js/src/vm/exec_json.rs	345	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
-crates/js/src/vm/exec_object.rs	44	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
+crates/js/src/vm/exec_object.rs	90	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/exec_ops.rs	446	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/exec_promise.rs	75	src	F2	opencode-agent	2026-12-03	covered	Promise resolve and then microtasks	reviewed
 crates/js/src/vm/exec_regexp.rs	220	src	F2	opencode-agent	2026-12-03	covered	minimal RegExp builtin	reviewed
