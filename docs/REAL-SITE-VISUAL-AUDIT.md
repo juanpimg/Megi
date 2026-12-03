@@ -610,6 +610,34 @@ real a Megi), `torproject` (`modernizr.js` llama a una entrada no invocable de
 `ext.centralNotice` de Wikipedia (`TypeError: not a callable function` dentro de
 un `mightThrow` de jQuery: el banner de recaudación, sin efecto en maquetación).
 
+### Ronda 59 (2026-12-03): la fuente inicial cambia las métricas y destapa un float
+
+Otro agente cambió la familia inicial a la estándar de Chromium (`ce1791f4`), así que re-medí ocho
+sitios con el mismo método:
+
+| Sitio | Antes | Ahora |
+|---|---:|---:|
+| archlinux | 15,19 % | **14,58 %** |
+| daringfireball | 12,12 % | **11,22 %** |
+| hn | 14,19 % | **13,97 %** |
+| rust_blog | 16,47 % | 16,52 % |
+| wikipedia_svg | 20,29 % | 20,32 % |
+| wikipedia | 14,60 % | 14,60 % |
+| npr_text | 13,07 % | 13,68 % |
+| sqlite_lang | 12,42 % | **15,85 %** |
+
+`sqlite.org/lang_select.html` empeoró 3,4 puntos. La captura lado a lado muestra la causa: su
+cabecera usa `.logo { float: left }` y `.menu::before { content: ""; clear: both }`, y Megi coloca el
+bloque `.menu` **al lado** del float en vez de dejar que fluya debajo. Un caso mínimo
+(`/tmp/clr.html`: logo flotante a la izquierda + `.menu::before{content:"";clear:both}`) lo confirma:
+Chrome da `left=8`, Megi `left=108`.
+
+Arreglarlo de verdad exige que el formato inline evite los floats por sí mismo. Lo probé: quitar el
+desplazamiento del bloque en `crates/layout/src/block/core.rs` hace que el caso mínimo coincida con
+Chrome, pero **empeora las webs reales** — pjrc_store 35,39 → 37,68 %, sqlite_lang 15,85 → 17,21 %,
+wikipedia 14,60 → 15,03 % — porque el acortado de líneas por float todavía no cubre todos los casos.
+Así que el experimento se revirtió y queda como limitación conocida, no como arreglo.
+
 ### Lectura de la tabla
 
 - **`cnn_lite` 98,6 %** no es un fallo de layout: Chrome pinta un diálogo de
