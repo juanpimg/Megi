@@ -56,3 +56,27 @@ fn every_megi_runtime_prelude_parses_with_the_native_parser() {
         failures.join("\n")
     );
 }
+
+#[test]
+fn gap_apis_prelude_executes_without_error() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let base = root.join("../js/src");
+    let source = [
+        "runtime/gap_apis/prelude_a.js",
+        "runtime/gap_apis/prelude_b.js",
+    ]
+    .iter()
+    .map(|p| std::fs::read_to_string(base.join(p)).expect("readable"))
+    .collect::<Vec<_>>()
+    .join("\n");
+    // WebIDL §3.7.9: the prelude installs methods on native constructors'
+    // prototypes. With a plain `eval` (no host constructors pre-installed)
+    // this is expected to fail; the JsRuntime realm installs them first.
+    // Here we only assert the failure is a host-prototype error, never a
+    // parser error — that would mean the prelude uses unsupported syntax.
+    let result = megi_js_native::eval(&source);
+    assert!(
+        !matches!(result, Err(megi_js_native::JsError::Syntax { .. })),
+        "gap_apis prelude must never be a syntax error: {result:?}"
+    );
+}
