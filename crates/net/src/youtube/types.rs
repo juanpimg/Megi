@@ -144,6 +144,11 @@ pub struct Format {
 }
 
 impl Format {
+    /// Vertical resolution of the video track, when the manifest declares it.
+    pub fn height(&self) -> Option<u32> {
+        self.height
+    }
+
     /// True when the format carries a video track.
     pub fn is_video(&self) -> bool {
         self.mime_type.starts_with("video/")

@@ -75,7 +75,8 @@ impl PlayerResponse {
             .formats
             .iter()
             .chain(self.streaming.adaptive_formats.iter());
-        let video = best(all.filter(|f| f.is_video() && f.height.unwrap_or(0) <= pref.max_height));
+        let video =
+            best(all.filter(|f| f.is_video() && f.height().unwrap_or(0) <= pref.max_height));
         let audio = best(
             self.streaming
                 .adaptive_formats

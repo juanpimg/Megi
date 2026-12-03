@@ -4647,13 +4647,12 @@ crates/js/src/runtime/gap_apis/slots.rs	402	src	F2	opencode-agent	2026-12-02	cov
 crates/js/src/runtime/gap_apis/webgl.rs	272	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/gap_apis/webgl_buffers.rs	219	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/geometry.rs	267	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/src/runtime/globals.rs	18	src	F2	lead	2026-12-03	covered	#yt-playback	read in yt-playback worktree
-crates/js/src/runtime/globals/audio_ops.rs	40	src	F2	lead	2026-12-03	covered	#yt-playback	read in yt-playback worktree
+crates/js/src/runtime/globals.rs	17	src	F2	lead	2026-12-03	covered	#yt-playback	read in yt-playback worktree
 crates/js/src/runtime/globals/builders.rs	381	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/globals/event_target.rs	136	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/globals/features.rs	1026	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/globals/install.rs	433	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/src/runtime/globals/media_ops.rs	122	src	F2	lead	2026-12-03	covered	#yt-playback	read in yt-playback worktree
+crates/js/src/runtime/globals/media_ops.rs	154	src	F2	lead	2026-12-03	covered	#yt-playback	read in yt-playback worktree
 crates/js/src/runtime/globals/performance.rs	276	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/globals/permissions.rs	263	src	F2	lead	2026-12-02	covered		read in full
 crates/js/src/runtime/history.rs	299	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5171,10 +5170,10 @@ crates/net/src/websocket/tests.rs	448	src	F2	opencode-agent	2026-12-02	covered	o
 crates/net/src/websocket/wrapper.rs	143	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/net/src/youtube.rs	23	src	F2	lead	2026-12-03	covered	#yt-playback	read in yt-playback worktree
 crates/net/src/youtube/error.rs	71	src	F2	lead	2026-12-03	covered	#yt-playback	read in yt-playback worktree
-crates/net/src/youtube/parse.rs	186	src	F2	lead	2026-12-03	covered	#yt-playback	read in yt-playback worktree
+crates/net/src/youtube/parse.rs	187	src	F2	lead	2026-12-03	covered	#yt-playback	read in yt-playback worktree
 crates/net/src/youtube/resolve.rs	63	src	F2	lead	2026-12-03	covered	#yt-playback	read in yt-playback worktree
 crates/net/src/youtube/tests.rs	137	src	F2	lead	2026-12-03	covered	#yt-playback	read in yt-playback worktree
-crates/net/src/youtube/types.rs	271	src	F2	lead	2026-12-03	covered	#yt-playback	read in yt-playback worktree
+crates/net/src/youtube/types.rs	276	src	F2	lead	2026-12-03	covered	#yt-playback	read in yt-playback worktree
 crates/net/tests/advanced_tests/compression.rs	155	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/net/tests/advanced_tests/cookies.rs	106	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/net/tests/advanced_tests/cors.rs	299	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
