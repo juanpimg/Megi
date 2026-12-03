@@ -138,6 +138,20 @@ pub(crate) fn run_event_loop(
     let mut spins: u64 = 0;
     let mut loop_end = "";
     loop {
+        if limits.max_event_loop_wall_ms > 0
+            && (spin_start.elapsed().as_millis() as u64) >= limits.max_event_loop_wall_ms
+        {
+            if !state.limited {
+                state.limited = true;
+                warnings.push(format!(
+                    "event-loop wall-clock budget exhausted ({} ms); dropping {} pending timer(s)",
+                    limits.max_event_loop_wall_ms,
+                    runtime.pending_timers()
+                ));
+            }
+            loop_end = "wall-clock budget";
+            break;
+        }
         spins += 1;
         // #1534: deliver any pending WebSocket events before running timers. When sockets are
         // still open but no timer is due, pump briefly so a response can arrive before the
@@ -397,5 +411,44 @@ mod tests {
             state.iterations
         );
         assert_eq!(state.virtual_time_ms, VIRTUAL_EPOCH_MS + 5000);
+    }
+
+    #[test]
+    fn wall_clock_guard_stops_runaway_interval_before_task_budget() {
+        let doc = megi_html::parse_document("<!doctype html><html><body></body></html>", false);
+        let mut runtime = megi_js::JsRuntime::with_document(doc, "https://app.example/t".into())
+            .expect("runtime");
+        let _ = runtime.run_until(VIRTUAL_EPOCH_MS);
+        runtime
+            .eval(
+                "window.__ticks = 0; \
+                 setInterval(function () { \
+                   var sum = 0; for (var i = 0; i < 5000; i++) sum += i; \
+                   window.__ticks += sum > 0 ? 1 : 0; \
+                 }, 1);",
+                "t",
+            )
+            .expect("eval");
+        let limits = ScriptingLimits {
+            max_tasks: 100_000,
+            max_virtual_time_ms: 60_000,
+            max_event_loop_wall_ms: 25,
+            ..ScriptingLimits::default()
+        };
+        let mut state = EventLoopState {
+            virtual_time_ms: VIRTUAL_EPOCH_MS,
+            ..EventLoopState::default()
+        };
+        let mut warnings = Vec::new();
+        let started = std::time::Instant::now();
+        run_event_loop(&mut runtime, &limits, &mut state, &mut warnings);
+        assert!(started.elapsed() < std::time::Duration::from_secs(2));
+        assert!(state.limited);
+        assert!(
+            warnings
+                .iter()
+                .any(|w| w.contains("event-loop wall-clock budget exhausted")),
+            "expected wall-clock warning, got {warnings:?}"
+        );
     }
 }

@@ -55,6 +55,8 @@ pub const REAL_SITE_MAX_SCRIPT_BYTES: usize = 16 * 1024 * 1024;
 pub const REAL_SITE_WEBSOCKET_SETTLE_MS: u64 = 500;
 /// Hard cap for the opt-in WebSocket settle window (milliseconds).
 pub const HARD_MAX_WEBSOCKET_SETTLE_MS: u64 = 2_000;
+/// Hard ceiling for the opt-in event-loop wall-clock guard (milliseconds).
+pub const HARD_MAX_EVENT_LOOP_WALL_MS: u64 = 60_000;
 
 /// Virtual clock step used between timer batches (milliseconds).
 pub const VIRTUAL_TIME_STEP_MS: u64 = 1;
@@ -129,6 +131,9 @@ pub struct ScriptingLimits {
     /// render finishes. `0` (the deterministic default) never sleeps; the real-site
     /// profile uses `REAL_SITE_WEBSOCKET_SETTLE_MS` (crate-private, #2376).
     pub websocket_settle_ms: u64,
+    /// Optional wall-clock ceiling (milliseconds) for the post-script event loop.
+    /// `0` disables wall-clock checks so deterministic test suites never depend on host speed.
+    pub max_event_loop_wall_ms: u64,
 }
 
 impl ScriptingLimits {
@@ -142,6 +147,7 @@ impl ScriptingLimits {
             max_tasks: REAL_SITE_MAX_TASKS,
             max_virtual_time_ms: REAL_SITE_MAX_VIRTUAL_TIME_MS,
             websocket_settle_ms: REAL_SITE_WEBSOCKET_SETTLE_MS,
+            max_event_loop_wall_ms: 4_000,
             budget: ScriptBudget {
                 loop_iterations: 100_000,
                 recursion_limit: 1024,
@@ -160,6 +166,7 @@ impl ScriptingLimits {
             total_loop_iterations: HARD_MAX_TOTAL_LOOP_ITERATIONS,
             max_tasks: 100_000,
             max_virtual_time_ms: 35_000,
+            max_event_loop_wall_ms: 15_000,
             ..Self::for_real_sites()
         }
     }
@@ -173,6 +180,7 @@ impl ScriptingLimits {
         self.max_virtual_time_ms = self.max_virtual_time_ms.min(HARD_MAX_VIRTUAL_TIME_MS);
         self.max_websockets = self.max_websockets.min(HARD_MAX_WEBSOCKETS);
         self.websocket_settle_ms = self.websocket_settle_ms.min(HARD_MAX_WEBSOCKET_SETTLE_MS);
+        self.max_event_loop_wall_ms = self.max_event_loop_wall_ms.min(HARD_MAX_EVENT_LOOP_WALL_MS);
         self
     }
 }
@@ -193,6 +201,7 @@ impl Default for ScriptingLimits {
             max_tasks: DEFAULT_MAX_TASKS,
             max_virtual_time_ms: DEFAULT_MAX_VIRTUAL_TIME_MS,
             websocket_settle_ms: 0,
+            max_event_loop_wall_ms: 0,
         }
     }
 }
