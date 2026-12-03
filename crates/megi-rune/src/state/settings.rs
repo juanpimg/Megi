@@ -95,6 +95,8 @@ pub enum Theme {
     Dark,
     /// Light chrome.
     Light,
+    /// Follow the desktop preference, probed once at startup.
+    Auto,
 }
 
 impl Theme {
@@ -104,16 +106,17 @@ impl Theme {
         match self {
             Self::Dark => "dark",
             Self::Light => "light",
+            Self::Auto => "auto",
         }
     }
 
     /// Parses a stored key, falling back to dark.
     #[must_use]
     pub fn from_key(value: &str) -> Self {
-        if value.trim().eq_ignore_ascii_case("light") {
-            Self::Light
-        } else {
-            Self::Dark
+        match value.trim().to_ascii_lowercase().as_str() {
+            "light" => Self::Light,
+            "auto" => Self::Auto,
+            _ => Self::Dark,
         }
     }
 
@@ -122,7 +125,31 @@ impl Theme {
     pub fn next(self) -> Self {
         match self {
             Self::Dark => Self::Light,
-            Self::Light => Self::Dark,
+            Self::Light => Self::Auto,
+            Self::Auto => Self::Dark,
+        }
+    }
+
+    /// Name shown in the settings panel, with the resolved palette for `auto`.
+    #[must_use]
+    pub fn label(self, desktop_is_dark: bool) -> &'static str {
+        match self.resolved(desktop_is_dark) {
+            Self::Light => "Claro",
+            _ if self == Self::Auto => "Auto (oscuro)",
+            _ => "Oscuro",
+        }
+    }
+
+    /// The palette actually painted, given what the desktop reports.
+    ///
+    /// `Auto` follows the desktop; the probe runs once per process so the shell never
+    /// shells out while painting a frame.
+    #[must_use]
+    pub fn resolved(self, desktop_is_dark: bool) -> Self {
+        match self {
+            Self::Light => Self::Light,
+            Self::Auto if !desktop_is_dark => Self::Light,
+            Self::Dark | Self::Auto => Self::Dark,
         }
     }
 }
@@ -249,6 +276,19 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("megi-set-{}-{name}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("dir");
         dir.join("settings.tsv")
+    }
+
+    #[test]
+    fn auto_theme_follows_the_desktop_and_round_trips() {
+        assert_eq!(Theme::Auto.key(), "auto");
+        assert_eq!(Theme::from_key("auto"), Theme::Auto);
+        assert_eq!(Theme::Dark.next(), Theme::Light);
+        assert_eq!(Theme::Light.next(), Theme::Auto);
+        assert_eq!(Theme::Auto.next(), Theme::Dark);
+        assert_eq!(Theme::Auto.resolved(true), Theme::Dark);
+        assert_eq!(Theme::Auto.resolved(false), Theme::Light);
+        assert_eq!(Theme::Light.resolved(true), Theme::Light);
+        assert_eq!(Theme::Dark.resolved(false), Theme::Dark);
     }
 
     #[test]

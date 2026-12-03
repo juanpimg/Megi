@@ -65,6 +65,8 @@ pub use worker::LinkRegion;
 
 /// Whole UI state owned by `rune::run` and passed to `view`.
 pub struct State {
+    /// Whether the desktop asked for a dark palette when the shell started.
+    pub desktop_is_dark: bool,
     pub tabs: Vec<Tab>,
     pub active_tab: usize,
     /// Current tab-strip drag, if any.
@@ -187,6 +189,7 @@ impl Default for State {
         spawn_worker(res_tx, req_rx, Arc::clone(&latest));
 
         let mut state = Self {
+            desktop_is_dark: crate::theme_probe::system_prefers_dark(),
             tabs: vec![initial_tab(1)],
             active_tab: 0,
             tab_drag: None,

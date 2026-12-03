@@ -13,7 +13,7 @@ use super::tokens::{
     panel_shadow,
 };
 use super::truncate_chars;
-use crate::state::{State, Theme};
+use crate::state::State;
 
 /// A quiet heading that groups the rows below it.
 fn section(label: &str) -> El {
@@ -84,10 +84,7 @@ pub(super) fn panel(s: &State) -> El {
     } else {
         "No".to_owned()
     };
-    let theme = match s.settings.theme {
-        Theme::Dark => "Oscuro",
-        Theme::Light => "Claro",
-    };
+    let theme = s.settings.theme.label(s.desktop_is_dark);
     col()
         .key("settings-panel")
         .pin(None, Some(8.0), Some(8.0), None)

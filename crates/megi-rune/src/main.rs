@@ -9,6 +9,7 @@
 mod a11y_audit;
 mod a11y_contrast;
 mod state;
+mod theme_probe;
 mod view;
 
 use rune::AppSpec;

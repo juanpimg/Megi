@@ -184,8 +184,8 @@ la paridad de Rune.
 - [x] Importar/exportar (HTML de Chrome/Firefox).
 
 ### 2.6 Ajustes/Preferencias
-- [x] Panel de ajustes (menú; Ctrl+, pendiente).
-- [x] Secciones: General, Apariencia (claro/oscuro; el modo auto sigue pendiente), Privacidad, Descargas, Atajos.
+- [x] Panel de ajustes (menú; Ctrl+,).
+- [x] Secciones: General, Apariencia (claro/oscuro/auto: `Auto` sigue la preferencia del escritorio con `gsettings` sondeado una vez por proceso), Privacidad, Descargas, Atajos.
 - [x] Persistencia en disco (config file).
 - [x] Aplicar cambios en vivo (sin reiniciar).
 
