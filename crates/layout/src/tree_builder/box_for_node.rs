@@ -263,7 +263,7 @@ pub(super) fn build_box_for_node(
                     let mut has_block = false;
                     let mut has_inline = false;
                     for child in &raw_children {
-                        if child.is_block() {
+                        if child.is_block() || child.is_block_level_replaced() {
                             has_block = true;
                         } else {
                             has_inline = true;

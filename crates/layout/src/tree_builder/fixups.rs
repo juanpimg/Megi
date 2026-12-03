@@ -24,7 +24,7 @@ pub(super) fn normalize_block_children(
     let mut current_inline_run: Vec<LayoutBox> = Vec::new();
 
     for child in children {
-        if child.is_block() {
+        if child.is_block() || child.is_block_level_replaced() {
             flush_inline_run(&mut current_inline_run, &mut normalized, &anonymous_style);
             normalized.push(child);
         } else {
@@ -55,7 +55,10 @@ pub(super) fn split_blocks_out_of_inlines(children: Vec<LayoutBox>) -> Vec<Layou
 /// block-level descendants pulled out of it. Non-inline boxes pass through unchanged.
 fn split_inline_box(mut node: LayoutBox) -> Vec<LayoutBox> {
     if !matches!(node.box_type, BoxType::InlineNode(_))
-        || !node.children.iter().any(LayoutBox::is_block)
+        || !node
+            .children
+            .iter()
+            .any(|child| child.is_block() || child.is_block_level_replaced())
     {
         return vec![node];
     }
@@ -88,7 +91,7 @@ fn split_inline_box(mut node: LayoutBox) -> Vec<LayoutBox> {
     let mut run: Vec<LayoutBox> = Vec::new();
     for child in std::mem::take(&mut node.children) {
         for candidate in split_inline_box(child) {
-            if candidate.is_block() {
+            if candidate.is_block() || candidate.is_block_level_replaced() {
                 if !run.is_empty() {
                     out.push(fragment(std::mem::take(&mut run)));
                 }

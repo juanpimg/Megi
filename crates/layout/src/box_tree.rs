@@ -6,7 +6,7 @@
 use std::sync::Arc;
 
 use megi_core::NodeId;
-use megi_css::{ComputedStyle, Float, Position};
+use megi_css::{ComputedStyle, Display, Float, Position};
 use megi_fonts::TextDecorationMetrics;
 
 use megi_core::geometry::{Dimensions, Rect};
@@ -213,6 +213,19 @@ impl LayoutBox {
                 | BoxType::AnonymousTableRow
                 | BoxType::AnonymousTableCell
         )
+    }
+
+    /// Returns `true` when this is a replaced element whose `display: block` makes it
+    /// block-level in the normal flow (CSS 2.2 §9.2.2). The box type stays
+    /// [`BoxType::Replaced`] because block layout lays those out through
+    /// `layout_block_replaced`, but tree fixups must treat it as a sibling block.
+    #[inline]
+    pub fn is_block_level_replaced(&self) -> bool {
+        matches!(self.box_type, BoxType::Replaced(_))
+            && self
+                .style
+                .as_ref()
+                .is_some_and(|style| style.display == Display::Block)
     }
 
     /// Returns `true` if this box participates in an inline formatting context.

@@ -99,6 +99,26 @@ Cambios que produjeron estas mejoras (todos en `main`):
   26.13 % a 25.14 % (media 24.471 → 22.459). Los tres goldens y `dsd_slot` se
   rebendicen con el comando documentado en cada test; `hn_visual_parity_tests`
   sigue en MAE 16.140 porque HN no declara tipografía y va por la serif.
+- Las métricas verticales de fuente se redondean a píxel CSS entero, como hace
+  Chromium (`SkScalarRoundToScalar`): Liberation Serif a 16 px da ascenso 14 +
+  descenso 3 + interlineado 1 = 18 px de `line-height: normal`, no 18.398 px.
+  Sumar fracciones desalineaba cada caja de línea y el texto denso acumulaba
+  deriva vertical. Con esto la cabecera de HN mide 24 px como en Chrome, la
+  tabla de historias empieza en y=42 y las filas separadoras de 5 px se
+  respetan; la diferencia frente a Chrome baja de 16.01 % a **14.55 %** (media
+  15.733 → 10.904). Los goldens `rust_nav`, `hn_title_mojibake`, `wiki_tabs`,
+  `phase4/basic` y `showcase` se rebendicen tras verificar la mejora contra
+  capturas de Chrome (media 1.722 → 1.687, 1.912 → 1.004, 0.945 → 0.771,
+  5.661 → 3.08 y 22.459 → 22.424).
+- La hoja UA deja de mentir sobre las tablas antiguas: se elimina el parche
+  `table[cellspacing="0"] { font-size: 10px; line-height: 21px }` (compensaba la
+  única sans ancha empaquetada) y el centrado de `<center>` pasa a ser
+  `center > table, center > form > table`; como selector descendiente también
+  centraba la tabla interna de HN y desplazaba ~200 px cada historia.
+- CSS 2.2 §17.5.3: un `height` especificado en `<tr>` se usa como altura mínima
+  (filas separadoras de HN), y una caja reemplazada con `display: block`
+  (`is_block_level_replaced`) se trata como bloque en la construcción del árbol,
+  sin el descendente de la línea base del strut.
 
 ## Corpus completo (100 sitios, snapshot local de cada motor)
 

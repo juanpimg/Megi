@@ -21,8 +21,16 @@ center {
 /* WHATWG HTML §15.2: legacy <center> also centres block-level tables, including the
    ones wrapped in a form (`<center><form><table>`, the legacy Google home page).
    Megi's block layout centres an auto-width box whose both margins are `auto`, so the
-   presentational behaviour is expressed as a UA rule rather than a layout special case. */
-center table {
+   presentational behaviour is expressed as a UA rule rather than a layout special case.
+
+   Scope it to the table that is the centre block's own child (or the only wrapper
+   between them, the legacy `<form>`): Chromium's `text-align: -webkit-center` only
+   centres the *block-level children* of the element, so an auto-width table nested
+   deeper (Hacker News' story table inside a cell of the centred 85 % table) stays
+   left-aligned. A descendant selector would centre that inner table too and shift
+   every story by ~200 px (#live-parity). */
+center > table,
+center > form > table {
     margin-left: auto;
     margin-right: auto;
 }
@@ -227,19 +235,6 @@ table[cellpadding="0"] > tr > td,
 table[cellpadding="0"] > tr > th {
     padding: 0;
 }
-
-
-/* Legacy zero-spacing tables are the classic pre-CSS markup (Hacker News, early
-   portals): Chrome lays these out with the compact UA metrics of a `Times New Roman`
-   16px default face. Megi ships a single bundled sans face whose advances are wider,
-   so the same markup is visibly larger and shifts the whole story list. Scope a
-   compact font-size / line-height to those legacy tables only: modern documents and
-   author-styled content keep the normal UA typography. */
-table[cellspacing="0"] {
-    font-size: 10px;
-    line-height: 21px;
-}
-
 
 /* ---------------------------------------------------------------------------------------
  * Form controls (approximate desktop UA styling; no native widgets).

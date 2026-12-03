@@ -207,6 +207,23 @@ pub(super) fn layout_table_advanced(
         }
     }
 
+    // CSS 2.2 §17.5.3: a specified `height` on a row box raises it to at least that
+    // height even when its cells are empty (`<tr style="height:5px">` spacers).
+    for row_index in 0..row_count {
+        if let Some(minimum) =
+            rows[row_index]
+                .row
+                .style
+                .as_ref()
+                .and_then(|style| match style.height {
+                    Length::Px(px) if px.is_finite() && px > 0.0 => Some(px),
+                    _ => None,
+                })
+        {
+            row_heights[row_index] = row_heights[row_index].max(minimum);
+        }
+    }
+
     // ---- 8. Position rows and cells -------------------------------------------
     let mut row_top = grid_top + spacing_v;
     for row_index in 0..row_count {

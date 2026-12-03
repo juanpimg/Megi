@@ -1,7 +1,7 @@
 //! Margin collapsing and formatting-context predicates (CSS 2.2 §8.3.1).
 
 use super::*;
-use crate::box_tree::{BoxType, LayoutBox};
+use crate::box_tree::LayoutBox;
 use megi_css::{ComputedStyle, Display, Float, Length, Position};
 
 /// Returns `true` when the box's top margin is adjoining with its first in-flow
@@ -117,11 +117,7 @@ pub(crate) fn is_inline_level(child: &LayoutBox) -> bool {
 /// A replaced element with `display: block` is block-level in the normal flow
 /// (CSS 2.2 §9.2.2).
 pub(crate) fn is_block_level_replaced(child: &LayoutBox) -> bool {
-    matches!(child.box_type, BoxType::Replaced(_))
-        && child
-            .style
-            .as_ref()
-            .is_some_and(|style| style.display == Display::Block)
+    child.is_block_level_replaced()
 }
 /// Returns `true` when the child participates in the normal block flow (i.e. it is
 /// neither a float nor absolutely positioned).

@@ -342,6 +342,15 @@ fn layout_row(ctx: &mut RowLayoutCtx<'_>, row: &mut LayoutBox) -> f32 {
         );
         column = end;
     }
+    // CSS 2.2 §17.5.3: a specified `height` on the row box is the row's *minimum*
+    // height. Classic zero-spacing layouts (Hacker News and friends) rely on empty
+    // `<tr style="height:5px">` spacer rows, whose cell-based height is zero.
+    if let Some(minimum) = row.style.as_ref().and_then(|style| match style.height {
+        Length::Px(px) if px.is_finite() && px > 0.0 => Some(px),
+        _ => None,
+    }) {
+        row_height = row_height.max(minimum);
+    }
     row.dimensions.content.height = row_height;
 
     // Second pass: stretch cells to the row height and apply vertical-align.
