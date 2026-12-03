@@ -164,6 +164,7 @@ impl FontDatabase {
             loaded_bytes: 0,
             loaded_faces: 0,
             system_loaded: false,
+            allow_system_fallback: true,
         }
     }
 
@@ -176,6 +177,22 @@ impl FontDatabase {
         let mut database = Self::new();
         database.load_system_fonts();
         database
+    }
+
+    /// Returns whether the installed system faces have already been scanned.
+    pub fn system_fonts_loaded(&self) -> bool {
+        self.system_loaded
+    }
+
+    /// Allows or forbids resolving a family the database does not own against the
+    /// shared system database.
+    ///
+    /// The first such lookup scans every installed face (hundreds of MiB on a
+    /// desktop), which is far too expensive to pay while measuring text. Callers
+    /// that only need stable metrics turn it off; the rasterizer keeps the shared
+    /// system database for per-glyph fallback either way (CSS Fonts 4 §5.2).
+    pub fn set_allow_system_fallback(&mut self, allow: bool) {
+        self.allow_system_fallback = allow;
     }
 
     /// Loads the system font directories if they were not loaded yet.

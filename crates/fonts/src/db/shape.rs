@@ -72,6 +72,7 @@ impl FontDatabase {
                 && GENERIC_FAMILIES.contains(&unmark_family(family).to_ascii_lowercase().as_str())
         });
         if has_generic
+            && self.allow_system_fallback
             && !self.system_loaded
             && !self.is_empty()
             && let Some(font) = Self::system_generic_font(families, weight, style, stretch)
@@ -137,7 +138,7 @@ impl FontDatabase {
         let found = find_in(self)
             .map(|id| (self as &FontDatabase, id))
             .or_else(|| {
-                if self.system_loaded {
+                if self.system_loaded || !self.allow_system_fallback {
                     return None;
                 }
                 let sys_db = system_fallback_db();

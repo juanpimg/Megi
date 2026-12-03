@@ -255,7 +255,7 @@ impl FontDatabase {
         style: FontStyle,
         stretch: Stretch,
     ) -> Option<Font> {
-        if self.system_loaded {
+        if self.system_loaded || !self.allow_system_fallback {
             return None;
         }
         let ui_index = families.iter().position(|family| {
@@ -317,7 +317,7 @@ impl FontDatabase {
         if let Some(found) = self.scan_faces_for_char(ch, chain, weight, style) {
             return Some(found);
         }
-        if !self.system_loaded {
+        if !self.system_loaded && self.allow_system_fallback {
             return system_fallback_db().scan_faces_for_char(ch, chain, weight, style);
         }
         None

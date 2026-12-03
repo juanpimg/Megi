@@ -4260,14 +4260,14 @@ crates/fonts/assets/LiberationSans-Regular.ttf	0	binary	-			exempt		not read lin
 crates/fonts/assets/LiberationSerif-Bold.ttf	0	binary	-			exempt		not read line by line: binary
 crates/fonts/assets/LiberationSerif-Regular.ttf	0	binary	-			exempt		not read line by line: binary
 crates/fonts/examples/report.rs	68	example	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/fonts/src/db.rs	455	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/fonts/src/db.rs	456	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/db/font_cache.rs	400	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/db/font_cache/language_ids.rs	110	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/db/font_cache/tests.rs	228	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/fonts/src/db/load.rs	498	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/fonts/src/db/load.rs	515	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/db/query.rs	482	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/fonts/src/db/shape.rs	465	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/fonts/src/db/tests.rs	386	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/fonts/src/db/shape.rs	466	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/fonts/src/db/tests.rs	411	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/db/tests_digest.rs	182	src	F2	lead	2026-12-03	covered	read: split out of db/tests.rs for the line budget	moved verbatim
 crates/fonts/src/decoration.rs	76	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/error.rs	65	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5388,7 +5388,7 @@ crates/render/src/scripts/types_tests.rs	45	src	F2	opencode-agent	2026-12-02	cov
 crates/render/src/shadow_dom.rs	381	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/stylesheets.rs	470	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/svg_assets.rs	215	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/src/webfonts.rs	496	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/src/webfonts.rs	502	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/webfonts_fetch.rs	372	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/ws_bridge.rs	369	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/animations.rs	397	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5694,7 +5694,7 @@ docs/PERF-AUDIT-2026-12-02.md	354	docs	F3	lead	2026-12-02	covered	read: webfont 
 docs/PERF-AUDIT-2026-12-03.md	105	docs	F3	opencode	2026-12-03	covered	#2495,perf-round	
 docs/PERFORMANCE.md	549	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/REAL-SITE-STYLE-BUDGET.md	429	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/REAL-SITE-VISUAL-AUDIT.md	940	docs	F3	opencode	2026-12-03	covered	#2493,vector-layout	reviewed
+docs/REAL-SITE-VISUAL-AUDIT.md	947	docs	F3	opencode	2026-12-03	covered	#2493,vector-layout	reviewed
 docs/RELEASE.md	45	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/RUNE-UI.md	113	docs	F3	lead	2026-12-02	covered	read: reviewed after the shell merge	
 docs/SHOWCASE.md	70	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed

@@ -212,7 +212,13 @@ fn load_webfonts_for_text(
     let mut database = if system_fonts {
         FontDatabase::new_with_bundled_and_system_fonts()
     } else {
-        FontDatabase::new_with_bundled_fonts()
+        let mut bundled = FontDatabase::new_with_bundled_fonts();
+        // Measured on erlang.org: letting a bundled database resolve an unknown
+        // family against the system scans every installed face inside the layout
+        // measurement (~700 ms and a ~1 GiB spike) for a single monospaced run.
+        // Bundled-only renders stay self-contained; `--system-fonts` opts in.
+        bundled.set_allow_system_fallback(false);
+        bundled
     };
     if std::env::var_os("MEGI_TRACE_FONTS").is_some() {
         eprintln!(

@@ -237,6 +237,7 @@ pub struct FontDatabase {
     loaded_bytes: usize,
     loaded_faces: usize,
     system_loaded: bool,
+    allow_system_fallback: bool,
 }
 
 impl std::fmt::Debug for FontDatabase {

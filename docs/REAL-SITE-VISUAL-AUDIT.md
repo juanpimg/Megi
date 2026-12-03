@@ -927,6 +927,13 @@ descartados en el mismo turno, ambos medidos con el mismo render: (a) preferir l
 no es contención entre hilos. Arreglo propuesto (no aplicado): sacar la base del sistema del camino de medición
 (medir con la base empaquetada y resolver fuentes reales sólo al pintar), que es además lo que hace un navegador.
 
+**Arreglo aplicado** (`feat(fonts)`): `FontDatabase` gana `allow_system_fallback` (por defecto `true`) y el render lo
+desactiva cuando no se pidió `--system-fonts` (`crates/render/src/webfonts.rs`), de modo que una base empaquetada nunca
+escanea el host por su cuenta; `--system-fonts` sigue optando al conjunto completo. Medido en erlang.org (1024×768, misma
+página, mismos 670 ítems): **1,51 s → 0,79 s** y **1086 MiB → 61 MiB** de pico residente; la paridad de los tres sitios
+comprobados (erlang 47,61 %, postgresql 57,69 %, npr_text 13,58 %) no cambia, y la única diferencia de tests son los dos
+fallos de `event_loop_tests` que ya existen en `HEAD`.
+
 Escala con el **área del viewport al cuadrado** (4× de área → 16× de memoria) y sólo con
 scripting activo, así que es una capa que el DOM crea y el rasterizador procesa a tamaño
 completo: los sospechosos son los buffers `f32` de `crates/raster/src/rasterizer/blur/`

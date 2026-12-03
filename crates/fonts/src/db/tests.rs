@@ -384,3 +384,28 @@ mod bundled_chrome_faces {
         }
     }
 }
+
+mod system_fallback_tests {
+    use super::*;
+
+    /// A render without `--system-fonts` must never pay for the installed faces:
+    /// the first lookup that goes to the system scans every face on the host
+    /// (~700 ms and a ~1 GiB spike measured on erlang.org).
+    #[test]
+    fn a_bundled_database_can_refuse_the_system_fallback() {
+        let mut db = FontDatabase::new_with_bundled_fonts();
+        db.set_allow_system_fallback(false);
+        assert!(!db.system_fonts_loaded());
+        let resolved = db
+            .font(&["Montserrat"], 400, FontStyle::Normal, Stretch::Normal)
+            .or_else(|_| db.font(&["sans-serif"], 400, FontStyle::Normal, Stretch::Normal));
+        assert!(
+            resolved.is_ok(),
+            "bundled faces must still answer the lookup"
+        );
+        assert!(
+            !db.system_fonts_loaded(),
+            "the system scan must not run when the caller opted out"
+        );
+    }
+}
