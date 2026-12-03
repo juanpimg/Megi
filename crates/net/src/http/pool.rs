@@ -136,7 +136,8 @@ pub fn fetch_pooled_following_redirects(
         if !is_redirect(response.status) {
             return Ok(response);
         }
-        current = resolve_redirect_target(&current, &response.headers, false)?;
+        current =
+            resolve_redirect_target(&current, &response.headers, options.allow_https_downgrade)?;
     }
     Err(FetchError::TooManyRedirects)
 }

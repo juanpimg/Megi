@@ -116,11 +116,7 @@ pub(crate) fn render_url_with_context(
                 .then(|| Arc::new(Mutex::new(megi_net::CookieJar::new())))
         })
     };
-    let mut document_fetch_options = options.fetch_options.clone();
-    document_fetch_options.cookie_jar = cookie_jar.clone();
-    // The top-level navigation request carries no `Origin` header.
-    document_fetch_options.origin = None;
-    document_fetch_options.accept_push |= options.accept_server_push;
+    let document_fetch_options = navigation_fetch_options(options, cookie_jar.clone());
     let mut document_loader = ResourceLoader::with_options(document_fetch_options.clone());
     // M4#6: a service worker can answer a navigation from its cache. The
     // document body is handed to the unchanged HTML/CSS/layout/paint pipeline.
@@ -391,4 +387,27 @@ fn content_looks_like_html(content_type: &str, bytes: &[u8]) -> bool {
         return true;
     }
     megi_net::sniff(bytes) == megi_net::MimeHint::Html
+}
+
+/// Fetch options for the top-level navigation request.
+///
+/// Two rules differ from a subresource fetch:
+///
+/// * the navigation carries no `Origin` header (Fetch §4.1 lists the request's mode as
+///   `navigate`), and
+/// * an HTTPS-to-HTTP redirect is followed. Mixed-content blocking exists to protect a
+///   *secure document'*s subresources (Mixed Content §3), not to trap a navigation: Chrome,
+///   Firefox and Safari all follow `https://68k.news/` to `http://frogfind.com/news` and mark
+///   the result "not secure" instead of failing the visit. Subresources keep the default
+///   `false` from [`megi_net::FetchOptions`].
+pub(crate) fn navigation_fetch_options(
+    options: &super::options::RenderOptions,
+    cookie_jar: Option<std::sync::Arc<std::sync::Mutex<megi_net::CookieJar>>>,
+) -> megi_net::FetchOptions {
+    let mut fetch = options.fetch_options.clone();
+    fetch.cookie_jar = cookie_jar;
+    fetch.origin = None;
+    fetch.accept_push |= options.accept_server_push;
+    fetch.allow_https_downgrade = true;
+    fetch
 }

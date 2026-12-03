@@ -5097,7 +5097,7 @@ crates/net/src/http.rs	370	src	F2	opencode-agent	2026-12-02	covered	origin integ
 crates/net/src/http/chunked.rs	340	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/net/src/http/core.rs	429	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/net/src/http/headers.rs	86	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/net/src/http/pool.rs	456	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/net/src/http/pool.rs	457	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/net/src/http/preflight.rs	85	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/net/src/http/redirect.rs	36	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/net/src/http/request.rs	364	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5183,6 +5183,7 @@ crates/net/tests/proxy_tests/main.rs	247	test	F1	opencode-agent	2026-12-02	cover
 crates/net/tests/push_loader_tests.rs	261	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/net/tests/push_priority_tests.rs	279	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/net/tests/range_streaming_tests.rs	64	test	F1	lead	2026-12-02	covered	#YT-4/#YT-5/#AUR	read: header and module doc at the top of the file
+crates/net/tests/redirect_pool_tests.rs	162	test	F1	lead	2026-12-03	covered	read: pooled redirect opt-in test	
 crates/net/tests/redirect_tests.rs	360	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/net/tests/request_bodies/h1_bodies.rs	301	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/net/tests/request_bodies/h2_bodies.rs	219	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5359,7 +5360,7 @@ crates/render/src/pipeline/state_stylesheet_text.rs	77	src	F2	opencode-agent	202
 crates/render/src/pipeline/styles.rs	444	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/pipeline/stylesheet_signature.rs	78	src	F2	lead	2026-12-02	covered		reviewed
 crates/render/src/pipeline/svg.rs	242	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/src/pipeline/url.rs	394	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/src/pipeline/url.rs	413	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/scripts.rs	113	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/scripts/classic.rs	378	src	F2	autonomous-2026-12-02	2026-12-02	covered	origin integration	clippy empty-line-after-doc fix
 crates/render/src/scripts/dynamic.rs	238	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
