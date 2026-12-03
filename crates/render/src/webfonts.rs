@@ -231,34 +231,11 @@ fn load_webfonts_for_text(
 
     // Only trust the style filter when it leaves something: a page whose faces are all
     // unreferenced (styled by script later, say) keeps its full set rather than none.
-    let retain_by_use = !used_faces.is_empty()
-        && faces.iter().any(|(_, face)| {
-            super::font_subsets::face_is_used(&face.family, &face.weight, used_faces)
-        });
-    let mut skipped = 0usize;
-    // Plan only the faces the page can actually use. `FaceSources::plan` deduplicates
-    // across the slice it receives and its waves transfer the first candidate of the next
-    // faces, so planning the dropped faces made a wave wait for files nobody would paint
-    // with (tokio.rs spent 3 s on one 2 KB subset for exactly that reason).
-    let mut usable: Vec<LocatedFontFace> = Vec::with_capacity(faces.len());
-    for (base_url, face) in faces {
-        let out_of_range = used.is_some_and(|used| {
-            !used.is_empty()
-                && !face.unicode_ranges.is_empty()
-                && !super::font_subsets::ranges_intersect(&face.unicode_ranges, used)
-        });
-        if out_of_range
-            || (retain_by_use
-                && !super::font_subsets::face_is_used(&face.family, &face.weight, used_faces))
-        {
-            // CSS Fonts 4 §4.5: the face cannot supply an in-range glyph, or no element
-            // selects its weight, so the browser never downloads it. Not a failure, so it
-            // is counted apart.
-            skipped += 1;
-            continue;
-        }
-        usable.push((base_url.clone(), face.clone()));
-    }
+    let retain_by_use = super::font_subsets::retains_by_use(faces, used_faces);
+    // Plan only the faces the page can actually use: the transfer batches faces, so a
+    // planned-but-dropped subset makes a wave wait for a file nobody will paint with.
+    let (usable, skipped) =
+        super::font_subsets::usable_faces(faces, used, used_faces, retain_by_use);
     let mut sources = FaceSources::plan(&usable, no_network, csp);
     'faces: for (index, (_, face)) in usable.iter().enumerate() {
         if attempts >= limits.max_web_fonts {

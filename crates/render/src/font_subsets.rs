@@ -87,9 +87,92 @@ pub(super) fn face_is_used(family: &str, weight: &str, used: &[(String, u16)]) -
     })
 }
 
+/// Faces the page can actually paint with, and how many were dropped.
+///
+/// CSS Fonts 4 §4.5 skips a face whose `unicode-range` cannot supply a codepoint the page
+/// uses, and a face whose weight no element selects is never downloaded either. Callers must
+/// plan the fetch after this filter, not before: the transfer batches faces, so planning a
+/// dropped face makes a wave wait for a file nobody will paint with.
+pub(super) fn usable_faces(
+    faces: &[super::webfonts_fetch::LocatedFontFace],
+    used: Option<&[(u32, u32)]>,
+    used_faces: &[(String, u16)],
+    retain_by_use: bool,
+) -> (Vec<super::webfonts_fetch::LocatedFontFace>, usize) {
+    let mut usable = Vec::with_capacity(faces.len());
+    let mut skipped = 0usize;
+    for (base_url, face) in faces {
+        let out_of_range = used.is_some_and(|used| {
+            !used.is_empty()
+                && !face.unicode_ranges.is_empty()
+                && !ranges_intersect(&face.unicode_ranges, used)
+        });
+        if out_of_range || (retain_by_use && !face_is_used(&face.family, &face.weight, used_faces))
+        {
+            skipped += 1;
+            continue;
+        }
+        usable.push((base_url.clone(), face.clone()));
+    }
+    (usable, skipped)
+}
+
+/// Whether the style filter applies at all.
+///
+/// A page whose faces are all unreferenced (styled by script later, say) keeps its full set
+/// rather than none.
+pub(super) fn retains_by_use(
+    faces: &[super::webfonts_fetch::LocatedFontFace],
+    used_faces: &[(String, u16)],
+) -> bool {
+    !used_faces.is_empty()
+        && faces
+            .iter()
+            .any(|(_, face)| face_is_used(&face.family, &face.weight, used_faces))
+}
+
 #[cfg(test)]
 mod tests {
+    use super::{face_is_used, usable_faces};
     use super::{ranges_intersect, used_codepoint_ranges};
+
+    fn face(
+        family: &str,
+        weight: &str,
+        ranges: Vec<(u32, u32)>,
+    ) -> crate::webfonts_fetch::LocatedFontFace {
+        let url = megi_net::url::Url::parse("https://example.test/f.woff2").expect("url");
+        let rule = megi_css::rule::FontFaceRule {
+            family: family.to_string(),
+            sources: Vec::new(),
+            weight: weight.to_string(),
+            style: "normal".to_string(),
+            unicode_ranges: ranges,
+        };
+        (url, rule)
+    }
+
+    // A dropped face must not reach the planner: the fetch batches faces, so planning a
+    // subset no element can paint with makes a wave wait for it (tokio.rs: 3 s for 2 KB).
+    #[test]
+    fn usable_faces_drops_out_of_range_and_unselected_weights() {
+        let faces = vec![
+            face("Inter", "400", vec![(0x0, 0xFF)]),
+            face("Inter", "400", vec![(0x400, 0x4FF)]),
+            face("Inter", "700", vec![(0x0, 0xFF)]),
+        ];
+        let used = [('a' as u32, 'z' as u32)];
+        let used_faces = vec![("inter".to_string(), 400u16)];
+        let (usable, skipped) = usable_faces(&faces, Some(&used), &used_faces, true);
+        assert_eq!(
+            skipped, 2,
+            "the cyrillic subset and the unused weight are dropped"
+        );
+        assert_eq!(usable.len(), 1);
+        assert_eq!(usable[0].1.weight, "400");
+        assert!(face_is_used("Inter", "400", &used_faces));
+    }
+
     use megi_core::{Document, Namespace};
 
     #[test]

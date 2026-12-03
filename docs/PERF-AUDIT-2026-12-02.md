@@ -200,6 +200,23 @@ Conclusiones que se pueden defender con estos números:
    inalcanzable (1 276 → 1 215 MB en `iana`, 493 MB en GitHub), pero no mueve el pico: lo que
    pesa sigue siendo alcanzable desde el DOM que la página construyó.
 
+## 4-quater. Planificar sólo las caras que la página puede pintar
+
+`FaceSources::plan` deduplica candidatas y sus oleadas transfieren la primera candidata de las
+caras siguientes. Planificar **todas** las `@font-face` hacía que una oleada esperase por
+subconjuntos que ningún elemento podía pintar: `tokio.rs` declara 36 caras, usa 6, y gastaba 3 s
+esperando un subconjunto de 2 KB que se descartaba acto seguido.
+
+Ahora se planifica sobre las caras que sobreviven al filtro de `unicode-range` y de peso. Los
+recuentos (`fonts_loaded`, `fonts_skipped`), los topes de bytes y el límite por render no cambian.
+
+| Sitio | Antes | Después | `fonts` |
+|---|---:|---:|---:|
+| `tokio.rs` | 6,27 s | **3,07 s** | 4,06 s → 0,89 s |
+| `youtube.com` | — | 2,79 s | 0,19 s (1 cara) |
+| `blog.rust-lang.org` | — | 1,52 s | 0,26 s (6 caras) |
+| `rsms.me/inter` | — | 2,23 s | 1,17 s (24 caras) |
+
 ## 5. Lo que queda por hacer, por orden de impacto
 
 1. **Caché de compilación por origen.** El 46 % del coste de un bundle es parseo, y una
