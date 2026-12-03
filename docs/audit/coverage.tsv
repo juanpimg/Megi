@@ -4581,9 +4581,9 @@ crates/js/src/events/timers.rs	283	src	F2	opencode-agent	2026-12-02	covered	orig
 crates/js/src/events/window.rs	315	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/host.rs	382	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/host/context.rs	46	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/src/host/impl_host.rs	396	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/src/host/impl_host.rs	397	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/host/intersection_types.rs	78	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/src/host/state.rs	303	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/src/host/state.rs	308	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/host/timer_queue.rs	206	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/host/types.rs	491	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/host/usage.rs	23	src	F2	lead	2026-12-03	covered	read: per-realm counters for handles, listeners, observers and console	HostUsage printed by MEGI_TRACE_PHASES
@@ -4592,7 +4592,7 @@ crates/js/src/import_map.rs	298	src	F2	opencode-agent	2026-12-02	covered	origin 
 crates/js/src/import_map/parser.rs	246	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/lib.rs	327	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/providers.rs	190	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/src/runtime.rs	282	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/src/runtime.rs	283	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/a11y.rs	423	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/api.rs	51	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/api/core.rs	499	src	F2	lead	2026-12-02	covered	JsRuntime public surface: eval, document install/take, providers, timers, pending scripts	reviewed
@@ -4683,7 +4683,7 @@ crates/js/src/runtime/node_methods/properties.rs	416	src	F2	opencode-agent	2026-
 crates/js/src/runtime/node_methods/tables.rs	261	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/node_methods/validation.rs	397	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/node_prototypes.rs	93	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/src/runtime/node_wrappers.rs	379	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/src/runtime/node_wrappers.rs	385	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/observers.rs	390	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/observers/delivery.rs	112	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/observers/intersection.rs	334	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5327,7 +5327,7 @@ crates/render/src/backgrounds/collect.rs	85	src	F2	opencode-agent	2026-12-02	cov
 crates/render/src/backgrounds/load.rs	258	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/backgrounds/tests.rs	169	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/backgrounds/types.rs	86	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/src/browser_host.rs	480	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/src/browser_host.rs	498	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/cache.rs	316	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/charset.rs	365	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/charset/charset_gbk.rs	51	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5399,7 +5399,7 @@ crates/render/tests/animations.rs	397	test	F1	opencode-agent	2026-12-02	covered	
 crates/render/tests/background_layers_tests.rs	136	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/backgrounds_tests.rs	365	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/bidi_stability_tests.rs	141	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/tests/browser_api_tests.rs	231	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/tests/browser_api_tests.rs	250	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/canvas_tests.rs	155	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/csp_tests.rs	365	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/css_batch_tests.rs	179	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5698,7 +5698,7 @@ docs/PERF-AUDIT-2026-12-02.md	367	docs	F3	lead	2026-12-02	covered	read: webfont 
 docs/PERF-AUDIT-2026-12-03.md	108	docs	F3	opencode	2026-12-03	covered	#2495,perf-round	
 docs/PERFORMANCE.md	549	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/REAL-SITE-STYLE-BUDGET.md	429	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/REAL-SITE-VISUAL-AUDIT.md	947	docs	F3	opencode	2026-12-03	covered	#2493,vector-layout	reviewed
+docs/REAL-SITE-VISUAL-AUDIT.md	971	docs	F3	opencode	2026-12-03	covered	#2493,vector-layout	reviewed
 docs/RELEASE.md	45	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/RUNE-UI.md	113	docs	F3	lead	2026-12-02	covered	read: reviewed after the shell merge	
 docs/SHOWCASE.md	70	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -6319,7 +6319,7 @@ tests/fixtures/render/basic.html	17	fixture	F1	opencode-agent	2026-12-02	covered
 tests/fixtures/render/bidi_stability.html	70	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tests/fixtures/render/bidi_stability/golden.png	0	binary	-			exempt		not read line by line: binary
 tests/fixtures/render/blend_modes.html	25	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-tests/fixtures/render/browser_api.html	65	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+tests/fixtures/render/browser_api.html	74	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tests/fixtures/render/calc_gap.html	9	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tests/fixtures/render/calc_margin.html	8	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tests/fixtures/render/calc_width.html	8	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -7007,3 +7007,6 @@ tools/wp_plan.py	192	tool	F3	opencode-agent	2026-12-02	covered	origin integratio
 tools/wp_schema.py	80	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/wpt_gate.py	242	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/wpt_report.py	288	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/src/runtime/image_element.rs	78	src	F2	lead	2026-12-03	covered	#computed-style	read: flex keywords in CSSOM
+crates/js/tests/image_natural_size.rs	53	test	F1	lead	2026-12-03	covered	#computed-style	read: flex keywords in CSSOM
+crates/render/src/browser_host/flex_css.rs	32	src	F2	lead	2026-12-03	covered	#computed-style	read: flex keywords in CSSOM

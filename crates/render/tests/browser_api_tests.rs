@@ -100,9 +100,15 @@ fn get_computed_style_is_the_pre_script_snapshot() {
 #[test]
 fn computed_style_exposes_the_flex_container_properties() {
     let output = render_fixture("browser_api.html");
-    assert_eq!(attribute(&output, "out", "data-flex-direction"), "column-reverse");
+    assert_eq!(
+        attribute(&output, "out", "data-flex-direction"),
+        "column-reverse"
+    );
     assert_eq!(attribute(&output, "out", "data-flex-wrap"), "wrap");
-    assert_eq!(attribute(&output, "out", "data-justify-content"), "space-between");
+    assert_eq!(
+        attribute(&output, "out", "data-justify-content"),
+        "space-between"
+    );
     assert_eq!(
         attribute(&output, "out", "data-no-flex-direction"),
         "row",
