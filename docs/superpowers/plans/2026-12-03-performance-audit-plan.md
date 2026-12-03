@@ -341,7 +341,7 @@ Tasks 1–4 can run in parallel with Tasks 5–6 after the timeline contract lan
 | 1. Timeline | Hecha | `crates/webview/src/timeline.rs`; visible en DevTools |
 | 2. RSS pico y presupuesto | Hecha | `crates/render/src/memory.rs`, `peak_rss_bytes` en JSON y `check_rss` (100 MiB) |
 | 3. Bench de sitios reales | Hecha | `real-site/{hn,rust,wikipedia}` + `tools/perf_audit.py` |
-| 4. Gate de rendimiento | Cubierta por el gate existente | `bench.yml` + `tools/bench_compare.py`; las filas nuevas se añaden al regenerar la baseline |
+| 4. Gate de rendimiento | Hecha | `bench.yml` + `tools/bench_compare.py`; `docs/status/bench-baseline.json` incluye `real-site/{hn,rust,wikipedia}` (addendum `real-sites-r39`) |
 | 5. Viewport-first | Hecha | #2491; `load_viewport`/`render_full_page` |
 | 6. Worker de dos fases | Hecha | #2491; `NavSender.latest` descarta navegaciones obsoletas |
 | 7. Estado del shell | Hecha | #2491; `page_complete`, `max_scroll_y`, `page-preparing` |

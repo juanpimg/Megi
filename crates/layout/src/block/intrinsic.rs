@@ -61,11 +61,37 @@ pub(crate) fn collect_intrinsic_widths(
                     &initial
                 }
             };
-            let max_content = crate::inline::measure_text_width(measurer, text, style);
+            // CSS Text 3 §4.1.1: collapsible white space becomes one space (and
+            // disappears at the line edges). Measuring the raw `\n\t\t` string made
+            // an inline whitespace node 76 px wide and inflated shrink-to-fit
+            // boxes: Wikipedia's 22-px TOC toggle grew to 96 px.
+            let collapsed = if matches!(style.white_space, WhiteSpace::Pre | WhiteSpace::PreWrap) {
+                text.to_owned()
+            } else {
+                // Collapse runs to one space but keep that space: an interior
+                // whitespace node between two inline elements is a real word
+                // separator (`title (domain)` in Hacker News' table).
+                let mut out = String::with_capacity(text.len());
+                let mut in_space = false;
+                for ch in text.chars() {
+                    if ch.is_whitespace() {
+                        if !in_space {
+                            out.push(' ');
+                            in_space = true;
+                        }
+                    } else {
+                        out.push(ch);
+                        in_space = false;
+                    }
+                }
+                out
+            };
+            let max_content = crate::inline::measure_text_width(measurer, &collapsed, style);
             let min_content = if matches!(style.white_space, WhiteSpace::Nowrap | WhiteSpace::Pre) {
                 max_content
             } else {
-                text.split_whitespace()
+                collapsed
+                    .split_whitespace()
                     .map(|word| crate::inline::measure_text_width(measurer, word, style))
                     .fold(0.0_f32, f32::max)
             };

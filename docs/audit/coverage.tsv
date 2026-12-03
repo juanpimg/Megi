@@ -4652,6 +4652,7 @@ crates/js/src/runtime/globals/performance.rs	276	src	F2	opencode-agent	2026-12-0
 crates/js/src/runtime/globals/permissions.rs	263	src	F2	lead	2026-12-02	covered		read in full
 crates/js/src/runtime/history.rs	299	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/hyperlink.rs	399	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/src/runtime/image_element.rs	78	src	F2	lead	2026-12-03	covered	#computed-style	read: flex keywords in CSSOM
 crates/js/src/runtime/iterable.rs	100	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/location_storage.rs	389	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/media.rs	30	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4797,6 +4798,7 @@ crates/js/tests/get_elements_by_name_tests.rs	124	test	F1	opencode-agent	2026-12
 crates/js/tests/host_reentrancy_new.rs	210	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/hyperlink_utils_tests.rs	301	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/iframe_tests.rs	201	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/tests/image_natural_size.rs	53	test	F1	lead	2026-12-03	covered	#computed-style	read: flex keywords in CSSOM
 crates/js/tests/import_maps_r187.rs	314	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/inner_text_tests.rs	141	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/interface_prototypes_tests.rs	110	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4872,7 +4874,7 @@ crates/layout/src/block/absolute.rs	304	src	F2	opencode-agent	2026-12-02	covered
 crates/layout/src/block/core.rs	514	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/block/floats.rs	304	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/block/height.rs	158	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/layout/src/block/intrinsic.rs	307	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/layout/src/block/intrinsic.rs	333	src	F2	opencode	2026-12-03	covered	origin integration	reviewed
 crates/layout/src/block/margin.rs	153	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/block/parallel.rs	128	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/block/positioning.rs	269	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4994,6 +4996,7 @@ crates/layout/tests/tables/main.rs	10	test	F1	opencode-agent	2026-12-02	covered	
 crates/layout/tests/tables/percent.rs	129	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/tests/text_overflow_tests.rs	116	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/tests/typography_sticky.rs	349	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/layout/tests/whitespace_intrinsic.rs	79	test	F1	opencode	2026-12-03	covered	#2498,whitespace-intrinsic	
 crates/megi-rune/Cargo.toml	26	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/a11y_audit.rs	164	src	F2	lead	2026-12-02	covered	accessibility audit over Rune's tree	
 crates/megi-rune/src/a11y_contrast.rs	161	src	F2	lead	2026-12-02	covered	WCAG AA contrast audit	
@@ -5328,6 +5331,7 @@ crates/render/src/backgrounds/load.rs	258	src	F2	opencode-agent	2026-12-02	cover
 crates/render/src/backgrounds/tests.rs	169	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/backgrounds/types.rs	86	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/browser_host.rs	498	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/src/browser_host/flex_css.rs	32	src	F2	lead	2026-12-03	covered	#computed-style	read: flex keywords in CSSOM
 crates/render/src/cache.rs	316	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/charset.rs	365	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/charset/charset_gbk.rs	51	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5695,10 +5699,10 @@ docs/ISOLATION-STRATEGY.md	51	docs	F3	opencode-agent	2026-12-02	covered	origin i
 docs/JAVASCRIPT-STRATEGY.md	259	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/KEYBOARD-SHORTCUTS.md	36	docs	F3	lead	2026-12-02	covered	tab drag and shortcuts landed upstream	
 docs/PERF-AUDIT-2026-12-02.md	367	docs	F3	lead	2026-12-02	covered	read: webfont subset filtering and script cap	
-docs/PERF-AUDIT-2026-12-03.md	108	docs	F3	opencode	2026-12-03	covered	#2495,perf-round	
-docs/PERFORMANCE.md	549	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+docs/PERF-AUDIT-2026-12-03.md	112	docs	F3	opencode	2026-12-03	covered	#2495,perf-round	
+docs/PERFORMANCE.md	553	docs	F3	opencode	2026-12-03	covered	#2498,whitespace-intrinsic	reviewed
 docs/REAL-SITE-STYLE-BUDGET.md	429	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-docs/REAL-SITE-VISUAL-AUDIT.md	1044	docs	F3	opencode	2026-12-03	covered	#2493,vector-layout	reviewed
+docs/REAL-SITE-VISUAL-AUDIT.md	1047	docs	F3	opencode	2026-12-03	covered	#2498,whitespace-intrinsic	reviewed
 docs/RELEASE.md	45	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/RUNE-UI.md	113	docs	F3	lead	2026-12-02	covered	read: reviewed after the shell merge	
 docs/SHOWCASE.md	70	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -7007,6 +7011,3 @@ tools/wp_plan.py	192	tool	F3	opencode-agent	2026-12-02	covered	origin integratio
 tools/wp_schema.py	80	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/wpt_gate.py	242	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/wpt_report.py	288	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/src/runtime/image_element.rs	78	src	F2	lead	2026-12-03	covered	#computed-style	read: flex keywords in CSSOM
-crates/js/tests/image_natural_size.rs	53	test	F1	lead	2026-12-03	covered	#computed-style	read: flex keywords in CSSOM
-crates/render/src/browser_host/flex_css.rs	32	src	F2	lead	2026-12-03	covered	#computed-style	read: flex keywords in CSSOM

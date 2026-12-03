@@ -727,10 +727,13 @@ La captura del viewport pasó de `9d5a92283f6520577e482d8d3957171d` a
 `25a9a8aded2014a733a1e01df01eb985` (PNG live, no golden). La página ya no
 desplaza el artículo bajo el pliegue y el ancho de línea coincide con Chrome.
 
-Limitación conocida de esta ronda: el botón `vector-toc-toggle` se pinta a 79 px
-(Chrome lo hace a 22 px) porque el texto visually-hidden de su segundo `<span>`
-sigue contando en el ancho intrínseco; queda como defecto visual menor con test
-pendiente.
+**Actualización 2026-12-03:** el botón `vector-toc-toggle` ya mide 22 px (Chrome:
+22 px). La causa no era el `<span>` oculto sino el **espacio colapsable**: los
+nodos `"\n\t\t\t\t"` entre el icono y el span se medían como texto de 76 px en
+`collect_intrinsic_widths`, y el shrink-to-fit del botón crecía a 96 px. CSS Text 3
+§4.1.1 exige colapsar cada racha a un espacio (y conservar ese espacio entre
+elementos en línea, que es lo que mantiene unido `title (domain)` en Hacker News).
+Regresión: `crates/layout/tests/whitespace_intrinsic.rs`.
 
 ### Ronda 46 (2026-12-03): barrido tras la familia inicial de Chromium
 
