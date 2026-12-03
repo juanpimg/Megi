@@ -15,6 +15,7 @@ html, body { margin: 0; padding: 0; background-color: #ffffff; }
 </head>
 <body>
 <div id="box">box</div>
+<div id="flex" style="display: flex; flex-direction: column-reverse; flex-wrap: wrap; justify-content: space-between; width: 200px"></div>
 <div id="out"></div>
 <pre id="report"></pre>
 <script>
@@ -41,6 +42,14 @@ html, body { margin: 0; padding: 0; background-color: #ffffff; }
   out.setAttribute('data-ready-script', document.readyState);
   // The provider is a pre-script snapshot: mutating the DOM does not change it (documented).
   box.style.setProperty('color', 'rgb(0, 0, 0)');
+  var flex = document.getElementById('flex');
+  var flexStyle = window.getComputedStyle(flex);
+  out.setAttribute('data-flex-direction', flexStyle.getPropertyValue('flex-direction'));
+  out.setAttribute('data-flex-wrap', flexStyle.flexWrap);
+  out.setAttribute('data-justify-content', flexStyle.getPropertyValue('justify-content'));
+  // Not a flex container: the property still reports the initial value, not undefined.
+  out.setAttribute('data-no-flex-direction',
+    String(window.getComputedStyle(document.getElementById('out')).flexDirection));
   out.setAttribute('data-color-after-mutation',
     window.getComputedStyle(box).getPropertyValue('color'));
   out.setAttribute('data-inline-color', box.style.getPropertyValue('color'));

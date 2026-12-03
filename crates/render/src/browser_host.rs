@@ -64,6 +64,18 @@ pub fn computed_style_pairs(style: &ComputedStyle) -> Vec<(String, String)> {
         push(name, length_css(value));
     }
     push("display", display_css(style.display).to_owned());
+    // Flexbox containers: the values a page reads back to decide its own layout
+    // (CSS Flexbox 1 §6/§7). They were missing, so `getComputedStyle(el).flexDirection`
+    // answered `undefined` even on a flex container.
+    push(
+        "flex-direction",
+        flex_direction_css(style.flex_direction).to_owned(),
+    );
+    push("flex-wrap", flex_wrap_css(style.flex_wrap).to_owned());
+    push(
+        "justify-content",
+        justify_content_css(style.justify_content).to_owned(),
+    );
     push("position", position_css(style.position).to_owned());
     push("text-align", text_align_css(style.text_align).to_owned());
     push("line-height", line_height_css(style));
@@ -280,6 +292,37 @@ fn line_height_css(style: &ComputedStyle) -> String {
         .map(|factor| factor * style.font_size)
         .or(style.line_height);
     computed.map_or_else(|| "normal".to_owned(), px_css)
+}
+
+fn flex_direction_css(direction: megi_css::FlexDirection) -> &'static str {
+    use megi_css::FlexDirection;
+    match direction {
+        FlexDirection::Row => "row",
+        FlexDirection::RowReverse => "row-reverse",
+        FlexDirection::Column => "column",
+        FlexDirection::ColumnReverse => "column-reverse",
+    }
+}
+
+fn flex_wrap_css(wrap: megi_css::FlexWrap) -> &'static str {
+    use megi_css::FlexWrap;
+    match wrap {
+        FlexWrap::NoWrap => "nowrap",
+        FlexWrap::Wrap => "wrap",
+        FlexWrap::WrapReverse => "wrap-reverse",
+    }
+}
+
+fn justify_content_css(content: megi_css::JustifyContent) -> &'static str {
+    use megi_css::JustifyContent;
+    match content {
+        JustifyContent::FlexStart => "flex-start",
+        JustifyContent::FlexEnd => "flex-end",
+        JustifyContent::Center => "center",
+        JustifyContent::SpaceBetween => "space-between",
+        JustifyContent::SpaceAround => "space-around",
+        JustifyContent::SpaceEvenly => "space-evenly",
+    }
 }
 
 fn display_css(display: Display) -> &'static str {
