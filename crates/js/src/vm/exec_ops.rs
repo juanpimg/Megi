@@ -326,6 +326,8 @@ impl Vm {
             Value::NativeFunc(fid) => match (fid, self.heap.get_str(key)) {
                 (14, "isInteger") => Value::NativeFunc(94),
                 (14, "isFinite") => Value::NativeFunc(95),
+                (14, "parseInt") => Value::NativeFunc(11),
+                (14, "parseFloat") => Value::NativeFunc(12),
                 (101, "resolve") => Value::NativeFunc(99),
                 (101, "all") => Value::NativeFunc(111),
                 _ => Value::Undefined,

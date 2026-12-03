@@ -678,3 +678,39 @@ fn string_repeat_and_pad_end_builtins() {
         .expect("repeat/padEnd builtins");
     assert_eq!(result.format(&vm.heap), "ababab:x--");
 }
+
+#[test]
+fn array_flat_builtin() {
+    let mut vm = Vm::new();
+    let result = vm
+        .eval("[1, [2, 3], 4].flat().join(',');")
+        .expect("flat builtin");
+    assert_eq!(result.format(&vm.heap), "1,2,3,4");
+}
+
+#[test]
+fn array_fill_builtin() {
+    let mut vm = Vm::new();
+    let result = vm
+        .eval("[1,2,3].fill(7).join(',');")
+        .expect("fill builtin");
+    assert_eq!(result.format(&vm.heap), "7,7,7");
+}
+
+#[test]
+fn number_parse_aliases() {
+    let mut vm = Vm::new();
+    let result = vm
+        .eval("Number.parseInt('42px') + ':' + Number.parseFloat('3.5em');")
+        .expect("Number parseInt/parseFloat aliases");
+    assert_eq!(result.format(&vm.heap), "42:3.5");
+}
+
+#[test]
+fn array_unshift_builtin() {
+    let mut vm = Vm::new();
+    let result = vm
+        .eval("var a = [2, 3]; a.unshift(0, 1) + ':' + a.join(',');")
+        .expect("Array.prototype.unshift");
+    assert_eq!(result.format(&vm.heap), "4:0,1,2,3");
+}

@@ -32,6 +32,9 @@ pub(super) fn array_method(name: &str) -> Option<u16> {
         "some" => Some(78),
         "find" => Some(79),
         "findIndex" => Some(80),
+        "flat" => Some(119),
+        "fill" => Some(120),
+        "unshift" => Some(121),
         "sort" => Some(107),
         _ => None,
     }
@@ -164,6 +167,49 @@ pub(super) fn array_builtin(id: u16, this_val: Value, args: &[Value], heap: &mut
                 }
             }
             Value::Obj(heap.alloc_array(copied))
+        }
+        // Array.prototype.flat with a single-level depth (the common case).
+        119 => {
+            let mut out = Vec::new();
+            if let Value::Obj(id) = this_val
+                && let Some(values) = heap.array_elements(id)
+            {
+                for value in values.iter().copied() {
+                    if let Value::Obj(inner) = value
+                        && let Some(nested) = heap.array_elements(inner)
+                    {
+                        out.extend(nested.iter().copied());
+                    } else {
+                        out.push(value);
+                    }
+                }
+            }
+            Value::Obj(heap.alloc_array(out))
+        }
+        120 => {
+            let fill = args.first().copied().unwrap_or(Value::Undefined);
+            if let Value::Obj(id) = this_val
+                && let Some(values) = heap.object_mut(id)
+                && let Some(elements) = values.array_elements.as_mut()
+            {
+                for value in elements.iter_mut() {
+                    *value = fill;
+                }
+            }
+            this_val
+        }
+        121 => {
+            let Value::Obj(id) = this_val else {
+                return Value::Undefined;
+            };
+            let mut values = heap.array_elements(id).unwrap_or(&[]).to_vec();
+            for (offset, value) in args.iter().copied().enumerate() {
+                values.insert(offset, value);
+            }
+            if let Some(obj) = heap.object_mut(id) {
+                obj.array_elements = Some(values);
+            }
+            Value::Int(0)
         }
         _ => Value::Undefined,
     }

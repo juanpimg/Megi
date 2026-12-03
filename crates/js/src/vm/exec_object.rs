@@ -12,22 +12,27 @@ pub(super) fn object_builtin(id: u16, _this_val: Value, args: &[Value], heap: &m
     match id {
         116 => {
             let obj = heap.alloc_object(None);
-            if let Some(Value::Obj(entries)) = args.first().copied()
+            let pairs: Vec<(String, Value)> = if let Some(Value::Obj(entries)) =
+                args.first().copied()
                 && let Some(values) = heap.array_elements(entries)
             {
-                for entry in values.iter().copied() {
-                    let Value::Obj(pair) = entry else { continue };
-                    let Some(pair_values) = heap.array_elements(pair) else {
-                        continue;
-                    };
-                    if pair_values.len() < 2 {
-                        continue;
-                    }
-                    let key = pair_values[0].format(heap);
-                    let value = pair_values[1];
-                    let key_id = heap.intern(&key);
-                    heap.set_prop(obj, key_id, value);
-                }
+                values
+                    .iter()
+                    .filter_map(|entry| {
+                        let Value::Obj(pair) = entry else { return None };
+                        let pair_values = heap.array_elements(*pair)?;
+                        if pair_values.len() < 2 {
+                            return None;
+                        }
+                        Some((pair_values[0].format(heap), pair_values[1]))
+                    })
+                    .collect()
+            } else {
+                Vec::new()
+            };
+            for (key, value) in pairs {
+                let key_id = heap.intern(&key);
+                heap.set_prop(obj, key_id, value);
             }
             return Value::Obj(obj);
         }
@@ -48,8 +53,11 @@ pub(super) fn object_builtin(id: u16, _this_val: Value, args: &[Value], heap: &m
             let props = own_properties(source, heap);
             let mut pairs = Vec::with_capacity(props.len());
             for (key, value) in props {
-                let key = heap.intern(heap.get_str(key));
-                pairs.push(Value::Obj(heap.alloc_array(vec![Value::Str(key), value])));
+                let key_text = heap.get_str(key).to_owned();
+                let key_id = heap.intern(&key_text);
+                pairs.push(Value::Obj(
+                    heap.alloc_array(vec![Value::Str(key_id), value]),
+                ));
             }
             return Value::Obj(heap.alloc_array(pairs));
         }
