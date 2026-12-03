@@ -8,7 +8,7 @@ use std::time::Instant;
 
 use super::imports::stylesheet_signature;
 use super::state::{ParsedDocumentInput, ResourceStageOutput, ScriptContext, style_dom_signature};
-use super::styles::{collect_styles, finalize_resolved_styles};
+use super::styles::{collect_styles_cached, finalize_resolved_styles};
 use crate::RenderError;
 use crate::images::ImageLimits;
 use crate::{backgrounds, frames, images, inline_svg, webfonts};
@@ -34,6 +34,8 @@ pub(crate) fn run_resource_stage<'a>(
         content_encoding,
         limit_violations,
         cache,
+        shared_http_cache,
+        shared_css_cache: _shared_css_cache,
         frame_depth,
         frame_ctx,
         budget,
@@ -49,6 +51,7 @@ pub(crate) fn run_resource_stage<'a>(
         image_sizes,
         reusable_stylesheets,
         cached_post_styles,
+        shared_css_cache,
         mut pre_warnings,
         transition_from_styles,
         pre_scripted_frames,
@@ -88,13 +91,14 @@ pub(crate) fn run_resource_stage<'a>(
                 summary,
                 fonts,
                 ..
-            } = collect_styles(
+            } = collect_styles_cached(
                 &document,
                 &base_url,
                 &mut loader,
                 options,
                 &media_context.clone(),
                 csp.as_ref(),
+                shared_css_cache.as_ref(),
                 &mut style_warnings,
             )?;
             (Arc::new(collection), summary, fonts)
@@ -360,6 +364,8 @@ pub(crate) fn run_resource_stage<'a>(
             content_encoding,
             limit_violations,
             cache,
+            shared_http_cache,
+            shared_css_cache,
             frame_depth,
             frame_ctx,
             budget,

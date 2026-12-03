@@ -45,6 +45,8 @@ pub(crate) struct ParsedDocumentInput<'a> {
     pub(crate) content_encoding: Option<String>,
     pub(crate) limit_violations: megi_html::LimitViolations,
     pub(crate) cache: Option<&'a mut RenderCache>,
+    pub(crate) shared_http_cache: Option<megi_net::SharedHttpCache>,
+    pub(crate) shared_css_cache: Option<crate::cache::SharedCssCache>,
     pub(crate) frame_depth: usize,
     pub(crate) frame_ctx: FrameRenderContext,
     pub(crate) budget: &'a mut frames::FrameBudget,
@@ -68,6 +70,7 @@ pub(crate) struct ScriptContext {
         u64,
     )>,
     pub(crate) cached_post_styles: SharedPostStylesCache,
+    pub(crate) shared_css_cache: Option<crate::cache::SharedCssCache>,
     pub(crate) pre_warnings: Vec<String>,
     /// Baseline styles for CSS transitions (caller snapshot, else the pre-script cascade).
     pub(crate) transition_from_styles: Option<Arc<HashMap<NodeId, megi_css::ComputedStyle>>>,
