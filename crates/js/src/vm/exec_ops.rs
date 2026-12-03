@@ -346,6 +346,8 @@ impl Vm {
                 "endsWith" => Value::NativeFunc(43),
                 "padStart" => Value::NativeFunc(44),
                 "replace" => Value::NativeFunc(45),
+                "trimStart" => Value::NativeFunc(112),
+                "trimEnd" => Value::NativeFunc(113),
                 _ => Value::Undefined,
             },
             _ => Value::Undefined,

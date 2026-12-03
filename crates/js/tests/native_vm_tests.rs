@@ -660,3 +660,12 @@ fn promise_all_builtin() {
     let result = vm.eval("out;").expect("microtask result");
     assert_eq!(result.format(&vm.heap), "1-2");
 }
+
+#[test]
+fn string_trim_start_and_end_builtins() {
+    let mut vm = Vm::new();
+    let result = vm
+        .eval("var s = '  hi  '; s.trimStart() + '|' + s.trimEnd();")
+        .expect("trimStart/trimEnd builtins");
+    assert_eq!(result.format(&vm.heap), "hi  |  hi");
+}

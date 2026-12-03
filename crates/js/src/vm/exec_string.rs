@@ -147,6 +147,9 @@ pub(super) fn string_builtin(id: u16, this_val: Value, args: &[Value], heap: &mu
                 None => Value::Str(sid),
             }
         }
+        // String.prototype.trimStart / trimEnd
+        112 => Value::Str(heap.intern(text.trim_start())),
+        113 => Value::Str(heap.intern(text.trim_end())),
         _ => Value::Undefined,
     }
 }

@@ -354,6 +354,10 @@ impl Vm {
                     let owned = args.to_vec();
                     return error_builtin(id, this_val, &owned, &mut self.heap);
                 }
+                if (112..=113).contains(&id) {
+                    let owned = args.to_vec();
+                    return string_builtin(id, this_val, &owned, &mut self.heap);
+                }
                 if (108..=110).contains(&id) {
                     let owned = args.to_vec();
                     return regexp_builtin(id, this_val, &owned, &mut self.heap);

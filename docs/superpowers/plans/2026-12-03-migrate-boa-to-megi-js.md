@@ -69,3 +69,4 @@
 - **M-JS3 (parcial)**: `Promise(function(resolve){...})` ya crea promesas resueltas de forma síncrona (ids 101-103) y encadena `.then` con microtareas; sigue sin haber regex ni `new` en el parser. Tests: `cargo test -p megi-js --no-default-features --test native_vm_tests` (7 + 34).
 - **M-JS3 (casi completo)**: `RegExp(pattern)` (ids 108/109/110) con `test`/`exec` para literales, `.`, clases/rangos, `\d`/`\w`/`\s`, anclas `^`/`$` y cuantificadores `*`/`+`/`?`, sin dependencias externas. Tests: 7 + 35.
 - **M-JS3 (completado)**: `Promise.all` (id 111) agrega promesas ya resueltas en un array y usa la cola de microtareas existente. Tests: 7 + 36.
+- **M-JS3 (ampliación)**: `String.prototype.trimStart`/`trimEnd` (ids 112/113) disponibles en la VM nativa. Tests: 7 + 37.
