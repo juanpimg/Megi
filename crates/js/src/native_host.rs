@@ -100,7 +100,6 @@ pub fn evaluate_on_document_native(
                 Value::String(document.text_content(*node)),
             )
             .map_err(map_error)?;
-        object_ids.push(object);
     }
     let host = DomHost {
         document: document.clone(),

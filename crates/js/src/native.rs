@@ -8,7 +8,7 @@ use crate::JsError;
 
 pub use megi_js_native::{Budget, Interpreter, JsError as NativeError, Value};
 
-impl From<crate::runtime::Budget> for Budget {
+impl From<crate::runtime::Budget> for megi_js_native::Budget {
     fn from(value: crate::runtime::Budget) -> Self {
         Self {
             loop_iterations: value.loop_iterations,
