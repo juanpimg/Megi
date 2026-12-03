@@ -80,6 +80,15 @@ impl Vm {
         self.heap
             .set_prop(self.global_obj, host_key, Value::Obj(host));
 
+        let document = self.heap.alloc_object(None);
+        for (name, id) in [("getElementById", 53_u16), ("createElement", 54)] {
+            let k = self.heap.intern(name);
+            self.heap.set_prop(document, k, Value::NativeFunc(id));
+        }
+        let document_key = self.heap.intern("document");
+        self.heap
+            .set_prop(self.global_obj, document_key, Value::Obj(document));
+
         let isnan_key = self.heap.intern("isNaN");
         self.heap
             .set_prop(self.global_obj, isnan_key, Value::NativeFunc(9));
@@ -258,7 +267,7 @@ impl Vm {
                 if id >= 52 {
                     let owned = args.to_vec();
                     return self.host.as_mut().map_or(Value::Undefined, |host| {
-                        host.call(id, &owned, &mut self.heap)
+                        host.call(id, this_val, &owned, &mut self.heap)
                     });
                 }
                 if id >= 48 {

@@ -13,7 +13,7 @@ use super::value::{ChunkId, FuncId, ObjId, Value};
 /// The VM never sees host structs: implementations translate ids and values
 /// into their own APIs, keeping the `js` crate independent of DOM/Web crates.
 pub trait VmHost {
-    fn call(&mut self, id: u16, args: &[Value], heap: &mut Heap) -> Value;
+    fn call(&mut self, id: u16, this_val: Value, args: &[Value], heap: &mut Heap) -> Value;
 }
 
 /// Execution limits preventing runaway scripts or allocation bombs.

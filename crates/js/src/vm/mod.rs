@@ -18,6 +18,7 @@ mod exec_ops;
 mod exec_string;
 mod fused;
 pub mod heap;
+pub mod host;
 pub mod lexer;
 mod parse_numbers;
 pub mod parser;

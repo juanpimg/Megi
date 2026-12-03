@@ -336,7 +336,13 @@ fn array_callback_builtins() {
 struct AddHost;
 
 impl megi_js::vm::VmHost for AddHost {
-    fn call(&mut self, id: u16, args: &[Value], heap: &mut megi_js::vm::heap::Heap) -> Value {
+    fn call(
+        &mut self,
+        id: u16,
+        _this: Value,
+        args: &[Value],
+        heap: &mut megi_js::vm::heap::Heap,
+    ) -> Value {
         if id == 52 && args.len() == 2 {
             Value::Int(args[0].to_i32(heap) + args[1].to_i32(heap))
         } else {
@@ -350,4 +356,23 @@ fn host_bridge_calls_native_code() {
     let mut vm = Vm::new().with_host(Box::new(AddHost));
     let result = vm.eval("host.add(20, 22);").expect("host bridge");
     assert_eq!(result, Value::Int(42));
+}
+
+#[test]
+fn dom_host_bridge_reads_real_core_dom() {
+    use megi_core::{Attribute, Document, Namespace};
+    use megi_js::vm::host::DomHost;
+
+    let mut doc = Document::new();
+    let html = doc.create_element(Namespace::Html, "html", Vec::new());
+    let heading = doc.create_element(Namespace::Html, "h1", vec![Attribute::new("id", "title")]);
+    doc.set_text_content(heading, "Hello")
+        .expect("text content");
+    doc.append_child(html, heading);
+    doc.append_child(doc.root(), html);
+    let mut vm = Vm::new().with_host(Box::new(DomHost::new(doc)));
+    let result = vm
+        .eval("var el = document.getElementById('title'); el.textContent() + '!';")
+        .expect("dom host bridge");
+    assert_eq!(result.format(&vm.heap), "Hello!");
 }
