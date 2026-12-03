@@ -4752,6 +4752,7 @@ crates/js/src/vm/compiler_stmt.rs	230	src	F2	opencode-agent	2026-12-03	covered	n
 crates/js/src/vm/exec.rs	214	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
 crates/js/src/vm/exec_builtins.rs	390	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
 crates/js/src/vm/exec_ops.rs	328	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
+crates/js/src/vm/exec_string.rs	80	src	F2	opencode-agent	2026-12-03	covered	native VM String.prototype subset	reviewed
 crates/js/src/vm/heap.rs	346	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
 crates/js/src/vm/lexer.rs	351	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
 crates/js/src/vm/mod.rs	25	src	F2	opencode-agent	2026-12-03	covered	native VM / cache foundation from upstream commits	not line-by-line reviewed by this agent
