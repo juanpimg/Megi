@@ -32,8 +32,9 @@ pub use values::{
 pub(crate) use computed::find_declaration;
 pub(crate) use declarations::Declarations;
 pub(crate) use parse::{
-    parse_background_shorthand_layers, parse_border_width, parse_box_shadows, parse_text_shadows,
-    split_border_radius_value, split_components, split_top_level_commas,
+    normalize_outline_value, parse_background_shorthand_layers, parse_border_width,
+    parse_box_shadows, parse_text_shadows, split_border_radius_value, split_components,
+    split_top_level_commas,
 };
 
 // Imports used only by the unit tests at the bottom of this file.

@@ -6,7 +6,7 @@ use super::*;
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use crate::properties::{Color, ComputedStyle};
+    use crate::properties::{BorderStyle, Color, ComputedStyle};
     use crate::rule::Declaration;
     use megi_core::{Attribute, Namespace};
 
@@ -299,6 +299,145 @@ pub(crate) mod tests {
         // The directly-appended rule has the highest source order and must win.
         assert_eq!(indexed.get(&div).expect("style").color, Color::BLUE);
     }
+
+    #[test]
+    fn outline_shorthand_and_longhands_compute() {
+        // CSS UI 4 §3: `outline` is a `<'outline-color'> || <'outline-style'> ||
+        // <'outline-width'>` shorthand; longhands reset the width to zero when the
+        // style is `none` and `auto` is the native focus ring (painted solid here).
+        let mut doc = Document::new();
+        let body = doc.create_element(Namespace::Html, "body", vec![]);
+        let shorthand = doc.create_element(
+            Namespace::Html,
+            "div",
+            vec![Attribute::new("id", "shorthand")],
+        );
+        let longhands = doc.create_element(
+            Namespace::Html,
+            "div",
+            vec![Attribute::new("id", "longhands")],
+        );
+        let auto = doc.create_element(Namespace::Html, "div", vec![Attribute::new("id", "auto")]);
+        let no_style = doc.create_element(
+            Namespace::Html,
+            "div",
+            vec![Attribute::new("id", "no-style")],
+        );
+        doc.append_child(doc.root(), body);
+        doc.append_child(body, shorthand);
+        doc.append_child(body, longhands);
+        doc.append_child(body, auto);
+        doc.append_child(body, no_style);
+        let collection = collection_with(
+            "#shorthand { outline: 2px solid rgb(1, 2, 3); } \
+             #longhands { outline: 1px solid red; outline-style: dashed; \
+                           outline-width: 4px; outline-color: blue; outline-offset: -3px; } \
+             #auto { color: rgb(0, 128, 0); outline: auto; } \
+             #no-style { outline-width: 9px; }",
+        );
+        let styles = resolve_indexed(&doc, &collection);
+
+        let style = styles.get(&shorthand).expect("shorthand style");
+        assert_eq!(style.outline_style, BorderStyle::Solid);
+        assert_eq!(style.outline_width, 2.0);
+        assert_eq!(style.outline_color, Color::new(1, 2, 3, 255));
+        assert_eq!(style.outline_offset, 0.0);
+
+        let style = styles.get(&longhands).expect("longhand style");
+        assert_eq!(style.outline_style, BorderStyle::Dashed);
+        assert_eq!(style.outline_width, 4.0);
+        assert_eq!(style.outline_color, Color::BLUE);
+        assert_eq!(style.outline_offset, -3.0);
+
+        // `outline: auto` must keep the focus ring: solid, medium width, currentcolor.
+        let style = styles.get(&auto).expect("auto style");
+        assert_eq!(style.outline_style, BorderStyle::Solid);
+        assert_eq!(style.outline_width, 3.0);
+        assert_eq!(style.outline_color, Color::new(0, 128, 0, 255));
+
+        // A width without a style computes to zero (CSS UI 4 §3.3).
+        let style = styles.get(&no_style).expect("no-style style");
+        assert_eq!(style.outline_style, BorderStyle::None);
+        assert_eq!(style.outline_width, 0.0);
+        assert_eq!(style.outline_color, style.color);
+    }
+
+    #[test]
+    fn outline_longhands_honour_css_wide_keywords() {
+        // `outline-*` is not inherited, so an explicit `inherit` copies the parent's
+        // ring, while `initial` computes the initial (non-painting) ring: the width
+        // is zero when the style is `none`, and an omitted colour is `currentcolor`.
+        let mut doc = Document::new();
+        let body = doc.create_element(Namespace::Html, "body", vec![]);
+        let parent =
+            doc.create_element(Namespace::Html, "div", vec![Attribute::new("id", "parent")]);
+        let child_inherit = doc.create_element(
+            Namespace::Html,
+            "span",
+            vec![Attribute::new("id", "child-inherit")],
+        );
+        let child_initial = doc.create_element(
+            Namespace::Html,
+            "span",
+            vec![Attribute::new("id", "child-initial")],
+        );
+        doc.append_child(doc.root(), body);
+        doc.append_child(body, parent);
+        doc.append_child(parent, child_inherit);
+        doc.append_child(parent, child_initial);
+        let collection = collection_with(
+            "#parent { outline: 3px dotted rgb(10, 20, 30); outline-offset: 2px; } \
+             #child-inherit { outline-style: inherit; outline-width: inherit; \
+                              outline-color: inherit; outline-offset: inherit; } \
+             #child-initial { outline: 5px solid red; outline-offset: 7px; \
+                              outline-style: initial; outline-width: initial; \
+                              outline-color: initial; outline-offset: initial; }",
+        );
+        let styles = resolve_indexed(&doc, &collection);
+
+        let style = styles.get(&child_inherit).expect("inherited style");
+        assert_eq!(style.outline_style, BorderStyle::Dotted);
+        assert_eq!(style.outline_width, 3.0);
+        assert_eq!(style.outline_color, Color::new(10, 20, 30, 255));
+        assert_eq!(style.outline_offset, 2.0);
+
+        let style = styles.get(&child_initial).expect("initial style");
+        assert_eq!(style.outline_style, BorderStyle::None);
+        assert_eq!(style.outline_width, 0.0);
+        assert_eq!(style.outline_color, style.color);
+        assert_eq!(style.outline_offset, 0.0);
+    }
+
+    #[test]
+    fn supports_recognises_outline_longhands() {
+        // `@supports` may only claim what the engine actually paints.
+        let mut doc = Document::new();
+        let body = doc.create_element(Namespace::Html, "body", vec![]);
+        doc.append_child(doc.root(), body);
+        let mut ids = Vec::new();
+        for id in ["a", "b", "c", "d", "e"] {
+            let target = doc.create_element(Namespace::Html, "div", vec![Attribute::new("id", id)]);
+            doc.append_child(body, target);
+            ids.push(target);
+        }
+        let collection = collection_with(
+            "@supports (outline: 2px solid red) { #a { color: red } } \
+             @supports (outline-style: solid) { #b { color: red } } \
+             @supports (outline-color: red) { #c { color: red } } \
+             @supports (outline-offset: 2px) { #d { color: red } } \
+             @supports (outline-width: thick) { #e { color: red } }",
+        );
+        let styles = resolve_indexed(&doc, &collection);
+        for (index, id) in ids.iter().enumerate() {
+            assert_eq!(
+                styles.get(id).expect("style").color,
+                Color::RED,
+                "declaration {} inside @supports should apply",
+                index + 1
+            );
+        }
+    }
+
     #[test]
     fn uppercase_inline_property_names_apply() {
         let mut doc = build_document();

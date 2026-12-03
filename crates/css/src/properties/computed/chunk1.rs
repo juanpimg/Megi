@@ -243,6 +243,14 @@ pub struct ComputedStyle {
     /// CSS  (CSS Color Adjustment 1). Not inherited by default (initial: normal).
     pub color_scheme: crate::media::ColorScheme,
     pub opacity: f32,
+    /// CSS `outline-style` (CSS UI 4 §3; initial `none`). Not inherited.
+    pub outline_style: BorderStyle,
+    /// Computed `outline-width` in CSS px; zero when the style is `none`/`hidden`.
+    pub outline_width: f32,
+    /// Computed `outline-color` (initial `currentcolor`, resolved against `color`).
+    pub outline_color: Color,
+    /// `outline-offset` in CSS px (may be negative: the ring is drawn inside).
+    pub outline_offset: f32,
     /// CSS `transform` (2D, #1539). `None` means `none`/no transform. Not inherited.
     pub transform: Option<crate::transform::Transform>,
     /// CSS `transform-origin` (#1934), relative to the border box. Not inherited.
@@ -382,6 +390,10 @@ impl super::wide::WideKeywordTarget for ComputedStyle {
             "border-left-color" => self.border_color.left = parent.border_color.left,
             "background-color" => self.background_color = parent.background_color,
             "opacity" => self.opacity = parent.opacity,
+            "outline-style" => self.outline_style = parent.outline_style,
+            "outline-width" => self.outline_width = parent.outline_width,
+            "outline-color" => self.outline_color = parent.outline_color,
+            "outline-offset" => self.outline_offset = parent.outline_offset,
             "visibility" => self.visibility = parent.visibility,
             "color-scheme" => self.color_scheme = parent.color_scheme,
             "transform" => self.transform = parent.transform,

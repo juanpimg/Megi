@@ -1,7 +1,7 @@
 //! # Shorthand-to-longhand expansion (pre-cascade)
 //!
 //! CSS shorthands (`border`, `border-*`, `margin`, `padding`, `background`, `font`,
-//! `list-style`) are expanded into their longhand properties *before* the cascade, so that
+//! `list-style`, `outline`) are expanded into their longhand properties *before* the cascade, so that
 //! origin, importance, specificity and source order are decided per longhand, as required by
 //! CSS Cascading and Inheritance Level 4 §4. Previously the cascade resolved declarations by
 //! property name, so e.g. a UA `h1 { margin-block: 1em }` beat an author `h1 { margin: 0 }`.
@@ -18,8 +18,9 @@
 //! modelled; system fonts (`font: menu`, ...) are rejected.
 
 use crate::properties::{
-    BorderStyle, Color, Length, ListStyleType, parse_background_shorthand_layers,
-    parse_border_width, split_border_radius_value, split_components,
+    BorderStyle, Color, Length, ListStyleType, normalize_outline_value,
+    parse_background_shorthand_layers, parse_border_width, split_border_radius_value,
+    split_components,
 };
 use crate::rule::Declaration;
 

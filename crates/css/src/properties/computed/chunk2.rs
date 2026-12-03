@@ -118,6 +118,10 @@ impl ComputedStyle {
             visibility: Visibility::Visible,
             color_scheme: crate::media::ColorScheme::Light,
             opacity: 1.0,
+            outline_style: BorderStyle::None,
+            outline_width: 0.0,
+            outline_color: Color::BLACK,
+            outline_offset: 0.0,
             transform: None,
             transform_origin: crate::transform_origin::TransformOrigin::INITIAL,
 

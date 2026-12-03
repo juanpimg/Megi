@@ -100,10 +100,11 @@ pub(crate) use chunk5::BorderSpec;
 #[allow(unused_imports)]
 pub(crate) use chunk5::expand_four;
 #[allow(unused_imports)]
+pub(crate) use chunk5::normalize_outline_value;
+#[allow(unused_imports)]
 pub(crate) use chunk5::parse_angle_degrees;
 #[allow(unused_imports)]
 pub(crate) use chunk5::parse_border_color_edges;
-#[allow(unused_imports)]
 pub(crate) use chunk5::parse_border_shorthand;
 #[allow(unused_imports)]
 pub(crate) use chunk5::parse_border_style_edges;

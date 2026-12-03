@@ -80,6 +80,7 @@ pub(crate) fn expand_properties(declaration: &Declaration) -> Option<Vec<(String
         }
         "background" => Some(expand_background(value).unwrap_or_default()),
         "border-radius" => Some(expand_border_radius(value).unwrap_or_default()),
+        "outline" => Some(expand_outline(value).unwrap_or_default()),
         "font" => Some(expand_font(value).unwrap_or_default()),
         "animation" => Some(expand_animation(value).unwrap_or_default()),
         "transition" => Some(expand_transition(value).unwrap_or_default()),
@@ -200,6 +201,30 @@ pub(crate) fn expand_border(value: &str, side: Option<&str>) -> Option<Vec<(Stri
         None => SIDES.to_vec(),
     };
     Some(border_longhands(parts, &sides))
+}
+
+/// Expands `outline: <width> || <style> || <color>` into its longhands (CSS UI 4 §3).
+///
+/// Native focus-ring spellings are normalized to modelled values (see
+/// [`normalize_outline_value`]): `outline: auto` becomes a solid ring instead of
+/// being dropped. Components left out keep their initial values, as a shorthand
+/// resets every longhand it does not mention.
+pub(crate) fn expand_outline(value: &str) -> Option<Vec<(String, String)>> {
+    let parts = parse_border_parts(&normalize_outline_value(value))?;
+    Some(vec![
+        (
+            "outline-width".to_owned(),
+            parts.width.unwrap_or_else(|| "medium".to_owned()),
+        ),
+        (
+            "outline-style".to_owned(),
+            parts.style.unwrap_or_else(|| "none".to_owned()),
+        ),
+        (
+            "outline-color".to_owned(),
+            parts.color.unwrap_or_else(|| "currentColor".to_owned()),
+        ),
+    ])
 }
 
 /// Expands `border-width`, `border-style` and `border-color` (1-4 values) to per-side longhands.

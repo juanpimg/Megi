@@ -230,9 +230,20 @@ pub(super) fn paint_background_border(
         [BorderSide::NONE; 4]
     };
     let has_border = sides.iter().any(BorderSide::is_visible);
+    // CSS UI 4 §3: an outline also opts a box into the slow path, otherwise boxes
+    // that only declare an outline would be skipped by the fast path below.
+    let has_outline = style.outline_width > 0.0
+        && style.outline_width.is_finite()
+        && !matches!(style.outline_style, BorderStyle::None | BorderStyle::Hidden)
+        && style.outline_color.a > 0;
     let paints_background =
         !background_is_propagated && (has_bg_color || has_legacy_image || has_explicit_layers);
-    if !paints_background && !has_shadows && !has_border && style.backdrop_filter.is_empty() {
+    if !paints_background
+        && !has_shadows
+        && !has_border
+        && !has_outline
+        && style.backdrop_filter.is_empty()
+    {
         if transform_matrix.is_some() {
             list.push(DisplayItem::PopTransform);
         }
@@ -515,6 +526,35 @@ pub(super) fn paint_background_border(
                 rect: border_box,
                 sides,
             });
+        }
+    }
+    // CSS UI 4 §3: the outline paints above the border, just outside the border
+    // box. It never affects layout, is not clipped by this element's own
+    // `overflow`, and a negative `outline-offset` draws it inside the border box
+    // (the inset rectangle below reproduces that). Emitting it here, next to the
+    // border, makes it inherit this box's transform, opacity, filter and
+    // stacking context for free; the documented approximation is that later
+    // siblings paint over it, unlike a browser's final outline pass.
+    if has_outline {
+        let spread = style.outline_offset + style.outline_width;
+        let outline_rect = Rect::new(
+            border_box.x - spread,
+            border_box.y - spread,
+            border_box.width + 2.0 * spread,
+            border_box.height + 2.0 * spread,
+        );
+        if outline_rect.width > 0.0 && outline_rect.height > 0.0 {
+            let side = BorderSide::new(
+                style.outline_width,
+                style.outline_style,
+                scaled(style.outline_color, alpha_scale),
+            );
+            if side.is_visible() {
+                list.push(DisplayItem::Border {
+                    rect: outline_rect,
+                    sides: [side; 4],
+                });
+            }
         }
     }
     if transform_matrix.is_some() {

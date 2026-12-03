@@ -272,6 +272,8 @@ impl ComputedStyle {
             color,
             inherited_text_shadows,
         );
+        let (outline_style, outline_width, outline_color, outline_offset) =
+            Self::compute_outline(&entries, font_size, root_font_size, color);
         let first_layer = background_layers.first().cloned().unwrap_or_default();
         let background_image = first_layer.image.clone();
         let (background_repeat, background_size, background_position) =
@@ -421,6 +423,10 @@ impl ComputedStyle {
             border_radius,
             box_shadows,
             text_shadows,
+            outline_style,
+            outline_width,
+            outline_color,
+            outline_offset,
             filter,
             mix_blend_mode,
             backdrop_filter,

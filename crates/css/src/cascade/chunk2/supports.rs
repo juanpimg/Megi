@@ -157,6 +157,10 @@ fn declaration_supported(declaration: &Declaration) -> bool {
         "object-fit",
         "opacity",
         "outline",
+        "outline-color",
+        "outline-offset",
+        "outline-style",
+        "outline-width",
         "padding",
         "padding-block",
         "padding-inline",
@@ -288,6 +292,22 @@ fn known_value_supported(name: &str, value: &str) -> bool {
                 || crate::properties::parse_text_shadows(value, 16.0, 16.0, crate::Color::BLACK)
                     .is_some()
         }
+        // CSS UI 4 §3: `outline-style: auto` is the UA focus ring this engine
+        // paints as a solid ring; `-webkit-focus-ring-color` is accepted as an
+        // `outline-color` spelling and resolved to `currentcolor`.
+        "outline-style" => {
+            value.eq_ignore_ascii_case("auto") || crate::BorderStyle::parse(value).is_some()
+        }
+        "outline-width" => {
+            value.eq_ignore_ascii_case("auto")
+                || crate::properties::parse_border_width(value, 16.0, 16.0).is_some()
+        }
+        "outline-color" => {
+            crate::Color::parse(value).is_some()
+                || value.eq_ignore_ascii_case("currentcolor")
+                || value.eq_ignore_ascii_case("-webkit-focus-ring-color")
+        }
+        "outline-offset" => crate::Length::parse(value, 16.0, 16.0).is_some(),
         "content" => crate::Content::parse(value).is_some(),
         "list-style-type" => crate::ListStyleType::parse(value).is_some(),
         _ => generic_value_supported(value),

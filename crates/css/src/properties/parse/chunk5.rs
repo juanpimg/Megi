@@ -342,3 +342,23 @@ pub(crate) fn parse_border_shorthand(
     }
     Some(spec)
 }
+
+/// Rewrites the native focus-ring spellings accepted by `outline` to the
+/// modelled ones: `auto` → `solid`, `-webkit-focus-ring-color` → `currentcolor`.
+///
+/// CSS UI 4 §3 defines `outline-style: auto` as a UA-defined focus ring; this
+/// engine paints it as a solid ring. Dropping the declaration instead would
+/// remove the focus indicator from pages that rely on the native ring.
+pub(crate) fn normalize_outline_value(value: &str) -> String {
+    split_components(value)
+        .iter()
+        .map(
+            |component| match component.trim().to_ascii_lowercase().as_str() {
+                "auto" => "solid".to_owned(),
+                "-webkit-focus-ring-color" => "currentcolor".to_owned(),
+                _ => component.trim().to_owned(),
+            },
+        )
+        .collect::<Vec<_>>()
+        .join(" ")
+}

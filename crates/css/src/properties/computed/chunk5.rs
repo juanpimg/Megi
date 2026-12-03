@@ -300,6 +300,92 @@ impl ComputedStyle {
         )
     }
 
+    /// Computes the CSS UI 4 §3 `outline` properties.
+    ///
+    /// Returns `(style, width, color, offset)`. The initial width is `medium`
+    /// (3 px) but CSS UI 4 §3.3 computes it as zero when the style is `none` or
+    /// `hidden`, so an outline declared without `outline-style` paints nothing.
+    /// `outline-color` defaults to `currentcolor`; `auto` (the native focus
+    /// ring keyword) and `-webkit-focus-ring-color` are approximated as a
+    /// `solid` outline in the element's `color`. `outline-offset` accepts any
+    /// length (negative offsets draw the ring inside the border box).
+    ///
+    /// Longhands win over the `outline` shorthand. Shorthands are normally
+    /// expanded before the cascade; this keeps direct
+    /// [`ComputedStyle::compute`] callers working, like
+    /// [`Self::compute_borders`].
+    pub(crate) fn compute_outline(
+        entries: &Declarations<'_>,
+        font_size: f32,
+        root_font_size: f32,
+        current_color: Color,
+    ) -> (BorderStyle, f32, Color, f32) {
+        /// CSS UI 4 §3.3 initial `outline-width` (`medium`).
+        const INITIAL_OUTLINE_WIDTH: f32 = 3.0;
+        let mut style = BorderStyle::None;
+        let mut width = INITIAL_OUTLINE_WIDTH;
+        let mut color = current_color;
+        let mut offset = 0.0;
+
+        // 1. The `outline` shorthand: `[ <'outline-color'> || <'outline-style'> ||
+        //    <'outline-width'> ]`. `auto` and `-webkit-focus-ring-color` (the
+        //    native focus-ring spellings) are mapped to forms this engine models.
+        if let Some(decl) = find_declaration(entries, "outline") {
+            let normalized = normalize_outline_value(&decl.raw_value);
+            if let Some(spec) =
+                parse_border_shorthand(&normalized, font_size, root_font_size, current_color)
+            {
+                if let Some(value) = spec.width {
+                    width = value;
+                }
+                if let Some(value) = spec.style {
+                    style = value;
+                }
+                if let Some(value) = spec.color {
+                    color = value;
+                }
+            }
+        }
+
+        // 2. Longhands (higher precedence than the shorthand above).
+        if let Some(decl) = find_declaration(entries, "outline-style")
+            && let Some(value) = BorderStyle::parse(&decl.raw_value)
+        {
+            style = value;
+        }
+        if let Some(decl) = find_declaration(entries, "outline-width") {
+            let value = decl.raw_value.trim().to_ascii_lowercase();
+            if value == "auto" {
+                width = INITIAL_OUTLINE_WIDTH;
+            } else if let Some(value) = parse_border_width(&value, font_size, root_font_size) {
+                width = value;
+            }
+        }
+        if let Some(decl) = find_declaration(entries, "outline-color") {
+            let component = decl.raw_value.trim();
+            let component = if component.eq_ignore_ascii_case("-webkit-focus-ring-color") {
+                "currentcolor"
+            } else {
+                component
+            };
+            if let Some(value) = parse_color_component(component, current_color) {
+                color = value;
+            }
+        }
+        if let Some(decl) = find_declaration(entries, "outline-offset")
+            && let Some(Length::Px(px)) = Length::parse(&decl.raw_value, font_size, root_font_size)
+        {
+            offset = px;
+        }
+
+        // 3. `outline-style: none | hidden` computes `outline-width` as zero.
+        let width = match style {
+            BorderStyle::None | BorderStyle::Hidden => 0.0,
+            _ => width,
+        };
+        (style, width, color, offset)
+    }
+
     /// Returns `true` when this element establishes a CSS `transform` value.
     pub fn has_transform(&self) -> bool {
         self.transform.is_some()
