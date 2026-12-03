@@ -208,6 +208,7 @@
       if (this.body !== null && (this.method === "GET" || this.method === "HEAD")) { throw new TypeError("Request with GET/HEAD method cannot have body"); }
       this.signal = init.signal || input.signal || null;
       this.redirect = normalizeRedirect(init.redirect !== undefined ? init.redirect : input.redirect);
+      this.credentials = normalizeCredentials(init.credentials !== undefined ? init.credentials : input.credentials);
     } else {
       this.url = new URL(String(input), location.href).href;
       this.method = String(init.method || "GET").toUpperCase();
@@ -216,13 +217,23 @@
       if (this.body !== null && (this.method === "GET" || this.method === "HEAD")) { throw new TypeError("Request with GET/HEAD method cannot have body"); }
       this.signal = init.signal || null;
       this.redirect = normalizeRedirect(init.redirect);
+      this.credentials = normalizeCredentials(init.credentials);
     }
     // #2135: binary bodies must reach the native bridge byte-for-byte. Encode
-    // ArrayBuffer / typed-array bodies as a Latin-1 string (one char per byte)
+    // Blob / ArrayBuffer / typed-array bodies as a Latin-1 string (one char per byte)
     // and record the flag so the bridge reinterprets each char as a byte rather
     // than UTF-8-encoding it.
-    this._isBinaryBody = false;
-    if (this.body !== null && typeof ArrayBuffer !== "undefined"
+    this._isBinaryBody = Boolean(init.body === undefined && input && typeof input === "object" && input._isBinaryBody === true);
+    if (this.body !== null && typeof this.body === "object" && this.body._bytes instanceof Uint8Array) {
+      if (this.body.type && !this.headers.has("Content-Type")) {
+        this.headers.set("Content-Type", this.body.type);
+      }
+      var blobBytes = this.body._bytes;
+      var blobLatin = "";
+      for (var bl = 0; bl < blobBytes.length; bl++) { blobLatin += String.fromCharCode(blobBytes[bl]); }
+      this.body = blobLatin;
+      this._isBinaryBody = true;
+    } else if (this.body !== null && typeof ArrayBuffer !== "undefined"
         && (this.body instanceof ArrayBuffer || (ArrayBuffer.isView && ArrayBuffer.isView(this.body)))) {
       var view = this.body instanceof ArrayBuffer
         ? new Uint8Array(this.body)
@@ -259,7 +270,7 @@
       try {
         var headerText = "";
         request.headers.forEach(function (value, name) { headerText += name + ":" + value + "\n"; });
-        var raw = __megi_fetch_native(request.url, request.method, headerText, request.body === null ? "" : request.body, request.redirect, request._isBinaryBody === true);
+        var raw = __megi_fetch_native(request.url, request.method, headerText, request.body === null ? "" : request.body, request.redirect, request._isBinaryBody === true, request.credentials);
         Promise.resolve().then(function () {
           if (settled) { return; }
           settled = true;
@@ -663,14 +674,79 @@ if (typeof document !== 'undefined') {
     return C;
   }
   if (typeof Blob !== 'function') {
-    define('Blob', function Blob(parts, options) {
-      var chunks = parts || [];
-      this.size = 0; this.type = options && options.type ? options.type : '';
-      for (var i = 0; i < chunks.length; i++) this.size += String(chunks[i]).length;
-      this.arrayBuffer = function () { return Promise.resolve(new ArrayBuffer(0)); };
-      this.text = function () { return Promise.resolve(''); };
-      this.slice = function () { return new Blob([], { type: this.type }); };
-    });
+    function utf8Encode(str) {
+      var bytes = [];
+      for (var i = 0; i < str.length; i++) {
+        var c = str.charCodeAt(i);
+        if (c < 0x80) { bytes.push(c); }
+        else if (c < 0x800) { bytes.push(0xc0 | (c >> 6), 0x80 | (c & 0x3f)); }
+        else if (c >= 0xd800 && c <= 0xdbff && i + 1 < str.length) {
+          var c2 = str.charCodeAt(++i);
+          var cp = 0x10000 + (((c & 0x3ff) << 10) | (c2 & 0x3ff));
+          bytes.push(0xf0 | (cp >> 18), 0x80 | ((cp >> 12) & 0x3f), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f));
+        } else {
+          bytes.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));
+        }
+      }
+      return bytes;
+    }
+    function utf8Decode(bytes) {
+      var out = '';
+      for (var i = 0; i < bytes.length; ) {
+        var b0 = bytes[i++];
+        if (b0 < 0x80) { out += String.fromCharCode(b0); }
+        else if ((b0 & 0xe0) === 0xc0 && i < bytes.length) {
+          var b1 = bytes[i++];
+          out += String.fromCharCode(((b0 & 0x1f) << 6) | (b1 & 0x3f));
+        } else if ((b0 & 0xf0) === 0xe0 && i + 1 < bytes.length) {
+          var b1 = bytes[i++], b2 = bytes[i++];
+          out += String.fromCharCode(((b0 & 0x0f) << 12) | ((b1 & 0x3f) << 6) | (b2 & 0x3f));
+        } else if ((b0 & 0xf8) === 0xf0 && i + 2 < bytes.length) {
+          var b1 = bytes[i++], b2 = bytes[i++], b3 = bytes[i++];
+          var cp = (((b0 & 0x07) << 18) | ((b1 & 0x3f) << 12) | ((b2 & 0x3f) << 6) | (b3 & 0x3f)) - 0x10000;
+          out += String.fromCharCode(0xd800 + (cp >> 10), 0xdc00 + (cp & 0x3ff));
+        } else {
+          out += '\ufffd';
+        }
+      }
+      return out;
+    }
+    function BlobCtor(parts, options) {
+      var raw = [];
+      var list = parts ? (Array.isArray(parts) ? parts : Array.from(parts)) : [];
+      for (var i = 0; i < list.length; i++) {
+        var part = list[i];
+        if (part && part._bytes instanceof Uint8Array) {
+          for (var j = 0; j < part._bytes.length; j++) raw.push(part._bytes[j]);
+        } else if (typeof ArrayBuffer !== 'undefined' && part instanceof ArrayBuffer) {
+          var v = new Uint8Array(part);
+          for (var j = 0; j < v.length; j++) raw.push(v[j]);
+        } else if (typeof ArrayBuffer !== 'undefined' && ArrayBuffer.isView && ArrayBuffer.isView(part)) {
+          var v2 = new Uint8Array(part.buffer, part.byteOffset, part.byteLength);
+          for (var j = 0; j < v2.length; j++) raw.push(v2[j]);
+        } else {
+          var enc = utf8Encode(String(part));
+          for (var j = 0; j < enc.length; j++) raw.push(enc[j]);
+        }
+      }
+      this._bytes = new Uint8Array(raw);
+      this.size = this._bytes.length;
+      this.type = options && options.type ? String(options.type).toLowerCase() : '';
+    }
+    BlobCtor.prototype.arrayBuffer = function () { return Promise.resolve(this._bytes.slice().buffer); };
+    BlobCtor.prototype.bytes = function () { return Promise.resolve(this._bytes.slice()); };
+    BlobCtor.prototype.text = function () { return Promise.resolve(utf8Decode(this._bytes)); };
+    BlobCtor.prototype.slice = function (start, end, contentType) {
+      var len = this._bytes.length;
+      var s = start === undefined ? 0 : (start < 0 ? Math.max(len + start, 0) : Math.min(start, len));
+      var e = end === undefined ? len : (end < 0 ? Math.max(len + end, 0) : Math.min(end, len));
+      return new BlobCtor([this._bytes.slice(s, Math.max(s, e))], { type: contentType || '' });
+    };
+    BlobCtor.prototype.stream = function () {
+      var bytes = this._bytes.slice();
+      return typeof ReadableStream === 'function' ? new ReadableStream(bytes.length ? [bytes] : []) : null;
+    };
+    define('Blob', BlobCtor);
   }
   if (typeof File !== 'function') define('File', function File() { return new Blob(arguments[0] || [], {}); });
   if (typeof FileReader !== 'function') {

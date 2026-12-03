@@ -238,6 +238,14 @@
       if (!hasType) {
         this._requestHeaders.push(["Content-Type", "multipart/form-data; boundary=" + body._boundary]);
       }
+    } else if (body && typeof body === "object" && body._bytes instanceof Uint8Array && body.type) {
+      var hasBlobType = false;
+      for (var bi = 0; bi < this._requestHeaders.length; bi++) {
+        if (String(this._requestHeaders[bi][0]).toLowerCase() === "content-type") { hasBlobType = true; }
+      }
+      if (!hasBlobType) {
+        this._requestHeaders.push(["Content-Type", body.type]);
+      }
     }
     var headerText = "";
     for (var i = 0; i < this._requestHeaders.length; i++) {
@@ -255,7 +263,8 @@
       // directly: real status/body and, crucially, CSP connect-src enforcement
       // (#1904). A CSP/network error propagates to the caller like the spec's
       // synchronous NetworkError.
-      var raw = __megi_fetch_native(url, method, headerText, payload, undefined, isBinaryPayload);
+      var creds = this.withCredentials ? "include" : "same-origin";
+      var raw = __megi_fetch_native(url, method, headerText, payload, undefined, isBinaryPayload, creds);
       this._readyState = 4;
       // #2134: `status`/`statusText` are getter-only accessors reading these
       // internal slots; assigning the accessors is a silent no-op in sloppy mode.
@@ -284,9 +293,10 @@
         return;
       }
       var startedAt = Date.now();
+      var creds = self.withCredentials ? "include" : "same-origin";
       var raw;
       try {
-        raw = __megi_fetch_native(url, method, headerText, payload, undefined, isBinaryPayload);
+        raw = __megi_fetch_native(url, method, headerText, payload, undefined, isBinaryPayload, creds);
       } catch (err) {
         if (self._aborted || self._requestSeq !== seq) {
           return;

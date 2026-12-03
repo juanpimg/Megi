@@ -361,3 +361,82 @@ fn fetch_validates_and_forwards_redirect_mode() {
     assert_eq!(seen[0].redirect.as_deref(), Some("manual"));
     assert_eq!(seen[1].redirect.as_deref(), Some("error"));
 }
+
+#[test]
+fn fetch_and_xhr_preserve_blob_bodies_and_forward_credentials() {
+    let (mut runtime, calls) = mock_runtime(ok_result());
+    runtime
+        .eval(
+            r#"
+            (function () {
+              var payload = '{"videoId":"jNQXAC9IVRw"}';
+              var blob = new Blob([payload], { type: 'application/json' });
+              window.__blobOk = false;
+              blob.text().then(function (t) {
+                window.__blobOk = (t === payload && blob.size === payload.length);
+              });
+              fetch('https://www.youtube.com/youtubei/v1/player', {
+                method: 'POST',
+                body: blob,
+              });
+              fetch('https://fonts.gstatic.com/icon.svg', {
+                credentials: 'omit',
+              });
+              var xhr = new XMLHttpRequest();
+              xhr.open('POST', 'https://www.youtube.com/api/stats', true);
+              xhr.withCredentials = true;
+              xhr.send(new Blob([new Uint8Array([1, 2, 0xff])], { type: 'application/octet-stream' }));
+            })();
+            "#,
+            "blob_creds.js",
+        )
+        .expect("eval");
+    runtime.run_microtasks().expect("microtasks");
+    assert_eq!(runtime.eval("window.__blobOk", "t").unwrap(), "true");
+
+    let seen = calls.lock().expect("lock");
+    assert_eq!(seen.len(), 3);
+    assert_eq!(
+        seen[0].body.as_deref(),
+        Some(br#"{"videoId":"jNQXAC9IVRw"}"#.as_slice())
+    );
+    assert_eq!(seen[0].credentials.as_deref(), Some("same-origin"));
+    assert!(
+        seen[0]
+            .headers
+            .iter()
+            .any(|(k, v)| k.eq_ignore_ascii_case("content-type") && v == "application/json"),
+        "expected Content-Type from Blob: {:?}",
+        seen[0].headers
+    );
+    assert_eq!(seen[1].credentials.as_deref(), Some("omit"));
+    assert_eq!(seen[2].body.as_deref(), Some([1u8, 2u8, 0xffu8].as_slice()));
+    assert_eq!(seen[2].credentials.as_deref(), Some("include"));
+}
+
+#[test]
+fn fetch_passing_request_object_preserves_binary_body_without_utf8_corruption() {
+    let (mut runtime, calls) = mock_runtime(ok_result());
+    runtime
+        .eval(
+            r#"
+            (function () {
+              var bytes = new Uint8Array([0x0a, 0xbb, 0x81, 0x00, 0xff]);
+              var req = new Request('https://rr6.googlevideo.com/videoplayback?sabr=1', {
+                method: 'POST',
+                body: bytes,
+              });
+              fetch(req);
+            })();
+            "#,
+            "fetch_req_binary.js",
+        )
+        .expect("eval");
+    runtime.run_microtasks().expect("microtasks");
+    let seen = calls.lock().expect("lock");
+    assert_eq!(seen.len(), 1);
+    assert_eq!(
+        seen[0].body.as_deref(),
+        Some([0x0au8, 0xbbu8, 0x81u8, 0x00u8, 0xffu8].as_slice())
+    );
+}

@@ -279,6 +279,14 @@
     if (typeof body === "string") {
       return body;
     }
+    if (body && typeof body === "object" && body._bytes instanceof Uint8Array) {
+      var bview = body._bytes;
+      var bout = "";
+      for (var bi = 0; bi < bview.length; bi++) {
+        bout += String.fromCharCode(bview[bi]);
+      }
+      return bout;
+    }
     if (typeof ArrayBuffer !== "undefined") {
       var view = null;
       if (body instanceof ArrayBuffer) {
@@ -305,6 +313,7 @@
   function isBinaryRequestBody(body) {
     if (body === undefined || body === null || typeof body === "string") { return false; }
     if (typeof FormData !== "undefined" && body instanceof FormData) { return false; }
+    if (body && typeof body === "object" && body._bytes instanceof Uint8Array) { return true; }
     return typeof ArrayBuffer !== "undefined"
       && (body instanceof ArrayBuffer || (ArrayBuffer.isView && ArrayBuffer.isView(body)));
   }

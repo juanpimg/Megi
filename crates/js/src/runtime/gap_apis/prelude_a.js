@@ -292,6 +292,7 @@
     if (init) {
       if (init instanceof Headers) { this._h = init._h.map(function (p) { return [p[0], p[1]]; }); }
       else if (Array.isArray(init)) { for (var i = 0; i < init.length; i++) { this.append(init[i][0], init[i][1]); } }
+      else if (typeof init.forEach === "function") { var self = this; init.forEach(function (v, k) { self.append(k, v); }); }
       else { for (var key in init) { if (Object.prototype.hasOwnProperty.call(init, key)) { this.append(key, init[key]); } } }
     }
   }
@@ -555,9 +556,25 @@
     if (body === null) { return Promise.reject(new TypeError("body already used")); }
     return Promise.resolve(new Uint8Array(this._bytes.slice()).buffer);
   };
+  Response.prototype.blob = function () {
+    var body = this._consume();
+    if (body === null) { return Promise.reject(new TypeError("body already used")); }
+    var mime = this.headers.get("content-type") || "";
+    var bytes = new Uint8Array(this._bytes.slice());
+    if (typeof Blob === "function") {
+      return Promise.resolve(new Blob([bytes], { type: mime }));
+    }
+    return Promise.resolve({ size: bytes.length, type: mime, _bytes: bytes });
+  };
   Response.prototype.clone = function () {
     return new Response({ status: this.status, statusText: this.statusText, url: this.url, redirected: this.redirected, headers: this.headers.entries(), bodyText: this._body, bodyBytes: this._bytes.slice() });
   };
   define("Response", Response);
+  function normalizeCredentials(value) {
+    if (value === undefined) { return "same-origin"; }
+    var v = String(value);
+    if (v === "omit" || v === "same-origin" || v === "include") { return v; }
+    throw new TypeError("Invalid credentials mode: " + v);
+  }
   function normalizeRedirect(value) {
     if (value === undefined) { return "follow"; }

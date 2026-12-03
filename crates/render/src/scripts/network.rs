@@ -169,6 +169,23 @@ pub(crate) fn install_network_providers(
                         .map(|(name, value)| (name.as_str(), value.as_str()))
                         .collect();
                     let mut req_options = options.clone();
+                    let is_same_origin = megi_net::Origin::from_url(&url)
+                        .and_then(|target| {
+                            req_options
+                                .origin
+                                .as_deref()
+                                .and_then(megi_net::Origin::parse)
+                                .map(|origin| origin.is_same_origin(&target))
+                        })
+                        .unwrap_or(false);
+                    let include_credentials = match request.credentials.as_deref() {
+                        Some("include") => true,
+                        Some("omit") => false,
+                        _ => is_same_origin,
+                    };
+                    if !include_credentials {
+                        req_options.cookie_jar = None;
+                    }
                     match request.redirect.as_deref() {
                         Some("manual") => {
                             req_options.redirect_mode = megi_net::RedirectMode::Manual

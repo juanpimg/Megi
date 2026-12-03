@@ -126,6 +126,11 @@ pub(crate) fn fetch_native(
     let is_binary = args
         .get(5)
         .is_some_and(|value| value.as_boolean().unwrap_or(false));
+    let credentials = if args.len() > 6 && !args[6].is_undefined() && !args[6].is_null() {
+        Some(arg_string(args, 6, context)?)
+    } else {
+        None
+    };
     let body = if !body_text.is_empty() && method != "GET" && method != "HEAD" {
         if is_binary {
             // Each char was produced by String.fromCharCode(byte) on the JS side,
@@ -150,6 +155,7 @@ pub(crate) fn fetch_native(
         headers,
         body,
         redirect,
+        credentials,
     };
     // WHATWG Service Workers §5.2: an active worker may answer a same-origin GET
     // from its own cache via `FetchEvent.respondWith`; the network provider is
