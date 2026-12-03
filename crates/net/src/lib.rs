@@ -195,6 +195,7 @@ pub mod rtc;
 pub mod socks;
 pub mod url;
 pub mod websocket;
+pub mod youtube;
 
 pub use auth::{
     AuthChallenge, CredentialStore, SharedCredentialStore, basic_authorization, parse_challenge,
@@ -236,3 +237,9 @@ pub use range::{ByteRange, ContentRange, RangeError};
 pub use referrer::{ReferrerConfig, ReferrerPolicy, referer_value};
 pub use url::{Scheme, Url};
 pub use websocket::{WebSocket, WebSocketError, accept_guid};
+pub use youtube::{
+    ByteRangeSpec, Format, FormatPreference, PlayerResponse, SignatureCipher, VideoDetails,
+    YoutubeError, YtClientProfile, YtScriptEvaluator, extract_player_response_from_html,
+    parse_player_response, parse_video_id, resolve_player, set_yt_script_evaluator,
+    yt_script_evaluator,
+};

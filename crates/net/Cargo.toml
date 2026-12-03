@@ -14,6 +14,9 @@ rustls = { workspace = true, optional = true }
 # ADR-003: pure-Rust Brotli inflate for Content-Encoding: br (no C/FFI).
 brotli = "9"
 webpki-roots = { workspace = true, optional = true }
+# Innertube playerResponse JSON parsing (serde/serde_json already in workspace deps).
+serde = { workspace = true }
+serde_json = { workspace = true }
 
 [features]
 default = ["tls"]

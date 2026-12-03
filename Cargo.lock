@@ -2320,6 +2320,8 @@ dependencies = [
  "megi-js",
  "rcgen",
  "rustls",
+ "serde",
+ "serde_json",
  "webpki-roots",
 ]
 

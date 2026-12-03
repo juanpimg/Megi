@@ -102,7 +102,8 @@ pub(super) fn install_media(context: &mut Context) -> Result<(), JsError> {
             },
         },
     );
-    install_js(context).map_err(JsError::Internal)
+    install_js(context).map_err(JsError::Internal)?;
+    super::audio_ops::install_audio(context)
 }
 
 #[cfg(test)]

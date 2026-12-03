@@ -14,6 +14,8 @@ pub(crate) fn external_media_codecs() -> bool {
     EXTERNAL_CODECS.load(Ordering::Relaxed)
 }
 
+pub(crate) mod audio;
+pub(crate) mod audio_bridge;
 mod bridge;
 mod isobmff;
 mod mse;

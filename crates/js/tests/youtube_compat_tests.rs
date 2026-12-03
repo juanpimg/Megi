@@ -207,3 +207,112 @@ fn polymer_dom_prototypes_and_script_src_url_reflection() {
     );
     assert!(out.contains("\"s2Src\":\"\""), "{out}");
 }
+
+#[test]
+fn webaudio_and_mediasession_apis_exist_for_the_youtube_player() {
+    let mut rt = JsRuntime::new().expect("runtime");
+    rt.eval(
+        r#"
+        (function () {
+          var out = { };
+          out.audioContextFn = typeof AudioContext === 'function';
+          out.offlineAudioContextFn = typeof OfflineAudioContext === 'function';
+          out.webkitAudioContextFn = typeof webkitAudioContext === 'function';
+          out.mediaSessionObj = typeof navigator.mediaSession === 'object';
+          out.metadataFn = typeof MediaMetadata === 'function';
+
+          var ctx = new AudioContext();
+          var gain = ctx.createGain();
+          out.gainConnected = (gain.connect(ctx.destination) === ctx.destination);
+          out.gainValue = gain.gain.value;
+          out.currentTime = typeof ctx.currentTime === 'number';
+          out.sampleRate = ctx.sampleRate;
+          out.state = ctx.state;
+
+          var buffer = ctx.createBuffer(1, 1024, 48000);
+          var data = buffer.getChannelData(0);
+          out.channelLength = data.length;
+          data[0] = 0.5;
+          out.channelRoundTrip = buffer.getChannelData(0)[0] === 0.5;
+          out.bufferDuration = Math.round(buffer.duration * 1000);
+
+          var analyser = ctx.createAnalyser();
+          analyser.fftSize = 512;
+          out.binCount = analyser.frequencyBinCount;
+          var spectrum = new Float32Array(analyser.frequencyBinCount);
+          analyser.getFloatFrequencyData(spectrum);
+          out.spectrumIsNumber = typeof spectrum[0] === 'number';
+
+          var osc = ctx.createOscillator();
+          out.oscStarted = (osc.start(0), osc.stop(1), true);
+          out.mediaElementSource = typeof ctx.createMediaElementSource(document.createElement('video')) === 'object';
+
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: 'Video', artist: 'Channel', album: 'Album',
+            artwork: [{ src: 'https://i.ytimg.com/vi/x/hqdefault.jpg', sizes: '480x360', type: 'image/jpeg' }]
+          });
+          out.metadataTitle = navigator.mediaSession.metadata.title;
+          var handled = false;
+          navigator.mediaSession.setActionHandler('play', function () { handled = true; });
+          globalThis.__megiMediaSessionInvoke('play');
+          out.actionHandled = handled;
+          navigator.mediaSession.playbackState = 'playing';
+          navigator.mediaSession.setPositionState({ duration: 100, position: 5, playbackRate: 1 });
+          out.position = navigator.mediaSession.positionState.position;
+          out.playbackState = navigator.mediaSession.playbackState;
+
+          // decodeAudioData with synthetic 16-bit PCM WAV (44-byte header + 8 mono samples).
+          var wav = new Uint8Array(60);
+          var w8 = function (off, v, n) { for (var i = 0; i < n; i++) wav[off + i] = (v >>> (8 * i)) & 0xff; };
+          [82, 73, 70, 70].forEach(function (b, i) { wav[i] = b; });
+          w8(4, 44, 4);
+          [87, 65, 86, 69].forEach(function (b, i) { wav[8 + i] = b; });
+          [102, 109, 116, 32].forEach(function (b, i) { wav[12 + i] = b; });
+          w8(16, 16, 4); w8(20, 1, 2); w8(22, 1, 2);
+          w8(24, 8000, 4); w8(28, 16000, 4); w8(32, 2, 2); w8(34, 16, 2);
+          [100, 97, 116, 97].forEach(function (b, i) { wav[36 + i] = b; });
+          w8(40, 16, 4);
+          for (var s = 0; s < 8; s++) w8(44 + s * 2, s * 1000, 2);
+          globalThis.__ytAudioResult = out;
+          ctx.decodeAudioData(wav.buffer).then(function (decoded) {
+            out.decodedRate = decoded.sampleRate;
+            out.decodedLength = decoded.length;
+            out.decodedSample = decoded.getChannelData(0)[3];
+          }, function (err) {
+            out.decodeError = String(err && err.name);
+          });
+        })();
+        "#,
+        "webaudio_mediasession.js",
+    )
+    .expect("eval");
+
+    rt.run_microtasks().expect("microtasks");
+    let json = rt
+        .eval("JSON.stringify(globalThis.__ytAudioResult)", "read.js")
+        .expect("read");
+
+    assert!(json.contains("\"audioContextFn\":true"), "{json}");
+    assert!(json.contains("\"offlineAudioContextFn\":true"), "{json}");
+    assert!(json.contains("\"webkitAudioContextFn\":true"), "{json}");
+    assert!(json.contains("\"mediaSessionObj\":true"), "{json}");
+    assert!(json.contains("\"metadataFn\":true"), "{json}");
+    assert!(json.contains("\"gainConnected\":true"), "{json}");
+    assert!(json.contains("\"gainValue\":1"), "{json}");
+    assert!(json.contains("\"currentTime\":true"), "{json}");
+    assert!(json.contains("\"sampleRate\":48000"), "{json}");
+    assert!(json.contains("\"state\":\"running\""), "{json}");
+    assert!(json.contains("\"channelLength\":1024"), "{json}");
+    assert!(json.contains("\"channelRoundTrip\":true"), "{json}");
+    assert!(json.contains("\"bufferDuration\":21"), "{json}");
+    assert!(json.contains("\"binCount\":256"), "{json}");
+    assert!(json.contains("\"spectrumIsNumber\":true"), "{json}");
+    assert!(json.contains("\"oscStarted\":true"), "{json}");
+    assert!(json.contains("\"mediaElementSource\":true"), "{json}");
+    assert!(json.contains("\"metadataTitle\":\"Video\""), "{json}");
+    assert!(json.contains("\"actionHandled\":true"), "{json}");
+    assert!(json.contains("\"position\":5"), "{json}");
+    assert!(json.contains("\"playbackState\":\"playing\""), "{json}");
+    assert!(json.contains("\"decodedRate\":8000"), "{json}");
+    assert!(json.contains("\"decodedLength\":8"), "{json}");
+}

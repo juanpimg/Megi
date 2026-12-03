@@ -1,6 +1,7 @@
 use super::*;
 
 // Global object builders (split verbatim from the former monolithic globals.rs).
+mod audio_ops;
 mod builders;
 mod event_target;
 mod features;
