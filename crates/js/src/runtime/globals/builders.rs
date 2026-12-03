@@ -34,6 +34,26 @@ pub(crate) fn build_navigator(context: &mut Context) -> JsObject {
         js_string!("Linux x86_64"),
         Attribute::all(),
     );
+    // Legacy NavigatorID members: `navigator.appName.indexOf(...)` is how ace.js, jQuery UI
+    // and friends sniff the engine, so leaving them undefined aborts a whole bundle with
+    // "cannot convert 'null' or 'undefined' to object" (HTML §8.1.1 "NavigatorID").
+    init.property(
+        js_string!("appName"),
+        js_string!("Netscape"),
+        Attribute::all(),
+    );
+    init.property(
+        js_string!("appVersion"),
+        js_string!("5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Megi/1.0"),
+        Attribute::all(),
+    );
+    init.property(
+        js_string!("appCodeName"),
+        js_string!("Mozilla"),
+        Attribute::all(),
+    );
+    init.property(js_string!("vendor"), js_string!("Megi"), Attribute::all());
+    init.property(js_string!("product"), js_string!("Gecko"), Attribute::all());
     init.property(
         js_string!("plugins"),
         JsValue::from(plugins),
