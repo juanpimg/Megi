@@ -208,12 +208,18 @@ fn load_webfonts_for_text(
     used_faces: &[(String, u16)],
     warnings: &mut Vec<String>,
 ) -> LoadedWebFonts {
+    let db_start = std::time::Instant::now();
     let mut database = if system_fonts {
         FontDatabase::new_with_bundled_and_system_fonts()
     } else {
         FontDatabase::new_with_bundled_fonts()
     };
-    let mut sources = FaceSources::plan(faces, no_network, csp);
+    if std::env::var_os("MEGI_TRACE_FONTS").is_some() {
+        eprintln!(
+            "trace: fonts database {} ms",
+            db_start.elapsed().as_millis()
+        );
+    }
     let caps = ByteCaps {
         per_source: limits.max_web_font_bytes,
         page_total: limits.max_total_web_font_bytes,
@@ -230,25 +236,33 @@ fn load_webfonts_for_text(
             super::font_subsets::face_is_used(&face.family, &face.weight, used_faces)
         });
     let mut skipped = 0usize;
-    'faces: for (index, (_, face)) in faces.iter().enumerate() {
-        if let Some(used) = used
-            && !used.is_empty()
-            && !face.unicode_ranges.is_empty()
-            && !super::font_subsets::ranges_intersect(&face.unicode_ranges, used)
+    // Plan only the faces the page can actually use. `FaceSources::plan` deduplicates
+    // across the slice it receives and its waves transfer the first candidate of the next
+    // faces, so planning the dropped faces made a wave wait for files nobody would paint
+    // with (tokio.rs spent 3 s on one 2 KB subset for exactly that reason).
+    let mut usable: Vec<LocatedFontFace> = Vec::with_capacity(faces.len());
+    for (base_url, face) in faces {
+        let out_of_range = used.is_some_and(|used| {
+            !used.is_empty()
+                && !face.unicode_ranges.is_empty()
+                && !super::font_subsets::ranges_intersect(&face.unicode_ranges, used)
+        });
+        if out_of_range
+            || (retain_by_use
+                && !super::font_subsets::face_is_used(&face.family, &face.weight, used_faces))
         {
-            // CSS Fonts 4 §4.5: the face cannot supply an in-range glyph, so the browser
-            // never downloads it. Not a failure, so it is counted apart.
+            // CSS Fonts 4 §4.5: the face cannot supply an in-range glyph, or no element
+            // selects its weight, so the browser never downloads it. Not a failure, so it
+            // is counted apart.
             skipped += 1;
             continue;
         }
-        if retain_by_use
-            && !super::font_subsets::face_is_used(&face.family, &face.weight, used_faces)
-        {
-            skipped += 1;
-            continue;
-        }
+        usable.push((base_url.clone(), face.clone()));
+    }
+    let mut sources = FaceSources::plan(&usable, no_network, csp);
+    'faces: for (index, (_, face)) in usable.iter().enumerate() {
         if attempts >= limits.max_web_fonts {
-            let remaining = faces.len() - index;
+            let remaining = usable.len() - index;
             failed += remaining;
             warnings.push(format!(
                 "skipping @font-face \"{}\": max web fonts per render ({}) reached",
@@ -286,7 +300,16 @@ fn load_webfonts_for_text(
                 attempts_left: limits.max_web_fonts - attempts,
                 bytes_left: limits.max_total_web_font_bytes.saturating_sub(bytes),
             };
-            let (encoded, sfnt) = match sources.fetch(index, candidate, loader, caps, allowance) {
+            let fetch_start = std::time::Instant::now();
+            let fetched = sources.fetch(index, candidate, loader, caps, allowance);
+            if std::env::var_os("MEGI_TRACE_FONTS").is_some() {
+                eprintln!(
+                    "trace: font fetch face {index} candidate {candidate} {} ms {}",
+                    fetch_start.elapsed().as_millis(),
+                    sources.url(index, candidate)
+                );
+            }
+            let (encoded, sfnt) = match fetched {
                 Fetched::Rejected(warning) => {
                     last_warning = Some(warning);
                     continue;
