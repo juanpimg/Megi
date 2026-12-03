@@ -97,6 +97,9 @@ impl Vm {
         let map_key = self.heap.intern("Map");
         self.heap
             .set_prop(self.global_obj, map_key, Value::NativeFunc(85));
+        let microtask_key = self.heap.intern("queueMicrotask");
+        self.heap
+            .set_prop(self.global_obj, microtask_key, Value::NativeFunc(98));
         for (name, id) in [("Error", 90), ("TypeError", 91), ("RangeError", 92)] {
             let key = self.heap.intern(name);
             self.heap

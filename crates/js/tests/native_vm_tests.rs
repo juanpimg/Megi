@@ -588,3 +588,19 @@ fn number_predicate_builtins() {
     let result = vm.eval(script).expect("number predicates");
     assert_eq!(result.format(&vm.heap), "true:false:false:true");
 }
+
+#[test]
+fn queue_microtask_runs_on_timers() {
+    let host = megi_js::vm::host::DomHost::new(megi_core::Document::new());
+    let mut vm = Vm::new().with_host(Box::new(host));
+    let script = r#"
+        var out = 'now';
+        queueMicrotask(function() { out = out + ':later'; });
+        out;
+    "#;
+    let result = vm.eval(script).expect("queueMicrotask");
+    assert_eq!(result.format(&vm.heap), "now");
+    vm.run_timers();
+    let result = vm.eval("out;").expect("after microtask");
+    assert_eq!(result.format(&vm.heap), "now:later");
+}

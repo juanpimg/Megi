@@ -64,3 +64,4 @@
 - **M-JS3 (parcial)**: `Map` como factory (ids 85–89) con `get`/`set`/`has`/`size`, claves con `strict_eq` y semántica de constructor que conserva el último valor para claves duplicadas. Tests: `cargo test -p megi-js --no-default-features --lib --test native_vm_tests` (7 + 29).
 - **M-JS3 (parcial)**: `Error`, `TypeError`, `RangeError` (ids 90-92) con `toString` (93); tests 7 + 30.
 - **M-JS3 (parcial)**: `Number.isInteger`/`Number.isFinite` (ids 94/95) accesibles como propiedades del global `Number`; tests 7 + 31.
+- **M-JS4 (parcial)**: `queueMicrotask` (id 98) encola callbacks en la cola de timers del `VmHost`, drenada por `Vm::run_timers`; requiere un host instalado Verificado con tests 7 + 32.

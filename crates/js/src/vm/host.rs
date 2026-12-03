@@ -308,6 +308,16 @@ impl DomHost {
             70 => Self::node_from(this_val, heap).map_or(Value::Undefined, |id| {
                 Value::Str(heap.intern(&megi_html::serialize_outer_html(&self.doc, id)))
             }),
+            // queueMicrotask: reuse the timer queue with an immediate delay.
+            98 => {
+                let Some(Value::Func(func)) = args.first().copied() else {
+                    return Value::Undefined;
+                };
+                // Timer ids are allocated from `next_timer`; the maximum value
+                // is reserved for microtasks because clearTimeout cannot name it.
+                self.timers.push((u32::MAX, func));
+                Value::Undefined
+            }
             _ => Value::Undefined,
         }
     }
