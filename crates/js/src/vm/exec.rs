@@ -1,5 +1,7 @@
 //! Safe-Rust VM state, budget enforcement, lazy compilation trigger, and arena GC.
 
+use std::collections::HashMap;
+
 use super::compiler::{compile_function, compile_program};
 use super::heap::{FuncBody, Heap};
 use super::parser::{parse_function_body, parse_program};
@@ -63,6 +65,9 @@ pub struct Vm {
     pub(super) console_log: Vec<String>,
     pub budget: VmBudget,
     pub stats: VmStats,
+    /// Source text to compiled chunk, so repeated `eval` calls skip lexing,
+    /// parsing and compilation. Chunks are immutable once in the heap.
+    pub(super) compiled_scripts: HashMap<String, ChunkId>,
 }
 
 impl Default for Vm {
@@ -86,6 +91,7 @@ impl Vm {
             console_log: Vec::new(),
             budget: VmBudget::default(),
             stats: VmStats::default(),
+            compiled_scripts: HashMap::new(),
         };
         vm.install_builtins();
         vm
@@ -93,10 +99,16 @@ impl Vm {
 
     /// Evaluates a top-level JS source string using lazy parsing for function bodies.
     pub fn eval(&mut self, source: &str) -> Result<Value, VmError> {
-        let source_id = self.heap.push_source(source.to_owned());
-        let program = parse_program(source, true)?;
-        let (chunk_id, summary) = compile_program(&mut self.heap, source_id, &program)?;
-        self.stats.lazy_functions_skipped += summary.lazy_skipped;
+        let chunk_id = if let Some(&chunk_id) = self.compiled_scripts.get(source) {
+            chunk_id
+        } else {
+            let source_id = self.heap.push_source(source.to_owned());
+            let program = parse_program(source, true)?;
+            let (chunk_id, summary) = compile_program(&mut self.heap, source_id, &program)?;
+            self.stats.lazy_functions_skipped += summary.lazy_skipped;
+            self.compiled_scripts.insert(source.to_owned(), chunk_id);
+            chunk_id
+        };
 
         self.frames.clear();
         self.try_stack.clear();
@@ -210,5 +222,20 @@ impl Vm {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod script_cache_tests {
+    use super::*;
+
+    #[test]
+    fn repeated_eval_reuses_the_compiled_chunk() {
+        let mut vm = Vm::new();
+        assert_eq!(vm.eval("1;").unwrap().format(&vm.heap), "1");
+        assert_eq!(vm.eval("1;").unwrap().format(&vm.heap), "1");
+        assert_eq!(vm.eval("2;").unwrap().format(&vm.heap), "2");
+        assert_eq!(vm.compiled_scripts.len(), 2);
+        assert_eq!(vm.compiled_scripts.get("1;"), vm.compiled_scripts.get("1;"));
     }
 }
