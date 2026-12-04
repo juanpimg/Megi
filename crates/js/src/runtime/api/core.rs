@@ -623,7 +623,11 @@ impl JsRuntime {
             && !script.contains("WebSocket")
             && !script.contains("XMLHttpRequest")
             && !script.contains("postMessage")
-            && !script.contains("requestAnimationFrame");
+            && !script.contains("requestAnimationFrame")
+            && !script.contains("getComputedStyle")
+            && !script.contains("matchMedia")
+            && !script.contains("devicePixelRatio")
+            && !script.contains("readyState");
         let mut use_native = cfg!(feature = "engine-native") && native_compatible;
         if let Some(state) = &self.native_state {
             let mut shared = state.lock().expect("native state lock");

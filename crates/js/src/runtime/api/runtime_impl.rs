@@ -101,7 +101,17 @@ impl JsRuntime {
         // Listeners must use the currently configured budget, not the one left over
         // from the last script evaluation (#1215).
         #[cfg(feature = "engine-native")]
-        if matches!(target, crate::events::JsEventTarget::Window) && self.native_realm.is_some() {
+        let native_events = {
+            let forced = self
+                .native_state
+                .as_ref()
+                .is_some_and(|state| state.lock().expect("native state lock").force_boa);
+            matches!(target, crate::events::JsEventTarget::Window)
+                && self.native_realm.is_some()
+                && !forced
+        };
+        #[cfg(feature = "engine-native")]
+        if native_events {
             let escaped = event_type.replace('\\', "\\\\").replace('"', "\\\"");
             let source = format!(
                 "(function(){{try{{var cb=window.__takeEventListener(\"{escaped}\");if(typeof cb==='function'){{cb();}}}}catch(e){{}}}})()"
