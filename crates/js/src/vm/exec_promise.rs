@@ -5,7 +5,7 @@
 //! not yet support `new`, so the executor form is not available here.
 
 use super::heap::Heap;
-use super::value::{FuncId, Value};
+use super::value::Value;
 
 use super::Vm;
 
