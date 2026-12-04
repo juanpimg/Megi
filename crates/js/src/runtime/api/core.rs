@@ -307,6 +307,9 @@ impl JsRuntime {
         }
         let doc_object = native_realm.create_object();
         native_realm
+            .define_getter(doc_object, "currentScript", 970)
+            .expect("document.currentScript getter");
+        native_realm
             .set_property(doc_object, "write", Value::Native(300))
             .expect("document.write native");
         native_realm
@@ -619,7 +622,6 @@ impl JsRuntime {
             && !script.contains("fetch(")
             && !script.contains("WebSocket")
             && !script.contains("XMLHttpRequest")
-            && !script.contains("currentScript")
             && !script.contains("postMessage")
             && !script.contains("requestAnimationFrame");
         let mut use_native = cfg!(feature = "engine-native") && native_compatible;
@@ -649,6 +651,7 @@ impl JsRuntime {
                 let host = crate::host::host_ref(&self.context)
                     .expect("JavaScript host installed in context");
                 shared.document = Some(host.document.clone());
+                shared.current_script = host.current_script;
                 shared.layout_provider = host.layout_provider.clone();
                 shared.write_bytes = host.document_write_bytes;
                 shared.max_write_bytes = host.max_document_write_bytes;

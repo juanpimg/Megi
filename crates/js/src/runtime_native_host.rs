@@ -51,6 +51,7 @@ const STRING_LIST_ITEM_BASE: u32 = 693;
 const STRING_LIST_ITEM_END: u32 = STRING_LIST_ITEM_BASE + 255;
 const STYLE_GET: u32 = 949;
 const COMPUTED_STYLE_GET: u32 = 950;
+const CURRENT_SCRIPT: u32 = 970;
 const GET_BOUNDING_CLIENT_RECT: u32 = 951;
 const RECT_X: u32 = 952;
 const RECT_Y: u32 = 953;
@@ -100,6 +101,7 @@ pub(crate) struct NativeObserver {
 #[derive(Default)]
 pub(crate) struct NativeRuntimeState {
     pub document: Option<Document>,
+    pub current_script: Option<megi_core::NodeId>,
     pub write_bytes: usize,
     pub max_write_bytes: usize,
     pub max_write_nodes: usize,
@@ -934,6 +936,19 @@ impl Host for RuntimeNativeHost {
                     state.record_owners.push((object, slot, index));
                 }
                 Some(Value::Object(object))
+            }
+            CURRENT_SCRIPT => {
+                let id = state.current_script?;
+                let handle = if let Some((handle, _)) =
+                    state.node_objects.iter().find(|(_, node)| *node == id)
+                {
+                    *handle
+                } else {
+                    let handle = state.spare_objects.pop()?;
+                    state.node_objects.push((handle, id));
+                    handle
+                };
+                Some(Value::Object(handle))
             }
             _ => None,
         }
