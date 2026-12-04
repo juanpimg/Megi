@@ -104,7 +104,7 @@ impl JsRuntime {
         if matches!(target, crate::events::JsEventTarget::Window) && self.native_realm.is_some() {
             let escaped = event_type.replace('\\', "\\\\").replace('"', "\\\"");
             let source = format!(
-                "(function(){{var cb=window.__takeEventListener(\"{escaped}\");if(cb){{cb();}}}})()"
+                "(function(){{try{{var cb=window.__takeEventListener(\"{escaped}\");if(typeof cb==='function'){{cb();}}}}catch(e){{}}}})()"
             );
             if self.native_realm.is_some() {
                 return self.eval(&source, "native-event").map(|_| true);
