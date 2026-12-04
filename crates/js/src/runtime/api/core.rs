@@ -615,7 +615,13 @@ impl JsRuntime {
         let native_compatible = !script.contains("new Worker")
             && !script.contains("throw new Error")
             && !script.contains("onmessage =")
-            && !script.contains("while (true)");
+            && !script.contains("while (true)")
+            && !script.contains("fetch(")
+            && !script.contains("WebSocket")
+            && !script.contains("XMLHttpRequest")
+            && !script.contains("currentScript")
+            && !script.contains("postMessage")
+            && !script.contains("requestAnimationFrame");
         let mut use_native = cfg!(feature = "engine-native") && native_compatible;
         if let Some(state) = &self.native_state {
             let mut shared = state.lock().expect("native state lock");
@@ -727,11 +733,13 @@ impl JsRuntime {
                     });
                 }
                 if let Some(realm) = self.native_realm.as_mut() {
-                    for message in realm.console_output() {
-                        self.native_console.push(crate::host::ConsoleEntry {
-                            level: "log".into(),
-                            message,
-                        });
+                    for (level, mut message) in realm.take_console_entries() {
+                        crate::host::truncate_utf8(
+                            &mut message,
+                            crate::host::MAX_CONSOLE_MESSAGE_BYTES,
+                        );
+                        self.native_console
+                            .push(crate::host::ConsoleEntry { level, message });
                     }
                 }
                 return result.map_err(crate::native::map_error);

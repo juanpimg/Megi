@@ -285,7 +285,9 @@ impl Lexer {
         if byte == b'\'' || byte == b'"' {
             let quote = byte;
             self.pos += 1;
-            let mut text = String::new();
+            // Collect raw UTF-8 bytes and decode once: `current as char` would
+            // reinterpret each byte of a multi-byte codepoint as Latin-1.
+            let mut raw = Vec::new();
             while let Some(current) = self.peek() {
                 self.pos += 1;
                 if current == quote {
@@ -294,27 +296,28 @@ impl Lexer {
                 if current == b'\\' {
                     match self.peek() {
                         Some(b'n') => {
-                            text.push('\n');
+                            raw.push(b'\n');
                             self.pos += 1;
                         }
                         Some(b't') => {
-                            text.push('\t');
+                            raw.push(b'\t');
                             self.pos += 1;
                         }
                         Some(b'r') => {
-                            text.push('\r');
+                            raw.push(b'\r');
                             self.pos += 1;
                         }
                         Some(other) => {
-                            text.push(other as char);
+                            raw.push(other);
                             self.pos += 1;
                         }
                         None => break,
                     }
                 } else {
-                    text.push(current as char);
+                    raw.push(current);
                 }
             }
+            let text = String::from_utf8_lossy(&raw).into_owned();
             return Token {
                 kind: TokenKind::String,
                 text,

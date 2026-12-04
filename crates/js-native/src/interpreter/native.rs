@@ -37,12 +37,19 @@ impl Interpreter {
                 ))
             }
             0 | 20 | 21 | 22 | 23 => {
-                self.console.push(
+                let level = match id {
+                    21 => "info",
+                    22 => "warn",
+                    23 => "error",
+                    _ => "log",
+                };
+                self.console.push((
+                    level.to_owned(),
                     args.iter()
                         .map(Value::to_js_string)
                         .collect::<Vec<_>>()
                         .join(" "),
-                );
+                ));
                 Value::Undefined
             }
             10 => Value::Number(arg(0).to_number().floor()),

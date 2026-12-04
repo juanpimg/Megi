@@ -99,7 +99,8 @@ pub struct Interpreter {
     budget: Budget,
     steps: u64,
     heap_bytes: usize,
-    console: Vec<String>,
+    /// Captured console entries as `(level, message)` pairs (CSSOM View §6).
+    console: Vec<(String, String)>,
     current_this: Value,
     promises: Vec<PromiseSlot>,
     microtasks: VecDeque<Microtask>,
@@ -287,7 +288,20 @@ impl Interpreter {
     }
 
     pub fn console_output(&self) -> Vec<String> {
+        self.console
+            .iter()
+            .map(|(_, message)| message.clone())
+            .collect()
+    }
+
+    /// Captured console entries with their level (`log`, `warn`, `error`, ...).
+    pub fn console_entries(&self) -> Vec<(String, String)> {
         self.console.clone()
+    }
+
+    /// Drains the captured console entries, avoiding duplicates on later evals.
+    pub fn take_console_entries(&mut self) -> Vec<(String, String)> {
+        std::mem::take(&mut self.console)
     }
     pub fn steps(&self) -> u64 {
         self.steps
