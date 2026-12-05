@@ -5633,7 +5633,7 @@ crates/render/tests/websocket_e2e_tests.rs	489	test	F1	opencode-agent	2026-12-02
 crates/render/tests/wiki_tabs_tests.rs	152	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/worker_tests.rs	50	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/youtube_budget_tests.rs	122	test	F1	lead	2026-12-02	covered	read: perf-audit fixes for media budgets and script caps	
-crates/render/tests/youtube_e2e_tests.rs	153	test	F1	lead	2026-12-02	covered	read: perf-audit fixes for media budgets and script caps	
+crates/render/tests/youtube_e2e_tests.rs	154	test	F1	lead	2026-12-02	covered	read: perf-audit fixes for media budgets and script caps	
 crates/render/tests/youtube_live_tests.rs	185	test	F1	lead	2026-12-03	covered	#yt-merge	read before marking
 crates/sandbox/Cargo.toml	16	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/sandbox/src/lib.rs	153	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
