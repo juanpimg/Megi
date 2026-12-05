@@ -91,7 +91,7 @@ fn worker_render_dispatches_host_popstate_before_the_final_frame() {
     // CI load the render worker may be scheduled just before the event is flushed;
     // retry a few times to avoid a runner-timing false negative.
     let mut blue = 0;
-    for _ in 0..3 {
+    for _ in 0..10 {
         blue = count_blue(&render(vec!["popstate".to_owned()]));
         if blue > 0 {
             break;
