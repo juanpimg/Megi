@@ -25,7 +25,7 @@
 //! - Variable fonts decode to their default instance: axis values are not applied.
 //!   A WOFF2 `glyf` overlap bitmap whose size differs from `woff2-patched` 0.4's
 //!   4-byte-rounded expectation is padded in the container before retrying the decode
-//!   ([`variable::repair_woff2_glyf_overlap`]).
+//!   (`variable::repair_woff2_glyf_overlap`).
 //! - No subsetting or color-font (`COLR`/`CBDT`) handling.
 
 use std::io::Read;

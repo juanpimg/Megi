@@ -47,7 +47,7 @@ pub fn rasterize_display_list_with_font_database(
 /// The offset is the band primitive: a caller that already painted only the visible
 /// vertical slice (e.g. `RenderOptions::scroll_y`) can rasterize it into a shorter
 /// canvas without rebuilding the display list. Clips, transforms and nested groups
-/// receive the same translation through [`paint_items`].
+/// receive the same translation through `paint_items`.
 pub fn rasterize_display_list_with_font_database_offset(
     dl: &DisplayList,
     width: u32,

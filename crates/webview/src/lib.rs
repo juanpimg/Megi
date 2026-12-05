@@ -295,7 +295,7 @@ impl WebView {
     /// Renders `url` and makes it the current history entry.
     ///
     /// Immediate `<meta http-equiv=refresh>` hops are followed like HTTP redirects, up to
-    /// [`MAX_META_REFRESH_HOPS`], so redirect pages that only have a meta tag do not leave the
+    /// `MAX_META_REFRESH_HOPS`, so redirect pages that only have a meta tag do not leave the
     /// user on the intermediate document.
     pub fn load(&mut self, url: &str) -> Result<&WebFrame, WebError> {
         self.script_cache.clear_for_navigation();

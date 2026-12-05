@@ -11,7 +11,7 @@ struct SharedCacheState {
     bytes: usize,
 }
 
-/// Thread-safe, bounded HTTP response cache shared across renders inside a [`megi_render::RenderCache`].
+/// Thread-safe, bounded HTTP response cache shared across renders inside a `megi_render::RenderCache`.
 #[derive(Clone, Default, Debug)]
 pub struct SharedHttpCache {
     inner: Arc<Mutex<SharedCacheState>>,

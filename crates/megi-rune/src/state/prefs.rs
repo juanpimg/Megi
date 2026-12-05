@@ -1,7 +1,7 @@
 //! Desktop preferences the shell honours but the framework does not expose.
 //!
 //! Rune has no accessibility API, so the shell reads the animation preference itself and
-//! maps it to the design tokens: `prefers-reduced-motion` becomes [`Spring::INSTANT`],
+//! maps it to the design tokens: `prefers-reduced-motion` becomes `Spring::INSTANT`,
 //! which the WCAG 2.3.3 guidance requires for non-essential motion.
 //!
 //! Order of precedence:
