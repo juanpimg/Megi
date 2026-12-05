@@ -7,6 +7,7 @@
 //! mutex. `JsRuntime::eval` copies the document in before evaluation and
 //! mirrors writes back to the Boa-side host afterwards.
 
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use megi_core::{Attribute, Document, Namespace, NodeId};
@@ -39,10 +40,22 @@ const LIST_ITEM_GET_END: u32 = LIST_ITEM_GET_BASE + 255;
 const WINDOW_PRINT: u32 = 640;
 const LOCATION_HREF_SET: u32 = 650;
 const HISTORY_PUSH_STATE: u32 = 651;
+const LOCATION_ASSIGN: u32 = 652;
+const LOCATION_REPLACE: u32 = 653;
+const LOCATION_RELOAD: u32 = 654;
+const HISTORY_REPLACE_STATE: u32 = 655;
+const STORAGE_SET_ITEM: u32 = 990;
+const STORAGE_GET_ITEM: u32 = 991;
+const STORAGE_REMOVE_ITEM: u32 = 992;
+const STORAGE_CLEAR: u32 = 993;
+const STORAGE_KEY: u32 = 994;
+const STORAGE_LENGTH: u32 = 995;
 const SET_TIMEOUT: u32 = 660;
 const SET_INTERVAL: u32 = 661;
 const ADD_EVENT_LISTENER: u32 = 670;
 const TAKE_EVENT_LISTENER: u32 = 673;
+const NODE_BY_ID: u32 = 674;
+const ACTIVE_ELEMENT_GET: u32 = 676;
 const STYLE_SET: u32 = 680;
 const CLASS_NAME_SET: u32 = 681;
 const CLASS_LIST_GET: u32 = 691;
@@ -53,6 +66,11 @@ const STYLE_GET: u32 = 949;
 const COMPUTED_STYLE_GET: u32 = 950;
 const CURRENT_SCRIPT: u32 = 970;
 const GET_BOUNDING_CLIENT_RECT: u32 = 951;
+const GET_CLIENT_RECTS: u32 = 966;
+const RECT_LIST_ITEM_BASE: u32 = 980;
+const MATCH_MEDIA: u32 = 967;
+const MEDIA_QUERY_MEDIA: u32 = 968;
+const MEDIA_QUERY_MATCHES: u32 = 969;
 const RECT_X: u32 = 952;
 const RECT_Y: u32 = 953;
 const RECT_WIDTH: u32 = 954;
@@ -96,6 +114,8 @@ pub(crate) struct NativeObserver {
     targets: Vec<ObserverTarget>,
     records: Vec<NativeRecord>,
     disconnected: bool,
+    callback: Option<Value>,
+    object: Option<u32>,
 }
 
 #[derive(Default)]
@@ -108,12 +128,24 @@ pub(crate) struct NativeRuntimeState {
     pub write_warned: bool,
     pub print_requests: u32,
     pub location_assignments: Vec<String>,
+    /// Pending `location.replace(...)` calls, forwarded after evaluation.
+    pub location_replacements: Vec<String>,
+    /// Pending `location.reload()` calls, forwarded after evaluation.
+    pub location_reloads: usize,
     pub history_pushes: Vec<(String, Option<String>)>,
+    /// Pending `history.replaceState(...)` calls, forwarded after evaluation.
+    pub history_replacements: Vec<(String, Option<String>)>,
+    /// Web Storage snapshots, kept in insertion order for deterministic `key()`.
+    pub local_storage: Vec<(String, String)>,
+    pub session_storage: Vec<(String, String)>,
+    /// Storage object handle -> true for sessionStorage, false for localStorage.
+    pub storage_objects: Vec<(u32, bool)>,
     pub timers: Vec<(u64, u64, bool)>,
     /// Callback values for native timers, keyed by the same id as `timers`.
     pub timer_callbacks: Vec<(u64, Value)>,
     pub next_timer_id: u64,
-    pub listeners: Vec<(String, Value)>,
+    pub listeners: Vec<(String, Option<u32>, Value)>,
+    pub active_element: Option<NodeId>,
     pub warnings: Vec<String>,
     /// JS object handle -> arena node id.
     pub node_objects: Vec<(u32, NodeId)>,
@@ -126,6 +158,9 @@ pub(crate) struct NativeRuntimeState {
     pub observers: Vec<NativeObserver>,
     /// Observer object handle -> registration index.
     pub observer_objects: Vec<(u32, usize)>,
+    /// Callbacks queued by DOM mutations, drained by the native interpreter
+    /// after each evaluation (WHATWG DOM §4.3.4.2).
+    pub pending_callbacks: Vec<(Value, Vec<Value>)>,
     /// Record queue slot -> snapshot delivered through `takeRecords()`.
     pub record_snapshots: Vec<Vec<NativeRecord>>,
     /// Record object handle -> (snapshot slot, record index).
@@ -147,6 +182,9 @@ pub(crate) struct NativeRuntimeState {
     pub current_rect: Option<crate::host::LayoutRect>,
     /// Pre-created object exposing getters for `current_rect`.
     pub rect_object: Option<u32>,
+    pub client_rects_list: Option<u32>,
+    pub media_queries: HashMap<u32, String>,
+    pub media_query_object: Option<u32>,
 }
 
 pub(crate) struct RuntimeNativeHost {
@@ -172,6 +210,25 @@ fn node_of(state: &NativeRuntimeState, value: &Value) -> Option<NodeId> {
         .iter()
         .find(|(id, _)| id == handle)
         .map(|(_, node)| *node)
+}
+
+fn storage_entries<'a>(
+    state: &'a mut NativeRuntimeState,
+    value: &Value,
+) -> Option<&'a mut Vec<(String, String)>> {
+    let Value::Object(handle) = value else {
+        return None;
+    };
+    let session = state
+        .storage_objects
+        .iter()
+        .find(|(object, _)| object == handle)?
+        .1;
+    Some(if session {
+        &mut state.session_storage
+    } else {
+        &mut state.local_storage
+    })
 }
 
 fn object_of(state: &mut NativeRuntimeState, node: NodeId) -> Option<u32> {
@@ -265,6 +322,27 @@ impl NativeRuntimeState {
                 }
                 observer.records.push(stored);
             }
+        }
+        // WHATWG DOM §4.3.4.2: queue the observer callback with its record list.
+        let mut due = Vec::new();
+        for index in 0..self.observers.len() {
+            let Some((callback, object, records)) = (|| {
+                let observer = self.observers.get_mut(index)?;
+                if observer.disconnected || observer.records.is_empty() {
+                    return None;
+                }
+                let callback = observer.callback.clone()?;
+                let object = observer.object?;
+                Some((callback, object, observer.records.clone()))
+            })() else {
+                continue;
+            };
+            let array = self.record_array(records);
+            due.push((callback, object, array));
+        }
+        for (callback, object, array) in due {
+            self.pending_callbacks
+                .push((callback, vec![Value::Object(object), Value::Object(array)]));
         }
     }
 
@@ -470,6 +548,45 @@ impl Host for RuntimeNativeHost {
                 let _ = doc.set_text_content(node, &text);
                 Some(Value::Undefined)
             }
+            GET_CLIENT_RECTS => {
+                let node = node_of(&state, this)?;
+                let doc = state.document.clone()?;
+                let provider = state.layout_provider.clone()?;
+                state.current_rect =
+                    Some(provider(&doc, node).unwrap_or(crate::host::LayoutRect {
+                        border_box: (0.0, 0.0, 0.0, 0.0),
+                        content_box: (0.0, 0.0, 0.0, 0.0),
+                    }));
+                let list = state.client_rects_list?;
+                if let Some(entry) = state.list_objects.iter_mut().find(|(id, _)| *id == list) {
+                    entry.1 = vec![node];
+                } else {
+                    state.list_objects.push((list, vec![node]));
+                }
+                Some(Value::Object(list))
+            }
+            MATCH_MEDIA => {
+                let query = js_string(arg(0)?);
+                let object = state.media_query_object?;
+                state.media_queries.insert(object, query);
+                Some(Value::Object(object))
+            }
+            MEDIA_QUERY_MEDIA => {
+                let handle = handle(this)?;
+                state.media_queries.get(&handle).cloned().map(Value::String)
+            }
+            MEDIA_QUERY_MATCHES => Some(Value::Bool(false)),
+            RECT_LIST_ITEM_BASE..=987 => {
+                let index = (id - RECT_LIST_ITEM_BASE) as usize;
+                let handle = handle(this)?;
+                state
+                    .list_objects
+                    .iter()
+                    .find(|(id, _)| *id == handle)
+                    .and_then(|(_, nodes)| nodes.get(index))
+                    .and(state.rect_object)
+                    .map(Value::Object)
+            }
             GET_BOUNDING_CLIENT_RECT => {
                 let node = node_of(&state, this)?;
                 let doc = state.document.clone()?;
@@ -504,6 +621,93 @@ impl Host for RuntimeNativeHost {
                 state.location_assignments.push(js_string(arg(1)?));
                 Some(Value::Undefined)
             }
+            LOCATION_ASSIGN => {
+                state.location_assignments.push(js_string(arg(0)?));
+                Some(Value::Undefined)
+            }
+            LOCATION_REPLACE => {
+                state.location_replacements.push(js_string(arg(0)?));
+                Some(Value::Undefined)
+            }
+            LOCATION_RELOAD => {
+                state.location_reloads = state.location_reloads.saturating_add(1);
+                Some(Value::Undefined)
+            }
+            HISTORY_PUSH_STATE | HISTORY_REPLACE_STATE => {
+                let state_json = match arg(0)? {
+                    Value::Object(_) | Value::Function(_, _) | Value::Native(_) => "{}".to_owned(),
+                    Value::Null => "null".to_owned(),
+                    value => value.to_js_string(),
+                };
+                let url = match arg(2)? {
+                    Value::Null | Value::Undefined => None,
+                    value => Some(js_string(value)),
+                };
+                if id == HISTORY_PUSH_STATE {
+                    state.history_pushes.push((state_json, url));
+                } else {
+                    state.history_replacements.push((state_json, url));
+                }
+                Some(Value::Undefined)
+            }
+            STORAGE_SET_ITEM => {
+                let Some(entries) = storage_entries(&mut state, this) else {
+                    return Some(Value::Undefined);
+                };
+                let key = js_string(arg(0)?);
+                let value = js_string(arg(1)?);
+                if let Some(slot) = entries.iter_mut().find(|(name, _)| name == &key) {
+                    slot.1 = value;
+                } else {
+                    entries.push((key, value));
+                }
+                Some(Value::Undefined)
+            }
+            STORAGE_GET_ITEM => {
+                let Some(entries) = storage_entries(&mut state, this) else {
+                    return Some(Value::Null);
+                };
+                let key = js_string(arg(0)?);
+                Some(
+                    entries
+                        .iter()
+                        .find(|(name, _)| name == &key)
+                        .map(|(_, value)| Value::String(value.clone()))
+                        .unwrap_or(Value::Null),
+                )
+            }
+            STORAGE_REMOVE_ITEM => {
+                let Some(entries) = storage_entries(&mut state, this) else {
+                    return Some(Value::Undefined);
+                };
+                let key = js_string(arg(0)?);
+                if let Some(index) = entries.iter().position(|(name, _)| name == &key) {
+                    entries.remove(index);
+                }
+                Some(Value::Undefined)
+            }
+            STORAGE_CLEAR => {
+                if let Some(entries) = storage_entries(&mut state, this) {
+                    entries.clear();
+                }
+                Some(Value::Undefined)
+            }
+            STORAGE_KEY => {
+                let Some(entries) = storage_entries(&mut state, this) else {
+                    return Some(Value::Null);
+                };
+                let index = arg(0)?.to_number() as usize;
+                Some(
+                    entries
+                        .get(index)
+                        .map(|(key, _)| Value::String(key.clone()))
+                        .unwrap_or(Value::Null),
+                )
+            }
+            STORAGE_LENGTH => {
+                let length = storage_entries(&mut state, this).map_or(0, |entries| entries.len());
+                Some(Value::Number(length as f64))
+            }
             SET_TIMEOUT | SET_INTERVAL => {
                 let repeat = id == SET_INTERVAL;
                 let raw = arg(1)?.to_number();
@@ -521,7 +725,15 @@ impl Host for RuntimeNativeHost {
                 let event_type = js_string(arg(0)?);
                 let callback = arg(1)?.clone();
                 if !matches!(callback, Value::Undefined | Value::Null) {
-                    state.listeners.push((event_type, callback));
+                    let target = match this {
+                        Value::Object(handle)
+                            if state.node_objects.iter().any(|(id, _)| id == handle) =>
+                        {
+                            Some(*handle)
+                        }
+                        _ => None,
+                    };
+                    state.listeners.push((event_type, target, callback));
                 }
                 Some(Value::Undefined)
             }
@@ -559,23 +771,28 @@ impl Host for RuntimeNativeHost {
                 let position = state
                     .listeners
                     .iter()
-                    .position(|(name, _)| *name == event_type);
+                    .position(|(name, _, _)| *name == event_type);
                 let callback = position
-                    .map(|index| state.listeners.remove(index).1)
+                    .map(|index| state.listeners.remove(index).2)
                     .unwrap_or(Value::Undefined);
                 Some(callback)
             }
-            HISTORY_PUSH_STATE => {
-                let state_json = match arg(0)? {
-                    Value::Object(_) | Value::Function(_, _) => "{}".to_owned(),
-                    value => js_string(value),
+            NODE_BY_ID => {
+                let id = if let Some(Value::Number(number)) = arg(0) {
+                    *number as u32
+                } else {
+                    js_string(arg(0)?).parse::<u32>().ok()?
                 };
-                let url = match arg(2)? {
-                    Value::Null | Value::Undefined => None,
-                    value => Some(js_string(value)),
-                };
-                state.history_pushes.push((state_json, url));
-                Some(Value::Undefined)
+                let node = state
+                    .node_objects
+                    .iter()
+                    .find(|(name, _)| *name == id)
+                    .map(|(_, node)| *node)?;
+                object_of(&mut state, node).map(Value::Object)
+            }
+            ACTIVE_ELEMENT_GET => {
+                let node = state.active_element?;
+                object_of(&mut state, node).map(Value::Object)
             }
             GET_ATTRIBUTE => {
                 let node = node_of(&state, this)?;
@@ -618,32 +835,38 @@ impl Host for RuntimeNativeHost {
                 } else {
                     node_of(&state, this)
                 }?;
-                let style = state
-                    .document
-                    .as_ref()?
-                    .node(node)
-                    .as_element()?
-                    .get_attribute("style")
-                    .unwrap_or_default()
-                    .to_owned();
-                let mut names = Vec::new();
-                for declaration in style.split(';') {
-                    let name = declaration.split_once(':').map(|(name, _)| name.trim())?;
-                    if !name.is_empty() {
-                        names.push(name.to_owned());
+                let owner = state
+                    .node_objects
+                    .iter()
+                    .find(|(_, candidate)| *candidate == node)
+                    .map(|(handle, _)| *handle);
+                let object = owner.and_then(|owner| {
+                    state
+                        .style_objects
+                        .iter()
+                        .find(|(handle, _)| *handle == owner)
+                        .map(|(_, style)| *style)
+                });
+                if let Some(style) = object {
+                    let names = state
+                        .document
+                        .as_ref()
+                        .and_then(|doc| doc.node(node).as_element())
+                        .and_then(|element| element.get_attribute("style"))
+                        .unwrap_or_default()
+                        .split(';')
+                        .filter_map(|declaration| declaration.split_once(':'))
+                        .map(|(name, _)| name.trim().to_owned())
+                        .filter(|name| !name.is_empty())
+                        .collect::<Vec<_>>();
+                    if let Some(entry) = state.string_lists.iter_mut().find(|(id, _)| *id == style)
+                    {
+                        entry.1 = names;
+                    } else {
+                        state.string_lists.push((style, names));
                     }
                 }
-                let object_handle = state.string_objects.pop()?;
-                if let Some(entry) = state
-                    .string_lists
-                    .iter_mut()
-                    .find(|(handle, _)| *handle == object_handle)
-                {
-                    entry.1 = names;
-                } else {
-                    state.string_lists.push((object_handle, names));
-                }
-                Some(Value::Object(object_handle))
+                object.map(Value::Object)
             }
             CLASS_NAME_SET => {
                 let node = node_of(&state, this)?;
@@ -760,11 +983,15 @@ impl Host for RuntimeNativeHost {
             }
             OBSERVER_REGISTER => {
                 let observer = handle(arg(0)?)?;
+                let observer_object = handle(arg(1)?)?;
+                let callback = arg(2)?.clone();
                 let index = state.observers.len();
                 state.observers.push(NativeObserver {
                     targets: Vec::new(),
                     records: Vec::new(),
                     disconnected: false,
+                    callback: Some(callback),
+                    object: Some(observer_object),
                 });
                 state.observer_objects.push((observer, index));
                 Some(Value::Number(index as f64))
@@ -952,5 +1179,12 @@ impl Host for RuntimeNativeHost {
             }
             _ => None,
         }
+    }
+
+    fn take_callbacks(&self) -> Vec<(Value, Vec<Value>)> {
+        self.state
+            .lock()
+            .map(|mut state| std::mem::take(&mut state.pending_callbacks))
+            .unwrap_or_default()
     }
 }

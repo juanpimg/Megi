@@ -11,6 +11,26 @@ impl Interpreter {
     ) -> Result<Value, JsError> {
         let arg = |index: usize| args.get(index).cloned().unwrap_or(Value::Undefined);
         if id >= 100 {
+            // WHATWG HTML §8.5.2: history state is serialized with JSON.stringify before
+            // it reaches the host provider. Native hosts only receive owned values.
+            if id == 651 || id == 655 {
+                let serialized = args
+                    .first()
+                    .map(|value| self.stringify(value))
+                    .unwrap_or_else(|| "null".to_owned());
+                let mut rewritten = args.to_vec();
+                if rewritten.is_empty() {
+                    rewritten.push(Value::Null);
+                } else {
+                    rewritten[0] = Value::String(serialized);
+                }
+                if let Some(host) = self.host.as_ref()
+                    && let Some(value) = host.call(id, &this, &rewritten)
+                {
+                    return Ok(value);
+                }
+                return Ok(Value::Undefined);
+            }
             if let Some(host) = self.host.as_ref()
                 && let Some(value) = host.call(id, &this, args)
             {

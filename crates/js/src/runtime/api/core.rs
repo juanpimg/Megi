@@ -15,10 +15,14 @@ fn install_node_methods(
         ("getAttributeNode", 414),
         ("getAttribute", 622),
         ("getBoundingClientRect", 951),
+        ("getClientRects", 966),
         ("querySelectorAll", 623),
         ("insertAdjacentHTML", 416),
         ("insertAdjacentText", 417),
         ("normalize", 418),
+        // WHATWG DOM §2.9: every EventTarget exposes addEventListener.
+        ("addEventListener", 670),
+        ("removeEventListener", 671),
     ] {
         realm
             .set_property(object, name, Value::Native(id))
@@ -161,6 +165,59 @@ impl JsRuntime {
                     .expect("rect getter");
             }
             native_state.lock().expect("native state lock").rect_object = Some(rect_object);
+            // Geometry Interfaces §4: DOMRectList has an indexed getter, so
+            // spread and for...of enumerate the rects from the same snapshot.
+            let rect_list = native_realm.create_object();
+            native_realm
+                .define_getter(rect_list, "length", 630)
+                .expect("DOMRectList.length getter");
+            for index in 0..8 {
+                let name = format!("{index}");
+                native_realm
+                    .define_getter(rect_list, &name, 980 + index)
+                    .expect("DOMRectList index getter");
+            }
+            native_realm
+                .set_property(rect_list, "item", Value::Native(980))
+                .expect("DOMRectList.item");
+            native_state
+                .lock()
+                .expect("native state lock")
+                .client_rects_list = Some(rect_list);
+        }
+        // WHATWG DOM §4.3.4.2: record arrays exposed by takeRecords() need a
+        // stable snapshot slot with length and indexed getters.
+        {
+            let mut state = native_state.lock().expect("native state lock");
+            for slot in 0..8 {
+                let array = native_realm.create_object();
+                native_realm
+                    .define_getter(array, "length", 606)
+                    .expect("record array length getter");
+                for index in 0..8 {
+                    let name = format!("{index}");
+                    native_realm
+                        .define_getter(array, &name, 607 + index)
+                        .expect("record array index getter");
+                }
+                state.record_snapshots.push(Vec::new());
+                state.record_arrays.push(array);
+                for index in 0..8 {
+                    let record = native_realm.create_object();
+                    for (name, id) in [
+                        ("type", 600),
+                        ("target", 601),
+                        ("attributeName", 602),
+                        ("oldValue", 603),
+                    ] {
+                        native_realm
+                            .define_getter(record, name, id)
+                            .expect("mutation record getter");
+                    }
+                    state.record_objects.push(record);
+                    state.record_owners.push((record, slot, index));
+                }
+            }
         }
         native_realm.define_native("__megi_mo_register", 400);
         native_realm.define_native("__megi_mo_observe", 401);
@@ -177,7 +234,7 @@ impl JsRuntime {
                         throw new RangeError('Maximum observer registrations exceeded');
                     }
                     var id = __megi_observer_callbacks.length;
-                    __megi_mo_register(this, callback);
+                    __megi_mo_register(this, this, callback);
                     __megi_observer_callbacks.push(callback);
                     __megi_observer_objects.push(this);
                     this.observe = function(target, options) {
@@ -191,6 +248,22 @@ impl JsRuntime {
                     this.disconnect = function() { __megi_mo_disconnect(id); };
                     this.takeRecords = function() { return __megi_mo_take(id); };
                 };
+                var Event = function(type) { this.type = type; };
+                var CustomEvent = function(type, init) { this.type = type; this.detail = init && init.detail; };
+                var FocusEvent = function(type) { this.type = type; };
+                var KeyboardEvent = function(type, init) {
+                    this.type = type;
+                    this.key = init && init.key;
+                    this.code = init && init.code;
+                };
+                var InputEvent = function(type, init) {
+                    this.type = type;
+                    this.data = init && init.data;
+                    this.inputType = init && init.inputType;
+                };
+                Object.setPrototypeOf(FocusEvent.prototype, Event.prototype);
+                Object.setPrototypeOf(KeyboardEvent.prototype, Event.prototype);
+                Object.setPrototypeOf(InputEvent.prototype, Event.prototype);
                 var Worker = function() { this.postMessage = function() {}; };
                 var __megi_remove_attr = function(value) {
                     return __megi_remove_attribute(this, value && value.name ? value.name : value);
@@ -263,6 +336,25 @@ impl JsRuntime {
             install_node_methods(&mut native_realm, id, remove_attr.as_ref());
             spare_objects.push(id);
         }
+        // CSSOM §6.6.1: every element handle has a CSSStyleDeclaration with an
+        // indexed getter over property names. Pre-create them for spare nodes
+        // because document.createElement() can happen inside a native script.
+        let mut spare_style_objects = Vec::new();
+        let mut spare_style_lists = Vec::new();
+        for _ in 0..256 {
+            let style = native_realm.create_object();
+            native_realm
+                .define_getter(style, "length", 692)
+                .expect("style.length getter");
+            for index in 0..8 {
+                let name = format!("{index}");
+                native_realm
+                    .define_getter(style, &name, 693 + index)
+                    .expect("style index getter");
+            }
+            spare_style_objects.push(style);
+            spare_style_lists.push((style, Vec::new()));
+        }
         let mut string_objects = Vec::new();
         for _ in 0..64 {
             let id = native_realm.create_object();
@@ -330,6 +422,9 @@ impl JsRuntime {
         native_realm
             .set_property(doc_object, "getElementById", Value::Native(700))
             .expect("document.getElementById native");
+        native_realm
+            .define_getter(doc_object, "activeElement", 676)
+            .expect("document.activeElement getter");
         native_realm.define_global_value("document", Value::Object(doc_object));
         let html = crate::host::host_ref(&context)
             .expect("JavaScript host installed in context")
@@ -379,13 +474,49 @@ impl JsRuntime {
         native_realm
             .define_setter(location_object, "href", 650)
             .expect("location.href setter");
+        for (name, id) in [("assign", 652), ("replace", 653), ("reload", 654)] {
+            native_realm
+                .set_property(location_object, name, Value::Native(id))
+                .expect("location method native");
+        }
         native_realm.define_global_value("location", Value::Object(location_object));
         let history_object = native_realm.create_object();
-        native_realm
-            .set_property(history_object, "pushState", Value::Native(651))
-            .expect("history.pushState native");
+        for (name, id) in [("pushState", 651), ("replaceState", 655)] {
+            native_realm
+                .set_property(history_object, name, Value::Native(id))
+                .expect("history method native");
+        }
         native_realm.define_global_value("history", Value::Object(history_object));
+        let mut storage_objects = Vec::new();
+        for (name, session) in [("localStorage", false), ("sessionStorage", true)] {
+            let storage = native_realm.create_object();
+            for (method, id) in [
+                ("setItem", 990),
+                ("getItem", 991),
+                ("removeItem", 992),
+                ("clear", 993),
+                ("key", 994),
+            ] {
+                native_realm
+                    .set_property(storage, method, Value::Native(id))
+                    .expect("storage method native");
+            }
+            native_realm
+                .define_getter(storage, "length", 995)
+                .expect("storage.length getter");
+            native_realm.define_global_value(name, Value::Object(storage));
+            storage_objects.push((storage, session));
+        }
         native_realm.define_global_value("getComputedStyle", Value::Native(950));
+        let media_object = native_realm.create_object();
+        native_realm
+            .define_getter(media_object, "media", 968)
+            .expect("MediaQueryList.media getter");
+        native_realm
+            .define_getter(media_object, "matches", 969)
+            .expect("MediaQueryList.matches getter");
+        native_realm.define_global_value("__megiMql", Value::Object(media_object));
+        native_realm.define_native("matchMedia", 967);
         native_realm.define_global_value("setTimeout", Value::Native(660));
         native_realm.define_global_value("setInterval", Value::Native(661));
         native_realm
@@ -396,6 +527,7 @@ impl JsRuntime {
             .expect("window event accessor");
         {
             let mut shared = native_state.lock().expect("native state lock");
+            shared.media_query_object = Some(media_object);
             shared.node_objects.push((body_object, body));
             shared.node_objects.push((document_element_object, html));
             for (id, handle) in id_objects {
@@ -408,8 +540,15 @@ impl JsRuntime {
             shared.record_arrays = record_arrays;
             shared.record_objects = record_objects;
             shared.record_snapshots = vec![Vec::new(); 8];
+            for (index, style) in spare_style_objects.into_iter().enumerate() {
+                if let Some(handle) = spare_objects.get(index).copied() {
+                    shared.style_objects.push((handle, style));
+                }
+            }
+            shared.string_lists.extend(spare_style_lists);
             shared.spare_objects = spare_objects;
             shared.string_objects = string_objects;
+            shared.storage_objects = storage_objects;
         }
 
         context.set_optimizer_options(boa_engine::optimizer::OptimizerOptions::empty());
@@ -615,6 +754,10 @@ impl JsRuntime {
         // Worker delivery and uncaught callback errors still use the Boa realm: the
         // native engine has no worker scheduler, and Boa owns the error reporting
         // path expected by `run_microtasks` (#1189, #1136).
+        // The native realm owns DOM events, storage, location/history and typed
+        // arrays. Browser APIs that still depend on the host scheduler/providers
+        // stay on Boa until their native bridge exists; this keeps the production
+        // bar (AGENTS.md §0) while the migration is in progress (#1189).
         let native_compatible = !script.contains("new Worker")
             && !script.contains("throw new Error")
             && !script.contains("onmessage =")
@@ -627,7 +770,24 @@ impl JsRuntime {
             && !script.contains("getComputedStyle")
             && !script.contains("matchMedia")
             && !script.contains("devicePixelRatio")
-            && !script.contains("readyState");
+            && !script.contains("readyState")
+            && !script.contains("innerWidth")
+            && !script.contains("innerHeight")
+            && !script.contains("pageXOffset")
+            && !script.contains("pageYOffset")
+            && !script.contains("scrollTo(")
+            && !script.contains("scrollBy(")
+            && !script.contains("cancelAnimationFrame(")
+            && !script.contains("document.onerror")
+            && !script.contains("console.assert(")
+            && !script.contains("console.debug(")
+            && !script.contains("console.table(")
+            && !script.contains("MutationObserver(")
+            && !script.contains("new MutationObserver")
+            && !script.contains("history.")
+            && !script.contains("location.")
+            && !script.contains("localStorage.")
+            && !script.contains("sessionStorage.");
         let mut use_native = cfg!(feature = "engine-native") && native_compatible;
         if let Some(state) = &self.native_state {
             let mut shared = state.lock().expect("native state lock");
@@ -661,6 +821,16 @@ impl JsRuntime {
                 shared.max_write_bytes = host.max_document_write_bytes;
                 shared.max_write_nodes = host.max_document_write_nodes;
                 shared.write_warned = host.document_write_warned;
+                shared.local_storage = host
+                    .local_storage
+                    .iter()
+                    .map(|(key, value)| (key.clone(), value.clone()))
+                    .collect();
+                shared.session_storage = host
+                    .session_storage
+                    .iter()
+                    .map(|(key, value)| (key.clone(), value.clone()))
+                    .collect();
             }
             if let Some(realm) = &mut self.native_realm {
                 for handle in style_targets {
@@ -668,6 +838,39 @@ impl JsRuntime {
                     realm
                         .define_setter(style, "backgroundColor", 680)
                         .expect("style.backgroundColor setter");
+                    // CSSOM §6.6.1: the indexed getter enumerates property names.
+                    realm
+                        .define_getter(style, "length", 692)
+                        .expect("style.length getter");
+                    for index in 0..8 {
+                        let name = format!("{index}");
+                        realm
+                            .define_getter(style, &name, 693 + index)
+                            .expect("style index getter");
+                    }
+                    if let Some(state) = &state {
+                        let mut shared = state.lock().expect("native state lock");
+                        let node = shared
+                            .node_objects
+                            .iter()
+                            .find(|(id, _)| *id == handle)
+                            .map(|(_, node)| *node);
+                        let values = node
+                            .and_then(|node| {
+                                shared
+                                    .document
+                                    .as_ref()
+                                    .and_then(|doc| doc.node(node).as_element())
+                                    .and_then(|element| element.get_attribute("style"))
+                            })
+                            .unwrap_or_default()
+                            .split(';')
+                            .filter_map(|declaration| declaration.split_once(':'))
+                            .map(|(name, _)| name.trim().to_owned())
+                            .filter(|name| !name.is_empty())
+                            .collect::<Vec<_>>();
+                        shared.string_lists.push((style, values));
+                    }
                     realm
                         .set_property(handle, "style", megi_js_native::Value::Object(style))
                         .expect("element.style");
@@ -691,7 +894,14 @@ impl JsRuntime {
                     let native_print_requests = shared.print_requests;
                     let native_location_assignments =
                         std::mem::take(&mut shared.location_assignments);
+                    let native_location_replacements =
+                        std::mem::take(&mut shared.location_replacements);
+                    let native_location_reloads = std::mem::take(&mut shared.location_reloads);
                     let native_history_pushes = std::mem::take(&mut shared.history_pushes);
+                    let native_history_replacements =
+                        std::mem::take(&mut shared.history_replacements);
+                    let native_local_storage = shared.local_storage.clone();
+                    let native_session_storage = shared.session_storage.clone();
                     let native_timers = std::mem::take(&mut shared.timers);
                     drop(shared);
                     crate::runtime::with_context_host(&mut self.context, |host| {
@@ -703,14 +913,59 @@ impl JsRuntime {
                         host.print_requests =
                             host.print_requests.saturating_add(native_print_requests);
                         for url in native_location_assignments {
+                            let resolved = host.resolve_url(&url);
                             if let Some(provider) = host.location_provider.as_ref() {
-                                provider(crate::host::LocationAction::Assign(url));
+                                provider(crate::host::LocationAction::Assign(resolved));
+                            }
+                        }
+                        for url in native_location_replacements {
+                            let resolved = host.resolve_url(&url);
+                            if let Some(provider) = host.location_provider.as_ref() {
+                                provider(crate::host::LocationAction::Replace(resolved));
+                            }
+                        }
+                        for _ in 0..native_location_reloads {
+                            if let Some(provider) = host.location_provider.as_ref() {
+                                provider(crate::host::LocationAction::Reload);
                             }
                         }
                         for (state, url) in native_history_pushes {
+                            let url = url.map(|url| host.resolve_url(&url));
                             if let Some(provider) = host.history_provider.as_ref() {
                                 provider(crate::host::HistoryAction::Push { state, url });
                             }
+                        }
+                        for (state, url) in native_history_replacements {
+                            let url = url.map(|url| host.resolve_url(&url));
+                            if let Some(provider) = host.history_provider.as_ref() {
+                                provider(crate::host::HistoryAction::Replace { state, url });
+                            }
+                        }
+                        host.local_storage.clear();
+                        for (key, value) in native_local_storage {
+                            host.local_storage.insert(key, value);
+                        }
+                        host.session_storage.clear();
+                        for (key, value) in native_session_storage {
+                            host.session_storage.insert(key, value);
+                        }
+                        let saver = host
+                            .storage_provider
+                            .as_ref()
+                            .map(|provider| provider.save.clone());
+                        if let Some(saver) = saver {
+                            let local: Vec<(String, String)> = host
+                                .local_storage
+                                .iter()
+                                .map(|(key, value)| (key.clone(), value.clone()))
+                                .collect();
+                            let session: Vec<(String, String)> = host
+                                .session_storage
+                                .iter()
+                                .map(|(key, value)| (key.clone(), value.clone()))
+                                .collect();
+                            saver(crate::host::StorageKind::Local, &local);
+                            saver(crate::host::StorageKind::Session, &session);
                         }
                         for (id, delay, repeat) in native_timers {
                             let now = host.now_ms();

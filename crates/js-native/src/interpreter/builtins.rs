@@ -490,7 +490,7 @@ impl Interpreter {
         }
     }
 
-    fn stringify(&self, value: &Value) -> String {
+    pub(crate) fn stringify(&self, value: &Value) -> String {
         match value {
             Value::Undefined
             | Value::Function(_, _)

@@ -363,6 +363,15 @@ impl Interpreter {
             Flow::Throw(value) => return Err(JsError::Thrown(value)),
             Flow::Normal | Flow::Break | Flow::Continue => Value::Undefined,
         };
+        let host_callbacks = self
+            .host
+            .as_ref()
+            .map(|host| host.take_callbacks())
+            .unwrap_or_default();
+        for (callback, args) in host_callbacks {
+            let this = args.first().cloned().unwrap_or(Value::Undefined);
+            self.call(callback, this, &args)?;
+        }
         self.drain_microtasks()?;
         Ok(result)
     }

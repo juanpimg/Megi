@@ -125,8 +125,12 @@
     "crates/js/src/runtime/api/core.rs:100": "legacy ContextHost/boa host-hook exception; js-native era",
     "crates/js/src/runtime/api/core.rs:107": "legacy ContextHost/boa host-hook exception; js-native era",
     "crates/js/src/runtime/api/core.rs:110": "legacy ContextHost/boa host-hook exception; js-native era",
-    "crates/js/src/runtime/api/core.rs:111": "legacy ContextHost/boa host-hook exception; js-native era",
-    "crates/js/src/runtime/api/core.rs:119": "legacy ContextHost/boa host-hook exception; js-native era"
+    "crates/js/src/runtime/api/core.rs:111": "let allow_eval = Rc::new(std::cell::Cell::new(true));",
+    "crates/js/src/runtime/api/core.rs:119": "legacy ContextHost/boa host-hook exception; js-native era",
+    "crates/js/src/runtime/api/core.rs:104": "let module_loader = Rc::new(MegiModuleLoader {",
+    "crates/js/src/runtime/api/core.rs:114": ".host_hooks(Rc::new(CspEvalHooks {",
+    "crates/js/src/runtime/api/core.rs:115": "allow_eval: Rc::clone(&allow_eval),",
+    "crates/js/src/runtime/api/core.rs:123": "Rc::new(RefCell::new(Host::new(document, url))),"
   },
   "measured_at": "2026-11-18",
   "oversized_files": {

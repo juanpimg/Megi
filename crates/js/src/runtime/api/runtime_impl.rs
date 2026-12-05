@@ -134,6 +134,81 @@ impl JsRuntime {
         cancelable: bool,
         kind: &crate::events::JsUiEventKind,
     ) -> Result<bool, JsError> {
+        #[cfg(feature = "engine-native")]
+        if self.native_realm.is_some() {
+            let mut use_native = true;
+            if let Some(state) = &self.native_state
+                && state.lock().map(|state| state.force_boa).unwrap_or(false)
+            {
+                use_native = false;
+            }
+            if use_native {
+                // WHATWG DOM §2.9: listeners receive a DOM event object. The native
+                // realm owns the listener callbacks, so deliver them there.
+                let lit =
+                    |value: &str| -> String { value.replace('\\', "\\\\").replace('"', "\\\"") };
+                let type_name = lit(event_type);
+                let constructor = match kind {
+                    crate::events::JsUiEventKind::Simple => "Event",
+                    crate::events::JsUiEventKind::Keyboard { .. } => "KeyboardEvent",
+                    crate::events::JsUiEventKind::Input { .. } => "InputEvent",
+                    crate::events::JsUiEventKind::Focus => "FocusEvent",
+                    crate::events::JsUiEventKind::Composition { .. } => "CompositionEvent",
+                    crate::events::JsUiEventKind::Animation { .. } => "AnimationEvent",
+                    _ => "Event",
+                };
+                let init = match kind {
+                    crate::events::JsUiEventKind::Keyboard {
+                        key,
+                        code,
+                        ctrl_key,
+                        shift_key,
+                        alt_key,
+                        meta_key,
+                        repeat,
+                    } => format!(
+                        "{{key:\"{}\",code:\"{}\",ctrlKey:{},shiftKey:{},altKey:{},metaKey:{},repeat:{}}}",
+                        lit(key),
+                        lit(code),
+                        ctrl_key,
+                        shift_key,
+                        alt_key,
+                        meta_key,
+                        repeat
+                    ),
+                    crate::events::JsUiEventKind::Input { data, input_type } => {
+                        let data = data
+                            .as_ref()
+                            .map(|value| format!("\"{}\"", lit(value)))
+                            .unwrap_or_else(|| "null".to_owned());
+                        format!("{{data:{data},inputType:\"{}\"}}", lit(input_type))
+                    }
+                    crate::events::JsUiEventKind::Composition { data } => {
+                        format!("{{data:\"{}\"}}", lit(data))
+                    }
+                    crate::events::JsUiEventKind::Animation {
+                        animation_name,
+                        elapsed_time,
+                        ..
+                    } => format!(
+                        "{{animationName:\"{}\",elapsedTime:{}}}",
+                        lit(animation_name),
+                        elapsed_time
+                    ),
+                    _ => "null".to_owned(),
+                };
+                let source = format!(
+                    "(function(){{var e=new {constructor}(\"{type_name}\",{init});\
+                     var callbacks=[];for(;;){{var cb=window.__takeEventListener(\"{type_name}\");\
+                     if(!cb)break;callbacks.push(cb);}}\
+                     for(var i=0;i<callbacks.length;i++)callbacks[i](e);}})()"
+                );
+                return self
+                    .eval(&source, "native-ui-event")
+                    .map(|_| true)
+                    .map(|_| true);
+            }
+        }
         self.apply_current_budget();
         crate::events::dispatch_rust_ui_event(
             &mut self.context,
@@ -148,6 +223,9 @@ impl JsRuntime {
     /// Updates `document.activeElement` from the host UI (e.g. shell focus changes, #1504).
     pub fn set_active_element(&mut self, node: Option<NodeId>) {
         let _ = with_context_host(&mut self.context, |host| host.active_element = node);
+        if let Some(state) = &self.native_state {
+            let _ = state.lock().map(|mut state| state.active_element = node);
+        }
     }
 
     /// Returns `true` when at least one listener or inline handler is registered for any event in
