@@ -1752,7 +1752,7 @@ path	lines	category	phase	auditor	date	status	findings	notes
 .claude/skills/rust-skills/rules/unsafe-send-sync-manual.md	101	docs	F3	opencode-agent	2026-12-01	covered	rust-skills v1.7.0	vendored skill, SKILL.md consulted before Rust changes
 .claude/skills/rust-skills/rules/unsafe-sound-abstractions.md	63	docs	F3	opencode-agent	2026-12-01	covered	rust-skills v1.7.0	vendored skill, SKILL.md consulted before Rust changes
 .config/nextest.toml	14	manifest	F3	opencode-agent	2026-12-01	covered	origin integration	reviewed while rebasing UI/media/rune integration
-.deslop-please.allow	208	fixture	F1	jp-agent	2026-12-01	covered	#2332 mask gradients	allowlist refreshed after nav/visited audit
+.deslop-please.allow	115	fixture	F1	jp-agent	2026-12-01	covered	#2332 mask gradients	allowlist refreshed after nav/visited audit
 .dsh/skills/rust-skills/.github/workflows/ci.yml	29	fixture	F1	opencode-agent	2026-12-01	covered	rust-skills v1.7.0	vendored skill, SKILL.md consulted before Rust changes
 .dsh/skills/rust-skills/AGENTS.md	16	docs	F3	opencode-agent	2026-12-01	covered	rust-skills v1.7.0	vendored skill, SKILL.md consulted before Rust changes
 .dsh/skills/rust-skills/CHANGELOG.md	179	docs	F3	opencode-agent	2026-12-01	covered	rust-skills v1.7.0	vendored skill, SKILL.md consulted before Rust changes
