@@ -76,10 +76,7 @@ fn drawimage_scales_with_globalalpha() {
              [hit[0], hit[1], hit[2], hit[3], tl[3], br[3]].join(',');",
             "drawimage",
         )
-        .unwrap_or_else(|e| {
-            eprintln!("DRAWIMAGE_EVAL_ERR: {:?}", e);
-            panic!("drawImage eval failed: {:?}", e)
-        });
+        .unwrap_or_else(|e| { eprintln!("DRAWIMAGE_EVAL_ERR: {:?}", e); panic!("drawImage eval failed: {:?}", e) });
     let parts: Vec<u8> = out
         .split(',')
         .map(|s| s.parse::<u8>().expect("u8"))
@@ -117,10 +114,7 @@ fn transform_save_restore_and_rect_path() {
              [p1[2], p1[3], p2[1], p2[3], p3[3]].join(',');",
             "transform_save_restore",
         )
-        .unwrap_or_else(|e| {
-            eprintln!("TRANSFORM_EVAL_ERR: {:?}", e);
-            panic!("transform eval failed: {:?}", e)
-        });
+        .unwrap_or_else(|e| { eprintln!("TRANSFORM_EVAL_ERR: {:?}", e); panic!("transform eval failed: {:?}", e) });
     assert_eq!(out, "255,255,255,255,0");
 }
 
@@ -142,10 +136,7 @@ fn linear_gradient_fill_rect_interpolates_stops() {
              [l[0], l[2], m[0], m[2], r[0], r[2]].join(',');",
             "gradient",
         )
-        .unwrap_or_else(|e| {
-            eprintln!("GRADIENT_EVAL_ERR: {:?}", e);
-            panic!("gradient eval failed: {:?}", e)
-        });
+        .unwrap_or_else(|e| { eprintln!("GRADIENT_EVAL_ERR: {:?}", e); panic!("gradient eval failed: {:?}", e) });
     let parts: Vec<u8> = out
         .split(',')
         .map(|s| s.parse::<u8>().expect("u8"))
@@ -176,10 +167,7 @@ fn radial_gradient_fill_rect_interpolates_from_center() {
              [center[0], center[2], rim[0], rim[2]].join(',');",
             "radial_gradient",
         )
-        .unwrap_or_else(|e| {
-            eprintln!("RADIAL_EVAL_ERR: {:?}", e);
-            panic!("radial eval failed: {:?}", e)
-        });
+        .unwrap_or_else(|e| { eprintln!("RADIAL_EVAL_ERR: {:?}", e); panic!("radial eval failed: {:?}", e) });
     let parts: Vec<u8> = out
         .split(',')
         .map(|s| s.parse::<u8>().expect("u8"))
