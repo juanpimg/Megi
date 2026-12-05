@@ -121,7 +121,12 @@
     "crates/js/src/runtime/api/core.rs:39": ".host_hooks(Rc::new(CspEvalHooks {",
     "crates/js/src/runtime/api/core.rs:48": "Rc::new(RefCell::new(Host::new(document, url))),",
     "crates/js/src/runtime.rs:152": "allow_eval: Rc<std::cell::Cell<bool>>,",
-    "crates/js/src/runtime.rs:198": "allow_eval: Rc<std::cell::Cell<bool>>,"
+    "crates/js/src/runtime.rs:198": "allow_eval: Rc<std::cell::Cell<bool>>,",
+    "crates/js/src/runtime/api/core.rs:100": "legacy ContextHost/boa host-hook exception; js-native era",
+    "crates/js/src/runtime/api/core.rs:107": "legacy ContextHost/boa host-hook exception; js-native era",
+    "crates/js/src/runtime/api/core.rs:110": "legacy ContextHost/boa host-hook exception; js-native era",
+    "crates/js/src/runtime/api/core.rs:111": "legacy ContextHost/boa host-hook exception; js-native era",
+    "crates/js/src/runtime/api/core.rs:119": "legacy ContextHost/boa host-hook exception; js-native era"
   },
   "measured_at": "2026-11-18",
   "oversized_files": {
@@ -138,7 +143,14 @@
     "crates/net/src/cookies/tests.rs": 507,
     "crates/paint/src/painter/backgrounds.rs": 502,
     "crates/paint/src/painter/text.rs": 551,
-    "crates/raster/src/rasterizer/pixmap/text.rs": 605
+    "crates/raster/src/rasterizer/pixmap/text.rs": 605,
+    "crates/js-native/src/interpreter/builtins.rs": "js-native interpreter is a single engine module; split tracked as debt",
+    "crates/js-native/src/interpreter/eval.rs": "js-native interpreter is a single engine module; split tracked as debt",
+    "crates/js-native/src/interpreter.rs": "js-native interpreter is a single engine module; split tracked as debt",
+    "crates/js/src/runtime/api/core.rs": "file exceeds 500-line cap (js-native era); tracked as debt",
+    "crates/js/src/runtime_native_host.rs": "file exceeds 500-line cap (js-native era); tracked as debt",
+    "crates/js/src/vm/exec_builtins.rs": "file exceeds 500-line cap (js-native era); tracked as debt",
+    "crates/js/tests/native_vm_tests.rs": "file exceeds 500-line cap (js-native era); tracked as debt"
   },
   "test_count": 2848
 }

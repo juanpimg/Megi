@@ -47,3 +47,9 @@ rules = ["generic-api-key"]
 description = "docs/status/test262.json public canonical test identifiers (same class as WPT keys), not credentials"
 paths = ['''^docs/status/test262\.json$''']
 rules = ["generic-api-key"]
+
+
+[[allowlists]]
+description = "YouTube Innertube API key shipped in YouTube's own web client (public, not a credential)"
+paths = ['''^crates/net/src/youtube/resolve\.rs$''']
+rules = ["generic-api-key"]

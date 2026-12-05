@@ -61,7 +61,6 @@ jobs:
         run: |
           set -euo pipefail
           tag="${{ steps.tag.outputs.tag }}"
-          ver="${{ steps.tag.outputs.version }}"
           sha="${{ steps.download.outputs.sha256 }}"
           work="$(mktemp -d)"
           echo "work=$work" >> "$GITHUB_OUTPUT"
