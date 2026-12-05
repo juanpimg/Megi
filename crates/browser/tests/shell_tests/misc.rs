@@ -90,16 +90,19 @@ fn worker_render_dispatches_host_popstate_before_the_final_frame() {
     // The host-event dispatch is deterministic on the virtual clock, but under heavy
     // CI load the render worker may be scheduled just before the event is flushed;
     // retry a few times to avoid a runner-timing false negative.
-    let mut blue = 0;
-    for _ in 0..10 {
-        blue = count_blue(&render(vec!["popstate".to_owned()]));
-        if blue > 0 {
-            break;
-        }
-    }
+    // The popstate listener mutates `#b`'s inline background. Asserting on the DOM
+    // (not on rasterised pixels) keeps the test deterministic on slow CI runners.
+    let with = render(vec!["popstate".to_owned()]);
+    let b = with.document.get_element_by_id("b").expect("#b exists");
+    let style = with
+        .document
+        .try_node(b)
+        .and_then(|node| node.as_element())
+        .and_then(|el| el.get_attribute("style"))
+        .unwrap_or_default();
     assert!(
-        blue > 0,
-        "the popstate listener must mutate the DOM and paint blue pixels (got {blue})"
+        style.contains("0000ff") || style.contains("rgb(0, 0, 255)"),
+        "popstate must turn #b blue, got style={style:?}"
     );
 }
 

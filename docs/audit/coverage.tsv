@@ -4037,7 +4037,7 @@ crates/browser/tests/shell_tests/find.rs	121	test	F1	opencode-agent	2026-12-02	c
 crates/browser/tests/shell_tests/forms.rs	136	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/browser/tests/shell_tests/icons.rs	90	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/browser/tests/shell_tests/main.rs	19	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/browser/tests/shell_tests/misc.rs	202	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/browser/tests/shell_tests/misc.rs	205	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/browser/tests/shell_tests/native_platform.rs	305	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/browser/tests/shell_tests/options.rs	187	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/browser/tests/shell_tests/pages.rs	179	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
