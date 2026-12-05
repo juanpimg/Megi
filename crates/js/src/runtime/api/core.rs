@@ -787,7 +787,11 @@ impl JsRuntime {
             && !script.contains("history.")
             && !script.contains("location.")
             && !script.contains("localStorage.")
-            && !script.contains("sessionStorage.");
+            && !script.contains("sessionStorage.")
+            && !script.contains("MediaSource")
+            && !script.contains("URL.createObjectURL")
+            && !script.contains("atob(")
+            && !script.contains("btoa(");
         let mut use_native = cfg!(feature = "engine-native") && native_compatible;
         if let Some(state) = &self.native_state {
             let mut shared = state.lock().expect("native state lock");

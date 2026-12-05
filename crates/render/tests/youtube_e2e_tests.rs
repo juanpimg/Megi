@@ -91,7 +91,6 @@ fn percent_encode_html(s: &str) -> String {
 }
 
 #[test]
-#[ignore = "flaky in CI: sourceopen microtask does not drain on the runner (needs investigation)"]
 fn offline_youtube_dash_and_mse_player_e2e_produces_yt_ok_and_distinct_frames() {
     let mpd_xml = std::fs::read_to_string(MPD_PATH).expect("manifest.mpd");
     let manifest = DashManifest::parse(&mpd_xml).expect("valid dash manifest");
