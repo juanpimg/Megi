@@ -1,3 +1,5 @@
+#![cfg(feature = "js")]
+
 //! A document handed to a realm always has its root element.
 //!
 //! WHATWG HTML §13.2.3 and DOM §4.4: a browser document is never rootless —

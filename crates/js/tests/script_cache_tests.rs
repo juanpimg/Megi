@@ -1,3 +1,5 @@
+#![cfg(feature = "js")]
+
 //! Per-realm parsed-script cache and cross-navigation normalized-source cache.
 
 use std::sync::Arc;

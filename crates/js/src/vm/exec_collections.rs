@@ -204,7 +204,7 @@ pub(super) fn map_builtin(id: u16, this_val: Value, args: &[Value], heap: &mut H
 /// 93 (`Error.prototype.toString`).
 pub(super) fn error_builtin(id: u16, this_val: Value, args: &[Value], heap: &mut Heap) -> Value {
     match id {
-        90 | 91 | 92 => {
+        90..=92 => {
             let name = match id {
                 90 => "Error",
                 91 => "TypeError",

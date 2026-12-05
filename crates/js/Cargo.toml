@@ -10,7 +10,7 @@ description = "Megi Engine — embedded JavaScript runtime (Boa) with minimal DO
 
 [features]
 default = ["js", "native-js"]
-js = ["dep:boa_engine"]
+js = ["dep:boa_engine", "dep:megi-css", "dep:getrandom"]
 native-js = ["dep:megi-js-native"]
 engine-native = ["native-js"]
 native-vm = []
@@ -18,10 +18,14 @@ native-vm = []
 [dependencies]
 megi-core.workspace = true
 megi-html.workspace = true
-megi-css.workspace = true
+megi-css = { workspace = true, optional = true }
 boa_engine = { workspace = true, optional = true }
 megi-js-native = { workspace = true, optional = true }
-getrandom = { workspace = true }
+getrandom = { workspace = true, optional = true }
 
 [lints]
 workspace = true
+
+[[example]]
+name = "engine_ab"
+required-features = ["js"]

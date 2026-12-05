@@ -1,3 +1,5 @@
+#![cfg(feature = "js")]
+
 //! Offline profile of one `eval`: parse, compile and execute measured apart.
 //!
 //! Boa has no JIT, so a multi-megabyte bundle costs whatever its parse plus its execution cost;

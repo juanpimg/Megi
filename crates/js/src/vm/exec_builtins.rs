@@ -335,7 +335,7 @@ impl Vm {
                 Value::Undefined
             }
             85 => map_builtin(85, this_val, args, &mut self.heap),
-            90 | 91 | 92 => error_builtin(id, this_val, args, &mut self.heap),
+            90..=92 => error_builtin(id, this_val, args, &mut self.heap),
             94 | 95 => {
                 let value = args.first().copied().unwrap_or(Value::Undefined);
                 let number = value.to_f64(&self.heap);
