@@ -1752,7 +1752,7 @@ path	lines	category	phase	auditor	date	status	findings	notes
 .claude/skills/rust-skills/rules/unsafe-send-sync-manual.md	101	docs	F3	opencode-agent	2026-12-01	covered	rust-skills v1.7.0	vendored skill, SKILL.md consulted before Rust changes
 .claude/skills/rust-skills/rules/unsafe-sound-abstractions.md	63	docs	F3	opencode-agent	2026-12-01	covered	rust-skills v1.7.0	vendored skill, SKILL.md consulted before Rust changes
 .config/nextest.toml	14	manifest	F3	opencode-agent	2026-12-01	covered	origin integration	reviewed while rebasing UI/media/rune integration
-.deslop-please.allow	206	fixture	F1	jp-agent	2026-12-01	covered	#2332 mask gradients	allowlist refreshed after nav/visited audit
+.deslop-please.allow	208	fixture	F1	jp-agent	2026-12-01	covered	#2332 mask gradients	allowlist refreshed after nav/visited audit
 .dsh/skills/rust-skills/.github/workflows/ci.yml	29	fixture	F1	opencode-agent	2026-12-01	covered	rust-skills v1.7.0	vendored skill, SKILL.md consulted before Rust changes
 .dsh/skills/rust-skills/AGENTS.md	16	docs	F3	opencode-agent	2026-12-01	covered	rust-skills v1.7.0	vendored skill, SKILL.md consulted before Rust changes
 .dsh/skills/rust-skills/CHANGELOG.md	179	docs	F3	opencode-agent	2026-12-01	covered	rust-skills v1.7.0	vendored skill, SKILL.md consulted before Rust changes
@@ -5605,7 +5605,7 @@ crates/render/tests/render_cache.rs	48	test	F1	opencode-agent	2026-12-02	covered
 crates/render/tests/replaced_max_width_tests.rs	91	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/responsive_images_tests.rs	233	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/rust_nav_tests.rs	131	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/tests/script_admission_tests.rs	63	test	F1	opencode	2026-12-03	covered	#2495,perf-round	
+crates/render/tests/script_admission_tests.rs	65	test	F1	opencode	2026-12-03	covered	#2495,perf-round	
 crates/render/tests/scripting_tests/common.rs	136	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/scripting_tests/fixtures.rs	186	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/scripting_tests/http.rs	279	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed

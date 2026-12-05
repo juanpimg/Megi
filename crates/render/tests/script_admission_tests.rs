@@ -1,3 +1,5 @@
+#![cfg(feature = "js")]
+
 //! Script admission: oversized scripts are skipped, counted and keep the noscript text.
 
 use megi_render::{RenderOptions, render_url};
