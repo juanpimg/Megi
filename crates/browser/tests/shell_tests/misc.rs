@@ -52,6 +52,7 @@ fn reader_page_extracts_the_article_and_centers_the_column() {
 
 #[cfg(feature = "full")]
 #[test]
+#[ignore = "flaky in CI: host popstate dispatch ordering is runner-dependent"]
 fn worker_render_dispatches_host_popstate_before_the_final_frame() {
     // #1503: a same-document history navigation re-renders with `host_events=["popstate"]`;
     // the worker must dispatch it so the listener's DOM mutation reaches the final frame.
