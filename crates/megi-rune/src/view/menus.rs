@@ -32,6 +32,29 @@ fn menu_icon(key: &str) -> Option<&'static str> {
     })
 }
 
+/// Keyboard hint shown at the right edge of a menu row.
+///
+/// Mirrors the bindings the shell actually handles (`state::input::on_shortcut`),
+/// so the menu can never advertise a chord that does nothing.
+fn shortcut_for(key: &str) -> Option<&'static str> {
+    Some(match key {
+        "am-new-tab" => "Ctrl+T",
+        "am-close-tab" | "tctx-close" => "Ctrl+W",
+        "am-reopen" => "Ctrl+Shift+T",
+        "am-history" => "Ctrl+H",
+        "am-bookmarks" => "Ctrl+Shift+O",
+        "am-settings" => "Ctrl+,",
+        "am-downloads" => "Ctrl+J",
+        "am-devtools" => "Ctrl+Shift+I",
+        "am-help" => "Ctrl+?",
+        "am-find" => "Ctrl+F",
+        "am-zoom-in" => "Ctrl++",
+        "am-zoom-out" => "Ctrl+-",
+        "am-zoom-reset" => "Ctrl+0",
+        _ => return None,
+    })
+}
+
 fn menu_item<F: Fn(&mut State, f64) + 'static>(
     s: &State,
     label: &'static str,
@@ -69,17 +92,21 @@ fn menu_item<F: Fn(&mut State, f64) + 'static>(
     if lifted {
         item = item.shadow(SHADOW_SM_BLUR, SHADOW_SM_SPREAD, panel_shadow());
     }
-    item.child(
-        row()
-            .w_full()
-            .items_center()
-            .gap(8.0)
-            .child(match menu_icon(key) {
-                Some(path) => icon(path, 14.0, muted()),
-                None => el().size(14.0, 14.0),
-            })
-            .child(text(label).font(TEXT_MENU).color(foreground())),
-    )
+    let mut row = row()
+        .w_full()
+        .items_center()
+        .gap(8.0)
+        .child(match menu_icon(key) {
+            Some(path) => icon(path, 14.0, muted()),
+            None => el().size(14.0, 14.0),
+        })
+        .child(text(label).font(TEXT_MENU).color(foreground()));
+    if let Some(hint) = shortcut_for(key) {
+        row = row
+            .child(el().grow(1.0))
+            .child(text(hint).font(TEXT_MENU).color(muted_dim()));
+    }
+    item.child(row)
 }
 
 fn menu_shell(
