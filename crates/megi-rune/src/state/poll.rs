@@ -89,6 +89,7 @@ impl State {
             } else {
                 tab.retry_attempts = 0;
                 tab.web_input_focused = result.web_input_focused;
+                tab.has_video = result.has_video;
                 if let Some(rgba) = result.rgba {
                     tab.set_full_frame(
                         result.width,
@@ -222,6 +223,7 @@ mod tests {
             links: Vec::new(),
             controls: Vec::new(),
             web_input_focused: false,
+            has_video: true,
             find_matches: Vec::new(),
             reset_scroll: false,
             download: None,
@@ -277,6 +279,7 @@ mod tests {
             links: Vec::new(),
             controls: Vec::new(),
             web_input_focused: false,
+            has_video: true,
             find_matches: Vec::new(),
             reset_scroll: false,
             download: None,
@@ -295,5 +298,6 @@ mod tests {
         assert!(state.poll_navigation());
         assert_eq!(state.tab().links.len(), 1);
         assert!(state.tab().loading);
+        assert!(state.tab().has_video);
     }
 }

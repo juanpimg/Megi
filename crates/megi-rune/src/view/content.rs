@@ -246,6 +246,7 @@ pub(super) fn content_pane(s: &State) -> El {
     if !s.tab().loading && s.tab().nav_error.is_none() && s.tab().loaded_url == "about:blank" {
         let mut quick = row().gap(8.0).items_center();
         for (idx, (label, url)) in [
+            ("YouTube", "https://www.youtube.com"),
             ("Rust", "https://www.rust-lang.org"),
             ("Wikipedia", "https://es.wikipedia.org"),
             ("DuckDuckGo", "https://duckduckgo.com"),

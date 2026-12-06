@@ -43,6 +43,7 @@ pub struct Tab {
     /// DOM outline of the last committed frame, for the devtools Elements tab.
     pub dom: Vec<super::dom_outline::DomNode>,
     pub web_input_focused: bool,
+    pub has_video: bool,
     pub url_edit: TextEdit,
     pub loaded_url: String,
     pub nav_error: Option<String>,
@@ -190,6 +191,7 @@ fn tab_with(id: u64, data: &'static FrameParts, title: &str, shown: &str, url: S
         controls: data.controls.clone(),
         dom: data.dom.clone(),
         web_input_focused: false,
+        has_video: false,
         url_edit: TextEdit::new(shown),
         loaded_url: url,
         nav_error: None,

@@ -12,7 +12,9 @@ use megi_webview::{
 
 use super::audio::AudioPlayer;
 use super::dom_outline::{DomNode, dom_outline};
-use super::media_loop::{controls_from_frame, links_from_frame, step_active_videos};
+use super::media_loop::{
+    controls_from_frame, links_from_frame, step_active_videos, sync_tab_audio,
+};
 use super::static_pages::start_url;
 use super::urls::extract_document_title;
 
@@ -135,6 +137,7 @@ pub(crate) struct NavResult {
     pub links: Vec<LinkRegion>,
     pub controls: Vec<InteractiveRegion>,
     pub web_input_focused: bool,
+    pub has_video: bool,
     pub reset_scroll: bool,
     pub error: Option<String>,
     /// Tab icon: RGBA8 16x16 pixels and the fallback dot colour.
@@ -193,7 +196,13 @@ pub(crate) fn spawn_worker(
                         Err(RecvTimeoutError::Timeout) => {
                             let dt = last_video_tick.elapsed().as_secs_f64();
                             last_video_tick = Instant::now();
-                            if !step_active_videos(&mut views, &latest, &results, dt) {
+                            if !step_active_videos(
+                                &mut views,
+                                &mut audio_players,
+                                &latest,
+                                &results,
+                                dt,
+                            ) {
                                 break;
                             }
                             continue;
@@ -237,6 +246,7 @@ pub(crate) fn spawn_worker(
                     links: Vec::new(),
                     controls: Vec::new(),
                     web_input_focused: false,
+                    has_video: false,
                     reset_scroll: false,
                     error: None,
                     favicon: None,
@@ -340,6 +350,7 @@ pub(crate) fn spawn_worker(
                 };
                 result.reset_scroll = reset_scroll;
                 result.web_input_focused = web.has_focused_input();
+                result.has_video = web.has_video_player();
                 if changed && let Some(parts) = web.with_frame(|frame| FrameParts::read(web, frame))
                 {
                     result.url = Some(parts.url);
@@ -367,16 +378,7 @@ pub(crate) fn spawn_worker(
                 result.can_back = web.can_back();
                 result.can_forward = web.can_forward();
                 if changed {
-                    let tracks = web.take_audio_tracks();
-                    if !tracks.is_empty() {
-                        audio_players
-                            .entry(req.tab_id)
-                            .or_default()
-                            .play_tracks(tracks);
-                    } else if is_fresh_nav && let Some(player) = audio_players.get_mut(&req.tab_id)
-                    {
-                        player.stop();
-                    }
+                    sync_tab_audio(req.tab_id, web, &mut audio_players, is_fresh_nav);
                 }
                 if results.send(result).is_err() {
                     break;
@@ -411,6 +413,7 @@ pub(crate) fn spawn_worker(
                                 links: Vec::new(),
                                 controls: Vec::new(),
                                 web_input_focused: web.has_focused_input(),
+                                has_video: web.has_video_player(),
                                 reset_scroll: false,
                                 error: None,
                                 favicon: None,
@@ -444,16 +447,7 @@ pub(crate) fn spawn_worker(
                             if results.send(full).is_err() {
                                 break;
                             }
-                            let tracks = web.take_audio_tracks();
-                            let already_playing = audio_players
-                                .get(&req.tab_id)
-                                .is_some_and(AudioPlayer::is_playing);
-                            if !tracks.is_empty() && !already_playing {
-                                audio_players
-                                    .entry(req.tab_id)
-                                    .or_default()
-                                    .play_tracks(tracks);
-                            }
+                            sync_tab_audio(req.tab_id, web, &mut audio_players, false);
                         }
                     }
                 }

@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex};
 
 use megi_webview::{CursorKind, WebView};
 
+use super::audio::AudioPlayer;
 use super::worker::{InteractiveRegion, LinkRegion, NavResult, PAGE_H, PAGE_W};
 
 /// Collects `<a href>` painted rectangles from a rendered `WebFrame`.
@@ -83,17 +84,48 @@ pub(crate) fn controls_from_frame(
     out
 }
 
-/// Advances playback on every tab with active video layers and pushes updated RGBA pixels.
+/// Synchronizes queued streaming audio commands and legacy static audio tracks for `tab_id`.
+pub(crate) fn sync_tab_audio(
+    tab_id: u64,
+    web: &mut WebView,
+    audio_players: &mut HashMap<u64, AudioPlayer>,
+    stop_if_idle: bool,
+) {
+    let cmds = web.take_audio_commands();
+    if !cmds.is_empty() {
+        audio_players
+            .entry(tab_id)
+            .or_default()
+            .apply_commands(cmds);
+    }
+    let tracks = web.take_audio_tracks();
+    let already_playing = audio_players
+        .get(&tab_id)
+        .is_some_and(AudioPlayer::is_playing);
+    if !tracks.is_empty() && !already_playing {
+        audio_players.entry(tab_id).or_default().play_tracks(tracks);
+    } else if stop_if_idle
+        && !web.has_video_player()
+        && let Some(player) = audio_players.get_mut(&tab_id)
+    {
+        player.stop();
+    }
+}
+
+/// Advances playback on every tab with active video layers and pushes updated RGBA + PCM audio.
 ///
 /// Returns `false` if the UI receiver disconnected.
 pub(crate) fn step_active_videos(
     views: &mut HashMap<u64, WebView>,
+    audio_players: &mut HashMap<u64, AudioPlayer>,
     latest: &Arc<Mutex<HashMap<u64, u64>>>,
     results: &Sender<NavResult>,
     dt_secs: f64,
 ) -> bool {
     for (&tab_id, web) in views.iter_mut() {
-        if !web.has_active_video() || !web.advance_video(dt_secs) {
+        let updated = web.has_active_video() && web.advance_video(dt_secs);
+        sync_tab_audio(tab_id, web, audio_players, false);
+        if !updated {
             continue;
         }
         let generation = latest
@@ -115,6 +147,7 @@ pub(crate) fn step_active_videos(
             links: Vec::new(),
             controls: Vec::new(),
             web_input_focused: web.has_focused_input(),
+            has_video: web.has_video_player(),
             reset_scroll: false,
             error: None,
             favicon: None,

@@ -308,6 +308,48 @@ pub fn on_key(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
         }
     }
 
+    if !s.tab().web_input_focused && s.tab().has_video && !mods.ctrl && !mods.cmd && !mods.alt {
+        match &event.key {
+            Key::Text(t)
+                if matches!(
+                    t.as_str(),
+                    " " | "k"
+                        | "K"
+                        | "j"
+                        | "J"
+                        | "l"
+                        | "L"
+                        | "m"
+                        | "M"
+                        | "f"
+                        | "F"
+                        | "0"
+                        | "1"
+                        | "2"
+                        | "3"
+                        | "4"
+                        | "5"
+                        | "6"
+                        | "7"
+                        | "8"
+                        | "9"
+                ) =>
+            {
+                s.key_in_web(t, t, mods);
+                return true;
+            }
+            Key::Left => {
+                s.key_in_web("ArrowLeft", "ArrowLeft", mods);
+                return true;
+            }
+            Key::Right => {
+                s.key_in_web("ArrowRight", "ArrowRight", mods);
+                return true;
+            }
+            _ => {}
+        }
+    }
+
     match &event.key {
         Key::Escape if s.find_bar_open => {
             s.close_find_bar();
@@ -316,6 +358,9 @@ pub fn on_key(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
         Key::Escape if s.dismiss_open_menu() => true,
         Key::Escape if dismiss_open_panel(s) => true,
         Key::Escape => {
+            if s.tab().has_video {
+                s.key_in_web("Escape", "Escape", mods);
+            }
             s.restore_url_bar();
             true
         }
