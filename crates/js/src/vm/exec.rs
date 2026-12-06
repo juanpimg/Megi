@@ -130,6 +130,7 @@ impl Vm {
         };
         vm.install_builtins();
         super::exec_object::install_proto_builtins(&mut vm.heap, vm.global_obj);
+        super::exec_typed_array::install_typed_array_builtins(&mut vm.heap, vm.global_obj);
         vm
     }
 

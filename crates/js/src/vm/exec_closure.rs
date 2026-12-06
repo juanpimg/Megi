@@ -96,6 +96,17 @@ impl Vm {
         let args_begin = base + arg_start as usize;
         let argc = arg_count as usize;
         match callee {
+            Value::NativeFunc(id @ 210..=214) => {
+                let args = self.regs[args_begin..args_begin + argc].to_vec();
+                let res = super::exec_typed_array::typed_array_builtin(
+                    id,
+                    Value::Undefined,
+                    &args,
+                    &mut self.heap,
+                );
+                self.regs[base + dst as usize] = res;
+                Ok(())
+            }
             Value::NativeFunc(id) => {
                 let res = self.call_native(id, Value::Undefined, args_begin, argc);
                 self.regs[base + dst as usize] = res;
@@ -160,22 +171,17 @@ impl Vm {
     }
 
     pub(super) fn exec_has_prop(&mut self, base: usize, dst: u16, key_reg: u16, obj_reg: u16) {
-        let result = match self.regs[base + obj_reg as usize] {
-            Value::Obj(obj_id) => {
-                let key_str = self.regs[base + key_reg as usize].format(&self.heap);
-                let key = self.heap.intern(&key_str);
-                self.heap.get_prop(obj_id, key).is_some()
-            }
-            _ => false,
-        };
+        let mut result = false;
+        if let Value::Obj(obj_id) = self.regs[base + obj_reg as usize] {
+            let key_str = self.regs[base + key_reg as usize].format(&self.heap);
+            let key = self.heap.intern(&key_str);
+            result = self.heap.get_prop(obj_id, key).is_some();
+        }
         self.regs[base + dst as usize] = Value::Bool(result);
     }
 
     pub(super) fn exec_delete_prop(&mut self, base: usize, dst: u16, obj_reg: u16, key: StrId) {
-        let ok = match self.regs[base + obj_reg as usize] {
-            Value::Obj(obj_id) => self.heap.delete_prop(obj_id, key),
-            _ => true,
-        };
+        let ok = !matches!(self.regs[base + obj_reg as usize], Value::Obj(id) if !self.heap.delete_prop(id, key));
         self.regs[base + dst as usize] = Value::Bool(ok);
     }
 
@@ -355,6 +361,16 @@ impl Vm {
                 self.regs[base + dst as usize] = res;
                 Ok(())
             }
+            210..=217 => {
+                let res = super::exec_typed_array::typed_array_builtin(
+                    id,
+                    this_val,
+                    &args,
+                    &mut self.heap,
+                );
+                self.regs[base + dst as usize] = res;
+                Ok(())
+            }
             _ => Ok(()),
         }
     }
@@ -448,7 +464,14 @@ impl Vm {
         };
         match acc.get {
             Some(Value::Func(fid)) => self.call_callback_with_this(fid, this_val, Vec::new()),
-            Some(Value::NativeFunc(nid)) => self.call_host_accessor(nid, this_val, &[]),
+            Some(Value::NativeFunc(nid)) => {
+                let mut host = self.host.take();
+                let res = host
+                    .as_mut()
+                    .map_or(Value::Undefined, |h| h.call(nid, this_val, &[], self));
+                self.host = host;
+                res
+            }
             _ => Value::Undefined,
         }
     }
@@ -462,20 +485,13 @@ impl Vm {
                 self.call_callback_with_this(fid, this_val, vec![val]);
             }
             Some(Value::NativeFunc(nid)) => {
-                self.call_host_accessor(nid, this_val, &[val]);
+                let mut host = self.host.take();
+                if let Some(h) = host.as_mut() {
+                    h.call(nid, this_val, &[val], self);
+                }
+                self.host = host;
             }
             _ => {}
         }
-    }
-
-    fn call_host_accessor(&mut self, nid: u16, this_val: Value, args: &[Value]) -> Value {
-        let mut host = self.host.take();
-        let res = if let Some(host) = host.as_mut() {
-            host.call(nid, this_val, args, self)
-        } else {
-            Value::Undefined
-        };
-        self.host = host;
-        res
     }
 }

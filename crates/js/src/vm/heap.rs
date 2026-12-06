@@ -20,6 +20,8 @@ pub struct JsObject {
     pub slots: Vec<Value>,
     pub proto: Option<ObjId>,
     pub array_elements: Option<Vec<Value>>,
+    pub bytes: Option<Vec<u8>>,
+    pub bytes_kind: u8,
     pub marked: bool,
 }
 
@@ -98,24 +100,35 @@ impl Heap {
         self.sources.get(id as usize).map_or("", String::as_str)
     }
 
-    /// Allocates a new plain JS object with optional prototype.
+    /// Allocates a new plain JS object (`kind=None`) or array (`Some(elems)`).
     pub fn alloc_object(&mut self, proto: Option<ObjId>) -> ObjId {
-        self.alloc_raw(JsObject {
-            shape: ShapeId(0),
-            slots: Vec::new(),
-            proto,
-            array_elements: None,
-            marked: false,
-        })
+        self.alloc_bytes_raw(None, 0, None, proto)
     }
 
     /// Allocates a dense array object.
     pub fn alloc_array(&mut self, elements: Vec<Value>) -> ObjId {
+        self.alloc_bytes_raw(None, 0, Some(elements), None)
+    }
+
+    /// Allocates an `ArrayBuffer` or `TypedArray` backed by contiguous raw bytes.
+    pub fn alloc_bytes(&mut self, bytes: Vec<u8>, bytes_kind: u8) -> ObjId {
+        self.alloc_bytes_raw(Some(bytes), bytes_kind, None, None)
+    }
+
+    fn alloc_bytes_raw(
+        &mut self,
+        bytes: Option<Vec<u8>>,
+        bytes_kind: u8,
+        array_elements: Option<Vec<Value>>,
+        proto: Option<ObjId>,
+    ) -> ObjId {
         self.alloc_raw(JsObject {
             shape: ShapeId(0),
             slots: Vec::new(),
-            proto: None,
-            array_elements: Some(elements),
+            proto,
+            array_elements,
+            bytes,
+            bytes_kind,
             marked: false,
         })
     }
@@ -173,6 +186,11 @@ impl Heap {
                 && self.get_str(key) == "length"
             {
                 return Some((Value::Int(elems.len() as i32), None));
+            }
+            if is_receiver
+                && let Some(v) = super::exec_typed_array::typed_prop(obj, self.get_str(key))
+            {
+                return Some((v, None));
             }
             if let Some(&slot) = self.shapes[obj.shape.0 as usize].props.get(&key) {
                 let val = obj
@@ -244,9 +262,12 @@ impl Heap {
         if let Value::Int(i) = idx
             && i >= 0
             && let Some(obj) = self.object(id)
-            && let Some(elems) = &obj.array_elements
         {
-            return elems.get(i as usize).copied().unwrap_or(Value::Undefined);
+            if let Some(elems) = &obj.array_elements {
+                return elems.get(i as usize).copied().unwrap_or(Value::Undefined);
+            } else if obj.bytes.is_some() {
+                return super::exec_typed_array::typed_get(obj, i as usize);
+            }
         }
         let key_str = idx.format(self);
         let key = self.intern(&key_str);
@@ -257,15 +278,21 @@ impl Heap {
     pub fn set_index(&mut self, id: ObjId, idx: Value, val: Value) {
         if let Value::Int(i) = idx
             && i >= 0
-            && let Some(obj) = self.object_mut(id)
-            && let Some(elems) = &mut obj.array_elements
         {
-            let pos = i as usize;
-            if pos >= elems.len() {
-                elems.resize(pos + 1, Value::Undefined);
+            let num = val.to_f64(self);
+            if let Some(obj) = self.object_mut(id) {
+                if obj.bytes.is_some() {
+                    super::exec_typed_array::typed_set(obj, i as usize, num);
+                    return;
+                } else if let Some(elems) = &mut obj.array_elements {
+                    let pos = i as usize;
+                    if pos >= elems.len() {
+                        elems.resize(pos + 1, Value::Undefined);
+                    }
+                    elems[pos] = val;
+                    return;
+                }
             }
-            elems[pos] = val;
-            return;
         }
         let key_str = idx.format(self);
         let key = self.intern(&key_str);
@@ -410,11 +437,7 @@ impl Heap {
                 Value::Accessor(aid) => {
                     if let Some(a) = accs.get(aid.0 as usize) {
                         for inner in [a.get, a.set].into_iter().flatten() {
-                            if let Value::Obj(id) = inner {
-                                objs.push(id);
-                            } else if let Value::Func(fid) = inner {
-                                funcs.push(fid);
-                            }
+                            push_val(inner, objs, funcs, &[]);
                         }
                     }
                 }

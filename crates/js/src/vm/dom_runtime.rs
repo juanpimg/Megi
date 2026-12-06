@@ -28,13 +28,19 @@ impl DomRuntime {
         let mut vm = Vm::new();
         let node_proto = install_node_prototype(&mut vm.heap, vm.global_obj);
         let url_str = url.into();
-        install_document_global(&mut vm.heap, vm.global_obj, &url_str);
+        let web_apis = super::dom_web_apis::install_web_apis(
+            &mut vm.heap,
+            vm.global_obj,
+            node_proto,
+            &url_str,
+        );
         vm = vm.with_host(Box::new(WebDomHost {
             doc: Arc::clone(&doc),
             node_proto,
             listeners: HashMap::new(),
             timers: Vec::new(),
             next_timer: 1,
+            web_apis,
         }));
         Self { vm, doc }
     }
@@ -79,6 +85,7 @@ struct WebDomHost {
     listeners: HashMap<(NodeId, String), Vec<FuncId>>,
     timers: Vec<(u32, FuncId)>,
     next_timer: u32,
+    web_apis: super::dom_web_apis::WebApiState,
 }
 
 impl WebDomHost {
@@ -158,6 +165,14 @@ impl VmHost for WebDomHost {
                 }
                 Value::Bool(true)
             }
+            id @ 350..=375 => super::dom_web_apis::handle_web_api(
+                id,
+                this_val,
+                args,
+                &mut self.web_apis,
+                &self.doc,
+                &mut vm.heap,
+            ),
             _ => self.call_dom(id, this_val, args, &mut vm.heap),
         }
     }
@@ -173,18 +188,27 @@ impl VmHost for WebDomHost {
 impl WebDomHost {
     fn call_dom(&mut self, id: u16, this_val: Value, args: &[Value], heap: &mut Heap) -> Value {
         match id {
-            300 => {
-                let b = self.lock_doc().body();
-                self.wrap_opt(b, heap)
-            }
-            301 => {
-                let h = self.lock_doc().head();
-                self.wrap_opt(h, heap)
-            }
-            302 => {
-                let de = self.lock_doc().document_element();
-                self.wrap_opt(de, heap)
-            }
+            300 => self.wrap_opt(
+                {
+                    let d = self.lock_doc();
+                    d.body()
+                },
+                heap,
+            ),
+            301 => self.wrap_opt(
+                {
+                    let d = self.lock_doc();
+                    d.head()
+                },
+                heap,
+            ),
+            302 => self.wrap_opt(
+                {
+                    let d = self.lock_doc();
+                    d.document_element()
+                },
+                heap,
+            ),
             303 => {
                 let title = {
                     let doc = self.lock_doc();
@@ -212,16 +236,14 @@ impl WebDomHost {
                 self.wrap_opt(found, heap)
             }
             306..=309 => self.query_dom(id, args, heap),
-            310 => {
-                let tag = args.first().map_or_else(String::new, |v| v.format(heap));
-                let nid = self
-                    .lock_doc()
-                    .create_element(Namespace::Html, &tag, Vec::new());
-                wrap_node(nid, self.node_proto, heap)
-            }
-            311 => {
-                let data = args.first().map_or_else(String::new, |v| v.format(heap));
-                let nid = self.lock_doc().create_text_node(&data);
+            310 | 311 => {
+                let s = args.first().map_or_else(String::new, |v| v.format(heap));
+                let mut doc = self.lock_doc();
+                let nid = if id == 310 {
+                    doc.create_element(Namespace::Html, &s, Vec::new())
+                } else {
+                    doc.create_text_node(&s)
+                };
                 wrap_node(nid, self.node_proto, heap)
             }
             _ => self.call_node(id, this_val, args, heap),
@@ -234,14 +256,14 @@ impl WebDomHost {
         let nodes = match id {
             306 => doc.get_elements_by_tag_name(&selector),
             307 => doc.get_elements_by_class_name(&selector),
-            _ => query_selector(&doc, &selector),
+            _ => super::dom_web_apis::query_selector(&doc, &selector),
         };
         if id == 308 {
             return self.wrap_opt(nodes.first().copied(), heap);
         }
         let wrapped = nodes
             .into_iter()
-            .map(|nid| wrap_node(nid, self.node_proto, heap))
+            .map(|n| wrap_node(n, self.node_proto, heap))
             .collect();
         Value::Obj(heap.alloc_array(wrapped))
     }
@@ -376,7 +398,7 @@ impl WebDomHost {
     }
 }
 
-fn install_accessor(
+pub(super) fn install_accessor(
     heap: &mut Heap,
     obj: ObjId,
     name: &str,
@@ -395,7 +417,7 @@ fn install_node_prototype(heap: &mut Heap, global_obj: ObjId) -> ObjId {
     let proto = heap.alloc_object(None);
     let proto_key = heap.intern("__MegiNodeProto");
     heap.set_prop(global_obj, proto_key, Value::Obj(proto));
-    for (name, get_id, set_id) in [
+    for (k, gid, sid) in [
         ("textContent", Some(312_u16), Some(313_u16)),
         ("innerHTML", Some(314), Some(315)),
         ("outerHTML", Some(316), None),
@@ -408,9 +430,9 @@ fn install_node_prototype(heap: &mut Heap, global_obj: ObjId) -> ObjId {
         ("firstChild", Some(324), None),
         ("nextSibling", Some(325), None),
     ] {
-        install_accessor(heap, proto, name, get_id, set_id);
+        install_accessor(heap, proto, k, gid, sid);
     }
-    for (name, id) in [
+    for (k, id) in [
         ("getAttribute", 326_u16),
         ("setAttribute", 327),
         ("removeAttribute", 328),
@@ -420,41 +442,10 @@ fn install_node_prototype(heap: &mut Heap, global_obj: ObjId) -> ObjId {
         ("addEventListener", 332),
         ("dispatchEvent", 333),
     ] {
-        let key = heap.intern(name);
+        let key = heap.intern(k);
         heap.set_prop(proto, key, Value::NativeFunc(id));
     }
     proto
-}
-
-fn install_document_global(heap: &mut Heap, global_obj: ObjId, url: &str) {
-    let doc = heap.alloc_object(None);
-    for (name, get_id, set_id) in [
-        ("body", Some(300_u16), None),
-        ("head", Some(301), None),
-        ("documentElement", Some(302), None),
-        ("title", Some(303), Some(304)),
-    ] {
-        install_accessor(heap, doc, name, get_id, set_id);
-    }
-    for (name, id) in [
-        ("getElementById", 305_u16),
-        ("getElementsByTagName", 306),
-        ("getElementsByClassName", 307),
-        ("querySelector", 308),
-        ("querySelectorAll", 309),
-        ("createElement", 310),
-        ("createTextNode", 311),
-    ] {
-        let key = heap.intern(name);
-        heap.set_prop(doc, key, Value::NativeFunc(id));
-    }
-    let url_key = heap.intern("URL");
-    let url_val = heap.intern(url);
-    heap.set_prop(doc, url_key, Value::Str(url_val));
-    let doc_key = heap.intern("document");
-    heap.set_prop(global_obj, doc_key, Value::Obj(doc));
-    let win_key = heap.intern("window");
-    heap.set_prop(global_obj, win_key, Value::Obj(global_obj));
 }
 
 fn wrap_node(id: NodeId, node_proto: ObjId, heap: &mut Heap) -> Value {
@@ -464,7 +455,7 @@ fn wrap_node(id: NodeId, node_proto: ObjId, heap: &mut Heap) -> Value {
     Value::Obj(obj)
 }
 
-fn node_from(value: Value, heap: &Heap) -> Option<NodeId> {
+pub(super) fn node_from(value: Value, heap: &Heap) -> Option<NodeId> {
     let Value::Obj(obj) = value else {
         return None;
     };
@@ -478,14 +469,4 @@ fn node_from(value: Value, heap: &Heap) -> Option<NodeId> {
             .and_then(|(_, &slot)| object.slots.get(slot as usize).copied())?
     };
     NodeId::from_raw(u32::try_from(key.to_i32(heap)).ok()?)
-}
-
-fn query_selector(doc: &Document, selector: &str) -> Vec<NodeId> {
-    if let Some(id) = selector.strip_prefix('#') {
-        return doc.get_element_by_id(id).into_iter().collect();
-    }
-    if let Some(class) = selector.strip_prefix('.') {
-        return doc.get_elements_by_class_name(class);
-    }
-    doc.get_elements_by_tag_name(selector)
 }

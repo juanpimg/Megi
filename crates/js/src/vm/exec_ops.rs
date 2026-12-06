@@ -328,6 +328,11 @@ impl Vm {
                     && let Some(id) = super::exec_array::array_method(self.heap.get_str(key))
                 {
                     Value::NativeFunc(id)
+                } else if self.heap.object(obj_id).is_some_and(|o| o.bytes.is_some())
+                    && let Some(id) =
+                        super::exec_typed_array::typed_array_method(self.heap.get_str(key))
+                {
+                    Value::NativeFunc(id)
                 } else if let Some((found, cache_info)) = self.heap.get_prop(obj_id, key) {
                     self.stats.ic_misses += 1;
                     if let Value::Accessor(aid) = found {
@@ -443,7 +448,7 @@ impl Vm {
         let argc = arg_count as usize;
 
         match callee {
-            Value::NativeFunc(id @ 200..=206) => {
+            Value::NativeFunc(id @ (200..=206 | 210..=217)) => {
                 self.exec_func_or_proto_native(id, base, dst, this_val, args_begin, argc)
             }
             Value::NativeFunc(id) => {

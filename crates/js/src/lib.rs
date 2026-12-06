@@ -211,6 +211,8 @@ pub mod import_map;
 pub mod native;
 #[cfg(feature = "native-js")]
 pub mod native_host;
+#[cfg(all(not(feature = "js"), feature = "native-vm"))]
+mod native_vm_runtime;
 #[cfg(feature = "js")]
 pub mod providers;
 #[cfg(feature = "js")]
@@ -276,6 +278,9 @@ pub mod runtime {
     pub struct Budget;
 }
 
+#[cfg(all(not(feature = "js"), feature = "native-vm"))]
+pub use native_vm_runtime::JsRuntime;
+
 #[cfg(not(feature = "js"))]
 pub mod host {
     /// Stub module resolver type (never called in the feature-less build).
@@ -285,12 +290,12 @@ pub mod host {
     pub type ModuleLoader = Box<dyn Fn(&str) -> Result<String, crate::JsError> + Send + Sync>;
 }
 
-/// Stub runtime used when the crate is built without the `js` feature.
-#[cfg(not(feature = "js"))]
+/// Stub runtime used when the crate is built without `js` or `native-vm`.
+#[cfg(all(not(feature = "js"), not(feature = "native-vm")))]
 #[derive(Debug, Default)]
 pub struct JsRuntime;
 
-#[cfg(not(feature = "js"))]
+#[cfg(all(not(feature = "js"), not(feature = "native-vm")))]
 impl JsRuntime {
     /// Always fails: the engine was compiled out with `--no-default-features`.
     pub fn new() -> Result<Self, JsError> {
