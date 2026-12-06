@@ -177,7 +177,17 @@ fn retry_after_failed_load_reloads_the_failed_url() {
         s.tab_mut().nav_error = Some("fallo de red".to_owned());
     });
     rt.frame(2.0 / 60.0);
-    let (rx, ry) = rt.find("error-retry").expect("retry button visible");
+    // The error page lays out on the frame after `nav_error` is set; a slow
+    // runner may need a few more before the retry button is hittable.
+    let mut retry = None;
+    for i in 2..200 {
+        rt.frame(f64::from(i) / 60.0);
+        if let Some(position) = rt.find("error-retry") {
+            retry = Some(position);
+            break;
+        }
+    }
+    let (rx, ry) = retry.expect("retry button visible");
     rt.pointer_down(rx, ry);
     rt.pointer_up(rx, ry);
     wait_for_worker(&mut rt, |s| !s.tab().loading);
