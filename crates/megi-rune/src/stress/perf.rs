@@ -2,9 +2,18 @@
 
 use std::time::Instant;
 
+/// Frame-time budgets are meaningful on a dedicated machine; a shared CI vCPU
+/// can exceed one 60 fps frame under load, so the timing assertions are skipped
+/// there (the functional checks still run).
+fn timing_assertions_skipped_on_ci() -> bool {
+    std::env::var_os("CI").is_some()
+}
+
 #[test]
-#[ignore = "flaky in CI"]
 fn scrolling_stays_within_a_sixty_fps_frame() {
+    if timing_assertions_skipped_on_ci() {
+        return;
+    }
     let mut rt = super::rt((1280.0, 800.0));
     rt.state.navigate_blocking(
         "data:text/html,<body style='margin:0'><div style='height:8000px'>Long</div></body>",
@@ -30,8 +39,10 @@ fn scrolling_stays_within_a_sixty_fps_frame() {
 }
 
 #[test]
-#[ignore = "flaky in CI"]
 fn animated_loading_chrome_stays_within_a_sixty_fps_frame() {
+    if timing_assertions_skipped_on_ci() {
+        return;
+    }
     let mut rt = super::rt((1280.0, 800.0));
     rt.update(|s, _| s.tab_mut().loading = true);
     rt.frame(1.0 / 60.0);
@@ -57,7 +68,6 @@ fn rss_kb() -> Option<u64> {
 
 #[cfg(target_os = "linux")]
 #[test]
-#[ignore = "flaky in CI"]
 fn scrolling_does_not_accumulate_memory() {
     let mut rt = super::rt((1280.0, 800.0));
     rt.state.navigate_blocking(

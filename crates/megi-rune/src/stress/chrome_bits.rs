@@ -3,7 +3,6 @@
 use rune::{Key, KeyEvent, Mods};
 
 #[test]
-#[ignore = "flaky in CI"]
 fn help_panel_opens_from_the_keyboard_and_closes_with_escape() {
     let mut rt = super::rt((1280.0, 800.0));
     rt.update(|_, tx| tx.focus("page", false));
@@ -37,7 +36,6 @@ fn help_panel_opens_from_the_keyboard_and_closes_with_escape() {
 }
 
 #[test]
-#[ignore = "flaky in CI"]
 fn zoom_indicator_only_shows_off_the_default_zoom() {
     let mut rt = super::rt((1280.0, 800.0));
     rt.frame(1.0 / 60.0);
@@ -54,7 +52,6 @@ fn zoom_indicator_only_shows_off_the_default_zoom() {
 }
 
 #[test]
-#[ignore = "flaky in CI"]
 fn f11_toggles_fullscreen_and_ctrl_u_opens_source_tab() {
     let mut rt = super::rt((1280.0, 800.0));
     rt.frame(1.0 / 60.0);
@@ -91,7 +88,6 @@ fn f11_toggles_fullscreen_and_ctrl_u_opens_source_tab() {
 }
 
 #[test]
-#[ignore = "flaky in CI"]
 fn settings_groups_every_section_and_opens_the_shortcut_reference() {
     let mut rt = super::rt((1280.0, 800.0));
     rt.update(|s, _| s.toggle_settings_panel());
@@ -118,7 +114,6 @@ fn settings_groups_every_section_and_opens_the_shortcut_reference() {
 }
 
 #[test]
-#[ignore = "flaky in CI"]
 fn a_loading_tab_shows_a_spinner_instead_of_a_favicon() {
     let mut rt = super::rt((1280.0, 800.0));
     let id = rt.state.tab().id;
@@ -146,7 +141,6 @@ fn a_loading_tab_shows_a_spinner_instead_of_a_favicon() {
 }
 
 #[test]
-#[ignore = "flaky in CI"]
 fn a_new_tab_opens_the_quick_links_page() {
     let mut rt = super::rt((1280.0, 800.0));
     rt.update(|s, _| s.new_tab());
@@ -165,7 +159,6 @@ fn a_new_tab_opens_the_quick_links_page() {
 }
 
 #[test]
-#[ignore = "flaky in CI"]
 fn the_skip_link_moves_focus_to_the_page() {
     let mut rt = super::rt((1280.0, 800.0));
     rt.update(|_, tx| tx.focus("skip-link", true));
@@ -184,7 +177,6 @@ fn the_skip_link_moves_focus_to_the_page() {
 }
 
 #[test]
-#[ignore = "flaky in CI"]
 fn the_devtools_network_tab_lists_requests() {
     use crate::state::{DevToolsReport, DevToolsTab, NetworkEntry};
 
@@ -214,7 +206,6 @@ fn the_devtools_network_tab_lists_requests() {
 }
 
 #[test]
-#[ignore = "flaky in CI"]
 fn opening_the_app_menu_focuses_its_first_item_and_arrows_walk_it() {
     let mut rt = super::rt((1280.0, 800.0));
     let (x, y) = rt.find("menu").expect("menu button");
@@ -236,7 +227,6 @@ fn opening_the_app_menu_focuses_its_first_item_and_arrows_walk_it() {
 }
 
 #[test]
-#[ignore = "flaky in CI"]
 fn arrow_keys_walk_the_settings_list() {
     let mut rt = super::rt((1280.0, 800.0));
     rt.update(|s, _| s.toggle_settings_panel());
@@ -251,7 +241,6 @@ fn arrow_keys_walk_the_settings_list() {
 }
 
 #[test]
-#[ignore = "flaky in CI"]
 fn hovering_an_element_row_outlines_the_node_on_the_page() {
     let mut rt = super::rt((1280.0, 800.0));
     let id = rt
@@ -282,7 +271,6 @@ fn hovering_an_element_row_outlines_the_node_on_the_page() {
 }
 
 #[test]
-#[ignore = "flaky in CI"]
 fn the_devtools_console_names_error_warn_log_and_info() {
     use crate::state::{DevToolsReport, DevToolsTab};
 
@@ -309,7 +297,6 @@ fn the_devtools_console_names_error_warn_log_and_info() {
 }
 
 #[test]
-#[ignore = "flaky in CI"]
 fn toolbar_buttons_draw_a_short_ripple_and_fade_the_focus_ring() {
     let mut rt = super::rt((1280.0, 800.0));
     let (x, y) = rt.find("reload").expect("reload button");
@@ -344,7 +331,6 @@ fn toolbar_buttons_draw_a_short_ripple_and_fade_the_focus_ring() {
 }
 
 #[test]
-#[ignore = "flaky in CI"]
 fn menu_rows_lift_and_drop_on_hover() {
     let mut rt = super::rt((1280.0, 800.0));
     let (x, y) = rt.find("menu").expect("menu button");
@@ -364,7 +350,6 @@ fn menu_rows_lift_and_drop_on_hover() {
 }
 
 #[test]
-#[ignore = "flaky in CI"]
 fn the_start_page_links_are_real_navigations() {
     let rt = super::rt((1280.0, 800.0));
     let links = &rt.state.tab().links;

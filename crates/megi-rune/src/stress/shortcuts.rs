@@ -5,7 +5,6 @@ use rune::{Key, KeyEvent, Mods, Runtime};
 use crate::state::State;
 
 #[test]
-#[ignore = "flaky in CI"]
 fn shortcuts_open_history_downloads_and_bookmarks() {
     let mut rt = super::rt((1280.0, 800.0));
     let dir = std::env::temp_dir().join(format!("megi-shortcuts-{}", std::process::id()));
@@ -55,7 +54,6 @@ fn shortcuts_open_history_downloads_and_bookmarks() {
 }
 
 #[test]
-#[ignore = "flaky in CI"]
 fn ctrl_n_requests_a_new_window_without_touching_this_tab_strip() {
     let mut rt = super::rt((1280.0, 800.0));
     rt.update(|_, tx| tx.focus("page", false));

@@ -20,6 +20,10 @@ on:
 env:
   CARGO_TERM_COLOR: always
   RUST_BACKTRACE: 1
+  # Test threads default to 2 MiB of stack; the render pipeline recurses deeply
+  # (nested documents, iframes, fixtures) and overflowed it on CI. 64 MiB is the
+  # same headroom the shell gives its worker threads.
+  RUST_MIN_STACK: "67108864"
 
 permissions:
   contents: read

@@ -3,7 +3,6 @@
 use super::common::*;
 
 #[test]
-#[ignore = "flaky in CI: native engine instability"]
 fn no_cors_cross_origin_stylesheet_without_acao_applies_and_omits_origin() {
     let mut css_routes = HashMap::new();
     css_routes.insert(
@@ -43,7 +42,6 @@ fn no_cors_cross_origin_stylesheet_without_acao_applies_and_omits_origin() {
 }
 
 #[test]
-#[ignore = "flaky in CI: native engine instability"]
 fn no_cors_cross_origin_background_image_loads_without_acao() {
     let mut img_routes = HashMap::new();
     let svg = br#"<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><rect width="60" height="60" fill="rgb(0,0,255)"/></svg>"#;
@@ -80,7 +78,6 @@ fn no_cors_cross_origin_background_image_loads_without_acao() {
 
 #[cfg(feature = "js")]
 #[test]
-#[ignore = "flaky in CI: native engine instability"]
 fn no_cors_classic_script_runs_without_acao_while_crossorigin_requires_cors() {
     let mut js_routes = HashMap::new();
     js_routes.insert(

@@ -105,11 +105,14 @@ pub(crate) fn html(body: &str) -> Route {
     )
 }
 
-/// Serves `routes` keyed by request path for `connections` connections and returns the raw
-/// request heads captured for each connection.
+/// Serves `routes` keyed by request path for up to `connections` connections and returns the
+/// raw request heads captured for each connection.
 ///
 /// Accepts with a deadline so a test that issues fewer requests than expected cannot hang
-/// forever; per-connection reads are also time-bounded.
+/// forever. Once at least one request has been served, the server also stops after a short
+/// idle window: a page may issue extra requests (prefetch plus the real load, a retry),
+/// and waiting for the exact count would either hang the test or refuse a legitimate
+/// later connection.
 pub(crate) fn spawn_router(
     routes: HashMap<String, Route>,
     connections: usize,
@@ -121,19 +124,26 @@ pub(crate) fn spawn_router(
             .set_nonblocking(true)
             .expect("set listener non-blocking");
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+        let idle = std::time::Duration::from_millis(300);
+        let mut last_activity = std::time::Instant::now();
         let mut requests = Vec::new();
-        for _ in 0..connections {
-            let mut stream = loop {
-                match listener.accept() {
-                    Ok((stream, _)) => break stream,
-                    Err(err) if err.kind() == std::io::ErrorKind::WouldBlock => {
-                        if std::time::Instant::now() >= deadline {
-                            return requests;
-                        }
-                        std::thread::sleep(std::time::Duration::from_millis(10));
-                    }
-                    Err(_) => return requests,
+        loop {
+            let now = std::time::Instant::now();
+            if now >= deadline
+                || (requests.len() >= connections && now.duration_since(last_activity) >= idle)
+            {
+                return requests;
+            }
+            let mut stream = match listener.accept() {
+                Ok((stream, _)) => {
+                    last_activity = now;
+                    stream
                 }
+                Err(err) if err.kind() == std::io::ErrorKind::WouldBlock => {
+                    std::thread::sleep(std::time::Duration::from_millis(10));
+                    continue;
+                }
+                Err(_) => return requests,
             };
             let _ = stream.set_nonblocking(false);
             let _ = stream.set_read_timeout(Some(std::time::Duration::from_secs(5)));
@@ -185,7 +195,6 @@ pub(crate) fn spawn_router(
             let _ = stream.flush();
             let _ = stream.shutdown(Shutdown::Write);
         }
-        requests
     });
     (format!("http://{address}"), handle)
 }

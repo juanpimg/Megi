@@ -5,7 +5,6 @@ use rune::{Key, KeyEvent, Mods};
 use super::rt;
 
 #[test]
-#[ignore = "flaky in CI"]
 fn right_click_on_tab_opens_tab_context_menu() {
     let mut rt = rt((1280.0, 800.0));
     rt.frame(1.0 / 60.0);
@@ -27,7 +26,6 @@ fn right_click_on_tab_opens_tab_context_menu() {
 }
 
 #[test]
-#[ignore = "flaky in CI"]
 fn tab_context_menu_duplicate_tab() {
     let mut rt = rt((1280.0, 800.0));
     rt.frame(1.0 / 60.0);
@@ -46,7 +44,6 @@ fn tab_context_menu_duplicate_tab() {
 }
 
 #[test]
-#[ignore = "flaky in CI"]
 fn tab_context_menu_close_others_and_fourth_item_close_right() {
     let mut rt = rt((1280.0, 800.0));
     rt.state.new_tab();
@@ -72,7 +69,6 @@ fn tab_context_menu_close_others_and_fourth_item_close_right() {
 }
 
 #[test]
-#[ignore = "flaky in CI"]
 fn tab_context_menu_close_others() {
     let mut rt = rt((1280.0, 800.0));
     rt.state.new_tab();
@@ -97,7 +93,6 @@ fn tab_context_menu_close_others() {
 }
 
 #[test]
-#[ignore = "flaky in CI"]
 fn reopen_last_closed_tab_with_shortcut() {
     let mut rt = rt((1280.0, 800.0));
     rt.state.new_tab();
@@ -129,7 +124,6 @@ fn reopen_last_closed_tab_with_shortcut() {
 }
 
 #[test]
-#[ignore = "flaky in CI"]
 fn menu_button_opens_app_menu_and_fourth_item_works() {
     let mut rt = rt((1280.0, 800.0));
     rt.state
@@ -160,7 +154,6 @@ fn menu_button_opens_app_menu_and_fourth_item_works() {
 }
 
 #[test]
-#[ignore = "flaky in CI"]
 fn share_button_copies_active_url() {
     let mut rt = rt((1280.0, 800.0));
     rt.state.navigate_blocking("https://example.org/share-me");
@@ -174,7 +167,6 @@ fn share_button_copies_active_url() {
 }
 
 #[test]
-#[ignore = "flaky in CI"]
 fn back_and_forward_noop_when_history_empty() {
     let mut rt = rt((1280.0, 800.0));
     assert!(!rt.state.tab().can_back);
@@ -192,7 +184,6 @@ fn back_and_forward_noop_when_history_empty() {
 }
 
 #[test]
-#[ignore = "flaky in CI"]
 fn document_title_and_hover_status_pill_and_error_banner_work() {
     let mut rt = rt((1280.0, 800.0));
     rt.state.navigate_blocking(
@@ -235,7 +226,6 @@ fn document_title_and_hover_status_pill_and_error_banner_work() {
 }
 
 #[test]
-#[ignore = "flaky in CI"]
 fn escape_restores_edited_url_bar_and_max_tabs_fit_in_strip() {
     let mut rt = rt((1280.0, 800.0));
     rt.state
@@ -259,7 +249,6 @@ fn escape_restores_edited_url_bar_and_max_tabs_fit_in_strip() {
 }
 
 #[test]
-#[ignore = "flaky in CI"]
 fn escape_closes_every_floating_panel() {
     let mut rt = rt((1280.0, 800.0));
     // `Runtime::key` only reaches `on_key` through the focus owner, so give the page the focus
@@ -296,7 +285,6 @@ fn escape_closes_every_floating_panel() {
 }
 
 #[test]
-#[ignore = "flaky in CI"]
 fn tab_walks_the_toolbar_in_order_and_enter_presses_the_focused_control() {
     let mut rt = rt((1280.0, 800.0));
     let dir = std::env::temp_dir().join(format!("megi-tab-{}", std::process::id()));
