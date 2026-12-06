@@ -124,6 +124,9 @@ impl WebView {
             frame.pixmap.width == viewport_width
                 && (frame.full_page
                     || (frame.pixmap.height > 0 && frame.content_height <= frame.pixmap.height))
+                // A viewport pass that deferred scripts (oversized bundles) has not
+                // finished the document: the full pass is what runs them.
+                && frame.stats.scripts_skipped == 0
         });
         if already_covered {
             if let Some(frame) = self.frame.as_mut() {
