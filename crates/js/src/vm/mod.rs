@@ -39,6 +39,7 @@ pub mod parser;
 mod parser_es6;
 mod parser_expr;
 pub mod token;
+mod typed_data;
 pub mod value;
 
 pub use dom_events::UiEventFields;

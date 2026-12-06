@@ -5,8 +5,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use megi_core::{Attribute, Document, Namespace, NodeId};
 
-use super::dom_host_state::NativeHostState;
-use super::dom_runtime::{node_from, wrap_node};
+use super::dom_host_state::{NativeHostState, node_from, query_selector, wrap_node};
 use super::heap::Heap;
 use super::value::{ObjId, Value};
 
@@ -88,7 +87,7 @@ fn query_dom(
     let nodes = match id {
         306 => doc.get_elements_by_tag_name(&selector),
         307 => doc.get_elements_by_class_name(&selector),
-        _ => super::dom_web_apis::query_selector(&doc, &selector),
+        _ => query_selector(&doc, &selector),
     };
     if id == 308 {
         return wrap_opt(nodes.first().copied(), node_proto, heap);

@@ -7,15 +7,15 @@
 
 use std::sync::{Arc, Mutex, PoisonError};
 
-use megi_core::{Document, NodeId};
+use megi_core::Document;
 
 use super::dom_events::{UiDispatch, UiEventFields, dispatch_ui_event_from_state};
 use super::dom_host_state::{
-    ListenerTarget, NativeHostState, resolve_listener_target, sync_storage_after,
+    ListenerTarget, NativeHostState, install_accessor, resolve_listener_target, sync_storage_after,
     sync_storage_before,
 };
 use super::heap::Heap;
-use super::value::{Accessor, ObjId, Value};
+use super::value::{ObjId, Value};
 use super::{Vm, VmError, VmHost};
 
 /// Self-contained, `boa_engine`-free JS runtime bound to a `megi_core::Document`.
@@ -246,7 +246,15 @@ impl VmHost for WebDomHost {
                 Value::Bool(true)
             }
             352..=361 => {
-                sync_storage_before(id, &mut self.web_apis, &self.host_state);
+                let is_local = (352..=356).contains(&id);
+                {
+                    let map = if is_local {
+                        &mut self.web_apis.local_storage
+                    } else {
+                        &mut self.web_apis.session_storage
+                    };
+                    sync_storage_before(is_local, map, &self.host_state);
+                }
                 let out = super::dom_web_apis::handle_web_api(
                     id,
                     this_val,
@@ -255,7 +263,12 @@ impl VmHost for WebDomHost {
                     &self.doc,
                     &mut vm.heap,
                 );
-                sync_storage_after(id, &self.web_apis, &self.host_state);
+                let map = if is_local {
+                    &self.web_apis.local_storage
+                } else {
+                    &self.web_apis.session_storage
+                };
+                sync_storage_after(id, map, &self.host_state);
                 out
             }
             id @ 350..=375 => super::dom_web_apis::handle_web_api(
@@ -343,21 +356,6 @@ impl VmHost for WebDomHost {
     }
 }
 
-pub(super) fn install_accessor(
-    heap: &mut Heap,
-    obj: ObjId,
-    name: &str,
-    get_id: Option<u16>,
-    set_id: Option<u16>,
-) {
-    let key = heap.intern(name);
-    let aid = heap.alloc_accessor(Accessor {
-        get: get_id.map(Value::NativeFunc),
-        set: set_id.map(Value::NativeFunc),
-    });
-    heap.set_prop(obj, key, Value::Accessor(aid));
-}
-
 fn install_node_prototype(heap: &mut Heap, global_obj: ObjId) -> ObjId {
     let proto = heap.alloc_object(None);
     let proto_key = heap.intern("__MegiNodeProto");
@@ -393,27 +391,4 @@ fn install_node_prototype(heap: &mut Heap, global_obj: ObjId) -> ObjId {
         heap.set_prop(proto, key, Value::NativeFunc(id));
     }
     proto
-}
-
-pub(super) fn wrap_node(id: NodeId, node_proto: ObjId, heap: &mut Heap) -> Value {
-    let obj = heap.alloc_object(Some(node_proto));
-    let key = heap.intern("__node");
-    heap.set_prop(obj, key, Value::from_f64(f64::from(id.get())));
-    Value::Obj(obj)
-}
-
-pub(super) fn node_from(value: Value, heap: &Heap) -> Option<NodeId> {
-    let Value::Obj(obj) = value else {
-        return None;
-    };
-    let key = {
-        let object = heap.object(obj)?;
-        let shape = heap.shape(object.shape);
-        shape
-            .props
-            .iter()
-            .find(|&(&k, _)| heap.get_str(k) == "__node")
-            .and_then(|(_, &slot)| object.slots.get(slot as usize).copied())?
-    };
-    NodeId::from_raw(u32::try_from(key.to_i32(heap)).ok()?)
 }

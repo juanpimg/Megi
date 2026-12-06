@@ -4,8 +4,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use megi_core::Document;
 
-use super::dom_host_state::{ListenerTarget, NativeHostState};
-use super::dom_runtime::wrap_node;
+use super::dom_host_state::{ListenerTarget, NativeHostState, wrap_node};
 use super::value::{ObjId, Value};
 use super::{Vm, VmError};
 

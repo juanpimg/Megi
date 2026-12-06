@@ -6,8 +6,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use megi_core::Document;
 
 use super::Vm;
-use super::dom_host_state::{NativeHostState, XhrEntry, prop_by_name};
-use super::dom_runtime::node_from;
+use super::dom_host_state::{NativeHostState, XhrEntry, node_from, prop_by_name};
 use super::heap::Heap;
 use super::value::{ObjId, Value};
 

@@ -4,6 +4,7 @@ use std::collections::HashMap;
 
 use super::bytecode::Chunk;
 use super::token::Span;
+use super::typed_data::{TypedElem, typed_get, typed_prop, typed_set};
 use super::value::{Accessor, AccessorId, ChunkId, FuncId, ObjId, ShapeId, StrId, Value};
 
 /// Hidden class mapping property keys (`StrId`) to dense slot indices and transition edges.
@@ -188,9 +189,10 @@ impl Heap {
                 return Some((Value::Int(elems.len() as i32), None));
             }
             if is_receiver
-                && let Some(v) = super::exec_typed_array::typed_prop(obj, self.get_str(key))
+                && let Some(bytes) = obj.bytes.as_deref()
+                && let Some(n) = typed_prop(bytes, obj.bytes_kind, self.get_str(key))
             {
-                return Some((v, None));
+                return Some((Value::Int(n), None));
             }
             if let Some(&slot) = self.shapes[obj.shape.0 as usize].props.get(&key) {
                 let val = obj
@@ -265,8 +267,12 @@ impl Heap {
         {
             if let Some(elems) = &obj.array_elements {
                 return elems.get(i as usize).copied().unwrap_or(Value::Undefined);
-            } else if obj.bytes.is_some() {
-                return super::exec_typed_array::typed_get(obj, i as usize);
+            } else if let Some(bytes) = obj.bytes.as_deref() {
+                return match typed_get(bytes, obj.bytes_kind, i as usize) {
+                    Some(TypedElem::Int(n)) => Value::Int(n),
+                    Some(TypedElem::Float(f)) => Value::from_f64(f),
+                    None => Value::Undefined,
+                };
             }
         }
         let key_str = idx.format(self);
@@ -281,8 +287,9 @@ impl Heap {
         {
             let num = val.to_f64(self);
             if let Some(obj) = self.object_mut(id) {
-                if obj.bytes.is_some() {
-                    super::exec_typed_array::typed_set(obj, i as usize, num);
+                let kind = obj.bytes_kind;
+                if let Some(bytes) = &mut obj.bytes {
+                    typed_set(bytes, kind, i as usize, num);
                     return;
                 } else if let Some(elems) = &mut obj.array_elements {
                     let pos = i as usize;
@@ -479,14 +486,13 @@ impl Heap {
 
         let mut reclaimed = 0;
         for (idx, slot) in self.objects.iter_mut().enumerate() {
-            if let Some(obj) = slot {
-                if obj.marked {
-                    obj.marked = false;
-                } else {
-                    *slot = None;
-                    self.free_objects.push(idx as u32);
-                    reclaimed += 1;
-                }
+            if let Some(obj) = slot
+                && obj.marked
+            {
+                obj.marked = false;
+            } else if slot.take().is_some() {
+                self.free_objects.push(idx as u32);
+                reclaimed += 1;
             }
         }
         reclaimed

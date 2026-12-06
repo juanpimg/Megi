@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use megi_core::{Attribute, Document, Namespace, NodeId};
 
-use super::dom_runtime::{install_accessor, node_from};
+use super::dom_host_state::{install_accessor, node_from};
 use super::heap::Heap;
 use super::value::{ObjId, Value};
 
@@ -486,14 +486,4 @@ fn install_document_global(heap: &mut Heap, global_obj: ObjId, url: &str) -> Obj
     let win_key = heap.intern("window");
     heap.set_prop(global_obj, win_key, Value::Obj(global_obj));
     doc
-}
-
-pub(super) fn query_selector(doc: &Document, selector: &str) -> Vec<NodeId> {
-    if let Some(id) = selector.strip_prefix('#') {
-        return doc.get_element_by_id(id).into_iter().collect();
-    }
-    if let Some(class) = selector.strip_prefix('.') {
-        return doc.get_elements_by_class_name(class);
-    }
-    doc.get_elements_by_tag_name(selector)
 }

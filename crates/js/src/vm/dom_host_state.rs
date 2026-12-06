@@ -5,11 +5,10 @@ use std::collections::{HashMap, HashSet};
 use std::sync::PoisonError;
 use std::sync::{Arc, Mutex};
 
-use megi_core::NodeId;
+use megi_core::{Document, NodeId};
 
-use super::dom_web_apis::WebApiState;
 use super::heap::Heap;
-use super::value::{FuncId, ObjId, Value};
+use super::value::{Accessor, FuncId, ObjId, Value};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ListenerTarget {
@@ -190,7 +189,7 @@ pub(super) fn resolve_listener_target(
     st: &NativeHostState,
     heap: &Heap,
 ) -> ListenerTarget {
-    if let Some(nid) = super::dom_runtime::node_from(this_val, heap) {
+    if let Some(nid) = node_from(this_val, heap) {
         return ListenerTarget::Node(nid);
     }
     if this_val == Value::Obj(st.doc_obj) {
@@ -200,14 +199,53 @@ pub(super) fn resolve_listener_target(
     }
 }
 
+pub(super) fn install_accessor(
+    heap: &mut Heap,
+    obj: ObjId,
+    name: &str,
+    get_id: Option<u16>,
+    set_id: Option<u16>,
+) {
+    let key = heap.intern(name);
+    let aid = heap.alloc_accessor(Accessor {
+        get: get_id.map(Value::NativeFunc),
+        set: set_id.map(Value::NativeFunc),
+    });
+    heap.set_prop(obj, key, Value::Accessor(aid));
+}
+
+pub(super) fn wrap_node(id: NodeId, node_proto: ObjId, heap: &mut Heap) -> Value {
+    let obj = heap.alloc_object(Some(node_proto));
+    let key = heap.intern("__node");
+    heap.set_prop(obj, key, Value::from_f64(f64::from(id.get())));
+    Value::Obj(obj)
+}
+
+pub(super) fn node_from(value: Value, heap: &Heap) -> Option<NodeId> {
+    let Value::Obj(obj) = value else {
+        return None;
+    };
+    let key = prop_by_name(obj, "__node", heap)?;
+    NodeId::from_raw(u32::try_from(key.to_i32(heap)).ok()?)
+}
+
+pub(super) fn query_selector(doc: &Document, selector: &str) -> Vec<NodeId> {
+    if let Some(id) = selector.strip_prefix('#') {
+        return doc.get_element_by_id(id).into_iter().collect();
+    }
+    if let Some(class) = selector.strip_prefix('.') {
+        return doc.get_elements_by_class_name(class);
+    }
+    doc.get_elements_by_tag_name(selector)
+}
+
 pub(super) fn sync_storage_before(
-    id: u16,
-    web_apis: &mut WebApiState,
+    is_local: bool,
+    target: &mut HashMap<String, String>,
     state: &Arc<Mutex<NativeHostState>>,
 ) {
     #[cfg(any(feature = "js", feature = "native-vm"))]
     {
-        let is_local = (352..=356).contains(&id);
         let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
         let already = if is_local {
             st.local_loaded
@@ -230,23 +268,18 @@ pub(super) fn sync_storage_before(
             } else {
                 crate::host::StorageKind::Session
             };
-            let target = if is_local {
-                &mut web_apis.local_storage
-            } else {
-                &mut web_apis.session_storage
-            };
             for (k, v) in load_fn(kind) {
                 target.entry(k).or_insert(v);
             }
         }
     }
     #[cfg(not(any(feature = "js", feature = "native-vm")))]
-    let _ = (id, web_apis, state);
+    let _ = (is_local, target, state);
 }
 
 pub(super) fn sync_storage_after(
     id: u16,
-    web_apis: &WebApiState,
+    map: &HashMap<String, String>,
     state: &Arc<Mutex<NativeHostState>>,
 ) {
     #[cfg(any(feature = "js", feature = "native-vm"))]
@@ -266,16 +299,11 @@ pub(super) fn sync_storage_after(
             } else {
                 crate::host::StorageKind::Session
             };
-            let map = if is_local {
-                &web_apis.local_storage
-            } else {
-                &web_apis.session_storage
-            };
             let pairs: Vec<(String, String)> =
                 map.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
             save_fn(kind, &pairs);
         }
     }
     #[cfg(not(any(feature = "js", feature = "native-vm")))]
-    let _ = (id, web_apis, state);
+    let _ = (id, map, state);
 }

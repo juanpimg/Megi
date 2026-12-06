@@ -4,8 +4,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use megi_core::Document;
 
-use super::dom_host_state::NativeHostState;
-use super::dom_runtime::{install_accessor, node_from};
+use super::dom_host_state::{NativeHostState, install_accessor, node_from};
 use super::heap::Heap;
 use super::value::{ObjId, Value};
 

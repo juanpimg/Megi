@@ -1,38 +1,12 @@
 //! Safe-Rust `ArrayBuffer` and `TypedArray` (`Uint8Array`, `Uint8ClampedArray`,
 //! `Int32Array`, `Float64Array`) for Megi's native JS VM. Zero `unsafe`.
 
-use super::heap::{Heap, JsObject};
+use super::heap::Heap;
+use super::typed_data::{
+    KIND_ARRAY_BUFFER, KIND_FLOAT64, KIND_INT32, KIND_UINT8, KIND_UINT8_CLAMPED, elem_size,
+    typed_get, typed_set,
+};
 use super::value::{ObjId, Value};
-
-/// `JsObject::bytes_kind` tags.
-pub(super) const KIND_ARRAY_BUFFER: u8 = 0;
-pub(super) const KIND_UINT8: u8 = 1;
-pub(super) const KIND_UINT8_CLAMPED: u8 = 2;
-pub(super) const KIND_INT32: u8 = 3;
-pub(super) const KIND_FLOAT64: u8 = 4;
-
-/// Element width in bytes for a `bytes_kind` tag.
-#[must_use]
-pub(super) const fn elem_size(kind: u8) -> usize {
-    match kind {
-        KIND_INT32 => 4,
-        KIND_FLOAT64 => 8,
-        _ => 1,
-    }
-}
-
-/// Returns `byteLength` or `length` for an `ArrayBuffer`/`TypedArray` object.
-#[must_use]
-pub(super) fn typed_prop(obj: &JsObject, name: &str) -> Option<Value> {
-    let bytes = obj.bytes.as_ref()?;
-    if name == "byteLength" {
-        return Some(Value::Int(bytes.len() as i32));
-    }
-    if name == "length" && obj.bytes_kind > 0 {
-        return Some(Value::Int((bytes.len() / elem_size(obj.bytes_kind)) as i32));
-    }
-    None
-}
 
 /// Installs global constructors (`ArrayBuffer`, `Uint8Array`, `Uint8ClampedArray`,
 /// `Int32Array`, `Float64Array`).
@@ -57,64 +31,6 @@ pub(super) fn typed_array_method(name: &str) -> Option<u16> {
         "slice" => Some(216),
         "set" => Some(217),
         _ => None,
-    }
-}
-
-/// Reads an indexed numeric element from a `TypedArray` (returns `Undefined` for `ArrayBuffer`).
-#[must_use]
-pub(super) fn typed_get(obj: &JsObject, idx: usize) -> Value {
-    let Some(bytes) = &obj.bytes else {
-        return Value::Undefined;
-    };
-    let stride = elem_size(obj.bytes_kind);
-    let offset = idx.saturating_mul(stride);
-    let Some(slice) = bytes.get(offset..offset + stride) else {
-        return Value::Undefined;
-    };
-    match obj.bytes_kind {
-        KIND_UINT8 | KIND_UINT8_CLAMPED => Value::Int(i32::from(slice[0])),
-        KIND_INT32 => {
-            let arr: [u8; 4] = slice.try_into().unwrap_or([0; 4]);
-            Value::Int(i32::from_le_bytes(arr))
-        }
-        KIND_FLOAT64 => {
-            let arr: [u8; 8] = slice.try_into().unwrap_or([0; 8]);
-            Value::from_f64(f64::from_le_bytes(arr))
-        }
-        _ => Value::Undefined,
-    }
-}
-
-/// Writes an indexed numeric element into a `TypedArray`.
-pub(super) fn typed_set(obj: &mut JsObject, idx: usize, num: f64) {
-    let stride = elem_size(obj.bytes_kind);
-    let Some(bytes) = &mut obj.bytes else {
-        return;
-    };
-    let offset = idx.saturating_mul(stride);
-    let Some(slice) = bytes.get_mut(offset..offset + stride) else {
-        return;
-    };
-    match obj.bytes_kind {
-        KIND_UINT8 => slice[0] = (num as i64) as u8,
-        KIND_UINT8_CLAMPED => {
-            let clamped = if num.is_nan() {
-                0
-            } else {
-                num.round().clamp(0.0, 255.0) as u8
-            };
-            slice[0] = clamped;
-        }
-        KIND_INT32 => {
-            let v = if num.is_finite() {
-                num as i64 as i32
-            } else {
-                0
-            };
-            slice.copy_from_slice(&v.to_le_bytes());
-        }
-        KIND_FLOAT64 => slice.copy_from_slice(&num.to_le_bytes()),
-        _ => {}
     }
 }
 
@@ -164,11 +80,14 @@ fn construct_typed(kind: u8, arg: Option<Value>, heap: &mut Heap) -> Value {
                 let src_len = src_bytes.len() / elem_size(src_kind);
                 let mut dst = heap.alloc_bytes(vec![0_u8; src_len * stride], kind);
                 let vals: Vec<f64> = (0..src_len)
-                    .filter_map(|i| heap.object(oid).map(|o| typed_get(o, i).to_f64(heap)))
+                    .filter_map(|i| typed_get(&src_bytes, src_kind, i).map(|e| e.as_f64()))
                     .collect();
                 if let Some(obj) = heap.object_mut(dst) {
-                    for (i, n) in vals.into_iter().enumerate() {
-                        typed_set(obj, i, n);
+                    let okind = obj.bytes_kind;
+                    if let Some(b) = &mut obj.bytes {
+                        for (i, n) in vals.into_iter().enumerate() {
+                            typed_set(b, okind, i, n);
+                        }
                     }
                 } else {
                     dst = heap.alloc_bytes(Vec::new(), kind);
@@ -178,8 +97,11 @@ fn construct_typed(kind: u8, arg: Option<Value>, heap: &mut Heap) -> Value {
                 let nums: Vec<f64> = elems.iter().map(|v| v.to_f64(heap)).collect();
                 let oid_out = heap.alloc_bytes(vec![0_u8; nums.len() * stride], kind);
                 if let Some(obj) = heap.object_mut(oid_out) {
-                    for (i, n) in nums.into_iter().enumerate() {
-                        typed_set(obj, i, n);
+                    let okind = obj.bytes_kind;
+                    if let Some(b) = &mut obj.bytes {
+                        for (i, n) in nums.into_iter().enumerate() {
+                            typed_set(b, okind, i, n);
+                        }
                     }
                 }
                 Value::Obj(oid_out)
@@ -235,20 +157,23 @@ fn set_from_source(this_val: Value, args: &[Value], heap: &mut Heap) {
     let offset = args.get(1).map_or(0, |v| v.to_i32(heap).max(0) as usize);
     let nums: Vec<f64> = if let Some(elems) = heap.array_elements(src_id) {
         elems.iter().map(|v| v.to_f64(heap)).collect()
-    } else if let Some((len, _)) = heap.object(src_id).and_then(|o| {
-        o.bytes
-            .as_ref()
-            .map(|b| (b.len() / elem_size(o.bytes_kind), ()))
-    }) {
+    } else if let Some((src_bytes, src_kind)) = heap
+        .object(src_id)
+        .and_then(|o| o.bytes.clone().map(|b| (b, o.bytes_kind)))
+    {
+        let len = src_bytes.len() / elem_size(src_kind);
         (0..len)
-            .filter_map(|i| heap.object(src_id).map(|o| typed_get(o, i).to_f64(heap)))
+            .filter_map(|i| typed_get(&src_bytes, src_kind, i).map(|e| e.as_f64()))
             .collect()
     } else {
         Vec::new()
     };
     if let Some(dst) = heap.object_mut(dst_id) {
-        for (i, n) in nums.into_iter().enumerate() {
-            typed_set(dst, offset + i, n);
+        let dkind = dst.bytes_kind;
+        if let Some(b) = &mut dst.bytes {
+            for (i, n) in nums.into_iter().enumerate() {
+                typed_set(b, dkind, offset + i, n);
+            }
         }
     }
 }
