@@ -78,7 +78,7 @@ fn menu_item<F: Fn(&mut State, f64) + 'static>(
                 Some(path) => icon(path, 14.0, muted()),
                 None => el().size(14.0, 14.0),
             })
-            .child(text(label).font(TEXT_MENU).color(Color::WHITE)),
+            .child(text(label).font(TEXT_MENU).color(foreground())),
     )
 }
 

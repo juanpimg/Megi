@@ -4,7 +4,6 @@ use std::time::Instant;
 
 #[test]
 #[ignore = "flaky in CI"]
-#[ignore = "flaky in CI"]
 fn scrolling_stays_within_a_sixty_fps_frame() {
     let mut rt = super::rt((1280.0, 800.0));
     rt.state.navigate_blocking(
@@ -32,7 +31,6 @@ fn scrolling_stays_within_a_sixty_fps_frame() {
 
 #[test]
 #[ignore = "flaky in CI"]
-#[ignore = "flaky in CI"]
 fn animated_loading_chrome_stays_within_a_sixty_fps_frame() {
     let mut rt = super::rt((1280.0, 800.0));
     rt.update(|s, _| s.tab_mut().loading = true);
@@ -59,7 +57,6 @@ fn rss_kb() -> Option<u64> {
 
 #[cfg(target_os = "linux")]
 #[test]
-#[ignore = "flaky in CI"]
 #[ignore = "flaky in CI"]
 fn scrolling_does_not_accumulate_memory() {
     let mut rt = super::rt((1280.0, 800.0));

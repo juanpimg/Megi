@@ -5,11 +5,11 @@
 //! button to forget. Informational rows (the download folder, the privacy note) are plain text.
 
 use rune::tok::type_;
-use rune::{Color, El, col, el, row, text};
+use rune::{El, col, el, row, text};
 
 use super::tokens::panel as panel_fill;
 use super::tokens::{
-    RADIUS_MD, SHADOW_MD_BLUR, SHADOW_MD_SPREAD, accent, border, hover, muted, muted_dim,
+    RADIUS_MD, SHADOW_MD_BLUR, SHADOW_MD_SPREAD, accent, border, foreground, hover, muted, muted_dim,
     panel_shadow,
 };
 use super::truncate_chars;
@@ -54,7 +54,7 @@ where
                 .grow(1.0)
                 .min_w(0.0)
                 .gap(1.0)
-                .child(text(title).font(type_::LABEL).color(Color::WHITE))
+                .child(text(title).font(type_::LABEL).color(foreground()))
                 .child(text(hint).font(type_::LABEL).color(muted_dim()).truncate()),
         )
         .child(text(value).font(type_::LABEL).color(accent()))
@@ -68,7 +68,7 @@ fn info_row(key: &'static str, title: &'static str, detail: String) -> El {
         .gap(1.0)
         .px(6.0)
         .py(6.0)
-        .child(text(title).font(type_::LABEL).color(Color::WHITE))
+        .child(text(title).font(type_::LABEL).color(foreground()))
         .child(
             text(detail)
                 .font(type_::LABEL)

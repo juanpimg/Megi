@@ -2,7 +2,6 @@
 
 #[test]
 #[ignore = "flaky in CI"]
-#[ignore = "flaky in CI"]
 fn dragging_a_tab_reorders_the_strip() {
     let mut rt = super::rt((1280.0, 800.0));
     rt.state.new_tab();
@@ -28,7 +27,6 @@ fn dragging_a_tab_reorders_the_strip() {
 }
 
 #[test]
-#[ignore = "flaky in CI"]
 #[ignore = "flaky in CI"]
 fn dragging_a_tab_out_opens_a_window_with_its_url() {
     let mut rt = super::rt((1280.0, 800.0));

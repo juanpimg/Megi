@@ -95,6 +95,13 @@ pub fn muted_dim() -> Color {
         oklcha(0.26, 0.008, 265.0, 0.86),
     )
 }
+/// Primary text on themed surfaces (panels, toolbar, address bar).
+///
+/// `Color::WHITE` is only correct on the dark palette: on the light one the panel
+/// surface is near-white and white text vanishes. This token follows the theme.
+pub fn foreground() -> Color {
+    pick(oklch(0.955, 0.003, 265.0), oklch(0.225, 0.006, 265.0))
+}
 /// Accent (focus, active tab, loading).
 pub fn accent() -> Color {
     oklch(0.62, 0.16, 275.0)

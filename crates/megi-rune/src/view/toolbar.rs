@@ -158,7 +158,7 @@ fn address_bar(s: &State) -> El {
                 .reveal_caret_on_focus(true)
                 .label("Dirección URL")
                 .grow(1.0)
-                .color(Color::WHITE)
+                .color(foreground())
                 .on_focus_change(|st: &mut State, focused: bool, _tx| {
                     st.url_edit_focused = focused;
                 })

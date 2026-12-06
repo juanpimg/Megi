@@ -1,11 +1,11 @@
 //! Keyboard-shortcut reference overlay.
 
 use rune::tok::type_;
-use rune::{Color, El, col, el, row, text};
+use rune::{El, col, el, row, text};
 
 use super::tokens::panel as panel_fill;
 use super::tokens::{
-    RADIUS_MD, SHADOW_MD_BLUR, SHADOW_MD_SPREAD, accent, border, hover, muted, muted_dim,
+    RADIUS_MD, SHADOW_MD_BLUR, SHADOW_MD_SPREAD, accent, border, foreground, hover, muted, muted_dim,
 };
 
 /// `(shortcut, action)` pairs shown in the reference.
@@ -80,7 +80,7 @@ pub(super) fn panel(_s: &crate::state::State) -> El {
                 .child(
                     text(*action)
                         .font(type_::LABEL)
-                        .color(Color::WHITE)
+                        .color(foreground())
                         .grow(1.0),
                 ),
         );

@@ -41,6 +41,24 @@ mod tests {
     fn pairs() -> Vec<(&'static str, Color, Color, f32)> {
         vec![
             (
+                "texto primario sobre la barra",
+                tokens::foreground(),
+                tokens::chrome(),
+                4.5,
+            ),
+            (
+                "texto primario sobre la barra de direcciones",
+                tokens::foreground(),
+                tokens::chrome_dark(),
+                4.5,
+            ),
+            (
+                "texto primario sobre el panel",
+                tokens::foreground(),
+                tokens::panel(),
+                4.5,
+            ),
+            (
                 "texto de botón sobre la barra",
                 tokens::muted(),
                 tokens::chrome(),

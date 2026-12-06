@@ -12,7 +12,7 @@ use rune::{Color, El, col, el, row, text};
 
 use super::tokens::panel as panel_fill;
 use super::tokens::{
-    RADIUS_MD, SHADOW_MD_BLUR, SHADOW_MD_SPREAD, accent, border, hover, muted, muted_dim,
+    RADIUS_MD, SHADOW_MD_BLUR, SHADOW_MD_SPREAD, accent, border, foreground, hover, muted, muted_dim,
     panel_shadow,
 };
 use super::truncate_chars;
@@ -115,7 +115,7 @@ fn tab_button(label: &str, selected: bool, press: fn(&mut State)) -> El {
         .child(
             text(label)
                 .font(type_::LABEL)
-                .color(if selected { Color::WHITE } else { muted() }),
+                .color(if selected { foreground() } else { muted() }),
         )
 }
 
@@ -144,7 +144,7 @@ fn timing_rows(s: &State) -> El {
                 .child(
                     text(format!("{:.1} ms", *micros as f32 / 1000.0))
                         .font(type_::LABEL)
-                        .color(Color::WHITE),
+                        .color(foreground()),
                 )
                 .child(
                     text(format!("{share:.0} %"))
@@ -209,7 +209,7 @@ fn element_rows(s: &State) -> El {
                     text(label)
                         .font(type_::LABEL)
                         .color(if node.rect.is_some() {
-                            Color::WHITE
+                            foreground()
                         } else {
                             muted_dim()
                         })
@@ -304,7 +304,7 @@ fn info_row(label: &'static str, value: String) -> El {
         .child(
             text(truncate_chars(&value, 44))
                 .font(type_::LABEL)
-                .color(Color::WHITE),
+                .color(foreground()),
         )
 }
 
@@ -343,7 +343,7 @@ fn network_rows(s: &State) -> El {
                         .child(
                             text(truncate_chars(&event.url, 44))
                                 .font(type_::LABEL)
-                                .color(Color::WHITE)
+                                .color(foreground())
                                 .grow(1.0)
                                 .truncate(),
                         )
@@ -458,7 +458,7 @@ fn warning_rows(s: &State) -> El {
                 .child(
                     text(message.clone())
                         .font(type_::LABEL)
-                        .color(Color::WHITE)
+                        .color(foreground())
                         .grow(1.0),
                 ),
         );

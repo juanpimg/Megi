@@ -130,7 +130,7 @@ pub(super) fn content_pane(s: &State) -> El {
             .label("Buscar en el historial")
             .single_line()
             .w_full()
-            .color(Color::WHITE)
+            .color(foreground())
             .on_edit(|st: &mut State| &mut st.history_edit);
         page = page.child(super::history_panel::panel(s, search_input));
     }
@@ -266,7 +266,7 @@ pub(super) fn content_pane(s: &State) -> El {
                     .border(1.0, border())
                     .hover_fill(hover())
                     .on_press(move |st: &mut State| st.navigate(url))
-                    .child(text(label).font(type_::LABEL).color(Color::WHITE)),
+                    .child(text(label).font(type_::LABEL).color(foreground())),
             );
         }
         page = page.child(
@@ -368,7 +368,7 @@ pub(super) fn content_pane(s: &State) -> El {
                         .key("find-input")
                         .single_line()
                         .grow(1.0)
-                        .color(Color::WHITE)
+                        .color(foreground())
                         .on_edit(|st: &mut State| &mut st.find_edit),
                 )
                 .child(

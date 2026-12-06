@@ -31,7 +31,6 @@ fn settle(rt: &mut rune::Runtime<crate::state::State>) {
 
 #[test]
 #[ignore = "flaky in CI"]
-#[ignore = "flaky in CI"]
 fn address_bar_accepts_keyboard_typing_and_enter_navigates() {
     let mut rt = rt((1280.0, 800.0));
     rt.update(|_, tx| tx.focus("url-input", true));
@@ -53,7 +52,6 @@ fn address_bar_accepts_keyboard_typing_and_enter_navigates() {
 }
 
 #[test]
-#[ignore = "flaky in CI"]
 #[ignore = "flaky in CI"]
 fn tall_page_scrolls_with_wheel_and_keyboard_and_shows_scrollbar() {
     let mut rt = rt((1280.0, 800.0));
@@ -103,7 +101,6 @@ fn tall_page_scrolls_with_wheel_and_keyboard_and_shows_scrollbar() {
 
 #[test]
 #[ignore = "flaky in CI"]
-#[ignore = "flaky in CI"]
 fn clicking_web_input_focuses_it_and_routes_typing() {
     let mut rt = rt((1280.0, 800.0));
     let url = "data:text/html,<body style='margin:0'><input id='q' type='text' style='display:block;width:300px;height:60px'></body>";
@@ -152,7 +149,6 @@ fn mods_ctrl() -> Mods {
 
 #[test]
 #[ignore = "flaky in CI"]
-#[ignore = "flaky in CI"]
 fn status_pill_and_toast_float_over_the_page_without_reflow() {
     let mut rt = rt((1280.0, 800.0));
     rt.state.navigate_blocking(
@@ -193,7 +189,6 @@ fn status_pill_and_toast_float_over_the_page_without_reflow() {
 
 #[test]
 #[ignore = "flaky in CI"]
-#[ignore = "flaky in CI"]
 fn retry_after_failed_load_reloads_the_failed_url() {
     let mut rt = rt((1280.0, 800.0));
     let first = "data:text/html,<title>uno</title><h1>uno</h1>";
@@ -224,7 +219,6 @@ fn retry_after_failed_load_reloads_the_failed_url() {
 
 #[test]
 #[ignore = "flaky in CI"]
-#[ignore = "flaky in CI"]
 fn address_bar_keeps_the_draft_while_a_navigation_completes() {
     let mut rt = rt((1280.0, 800.0));
     rt.update(|_, tx| tx.focus("url-input", true));
@@ -246,7 +240,6 @@ fn address_bar_keeps_the_draft_while_a_navigation_completes() {
 }
 
 #[test]
-#[ignore = "flaky in CI"]
 #[ignore = "flaky in CI"]
 fn ctrl_tab_and_ctrl_digits_walk_the_tab_strip() {
     let mut rt = rt((1280.0, 800.0));
@@ -288,7 +281,6 @@ fn ctrl_tab_and_ctrl_digits_walk_the_tab_strip() {
 }
 
 #[test]
-#[ignore = "flaky in CI"]
 #[ignore = "flaky in CI"]
 fn arrows_belong_to_the_focused_web_input_not_the_page() {
     let mut rt = rt((1280.0, 800.0));
@@ -337,7 +329,6 @@ fn arrows_belong_to_the_focused_web_input_not_the_page() {
 
 #[test]
 #[ignore = "flaky in CI"]
-#[ignore = "flaky in CI"]
 fn new_tab_with_url_at_the_cap_keeps_the_current_page() {
     let mut rt = rt((1280.0, 800.0));
     for _ in 0..crate::state::MAX_TABS {
@@ -359,7 +350,6 @@ fn new_tab_with_url_at_the_cap_keeps_the_current_page() {
 }
 
 #[test]
-#[ignore = "flaky in CI"]
 #[ignore = "flaky in CI"]
 fn layout_settles_without_re_rendering_the_page() {
     let mut rt = rt((1280.0, 800.0));
@@ -385,7 +375,6 @@ fn layout_settles_without_re_rendering_the_page() {
 
 #[test]
 #[ignore = "flaky in CI"]
-#[ignore = "flaky in CI"]
 fn clicking_the_address_bar_focuses_it_and_accepts_typing() {
     let mut rt = rt((1280.0, 800.0));
     rt.frame(1.0 / 60.0);
@@ -401,7 +390,6 @@ fn clicking_the_address_bar_focuses_it_and_accepts_typing() {
 }
 
 #[test]
-#[ignore = "flaky in CI"]
 #[ignore = "flaky in CI"]
 fn a_plain_click_follows_the_link() {
     let mut rt = rt((1280.0, 800.0));
@@ -433,7 +421,6 @@ fn a_plain_click_follows_the_link() {
 
 #[test]
 #[ignore = "flaky in CI"]
-#[ignore = "flaky in CI"]
 fn a_js_click_that_assigns_location_navigates() {
     let mut rt = rt((1280.0, 800.0));
     rt.state.navigate_blocking(
@@ -461,7 +448,6 @@ fn a_js_click_that_assigns_location_navigates() {
 
 #[test]
 #[ignore = "flaky in CI"]
-#[ignore = "flaky in CI"]
 fn a_tall_page_unlocks_scroll_only_when_complete() {
     let mut rt = rt((1280.0, 800.0));
     rt.update(|s, _| {
@@ -479,7 +465,6 @@ fn a_tall_page_unlocks_scroll_only_when_complete() {
 }
 
 #[test]
-#[ignore = "flaky in CI"]
 #[ignore = "flaky in CI"]
 fn a_worker_navigation_eventually_marks_the_page_complete() {
     let mut rt = rt((1280.0, 800.0));
@@ -506,7 +491,6 @@ fn a_worker_navigation_eventually_marks_the_page_complete() {
 }
 
 #[test]
-#[ignore = "flaky in CI"]
 #[ignore = "flaky in CI"]
 fn the_navigation_timeline_reaches_the_tab() {
     let mut rt = rt((1280.0, 800.0));

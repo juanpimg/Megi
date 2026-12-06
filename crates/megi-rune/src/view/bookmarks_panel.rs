@@ -1,10 +1,10 @@
 //! Bookmarks panel: folders, ordering controls (`↑`/`↓`), and HTML import/export.
 
 use rune::tok::type_;
-use rune::{Color, El, col, el, row, text};
+use rune::{El, col, el, row, text};
 
 use super::tokens::{
-    RADIUS_MD, SHADOW_MD_BLUR, SHADOW_MD_SPREAD, border, hover, muted, muted_dim,
+    RADIUS_MD, SHADOW_MD_BLUR, SHADOW_MD_SPREAD, border, foreground, hover, muted, muted_dim,
     panel as panel_fill,
 };
 use super::{close_glyph, truncate_chars};
@@ -131,7 +131,7 @@ pub(super) fn panel(s: &State) -> El {
                         .grow(1.0)
                         .min_w(0.0)
                         .gap(1.0)
-                        .child(text(display_title).font(type_::LABEL).color(Color::WHITE))
+                        .child(text(display_title).font(type_::LABEL).color(foreground()))
                         .child(text(display_url).font(type_::LABEL).color(muted_dim())),
                 )
                 .child(mini_btn(

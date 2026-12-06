@@ -4,10 +4,10 @@
 //! self-contained, so it moves without touching the page viewport around it.
 
 use rune::tok::type_;
-use rune::{Color, El, col, el, row, text};
+use rune::{El, col, el, row, text};
 
 use super::tokens::{
-    RADIUS_MD, SHADOW_MD_BLUR, SHADOW_MD_SPREAD, accent, border, hover, muted, muted_dim,
+    RADIUS_MD, SHADOW_MD_BLUR, SHADOW_MD_SPREAD, accent, border, foreground, hover, muted, muted_dim,
     panel_shadow,
 };
 use super::{tokens::panel as panel_fill, truncate_chars};
@@ -91,7 +91,7 @@ pub(super) fn panel(s: &State) -> El {
             .child(
                 text(truncate_chars(&entry.name, 40))
                     .font(type_::LABEL)
-                    .color(Color::WHITE),
+                    .color(foreground()),
             )
             .child(
                 text(truncate_chars(&status, 48))

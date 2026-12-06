@@ -1,10 +1,10 @@
 //! History panel: search, date buckets (`Hoy`, `Ayer`, `Esta semana`, `Anterior`) and range clear.
 
 use rune::tok::type_;
-use rune::{Color, El, col, el, row, text};
+use rune::{El, col, el, row, text};
 
 use super::tokens::{
-    RADIUS_MD, SHADOW_MD_BLUR, SHADOW_MD_SPREAD, border, hover, muted, muted_dim,
+    RADIUS_MD, SHADOW_MD_BLUR, SHADOW_MD_SPREAD, border, foreground, hover, muted, muted_dim,
     panel as panel_fill, panel_shadow,
 };
 use super::truncate_chars;
@@ -118,7 +118,7 @@ pub(super) fn panel(s: &State, search_input: El) -> El {
                     .py(4.0)
                     .hover_fill(hover())
                     .on_press(move |st: &mut State| st.open_history_url(&nav_url))
-                    .child(text(title).font(type_::LABEL).color(Color::WHITE))
+                    .child(text(title).font(type_::LABEL).color(foreground()))
                     .child(text(url).font(type_::LABEL).color(muted_dim())),
             );
             shown += 1;
