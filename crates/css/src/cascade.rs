@@ -95,11 +95,15 @@ pub(crate) use index::RuleIndex;
 #[allow(unused_imports)]
 pub(crate) use index::RuleKey;
 #[allow(unused_imports)]
-pub(crate) use index::ancestor_class_mask;
+pub(crate) use index::ancestor_element_mask;
 #[allow(unused_imports)]
-pub(crate) use index::ancestor_classes_mask;
+pub(crate) use index::ancestor_required_mask;
 #[allow(unused_imports)]
 pub(crate) use index::class_hash_bit;
+#[allow(unused_imports)]
+pub(crate) use index::id_hash_bit;
+#[allow(unused_imports)]
+pub(crate) use index::tag_hash_bit;
 #[allow(unused_imports)]
 pub(crate) use index::selector_key;
 mod chunk2;
