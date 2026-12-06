@@ -791,7 +791,9 @@ impl JsRuntime {
             && !script.contains("MediaSource")
             && !script.contains("URL.createObjectURL")
             && !script.contains("atob(")
-            && !script.contains("btoa(");
+            && !script.contains("btoa(")
+            && !script.contains("getContext")
+            && !script.contains("getImageData");
         let mut use_native = cfg!(feature = "engine-native") && native_compatible;
         if let Some(state) = &self.native_state {
             let mut shared = state.lock().expect("native state lock");
