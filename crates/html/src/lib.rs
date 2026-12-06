@@ -9,6 +9,7 @@ pub mod browser;
 pub mod entities;
 pub(crate) mod fast_hash;
 pub mod input_stream;
+pub mod preload;
 pub mod scripting;
 pub mod serializer;
 pub mod tokenizer;
@@ -19,6 +20,10 @@ pub use browser::{
     set_outer_html, set_outer_html_with_options,
 };
 pub use megi_core::{Document, DomError, Namespace, NodeId};
+pub use preload::{
+    MAX_PRELOAD_RESOURCES, MAX_PRELOAD_URL_BYTES, PreloadResource, PreloadResourceKind,
+    PreloadScanner,
+};
 pub use scripting::{ScriptExecution, ScriptExecutor};
 pub use serializer::{
     HtmlSerializeOptions, serialize_dom_for_test, serialize_fragment,
