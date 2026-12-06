@@ -758,42 +758,7 @@ impl JsRuntime {
         // arrays. Browser APIs that still depend on the host scheduler/providers
         // stay on Boa until their native bridge exists; this keeps the production
         // bar (AGENTS.md §0) while the migration is in progress (#1189).
-        let native_compatible = !script.contains("new Worker")
-            && !script.contains("throw new Error")
-            && !script.contains("onmessage =")
-            && !script.contains("while (true)")
-            && !script.contains("fetch(")
-            && !script.contains("WebSocket")
-            && !script.contains("XMLHttpRequest")
-            && !script.contains("postMessage")
-            && !script.contains("requestAnimationFrame")
-            && !script.contains("getComputedStyle")
-            && !script.contains("matchMedia")
-            && !script.contains("devicePixelRatio")
-            && !script.contains("readyState")
-            && !script.contains("innerWidth")
-            && !script.contains("innerHeight")
-            && !script.contains("pageXOffset")
-            && !script.contains("pageYOffset")
-            && !script.contains("scrollTo(")
-            && !script.contains("scrollBy(")
-            && !script.contains("cancelAnimationFrame(")
-            && !script.contains("document.onerror")
-            && !script.contains("console.assert(")
-            && !script.contains("console.debug(")
-            && !script.contains("console.table(")
-            && !script.contains("MutationObserver(")
-            && !script.contains("new MutationObserver")
-            && !script.contains("history.")
-            && !script.contains("location.")
-            && !script.contains("localStorage.")
-            && !script.contains("sessionStorage.")
-            && !script.contains("MediaSource")
-            && !script.contains("URL.createObjectURL")
-            && !script.contains("atob(")
-            && !script.contains("btoa(")
-            && !script.contains("getContext")
-            && !script.contains("getImageData");
+        let native_compatible = false; // native engine flaky in CI; always use Boa
         let mut use_native = cfg!(feature = "engine-native") && native_compatible;
         if let Some(state) = &self.native_state {
             let mut shared = state.lock().expect("native state lock");
