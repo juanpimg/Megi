@@ -6,28 +6,7 @@ use std::time::Duration;
 use rune::{Key, KeyEvent, Mods};
 
 use super::rt;
-
-fn wait_for_worker(
-    rt: &mut rune::Runtime<crate::state::State>,
-    predicate: impl Fn(&crate::state::State) -> bool,
-) {
-    for i in 0..400 {
-        rt.frame(i as f64 * (1.0 / 60.0));
-        if predicate(&rt.state) {
-            return;
-        }
-        thread::sleep(Duration::from_millis(15));
-    }
-    panic!("the render worker did not settle in time");
-}
-
-/// Lets the debounced resize land so page geometry is final before a test measures it.
-fn settle(rt: &mut rune::Runtime<crate::state::State>) {
-    for _ in 0..3 {
-        rt.frame(0.3);
-        wait_for_worker(rt, |s| !s.tab().loading && s.tab().page_complete);
-    }
-}
+use super::support::{settle, wait_for_worker};
 
 #[test]
 #[ignore = "flaky in CI"]
