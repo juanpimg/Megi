@@ -100,6 +100,7 @@ impl WebView {
     /// sees the document without waiting for a potentially 8192-px surface. Call
     /// [`Self::render_full_page`] afterwards when scrolling needs the rest.
     pub fn load_viewport(&mut self, url: &str) -> Result<&WebFrame, WebError> {
+        self.stop_active_streams();
         self.script_cache.clear_for_navigation();
         let mut timeline = NavigationTimeline::start();
         timeline.mark(NavigationMark::Requested);
@@ -138,7 +139,7 @@ impl WebView {
             return Ok(self.frame.as_ref().expect("frame just checked"));
         }
         let (frame, _) = self.render_with(&url, None, Vec::new(), None, RenderScope::FullPage)?;
-        self.commit_frame(frame);
+        self.commit_full_page_frame(frame);
         if let Some(timeline) = self.timeline.as_mut() {
             timeline.mark(NavigationMark::FullPageReady);
         }
@@ -169,6 +170,44 @@ impl WebView {
             RenderScope::Region { top, height },
         )?;
         Ok(frame)
+    }
+
+    /// Navigates to the previous history entry.
+    pub fn back(&mut self) -> Option<&WebFrame> {
+        if !self.can_back() {
+            return None;
+        }
+        let target = self.index - 1;
+        let url = self.history[target].clone();
+        self.stop_active_streams();
+        let frame = self.render(&url).ok()?;
+        self.index = target;
+        self.commit_frame(frame);
+        self.frame.as_ref()
+    }
+
+    /// Navigates to the next history entry.
+    pub fn forward(&mut self) -> Option<&WebFrame> {
+        if !self.can_forward() {
+            return None;
+        }
+        let target = self.index + 1;
+        let url = self.history[target].clone();
+        self.stop_active_streams();
+        let frame = self.render(&url).ok()?;
+        self.index = target;
+        self.commit_frame(frame);
+        self.frame.as_ref()
+    }
+
+    /// Reloads the current history entry.
+    pub fn reload(&mut self) -> Option<&WebFrame> {
+        self.script_cache.clear_for_navigation();
+        self.stop_active_streams();
+        let url = self.history.get(self.index)?.clone();
+        let frame = self.render(&url).ok()?;
+        self.commit_frame(frame);
+        self.frame.as_ref()
     }
 }
 

@@ -21,7 +21,9 @@ pub mod find;
 mod interact;
 mod interact_api;
 mod interact_form;
+mod media_controls;
 mod media_playback;
+mod media_stream;
 mod meta_refresh;
 pub mod mobile;
 mod page_load;
@@ -29,11 +31,11 @@ mod script_budget;
 mod script_cache;
 mod timeline;
 pub mod video_layer;
-
-use std::collections::VecDeque;
-
-use std::sync::{Arc, Mutex};
-
+pub use download::Download;
+pub use error::WebError;
+pub use find::FindMatch;
+pub use interact::{ClickOutcome, CursorKind, KeyOutcome};
+pub use media_stream::AudioStreamCommand;
 use megi_core::Document;
 use megi_display::{HitLink, HitRegion};
 use megi_net::CookieJar;
@@ -42,14 +44,14 @@ use megi_render::{
     HostDomEvent, LocationAction, RenderCache, RenderError, RenderOptions, RenderStorage, Viewport,
     render_url_cached,
 };
-
-pub use download::Download;
-pub use error::WebError;
-pub use find::FindMatch;
-pub use interact::{ClickOutcome, CursorKind, KeyOutcome};
-pub use megi_render::{RenderedAudioTrack, RenderedVideoFrame, RenderedVideoTrack};
+pub use megi_render::{
+    RenderedAudioTrack, RenderedVideoFrame, RenderedVideoTrack, StreamQualityOption,
+    StreamingMediaSource,
+};
 use meta_refresh::meta_refresh_target;
 use page_load::RenderScope;
+use std::collections::VecDeque;
+use std::sync::{Arc, Mutex};
 pub use timeline::{NavigationMark, NavigationTimeline};
 
 /// Configuration for an embedded WebView.
@@ -446,47 +448,9 @@ impl WebView {
     pub fn can_forward(&self) -> bool {
         self.index + 1 < self.history.len()
     }
-
-    /// Navigates to the previous entry.
-    pub fn back(&mut self) -> Option<&WebFrame> {
-        if !self.can_back() {
-            return None;
-        }
-        let target = self.index - 1;
-        let url = self.history[target].clone();
-        // #1720: render before moving the cursor so a failed navigation cannot
-        // leave current_url()/can_back() describing a page that is not displayed.
-        let frame = self.render(&url).ok()?;
-        self.index = target;
-        self.commit_frame(frame);
-        self.frame.as_ref()
-    }
-
-    /// Navigates to the next entry.
-    pub fn forward(&mut self) -> Option<&WebFrame> {
-        if !self.can_forward() {
-            return None;
-        }
-        let target = self.index + 1;
-        let url = self.history[target].clone();
-        let frame = self.render(&url).ok()?;
-        self.index = target;
-        self.commit_frame(frame);
-        self.frame.as_ref()
-    }
-
-    /// Reloads the current entry.
-    pub fn reload(&mut self) -> Option<&WebFrame> {
-        self.script_cache.clear_for_navigation();
-        let url = self.history.get(self.index)?.clone();
-        let frame = self.render(&url).ok()?;
-        self.commit_frame(frame);
-        self.frame.as_ref()
-    }
 }
 
-/// Engine crates exposed through the facade. Embedders use these re-exports
-/// instead of depending on individual engine crates.
+/// Engine crates exposed through the facade for embedders.
 pub use megi_core as core;
 pub use megi_css as css;
 pub use megi_display as display;

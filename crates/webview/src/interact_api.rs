@@ -20,6 +20,9 @@ impl WebView {
         let Some(frame) = self.frame.as_ref() else {
             return CursorKind::Default;
         };
+        if self.is_point_over_video(x, y) {
+            return CursorKind::Pointer;
+        }
         if megi_display::find_link_at(&frame.document, &frame.hit_regions, x, y).is_some() {
             return CursorKind::Pointer;
         }
@@ -39,6 +42,9 @@ impl WebView {
 
     /// Dispatches a primary click at `(x, y)` in CSS pixels.
     pub fn click_at(&mut self, x: f32, y: f32) -> Result<ClickOutcome, WebError> {
+        if self.handle_video_click(x, y) {
+            return Ok(ClickOutcome::Updated);
+        }
         let (base_url, hit_node, link_href, mut doc) = {
             let Some(frame) = self.frame.as_ref() else {
                 return Ok(ClickOutcome::None);
@@ -276,10 +282,14 @@ impl WebView {
             };
             (frame.url.clone(), frame.document.clone())
         };
-        let Some(focused) = find_focused(&doc) else {
+        let focused = find_focused(&doc);
+        let editable = focused.is_some_and(|id| is_text_input(&doc, id));
+        if !editable && self.handle_video_key(key) {
+            return Ok(KeyOutcome::Updated);
+        }
+        let Some(focused) = focused else {
             return Ok(KeyOutcome::Ignored);
         };
-        let editable = is_text_input(&doc, focused);
         let tag = doc
             .node(focused)
             .as_element()
