@@ -62,6 +62,7 @@ pub use crate::media::MediaContext;
 
 mod chunk1;
 mod index;
+mod invalidation;
 #[cfg(test)]
 mod index_tests;
 #[allow(unused_imports)]
@@ -106,6 +107,10 @@ pub(crate) use index::id_hash_bit;
 pub(crate) use index::tag_hash_bit;
 #[allow(unused_imports)]
 pub(crate) use index::selector_key;
+#[allow(unused_imports)]
+pub(crate) use invalidation::Directions;
+#[allow(unused_imports)]
+pub(crate) use invalidation::InvalidationMap;
 mod chunk2;
 #[allow(unused_imports)]
 pub(crate) use chunk2::compile_style_rule;

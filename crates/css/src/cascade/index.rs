@@ -160,12 +160,15 @@ pub(crate) struct RuleIndex {
     /// Number of rules covered by the index; compared against `rules.len()` so a collection
     /// whose public `rules` vector was mutated directly falls back to the brute-force path.
     pub(crate) indexed_rules: usize,
+    /// What a changed id/class/tag/attribute can restyle, recorded from every selector.
+    pub(crate) invalidation: InvalidationMap,
 }
 
 impl RuleIndex {
     /// Adds the selectors of `rule` to the buckets for their rightmost-compound key.
     pub(crate) fn insert(&mut self, rule: u32, selectors: &SelectorList) {
         for (selector_index, selector) in selectors.selectors.iter().enumerate() {
+            self.invalidation.record(selector);
             let candidate = Candidate {
                 rule,
                 selector: selector_index as u32,
