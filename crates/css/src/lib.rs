@@ -59,7 +59,7 @@ pub use cascade::{
     resolve_document_styles_with_media_parallel, resolve_document_styles_with_pseudos,
     resolve_document_styles_with_viewport, resolve_pseudo_cascaded_properties,
 };
-pub use cascade::{RestyleDamage, RestyleHint, RestyleStats, restyle_document};
+pub use cascade::{RestyleDamage, RestyleHint, RestyleStats, StyleOverlay, restyle_document};
 pub use component_value::{ComponentValue, FunctionCall, SimpleBlock};
 pub use flex::{AlignItems, AlignSelf, FlexDirection, FlexWrap, JustifyContent};
 pub use grid::{

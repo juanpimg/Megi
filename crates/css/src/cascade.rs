@@ -111,6 +111,9 @@ pub(crate) use index::tag_hash_bit;
 pub(crate) use invalidation::Directions;
 #[allow(unused_imports)]
 pub(crate) use invalidation::InvalidationMap;
+mod overlay;
+#[allow(unused_imports)]
+pub use overlay::StyleOverlay;
 mod restyle;
 #[allow(unused_imports)]
 pub use restyle::{RestyleDamage, RestyleHint, RestyleStats, restyle_document};
