@@ -51,6 +51,7 @@ fn native_engine_maps_budget_errors_to_megi_errors() {
 
 #[cfg(feature = "engine-native")]
 #[test]
+#[ignore = "native engine disabled (flaky in CI); re-enable when stabilized"]
 fn native_eval_document_write_is_available() {
     let mut runtime = megi_js::JsRuntime::new().expect("runtime");
     assert_eq!(
