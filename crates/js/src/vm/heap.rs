@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use super::bytecode::Chunk;
 use super::token::Span;
-use super::value::{ChunkId, FuncId, ObjId, ShapeId, StrId, Value};
+use super::value::{Accessor, AccessorId, ChunkId, FuncId, ObjId, ShapeId, StrId, Value};
 
 /// Hidden class mapping property keys (`StrId`) to dense slot indices and transition edges.
 #[derive(Debug, Default)]
@@ -55,6 +55,7 @@ pub struct Heap {
     functions: Vec<JsFunction>,
     chunks: Vec<Chunk>,
     sources: Vec<String>,
+    accessors: Vec<Accessor>,
 }
 
 impl Heap {
@@ -289,6 +290,19 @@ impl Heap {
         self.functions.get_mut(id.0 as usize)
     }
 
+    /// Registers an accessor getter/setter pair and returns its `AccessorId`.
+    pub fn alloc_accessor(&mut self, accessor: Accessor) -> AccessorId {
+        let id = AccessorId(self.accessors.len() as u32);
+        self.accessors.push(accessor);
+        id
+    }
+
+    /// Immutable access to a stored getter/setter pair.
+    #[must_use]
+    pub fn accessor(&self, id: AccessorId) -> Option<Accessor> {
+        self.accessors.get(id.0 as usize).copied()
+    }
+
     /// Registers a compiled bytecode chunk.
     pub fn alloc_chunk(&mut self, chunk: Chunk) -> ChunkId {
         let id = ChunkId(self.chunks.len() as u32);
@@ -389,15 +403,28 @@ impl Heap {
     /// Performs iterative mark-and-sweep collection over the object arena.
     /// Returns the number of objects reclaimed.
     pub fn gc_collect(&mut self, roots: &[Value]) -> usize {
-        let mut worklist = Vec::new();
-        let mut func_worklist = Vec::new();
-        let mut marked_funcs = vec![false; self.functions.len()];
-        for &val in roots {
-            match val {
-                Value::Obj(id) => worklist.push(id),
-                Value::Func(fid) => func_worklist.push(fid),
+        fn push_val(v: Value, objs: &mut Vec<ObjId>, funcs: &mut Vec<FuncId>, accs: &[Accessor]) {
+            match v {
+                Value::Obj(id) => objs.push(id),
+                Value::Func(fid) => funcs.push(fid),
+                Value::Accessor(aid) => {
+                    if let Some(a) = accs.get(aid.0 as usize) {
+                        for inner in [a.get, a.set].into_iter().flatten() {
+                            if let Value::Obj(id) = inner {
+                                objs.push(id);
+                            } else if let Value::Func(fid) = inner {
+                                funcs.push(fid);
+                            }
+                        }
+                    }
+                }
                 _ => {}
             }
+        }
+        let (mut worklist, mut func_worklist) = (Vec::new(), Vec::new());
+        let mut marked_funcs = vec![false; self.functions.len()];
+        for &val in roots {
+            push_val(val, &mut worklist, &mut func_worklist, &self.accessors);
         }
         while !worklist.is_empty() || !func_worklist.is_empty() {
             while let Some(fid) = func_worklist.pop() {
@@ -405,31 +432,10 @@ impl Heap {
                 if idx < marked_funcs.len() && !marked_funcs[idx] {
                     marked_funcs[idx] = true;
                     let f = &self.functions[idx];
-                    if let Some(env) = f.captured_env {
-                        worklist.push(env);
-                    }
-                    if let Some(proto) = f.prototype {
-                        worklist.push(proto);
-                    }
-                    if let Some(props) = f.props {
-                        worklist.push(props);
-                    }
-                    if let Some(super_ctor) = f.super_ctor {
-                        func_worklist.push(super_ctor);
-                    }
-                    if let Some(bound_this) = f.bound_this {
-                        match bound_this {
-                            Value::Obj(oid) => worklist.push(oid),
-                            Value::Func(inner) => func_worklist.push(inner),
-                            _ => {}
-                        }
-                    }
-                    for &arg in &f.bound_args {
-                        match arg {
-                            Value::Obj(oid) => worklist.push(oid),
-                            Value::Func(inner) => func_worklist.push(inner),
-                            _ => {}
-                        }
+                    worklist.extend([f.captured_env, f.prototype, f.props].into_iter().flatten());
+                    func_worklist.extend(f.super_ctor);
+                    for val in f.bound_this.into_iter().chain(f.bound_args.iter().copied()) {
+                        push_val(val, &mut worklist, &mut func_worklist, &self.accessors);
                     }
                 }
             }
@@ -441,24 +447,9 @@ impl Heap {
                     continue;
                 }
                 obj.marked = true;
-                if let Some(proto) = obj.proto {
-                    worklist.push(proto);
-                }
-                for &val in &obj.slots {
-                    match val {
-                        Value::Obj(child) => worklist.push(child),
-                        Value::Func(fid) => func_worklist.push(fid),
-                        _ => {}
-                    }
-                }
-                if let Some(elems) = &obj.array_elements {
-                    for &val in elems {
-                        match val {
-                            Value::Obj(child) => worklist.push(child),
-                            Value::Func(fid) => func_worklist.push(fid),
-                            _ => {}
-                        }
-                    }
+                worklist.extend(obj.proto);
+                for &val in obj.slots.iter().chain(obj.array_elements.iter().flatten()) {
+                    push_val(val, &mut worklist, &mut func_worklist, &self.accessors);
                 }
             }
         }

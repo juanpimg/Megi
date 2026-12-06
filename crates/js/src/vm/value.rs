@@ -22,6 +22,17 @@ pub struct FuncId(pub u32);
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ChunkId(pub u32);
 
+/// Property getter/setter pair handle.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct AccessorId(pub u32);
+
+/// Stored getter/setter callable pair for `Object.defineProperty` and DOM accessors.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Accessor {
+    pub get: Option<Value>,
+    pub set: Option<Value>,
+}
+
 /// Compact, `Copy` JavaScript runtime value.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Value {
@@ -34,6 +45,7 @@ pub enum Value {
     Obj(ObjId),
     Func(FuncId),
     NativeFunc(u16),
+    Accessor(AccessorId),
 }
 
 impl Value {
@@ -59,7 +71,7 @@ impl Value {
             Self::Int(n) => n != 0,
             Self::Num(n) => n != 0.0 && !n.is_nan(),
             Self::Str(id) => !heap.get_str(id).is_empty(),
-            Self::Obj(_) | Self::Func(_) | Self::NativeFunc(_) => true,
+            Self::Obj(_) | Self::Func(_) | Self::NativeFunc(_) | Self::Accessor(_) => true,
         }
     }
 
@@ -80,7 +92,7 @@ impl Value {
                     s.parse::<f64>().unwrap_or(f64::NAN)
                 }
             }
-            Self::Obj(_) | Self::Func(_) | Self::NativeFunc(_) => f64::NAN,
+            Self::Obj(_) | Self::Func(_) | Self::NativeFunc(_) | Self::Accessor(_) => f64::NAN,
         }
     }
 
@@ -114,6 +126,7 @@ impl Value {
             (Self::Obj(a), Self::Obj(b)) => a == b,
             (Self::Func(a), Self::Func(b)) => a == b,
             (Self::NativeFunc(a), Self::NativeFunc(b)) => a == b,
+            (Self::Accessor(a), Self::Accessor(b)) => a == b,
             _ => false,
         }
     }
@@ -122,7 +135,7 @@ impl Value {
     #[must_use]
     pub const fn typeof_str(self) -> &'static str {
         match self {
-            Self::Undefined => "undefined",
+            Self::Undefined | Self::Accessor(_) => "undefined",
             Self::Null | Self::Obj(_) => "object",
             Self::Bool(_) => "boolean",
             Self::Int(_) | Self::Num(_) => "number",
@@ -160,6 +173,7 @@ impl Value {
                 }
             }
             Self::Func(_) | Self::NativeFunc(_) => "function () { [native] }".to_owned(),
+            Self::Accessor(_) => "undefined".to_owned(),
         }
     }
 }

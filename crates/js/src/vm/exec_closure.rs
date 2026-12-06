@@ -3,7 +3,7 @@
 use super::exec::{CallFrame, Vm};
 use super::heap::JsFunction;
 use super::token::VmError;
-use super::value::{FuncId, StrId, Value};
+use super::value::{AccessorId, FuncId, StrId, Value};
 
 impl Vm {
     pub(super) fn exec_push_env(&mut self, frame: CallFrame) -> Result<(), VmError> {
@@ -350,7 +350,7 @@ impl Vm {
                 self.regs[base + dst as usize] = Value::Func(bound_id);
                 Ok(())
             }
-            203..=205 => {
+            203..=206 => {
                 let res = super::exec_object::object_proto_builtin(id, &args, &mut self.heap);
                 self.regs[base + dst as usize] = res;
                 Ok(())
@@ -440,5 +440,42 @@ impl Vm {
             Value::Undefined
         };
         self.regs[frame.base + dst as usize] = val;
+    }
+
+    pub(super) fn invoke_getter(&mut self, aid: AccessorId, this_val: Value) -> Value {
+        let Some(acc) = self.heap.accessor(aid) else {
+            return Value::Undefined;
+        };
+        match acc.get {
+            Some(Value::Func(fid)) => self.call_callback_with_this(fid, this_val, Vec::new()),
+            Some(Value::NativeFunc(nid)) => self.call_host_accessor(nid, this_val, &[]),
+            _ => Value::Undefined,
+        }
+    }
+
+    pub(super) fn invoke_setter(&mut self, aid: AccessorId, this_val: Value, val: Value) {
+        let Some(acc) = self.heap.accessor(aid) else {
+            return;
+        };
+        match acc.set {
+            Some(Value::Func(fid)) => {
+                self.call_callback_with_this(fid, this_val, vec![val]);
+            }
+            Some(Value::NativeFunc(nid)) => {
+                self.call_host_accessor(nid, this_val, &[val]);
+            }
+            _ => {}
+        }
+    }
+
+    fn call_host_accessor(&mut self, nid: u16, this_val: Value, args: &[Value]) -> Value {
+        let mut host = self.host.take();
+        let res = if let Some(host) = host.as_mut() {
+            host.call(nid, this_val, args, self)
+        } else {
+            Value::Undefined
+        };
+        self.host = host;
+        res
     }
 }

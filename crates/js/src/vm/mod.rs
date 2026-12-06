@@ -10,6 +10,7 @@ pub mod compiler;
 mod compiler_es6;
 mod compiler_expr;
 mod compiler_stmt;
+pub mod dom_runtime;
 pub mod exec;
 mod exec_array;
 mod exec_builtins;
@@ -32,6 +33,7 @@ mod parser_expr;
 pub mod token;
 pub mod value;
 
+pub use dom_runtime::DomRuntime;
 pub use exec::{Vm, VmBudget, VmHost, VmStats};
 pub use token::VmError;
 pub use value::Value;

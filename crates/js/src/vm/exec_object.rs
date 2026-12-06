@@ -5,7 +5,7 @@
 //! a source cannot invalidate the shape iteration mid-copy.
 
 use super::heap::Heap;
-use super::value::{ObjId, StrId, Value};
+use super::value::{Accessor, ObjId, StrId, Value};
 
 /// Dispatches ids 39 (`assign`), 116 (`fromEntries`) and 117 (`entries`).
 pub(super) fn object_builtin(id: u16, _this_val: Value, args: &[Value], heap: &mut Heap) -> Value {
@@ -102,6 +102,7 @@ pub(super) fn install_proto_builtins(heap: &mut Heap, global_obj: ObjId) {
         ("create", 203_u16),
         ("getPrototypeOf", 204),
         ("setPrototypeOf", 205),
+        ("defineProperty", 206),
     ] {
         let key = heap.intern(name);
         heap.set_prop(obj_ctor, key, Value::NativeFunc(id));
@@ -136,6 +137,41 @@ pub(super) fn object_proto_builtin(id: u16, args: &[Value], heap: &mut Heap) -> 
             };
             if let Some(obj) = heap.object_mut(oid) {
                 obj.proto = new_proto;
+            }
+            Value::Obj(oid)
+        }
+        206 => {
+            let (Some(Value::Obj(oid)), Some(key_val), Some(Value::Obj(did))) = (
+                args.first().copied(),
+                args.get(1).copied(),
+                args.get(2).copied(),
+            ) else {
+                return args.first().copied().unwrap_or(Value::Undefined);
+            };
+            let key_name = key_val.format(heap);
+            let key = heap.intern(&key_name);
+            let get_key = heap.intern("get");
+            let set_key = heap.intern("set");
+            let val_key = heap.intern("value");
+            let get_fn = heap
+                .get_prop(did, get_key)
+                .map(|(v, _)| v)
+                .filter(|v| !matches!(v, Value::Undefined));
+            let set_fn = heap
+                .get_prop(did, set_key)
+                .map(|(v, _)| v)
+                .filter(|v| !matches!(v, Value::Undefined));
+            if get_fn.is_some() || set_fn.is_some() {
+                let aid = heap.alloc_accessor(Accessor {
+                    get: get_fn,
+                    set: set_fn,
+                });
+                heap.set_prop(oid, key, Value::Accessor(aid));
+            } else {
+                let val = heap
+                    .get_prop(did, val_key)
+                    .map_or(Value::Undefined, |(v, _)| v);
+                heap.set_prop(oid, key, val);
             }
             Value::Obj(oid)
         }

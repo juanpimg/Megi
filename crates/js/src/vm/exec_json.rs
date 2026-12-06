@@ -312,7 +312,7 @@ fn write_value(
             seen.pop();
             ok
         }
-        Value::Func(_) | Value::NativeFunc(_) => {
+        Value::Func(_) | Value::NativeFunc(_) | Value::Accessor(_) => {
             out.push_str("null");
             true
         }

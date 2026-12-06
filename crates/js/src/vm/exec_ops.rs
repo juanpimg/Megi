@@ -330,6 +330,11 @@ impl Vm {
                     Value::NativeFunc(id)
                 } else if let Some((found, cache_info)) = self.heap.get_prop(obj_id, key) {
                     self.stats.ic_misses += 1;
+                    if let Value::Accessor(aid) = found {
+                        let resolved = self.invoke_getter(aid, Value::Obj(obj_id));
+                        self.regs[base + dst as usize] = resolved;
+                        return;
+                    }
                     if let Some((shape, slot)) = cache_info
                         && let Some(chunk) = self.heap.chunk_mut(frame.chunk)
                     {
@@ -398,6 +403,10 @@ impl Vm {
                 return;
             }
             self.stats.ic_misses += 1;
+            if let Some((Value::Accessor(aid), _)) = self.heap.get_prop(obj_id, key) {
+                self.invoke_setter(aid, Value::Obj(obj_id), v);
+                return;
+            }
             let (shape, slot) = self.heap.set_prop(obj_id, key, v);
             if let Some(chunk) = self.heap.chunk_mut(frame.chunk) {
                 chunk.ic_slots[ic_idx as usize].shape = shape;
@@ -434,12 +443,13 @@ impl Vm {
         let argc = arg_count as usize;
 
         match callee {
-            Value::NativeFunc(id @ 200..=205) => {
+            Value::NativeFunc(id @ 200..=206) => {
                 self.exec_func_or_proto_native(id, base, dst, this_val, args_begin, argc)
             }
             Value::NativeFunc(id) => {
                 let res = self.call_native(id, this_val, args_begin, argc);
                 self.regs[base + dst as usize] = res;
+                self.drain_pending_callbacks();
                 Ok(())
             }
             Value::Func(func_id) => {

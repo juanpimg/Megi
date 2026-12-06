@@ -86,6 +86,8 @@ pub struct Vm {
     /// Error raised inside a callback invoked by a native builtin; checked by
     /// the dispatch loop after each opcode so builtins need no Result return.
     pub(super) last_error: Option<VmError>,
+    /// Deferred re-entrant host callbacks queued while `self.host` was taken.
+    pub(super) pending_callbacks: Vec<(FuncId, Value, Vec<Value>)>,
     /// Body returned by `Response.text()` while a queued fetch is delivered.
     pub(super) fetch_response_body: Option<String>,
     /// Fulfilled Promise callbacks waiting for `run_timers`.
@@ -120,6 +122,7 @@ impl Vm {
             compiled_scripts: HashMap::new(),
             rng_state: 0x9E37_79B9_7F4A_7C15,
             last_error: None,
+            pending_callbacks: Vec::new(),
             fetch_response_body: None,
             microtasks: Vec::new(),
             promise_resolution: None,
@@ -237,9 +240,26 @@ impl Vm {
             host.run_timers(self);
         }
         self.host = host;
+        self.drain_pending_callbacks();
         while !self.microtasks.is_empty() {
             let (func, args) = self.microtasks.remove(0);
             self.call_callback(func, args);
+            self.drain_pending_callbacks();
+        }
+    }
+
+    /// Queues a host-triggered callback to execute once `self.host` is restored.
+    pub fn queue_callback(&mut self, func_id: FuncId, this_val: Value, args: Vec<Value>) {
+        self.pending_callbacks.push((func_id, this_val, args));
+    }
+
+    /// Drains any callbacks queued during a host call while `self.host` is live.
+    pub(super) fn drain_pending_callbacks(&mut self) {
+        while !self.pending_callbacks.is_empty() {
+            let batch = std::mem::take(&mut self.pending_callbacks);
+            for (func_id, this_val, args) in batch {
+                self.call_callback_with_this(func_id, this_val, args);
+            }
         }
     }
 
@@ -248,6 +268,15 @@ impl Vm {
     /// a scratch register of the caller, so the caller keeps running after the
     /// callback finishes.
     pub(super) fn call_callback(&mut self, func_id: FuncId, args: Vec<Value>) -> Value {
+        self.call_callback_with_this(func_id, Value::Undefined, args)
+    }
+
+    pub(super) fn call_callback_with_this(
+        &mut self,
+        func_id: FuncId,
+        this_val: Value,
+        args: Vec<Value>,
+    ) -> Value {
         let chunk_id = match self.ensure_compiled(func_id) {
             Ok(id) => id,
             Err(err) => {
@@ -279,7 +308,7 @@ impl Vm {
             chunk: chunk_id,
             pc: 0,
             base: new_base,
-            this_val: Value::Undefined,
+            this_val,
             ret_dst: (scratch - caller_base) as u16,
             try_depth: self.try_stack.len(),
             env: captured_env,
