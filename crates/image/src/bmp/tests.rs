@@ -2,8 +2,6 @@
 
 use super::*;
 
-use super::*;
-
 /// Builds a 24-bit bottom-up `BM` bitmap of `width × height`.
 fn bmp24(width: u32, height: u32, pixels: &[[u8; 3]]) -> Vec<u8> {
     let stride = dib_row_stride(24, width);

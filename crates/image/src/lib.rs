@@ -97,6 +97,7 @@ mod crc32;
 pub mod error;
 pub mod exif;
 pub mod gif;
+mod gif_anim;
 mod ico;
 pub mod inflate;
 pub mod jpeg;
@@ -425,6 +426,9 @@ pub fn decode_animated_with_limits(
     bytes: &[u8],
     limits: &PngLimits,
 ) -> Result<AnimatedImage, ImageError> {
+    if detect_format(bytes) == ImageFormat::Gif {
+        return gif_anim::decode_gif_animated(bytes, limits);
+    }
     if detect_format(bytes) == ImageFormat::WebP && webp::is_animated_webp(bytes)? {
         let mut animated = webp::decode_animated_webp(bytes, limits)?;
         let orientation = exif::orientation(bytes);

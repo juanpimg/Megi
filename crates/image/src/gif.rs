@@ -236,7 +236,7 @@ pub(crate) fn decode_gif(bytes: &[u8], limits: &PngLimits) -> Result<RgbaImage, 
     }
 }
 
-fn read_palette(
+pub(crate) fn read_palette(
     bytes: &[u8],
     index: &mut usize,
     entries: usize,
@@ -250,7 +250,7 @@ fn read_palette(
     Ok(raw.chunks(3).map(|rgb| [rgb[0], rgb[1], rgb[2]]).collect())
 }
 
-fn skip_sub_blocks(bytes: &[u8], index: &mut usize) -> Result<usize, ImageError> {
+pub(crate) fn skip_sub_blocks(bytes: &[u8], index: &mut usize) -> Result<usize, ImageError> {
     let mut total = 0usize;
     loop {
         let size = *bytes.get(*index).ok_or(ImageError::Truncated {
@@ -270,7 +270,7 @@ fn skip_sub_blocks(bytes: &[u8], index: &mut usize) -> Result<usize, ImageError>
     }
 }
 
-fn read_sub_blocks(
+pub(crate) fn read_sub_blocks(
     bytes: &[u8],
     index: &mut usize,
     max_bytes: usize,
@@ -302,7 +302,7 @@ fn read_sub_blocks(
 }
 
 /// Interlaced GIF row order (GIF89a §20): 8-row passes.
-fn interlaced_rows(height: usize) -> Vec<usize> {
+pub(crate) fn interlaced_rows(height: usize) -> Vec<usize> {
     let mut rows = Vec::with_capacity(height);
     for (start, step) in [(0usize, 8usize), (4, 8), (2, 4), (1, 2)] {
         let mut row = start;
@@ -338,7 +338,11 @@ impl<'a> LzwBits<'a> {
 }
 
 /// Decompresses GIF LZW image data into palette indices.
-fn lzw_decode(min_code_size: u8, data: &[u8], pixel_count: usize) -> Result<Vec<u8>, ImageError> {
+pub(crate) fn lzw_decode(
+    min_code_size: u8,
+    data: &[u8],
+    pixel_count: usize,
+) -> Result<Vec<u8>, ImageError> {
     if !(2..=8).contains(&min_code_size) {
         return Err(ImageError::InvalidData {
             reason: "invalid GIF LZW minimum code size",
