@@ -72,6 +72,8 @@ impl<'a> Parser<'a> {
             TokenKind::Tilde => self.unary(UnaryOp::BitNot),
             TokenKind::TypeOf => self.unary(UnaryOp::TypeOf),
             TokenKind::Void => self.unary(UnaryOp::Void),
+            TokenKind::Delete => self.unary(UnaryOp::Delete),
+            TokenKind::New => self.parse_new(),
             _ => self.parse_primary(),
         }
     }
@@ -81,6 +83,45 @@ impl<'a> Parser<'a> {
         Ok(Expr::Unary {
             op,
             expr: Box::new(self.parse_expr(15)?),
+        })
+    }
+
+    fn parse_new(&mut self) -> Result<Expr, VmError> {
+        self.advance()?;
+        let mut callee = self.parse_primary()?;
+        loop {
+            if self.cur.kind == TokenKind::Dot {
+                self.advance()?;
+                let tok = self.expect(TokenKind::Ident)?;
+                callee = Expr::Member {
+                    object: Box::new(callee),
+                    prop: self.slice(tok.span).to_owned(),
+                };
+            } else if self.cur.kind == TokenKind::LBracket {
+                self.advance()?;
+                let idx = self.parse_expr(0)?;
+                self.expect(TokenKind::RBracket)?;
+                callee = Expr::Index {
+                    object: Box::new(callee),
+                    index: Box::new(idx),
+                };
+            } else {
+                break;
+            }
+        }
+        let mut args = Vec::new();
+        if self.eat(TokenKind::LParen)? {
+            while self.cur.kind != TokenKind::RParen && self.cur.kind != TokenKind::Eof {
+                args.push(self.parse_expr(1)?);
+                if !self.eat(TokenKind::Comma)? {
+                    break;
+                }
+            }
+            self.expect(TokenKind::RParen)?;
+        }
+        Ok(Expr::New {
+            callee: Box::new(callee),
+            args,
         })
     }
 
@@ -298,7 +339,12 @@ fn infix_bp(kind: TokenKind) -> Option<(u8, u8)> {
         TokenKind::Caret => (9, 10),
         TokenKind::Amp => (11, 12),
         TokenKind::EqEq | TokenKind::BangEq | TokenKind::EqEqEq | TokenKind::BangEqEq => (13, 14),
-        TokenKind::Lt | TokenKind::Le | TokenKind::Gt | TokenKind::Ge => (15, 16),
+        TokenKind::Lt
+        | TokenKind::Le
+        | TokenKind::Gt
+        | TokenKind::Ge
+        | TokenKind::In
+        | TokenKind::InstanceOf => (15, 16),
         TokenKind::Shl | TokenKind::Shr | TokenKind::Ushr => (17, 18),
         TokenKind::Plus | TokenKind::Minus => (19, 20),
         TokenKind::Star | TokenKind::Slash | TokenKind::Percent => (21, 22),
@@ -341,6 +387,8 @@ fn build_infix(kind: TokenKind, lhs: Expr, rhs: Expr) -> Expr {
         TokenKind::Le => BinOp::Le,
         TokenKind::Gt => BinOp::Gt,
         TokenKind::Ge => BinOp::Ge,
+        TokenKind::In => BinOp::In,
+        TokenKind::InstanceOf => BinOp::InstanceOf,
         _ => unreachable!("guarded by infix_bp"),
     };
     Expr::Binary {

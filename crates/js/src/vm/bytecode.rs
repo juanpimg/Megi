@@ -1,6 +1,6 @@
 //! Register-based bytecode instructions and polymorphic-ready inline caches.
 
-use super::value::{ShapeId, StrId, Value};
+use super::value::{FuncId, ShapeId, StrId, Value};
 
 /// Sentinel value indicating an empty inline cache entry.
 pub const UNINIT_SHAPE: ShapeId = ShapeId(u32::MAX);
@@ -322,6 +322,42 @@ pub enum Op {
         catch_reg: u16,
     },
     PopTry,
+
+    PushEnv,
+    DefLex {
+        name: StrId,
+        src: u16,
+    },
+    MakeClosure {
+        dst: u16,
+        func: FuncId,
+    },
+    Construct {
+        dst: u16,
+        callee: u16,
+        arg_start: u16,
+        arg_count: u8,
+    },
+    InstanceOf {
+        dst: u16,
+        lhs: u16,
+        rhs: u16,
+    },
+    HasProp {
+        dst: u16,
+        key: u16,
+        obj: u16,
+    },
+    DeleteProp {
+        dst: u16,
+        obj: u16,
+        key: StrId,
+    },
+    DeleteIndex {
+        dst: u16,
+        obj: u16,
+        idx: u16,
+    },
 }
 
 /// Compiled bytecode chunk with constant pool and inline cache vector.

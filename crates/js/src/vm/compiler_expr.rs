@@ -1,6 +1,6 @@
 //! Expression lowering into register bytecode for [`super::compiler::Compiler`].
 
-use super::ast::{AssignOp, AssignTarget, BinOp, Expr, LogicalOp, UnaryOp};
+use super::ast::{AssignOp, AssignTarget, BinOp, Expr, LogicalOp};
 use super::bytecode::Op;
 use super::compiler::Compiler;
 use super::fused::{WithDstLhs, fused_op, integer_literal, local_assign_op, local_local_op};
@@ -53,6 +53,7 @@ impl<'a> Compiler<'a> {
                 else_expr,
             } => self.compile_conditional(cond, then_expr, else_expr, dst)?,
             Expr::Call { callee, args } => self.compile_call(callee, args, dst)?,
+            Expr::New { callee, args } => self.compile_new(callee, args, dst)?,
             Expr::Member { object, prop } => {
                 let obj_reg = self.alloc_temp();
                 self.compile_expr_into(object, obj_reg)?;
@@ -101,26 +102,10 @@ impl<'a> Compiler<'a> {
             }
             Expr::Func(func) => {
                 let func_id = self.compile_function_ast(func)?;
-                let idx = self.chunk.add_const(Value::Func(func_id));
-                self.chunk.emit(Op::LoadConst { dst, idx });
+                self.chunk.emit(Op::MakeClosure { dst, func: func_id });
             }
         }
         self.next_temp = saved;
-        Ok(())
-    }
-
-    fn compile_unary(&mut self, op: UnaryOp, expr: &Expr, dst: u16) -> Result<(), VmError> {
-        let src = self.alloc_temp();
-        self.compile_expr_into(expr, src)?;
-        let instr = match op {
-            UnaryOp::Neg => Op::Neg { dst, src },
-            UnaryOp::Pos => Op::Pos { dst, src },
-            UnaryOp::Not => Op::Not { dst, src },
-            UnaryOp::BitNot => Op::BitNot { dst, src },
-            UnaryOp::TypeOf => Op::TypeOf { dst, src },
-            UnaryOp::Void => Op::LoadUndef(dst),
-        };
-        self.chunk.emit(instr);
         Ok(())
     }
 
@@ -240,6 +225,16 @@ impl<'a> Compiler<'a> {
                 rhs: r,
             },
             BinOp::Ge => Op::Ge {
+                dst,
+                lhs: l,
+                rhs: r,
+            },
+            BinOp::In => Op::HasProp {
+                dst,
+                key: l,
+                obj: r,
+            },
+            BinOp::InstanceOf => Op::InstanceOf {
                 dst,
                 lhs: l,
                 rhs: r,

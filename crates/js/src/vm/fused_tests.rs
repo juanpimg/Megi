@@ -36,7 +36,7 @@ pub(crate) mod fused_op_tests {
     #[test]
     fn local_to_local_assign_emits_one_fused_op() {
         let mut heap = Heap::new();
-        let mut compiler = Compiler::new(&mut heap, 0, false);
+        let mut compiler = Compiler::new(&mut heap, 0, false, false);
         for (name, slot) in [("x", 0), ("y", 1)] {
             let sid = compiler.heap.intern(name);
             compiler.locals.insert(sid, slot);
@@ -74,7 +74,7 @@ pub(crate) mod fused_op_tests {
     #[test]
     fn local_compound_assign_emits_one_fused_op() {
         let mut heap = Heap::new();
-        let mut compiler = Compiler::new(&mut heap, 0, false);
+        let mut compiler = Compiler::new(&mut heap, 0, false, false);
         let slot = compiler.heap.intern("x");
         compiler.locals.insert(slot, 0);
         compiler.local_count = 1;

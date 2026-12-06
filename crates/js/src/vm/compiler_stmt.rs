@@ -18,7 +18,7 @@ impl<'a> Compiler<'a> {
                 } else {
                     self.chunk.emit(Op::LoadUndef(tmp));
                 }
-                self.store_ident(name, tmp);
+                self.def_ident(name, tmp);
             }
             Stmt::Block(stmts) => {
                 for s in stmts {

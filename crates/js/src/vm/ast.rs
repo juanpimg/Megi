@@ -70,6 +70,7 @@ pub enum UnaryOp {
     BitNot,
     TypeOf,
     Void,
+    Delete,
 }
 
 /// Binary non-short-circuiting operators.
@@ -95,6 +96,8 @@ pub enum BinOp {
     Le,
     Gt,
     Ge,
+    In,
+    InstanceOf,
 }
 
 /// Short-circuiting logical operators.
@@ -164,6 +167,10 @@ pub enum Expr {
         else_expr: Box<Expr>,
     },
     Call {
+        callee: Box<Expr>,
+        args: Vec<Expr>,
+    },
+    New {
         callee: Box<Expr>,
         args: Vec<Expr>,
     },

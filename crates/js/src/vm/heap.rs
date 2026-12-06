@@ -24,18 +24,20 @@ pub struct JsObject {
 }
 
 /// Function body before or after lazy bytecode compilation.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub enum FuncBody {
     Lazy { source_id: u32, span: Span },
     Compiled(ChunkId),
 }
 
 /// JavaScript function closure/metadata descriptor.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct JsFunction {
     pub name: Option<StrId>,
     pub params: Vec<StrId>,
     pub body: FuncBody,
+    pub captured_env: Option<ObjId>,
+    pub prototype: Option<ObjId>,
 }
 
 /// Contiguous arena heap owning strings, shapes, objects, functions, chunks, and sources.
@@ -301,35 +303,100 @@ impl Heap {
         self.chunks.get_mut(id.0 as usize)
     }
 
+    /// Ensures `func_id.prototype` exists (with `.constructor = func_id`) and returns it.
+    pub fn ensure_function_prototype(&mut self, func_id: FuncId) -> ObjId {
+        if let Some(proto) = self
+            .functions
+            .get(func_id.0 as usize)
+            .and_then(|f| f.prototype)
+        {
+            return proto;
+        }
+        let proto = self.alloc_object(None);
+        let ctor_key = self.intern("constructor");
+        self.set_prop(proto, ctor_key, Value::Func(func_id));
+        if let Some(f) = self.functions.get_mut(func_id.0 as usize) {
+            f.prototype = Some(proto);
+        }
+        proto
+    }
+
+    /// Removes own property `key` from `id`, rebuilding its slots cleanly.
+    pub fn delete_prop(&mut self, id: ObjId, key: StrId) -> bool {
+        let Some(obj) = self.object(id) else {
+            return true;
+        };
+        if !self.shapes[obj.shape.0 as usize].props.contains_key(&key) {
+            return true;
+        }
+        let entries: Vec<(StrId, Value)> = self.shapes[obj.shape.0 as usize]
+            .props
+            .iter()
+            .filter(|&(&k, _)| k != key)
+            .filter_map(|(&k, &slot)| obj.slots.get(slot as usize).copied().map(|v| (k, v)))
+            .collect();
+        if let Some(obj_mut) = self.object_mut(id) {
+            obj_mut.shape = ShapeId(0);
+            obj_mut.slots.clear();
+        }
+        for (k, v) in entries {
+            self.set_prop(id, k, v);
+        }
+        true
+    }
+
     /// Performs iterative mark-and-sweep collection over the object arena.
     /// Returns the number of objects reclaimed.
     pub fn gc_collect(&mut self, roots: &[Value]) -> usize {
         let mut worklist = Vec::new();
+        let mut func_worklist = Vec::new();
+        let mut marked_funcs = vec![false; self.functions.len()];
         for &val in roots {
-            if let Value::Obj(id) = val {
-                worklist.push(id);
+            match val {
+                Value::Obj(id) => worklist.push(id),
+                Value::Func(fid) => func_worklist.push(fid),
+                _ => {}
             }
         }
-        while let Some(id) = worklist.pop() {
-            let Some(obj) = self.objects.get_mut(id.0 as usize).and_then(Option::as_mut) else {
-                continue;
-            };
-            if obj.marked {
-                continue;
-            }
-            obj.marked = true;
-            if let Some(proto) = obj.proto {
-                worklist.push(proto);
-            }
-            for &val in &obj.slots {
-                if let Value::Obj(child) = val {
-                    worklist.push(child);
+        while !worklist.is_empty() || !func_worklist.is_empty() {
+            while let Some(fid) = func_worklist.pop() {
+                let idx = fid.0 as usize;
+                if idx < marked_funcs.len() && !marked_funcs[idx] {
+                    marked_funcs[idx] = true;
+                    let f = &self.functions[idx];
+                    if let Some(env) = f.captured_env {
+                        worklist.push(env);
+                    }
+                    if let Some(proto) = f.prototype {
+                        worklist.push(proto);
+                    }
                 }
             }
-            if let Some(elems) = &obj.array_elements {
-                for &val in elems {
-                    if let Value::Obj(child) = val {
-                        worklist.push(child);
+            while let Some(id) = worklist.pop() {
+                let Some(obj) = self.objects.get_mut(id.0 as usize).and_then(Option::as_mut) else {
+                    continue;
+                };
+                if obj.marked {
+                    continue;
+                }
+                obj.marked = true;
+                if let Some(proto) = obj.proto {
+                    worklist.push(proto);
+                }
+                for &val in &obj.slots {
+                    match val {
+                        Value::Obj(child) => worklist.push(child),
+                        Value::Func(fid) => func_worklist.push(fid),
+                        _ => {}
+                    }
+                }
+                if let Some(elems) = &obj.array_elements {
+                    for &val in elems {
+                        match val {
+                            Value::Obj(child) => worklist.push(child),
+                            Value::Func(fid) => func_worklist.push(fid),
+                            _ => {}
+                        }
                     }
                 }
             }

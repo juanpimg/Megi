@@ -1,0 +1,221 @@
+//! Lexical closures, constructors (`new`), `prototype`, `instanceof`, `in`, and `delete`.
+
+use super::exec::{CallFrame, Vm};
+use super::heap::JsFunction;
+use super::token::VmError;
+use super::value::{FuncId, StrId, Value};
+
+impl Vm {
+    pub(super) fn exec_push_env(&mut self, frame: CallFrame) -> Result<(), VmError> {
+        self.ensure_heap_budget()?;
+        let env = self.heap.alloc_object(frame.env);
+        if let Some(fid) = frame.func_id {
+            let params: Vec<StrId> = self
+                .heap
+                .function(fid)
+                .map_or_else(Vec::new, |f| f.params.clone());
+            for (i, param) in params.into_iter().enumerate() {
+                let val = self
+                    .regs
+                    .get(frame.base + i)
+                    .copied()
+                    .unwrap_or(Value::Undefined);
+                self.heap.set_prop(env, param, val);
+            }
+        }
+        if let Some(top) = self.frames.last_mut() {
+            top.env = Some(env);
+        }
+        Ok(())
+    }
+
+    pub(super) fn exec_def_lex(&mut self, frame: CallFrame, name: StrId, src: u16) {
+        let val = self.regs[frame.base + src as usize];
+        let target = frame.env.unwrap_or(self.global_obj);
+        self.heap.set_prop(target, name, val);
+    }
+
+    pub(super) fn exec_get_var(&mut self, frame: CallFrame, dst: u16, name: StrId) {
+        let mut val = None;
+        if let Some(env) = frame.env {
+            val = self.heap.get_prop(env, name).map(|(v, _)| v);
+        }
+        let resolved = val.unwrap_or_else(|| {
+            self.heap
+                .get_prop(self.global_obj, name)
+                .map_or(Value::Undefined, |(v, _)| v)
+        });
+        self.regs[frame.base + dst as usize] = resolved;
+    }
+
+    pub(super) fn exec_set_var(&mut self, frame: CallFrame, name: StrId, src: u16) {
+        let val = self.regs[frame.base + src as usize];
+        let mut cur = frame.env;
+        while let Some(env_id) = cur {
+            let has_own = self
+                .heap
+                .object(env_id)
+                .is_some_and(|o| self.heap.shape(o.shape).props.contains_key(&name));
+            if has_own {
+                self.heap.set_prop(env_id, name, val);
+                return;
+            }
+            cur = self.heap.object(env_id).and_then(|o| o.proto);
+        }
+        self.heap.set_prop(self.global_obj, name, val);
+    }
+
+    pub(super) fn exec_make_closure(&mut self, frame: CallFrame, dst: u16, func_id: FuncId) {
+        let base = frame.base;
+        let Some(env) = frame.env else {
+            self.regs[base + dst as usize] = Value::Func(func_id);
+            return;
+        };
+        let Some(template) = self.heap.function(func_id).cloned() else {
+            self.regs[base + dst as usize] = Value::Func(func_id);
+            return;
+        };
+        let closure = JsFunction {
+            captured_env: Some(env),
+            prototype: None,
+            ..template
+        };
+        let new_id = self.heap.alloc_function(closure);
+        self.regs[base + dst as usize] = Value::Func(new_id);
+    }
+
+    pub(super) fn exec_construct(
+        &mut self,
+        base: usize,
+        dst: u16,
+        callee_reg: u16,
+        arg_start: u16,
+        arg_count: u8,
+    ) -> Result<(), VmError> {
+        let callee = self.regs[base + callee_reg as usize];
+        let args_begin = base + arg_start as usize;
+        let argc = arg_count as usize;
+        match callee {
+            Value::NativeFunc(id) => {
+                let res = self.call_native(id, Value::Undefined, args_begin, argc);
+                self.regs[base + dst as usize] = res;
+                Ok(())
+            }
+            Value::Func(func_id) => {
+                if self.frames.len() >= self.budget.max_call_depth {
+                    return Err(VmError::BudgetExceeded("call depth"));
+                }
+                self.ensure_heap_budget()?;
+                let chunk_id = self.ensure_compiled(func_id)?;
+                let proto = self.heap.ensure_function_prototype(func_id);
+                let this_obj = self.heap.alloc_object(Some(proto));
+                let (param_len, captured_env) = self
+                    .heap
+                    .function(func_id)
+                    .map_or((0, None), |f| (f.params.len(), f.captured_env));
+                let new_base = self.regs.len();
+                let num_regs = self.heap.chunk(chunk_id).expect("chunk").num_regs as usize;
+                self.regs
+                    .resize(new_base + num_regs.max(param_len).max(1), Value::Undefined);
+                let copy_count = argc.min(param_len);
+                for i in 0..copy_count {
+                    self.regs[new_base + i] = self.regs[args_begin + i];
+                }
+                self.frames.push(CallFrame {
+                    chunk: chunk_id,
+                    pc: 0,
+                    base: new_base,
+                    this_val: Value::Obj(this_obj),
+                    ret_dst: dst,
+                    try_depth: self.try_stack.len(),
+                    env: captured_env,
+                    func_id: Some(func_id),
+                    construct_obj: Some(this_obj),
+                });
+                Ok(())
+            }
+            other => Err(VmError::Type(format!(
+                "{} is not a constructor",
+                other.typeof_str()
+            ))),
+        }
+    }
+
+    pub(super) fn exec_instanceof(&mut self, base: usize, dst: u16, lhs: u16, rhs: u16) {
+        let mut result = false;
+        if let (Value::Obj(mut cur), Value::Func(func_id)) = (
+            self.regs[base + lhs as usize],
+            self.regs[base + rhs as usize],
+        ) && let Some(target_proto) = self.heap.function(func_id).and_then(|f| f.prototype)
+        {
+            while let Some(next) = self.heap.object(cur).and_then(|o| o.proto) {
+                if next == target_proto {
+                    result = true;
+                    break;
+                }
+                cur = next;
+            }
+        }
+        self.regs[base + dst as usize] = Value::Bool(result);
+    }
+
+    pub(super) fn exec_has_prop(&mut self, base: usize, dst: u16, key_reg: u16, obj_reg: u16) {
+        let result = match self.regs[base + obj_reg as usize] {
+            Value::Obj(obj_id) => {
+                let key_str = self.regs[base + key_reg as usize].format(&self.heap);
+                let key = self.heap.intern(&key_str);
+                self.heap.get_prop(obj_id, key).is_some()
+            }
+            _ => false,
+        };
+        self.regs[base + dst as usize] = Value::Bool(result);
+    }
+
+    pub(super) fn exec_delete_prop(&mut self, base: usize, dst: u16, obj_reg: u16, key: StrId) {
+        let ok = match self.regs[base + obj_reg as usize] {
+            Value::Obj(obj_id) => self.heap.delete_prop(obj_id, key),
+            _ => true,
+        };
+        self.regs[base + dst as usize] = Value::Bool(ok);
+    }
+
+    pub(super) fn exec_delete_index(&mut self, base: usize, dst: u16, obj_reg: u16, idx_reg: u16) {
+        let ok = match self.regs[base + obj_reg as usize] {
+            Value::Obj(obj_id) => {
+                let idx_val = self.regs[base + idx_reg as usize];
+                if let Value::Int(i) = idx_val
+                    && i >= 0
+                    && let Some(o) = self.heap.object_mut(obj_id)
+                    && let Some(elems) = &mut o.array_elements
+                {
+                    if (i as usize) < elems.len() {
+                        elems[i as usize] = Value::Undefined;
+                    }
+                    true
+                } else {
+                    let s = idx_val.format(&self.heap);
+                    let key = self.heap.intern(&s);
+                    self.heap.delete_prop(obj_id, key)
+                }
+            }
+            _ => true,
+        };
+        self.regs[base + dst as usize] = Value::Bool(ok);
+    }
+
+    pub(super) fn exec_get_func_prop(&mut self, func_id: FuncId, key: StrId) -> Value {
+        if self.heap.get_str(key) == "prototype" {
+            return Value::Obj(self.heap.ensure_function_prototype(func_id));
+        }
+        Value::Undefined
+    }
+
+    pub(super) fn exec_set_func_prop(&mut self, func_id: FuncId, key: StrId, val: Value) {
+        if self.heap.get_str(key) == "prototype"
+            && let Value::Obj(oid) = val
+            && let Some(func) = self.heap.function_mut(func_id)
+        {
+            func.prototype = Some(oid);
+        }
+    }
+}

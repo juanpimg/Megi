@@ -56,6 +56,9 @@ pub(super) struct CallFrame {
     pub(super) this_val: Value,
     pub(super) ret_dst: u16,
     pub(super) try_depth: usize,
+    pub(super) env: Option<ObjId>,
+    pub(super) func_id: Option<FuncId>,
+    pub(super) construct_obj: Option<ObjId>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -158,6 +161,9 @@ impl Vm {
             this_val: Value::Obj(self.global_obj),
             ret_dst: 0,
             try_depth: 0,
+            env: None,
+            func_id: None,
+            construct_obj: None,
         });
         self.run_loop()
     }
@@ -175,6 +181,15 @@ impl Vm {
         roots.extend_from_slice(&self.regs);
         for frame in &self.frames {
             roots.push(frame.this_val);
+            if let Some(env) = frame.env {
+                roots.push(Value::Obj(env));
+            }
+            if let Some(obj) = frame.construct_obj {
+                roots.push(Value::Obj(obj));
+            }
+            if let Some(fid) = frame.func_id {
+                roots.push(Value::Func(fid));
+            }
             if let Some(chunk) = self.heap.chunk(frame.chunk) {
                 roots.extend_from_slice(&chunk.constants);
             }
@@ -258,6 +273,7 @@ impl Vm {
                 self.regs[new_base + index] = arg;
             }
         }
+        let captured_env = self.heap.function(func_id).and_then(|f| f.captured_env);
         self.frames.push(CallFrame {
             chunk: chunk_id,
             pc: 0,
@@ -265,6 +281,9 @@ impl Vm {
             this_val: Value::Undefined,
             ret_dst: (scratch - caller_base) as u16,
             try_depth: self.try_stack.len(),
+            env: captured_env,
+            func_id: Some(func_id),
+            construct_obj: None,
         });
         while self.frames.len() > caller_depth {
             let Some(&frame) = self.frames.last() else {

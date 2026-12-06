@@ -21,17 +21,8 @@ impl Vm {
                 self.regs[base + dst as usize] = self.regs[base + src as usize];
             }
             Op::LoadThis(dst) => self.regs[base + dst as usize] = frame.this_val,
-            Op::GetGlobal { dst, name } => {
-                let val = self
-                    .heap
-                    .get_prop(self.global_obj, name)
-                    .map_or(Value::Undefined, |(v, _)| v);
-                self.regs[base + dst as usize] = val;
-            }
-            Op::SetGlobal { name, src } => {
-                let val = self.regs[base + src as usize];
-                self.heap.set_prop(self.global_obj, name, val);
-            }
+            Op::GetGlobal { dst, name } => self.exec_get_var(frame, dst, name),
+            Op::SetGlobal { name, src } => self.exec_set_var(frame, name, src),
             Op::Add { dst, lhs, rhs } => {
                 let a = self.regs[base + lhs as usize];
                 let b = self.regs[base + rhs as usize];
@@ -253,6 +244,19 @@ impl Vm {
             Op::PopTry => {
                 self.try_stack.pop();
             }
+            Op::PushEnv => self.exec_push_env(frame)?,
+            Op::DefLex { name, src } => self.exec_def_lex(frame, name, src),
+            Op::MakeClosure { dst, func } => self.exec_make_closure(frame, dst, func),
+            Op::Construct {
+                dst,
+                callee,
+                arg_start,
+                arg_count,
+            } => self.exec_construct(base, dst, callee, arg_start, arg_count)?,
+            Op::InstanceOf { dst, lhs, rhs } => self.exec_instanceof(base, dst, lhs, rhs),
+            Op::HasProp { dst, key, obj } => self.exec_has_prop(base, dst, key, obj),
+            Op::DeleteProp { dst, obj, key } => self.exec_delete_prop(base, dst, obj, key),
+            Op::DeleteIndex { dst, obj, idx } => self.exec_delete_index(base, dst, obj, idx),
         }
         Ok(())
     }
@@ -279,8 +283,13 @@ impl Vm {
     }
 
     fn exec_return(&mut self, base: usize, reg: u16) {
-        let ret_val = self.regs[base + reg as usize];
+        let mut ret_val = self.regs[base + reg as usize];
         let popped = self.frames.pop().expect("frame");
+        if let Some(obj) = popped.construct_obj
+            && !matches!(ret_val, Value::Obj(_))
+        {
+            ret_val = Value::Obj(obj);
+        }
         self.try_stack.truncate(popped.try_depth);
         if self.frames.is_empty() {
             self.regs[0] = ret_val;
@@ -354,6 +363,7 @@ impl Vm {
                 "padEnd" => Value::NativeFunc(115),
                 _ => Value::Undefined,
             },
+            Value::Func(fid) => self.exec_get_func_prop(fid, key),
             _ => Value::Undefined,
         };
         self.regs[base + dst as usize] = val;
@@ -362,6 +372,10 @@ impl Vm {
     fn exec_set_prop(&mut self, frame: CallFrame, obj: u16, key: StrId, val: u16, ic_idx: u16) {
         let base = frame.base;
         let v = self.regs[base + val as usize];
+        if let Value::Func(fid) = self.regs[base + obj as usize] {
+            self.exec_set_func_prop(fid, key, v);
+            return;
+        }
         if let Value::Obj(obj_id) = self.regs[base + obj as usize] {
             let ic = self.heap.chunk(frame.chunk).expect("chunk").ic_slots[ic_idx as usize];
             if ic.shape != UNINIT_SHAPE
@@ -420,7 +434,10 @@ impl Vm {
                     return Err(VmError::BudgetExceeded("call depth"));
                 }
                 let chunk_id = self.ensure_compiled(func_id)?;
-                let param_len = self.heap.function(func_id).map_or(0, |f| f.params.len());
+                let (param_len, captured_env) = self
+                    .heap
+                    .function(func_id)
+                    .map_or((0, None), |f| (f.params.len(), f.captured_env));
                 let new_base = self.regs.len();
                 let num_regs = self.heap.chunk(chunk_id).expect("chunk").num_regs as usize;
                 self.regs
@@ -436,6 +453,9 @@ impl Vm {
                     this_val,
                     ret_dst: dst,
                     try_depth: self.try_stack.len(),
+                    env: captured_env,
+                    func_id: Some(func_id),
+                    construct_obj: None,
                 });
                 Ok(())
             }
