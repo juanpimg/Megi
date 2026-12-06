@@ -68,6 +68,8 @@ impl TextCache {
             Ok(font) => {
                 let index = self.faces.len() as u32;
                 self.faces.push(font);
+                let mask_id = lock_mask_cache(self.masks).intern_face(&self.faces[index as usize]);
+                self.face_mask_ids.push(mask_id);
                 index
             }
             Err(_) => u32::MAX,
@@ -137,34 +139,47 @@ impl TextCache {
     }
 
     /// Returns the cached glyph mask, rasterizing it on first use.
+    ///
+    /// The mask lives in the process-wide [`MaskCache`], so a mask rasterized
+    /// by an earlier pass (e.g. the previous animation frame) is reused; the
+    /// byte budget bounds memory and evicts least-recently-used masks instead
+    /// of clearing the whole map (issue #656).
     pub(crate) fn mask(
         &mut self,
         face_index: u32,
         glyph_id: u16,
         size_bits: u32,
         font_size: f32,
-    ) -> Option<&GlyphMaskEntry> {
-        let key = (face_index, glyph_id, size_bits);
-        if !self.masks.contains_key(&key) {
-            let font = self.faces.get(face_index as usize)?;
-            let mask = font.rasterize_glyph(font_size, u32::from(glyph_id)).ok()?;
-            let entry = GlyphMaskEntry::new(mask);
-            if entry.is_blank() {
-                self.stats.blank_glyph_masks += 1;
-            } else {
-                self.stats.glyph_masks_rasterized += 1;
+    ) -> Option<Arc<GlyphMaskEntry>> {
+        let key = self
+            .face_mask_ids
+            .get(face_index as usize)
+            .copied()
+            .flatten()
+            .map(|face| MaskKey {
+                face,
+                glyph_id,
+                size_bits,
+            });
+        if let Some(key) = &key {
+            let cached = lock_mask_cache(self.masks).get(key);
+            if let Some(entry) = cached {
+                self.stats.glyph_mask_hits += 1;
+                return Some(entry);
             }
-            if self.masks.len() >= MAX_TEXT_CACHE_ENTRIES {
-                // Clear instead of skipping the insert: a missing mask would
-                // make `draw_text_cached` silently drop the glyph, so the cap
-                // must cost cache hits, never ink (issue #656).
-                self.masks.clear();
-            }
-            self.masks.insert(key, entry);
-        } else {
-            self.stats.glyph_mask_hits += 1;
         }
-        self.masks.get(&key)
+        let font = self.faces.get(face_index as usize)?;
+        let mask = font.rasterize_glyph(font_size, u32::from(glyph_id)).ok()?;
+        let entry = Arc::new(GlyphMaskEntry::new(mask));
+        if entry.is_blank() {
+            self.stats.blank_glyph_masks += 1;
+        } else {
+            self.stats.glyph_masks_rasterized += 1;
+        }
+        if let Some(key) = key {
+            lock_mask_cache(self.masks).insert(key, Arc::clone(&entry));
+        }
+        Some(entry)
     }
 }
 

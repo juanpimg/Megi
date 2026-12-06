@@ -246,7 +246,7 @@ impl Pixmap {
                 if origin_x.is_finite() && origin_y.is_finite() {
                     let origin_x = origin_x.round() as i32;
                     let origin_y = origin_y.round() as i32;
-                    self.blend_glyph_mask(entry, origin_x, origin_y, color, &lut, clip);
+                    self.blend_glyph_mask(&entry, origin_x, origin_y, color, &lut, clip);
                     drawn = true;
                 }
             }
@@ -335,7 +335,7 @@ impl Pixmap {
                 let origin_x = rect.x + ((font_size - mask_height) * 0.5);
                 if origin_x.is_finite() && pen_y.is_finite() {
                     self.blend_rotated_glyph_mask(
-                        entry,
+                        &entry,
                         origin_x.round() as i32,
                         pen_y.round() as i32,
                         color,
@@ -425,7 +425,7 @@ impl Pixmap {
                 let origin_y = rect.y + ((rect.height - font_size) * 0.5);
                 if origin_x.is_finite() && origin_y.is_finite() {
                     self.blend_rotated_180_glyph_mask(
-                        entry,
+                        &entry,
                         origin_x.round() as i32,
                         origin_y.round() as i32,
                         color,

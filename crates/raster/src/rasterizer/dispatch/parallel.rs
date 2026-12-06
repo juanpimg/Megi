@@ -84,6 +84,9 @@ pub fn rasterize_display_list_with_font_database_parallel(
     font_database: &FontDatabase,
     threads: usize,
 ) -> (Pixmap, RasterStats) {
+    // One pass for the whole frame: every band shares the process-wide mask
+    // cache, so the idle counter must advance once, not once per band.
+    begin_mask_cache_pass();
     let workers = threads.clamp(1, DEFAULT_MAX_PARALLEL_WORKERS);
     let max_bands = (height / MIN_BAND_ROWS) as usize;
     let bands = workers.min(max_bands);

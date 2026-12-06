@@ -98,34 +98,41 @@ mod text_cache_cap_tests {
     }
 
     #[test]
-    fn glyph_mask_cache_stays_bounded_and_keeps_inking_glyphs() {
+    fn glyph_masks_are_reused_across_paint_passes() {
+        let database = crate::bundled_font_database();
+        // Two consecutive passes (e.g. animation frames) over the same text at the
+        // same size: the mask rasterized by the first pass must be reused by the
+        // second instead of being cleared with the per-pass cache.
+        let mut first = TextCache::default();
+        let inked = ink(&mut first, database, "A", 37.5);
+        assert!(inked > 0, "bundled fonts must ink the glyph");
+        let mut second = TextCache::default();
+        let inked_again = ink(&mut second, database, "A", 37.5);
+        assert_eq!(inked_again, inked);
+        assert_eq!(
+            second.stats.glyph_masks_rasterized, 0,
+            "a mask rasterized by an earlier pass must be reused, not re-rasterized"
+        );
+        assert!(second.stats.glyph_mask_hits > 0);
+    }
+
+    #[test]
+    fn glyph_mask_cache_stays_within_its_byte_budget_and_keeps_inking_glyphs() {
         let database = crate::bundled_font_database();
         let mut cache = TextCache::default();
         // Vary the sub-pixel size so every step produces a fresh
-        // `(face, glyph, size_bits)` key, well past the cap.
-        let steps = MAX_TEXT_CACHE_ENTRIES + 64;
+        // `(face, glyph, size_bits)` key.
         let mut inked_total = 0usize;
-        let mut inked_after_cap = 0usize;
-        for step in 0..steps {
+        for step in 0..256 {
             let size = 12.0 + step as f32 * 0.01;
-            let inked = ink(&mut cache, database, "A", size);
-            inked_total += inked;
-            if step >= MAX_TEXT_CACHE_ENTRIES {
-                inked_after_cap += inked;
-            }
+            inked_total += ink(&mut cache, database, "A", size);
+            let bytes = lock_mask_cache(cache.masks).bytes();
             assert!(
-                cache.masks.len() <= MAX_TEXT_CACHE_ENTRIES,
-                "mask cache grew past its cap: {} > {}",
-                cache.masks.len(),
-                MAX_TEXT_CACHE_ENTRIES
+                bytes <= MASK_CACHE_BUDGET_BYTES,
+                "mask cache grew past its byte budget: {bytes} > {MASK_CACHE_BUDGET_BYTES}"
             );
         }
         assert!(inked_total > 0, "glyphs must rasterize with bundled fonts");
-        assert!(
-            inked_after_cap > 0,
-            "the cap must cost cache hits, never ink: {} glyphs after the cap",
-            inked_after_cap
-        );
     }
 
     #[test]

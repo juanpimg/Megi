@@ -63,6 +63,7 @@ pub fn rasterize_display_list_with_font_database_offset(
         Pixmap::new_with_background(width, height, config.background)
     };
     let mut cache = TextCache::default();
+    cache.begin_pass();
     let mut budget = PaintBudget {
         depth: 0,
         pixels: 0,
@@ -100,6 +101,7 @@ pub fn rasterize_display_list_with_font_database_and_stats(
         Pixmap::new_with_background(width, height, config.background)
     };
     let mut cache = TextCache::default();
+    cache.begin_pass();
     let mut budget = PaintBudget {
         depth: 0,
         pixels: 0,

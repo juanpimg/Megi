@@ -1,5 +1,7 @@
-//! Text cache, glyph masks and text drawing.
+//! Glyph masks, the process-wide mask cache and text drawing.
 //! Split out of `rasterizer.rs` (Task 1.2).
+
+use std::sync::Mutex;
 
 use super::*;
 
@@ -24,14 +26,6 @@ pub(crate) struct GlyphMaskEntry {
     pub(crate) y1: u32,
 }
 
-/// Maximum distinct glyph masks cached per pass (issue #656).
-///
-/// Keys are attacker-influenced (face, glyph id, font-size bits), so an
-/// unbounded map lets a display list with many distinct text items pin memory.
-/// When the cap is reached the mask map is cleared and refilled: drawing never
-/// degrades, it only loses cache hits.
-pub(crate) const MAX_TEXT_CACHE_ENTRIES: usize = 1024;
-
 /// Maximum distinct shaped runs cached per pass (issue #656).
 pub(crate) const MAX_SHAPED_RUNS: usize = 512;
 
@@ -41,22 +35,50 @@ pub(crate) const MAX_FAMILY_LISTS: usize = 256;
 /// Maximum font faces resolved per pass (issue #656).
 pub(crate) const MAX_FACES: usize = 64;
 
-/// Per-pass text cache: shaped runs, faces and antialiased glyph masks.
-#[derive(Default)]
+/// Per-pass text state: shaped runs, faces and the process-wide glyph masks.
+///
+/// The mask data itself lives in [`MaskCache`], shared by every pass; this
+/// struct only keeps the per-pass face resolution and shaping caches.
 pub(crate) struct TextCache {
     pub(crate) faces: Vec<Font>,
     /// `post_script_name` → index into `faces` (`u32::MAX` = resolution failed).
     pub(crate) face_ids: HashMap<String, u32>,
-    /// `(face index, glyph id, font-size bits)` → mask.
-    pub(crate) masks: HashMap<(u32, u16, u32), GlyphMaskEntry>,
+    /// Process-stable mask-cache face id per entry in `faces`; `None` when the
+    /// interner is full and that face bypasses the shared cache.
+    pub(crate) face_mask_ids: Vec<Option<u32>>,
+    /// Process-wide glyph-mask cache shared with every paint pass.
+    pub(crate) masks: &'static Mutex<MaskCache>,
     pub(crate) shaped: HashMap<ShapeKey, Arc<ShapedRun>>,
     pub(crate) families: HashMap<String, Vec<String>>,
     pub(crate) stats: RasterStats,
 }
 
+impl Default for TextCache {
+    fn default() -> Self {
+        Self {
+            faces: Vec::new(),
+            face_ids: HashMap::new(),
+            face_mask_ids: Vec::new(),
+            masks: global_mask_cache(),
+            shaped: HashMap::new(),
+            families: HashMap::new(),
+            stats: RasterStats::default(),
+        }
+    }
+}
+
+impl TextCache {
+    /// Advances the shared mask cache's pass counter (idle expiry).
+    pub(crate) fn begin_pass(&mut self) {
+        lock_mask_cache(self.masks).begin_pass();
+    }
+}
+
 pub(crate) mod cache;
 mod effects;
+mod mask_cache;
 
 pub use cache::bundled_font_database;
 pub(crate) use cache::get_glyph_bitmap;
 pub(crate) use effects::*;
+pub(crate) use mask_cache::*;

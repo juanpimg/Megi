@@ -10,6 +10,10 @@
 //! are per-thread caches, never shared state: a fresh thread always starts from
 //! an empty buffer, and results are byte-identical regardless of buffer reuse.
 //! A future `scratch.rs` can group them without changing the public API.
+//!
+//! The one deliberate process-wide cache is the glyph-mask cache: rasterized
+//! text masks are shared across paint passes behind a mutex and bounded by a
+//! byte budget with LRU-idle eviction, so consecutive frames reuse them.
 
 #![forbid(unsafe_code)]
 

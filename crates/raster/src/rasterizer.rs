@@ -9,12 +9,14 @@
 //! (`FontDatabase::font_by_ref` parses the face), re-rasterized every glyph
 //! outline and re-shaped every text run on every paint. The Phase 4 benchmark
 //! measured 1 485 ms for the 800×600 realistic page, with ~1 M glyphs. This
-//! implementation keeps a per-pass `TextCache`:
+//! implementation keeps a per-pass `TextCache` over a process-wide mask cache:
 //!
 //! - shaped runs are cached by `(text, family, weight, italic, size)`;
 //! - faces are resolved once per pass (`FaceRefInfo.post_script_name` map);
-//! - antialiased glyph masks are rasterized once per `(face, glyph, size)` and
-//!   trimmed to their ink bounds;
+//! - antialiased glyph masks are rasterized once per `(face, glyph, size)`,
+//!   trimmed to their ink bounds and kept in a process-wide byte-budgeted LRU
+//!   cache (`MASK_CACHE_BUDGET_BYTES`), so later passes and animation frames
+//!   reuse them instead of clearing the map on overflow;
 //! - per-row blending uses the precomputed clip intersection, an alpha lookup
 //!   table per text color and an opaque-destination fast path, iterating only
 //!   the mask's inked pixels.
