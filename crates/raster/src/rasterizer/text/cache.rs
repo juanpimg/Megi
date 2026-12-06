@@ -138,21 +138,16 @@ impl TextCache {
         Some(run)
     }
 
-    /// Returns the cached glyph mask, rasterizing it on first use.
-    ///
-    /// The mask lives in the process-wide [`MaskCache`], so a mask rasterized
-    /// by an earlier pass (e.g. the previous animation frame) is reused; the
-    /// byte budget bounds memory and evicts least-recently-used masks instead
-    /// of clearing the whole map (issue #656).
-    pub(crate) fn mask(
-        &mut self,
+    /// Mask-cache key for one glyph, or `None` when the face bypasses the
+    /// shared cache (the face interner is full).
+    fn mask_key(
+        &self,
         face_index: u32,
         glyph_id: u16,
         size_bits: u32,
-        font_size: f32,
-    ) -> Option<Arc<GlyphMaskEntry>> {
-        let key = self
-            .face_mask_ids
+        x_bucket: u8,
+    ) -> Option<MaskKey> {
+        self.face_mask_ids
             .get(face_index as usize)
             .copied()
             .flatten()
@@ -160,7 +155,26 @@ impl TextCache {
                 face,
                 glyph_id,
                 size_bits,
-            });
+                x_bucket,
+            })
+    }
+
+    /// Returns the cached glyph mask, rasterizing it on first use.
+    ///
+    /// The mask lives in the process-wide [`MaskCache`], so a mask rasterized
+    /// by an earlier pass (e.g. the previous animation frame) is reused; the
+    /// byte budget bounds memory and evicts least-recently-used masks instead
+    /// of clearing the whole map (issue #656). This returns the unshifted
+    /// (bucket 0) mask; [`Self::subpixel_mask`] derives horizontally shifted
+    /// variants for fractional origins.
+    pub(crate) fn mask(
+        &mut self,
+        face_index: u32,
+        glyph_id: u16,
+        size_bits: u32,
+        font_size: f32,
+    ) -> Option<Arc<GlyphMaskEntry>> {
+        let key = self.mask_key(face_index, glyph_id, size_bits, 0);
         if let Some(key) = &key {
             let cached = lock_mask_cache(self.masks).get(key);
             if let Some(entry) = cached {
@@ -180,6 +194,80 @@ impl TextCache {
             lock_mask_cache(self.masks).insert(key, Arc::clone(&entry));
         }
         Some(entry)
+    }
+
+    /// Returns the mask shifted right by `bucket` quarter pixels, deriving and
+    /// caching it from the unshifted `base` mask on first use.
+    ///
+    /// `bucket` is the nearest horizontal subpixel bucket of the glyph origin
+    /// ([`subpixel_origin`]); bucket 0 returns `base` unchanged. The shifted
+    /// mask is a linear resampling of the coverage columns, not a new outline
+    /// rasterization, so a `(face, glyph, size)` triple costs at most one
+    /// rasterization no matter how many buckets it visits.
+    pub(crate) fn subpixel_mask(
+        &mut self,
+        face_index: u32,
+        glyph_id: u16,
+        size_bits: u32,
+        bucket: u8,
+        base: &Arc<GlyphMaskEntry>,
+    ) -> Arc<GlyphMaskEntry> {
+        if bucket == 0 {
+            return Arc::clone(base);
+        }
+        let key = self.mask_key(face_index, glyph_id, size_bits, bucket);
+        if let Some(key) = &key
+            && let Some(entry) = lock_mask_cache(self.masks).get(key)
+        {
+            self.stats.glyph_mask_hits += 1;
+            return entry;
+        }
+        let shifted = Arc::new(GlyphMaskEntry::new(shift_mask_x(&base.mask, bucket)));
+        if let Some(key) = key {
+            lock_mask_cache(self.masks).insert(key, Arc::clone(&shifted));
+        }
+        shifted
+    }
+}
+
+/// Resamples `mask` horizontally by `bucket / SUBPIXEL_X_BUCKETS` of a pixel to
+/// the right, interpolating linearly between neighbouring coverage columns.
+///
+/// Bucket 0 is the identity. A shifted mask is one column wider than `mask`
+/// (the last column spills into it). The vertical placement fields are kept;
+/// `left` and `advance` still describe the unshifted mask and are copied
+/// unchanged because callers position the result at the bucketed pixel origin.
+pub(crate) fn shift_mask_x(mask: &GlyphMask, bucket: u8) -> GlyphMask {
+    debug_assert!(
+        bucket < SUBPIXEL_X_BUCKETS,
+        "subpixel bucket {bucket} out of range"
+    );
+    let weight = u32::from(bucket.min(SUBPIXEL_X_BUCKETS - 1));
+    if weight == 0 || mask.width == 0 || mask.height == 0 {
+        return mask.clone();
+    }
+    let scale = u32::from(SUBPIXEL_X_BUCKETS);
+    let inverse = scale - weight;
+    let width = mask.width + 1;
+    let mut data = vec![0u8; width as usize * mask.height as usize];
+    for (source, destination) in mask
+        .data
+        .chunks_exact(mask.width as usize)
+        .zip(data.chunks_exact_mut(width as usize))
+    {
+        let mut previous = 0u32;
+        for (x, &coverage) in source.iter().enumerate() {
+            let coverage = u32::from(coverage);
+            // Rounded weighted average: (1 - t) * source[x] + t * source[x - 1].
+            destination[x] = ((coverage * inverse + previous * weight + scale / 2) / scale) as u8;
+            previous = coverage;
+        }
+        destination[source.len()] = ((previous * weight + scale / 2) / scale) as u8;
+    }
+    GlyphMask {
+        width,
+        data,
+        ..mask.clone()
     }
 }
 
@@ -270,5 +358,42 @@ pub(crate) fn get_glyph_bitmap(ch: char) -> [u8; 8] {
             0b01111110, 0b01000010, 0b01011010, 0b01011010, 0b01011010, 0b01000010, 0b01111110,
             0b00000000,
         ],
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn row(data: Vec<u8>) -> GlyphMask {
+        GlyphMask {
+            width: data.len() as u32,
+            height: 1,
+            data,
+            ..GlyphMask::default()
+        }
+    }
+
+    #[test]
+    fn bucket_zero_is_the_unshifted_fast_path() {
+        let mask = row(vec![10, 200]);
+        let shifted = shift_mask_x(&mask, 0);
+        assert_eq!(shifted.width, mask.width);
+        assert_eq!(shifted.data, mask.data);
+    }
+
+    #[test]
+    fn a_half_pixel_bucket_splits_coverage_across_neighbouring_columns() {
+        let mask = row(vec![255, 0]);
+        let shifted = shift_mask_x(&mask, 2);
+        assert_eq!(shifted.width, 3, "the spill needs one extra column");
+        assert_eq!(shifted.data, vec![128, 128, 0]);
+    }
+
+    #[test]
+    fn a_quarter_pixel_bucket_keeps_three_quarters_of_the_coverage() {
+        let mask = row(vec![255, 0]);
+        let shifted = shift_mask_x(&mask, 1);
+        assert_eq!(shifted.data, vec![191, 64, 0]);
     }
 }

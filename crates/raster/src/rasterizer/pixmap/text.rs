@@ -4,7 +4,7 @@
 use super::*;
 
 use crate::rasterizer::text::cache::{MAX_RASTERIZED_FONT_SIZE, alpha_lut};
-use crate::rasterizer::text::{GlyphMaskEntry, TextCache};
+use crate::rasterizer::text::{GlyphMaskEntry, TextCache, subpixel_origin};
 
 impl Pixmap {
     /// Renders text into the pixmap using the **real font engine**.
@@ -236,15 +236,21 @@ impl Pixmap {
             // Device origin of the glyph mask. `fonts` documents the mask top-left
             // pixel at `(pen_x + left, baseline_y + top)`, so both placement offsets
             // must be applied here (omitting them top-aligns every glyph's ink box,
-            // which lifts periods and shifts text). Round once to the pixel grid.
+            // which lifts periods and shifts text).
             let mut drawn = false;
-            if let Some(entry) = cache.mask(face_index, glyph_id, size_bits, font_size)
-                && !entry.is_blank()
+            if let Some(base) = cache.mask(face_index, glyph_id, size_bits, font_size)
+                && !base.is_blank()
             {
-                let origin_x = pen_x + glyph.x_offset + entry.mask.left;
-                let origin_y = baseline_y - glyph.y_offset + entry.mask.top;
+                let origin_x = pen_x + glyph.x_offset + base.mask.left;
+                let origin_y = baseline_y - glyph.y_offset + base.mask.top;
                 if origin_x.is_finite() && origin_y.is_finite() {
-                    let origin_x = origin_x.round() as i32;
+                    // P1 #13: keep the fractional origin instead of snapping every
+                    // glyph to the integer grid. The mask is cached per nearest
+                    // quarter-pixel bucket and its coverage is shifted by the bucket
+                    // fraction; bucket 0 is the unshifted integer fast path. Only
+                    // the vertical origin is rounded: rows are not subpixel-sampled.
+                    let (origin_x, bucket) = subpixel_origin(origin_x);
+                    let entry = cache.subpixel_mask(face_index, glyph_id, size_bits, bucket, &base);
                     let origin_y = origin_y.round() as i32;
                     self.blend_glyph_mask(&entry, origin_x, origin_y, color, &lut, clip);
                     drawn = true;

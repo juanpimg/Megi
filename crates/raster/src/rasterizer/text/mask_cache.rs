@@ -3,11 +3,16 @@
 //! Before this cache every paint pass owned its glyph masks and cleared the
 //! whole map on overflow (issue #656), so a text-heavy page and every
 //! consecutive animation frame re-rasterized the same outlines. The masks are
-//! now shared by the process: a pass rasterizes a `(face, glyph, size)` triple
-//! only the first time it is seen, the cache is bounded by bytes instead of
-//! entries, and it evicts the least-recently-used mask when the budget is
+//! now shared by the process: a pass rasterizes a `(face, glyph, size, subpixel
+//! bucket)` tuple only the first time it is seen, the cache is bounded by bytes
+//! instead of entries, and it evicts the least-recently-used mask when the budget is
 //! exceeded. Masks that stay idle for many paint passes are dropped even when
 //! the cache is under budget, so a page that stops using a face releases it.
+//!
+//! Subpixel positioning multiplies the keys of one glyph (up to one per
+//! quarter-pixel bucket in use), but the byte budget stays authoritative: the
+//! bucket entries are evicted LRU exactly like any other mask once their
+//! coverage bytes would exceed it.
 
 use std::collections::{BTreeMap, HashMap};
 use std::hash::{Hash, Hasher};
@@ -39,12 +44,40 @@ pub(crate) const MASK_CACHE_IDLE_PASSES: u64 = 300;
 /// outlive the face it was rasterized from; the cap bounds that retention.
 pub(crate) const MAX_INTERNED_FACES: usize = 64;
 
-/// Stable identity of a rasterized mask: interned face, glyph and size bits.
+/// Horizontal subpixel buckets per pixel: glyph masks are positioned at
+/// quarter-pixel resolution (Skia's default is 4).
+pub(crate) const SUBPIXEL_X_BUCKETS: u8 = 4;
+
+/// Splits a glyph origin into the whole pixel it belongs to and the nearest
+/// subpixel bucket ([`SUBPIXEL_X_BUCKETS`] per pixel, i.e. a quarter pixel).
+///
+/// Sampling is nearest-bucket: the origin's fraction is rounded to the closest
+/// multiple of `1 / SUBPIXEL_X_BUCKETS`, so the placement error is at most
+/// `1 / (2 * SUBPIXEL_X_BUCKETS)` of a pixel. A fraction that rounds up to the
+/// next whole pixel carries into the returned pixel, so the bucket is always
+/// `< SUBPIXEL_X_BUCKETS`.
+pub(crate) fn subpixel_origin(origin_x: f32) -> (i32, u8) {
+    let floor = origin_x.floor();
+    let mut base = floor as i32;
+    let fraction = origin_x - floor;
+    let mut bucket = (fraction * f32::from(SUBPIXEL_X_BUCKETS) + 0.5).floor() as u8;
+    if bucket == SUBPIXEL_X_BUCKETS {
+        bucket = 0;
+        base = base.saturating_add(1);
+    }
+    (base, bucket)
+}
+
+/// Stable identity of a rasterized mask: interned face, glyph, size bits and
+/// horizontal subpixel bucket.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub(crate) struct MaskKey {
     pub(crate) face: u32,
     pub(crate) glyph_id: u16,
     pub(crate) size_bits: u32,
+    /// Horizontal subpixel bucket of the glyph origin ([`subpixel_origin`]);
+    /// `0` is the unshifted integer fast path.
+    pub(crate) x_bucket: u8,
 }
 
 /// Interner key for a [`Font`].
@@ -259,10 +292,54 @@ mod tests {
     }
 
     fn key(face: u32) -> MaskKey {
+        bucket_key(face, 0)
+    }
+
+    fn bucket_key(face: u32, x_bucket: u8) -> MaskKey {
         MaskKey {
             face,
             glyph_id: 1,
             size_bits: 16,
+            x_bucket,
+        }
+    }
+
+    #[test]
+    fn subpixel_origins_quantize_to_the_nearest_quarter_pixel() {
+        assert_eq!(subpixel_origin(10.0), (10, 0));
+        assert_eq!(subpixel_origin(10.1), (10, 0));
+        assert_eq!(subpixel_origin(10.2), (10, 1));
+        assert_eq!(subpixel_origin(10.5), (10, 2));
+        // 0.9 rounds up to the next whole pixel, where the bucket wraps to 0.
+        assert_eq!(subpixel_origin(10.9), (11, 0));
+        assert_eq!(subpixel_origin(-0.1), (0, 0));
+    }
+
+    #[test]
+    fn fractional_advances_land_in_different_buckets_but_whole_pixels_do_not() {
+        assert_ne!(subpixel_origin(10.0).1, subpixel_origin(10.25).1);
+        assert_eq!(subpixel_origin(10.0).1, subpixel_origin(11.0).1);
+    }
+
+    #[test]
+    fn masks_with_different_subpixel_buckets_are_distinct_entries() {
+        let mut cache = MaskCache::new(MASK_CACHE_BUDGET_BYTES);
+        cache.insert(bucket_key(1, 0), entry(10, 10));
+        cache.insert(bucket_key(1, 1), entry(10, 10));
+        assert_eq!(cache.len(), 2);
+        assert!(cache.get(&bucket_key(1, 0)).is_some());
+        assert!(cache.get(&bucket_key(1, 1)).is_some());
+    }
+
+    #[test]
+    fn bucket_entries_respect_the_byte_budget() {
+        let budget = 2 * one_mask_budget();
+        let mut cache = MaskCache::new(budget);
+        for bucket in 0..SUBPIXEL_X_BUCKETS {
+            for face in 0..64 {
+                cache.insert(bucket_key(face, bucket), entry(10, 10));
+                assert!(cache.bytes() <= budget, "bytes = {}", cache.bytes());
+            }
         }
     }
 

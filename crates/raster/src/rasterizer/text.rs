@@ -77,6 +77,8 @@ impl TextCache {
 pub(crate) mod cache;
 mod effects;
 mod mask_cache;
+#[cfg(test)]
+mod tests;
 
 pub use cache::bundled_font_database;
 pub(crate) use cache::get_glyph_bitmap;

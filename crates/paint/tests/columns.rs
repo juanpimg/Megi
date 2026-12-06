@@ -20,8 +20,11 @@ fn column_count_two_creates_two_ink_regions() {
     let dl = build_display_list(&layout, viewport);
     let pixmap: Pixmap = rasterize_display_list(&dl, 200, 80);
 
+    // Any coverage counts as ink: subpixel glyph positioning spreads a glyph
+    // over neighbouring columns, so an exact-black probe would see only the
+    // few columns where antialiasing happens to land on a full pixel.
     let ink_cols: Vec<u32> = (0..160)
-        .filter(|x| (0..60).any(|y| pixmap.pixel(*x, y) == Color::BLACK))
+        .filter(|x| (0..60).any(|y| pixmap.pixel(*x, y) != Color::WHITE))
         .collect();
     assert!(!ink_cols.is_empty(), "no text ink");
     let mut bands: Vec<usize> = Vec::new();
