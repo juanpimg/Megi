@@ -321,18 +321,19 @@ fn create_websocket(args: &[Value], state: &Arc<Mutex<NativeHostState>>, vm: &mu
     vm.heap.set_prop(obj, rk, Value::Int(0));
     #[cfg(any(feature = "js", feature = "native-vm"))]
     {
-        let prov = state
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .websocket
-            .clone();
-        if let Some(ws_fn) = prov
+        let (prov, under_cap) = {
+            let st = state.lock().unwrap_or_else(PoisonError::into_inner);
+            (st.websocket.clone(), st.sockets.len() < st.max_websockets)
+        };
+        if under_cap
+            && let Some(ws_fn) = prov
             && let Ok(transport) = ws_fn(&url)
         {
             let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
             let sid = st.next_socket;
             st.next_socket = st.next_socket.saturating_add(1);
             st.sockets.insert(sid, transport);
+            st.socket_objs.insert(sid, obj);
             let ik = vm.heap.intern("__ws");
             vm.heap.set_prop(obj, ik, Value::Int(sid as i32));
         }

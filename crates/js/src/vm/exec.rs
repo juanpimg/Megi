@@ -294,7 +294,7 @@ impl Vm {
     }
 
     /// Drains any callbacks queued during a host call while `self.host` is live.
-    pub(super) fn drain_pending_callbacks(&mut self) {
+    pub(crate) fn drain_pending_callbacks(&mut self) {
         while !self.pending_callbacks.is_empty() {
             let batch = std::mem::take(&mut self.pending_callbacks);
             for (func_id, this_val, args) in batch {
@@ -311,7 +311,7 @@ impl Vm {
         self.call_callback_with_this(func_id, Value::Undefined, args)
     }
 
-    pub(super) fn call_callback_with_this(
+    pub(crate) fn call_callback_with_this(
         &mut self,
         func_id: FuncId,
         this_val: Value,

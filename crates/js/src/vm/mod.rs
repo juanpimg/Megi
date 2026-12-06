@@ -10,6 +10,8 @@ pub mod compiler;
 mod compiler_es6;
 mod compiler_expr;
 mod compiler_stmt;
+mod dom_browser_apis;
+mod dom_events;
 mod dom_host_state;
 mod dom_net_canvas;
 mod dom_node_ops;
@@ -39,6 +41,7 @@ mod parser_expr;
 pub mod token;
 pub mod value;
 
+pub use dom_events::UiEventFields;
 pub use dom_host_state::{ListenerTarget, NativeHostState, prop_by_name};
 pub use dom_runtime::DomRuntime;
 pub use exec::{Vm, VmBudget, VmHost, VmStats};

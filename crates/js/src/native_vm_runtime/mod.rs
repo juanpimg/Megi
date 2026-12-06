@@ -1,9 +1,12 @@
 //! Drop-in `boa_engine`-free [`JsRuntime`] implementation enabled by
 //! `--no-default-features --features native-vm`.
 
+mod frames;
 pub mod modules;
 mod providers;
+mod service_worker;
 pub mod types;
+mod workers;
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -14,10 +17,10 @@ use megi_core::{Document, NodeId};
 use crate::ModuleOutcome;
 use crate::ScriptSourceCache;
 use crate::error::JsError;
-use crate::host::{ConsoleEntry, HostNotification, PendingScript, PermissionGrant, SandboxFlags};
+use crate::host::ConsoleEntry;
 use crate::import_map::ImportMap;
-use crate::providers::{ModuleLoader, ModuleResolver};
-use crate::vm::{DomRuntime, ListenerTarget, NativeHostState, VmError};
+use crate::providers::{FrameLoader, ModuleLoader, ModuleResolver, WorkerLoader};
+use crate::vm::{DomRuntime, ListenerTarget, NativeHostState, UiEventFields, VmError};
 
 pub use types::*;
 
@@ -35,11 +38,13 @@ pub struct JsRuntime {
     media_metadata: HashMap<NodeId, MediaMetadata>,
     mse_media: MseMediaStore,
     media_decode: Option<MediaDecodeProvider>,
-    permission_grants: Vec<PermissionGrant>,
-    notifications: Vec<HostNotification>,
-    pending_scripts: Vec<PendingScript>,
-    frame_docs: HashMap<NodeId, (Document, SandboxFlags, String)>,
-    print_requests: u32,
+    frame_loader: Option<FrameLoader>,
+    worker_loader: Option<WorkerLoader>,
+    frames: HashMap<NodeId, frames::ChildFrame>,
+    workers: HashMap<u32, workers::WorkerInstance>,
+    sandbox_flags: crate::host::SandboxFlags,
+    opaque_origin: bool,
+    frame_depth: usize,
 }
 
 impl JsRuntime {
@@ -77,11 +82,13 @@ impl JsRuntime {
             media_metadata: HashMap::new(),
             mse_media: MseMediaStore::default(),
             media_decode: None,
-            permission_grants: Vec::new(),
-            notifications: Vec::new(),
-            pending_scripts: Vec::new(),
-            frame_docs: HashMap::new(),
-            print_requests: 0,
+            frame_loader: None,
+            worker_loader: None,
+            frames: HashMap::new(),
+            workers: HashMap::new(),
+            sandbox_flags: crate::host::SandboxFlags::default(),
+            opaque_origin: false,
+            frame_depth: 0,
         })
     }
 
@@ -224,10 +231,22 @@ impl JsRuntime {
         target: JsEventTarget,
         event_type: &str,
         bubbles: bool,
-        _cancelable: bool,
-        _kind: &JsUiEventKind,
+        cancelable: bool,
+        kind: &JsUiEventKind,
     ) -> Result<bool, JsError> {
-        self.dispatch_event(target, event_type, bubbles)
+        let lt = match target {
+            JsEventTarget::Window => ListenerTarget::Window,
+            JsEventTarget::Document => ListenerTarget::Document,
+            JsEventTarget::Node(n) => ListenerTarget::Node(n),
+        };
+        let fields = map_ui_event_kind(kind);
+        self.inner
+            .dispatch_ui_event_from_host(lt, event_type, bubbles, cancelable, &fields)
+            .map_err(|e| {
+                let mapped = map_vm_error(e);
+                self.last_event_error = Some(mapped.to_string());
+                mapped
+            })
     }
 
     #[must_use]
@@ -315,6 +334,53 @@ impl JsRuntime {
                 message,
             })
             .collect()
+    }
+}
+
+fn map_ui_event_kind(kind: &JsUiEventKind) -> UiEventFields {
+    match kind {
+        JsUiEventKind::Simple => UiEventFields::Simple,
+        JsUiEventKind::Keyboard {
+            key,
+            code,
+            ctrl_key,
+            shift_key,
+            alt_key,
+            meta_key,
+            repeat,
+        } => UiEventFields::Keyboard {
+            key: key.clone(),
+            code: code.clone(),
+            ctrl_key: *ctrl_key,
+            shift_key: *shift_key,
+            alt_key: *alt_key,
+            meta_key: *meta_key,
+            repeat: *repeat,
+        },
+        JsUiEventKind::Input { data, input_type } => UiEventFields::Input {
+            data: data.clone(),
+            input_type: input_type.clone(),
+        },
+        JsUiEventKind::Focus => UiEventFields::Focus,
+        JsUiEventKind::Composition { data } => UiEventFields::Composition { data: data.clone() },
+        JsUiEventKind::Animation {
+            animation_name,
+            elapsed_time,
+            pseudo_element,
+        } => UiEventFields::Animation {
+            animation_name: animation_name.clone(),
+            elapsed_time: *elapsed_time,
+            pseudo_element: pseudo_element.clone(),
+        },
+        JsUiEventKind::Transition {
+            property_name,
+            elapsed_time,
+            pseudo_element,
+        } => UiEventFields::Transition {
+            property_name: property_name.clone(),
+            elapsed_time: *elapsed_time,
+            pseudo_element: pseudo_element.clone(),
+        },
     }
 }
 

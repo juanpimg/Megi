@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use megi_core::{Attribute, Document, Namespace, NodeId};
 
+use super::dom_host_state::NativeHostState;
 use super::dom_runtime::{node_from, wrap_node};
 use super::heap::Heap;
 use super::value::{ObjId, Value};
@@ -19,6 +20,7 @@ pub(super) fn call_dom(
     args: &[Value],
     node_proto: ObjId,
     doc_mutex: &Arc<Mutex<Document>>,
+    host_state: &Arc<Mutex<NativeHostState>>,
     heap: &mut Heap,
 ) -> Value {
     let lock = || doc_mutex.lock().unwrap_or_else(PoisonError::into_inner);
@@ -55,7 +57,14 @@ pub(super) fn call_dom(
         306..=309 => query_dom(id, args, node_proto, doc_mutex, heap),
         310 | 311 => {
             let s = args.first().map_or_else(String::new, |v| v.format(heap));
+            let cap = host_state
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .max_dom_nodes;
             let mut doc = lock();
+            if cap.is_some_and(|limit| doc.len() >= limit) {
+                return Value::Null;
+            }
             let nid = if id == 310 {
                 doc.create_element(Namespace::Html, &s, Vec::new())
             } else {
@@ -63,7 +72,7 @@ pub(super) fn call_dom(
             };
             wrap_node(nid, node_proto, heap)
         }
-        _ => call_node(id, this_val, args, node_proto, doc_mutex, heap),
+        _ => call_node(id, this_val, args, node_proto, doc_mutex, host_state, heap),
     }
 }
 
@@ -97,6 +106,7 @@ fn call_node(
     args: &[Value],
     node_proto: ObjId,
     doc_mutex: &Arc<Mutex<Document>>,
+    host_state: &Arc<Mutex<NativeHostState>>,
     heap: &mut Heap,
 ) -> Value {
     let Some(nid) = node_from(this_val, heap) else {
@@ -117,8 +127,13 @@ fn call_node(
             Value::Undefined
         }
         316 => Value::Str(heap.intern(&megi_html::serialize_outer_html(&lock(), nid))),
-        317 | 319 => {
-            let attr = if id == 317 { "id" } else { "class" };
+        317 | 319 | 334 | 336 => {
+            let attr = match id {
+                317 => "id",
+                319 => "class",
+                334 => "src",
+                _ => "type",
+            };
             let s = lock()
                 .try_node(nid)
                 .and_then(|n| n.as_element())
@@ -127,8 +142,13 @@ fn call_node(
                 .to_owned();
             Value::Str(heap.intern(&s))
         }
-        318 | 320 => {
-            let attr = if id == 318 { "id" } else { "class" };
+        318 | 320 | 335 | 337 => {
+            let attr = match id {
+                318 => "id",
+                320 => "class",
+                335 => "src",
+                _ => "type",
+            };
             let val = args.first().map_or_else(String::new, |v| v.format(heap));
             if let Some(el) = lock().try_node_mut(nid).and_then(|n| n.as_element_mut()) {
                 el.set_attribute(Attribute::new(attr, &val), true);
@@ -199,8 +219,38 @@ fn call_node(
                 return Value::Undefined;
             };
             if let Some(cid) = node_from(child_val, heap) {
-                lock().append_child(nid, cid);
+                let mut doc = lock();
+                doc.append_child(nid, cid);
+                #[cfg(any(feature = "js", feature = "native-vm"))]
+                if let Some(el) = doc.try_node(cid).and_then(|n| n.as_element())
+                    && el.local_name.eq_ignore_ascii_case("script")
+                {
+                    let src = el.get_attribute("src").map(str::to_owned);
+                    let is_module = el
+                        .get_attribute("type")
+                        .is_some_and(|t| t.eq_ignore_ascii_case("module"));
+                    let integrity = el.get_attribute("integrity").map(str::to_owned);
+                    let text = if src.is_none() {
+                        doc.text_content(cid)
+                    } else {
+                        String::new()
+                    };
+                    drop(doc);
+                    host_state
+                        .lock()
+                        .unwrap_or_else(PoisonError::into_inner)
+                        .pending_scripts
+                        .push(crate::host::PendingScript {
+                            node: cid,
+                            src,
+                            text,
+                            is_module,
+                            integrity,
+                        });
+                }
             }
+            #[cfg(not(any(feature = "js", feature = "native-vm")))]
+            let _ = host_state;
             child_val
         }
         331 => {

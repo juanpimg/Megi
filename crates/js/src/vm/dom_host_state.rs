@@ -1,9 +1,11 @@
 //! Shared host state, listeners, timers, and storage sync for [`super::dom_runtime::DomRuntime`].
 
-use std::collections::HashMap;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::collections::{HashMap, HashSet};
+#[cfg(any(feature = "js", feature = "native-vm"))]
+use std::sync::PoisonError;
+use std::sync::{Arc, Mutex};
 
-use megi_core::{Document, NodeId};
+use megi_core::NodeId;
 
 use super::dom_web_apis::WebApiState;
 use super::heap::Heap;
@@ -49,10 +51,29 @@ pub struct NativeHostState {
     pub(super) xhrs: HashMap<u32, XhrEntry>,
     pub next_xhr: u32,
     pub sockets: HashMap<u32, WsBox>,
+    pub socket_objs: HashMap<u32, ObjId>,
     pub next_socket: u32,
+    pub max_websockets: usize,
+    pub max_dom_nodes: Option<usize>,
+    pub active_element: Option<NodeId>,
+    pub current_script: Option<NodeId>,
+    pub print_requests: u32,
+    pub sw_registrations: Vec<String>,
+    pub worker_requests: Vec<(u32, String, ObjId)>,
+    pub next_worker: u32,
+    pub worker_inboxes: HashMap<u32, Vec<String>>,
+    pub terminated_workers: HashSet<u32>,
     pub canvas_ctx_proto: Option<ObjId>,
     #[cfg(any(feature = "js", feature = "native-vm"))]
     pub canvas_store: crate::canvas::CanvasStore,
+    #[cfg(any(feature = "js", feature = "native-vm"))]
+    pub font: Option<crate::providers::FontProvider>,
+    #[cfg(any(feature = "js", feature = "native-vm"))]
+    pub notifications: Vec<crate::host::HostNotification>,
+    #[cfg(any(feature = "js", feature = "native-vm"))]
+    pub permission_grants: Vec<crate::host::PermissionGrant>,
+    #[cfg(any(feature = "js", feature = "native-vm"))]
+    pub pending_scripts: Vec<crate::host::PendingScript>,
     #[cfg(any(feature = "js", feature = "native-vm"))]
     pub computed_style: Option<crate::providers::ComputedStyleProvider>,
     #[cfg(any(feature = "js", feature = "native-vm"))]
@@ -102,10 +123,29 @@ impl NativeHostState {
             xhrs: HashMap::new(),
             next_xhr: 1,
             sockets: HashMap::new(),
+            socket_objs: HashMap::new(),
             next_socket: 1,
+            max_websockets: 16,
+            max_dom_nodes: None,
+            active_element: None,
+            current_script: None,
+            print_requests: 0,
+            sw_registrations: Vec::new(),
+            worker_requests: Vec::new(),
+            next_worker: 1,
+            worker_inboxes: HashMap::new(),
+            terminated_workers: HashSet::new(),
             canvas_ctx_proto: None,
             #[cfg(any(feature = "js", feature = "native-vm"))]
             canvas_store: crate::canvas::CanvasStore::new(),
+            #[cfg(any(feature = "js", feature = "native-vm"))]
+            font: None,
+            #[cfg(any(feature = "js", feature = "native-vm"))]
+            notifications: Vec::new(),
+            #[cfg(any(feature = "js", feature = "native-vm"))]
+            permission_grants: Vec::new(),
+            #[cfg(any(feature = "js", feature = "native-vm"))]
+            pending_scripts: Vec::new(),
             #[cfg(any(feature = "js", feature = "native-vm"))]
             computed_style: None,
             #[cfg(any(feature = "js", feature = "native-vm"))]
@@ -238,100 +278,4 @@ pub(super) fn sync_storage_after(
     }
     #[cfg(not(any(feature = "js", feature = "native-vm")))]
     let _ = (id, web_apis, state);
-}
-
-pub(super) fn dispatch_event_from_state(
-    vm: &mut super::Vm,
-    doc: &Arc<Mutex<Document>>,
-    state: &Arc<Mutex<NativeHostState>>,
-    target: ListenerTarget,
-    event_type: &str,
-    bubbles: bool,
-) -> Result<bool, super::VmError> {
-    let mut path = vec![target];
-    if bubbles {
-        if let ListenerTarget::Node(mut cur) = target {
-            let guard = doc.lock().unwrap_or_else(PoisonError::into_inner);
-            while let Some(parent) = guard.try_node(cur).and_then(|n| n.parent) {
-                if parent != guard.root() {
-                    path.push(ListenerTarget::Node(parent));
-                }
-                cur = parent;
-            }
-            path.push(ListenerTarget::Document);
-            path.push(ListenerTarget::Window);
-        } else if target == ListenerTarget::Document {
-            path.push(ListenerTarget::Window);
-        }
-    }
-    let st_snap = {
-        let st = state.lock().unwrap_or_else(PoisonError::into_inner);
-        (
-            st.global_obj,
-            st.doc_obj,
-            st.node_proto,
-            path.iter()
-                .map(|&t| {
-                    (
-                        t,
-                        st.listeners
-                            .get(&(t, event_type.to_owned()))
-                            .cloned()
-                            .unwrap_or_default(),
-                    )
-                })
-                .collect::<Vec<_>>(),
-        )
-    };
-    let ev = vm.heap.alloc_object(None);
-    let target_val = match target {
-        ListenerTarget::Window => Value::Obj(st_snap.0),
-        ListenerTarget::Document => Value::Obj(st_snap.1),
-        ListenerTarget::Node(nid) => super::dom_runtime::wrap_node(nid, st_snap.2, &mut vm.heap),
-    };
-    let tk = vm.heap.intern("type");
-    let tv = vm.heap.intern(event_type);
-    vm.heap.set_prop(ev, tk, Value::Str(tv));
-    let bk = vm.heap.intern("bubbles");
-    vm.heap.set_prop(ev, bk, Value::Bool(bubbles));
-    let dpk = vm.heap.intern("defaultPrevented");
-    vm.heap.set_prop(ev, dpk, Value::Bool(false));
-    let targ_k = vm.heap.intern("target");
-    vm.heap.set_prop(ev, targ_k, target_val);
-    let pdk = vm.heap.intern("preventDefault");
-    vm.heap.set_prop(ev, pdk, Value::NativeFunc(431));
-    let spk = vm.heap.intern("stopPropagation");
-    vm.heap.set_prop(ev, spk, Value::NativeFunc(432));
-    let ev_val = Value::Obj(ev);
-    let cur_k = vm.heap.intern("currentTarget");
-    let stop_k = vm.heap.intern("__stopped");
-
-    for (loc, funcs) in st_snap.3 {
-        if vm
-            .heap
-            .get_prop(ev, stop_k)
-            .is_some_and(|(v, _)| v.to_bool(&vm.heap))
-        {
-            break;
-        }
-        let loc_val = match loc {
-            ListenerTarget::Window => Value::Obj(st_snap.0),
-            ListenerTarget::Document => Value::Obj(st_snap.1),
-            ListenerTarget::Node(nid) => {
-                super::dom_runtime::wrap_node(nid, st_snap.2, &mut vm.heap)
-            }
-        };
-        vm.heap.set_prop(ev, cur_k, loc_val);
-        for func in funcs {
-            vm.call_callback_with_this(func, loc_val, vec![ev_val]);
-            if let Some(err) = vm.last_error.take() {
-                return Err(err);
-            }
-        }
-    }
-    let prevented = vm
-        .heap
-        .get_prop(ev, dpk)
-        .is_some_and(|(v, _)| v.to_bool(&vm.heap));
-    Ok(!prevented)
 }

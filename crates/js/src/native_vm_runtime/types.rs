@@ -179,6 +179,22 @@ impl MseMediaStore {
     pub fn is_empty(&self) -> bool {
         self.entries.is_empty()
     }
+
+    pub fn detach(&mut self, node: NodeId) {
+        self.entries.remove(&node);
+    }
+
+    pub fn entries(&self) -> impl Iterator<Item = (NodeId, &MseSourceData)> {
+        self.entries.iter().map(|(&n, d)| (n, d))
+    }
+
+    pub fn frame_at(&self, node: NodeId, time_secs: f64) -> Option<&MediaFrameView> {
+        let src = self.entries.get(&node)?;
+        src.frames
+            .iter()
+            .rfind(|f| f.pts_secs <= time_secs)
+            .or_else(|| src.frames.first())
+    }
 }
 
 /// Service-worker synthetic navigation response.

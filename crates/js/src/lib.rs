@@ -283,6 +283,12 @@ pub mod runtime {
     pub use crate::native_vm_runtime::{Budget, MediaMetadata};
 }
 
+/// Event types module matching `crate::events::{JsEventTarget, JsUiEventKind}` under `native-vm`.
+#[cfg(all(not(feature = "js"), feature = "native-vm"))]
+pub mod events {
+    pub use crate::native_vm_runtime::{JsEventTarget, JsUiEventKind};
+}
+
 /// Minimal stand-in types so the stub API keeps the same signatures without Boa.
 #[cfg(all(not(feature = "js"), not(feature = "native-vm")))]
 pub mod runtime {

@@ -9,9 +9,10 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use megi_core::{Document, NodeId};
 
+use super::dom_events::{UiDispatch, UiEventFields, dispatch_ui_event_from_state};
 use super::dom_host_state::{
-    ListenerTarget, NativeHostState, dispatch_event_from_state, resolve_listener_target,
-    sync_storage_after, sync_storage_before,
+    ListenerTarget, NativeHostState, resolve_listener_target, sync_storage_after,
+    sync_storage_before,
 };
 use super::heap::Heap;
 use super::value::{Accessor, ObjId, Value};
@@ -46,6 +47,7 @@ impl DomRuntime {
             doc_obj,
             &mut state,
         );
+        super::dom_browser_apis::install_browser_apis(&mut vm.heap, vm.global_obj, doc_obj);
         let host_state = Arc::new(Mutex::new(state));
         vm = vm.with_host(Box::new(WebDomHost {
             doc: Arc::clone(&doc),
@@ -112,13 +114,29 @@ impl DomRuntime {
         event_type: &str,
         bubbles: bool,
     ) -> Result<bool, VmError> {
-        dispatch_event_from_state(
+        self.dispatch_ui_event_from_host(target, event_type, bubbles, true, &UiEventFields::Simple)
+    }
+
+    /// Dispatches a structured UI event from Rust to JS listeners.
+    pub fn dispatch_ui_event_from_host(
+        &mut self,
+        target: ListenerTarget,
+        event_type: &str,
+        bubbles: bool,
+        cancelable: bool,
+        fields: &UiEventFields,
+    ) -> Result<bool, VmError> {
+        dispatch_ui_event_from_state(
             &mut self.vm,
             &self.doc,
             &self.host_state,
-            target,
-            event_type,
-            bubbles,
+            UiDispatch {
+                target,
+                event_type,
+                bubbles,
+                cancelable,
+                extra: fields,
+            },
         )
     }
 
@@ -272,21 +290,34 @@ impl VmHost for WebDomHost {
             ),
             431 | 432 => {
                 if let Value::Obj(ev_oid) = this_val {
-                    let k = vm.heap.intern(if id == 431 {
-                        "defaultPrevented"
-                    } else {
-                        "__stopped"
-                    });
-                    vm.heap.set_prop(ev_oid, k, Value::Bool(true));
+                    let allow = id == 432
+                        || super::dom_host_state::prop_by_name(ev_oid, "cancelable", &vm.heap)
+                            .is_none_or(|v| v.to_bool(&vm.heap));
+                    if allow {
+                        let k = vm.heap.intern(if id == 431 {
+                            "defaultPrevented"
+                        } else {
+                            "__stopped"
+                        });
+                        vm.heap.set_prop(ev_oid, k, Value::Bool(true));
+                    }
                 }
                 Value::Undefined
             }
+            id @ 433..=443 => super::dom_browser_apis::handle_browser_api(
+                id,
+                this_val,
+                args,
+                &self.host_state,
+                &mut vm.heap,
+            ),
             _ => super::dom_node_ops::call_dom(
                 id,
                 this_val,
                 args,
                 self.node_proto,
                 &self.doc,
+                &self.host_state,
                 &mut vm.heap,
             ),
         }
@@ -337,6 +368,8 @@ fn install_node_prototype(heap: &mut Heap, global_obj: ObjId) -> ObjId {
         ("outerHTML", Some(316), None),
         ("id", Some(317), Some(318)),
         ("className", Some(319), Some(320)),
+        ("src", Some(334), Some(335)),
+        ("type", Some(336), Some(337)),
         ("tagName", Some(321), None),
         ("nodeName", Some(321), None),
         ("children", Some(322), None),
