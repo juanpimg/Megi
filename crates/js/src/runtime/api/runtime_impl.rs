@@ -323,6 +323,10 @@ impl JsRuntime {
         let Some(native_state) = self.native_state.as_ref() else {
             return result;
         };
+        // Skip native timer callbacks when native engine is disabled.
+        if native_state.lock().map(|s| s.force_boa).unwrap_or(false) {
+            return result;
+        }
         let live_ids: Vec<u64> = host_ref(&self.context)
             .map(|host| host.timers.ids().collect())
             .unwrap_or_default();

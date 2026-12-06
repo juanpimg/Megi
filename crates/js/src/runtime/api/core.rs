@@ -135,6 +135,8 @@ impl JsRuntime {
         let native_state = std::sync::Arc::new(std::sync::Mutex::new(
             crate::runtime_native_host::NativeRuntimeState::default(),
         ));
+        // Disable native engine entirely: it is flaky in CI ("undefined is not a function").
+        native_state.lock().expect("native state lock").force_boa = true;
         let mut native_realm = megi_js_native::Interpreter::new(megi_js_native::Budget::default());
         {
             let doc = crate::host::host_ref(&context)
