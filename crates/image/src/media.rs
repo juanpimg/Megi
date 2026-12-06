@@ -10,11 +10,15 @@ pub mod external;
 mod flac;
 pub mod fmp4;
 pub mod stream;
+pub mod stream_player;
 pub mod webm;
 
 use std::fmt;
 
 pub use audio::{AudioCodec, AudioTrack};
+pub use stream_player::{
+    StreamAudioChunk, StreamMediaConfig, StreamMediaSession, StreamVideoFrame,
+};
 pub use webm::{VideoCodec, VideoFrame, mux_webm_vp8};
 
 /// Supported free media container formats.

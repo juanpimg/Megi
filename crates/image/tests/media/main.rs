@@ -18,6 +18,7 @@ mod media_codec_honesty_tests;
 mod media_flac_tests;
 mod media_frame_at_tests;
 mod media_tests;
+mod stream_player_tests;
 mod webm_block_tests;
 mod webm_lacing_tests;
 mod webm_track_vint_tests;
