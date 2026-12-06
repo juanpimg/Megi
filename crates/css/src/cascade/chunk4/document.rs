@@ -38,6 +38,14 @@ pub(crate) struct StyleResolveCtx<'a> {
     pub(crate) root_element: Option<NodeId>,
     pub(crate) shared_styles: Option<&'a HashMap<NodeId, crate::properties::ComputedStyle>>,
     pub(crate) shared_keys: Option<&'a HashMap<NodeId, u128, FastBuildHasher>>,
+    /// Whether this pass may reuse [`StyleResolutionScratch::style_cache`].
+    ///
+    /// A full document pass resolves every element top-down, so equal declaration
+    /// sets always share inheritance context. An incremental restyle only resolves
+    /// dirty subtrees: their parent styles may already be the *new* ones while the
+    /// cache was filled from the previous pass, so equal keys could alias styles
+    /// computed against different ancestors. Restyle disables the cache.
+    pub(crate) use_style_cache: bool,
 }
 
 /// Resolves one DOM element into `scratch`, optionally falling back to an immutable
@@ -54,6 +62,7 @@ pub(crate) fn resolve_single_element(
         root_element,
         shared_styles,
         shared_keys,
+        use_style_cache,
     } = ctx;
     let Some(el) = doc.node(node_id).as_element() else {
         return;
@@ -109,17 +118,25 @@ pub(crate) fn resolve_single_element(
     // they are excluded from the cache (both are rare); everything else lives
     // in the immutable StyleCollection, where declaration addresses are stable.
     let is_modal = crate::state::is_modal(doc, node_id);
-    let cacheable = inline_decls.is_none() && hints.is_empty() && !is_modal;
-    let parent_key = parent_id
-        .and_then(|parent| {
-            scratch
-                .style_keys
-                .get(&parent)
-                .copied()
-                .or_else(|| shared_keys.and_then(|k| k.get(&parent).copied()))
-        })
-        .unwrap_or(0x9e37_79b9_7f4a_7c15);
-    let cache_key = style_cache_key(parent_key, &cascaded, max_width_from_ua);
+    let cacheable = use_style_cache && inline_decls.is_none() && hints.is_empty() && !is_modal;
+    let parent_key = if use_style_cache {
+        parent_id
+            .and_then(|parent| {
+                scratch
+                    .style_keys
+                    .get(&parent)
+                    .copied()
+                    .or_else(|| shared_keys.and_then(|k| k.get(&parent).copied()))
+            })
+            .unwrap_or(0x9e37_79b9_7f4a_7c15)
+    } else {
+        0
+    };
+    let cache_key = if use_style_cache {
+        style_cache_key(parent_key, &cascaded, max_width_from_ua)
+    } else {
+        0
+    };
     if cacheable && let Some(cached) = scratch.style_cache.get(&cache_key) {
         scratch.styles.insert(node_id, cached.clone());
         scratch.style_keys.insert(node_id, cache_key);
@@ -149,7 +166,7 @@ pub(crate) fn resolve_single_element(
         scratch.styles.insert(node_id, computed);
         if cacheable {
             scratch.style_keys.insert(node_id, cache_key);
-        } else {
+        } else if use_style_cache {
             let mut hash = 0xcbf2_9ce4_8422_2325u64;
             for &byte in node_id.get().to_le_bytes().iter() {
                 hash ^= u64::from(byte);
@@ -203,6 +220,22 @@ pub(crate) fn resolve_document_styles_from_collection_inner(
     HashMap<NodeId, crate::properties::ComputedStyle>,
     PseudoStyles,
 ) {
+    resolve_document_styles_from_collection_inner_with_cache(doc, collection, include_pseudos, true)
+}
+
+/// [`resolve_document_styles_from_collection_inner`] with an explicit style-cache switch.
+///
+/// Incremental restyle passes turn the cache off: they only resolve dirty subtrees, so the
+/// per-pass cache would mix entries computed against different inheritance contexts.
+pub(crate) fn resolve_document_styles_from_collection_inner_with_cache(
+    doc: &Document,
+    collection: &StyleCollection,
+    include_pseudos: bool,
+    use_style_cache: bool,
+) -> (
+    HashMap<NodeId, crate::properties::ComputedStyle>,
+    PseudoStyles,
+) {
     // One sibling-index cache for the whole pass: `:nth-*` matching becomes O(1) per element
     // instead of scanning the sibling chain.
     let _sibling_scope = crate::selector::document_scope();
@@ -228,6 +261,7 @@ pub(crate) fn resolve_document_styles_from_collection_inner(
         root_element,
         shared_styles: None,
         shared_keys: None,
+        use_style_cache,
     };
     while let Some(node_id) = stack.pop() {
         resolve_single_element(ctx, node_id, &mut scratch);

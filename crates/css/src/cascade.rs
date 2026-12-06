@@ -111,6 +111,9 @@ pub(crate) use index::tag_hash_bit;
 pub(crate) use invalidation::Directions;
 #[allow(unused_imports)]
 pub(crate) use invalidation::InvalidationMap;
+mod restyle;
+#[allow(unused_imports)]
+pub use restyle::{RestyleDamage, RestyleHint, RestyleStats, restyle_document};
 mod chunk2;
 #[allow(unused_imports)]
 pub(crate) use chunk2::compile_style_rule;
@@ -164,7 +167,10 @@ pub use chunk4::resolve_document_styles;
 #[allow(unused_imports)]
 pub use chunk4::resolve_document_styles_from_collection;
 #[allow(unused_imports)]
-pub(crate) use chunk4::resolve_document_styles_from_collection_inner;
+pub(crate) use chunk4::{
+    StyleResolutionScratch, StyleResolveCtx, resolve_document_styles_from_collection_inner,
+    resolve_document_styles_from_collection_inner_with_cache, resolve_single_element,
+};
 #[allow(unused_imports)]
 pub use chunk4::resolve_document_styles_with_media;
 #[allow(unused_imports)]

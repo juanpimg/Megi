@@ -5,7 +5,10 @@ use super::*;
 
 mod document;
 #[allow(unused_imports)]
-pub(crate) use document::resolve_document_styles_from_collection_inner;
+pub(crate) use document::{
+    StyleResolutionScratch, StyleResolveCtx, resolve_document_styles_from_collection_inner,
+    resolve_document_styles_from_collection_inner_with_cache, resolve_single_element,
+};
 mod parallel;
 #[allow(unused_imports)]
 pub use parallel::{

@@ -160,6 +160,10 @@ pub(crate) struct RuleIndex {
     /// Number of rules covered by the index; compared against `rules.len()` so a collection
     /// whose public `rules` vector was mutated directly falls back to the brute-force path.
     pub(crate) indexed_rules: usize,
+    /// Number of `@container` rules whose selectors were recorded in `invalidation`.
+    pub(crate) indexed_container_rules: usize,
+    /// Number of `::backdrop` rule groups whose selectors were recorded in `invalidation`.
+    pub(crate) indexed_backdrop_rules: usize,
     /// What a changed id/class/tag/attribute can restyle, recorded from every selector.
     pub(crate) invalidation: InvalidationMap,
 }

@@ -220,6 +220,11 @@ impl StyleCollection {
             match rule {
                 Rule::Style(style_rule) => {
                     if let Some(compiled) = compile_style_rule(style_rule, origin) {
+                        // Container rules are evaluated outside the main index; record their
+                        // selectors so the invalidation map stays a superset of the cascade.
+                        for selector in &compiled.selectors.selectors {
+                            self.index.invalidation.record(selector);
+                        }
                         let compiled = CompiledRule {
                             source_order: self.next_source_order,
                             layer_rank,
@@ -231,6 +236,7 @@ impl StyleCollection {
                             query: query.clone(),
                             rule: compiled,
                         });
+                        self.index.indexed_container_rules += 1;
                     }
                 }
                 Rule::At(at_rule) if at_rule.name.eq_ignore_ascii_case("media") => {
@@ -280,6 +286,9 @@ impl StyleCollection {
             let mut normal_selectors = Vec::new();
             for selector in compiled.selectors.selectors.drain(..) {
                 if selector.has_backdrop() {
+                    // Backdrop rules are evaluated outside the main index, but a changed
+                    // attribute can still flip them: record them in the invalidation map.
+                    self.index.invalidation.record(&selector);
                     backdrop_selectors.push(selector);
                 } else {
                     normal_selectors.push(selector);
@@ -294,6 +303,7 @@ impl StyleCollection {
                 source_order: compiled.source_order,
                 layer_rank: compiled.layer_rank,
             });
+            self.index.indexed_backdrop_rules += 1;
             if normal_selectors.is_empty() {
                 return;
             }
@@ -347,6 +357,20 @@ impl StyleCollection {
             return;
         }
         self.index.collect_candidates(doc, node_id, out);
+    }
+
+    /// Directions-of-effect map for DOM edits, or `None` when it cannot be trusted.
+    ///
+    /// The map is derived from every selector the cascade can evaluate: the rules in the
+    /// main index, the `@container` rules and the `::backdrop` rule groups (both recorded
+    /// when they are added). It is only complete while those collections are exactly the
+    /// ones that were recorded, so mutating any of the public rule vectors directly
+    /// disables it and the caller falls back to a full restyle (correct, just slower).
+    pub(crate) fn invalidation_map(&self) -> Option<&InvalidationMap> {
+        let fresh = self.index.indexed_rules == self.rules.len()
+            && self.index.indexed_container_rules == self.container_rules.len()
+            && self.index.indexed_backdrop_rules == self.backdrop_rules.len();
+        fresh.then_some(&self.index.invalidation)
     }
 
     /// Selects the pseudo-element candidates that may apply to `node_id` into `out`.

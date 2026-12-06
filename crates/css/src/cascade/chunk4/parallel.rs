@@ -106,6 +106,7 @@ pub(crate) fn resolve_document_styles_from_collection_parallel_inner(
         root_element,
         shared_styles: None,
         shared_keys: None,
+        use_style_cache: true,
     };
 
     // Expand level-by-level until we find a wide frontier of independent subtrees.
@@ -158,6 +159,7 @@ pub(crate) fn resolve_document_styles_from_collection_parallel_inner(
         root_element,
         shared_styles: Some(&prefix.styles),
         shared_keys: Some(&prefix.style_keys),
+        use_style_cache: true,
     };
 
     let worker_results: Vec<(
