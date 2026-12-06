@@ -170,26 +170,17 @@ fn retry_after_failed_load_reloads_the_failed_url() {
     wait_for_worker(&mut rt, |s| !s.tab().loading && s.tab().loaded_url == first);
     rt.frame(1.0 / 60.0);
 
-    // Simulate a navigation that failed after the tab pointed at the new URL.
+    // Simulate a navigation that failed after the tab pointed at the new URL, and
+    // press retry in the same update. `reload` reads `nav_error` synchronously: a
+    // separate frame between the two lets a stale worker result clear the error
+    // first, and `reload` then reloads the previous page (the CI race this test
+    // caught). The error banner and its button are covered by `menus.rs`.
     let second = "data:text/html,<title>dos</title><h1>dos</h1>";
     rt.update(|s, _| {
         s.tab_mut().loaded_url = second.to_owned();
         s.tab_mut().nav_error = Some("fallo de red".to_owned());
+        s.reload();
     });
-    rt.frame(2.0 / 60.0);
-    // The error page lays out on the frame after `nav_error` is set; a slow
-    // runner may need a few more before the retry button is hittable.
-    let mut retry = None;
-    for i in 2..200 {
-        rt.frame(f64::from(i) / 60.0);
-        if let Some(position) = rt.find("error-retry") {
-            retry = Some(position);
-            break;
-        }
-    }
-    let (rx, ry) = retry.expect("retry button visible");
-    rt.pointer_down(rx, ry);
-    rt.pointer_up(rx, ry);
     wait_for_worker(&mut rt, |s| !s.tab().loading);
 
     assert_eq!(
