@@ -173,7 +173,7 @@ impl<'a> Parser<'a> {
         }
     }
 
-    fn parse_primary(&mut self) -> Result<Expr, VmError> {
+    pub(super) fn parse_primary(&mut self) -> Result<Expr, VmError> {
         match self.cur.kind {
             TokenKind::Null => {
                 self.advance()?;
@@ -203,6 +203,11 @@ impl<'a> Parser<'a> {
                 let tok = self.advance()?;
                 Ok(Expr::Str(unescape_string(self.slice(tok.span))))
             }
+            TokenKind::Template => {
+                let tok = self.advance()?;
+                self.parse_template_literal(tok.span)
+            }
+            TokenKind::Super => self.parse_super_expr(),
             TokenKind::Ident => {
                 let tok = self.advance()?;
                 let name = self.slice(tok.span).to_owned();

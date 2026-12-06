@@ -4,6 +4,7 @@ use std::collections::{HashMap, HashSet};
 
 use super::ast::{Expr, FunctionAst, FunctionBody, Program, Stmt, UnaryOp};
 use super::bytecode::{Chunk, Op};
+use super::compiler_es6::stmts_have_nested_func;
 use super::heap::{FuncBody, Heap, JsFunction};
 use super::token::VmError;
 use super::value::{ChunkId, FuncId, StrId};
@@ -226,6 +227,8 @@ impl<'a> Compiler<'a> {
             prototype: None,
             bound_this: None,
             bound_args: Vec::new(),
+            super_ctor: None,
+            props: None,
         }))
     }
 
@@ -306,114 +309,10 @@ impl<'a> Compiler<'a> {
     }
 }
 
-fn stmts_have_nested_func(stmts: &[Stmt]) -> bool {
-    stmts.iter().any(|s| match s {
-        Stmt::FuncDecl(_) => true,
-        Stmt::VarDecl { init: Some(e), .. } | Stmt::Expr(e) | Stmt::Throw(e) => {
-            expr_has_nested_func(e)
-        }
-        Stmt::Return(Some(e)) => expr_has_nested_func(e),
-        Stmt::Block(inner) => stmts_have_nested_func(inner),
-        Stmt::If {
-            cond,
-            then_branch,
-            else_branch,
-        } => {
-            expr_has_nested_func(cond)
-                || stmts_have_nested_func(std::slice::from_ref(then_branch))
-                || else_branch
-                    .as_deref()
-                    .is_some_and(|e| stmts_have_nested_func(std::slice::from_ref(e)))
-        }
-        Stmt::While { cond, body } | Stmt::DoWhile { body, cond } => {
-            expr_has_nested_func(cond) || stmts_have_nested_func(std::slice::from_ref(body))
-        }
-        Stmt::Switch { disc, cases } => {
-            expr_has_nested_func(disc)
-                || cases.iter().any(|c| {
-                    c.test.as_ref().is_some_and(expr_has_nested_func)
-                        || stmts_have_nested_func(&c.body)
-                })
-        }
-        Stmt::ForIn {
-            object: expr, body, ..
-        }
-        | Stmt::ForOf {
-            iterable: expr,
-            body,
-            ..
-        } => expr_has_nested_func(expr) || stmts_have_nested_func(std::slice::from_ref(body)),
-        Stmt::For {
-            init,
-            cond,
-            update,
-            body,
-        } => {
-            init.as_deref()
-                .is_some_and(|i| stmts_have_nested_func(std::slice::from_ref(i)))
-                || cond.as_ref().is_some_and(expr_has_nested_func)
-                || update.as_ref().is_some_and(expr_has_nested_func)
-                || stmts_have_nested_func(std::slice::from_ref(body))
-        }
-        Stmt::Try {
-            body,
-            catch_body,
-            finally_body,
-            ..
-        } => {
-            stmts_have_nested_func(body)
-                || catch_body.as_deref().is_some_and(stmts_have_nested_func)
-                || finally_body.as_deref().is_some_and(stmts_have_nested_func)
-        }
-        Stmt::VarDecl { init: None, .. }
-        | Stmt::Return(None)
-        | Stmt::Break
-        | Stmt::Continue
-        | Stmt::Empty => false,
-    })
-}
-
-fn expr_has_nested_func(expr: &Expr) -> bool {
-    match expr {
-        Expr::Func(_) => true,
-        Expr::Unary { expr, .. } => expr_has_nested_func(expr),
-        Expr::Binary { lhs, rhs, .. } | Expr::Logical { lhs, rhs, .. } => {
-            expr_has_nested_func(lhs) || expr_has_nested_func(rhs)
-        }
-        Expr::Assign { value, .. } => expr_has_nested_func(value),
-        Expr::Conditional {
-            cond,
-            then_expr,
-            else_expr,
-        } => {
-            expr_has_nested_func(cond)
-                || expr_has_nested_func(then_expr)
-                || expr_has_nested_func(else_expr)
-        }
-        Expr::Call { callee, args } | Expr::New { callee, args } => {
-            expr_has_nested_func(callee) || args.iter().any(expr_has_nested_func)
-        }
-        Expr::Member { object, .. } => expr_has_nested_func(object),
-        Expr::Index { object, index } => {
-            expr_has_nested_func(object) || expr_has_nested_func(index)
-        }
-        Expr::Array(items) => items.iter().any(expr_has_nested_func),
-        Expr::Object(entries) => entries.iter().any(|(_, v)| expr_has_nested_func(v)),
-        Expr::Null
-        | Expr::Undefined
-        | Expr::Bool(_)
-        | Expr::Number(_)
-        | Expr::Str(_)
-        | Expr::Ident(_)
-        | Expr::This
-        | Expr::Update { .. } => false,
-    }
-}
-
 fn collect_local_names(stmts: &[Stmt], out: &mut HashSet<String>) {
     for stmt in stmts {
         match stmt {
-            Stmt::VarDecl { name, .. } => {
+            Stmt::VarDecl { name, .. } | Stmt::ClassDecl { name, .. } => {
                 out.insert(name.clone());
             }
             Stmt::FuncDecl(f) => {

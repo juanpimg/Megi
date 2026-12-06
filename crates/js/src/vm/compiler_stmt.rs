@@ -11,6 +11,12 @@ impl<'a> Compiler<'a> {
         let saved = self.next_temp;
         match stmt {
             Stmt::Empty | Stmt::FuncDecl(_) => {}
+            Stmt::ClassDecl {
+                name,
+                super_class,
+                ctor,
+                methods,
+            } => self.compile_class(name, super_class.as_ref(), ctor.as_ref(), methods)?,
             Stmt::VarDecl { name, init } => {
                 let tmp = self.alloc_temp();
                 if let Some(expr) = init {

@@ -30,6 +30,14 @@ pub struct SwitchCase {
     pub body: Vec<Stmt>,
 }
 
+/// Single method or static method inside a `class` body.
+#[derive(Debug, Clone)]
+pub struct ClassMethod {
+    pub name: String,
+    pub func: FunctionAst,
+    pub is_static: bool,
+}
+
 /// JavaScript statement AST node.
 #[derive(Debug, Clone)]
 pub enum Stmt {
@@ -38,6 +46,12 @@ pub enum Stmt {
         init: Option<Expr>,
     },
     FuncDecl(FunctionAst),
+    ClassDecl {
+        name: String,
+        super_class: Option<Expr>,
+        ctor: Option<FunctionAst>,
+        methods: Vec<ClassMethod>,
+    },
     Block(Vec<Stmt>),
     If {
         cond: Expr,
@@ -200,6 +214,12 @@ pub enum Expr {
     New {
         callee: Box<Expr>,
         args: Vec<Expr>,
+    },
+    SuperCall {
+        args: Vec<Expr>,
+    },
+    SuperMember {
+        prop: String,
     },
     Member {
         object: Box<Expr>,

@@ -40,6 +40,8 @@ pub struct JsFunction {
     pub prototype: Option<ObjId>,
     pub bound_this: Option<Value>,
     pub bound_args: Vec<Value>,
+    pub super_ctor: Option<FuncId>,
+    pub props: Option<ObjId>,
 }
 
 /// Contiguous arena heap owning strings, shapes, objects, functions, chunks, and sources.
@@ -408,6 +410,12 @@ impl Heap {
                     }
                     if let Some(proto) = f.prototype {
                         worklist.push(proto);
+                    }
+                    if let Some(props) = f.props {
+                        worklist.push(props);
+                    }
+                    if let Some(super_ctor) = f.super_ctor {
+                        func_worklist.push(super_ctor);
                     }
                     if let Some(bound_this) = f.bound_this {
                         match bound_this {

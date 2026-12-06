@@ -209,7 +209,21 @@ impl Vm {
             "call" => Value::NativeFunc(200),
             "apply" => Value::NativeFunc(201),
             "bind" => Value::NativeFunc(202),
-            _ => Value::Undefined,
+            _ => {
+                let mut cur = Some(func_id);
+                while let Some(fid) = cur {
+                    let Some(f) = self.heap.function(fid) else {
+                        break;
+                    };
+                    if let Some(props) = f.props
+                        && let Some((val, _)) = self.heap.get_prop(props, key)
+                    {
+                        return val;
+                    }
+                    cur = f.super_ctor;
+                }
+                Value::Undefined
+            }
         }
     }
 
@@ -346,11 +360,85 @@ impl Vm {
     }
 
     pub(super) fn exec_set_func_prop(&mut self, func_id: FuncId, key: StrId, val: Value) {
-        if self.heap.get_str(key) == "prototype"
-            && let Value::Obj(oid) = val
-            && let Some(func) = self.heap.function_mut(func_id)
-        {
-            func.prototype = Some(oid);
+        if self.heap.get_str(key) == "prototype" {
+            if let Value::Obj(oid) = val
+                && let Some(func) = self.heap.function_mut(func_id)
+            {
+                func.prototype = Some(oid);
+            }
+            return;
         }
+        let existing = self.heap.function(func_id).and_then(|f| f.props);
+        let props = match existing {
+            Some(oid) => oid,
+            None => {
+                let oid = self.heap.alloc_object(None);
+                if let Some(func) = self.heap.function_mut(func_id) {
+                    func.props = Some(oid);
+                }
+                oid
+            }
+        };
+        self.heap.set_prop(props, key, val);
+    }
+
+    pub(super) fn exec_set_class_super(
+        &mut self,
+        base: usize,
+        ctor_reg: u16,
+        super_reg: u16,
+    ) -> Result<(), VmError> {
+        let (Value::Func(ctor_id), Value::Func(super_id)) = (
+            self.regs[base + ctor_reg as usize],
+            self.regs[base + super_reg as usize],
+        ) else {
+            return Err(VmError::Type(
+                "extends target must be a constructor".to_owned(),
+            ));
+        };
+        let ctor_proto = self.heap.ensure_function_prototype(ctor_id);
+        let super_proto = self.heap.ensure_function_prototype(super_id);
+        if let Some(proto_obj) = self.heap.object_mut(ctor_proto) {
+            proto_obj.proto = Some(super_proto);
+        }
+        if let Some(ctor_fn) = self.heap.function_mut(ctor_id) {
+            ctor_fn.super_ctor = Some(super_id);
+        }
+        Ok(())
+    }
+
+    pub(super) fn exec_super_call(
+        &mut self,
+        frame: CallFrame,
+        dst: u16,
+        arg_start: u16,
+        arg_count: u8,
+    ) -> Result<(), VmError> {
+        let Some(super_id) = frame
+            .func_id
+            .and_then(|fid| self.heap.function(fid))
+            .and_then(|f| f.super_ctor)
+        else {
+            return Err(VmError::Type(
+                "super() has no parent constructor".to_owned(),
+            ));
+        };
+        let begin = frame.base + arg_start as usize;
+        let args = self.regs[begin..begin + arg_count as usize].to_vec();
+        self.push_func_frame(frame.base, dst, super_id, frame.this_val, &args)
+    }
+
+    pub(super) fn exec_super_get(&mut self, frame: CallFrame, dst: u16, key: StrId) {
+        let val = if let Value::Obj(oid) = frame.this_val
+            && let Some(own_proto) = self.heap.object(oid).and_then(|o| o.proto)
+            && let Some(parent_proto) = self.heap.object(own_proto).and_then(|o| o.proto)
+        {
+            self.heap
+                .get_prop(parent_proto, key)
+                .map_or(Value::Undefined, |(v, _)| v)
+        } else {
+            Value::Undefined
+        };
+        self.regs[frame.base + dst as usize] = val;
     }
 }

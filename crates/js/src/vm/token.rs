@@ -86,10 +86,14 @@ pub enum TokenKind {
     Switch,
     Case,
     Default,
+    Class,
+    Extends,
+    Super,
 
     // Literals & Identifiers
     Number,
     String,
+    Template,
     Ident,
 
     // Punctuators & Operators
@@ -175,6 +179,9 @@ impl TokenKind {
             "switch" => Some(Self::Switch),
             "case" => Some(Self::Case),
             "default" => Some(Self::Default),
+            "class" => Some(Self::Class),
+            "extends" => Some(Self::Extends),
+            "super" => Some(Self::Super),
             _ => None,
         }
     }

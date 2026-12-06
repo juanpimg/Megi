@@ -112,6 +112,7 @@ impl<'a> Parser<'a> {
                 Ok(s)
             }
             TokenKind::Function => Ok(Stmt::FuncDecl(self.parse_function(false)?)),
+            TokenKind::Class => self.parse_class(),
             TokenKind::If => self.parse_if(),
             TokenKind::While => self.parse_while(),
             TokenKind::Do => self.parse_do_while(),

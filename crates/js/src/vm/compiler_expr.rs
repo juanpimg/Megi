@@ -54,6 +54,8 @@ impl<'a> Compiler<'a> {
             } => self.compile_conditional(cond, then_expr, else_expr, dst)?,
             Expr::Call { callee, args } => self.compile_call(callee, args, dst)?,
             Expr::New { callee, args } => self.compile_new(callee, args, dst)?,
+            Expr::SuperCall { args } => self.compile_super_call(args, dst)?,
+            Expr::SuperMember { prop } => self.compile_super_member(prop, dst)?,
             Expr::Member { object, prop } => {
                 let obj_reg = self.alloc_temp();
                 self.compile_expr_into(object, obj_reg)?;
@@ -465,6 +467,13 @@ impl<'a> Compiler<'a> {
                 obj: this_reg,
                 key,
                 ic,
+            });
+        } else if let Expr::SuperMember { prop } = callee {
+            self.chunk.emit(Op::LoadThis(this_reg));
+            let key = self.heap.intern(prop);
+            self.chunk.emit(Op::SuperGet {
+                dst: callee_reg,
+                key,
             });
         } else {
             self.chunk.emit(Op::LoadUndef(this_reg));

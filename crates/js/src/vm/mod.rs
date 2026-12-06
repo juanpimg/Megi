@@ -7,6 +7,7 @@
 pub mod ast;
 pub mod bytecode;
 pub mod compiler;
+mod compiler_es6;
 mod compiler_expr;
 mod compiler_stmt;
 pub mod exec;
@@ -26,6 +27,7 @@ pub mod host;
 pub mod lexer;
 mod parse_numbers;
 pub mod parser;
+mod parser_es6;
 mod parser_expr;
 pub mod token;
 pub mod value;

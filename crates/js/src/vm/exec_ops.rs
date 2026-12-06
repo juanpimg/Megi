@@ -258,6 +258,15 @@ impl Vm {
             Op::DeleteProp { dst, obj, key } => self.exec_delete_prop(base, dst, obj, key),
             Op::DeleteIndex { dst, obj, idx } => self.exec_delete_index(base, dst, obj, idx),
             Op::Keys { dst, obj } => self.exec_keys(base, dst, obj)?,
+            Op::SetClassSuper { ctor, super_ctor } => {
+                self.exec_set_class_super(base, ctor, super_ctor)?;
+            }
+            Op::SuperCall {
+                dst,
+                arg_start,
+                arg_count,
+            } => self.exec_super_call(frame, dst, arg_start, arg_count)?,
+            Op::SuperGet { dst, key } => self.exec_super_get(frame, dst, key),
         }
         Ok(())
     }

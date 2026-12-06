@@ -54,6 +54,9 @@ impl<'a> Lexer<'a> {
         let kind = if b == b'\'' || b == b'"' {
             self.scan_string(b)?;
             TokenKind::String
+        } else if b == b'`' {
+            self.scan_template_raw()?;
+            TokenKind::Template
         } else if b.is_ascii_digit() || (b == b'.' && self.peek_is_digit(1)) {
             self.scan_number()?;
             TokenKind::Number
@@ -195,6 +198,11 @@ impl<'a> Lexer<'a> {
             }
             if b == b'\\' {
                 self.pos += 2;
+                continue;
+            }
+            if b == b'$' && self.src.get(self.pos + 1) == Some(&b'{') {
+                self.pos += 1;
+                self.skip_braced_body()?;
                 continue;
             }
             self.pos += 1;

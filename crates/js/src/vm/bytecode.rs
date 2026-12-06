@@ -362,6 +362,19 @@ pub enum Op {
         dst: u16,
         obj: u16,
     },
+    SetClassSuper {
+        ctor: u16,
+        super_ctor: u16,
+    },
+    SuperCall {
+        dst: u16,
+        arg_start: u16,
+        arg_count: u8,
+    },
+    SuperGet {
+        dst: u16,
+        key: StrId,
+    },
 }
 
 /// Compiled bytecode chunk with constant pool and inline cache vector.
