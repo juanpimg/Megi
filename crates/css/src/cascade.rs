@@ -167,11 +167,6 @@ pub use chunk4::resolve_document_styles;
 #[allow(unused_imports)]
 pub use chunk4::resolve_document_styles_from_collection;
 #[allow(unused_imports)]
-pub(crate) use chunk4::{
-    StyleResolutionScratch, StyleResolveCtx, resolve_document_styles_from_collection_inner,
-    resolve_document_styles_from_collection_inner_with_cache, resolve_single_element,
-};
-#[allow(unused_imports)]
 pub use chunk4::resolve_document_styles_with_media;
 #[allow(unused_imports)]
 pub use chunk4::resolve_document_styles_with_pseudos;
@@ -183,6 +178,11 @@ pub(crate) use chunk4::style_cache_key;
 pub use chunk4::{
     DEFAULT_MAX_PARALLEL_WORKERS, default_parallel_threads,
     resolve_document_styles_from_collection_parallel, resolve_document_styles_with_media_parallel,
+};
+#[allow(unused_imports)]
+pub(crate) use chunk4::{
+    StyleResolutionScratch, StyleResolveCtx, resolve_document_styles_from_collection_inner,
+    resolve_document_styles_from_collection_inner_with_cache, resolve_single_element,
 };
 #[allow(unused_imports)]
 pub use chunk6::apply_animations_to_pseudo_styles;
