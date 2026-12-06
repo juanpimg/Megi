@@ -86,7 +86,10 @@ jobs:
   docs:
     name: Docs freshness
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    # `update_progress.py --check` builds and lists the workspace tests to count
+    # them; a cold cache takes well over the old 5-minute cap, which GitHub then
+    # reports as a cancelled job.
+    timeout-minutes: 20
     steps:
       # `update_coverage.py --check` verifies that gate.verified_commit is HEAD or an
       # ancestor, so this job needs full history (a depth-1 checkout hides that commit).
