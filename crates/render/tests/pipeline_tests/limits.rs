@@ -45,6 +45,9 @@ fn oversized_stylesheet_is_rejected() {
     let server = TestServer::spawn(routes, 2);
     let mut options = options(120, 60);
     options.max_css_bytes_per_sheet = 64;
+    // The sheet is rejected by the cap, so a speculative fetch would not be cached and
+    // the stage would fetch it a second time; keep this test on the single-request path.
+    options.speculative_preload = false;
     let output =
         render_url(&server.url("/big.html"), &options).expect("render with oversized sheet");
     assert!(

@@ -237,6 +237,18 @@ pub(crate) fn render_url_with_context(
         loaded.url.clone(),
         referrer_policy,
     )));
+    // Speculative preload (WHATWG HTML §13.2.7): start the subresource transfers as one
+    // batch per kind before parsing, so the later stages consume them from the loader's
+    // HTTP cache instead of paying the network one resource at a time. Speculative only:
+    // a resource the later stages skip simply stays unused in the cache.
+    super::preload::preload_subresources(
+        &decoded.text,
+        &loaded.url,
+        &loaded.headers,
+        &mut loader,
+        options,
+        frame_ctx.skip_scripts,
+    );
     // WHATWG HTML §13.2.6.4.7: with the scripting flag enabled a `<noscript>`
     // element's contents are raw text, so the `<style>`/`<div>` inside it never
     // reach the cascade. Google's homepage opens `<body><noscript><style>

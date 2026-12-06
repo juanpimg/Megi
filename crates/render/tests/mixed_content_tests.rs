@@ -120,6 +120,10 @@ fn https_document_blocks_http_script() {
     let options = RenderOptions {
         viewport: Viewport::new(320, 240).expect("viewport"),
         scripting: ScriptingMode::Enabled,
+        // This test pins the redirect/mixed-content hop count of one script load. A
+        // speculative preload would run the same redirecting fetch (pooled attempt plus
+        // buffered fallback) once more before the script stage.
+        speculative_preload: false,
         fetch_options: fetch,
         ..RenderOptions::default()
     };
@@ -242,6 +246,10 @@ fn https_document_blocks_https_script_redirecting_to_http() {
     let options = RenderOptions {
         viewport: Viewport::new(320, 240).expect("viewport"),
         scripting: ScriptingMode::Enabled,
+        // This test pins the redirect/mixed-content hop count of one script load. A
+        // speculative preload would run the same redirecting fetch (pooled attempt plus
+        // buffered fallback) once more before the script stage.
+        speculative_preload: false,
         fetch_options: FetchOptions {
             tls_config: Some(client),
             connect_timeout: Duration::from_secs(2),
@@ -321,6 +329,10 @@ fn https_document_blocks_js_fetch_and_xhr_to_http() {
     let options = RenderOptions {
         viewport: Viewport::new(320, 240).expect("viewport"),
         scripting: ScriptingMode::Enabled,
+        // This test pins the redirect/mixed-content hop count of one script load. A
+        // speculative preload would run the same redirecting fetch (pooled attempt plus
+        // buffered fallback) once more before the script stage.
+        speculative_preload: false,
         fetch_options: FetchOptions {
             tls_config: Some(client),
             connect_timeout: Duration::from_secs(2),

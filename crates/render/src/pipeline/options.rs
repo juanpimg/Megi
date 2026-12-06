@@ -303,6 +303,15 @@ pub struct RenderOptions {
     /// advertises `SETTINGS_ENABLE_PUSH=0`. Pushes completing after the main response are
     /// cancelled; the cache is per render (see [`crate::RenderStats::pushed_used`]).
     pub accept_server_push: bool,
+    /// Speculatively preload the document's subresources before parsing (default `true`).
+    ///
+    /// The HTML preload scanner (WHATWG HTML §13.2.7) reports `<script src>`,
+    /// `<link rel="stylesheet">` and `<img src>` while the main document is still being
+    /// parsed; the renderer resolves them and warms the loader's HTTP cache with one
+    /// batched fetch per kind, so the later resource stages overlap the network instead
+    /// of paying one resource after another. Speculative only: it never changes the DOM,
+    /// the warnings or the rendered pixels. Disable it to A/B measure a render.
+    pub speculative_preload: bool,
     /// Optional shared Web Storage for `localStorage` across renders (R155).
     ///
     /// Pass the same `Arc<Mutex<RenderStorage>>` to two renders to emulate a browser
@@ -430,6 +439,7 @@ impl Default for RenderOptions {
             stream_responses: false,
             form_post: None,
             accept_server_push: false,
+            speculative_preload: true,
             storage: None,
             #[cfg(feature = "js")]
             script_source_cache: None,

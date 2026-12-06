@@ -77,7 +77,11 @@ fn showcase_renders_file_url_to_the_golden_png() {
 
 #[test]
 fn showcase_renders_from_http_to_the_same_golden_png() {
-    let server = TestServer::spawn(showcase_routes(), 7);
+    // 8 requests: the document, site.css, theme.css, logo, tile, both background images
+    // and the print sheet. The print sheet is never applied (`media_skipped`), but the
+    // speculative preload scanner does not evaluate `media`, so it is fetched once and
+    // then skipped by the cascade.
+    let server = TestServer::spawn(showcase_routes(), 8);
     let output = render_url(&server.url("/showcase/index.html"), &options(1024, 768))
         .expect("http showcase render");
     assert_eq!(output.stats.imports_loaded, 1);

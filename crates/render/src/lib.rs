@@ -271,6 +271,9 @@ mod imports;
 /// Public configuration types and resource caps.
 #[path = "pipeline/options.rs"]
 mod options;
+/// Speculative subresource preloading from the main document (WHATWG HTML §13.2.7).
+#[path = "pipeline/preload.rs"]
+mod preload;
 #[path = "pipeline/raster_stage.rs"]
 mod raster_stage;
 pub use budget::*;

@@ -69,6 +69,10 @@ fn stylesheet_latency_is_reported_separately_from_the_cascade() {
 
     let options = RenderOptions {
         viewport: Viewport::new(200, 100).expect("viewport"),
+        // This test pins the pre-script acquisition window. With speculative preload the
+        // sheet is fetched before parsing and that window is a cache hit, so the split it
+        // asserts only exists on the non-preloaded path.
+        speculative_preload: false,
         ..RenderOptions::default()
     };
     let url = format!("http://{address}/page.html");
