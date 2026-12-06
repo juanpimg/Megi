@@ -1,0 +1,13 @@
+id = "WP-SITE-rust-cargo"
+source = "site"
+file = "tests/fixtures/real-sites/rust_cargo.html"
+expected = "PASS sin warnings degradantes"
+actual = "uncaught script error: TypeError: not a callable function (https://doc.rust-lang.org/cargo/toc-0e7001e7.js:449:29)\n    at <main> (https://doc.rust-lang.org/cargo/toc-0e7001e7.js:449:29); console.error: TypeError: not a callable function (https://doc.rust-lang.org/cargo/toc-0e7001e7.js:449:29)     at <main> (https://doc.rust-lang.org/cargo/toc-0e7001e7.js:449:29)"
+spec = "spec v2 §2 — 100/100 sitios PASS, sin console_errors"
+acceptance = "Cargo Book sin errores de consola y < 2,5 s"
+verify_cmd = "cargo run --release -p megi-render -- tests/fixtures/real-sites/rust_cargo.html --json"
+metric = "sites_passed"
+milestone = "M9"
+impact = 5
+frequency = 5
+profile = "heavy"

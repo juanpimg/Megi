@@ -1,0 +1,13 @@
+id = "WP-SITE-racket-lang"
+source = "site"
+file = "tests/fixtures/real-sites/racket_lang.html"
+expected = "PASS sin warnings degradantes"
+actual = "performance budget: total 4632 > 3s; performance budget: images 3912 ms > 500ms"
+spec = "spec v2 §2 — 100/100 sitios PASS, sin console_errors"
+acceptance = "racket-lang.org sin errores de consola y < 2,5 s"
+verify_cmd = "cargo run --release -p megi-render -- tests/fixtures/real-sites/racket_lang.html --json"
+metric = "sites_passed"
+milestone = "M9"
+impact = 5
+frequency = 5
+profile = "heavy"

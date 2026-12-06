@@ -1,0 +1,13 @@
+id = "WP-SITE-fedora-docs"
+source = "site"
+file = "tests/fixtures/real-sites/fedora_docs.html"
+expected = "PASS sin warnings degradantes"
+actual = "skipping script https://docs.fedoraproject.org/en-US/search-index.js: HTTP response body is too large; performance budget: total 16245 > 3s"
+spec = "spec v2 §2 — 100/100 sitios PASS, sin console_errors"
+acceptance = "docs.fedoraproject.org sin errores de consola y < 2,5 s"
+verify_cmd = "cargo run --release -p megi-render -- tests/fixtures/real-sites/fedora_docs.html --json"
+metric = "sites_passed"
+milestone = "M9"
+impact = 5
+frequency = 5
+profile = "heavy"

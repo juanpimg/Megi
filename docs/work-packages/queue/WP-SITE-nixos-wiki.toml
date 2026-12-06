@@ -1,0 +1,13 @@
+id = "WP-SITE-nixos-wiki"
+source = "site"
+file = "tests/fixtures/real-sites/nixos_wiki.html"
+expected = "PASS sin warnings degradantes"
+actual = "cannot decode web font https://nixos.org/_astro/roboto-flex-cyrillic-wdth-normal.CpZ3MfMJ.woff2 for \"Roboto Flex Variable\": invalid web-font data: Invalid Woff2 File Stream truncated; cannot decode web font https://nixos.org/_astro/roboto-flex-greek-wdth-normal.CWf3U70x.woff2 for \"Roboto Flex Variable\": invalid web-font data: Invalid Woff2 File Stream truncated; cannot decode web font https://nixos.org/_astro/roboto-flex-vietnamese-wdth-normal.Bul8cixR.woff2 for \"Roboto Flex Variable\": invalid web-font data: Invalid Woff2 File Stream truncated; cannot decode web font https://nixos.org/_astro/roboto-flex-latin-ext-wdth-normal.rbzCiHk0.woff2 for \"Roboto Flex Variable\": invalid web-font data: Invalid Woff2 File Stream truncated; cannot decode web font https://nixos.org/_astro/roboto-flex-latin-wdth-normal.BPCCEOJP.woff2 for \"Roboto Flex Variable\": invalid web-font data: Invalid Woff2 File Stream truncated; performance budget: total 3071 > 3s"
+spec = "spec v2 §2 — 100/100 sitios PASS, sin console_errors"
+acceptance = "nixos.org/learn sin errores de consola y < 2,5 s"
+verify_cmd = "cargo run --release -p megi-render -- tests/fixtures/real-sites/nixos_wiki.html --json"
+metric = "sites_passed"
+milestone = "M9"
+impact = 5
+frequency = 5
+profile = "heavy"

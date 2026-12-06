@@ -1,0 +1,13 @@
+id = "WP-SITE-rust-embedded"
+source = "site"
+file = "tests/fixtures/real-sites/rust_embedded.html"
+expected = "PASS sin warnings degradantes"
+actual = "uncaught script error: TypeError: not a callable function (https://docs.rust-embedded.org/book/toc-7ac66f26.js:449:29)\n    at <main> (https://docs.rust-embedded.org/book/toc-7ac66f26.js:449:29); console.error: TypeError: not a callable function (https://docs.rust-embedded.org/book/toc-7ac66f26.js:449:29)     at <main> (https://docs.rust-embedded.org/book/toc-7ac66f26.js:449:29)"
+spec = "spec v2 §2 — 100/100 sitios PASS, sin console_errors"
+acceptance = "Embedded Rust Book sin errores de consola y < 2,5 s"
+verify_cmd = "cargo run --release -p megi-render -- tests/fixtures/real-sites/rust_embedded.html --json"
+metric = "sites_passed"
+milestone = "M9"
+impact = 5
+frequency = 5
+profile = "heavy"

@@ -1,0 +1,13 @@
+id = "WP-SITE-rust-reference"
+source = "site"
+file = "tests/fixtures/real-sites/rust_reference.html"
+expected = "PASS sin warnings degradantes"
+actual = "virtual-time budget exhausted (5000 ms); dropping 1 pending timer(s); virtual-time budget exhausted (5000 ms); dropping 1 pending timer(s); virtual-time budget exhausted (5000 ms); dropping 1 pending timer(s); virtual-time budget exhausted (5000 ms); dropping 1 pending timer(s); virtual-time budget exhausted (5000 ms); dropping 1 pending timer(s); uncaught script error: TypeError: not a callable function (https://doc.rust-lang.org/reference/toc-824727da.js:449:29)\n    at <main> (https://doc.rust-lang.org/reference/toc-824727da.js:449:29); console.error: TypeError: not a callable function (https://doc.rust-lang.org/reference/toc-824727da.js:449:29)     at <main> (https://doc.rust-lang.org/reference/toc-824727da.js:449:29)"
+spec = "spec v2 §2 — 100/100 sitios PASS, sin console_errors"
+acceptance = "The Rust Reference sin errores de consola y < 2,5 s"
+verify_cmd = "cargo run --release -p megi-render -- tests/fixtures/real-sites/rust_reference.html --json"
+metric = "sites_passed"
+milestone = "M9"
+impact = 5
+frequency = 5
+profile = "heavy"

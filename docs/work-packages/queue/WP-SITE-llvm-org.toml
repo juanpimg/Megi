@@ -1,0 +1,13 @@
+id = "WP-SITE-llvm-org"
+source = "site"
+file = "tests/fixtures/real-sites/llvm_org.html"
+expected = "PASS sin warnings degradantes"
+actual = "performance budget: total 4044 > 3s; performance budget: images 1674 ms > 500ms; performance budget: backgrounds 761 ms > 500ms"
+spec = "spec v2 §2 — 100/100 sitios PASS, sin console_errors"
+acceptance = "llvm.org sin errores de consola y < 2,5 s"
+verify_cmd = "cargo run --release -p megi-render -- tests/fixtures/real-sites/llvm_org.html --json"
+metric = "sites_passed"
+milestone = "M9"
+impact = 5
+frequency = 5
+profile = "heavy"

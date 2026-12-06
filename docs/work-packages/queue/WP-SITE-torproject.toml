@@ -1,0 +1,13 @@
+id = "WP-SITE-torproject"
+source = "site"
+file = "tests/fixtures/real-sites/torproject.html"
+expected = "PASS sin warnings degradantes"
+actual = "skipping inline script 0: blocked by Content-Security-Policy; script https://www.torproject.org/static/js/modernizr.js?h=9a7f0609 failed: JavaScript error: TypeError: not a callable function (https://www.torproject.org/static/js/modernizr.js?h=9a7f0609:3:3688)\n ; script https://www.torproject.org/static/js/fallback.js?h=8a716acd failed: JavaScript error: ReferenceError: Modernizr is not defined (https://www.torproject.org/static/js/fallback.js?h=8a716acd:?:?)\n; console.error: Uncaught TypeError: not a callable function (https://www.torproject.org/static/js/modernizr.js?h=9a7f0609:3:3688)     at <main> (https://www.torproject.org/static/js/modernizr.js?h=9a7f; console.error: Uncaught ReferenceError: Modernizr is not defined (https://www.torproject.org/static/js/fallback.js?h=8a716acd:?:?)     at <main> (https://www.torproject.org/static/js/fallback.js?h=8a7"
+spec = "spec v2 §2 — 100/100 sitios PASS, sin console_errors"
+acceptance = "torproject.org sin errores de consola y < 2,5 s"
+verify_cmd = "cargo run --release -p megi-render -- tests/fixtures/real-sites/torproject.html --json"
+metric = "sites_passed"
+milestone = "M9"
+impact = 5
+frequency = 5
+profile = "heavy"

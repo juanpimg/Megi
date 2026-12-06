@@ -1,0 +1,13 @@
+id = "WP-SITE-wiki-wasm"
+source = "site"
+file = "tests/fixtures/real-sites/wiki_wasm.html"
+expected = "PASS sin warnings degradantes"
+actual = "timer callback failed: JavaScript error: TypeError: not a callable function (https://en.wikipedia.org/w/load.php?lang=en&modules=ext.centralNotice.bannerHistoryLogger%2CchoiceData%2Cdisplay%2CgeoIP%2C; console.error: Uncaught JavaScript error: TypeError: not a callable function (https://en.wikipedia.org/w/load.php?lang=en&modules=ext.centralNotice.bannerHistoryLogger%2CchoiceData%2Cdisplay%2CgeoIP%2; console.warn: movePinnableElement: destination container not found  vector-toc-unpinned-container; performance budget: total 5915 > 3s; performance budget: backgrounds 871 ms > 500ms"
+spec = "spec v2 §2 — 100/100 sitios PASS, sin console_errors"
+acceptance = "en.wikipedia WebAssembly sin errores de consola y < 2,5 s"
+verify_cmd = "cargo run --release -p megi-render -- tests/fixtures/real-sites/wiki_wasm.html --json"
+metric = "sites_passed"
+milestone = "M9"
+impact = 5
+frequency = 5
+profile = "heavy"
