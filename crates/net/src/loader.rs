@@ -32,6 +32,9 @@
 //!
 //! `data:` URLs are decoded on every load (they are trivially cheap and immutable).
 //!
+//! The cache is in-memory by default; [`DiskCache`] adds an opt-in persistent layer
+//! (see [`ResourceLoader::set_disk_cache`]) consulted after it.
+//!
 //! ## Referrer policy and byte ranges
 //!
 //! [`ResourceLoader::set_referrer`] installs a [`ReferrerConfig`] used for **every**
@@ -201,6 +204,8 @@ pub struct ResourceLoader {
     cache_hits: u64,
     cache_misses: u64,
     cache_revalidations: u64,
+    /// Opt-in persistent layer consulted after the in-memory cache.
+    disk_cache: Option<DiskCache>,
     /// Server-pushed resources preloaded for this load session (consumed by `load`).
     push_cache: HashMap<String, Arc<Resource>>,
     /// Pushed resources actually consumed by `load`.
@@ -228,11 +233,13 @@ impl Default for ResourceLoader {
 }
 
 mod core;
+mod disk_cache;
 mod fetch;
 mod helpers;
 mod load;
 mod shared_cache;
 
+pub use disk_cache::DiskCache;
 pub use load::MAX_BATCH_CONCURRENCY;
 pub use shared_cache::SharedHttpCache;
 

@@ -1,5 +1,6 @@
 //! Network fetch, revalidation, cache storage and range loads.
 
+use super::disk_cache::DiskEntry;
 use super::helpers::{resource_from_response, slice_bytes, updated_entry};
 use super::*;
 
@@ -103,6 +104,13 @@ impl ResourceLoader {
             self.cache_revalidations += 1;
             let policy = cache::parse_cache_policy(&response.headers, SystemTime::now());
             let updated = updated_entry(entry, &policy, self.options.user_agent.clone());
+            if let Some(disk) = &self.disk_cache {
+                disk.put(&DiskEntry::from_cached(
+                    cache_key.clone(),
+                    &updated,
+                    &response.headers,
+                ));
+            }
             if let Some(cache) = &mut self.cache {
                 cache.insert(cache_key, updated.clone());
             }
@@ -122,14 +130,62 @@ impl ResourceLoader {
                 Some(&headers),
                 self.options.origin.clone(),
             );
-        } else if let Some(cache) = &mut self.cache
-            && let Some(removed) = cache.remove(&cache_key)
-        {
-            self.cache_bytes = self
-                .cache_bytes
-                .saturating_sub(removed.resource.bytes.len());
+        } else {
+            if let Some(cache) = &mut self.cache
+                && let Some(removed) = cache.remove(&cache_key)
+            {
+                self.cache_bytes = self
+                    .cache_bytes
+                    .saturating_sub(removed.resource.bytes.len());
+            }
+            if let Some(disk) = &self.disk_cache {
+                disk.remove(&cache_key);
+            }
         }
         Ok(resource)
+    }
+
+    /// Returns the memory entry for `cache_key`, falling back to the disk layer.
+    ///
+    /// A disk hit is promoted into the in-memory hot layer so later loads are cheap.
+    pub(super) fn cached_entry_for(&mut self, cache_key: &str) -> Option<CachedEntry> {
+        if let Some(entry) = self.cache.as_ref().and_then(|cache| cache.get(cache_key)) {
+            return Some(entry.clone());
+        }
+        self.cache.as_ref()?;
+        let entry = self.disk_cache.as_ref()?.get(cache_key)?.into_cached();
+        self.insert_cached(cache_key.to_owned(), entry.clone());
+        Some(entry)
+    }
+
+    /// Inserts an entry into the in-memory hot layer, evicting by count and bytes.
+    fn insert_cached(&mut self, cache_key: String, entry: CachedEntry) {
+        let Some(cache) = &mut self.cache else {
+            return;
+        };
+        let entry_bytes = entry.resource.bytes.len();
+        if entry_bytes > MAX_CACHE_BYTES {
+            return;
+        }
+        if let Some(previous) = cache.remove(&cache_key) {
+            self.cache_bytes = self
+                .cache_bytes
+                .saturating_sub(previous.resource.bytes.len());
+        }
+        while cache.len() >= MAX_CACHE_ENTRIES
+            || self.cache_bytes.saturating_add(entry_bytes) > MAX_CACHE_BYTES
+        {
+            let Some(oldest_key) = cache.keys().next().cloned() else {
+                break;
+            };
+            if let Some(removed) = cache.remove(&oldest_key) {
+                self.cache_bytes = self
+                    .cache_bytes
+                    .saturating_sub(removed.resource.bytes.len());
+            }
+        }
+        self.cache_bytes = self.cache_bytes.saturating_add(entry_bytes);
+        cache.insert(cache_key, entry);
     }
 
     /// Stores a freshly fetched success response according to its cache policy.
@@ -141,9 +197,9 @@ impl ResourceLoader {
         response_headers: Option<&Headers>,
         origin: Option<String>,
     ) {
-        let Some(cache) = &mut self.cache else {
+        if self.cache.is_none() {
             return;
-        };
+        }
         let now = SystemTime::now();
         let (policy, freshness) = match response_headers {
             Some(headers) => {
@@ -166,47 +222,29 @@ impl ResourceLoader {
                 (CachePolicy::default(), HEURISTIC_FRESHNESS)
             }
         };
+        if resource.bytes.len() > MAX_CACHE_BYTES {
+            return;
+        }
         let vary_user_agent = if policy.vary.user_agent {
             Some(self.options.user_agent.clone())
         } else {
             None
         };
-        let entry_bytes = resource.bytes.len();
-        if entry_bytes > MAX_CACHE_BYTES {
-            return;
+        let entry = CachedEntry {
+            resource,
+            stored_at: Instant::now(),
+            freshness,
+            no_cache: policy.no_cache,
+            etag: policy.etag,
+            last_modified: policy.last_modified,
+            vary_user_agent,
+            origin,
+        };
+        // Only HTTP responses carry the headers an RFC 9111 entry persists.
+        if let (Some(disk), Some(headers)) = (self.disk_cache.as_ref(), response_headers) {
+            disk.put(&DiskEntry::from_cached(cache_key.clone(), &entry, headers));
         }
-        if let Some(previous) = cache.remove(&cache_key) {
-            self.cache_bytes = self
-                .cache_bytes
-                .saturating_sub(previous.resource.bytes.len());
-        }
-        // Evict entries when the entry count or aggregate byte cap is reached (#455).
-        while cache.len() >= MAX_CACHE_ENTRIES
-            || self.cache_bytes.saturating_add(entry_bytes) > MAX_CACHE_BYTES
-        {
-            let Some(oldest_key) = cache.keys().next().cloned() else {
-                break;
-            };
-            if let Some(removed) = cache.remove(&oldest_key) {
-                self.cache_bytes = self
-                    .cache_bytes
-                    .saturating_sub(removed.resource.bytes.len());
-            }
-        }
-        self.cache_bytes = self.cache_bytes.saturating_add(entry_bytes);
-        cache.insert(
-            cache_key,
-            CachedEntry {
-                resource,
-                stored_at: Instant::now(),
-                freshness,
-                no_cache: policy.no_cache,
-                etag: policy.etag,
-                last_modified: policy.last_modified,
-                vary_user_agent,
-                origin,
-            },
-        );
+        self.insert_cached(cache_key, entry);
     }
 
     /// Fetches `url` with an arbitrary method and a streaming [`crate::RequestBody`].
@@ -336,12 +374,16 @@ impl ResourceLoader {
             .is_some_and(|cache| cache.contains_key(&url.cache_key()))
     }
 
-    /// Drops every cached resource, including PAC decisions (#1475).
+    /// Drops every cached resource, including the persistent layer and PAC decisions
+    /// (#1475).
     pub fn clear_cache(&mut self) {
         if let Some(cache) = &mut self.cache {
             cache.clear();
         }
         self.cache_bytes = 0;
+        if let Some(disk) = &self.disk_cache {
+            disk.clear();
+        }
         #[cfg(feature = "pac")]
         crate::pac::clear_cache();
     }

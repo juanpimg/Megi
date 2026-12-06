@@ -225,7 +225,7 @@ pub use integrity::{
     matches_sha512_base64, parse_integrity, sha256, sha384, sha512, verify_integrity,
 };
 pub use loader::{
-    HEURISTIC_FRESHNESS, MAX_BATCH_CONCURRENCY, NetworkEvent, Resource, ResourceLoader,
+    DiskCache, HEURISTIC_FRESHNESS, MAX_BATCH_CONCURRENCY, NetworkEvent, Resource, ResourceLoader,
     SharedHttpCache,
 };
 pub use mime::{MimeHint, resolve_content_type, sniff};

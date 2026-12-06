@@ -73,6 +73,7 @@ impl ResourceLoader {
             cache_hits: 0,
             cache_misses: 0,
             cache_revalidations: 0,
+            disk_cache: None,
             push_cache: HashMap::new(),
             pushed_used: 0,
             pushed_discarded: 0,
@@ -93,6 +94,7 @@ impl ResourceLoader {
             cache_hits: 0,
             cache_misses: 0,
             cache_revalidations: 0,
+            disk_cache: None,
             push_cache: HashMap::new(),
             pushed_used: 0,
             pushed_discarded: 0,
@@ -301,6 +303,27 @@ impl ResourceLoader {
     /// Returns `true` when the cache is enabled.
     pub const fn is_cache_enabled(&self) -> bool {
         self.cache.is_some()
+    }
+
+    /// Installs an opt-in persistent cache consulted after the in-memory layer.
+    ///
+    /// The disk layer reuses the in-memory cache's RFC 9111 freshness/`Vary`/`Origin`
+    /// checks and is bypassed while [`Self::set_cache_enabled`] is `false`. Clones of one
+    /// [`DiskCache`] can be installed in several loaders of the same session.
+    pub fn set_disk_cache(&mut self, cache: DiskCache) -> &mut Self {
+        self.disk_cache = Some(cache);
+        self
+    }
+
+    /// Builder variant of [`Self::set_disk_cache`].
+    pub fn with_disk_cache(mut self, cache: DiskCache) -> Self {
+        self.set_disk_cache(cache);
+        self
+    }
+
+    /// Returns the installed persistent cache layer, if any.
+    pub fn disk_cache(&self) -> Option<&DiskCache> {
+        self.disk_cache.as_ref()
     }
 
     /// Returns the fetch configuration used by this loader.

@@ -51,11 +51,7 @@ impl ResourceLoader {
         }
 
         let cache_key = url.cache_key();
-        let stored = self
-            .cache
-            .as_ref()
-            .and_then(|cache| cache.get(&cache_key))
-            .cloned();
+        let stored = self.cached_entry_for(&cache_key);
 
         if let Some(entry) = stored {
             if !entry.matches_request(&self.options.user_agent, self.options.origin.as_deref()) {
@@ -165,8 +161,14 @@ impl ResourceLoader {
                 continue;
             }
             let key = url.cache_key();
+            let disk_hit = self.cache.is_some()
+                && self
+                    .disk_cache
+                    .as_ref()
+                    .is_some_and(|disk| disk.contains(&key));
             if self.push_cache.contains_key(&key)
                 || self.cache.as_ref().is_some_and(|c| c.contains_key(&key))
+                || disk_hit
             {
                 results[idx] = Some(if use_cors {
                     self.load(url)
