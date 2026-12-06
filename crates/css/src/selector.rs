@@ -67,6 +67,8 @@ pub(crate) use chunk1::ScopeRootScope;
 #[allow(unused_imports)]
 pub use chunk1::StylePassScope;
 #[allow(unused_imports)]
+pub(crate) use chunk1::match_budget_exhausted;
+#[allow(unused_imports)]
 pub(crate) use chunk1::match_scope;
 #[allow(unused_imports)]
 pub use chunk1::parse_an_plus_b;

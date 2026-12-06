@@ -112,6 +112,38 @@ impl PseudoClass {
             }
         }
     }
+
+    /// Whether matching this pseudo-class reads tree context around the subject
+    /// (ancestors, siblings, descendants) instead of only the subject element itself.
+    ///
+    /// Interaction-state pseudo-classes (`:hover`, `:checked`, ...) are *not* context:
+    /// the cascade's style sharing captures their result as a per-element state mask.
+    /// Used to decide which selectors must be revalidated before two elements may
+    /// share a computed style record.
+    pub(crate) fn depends_on_context(&self) -> bool {
+        match self {
+            Self::Root
+            | Self::Scope
+            | Self::Lang(_)
+            | Self::Empty
+            | Self::Has(_)
+            | Self::FirstChild
+            | Self::LastChild
+            | Self::OnlyChild
+            | Self::NthChild(_)
+            | Self::FirstOfType
+            | Self::LastOfType
+            | Self::OnlyOfType
+            | Self::NthOfType(_)
+            | Self::NthLastChild(_)
+            | Self::NthLastOfType(_) => true,
+            Self::Is(list) | Self::Where(list) | Self::Not(list) => list.depends_on_context(),
+            Self::Host(argument) => argument
+                .as_ref()
+                .is_some_and(|list| list.depends_on_context()),
+            _ => false,
+        }
+    }
 }
 
 /// Returns `true` when both nodes are elements of the same type (namespace plus a name that is

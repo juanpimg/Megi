@@ -114,6 +114,13 @@ impl SelectorList {
         self.selectors.iter().any(|sel| sel.matches(doc, node_id))
     }
 
+    /// Whether any selector in the list reads tree context around the subject.
+    pub(crate) fn depends_on_context(&self) -> bool {
+        self.selectors
+            .iter()
+            .any(ComplexSelector::depends_on_context)
+    }
+
     /// If this selector list matches the given element, returns the maximum specificity
     /// among all the complex selectors in the list that matched.
     pub fn matching_specificity(&self, doc: &Document, node_id: NodeId) -> Option<Specificity> {

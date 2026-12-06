@@ -111,6 +111,18 @@ impl CompoundSelector {
     }
 }
 
+impl CompoundSelector {
+    /// Whether matching this compound reads tree context around the subject.
+    ///
+    /// The compound's own tag/id/class/attribute tests only read the element, and a
+    /// trailing pseudo-element never matches an element; nested pseudo-classes decide.
+    pub(crate) fn depends_on_context(&self) -> bool {
+        self.pseudo_classes
+            .iter()
+            .any(PseudoClass::depends_on_context)
+    }
+}
+
 /// Combinator joining two compound selectors.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Combinator {
@@ -224,6 +236,21 @@ impl ComplexSelector {
             spec += compound.specificity();
         }
         spec
+    }
+
+    /// Whether matching this selector can change without any change to the
+    /// subject element's own name, attributes or interaction state.
+    ///
+    /// True for any combinator (ancestor/sibling compounds are read) and for
+    /// pseudo-classes that inspect the surrounding tree (`:first-child`, `:has()`,
+    /// `:empty`, `:lang()`, ...). The cascade's style sharing revalidates exactly
+    /// these selectors on both elements before reusing a computed record.
+    pub(crate) fn depends_on_context(&self) -> bool {
+        self.compounds.len() > 1
+            || self
+                .compounds
+                .iter()
+                .any(|(compound, _)| compound.depends_on_context())
     }
 
     pub(crate) fn matches_from_right(

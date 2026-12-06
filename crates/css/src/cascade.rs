@@ -114,6 +114,12 @@ pub(crate) use invalidation::InvalidationMap;
 mod restyle;
 #[allow(unused_imports)]
 pub use restyle::{RestyleDamage, RestyleHint, RestyleStats, restyle_document};
+mod sharing;
+#[allow(unused_imports)]
+pub(crate) use sharing::SharingCache;
+#[cfg(test)]
+#[allow(unused_imports)]
+pub(crate) use sharing::{reset_sharing_hits, sharing_hits};
 mod chunk2;
 #[allow(unused_imports)]
 pub(crate) use chunk2::compile_style_rule;

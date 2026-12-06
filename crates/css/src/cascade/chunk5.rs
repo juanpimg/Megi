@@ -440,4 +440,7 @@ pub(crate) mod tests {
 
     #[path = "tests_more.rs"]
     mod more;
+
+    #[path = "sharing_tests.rs"]
+    mod sharing;
 }

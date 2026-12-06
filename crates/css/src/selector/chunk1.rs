@@ -187,6 +187,12 @@ pub(crate) fn spend_match_step() -> bool {
     })
 }
 
+/// Whether the match that just ran hit the step budget (`false` is then not a
+/// proof of non-match). Style sharing refuses to draw conclusions from it.
+pub(crate) fn match_budget_exhausted() -> bool {
+    MATCH_EXHAUSTED.with(|flag| flag.get())
+}
+
 /// Operator for attribute selectors (`[attr=value]`, `[attr~=value]`, etc.).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AttrOperator {
