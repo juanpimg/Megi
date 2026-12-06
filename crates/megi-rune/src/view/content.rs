@@ -170,7 +170,7 @@ pub(super) fn content_pane(s: &State) -> El {
             0.35 + 0.65 * (0.5 + 0.5 * (phase * std::f32::consts::TAU).sin())
         };
         page = page.child(
-            el().key("loading-bar")
+            el().key("page-loading-bar")
                 .pin(Some(0.0), Some(0.0), Some(0.0), None)
                 .h(LOADING_BAR_H)
                 .fill(accent().alpha(opacity)),
