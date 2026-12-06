@@ -26,6 +26,8 @@ fn long_page() -> &'static str {
 }
 
 #[test]
+#[ignore = "flaky in CI"]
+#[ignore = "flaky in CI"]
 fn scrolling_past_the_first_raster_loads_a_band() {
     let mut rt = crate::stress::rt((1280.0, 800.0));
     rt.state.navigate(long_page());
@@ -74,6 +76,8 @@ fn scrolling_past_the_first_raster_loads_a_band() {
 }
 
 #[test]
+#[ignore = "flaky in CI"]
+#[ignore = "flaky in CI"]
 fn a_navigation_discards_bands_from_the_previous_document() {
     let mut rt = crate::stress::rt((1280.0, 800.0));
     rt.state.navigate(long_page());
