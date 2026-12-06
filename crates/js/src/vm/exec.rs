@@ -126,6 +126,7 @@ impl Vm {
             host: None,
         };
         vm.install_builtins();
+        super::exec_object::install_proto_builtins(&mut vm.heap, vm.global_obj);
         vm
     }
 

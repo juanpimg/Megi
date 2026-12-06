@@ -23,6 +23,13 @@ pub struct FunctionAst {
     pub body: FunctionBody,
 }
 
+/// Single `case <expr>:` or `default:` arm inside a `switch` statement.
+#[derive(Debug, Clone)]
+pub struct SwitchCase {
+    pub test: Option<Expr>,
+    pub body: Vec<Stmt>,
+}
+
 /// JavaScript statement AST node.
 #[derive(Debug, Clone)]
 pub enum Stmt {
@@ -41,10 +48,30 @@ pub enum Stmt {
         cond: Expr,
         body: Box<Stmt>,
     },
+    DoWhile {
+        body: Box<Stmt>,
+        cond: Expr,
+    },
+    Switch {
+        disc: Expr,
+        cases: Vec<SwitchCase>,
+    },
     For {
         init: Option<Box<Stmt>>,
         cond: Option<Expr>,
         update: Option<Expr>,
+        body: Box<Stmt>,
+    },
+    ForIn {
+        var_name: String,
+        is_decl: bool,
+        object: Expr,
+        body: Box<Stmt>,
+    },
+    ForOf {
+        var_name: String,
+        is_decl: bool,
+        iterable: Expr,
         body: Box<Stmt>,
     },
     Return(Option<Expr>),

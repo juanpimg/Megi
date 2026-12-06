@@ -358,6 +358,10 @@ pub enum Op {
         obj: u16,
         idx: u16,
     },
+    Keys {
+        dst: u16,
+        obj: u16,
+    },
 }
 
 /// Compiled bytecode chunk with constant pool and inline cache vector.

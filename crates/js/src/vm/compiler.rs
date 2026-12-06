@@ -88,6 +88,7 @@ pub fn compile_function(
 pub(super) struct LoopCtx {
     pub(super) break_jumps: Vec<u32>,
     pub(super) continue_jumps: Vec<u32>,
+    pub(super) is_switch: bool,
 }
 
 pub(super) struct Compiler<'a> {
@@ -223,6 +224,8 @@ impl<'a> Compiler<'a> {
             body,
             captured_env: None,
             prototype: None,
+            bound_this: None,
+            bound_args: Vec::new(),
         }))
     }
 
@@ -322,9 +325,24 @@ fn stmts_have_nested_func(stmts: &[Stmt]) -> bool {
                     .as_deref()
                     .is_some_and(|e| stmts_have_nested_func(std::slice::from_ref(e)))
         }
-        Stmt::While { cond, body } => {
+        Stmt::While { cond, body } | Stmt::DoWhile { body, cond } => {
             expr_has_nested_func(cond) || stmts_have_nested_func(std::slice::from_ref(body))
         }
+        Stmt::Switch { disc, cases } => {
+            expr_has_nested_func(disc)
+                || cases.iter().any(|c| {
+                    c.test.as_ref().is_some_and(expr_has_nested_func)
+                        || stmts_have_nested_func(&c.body)
+                })
+        }
+        Stmt::ForIn {
+            object: expr, body, ..
+        }
+        | Stmt::ForOf {
+            iterable: expr,
+            body,
+            ..
+        } => expr_has_nested_func(expr) || stmts_have_nested_func(std::slice::from_ref(body)),
         Stmt::For {
             init,
             cond,
@@ -414,7 +432,29 @@ fn collect_local_names(stmts: &[Stmt], out: &mut HashSet<String>) {
                     collect_local_names(std::slice::from_ref(eb), out);
                 }
             }
-            Stmt::While { body, .. } => {
+            Stmt::While { body, .. } | Stmt::DoWhile { body, .. } => {
+                collect_local_names(std::slice::from_ref(body), out);
+            }
+            Stmt::Switch { cases, .. } => {
+                for c in cases {
+                    collect_local_names(&c.body, out);
+                }
+            }
+            Stmt::ForIn {
+                var_name,
+                is_decl,
+                body,
+                ..
+            }
+            | Stmt::ForOf {
+                var_name,
+                is_decl,
+                body,
+                ..
+            } => {
+                if *is_decl {
+                    out.insert(var_name.clone());
+                }
                 collect_local_names(std::slice::from_ref(body), out);
             }
             Stmt::For { init, body, .. } => {

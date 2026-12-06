@@ -204,10 +204,145 @@ impl Vm {
     }
 
     pub(super) fn exec_get_func_prop(&mut self, func_id: FuncId, key: StrId) -> Value {
-        if self.heap.get_str(key) == "prototype" {
-            return Value::Obj(self.heap.ensure_function_prototype(func_id));
+        match self.heap.get_str(key) {
+            "prototype" => Value::Obj(self.heap.ensure_function_prototype(func_id)),
+            "call" => Value::NativeFunc(200),
+            "apply" => Value::NativeFunc(201),
+            "bind" => Value::NativeFunc(202),
+            _ => Value::Undefined,
         }
-        Value::Undefined
+    }
+
+    pub(super) fn exec_keys(&mut self, base: usize, dst: u16, obj_reg: u16) -> Result<(), VmError> {
+        self.ensure_heap_budget()?;
+        let elems: Vec<Value> = match self.regs[base + obj_reg as usize] {
+            Value::Obj(oid) => self
+                .heap
+                .enum_keys(oid)
+                .into_iter()
+                .map(Value::Str)
+                .collect(),
+            _ => Vec::new(),
+        };
+        let arr = self.heap.alloc_array(elems);
+        self.regs[base + dst as usize] = Value::Obj(arr);
+        Ok(())
+    }
+
+    pub(super) fn push_func_frame(
+        &mut self,
+        base: usize,
+        dst: u16,
+        func_id: FuncId,
+        this_val: Value,
+        call_args: &[Value],
+    ) -> Result<(), VmError> {
+        if self.frames.len() >= self.budget.max_call_depth {
+            return Err(VmError::BudgetExceeded("call depth"));
+        }
+        let chunk_id = self.ensure_compiled(func_id)?;
+        let (param_len, captured_env, bound_this, bound_args) =
+            self.heap.function(func_id).map_or_else(
+                || (0, None, None, Vec::new()),
+                |f| {
+                    (
+                        f.params.len(),
+                        f.captured_env,
+                        f.bound_this,
+                        f.bound_args.clone(),
+                    )
+                },
+            );
+        let new_base = self.regs.len();
+        let num_regs = self.heap.chunk(chunk_id).expect("chunk").num_regs as usize;
+        self.regs
+            .resize(new_base + num_regs.max(param_len).max(1), Value::Undefined);
+        let total_bound = bound_args.len();
+        for (i, val) in bound_args.into_iter().take(param_len).enumerate() {
+            self.regs[new_base + i] = val;
+        }
+        for (i, &val) in call_args
+            .iter()
+            .take(param_len.saturating_sub(total_bound))
+            .enumerate()
+        {
+            self.regs[new_base + total_bound + i] = val;
+        }
+        let _ = base;
+        self.frames.push(CallFrame {
+            chunk: chunk_id,
+            pc: 0,
+            base: new_base,
+            this_val: bound_this.unwrap_or(this_val),
+            ret_dst: dst,
+            try_depth: self.try_stack.len(),
+            env: captured_env,
+            func_id: Some(func_id),
+            construct_obj: None,
+        });
+        Ok(())
+    }
+
+    pub(super) fn exec_func_or_proto_native(
+        &mut self,
+        id: u16,
+        base: usize,
+        dst: u16,
+        this_val: Value,
+        args_begin: usize,
+        argc: usize,
+    ) -> Result<(), VmError> {
+        let args: Vec<Value> = self.regs[args_begin..args_begin + argc].to_vec();
+        match id {
+            200 | 201 => {
+                let Value::Func(fid) = this_val else {
+                    return Err(VmError::Type(
+                        "call/apply target is not a function".to_owned(),
+                    ));
+                };
+                let target_this = args.first().copied().unwrap_or(Value::Undefined);
+                let forward: Vec<Value> = if id == 200 {
+                    args.get(1..).unwrap_or(&[]).to_vec()
+                } else if let Some(Value::Obj(arr_id)) = args.get(1).copied() {
+                    self.heap
+                        .array_elements(arr_id)
+                        .map_or_else(Vec::new, <[Value]>::to_vec)
+                } else {
+                    Vec::new()
+                };
+                self.push_func_frame(base, dst, fid, target_this, &forward)
+            }
+            202 => {
+                let Value::Func(fid) = this_val else {
+                    return Err(VmError::Type("bind target is not a function".to_owned()));
+                };
+                let Some(template) = self.heap.function(fid).cloned() else {
+                    self.regs[base + dst as usize] = Value::Undefined;
+                    return Ok(());
+                };
+                let bound_this = template
+                    .bound_this
+                    .or_else(|| Some(args.first().copied().unwrap_or(Value::Undefined)));
+                let mut bound_args = template.bound_args;
+                if args.len() > 1 {
+                    bound_args.extend_from_slice(&args[1..]);
+                }
+                let bound_id = self.heap.alloc_function(JsFunction {
+                    prototype: None,
+                    bound_this,
+                    bound_args,
+                    ..template
+                });
+                self.regs[base + dst as usize] = Value::Func(bound_id);
+                Ok(())
+            }
+            203..=205 => {
+                let res = super::exec_object::object_proto_builtin(id, &args, &mut self.heap);
+                self.regs[base + dst as usize] = res;
+                Ok(())
+            }
+            _ => Ok(()),
+        }
     }
 
     pub(super) fn exec_set_func_prop(&mut self, func_id: FuncId, key: StrId, val: Value) {

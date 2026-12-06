@@ -38,6 +38,8 @@ pub struct JsFunction {
     pub body: FuncBody,
     pub captured_env: Option<ObjId>,
     pub prototype: Option<ObjId>,
+    pub bound_this: Option<Value>,
+    pub bound_args: Vec<Value>,
 }
 
 /// Contiguous arena heap owning strings, shapes, objects, functions, chunks, and sources.
@@ -345,6 +347,43 @@ impl Heap {
         true
     }
 
+    /// Collects enumerable property keys across own + prototype chain (and array indices).
+    pub fn enum_keys(&mut self, id: ObjId) -> Vec<StrId> {
+        let mut keys = Vec::new();
+        let mut seen = std::collections::HashSet::new();
+        if let Some(elems) = self.array_elements(id) {
+            let len = elems.len();
+            for i in 0..len {
+                let s = i.to_string();
+                let sid = self.intern(&s);
+                if seen.insert(sid) {
+                    keys.push(sid);
+                }
+            }
+        }
+        let mut cur = Some(id);
+        while let Some(oid) = cur {
+            let Some(obj) = self.object(oid) else {
+                break;
+            };
+            let shape_id = obj.shape;
+            let next = obj.proto;
+            let mut own: Vec<(u32, StrId)> = self.shapes[shape_id.0 as usize]
+                .props
+                .iter()
+                .map(|(&k, &slot)| (slot, k))
+                .collect();
+            own.sort_unstable_by_key(|(slot, _)| *slot);
+            for (_, k) in own {
+                if seen.insert(k) {
+                    keys.push(k);
+                }
+            }
+            cur = next;
+        }
+        keys
+    }
+
     /// Performs iterative mark-and-sweep collection over the object arena.
     /// Returns the number of objects reclaimed.
     pub fn gc_collect(&mut self, roots: &[Value]) -> usize {
@@ -369,6 +408,20 @@ impl Heap {
                     }
                     if let Some(proto) = f.prototype {
                         worklist.push(proto);
+                    }
+                    if let Some(bound_this) = f.bound_this {
+                        match bound_this {
+                            Value::Obj(oid) => worklist.push(oid),
+                            Value::Func(inner) => func_worklist.push(inner),
+                            _ => {}
+                        }
+                    }
+                    for &arg in &f.bound_args {
+                        match arg {
+                            Value::Obj(oid) => worklist.push(oid),
+                            Value::Func(inner) => func_worklist.push(inner),
+                            _ => {}
+                        }
                     }
                 }
             }

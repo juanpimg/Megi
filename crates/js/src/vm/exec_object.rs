@@ -92,6 +92,57 @@ pub(super) fn object_builtin(id: u16, _this_val: Value, args: &[Value], heap: &m
     Value::Obj(target)
 }
 
+/// Installs `Object.create`, `Object.getPrototypeOf`, and `Object.setPrototypeOf`.
+pub(super) fn install_proto_builtins(heap: &mut Heap, global_obj: ObjId) {
+    let obj_key = heap.intern("Object");
+    let Some((Value::Obj(obj_ctor), _)) = heap.get_prop(global_obj, obj_key) else {
+        return;
+    };
+    for (name, id) in [
+        ("create", 203_u16),
+        ("getPrototypeOf", 204),
+        ("setPrototypeOf", 205),
+    ] {
+        let key = heap.intern(name);
+        heap.set_prop(obj_ctor, key, Value::NativeFunc(id));
+    }
+}
+
+/// Dispatches `Object.create` (203), `Object.getPrototypeOf` (204), `Object.setPrototypeOf` (205).
+pub(super) fn object_proto_builtin(id: u16, args: &[Value], heap: &mut Heap) -> Value {
+    match id {
+        203 => {
+            let proto = match args.first().copied() {
+                Some(Value::Obj(p)) => Some(p),
+                _ => None,
+            };
+            Value::Obj(heap.alloc_object(proto))
+        }
+        204 => {
+            let Some(Value::Obj(oid)) = args.first().copied() else {
+                return Value::Null;
+            };
+            heap.object(oid)
+                .and_then(|o| o.proto)
+                .map_or(Value::Null, Value::Obj)
+        }
+        205 => {
+            let Some(Value::Obj(oid)) = args.first().copied() else {
+                return Value::Undefined;
+            };
+            let new_proto = match args.get(1).copied() {
+                Some(Value::Obj(p)) => Some(p),
+                _ => None,
+            };
+            if let Some(obj) = heap.object_mut(oid) {
+                obj.proto = new_proto;
+            }
+            Value::Obj(oid)
+        }
+        _ => Value::Undefined,
+    }
+}
+
 fn own_properties(id: ObjId, heap: &Heap) -> Vec<(StrId, Value)> {
     let Some(obj) = heap.object(id) else {
         return Vec::new();

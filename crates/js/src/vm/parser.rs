@@ -1,6 +1,6 @@
 //! Recursive-descent statement parser with lazy function-body skipping.
 
-use super::ast::{FunctionAst, FunctionBody, Program, Stmt};
+use super::ast::{FunctionAst, FunctionBody, Program, Stmt, SwitchCase};
 use super::lexer::Lexer;
 use super::token::{Span, Token, TokenKind, VmError};
 
@@ -114,6 +114,8 @@ impl<'a> Parser<'a> {
             TokenKind::Function => Ok(Stmt::FuncDecl(self.parse_function(false)?)),
             TokenKind::If => self.parse_if(),
             TokenKind::While => self.parse_while(),
+            TokenKind::Do => self.parse_do_while(),
+            TokenKind::Switch => self.parse_switch(),
             TokenKind::For => self.parse_for(),
             TokenKind::Return => self.parse_return(),
             TokenKind::Break => {
@@ -251,9 +253,55 @@ impl<'a> Parser<'a> {
         Ok(Stmt::While { cond, body })
     }
 
+    fn parse_do_while(&mut self) -> Result<Stmt, VmError> {
+        self.advance()?;
+        let body = Box::new(self.parse_stmt()?);
+        self.expect(TokenKind::While)?;
+        self.expect(TokenKind::LParen)?;
+        let cond = self.parse_expr(0)?;
+        self.expect(TokenKind::RParen)?;
+        if self.cur.kind == TokenKind::Semi {
+            self.advance()?;
+        }
+        Ok(Stmt::DoWhile { body, cond })
+    }
+
+    fn parse_switch(&mut self) -> Result<Stmt, VmError> {
+        self.advance()?;
+        self.expect(TokenKind::LParen)?;
+        let disc = self.parse_expr(0)?;
+        self.expect(TokenKind::RParen)?;
+        self.expect(TokenKind::LBrace)?;
+        let mut cases = Vec::new();
+        while self.cur.kind != TokenKind::RBrace && self.cur.kind != TokenKind::Eof {
+            let test = if self.eat(TokenKind::Case)? {
+                let expr = self.parse_expr(0)?;
+                self.expect(TokenKind::Colon)?;
+                Some(expr)
+            } else {
+                self.expect(TokenKind::Default)?;
+                self.expect(TokenKind::Colon)?;
+                None
+            };
+            let mut body = Vec::new();
+            while !matches!(
+                self.cur.kind,
+                TokenKind::Case | TokenKind::Default | TokenKind::RBrace | TokenKind::Eof
+            ) {
+                body.push(self.parse_stmt()?);
+            }
+            cases.push(SwitchCase { test, body });
+        }
+        self.expect(TokenKind::RBrace)?;
+        Ok(Stmt::Switch { disc, cases })
+    }
+
     fn parse_for(&mut self) -> Result<Stmt, VmError> {
         self.advance()?;
         self.expect(TokenKind::LParen)?;
+        if let Some(stmt) = self.try_parse_for_in_of()? {
+            return Ok(stmt);
+        }
         let init = if self.eat(TokenKind::Semi)? {
             None
         } else if matches!(
@@ -332,5 +380,47 @@ impl<'a> Parser<'a> {
             catch_body,
             finally_body,
         })
+    }
+
+    fn try_parse_for_in_of(&mut self) -> Result<Option<Stmt>, VmError> {
+        let saved = self.clone();
+        let is_decl = matches!(
+            self.cur.kind,
+            TokenKind::Var | TokenKind::Let | TokenKind::Const
+        );
+        if is_decl {
+            self.advance()?;
+        }
+        if self.cur.kind != TokenKind::Ident {
+            *self = saved;
+            return Ok(None);
+        }
+        let var_tok = self.advance()?;
+        let var_name = self.slice(var_tok.span).to_owned();
+        if self.eat(TokenKind::In)? {
+            let object = self.parse_expr(0)?;
+            self.expect(TokenKind::RParen)?;
+            let body = Box::new(self.parse_stmt()?);
+            return Ok(Some(Stmt::ForIn {
+                var_name,
+                is_decl,
+                object,
+                body,
+            }));
+        }
+        if self.cur.kind == TokenKind::Ident && self.slice(self.cur.span) == "of" {
+            self.advance()?;
+            let iterable = self.parse_expr(0)?;
+            self.expect(TokenKind::RParen)?;
+            let body = Box::new(self.parse_stmt()?);
+            return Ok(Some(Stmt::ForOf {
+                var_name,
+                is_decl,
+                iterable,
+                body,
+            }));
+        }
+        *self = saved;
+        Ok(None)
     }
 }

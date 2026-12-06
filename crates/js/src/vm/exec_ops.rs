@@ -257,6 +257,7 @@ impl Vm {
             Op::HasProp { dst, key, obj } => self.exec_has_prop(base, dst, key, obj),
             Op::DeleteProp { dst, obj, key } => self.exec_delete_prop(base, dst, obj, key),
             Op::DeleteIndex { dst, obj, idx } => self.exec_delete_index(base, dst, obj, idx),
+            Op::Keys { dst, obj } => self.exec_keys(base, dst, obj)?,
         }
         Ok(())
     }
@@ -424,40 +425,17 @@ impl Vm {
         let argc = arg_count as usize;
 
         match callee {
+            Value::NativeFunc(id @ 200..=205) => {
+                self.exec_func_or_proto_native(id, base, dst, this_val, args_begin, argc)
+            }
             Value::NativeFunc(id) => {
                 let res = self.call_native(id, this_val, args_begin, argc);
                 self.regs[base + dst as usize] = res;
                 Ok(())
             }
             Value::Func(func_id) => {
-                if self.frames.len() >= self.budget.max_call_depth {
-                    return Err(VmError::BudgetExceeded("call depth"));
-                }
-                let chunk_id = self.ensure_compiled(func_id)?;
-                let (param_len, captured_env) = self
-                    .heap
-                    .function(func_id)
-                    .map_or((0, None), |f| (f.params.len(), f.captured_env));
-                let new_base = self.regs.len();
-                let num_regs = self.heap.chunk(chunk_id).expect("chunk").num_regs as usize;
-                self.regs
-                    .resize(new_base + num_regs.max(param_len).max(1), Value::Undefined);
-                let copy_count = argc.min(param_len);
-                for i in 0..copy_count {
-                    self.regs[new_base + i] = self.regs[args_begin + i];
-                }
-                self.frames.push(CallFrame {
-                    chunk: chunk_id,
-                    pc: 0,
-                    base: new_base,
-                    this_val,
-                    ret_dst: dst,
-                    try_depth: self.try_stack.len(),
-                    env: captured_env,
-                    func_id: Some(func_id),
-                    construct_obj: None,
-                });
-                Ok(())
+                let call_args = self.regs[args_begin..args_begin + argc].to_vec();
+                self.push_func_frame(base, dst, func_id, this_val, &call_args)
             }
             other => Err(VmError::Type(format!(
                 "{} is not a function",
