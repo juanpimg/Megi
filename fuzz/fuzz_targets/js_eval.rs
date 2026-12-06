@@ -166,7 +166,7 @@ fn install_hostile_providers(runtime: &mut megi_js::JsRuntime, seed: &[u8]) {
 
     // Layout: NaN/±∞/negative boxes, or no box at all.
     let layout_seed = Arc::clone(&seed);
-    runtime.set_layout_provider(Arc::new(move |_node| {
+    runtime.set_layout_provider(Arc::new(move |_document, _node| {
         match layout_seed.first().copied().unwrap_or(0) % 3 {
             0 => None,
             1 => Some(megi_js::host::LayoutRect {
