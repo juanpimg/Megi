@@ -489,19 +489,4 @@ mod order_tests {
         assert!(!state.move_tab(0, 0), "a no-op does not move");
         assert!(!state.move_tab(0, 9), "out-of-range is rejected");
     }
-
-    #[test]
-    fn the_app_menu_is_clamped_with_its_own_height() {
-        let mut state = State::default();
-        state.viewport_w = 1280.0;
-        state.viewport_h = 768.0;
-        // Open near the bottom-right corner: the whole menu must stay on screen.
-        state.open_app_menu(1270.0, 760.0);
-        let (x, y) = state.app_menu.expect("menu opened");
-        assert!(x + CONTEXT_MENU_W <= 1280.0, "menu stays inside horizontally");
-        assert!(
-            y + MENU_APP_H <= 768.0,
-            "menu stays inside vertically: y={y} + h={MENU_APP_H} > 768"
-        );
-    }
 }

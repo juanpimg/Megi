@@ -86,4 +86,25 @@ mod tests {
         state.open_new_window_with_url(Some("https://example.com/out".to_owned()));
         assert_eq!(state.window_urls, ["https://example.com/out"]);
     }
+
+    #[test]
+    fn the_app_menu_is_clamped_with_its_own_height() {
+        let mut state = State {
+            viewport_w: 1280.0,
+            viewport_h: 768.0,
+            ..State::default()
+        };
+        // Open near the bottom-right corner: the whole 15-row menu must stay on screen.
+        state.open_app_menu(1270.0, 760.0);
+        let (x, y) = state.app_menu.expect("menu opened");
+        assert!(
+            x + crate::state::CONTEXT_MENU_W <= 1280.0,
+            "menu stays inside horizontally"
+        );
+        assert!(
+            y + crate::state::MENU_APP_H <= 768.0,
+            "menu stays inside vertically: y={y} + h={} > 768",
+            crate::state::MENU_APP_H
+        );
+    }
 }
