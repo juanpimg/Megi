@@ -4,7 +4,7 @@ use rune::{Color, El, Transition, col, el, oklcha, row, text};
 
 use super::icon;
 use super::tokens::*;
-use crate::state::{CONTEXT_MENU_H, CONTEXT_MENU_W, MENU_4_H, State};
+use crate::state::{CONTEXT_MENU_H, CONTEXT_MENU_W, MENU_4_H, MENU_APP_H, State};
 
 /// A 14 px glyph for the menu row, or `None` for an entry without one.
 fn menu_icon(key: &str) -> Option<&'static str> {
@@ -228,7 +228,7 @@ pub(super) fn app_menu(s: &State, bg: Color, hover_color: Color) -> El {
     let Some((x, y)) = &s.app_menu else {
         return el().key("app-menu-none");
     };
-    menu_shell("app-menu", *x, *y, MENU_4_H, bg, State::close_app_menu)
+    menu_shell("app-menu", *x, *y, MENU_APP_H, bg, State::close_app_menu)
         .child(menu_item(
             s,
             "Nueva pestaña",

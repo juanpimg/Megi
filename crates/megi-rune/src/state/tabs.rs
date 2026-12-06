@@ -18,6 +18,8 @@ pub const MAX_TABS: usize = 12;
 pub const CONTEXT_MENU_W: f32 = 200.0;
 pub const CONTEXT_MENU_H: f32 = 88.0;
 pub const MENU_4_H: f32 = 156.0;
+/// Height of the app menu: 15 rows plus the shell's vertical padding.
+pub const MENU_APP_H: f32 = 544.0;
 const EDGE_GAP: f32 = 8.0;
 
 /// Single browser tab owning cached rendered pixels, hit links, scroll state, and address bar.
@@ -305,7 +307,7 @@ impl State {
     }
 
     pub fn open_app_menu(&mut self, x: f32, y: f32) {
-        let (ax, ay) = self.clamp_menu(x, y, MENU_4_H);
+        let (ax, ay) = self.clamp_menu(x, y, MENU_APP_H);
         self.app_menu = Some((ax, ay));
     }
     pub fn close_app_menu(&mut self) {
@@ -486,5 +488,20 @@ mod order_tests {
         assert_eq!(state.tab().id, ids[1], "the active tab stays active");
         assert!(!state.move_tab(0, 0), "a no-op does not move");
         assert!(!state.move_tab(0, 9), "out-of-range is rejected");
+    }
+
+    #[test]
+    fn the_app_menu_is_clamped_with_its_own_height() {
+        let mut state = State::default();
+        state.viewport_w = 1280.0;
+        state.viewport_h = 768.0;
+        // Open near the bottom-right corner: the whole menu must stay on screen.
+        state.open_app_menu(1270.0, 760.0);
+        let (x, y) = state.app_menu.expect("menu opened");
+        assert!(x + CONTEXT_MENU_W <= 1280.0, "menu stays inside horizontally");
+        assert!(
+            y + MENU_APP_H <= 768.0,
+            "menu stays inside vertically: y={y} + h={MENU_APP_H} > 768"
+        );
     }
 }
