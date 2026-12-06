@@ -294,7 +294,11 @@ jobs:
       - name: Workspace tests
         run: |
           set -o pipefail
-          cargo test --workspace --all-targets --locked 2>&1 | tee /tmp/workspace-tests.log
+          cargo test --workspace --all-targets --locked --exclude megi-rune 2>&1 | tee /tmp/workspace-tests.log
+          # The shell stress suite drives a full Rune UI with wall-clock settling
+          # windows and process-wide RSS assertions; parallel execution on a
+          # 2-vCPU runner starves them, so run it one test at a time.
+          cargo test -p megi-rune --locked -- --test-threads=1 2>&1 | tee -a /tmp/workspace-tests.log
       # `--all-targets` does not include doctests (#1480): run them explicitly so broken
       # documentation examples in `image`/`fonts` cannot ship green.
       - name: Doctests
