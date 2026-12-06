@@ -48,6 +48,27 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # The ENABLE_GITHUB_PAGES variable can be on while the repository has no
+      # Pages site configured yet (Settings > Pages, source "GitHub Actions"):
+      # deploy-pages then fails with a 404. Probe first and skip with a warning
+      # instead of going red for a repository setting.
+      - name: Check GitHub Pages is enabled
+        id: pages
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Only a 404 means "no Pages site configured"; any other failure
+          # (auth, network) must not silently skip a real deploy.
+          if out=$(gh api "repos/${GITHUB_REPOSITORY}/pages" 2>&1); then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          elif printf '%s' "$out" | grep -q "404"; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::GitHub Pages is not configured for this repository; skipping deploy. Enable it in Settings > Pages (source: GitHub Actions)."
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::could not probe the Pages API ($out); attempting the deploy anyway"
+          fi
       - name: Deploy to GitHub Pages
         id: deployment
+        if: steps.pages.outputs.enabled == 'true'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
