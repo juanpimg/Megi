@@ -5,7 +5,8 @@ use rune::{El, col, el, row, text};
 
 use super::tokens::panel as panel_fill;
 use super::tokens::{
-    RADIUS_MD, SHADOW_MD_BLUR, SHADOW_MD_SPREAD, accent, border, foreground, hover, muted, muted_dim,
+    RADIUS_MD, SHADOW_MD_BLUR, SHADOW_MD_SPREAD, accent, border, foreground, hover, muted,
+    muted_dim,
 };
 
 /// `(shortcut, action)` pairs shown in the reference.

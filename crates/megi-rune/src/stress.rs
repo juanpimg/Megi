@@ -4,10 +4,10 @@ mod bands;
 mod chrome_bits;
 mod drag;
 mod interact;
-mod support;
 mod menus;
 mod perf;
 mod shortcuts;
+mod support;
 
 use rune::{Env, Key, KeyEvent, Mods, Runtime};
 

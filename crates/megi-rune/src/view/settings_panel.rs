@@ -9,8 +9,8 @@ use rune::{El, col, el, row, text};
 
 use super::tokens::panel as panel_fill;
 use super::tokens::{
-    RADIUS_MD, SHADOW_MD_BLUR, SHADOW_MD_SPREAD, accent, border, foreground, hover, muted, muted_dim,
-    panel_shadow,
+    RADIUS_MD, SHADOW_MD_BLUR, SHADOW_MD_SPREAD, accent, border, foreground, hover, muted,
+    muted_dim, panel_shadow,
 };
 use super::truncate_chars;
 use crate::state::State;
