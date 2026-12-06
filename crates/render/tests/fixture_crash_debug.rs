@@ -1,0 +1,35 @@
+use megi_render::{RenderOptions, Viewport, render_url};
+use std::panic;
+
+#[test]
+fn debug_fixture_crash() {
+    let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .join("tests/fixtures/render");
+    let mut names: Vec<String> = std::fs::read_dir(&dir)
+        .unwrap()
+        .filter_map(Result::ok)
+        .filter(|e| e.path().extension().map_or(false, |x| x == "html"))
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    for name in &names {
+        let url = format!("file://{}", dir.join(name).display());
+        let result = panic::catch_unwind(|| {
+            let _ = render_url(
+                &url,
+                &RenderOptions {
+                    viewport: Viewport::new(320, 240).expect("viewport"),
+                    ..RenderOptions::default()
+                },
+            );
+        });
+        if result.is_err() {
+            println!("CRASHED: {name}");
+        }
+    }
+    println!("DONE");
+}
