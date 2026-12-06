@@ -213,7 +213,8 @@ class GeneratorTests(unittest.TestCase):
 
     def test_site_generator_skips_passing_sites(self) -> None:
         self._write("docs/status/real-sites.json", json.dumps({"results": [
-            {"id": "example", "name": "example.com", "result": "DEGRADADO",
+            {"id": "example", "name": "example.com", "source": "https://example.com/",
+             "result": "DEGRADADO",
              "warnings": ["console.error: TypeError: not a callable function"], "issue": 0},
             {"id": "hn", "name": "news.ycombinator.com", "result": "PASS", "warnings": []},
         ]}))
@@ -221,6 +222,38 @@ class GeneratorTests(unittest.TestCase):
         self.assertEqual([wp.id for wp in wps], ["WP-SITE-example"])
         self.assertEqual(wps[0].metric, "sites_passed")
         self.assertIn("TypeError", wps[0].actual)
+
+    def test_site_with_a_snapshot_targets_the_fixture_and_a_complete_verify_cmd(self) -> None:
+        self._write("tests/fixtures/real-sites/example.html", "<html></html>")
+        self._write("docs/status/real-sites.json", json.dumps({"results": [
+            {"id": "example", "name": "example.com", "source": "https://example.com/",
+             "result": "DEGRADADO", "warnings": ["console error"], "issue": 0},
+        ]}))
+        wps = self._generate("site")
+        self.assertEqual(wps[0].file, "tests/fixtures/real-sites/example.html")
+        self.assertIn("tests/fixtures/real-sites/example.html", wps[0].verify_cmd)
+        self.assertIn(".png", wps[0].verify_cmd)
+        validate_wp(vars(wps[0]))
+
+    def test_live_only_site_targets_its_source_url_instead_of_a_missing_fixture(self) -> None:
+        self._write("docs/status/real-sites.json", json.dumps({"results": [
+            {"id": "adafruit", "name": "adafruit.com", "source": "https://www.adafruit.com/",
+             "result": "DEGRADADO", "warnings": ["virtual-time budget exhausted"], "issue": 0},
+        ]}))
+        wps = self._generate("site")
+        self.assertEqual(wps[0].file, "https://www.adafruit.com/")
+        self.assertIn("https://www.adafruit.com/", wps[0].verify_cmd)
+        validate_wp(vars(wps[0]))
+
+    def test_site_without_snapshot_or_source_is_reported_and_skipped(self) -> None:
+        self._write("docs/status/real-sites.json", json.dumps({"results": [
+            {"id": "ghost", "name": "ghost.example", "result": "DEGRADADO",
+             "warnings": ["w"], "issue": 0},
+        ]}))
+        errors: list[str] = []
+        wps = wp_generate.generate_site(self.root, errors)
+        self.assertEqual(wps, [])
+        self.assertTrue(any("ghost" in message for message in errors))
 
     def test_fuzz_crash_becomes_valid_wp(self) -> None:
         self._write("fuzz/artifacts/crash.json", json.dumps({"crashes": [
@@ -266,8 +299,8 @@ class GeneratorTests(unittest.TestCase):
 
     def test_dry_run_writes_nothing_and_write_mode_persists_valid_toml(self) -> None:
         self._write("docs/status/real-sites.json", json.dumps({"results": [
-            {"id": "example", "name": "example.com", "result": "DEGRADADO",
-             "warnings": ["console error"], "issue": 0},
+            {"id": "example", "name": "example.com", "source": "https://example.com/",
+             "result": "DEGRADADO", "warnings": ["console error"], "issue": 0},
         ]}))
         self._generate("site", dry_run=True)
         self.assertFalse((self.root / "docs/work-packages/queue").exists())
@@ -280,15 +313,16 @@ class GeneratorTests(unittest.TestCase):
 
     def test_site_error_detail_becomes_the_actual_gap(self) -> None:
         self._write("docs/status/real-sites.json", json.dumps({"results": [
-            {"id": "example", "name": "example.com", "result": "ERROR",
-             "error": "timeout al renderizar", "warnings": [], "issue": 0},
+            {"id": "example", "name": "example.com", "source": "https://example.com/",
+             "result": "ERROR", "error": "timeout al renderizar", "warnings": [], "issue": 0},
         ]}))
         wps = self._generate("site")
         self.assertEqual(wps[0].actual, "timeout al renderizar")
 
     def test_multiline_values_round_trip_as_valid_toml(self) -> None:
         self._write("docs/status/real-sites.json", json.dumps({"results": [
-            {"id": "wikipedia", "name": "wikipedia", "result": "DEGRADADO",
+            {"id": "wikipedia", "name": "wikipedia", "source": "https://wikipedia.org/",
+             "result": "DEGRADADO",
              "warnings": ["console.error: TypeError: x\n    at <main> (unknown:1)"], "issue": 0},
         ]}))
         self._generate("site", dry_run=False)
@@ -312,8 +346,8 @@ class GeneratorTests(unittest.TestCase):
 
     def _site(self, warnings: list[str]) -> None:
         self._write("docs/status/real-sites.json", json.dumps({"results": [
-            {"id": "example", "name": "example.com", "result": "DEGRADADO",
-             "warnings": warnings, "issue": 0},
+            {"id": "example", "name": "example.com", "source": "https://example.com/",
+             "result": "DEGRADADO", "warnings": warnings, "issue": 0},
         ]}))
 
     def test_existing_wp_is_refreshed_when_the_artifact_changes(self) -> None:
@@ -418,7 +452,8 @@ class GeneratorTests(unittest.TestCase):
     def test_one_bad_artifact_does_not_stop_other_sources(self) -> None:
         self._write("fuzz/artifacts/broken.json", "{not json")
         self._write("docs/status/real-sites.json", json.dumps({"results": [
-            {"id": "example", "result": "DEGRADADO", "warnings": ["error"]},
+            {"id": "example", "source": "https://example.com/",
+             "result": "DEGRADADO", "warnings": ["error"]},
         ]}))
         with contextlib.redirect_stdout(io.StringIO()):
             wps, errors = wp_generate.generate_all(self.root, dry_run=True)
@@ -470,7 +505,7 @@ class GeneratorTests(unittest.TestCase):
             "bad", 7, {"test": "html/ok.html"},
         ]}))
         self._write("docs/status/real-sites.json", json.dumps({"results": [
-            "bad", {"id": "ok-site", "result": "DEGRADADO"},
+            "bad", {"id": "ok-site", "source": "https://ok.example/", "result": "DEGRADADO"},
         ]}))
         self._write("fuzz/artifacts/crash.json", json.dumps({"crashes": [
             "bad", {"target": "parse", "id": "1"},

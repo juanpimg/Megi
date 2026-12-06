@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+import shlex
 import subprocess
 import sys
 import tomllib
@@ -240,6 +241,18 @@ def generate_site(root: Path, issues: list[str] | None = None) -> list[WorkPacka
         if str(site.get("result", "")).upper() == "PASS":
             continue
         sid = str(site.get("id", "unknown"))
+        # Sites with a versioned snapshot render deterministically offline; live-only
+        # sites have no saved HTML, so the WP targets their source URL instead of a
+        # fixture file that does not exist (real_site_check.py skips them the same way).
+        snapshot = root / "tests/fixtures/real-sites" / f"{sid}.html"
+        target = (
+            str(snapshot.relative_to(root))
+            if snapshot.is_file()
+            else str(site.get("source") or "").strip()
+        )
+        if not target:
+            _note(issues, f"site {sid}: no snapshot fixture and no source URL")
+            continue
         actual = (
             _text(site.get("warnings"))
             or str(site.get("error") or site.get("result", "DEGRADADO"))
@@ -247,12 +260,15 @@ def generate_site(root: Path, issues: list[str] | None = None) -> list[WorkPacka
         wp = _safe_wp(
             issues,
             source="site", key=sid,
-            file=f"tests/fixtures/real-sites/{sid}.html",
+            file=target,
             expected="PASS sin warnings degradantes",
             actual=actual,
             spec="spec v2 §2 — 100/100 sitios PASS, sin console_errors",
             acceptance=f"{site.get('name', sid)} sin errores de consola y < 2,5 s",
-            verify_cmd=f"cargo run --release -p megi-render -- tests/fixtures/real-sites/{sid}.html --json",
+            verify_cmd=(
+                f"cargo run --release -p megi-render -- {shlex.quote(target)} "
+                f"target/wp-site-{sid}.png --json"
+            ),
             metric="sites_passed",
             milestone=str(site.get("milestone", "M9")),
             impact=5, frequency=5,

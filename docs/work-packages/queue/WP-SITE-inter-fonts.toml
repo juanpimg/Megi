@@ -1,11 +1,11 @@
 id = "WP-SITE-inter-fonts"
 source = "site"
-file = "tests/fixtures/real-sites/inter_fonts.html"
+file = "https://rsms.me/inter/"
 expected = "PASS sin warnings degradantes"
 actual = "module https://rsms.me/inter/res/glyph-inspector.js?v= failed: JavaScript error: top-level await did not settle within the deterministic budget; performance budget: total 4033 > 3s"
 spec = "spec v2 §2 — 100/100 sitios PASS, sin console_errors"
 acceptance = "rsms.me/inter sin errores de consola y < 2,5 s"
-verify_cmd = "cargo run --release -p megi-render -- tests/fixtures/real-sites/inter_fonts.html --json"
+verify_cmd = "cargo run --release -p megi-render -- https://rsms.me/inter/ target/wp-site-inter_fonts.png --json"
 metric = "sites_passed"
 milestone = "M9"
 impact = 5

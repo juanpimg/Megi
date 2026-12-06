@@ -1,11 +1,11 @@
 id = "WP-SITE-phoronix"
 source = "site"
-file = "tests/fixtures/real-sites/phoronix.html"
+file = "https://www.phoronix.com/"
 expected = "PASS sin warnings degradantes"
 actual = "virtual-time budget exhausted (5000 ms); dropping 8 pending timer(s); virtual-time budget exhausted (5000 ms); dropping 8 pending timer(s); virtual-time budget exhausted (5000 ms); dropping 8 pending timer(s); virtual-time budget exhausted (5000 ms); dropping 8 pending timer(s); console.error: TypeError: not a callable function     at no (https://securepubads.g.doubleclick.net/pagead/managed/js/gpt/m202611120201/pubads_impl.js:19:99927)     at <main> (https://securepubads.g.d; console.error: Uncaught (in promise) TypeError: cannot convert 'null' or 'undefined' to object (native) \"    at <main> (https://html-load.cc/script/d3d3LnBob3Jvbml4LmNvbQ.js:2:132682)     at n (https:; performance budget: total 7619 > 3s; performance budget: images 709 ms > 500ms"
 spec = "spec v2 §2 — 100/100 sitios PASS, sin console_errors"
 acceptance = "phoronix.com sin errores de consola y < 2,5 s"
-verify_cmd = "cargo run --release -p megi-render -- tests/fixtures/real-sites/phoronix.html --json"
+verify_cmd = "cargo run --release -p megi-render -- https://www.phoronix.com/ target/wp-site-phoronix.png --json"
 metric = "sites_passed"
 milestone = "M9"
 impact = 5

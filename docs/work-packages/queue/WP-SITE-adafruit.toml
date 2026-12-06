@@ -1,11 +1,11 @@
 id = "WP-SITE-adafruit"
 source = "site"
-file = "tests/fixtures/real-sites/adafruit.html"
+file = "https://www.adafruit.com/"
 expected = "PASS sin warnings degradantes"
 actual = "virtual-time budget exhausted (5000 ms); dropping 1 pending timer(s); virtual-time budget exhausted (5000 ms); dropping 1 pending timer(s); virtual-time budget exhausted (5000 ms); dropping 1 pending timer(s); virtual-time budget exhausted (5000 ms); dropping 1 pending timer(s); virtual-time budget exhausted (5000 ms); dropping 1 pending timer(s); console.error: Uncaught (in promise) NotSupportedError: The media resource has no decodable data (https://www.adafruit.com/includes/templates/shop2019/dist/adafruit_shop.modules.min.f3c4218466.js:98:2; performance budget: images 1121 ms > 500ms"
 spec = "spec v2 §2 — 100/100 sitios PASS, sin console_errors"
 acceptance = "adafruit.com sin errores de consola y < 2,5 s"
-verify_cmd = "cargo run --release -p megi-render -- tests/fixtures/real-sites/adafruit.html --json"
+verify_cmd = "cargo run --release -p megi-render -- https://www.adafruit.com/ target/wp-site-adafruit.png --json"
 metric = "sites_passed"
 milestone = "M9"
 impact = 5
