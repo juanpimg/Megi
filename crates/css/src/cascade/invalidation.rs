@@ -246,8 +246,14 @@ mod tests {
     fn descendant_and_child_compounds_reach_descendants() {
         for selector in [".a .b", ".a > .b"] {
             let map = map_of(selector);
-            assert!(map.for_classes(["a"]).contains(Directions::DESCENDANTS), "{selector}");
-            assert!(map.for_classes(["b"]).contains(Directions::SELF), "{selector}");
+            assert!(
+                map.for_classes(["a"]).contains(Directions::DESCENDANTS),
+                "{selector}"
+            );
+            assert!(
+                map.for_classes(["b"]).contains(Directions::SELF),
+                "{selector}"
+            );
         }
     }
 
@@ -255,8 +261,14 @@ mod tests {
     fn sibling_compounds_reach_later_siblings() {
         for selector in [".a + .b", ".a ~ .b"] {
             let map = map_of(selector);
-            assert!(map.for_classes(["a"]).contains(Directions::LATER_SIBLINGS), "{selector}");
-            assert!(map.for_classes(["b"]).contains(Directions::SELF), "{selector}");
+            assert!(
+                map.for_classes(["a"]).contains(Directions::LATER_SIBLINGS),
+                "{selector}"
+            );
+            assert!(
+                map.for_classes(["b"]).contains(Directions::SELF),
+                "{selector}"
+            );
         }
     }
 
@@ -265,16 +277,28 @@ mod tests {
         let map = map_of("#main div[data-role] p");
         assert!(map.for_id("main").contains(Directions::DESCENDANTS));
         assert!(map.for_tag("div").contains(Directions::DESCENDANTS));
-        assert!(map.for_tag("DIV").contains(Directions::DESCENDANTS), "tag keys fold case");
-        assert!(map.for_attribute("data-role").contains(Directions::DESCENDANTS));
-        assert!(map.for_attribute("DATA-ROLE").contains(Directions::DESCENDANTS));
+        assert!(
+            map.for_tag("DIV").contains(Directions::DESCENDANTS),
+            "tag keys fold case"
+        );
+        assert!(
+            map.for_attribute("data-role")
+                .contains(Directions::DESCENDANTS)
+        );
+        assert!(
+            map.for_attribute("DATA-ROLE")
+                .contains(Directions::DESCENDANTS)
+        );
     }
 
     #[test]
     fn functional_pseudo_classes_inherit_the_compound_direction() {
         for selector in [":is(.a, #i) .b", ":where(.a) .b", ":not(.a) .b"] {
             let map = map_of(selector);
-            assert!(map.for_classes(["a"]).contains(Directions::DESCENDANTS), "{selector}");
+            assert!(
+                map.for_classes(["a"]).contains(Directions::DESCENDANTS),
+                "{selector}"
+            );
         }
         let map = map_of(":is(.a, #i) .b");
         assert!(map.for_id("i").contains(Directions::DESCENDANTS));
@@ -295,7 +319,10 @@ mod tests {
         let map = map_of("input:checked + label");
         assert!(map.state_dependent.contains(Directions::LATER_SIBLINGS));
         let map = map_of("p:first-child");
-        assert!(map.state_dependent.is_empty(), "structural pseudo-classes are not state");
+        assert!(
+            map.state_dependent.is_empty(),
+            "structural pseudo-classes are not state"
+        );
     }
 
     #[test]

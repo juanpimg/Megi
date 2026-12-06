@@ -335,7 +335,10 @@ mod ancestor_mask_tests {
         let outer = doc.create_element(
             Namespace::Html,
             "div",
-            vec![Attribute::new("id", "outer"), Attribute::new("class", "card")],
+            vec![
+                Attribute::new("id", "outer"),
+                Attribute::new("class", "card"),
+            ],
         );
         let section = doc.create_element(Namespace::Html, "section", vec![]);
         let target = doc.create_element(
@@ -378,13 +381,19 @@ mod ancestor_mask_tests {
         assert!(survives("#outer p", &doc, target), "id ancestor");
         assert!(survives(".card p", &doc, target), "class ancestor");
         assert!(survives("section p", &doc, target), "tag ancestor");
-        assert!(survives("body > div > section > p", &doc, target), "child chain");
+        assert!(
+            survives("body > div > section > p", &doc, target),
+            "child chain"
+        );
     }
 
     #[test]
     fn an_absent_ancestor_key_prunes() {
         let (doc, target) = document();
-        assert!(!survives("#aside p", &doc, target), "sibling is not an ancestor");
+        assert!(
+            !survives("#aside p", &doc, target),
+            "sibling is not an ancestor"
+        );
         assert!(!survives(".missing p", &doc, target));
         assert!(!survives("table p", &doc, target));
     }
@@ -401,7 +410,11 @@ mod ancestor_mask_tests {
     fn universal_and_subject_only_selectors_require_nothing() {
         for selector in ["*", "p", ".target", "#nope"] {
             // The subject compound is the element itself, never an ancestor.
-            assert_eq!(ancestor_required_mask(&first_selector(selector)), 0, "{selector}");
+            assert_eq!(
+                ancestor_required_mask(&first_selector(selector)),
+                0,
+                "{selector}"
+            );
         }
     }
 

@@ -62,9 +62,9 @@ pub use crate::media::MediaContext;
 
 mod chunk1;
 mod index;
-mod invalidation;
 #[cfg(test)]
 mod index_tests;
+mod invalidation;
 #[allow(unused_imports)]
 pub use chunk1::CascadeOriginImportance;
 #[allow(unused_imports)]
@@ -104,9 +104,9 @@ pub(crate) use index::class_hash_bit;
 #[allow(unused_imports)]
 pub(crate) use index::id_hash_bit;
 #[allow(unused_imports)]
-pub(crate) use index::tag_hash_bit;
-#[allow(unused_imports)]
 pub(crate) use index::selector_key;
+#[allow(unused_imports)]
+pub(crate) use index::tag_hash_bit;
 #[allow(unused_imports)]
 pub(crate) use invalidation::Directions;
 #[allow(unused_imports)]
