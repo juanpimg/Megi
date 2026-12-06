@@ -161,6 +161,12 @@ fn address_bar(s: &State) -> El {
                 .color(foreground())
                 .on_focus_change(|st: &mut State, focused: bool, _tx| {
                     st.url_edit_focused = focused;
+                    // Like every browser: focusing the address bar selects the whole
+                    // URL, so typing replaces it; a second click then positions the caret.
+                    if focused {
+                        let len = st.tab().url_edit.text.len();
+                        st.tab_mut().url_edit.set_selection(0, len);
+                    }
                 })
                 .on_edit(|st: &mut State| &mut st.tab_mut().url_edit)
                 .on_submit(|st: &mut State, tx| {
