@@ -392,6 +392,7 @@ mod push_transform_tests {
             &font_database,
             0.0,
             0.0,
+            NodeTables::default(),
             &mut budget,
         );
         // The 5x5 red box should be shifted right by 10.
@@ -442,6 +443,7 @@ mod push_transform_rotate_tests {
             &font_database,
             0.0,
             0.0,
+            NodeTables::default(),
             &mut budget,
         );
         // The rotated box should paint some red pixels.
@@ -480,6 +482,7 @@ mod push_transform_rotate_tests {
             &font_database,
             0.0,
             0.0,
+            NodeTables::default(),
             &mut budget,
         );
         let red_count = pixmap

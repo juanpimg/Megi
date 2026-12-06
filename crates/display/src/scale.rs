@@ -9,8 +9,8 @@
 use std::sync::Arc;
 
 use crate::{
-    BorderRadii, BorderSide, BoxShadow, DisplayItem, DisplayList, FilterFunction, GradientKind,
-    Length, RadialExtent, Radius, Rect, TextMaskRun,
+    BorderRadii, BorderSide, BoxShadow, ClipNode, DisplayItem, DisplayList, FilterFunction,
+    GradientKind, Length, RadialExtent, Radius, Rect, SpatialNode, TextMaskRun,
 };
 
 /// Smallest accepted raster scale (guards hostile/host values).
@@ -80,6 +80,42 @@ impl RasterScale {
                 .iter()
                 .map(|item| self.scale_item(item))
                 .collect(),
+            spatial_nodes: list
+                .spatial_nodes
+                .iter()
+                .map(|node| self.scale_spatial_node(node))
+                .collect(),
+            clip_nodes: list
+                .clip_nodes
+                .iter()
+                .map(|node| self.scale_clip_node(node))
+                .collect(),
+        }
+    }
+
+    /// Scales a spatial node's translation components and scroll offset.
+    ///
+    /// A uniform scale `s` maps the matrix `M` to `S·M·S⁻¹`, which leaves the
+    /// linear part `[a, b, c, d]` unchanged and multiplies `[e, f]` by `s`.
+    fn scale_spatial_node(&self, node: &SpatialNode) -> SpatialNode {
+        let mut transform = node.transform;
+        transform[4] = self.length(transform[4]);
+        transform[5] = self.length(transform[5]);
+        SpatialNode {
+            transform,
+            scroll_offset: (
+                self.length(node.scroll_offset.0),
+                self.length(node.scroll_offset.1),
+            ),
+            kind: node.kind,
+        }
+    }
+
+    /// Scales a clip node's rectangle and radii.
+    fn scale_clip_node(&self, node: &ClipNode) -> ClipNode {
+        ClipNode {
+            rect: self.rect(node.rect),
+            radii: scale_radii(node.radii, self.factor),
         }
     }
 
@@ -305,6 +341,12 @@ impl RasterScale {
                 ],
             },
             DisplayItem::PopTransform => DisplayItem::PopTransform,
+            // Node references carry no geometry of their own; the side tables
+            // are scaled with the same factor by `apply`.
+            DisplayItem::PushSpatial { id } => DisplayItem::PushSpatial { id: *id },
+            DisplayItem::PopSpatial => DisplayItem::PopSpatial,
+            DisplayItem::PushClipNode { id } => DisplayItem::PushClipNode { id: *id },
+            DisplayItem::PopClipNode => DisplayItem::PopClipNode,
         }
     }
 }

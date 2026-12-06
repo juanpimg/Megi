@@ -70,7 +70,10 @@ pub(super) fn register_layer_effects(suite: &mut Suite) {
                 }],
             });
         }
-        let display_list = megi_paint::DisplayList { items };
+        let display_list = megi_paint::DisplayList {
+            items,
+            ..megi_paint::DisplayList::default()
+        };
         suite.add(BenchEntry::new(
             "paint/layer-effects-800x600",
             "paint",

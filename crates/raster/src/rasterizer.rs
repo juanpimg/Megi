@@ -52,8 +52,8 @@ use megi_fonts::{Font, FontDatabase, FontStyle as FontsFontStyle, GlyphMask, Sha
 
 use crate::png;
 use megi_display::{
-    BorderSide, DisplayItem, DisplayList, MAX_ROUNDED_GROUP_PIXELS, MAX_SHADOW_BLUR,
-    MAX_TEXT_MASK_RUNS, MarkerKind, TextMaskRun,
+    BorderSide, ClipId, ClipNode, DisplayItem, DisplayList, MAX_ROUNDED_GROUP_PIXELS,
+    MAX_SHADOW_BLUR, MAX_TEXT_MASK_RUNS, MarkerKind, SpatialId, SpatialNode, TextMaskRun,
 };
 
 /// Upper bound on the number of pixels a [`Pixmap`] may allocate (67.1 M

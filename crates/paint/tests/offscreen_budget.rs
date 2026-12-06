@@ -42,7 +42,14 @@ fn deeply_nested_rounded_groups_are_bounded() {
         items.push(DisplayItem::PopRoundedGroup);
     }
 
-    let pixmap = rasterize_display_list(&DisplayList { items }, 64, 64);
+    let pixmap = rasterize_display_list(
+        &DisplayList {
+            items,
+            ..DisplayList::default()
+        },
+        64,
+        64,
+    );
     let pixel = pixmap.pixels[32 * pixmap.width as usize + 32];
     assert_eq!(
         (pixel.r, pixel.g, pixel.b, pixel.a),
@@ -67,7 +74,14 @@ fn sibling_opacity_groups_release_their_budget() {
             }],
         });
     }
-    let pixmap = rasterize_display_list(&DisplayList { items }, 33, 1);
+    let pixmap = rasterize_display_list(
+        &DisplayList {
+            items,
+            ..DisplayList::default()
+        },
+        33,
+        1,
+    );
     for (index, pixel) in pixmap.pixels.iter().enumerate().take(33) {
         assert_eq!(
             (pixel.r, pixel.g, pixel.b),
@@ -101,7 +115,14 @@ fn flatten_mode_keeps_embedded_opacity_content() {
         items.push(DisplayItem::PopRoundedGroup);
     }
 
-    let pixmap = rasterize_display_list(&DisplayList { items }, 8, 8);
+    let pixmap = rasterize_display_list(
+        &DisplayList {
+            items,
+            ..DisplayList::default()
+        },
+        8,
+        8,
+    );
     let pixel = pixmap.pixels[2 * 8 + 2];
     // Flattening paints the contents without the layer (opacity is lost by design); what
     // matters is that the embedded content is not dropped (it used to leave white).
@@ -135,6 +156,7 @@ fn deeply_nested_opacity_and_effect_groups_stay_bounded() {
     let pixmap = rasterize_display_list(
         &DisplayList {
             items: vec![nested],
+            ..DisplayList::default()
         },
         64,
         64,
@@ -163,6 +185,7 @@ fn deeply_nested_opacity_and_effect_groups_stay_bounded() {
     let pixmap = rasterize_display_list(
         &DisplayList {
             items: vec![nested_effect],
+            ..DisplayList::default()
         },
         64,
         64,
@@ -195,7 +218,14 @@ fn stacked_shadows_stay_inside_the_pass_budget() {
             },
         });
     }
-    let pixmap = rasterize_display_list(&DisplayList { items }, width, height);
+    let pixmap = rasterize_display_list(
+        &DisplayList {
+            items,
+            ..DisplayList::default()
+        },
+        width,
+        height,
+    );
     let center = pixmap.pixels[(height as usize / 2) * width as usize + width as usize / 2];
     assert!(
         center.a > 0,

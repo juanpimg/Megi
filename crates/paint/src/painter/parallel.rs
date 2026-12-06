@@ -113,7 +113,9 @@ pub(crate) fn run_parallel_paint<T, F>(
     let added_items: usize = worker_outputs.iter().map(|(dl, _)| dl.items.len()).sum();
     list.items.reserve(added_items);
     for (local_list, local_regions) in worker_outputs {
-        list.items.extend(local_list.items);
+        // Worker node tables are local to each chunk: merge remaps their ids
+        // into the parent list so references keep resolving after the join.
+        list.merge(local_list);
         if let Some(collector) = resources.regions
             && !local_regions.is_empty()
         {

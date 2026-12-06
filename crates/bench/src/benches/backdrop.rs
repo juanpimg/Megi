@@ -213,6 +213,7 @@ pub(super) fn register_backdrop_blur_rows(suite: &mut Suite) {
     ] {
         let list = megi_paint::DisplayList {
             items: with_filters(filters),
+            ..megi_paint::DisplayList::default()
         };
         suite.add(
             BenchEntry::new(
@@ -226,7 +227,10 @@ pub(super) fn register_backdrop_blur_rows(suite: &mut Suite) {
             .heavy(),
         );
     }
-    let no_effect = megi_paint::DisplayList { items: checker() };
+    let no_effect = megi_paint::DisplayList {
+        items: checker(),
+        ..megi_paint::DisplayList::default()
+    };
     suite.add(
         BenchEntry::new(
             "paint/backdrop-blur-no-effect-800x600",

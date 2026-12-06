@@ -138,6 +138,7 @@ pub(crate) fn paint_opacity_group(
     font_database: &FontDatabase,
     dx: f32,
     dy: f32,
+    nodes: NodeTables<'_>,
     budget: &mut PaintBudget,
 ) {
     let opacity = opacity.clamp(0.0, 1.0);
@@ -166,7 +167,7 @@ pub(crate) fn paint_opacity_group(
     if !budget.enter(width, height) {
         // Depth/total-pixel cap: paint the layer flat (opacity is lost, documented).
         budget.with_flattened(|budget| {
-            paint_items(pixmap, items, cache, font_database, dx, dy, budget)
+            paint_items(pixmap, items, cache, font_database, dx, dy, nodes, budget)
         });
         return;
     }
@@ -182,6 +183,7 @@ pub(crate) fn paint_opacity_group(
         font_database,
         dx - bx0 as f32,
         dy - by0 as f32,
+        nodes,
         budget,
     );
 

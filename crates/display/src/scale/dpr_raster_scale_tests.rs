@@ -66,6 +66,7 @@ fn sample_list() -> DisplayList {
             },
             DisplayItem::PopTextMaskGroup,
         ],
+        ..DisplayList::default()
     }
 }
 
@@ -192,6 +193,7 @@ fn dpr_raster_scale_scales_filters_and_gradient_lengths() {
                 }),
             },
         ],
+        ..DisplayList::default()
     };
     let scaled = RasterScale::new(2.0).apply(&list);
     let DisplayItem::BackdropFilter { filters, .. } = &scaled.items[0] else {
@@ -233,6 +235,7 @@ fn dpr_raster_scale_scales_mask_group_rect() {
             },
             DisplayItem::PopMaskGroup,
         ],
+        ..DisplayList::default()
     };
     let scaled = RasterScale::new(1.5).apply(&list);
     let DisplayItem::PushMaskGroup { rect, mask: copied } = &scaled.items[0] else {

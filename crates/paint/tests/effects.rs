@@ -324,6 +324,7 @@ fn test_text_shadow_is_painted_under_the_glyphs() {
             },
             shared(Color::BLACK),
         ],
+        ..DisplayList::default()
     };
     let pixmap = rasterize_display_list(&list, 80, 60);
     let mut red_pixels = 0;
@@ -358,6 +359,7 @@ fn test_text_shadow_is_painted_under_the_glyphs() {
             offset_y: 0.0,
             blur: 5.0,
         }],
+        ..DisplayList::default()
     };
     let first = rasterize_display_list(&blurred, 80, 60);
     let second = rasterize_display_list(&blurred, 80, 60);

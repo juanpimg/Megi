@@ -144,6 +144,7 @@ pub fn rasterize_display_list_with_font_database_parallel(
                     font_database,
                     0.0,
                     -(y0 as f32),
+                    NodeTables::new(dl),
                     &mut budget,
                 );
                 (band.pixels, cache.stats)

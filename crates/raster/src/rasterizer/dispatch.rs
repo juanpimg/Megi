@@ -77,6 +77,7 @@ pub fn rasterize_display_list_with_font_database_offset(
         font_database,
         dx,
         dy,
+        NodeTables::new(dl),
         &mut budget,
     );
     pixmap
@@ -115,6 +116,7 @@ pub fn rasterize_display_list_with_font_database_and_stats(
         font_database,
         0.0,
         0.0,
+        NodeTables::new(dl),
         &mut budget,
     );
     (pixmap, cache.stats)
@@ -122,10 +124,12 @@ pub fn rasterize_display_list_with_font_database_and_stats(
 
 mod budget;
 mod entry;
+mod nodes;
 mod parallel;
 
 pub(crate) use budget::*;
 pub(crate) use entry::*;
+pub(crate) use nodes::NodeTables;
 pub use parallel::{
     DEFAULT_MAX_PARALLEL_WORKERS, default_parallel_threads, rasterize_display_list_parallel,
     rasterize_display_list_with_font_database_parallel,

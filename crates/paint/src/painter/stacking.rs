@@ -16,9 +16,11 @@ pub(super) fn paint_stacking_context(
     let hidden = effective_hidden(layout_box, inherited_hidden);
     let opacity = layout_box.opacity.clamp(0.0, 1.0);
 
-    // CSS Transforms 1: emit a PushTransform/PopTransform pair so the rasterizer
-    // applies the matrix at paint time (translate/rotate/scale). Layout no longer
-    // bakes the transform into the AABB, so the geometry stays in local space.
+    // CSS Transforms 1: emit a spatial-node reference (or a
+    // PushTransform/PopTransform fallback once the node table is full) so the
+    // rasterizer applies the matrix at paint time (translate/rotate/scale).
+    // Layout no longer bakes the transform into the AABB, so the geometry stays
+    // in local space and the node can later be updated without repainting.
     let transform_matrix = layout_box.style.as_ref().and_then(|style| {
         let transform = style.transform?;
         let border = layout_box.dimensions.border_box();
@@ -34,9 +36,19 @@ pub(super) fn paint_stacking_context(
             effective.f,
         ])
     });
-    if let Some(matrix) = transform_matrix {
-        list.push(DisplayItem::PushTransform { matrix });
-    }
+    let transform_is_node = match transform_matrix {
+        Some(matrix) => match list.try_intern_spatial(SpatialNode::transform(matrix)) {
+            Some(id) => {
+                list.push(DisplayItem::PushSpatial { id });
+                true
+            }
+            None => {
+                list.push(DisplayItem::PushTransform { matrix });
+                false
+            }
+        },
+        None => false,
+    };
 
     // Step 2: background and borders of the element establishing the context.
     if !hidden {
@@ -55,9 +67,10 @@ pub(super) fn paint_stacking_context(
     }
 
     let clip = layout_box.clip;
-    if let Some(rect) = clip {
-        push_clip_item(list, resources, rect);
-    }
+    let clip_is_node = match clip {
+        Some(rect) => push_clip_node_item(list, resources, rect),
+        None => false,
+    };
 
     if depth >= MAX_STACKING_CONTEXT_DEPTH {
         // Depth guard: paint the remaining subtree as flat in-flow content
@@ -74,12 +87,14 @@ pub(super) fn paint_stacking_context(
             1.0,
         );
         if clip.is_some() {
-            pop_clip_item(list, resources);
+            pop_clip_node_item(list, resources, clip_is_node);
         }
         if overflow_clip.is_some() {
             pop_rounded_group(list, resources);
         }
-        if transform_matrix.is_some() {
+        if transform_is_node {
+            list.push(DisplayItem::PopSpatial);
+        } else if transform_matrix.is_some() {
             list.push(DisplayItem::PopTransform);
         }
         return;
@@ -187,7 +202,7 @@ pub(super) fn paint_stacking_context(
     }
 
     if clip.is_some() {
-        pop_clip_item(list, resources);
+        pop_clip_node_item(list, resources, clip_is_node);
     }
     if overflow_clip.is_some() {
         pop_rounded_group(list, resources);
@@ -222,7 +237,9 @@ pub(super) fn paint_stacking_context(
         });
     }
 
-    if transform_matrix.is_some() {
+    if transform_is_node {
+        list.push(DisplayItem::PopSpatial);
+    } else if transform_matrix.is_some() {
         list.push(DisplayItem::PopTransform);
     }
 

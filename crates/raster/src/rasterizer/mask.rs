@@ -22,6 +22,7 @@ pub(crate) fn paint_mask_group(
     font_database: &FontDatabase,
     dx: f32,
     dy: f32,
+    nodes: NodeTables<'_>,
     budget: &mut PaintBudget,
 ) {
     let Some(clip) = pixmap.clip_rect() else {
@@ -43,7 +44,7 @@ pub(crate) fn paint_mask_group(
     if !budget.enter(width, height) {
         // Cap reached: paint contents unmasked (same fallback as rounded groups).
         budget.with_flattened(|budget| {
-            paint_items(pixmap, items, cache, font_database, dx, dy, budget)
+            paint_items(pixmap, items, cache, font_database, dx, dy, nodes, budget)
         });
         return;
     }
@@ -56,6 +57,7 @@ pub(crate) fn paint_mask_group(
         font_database,
         dx - x0 as f32,
         dy - y0 as f32,
+        nodes,
         budget,
     );
 

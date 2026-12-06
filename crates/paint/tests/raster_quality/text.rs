@@ -97,6 +97,7 @@ fn test_glyph_masks_are_placed_on_the_baseline_not_top_aligned() {
             letter_spacing: 0.0,
             word_spacing: 0.0,
         }],
+        ..DisplayList::default()
     };
     let pixmap = rasterize_display_list_with_font_database(
         &dl,

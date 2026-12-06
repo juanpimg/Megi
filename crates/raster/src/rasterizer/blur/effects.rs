@@ -217,6 +217,7 @@ pub(crate) fn paint_effect_group(
     font_database: &FontDatabase,
     dx: f32,
     dy: f32,
+    nodes: NodeTables<'_>,
     budget: &mut PaintBudget,
 ) {
     if items.is_empty() {
@@ -244,7 +245,7 @@ pub(crate) fn paint_effect_group(
     if !budget.enter(width, height) {
         // Depth/total-pixel cap: paint the contents unfiltered (documented DoS bound).
         budget.with_flattened(|budget| {
-            paint_items(pixmap, items, cache, font_database, dx, dy, budget)
+            paint_items(pixmap, items, cache, font_database, dx, dy, nodes, budget)
         });
         return;
     }
@@ -256,6 +257,7 @@ pub(crate) fn paint_effect_group(
         font_database,
         dx - x0 as f32,
         dy - y0 as f32,
+        nodes,
         budget,
     );
     let filters: Vec<megi_display::FilterFunction> = filters

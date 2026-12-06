@@ -92,8 +92,8 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use megi_display::{
-    BackgroundImages, BorderSide, DisplayItem, DisplayList, ImageStore, MAX_SHADOWS,
-    MAX_TEXT_MASK_RUNS, MarkerKind, TextMaskRun,
+    BackgroundImages, BorderSide, ClipNode, DisplayItem, DisplayList, ImageStore, MAX_SHADOWS,
+    MAX_TEXT_MASK_RUNS, MarkerKind, SpatialNode, TextMaskRun,
 };
 use megi_display::{HitKind, HitRegion, RegionCollector};
 
@@ -132,8 +132,8 @@ use effects::{
 };
 use forms::paint_replaced_element;
 use hit_regions::{
-    pop_clip_item, pop_mask_group, pop_rounded_group, pop_text_mask_group, push_clip_item,
-    push_mask_group, push_rounded_group, push_text_mask_group,
+    pop_clip_item, pop_clip_node_item, pop_mask_group, pop_rounded_group, pop_text_mask_group,
+    push_clip_item, push_clip_node_item, push_mask_group, push_rounded_group, push_text_mask_group,
 };
 use inline::paint_inline_content;
 use masks::mask_bitmap_for_box;

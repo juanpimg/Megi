@@ -9,6 +9,7 @@ use super::*;
 /// are rasterized into a transparent offscreen buffer whose origin is the
 /// group's top-left corner. Clips and nested groups are relative to the same
 /// translated coordinate space, so the function recurses naturally.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn paint_items(
     pixmap: &mut Pixmap,
     items: &[DisplayItem],
@@ -16,6 +17,7 @@ pub(crate) fn paint_items(
     font_database: &FontDatabase,
     dx: f32,
     dy: f32,
+    nodes: NodeTables<'_>,
     budget: &mut PaintBudget,
 ) {
     let mut index = 0usize;
@@ -34,12 +36,38 @@ pub(crate) fn paint_items(
                 index += 1;
                 continue;
             }
+            DisplayItem::PushClipNode { id } => {
+                // Same mapping as `PushClip`: the node rect is in the local
+                // coordinate space and is transformed when the clip is pushed.
+                let rect = match nodes.clip_rect(*id) {
+                    Some(rect) => shift(pixmap.transform_rect(rect), dx, dy),
+                    None => Rect::new(0.0, 0.0, pixmap.width as f32, pixmap.height as f32),
+                };
+                pixmap.push_clip(rect);
+                index += 1;
+                continue;
+            }
+            DisplayItem::PopClipNode => {
+                pixmap.pop_clip();
+                index += 1;
+                continue;
+            }
             DisplayItem::PushTransform { matrix } => {
                 pixmap.push_transform(*matrix);
                 index += 1;
                 continue;
             }
             DisplayItem::PopTransform => {
+                pixmap.pop_transform();
+                index += 1;
+                continue;
+            }
+            DisplayItem::PushSpatial { id } => {
+                pixmap.push_transform(nodes.spatial_matrix(*id));
+                index += 1;
+                continue;
+            }
+            DisplayItem::PopSpatial => {
                 pixmap.pop_transform();
                 index += 1;
                 continue;
@@ -75,6 +103,7 @@ pub(crate) fn paint_items(
                     font_database,
                     dx,
                     dy,
+                    nodes,
                     budget,
                 );
                 index = end + 1;
@@ -114,6 +143,7 @@ pub(crate) fn paint_items(
                     font_database,
                     dx,
                     dy,
+                    nodes,
                     budget,
                 );
                 index = end + 1;
@@ -154,6 +184,7 @@ pub(crate) fn paint_items(
                     font_database,
                     dx,
                     dy,
+                    nodes,
                     budget,
                 );
                 index = end + 1;
@@ -380,7 +411,7 @@ pub(crate) fn paint_items(
                 // items inside its rect (the buffered paths additionally clip to the rect).
                 if budget.flatten_depth < MAX_FLATTEN_DEPTH {
                     budget.flatten_depth += 1;
-                    paint_items(pixmap, items, cache, font_database, dx, dy, budget);
+                    paint_items(pixmap, items, cache, font_database, dx, dy, nodes, budget);
                     budget.flatten_depth -= 1;
                 }
                 index += 1;
@@ -402,13 +433,14 @@ pub(crate) fn paint_items(
                     font_database,
                     dx,
                     dy,
+                    nodes,
                     budget,
                 );
             }
             DisplayItem::OpacityGroup { items, .. } if budget.flatten => {
                 if budget.flatten_depth < MAX_FLATTEN_DEPTH {
                     budget.flatten_depth += 1;
-                    paint_items(pixmap, items, cache, font_database, dx, dy, budget);
+                    paint_items(pixmap, items, cache, font_database, dx, dy, nodes, budget);
                     budget.flatten_depth -= 1;
                 }
                 index += 1;
@@ -428,13 +460,18 @@ pub(crate) fn paint_items(
                     font_database,
                     dx,
                     dy,
+                    nodes,
                     budget,
                 );
             }
             DisplayItem::PushTransform { .. }
             | DisplayItem::PopTransform
+            | DisplayItem::PushSpatial { .. }
+            | DisplayItem::PopSpatial
             | DisplayItem::PushClip { .. }
             | DisplayItem::PopClip
+            | DisplayItem::PushClipNode { .. }
+            | DisplayItem::PopClipNode
             | DisplayItem::PushRoundedGroup { .. }
             | DisplayItem::PopRoundedGroup
             | DisplayItem::PushTextMaskGroup { .. }
