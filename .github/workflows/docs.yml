@@ -1,5 +1,7 @@
 name: Docs
 
+# The published documentation site lives in another repository; this workflow
+# only keeps the workspace rustdoc building warning-free. It never deploys.
 on:
   push:
     branches: [main]
@@ -9,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: pages
+  group: docs
   cancel-in-progress: false
 
 jobs:
@@ -28,47 +30,4 @@ jobs:
       - name: Build rustdoc
         env:
           RUSTDOCFLAGS: -D warnings
-        run: |
-          cargo doc --workspace --no-deps --locked
-          echo '<meta http-equiv="refresh" content="0; url=render/index.html">' > target/doc/index.html
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        with:
-          path: target/doc
-
-  deploy:
-    if: github.event_name == 'workflow_dispatch' || vars.ENABLE_GITHUB_PAGES == 'true'
-    needs: build
-    runs-on: ubuntu-24.04
-    # #2403: pages: write / id-token: write are only needed to deploy, not to build.
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      # The ENABLE_GITHUB_PAGES variable can be on while the repository has no
-      # Pages site configured yet (Settings > Pages, source "GitHub Actions"):
-      # deploy-pages then fails with a 404. Probe first and skip with a warning
-      # instead of going red for a repository setting.
-      - name: Check GitHub Pages is enabled
-        id: pages
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          # Only a 404 means "no Pages site configured"; any other failure
-          # (auth, network) must not silently skip a real deploy.
-          if out=$(gh api "repos/${GITHUB_REPOSITORY}/pages" 2>&1); then
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-          elif printf '%s' "$out" | grep -q "404"; then
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::GitHub Pages is not configured for this repository; skipping deploy. Enable it in Settings > Pages (source: GitHub Actions)."
-          else
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-            echo "::warning::could not probe the Pages API ($out); attempting the deploy anyway"
-          fi
-      - name: Deploy to GitHub Pages
-        id: deployment
-        if: steps.pages.outputs.enabled == 'true'
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        run: cargo doc --workspace --no-deps --locked
