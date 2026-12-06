@@ -228,7 +228,11 @@ fn bookmarks_bar(s: &State) -> El {
         .items_center()
         .px(TAB_PX)
         .gap(4.0);
-    for (i, bm) in entries.iter().take(12).enumerate() {
+    // Show at most 12 chips: when there are more, the last one becomes a "+N"
+    // pill that opens the full bookmarks panel instead of dropping entries silently.
+    let overflow = entries.len().saturating_sub(12);
+    let shown = if overflow > 0 { 11 } else { 12 };
+    for (i, bm) in entries.iter().take(shown).enumerate() {
         let url = bm.url.clone();
         bar = bar.child(
             el().key(format!("bm-bar-{i}"))
@@ -244,6 +248,27 @@ fn bookmarks_bar(s: &State) -> El {
                 .on_press(move |st: &mut State| st.navigate(&url))
                 .child(
                     text(truncate_chars(&bm.title, 18))
+                        .font(type_::LABEL)
+                        .color(muted()),
+                ),
+        );
+    }
+    if overflow > 0 {
+        bar = bar.child(
+            el().key("bm-bar-more")
+                .role("button")
+                .label(format!("{} marcadores más", overflow + 1))
+                .focusable(true)
+                .press_on_return()
+                .press_scale(0.97)
+                .cursor(rune::Cursor::Pointer)
+                .radius(RADIUS_MD)
+                .px(8.0)
+                .py(3.0)
+                .hover_fill(hover())
+                .on_press(|st: &mut State| st.toggle_bookmarks_panel())
+                .child(
+                    text(format!("+{}", overflow + 1))
                         .font(type_::LABEL)
                         .color(muted()),
                 ),

@@ -11,6 +11,7 @@ use super::tokens::{
 /// `(shortcut, action)` pairs shown in the reference.
 const ROWS: &[(&str, &str)] = &[
     ("Ctrl+T", "Nueva pestaña"),
+    ("Ctrl+N", "Nueva ventana"),
     ("Ctrl+W", "Cerrar pestaña"),
     ("Ctrl+Shift+T", "Reabrir cerrada"),
     ("Ctrl+Tab", "Siguiente pestaña"),
@@ -27,6 +28,7 @@ const ROWS: &[(&str, &str)] = &[
     ("Ctrl++ / -", "Zoom"),
     ("Ctrl+0", "Zoom al 100 %"),
     ("Ctrl+U", "Ver código fuente"),
+    ("Ctrl+Shift+I", "DevTools"),
     ("F11", "Pantalla completa"),
     ("Ctrl+?", "Esta ayuda"),
     ("Esc", "Cerrar menú o panel"),
