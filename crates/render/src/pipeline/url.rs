@@ -117,31 +117,59 @@ pub(crate) fn render_url_with_context(
         })
     };
     let document_fetch_options = navigation_fetch_options(options, cookie_jar.clone());
+    let youtube_page = match crate::youtube::page::try_resolve_youtube_page(
+        &url,
+        options,
+        &document_fetch_options,
+    ) {
+        Some(Ok(page)) => Some(page),
+        Some(Err(err)) => return Err(err),
+        None => None,
+    };
+    let yt_options_storage;
+    let effective_options = if youtube_page.is_some() {
+        yt_options_storage = crate::youtube::page::youtube_render_options(options);
+        &yt_options_storage
+    } else {
+        options
+    };
     let mut document_loader = ResourceLoader::with_options(document_fetch_options.clone());
     // M4#6: a service worker can answer a navigation from its cache. The
     // document body is handed to the unchanged HTML/CSS/layout/paint pipeline.
-    let mut loaded = match options.offline_document.as_ref() {
-        Some(cached) => LoadedDocument {
-            bytes: cached.body.clone(),
+    let mut loaded = if let Some(ref page) = youtube_page {
+        LoadedDocument {
+            bytes: page.html_bytes.clone(),
             warning: None,
-            url: url.clone(),
-            content_type: cached
-                .headers
-                .iter()
-                .find(|(name, _)| name.eq_ignore_ascii_case("content-type"))
-                .map(|(_, value)| value.clone())
-                .unwrap_or_else(|| "text/html; charset=utf-8".to_owned()),
-            status: Some(cached.status),
-            headers: cached.headers.clone(),
+            url: page.url.clone(),
+            content_type: "text/html; charset=utf-8".to_owned(),
+            status: Some(200),
+            headers: Vec::new(),
             content_encoding: None,
-        },
-        None => load_document(
-            &url,
-            &mut document_loader,
-            &document_fetch_options,
-            options.stream_responses,
-            options.form_post.as_ref(),
-        )?,
+        }
+    } else {
+        match effective_options.offline_document.as_ref() {
+            Some(cached) => LoadedDocument {
+                bytes: cached.body.clone(),
+                warning: None,
+                url: url.clone(),
+                content_type: cached
+                    .headers
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("content-type"))
+                    .map(|(_, value)| value.clone())
+                    .unwrap_or_else(|| "text/html; charset=utf-8".to_owned()),
+                status: Some(cached.status),
+                headers: cached.headers.clone(),
+                content_encoding: None,
+            },
+            None => load_document(
+                &url,
+                &mut document_loader,
+                &document_fetch_options,
+                effective_options.stream_responses,
+                effective_options.form_post.as_ref(),
+            )?,
+        }
     };
     // Subresource fetches send the document's origin (CORS) and its cookies.
     let subresource_origin = if opaque_origin {
@@ -217,8 +245,8 @@ pub(crate) fn render_url_with_context(
     // they keep the non-scripting parse (HTML §13.3).
     let mut parse = megi_html::parse_document_with_options(
         &decoded.text,
-        options.scripting_enabled(),
-        &options.parse_options,
+        effective_options.scripting_enabled(),
+        &effective_options.parse_options,
     );
     // #2285: expand declarative shadow roots so their content participates in
     // layout/paint (MDN and other modern sites use <template shadowroot>).
@@ -228,12 +256,12 @@ pub(crate) fn render_url_with_context(
 
     // #1632/frame budget: reuse the shared budget threaded through the recursion instead of
     // creating a fresh one per document (which broke the global per-page cap).
-    render_parsed_document_inner(ParsedDocumentInput {
+    let mut output = render_parsed_document_inner(ParsedDocumentInput {
         budget,
         document: parse.document,
         document_url: loaded.url,
         document_headers: &loaded.headers,
-        options,
+        options: effective_options,
         loader,
         cookie_jar,
         referrer_policy,
@@ -252,7 +280,11 @@ pub(crate) fn render_url_with_context(
         fetch_time,
         decode_parse_time,
         total_start,
-    })
+    })?;
+    if let Some(ref page) = youtube_page {
+        crate::youtube::page::attach_youtube_video_track(&mut output, page, effective_options);
+    }
+    Ok(output)
 }
 
 /// Main document loaded by [`render_url`], before decoding.

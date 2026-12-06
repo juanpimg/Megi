@@ -35,6 +35,44 @@ pub struct RenderedAudioTrack {
     pub samples: Arc<[f32]>,
 }
 
+/// Single selectable stream quality option for an adaptive/streaming video.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StreamQualityOption {
+    /// Human-readable quality label (`"720p"`, `"480p"`, ...).
+    pub label: String,
+    /// Vertical resolution in pixels.
+    pub height: u32,
+    /// Video frame rate.
+    pub fps: u32,
+    /// Direct video stream URL or path.
+    pub video_url: String,
+    /// Optional separate adaptive audio stream URL or path.
+    pub audio_url: Option<String>,
+}
+
+/// Real-time progressive/adaptive streaming source descriptor attached to a `<video>`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct StreamingMediaSource {
+    /// Active video stream URL or path.
+    pub video_url: String,
+    /// Optional separate audio stream URL or path.
+    pub audio_url: Option<String>,
+    /// Total media duration in seconds (`0.0` if live or unknown).
+    pub duration_secs: f64,
+    /// Initial seek start offset in seconds.
+    pub start_secs: f64,
+    /// Intrinsic video width in pixels.
+    pub width: u32,
+    /// Intrinsic video height in pixels.
+    pub height: u32,
+    /// Target playback frame rate in frames per second.
+    pub fps: f64,
+    /// Available quality options sorted descending by height.
+    pub qualities: Vec<StreamQualityOption>,
+    /// Index into `qualities` matching `video_url`.
+    pub active_quality_index: usize,
+}
+
 /// Decoded video/audio media stream bound to its DOM node and layout rectangle.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RenderedVideoTrack {
@@ -58,6 +96,8 @@ pub struct RenderedVideoTrack {
     pub frames: Vec<RenderedVideoFrame>,
     /// Optional decoded interleaved PCM audio track.
     pub audio: Option<RenderedAudioTrack>,
+    /// Optional real-time streaming source for continuous playback past initial frames.
+    pub stream: Option<StreamingMediaSource>,
 }
 
 pub(crate) fn mse_frame_at(frames: &[VideoFrame], time_secs: f64) -> Option<&VideoFrame> {
@@ -228,6 +268,38 @@ fn to_rendered_frames(frames: &[VideoFrame]) -> Vec<RenderedVideoFrame> {
         .collect()
 }
 
+fn generic_stream_source(entry: &crate::media::LoadedMediaEntry) -> Option<StreamingMediaSource> {
+    if entry.is_audio || !megi_image::media::external::available() {
+        return None;
+    }
+    let url = entry.resolved_url.trim();
+    if !(url.starts_with("http://") || url.starts_with("https://") || url.starts_with("file://")) {
+        return None;
+    }
+    let dec = entry.decoded.as_ref()?;
+    if dec.video_width == 0 || dec.video_height == 0 {
+        return None;
+    }
+    let label = format!("{}p", dec.video_height);
+    Some(StreamingMediaSource {
+        video_url: url.to_owned(),
+        audio_url: None,
+        duration_secs: dec.duration_secs,
+        start_secs: 0.0,
+        width: dec.video_width,
+        height: dec.video_height,
+        fps: 25.0,
+        qualities: vec![StreamQualityOption {
+            label,
+            height: dec.video_height,
+            fps: 25,
+            video_url: url.to_owned(),
+            audio_url: None,
+        }],
+        active_quality_index: 0,
+    })
+}
+
 pub(crate) fn collect_predecoded_tracks(loaded: &LoadedMediaMap) -> Vec<RenderedVideoTrack> {
     let mut tracks = Vec::new();
     for (&node, entry) in loaded {
@@ -278,6 +350,7 @@ pub(crate) fn collect_predecoded_tracks(loaded: &LoadedMediaMap) -> Vec<Rendered
             height,
             frames,
             audio,
+            stream: generic_stream_source(entry),
         });
     }
     tracks.sort_by_key(|t| t.node_id);
@@ -346,6 +419,7 @@ pub(crate) fn merge_mse_tracks(tracks: &mut Vec<RenderedVideoTrack>, mse: &megi_
                 height: src.height,
                 frames,
                 audio,
+                stream: None,
             });
         }
     }

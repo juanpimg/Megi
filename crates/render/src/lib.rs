@@ -245,6 +245,7 @@ pub mod webfonts;
 mod webfonts_fetch;
 #[cfg(feature = "js")]
 pub mod ws_bridge;
+pub mod youtube;
 
 // Pipeline stages: sources live in `src/pipeline/`.
 /// Real-page performance budgets (F4).
@@ -318,7 +319,10 @@ pub use devtools::evaluate_expression;
 #[cfg(feature = "js")]
 pub use devtools::evaluate_on_document;
 pub use error::RenderError;
-pub use media_mse::{RenderedAudioTrack, RenderedVideoFrame, RenderedVideoTrack};
+pub use media_mse::{
+    RenderedAudioTrack, RenderedVideoFrame, RenderedVideoTrack, StreamQualityOption,
+    StreamingMediaSource,
+};
 #[cfg(feature = "js")]
 pub use megi_js::ScriptSourceCache;
 pub use scripts::{ConsoleMessage, RenderStorage, ScriptBudget, ScriptingLimits};
