@@ -44,7 +44,7 @@ pub fn renderer_command(
     command
 }
 
-/// Same harness as [`renderer_command`] plus the sandbox network policy for this slot.
+/// Same harness as [`renderer_command`] plus the sandbox policy for this slot.
 /// The public helper above stays byte-identical for the environment-hardening tests.
 pub(crate) fn renderer_command_with_network(
     executable: &Path,
@@ -54,12 +54,14 @@ pub(crate) fn renderer_command_with_network(
     read_path: Option<&Path>,
 ) -> std::process::Command {
     let mut command = renderer_command(executable, args, scratch);
-    command.env(
-        "MEGI_SANDBOX_ALLOW_NETWORK",
-        if allow_network { "1" } else { "0" },
-    );
+    // One policy value is serialized here and decoded by the helper before it
+    // applies the sandbox, so the two sides cannot drift.
+    let mut policy = megi_sandbox::SandboxPolicy::renderer(scratch, allow_network);
     if let Some(path) = read_path {
-        command.env("MEGI_SANDBOX_READ_PATH", path);
+        policy = policy.read_only(path);
+    }
+    for (key, value) in policy.launch_env() {
+        command.env(key, value);
     }
     command
 }

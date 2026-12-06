@@ -19,7 +19,9 @@ pub fn run_ipc_worker() -> Result<(), IpcError> {
     // #2390: deny by default. The launcher's explicit "1" is the only grant; a
     // missing variable must never give a sandboxed renderer full network access.
     let allow_network = super::sandbox::allow_network_from_env(
-        std::env::var("MEGI_SANDBOX_ALLOW_NETWORK").ok().as_deref(),
+        std::env::var(megi_sandbox::ENV_ALLOW_NETWORK)
+            .ok()
+            .as_deref(),
     );
     super::sandbox::enforce_worker_sandbox(&scratch, allow_network);
     let stdin = std::io::stdin();

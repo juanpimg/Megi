@@ -5,14 +5,14 @@
 //! Rules are installed by the renderer on itself after `execve`; the parent never uses
 //! `pre_exec`. `no_new_privs` and `dumpable(0)` come from safe `rustix` APIs.
 
-use crate::{SandboxError, SandboxMode};
+use crate::{SandboxCapabilities, SandboxError, SandboxMode, SandboxPolicy};
 use landlock::{
     ABI, Access, AccessFs, AccessNet, CompatLevel, Compatible, PathBeneath, PathFd,
     RestrictSelfAttr, Ruleset, RulesetAttr, RulesetCreated, RulesetCreatedAttr, RulesetStatus,
 };
 use rustix::process::{DumpableBehavior, set_dumpable_behavior};
 use std::fmt::Display;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 const ABIS: [ABI; 10] = [
     ABI::V10,
@@ -35,17 +35,11 @@ fn cause<E: Display>(context: &'static str) -> impl FnOnce(E) -> SandboxError {
 /// `Enforced` can only be reported when every requested restriction is real.
 fn build_ruleset(
     abi: ABI,
-    allow_network: bool,
-    scratch: &Path,
+    policy: &SandboxPolicy,
     executable: &Path,
-    reads: &[PathBuf],
     all_threads: bool,
 ) -> Result<RulesetCreated, SandboxError> {
     let file_rights = AccessFs::from_all(abi);
-    let scratch_rule = PathBeneath::new(
-        PathFd::new(scratch).map_err(cause("scratch path fd"))?,
-        file_rights,
-    );
     let exec_rule = PathBeneath::new(
         PathFd::new(executable).map_err(cause("executable path fd"))?,
         AccessFs::from_file(abi),
@@ -54,7 +48,7 @@ fn build_ruleset(
         .set_compatibility(CompatLevel::HardRequirement)
         .handle_access(file_rights)
         .map_err(cause("landlock fs rights"))?;
-    if !allow_network {
+    if !policy.allows_network() {
         let net_rights = AccessNet::from_all(abi);
         if net_rights.is_empty() {
             return Err(SandboxError::new(
@@ -65,12 +59,20 @@ fn build_ruleset(
             .handle_access(net_rights)
             .map_err(cause("landlock net rights"))?;
     }
-    let mut created = builder
-        .create()
-        .and_then(|ruleset| ruleset.add_rule(scratch_rule))
-        .and_then(|ruleset| ruleset.add_rule(exec_rule))
-        .map_err(cause("landlock build"))?;
-    for path in reads {
+    let mut created = builder.create().map_err(cause("landlock build"))?;
+    for path in policy.write_paths() {
+        let rule = PathBeneath::new(
+            PathFd::new(path).map_err(cause("scratch path fd"))?,
+            file_rights,
+        );
+        created = created.add_rule(rule).map_err(cause("scratch rule"))?;
+    }
+    if policy.capabilities().contains(SandboxCapabilities::EXECUTE) {
+        created = created
+            .add_rule(exec_rule)
+            .map_err(cause("landlock build"))?;
+    }
+    for path in policy.read_paths() {
         let rights = AccessFs::from_read(abi) & AccessFs::from_file(abi);
         let rule = PathBeneath::new(
             PathFd::new(path).map_err(cause("document path fd"))?,
@@ -128,11 +130,7 @@ fn ruleset_or_error<T>(chosen: Option<T>) -> Result<T, SandboxError> {
 
 /// Applies the ruleset to the calling process, and to all its threads when the kernel
 /// supports Landlock ABI V8's `TSYNC` flag.
-pub(super) fn apply(
-    scratch: &Path,
-    allow_network: bool,
-    reads: &[PathBuf],
-) -> Result<SandboxMode, SandboxError> {
+pub(super) fn apply(policy: &SandboxPolicy) -> Result<SandboxMode, SandboxError> {
     // Landlock sets this too; doing it first through rustix keeps the policy explicit.
     let _ = rustix::thread::set_no_new_privs(true);
     let executable = std::env::current_exe().map_err(cause("current exe"))?;
@@ -143,7 +141,7 @@ pub(super) fn apply(
     let mut chosen = None;
     for all_threads in [true, false] {
         for abi in ABIS {
-            match build_ruleset(abi, allow_network, scratch, &executable, reads, all_threads) {
+            match build_ruleset(abi, policy, &executable, all_threads) {
                 Ok(ruleset) => {
                     chosen = Some((ruleset, all_threads));
                     break;
