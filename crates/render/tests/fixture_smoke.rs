@@ -54,19 +54,30 @@ fn every_render_html_fixture_renders_without_fatal_error() {
                 .to_string()
                 .replace(' ', "%20")
         );
-        let output = render_url(&url, &options)
-            .unwrap_or_else(|error| panic!("render fixture {name}: {error}"));
-        assert!(
-            !output.pixmap.pixels.is_empty(),
-            "fixture {name} must produce a non-empty pixmap"
-        );
-        assert!(
-            output.pixmap.pixels.iter().any(|pixel| pixel.a != 0),
-            "fixture {name} must paint at least one opaque pixel"
-        );
-        assert!(
-            output.pixmap.width > 0 && output.pixmap.height > 0,
-            "fixture {name} must have a sized pixmap"
-        );
+        let opts = options.clone();
+        let n = name.clone();
+        let result = std::thread::Builder::new()
+            .stack_size(64 * 1024 * 1024)
+            .spawn(move || {
+                let output = render_url(&url, &opts)
+                    .unwrap_or_else(|error| panic!("render fixture {n}: {error}"));
+                assert!(
+                    !output.pixmap.pixels.is_empty(),
+                    "fixture {n} must produce a non-empty pixmap"
+                );
+                assert!(
+                    output.pixmap.pixels.iter().any(|pixel| pixel.a != 0),
+                    "fixture {n} must paint at least one opaque pixel"
+                );
+                assert!(
+                    output.pixmap.width > 0 && output.pixmap.height > 0,
+                    "fixture {n} must have a sized pixmap"
+                );
+            })
+            .expect("spawn thread")
+            .join();
+        if result.is_err() {
+            panic!("fixture {name} panicked or overflowed stack");
+        }
     }
 }
