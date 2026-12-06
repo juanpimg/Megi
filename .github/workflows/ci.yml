@@ -614,7 +614,10 @@ jobs:
         run: |
           cargo fmt --all -- --check
           cargo clippy --workspace --all-targets --locked -- -D warnings
-          cargo test --workspace --all-targets --locked
+          cargo test --workspace --all-targets --locked --exclude megi-rune
+          # Same reason as the quality gate: the Rune stress suite is
+          # timing-sensitive and cannot run in parallel on a shared runner.
+          cargo test -p megi-rune --locked -- --test-threads=1
 
   release:
     name: Release tests (conformance & overflow checks)
