@@ -12,8 +12,8 @@ fn debug_fixture_crash() {
     let mut names: Vec<String> = std::fs::read_dir(&dir)
         .unwrap()
         .filter_map(Result::ok)
-        .filter(|e| e.path().extension().map_or(false, |x| x == "html"))
-        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .filter(|entry| entry.path().extension().is_some_and(|x| x == "html"))
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
         .collect();
     names.sort();
     for name in &names {
