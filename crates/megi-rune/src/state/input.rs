@@ -127,6 +127,11 @@ pub fn on_shortcut(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
             'l' => {
                 s.tab_mut().web_input_focused = false;
                 tx.focus("url-input", true);
+                // `on_focus_change` only fires on the transition, so a second
+                // Ctrl+L while the bar is already focused would keep the old
+                // caret instead of selecting the URL again.
+                let len = s.tab().url_edit.text.len();
+                s.tab_mut().url_edit.set_selection(0, len);
                 return true;
             }
             'f' => {
