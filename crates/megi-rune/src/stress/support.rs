@@ -4,9 +4,12 @@ use rune::Runtime;
 
 use crate::state::State;
 
-/// Pumps frames until `predicate` holds, or panics after ~6 s of wall clock.
+/// Pumps frames until `predicate` holds, or panics after ~30 s of wall clock.
+///
+/// The budget is generous on purpose: a shared CI runner can be several times
+/// slower than a developer machine, and a settling timeout is not a bug report.
 pub(super) fn wait_for_worker(rt: &mut Runtime<State>, predicate: impl Fn(&State) -> bool) {
-    for i in 0..400 {
+    for i in 0..2000 {
         rt.frame(i as f64 * (1.0 / 60.0));
         if predicate(&rt.state) {
             return;

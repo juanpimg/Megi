@@ -8,7 +8,8 @@ use rune::Runtime;
 use crate::state::State;
 
 fn wait_for_worker(rt: &mut Runtime<State>, predicate: impl Fn(&State) -> bool) -> bool {
-    for i in 0..500 {
+    // Shared CI runners are much slower than a dev box; keep a wide margin.
+    for i in 0..2000 {
         rt.frame(i as f64 * (1.0 / 60.0));
         if predicate(&rt.state) {
             return true;

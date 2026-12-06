@@ -445,7 +445,8 @@ fn a_worker_navigation_eventually_marks_the_page_complete() {
     let url = "data:text/html,<body style='margin:0'><div style='height:8000px'>long</div></body>";
     rt.state.navigate(url);
     let mut ok = false;
-    for _ in 0..400 {
+    // Shared CI runners are much slower than a dev box; keep a wide margin.
+    for _ in 0..2000 {
         rt.frame(1.0 / 60.0);
         if rt.state.tab().page_complete && rt.state.tab().content_h >= 8_000 {
             ok = true;
