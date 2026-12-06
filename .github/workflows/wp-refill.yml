@@ -27,6 +27,11 @@ jobs:
       - name: Refresh the depth inventory and prune closed work packages
         run: python3 tools/depth_inventory.py --write
       - name: Generate work packages from real artifacts
+        env:
+          # wp_generate falls back to `gh issue list` for the user-reported
+          # source when docs/work-packages/user-reports.json is absent; without
+          # a token gh exits 4 and the refill never refreshes the queue.
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           python3 tools/wp_generate.py --all
           python3 tools/wp_plan.py --board
