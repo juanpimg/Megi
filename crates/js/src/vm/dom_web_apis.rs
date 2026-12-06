@@ -26,7 +26,7 @@ pub(super) fn install_web_apis(
     global_obj: ObjId,
     node_proto: ObjId,
     url: &str,
-) -> WebApiState {
+) -> (WebApiState, ObjId) {
     for (name, id) in [("atob", 350_u16), ("btoa", 351)] {
         let k = heap.intern(name);
         heap.set_prop(global_obj, k, Value::NativeFunc(id));
@@ -67,12 +67,15 @@ pub(super) fn install_web_apis(
         ],
         Some(("cssText", 374, Some(375))),
     );
-    WebApiState {
-        local_storage: HashMap::new(),
-        session_storage: HashMap::new(),
-        class_list_proto: Some(cl_proto),
-        style_proto: Some(st_proto),
-    }
+    (
+        WebApiState {
+            local_storage: HashMap::new(),
+            session_storage: HashMap::new(),
+            class_list_proto: Some(cl_proto),
+            style_proto: Some(st_proto),
+        },
+        doc_obj,
+    )
 }
 
 fn install_proto_obj(

@@ -19,38 +19,38 @@
 //! are collected; a generational arena keeps the raw ids distinct). No network/FS APIs are
 //! exposed to scripts.
 
-use std::cell::{Ref, RefCell, RefMut};
-use std::collections::{HashMap, VecDeque};
-use std::rc::Rc;
-use std::time::{Duration, Instant};
+use std::collections::HashMap;
 
-use megi_core::{Document, NodeId};
+use megi_core::NodeId;
 
-// Provider aliases now live in [`crate::providers`] as immutable `Arc<dyn Fn…>` closures.
-// They are re-exported here to type the legacy host-side mirror fields (and so downstream
-// `use crate::host::…` paths keep working); the authoritative slot is the `HostProviders`
-// installed in the Boa context.
+// Provider aliases live in [`crate::providers`] as immutable `Arc<dyn Fn…>` closures.
+// They are re-exported here so downstream `use crate::host::…` paths keep working;
+// the authoritative slot is `HostProviders` in Boa mode or `NativeHostState` in VM mode.
+//
+// `NativeHostState` reuses these host/provider contract types without Boa or `Rc`/`RefCell`.
+// Boa-specific submodules (`context`, `impl_host`, `state`) and `timer_queue` are gated below
+// behind `#[cfg(feature = "js")]` so `--features native-vm` stays 100% pure Rust.
+//
+// Contract invariants:
+// - Host state mutations flow through documented host boundaries.
+// - Pure-Rust contract types stay unconditionally available for both `js` and `native-vm`.
+// - Provider closures use immutable `Arc` handles and never capture `Rc` or TLS globals.
+// - Node handles validate against generational `Document::try_node` on every dereference.
+// - Test helpers below validate the Boa context bridge when `feature = "js"` is enabled.
 pub use crate::providers::{
     ComputedStyleProvider, CookieGetFn, CookieSetFn, FetchProvider, FrameLoader, HistoryProvider,
     LayoutProvider, LocationProvider, MediaProvider, ModuleLoader, ModuleResolver, StorageLoadFn,
     StorageSaveFn, ViewportProvider, WebSocketProvider, WorkerLoader,
 };
 
-// Host state and Boa-bridge types (split verbatim from the former monolithic host.rs).
-mod context;
-mod impl_host;
-mod intersection_types;
-mod state;
+#[cfg_attr(not(feature = "js"), allow(dead_code))]
 mod types;
 mod usage;
 
-pub(crate) use context::*;
-pub(crate) use intersection_types::*;
-pub(crate) use state::*;
 pub use types::*;
 pub use usage::HostUsage;
 
-#[cfg(test)]
+#[cfg(all(test, feature = "js"))]
 mod context_host_tests {
     use super::*;
     use boa_engine::Context;
@@ -86,7 +86,34 @@ mod context_host_tests {
     }
 }
 
-#[cfg(test)]
+#[cfg(feature = "js")]
+use megi_core::Document;
+#[cfg(feature = "js")]
+use std::cell::{Ref, RefCell, RefMut};
+#[cfg(feature = "js")]
+use std::collections::VecDeque;
+#[cfg(feature = "js")]
+use std::rc::Rc;
+#[cfg(feature = "js")]
+use std::time::{Duration, Instant};
+
+#[cfg(feature = "js")]
+mod context;
+#[cfg(feature = "js")]
+mod impl_host;
+#[cfg(feature = "js")]
+mod intersection_types;
+#[cfg(feature = "js")]
+mod state;
+
+#[cfg(feature = "js")]
+pub(crate) use context::*;
+#[cfg(feature = "js")]
+pub(crate) use intersection_types::*;
+#[cfg(feature = "js")]
+pub(crate) use state::*;
+
+#[cfg(all(test, feature = "js"))]
 mod storage_and_console_tests {
     use super::*;
 
@@ -156,7 +183,7 @@ mod storage_and_console_tests {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "js"))]
 mod mutation_observer_index_tests {
     use super::*;
     use megi_core::Namespace;
@@ -328,7 +355,7 @@ mod mutation_observer_index_tests {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "js"))]
 mod frame_node_handle_tests {
     use super::*;
 
@@ -376,7 +403,9 @@ mod frame_node_handle_tests {
     }
 }
 
+#[cfg(feature = "js")]
 mod timer_queue;
+#[cfg(feature = "js")]
 pub(crate) use timer_queue::*;
 mod xr;
 pub use xr::*;

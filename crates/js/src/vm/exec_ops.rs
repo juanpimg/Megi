@@ -451,6 +451,29 @@ impl Vm {
             Value::NativeFunc(id @ (200..=206 | 210..=217)) => {
                 self.exec_func_or_proto_native(id, base, dst, this_val, args_begin, argc)
             }
+            Value::NativeFunc(420) => {
+                let args = self.regs[args_begin..args_begin + argc].to_vec();
+                let mut host = self.host.take();
+                let allowed = host
+                    .as_mut()
+                    .is_none_or(|h| h.call(420, Value::Undefined, &[], self).to_bool(&self.heap));
+                self.host = host;
+                if !allowed {
+                    return Err(VmError::Type(
+                        "Content-Security-Policy: 'unsafe-eval' is required for eval/Function"
+                            .to_owned(),
+                    ));
+                }
+                let val = if let Some(src) = args.first() {
+                    let s = src.format(&self.heap);
+                    self.eval_dynamic(&s)?
+                } else {
+                    Value::Undefined
+                };
+                self.regs[base + dst as usize] = val;
+                self.drain_pending_callbacks();
+                Ok(())
+            }
             Value::NativeFunc(id) => {
                 let res = self.call_native(id, this_val, args_begin, argc);
                 self.regs[base + dst as usize] = res;

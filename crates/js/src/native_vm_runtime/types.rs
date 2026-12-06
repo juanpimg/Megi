@@ -1,0 +1,190 @@
+//! Public compatibility types matching the `js` feature API without `boa_engine`.
+
+use std::collections::HashMap;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use megi_core::NodeId;
+
+use crate::ModuleOutcome;
+
+static EXTERNAL_CODECS: AtomicBool = AtomicBool::new(false);
+
+/// Declares the availability of the external media decoder for this process.
+pub fn set_external_media_codecs(available: bool) {
+    EXTERNAL_CODECS.store(available, Ordering::Relaxed);
+}
+
+/// Anti-DoS budget for script execution.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Budget {
+    /// Maximum loop/VM steps per `eval`.
+    pub loop_iterations: u64,
+    /// Maximum JS call recursion depth.
+    pub recursion_limit: usize,
+    /// VM stack-size limit.
+    pub stack_size_limit: usize,
+}
+
+impl Default for Budget {
+    fn default() -> Self {
+        Self {
+            loop_iterations: 5_000_000,
+            recursion_limit: 512,
+            stack_size_limit: 20_480,
+        }
+    }
+}
+
+impl Budget {
+    /// Conservative budget for small pages and tests.
+    pub const SMALL: Self = Self {
+        loop_iterations: 100_000,
+        recursion_limit: 256,
+        stack_size_limit: 10_240,
+    };
+}
+
+/// Timer/time budget for the deterministic loop driving top-level `await`.
+#[derive(Clone, Copy, Debug)]
+pub struct ModuleAsyncBudget {
+    pub timer_tasks: usize,
+    pub virtual_time_ms: u64,
+}
+
+impl Default for ModuleAsyncBudget {
+    fn default() -> Self {
+        Self {
+            timer_tasks: 10_000,
+            virtual_time_ms: 1_000,
+        }
+    }
+}
+
+/// Result of `JsRuntime::eval_module_async_with_budget`.
+#[derive(Debug)]
+pub struct ModuleAsyncOutcome {
+    pub outcome: ModuleOutcome,
+    pub timer_tasks: usize,
+    pub virtual_time_ms: u64,
+    pub limited: bool,
+}
+
+/// Target of a synthetic event dispatched from Rust.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum JsEventTarget {
+    Window,
+    Document,
+    Node(NodeId),
+}
+
+/// Kind and initialization data for a structured UI event dispatched from Rust.
+#[derive(Clone, Debug, PartialEq)]
+pub enum JsUiEventKind {
+    Simple,
+    Keyboard {
+        key: String,
+        code: String,
+        ctrl_key: bool,
+        shift_key: bool,
+        alt_key: bool,
+        meta_key: bool,
+        repeat: bool,
+    },
+    Input {
+        data: Option<String>,
+        input_type: String,
+    },
+    Focus,
+    Composition {
+        data: String,
+    },
+    Animation {
+        animation_name: String,
+        elapsed_time: f64,
+        pseudo_element: String,
+    },
+    Transition {
+        property_name: String,
+        elapsed_time: f64,
+        pseudo_element: String,
+    },
+}
+
+/// Metadata seeded by the resource/decode stage for a media element.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MediaMetadata {
+    pub current_src: String,
+    pub duration: f64,
+    pub video_width: u32,
+    pub video_height: u32,
+    pub ready_state: u16,
+    pub has_audio: bool,
+    pub has_video: bool,
+}
+
+/// Decoded frame returned by `MediaDecodeProvider`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MediaFrameView {
+    pub pts_secs: f64,
+    pub width: u32,
+    pub height: u32,
+    pub rgba: Vec<u8>,
+}
+
+/// Decoded video frames and PCM audio returned by `MediaDecodeProvider`.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct DecodedMediaView {
+    pub duration_secs: f64,
+    pub width: u32,
+    pub height: u32,
+    pub frames: Vec<MediaFrameView>,
+    pub sample_rate: u32,
+    pub channels: u16,
+    pub pcm: Vec<f32>,
+}
+
+/// Host media decode provider callback.
+pub type MediaDecodeProvider =
+    Arc<dyn Fn(&[u8], &str) -> Result<DecodedMediaView, String> + Send + Sync>;
+
+/// Synthetic MSE source payload.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct MseSourceData {
+    pub current_src: String,
+    pub duration_secs: f64,
+    pub width: u32,
+    pub height: u32,
+    pub frames: Vec<MediaFrameView>,
+    pub sample_rate: u32,
+    pub channels: u16,
+    pub pcm: Vec<f32>,
+}
+
+/// Per-node MSE media store.
+#[derive(Clone, Debug, Default)]
+pub struct MseMediaStore {
+    entries: HashMap<NodeId, MseSourceData>,
+}
+
+impl MseMediaStore {
+    pub fn attach(&mut self, node: NodeId, source: MseSourceData) {
+        self.entries.insert(node, source);
+    }
+
+    pub fn get(&self, node: NodeId) -> Option<&MseSourceData> {
+        self.entries.get(&node)
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+}
+
+/// Service-worker synthetic navigation response.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SwNavigationResponse {
+    pub status: u16,
+    pub headers: Vec<(String, String)>,
+    pub body: Vec<u8>,
+}

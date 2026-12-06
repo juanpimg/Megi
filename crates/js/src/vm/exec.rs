@@ -179,6 +179,45 @@ impl Vm {
         &self.console_log
     }
 
+    /// Drains captured `console.log` lines.
+    pub fn drain_console(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.console_log)
+    }
+
+    /// Evaluates a dynamic script string inside the active VM frame (used by `eval()`).
+    pub(super) fn eval_dynamic(&mut self, source: &str) -> Result<Value, VmError> {
+        let source_id = self.heap.push_source(source.to_owned());
+        let program = parse_program(source, true)?;
+        let (chunk_id, summary) = compile_program(&mut self.heap, source_id, &program)?;
+        self.stats.lazy_functions_skipped += summary.lazy_skipped;
+        let func_id = self.heap.alloc_function(super::heap::JsFunction {
+            name: None,
+            params: Vec::new(),
+            body: FuncBody::Compiled(chunk_id),
+            captured_env: None,
+            prototype: None,
+            bound_this: None,
+            bound_args: Vec::new(),
+            super_ctor: None,
+            props: None,
+        });
+        let val = self.call_callback_with_this(func_id, Value::Obj(self.global_obj), Vec::new());
+        if let Some(err) = self.last_error.take() {
+            return Err(err);
+        }
+        Ok(val)
+    }
+
+    /// Drains queued promise microtasks without firing macrotask timers.
+    pub fn run_microtasks(&mut self) {
+        self.drain_pending_callbacks();
+        while !self.microtasks.is_empty() {
+            let (func, args) = self.microtasks.remove(0);
+            self.call_callback(func, args);
+            self.drain_pending_callbacks();
+        }
+    }
+
     /// Triggers mark-and-sweep GC over all reachable objects from globals, stack, and constants.
     pub fn collect_garbage(&mut self) -> usize {
         let mut roots = Vec::with_capacity(1 + self.regs.len());

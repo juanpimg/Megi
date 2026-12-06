@@ -108,7 +108,7 @@ fn dom_runtime_web_apis_storage_location_base64_classlist_style_and_write() {
 fn boa_free_js_runtime_evaluates_and_mutates_dom() {
     let mut doc =
         megi_html::parse_document("<html><body><p id='msg'>init</p></body></html>", false);
-    let out = megi_js::JsRuntime::eval_on_document(
+    megi_js::JsRuntime::eval_on_document(
         &mut doc,
         r#"
         class Greeter {
@@ -118,12 +118,11 @@ fn boa_free_js_runtime_evaluates_and_mutates_dom() {
         let p = document.getElementById("msg");
         p.textContent = new Greeter("NoBoa").greet();
         p.classList.add("ready");
-        p.textContent;
         "#,
         "https://megi.local/",
+        &megi_js::Budget::SMALL,
     )
     .expect("eval_on_document without boa");
-    assert_eq!(out, "Hello NoBoa");
     let el = doc.get_element_by_id("msg").expect("msg");
     assert_eq!(doc.text_content(el), "Hello NoBoa");
 }

@@ -1,0 +1,329 @@
+//! Drop-in `boa_engine`-free [`JsRuntime`] implementation enabled by
+//! `--no-default-features --features native-vm`.
+
+pub mod modules;
+mod providers;
+pub mod types;
+
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Duration;
+
+use megi_core::{Document, NodeId};
+
+use crate::ModuleOutcome;
+use crate::ScriptSourceCache;
+use crate::error::JsError;
+use crate::host::{ConsoleEntry, HostNotification, PendingScript, PermissionGrant, SandboxFlags};
+use crate::import_map::ImportMap;
+use crate::providers::{ModuleLoader, ModuleResolver};
+use crate::vm::{DomRuntime, ListenerTarget, NativeHostState, VmError};
+
+pub use types::*;
+
+/// Boa-free JavaScript runtime backed directly by Megi's safe-Rust VM.
+pub struct JsRuntime {
+    inner: DomRuntime,
+    budget: Budget,
+    source_cache: Arc<ScriptSourceCache>,
+    import_map: Option<ImportMap>,
+    module_resolver: Option<ModuleResolver>,
+    module_loader: Option<ModuleLoader>,
+    virtual_now_ms: u64,
+    last_error: Option<String>,
+    last_event_error: Option<String>,
+    media_metadata: HashMap<NodeId, MediaMetadata>,
+    mse_media: MseMediaStore,
+    media_decode: Option<MediaDecodeProvider>,
+    permission_grants: Vec<PermissionGrant>,
+    notifications: Vec<HostNotification>,
+    pending_scripts: Vec<PendingScript>,
+    frame_docs: HashMap<NodeId, (Document, SandboxFlags, String)>,
+    print_requests: u32,
+}
+
+impl JsRuntime {
+    /// Creates a runtime over an empty document (`about:blank`).
+    pub fn new() -> Result<Self, JsError> {
+        Self::with_document(Document::new(), "about:blank".to_owned())
+    }
+
+    /// Creates a runtime bound to an existing `Document` and base URL.
+    pub fn with_document(doc: Document, url: impl Into<String>) -> Result<Self, JsError> {
+        Self::with_document_and_source_cache(doc, url, Arc::new(ScriptSourceCache::new()))
+    }
+
+    /// Creates a runtime with an empty document and shared script source cache.
+    pub fn with_script_source_cache(source_cache: Arc<ScriptSourceCache>) -> Result<Self, JsError> {
+        Self::with_document_and_source_cache(Document::new(), "about:blank", source_cache)
+    }
+
+    /// Creates a runtime bound to `doc`, `url`, and a shared script source cache.
+    pub fn with_document_and_source_cache(
+        doc: Document,
+        url: impl Into<String>,
+        source_cache: Arc<ScriptSourceCache>,
+    ) -> Result<Self, JsError> {
+        Ok(Self {
+            inner: DomRuntime::new(doc, url),
+            budget: Budget::default(),
+            source_cache,
+            import_map: None,
+            module_resolver: None,
+            module_loader: None,
+            virtual_now_ms: 0,
+            last_error: None,
+            last_event_error: None,
+            media_metadata: HashMap::new(),
+            mse_media: MseMediaStore::default(),
+            media_decode: None,
+            permission_grants: Vec::new(),
+            notifications: Vec::new(),
+            pending_scripts: Vec::new(),
+            frame_docs: HashMap::new(),
+            print_requests: 0,
+        })
+    }
+
+    #[must_use]
+    pub fn script_source_cache(&self) -> Arc<ScriptSourceCache> {
+        Arc::clone(&self.source_cache)
+    }
+
+    pub fn clear_script_cache(&mut self) {
+        self.source_cache.clear();
+    }
+
+    fn host_lock(&self) -> Arc<Mutex<NativeHostState>> {
+        self.inner.host_state()
+    }
+
+    /// Evaluates a classic script against the persistent realm and DOM document.
+    pub fn eval(&mut self, script: &str, _source_name: &str) -> Result<String, JsError> {
+        self.inner.vm.budget.max_steps = self.budget.loop_iterations;
+        self.inner.vm.budget.max_call_depth = self.budget.recursion_limit.max(64);
+        match self.inner.eval(script) {
+            Ok(out) => Ok(out),
+            Err(err) => {
+                let mapped = map_vm_error(err);
+                self.last_error = Some(mapped.to_string());
+                Err(mapped)
+            }
+        }
+    }
+
+    /// Evaluates `script` against a borrowed `Document` using `budget`.
+    pub fn eval_on_document(
+        document: &mut Document,
+        script: &str,
+        source_name: &str,
+        budget: &Budget,
+    ) -> Result<(), JsError> {
+        let owned = std::mem::replace(document, Document::new());
+        let mut rt = Self::with_document(owned, "about:blank")?;
+        rt.set_budget(*budget);
+        let res = rt.eval(script, source_name).map(|_| ());
+        *document = rt.take_document();
+        res
+    }
+
+    /// Evaluates an ES module graph in topological order.
+    pub fn eval_module(
+        &mut self,
+        source: &str,
+        source_name: &str,
+        base_url: &str,
+        budget: &Budget,
+    ) -> Result<ModuleOutcome, JsError> {
+        self.set_budget(*budget);
+        self.inner.vm.budget.max_steps = self.budget.loop_iterations;
+        modules::eval_module_graph(
+            &mut self.inner,
+            source,
+            source_name,
+            base_url,
+            self.import_map.as_ref(),
+            self.module_resolver.as_ref(),
+            self.module_loader.as_ref(),
+        )
+    }
+
+    pub fn eval_module_async(
+        &mut self,
+        source: &str,
+        source_name: &str,
+        base_url: &str,
+        budget: &Budget,
+    ) -> Result<ModuleOutcome, JsError> {
+        self.eval_module(source, source_name, base_url, budget)
+    }
+
+    pub fn eval_module_async_with_budget(
+        &mut self,
+        source: &str,
+        source_name: &str,
+        base_url: &str,
+        budget: &Budget,
+        _timer_budget: ModuleAsyncBudget,
+    ) -> Result<ModuleAsyncOutcome, JsError> {
+        let outcome = self.eval_module(source, source_name, base_url, budget)?;
+        Ok(ModuleAsyncOutcome {
+            outcome,
+            timer_tasks: 0,
+            virtual_time_ms: 0,
+            limited: false,
+        })
+    }
+
+    pub fn install_document(&mut self, document: Document) -> Document {
+        self.inner.replace_document(document)
+    }
+
+    pub fn take_document(&mut self) -> Document {
+        self.inner.replace_document(Document::new())
+    }
+
+    pub fn dispatch_simple_event(
+        &mut self,
+        node: Option<NodeId>,
+        event_type: &str,
+        bubbles: bool,
+    ) -> Result<bool, JsError> {
+        let target = node.map_or(ListenerTarget::Window, ListenerTarget::Node);
+        self.inner
+            .dispatch_event_from_host(target, event_type, bubbles)
+            .map_err(|e| {
+                let mapped = map_vm_error(e);
+                self.last_event_error = Some(mapped.to_string());
+                mapped
+            })
+    }
+
+    pub fn dispatch_event(
+        &mut self,
+        target: JsEventTarget,
+        event_type: &str,
+        bubbles: bool,
+    ) -> Result<bool, JsError> {
+        let lt = match target {
+            JsEventTarget::Window => ListenerTarget::Window,
+            JsEventTarget::Document => ListenerTarget::Document,
+            JsEventTarget::Node(n) => ListenerTarget::Node(n),
+        };
+        self.inner
+            .dispatch_event_from_host(lt, event_type, bubbles)
+            .map_err(|e| {
+                let mapped = map_vm_error(e);
+                self.last_event_error = Some(mapped.to_string());
+                mapped
+            })
+    }
+
+    pub fn dispatch_ui_event(
+        &mut self,
+        target: JsEventTarget,
+        event_type: &str,
+        bubbles: bool,
+        _cancelable: bool,
+        _kind: &JsUiEventKind,
+    ) -> Result<bool, JsError> {
+        self.dispatch_event(target, event_type, bubbles)
+    }
+
+    #[must_use]
+    pub fn has_any_event_listener(&self, event_types: &[&str]) -> bool {
+        let h = self.host_lock();
+        let st = h.lock().unwrap_or_else(PoisonError::into_inner);
+        st.listeners
+            .iter()
+            .any(|((_, ty), funcs)| !funcs.is_empty() && event_types.contains(&ty.as_str()))
+    }
+
+    pub fn run_microtasks(&mut self) -> Result<(), JsError> {
+        self.inner.run_microtasks();
+        Ok(())
+    }
+
+    pub fn run_timers(&mut self) {
+        self.inner.run_timers();
+    }
+
+    pub fn run_tasks(&mut self, max_steps: usize) -> Result<usize, JsError> {
+        let had = self.pending_timers() + self.pending_animation_frames();
+        self.inner.run_timers();
+        Ok(had.min(max_steps))
+    }
+
+    pub fn advance(&mut self, delta: Duration) -> Result<u64, JsError> {
+        self.virtual_now_ms = self.virtual_now_ms.saturating_add(delta.as_millis() as u64);
+        self.inner.run_timers();
+        Ok(self.virtual_now_ms)
+    }
+
+    pub fn run_until(&mut self, deadline_ms: u64) -> Result<usize, JsError> {
+        self.run_until_with_budget(deadline_ms, 10_000)
+    }
+
+    pub fn run_until_with_budget(
+        &mut self,
+        deadline_ms: u64,
+        max_timers: usize,
+    ) -> Result<usize, JsError> {
+        self.virtual_now_ms = self.virtual_now_ms.max(deadline_ms);
+        self.run_tasks(max_timers)
+    }
+
+    #[must_use]
+    pub fn pending_timers(&self) -> usize {
+        self.host_lock()
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .timers
+            .len()
+    }
+
+    #[must_use]
+    pub fn pending_animation_frames(&self) -> usize {
+        self.host_lock()
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .raf_timers
+            .len()
+    }
+
+    #[must_use]
+    pub fn next_timer_due_ms(&self) -> Option<u64> {
+        (self.pending_timers() > 0).then_some(self.virtual_now_ms)
+    }
+
+    #[must_use]
+    pub fn now_ms(&self) -> u64 {
+        self.virtual_now_ms
+    }
+
+    #[must_use]
+    pub fn console_output(&self) -> &[String] {
+        self.inner.console_output()
+    }
+
+    pub fn take_console(&mut self) -> Vec<ConsoleEntry> {
+        self.inner
+            .drain_console()
+            .into_iter()
+            .map(|message| ConsoleEntry {
+                level: "log".to_owned(),
+                message,
+            })
+            .collect()
+    }
+}
+
+fn map_vm_error(err: VmError) -> JsError {
+    match err {
+        VmError::Syntax { message, .. } => JsError::Syntax(message),
+        VmError::BudgetExceeded(msg) => JsError::Budget(msg.to_owned()),
+        VmError::Reference(msg) | VmError::Type(msg) | VmError::Thrown(msg) => {
+            JsError::Runtime(msg)
+        }
+    }
+}

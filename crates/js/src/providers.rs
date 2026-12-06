@@ -166,6 +166,7 @@ pub(crate) struct HostProviders {
 ///
 /// Called once while setting up a realm, before any script runs. Installing again replaces
 /// the previous slot; the old providers are dropped.
+#[cfg(feature = "js")]
 #[allow(dead_code)]
 pub(crate) fn install_providers(context: &mut boa_engine::Context, providers: HostProviders) {
     let _ = context.insert_data(providers);
@@ -175,6 +176,7 @@ pub(crate) fn install_providers(context: &mut boa_engine::Context, providers: Ho
 ///
 /// The returned reference is independent of the mutable host cell, so a binding can read a
 /// provider, drop any host borrow it holds, and only then invoke the callback.
+#[cfg(feature = "js")]
 #[allow(dead_code)]
 pub(crate) fn providers(context: &boa_engine::Context) -> Option<&HostProviders> {
     context.get_data::<HostProviders>()
@@ -184,6 +186,7 @@ pub(crate) fn providers(context: &boa_engine::Context) -> Option<&HostProviders>
 ///
 /// Used only by `JsRuntime`'s setters to install or replace one provider after realm
 /// construction. The callbacks themselves stay immutable for the lifetime of the realm.
+#[cfg(feature = "js")]
 #[allow(dead_code)]
 pub(crate) fn providers_mut(context: &mut boa_engine::Context) -> Option<&mut HostProviders> {
     context.host_defined_mut().get_mut::<HostProviders>()

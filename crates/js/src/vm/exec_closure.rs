@@ -40,11 +40,14 @@ impl Vm {
         if let Some(env) = frame.env {
             val = self.heap.get_prop(env, name).map(|(v, _)| v);
         }
-        let resolved = val.unwrap_or_else(|| {
+        let mut resolved = val.unwrap_or_else(|| {
             self.heap
                 .get_prop(self.global_obj, name)
                 .map_or(Value::Undefined, |(v, _)| v)
         });
+        if let Value::Accessor(aid) = resolved {
+            resolved = self.invoke_getter(aid, Value::Obj(self.global_obj));
+        }
         self.regs[frame.base + dst as usize] = resolved;
     }
 

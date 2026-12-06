@@ -199,12 +199,12 @@
 //! `WebSocket`, and `getBoundingClientRect`/`offsetWidth`/`offsetHeight` (via the injected
 //! layout provider) are implemented; their limitations are documented in their modules.
 //!
-#[cfg(feature = "js")]
+#[cfg(any(feature = "js", feature = "native-vm"))]
 pub mod canvas;
 pub mod error;
 #[cfg(feature = "js")]
 pub mod events;
-#[cfg(feature = "js")]
+#[cfg(any(feature = "js", feature = "native-vm"))]
 pub mod host;
 pub mod import_map;
 #[cfg(feature = "native-js")]
@@ -213,7 +213,7 @@ pub mod native;
 pub mod native_host;
 #[cfg(all(not(feature = "js"), feature = "native-vm"))]
 mod native_vm_runtime;
-#[cfg(feature = "js")]
+#[cfg(any(feature = "js", feature = "native-vm"))]
 pub mod providers;
 #[cfg(feature = "js")]
 pub mod runtime;
@@ -227,7 +227,7 @@ pub mod xhr;
 
 pub use error::JsError;
 
-#[cfg(feature = "js")]
+#[cfg(any(feature = "js", feature = "native-vm"))]
 mod script_source_cache;
 #[cfg(feature = "js")]
 mod source_preprocess;
@@ -244,15 +244,15 @@ pub struct ModuleOutcome {
 }
 #[cfg(feature = "js")]
 pub use events::{JsEventTarget, JsUiEventKind};
-#[cfg(feature = "js")]
+#[cfg(any(feature = "js", feature = "native-vm"))]
 pub use host::ConsoleEntry;
-#[cfg(feature = "js")]
+#[cfg(any(feature = "js", feature = "native-vm"))]
 pub use host::{
     CookieProvider, HostUsage, SandboxFlags, ViewportInfo, XrDeviceAdapter, XrFrameData, XrPose,
     XrSessionMode, XrViewSpec,
 };
 pub use import_map::ImportMap;
-#[cfg(feature = "js")]
+#[cfg(any(feature = "js", feature = "native-vm"))]
 pub use providers::{
     ComputedStyleProvider, CookieGetFn, CookieSetFn, FetchProvider, FontFaceDescriptor,
     FontProvider, FrameLoader, HistoryProvider, LayoutProvider, LocationProvider, MediaProvider,
@@ -265,23 +265,33 @@ pub use runtime::{
     ModuleAsyncOutcome, MseMediaStore, MseSourceData, SwNavigationResponse,
     set_external_media_codecs,
 };
-#[cfg(feature = "js")]
+#[cfg(any(feature = "js", feature = "native-vm"))]
 pub use script_source_cache::{
     DEFAULT_SOURCE_CACHE_BYTES, DEFAULT_SOURCE_CACHE_ENTRIES, ScriptSourceCache,
 };
 
+#[cfg(all(not(feature = "js"), feature = "native-vm"))]
+pub use native_vm_runtime::{
+    Budget, DecodedMediaView, JsEventTarget, JsRuntime, JsUiEventKind, MediaDecodeProvider,
+    MediaFrameView, ModuleAsyncBudget, ModuleAsyncOutcome, MseMediaStore, MseSourceData,
+    SwNavigationResponse, set_external_media_codecs,
+};
+
+/// Minimal stand-in module matching `runtime::{Budget, MediaMetadata}` under `native-vm`.
+#[cfg(all(not(feature = "js"), feature = "native-vm"))]
+pub mod runtime {
+    pub use crate::native_vm_runtime::{Budget, MediaMetadata};
+}
+
 /// Minimal stand-in types so the stub API keeps the same signatures without Boa.
-#[cfg(not(feature = "js"))]
+#[cfg(all(not(feature = "js"), not(feature = "native-vm")))]
 pub mod runtime {
     /// Stub budget (no engine to configure).
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
     pub struct Budget;
 }
 
-#[cfg(all(not(feature = "js"), feature = "native-vm"))]
-pub use native_vm_runtime::JsRuntime;
-
-#[cfg(not(feature = "js"))]
+#[cfg(all(not(feature = "js"), not(feature = "native-vm")))]
 pub mod host {
     /// Stub module resolver type (never called in the feature-less build).
     pub type ModuleResolver =
