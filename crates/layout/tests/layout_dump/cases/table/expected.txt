@@ -1,0 +1,23 @@
+layout 800x600
+block html rect 0.00,0.00, 800.00x64.00
+  block body rect 0.00,0.00, 800.00x64.00
+    table table rect 0.00,0.00, 46.20x64.00 fc:table
+      table-row-group tbody rect 4.00,4.00, 38.20x56.00 fc:table
+        table-row tr rect 4.00,4.00, 38.20x22.00 fc:table
+          table-cell td rect 5.00,5.00, 14.20x20.00 fc:table
+            line line rect 5.00,5.00, 14.20x18.00
+              text "aa" rect 5.00,5.00, 14.20x18.00
+          table-cell td rect 25.20,5.00, 16.00x20.00 fc:table
+            line line rect 25.20,5.00, 16.00x18.00
+              text "bb" rect 25.20,5.00, 16.00x18.00
+        anon-table-row anonymous rect 4.00,30.00, 38.20x0.00 fc:table
+          text "\n    " rect 0.00,0.00, 0.00x0.00
+        table-row tr rect 4.00,34.00, 38.20x22.00 fc:table
+          table-cell td rect 5.00,35.00, 14.20x20.00 fc:table
+            line line rect 5.00,35.00, 14.20x18.00
+              text "cc" rect 5.00,35.00, 14.20x18.00
+          table-cell td rect 25.20,35.00, 16.00x20.00 fc:table
+            line line rect 25.20,35.00, 16.00x18.00
+              text "dd" rect 25.20,35.00, 16.00x18.00
+        anon-table-row anonymous rect 4.00,60.00, 38.20x0.00 fc:table
+          text "\n  " rect 0.00,0.00, 0.00x0.00

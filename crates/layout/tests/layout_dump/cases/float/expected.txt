@@ -1,0 +1,10 @@
+layout 800x600
+block html rect 0.00,0.00, 800.00x86.00
+  block body rect 0.00,0.00, 800.00x86.00
+    block div rect 5.00,5.00, 300.00x76.00
+      block div rect 5.00,5.00, 100.00x50.00 float:left fc:bfc
+      block div rect 225.00,5.00, 80.00x40.00 float:right fc:bfc
+      block p rect 105.00,21.00, 120.00x18.00
+        line line rect 105.00,21.00, 120.00x18.00
+          text "text beside floats" rect 105.00,21.00, 108.41x18.00
+      block div rect 5.00,71.00, 300.00x10.00

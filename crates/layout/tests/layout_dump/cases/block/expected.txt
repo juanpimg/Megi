@@ -1,0 +1,5 @@
+layout 800x600
+block html rect 0.00,0.00, 800.00x114.00
+  block body rect 0.00,10.00, 400.00x104.00
+    block div rect 7.00,17.00, 386.00x40.00
+    block div rect 25.00,84.00, 375.00x30.00

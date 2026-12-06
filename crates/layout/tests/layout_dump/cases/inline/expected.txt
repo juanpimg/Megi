@@ -1,0 +1,14 @@
+layout 800x600
+block html rect 0.00,0.00, 800.00x64.00
+  block body rect 0.00,0.00, 220.00x64.00
+    block p rect 0.00,0.00, 220.00x64.00
+      line line rect 0.00,0.00, 220.00x19.00
+        text "alpha beta gamma delta" rect 0.00,0.00, 211.92x19.00
+      line line rect 0.00,19.00, 220.00x19.00
+        text "epsilon " rect 0.00,19.00, 77.06x19.00
+        inline span rect 78.06,19.00, 38.53x19.00
+          text "zeta" rect 78.06,19.00, 38.53x19.00
+      line line rect 0.00,38.00, 220.00x26.00
+        text "eta " rect 0.00,45.00, 38.53x19.00
+        inline-block span rect 39.53,39.00, 40.00x20.00
+        text " theta" rect 80.53,45.00, 57.80x19.00

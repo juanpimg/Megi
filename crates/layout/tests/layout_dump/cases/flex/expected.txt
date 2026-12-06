@@ -1,0 +1,7 @@
+layout 800x600
+block html rect 0.00,0.00, 800.00x80.00
+  block body rect 0.00,0.00, 800.00x80.00
+    block div rect 0.00,0.00, 300.00x80.00 fc:flex
+      block div rect 0.00,0.00, 50.00x80.00
+      block div rect 60.00,0.00, 200.00x80.00
+      block div rect 270.00,0.00, 30.00x80.00

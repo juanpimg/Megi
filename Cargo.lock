@@ -2313,6 +2313,7 @@ dependencies = [
  "megi-core",
  "megi-css",
  "megi-fonts",
+ "megi-html",
  "proptest",
 ]
 

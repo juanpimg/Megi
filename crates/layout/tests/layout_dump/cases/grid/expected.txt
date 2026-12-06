@@ -1,0 +1,16 @@
+layout 800x600
+block html rect 0.00,0.00, 800.00x68.00
+  block body rect 0.00,0.00, 800.00x68.00
+    block div rect 0.00,0.00, 320.00x68.00 fc:grid
+      block div rect 0.00,0.00, 100.00x30.00
+        line line rect 0.00,0.00, 100.00x18.00
+          text "a" rect 0.00,0.00, 7.10x18.00
+      block div rect 108.00,0.00, 124.00x30.00
+        line line rect 108.00,0.00, 124.00x18.00
+          text "b" rect 108.00,0.00, 8.00x18.00
+      block div rect 240.00,0.00, 80.00x30.00
+        line line rect 240.00,0.00, 80.00x18.00
+          text "c" rect 240.00,0.00, 7.10x18.00
+      block div rect 0.00,38.00, 100.00x30.00
+        line line rect 0.00,38.00, 100.00x18.00
+          text "d" rect 0.00,38.00, 8.00x18.00
