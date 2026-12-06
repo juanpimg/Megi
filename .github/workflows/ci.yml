@@ -172,6 +172,7 @@ jobs:
             tools.test_vendor_wpt \
             tools.test_wpt_gate \
             tools.test_wpt_report \
+            tools.test_wpt_upstream \
             tools.test_check_docs_links \
             tools.test_update_progress \
             tools.test_check_milestone \

@@ -7197,6 +7197,7 @@ tools/test_wp_plan.py	218	tool	F3	opencode-agent	2026-12-02	covered	origin integ
 tools/test_wp_schema.py	102	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/test_wpt_gate.py	242	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/test_wpt_report.py	125	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+tools/test_wpt_upstream.py	315	tool	F3	subagent-wptrunner	2026-12-07	covered	roadmap: upstream wptrunner bridge	25 offline tests: status mapping, wptreport parsing, ini round-trip, update, CLI
 tools/update_bench_baseline.py	180	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/update_coverage.py	657	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/update_native_matrix.py	279	tool	F3	lead	2026-12-02	covered		
@@ -7212,3 +7213,4 @@ tools/wp_plan.py	192	tool	F3	opencode-agent	2026-12-02	covered	origin integratio
 tools/wp_schema.py	80	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/wpt_gate.py	242	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/wpt_report.py	288	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+tools/wpt_upstream.py	556	tool	F3	subagent-wptrunner	2026-12-07	covered	roadmap: upstream wptrunner bridge	wpt run command/dry-run, wptreport to ini expectations, conditional update
