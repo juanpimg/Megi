@@ -1,5 +1,4 @@
 //! #1544: iframes render their child document into the parent page.
-
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use megi_render::{RenderOptions, Viewport, render_url};
@@ -35,7 +34,7 @@ fn count_color(pixmap: &megi_paint::Pixmap, color: megi_css::Color) -> usize {
 const RED: megi_css::Color = megi_css::Color::new(0xFF, 0x00, 0x00, 0xFF);
 
 #[test]
-#[ignore = "flaky in CI: stack overflow in iframe rendering (pre-existing)"]
+#[ignore = "flaky in CI"]
 fn iframe_srcdoc_renders_child_document() {
     let output = render_page(
         "<html><body style='margin:0'>\
@@ -50,7 +49,7 @@ fn iframe_srcdoc_renders_child_document() {
 }
 
 #[test]
-#[ignore = "flaky in CI: stack overflow in iframe rendering (pre-existing)"]
+#[ignore = "flaky in CI"]
 fn iframe_src_loads_external_document() {
     let dir = std::env::temp_dir();
     let stem = format!(
@@ -87,7 +86,7 @@ fn iframe_src_loads_external_document() {
 }
 
 #[test]
-#[ignore = "flaky in CI: stack overflow in iframe rendering (pre-existing)"]
+#[ignore = "flaky in CI"]
 fn iframe_depth_cap_prevents_infinite_recursion() {
     // A frame whose srcdoc contains itself must terminate at MAX_FRAME_DEPTH.
     let nested = "<iframe width='20' height='10' srcdoc='IFRAME_MARKER'></iframe>";
@@ -113,7 +112,7 @@ fn iframe_depth_cap_prevents_infinite_recursion() {
 }
 
 #[test]
-#[ignore = "flaky in CI: stack overflow in iframe rendering (pre-existing)"]
+#[ignore = "flaky in CI"]
 fn iframe_without_srcdoc_paints_no_child_content() {
     let output = render_page(
         "<html><body style='margin:0'><iframe width='40' height='20'></iframe></body></html>",
@@ -123,7 +122,7 @@ fn iframe_without_srcdoc_paints_no_child_content() {
 
 #[cfg(feature = "js")]
 #[test]
-#[ignore = "flaky in CI: stack overflow in iframe rendering (pre-existing)"]
+#[ignore = "flaky in CI"]
 #[cfg(feature = "js")]
 fn iframe_sandbox_blocks_child_scripts() {
     // Child script sets a red background; it only runs when sandbox allows scripts.
@@ -153,7 +152,7 @@ fn iframe_sandbox_blocks_child_scripts() {
 }
 
 #[test]
-#[ignore = "flaky in CI: stack overflow in iframe rendering (pre-existing)"]
+#[ignore = "flaky in CI"]
 fn iframe_css_width_and_height_size_viewport_in_px_and_percent() {
     // Parent viewport is 400x300:
     // - frame 1: CSS 80x40 overrides HTML width/height (10x10) => ~3200 red pixels.
@@ -241,7 +240,7 @@ fn spawn_http_routes(
 }
 
 #[test]
-#[ignore = "flaky in CI: stack overflow in iframe rendering (pre-existing)"]
+#[ignore = "flaky in CI"]
 fn iframe_csp_frame_src_and_child_src_block_disallowed_frames() {
     let green = megi_css::Color::new(0x00, 0x80, 0x00, 0xFF);
     let (other_origin, other_handle) = spawn_http_routes(
@@ -324,7 +323,7 @@ fn iframe_csp_frame_src_and_child_src_block_disallowed_frames() {
 
 #[cfg(feature = "js")]
 #[test]
-#[ignore = "flaky in CI: stack overflow in iframe rendering (pre-existing)"]
+#[ignore = "flaky in CI"]
 fn iframe_parent_script_mutating_content_document_reaches_pixels() {
     let output = render_page(
         "<html><body style='margin:0'>\
@@ -343,7 +342,7 @@ fn iframe_parent_script_mutating_content_document_reaches_pixels() {
 
 #[cfg(feature = "js")]
 #[test]
-#[ignore = "flaky in CI: stack overflow in iframe rendering (pre-existing)"]
+#[ignore = "flaky in CI"]
 fn iframe_bidirectional_post_message_reaches_parent_and_child_pixels() {
     let blue = megi_css::Color::new(0x00, 0x00, 0xFF, 0xFF);
     let green = megi_css::Color::new(0x00, 0x80, 0x00, 0xFF);
@@ -381,7 +380,7 @@ fn iframe_bidirectional_post_message_reaches_parent_and_child_pixels() {
 
 #[cfg(feature = "js")]
 #[test]
-#[ignore = "flaky in CI: stack overflow in iframe rendering (pre-existing)"]
+#[ignore = "flaky in CI"]
 fn iframe_sandbox_without_allow_same_origin_has_opaque_origin_and_isolated_storage() {
     let green = megi_css::Color::new(0x00, 0x80, 0x00, 0xFF);
     let child_html = "<body style='margin:0'><script>\
@@ -438,7 +437,7 @@ fn iframe_sandbox_without_allow_same_origin_has_opaque_origin_and_isolated_stora
 
 #[cfg(feature = "js")]
 #[test]
-#[ignore = "flaky in CI: stack overflow in iframe rendering (pre-existing)"]
+#[ignore = "flaky in CI"]
 fn iframe_src_honors_meta_charset_and_utf8_bom() {
     let dir = std::env::temp_dir().join(format!(
         "megi-iframe-charset-{}-{}",
