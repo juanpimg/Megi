@@ -239,8 +239,11 @@ pub use referrer::{ReferrerConfig, ReferrerPolicy, referer_value};
 pub use url::{Scheme, Url};
 pub use websocket::{WebSocket, WebSocketError, accept_guid};
 pub use youtube::{
-    ByteRangeSpec, Format, FormatPreference, PlayerResponse, SignatureCipher, VideoDetails,
-    YoutubeError, YtClientProfile, YtScriptEvaluator, extract_player_response_from_html,
-    parse_player_response, parse_video_id, resolve_player, set_yt_script_evaluator,
-    yt_script_evaluator,
+    ByteRangeSpec, Format, FormatPreference, PlayerResponse, QualityStream, SignatureCipher,
+    VideoDetails, YoutubeError, YoutubeRoute, YtChannelPage, YtClientProfile, YtScriptEvaluator,
+    YtVideoCard, YtWatchMeta, extract_initial_data_from_html, extract_player_response_from_html,
+    is_youtube_host, parse_channel_page, parse_player_response, parse_start_seconds,
+    parse_video_cards, parse_video_id, parse_watch_meta, parse_youtube_route, resolve_channel,
+    resolve_home_feed, resolve_player, resolve_player_best, resolve_search, resolve_watch_next,
+    set_yt_script_evaluator, yt_script_evaluator,
 };

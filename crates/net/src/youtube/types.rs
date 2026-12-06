@@ -85,6 +85,14 @@ pub struct VideoDetails {
     pub author: String,
     #[serde(default, deserialize_with = "de_num_string")]
     pub length_seconds: u64,
+    #[serde(default)]
+    pub short_description: String,
+    #[serde(default)]
+    pub view_count: String,
+    #[serde(default)]
+    pub channel_id: String,
+    #[serde(default)]
+    pub is_live_content: bool,
 }
 
 /// Inclusive byte span from `initRange` / `indexRange`.
@@ -133,6 +141,7 @@ pub struct Format {
     pub mime_type: String,
     pub width: Option<u32>,
     pub height: Option<u32>,
+    pub fps: Option<u32>,
     #[serde(default, deserialize_with = "de_num_string")]
     pub bitrate: u64,
     #[serde(default)]
@@ -141,6 +150,17 @@ pub struct Format {
     pub signature_cipher: Option<String>,
     pub init_range: Option<ByteRangeSpec>,
     pub index_range: Option<ByteRangeSpec>,
+}
+
+/// Selectable resolved playback stream option paired with optional adaptive audio.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct QualityStream {
+    pub label: String,
+    pub height: u32,
+    pub fps: u32,
+    pub video_url: String,
+    pub audio_url: Option<String>,
+    pub video_mime: String,
 }
 
 impl Format {
