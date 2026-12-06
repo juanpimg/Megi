@@ -63,7 +63,8 @@ use megi_css::{
 };
 
 use crate::block::{
-    calculate_block_height, calculate_shrink_to_fit_width, layout_box_contents, translate_box,
+    IntrinsicMemo, calculate_block_height, calculate_shrink_to_fit_width, layout_box_contents,
+    translate_box,
 };
 use crate::box_tree::LayoutBox;
 use crate::inline::TextMeasurer;
@@ -118,6 +119,7 @@ pub(crate) fn layout_grid_children(
     definite_height: Option<f32>,
     is_root: bool,
     measurer: &dyn TextMeasurer,
+    memo: &IntrinsicMemo,
 ) {
     let Some(style) = layout_box.style.clone() else {
         return;
@@ -341,7 +343,7 @@ pub(crate) fn layout_grid_children(
         {
             let edges = horizontal_edges(&item.style, container_width);
             let available = (container_width - edges).max(0.0);
-            calculate_shrink_to_fit_width(item.child, available, container_width, measurer);
+            calculate_shrink_to_fit_width(item.child, available, container_width, measurer, memo);
             widest = widest.max(item.child.dimensions.content.width + edges);
         }
         widths[*column] = widest.max(*minimum).max(0.0);
@@ -427,6 +429,7 @@ pub(crate) fn layout_grid_children(
         &row_tracks,
         &row_collapsed,
         row_gap,
+        memo,
     );
     drop(items);
     calculate_block_height(

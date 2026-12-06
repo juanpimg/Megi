@@ -8,10 +8,10 @@ use megi_css::{BoxSizing, ComputedStyle, Length, Position};
 
 /// Returns the positioning context inherited by the absolute descendants of `layout_box`:
 /// its own padding box when the box is positioned, or the inherited one otherwise.
-pub(crate) fn self_positioning_context(
+pub(crate) fn self_positioning_context<'a>(
     layout_box: &LayoutBox,
-    inherited: PositioningContext,
-) -> PositioningContext {
+    inherited: PositioningContext<'a>,
+) -> PositioningContext<'a> {
     let positioned = layout_box
         .style
         .as_ref()
@@ -27,6 +27,7 @@ pub(crate) fn self_positioning_context(
         abs_cb_height: definite,
         viewport: inherited.viewport,
         wrap_long_words: inherited.wrap_long_words,
+        memo: inherited.memo,
     }
 }
 /// Resolves the used vertical padding, border and margin widths of a box.
@@ -247,7 +248,7 @@ pub(crate) fn resolve_offset(
 /// Lays out absolutely (and fixed) positioned children once the parent height is known.
 pub(crate) fn layout_out_of_flow_children(
     layout_box: &mut LayoutBox,
-    pos: PositioningContext,
+    pos: PositioningContext<'_>,
     static_positions: &[(usize, f32, f32)],
     measurer: &dyn TextMeasurer,
 ) {

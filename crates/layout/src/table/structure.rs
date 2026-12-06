@@ -71,7 +71,7 @@ pub(super) fn layout_captions(
     y: f32,
     width: f32,
     measurer: &dyn TextMeasurer,
-    pos: PositioningContext,
+    pos: PositioningContext<'_>,
 ) -> f32 {
     let mut total = 0.0;
     let mut current_y = y;
@@ -83,7 +83,7 @@ pub(super) fn layout_captions(
         resolve_horizontal_edges(child, width);
         // #1708: CSS 2.1 §17.4 — the caption is a shrink-to-fit box centered
         // over the table, not a block stretched to the table width.
-        crate::block::calculate_shrink_to_fit_width(child, width, width, measurer);
+        crate::block::calculate_shrink_to_fit_width(child, width, width, measurer, pos.memo);
         let edges_h = child.dimensions.padding.left
             + child.dimensions.padding.right
             + child.dimensions.border.left
@@ -111,7 +111,7 @@ pub(super) fn layout_captions(
 /// block contents pass).
 pub(super) fn layout_absolutely_positioned_table_children(
     table: &mut LayoutBox,
-    pos: PositioningContext,
+    pos: PositioningContext<'_>,
     measurer: &dyn TextMeasurer,
 ) {
     let static_positions: Vec<(usize, f32, f32)> = table

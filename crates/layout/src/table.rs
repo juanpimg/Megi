@@ -124,7 +124,7 @@ pub(crate) fn layout_table(
     cb_height: Option<f32>,
     definite_height: Option<f32>,
     measurer: &dyn TextMeasurer,
-    pos: PositioningContext,
+    pos: PositioningContext<'_>,
 ) {
     if uses_legacy_layout(table) {
         legacy::layout_table(table, cb_height, definite_height, measurer, pos);

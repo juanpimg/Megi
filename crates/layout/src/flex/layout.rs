@@ -14,6 +14,7 @@ pub(crate) fn layout_flex_children(
     definite_height: Option<f32>,
     is_root: bool,
     measurer: &dyn TextMeasurer,
+    memo: &IntrinsicMemo,
 ) {
     let Some(style) = layout_box.style.clone() else {
         return;
@@ -73,7 +74,11 @@ pub(crate) fn layout_flex_children(
         // ignored — it remains a flex item. Wikipedia's titlebar language
         // selector (`float:right` inside a flex header) must not be dropped from
         // the flex line; clearing the flag also lets the paint pass visit it.
-        child.is_float = false;
+        if child.is_float {
+            child.is_float = false;
+            // The float flag is an intrinsic-sizing input; drop stale entries.
+            memo.clear();
+        }
         let edges = resolve_edges(&child_style, container_width);
         let base_from_style = flex_base_main(
             &child_style,
@@ -107,10 +112,11 @@ pub(crate) fn layout_flex_children(
                     container_width,
                     container_width,
                     measurer,
+                    memo,
                 );
             } else {
                 let (_, max) =
-                    crate::block::intrinsic_content_widths(child, container_width, measurer);
+                    crate::block::intrinsic_content_widths(child, container_width, measurer, memo);
                 child.dimensions.content.width = max;
             }
             // Contributions are edges-inclusive; base sizes are content boxes.
@@ -164,6 +170,7 @@ pub(crate) fn layout_flex_children(
         container_width,
         main_gap,
         measurer,
+        memo,
     );
 
     // 3. Flexible lengths per line.
@@ -181,7 +188,7 @@ pub(crate) fn layout_flex_children(
         container_align,
     };
     for item in &mut items {
-        layout_item_at(item, frame, measurer);
+        layout_item_at(item, frame, measurer, memo);
     }
 
     // 5. Line cross sizes and per-item stretch/cross offsets.
@@ -364,7 +371,7 @@ pub(crate) fn layout_flex_children(
                 target_x - child.dimensions.padding.left - child.dimensions.border.left - current_x;
             let dy =
                 target_y - child.dimensions.padding.top - child.dimensions.border.top - current_y;
-            let (sp, pos) = helpers::out_of_flow_data(child);
+            let (sp, pos) = helpers::out_of_flow_data(child, memo);
             crate::block::layout_out_of_flow_children(child, pos, &sp, measurer);
             translate_box(child, dx, dy);
         }

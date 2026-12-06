@@ -316,7 +316,7 @@ pub(super) fn resolve_flexible_lengths(
             }
         }
     } else if free < 0.0 {
-        // CSS Flexbox §9.7(c): freeze items that reach their minimum main size,
+        // CSS Flexbox §9.7c: freeze items that reach their minimum main size,
         // remove them from the flexible set and redistribute the remaining
         // deficit until no more items freeze (#1704).
         let original_deficit = -free;
@@ -425,9 +425,10 @@ pub(super) fn cross_offset(align: AlignSelf, line_cross: f32, outer_cross: f32) 
 /// measured against a zero-height containing block, so `top: 50%` on
 /// `.select::after` resolves to zero and escapes the item border. Pure data:
 /// no layout calls, so this helper stays out of the layout module cycle.
-pub(super) fn out_of_flow_data(
+pub(super) fn out_of_flow_data<'a>(
     child: &LayoutBox,
-) -> (Vec<(usize, f32, f32)>, crate::block::PositioningContext) {
+    memo: &'a crate::block::IntrinsicMemo,
+) -> (Vec<(usize, f32, f32)>, crate::block::PositioningContext<'a>) {
     let cb = child.dimensions.content;
     let static_positions: Vec<(usize, f32, f32)> = child
         .children
@@ -458,6 +459,7 @@ pub(super) fn out_of_flow_data(
         abs_cb_height: Some(padding_box.height),
         viewport: padding_box,
         wrap_long_words: false,
+        memo,
     };
     (static_positions, pos)
 }

@@ -268,7 +268,7 @@ pub(crate) fn layout_atomic_inline(
     available_width: f32,
     cb_height: Option<f32>,
     measurer: &dyn TextMeasurer,
-    pos: PositioningContext,
+    pos: PositioningContext<'_>,
 ) -> AtomicInlineLayout {
     if matches!(layout_box.box_type, BoxType::Replaced(_)) {
         resolve_vertical_edges(&mut layout_box, available_width);
@@ -306,7 +306,13 @@ pub(crate) fn layout_atomic_inline(
         layout_box_contents(&mut layout_box, cb_height, false, measurer, child_pos);
     } else {
         // inline-block: shrink-to-fit width (CSS 2.2 §10.3.9).
-        calculate_shrink_to_fit_width(&mut layout_box, available_width, available_width, measurer);
+        calculate_shrink_to_fit_width(
+            &mut layout_box,
+            available_width,
+            available_width,
+            measurer,
+            pos.memo,
+        );
         layout_box.dimensions.content.x = layout_box.dimensions.margin.left
             + layout_box.dimensions.border.left
             + layout_box.dimensions.padding.left;

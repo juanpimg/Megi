@@ -53,7 +53,7 @@ pub(crate) fn collect_inline_tokens(
     tokens: &mut Vec<InlineToken>,
     container_width: f32,
     definite_height: Option<f32>,
-    pos: crate::block::PositioningContext,
+    pos: crate::block::PositioningContext<'_>,
     out_of_flow: &mut Vec<LayoutBox>,
     floats: &mut Vec<LayoutBox>,
 ) {

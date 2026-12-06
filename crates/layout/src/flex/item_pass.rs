@@ -35,7 +35,12 @@ pub(super) struct Frame {
 
 /// Lays out one flex item at a provisional origin (the container's content box
 /// origin) with its main size fixed; the cross size is measured from its content.
-pub(super) fn layout_item_at(item: &mut Item<'_>, frame: Frame, measurer: &dyn TextMeasurer) {
+pub(super) fn layout_item_at(
+    item: &mut Item<'_>,
+    frame: Frame,
+    measurer: &dyn TextMeasurer,
+    memo: &IntrinsicMemo,
+) {
     let Frame {
         origin_x,
         origin_y,
@@ -76,6 +81,7 @@ pub(super) fn layout_item_at(item: &mut Item<'_>, frame: Frame, measurer: &dyn T
                     available,
                     container_width,
                     measurer,
+                    memo,
                 )
             }
         });
@@ -89,12 +95,10 @@ pub(super) fn layout_item_at(item: &mut Item<'_>, frame: Frame, measurer: &dyn T
     child.dimensions.margin = edges.margin;
     child.dimensions.padding = edges.padding;
     child.dimensions.border = edges.border;
-    let mut pos = crate::block::PositioningContext::from_containing_block(Rect::new(
-        origin_x,
-        origin_y,
-        content_width,
-        content_height,
-    ));
+    let mut pos = crate::block::PositioningContext::from_containing_block(
+        Rect::new(origin_x, origin_y, content_width, content_height),
+        memo,
+    );
     // CSS Flexbox 1 §4.5: the automatic minimum size keeps a flex item at its
     // min-content width when that fits the line. Arbitrary word breaking is a
     // last resort for content forced below that minimum (CSS Text 3 §4), so

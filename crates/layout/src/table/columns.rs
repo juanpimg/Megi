@@ -1,4 +1,5 @@
 use super::*;
+use crate::block::IntrinsicMemo;
 
 /// Resolves the used `border-spacing` of a table box.
 ///
@@ -24,6 +25,7 @@ pub(super) fn auto_column_widths(
     spacing_h: f32,
     measurer: &dyn TextMeasurer,
     style: &megi_css::ComputedStyle,
+    memo: &IntrinsicMemo,
 ) -> (f32, Vec<f32>) {
     let collapse = style.border_collapse == BorderCollapse::Collapse;
     let mut columns: Vec<(f32, f32)> = vec![(0.0, 0.0); column_count];
@@ -32,7 +34,7 @@ pub(super) fn auto_column_widths(
             continue;
         };
         let (minimum, maximum) =
-            cell_intrinsic_widths(cell_box, available_width, measurer, collapse);
+            cell_intrinsic_widths(cell_box, available_width, measurer, collapse, memo);
         if cell.colspan == 1 && cell.column < columns.len() {
             columns[cell.column].0 = columns[cell.column].0.max(minimum);
             columns[cell.column].1 = columns[cell.column].1.max(maximum);
@@ -52,7 +54,7 @@ pub(super) fn auto_column_widths(
             continue;
         };
         let (minimum, maximum) =
-            cell_intrinsic_widths(cell_box, available_width, measurer, collapse);
+            cell_intrinsic_widths(cell_box, available_width, measurer, collapse, memo);
         let spacing = spacing_h * (end - start - 1) as f32;
         let current_min: f32 = columns[start..end]
             .iter()
@@ -289,8 +291,9 @@ pub(super) fn cell_intrinsic_widths(
     available_width: f32,
     measurer: &dyn TextMeasurer,
     collapse: bool,
+    memo: &IntrinsicMemo,
 ) -> (f32, f32) {
-    let (minimum, maximum) = intrinsic_content_widths(cell, available_width, measurer);
+    let (minimum, maximum) = intrinsic_content_widths(cell, available_width, measurer, memo);
     let _ = collapse;
     // No `max(1.0)` floor (#695): CSS 2.1 §17.5.2 makes an empty cell contribute zero, and
     // every consumer already tolerates a zero-width track (the growth-share paths guard it),

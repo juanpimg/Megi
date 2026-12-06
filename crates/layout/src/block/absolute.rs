@@ -13,7 +13,7 @@ pub(crate) fn layout_absolutely_positioned(
     cb_height: Option<f32>,
     static_x: f32,
     static_y: f32,
-    pos: PositioningContext,
+    pos: PositioningContext<'_>,
     measurer: &dyn TextMeasurer,
 ) {
     resolve_vertical_edges(child, cb.width);
@@ -142,7 +142,7 @@ pub(crate) fn layout_absolutely_positioned(
         (None, Some(left), Some(right), false) => (available_content - left - right).max(0.0),
         _ => {
             let usable = (available_content - left.unwrap_or(0.0) - right.unwrap_or(0.0)).max(0.0);
-            shrink_to_fit_content_width(child, usable, cb.width, measurer)
+            shrink_to_fit_content_width(child, usable, cb.width, measurer, pos.memo)
         }
     };
     let content_width = if let Some(style) = child.style.as_ref() {
@@ -242,6 +242,7 @@ pub(crate) fn layout_absolutely_positioned(
             abs_cb_height: cb_height,
             viewport: pos.viewport,
             wrap_long_words: pos.wrap_long_words,
+            memo: pos.memo,
         },
     );
     layout_box_contents(child, cb_height, false, measurer, child_pos);

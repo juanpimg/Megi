@@ -16,11 +16,34 @@ pub(crate) fn intrinsic_content_widths(
     layout_box: &LayoutBox,
     cb_width: f32,
     measurer: &dyn TextMeasurer,
+    memo: &IntrinsicMemo,
 ) -> (f32, f32) {
-    let mut minimum: f32 = 0.0;
-    let mut maximum: f32 = 0.0;
-    collect_intrinsic_widths(layout_box, cb_width, measurer, &mut minimum, &mut maximum);
-    (minimum, maximum)
+    measure_subtree(layout_box, cb_width, measurer, memo)
+}
+
+/// Memoized local min/max contribution of one box's subtree.
+///
+/// The result depends on the subtree and the available width only (the measurer
+/// is fixed for a pass), which is exactly the memo's key.
+fn measure_subtree(
+    layout_box: &LayoutBox,
+    cb_width: f32,
+    measurer: &dyn TextMeasurer,
+    memo: &IntrinsicMemo,
+) -> (f32, f32) {
+    memo.measure(layout_box, cb_width, || {
+        let mut minimum: f32 = 0.0;
+        let mut maximum: f32 = 0.0;
+        collect_intrinsic_widths(
+            layout_box,
+            cb_width,
+            measurer,
+            &mut minimum,
+            &mut maximum,
+            memo,
+        );
+        (minimum, maximum)
+    })
 }
 /// The `width` a box contributes to an ancestor's intrinsic width, if it has one.
 ///
@@ -71,12 +94,13 @@ fn contributing_child_range(layout_box: &LayoutBox) -> (usize, usize) {
     (first, last)
 }
 
-pub(crate) fn collect_intrinsic_widths(
+fn collect_intrinsic_widths(
     layout_box: &LayoutBox,
     cb_width: f32,
     measurer: &dyn TextMeasurer,
     minimum: &mut f32,
     maximum: &mut f32,
+    memo: &IntrinsicMemo,
 ) {
     match &layout_box.box_type {
         BoxType::TextNode(text) => {
@@ -163,15 +187,7 @@ pub(crate) fn collect_intrinsic_widths(
                     }) {
                         continue;
                     }
-                    let mut child_min = 0.0;
-                    let mut child_max = 0.0;
-                    collect_intrinsic_widths(
-                        child,
-                        cb_width,
-                        measurer,
-                        &mut child_min,
-                        &mut child_max,
-                    );
+                    let (child_min, child_max) = measure_subtree(child, cb_width, measurer, memo);
                     inner_min = if nowrap {
                         inner_min + child_min
                     } else {
@@ -255,15 +271,7 @@ pub(crate) fn collect_intrinsic_widths(
                     {
                         continue;
                     }
-                    let mut child_min = 0.0;
-                    let mut child_max = 0.0;
-                    collect_intrinsic_widths(
-                        child,
-                        cb_width,
-                        measurer,
-                        &mut child_min,
-                        &mut child_max,
-                    );
+                    let (child_min, child_max) = measure_subtree(child, cb_width, measurer, memo);
                     if is_flex_row {
                         flex_items += 1;
                         // CSS Sizing 3 §5: a flex row's max-content size is the

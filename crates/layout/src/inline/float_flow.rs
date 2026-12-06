@@ -37,7 +37,7 @@ use crate::block::{
 pub(crate) struct FloatFlow<'a> {
     cb: Rect,
     definite_height: Option<f32>,
-    pos: PositioningContext,
+    pos: PositioningContext<'a>,
     measurer: &'a dyn TextMeasurer,
     floats: Vec<PlacedFloat>,
     placed: Vec<LayoutBox>,
@@ -51,7 +51,7 @@ impl<'a> FloatFlow<'a> {
         cb: Rect,
         definite_height: Option<f32>,
         measurer: &'a dyn TextMeasurer,
-        pos: PositioningContext,
+        pos: PositioningContext<'a>,
     ) -> Self {
         Self {
             cb,

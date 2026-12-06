@@ -194,6 +194,7 @@ pub(crate) fn calculate_shrink_to_fit_width(
     cb_width: f32,
     available: f32,
     measurer: &dyn TextMeasurer,
+    memo: &IntrinsicMemo,
 ) {
     let (
         padding_left,
@@ -249,7 +250,7 @@ pub(crate) fn calculate_shrink_to_fit_width(
         Some(w) => to_content(w.max(0.0)),
         None => {
             let usable = (available - margin_left - margin_right - edges_h).max(0.0);
-            shrink_to_fit_content_width(layout_box, usable, cb_width, measurer)
+            shrink_to_fit_content_width(layout_box, usable, cb_width, measurer, memo)
         }
     };
     if let Some(max_w) = max_width {
@@ -274,9 +275,10 @@ pub(crate) fn shrink_to_fit_content_width(
     available: f32,
     cb_width: f32,
     measurer: &dyn TextMeasurer,
+    memo: &IntrinsicMemo,
 ) -> f32 {
     let (preferred_minimum, preferred_maximum) =
-        intrinsic_content_widths(layout_box, cb_width, measurer);
+        intrinsic_content_widths(layout_box, cb_width, measurer, memo);
     // `intrinsic_content_widths` adds this box's own margins, borders and paddings to
     // its contribution, but the shrink-to-fit target is a *content* width
     // (CSS 2.2 §10.3.5/§10.3.9): callers subtract those edges from the available

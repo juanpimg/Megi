@@ -13,8 +13,11 @@ pub fn layout_inline_formatting_context_with_measurer(
     layout_box: &mut LayoutBox,
     measurer: &dyn TextMeasurer,
 ) {
-    let pos =
-        crate::block::PositioningContext::from_containing_block(layout_box.dimensions.content);
+    let memo = crate::block::IntrinsicMemo::new();
+    let pos = crate::block::PositioningContext::from_containing_block(
+        layout_box.dimensions.content,
+        &memo,
+    );
     layout_inline_formatting_context_with_measurer_and_pos(layout_box, None, measurer, pos);
 }
 
@@ -22,8 +25,12 @@ pub(crate) fn layout_inline_formatting_context_with_measurer_and_pos(
     layout_box: &mut LayoutBox,
     definite_height: Option<f32>,
     measurer: &dyn TextMeasurer,
-    pos: crate::block::PositioningContext,
+    pos: crate::block::PositioningContext<'_>,
 ) -> ChildrenLayout {
+    // Inline token collection below takes the container's children apart and
+    // builds fresh line boxes, so addresses and structure seen by earlier
+    // intrinsic probes no longer describe the tree: drop the pass memo.
+    pos.memo.clear();
     let mut result = ChildrenLayout::default();
     let container_width = layout_box.dimensions.content.width;
     let container_x = layout_box.dimensions.content.x;

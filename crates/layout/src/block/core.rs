@@ -9,7 +9,7 @@ use megi_css::{Clear, Display, Float, Length, Position};
 
 /// Positioning context inherited down the box tree (CSS 2.2 §9.6, §10.1).
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct PositioningContext {
+pub(crate) struct PositioningContext<'a> {
     /// Padding box of the nearest positioned ancestor: containing block for
     /// `position: absolute` descendants (or the initial containing block).
     pub(crate) abs_cb: Rect,
@@ -22,17 +22,20 @@ pub(crate) struct PositioningContext {
     /// resolves to zero, so the item can shrink below its min-content width and its
     /// inline content must wrap inside the shrunken box).
     pub(crate) wrap_long_words: bool,
+    /// Per-layout-pass intrinsic sizing memo shared by every probe in the pass.
+    pub(crate) memo: &'a IntrinsicMemo,
 }
 
-impl PositioningContext {
+impl<'a> PositioningContext<'a> {
     /// Positioning context rooted at a containing block (used when the IFC is invoked
     /// outside the normal block layout flow, e.g. by tests).
-    pub(crate) fn from_containing_block(content: Rect) -> Self {
+    pub(crate) fn from_containing_block(content: Rect, memo: &'a IntrinsicMemo) -> Self {
         Self {
             abs_cb: content,
             abs_cb_height: Some(content.height),
             viewport: content,
             wrap_long_words: false,
+            memo,
         }
     }
 }
@@ -100,11 +103,13 @@ pub(crate) fn layout_block_with_viewport(
         + layout_box.dimensions.margin.top
         + layout_box.dimensions.border.top
         + layout_box.dimensions.padding.top;
+    let memo = IntrinsicMemo::new();
     let root_pos = PositioningContext {
         abs_cb: cb,
         abs_cb_height: Some(cb.height),
         viewport,
         wrap_long_words: false,
+        memo: &memo,
     };
     let self_pos = self_positioning_context(layout_box, root_pos);
     layout_box_contents(layout_box, Some(cb.height), true, measurer, self_pos);
@@ -121,7 +126,7 @@ pub(crate) fn layout_child_box(
     parent_definite_height: Option<f32>,
     border_top_y: f32,
     measurer: &dyn TextMeasurer,
-    pos: PositioningContext,
+    pos: PositioningContext<'_>,
 ) {
     if matches!(child.box_type, BoxType::Replaced(_)) {
         layout_block_replaced(child, cb, parent_definite_height, border_top_y);
@@ -165,7 +170,7 @@ pub(crate) fn layout_box_contents(
     cb_height: Option<f32>,
     is_root: bool,
     measurer: &dyn TextMeasurer,
-    pos: PositioningContext,
+    pos: PositioningContext<'_>,
 ) {
     // Guard against pathological nesting (issue #692): the HTML parser allows up to
     // 4096-deep trees, but every layout pass recurses per level. Cap the effective
@@ -222,12 +227,12 @@ pub(crate) fn layout_box_contents(
     });
     if is_flex {
         let definite_height = definite_content_height(layout_box, cb_height);
-        crate::flex::layout_flex_children(layout_box, definite_height, is_root, measurer);
+        crate::flex::layout_flex_children(layout_box, definite_height, is_root, measurer, pos.memo);
         return;
     }
     if is_grid {
         let definite_height = definite_content_height(layout_box, cb_height);
-        crate::grid::layout_grid_children(layout_box, definite_height, is_root, measurer);
+        crate::grid::layout_grid_children(layout_box, definite_height, is_root, measurer, pos.memo);
         return;
     }
     let definite_height = definite_content_height(layout_box, cb_height);
@@ -274,7 +279,7 @@ pub(crate) fn layout_block_children(
     definite_height: Option<f32>,
     is_root: bool,
     measurer: &dyn TextMeasurer,
-    pos: PositioningContext,
+    pos: PositioningContext<'_>,
 ) -> ChildrenLayout {
     let mut result = ChildrenLayout::default();
     if layout_box.children.is_empty() {
@@ -425,6 +430,8 @@ pub(crate) fn layout_block_children(
             // advance, parent height, `clear` of later siblings); the box still renders in
             // document order instead of stacking below every tracked float.
             child.is_float = false;
+            // The float flag is an intrinsic-sizing input; drop stale entries.
+            pos.memo.clear();
         }
 
         // `clear` moves the in-flow box below the relevant floats (CSS 2.2 §9.5.2).

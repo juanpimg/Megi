@@ -15,7 +15,7 @@ pub(super) fn layout_table_advanced(
     _cb_height: Option<f32>,
     definite_height: Option<f32>,
     measurer: &dyn TextMeasurer,
-    pos: PositioningContext,
+    pos: PositioningContext<'_>,
 ) {
     let style = table
         .style
@@ -126,6 +126,7 @@ pub(super) fn layout_table_advanced(
             spacing_h,
             measurer,
             &style,
+            pos.memo,
         )
     };
     table.dimensions.content.width = table_content_width;

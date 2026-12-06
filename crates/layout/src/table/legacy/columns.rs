@@ -1,4 +1,5 @@
 use super::*;
+use crate::block::IntrinsicMemo;
 
 /// Resolves the used `border-spacing` of a table box.
 ///
@@ -21,6 +22,7 @@ pub(super) fn collect_row_cell_metrics(
     column_count: &mut usize,
     available_width: f32,
     measurer: &dyn TextMeasurer,
+    memo: &IntrinsicMemo,
 ) {
     let mut next_column = 0usize;
     for cell in row.children.iter_mut() {
@@ -29,7 +31,7 @@ pub(super) fn collect_row_cell_metrics(
         }
         let colspan = usize::from(cell.colspan.max(1))
             .min(MAX_TABLE_COLUMNS.saturating_sub(next_column).max(1));
-        let (min_width, max_width) = cell_intrinsic_widths(cell, available_width, measurer);
+        let (min_width, max_width) = cell_intrinsic_widths(cell, available_width, measurer, memo);
         // CSS 2.1 §17.5.2.2: a percentage `width` on a cell that spans one column
         // reserves that share of the table; spanning cells keep content sizing.
         let percent = if colspan == 1 {
@@ -58,6 +60,7 @@ pub(super) fn compute_column_widths(
     table: &mut LayoutBox,
     available_width: f32,
     measurer: &dyn TextMeasurer,
+    memo: &IntrinsicMemo,
 ) -> (usize, Vec<(f32, f32)>, Vec<Option<f32>>) {
     let mut cells: Vec<CellMetrics> = Vec::with_capacity(8);
     let mut column_count = 0usize;
@@ -71,6 +74,7 @@ pub(super) fn compute_column_widths(
                 &mut column_count,
                 available_width,
                 measurer,
+                memo,
             );
         } else if matches!(child.box_type, BoxType::TableRowGroup(_)) {
             for row in child.children.iter_mut() {
@@ -81,6 +85,7 @@ pub(super) fn compute_column_widths(
                         &mut column_count,
                         available_width,
                         measurer,
+                        memo,
                     );
                 }
             }

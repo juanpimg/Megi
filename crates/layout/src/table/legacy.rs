@@ -8,8 +8,8 @@
 use super::MAX_TABLE_COLUMNS;
 
 use crate::block::{
-    PositioningContext, intrinsic_content_widths, layout_box_contents, resolve_horizontal_edges,
-    resolve_vertical_edges, translate_box,
+    IntrinsicMemo, PositioningContext, intrinsic_content_widths, layout_box_contents,
+    resolve_horizontal_edges, resolve_vertical_edges, translate_box,
 };
 use crate::box_tree::{BoxType, LayoutBox};
 use crate::inline::TextMeasurer;
@@ -42,7 +42,7 @@ struct RowLayoutCtx<'a> {
     grid_width: f32,
     table_content_width: f32,
     measurer: &'a dyn TextMeasurer,
-    pos: PositioningContext,
+    pos: PositioningContext<'a>,
     row_top: f32,
 }
 
@@ -53,7 +53,7 @@ pub(super) fn layout_table(
     _cb_height: Option<f32>,
     definite_height: Option<f32>,
     measurer: &dyn TextMeasurer,
-    pos: PositioningContext,
+    pos: PositioningContext<'_>,
 ) {
     // Copy the few used style values instead of cloning the whole `ComputedStyle`
     // (this runs once per table; the bench document has ~1k tables).
@@ -101,7 +101,8 @@ pub(super) fn layout_table(
     }
 
     // ---- 2. Column widths: min/max content per column (§17.5.2) ----------------
-    let (column_count, columns, percents) = compute_column_widths(table, available_width, measurer);
+    let (column_count, columns, percents) =
+        compute_column_widths(table, available_width, measurer, pos.memo);
     // `border-spacing` applies between columns *and* at the table edges (separate model).
     let outer_spacing = spacing_h * (column_count + 1) as f32;
     let sum_min: f32 = columns.iter().map(|column| column.0).sum::<f32>() + outer_spacing;
@@ -262,7 +263,7 @@ fn layout_captions(
     y: f32,
     width: f32,
     measurer: &dyn TextMeasurer,
-    pos: PositioningContext,
+    pos: PositioningContext<'_>,
 ) -> f32 {
     let mut total = 0.0;
     let mut current_y = y;
@@ -273,7 +274,7 @@ fn layout_captions(
         resolve_vertical_edges(child, width);
         resolve_horizontal_edges(child, width);
         // #1708: shrink-to-fit caption centered over the table (CSS 2.1 §17.4).
-        crate::block::calculate_shrink_to_fit_width(child, width, width, measurer);
+        crate::block::calculate_shrink_to_fit_width(child, width, width, measurer, pos.memo);
         let edges_h = child.dimensions.padding.left
             + child.dimensions.padding.right
             + child.dimensions.border.left
@@ -415,7 +416,7 @@ fn layout_row_groups(table: &mut LayoutBox, grid_x: f32, grid_width: f32) {
 /// block contents pass).
 fn layout_absolutely_positioned_table_children(
     table: &mut LayoutBox,
-    pos: PositioningContext,
+    pos: PositioningContext<'_>,
     measurer: &dyn TextMeasurer,
 ) {
     let static_positions: Vec<(usize, f32, f32)> = table
@@ -485,9 +486,10 @@ pub(super) fn cell_intrinsic_widths(
     cell: &mut LayoutBox,
     available_width: f32,
     measurer: &dyn TextMeasurer,
+    memo: &IntrinsicMemo,
 ) -> (f32, f32) {
     resolve_horizontal_edges(cell, available_width);
-    let (minimum, maximum) = intrinsic_content_widths(cell, available_width, measurer);
+    let (minimum, maximum) = intrinsic_content_widths(cell, available_width, measurer, memo);
     // See the advanced path: an empty cell's intrinsic width is zero (#695).
     super::clamp_cell_max_width(cell, available_width, minimum.max(0.0), maximum.max(0.0))
 }

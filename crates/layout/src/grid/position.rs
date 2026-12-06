@@ -21,6 +21,7 @@ pub(super) fn finish_grid_layout(
     row_tracks: &[TrackSize],
     row_collapsed: &[bool],
     row_gap: f32,
+    memo: &IntrinsicMemo,
 ) -> f32 {
     // 4. Resolve each item's horizontal width and measure its content height at
     //    that width.
@@ -48,7 +49,13 @@ pub(super) fn finish_grid_layout(
                 if let Some(explicit) = explicit {
                     explicit.min(available)
                 } else {
-                    calculate_shrink_to_fit_width(item.child, available, container_width, measurer);
+                    calculate_shrink_to_fit_width(
+                        item.child,
+                        available,
+                        container_width,
+                        measurer,
+                        memo,
+                    );
                     item.child.dimensions.content.width.min(available).max(0.0)
                 }
             }
@@ -75,6 +82,7 @@ pub(super) fn finish_grid_layout(
             container_width,
             definite_height,
             measurer,
+            memo,
         );
     }
 
@@ -389,6 +397,7 @@ fn layout_item(
     container_width: f32,
     definite_height: Option<f32>,
     measurer: &dyn TextMeasurer,
+    memo: &IntrinsicMemo,
 ) {
     let padding = resolve_padding(&item.style, container_width);
     let border = EdgeSizes {
@@ -406,12 +415,10 @@ fn layout_item(
     child.dimensions.margin = margin;
     child.dimensions.padding = padding;
     child.dimensions.border = border;
-    let pos = crate::block::PositioningContext::from_containing_block(Rect::new(
-        origin_x,
-        origin_y,
-        item.content_width.max(0.0),
-        0.0,
-    ));
+    let pos = crate::block::PositioningContext::from_containing_block(
+        Rect::new(origin_x, origin_y, item.content_width.max(0.0), 0.0),
+        memo,
+    );
     layout_box_contents(child, definite_height, false, measurer, pos);
     item.content_height = child.dimensions.content.height;
 }

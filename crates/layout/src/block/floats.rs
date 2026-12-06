@@ -41,7 +41,7 @@ pub(crate) fn place_float(
     flow_offset: f32,
     floats: &[PlacedFloat],
     measurer: &dyn TextMeasurer,
-    pos: PositioningContext,
+    pos: PositioningContext<'_>,
 ) -> (PlacedFloat, f32) {
     let side = child.float_side;
     let available = cb.width;
@@ -51,7 +51,7 @@ pub(crate) fn place_float(
         // `auto` height matters because the margin box height feeds the exclusion area.
         layout_block_replaced(child, cb, definite_height, cb.y + flow_offset);
     } else {
-        calculate_shrink_to_fit_width(child, cb.width, available, measurer);
+        calculate_shrink_to_fit_width(child, cb.width, available, measurer, pos.memo);
     }
     // Styles built by callers (not only the CSS parser) can carry NaN/inf margins; a
     // non-finite margin must not poison the float's position.
@@ -193,7 +193,7 @@ pub(crate) fn position_float(
     margin_box_w: f32,
     definite_height: Option<f32>,
     measurer: &dyn TextMeasurer,
-    pos: PositioningContext,
+    pos: PositioningContext<'_>,
 ) -> (PlacedFloat, f32) {
     let margin_top = finite_or_zero(child.dimensions.margin.top);
     let margin_bottom = finite_or_zero(child.dimensions.margin.bottom);

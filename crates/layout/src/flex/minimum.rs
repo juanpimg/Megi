@@ -17,6 +17,7 @@ pub(super) fn resolve_automatic_minimums(
     container_main: f32,
     gap: f32,
     measurer: &dyn TextMeasurer,
+    memo: &IntrinsicMemo,
 ) {
     if !row {
         return;
@@ -34,6 +35,7 @@ pub(super) fn resolve_automatic_minimums(
                 items[index].child,
                 container_main,
                 measurer,
+                memo,
             )
             .0
             .max(0.0);

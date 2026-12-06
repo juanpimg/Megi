@@ -44,7 +44,7 @@ use megi_css::{
     Length, Position, WhiteSpace,
 };
 
-use crate::block::{calculate_block_height, layout_box_contents, translate_box};
+use crate::block::{IntrinsicMemo, calculate_block_height, layout_box_contents, translate_box};
 use crate::box_tree::{BoxType, LayoutBox};
 use crate::inline::TextMeasurer;
 use megi_core::geometry::{EdgeSizes, Rect};
