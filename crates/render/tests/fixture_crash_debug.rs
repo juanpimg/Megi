@@ -1,5 +1,5 @@
 use megi_render::{RenderOptions, Viewport, render_url};
-use std::panic;
+use std::thread;
 
 #[test]
 fn debug_fixture_crash() {
@@ -18,17 +18,24 @@ fn debug_fixture_crash() {
     names.sort();
     for name in &names {
         let url = format!("file://{}", dir.join(name).display());
-        let result = panic::catch_unwind(|| {
-            let _ = render_url(
-                &url,
-                &RenderOptions {
-                    viewport: Viewport::new(320, 240).expect("viewport"),
-                    ..RenderOptions::default()
-                },
-            );
-        });
-        if result.is_err() {
-            println!("CRASHED: {name}");
+        let handle = thread::Builder::new()
+            .stack_size(64 * 1024 * 1024)
+            .spawn(move || {
+                let _ = render_url(
+                    &url,
+                    &RenderOptions {
+                        viewport: Viewport::new(320, 240).expect("viewport"),
+                        ..RenderOptions::default()
+                    },
+                );
+            });
+        match handle {
+            Ok(h) => {
+                if h.join().is_err() {
+                    println!("CRASHED: {name}");
+                }
+            }
+            Err(e) => println!("SPAWN_ERR {name}: {e}"),
         }
     }
     println!("DONE");
