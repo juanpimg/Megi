@@ -92,10 +92,12 @@
 #![forbid(unsafe_code)]
 
 mod avif;
+mod bmp;
 mod crc32;
 pub mod error;
 pub mod exif;
 pub mod gif;
+mod ico;
 pub mod inflate;
 pub mod jpeg;
 pub mod jxl;
@@ -140,6 +142,10 @@ pub enum ImageFormat {
     Avif,
     /// JPEG XL naked codestream (`0xFF 0x0A`) or ISOBMFF container (`JXL `).
     Jxl,
+    /// Windows Bitmap (`BM`) - uncompressed and bit-field pixel arrays.
+    Bmp,
+    /// Windows icon/cursor container (`00 00 01 00` / `00 00 02 00`).
+    Ico,
     /// No known image signature.
     Unknown,
 }
@@ -154,6 +160,13 @@ pub fn detect_format(bytes: &[u8]) -> ImageFormat {
     }
     if bytes.starts_with(&[0xFF, 0xD8, 0xFF]) {
         return ImageFormat::Jpeg;
+    }
+    if bytes.starts_with(b"BM") {
+        return ImageFormat::Bmp;
+    }
+    if bytes.starts_with(&[0x00, 0x00, 0x01, 0x00]) || bytes.starts_with(&[0x00, 0x00, 0x02, 0x00])
+    {
+        return ImageFormat::Ico;
     }
     if bytes.starts_with(&[0xFF, 0x0A])
         || bytes.starts_with(&[
@@ -393,6 +406,8 @@ pub fn decode_with_limits(bytes: &[u8], limits: &PngLimits) -> Result<RgbaImage,
         }
         ImageFormat::Avif => avif::decode_avif(bytes, limits),
         ImageFormat::Jxl => jxl::decode_jxl(bytes, limits),
+        ImageFormat::Bmp => bmp::decode_bmp(bytes, limits),
+        ImageFormat::Ico => ico::decode_ico(bytes, limits),
         ImageFormat::Unknown => Err(ImageError::InvalidSignature),
     }
 }
