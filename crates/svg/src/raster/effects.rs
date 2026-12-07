@@ -366,5 +366,8 @@ pub(crate) fn apply_filter(
         }
     }
     layer.pixels = output;
+    // A filter can spread content past the shape's own coverage (blur, offset, flood),
+    // so the layer no longer has meaningful coverage bounds.
+    layer.mark_full_coverage();
     Ok(())
 }

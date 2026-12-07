@@ -245,18 +245,26 @@ impl Canvas {
 
     /// Composites another canvas's straight-RGBA pixels over this one (source-over).
     pub(crate) fn composite_layer(&mut self, layer: &Canvas) {
-        for (index, pixel) in layer.pixels.as_chunks::<4>().0.iter().enumerate() {
-            let alpha = f32::from(pixel[3]) / 255.0;
-            if alpha <= 0.0 {
-                continue;
+        let Some((x0, y0, x1, y1)) = layer.coverage_bounds else {
+            return;
+        };
+        let width = layer.width;
+        for y in y0..y1 {
+            for x in x0..x1 {
+                let index = y * width + x;
+                let pixel = &layer.pixels[index * 4..index * 4 + 4];
+                let alpha = f32::from(pixel[3]) / 255.0;
+                if alpha <= 0.0 {
+                    continue;
+                }
+                let color = Color {
+                    r: pixel[0],
+                    g: pixel[1],
+                    b: pixel[2],
+                    a: 255,
+                };
+                composite_pixel(&mut self.pixels, index * 4, color, alpha);
             }
-            let color = Color {
-                r: pixel[0],
-                g: pixel[1],
-                b: pixel[2],
-                a: 255,
-            };
-            composite_pixel(&mut self.pixels, index * 4, color, alpha);
         }
     }
 
