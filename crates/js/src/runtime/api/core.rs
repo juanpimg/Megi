@@ -3,6 +3,33 @@
 use super::*;
 use megi_js_native::Value;
 
+/// HTML §8.1.3.1: an uncaught exception is reported to `document.onerror` and
+/// `window.onerror` with the five legacy arguments.
+const UNCAUGHT_ERROR_PRELUDE: &str = r#"
+(function () {
+    var message = __megi_uncaught_message;
+    var source = __megi_uncaught_source;
+    var error;
+    try { error = new Error(message); } catch (e) { error = message; }
+    var handlers = [document.onerror, window.onerror];
+    for (var i = 0; i < handlers.length; i++) {
+        var handler = handlers[i];
+        if (typeof handler === 'function') {
+            try { handler(message, source, 1, 1, error); } catch (e) {}
+        }
+    }
+})();
+"#;
+
+/// Pre-created node wrappers kept in the pool. The pool is replenished before
+/// every native evaluation, so a long-lived realm never runs out (running out
+/// used to surface as "undefined is not a function").
+const SPARE_NODE_OBJECTS: usize = 1024;
+/// Pre-created CSSStyleDeclaration wrappers.
+const SPARE_STYLE_OBJECTS: usize = 256;
+/// Pre-created DOMTokenList wrappers.
+const SPARE_STRING_OBJECTS: usize = 64;
+
 /// Installs the DOM subset methods on a pre-created node object handle.
 fn install_node_methods(
     realm: &mut megi_js_native::Interpreter,
@@ -115,7 +142,7 @@ fn install_style_methods(interpreter: &mut megi_js_native::Interpreter, style: u
         .set_property(style, "setProperty", Value::Native(680))
         .expect("style setProperty");
     interpreter
-        .set_property(style, "getPropertyValue", Value::Native(1269))
+        .set_property(style, "getPropertyValue", Value::Native(130))
         .expect("style getPropertyValue");
 }
 
@@ -180,7 +207,8 @@ impl JsRuntime {
         let native_state = std::sync::Arc::new(std::sync::Mutex::new(
             crate::runtime_native_host::NativeRuntimeState::default(),
         ));
-        // Disable native engine entirely: it is flaky in CI ("undefined is not a function").
+        // Boa stays the production default until the native engine is validated
+        // end-to-end; `set_native_engine(true)` opts a realm into the native one.
         native_state.lock().expect("native state lock").force_boa = true;
         let mut native_realm = megi_js_native::Interpreter::new(megi_js_native::Budget::default());
         {
@@ -377,49 +405,58 @@ impl JsRuntime {
                     .expect("record field getter");
             }
         }
+        // One prototype per interface: wrappers inherit the methods and accessors
+        // instead of copying hundreds of properties each.
+        let node_prototype = native_realm.create_object();
+        install_node_methods(&mut native_realm, node_prototype, remove_attr.as_ref());
         let mut spare_objects = Vec::new();
-        for _ in 0..256 {
-            let id = native_realm.create_object();
-            install_node_methods(&mut native_realm, id, remove_attr.as_ref());
-            spare_objects.push(id);
+        for _ in 0..SPARE_NODE_OBJECTS {
+            spare_objects.push(native_realm.create_object_with_prototype(node_prototype));
         }
         // CSSOM §6.6.1: every element handle has a CSSStyleDeclaration with an
         // indexed getter over property names. Pre-create them for spare nodes
         // because document.createElement() can happen inside a native script.
+        let style_prototype = native_realm.create_object();
+        native_realm
+            .define_setter(style_prototype, "backgroundColor", 680)
+            .expect("style.backgroundColor setter");
+        native_realm
+            .define_getter(style_prototype, "length", 692)
+            .expect("style.length getter");
+        for index in 0..8 {
+            native_realm
+                .define_getter(style_prototype, &index.to_string(), 693 + index)
+                .expect("style index getter");
+        }
+        install_style_methods(&mut native_realm, style_prototype);
         let mut spare_style_objects = Vec::new();
         let mut spare_style_lists = Vec::new();
-        for _ in 0..256 {
-            let style = native_realm.create_object();
-            native_realm
-                .define_getter(style, "length", 692)
-                .expect("style.length getter");
-            for index in 0..8 {
-                let name = format!("{index}");
-                native_realm
-                    .define_getter(style, &name, 693 + index)
-                    .expect("style index getter");
-            }
-            install_style_methods(&mut native_realm, style);
+        for _ in 0..SPARE_STYLE_OBJECTS {
+            let style = native_realm.create_object_with_prototype(style_prototype);
             spare_style_objects.push(style);
             spare_style_lists.push((style, Vec::new()));
         }
-        let mut string_objects = Vec::new();
-        for _ in 0..64 {
-            let id = native_realm.create_object();
+        let mut computed_style_objects = Vec::new();
+        for _ in 0..SPARE_STYLE_OBJECTS {
+            computed_style_objects.push(native_realm.create_object_with_prototype(style_prototype));
+        }
+        let string_list_prototype = native_realm.create_object();
+        native_realm
+            .define_getter(string_list_prototype, "length", 692)
+            .expect("DOMTokenList.length getter");
+        for index in 0..256 {
             native_realm
-                .define_getter(id, "length", 692)
-                .expect("DOMTokenList.length getter");
-            for index in 0..256 {
-                native_realm
-                    .define_getter(id, &index.to_string(), 693 + index)
-                    .expect("DOMTokenList index getter");
-            }
-            for method in ["forEach", "entries", "keys", "values"] {
-                native_realm
-                    .set_property(id, method, Value::Native(690))
-                    .expect("DOMTokenList iterator method");
-            }
-            string_objects.push(id);
+                .define_getter(string_list_prototype, &index.to_string(), 693 + index)
+                .expect("DOMTokenList index getter");
+        }
+        for method in ["forEach", "entries", "keys", "values"] {
+            native_realm
+                .set_property(string_list_prototype, method, Value::Native(690))
+                .expect("DOMTokenList iterator method");
+        }
+        let mut string_objects = Vec::new();
+        for _ in 0..SPARE_STRING_OBJECTS {
+            string_objects.push(native_realm.create_object_with_prototype(string_list_prototype));
         }
         let mut id_objects = Vec::new();
         let mut seen_ids = HashSet::new();
@@ -436,8 +473,7 @@ impl JsRuntime {
             if !seen_ids.insert(id.clone()) {
                 continue;
             }
-            let handle = native_realm.create_object();
-            install_node_methods(&mut native_realm, handle, remove_attr.as_ref());
+            let handle = native_realm.create_object_with_prototype(node_prototype);
             let style_handle = native_realm.create_object();
             native_realm
                 .set_property(handle, "style", Value::Object(style_handle))
@@ -476,6 +512,9 @@ impl JsRuntime {
         native_realm
             .define_getter(doc_object, "activeElement", 676)
             .expect("document.activeElement getter");
+        native_realm
+            .define_getter(doc_object, "readyState", 127)
+            .expect("document.readyState getter");
         native_realm.define_global_value("document", Value::Object(doc_object));
         let html = crate::host::host_ref(&context)
             .expect("JavaScript host installed in context")
@@ -498,17 +537,11 @@ impl JsRuntime {
             .document
             .body()
             .unwrap_or(html);
-        let body_object = native_realm.create_object();
-        install_node_methods(&mut native_realm, body_object, remove_attr.as_ref());
+        let body_object = native_realm.create_object_with_prototype(node_prototype);
         native_realm
             .set_property(doc_object, "body", Value::Object(body_object))
             .expect("document.body native");
-        let document_element_object = native_realm.create_object();
-        install_node_methods(
-            &mut native_realm,
-            document_element_object,
-            remove_attr.as_ref(),
-        );
+        let document_element_object = native_realm.create_object_with_prototype(node_prototype);
         native_realm
             .set_property(
                 doc_object,
@@ -525,7 +558,36 @@ impl JsRuntime {
         native_realm
             .set_property(window_object, "print", Value::Native(640))
             .expect("window.print native");
+        // CSSOM View §3: viewport metrics are accessors, not snapshots.
+        for (name, id) in [
+            ("innerWidth", 120),
+            ("innerHeight", 121),
+            ("devicePixelRatio", 122),
+            ("pageXOffset", 123),
+            ("pageYOffset", 124),
+        ] {
+            native_realm
+                .define_getter(window_object, name, id)
+                .expect("viewport getter");
+        }
         native_realm.define_global_value("window", Value::Object(window_object));
+        native_realm.define_native("__megi_scroll_to", 125);
+        native_realm.define_native("__megi_scroll_by", 126);
+        native_realm
+            .eval(
+                r#"
+                window.scrollTo = function (a, b) {
+                    if (a && typeof a === 'object') { __megi_scroll_to(a.left, a.top); }
+                    else { __megi_scroll_to(a, b); }
+                };
+                window.scrollBy = function (a, b) {
+                    if (a && typeof a === 'object') { __megi_scroll_by(a.left, a.top); }
+                    else { __megi_scroll_by(a, b); }
+                };
+                "#,
+                "native-window-prelude.js",
+            )
+            .expect("native window prelude");
         let location_object = native_realm.create_object();
         native_realm
             .define_setter(location_object, "href", 650)
@@ -564,20 +626,30 @@ impl JsRuntime {
             storage_objects.push((storage, session));
         }
         native_realm.define_global_value("getComputedStyle", Value::Native(950));
-        let media_object = native_realm.create_object();
+        let media_prototype = native_realm.create_object();
         native_realm
-            .define_getter(media_object, "media", 968)
+            .define_getter(media_prototype, "media", 968)
             .expect("MediaQueryList.media getter");
         native_realm
-            .define_getter(media_object, "matches", 969)
+            .define_getter(media_prototype, "matches", 969)
             .expect("MediaQueryList.matches getter");
-        native_realm.define_global_value("__megiMql", Value::Object(media_object));
+        for (method, id) in [("addListener", 128), ("removeListener", 129)] {
+            native_realm
+                .set_property(media_prototype, method, Value::Native(id))
+                .expect("MediaQueryList listener method");
+        }
+        let mut media_query_objects = Vec::new();
+        for _ in 0..64 {
+            media_query_objects.push(native_realm.create_object_with_prototype(media_prototype));
+        }
         native_realm.define_native("matchMedia", 967);
         for (name, id) in [
             ("setTimeout", 660),
             ("setInterval", 661),
             ("clearTimeout", 662),
             ("clearInterval", 663),
+            ("requestAnimationFrame", 664),
+            ("cancelAnimationFrame", 665),
         ] {
             native_realm.define_global_value(name, Value::Native(id));
             native_realm
@@ -710,7 +782,9 @@ impl JsRuntime {
             shared
                 .node_objects
                 .push((doc_object, native_document.root()));
-            shared.media_query_object = Some(media_object);
+            shared.media_query_objects = media_query_objects;
+            shared.media_prototype = Some(media_prototype);
+            shared.computed_style_objects = computed_style_objects;
             shared.node_objects.push((body_object, body));
             shared.node_objects.push((document_element_object, html));
             for (id, handle, node) in id_objects {
@@ -729,6 +803,9 @@ impl JsRuntime {
             shared.spare_objects = spare_objects;
             shared.string_objects = string_objects;
             shared.storage_objects = storage_objects;
+            shared.node_prototype = Some(node_prototype);
+            shared.style_prototype = Some(style_prototype);
+            shared.string_list_prototype = Some(string_list_prototype);
         }
 
         context.set_optimizer_options(boa_engine::optimizer::OptimizerOptions::empty());
@@ -931,23 +1008,14 @@ impl JsRuntime {
         if script.len() > MAX_JS_SOURCE_BYTES {
             return Err(JsError::Budget("script source exceeds byte cap".to_owned()));
         }
-        // Worker delivery and uncaught callback errors still use the Boa realm: the
-        // native engine has no worker scheduler, and Boa owns the error reporting
-        // path expected by `run_microtasks` (#1189, #1136).
-        // The native realm owns DOM events, storage, location/history and typed
-        // arrays. Browser APIs that still depend on the host scheduler/providers
-        // stay on Boa until their native bridge exists; this keeps the production
-        // bar (AGENTS.md §0) while the migration is in progress (#1189).
-        let native_compatible = false; // native engine flaky in CI; always use Boa
-        let mut use_native = cfg!(feature = "engine-native") && native_compatible;
-        if let Some(state) = &self.native_state {
-            let mut shared = state.lock().expect("native state lock");
-            if shared.force_boa {
-                use_native = false;
-            }
-            if !native_compatible {
-                shared.force_boa = true;
-            }
+        // One engine owns the whole realm: `set_native_engine` selects it. Mixing
+        // Boa and native execution per script left callbacks and wrapper objects
+        // in the wrong realm, which surfaced as "undefined is not a function" (#1189).
+        let mut use_native = cfg!(feature = "engine-native");
+        if let Some(state) = &self.native_state
+            && state.lock().expect("native state lock").force_boa
+        {
+            use_native = false;
         }
         if use_native {
             let budget = megi_js_native::Budget::from(self.budget);
@@ -990,24 +1058,60 @@ impl JsRuntime {
                     .iter()
                     .map(|(key, value)| (key.clone(), value.clone()))
                     .collect();
+                let viewport = host
+                    .viewport_provider
+                    .as_ref()
+                    .map(|provider| provider())
+                    .unwrap_or_default();
+                shared.viewport_width = f64::from(viewport.width);
+                shared.viewport_height = f64::from(viewport.height);
+                shared.device_pixel_ratio = viewport.device_pixel_ratio;
+                shared.scroll_x = host.scroll_x;
+                shared.scroll_y = host.scroll_y;
+                shared.ready_state = host.ready_state.clone();
+                shared.media_provider = host.media_provider.clone();
+                shared.computed_style_provider = host.computed_style_provider.clone();
             }
             if let Some(realm) = &mut self.native_realm {
-                for handle in style_targets {
-                    let style = realm.create_object();
-                    realm
-                        .define_setter(style, "backgroundColor", 680)
-                        .expect("style.backgroundColor setter");
-                    // CSSOM §6.6.1: the indexed getter enumerates property names.
-                    realm
-                        .define_getter(style, "length", 692)
-                        .expect("style.length getter");
-                    for index in 0..8 {
-                        let name = format!("{index}");
-                        realm
-                            .define_getter(style, &name, 693 + index)
-                            .expect("style index getter");
+                // Replenish the wrapper pools. Wrappers are consumed for the
+                // lifetime of the realm, so fixed pools eventually ran out and
+                // host calls silently returned `undefined`.
+                let mut style_prototype = None;
+                if let Some(state) = &state
+                    && let Ok(mut shared) = state.lock()
+                {
+                    if let Some(node_prototype) = shared.node_prototype {
+                        while shared.spare_objects.len() < SPARE_NODE_OBJECTS {
+                            let id = realm.create_object_with_prototype(node_prototype);
+                            shared.spare_objects.push(id);
+                        }
                     }
-                    install_style_methods(realm, style);
+                    if let Some(string_prototype) = shared.string_list_prototype {
+                        while shared.string_objects.len() < SPARE_STRING_OBJECTS {
+                            let id = realm.create_object_with_prototype(string_prototype);
+                            shared.string_objects.push(id);
+                        }
+                    }
+                    if let Some(style_prototype) = shared.style_prototype {
+                        while shared.computed_style_objects.len() < SPARE_STYLE_OBJECTS {
+                            let id = realm.create_object_with_prototype(style_prototype);
+                            shared.computed_style_objects.push(id);
+                        }
+                    }
+                    if let Some(media_prototype) = shared.media_prototype {
+                        while shared.media_query_objects.len() < 64 {
+                            let id = realm.create_object_with_prototype(media_prototype);
+                            shared.media_query_objects.push(id);
+                        }
+                    }
+                    style_prototype = shared.style_prototype;
+                }
+                for handle in style_targets {
+                    // CSSOM §6.6.1: the indexed getter enumerates property names.
+                    let style = match style_prototype {
+                        Some(prototype) => realm.create_object_with_prototype(prototype),
+                        None => realm.create_object(),
+                    };
                     if let Some(state) = &state {
                         let mut shared = state.lock().expect("native state lock");
                         let node = shared
@@ -1044,6 +1148,24 @@ impl JsRuntime {
                 }
                 realm.reset_budget(budget);
                 let result = realm.eval(script, source_name).map(|v| v.to_js_string());
+                if let Err(error) = &result {
+                    // The prelude may mutate the document, so it must run before
+                    // the state below is copied back to the Boa host.
+                    let message = realm.error_message(error);
+                    realm.define_global_value(
+                        "__megi_uncaught_message",
+                        Value::String(message.clone()),
+                    );
+                    realm.define_global_value(
+                        "__megi_uncaught_source",
+                        Value::String(source_name.to_owned()),
+                    );
+                    let _ = realm.eval(UNCAUGHT_ERROR_PRELUDE, "<uncaught>");
+                    self.native_console.push(crate::host::ConsoleEntry {
+                        level: "error".to_owned(),
+                        message,
+                    });
+                }
                 if let Some(state) = &state {
                     let mut shared = state.lock().expect("native state lock");
                     let warnings = std::mem::take(&mut shared.warnings);
@@ -1063,11 +1185,24 @@ impl JsRuntime {
                     let native_local_storage = shared.local_storage.clone();
                     let native_session_storage = shared.session_storage.clone();
                     let native_timers = std::mem::take(&mut shared.timers);
+                    let native_cancelled_timers = std::mem::take(&mut shared.cancelled_timers);
+                    let native_scroll = (shared.scroll_x, shared.scroll_y);
+                    let native_console_entries = std::mem::take(&mut shared.console_entries);
+                    for (level, mut message) in native_console_entries {
+                        crate::host::truncate_utf8(
+                            &mut message,
+                            crate::host::MAX_CONSOLE_MESSAGE_BYTES,
+                        );
+                        self.native_console
+                            .push(crate::host::ConsoleEntry { level, message });
+                    }
                     drop(shared);
                     crate::runtime::with_context_host(&mut self.context, |host| {
                         if let Some(document) = updated {
                             host.document = document;
                         }
+                        host.scroll_x = native_scroll.0;
+                        host.scroll_y = native_scroll.1;
                         host.document_write_bytes = write_bytes;
                         host.document_write_warned = warned;
                         host.print_requests =
@@ -1127,14 +1262,17 @@ impl JsRuntime {
                             saver(crate::host::StorageKind::Local, &local);
                             saver(crate::host::StorageKind::Session, &session);
                         }
-                        for (id, delay, repeat) in native_timers {
+                        for (id, delay, repeat, animation) in native_timers {
                             let now = host.now_ms();
                             host.timers.push(crate::host::TimerEntry {
                                 id,
                                 due_ms: now.saturating_add(delay),
                                 interval_ms: repeat.then_some(delay.max(1)),
-                                animation: false,
+                                animation,
                             });
+                        }
+                        for (id, animation) in native_cancelled_timers {
+                            host.timers.cancel(id, animation);
                         }
                         if host.observers.len() < native_observers {
                             host.observers.resize_with(native_observers, || {

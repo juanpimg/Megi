@@ -117,10 +117,8 @@ function __megi_dispatchEvent(event) {
   if (!event.target) { event.target = this; }
   return __megi_dispatch(this, event);
 }
-function requestAnimationFrame(callback) {
-  return setTimeout(function () { callback(__megi_now()); }, 16);
-}
-function cancelAnimationFrame(id) { clearTimeout(id); }
+// requestAnimationFrame/cancelAnimationFrame come from the host bridge: they
+// use the animation-frame timer family (WHATWG HTML §8.1.7), not setTimeout.
 function __megi_closest(selector) {
   var current = this;
   while (current && current.nodeType === 1) {

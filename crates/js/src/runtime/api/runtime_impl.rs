@@ -13,18 +13,34 @@ impl JsRuntime {
         let _ = with_context_host(&mut self.context, |host| host.ready_state = state.into());
     }
 
+    /// Selects the native safe-Rust engine for this realm instead of Boa.
+    ///
+    /// Opt-in during the migration: the native engine is validated suite by
+    /// suite before it becomes the default (AGENTS.md §0).
+    pub fn set_native_engine(&mut self, enabled: bool) {
+        // Without the feature the realm must stay entirely on Boa: a half
+        // selection would mix engines (dispatch is gated by `force_boa`).
+        let enabled = enabled && cfg!(feature = "engine-native");
+        if let Some(state) = &self.native_state {
+            state.lock().expect("native state lock").force_boa = !enabled;
+        }
+    }
+
+    /// Whether this realm currently runs scripts on the native engine.
+    pub fn native_engine(&self) -> bool {
+        cfg!(feature = "engine-native")
+            && self
+                .native_state
+                .as_ref()
+                .map(|state| !state.lock().expect("native state lock").force_boa)
+                .unwrap_or(false)
+    }
+
     /// Scroll offsets written by `window.scrollTo`/`scrollBy` (CSS pixels).
     pub fn scroll_position(&self) -> (f64, f64) {
         host_ref(&self.context)
             .map(|host| (host.scroll_x, host.scroll_y))
             .unwrap_or_default()
-    }
-
-    /// Number of pending `requestAnimationFrame` callbacks.
-    pub fn pending_animation_frames(&self) -> usize {
-        host_ref(&self.context)
-            .map(|host| host.timers.animation_len())
-            .unwrap_or(0)
     }
 
     /// Installs `document` as the realm's document, returning the previous one.
@@ -267,100 +283,6 @@ impl JsRuntime {
             }
         }
         result
-    }
-
-    /// Advances the injectable virtual clock by `delta` and runs the timers now due.
-    pub fn advance(&mut self, delta: std::time::Duration) -> Result<u64, JsError> {
-        let result = crate::events::advance_clock(&mut self.context, delta);
-        if let Err(error) = &result {
-            let message = error.to_string();
-            let _ = crate::events::report_uncaught(&mut self.context, &message, "<timer>");
-        }
-        result
-    }
-
-    /// Moves the virtual clock to `deadline_ms` and runs every timer due up to then.
-    pub fn run_until(&mut self, deadline_ms: u64) -> Result<usize, JsError> {
-        // Bound the unbudgeted entry point: a self-rearming zero-delay timer would never
-        // let the loop return otherwise.
-        self.run_until_with_budget(deadline_ms, 100_000)
-    }
-
-    /// [`Self::run_until`] that runs at most `max_timers` callbacks.
-    ///
-    /// The render event loop passes its remaining `max_tasks` budget so one batch cannot
-    /// overshoot the documented cap.
-    pub fn run_until_with_budget(
-        &mut self,
-        deadline_ms: u64,
-        max_timers: usize,
-    ) -> Result<usize, JsError> {
-        // Timer callbacks must not inherit the loop limit of the last script eval (#1215).
-        self.apply_current_budget();
-        let result = crate::events::run_until(&mut self.context, deadline_ms, max_timers);
-        if let Err(error) = &result {
-            let message = error.to_string();
-            let _ = crate::events::report_uncaught(&mut self.context, &message, "<timer>");
-        }
-        // The native engine's timers are mirrored into the Boa host scheduler so
-        // the virtual clock stays authoritative. Their callbacks live only in the
-        // native state, so fire the ones whose scheduler entry has been consumed.
-        let Some(native_state) = self.native_state.as_ref() else {
-            return result;
-        };
-        // Skip native timer callbacks when native engine is disabled.
-        if native_state.lock().map(|s| s.force_boa).unwrap_or(false) {
-            return result;
-        }
-        let live_ids: Vec<u64> = host_ref(&self.context)
-            .map(|host| host.timers.ids().collect())
-            .unwrap_or_default();
-        let Ok(mut state) = native_state.lock() else {
-            return result;
-        };
-        let mut fired = Vec::new();
-        state.timer_callbacks.retain(|(id, callback)| {
-            if live_ids.contains(id) {
-                true
-            } else {
-                fired.push(callback.clone());
-                false
-            }
-        });
-        drop(state);
-        if let Some(realm) = &mut self.native_realm {
-            for callback in fired {
-                realm.define_global_value("__megi_native_timer_callback", callback);
-                let _ = realm.eval("__megi_native_timer_callback();", "<timer>");
-            }
-        }
-        // Native callbacks mutate the native realm's cloned document; publish
-        // those changes back to the Boa host so later DOM reads see them.
-        if let Ok(state) = native_state.lock()
-            && let Some(document) = state.document.clone()
-        {
-            let _ = with_context_host(&mut self.context, |host| host.document = document);
-        }
-        result
-    }
-
-    /// Number of pending timers.
-    pub fn pending_timers(&self) -> usize {
-        host_ref(&self.context)
-            .map(|host| host.timers.len())
-            .unwrap_or(0)
-    }
-
-    /// Earliest live timer due timestamp in milliseconds, if any timer is pending.
-    pub fn next_timer_due_ms(&mut self) -> Option<u64> {
-        with_context_host(&mut self.context, |host| host.timers.next_due_ms()).flatten()
-    }
-
-    /// Current scheduler time in milliseconds (virtual clock after `advance`/`run_until`).
-    pub fn now_ms(&self) -> u64 {
-        host_ref(&self.context)
-            .map(|host| host.now_ms())
-            .unwrap_or(0)
     }
 
     /// Last non-fatal exception thrown by an event listener, if any.

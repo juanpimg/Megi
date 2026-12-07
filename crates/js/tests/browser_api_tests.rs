@@ -11,6 +11,13 @@ use megi_js::{Budget, JsError, JsRuntime, ViewportInfo};
 fn runtime() -> JsRuntime {
     let mut runtime = JsRuntime::new().expect("runtime");
     runtime.set_budget(Budget::SMALL);
+    // This suite is the acceptance test for the Boa -> native migration: when
+    // the native engine is compiled in, run it natively
+    // (`cargo test -p megi-js --features engine-native --test browser_api_tests`).
+    if cfg!(feature = "engine-native") {
+        runtime.set_native_engine(true);
+        assert!(runtime.native_engine());
+    }
     runtime
 }
 

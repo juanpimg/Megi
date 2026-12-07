@@ -81,6 +81,8 @@ const SET_TIMEOUT: u32 = 660;
 const SET_INTERVAL: u32 = 661;
 const CLEAR_TIMEOUT: u32 = 662;
 const CLEAR_INTERVAL: u32 = 663;
+const REQUEST_ANIMATION_FRAME: u32 = 664;
+const CANCEL_ANIMATION_FRAME: u32 = 665;
 const ADD_EVENT_LISTENER: u32 = 670;
 const TAKE_EVENT_LISTENER: u32 = 673;
 const NODE_BY_ID: u32 = 674;
@@ -100,6 +102,20 @@ const RECT_LIST_ITEM_BASE: u32 = 980;
 const MATCH_MEDIA: u32 = 967;
 const MEDIA_QUERY_MEDIA: u32 = 968;
 const MEDIA_QUERY_MATCHES: u32 = 969;
+const INNER_WIDTH: u32 = 120;
+const INNER_HEIGHT: u32 = 121;
+const DEVICE_PIXEL_RATIO: u32 = 122;
+const PAGE_X_OFFSET: u32 = 123;
+const PAGE_Y_OFFSET: u32 = 124;
+const SCROLL_TO: u32 = 125;
+const SCROLL_BY: u32 = 126;
+const READY_STATE: u32 = 127;
+const MEDIA_ADD_LISTENER: u32 = 128;
+const MEDIA_REMOVE_LISTENER: u32 = 129;
+const GET_PROPERTY_VALUE: u32 = 130;
+const CONSOLE_ASSERT: u32 = 131;
+const CONSOLE_DEBUG: u32 = 132;
+const CONSOLE_TABLE: u32 = 133;
 const RECT_X: u32 = 952;
 const RECT_Y: u32 = 953;
 const RECT_WIDTH: u32 = 954;
@@ -175,9 +191,14 @@ pub(crate) struct NativeRuntimeState {
     pub session_storage: Vec<(String, String)>,
     /// Storage object handle -> true for sessionStorage, false for localStorage.
     pub storage_objects: Vec<(u32, bool)>,
-    pub timers: Vec<(u64, u64, bool)>,
+    /// Pending timers: (id, delay_ms, repeating, animation family).
+    pub timers: Vec<(u64, u64, bool, bool)>,
     /// Callback values for native timers, keyed by the same id as `timers`.
     pub timer_callbacks: Vec<(u64, Value)>,
+    /// `requestAnimationFrame` callbacks, kept apart from timeouts (WHATWG HTML §8.1.7).
+    pub animation_callbacks: Vec<(u64, Value)>,
+    /// Timer cancellations requested while a script or callback runs: (id, animation family).
+    pub cancelled_timers: Vec<(u64, bool)>,
     pub next_timer_id: u64,
     pub listeners: Vec<(String, Option<u32>, Value)>,
     pub active_element: Option<NodeId>,
@@ -190,6 +211,12 @@ pub(crate) struct NativeRuntimeState {
     pub spare_objects: Vec<u32>,
     /// Pre-created DOMTokenList objects exposed by `element.classList`.
     pub string_objects: Vec<u32>,
+    /// Shared prototype carrying node wrapper methods and accessors.
+    pub node_prototype: Option<u32>,
+    /// Shared prototype for CSSStyleDeclaration objects.
+    pub style_prototype: Option<u32>,
+    /// Shared prototype for DOMTokenList objects.
+    pub string_list_prototype: Option<u32>,
     pub observers: Vec<NativeObserver>,
     /// Observer object handle -> registration index.
     pub observer_objects: Vec<(u32, usize)>,
@@ -221,7 +248,28 @@ pub(crate) struct NativeRuntimeState {
     pub rect_object: Option<u32>,
     pub client_rects_list: Option<u32>,
     pub media_queries: HashMap<u32, String>,
-    pub media_query_object: Option<u32>,
+    /// Pool of MediaQueryList wrappers handed out by `matchMedia`.
+    pub media_query_objects: Vec<u32>,
+    /// Shared prototype for MediaQueryList wrappers.
+    pub media_prototype: Option<u32>,
+    /// Style object handle -> declarations exposed by `getPropertyValue`.
+    pub style_declarations: Vec<(u32, Vec<(String, String)>)>,
+    /// Pool of CSSStyleDeclaration wrappers returned by `getComputedStyle`.
+    pub computed_style_objects: Vec<u32>,
+    /// Viewport mirrored from the Boa host for the duration of an evaluation.
+    pub viewport_width: f64,
+    pub viewport_height: f64,
+    pub device_pixel_ratio: f64,
+    /// Scroll offsets shared with `window.scrollTo`/`scrollBy` (CSSOM View §4).
+    pub scroll_x: f64,
+    pub scroll_y: f64,
+    pub ready_state: String,
+    /// Media query evaluator mirrored from the Boa host.
+    pub media_provider: Option<crate::providers::MediaProvider>,
+    /// Computed-style provider mirrored from the Boa host.
+    pub computed_style_provider: Option<crate::providers::ComputedStyleProvider>,
+    /// Console entries captured by host-level console methods.
+    pub console_entries: Vec<(String, String)>,
 }
 
 pub(crate) struct RuntimeNativeHost {
@@ -668,7 +716,9 @@ impl Host for RuntimeNativeHost {
             }
             MATCH_MEDIA => {
                 let query = js_string(arg(0)?);
-                let object = state.media_query_object?;
+                // Each call returns its own MediaQueryList, like the web: the
+                // object remembers the query it was created with.
+                let object = state.media_query_objects.pop()?;
                 state.media_queries.insert(object, query);
                 Some(Value::Object(object))
             }
@@ -676,7 +726,61 @@ impl Host for RuntimeNativeHost {
                 let handle = handle(this)?;
                 state.media_queries.get(&handle).cloned().map(Value::String)
             }
-            MEDIA_QUERY_MATCHES => Some(Value::Bool(false)),
+            MEDIA_QUERY_MATCHES => {
+                let handle = handle(this)?;
+                let query = state.media_queries.get(&handle)?;
+                Some(Value::Bool(
+                    state
+                        .media_provider
+                        .as_ref()
+                        .map(|provider| provider(query))
+                        .unwrap_or(false),
+                ))
+            }
+            MEDIA_ADD_LISTENER | MEDIA_REMOVE_LISTENER => {
+                // The viewport is fixed during a render, so a change event can
+                // never fire inside one evaluation; accepting the listener keeps
+                // feature detection (`mql.addListener`) working.
+                let _ = arg(0)?;
+                Some(Value::Undefined)
+            }
+            INNER_WIDTH => Some(Value::Number(state.viewport_width)),
+            INNER_HEIGHT => Some(Value::Number(state.viewport_height)),
+            DEVICE_PIXEL_RATIO => Some(Value::Number(state.device_pixel_ratio)),
+            PAGE_X_OFFSET => Some(Value::Number(state.scroll_x)),
+            PAGE_Y_OFFSET => Some(Value::Number(state.scroll_y)),
+            SCROLL_TO | SCROLL_BY => {
+                // CSSOM View §4.1: absolute (`scrollTo`) or relative (`scrollBy`)
+                // scrolling in CSS pixels; negative offsets clamp to zero.
+                let mut left = arg(0).map(|value| value.to_number()).unwrap_or(0.0);
+                let mut top = arg(1).map(|value| value.to_number()).unwrap_or(0.0);
+                if id == SCROLL_BY {
+                    left += state.scroll_x;
+                    top += state.scroll_y;
+                }
+                state.scroll_x = left.max(0.0);
+                state.scroll_y = top.max(0.0);
+                Some(Value::Undefined)
+            }
+            READY_STATE => Some(Value::String(state.ready_state.clone())),
+            GET_PROPERTY_VALUE => {
+                // CSSOM §6.6.2: `getPropertyValue(name)` returns the declaration
+                // value for `name`, or the empty string when it is not set.
+                let handle = handle(this)?;
+                let name = js_string(arg(0)?);
+                let value = state
+                    .style_declarations
+                    .iter()
+                    .find(|(id, _)| *id == handle)
+                    .and_then(|(_, declarations)| {
+                        declarations
+                            .iter()
+                            .find(|(property, _)| property == &name)
+                            .map(|(_, value)| value.clone())
+                    })
+                    .unwrap_or_default();
+                Some(Value::String(value))
+            }
             RECT_LIST_ITEM_BASE..=987 => {
                 let index = (id - RECT_LIST_ITEM_BASE) as usize;
                 let handle = handle(this)?;
@@ -819,16 +923,65 @@ impl Host for RuntimeNativeHost {
                 if !matches!(callback, Value::Undefined | Value::Null) {
                     state.timer_callbacks.push((timer_id, callback));
                 }
-                state.timers.push((timer_id, delay, repeat));
+                state.timers.push((timer_id, delay, repeat, false));
                 Some(Value::Number(timer_id as f64))
             }
-            // WHATWG HTML §8.1.7.3: clearing a timer removes its callback.
-            CLEAR_TIMEOUT | CLEAR_INTERVAL => {
-                let id = arg(0).map(Value::to_number).unwrap_or(0.0);
-                if id.is_finite() && id > 0.0 {
-                    let id = id as u64;
-                    state.timers.retain(|(timer, _, _)| *timer != id);
-                    state.timer_callbacks.retain(|(timer, _)| *timer != id);
+            REQUEST_ANIMATION_FRAME => {
+                // WHATWG HTML §8.1.7.4: animation frame callbacks run on the
+                // next frame (16 ms here) and receive the frame timestamp.
+                let timer_id = state.next_timer_id;
+                state.next_timer_id = state.next_timer_id.saturating_add(1);
+                let callback = arg(0)?.clone();
+                if !matches!(callback, Value::Undefined | Value::Null) {
+                    state.animation_callbacks.push((timer_id, callback));
+                }
+                state.timers.push((timer_id, 16, false, true));
+                Some(Value::Number(timer_id as f64))
+            }
+            // WHATWG HTML §8.1.6/§8.1.7.3: the timeout and animation-frame
+            // handle families are independent.
+            CANCEL_ANIMATION_FRAME | CLEAR_TIMEOUT | CLEAR_INTERVAL => {
+                let animation = id == CANCEL_ANIMATION_FRAME;
+                let raw = arg(0).map(Value::to_number).unwrap_or(0.0);
+                if raw.is_finite() && raw >= 0.0 {
+                    let timer_id = raw as u64;
+                    // The timer may live in this evaluation or in a previous
+                    // one already copied to the host queue.
+                    state.cancelled_timers.push((timer_id, animation));
+                    state.timers.retain(|(timer, _, _, family)| {
+                        *timer != timer_id || *family != animation
+                    });
+                    if animation {
+                        state
+                            .animation_callbacks
+                            .retain(|(pending, _)| *pending != timer_id);
+                    } else {
+                        state
+                            .timer_callbacks
+                            .retain(|(pending, _)| *pending != timer_id);
+                    }
+                }
+                Some(Value::Undefined)
+            }
+            CONSOLE_ASSERT | CONSOLE_DEBUG | CONSOLE_TABLE => {
+                // WHATWG Console §2.2/§2.3: `assert` only reports a failing
+                // condition; `debug` and `table` are capture levels of their own.
+                let level = match id {
+                    CONSOLE_ASSERT => "assert",
+                    CONSOLE_DEBUG => "debug",
+                    _ => "table",
+                };
+                let failed =
+                    id != CONSOLE_ASSERT || !arg(0).map(Value::is_truthy).unwrap_or(false);
+                if failed {
+                    let skip = usize::from(id == CONSOLE_ASSERT);
+                    let message = args
+                        .iter()
+                        .skip(skip)
+                        .map(Value::to_js_string)
+                        .collect::<Vec<_>>()
+                        .join(" ");
+                    state.console_entries.push((level.to_owned(), message));
                 }
                 Some(Value::Undefined)
             }
@@ -934,18 +1087,45 @@ impl Host for RuntimeNativeHost {
                     .find(|(name, _)| *name == id)
                     .map(|(_, handle)| Value::Object(*handle))
             }
-            STYLE_GET | COMPUTED_STYLE_GET => {
-                let node = if id == COMPUTED_STYLE_GET {
-                    handle(arg(0)?).and_then(|object| {
-                        state
-                            .node_objects
-                            .iter()
-                            .find(|(handle, _)| *handle == object)
-                            .map(|(_, node)| *node)
-                    })
+            COMPUTED_STYLE_GET => {
+                let node = handle(arg(0)?).and_then(|object| {
+                    state
+                        .node_objects
+                        .iter()
+                        .find(|(handle, _)| *handle == object)
+                        .map(|(_, node)| *node)
+                })?;
+                let object = state.computed_style_objects.pop()?;
+                // CSSOM §6.6.1: the resolved style comes from the injected
+                // provider, not from the inline `style` attribute.
+                let declarations = state
+                    .document
+                    .as_ref()
+                    .zip(state.computed_style_provider.as_ref())
+                    .map(|(document, provider)| provider(document, node))
+                    .unwrap_or_default();
+                let names = declarations
+                    .iter()
+                    .map(|(name, _)| name.clone())
+                    .collect::<Vec<_>>();
+                if let Some(entry) = state
+                    .style_declarations
+                    .iter_mut()
+                    .find(|(id, _)| *id == object)
+                {
+                    entry.1 = declarations;
                 } else {
-                    node_of(&state, this)
-                }?;
+                    state.style_declarations.push((object, declarations));
+                }
+                if let Some(entry) = state.string_lists.iter_mut().find(|(id, _)| *id == object) {
+                    entry.1 = names;
+                } else {
+                    state.string_lists.push((object, names));
+                }
+                Some(Value::Object(object))
+            }
+            STYLE_GET => {
+                let node = node_of(&state, this)?;
                 let owner = state
                     .node_objects
                     .iter()
@@ -959,7 +1139,7 @@ impl Host for RuntimeNativeHost {
                         .map(|(_, style)| *style)
                 });
                 if let Some(style) = object {
-                    let names = state
+                    let declarations = state
                         .document
                         .as_ref()
                         .and_then(|doc| doc.node(node).as_element())
@@ -967,14 +1147,17 @@ impl Host for RuntimeNativeHost {
                         .unwrap_or_default()
                         .split(';')
                         .filter_map(|declaration| declaration.split_once(':'))
-                        .map(|(name, _)| name.trim().to_owned())
-                        .filter(|name| !name.is_empty())
+                        .map(|(name, value)| (name.trim().to_owned(), value.trim().to_owned()))
+                        .filter(|(name, _)| !name.is_empty())
                         .collect::<Vec<_>>();
-                    if let Some(entry) = state.string_lists.iter_mut().find(|(id, _)| *id == style)
+                    if let Some(entry) = state
+                        .style_declarations
+                        .iter_mut()
+                        .find(|(id, _)| *id == style)
                     {
-                        entry.1 = names;
+                        entry.1 = declarations;
                     } else {
-                        state.string_lists.push((style, names));
+                        state.style_declarations.push((style, declarations));
                     }
                 }
                 object.map(Value::Object)

@@ -375,9 +375,10 @@ impl Interpreter {
                 "info" => Value::Native(21),
                 "warn" => Value::Native(22),
                 "error" => Value::Native(23),
-                "assert" => Value::Native(24),
-                "debug" => Value::Native(25),
-                "table" => Value::Native(26),
+                // Host ids (>= 100): console capture levels live in the embedder.
+                "assert" => Value::Native(131),
+                "debug" => Value::Native(132),
+                "table" => Value::Native(133),
                 _ => Value::Undefined,
             }),
             Value::Native(1) => Ok(match property {

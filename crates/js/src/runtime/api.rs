@@ -15,6 +15,7 @@ impl JsRuntime {
 mod core;
 mod runtime_impl;
 mod script_cache_api;
+mod timers;
 
 #[cfg(test)]
 mod context_bridge_migration_tests {
