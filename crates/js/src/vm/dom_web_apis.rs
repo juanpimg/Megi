@@ -483,7 +483,10 @@ fn install_document_global(heap: &mut Heap, global_obj: ObjId, url: &str) -> Obj
     heap.set_prop(doc, url_key, Value::Str(url_val));
     let doc_key = heap.intern("document");
     heap.set_prop(global_obj, doc_key, Value::Obj(doc));
-    let win_key = heap.intern("window");
-    heap.set_prop(global_obj, win_key, Value::Obj(global_obj));
+    // HTML §7.1.1 / ECMA-262 §18.1: both names alias the global object.
+    for name in ["window", "globalThis"] {
+        let key = heap.intern(name);
+        heap.set_prop(global_obj, key, Value::Obj(global_obj));
+    }
     doc
 }

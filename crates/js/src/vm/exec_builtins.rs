@@ -149,11 +149,14 @@ impl Vm {
                 .set_prop(self.global_obj, key, Value::NativeFunc(id));
         }
 
-        // `window` is the global object itself, so `window.document` and
-        // `window.setTimeout` reach the same bindings as the bare names.
-        let window_key = self.heap.intern("window");
-        self.heap
-            .set_prop(self.global_obj, window_key, Value::Obj(self.global_obj));
+        // `window` and `globalThis` are the global object itself, so
+        // `window.document` and `window.setTimeout` reach the same bindings as
+        // the bare names (HTML §7.1.1, ECMA-262 §18.1).
+        for name in ["window", "globalThis"] {
+            let key = self.heap.intern(name);
+            self.heap
+                .set_prop(self.global_obj, key, Value::Obj(self.global_obj));
+        }
     }
 
     pub(super) fn call_native(

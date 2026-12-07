@@ -50,7 +50,16 @@ pub struct JsRuntime {
 impl JsRuntime {
     /// Creates a runtime over an empty document (`about:blank`).
     pub fn new() -> Result<Self, JsError> {
-        Self::with_document(Document::new(), "about:blank".to_owned())
+        // WHATWG HTML §13.2.4: like the Boa runtime, `about:blank` has the
+        // html/head/body shell so `document.body` is never null.
+        let mut document = Document::new();
+        let html = document.create_element(megi_core::Namespace::Html, "html", Vec::new());
+        let head = document.create_element(megi_core::Namespace::Html, "head", Vec::new());
+        let body = document.create_element(megi_core::Namespace::Html, "body", Vec::new());
+        document.append_child(document.root(), html);
+        document.append_child(html, head);
+        document.append_child(html, body);
+        Self::with_document(document, "about:blank".to_owned())
     }
 
     /// Creates a runtime bound to an existing `Document` and base URL.

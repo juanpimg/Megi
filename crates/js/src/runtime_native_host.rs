@@ -948,9 +948,9 @@ impl Host for RuntimeNativeHost {
                     // The timer may live in this evaluation or in a previous
                     // one already copied to the host queue.
                     state.cancelled_timers.push((timer_id, animation));
-                    state.timers.retain(|(timer, _, _, family)| {
-                        *timer != timer_id || *family != animation
-                    });
+                    state
+                        .timers
+                        .retain(|(timer, _, _, family)| *timer != timer_id || *family != animation);
                     if animation {
                         state
                             .animation_callbacks
@@ -971,8 +971,7 @@ impl Host for RuntimeNativeHost {
                     CONSOLE_DEBUG => "debug",
                     _ => "table",
                 };
-                let failed =
-                    id != CONSOLE_ASSERT || !arg(0).map(Value::is_truthy).unwrap_or(false);
+                let failed = id != CONSOLE_ASSERT || !arg(0).map(Value::is_truthy).unwrap_or(false);
                 if failed {
                     let skip = usize::from(id == CONSOLE_ASSERT);
                     let message = args

@@ -1,6 +1,8 @@
 //! The ES module API also exists (as `FeatureDisabled`) in the no-default-features stub.
 
-#[cfg(not(feature = "js"))]
+// `native-vm` provides the real JsRuntime, so the stub only exists when neither
+// JavaScript backend is compiled in.
+#[cfg(not(any(feature = "js", feature = "native-vm")))]
 #[test]
 fn module_api_is_disabled_without_the_js_feature() {
     use megi_js::JsError;
