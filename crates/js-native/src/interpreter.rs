@@ -280,6 +280,22 @@ impl Interpreter {
         self.new_object(None)
     }
 
+    /// Create an object that inherits methods and accessors from `prototype`.
+    ///
+    /// Host wrappers share one prototype per interface instead of copying every
+    /// method and getter onto each object, keeping realm setup cheap.
+    pub fn create_object_with_prototype(&mut self, prototype: u32) -> u32 {
+        let _ = self.alloc(64);
+        self.objects.push(ObjectSlot {
+            properties: Vec::new(),
+            array: None,
+            prototype: Some(prototype),
+            setters: std::collections::HashMap::new(),
+            getters: std::collections::HashMap::new(),
+        });
+        (self.objects.len() - 1) as u32
+    }
+
     pub fn create_array(&mut self, values: Vec<Value>) -> u32 {
         self.new_object(Some(values))
     }
@@ -297,7 +313,12 @@ impl Interpreter {
 
     /// Bind a value to a global name (used by embedders installing DOM globals).
     pub fn define_global_value(&mut self, name: &str, value: Value) {
-        self.declare(self.globals, name.to_owned(), value);
+        self.declare(self.globals, name.to_owned(), value.clone());
+        // ECMA-262 §18.1: global bindings are properties of the global object,
+        // so `window.setTimeout` and bare `setTimeout` are the same binding.
+        if let Some(Value::Object(global)) = self.lookup(self.globals, "globalThis") {
+            let _ = self.set_member(Value::Object(global), name, value);
+        }
     }
 
     /// Reads a binding from the global environment (embedder helpers need the
@@ -309,7 +330,7 @@ impl Interpreter {
     /// Bind a host function id to a global name. Ids must be >= 100.
     pub fn define_native(&mut self, name: &str, id: u32) {
         assert!(id >= 100, "ids below 100 are reserved for built-ins");
-        self.declare(self.globals, name.into(), Value::Native(id));
+        self.define_global_value(name, Value::Native(id));
     }
 
     /// Install a host setter for one property of an object handle.
@@ -355,6 +376,27 @@ impl Interpreter {
     }
     pub fn heap_bytes(&self) -> usize {
         self.heap_bytes
+    }
+
+    /// Human-readable message for an error raised by [`Self::eval`].
+    ///
+    /// Thrown objects are unwrapped to their `message` property so hosts can
+    /// report `throw new Error("boom")` as "boom", not "[object Object]".
+    pub fn error_message(&self, error: &JsError) -> String {
+        match error {
+            JsError::Thrown(Value::Object(id)) => self
+                .objects
+                .get(*id as usize)
+                .and_then(|slot| slot.get("message"))
+                .map(|value| value.to_js_string())
+                .filter(|message| !message.is_empty())
+                .unwrap_or_else(|| "uncaught exception".to_owned()),
+            JsError::Thrown(value) => value.to_js_string(),
+            JsError::Syntax { message, .. }
+            | JsError::Runtime(message)
+            | JsError::Internal(message) => message.clone(),
+            JsError::Budget(what) => format!("script budget exceeded: {what}"),
+        }
     }
 
     pub fn eval(&mut self, source: &str, _source_name: &str) -> Result<Value, JsError> {
@@ -456,7 +498,7 @@ impl Interpreter {
         }
     }
 
-    fn lookup(&self, mut env: u32, name: &str) -> Option<Value> {
+    fn lookup(&mut self, mut env: u32, name: &str) -> Option<Value> {
         loop {
             if let Some(slot) = self.envs[env as usize]
                 .bindings
@@ -467,15 +509,24 @@ impl Interpreter {
             }
             // ECMA-262 §16 / HTML: `window` is the global object, so a property
             // installed on it (`window.URL = ...`) is a bare global variable.
-            if env == self.globals
-                && let Some(Value::Object(global)) = self.envs[env as usize]
+            if env == self.globals {
+                let global = self.envs[env as usize]
                     .bindings
                     .iter()
                     .find(|(existing, _)| existing == "globalThis")
-                    .map(|slot| &slot.1)
-                && let Some(value) = self.objects[*global as usize].get(name)
-            {
-                return Some(value);
+                    .and_then(|slot| match &slot.1 {
+                        Value::Object(id) => Some(*id),
+                        _ => None,
+                    });
+                if let Some(global) = global {
+                    // Global accessors (`innerWidth`) are evaluated on read too.
+                    if let Some(getter) = self.objects[global as usize].getters.get(name).copied() {
+                        return self.call_native(getter, Value::Object(global), &[]).ok();
+                    }
+                    if let Some(value) = self.objects[global as usize].get(name) {
+                        return Some(value);
+                    }
+                }
             }
             env = self.envs[env as usize].parent?;
         }
@@ -724,7 +775,16 @@ impl Interpreter {
 
     fn assign_or_declare(&mut self, env: u32, name: &str, value: Value) {
         if !self.assign(env, name, value.clone()) {
-            self.declare(env, name.to_owned(), value);
+            // ECMA-262 §9.1.1.4.2: an unresolvable sloppy-mode assignment
+            // writes to the global object when the property already exists.
+            let global = self.lookup(self.globals, "globalThis");
+            if let Some(Value::Object(global)) = global
+                && self.objects[global as usize].get(name).is_some()
+            {
+                let _ = self.set_member(Value::Object(global), name, value);
+            } else {
+                self.declare(env, name.to_owned(), value);
+            }
         }
     }
 

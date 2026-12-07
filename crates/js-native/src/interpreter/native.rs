@@ -79,6 +79,31 @@ impl Interpreter {
                 ));
                 Value::Undefined
             }
+            // WHATWG Console §2.2/§2.3: `assert` only reports a failing
+            // condition; `debug` and `table` are capture levels of their own.
+            24 => {
+                if !arg(0).is_truthy() {
+                    self.console.push((
+                        "assert".to_owned(),
+                        args.iter()
+                            .skip(1)
+                            .map(Value::to_js_string)
+                            .collect::<Vec<_>>()
+                            .join(" "),
+                    ));
+                }
+                Value::Undefined
+            }
+            25 | 26 => {
+                self.console.push((
+                    if id == 25 { "debug" } else { "table" }.to_owned(),
+                    args.iter()
+                        .map(Value::to_js_string)
+                        .collect::<Vec<_>>()
+                        .join(" "),
+                ));
+                Value::Undefined
+            }
             10 => Value::Number(arg(0).to_number().floor()),
             11 => Value::Number(arg(0).to_number().ceil()),
             12 => Value::Number(arg(0).to_number().round()),

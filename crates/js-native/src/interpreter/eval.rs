@@ -320,8 +320,17 @@ impl Interpreter {
                     return Ok(value);
                 }
                 let mut proto = slot.prototype;
-                while let Some(id) = proto {
-                    let parent = self.objects[id as usize].clone();
+                while let Some(proto_id) = proto {
+                    // Accessors inherit too, and ECMA-262 §10.4.2.1 requires the
+                    // original object as `this`, not the prototype holding them.
+                    if let Some(getter) = self.objects[proto_id as usize]
+                        .getters
+                        .get(property)
+                        .copied()
+                    {
+                        return self.call_native(getter, Value::Object(id), &[]);
+                    }
+                    let parent = self.objects[proto_id as usize].clone();
                     if let Some(value) = parent.get(property) {
                         return Ok(value);
                     }
@@ -366,6 +375,9 @@ impl Interpreter {
                 "info" => Value::Native(21),
                 "warn" => Value::Native(22),
                 "error" => Value::Native(23),
+                "assert" => Value::Native(24),
+                "debug" => Value::Native(25),
+                "table" => Value::Native(26),
                 _ => Value::Undefined,
             }),
             Value::Native(1) => Ok(match property {
@@ -481,6 +493,23 @@ impl Interpreter {
                         &[Value::String(property.into()), value],
                     )?;
                     return Ok(());
+                }
+                // Inherited setters also run with the receiving object as `this`.
+                let mut proto = self.objects[id as usize].prototype;
+                while let Some(proto_id) = proto {
+                    let inherited = self.objects[proto_id as usize]
+                        .setters
+                        .get(property)
+                        .copied();
+                    if let Some(setter) = inherited {
+                        self.call_native(
+                            setter,
+                            Value::Object(id),
+                            &[Value::String(property.into()), value],
+                        )?;
+                        return Ok(());
+                    }
+                    proto = self.objects[proto_id as usize].prototype;
                 }
                 let object = self
                     .objects
