@@ -21,3 +21,4 @@ mod image;
 pub(crate) mod text;
 
 pub(crate) use buffer::*;
+pub(crate) use clip::compose_transform;

@@ -199,8 +199,12 @@ pub(crate) fn paint_items(
         }
 
         // Cull items that cannot contribute pixels (fully outside the current
-        // clip/viewport); clipping is otherwise handled per primitive.
-        if let Some(bounds) = item.bounds() {
+        // clip/viewport); clipping is otherwise handled per primitive. Tile
+        // painting disables this: its canvas is not the page clip, so an item
+        // displaced into the tile by a transform must still paint.
+        if !culling_disabled()
+            && let Some(bounds) = item.bounds()
+        {
             let bounds = shift(bounds, dx, dy);
             if let Some(clip) = pixmap.clip_rect()
                 && (bounds.x >= clip.x + clip.width

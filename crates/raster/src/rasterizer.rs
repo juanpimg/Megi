@@ -92,6 +92,14 @@ mod tests;
 #[allow(unused_imports)]
 use self::{blur::*, config::*, dispatch::*, gradients::*, mask::*, pixmap::*, shapes::*, text::*};
 
+// Narrow crate-internal surface for the tile layer (`crate::tiles`), which
+// lives outside `rasterizer` so this directory stays within its fan-out limit.
+pub(crate) use self::blur::shadow_padding;
+pub(crate) use self::config::with_culling_disabled;
+pub(crate) use self::dispatch::{NodeTables, PaintBudget, paint_items};
+pub(crate) use self::pixmap::{compose_transform, pixel_count};
+pub(crate) use self::text::TextCache;
+
 // Public API — paths through `rasterizer` stay unchanged for downstream crates.
 pub use blur::filter_solid_color;
 pub use config::{RasterStats, RenderConfig};

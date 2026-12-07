@@ -195,7 +195,7 @@ impl Pixmap {
 }
 
 /// Composes two 2x3 affine matrices: result = a * b.
-fn compose_transform(a: &[f32; 6], b: &[f32; 6]) -> [f32; 6] {
+pub(crate) fn compose_transform(a: &[f32; 6], b: &[f32; 6]) -> [f32; 6] {
     [
         a[0] * b[0] + a[2] * b[1],
         a[1] * b[0] + a[3] * b[1],

@@ -21,6 +21,7 @@ pub mod deflate;
 pub mod inflate;
 pub mod png;
 pub mod rasterizer;
+mod tiles;
 
 pub use deflate::zlib_compress;
 pub use inflate::inflate_zlib;
@@ -32,4 +33,8 @@ pub use rasterizer::{
     rasterize_display_list_with_font_database_and_stats,
     rasterize_display_list_with_font_database_offset,
     rasterize_display_list_with_font_database_parallel,
+};
+pub use tiles::{
+    DEFAULT_TILE_CACHE_BYTES, MAX_TILE_BLEED, TILE_HEIGHT, TILE_WIDTH, Tile, TileCache, TileGrid,
+    TileKey, TileStats, rasterize_with_tiles,
 };

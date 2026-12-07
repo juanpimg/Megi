@@ -75,3 +75,29 @@ pub(crate) fn with_parallel_blur<R>(threads: usize, f: impl FnOnce() -> R) -> R 
     let _guard = Guard(prev);
     f()
 }
+
+thread_local! {
+    /// When set, the paint loop does not skip items by their untransformed
+    /// bounds. Tile painting sets it because a tile canvas is not the page
+    /// clip: an item whose pre-transform bounds lie outside the tile can still
+    /// paint inside it after a scroll/transform.
+    static CULLING_DISABLED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// True when bounds culling is disabled for the current pass on this thread.
+pub(crate) fn culling_disabled() -> bool {
+    CULLING_DISABLED.with(std::cell::Cell::get)
+}
+
+/// Runs `f` with bounds culling disabled, restoring the previous mode.
+pub(crate) fn with_culling_disabled<R>(f: impl FnOnce() -> R) -> R {
+    struct Guard(bool);
+    impl Drop for Guard {
+        fn drop(&mut self) {
+            CULLING_DISABLED.with(|cell| cell.set(self.0));
+        }
+    }
+    let previous = CULLING_DISABLED.with(|cell| cell.replace(true));
+    let _guard = Guard(previous);
+    f()
+}
