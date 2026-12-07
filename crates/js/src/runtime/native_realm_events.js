@@ -166,3 +166,31 @@ function __megi_attachShadow(options) {
   if (mode === 'open') { this.shadowRoot = root; }
   return root;
 }
+function __megi_tokenError(token) {
+  var text = String(token);
+  if (text === "" || text.indexOf(" ") !== -1 || text.indexOf("\t") !== -1 || text.indexOf("\n") !== -1) {
+    var error = new Error("The token provided must not be empty or contain whitespace");
+    error.name = "SyntaxError";
+    throw error;
+  }
+  return text;
+}
+function __megi_classListContains(token) {
+  return __megi_classListOp(this, "contains", __megi_tokenError(token), undefined);
+}
+function __megi_classListAdd(first, second) {
+  if (first !== undefined) { __megi_classListOp(this, "add", __megi_tokenError(first), undefined); }
+  if (second !== undefined) { __megi_classListOp(this, "add", __megi_tokenError(second), undefined); }
+}
+function __megi_classListRemove(first, second) {
+  if (first !== undefined) { __megi_classListOp(this, "remove", __megi_tokenError(first), undefined); }
+  if (second !== undefined) { __megi_classListOp(this, "remove", __megi_tokenError(second), undefined); }
+}
+function __megi_classListToggle(token, force) {
+  return __megi_classListOp(this, "toggle", __megi_tokenError(token), force);
+}
+function __megi_item(index) { return this[index]; }
+function __megi_querySelector(selector) {
+  var all = this.querySelectorAll(selector);
+  return all && all.length ? all[0] : null;
+}

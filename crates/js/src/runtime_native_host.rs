@@ -48,6 +48,9 @@ const CONTAINS: u32 = 1263;
 const HAS_CHILD_NODES: u32 = 1264;
 const ID_SET: u32 = 1265;
 const LAST_CHILD_GET: u32 = 1266;
+const CLASS_LIST_OP: u32 = 1268;
+const STYLE_GET_PROPERTY: u32 = 1269;
+const COMPARE_DOCUMENT_POSITION: u32 = 1267;
 const MATCHES: u32 = 996;
 const CLONE_NODE: u32 = 997;
 const CREATE_DOCUMENT_FRAGMENT: u32 = 998;
@@ -76,6 +79,8 @@ const STORAGE_KEY: u32 = 994;
 const STORAGE_LENGTH: u32 = 995;
 const SET_TIMEOUT: u32 = 660;
 const SET_INTERVAL: u32 = 661;
+const CLEAR_TIMEOUT: u32 = 662;
+const CLEAR_INTERVAL: u32 = 663;
 const ADD_EVENT_LISTENER: u32 = 670;
 const TAKE_EVENT_LISTENER: u32 = 673;
 const NODE_BY_ID: u32 = 674;
@@ -146,6 +151,10 @@ pub(crate) struct NativeObserver {
 pub(crate) struct NativeRuntimeState {
     /// JS wrapper of the document node (installed by the realm setup).
     pub document_object: Option<u32>,
+    /// JS wrapper of `document.documentElement`.
+    pub document_element_object: Option<u32>,
+    /// JS wrapper of `document.body`.
+    pub body_object: Option<u32>,
     pub document: Option<Document>,
     pub current_script: Option<megi_core::NodeId>,
     pub write_bytes: usize,
@@ -199,6 +208,8 @@ pub(crate) struct NativeRuntimeState {
     pub string_lists: Vec<(u32, Vec<String>)>,
     /// Node object handle -> style object handle used by CSS property setters.
     pub style_objects: Vec<(u32, u32)>,
+    /// DOMTokenList handle -> owning element (WHATWG DOM §7.1).
+    pub class_list_owners: Vec<(u32, NodeId)>,
     pub next_snapshot: usize,
     /// Once a realm needs Boa (workers, uncaught errors), stay in that realm.
     pub force_boa: bool,
@@ -255,6 +266,70 @@ fn storage_entries<'a>(
     } else {
         &mut state.local_storage
     })
+}
+
+impl NativeRuntimeState {
+    /// Rebuilds the node handle tables after the embedder replaced the
+    /// document (for example via `JsRuntime::document_mut`).
+    ///
+    /// Wrapper objects stay allocated; only their `NodeId` bindings change, so
+    /// a stale wrapper becomes a detached wrapper instead of a foreign handle
+    /// that trips the arena's generation check.
+    pub(crate) fn rebind_document(&mut self, document: Document) {
+        self.document = Some(document);
+        let Some(document) = self.document.as_ref() else {
+            return;
+        };
+        let root = document.root();
+        self.node_objects.clear();
+        self.list_objects.clear();
+        self.style_objects.clear();
+        self.observers.clear();
+        self.observer_objects.clear();
+        self.active_element = None;
+        self.record_snapshots = vec![Vec::new(); self.record_snapshots.len().max(8)];
+        if let Some(handle) = self.document_object {
+            self.node_objects.push((handle, root));
+        }
+        if let Some(handle) = self.document_element_object
+            && let Some(element) = document.document_element()
+        {
+            self.node_objects.push((handle, element));
+        }
+        if let Some(handle) = self.body_object
+            && let Some(body) = document.body()
+        {
+            self.node_objects.push((handle, body));
+        }
+        let old_ids = std::mem::take(&mut self.id_objects);
+        let mut spares: Vec<u32> = old_ids.iter().map(|(_, handle)| *handle).collect();
+        spares.append(&mut self.spare_objects);
+        for element in document.descendants(root) {
+            let Some(id) = document
+                .try_node(element)
+                .and_then(|value| value.as_element())
+                .and_then(|element| element.get_attribute("id"))
+                .map(str::to_owned)
+            else {
+                continue;
+            };
+            if self.id_objects.iter().any(|(existing, _)| *existing == id) {
+                continue;
+            }
+            let handle = match old_ids.iter().find(|(existing, _)| *existing == id) {
+                Some((_, handle)) => *handle,
+                None => {
+                    let Some(handle) = spares.pop() else {
+                        break;
+                    };
+                    handle
+                }
+            };
+            self.id_objects.push((id, handle));
+            self.node_objects.push((handle, element));
+        }
+        self.spare_objects = spares;
+    }
 }
 
 fn object_of(state: &mut NativeRuntimeState, node: NodeId) -> Option<u32> {
@@ -747,6 +822,16 @@ impl Host for RuntimeNativeHost {
                 state.timers.push((timer_id, delay, repeat));
                 Some(Value::Number(timer_id as f64))
             }
+            // WHATWG HTML §8.1.7.3: clearing a timer removes its callback.
+            CLEAR_TIMEOUT | CLEAR_INTERVAL => {
+                let id = arg(0).map(Value::to_number).unwrap_or(0.0);
+                if id.is_finite() && id > 0.0 {
+                    let id = id as u64;
+                    state.timers.retain(|(timer, _, _)| *timer != id);
+                    state.timer_callbacks.retain(|(timer, _)| *timer != id);
+                }
+                Some(Value::Undefined)
+            }
             ADD_EVENT_LISTENER => {
                 let event_type = js_string(arg(0)?);
                 let callback = arg(1)?.clone();
@@ -924,6 +1009,15 @@ impl Host for RuntimeNativeHost {
                     entry.1 = tokens;
                 } else {
                     state.string_lists.push((handle, tokens));
+                }
+                if !state.class_list_owners.iter().any(|(id, _)| *id == handle) {
+                    state.class_list_owners.push((handle, node));
+                } else if let Some(entry) = state
+                    .class_list_owners
+                    .iter_mut()
+                    .find(|(id, _)| *id == handle)
+                {
+                    entry.1 = node;
                 }
                 Some(Value::Object(handle))
             }
@@ -1119,6 +1213,111 @@ impl Host for RuntimeNativeHost {
                 let name = js_string(arg(1)?).to_ascii_lowercase();
                 remove_attribute(&mut state, node, &name);
                 Some(Value::Undefined)
+            }
+            // CSSOM §6.6.1: CSSStyleDeclaration.getPropertyValue reads the
+            // inline style attribute of the owning element.
+            STYLE_GET_PROPERTY => {
+                let style_handle = handle(this)?;
+                let node = state
+                    .style_objects
+                    .iter()
+                    .find(|(_, style)| *style == style_handle)
+                    .and_then(|(node_handle, _)| {
+                        state
+                            .node_objects
+                            .iter()
+                            .find(|(id, _)| id == node_handle)
+                            .map(|(_, node)| *node)
+                    })?;
+                let property = js_string(arg(0)?);
+                let mut css_name = String::new();
+                for (index, character) in property.chars().enumerate() {
+                    if character.is_uppercase() && index > 0 {
+                        css_name.push('-');
+                    }
+                    css_name.extend(character.to_lowercase());
+                }
+                let style = state
+                    .document
+                    .as_ref()?
+                    .node(node)
+                    .as_element()?
+                    .get_attribute("style")
+                    .unwrap_or_default()
+                    .to_owned();
+                let value = style
+                    .split(';')
+                    .filter_map(|declaration| declaration.split_once(':'))
+                    .find(|(name, _)| name.trim() == css_name)
+                    .map(|(_, value)| value.trim().to_owned())
+                    .unwrap_or_default();
+                Some(Value::String(value))
+            }
+            // WHATWG DOM §7.1: DOMTokenList add/remove/toggle/contains mutate
+            // the element's class attribute and the cached token list.
+            CLASS_LIST_OP => {
+                let handle = handle(this)?;
+                let node = state
+                    .class_list_owners
+                    .iter()
+                    .find(|(id, _)| *id == handle)
+                    .map(|(_, node)| *node)?;
+                let operation = js_string(arg(0)?);
+                let token = js_string(arg(1)?);
+                let force = arg(2).map(Value::is_truthy);
+                let current = state
+                    .document
+                    .as_ref()?
+                    .node(node)
+                    .as_element()?
+                    .get_attribute("class")
+                    .unwrap_or_default()
+                    .to_owned();
+                let mut tokens = current
+                    .split_whitespace()
+                    .map(str::to_owned)
+                    .collect::<Vec<_>>();
+                let present = tokens.contains(&token);
+                let result = match operation.as_str() {
+                    "contains" => Value::Bool(present),
+                    "remove" => {
+                        tokens.retain(|existing| *existing != token);
+                        Value::Undefined
+                    }
+                    "toggle" => {
+                        let add = force.unwrap_or(!present);
+                        if add && !present {
+                            tokens.push(token);
+                        } else if !add {
+                            tokens.retain(|existing| *existing != token);
+                        }
+                        Value::Bool(add)
+                    }
+                    _ => {
+                        if !present {
+                            tokens.push(token);
+                        }
+                        Value::Undefined
+                    }
+                };
+                let class = tokens.join(" ");
+                set_attribute(&mut state, node, "class", &class);
+                if let Some(entry) = state.string_lists.iter_mut().find(|(id, _)| *id == handle) {
+                    entry.1 = tokens;
+                }
+                Some(result)
+            }
+            // WHATWG DOM §4.4: compareDocumentPosition returns the
+            // DOCUMENT_POSITION_* bitmask for two nodes of the same tree.
+            COMPARE_DOCUMENT_POSITION => {
+                let node = node_of(&state, this)?;
+                let other = node_of(&state, arg(0)?)?;
+                Some(Value::Number(
+                    state
+                        .document
+                        .as_ref()?
+                        .compare_document_position(node, other) as f64,
+                ))
             }
             // WHATWG DOM §4.9.4: matches(selector) tests the node against a
             // selector list (same engine as querySelector).
@@ -1462,5 +1661,40 @@ impl Host for RuntimeNativeHost {
             .lock()
             .map(|mut state| std::mem::take(&mut state.pending_callbacks))
             .unwrap_or_default()
+    }
+}
+
+#[cfg(test)]
+mod native_state_tests {
+    use super::*;
+
+    #[test]
+    fn rebind_document_moves_handles_to_the_new_arena() {
+        let first = megi_html::parse_document("<html><body><p id='old'></p></body></html>", false);
+        let second = megi_html::parse_document("<html><body><p id='new'></p></body></html>", false);
+        let mut state = NativeRuntimeState {
+            document_object: Some(1),
+            body_object: Some(2),
+            document_element_object: Some(3),
+            ..NativeRuntimeState::default()
+        };
+        let old_node = first.get_element_by_id("old").expect("old element");
+        state.id_objects.push(("old".into(), 4));
+        state.node_objects.push((4, old_node));
+        state.rebind_document(second.clone());
+        assert!(!state.id_objects.iter().any(|(id, _)| id == "old"));
+        let handle = state
+            .id_objects
+            .iter()
+            .find(|(id, _)| id == "new")
+            .map(|(_, handle)| *handle)
+            .expect("new id handle");
+        let node = state
+            .node_objects
+            .iter()
+            .find(|(candidate, _)| *candidate == handle)
+            .map(|(_, node)| *node)
+            .expect("new node");
+        assert_eq!(Some(node), second.get_element_by_id("new"));
     }
 }

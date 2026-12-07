@@ -19,6 +19,7 @@ fn install_node_methods(
         ("querySelectorAll", 623),
         ("matches", 996),
         ("cloneNode", 997),
+        ("compareDocumentPosition", 1267),
         ("getRootNode", 1261),
         ("isSameNode", 1262),
         ("contains", 1263),
@@ -106,6 +107,16 @@ fn install_node_methods(
             .set_property(object, "removeAttributeNode", method.clone())
             .expect("removeAttributeNode method");
     }
+}
+
+/// CSSOM §6.6.1: methods of one pooled `CSSStyleDeclaration` object.
+fn install_style_methods(interpreter: &mut megi_js_native::Interpreter, style: u32) {
+    interpreter
+        .set_property(style, "setProperty", Value::Native(680))
+        .expect("style setProperty");
+    interpreter
+        .set_property(style, "getPropertyValue", Value::Native(1269))
+        .expect("style getPropertyValue");
 }
 
 impl JsRuntime {
@@ -388,6 +399,7 @@ impl JsRuntime {
                     .define_getter(style, &name, 693 + index)
                     .expect("style index getter");
             }
+            install_style_methods(&mut native_realm, style);
             spare_style_objects.push(style);
             spare_style_lists.push((style, Vec::new()));
         }
@@ -561,14 +573,34 @@ impl JsRuntime {
             .expect("MediaQueryList.matches getter");
         native_realm.define_global_value("__megiMql", Value::Object(media_object));
         native_realm.define_native("matchMedia", 967);
-        native_realm.define_global_value("setTimeout", Value::Native(660));
-        native_realm.define_global_value("setInterval", Value::Native(661));
+        for (name, id) in [
+            ("setTimeout", 660),
+            ("setInterval", 661),
+            ("clearTimeout", 662),
+            ("clearInterval", 663),
+        ] {
+            native_realm.define_global_value(name, Value::Native(id));
+            native_realm
+                .set_property(window_object, name, Value::Native(id))
+                .expect("window timer function");
+        }
+        native_realm.define_native("__megi_classListOp", 1268);
         native_realm
             .set_property(window_object, "addEventListener", Value::Native(670))
             .expect("window.addEventListener native");
         native_realm
             .set_property(window_object, "__takeEventListener", Value::Native(673))
             .expect("window event accessor");
+        // Reuse the engine-agnostic gap-API prelude (URL, Blob, Intl, TextEncoder,
+        // queueMicrotask, ...). It is pure ES5 guarded by `typeof`, so anything
+        // whose host function is absent simply stays undefined.
+        let mut gap_source = String::from("try {\n");
+        gap_source.push_str(include_str!("../gap_apis/prelude_a.js"));
+        gap_source.push_str(include_str!("../gap_apis/prelude_b.js"));
+        gap_source.push_str(
+            "\n} catch (error) { console.error('native gap prelude: ' + (error && error.message)); }",
+        );
+        let _ = native_realm.eval(&gap_source, "<native-gap-apis>");
         // WHATWG DOM §2.9: the native realm's EventTarget is the JS prelude, so
         // Rust and script dispatch share one listener registry and path walk.
         native_realm
@@ -586,6 +618,12 @@ impl JsRuntime {
         let attach_shadow = native_realm
             .eval("__megi_attachShadow", "<native-events>")
             .expect("attachShadow");
+        let item = native_realm
+            .eval("__megi_item", "<native-events>")
+            .expect("item");
+        let query_selector = native_realm
+            .eval("__megi_querySelector", "<native-events>")
+            .expect("querySelector");
         let event_methods = [
             (
                 "addEventListener",
@@ -638,6 +676,33 @@ impl JsRuntime {
             native_realm
                 .set_property(object, "shadowRoot", Value::Null)
                 .expect("shadowRoot property");
+            native_realm
+                .set_property(object, "item", item.clone())
+                .expect("item method");
+            native_realm
+                .set_property(object, "querySelector", query_selector.clone())
+                .expect("querySelector method");
+        }
+        // WHATWG DOM §7.1: DOMTokenList mutators live on the pooled classList
+        // objects; the JS wrappers validate tokens before the host mutates the
+        // class attribute.
+        for (name, function_name) in [
+            ("contains", "__megi_classListContains"),
+            ("add", "__megi_classListAdd"),
+            ("remove", "__megi_classListRemove"),
+            ("toggle", "__megi_classListToggle"),
+        ] {
+            let function = native_realm
+                .eval(function_name, "<native-events>")
+                .expect("classList method");
+            for object in &string_objects {
+                native_realm
+                    .set_property(*object, name, function.clone())
+                    .expect("classList method");
+                native_realm
+                    .set_property(*object, "item", item.clone())
+                    .expect("classList item");
+            }
         }
         {
             let mut shared = native_state.lock().expect("native state lock");
@@ -900,7 +965,15 @@ impl JsRuntime {
                     .collect();
                 let host = crate::host::host_ref(&self.context)
                     .expect("JavaScript host installed in context");
-                shared.document = Some(host.document.clone());
+                let document = host.document.clone();
+                // The embedder may have replaced the document through
+                // `document_mut`: then every stored `NodeId` belongs to the old
+                // arena and the wrapper tables must be rebound before use.
+                if shared.document.as_ref().map(Document::root) != Some(document.root()) {
+                    shared.rebind_document(document);
+                } else {
+                    shared.document = Some(document);
+                }
                 shared.current_script = host.current_script;
                 shared.layout_provider = host.layout_provider.clone();
                 shared.write_bytes = host.document_write_bytes;
@@ -934,6 +1007,7 @@ impl JsRuntime {
                             .define_getter(style, &name, 693 + index)
                             .expect("style index getter");
                     }
+                    install_style_methods(realm, style);
                     if let Some(state) = &state {
                         let mut shared = state.lock().expect("native state lock");
                         let node = shared
