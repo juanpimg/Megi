@@ -85,107 +85,13 @@ impl Value {
     }
 }
 
-/// Minimal ECMA-262 §22.2 regex matcher for the anchored character-class
-/// patterns used by Megi's own preludes. No dependency, no unsafe, no captures.
+/// ECMA-262 §22.2 regexp test for the patterns Megi's preludes use.
+///
+/// Delegates to the backtracking matcher in [`crate::regexp`] (classes,
+/// escapes, alternation, quantifiers, anchors, `i` flag); the older inline
+/// subset that lived here was removed in its favour.
 pub fn regex_test(pattern: &str, flags: &str, input: &str) -> bool {
-    #[derive(Clone)]
-    enum Atom {
-        Any,
-        Char(char),
-        Class(Vec<(char, char)>, bool),
-    }
-    let parse_class = |chars: &mut std::iter::Peekable<std::str::Chars<'_>>| -> Vec<(char, char)> {
-        let mut ranges = Vec::new();
-        while let Some(c) = chars.next() {
-            if c == ']' {
-                break;
-            }
-            if chars.peek() == Some(&'-') {
-                chars.next();
-                if let Some(end) = chars.next() {
-                    ranges.push((c, end));
-                }
-            } else {
-                ranges.push((c, c));
-            }
-        }
-        ranges
-    };
-    let mut atoms: Vec<(Atom, usize, Option<usize>)> = Vec::new();
-    let anchored_start = pattern.starts_with('^');
-    let anchored_end = pattern.ends_with('$') && !pattern.ends_with("\\$");
-    let end = pattern.len() - usize::from(anchored_end);
-    let mut chars = pattern[usize::from(anchored_start)..end].chars().peekable();
-    while let Some(c) = chars.next() {
-        let atom = match c {
-            '.' => Atom::Any,
-            '\\' => Atom::Char(chars.next().unwrap_or('\\')),
-            '[' => {
-                let negate = chars.peek() == Some(&'^');
-                if negate {
-                    chars.next();
-                }
-                Atom::Class(parse_class(&mut chars), negate)
-            }
-            other => Atom::Char(other),
-        };
-        let (min, max) = match chars.peek() {
-            Some('*') => {
-                chars.next();
-                (0, None)
-            }
-            Some('+') => {
-                chars.next();
-                (1, None)
-            }
-            Some('?') => {
-                chars.next();
-                (0, Some(1))
-            }
-            _ => (1, Some(1)),
-        };
-        atoms.push((atom, min, max));
-    }
-    let haystack: Vec<char> = if flags.contains('i') {
-        input.to_lowercase().chars().collect()
-    } else {
-        input.chars().collect()
-    };
-    fn matches(
-        atoms: &[(Atom, usize, Option<usize>)],
-        index: usize,
-        input: &[char],
-        anchored_end: bool,
-    ) -> bool {
-        if index == atoms.len() {
-            return !anchored_end || input.is_empty();
-        }
-        let (atom, min, max) = &atoms[index];
-        let one = |c: char| match atom {
-            Atom::Any => c != '\n',
-            Atom::Char(expected) => c == *expected,
-            Atom::Class(ranges, negate) => {
-                ranges.iter().any(|(a, b)| *a <= c && c <= *b) != *negate
-            }
-        };
-        let mut count = 0;
-        while count < input.len() && one(input[count]) && max.is_none_or(|m| count < m) {
-            count += 1;
-        }
-        if count < *min {
-            return false;
-        }
-        for take in (*min..=count).rev() {
-            if matches(atoms, index + 1, &input[take..], anchored_end) {
-                return true;
-            }
-        }
-        false
-    }
-    if anchored_start {
-        return matches(&atoms, 0, &haystack, anchored_end);
-    }
-    (0..=haystack.len()).any(|start| matches(&atoms, 0, &haystack[start..], anchored_end))
+    crate::regexp::test(pattern, flags, input)
 }
 
 /// ECMA-262 §7.1.3.1: `Number(string)`, including whitespace and hex literals.

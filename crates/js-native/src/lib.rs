@@ -10,6 +10,7 @@ pub mod bytecode;
 mod interpreter;
 mod lexer;
 mod parser;
+mod regexp;
 mod value;
 
 pub use bytecode::{BytecodeProgram, Op, compile_number_program, run_number_program};

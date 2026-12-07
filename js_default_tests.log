@@ -1,0 +1,1675 @@
+   Compiling yoke v0.8.4
+   Compiling thiserror v2.0.21
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+   Compiling futures-lite v2.6.1
+   Compiling tinystr v0.8.5
+   Compiling icu_locale_core v2.4.0
+   Compiling potential_utf v0.1.6
+   Compiling icu_collections v2.3.0
+   Compiling timezone_provider v0.2.6
+   Compiling icu_provider v2.4.0
+   Compiling icu_locale_fallback v2.3.0
+   Compiling icu_properties v2.3.0
+   Compiling icu_calendar v2.3.0
+   Compiling parking_lot_core v0.9.12
+   Compiling megi-core v0.1.0 (/home/jp/.cache/megi-worktrees/native-js/crates/core)
+   Compiling dashmap v6.2.1
+   Compiling temporal_rs v0.2.6
+   Compiling futures-concurrency v7.7.1
+   Compiling icu_normalizer v2.3.0
+   Compiling async-channel v2.5.0
+   Compiling boa_parser v0.22.0
+   Compiling serde_json v1.0.154
+   Compiling getrandom v0.3.4
+   Compiling megi-html v0.1.0 (/home/jp/.cache/megi-worktrees/native-js/crates/html)
+   Compiling boa_engine v0.22.0
+   Compiling megi-css v0.1.0 (/home/jp/.cache/megi-worktrees/native-js/crates/css)
+   Compiling megi-js v0.1.0 (/home/jp/.cache/megi-worktrees/native-js/crates/js)
+    Finished `test` profile [unoptimized + partial debuginfo] target(s) in 2m 39s
+     Running unittests src/lib.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/d80b918a7af106cd/out/megi_js-1aa011a7c10c2be7)
+
+running 102 tests
+test canvas::tests::put_image_data_replaces_including_transparent_pixels ... ok
+test canvas::tests::get_put_image_data_round_trips ... ok
+test canvas::tests::rejects_oversized_surfaces ... ok
+test canvas::webgl::attrib::tests::attrib_pointer_rejects_bad_type_and_index ... ok
+test canvas::tests::parses_css_colors ... ok
+test canvas::tests::stroke_text_uses_stroke_style_and_keeps_the_current_path ... ok
+test canvas::tests::image_data_rejects_overflowing_coordinates ... ok
+test canvas::tests::fill_clear_and_stroke_rect_manipulate_pixels ... ok
+test canvas::webgl::attrib::tests::attrib_pointer_reads_strided_float_pairs ... ok
+test canvas::tests::surface_owns_paint_and_line_width_mutations ... ok
+test host::frame_node_handle_tests::next_frame_node_handle_is_monotonic_from_one ... ok
+test host::frame_node_handle_tests::next_frame_node_handle_wraps_at_u32_max ... ok
+test host::frame_node_handle_tests::next_frame_node_handle_preserves_js_observed_handles ... ok
+test host::mutation_observer_index_tests::record_mutation_terminates_on_cyclic_parent_chain ... ok
+test host::mutation_observer_index_tests::observer_index_updates_cleans_up_and_preserves_order ... ok
+test host::storage_and_console_tests::storage_map_keeps_insertion_order_with_hash_lookup ... ok
+test host::timer_queue::tests::next_due_ms_skips_cancelled_and_tracks_rescheduled_timers ... ok
+test host::storage_and_console_tests::console_message_caps_bytes_without_splitting_utf8 ... ok
+test import_map::integrity_tests::parses_integrity_object_and_rejects_invalid_values ... ok
+test host::timer_queue::tests::orders_by_due_then_id_and_handles_deferred_cancel ... ok
+test native_host::timers::tests::horizon_keeps_long_timers_pending ... ok
+test import_map::integrity_tests::resolves_scopes_by_longest_prefix_and_falls_back_to_imports ... ok
+test native_host::timers::tests::runs_in_due_order_and_reschedules_intervals ... ok
+test runtime::a11y::tests::hidden_subtrees_are_excluded ... ok
+test runtime::a11y::tests::aria_label_and_labelledby_override_text ... ok
+test runtime::a11y::tests::states_reflect_aria_and_focus ... ok
+test runtime::a11y::tests::tree_reflects_dom_hierarchy_and_roles ... ok
+test runtime::document::domain::domain_tests::effective_domain_serializes_the_origin_host ... ok
+test host::timer_queue::tests::reschedules_intervals_and_compacts_cancelled_tombstones ... ok
+test runtime::fonts::font_request_tests::parses_a_family_list_and_unquotes_it ... ok
+test runtime::fonts::font_request_tests::parses_the_style_and_weight_prefixes ... ok
+test runtime::gap_apis::dataset_name_tests::dataset_attribute_names_are_the_inverse_of_the_map_keys ... ok
+test runtime::fonts::font_request_tests::rejects_values_css_cannot_parse ... ok
+test runtime::gap_apis::canvas::tests::put_image_data_length_is_bounded_by_the_surface ... ok
+test runtime::gap_apis::dataset_name_tests::dataset_camel_case_follows_domstringmap_rules ... ok
+test runtime::media::audio::tests::decode_wave_pcm_rejects_non_wave_bytes ... ok
+test runtime::media::audio::tests::decode_wave_pcm_reads_pcm16_metadata_and_samples ... ok
+test runtime::media::providers::tests::host_decode_media_invokes_installed_provider ... ok
+test runtime::module_scan::asi::tests::comment_between_declarators_continues_the_expression ... ok
+test runtime::module_scan::asi::tests::compound_operators_continue_but_postfix_increments_do_not ... ok
+test runtime::module_scan::asi::tests::continuation_keywords_cannot_end_a_statement ... ok
+test runtime::module_scan::asi::tests::identifiers_and_literals_do_not_continue ... ok
+test runtime::module_scan::comma_break::tests::joins_a_break_that_directly_precedes_a_comma ... ok
+test runtime::module_scan::comma_break::tests::keeps_template_literal_line_breaks ... ok
+test runtime::module_scan::comma_break::tests::leaves_a_comment_without_a_comma_alone ... ok
+test runtime::module_scan::asi::tests::line_comment_is_skipped_before_classifying_the_token ... ok
+test host::storage_and_console_tests::console_drops_oldest_at_cap_in_constant_time ... ok
+test runtime::module_scan::comma_break::tests::joins_the_license_comment_between_declarators ... ok
+test runtime::module_scan::comma_break::tests::leaves_unrelated_line_breaks_alone ... ok
+test runtime::module_scan::comma_break::tests::removes_a_line_comment_that_precedes_a_comma ... ok
+test runtime::module_scan::tests::asi_keeps_a_declaration_together_across_a_license_comment ... ok
+test runtime::module_scan::tests::asi_keeps_a_statement_together_after_a_binary_operator ... ok
+test runtime::module_scan::tests::import_meta_is_rewritten_only_in_code ... ok
+test runtime::module_scan::tests::masking_keeps_length_and_newlines ... ok
+test runtime::module_scan::tests::asi_still_splits_complete_statements ... ok
+test runtime::module_scan::tests::semicolon_inside_a_string_or_regex_is_not_a_boundary ... ok
+test runtime::modules::module_tests::await_in_strings_and_comments_is_not_top_level_await ... ok
+test runtime::module_scan::tests::template_that_spans_lines_does_not_hide_the_next_statement ... ok
+test canvas::ops::tests::canvas_ops_slot_round_trip ... ok
+test events::dispatch_state_guard_tests::guard_without_host_is_a_typed_error ... ok
+test host::context_host_tests::host_cell_and_host_ref_observe_the_same_host ... ok
+test host::context_host_tests::missing_host_returns_a_typed_error ... ok
+test runtime::globals::media_ops::tests::snapshot_without_host_data_degrades_to_the_idle_state ... ok
+test host::context_host_tests::host_is_reachable_from_the_context ... ok
+test events::dispatch_state_guard_tests::guard_restores_stacked_dispatch_state ... ok
+test runtime::script_cache::tests::byte_limit_evicts_until_the_new_source_fits ... ok
+test runtime::script_cache::tests::clear_drops_entries_but_keeps_counters ... ok
+test runtime::script_cache::tests::least_recently_used_entry_is_evicted_first ... ok
+test runtime_native_host::native_state_tests::rebind_document_moves_handles_to_the_new_arena ... ok
+test script_source_cache::tests::lru_order_is_updated_by_hits ... ok
+test source_preprocess::tests::leaves_strings_templates_and_comments_untouched ... ok
+test source_preprocess::tests::moves_a_leading_comma_to_the_previous_line ... ok
+test source_preprocess::tests::places_the_comma_before_a_trailing_line_comment ... ok
+test source_scope::tests::does_not_report_anonymous_class_expressions ... ok
+test source_scope::tests::ignores_nested_declarations_literals_and_comments ... ok
+test source_scope::tests::ignores_property_access_and_generator_star ... ok
+test source_scope::tests::non_ascii_punctuation_between_declarations_terminates ... ok
+test source_scope::tests::reports_each_top_level_declaration_kind ... ok
+test vm::compiler_stmt::jump_fusion_tests::while_condition_with_integer_literal_emits_fused_jump ... ok
+test vm::exec::script_cache_tests::repeated_eval_reuses_the_compiled_chunk ... ok
+test vm::fused_tests::fused_op_tests::integer_literals_emit_fused_arithmetic_ops ... ok
+test vm::fused_tests::fused_op_tests::local_compound_assign_emits_one_fused_op ... ok
+test vm::fused_tests::fused_op_tests::local_to_local_assign_emits_one_fused_op ... ok
+test host::storage_and_console_tests::console_aggregate_byte_cap_keeps_every_entry ... ok
+test runtime::document::document_write_budget_tests::document_write_stops_at_the_cumulative_budget ... ok
+test runtime::observers::mutation_observer_delivery_tests::remove_attribute_node_records_an_attributes_mutation ... ok
+test runtime::observers::mutation_observer_delivery_tests::attribute_old_value_and_remove_attribute_node_respect_option_and_case ... ok
+test runtime::api::context_bridge_migration_tests::context_host_borrow_is_released_when_closure_returns ... ok
+test runtime::observers::mutation_observer_delivery_tests::mutation_observer_can_be_rearmed_after_disconnect ... ok
+test runtime::observers::mutation_observer_delivery_tests::mutation_observer_registrations_are_capped ... ok
+test runtime::observers::mutation_observer_delivery_tests::throwing_observer_callback_does_not_starve_other_observers ... ok
+test runtime::document::document_write_budget_tests::document_write_reports_parser_limit_violations ... ok
+test runtime::location_storage::storage_borrow_tests::storage_read_applies_the_closure_without_cloning ... ok
+test runtime::document::document_write_node_budget_tests::document_write_node_budget_is_enforced_and_warned_once ... ok
+test runtime::api::context_bridge_migration_tests::binding_reads_host_from_context ... ok
+test runtime::document::markup_parse_budget_tests::innerhtml_is_charged_against_the_cumulative_budget ... ok
+test runtime::observers::mutation_observer_delivery_tests::mutation_observer_records_markup_insert_normalize_and_does_not_starve_siblings ... ok
+test runtime::observers::mutation_observer_delivery_tests::mutation_observer_cap_prevents_unbounded_js_root_growth ... ok
+test runtime::api::core::tests::id_wrappers_map_each_unique_id_to_its_first_element ... ok
+test runtime::observers::mutation_observer_delivery_tests::document_normalize_emits_child_list_record_when_nodes_are_merged ... ok
+test runtime::observers::mutation_observer_delivery_tests::failing_worker_reply_does_not_starve_other_workers ... ok
+test runtime::observers::mutation_observer_delivery_tests::throwing_observer_hits_onerror_and_budget_error_propagates ... ok
+
+test result: ok. 102 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.21s
+
+     Running tests/arraylike_iteration_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/a058babb372fd5f4/out/arraylike_iteration_tests-168af693293e5a1b)
+
+running 5 tests
+test dom_rect_list_iterates_over_rects ... ok
+test dom_token_list_iterates_over_class_names ... ok
+test computed_style_declaration_iterates_property_names ... ok
+test media_query_list_is_not_iterable ... ok
+test style_declaration_iterates_property_names ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.29s
+
+     Running tests/browser_api_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/1a2b01603967f081/out/browser_api_tests-8425bc7e00f0d406)
+
+running 15 tests
+test ready_state_is_loading_and_host_can_set_it ... ok
+test viewport_defaults_without_provider ... ok
+test animation_frame_can_schedule_another_frame ... ok
+test scroll_to_and_scroll_by_update_page_offsets ... ok
+test get_computed_style_provider_covers_render_properties ... ok
+test clear_timeout_does_not_cancel_animation_frames ... ok
+test match_media_without_provider_never_matches ... ok
+test cancel_animation_frame_does_not_cancel_timeouts ... ok
+test document_onerror_receives_five_arguments_on_uncaught_eval_error ... ok
+test console_assert_debug_and_table_map_to_capture_levels ... ok
+test match_media_uses_the_injected_provider ... ok
+test viewport_provider_exposes_inner_size_and_dpr ... ok
+test window_onerror_receives_timer_exceptions ... ok
+test request_animation_frame_runs_after_16ms_with_timestamp ... ok
+test cancel_animation_frame_removes_the_callback ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.50s
+
+     Running tests/browser_features_r24/main.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/1212f826c889b20b/out/browser_features_r24-7b4e214f620fc25a)
+
+running 21 tests
+test storage::web_storage_api_and_isolation ... ok
+test mutation_observer::mutation_observer_remove_attribute_node_records_old_value ... ok
+test mutation_observer::mutation_observer_ignores_a_target_freed_before_delivery ... ok
+test history_location::location_properties_and_navigation_provider ... ok
+test history_location::history_state_urls_must_be_same_origin ... ok
+test history_location::location_relative_url_and_hash_navigation ... ok
+test mutation_observer::mutation_observer_cap_throws_range_error_above_limit ... ok
+test mutation_observer::mutation_observer_subtree_attributes ... ok
+test mutation_observer::mutation_observer_take_records_and_disconnect ... ok
+test mutation_observer::mutation_observer_child_list_record_exposes_added_and_removed_nodes ... ok
+test storage::storage_provider_loads_and_saves ... ok
+test mutation_observer::mutation_observer_character_data ... ok
+test history_location::history_replace_keeps_length_and_updates_state ... ok
+test history_location::history_provider_push_replace_back_forward_go ... ok
+test history_location::history_without_provider_is_noop ... ok
+test mutation_observer::mutation_observer_observe_replaces_options_for_the_same_node ... ok
+test mutation_observer::mutation_observer_child_list_delivers_on_microtasks ... ok
+test storage::web_storage_quota_exceeded ... ok
+test history_location::history_state_is_capped_like_storage ... ok
+test mutation_observer::mutation_observer_target_limit_is_enforced ... ok
+test mutation_observer::mutation_observer_scales_with_depth_not_unrelated_observers ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.62s
+
+     Running tests/canvas_paths_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/887df67c0e9b6d60/out/canvas_paths_tests-5e2f0c607557b48d)
+
+running 6 tests
+test radial_gradient_fill_rect_interpolates_from_center ... ok
+test drawimage_scales_with_globalalpha ... ok
+test transform_save_restore_and_rect_path ... ok
+test bezier_draws_expected_pixels ... ok
+test linear_gradient_fill_rect_interpolates_stops ... ok
+test arc_respects_start_and_end_angle ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.74s
+
+     Running tests/canvas_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/b7098ad9023aff1a/out/canvas_tests-df79495db3541986)
+
+running 13 tests
+test oversized_fill_rect_is_clipped_to_the_surface ... ok
+test canvas_clear_rect_removes_pixels ... ok
+test canvas_text_primitives_exist ... ok
+test put_image_data_copies_typed_array_bytes_in_linear_time ... ok
+test canvas_rejects_utf8_color_and_overflowing_image_data ... ok
+test canvas_global_alpha_getter_roundtrips ... ok
+test fill_arc_with_huge_radius_clips_to_surface ... ok
+test canvas_get_context_and_fill_rect ... ok
+test canvas_arc_and_fill_paint_pixels ... ok
+test canvas_styles_and_non_2d_context ... ok
+test canvas_width_setter_reflects_and_sizes_backing_surface ... ok
+test canvas_global_alpha_blends_fill_rect ... ok
+test canvas_width_and_height_are_accessible_from_js ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.65s
+
+     Running tests/compare_document_position_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/3e98926132638730/out/compare_document_position_tests-e0f928bd51bd3003)
+
+running 2 tests
+test compare_document_position_arity_is_one_everywhere ... ok
+test document_compares_the_document_node_with_its_argument ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.26s
+
+     Running tests/computed_style_enumerable_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/8ad22c711b476818/out/computed_style_enumerable_tests-25358853f8ac8099)
+
+running 3 tests
+test camel_cased_attributes_alias_the_dashed_properties ... ok
+test object_keys_lists_only_css_properties ... ok
+test markers_stay_non_enumerable_and_the_declaration_stays_read_only ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.76s
+
+     Running tests/cookie_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/08eea4bf45319d1b/out/cookie_tests-314954b468848df5)
+
+running 6 tests
+test fallback_cookie_path_scopes_the_jar ... ok
+test fallback_cookie_domain_must_match_the_document_host ... ok
+test document_cookie_standalone_fallback_updates_and_ignores_http_only ... ok
+test document_cookie_delegates_to_cookie_provider ... ok
+test fallback_cookie_expiry_attributes_are_honoured ... ok
+test fallback_secure_cookie_requires_https ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.73s
+
+     Running tests/create_element_ns_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/30294c9e17204f63/out/create_element_ns_tests-c6d011db51435399)
+
+running 1 test
+test create_element_ns_exposes_namespace_local_name_and_prefix ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.04s
+
+     Running tests/crypto_security_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/f0f6b778741b7629/out/crypto_security_tests-47cfc8a579cc09ed)
+
+running 2 tests
+test get_random_values_are_not_repeated_between_calls ... ok
+test random_uuid_uses_csprng_and_is_v4 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.07s
+
+     Running tests/css_escape_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/cae23ed19c69cbb9/out/css_escape_tests-a4ac3e2ebb3e45db)
+
+running 3 tests
+test escape_replaces_null_and_escapes_controls ... ok
+test escape_handles_leading_digits_and_dashes ... ok
+test escape_keeps_identifier_characters ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.14s
+
+     Running tests/cssom_constructible_sheet_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/ffdf352e0dc057e8/out/cssom_constructible_sheet_tests-393c11f4c1e75267)
+
+running 6 tests
+test adopted_style_sheets_reject_parsed_stylesheets ... ok
+test shadow_root_adopts_constructible_sheets ... ok
+test inserted_rule_media_and_disabled_reach_the_document ... ok
+test constructible_sheet_exposes_rules_and_reaches_the_author_cascade ... ok
+test replace_returns_a_resolved_promise ... ok
+test constructible_sheet_uses_cssom_error_names ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.32s
+
+     Running tests/cssom_style_declaration_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/47138a46464f30ce/out/cssom_style_declaration_tests-3316bb031a38b97d)
+
+running 11 tests
+test css_float_maps_to_the_float_property ... ok
+test style_attribute_is_read_back_through_the_same_property ... ok
+test an_empty_value_removes_the_declaration ... ok
+test indexed_access_and_length_follow_the_declaration_order ... ok
+test camel_cased_property_writes_the_style_attribute ... ok
+test set_property_accepts_priority_and_reports_it ... ok
+test custom_properties_round_trip_through_the_attribute ... ok
+test remove_property_returns_the_previous_value ... ok
+test css_text_setter_replaces_every_declaration ... ok
+test a_value_with_a_semicolon_is_not_injected_into_the_attribute ... ok
+test dashed_and_webkit_cased_attributes_map_to_the_same_property ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.21s
+
+     Running tests/custom_element_name_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/27c349e44b0dab7c/out/custom_element_name_tests-46d3845d75605395)
+
+running 2 tests
+test define_rejects_uppercase_reserved_and_duplicate_names ... ok
+test constructor_check_precedes_the_name_check_and_reserved_names_stay_unregistered ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.50s
+
+     Running tests/custom_elements_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/77e0acd95a35dc29/out/custom_elements_tests-2612fe19ec99a4be)
+
+running 10 tests
+test custom_elements_compose_with_shadow_dom ... ok
+test registry_define_reads_observed_attributes_from_constructor ... ok
+test registry_define_rejects_nested_definition ... ok
+test registry_define_checks_constructor_before_name ... ok
+test custom_element_name_validation ... ok
+test html_constructor_infers_registered_name_and_prototype_once ... ok
+test html_constructor_enforces_new_target_and_base_interface ... ok
+test custom_element_define_get_and_upgrade ... ok
+test create_element_ns_upgrades_prefixed_and_builtin_custom_elements ... ok
+test define_upgrades_existing_elements_in_shadow_including_tree_order ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.21s
+
+     Running tests/dataset_live_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/f1890c986a6603c9/out/dataset_live_tests-1b637729a9726efc)
+
+running 6 tests
+test supported_property_names_are_the_camel_cased_attributes ... ok
+test reads_see_attributes_written_elsewhere ... ok
+test writes_through_the_map_reach_the_attribute ... ok
+test the_map_is_an_object_but_not_an_array ... ok
+test names_that_cannot_round_trip_are_ignored ... ok
+test deleting_a_key_removes_the_attribute ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.44s
+
+     Running tests/defined_pseudo_class_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/16a75443cff8e008/out/defined_pseudo_class_tests-99823958ee7ce1c5)
+
+running 3 tests
+test builtin_elements_are_defined_from_script ... ok
+test a_definition_is_reported_by_the_document_it_runs_on ... ok
+test github_selector_list_is_valid_before_and_after_a_definition ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.22s
+
+     Running tests/dialog_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/5803f0c8cc9d74bf/out/dialog_tests-287b3bfb2c48f8cb)
+
+running 3 tests
+test dialog_show_and_close_toggle_open_and_fire_events ... ok
+test dialog_open_property_sets_attribute ... ok
+test dialog_show_modal_marks_modality ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.09s
+
+     Running tests/document_domain_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/b65c7f53a0b6dad5/out/document_domain_tests-ac13e2d3a4384fe2)
+
+running 5 tests
+test document_domain_setter_accepts_a_parent_domain ... ok
+test document_domain_drops_a_default_port ... ok
+test document_domain_setter_rejects_a_foreign_domain ... ok
+test document_domain_is_empty_for_an_opaque_origin ... ok
+test document_domain_returns_the_host ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.45s
+
+     Running tests/document_fonts_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/d35bd03fd202b73b/out/document_fonts_tests-a103b120aedf9342)
+
+running 15 tests
+test set_load_resolves_with_the_empty_list_and_never_rejects ... ok
+test check_throws_a_syntax_error_for_an_unparsable_font ... ok
+test ready_is_a_promise_that_resolves_with_the_set ... ok
+test load_events_fire_with_the_face_lists ... ok
+test awaiting_ready_resumes_an_async_function ... ok
+test for_each_visits_each_face_once ... ok
+test fonts_exists_without_providers_and_with_eval_disabled ... ok
+test css_connected_faces_cannot_be_added_or_deleted ... ok
+test check_is_synchronous_and_follows_the_fallback_rule ... ok
+test declared_faces_come_from_the_provider_in_document_order ... ok
+test font_face_exposes_family_and_source ... ok
+test font_face_load_rejects_with_network_error_when_the_engine_cannot_load ... ok
+test add_delete_clear_and_iteration_are_set_like ... ok
+test document_fonts_is_an_eventtarget_fontfaceset ... ok
+test local_face_loads_only_when_the_engine_reports_the_family ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.65s
+
+     Running tests/document_location_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/3ebc9ca60ec4b7f1/out/document_location_tests-208aa144a0f1f5d7)
+
+running 2 tests
+test location_hostname_is_exposed ... ok
+test document_location_exposes_protocol ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.14s
+
+     Running tests/document_skeleton_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/869df22af0614e70/out/document_skeleton_tests-6cfd5706a398f562)
+
+running 2 tests
+test a_parsed_document_keeps_its_single_root ... ok
+test an_empty_document_materialises_the_html_skeleton ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.58s
+
+     Running tests/document_write_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/e3a08621ab309899/out/document_write_tests-385f0140b0799ad4)
+
+running 1 test
+test document_write_concatenates_every_argument ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.02s
+
+     Running tests/dom_edges_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/cb21a49158bf1435/out/dom_edges_tests-1507210d9c7dabef)
+
+running 21 tests
+test element_constructor_and_instanceof_are_available ... ok
+test insert_adjacent_is_element_only ... ok
+test element_get_elements_by_tag_name_is_available ... ok
+test insert_adjacent_rejects_unknown_positions_with_syntax_error ... ok
+test location_and_document_stringify_to_their_url ... ok
+test select_value_returns_selected_option_text_only ... ok
+test get_computed_style_does_not_leak_prototype_and_handles_negative_item ... ok
+test class_list_rejects_empty_and_whitespace_tokens ... ok
+test input_idl_value_and_checked_do_not_overwrite_attributes ... ok
+test create_element_rejects_invalid_tag_names ... ok
+test element_attribute_and_adjacent_helpers_are_callable ... ok
+test accessibility_snapshot_exposes_named_nodes ... ok
+test text_and_comment_node_value_is_data ... ok
+test listener_slot_reuse_bounds_internal_array_across_churn ... ok
+test insert_adjacent_html_frees_temp_and_propagates_hierarchy_error ... ok
+test clone_node_respects_the_dom_node_budget ... ok
+test create_element_lowercases_html_names ... ok
+test standard_dom_globals_are_exposed ... ok
+test insert_adjacent_accepts_positions_case_insensitively ... ok
+test html_collections_are_iterable_with_for_of ... ok
+test webidl_coercions_and_storage_key_order ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.49s
+
+     Running tests/dom_exception_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/bab4816706515f44/out/dom_exception_tests-e178bcdeeebb714c)
+
+running 2 tests
+test dom_exception_exposes_name_code_and_constants ... ok
+test dom_exception_defaults_and_error_mapping ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.65s
+
+     Running tests/dom_node_interface_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/dc7bd1240e352dda/out/dom_node_interface_tests-0d184767d4e1042d)
+
+running 4 tests
+test contains_answers_inclusive_descendants ... ok
+test node_name_reports_the_interface_name ... ok
+test link_elements_keep_the_element_prototype_chain ... ok
+test elements_are_instances_of_their_html_interface ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.17s
+
+     Running tests/dom_normalize_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/dbf77e5211965014/out/dom_normalize_tests-cf6add81af93de91)
+
+running 1 test
+test normalize_keeps_js_handles_usable ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.32s
+
+     Running tests/dom_reflection_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/95331668cdaea57f/out/dom_reflection_tests-da2ac22577f4b743)
+
+running 5 tests
+test reflected_setters_run_attribute_changed_callback ... ok
+test document_and_doctype_text_content_are_null ... ok
+test non_element_nodes_do_not_expose_tag_name_or_local_name ... ok
+test reflected_setters_queue_attribute_mutation_records ... ok
+test foreign_elements_keep_their_qualified_name_case ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.44s
+
+     Running tests/dom_token_list_validation_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/7aa772b8c6a7b362/out/dom_token_list_validation_tests-25c1bf57f337ec47)
+
+running 1 test
+test contains_and_remove_validate_their_tokens ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.93s
+
+     Running tests/dynamic_scripts.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/b470228cff97eb40/out/dynamic_scripts-c984e445afdffeca)
+
+running 6 tests
+test inserting_a_connected_script_queues_one_request ... ok
+test a_detached_script_is_not_queued ... ok
+test module_scripts_are_flagged ... ok
+test the_host_can_mark_the_inserted_script_as_current ... ok
+test reinserting_a_script_does_not_queue_it_again ... ok
+test nomodule_scripts_are_never_queued ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.48s
+
+     Running tests/element_prototype_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/92e6ba60a623f9dc/out/element_prototype_tests-be911577683af724)
+
+running 2 tests
+test element_prototype_query_selector_all_call_works ... ok
+test element_prototype_exposes_query_selector_all ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.01s
+
+     Running tests/eme_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/277bd5edc39db0fe/out/eme_tests-6ff33874e04ee0cc)
+
+running 1 test
+test eme_request_media_key_system_access_rejects_and_encrypted_init_refuses_decode ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.64s
+
+     Running tests/es_modules.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/285d2e3886a6ced5/out/es_modules-fb180d8b1b2303af)
+
+running 19 tests
+test async_evaluator_accepts_the_cycle_rejected_above ... ok
+test default_and_named_imports_work ... ok
+test side_effect_import_executes_dependency ... ok
+test three_module_graph_runs_in_dependency_order ... ok
+test module_graph_depth_is_bounded ... ok
+test multiple_export_declarations_on_one_line ... ok
+test trailing_comma_export_list_parses ... ok
+test missing_export_is_typed_error ... ok
+test import_meta_url_is_available ... ok
+test newline_asi::newline_before_a_continuation_token_does_not_split_a_declaration ... ok
+test sync_evaluator_rejects_cycles_by_design ... ok
+test malformed_import_is_typed_syntax_error ... ok
+test missing_module_is_typed_error ... ok
+test non_literal_dynamic_import_resolves_at_runtime ... ok
+test budget_is_applied ... ok
+test module_mutates_the_dom ... ok
+test import_export_without_space_after_keyword ... ok
+test named_alias_and_namespace_imports ... ok
+test evaluation_is_deterministic ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.39s
+
+     Running tests/es_modules_stub.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/db3393551dbd3607/out/es_modules_stub-a78c34e09b26e43f)
+
+running 1 test
+test module_api_feature_enabled_placeholder ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.81s
+
+     Running tests/eval_profile.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/8b5868d54343d750/out/eval_profile-2a4641a69adef9d9)
+
+running 2 tests
+test profile_one_bundle ... ignored, needs MEGI_PROFILE_FILE
+test profile_repeated_bundle_with_script_cache ... ignored, needs MEGI_PROFILE_FILE
+
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/event_advanced_tests/main.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/188e919be37c5f40/out/event_advanced_tests-93735a55f8c82998)
+
+running 23 tests
+test dispatch::passive_listener_cannot_prevent_default ... ok
+test ui_events::dispatch_ui_event_builds_typed_keyboard_input_focus_events ... ok
+test inline::inline_onclick_is_skipped_after_stop_immediate_propagation ... ok
+test dispatch::remove_listener_matches_callback_identity ... ok
+test dispatch::throwing_listener_does_not_interrupt_the_rest ... ok
+test inline::inline_onclick_on_element_and_document ... ok
+test inline::document_close_is_a_noop_and_document_element_is_coherent ... ok
+test dispatch::current_target_tracks_capture_and_bubble_visits ... ok
+test animations::animation_and_transition_events_expose_webidl_fields_and_bubble ... ok
+test inline::inline_onload_on_window ... ok
+test dispatch::window_and_document_targets_use_the_at_target_phase ... ok
+test dispatch::once_listener_is_removed_after_first_dispatch ... ok
+test inline::inline_onclick_on_window ... ok
+test dispatch::duplicate_listener_registration_is_a_no_op ... ok
+test inline::estimated_heap_bytes_grows_with_dom_and_listeners ... ok
+test dispatch::dispatch_rejects_non_events ... ok
+test dispatch::at_target_runs_capture_then_bubble_listeners_in_phase_two ... ok
+test dispatch::listener_removed_during_dispatch_does_not_run ... ok
+test dispatch::budgets_stop_loops_inside_listeners_and_report_to_console_without_propagating_in_boa ... ok
+test inline::inline_onclick_still_runs_after_stop_propagation_only ... ok
+test ui_events::keyboard_input_focus_event_constructors_expose_init_fields ... ok
+test ui_events::form_validity_and_submit_methods ... ok
+test ui_events::inline_input_focus_keydown_handlers_dispatch ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.45s
+
+     Running tests/event_spec_fixes_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/7cee3ab82e0401f7/out/event_spec_fixes_tests-e7fdf3de66bbb21d)
+
+running 27 tests
+test docs_no_longer_list_fetch_xhr_as_gaps ... ok
+test abort_signal_cancels_signalled_listeners_and_dispatches_a_real_event ... ok
+test event_exposes_time_stamp_and_init_event ... ok
+test native_constructor_prototypes_are_sealed ... ok
+test non_callable_listeners_throw_a_type_error ... ok
+test debug_event_properties ... ok
+test composition_event_constructor_and_dispatch ... ok
+test custom_event_is_not_cancelable_by_default ... ok
+test abort_signal_notifies_listeners_added_after_abort ... ok
+test dispatch_event_handles_parent_cycle_without_hanging ... ok
+test event_constructors_have_prototypes_and_instanceof_works ... ok
+test null_and_undefined_listeners_are_noops ... ok
+test document_title_setter_updates_dom_title ... ok
+test derived_event_constructors_require_type_argument ... ok
+test event_without_type_throws_type_error ... ok
+test detached_node_events_do_not_reach_document_or_window ... ok
+test new_event_subclasses_keep_the_internal_event_marker ... ok
+test event_idl_attributes_are_read_only ... ok
+test bare_add_event_listener_is_bound_to_window ... ok
+test object_listeners_are_invoked_through_handle_event ... ok
+test once_listener_keeps_a_listener_added_inside_its_callback ... ok
+test prevent_default_sets_default_prevented_on_cancelable_event ... ok
+test worker_error_does_not_leak_local_paths ... ok
+test writeln_appends_a_newline ... ok
+test only_one_xmlhttprequest_definition_is_installed ... ok
+test prevent_default_ignored_on_non_cancelable_event ... ok
+test resolve_url_handles_scheme_relative_urls ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.16s
+
+     Running tests/events_bridge_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/c121e3bd729c14d6/out/events_bridge_tests-bf56da1f33baa3de)
+
+running 5 tests
+test events_module_borrows_host_from_context_not_tls ... ok
+test computed_style_provider_survives_the_bridge ... ok
+test viewport_and_media_providers_work_through_the_bridge ... ok
+test dispatch_state_stays_stacked_through_the_bridge ... ok
+test nested_dispatch_restores_outer_dispatch_state ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.12s
+
+     Running tests/fetch_abort_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/6ff54d21aa8ee26c/out/fetch_abort_tests-dfd0bc52ebf69354)
+
+running 11 tests
+test abort_controller_signal_basics ... ok
+test array_buffer_exposes_raw_bytes ... ok
+test fetch_methods_are_forwarded ... ok
+test fetch_method_get_and_head_have_no_body ... ok
+test network_error_is_type_error_like ... ok
+test response_body_stream_reads_chunks ... ok
+test abort_in_flight_rejects_before_microtask_drain ... ok
+test head_response_has_empty_body ... ok
+test response_body_cancel_marks_done ... ok
+test stream_consumption_marks_body_used ... ok
+test pre_aborted_signal_rejects_typed ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.20s
+
+     Running tests/fetch_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/39185efd7412ad32/out/fetch_tests-f53215f40ccc0fc3)
+
+running 18 tests
+test request_and_response_basics ... ok
+test fetch_validates_and_forwards_redirect_mode ... ok
+test fetch_file_base_resolves_json_chain ... ok
+test response_body_can_be_used_once ... ok
+test headers_are_case_insensitive ... ok
+test fetch_without_provider_rejects_typed ... ok
+test header_values_reject_newline_injection ... ok
+test fetch_and_xhr_preserve_blob_bodies_and_forward_credentials ... ok
+test fetch_get_request_is_normalized ... ok
+test fetch_404_sets_ok_false ... ok
+test fetch_post_body_is_forwarded ... ok
+test fetch_still_sends_valid_custom_headers ... ok
+test fetch_provider_error_rejects ... ok
+test fetch_caps_headers ... ok
+test fetch_passing_request_object_preserves_binary_body_without_utf8_corruption ... ok
+test fetch_json_text_and_headers_after_microtasks ... ok
+test fetch_rejects_forbidden_and_injected_headers ... ok
+test fetch_rejects_invalid_header_names_and_values ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.47s
+
+     Running tests/form_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/67fa57101e61ebf7/out/form_tests-d60698ac05030087)
+
+running 5 tests
+test form_data_basic_mutation_and_iteration ... ok
+test constraint_validation_covers_all_validity_flags_and_controls ... ok
+test form_data_and_url_search_params_work_with_fetch_and_xhr ... ok
+test report_validity_novalidate_form_properties_and_reset ... ok
+test form_data_extracts_successful_controls_from_form ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.85s
+
+     Running tests/gap_apis.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/fce2692acc268fc1/out/gap_apis-a917b1ebdbf6126a)
+
+running 33 tests
+test dom::no_default_stub_still_compiles ... ok
+test dom::focus_and_blur_bookkeeping ... ok
+test dom::inner_text_approximation ... ok
+test dom::queue_microtask_runs_on_flush ... ok
+test dom::normalize_merges_text_nodes ... ok
+test dom::dataset_reads_data_attributes ... ok
+test misc::child_node_before_after_and_replace_with ... ok
+test misc::element_prototype_methods_and_htmlelement ... ok
+test dom::url_and_search_params_subset ... ok
+test dom::base64_roundtrip ... ok
+test dom::structured_clone_subset ... ok
+test misc::computed_style_reports_used_width_and_height ... ok
+test dom::document_scrolling_element_and_element_scroll_methods ... ok
+test dom::attributes_named_node_map ... ok
+test dom::compare_document_position_bits ... ok
+test misc::geometry_cookie_intl_and_fetch_members ... ok
+test dom::request_idle_callback_is_deterministic ... ok
+test misc::document_is_a_valid_node_argument ... ok
+test dom::scroll_into_view_is_noop ... ok
+test dom::mouse_and_pointer_events_related_target ... ok
+test misc::document_normalize_and_disconnected_bits ... ok
+test misc::geometry_without_provider_is_zero ... ok
+test misc::standard_browser_globals_are_exposed ... ok
+test misc::svg_geometry_and_table_apis ... ok
+test misc::layout_provider_geometry ... ok
+test misc::url_to_string_and_params_iteration ... ok
+test misc::string_prototype_substr_is_available ... ok
+test misc::text_encoder_stream_exists ... ok
+test misc::resize_and_intersection_observers_exist ... ok
+test misc::idle_callback_can_be_cancelled ... ok
+test misc::node_remove_and_replace_children ... ok
+test misc::synchronous_xhr_does_not_throw ... ok
+test misc::url_resolution_follows_the_whatwg_rules ... ok
+
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.56s
+
+     Running tests/get_elements_by_name_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/2ad41fb2b0e34a27/out/get_elements_by_name_tests-6c859c0d4e6eeb6c)
+
+running 3 tests
+test get_elements_by_name_collects_html_elements_in_tree_order ... ok
+test get_elements_by_name_supports_the_hash_fragment_lookup_from_core_js ... ok
+test get_elements_by_name_matches_the_attribute_exactly ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.39s
+
+     Running tests/host_reentrancy_new.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/56b38e9a53f236bd/out/host_reentrancy_new-8227861db3e8003b)
+
+running 4 tests
+test nested_callback_sees_nodes_created_by_outer ... ok
+test history_provider_reentry_does_not_panic ... ok
+test provider_can_call_back_into_javascript ... ok
+test fetch_provider_can_pump_microtasks ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.28s
+
+     Running tests/hyperlink_utils_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/2e627e587a8f37df/out/hyperlink_utils_tests-61ea20ccc9e43c33)
+
+running 10 tests
+test mdbook_parse_url_helper_no_longer_throws ... ok
+test host_and_hostname_setters_reparse_the_authority ... ok
+test area_shares_the_hyperlink_interface ... ok
+test relative_hrefs_resolve_against_the_document_url ... ok
+test setters_rewrite_the_href_attribute ... ok
+test protocol_setter_keeps_the_rest_and_retunes_the_port ... ok
+test mailto_href_has_an_opaque_path_and_no_host ... ok
+test default_ports_are_omitted_when_parsing ... ok
+test missing_href_attribute_answers_the_empty_string ... ok
+test absolute_href_exposes_every_url_component ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.15s
+
+     Running tests/iframe_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/672ae368b232fa7f/out/iframe_tests-2cf9a81265b279f7)
+
+running 5 tests
+test sandbox_attribute_parses_all_tokens ... ok
+test cross_origin_iframe_blocks_dom_and_supports_post_message ... ok
+test same_origin_iframe_exposes_content_document_and_content_window_identity ... ok
+test sandboxed_iframe_without_allow_same_origin_has_opaque_origin ... ok
+test same_origin_iframe_supports_bidirectional_post_message_and_srcdoc_reload ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.42s
+
+     Running tests/image_natural_size.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/22d706e015b19d1e/out/image_natural_size-99997c18ca6e5597)
+
+running 1 test
+test the_natural_size_comes_from_the_published_table ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.94s
+
+     Running tests/import_maps_r187.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/d0a23ab6a9fe0f97/out/import_maps_r187-548e5c97c49f67b7)
+
+running 11 tests
+test import_map_parses_exact_prefix_and_null_fallbacks ... ok
+test deeply_nested_json_is_rejected_without_overflowing_the_stack ... ok
+test non_ascii_specifiers_and_surrogate_escapes_parse ... ok
+test top_level_await_is_supported_by_native_modules ... ok
+test import_map_resolves_bare_specifiers_before_the_host_resolver ... ok
+test import_map_null_mapping_blocks_the_specifier ... ok
+test dynamic_import_literal_returns_a_promise_and_mutates_the_dom ... ok
+test import_call_inside_string_and_comment_is_not_rewritten ... ok
+test dynamic_import_non_literal_resolves_at_runtime ... ok
+test dynamic_import_enforces_runtime_budget_2184 ... ok
+test import_map_json_errors_are_typed ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.10s
+
+     Running tests/inner_text_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/ce3c21ecfa24cf67/out/inner_text_tests-6ec0c59e1b3938cc)
+
+running 5 tests
+test hidden_boxes_are_skipped_and_br_is_a_hard_break ... ok
+test setter_converts_newlines_to_br_elements ... ok
+test unrendered_element_falls_back_to_text_content ... ok
+test blocks_are_separated_by_newlines_unlike_text_content ... ok
+test computed_style_provider_supplies_the_box_information ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.98s
+
+     Running tests/interface_prototypes_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/6d69d8225aaeb85b/out/interface_prototypes_tests-ae8513265f9c402e)
+
+running 5 tests
+test a_subclass_instance_inherits_its_own_prototype ... ok
+test encoding_constructors_link_their_prototype ... ok
+test event_target_prototype_is_an_object ... ok
+test document_is_an_instance_of_document ... ok
+test event_target_can_be_subclassed ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.24s
+
+     Running tests/intersection_observer_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/49c9ccd2d4d4880e/out/intersection_observer_tests-4ba976b0c06de0a4)
+
+running 6 tests
+test intersection_observer_take_records_drains_without_calling_back ... ok
+test intersection_observer_callback_errors_do_not_starve_others ... ok
+test intersection_observer_root_element_and_margin_clip_the_target ... ok
+test intersection_observer_parses_options ... ok
+test intersection_observer_unobserve_and_disconnect_stop_delivery ... ok
+test intersection_observer_reports_initial_entries_against_the_viewport ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.57s
+
+     Running tests/intl_segmenter_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/51e121bbdab54c95/out/intl_segmenter_tests-40fc04800223e6ae)
+
+running 4 tests
+test segmenter_splits_graphemes_by_code_point ... ok
+test segmenter_is_a_constructor ... ok
+test segmenter_reports_word_like_segments ... ok
+test segments_of_reconstruct_the_input ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.29s
+
+     Running tests/intl_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/785e67b43372e862/out/intl_tests-030dd03d8d4491b8)
+
+running 7 tests
+test number_format_resolved_options_and_nonfinite ... ok
+test datetime_format_and_to_locale_date_string_use_locale_order ... ok
+test date_to_locale_time_and_date_time_strings ... ok
+test number_format_fraction_digits ... ok
+test number_format_groups_by_locale ... ok
+test number_format_no_grouping_and_locale_string ... ok
+test datetime_format_time_only ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.14s
+
+     Running tests/jquery_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/e2bdc63f238906fb/out/jquery_tests-99c975d834904ede)
+
+running 9 tests
+test document_implementation_exists ... ok
+test window_document_is_the_document ... ok
+test jquery_style_compare_document_position ... ok
+test jquery_style_create_element_fieldset ... ok
+test jquery_sort_detached_pattern ... ok
+test document_node_type_and_document_element ... ok
+test document_implementation_reports_every_feature_as_supported ... ok
+test document_child_nodes_is_array_like ... ok
+test jquery_351_initializes ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.04s
+
+     Running tests/js_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/49cc809d004a32c0/out/js_tests-9a0fe828e5bbf924)
+
+running 13 tests
+test infinite_loop_is_stopped_by_the_budget ... ok
+test query_selector_finds_elements_and_returns_null_for_misses ... ok
+test inner_html_set_and_get_round_trip ... ok
+test style_property_updates_inline_attribute_and_css_parses_it ... ok
+test document_write_appends_html_to_body ... ok
+test class_list_add_remove_toggle_contains ... ok
+test timers_are_queued_and_pumped ... ok
+test console_messages_are_byte_bounded_without_splitting_utf8 ... ok
+test stale_node_handle_is_a_typed_js_error ... ok
+test evaluates_expressions_strings_objects_and_functions ... ok
+test syntax_error_is_typed ... ok
+test console_is_captured ... ok
+test mutates_dom_with_get_element_by_id_and_attributes ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.52s
+
+     Running tests/leading_comma_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/d77e373fea4c9aa9/out/leading_comma_tests-8763db22195181da)
+
+running 3 tests
+test strings_templates_and_comments_keep_their_content ... ok
+test leading_comma_in_declarator_list_is_accepted ... ok
+test leading_comma_after_a_line_comment_is_accepted ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.18s
+
+     Running tests/media_can_play_type_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/0b2bf23435ff76cc/out/media_can_play_type_tests-40299e67e395e61d)
+
+running 1 test
+test js_can_play_type_matches_the_decoder_table ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.52s
+
+     Running tests/media_capabilities_external.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/ea7f1017830f3608/out/media_capabilities_external-ec9f811fa619c588)
+
+running 1 test
+test external_backend_flips_the_youtube_codec_capabilities ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.19s
+
+     Running tests/media_clock_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/dea716fab494ef78/out/media_clock_tests-228f10f59da1deb2)
+
+running 2 tests
+test second_play_does_not_discard_elapsed_time ... ok
+test seek_to_end_pauses_and_ends_consistently ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.41s
+
+     Running tests/media_idl_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/e279c80d71deec11/out/media_idl_tests-b356be8c03f93b27)
+
+running 3 tests
+test media_interfaces_expose_webidl_to_string_tag ... ok
+test seek_events_are_asynchronous_and_seeking_is_observable ... ok
+test buffered_does_not_claim_undecoded_data ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.71s
+
+     Running tests/media_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/e12553c80f450481/out/media_tests-f4b961421bf616e0)
+
+running 3 tests
+test source_child_selection_picks_first_playable_source ... ok
+test html_media_element_prototypes_and_can_play_type ... ok
+test media_playback_seeking_events_and_virtual_clock ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.14s
+
+     Running tests/module_namespace_minified_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/e49069cf6c1cf41c/out/module_namespace_minified_tests-ebd891070ab37c54)
+
+running 1 test
+test minified_namespace_import_parses_specifier ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.54s
+
+     Running tests/module_preprocessor_spans.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/841f6619bff9a7d5/out/module_preprocessor_spans-c591ea2f11ad304b)
+
+running 5 tests
+test minified_static_import_after_a_template_that_spans_lines ... ok
+test import_meta_url_after_a_template_that_spans_lines ... ok
+test import_meta_text_inside_a_string_is_not_rewritten ... ok
+test import_meta_is_a_meta_property_with_a_url ... ok
+test top_level_export_after_a_template_on_a_long_line ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.26s
+
+     Running tests/module_singleton_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/4ec38f7b4d330f46/out/module_singleton_tests-f53f21433352e60c)
+
+running 3 tests
+test native_module_path_shares_one_record_per_resolved_url ... ok
+test repeated_dynamic_import_of_one_url_evaluates_it_once ... ok
+test shared_dependency_is_evaluated_once_across_top_level_modules ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.53s
+
+     Running tests/mse_abr_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/f66dacde4c2ecbc3/out/mse_abr_tests-dcee4712e01d9eda)
+
+running 1 test
+test source_buffer_change_type_switches_representation_preserving_playback_continuity ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.04s
+
+     Running tests/mse_decode_provider_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/a6bbea058f2a323f/out/mse_decode_provider_tests-985733121d68a2cb)
+
+running 1 test
+test decode_media_returns_none_without_provider_and_delegates_when_installed ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.19s
+
+     Running tests/mse_incremental_append_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/cee2eff04f889761/out/mse_incremental_append_tests-00025d9b456be64f)
+
+running 1 test
+test mse_append_buffer_does_not_redecode_the_whole_history ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.43s
+
+     Running tests/mse_real_timestamp_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/2330c2cfdaaa7249/out/mse_real_timestamp_tests-d0bafdbf49a95fb1)
+
+running 1 test
+test mse_frames_use_tfdt_segment_start_as_pts_basis ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.05s
+
+     Running tests/mse_semantics_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/f2d456340428aa60/out/mse_semantics_tests-c943b104fdd15559)
+
+running 2 tests
+test mse_abort_cancels_updating_append_and_reopens_after_end_of_stream ... ok
+test mse_timestamp_offset_remove_split_and_append_window_clipping ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.77s
+
+     Running tests/mse_store_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/e1eb63c55061f72c/out/mse_store_tests-20a27fe3bd824db3)
+
+running 2 tests
+test mse_store_unit_attach_frame_pcm_and_detach ... ok
+test video_element_reads_dimensions_duration_and_frames_from_mse_store ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.93s
+
+     Running tests/mse_streaming_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/518439b5e5ac7e0d/out/mse_streaming_tests-2cf16893a01588b2)
+
+running 6 tests
+test source_buffer_accumulates_and_decodes_via_provider ... ok
+test init_only_segments_with_zero_duration_wait_for_media_chunks ... ok
+test source_buffer_fires_error_event_when_decode_fails ... ok
+test mse_video_fires_readiness_and_playing_events ... ok
+test abort_signal_combinators_and_readable_stream_underlying_source ... ok
+test media_source_and_source_buffer_lifecycle_via_object_url ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.75s
+
+     Running tests/named_node_map_iterator_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/a869e39219c12efd/out/named_node_map_iterator_tests-98e7ed2b55a77d41)
+
+running 2 tests
+test attributes_are_iterable_with_for_of_and_spread ... ok
+test document_element_attributes_are_iterable ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.19s
+
+     Running tests/namespaced_attributes_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/8a659a19d53565a2/out/namespaced_attributes_tests-b9e807829255df1f)
+
+running 1 test
+test svg_xlink_href_is_visible_through_the_dom_bridge ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.45s
+
+     Running tests/native_engine_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/d391443fe9162eae/out/native_engine_tests-a0b2cf39cf3d5703)
+
+running 7 tests
+test native_engine_reports_the_line_of_a_syntax_error ... ok
+test native_engine_reports_error_name_and_message ... ok
+test native_engine_runs_a_dom_style_es5_script ... ok
+test native_eval_one_plus_one ... ok
+test native_engine_matches_boa_on_arithmetic_smoke ... ok
+test native_engine_maps_budget_errors_to_megi_errors ... ok
+test native_engine_reads_real_dom_nodes ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/native_host_dom_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/7455b9a2f7a94c9c/out/native_host_dom_tests-0d4b01ba3b1eae7b)
+
+running 4 tests
+test realm_location_tracks_the_binding_url ... ok
+test realm_dispatches_events_through_the_parent_chain ... ok
+test realm_exposes_the_testharness_dom_surface_and_writes_it_back ... ok
+test realm_runs_timers_in_due_order_and_honours_clear ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/native_vm_advanced_parity_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/2893c96837955e81/out/native_vm_advanced_parity_tests-88a7cf7e55d225d9)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/native_vm_closures_oop_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/403f1f3ab054b51d/out/native_vm_closures_oop_tests-042e3f294e5f1a3d)
+
+running 6 tests
+test nested_multi_level_closures_with_lazy_parsing ... ok
+test in_and_delete_operators ... ok
+test new_constructor_prototypes_and_instanceof ... ok
+test closures_work_inside_array_map_and_promise_then ... ok
+test closures_capture_and_mutate_outer_variables ... ok
+test closures_survive_arena_gc_and_reclaim_when_dead ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/native_vm_control_flow_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/572260dcb3a7a807/out/native_vm_control_flow_tests-f3718712ffe301a5)
+
+running 6 tests
+test do_while_runs_at_least_once_and_respects_break_continue ... ok
+test for_of_iterates_arrays_and_strings ... ok
+test for_in_enumerates_own_and_inherited_keys ... ok
+test switch_case_default_fallthrough_and_continue_in_enclosing_loop ... ok
+test function_call_apply_and_bind_preserve_this_and_partial_args ... ok
+test object_create_get_and_set_prototype_of ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/native_vm_dom_runtime_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/8a01ded0242e0e45/out/native_vm_dom_runtime_tests-95bc09a1fe4750af)
+
+running 4 tests
+test object_define_property_value_and_getter_setter ... ok
+test dom_runtime_events_closures_and_timers ... ok
+test dom_runtime_reads_and_mutates_real_properties ... ok
+test dom_runtime_inner_html_and_tree_manipulation ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/native_vm_es6_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/85682156f8d9fa9f/out/native_vm_es6_tests-32227207bf8f853e)
+
+running 4 tests
+test template_literals_interpolate_expressions_and_escapes ... ok
+test es6_subclass_default_constructor_and_function_own_properties ... ok
+test es6_class_constructor_methods_and_static_methods ... ok
+test es6_class_extends_super_constructor_and_super_method ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/native_vm_full_parity_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/e81255cc584beb42/out/native_vm_full_parity_tests-c73784accc24708b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/native_vm_replace_boa_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/3101f98c71baee27/out/native_vm_replace_boa_tests-9b95f950dd217548)
+
+running 3 tests
+test typed_array_int32_reads_and_writes_correctly ... ok
+test typed_arrays_and_array_buffer ... ok
+test dom_runtime_web_apis_storage_location_base64_classlist_style_and_write ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/native_vm_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/f8a5795386caf943/out/native_vm_tests-9887a0d3f97ad704)
+
+running 44 tests
+test arithmetic_precedence_and_strings ... ok
+test array_fill_builtin ... ok
+test array_flat_builtin ... ok
+test array_last_index_of_builtin ... ok
+test arena_gc_reclaims_dead_objects ... ok
+test array_unshift_builtin ... ok
+test array_callback_builtins ... ok
+test date_now_and_math_random_builtins ... ok
+test arrow_functions_and_console_log ... ok
+test array_prototype_builtins ... ok
+test array_reduce_right_builtin ... ok
+test array_predicate_builtins ... ok
+test console_warn_and_error_builtins ... ok
+test dom_host_bridge_reads_real_core_dom ... ok
+test dom_host_bridge_query_selector ... ok
+test error_builtin_factories ... ok
+test fetch_builtin_queues_a_response ... ok
+test dom_host_bridge_collections_and_attributes ... ok
+test dom_host_bridge_serializes_inner_html ... ok
+test global_constructor_builtins ... ok
+test host_timers_are_queued_and_run_on_demand ... ok
+test dom_host_bridge_events ... ok
+test json_parse_and_stringify_builtins ... ok
+test host_bridge_calls_native_code ... ok
+test dom_host_bridge_window_alias ... ok
+test number_parse_aliases ... ok
+test map_builtin_collection ... ok
+test math_rounding_and_power_builtins ... ok
+test number_predicate_builtins ... ok
+test global_parse_int_and_parse_float_builtins ... ok
+test promise_all_builtin ... ok
+test promise_resolve_and_then ... ok
+test promise_executor_factory ... ok
+test queue_microtask_runs_on_timers ... ok
+test string_trim_start_and_end_builtins ... ok
+test step_budget_halts_infinite_loop ... ok
+test string_prototype_builtins ... ok
+test regexp_builtin_subset ... ok
+test string_repeat_and_pad_end_builtins ... ok
+test try_catch_and_throw ... ok
+test objects_arrays_and_inline_cache_hits ... ok
+test string_extras_and_object_assign ... ok
+test lazy_parsing_skips_uncalled_functions ... ok
+test loops_functions_and_recursion ... ok
+
+test result: ok. 44 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/navigator_id_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/0c2cf8e1de8fb6ff/out/navigator_id_tests-6b67096c1caa0a05)
+
+running 2 tests
+test app_name_supports_the_sniffing_idiom ... ok
+test legacy_navigator_id_members_are_strings ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.31s
+
+     Running tests/nodecollection_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/0325095d74b198f1/out/nodecollection_tests-79b4caaf8f2745e0)
+
+running 2 tests
+test class_and_selector_queries_expose_node_list_api ... ok
+test node_list_for_each_passes_this_arg_to_callback ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.76s
+
+     Running tests/parent_node_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/2632d879be70657f/out/parent_node_tests-3aa6ac5afb8dc0ec)
+
+running 12 tests
+test document_first_element_child_is_the_root_element ... ok
+test is_same_node_compares_node_identity ... ok
+test element_children_ignore_text_and_comment_children ... ok
+test mixin_members_do_not_leak_to_interfaces_that_lack_them ... ok
+test get_root_node_honours_the_composed_option ... ok
+test element_siblings_skip_text_and_comment_nodes ... ok
+test document_fragment_children_and_last_element_child ... ok
+test github_scroll_guard_reads_class_list_without_throwing ... ok
+test parent_element_is_null_when_the_parent_is_not_an_element ... ok
+test first_element_child_skips_non_element_children ... ok
+test attr_exposes_node_type_local_name_and_value ... ok
+test document_children_child_element_count_and_last_element_child ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.16s
+
+     Running tests/performance_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/f7a0b4ba8ca5094a/out/performance_tests-514283fc1b81301a)
+
+running 2 tests
+test empty_entry_lists_are_arrays_not_undefined ... ok
+test marks_and_measures_are_observable_entries ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.57s
+
+     Running tests/permissions_notifications_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/226cc82989f9a244/out/permissions_notifications_tests-f8e044e3458c0fe3)
+
+running 2 tests
+test navigator_permissions_query_and_notification_permission_reflect_host_grants ... ok
+test new_notification_enqueues_only_when_granted_and_request_permission_resolves ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.68s
+
+     Running tests/property_access_cache_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/08b89a64f071f0eb/out/property_access_cache_tests-677a51fb25ae75ac)
+
+running 3 tests
+test getter_that_redefines_its_own_property_stays_readable ... ignored, boa_engine 0.22.0 pairs the post-getter shape with the stale accessor slot in the GetPropertyByName inline cache; needs an upstream patch, cannot be worked around from the host
+test accessor_can_be_redefined_as_a_data_property ... ok
+test getter_that_leaves_its_property_alone_stays_readable ... ok
+
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.26s
+
+     Running tests/rect_list_to_uint32_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/3097402f54652932/out/rect_list_to_uint32_tests-81ef34f74949d6ec)
+
+running 1 test
+test dom_rect_list_item_applies_to_uint32 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.54s
+
+     Running tests/reentrancy.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/219fbdbbf96ef2f1/out/reentrancy-02920baa7ccb0924)
+
+running 1 test
+test nested_event_dispatch_can_mutate_dom_reentrantly ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.07s
+
+     Running tests/report_error_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/58e848a44889bf7e/out/report_error_tests-05f2d2d46a55919f)
+
+running 3 tests
+test report_error_reports_and_returns_undefined ... ok
+test report_error_is_a_window_function ... ok
+test report_error_keeps_the_script_running ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.69s
+
+     Running tests/rust_api_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/5b83ca19ab84a924/out/rust_api_tests-855be3671ec7f433)
+
+running 10 tests
+test rust_can_dispatch_directly_to_the_document ... ok
+test eval_on_document_mutates_the_borrowed_document ... ok
+test dispatch_simple_event_bubbles_to_ancestors ... ok
+test document_event_target_remove_and_prevent_default ... ok
+test take_document_round_trips_the_arena ... ok
+test eval_on_document_restores_the_document_on_syntax_error ... ok
+test eval_on_document_enforces_the_budget ... ok
+test document_is_an_event_target_in_js ... ok
+test dispatch_simple_event_reaches_node_listeners ... ok
+test dispatch_simple_event_to_window_and_prevented_default ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.96s
+
+     Running tests/script_cache_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/6c8fda678c13690c/out/script_cache_tests-98307d8d17b3cb1d)
+
+running 6 tests
+test different_source_bytes_do_not_collide_in_the_shared_cache ... ok
+test shared_source_cache_respects_entry_and_byte_limits ... ok
+test clearing_the_parsed_script_cache_forces_a_reparse ... ok
+test a_different_source_name_does_not_share_the_entry ... ok
+test evaluating_the_same_source_twice_reuses_the_parsed_script ... ok
+test shared_source_cache_survives_a_new_realm ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.75s
+
+     Running tests/script_element.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/1b849c5d8fcead97/out/script_element-9bff01389bc38e4b)
+
+running 4 tests
+test string_attributes_reflect ... ok
+test boolean_attributes_toggle_the_content_attribute ... ok
+test text_is_the_script_body ... ok
+test non_script_elements_do_not_expose_the_script_interface ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.71s
+
+     Running tests/script_scope.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/20348b317c47109d/out/script_scope-9c36ea9f770bdc62)
+
+running 5 tests
+test earlier_callback_reads_let_const_and_function_declarations ... ok
+test the_mirrored_property_reads_the_live_binding ... ok
+test earlier_callback_reads_a_class_declared_by_a_later_script ... ok
+test an_existing_global_property_wins_over_mirroring ... ok
+test a_script_without_declarations_creates_no_globals ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.42s
+
+     Running tests/scrolling_element_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/542073ea0e00cf5f/out/scrolling_element_tests-6326f81d13e817c2)
+
+running 4 tests
+test scrolling_element_follows_the_materialised_document_element ... ok
+test quirks_mode_scrolls_the_body_element ... ok
+test standards_mode_scrolls_the_document_element ... ok
+test scrolling_element_exposes_the_scroll_offset ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.60s
+
+     Running tests/selector_scope_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/3d64b16297a32584/out/selector_scope_tests-58ff8dcf63fcc6aa)
+
+running 4 tests
+test element_query_selector_all_with_scope_prefix_finds_cells ... ok
+test invalid_selector_list_throws_syntax_error ... ok
+test scope_matches_the_contextual_reference_element ... ok
+test jquery_group_selector_with_element_context_finds_cells ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.76s
+
+     Running tests/service_worker_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/3754f8047e6fd9a6/out/service_worker_tests-de6e228afedb1ced)
+
+running 6 tests
+test sw_aborted_fetch_skips_worker_and_network ... ok
+test sw_scope_boundary_does_not_match_sibling_path ... ok
+test sw_install_caches_and_serves_same_origin_fetch ... ok
+test sw_does_not_intercept_cross_origin_fetch ... ok
+test sw_activate_caches_and_serves_same_origin_fetch ... ok
+test sw_cache_quota_raises_typed_quota_error ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.08s
+
+     Running tests/shadow_dom_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/c3c738b9b02ce9f8/out/shadow_dom_tests-062b27b88792eb60)
+
+running 10 tests
+test closed_shadow_root_is_hidden_but_exposes_its_host ... ok
+test attach_shadow_validates_mode_and_safelisted_elements ... ok
+test shadow_root_children_and_get_root_node ... ok
+test slot_reflection_and_processing_instruction_nodes ... ok
+test parsed_template_content_survives_import_node ... ok
+test element_without_shadow_has_null_shadow_root ... ok
+test dom_node_type_constants_are_exposed ... ok
+test attach_shadow_creates_a_root_and_shadow_root_getter ... ok
+test flattened_slot_distributes_fallback_children ... ok
+test assigned_slot_tracks_light_children_and_closed_trees ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.07s
+
+     Running tests/slot_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/3b1853a274654880/out/slot_tests-dd14fc5b393f9962)
+
+running 3 tests
+test named_slots_route_by_slot_attribute ... ok
+test default_slot_receives_unnamed_light_children ... ok
+test slot_outside_shadow_has_no_assignments ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.66s
+
+     Running tests/table_api_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/64dc98b3b2fdc5c7/out/table_api_tests-08269097213d0765)
+
+running 2 tests
+test create_t_body_appends_a_section ... ok
+test table_collections_and_mutators ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.14s
+
+     Running tests/template_content_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/e3e2e71d40f30d3d/out/template_content_tests-27eb8f1f8f17ba30)
+
+running 2 tests
+test template_exposes_a_readonly_content_fragment ... ok
+test non_template_elements_accept_content_as_an_expando ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.52s
+
+     Running tests/timer_this_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/1a08c7a38c649eb8/out/timer_this_tests-80faca91ac06ac05)
+
+running 1 test
+test timer_and_animation_callbacks_receive_the_global_as_this ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.08s
+
+     Running tests/tla_live_bindings.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/2169277786067ad7/out/tla_live_bindings-c36e8265123be42e)
+
+running 11 tests
+test top_level_await_with_fetch_provider ... ok
+test top_level_await_with_timer ... ok
+test top_level_await_dependency_order ... ok
+test export_list_without_trailing_semicolon_parses ... ok
+test import_meta_url_available_in_native_modules ... ok
+test live_let_binding_sees_mutation ... ok
+test top_level_await_error_is_typed ... ok
+test top_level_await_happy_path ... ok
+test const_binding_is_immutable ... ok
+test live_var_binding_sees_mutation ... ok
+test module_cycle_is_supported_by_native_modules ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.30s
+
+     Running tests/tree_walker_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/82f895cd32747e1e/out/tree_walker_tests-1c80088b766d170f)
+
+running 2 tests
+test tree_walker_iterates_matching_nodes_in_document_order ... ok
+test tree_walker_respects_current_node_and_local_name_filter ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.14s
+
+     Running tests/unhandled_rejections_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/8dfad28d34941667/out/unhandled_rejections_tests-12cf9b874db6b755)
+
+running 4 tests
+test a_late_catch_suppresses_the_report ... ok
+test a_canceled_unhandledrejection_event_suppresses_the_report ... ok
+test a_rejected_await_is_reported_at_the_checkpoint ... ok
+test an_unhandledrejection_listener_that_does_not_cancel_still_reaches_the_console ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.55s
+
+     Running tests/wasm_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/45b0bf40c88a0cdc/out/wasm_tests-fd7c09819d4f5e48)
+
+running 6 tests
+test wasm_add_and_recursive_fibonacci ... ok
+test wasm_host_import_function_and_start_section ... ok
+test wasm_linear_memory_and_js_buffer_interop ... ok
+test wasm_module_introspection_exports_and_imports ... ok
+test wasm_export_returns_42 ... ok
+test wasm_errors_compile_link_and_runtime ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.56s
+
+     Running tests/webgl_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/0e383271b2f38ccb/out/webgl_tests-94c6e2d2ea34de0a)
+
+running 7 tests
+test webgl_clear_color_and_read_pixels ... ok
+test webgl_vertex_attrib_pointer_draws_points_from_buffer ... ok
+test webgl_buffer_data_accepts_dynamic_and_stream_draw ... ok
+test webgl_viewport_and_draw_arrays_rasterise_points ... ok
+test webgl_triangle_rasterises_a_real_surface_region ... ok
+test webgl_read_pixels_honors_array_byte_offset_and_bounds ... ok
+test webgl_buffer_sub_data_accepts_nan_offset_without_error ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.84s
+
+     Running tests/webgpu_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/c66f5cd2d0ad86e2/out/webgpu_tests-7d6d49a6e0b39bba)
+
+running 2 tests
+test performance_profile_executes_wgsl_compute_shader_end_to_end ... ok
+test deterministic_profile_degrades_webgpu_adapter_to_null ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.10s
+
+     Running tests/webrtc_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/b92358e68d6d4b0b/out/webrtc_tests-47bb5d09805bd056)
+
+running 1 test
+test peer_connection_signaling_ice_datachannel_and_media_track_end_to_end ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.56s
+
+     Running tests/websocket_api_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/f9ca87d3f870fd28/out/websocket_api_tests-b0a3f9dbd9a56da6)
+
+running 8 tests
+test websocket_send_preserves_binary_arraybuffer_and_typed_array_bytes ... ok
+test websocket_connection_cap_rejects_before_calling_provider ... ok
+test websocket_on_handler_fires_in_registration_order ... ok
+test close_event_code_is_number ... ok
+test websocket_close_fires_onclose_and_reaches_closed_state ... ok
+test websocket_class_lifecycle_and_events ... ok
+test websocket_binary_message_is_delivered_as_arraybuffer ... ok
+test websocket_send_and_constants ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.80s
+
+     Running tests/webxr_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/39496888e4a11a8a/out/webxr_tests-43ffa81ebd8c24df)
+
+running 2 tests
+test missing_xr_adapter_degrades_to_unsupported ... ok
+test mock_xr_adapter_delivers_viewer_pose_views_and_end_event ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.59s
+
+     Running tests/window_interface_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/f71611ca3fa0ee78/out/window_interface_tests-61da9556b1591d8b)
+
+running 3 tests
+test window_is_a_global_interface_and_the_global_object_is_an_instance ... ok
+test element_prototype_still_has_attach_shadow_after_the_window_chain ... ok
+test wheel_event_is_a_global_constructor_with_deltas ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.14s
+
+     Running tests/window_print_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/07109ad39d48b65a/out/window_print_tests-73bb5967c11f3327)
+
+running 1 test
+test window_print_dispatches_beforeprint_and_afterprint_and_records_request ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.58s
+
+     Running tests/workers.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/05d1d79e73dff5ef/out/workers-34d7fcb1e7f2fba6)
+
+running 26 tests
+test basic::worker_reply_handler_exception_is_reported_to_the_page ... ok
+test basic::worker_without_loader_throws_typed_error ... ok
+test basic::forged_worker_handle_cannot_abort_the_process ... ok
+test dom_proxy::worker_can_query_computed_style_through_the_proxy ... ok
+test basic::worker_remove_event_listener_stops_delivery ... ok
+test basic::worker_messages_are_fifo ... ok
+test basic::worker_reply_delivered_by_run_microtasks ... ok
+test dom_proxy::worker_dom_event_escapes_control_characters_in_event_type ... ok
+test basic::worker_script_error_calls_onerror ... ok
+test dom_proxy::worker_can_read_and_mutate_classlist_through_the_proxy ... ok
+test basic::worker_add_event_listener ... ok
+test basic::worker_sum_replies_onmessage ... ok
+test basic::worker_terminate_discards_pending ... ok
+test basic::worker_onerror_getter_reflects_assigned_handler ... ok
+test basic::worker_message_exception_calls_onerror_and_page_continues ... ok
+test dom_proxy::worker_can_traverse_elements_by_tag_name ... ok
+test basic::worker_has_no_direct_dom_globals ... ok
+test basic::terminated_worker_id_is_not_reused_by_a_new_worker ... ok
+test dom_proxy::worker_receives_dom_events_from_a_proxied_element ... ok
+test dom_proxy::worker_writes_dom_through_the_proxy ... ok
+test dom_proxy::worker_dom_event_forwarding_respects_max_worker_messages ... ok
+test dom_proxy::worker_reads_dom_through_a_message_proxy ... ok
+test dom_proxy::worker_get_elements_by_tag_name_returns_valid_node_tokens ... ok
+test dom_proxy::worker_onmessage_setter_preserves_add_event_listener ... ok
+test basic::worker_cap_is_enforced ... ok
+test dom_proxy::worker_dom_event_is_delivered_only_to_subscribed_workers ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.67s
+
+     Running tests/wp_a_events_timers.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/c5013ee04a3b2717/out/wp_a_events_timers-a581a4357a221dfc)
+
+running 21 tests
+test delayed_timeout_waits_for_the_injected_clock ... ok
+test timer_can_schedule_another_timer ... ok
+test remove_event_listener_stops_delivery ... ok
+test clear_timeout_prevents_the_callback ... ok
+test prevent_default_marks_the_event ... ok
+test timer_arguments_are_forwarded ... ok
+test completed_timers_release_their_callback_slots ... ok
+test capture_listeners_run_before_bubble_listeners ... ok
+test listener_can_mutate_the_dom ... ok
+test cleared_timers_release_their_callback_slots ... ok
+test timeout_with_string_delay_applies_to_number ... ok
+test run_until_honours_a_callback_budget ... ok
+test custom_event_carries_detail ... ok
+test stop_propagation_prevents_ancestor_listeners ... ok
+test timers_run_in_due_then_insertion_order ... ok
+test click_bubbles_from_child_to_parent_and_window ... ok
+test interval_runs_multiple_times ... ok
+test timeout_accepts_string_code_and_ignores_non_callable_handlers ... ok
+test pending_timer_cap_is_enforced ... ok
+test zero_timeout_runs_when_pumped ... ok
+test draining_max_pending_timers_scales_subquadratically ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.46s
+
+     Running tests/wp_b_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/d7a952f073e69b10/out/wp_b_tests-850b88da0e4f6885)
+
+running 11 tests
+test matches_and_closest_use_css_selectors ... ok
+test style_css_text_replaces_and_serializes_declarations ... ok
+test wrapper_identity_is_cached_per_realm ... ok
+test insert_adjacent_html_and_text_positions ... ok
+test children_and_query_selector_all_return_node_lists ... ok
+test get_computed_style_without_provider_falls_back_to_inline ... ok
+test style_get_set_remove_property_supports_any_property ... ok
+test style_object_is_stable_for_reads_inside_one_eval ... ok
+test get_computed_style_uses_the_injected_provider ... ok
+test style_common_properties_round_trip_through_the_attribute ... ok
+test nodelist_length_is_readonly_and_foreach_uses_the_real_snapshot ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.28s
+
+     Running tests/wpt_conformance_r233.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/ac24b5716c4105d5/out/wpt_conformance_r233-9f7b29f49108ad3d)
+
+running 23 tests
+test remove_attribute_is_case_insensitive ... ok
+test prevent_default_and_stop_immediate ... ok
+test fragment_append_moves_all_children ... ok
+test child_nodes_are_a_documented_snapshot ... ok
+test computed_style_and_bounding_rect_provider ... ok
+test dataset_and_inner_text ... ok
+test mouse_event_related_target ... ok
+test clone_node_deep_and_shallow ... ok
+test passive_listener_cannot_prevent_default ... ok
+test insert_before_fragment_null_appends_all ... ok
+test fragment_insert_before_keeps_order ... ok
+test reflected_form_properties_and_select_options ... ok
+test class_list_multi_arg_and_force ... ok
+test select_selected_index_supported ... ok
+test normalize_and_compare_document_position ... ok
+test class_list_remove_multiple_and_duplicates ... ok
+test capture_bubble_order_and_once ... ok
+test fragment_with_text_nodes_and_append_child_move ... ok
+test attributes_are_case_insensitive_in_html ... ok
+test event_target_document_and_window ... ok
+test url_search_params_and_structured_clone ... ok
+test timers_raf_microtask_and_promise ... ok
+test text_content_vs_inner_text_nested ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.81s
+
+     Running tests/wpt_conformance_r233_extra.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/0f4e3dbf3a9ed32e/out/wpt_conformance_r233_extra-7b029de809d35727)
+
+running 20 tests
+test reflected_element_properties_and_urls ... ok
+test class_list_toggle_force_length_item ... ok
+test dispatch_event_capture_bubble_order_and_default_prevented ... ok
+test normalize_merges_adjacent_text_and_drops_empty ... ok
+test clone_node_does_not_copy_listeners_or_expandos ... ok
+test compare_document_position_bits ... ok
+test remove_event_listener_uses_identity ... ok
+test text_content_replaces_children_and_ignores_comments ... ok
+test documented_gap_live_html_collections ... ok
+test insert_before_same_reference_is_a_noop ... ok
+test url_search_params_full_accessors ... ok
+test queuemicrotask_promise_and_timeout_order ... ok
+test get_computed_style_and_bounding_rect_without_provider_are_safe ... ok
+test append_child_moves_nodes_and_rejects_cycles ... ok
+test attribute_overwrite_remove_and_named_lookup ... ok
+test dataset_reflects_and_deletes ... ok
+test stop_propagation_in_capture_and_once_passive_listeners ... ok
+test select_and_options_reflected_state ... ok
+test conformance_workload_memory_accounting_is_finite_and_grows ... ok
+test document_get_elements_by_tag_name_wildcard_matches_every_element ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.88s
+
+     Running tests/wpt_like_r167.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/599dfef6d7bf919a/out/wpt_like_r167-90aa428837632cd6)
+
+running 15 tests
+test select_options_and_selected_reflection ... ok
+test class_list_and_text_content_updates_children ... ok
+test event_stop_immediate_propagation_skips_later_listeners ... ok
+test html_attribute_names_are_case_insensitive ... ok
+test reflected_value_checked_disabled_properties ... ok
+test passive_listener_cannot_prevent_the_default_action ... ok
+test timers_and_request_animation_frame_are_runnable ... ok
+test get_computed_style_falls_back_to_inline_declarations ... ok
+test documented_unsupported_apis_are_absent ... ok
+test clone_node_deep_copies_descendants ... ok
+test capture_and_bubble_phases_visit_document_then_element ... ok
+test insert_before_null_appends_and_replace_child_keeps_position ... ok
+test append_child_with_document_fragment_moves_children ... ok
+test child_nodes_includes_text_nodes_and_elements ... ok
+test event_once_listener_is_removed_after_first_dispatch ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.61s
+
+     Running tests/xhr_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/5d702c6fd770155f/out/xhr_tests-6c0d2e14e553f3f2)
+
+running 11 tests
+test xhr_on_handler_fires_in_registration_order ... ok
+test xhr_open_validates_method_token_and_forbidden_methods ... ok
+test xhr_dispatch_restores_stop_immediate_propagation_identity_2182 ... ok
+test xhr_constants_and_initial_state ... ok
+test xhr_synchronous_send_exposes_real_status_2134 ... ok
+test xhr_post_response_types_json_and_arraybuffer ... ok
+test xhr_rejects_synchronous_and_invalid_state_operations ... ok
+test binary_request_body_reaches_the_provider_byte_for_byte_2135 ... ok
+test xhr_abort_before_microtask_cancels_request_and_resets_to_unsent ... ok
+test xhr_async_get_lifecycle_headers_and_progress_events ... ok
+test xhr_network_error_and_timeout_fire_expected_events ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.32s
+
+     Running tests/youtube_compat_tests.rs (/home/jp/.cargo/targets/Megi-12ce20cf/debug/build/megi-js/266cc6e2216adc10/out/youtube_compat_tests-1d354418c7481ee4)
+
+running 4 tests
+test window_constructor_and_wheel_event_exist_for_youtube_polymer ... ok
+test polymer_dom_prototypes_and_script_src_url_reflection ... ok
+test webaudio_and_mediasession_apis_exist_for_the_youtube_player ... ok
+test youtube_player_apis_work_without_undefined_gaps ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.42s
+
+   Doc-tests megi_js
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+exit=0

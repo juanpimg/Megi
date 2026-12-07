@@ -117,3 +117,17 @@ fn define_property_accepts_function_targets() {
     );
     assert_eq!(out, "Renamed");
 }
+
+#[test]
+fn regexp_literals_use_the_backtracking_matcher() {
+    // ECMA-262 §22.2.6.8: `test` runs the pattern against the input.
+    assert_eq!(eval("/^a+$/.test('aaa')"), "true");
+    assert_eq!(eval("/^(cat|dog)+$/.test('catdogcat')"), "true");
+    assert_eq!(
+        eval("/^[a-z0-9._%+-]+@[a-z0-9.-]+$/.test('user.name@example.test')"),
+        "true"
+    );
+    assert_eq!(eval("/^([A-Za-z][A-Za-z0-9+.-]*:)/.test('https:')"), "true");
+    assert_eq!(eval("/x/.test('abc')"), "false");
+    assert_eq!(eval("/abc/i.test('xAbCx')"), "true");
+}
