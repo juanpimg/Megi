@@ -27,11 +27,15 @@
 //!
 //! Known limitations, by name: one classic session at a time; scripts share one
 //! persistent realm per browsing context ([`megi_webview::render::DocumentRealm`]) that
-//! is dropped on navigation, and the realm's DOM bridge is a snapshot taken when it was
-//! created, so shell-side form edits are invisible to later scripts; no timers, so an
-//! `execute/async` callback reached from a timer never runs (promise microtasks do);
-//! element click reuses the shell hit-testing (form controls and links), not full event
-//! dispatch; window position is always `(0, 0)` and resizes only affect later renders.
+//! is dropped on navigation; the realm's DOM bridge is bound once, so shell-side form
+//! edits made after binding are invisible to later scripts and are overwritten by the
+//! next script command (the realm's document is authoritative and synced back);
+//! timers run on a virtual clock that advances at most one second per command,
+//! so long-delay timers stay pending and an `execute/async` callback that never
+//! runs returns `null` instead of waiting for the script timeout; element click
+//! dispatches a synthetic `click` through the realm's EventTarget before the
+//! shell hit-testing;
+//! window position is always `(0, 0)` and resizes only affect later renders.
 
 mod commands;
 mod elements;

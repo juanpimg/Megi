@@ -48,21 +48,67 @@ pub(crate) struct BiDiContext {
 }
 
 impl BiDiContext {
-    /// Evaluates `source` in this context's persistent realm (W3C WebDriver §13.2).
+    /// Creates the persistent realm on first use and binds it to the current document.
     ///
-    /// The realm is created on first use and bound once to the current document; later
-    /// scripts see the globals declared by earlier ones. Navigation replaces the
-    /// document and drops the realm.
-    pub(crate) fn eval_persistent(&mut self, source: &str) -> Result<String, String> {
+    /// The realm is bound once: later scripts see the globals declared by earlier ones.
+    /// Navigation replaces the document and drops the realm.
+    fn ensure_realm(&mut self) -> Result<(), String> {
         let realm = self.realm.get_or_insert_with(DocumentRealm::default);
         if !realm.is_bound()
-            && let Some(output) = self.render.as_mut()
+            && let Some(output) = self.render.as_ref()
         {
             realm
                 .bind_document(&output.document)
                 .map_err(|error| error.to_string())?;
         }
-        realm.eval(source).map_err(|error| error.to_string())
+        Ok(())
+    }
+
+    /// Copies realm-side DOM mutations (title, handlers' edits) into the rendered document.
+    fn sync_realm_document(&mut self) {
+        let (Some(realm), Some(output)) = (self.realm.as_ref(), self.render.as_mut()) else {
+            return;
+        };
+        realm.sync_document(&mut output.document);
+    }
+
+    /// Evaluates `source` in this context's persistent realm (W3C WebDriver §13.2).
+    ///
+    /// Timers scheduled by the script run before this returns (the realm's virtual
+    /// clock), and document mutations are written back to the rendered document.
+    pub(crate) fn eval_persistent(&mut self, source: &str) -> Result<String, String> {
+        self.ensure_realm()?;
+        let realm = self.realm.as_mut().expect("realm was ensured");
+        let result = realm.eval(source).map_err(|error| error.to_string());
+        self.sync_realm_document();
+        result
+    }
+
+    /// Dispatches a `click` event at `node` and syncs the document afterwards.
+    ///
+    /// Returns `false` when a listener cancelled the event, so the caller can skip the
+    /// default action (W3C WebDriver §12.4.4, WHATWG DOM §2.9).
+    pub(crate) fn dispatch_click(&mut self, node: NodeId) -> Result<bool, String> {
+        self.ensure_realm()?;
+        let realm = self.realm.as_mut().expect("realm was ensured");
+        let result = realm
+            .dispatch_event(node, "click", true, true)
+            .map_err(|error| error.to_string());
+        self.sync_realm_document();
+        result
+    }
+
+    /// Runs realm timers until `expression` is truthy (used by `execute/async`, which
+    /// waits for its callback per W3C WebDriver §13.2.2) and syncs the document.
+    pub(crate) fn run_until(&mut self, expression: &str) -> Result<bool, String> {
+        let Some(realm) = self.realm.as_mut() else {
+            return Ok(false);
+        };
+        let result = realm
+            .run_until(expression)
+            .map_err(|error| error.to_string());
+        self.sync_realm_document();
+        result
     }
 }
 

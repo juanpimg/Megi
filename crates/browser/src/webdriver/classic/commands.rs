@@ -281,8 +281,11 @@ fn execute_async(session: &mut BiDiSession, body: &[u8]) -> (u16, Value) {
     if let Err(message) = context.eval_persistent(&wrapped) {
         return error(500, "javascript error", &message);
     }
-    // No timers run in the headless realm: only callbacks reached synchronously or from
-    // the promise microtasks drained by the eval are observed.
+    // §13.2.2 waits for the callback, so run pending timers one at a time (past the
+    // sync horizon) until it fires; the loop stops before unrelated timers run.
+    if let Err(message) = context.run_until("globalThis.__megi_async_done === true") {
+        return error(500, "javascript error", &message);
+    }
     match context.eval_persistent(
         "globalThis.__megi_async_done ? globalThis.__megi_async_value : \"undefined\"",
     ) {

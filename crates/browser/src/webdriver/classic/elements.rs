@@ -3,9 +3,9 @@
 //! Element references are the spec-literal `element-6066-11e4-a52e-4f735466cecf`
 //! object (§12); the opaque id maps to an arena [`NodeId`] inside one browsing
 //! context and is cleared on navigation, so old handles answer
-//! `stale element reference`. Clicking reuses the shell's hit-testing (form controls
-//! and links), the same path `input.performActions` takes, because the engine has no
-//! DOM event dispatch yet.
+//! `stale element reference`. Clicking first dispatches a synthetic `click` through
+//! the persistent realm's `EventTarget` (WHATWG DOM §2.9), then runs the shell's
+//! hit-testing (form controls and links) unless a listener called `preventDefault()`.
 
 use megi_webview::core::{Document, NodeId};
 use serde_json::{Value, json};
@@ -184,16 +184,24 @@ fn click(session: &mut BiDiSession, element_id: &str) -> (u16, Value) {
     let Some((index, node)) = locate(session, element_id) else {
         return stale(element_id);
     };
-    let options = session.options.clone();
-    let nav_id = session.allocate_nav_id();
-    let context = &mut session.contexts[index];
-    let Some((x, y, width, height)) = context
+    let Some((x, y, width, height)) = session.contexts[index]
         .render
         .as_ref()
         .and_then(|output| layout_rect(&output.layout, node))
     else {
         return error(400, "element not interactable", "element has no layout box");
     };
+    // W3C WebDriver §12.4.4: fire a synthetic click before the default action. The
+    // realm's EventTarget runs inline/registered listeners; a cancelled event skips
+    // the shell's form/link handling. The shell click path itself is unchanged.
+    match session.contexts[index].dispatch_click(node) {
+        Ok(false) => return success(Value::Null),
+        Ok(true) => {}
+        Err(message) => return error(500, "javascript error", &message),
+    }
+    let options = session.options.clone();
+    let nav_id = session.allocate_nav_id();
+    let context = &mut session.contexts[index];
     click_at(
         context,
         x + width / 2.0,
