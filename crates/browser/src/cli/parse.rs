@@ -79,6 +79,7 @@ pub fn parse_args(args: impl Iterator<Item = String>) -> Result<RawArgs, ShellEr
                 }
                 raw.webdriver_bidi_port = Some(port);
             }
+            "--webdriver-serve" => raw.webdriver_serve = true,
             "--window" => raw.window = true,
             "--no-session" => raw.no_session = true,
             "--session-file" => {

@@ -24,6 +24,13 @@ options:
   --remote-debugging-port PORT
                       start the DevTools HTTP/WebSocket endpoint on 127.0.0.1:PORT
                       (JSON-RPC Runtime.evaluate; requires the `full` feature)
+  --webdriver-bidi-port PORT
+                      serve WebDriver classic HTTP + BiDi WebSocket on 127.0.0.1:PORT;
+                      without --screenshot/--print-to-pdf (or with --webdriver-serve)
+                      the process keeps serving until it is terminated
+  --webdriver-serve   keep serving WebDriver until the process is killed (requires
+                      --webdriver-bidi-port); SIGTERM/SIGINT stop the process, a
+                      DELETE session ends the session but the endpoint keeps serving
   --screenshot PATH   headless mode: render once and write a PNG (no window/display)
   --print-to-pdf PATH headless mode: render once and write PDF 1.4 with the page
                       as an image plus a selectable text layer (no window/display)
@@ -149,6 +156,8 @@ pub struct CliArgs {
     pub remote_debugging_port: Option<u16>,
     /// WebDriver BiDi endpoint port on loopback (`--webdriver-bidi-port`), if requested.
     pub webdriver_bidi_port: Option<u16>,
+    /// Keep serving WebDriver until the process is killed (`--webdriver-serve`).
+    pub webdriver_serve: bool,
 }
 
 /// Raw flags before validation/normalization (exposed for tests).
@@ -212,6 +221,8 @@ pub struct RawArgs {
     pub remote_debugging_port: Option<u16>,
     /// `--webdriver-bidi-port` value, if provided.
     pub webdriver_bidi_port: Option<u16>,
+    /// `--webdriver-serve` was passed.
+    pub webdriver_serve: bool,
     /// `--window` was passed.
     pub window: bool,
     /// `-h`/`--help` was passed.

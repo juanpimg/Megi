@@ -56,6 +56,26 @@ pub fn finish_args(raw: RawArgs) -> Result<CliArgs, ShellError> {
             "input too long (max {MAX_INPUT_BYTES} bytes)"
         )));
     }
+    // WebDriver serve policy: an explicit `--webdriver-serve` always serves; a bare
+    // `--webdriver-bidi-port` serves too unless the invocation is a one-shot render
+    // (`--screenshot`/`--print-to-pdf`), which keeps the endpoint alive only for that
+    // render. In serve mode the positional URL is optional (the endpoint starts on
+    // about:blank contexts); the process exits when it is terminated (SIGTERM/SIGINT)
+    // and a `DELETE /session/{id}` ends the session but keeps the endpoint up.
+    let serve = raw.webdriver_serve
+        || (raw.webdriver_bidi_port.is_some()
+            && raw.screenshot.is_none()
+            && raw.print_to_pdf.is_none());
+    if raw.webdriver_serve && raw.webdriver_bidi_port.is_none() {
+        return Err(ShellError::Usage(
+            "--webdriver-serve requires --webdriver-bidi-port".to_string(),
+        ));
+    }
+    if raw.webdriver_serve && (raw.screenshot.is_some() || raw.print_to_pdf.is_some()) {
+        return Err(ShellError::Usage(
+            "--webdriver-serve cannot be combined with --screenshot or --print-to-pdf".to_string(),
+        ));
+    }
     let (input, tabs) = match raw.input {
         Some(input) => {
             let input = normalize_input(&input)?;
@@ -66,6 +86,12 @@ pub fn finish_args(raw: RawArgs) -> Result<CliArgs, ShellError> {
         None if !extra_tabs.is_empty() => {
             let input = extra_tabs[0].clone();
             (input, extra_tabs)
+        }
+        None if serve => {
+            // The endpoint starts its own about:blank browsing contexts; the
+            // positional URL is only used by one-shot render modes.
+            let input = "about:blank".to_string();
+            (input.clone(), vec![input])
         }
         None => {
             return Err(ShellError::Usage(format!("missing <url|file>\n{USAGE}")));
@@ -168,6 +194,7 @@ pub fn finish_args(raw: RawArgs) -> Result<CliArgs, ShellError> {
             ipc_render: raw.ipc_render,
             remote_debugging_port: raw.remote_debugging_port,
             webdriver_bidi_port: raw.webdriver_bidi_port,
+            webdriver_serve: serve,
             no_session: raw.no_session,
             session_file: raw.session_file,
             download_dir: raw.download_dir,
@@ -200,6 +227,7 @@ pub fn finish_args(raw: RawArgs) -> Result<CliArgs, ShellError> {
         ipc_render: raw.ipc_render,
         remote_debugging_port: raw.remote_debugging_port,
         webdriver_bidi_port: raw.webdriver_bidi_port,
+        webdriver_serve: serve,
         no_session: raw.no_session,
         session_file: raw.session_file,
         download_dir: raw.download_dir,

@@ -4,7 +4,8 @@
 //! ```text
 //! megi-native <url|file> [--width W] [--height H] [--screenshot PATH] [--print-to-pdf PATH]
 //!             [--cookies] [--origin URL] [--zoom FACTOR] [--find QUERY] [--chrome]
-//!             [--tabs URL]... [--webdriver-bidi-port PORT] [--megi-ipc-worker]
+//!             [--tabs URL]... [--webdriver-bidi-port PORT] [--webdriver-serve]
+//!             [--megi-ipc-worker]
 //! ```
 //!
 //! This binary renders headlessly (screenshots, PDF, WebDriver, DevTools and the isolated
@@ -125,6 +126,28 @@ fn run() -> Result<(), ShellError> {
         return Err(ShellError::Usage(
             "--webdriver-bidi-port requires the `full` feature".to_owned(),
         ));
+    }
+    // Long-running serve mode: keep the WebDriver endpoint (classic HTTP + BiDi
+    // WebSocket) alive until the process is terminated. wptrunner launches the
+    // binary once per test run, so exiting after one render would lose the endpoint.
+    // Policy: SIGTERM/SIGINT terminate the process (default OS disposition) and a
+    // `DELETE /session/{id}` ends the session but the endpoint keeps accepting new
+    // ones, so a runner can start the next session without relaunching the shell.
+    if args.webdriver_serve {
+        #[cfg(not(feature = "full"))]
+        return Err(ShellError::Usage(
+            "--webdriver-serve requires the `full` feature".to_owned(),
+        ));
+        #[cfg(feature = "full")]
+        if let Some(endpoint) = &_webdriver_bidi {
+            eprintln!(
+                "megi-native: serving WebDriver on http://{} (terminate the process to stop)",
+                endpoint.addr
+            );
+        }
+        loop {
+            std::thread::park();
+        }
     }
     match args.mode {
         LaunchMode::Screenshot(path) => {

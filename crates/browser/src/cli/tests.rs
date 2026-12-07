@@ -95,6 +95,48 @@ fn parses_session_and_download_flags() {
 }
 
 #[test]
+fn webdriver_port_implies_serve_mode() {
+    // wptrunner launches the shell once per run with only the port: that must serve
+    // instead of failing with the retired window mode.
+    let cli = parse_cli(args(&["--webdriver-bidi-port", "4444"])).expect("parse");
+    assert!(cli.webdriver_serve);
+    assert_eq!(cli.webdriver_bidi_port, Some(4444));
+    assert_eq!(cli.input, "about:blank");
+
+    // A one-shot render keeps its old behavior: endpoint for the render, then exit.
+    let shot = parse_cli(args(&[
+        "data:,x",
+        "--webdriver-bidi-port",
+        "4444",
+        "--screenshot",
+        "/tmp/a.png",
+    ]))
+    .expect("parse");
+    assert!(!shot.webdriver_serve);
+
+    // The explicit mode requires a port and rejects one-shot render modes.
+    assert!(parse_cli(args(&["--webdriver-serve"])).is_err());
+    assert!(
+        parse_cli(args(&[
+            "--webdriver-serve",
+            "--webdriver-bidi-port",
+            "4444",
+            "--print-to-pdf",
+            "/tmp/a.pdf",
+        ]))
+        .is_err()
+    );
+    let explicit = parse_cli(args(&[
+        "--webdriver-serve",
+        "--webdriver-bidi-port",
+        "4444",
+    ]))
+    .expect("parse");
+    assert!(explicit.webdriver_serve);
+    assert!(USAGE.contains("--webdriver-serve"));
+}
+
+#[test]
 fn parses_chrome_flag() {
     let cli = parse_cli(args(&["data:,x", "--chrome"])).expect("parse");
     assert!(cli.chrome);
