@@ -300,6 +300,12 @@ impl Interpreter {
         self.declare(self.globals, name.to_owned(), value);
     }
 
+    /// Reads a binding from the global environment (embedder helpers need the
+    /// `window`/`document` objects installed by an earlier script).
+    pub fn global_value(&mut self, name: &str) -> Value {
+        self.lookup(self.globals, name).unwrap_or(Value::Undefined)
+    }
+
     /// Bind a host function id to a global name. Ids must be >= 100.
     pub fn define_native(&mut self, name: &str, id: u32) {
         assert!(id >= 100, "ids below 100 are reserved for built-ins");

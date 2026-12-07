@@ -17,6 +17,12 @@ fn install_node_methods(
         ("getBoundingClientRect", 951),
         ("getClientRects", 966),
         ("querySelectorAll", 623),
+        ("matches", 996),
+        ("cloneNode", 997),
+        ("getRootNode", 1261),
+        ("isSameNode", 1262),
+        ("contains", 1263),
+        ("hasChildNodes", 1264),
         ("insertAdjacentHTML", 416),
         ("insertAdjacentText", 417),
         ("normalize", 418),
@@ -47,6 +53,30 @@ fn install_node_methods(
     realm
         .define_getter(object, "firstChild", 620)
         .expect("firstChild getter");
+    // WHATWG DOM §4.4: Node/Element accessors shared by every wrapper.
+    for (name, id) in [
+        ("nodeType", 971),
+        ("tagName", 972),
+        ("id", 973),
+        ("className", 974),
+        ("textContent", 975),
+        ("childNodes", 976),
+        ("children", 977),
+        ("nextSibling", 978),
+        ("previousSibling", 979),
+        ("lastChild", 1266),
+        ("parentElement", 999),
+        ("firstElementChild", 1256),
+        ("lastElementChild", 1257),
+        ("nextElementSibling", 1258),
+        ("previousElementSibling", 1259),
+        ("childElementCount", 1260),
+    ] {
+        realm.define_getter(object, name, id).expect("node getter");
+    }
+    realm
+        .define_setter(object, "id", 1265)
+        .expect("element.id setter");
     realm
         .define_getter(object, "length", 630)
         .expect("NodeList.length getter");
@@ -59,11 +89,10 @@ fn install_node_methods(
     realm
         .define_getter(object, "style", 949)
         .expect("element.style getter");
-    // WHATWG DOM §4.9: Element.shadowRoot is null when there is no root or the
-    // root is closed; the native realm has no attachShadow yet, so it is null.
+    // WHATWG DOM §4.4: the tree parent drives event propagation and tree walks.
     realm
-        .define_getter(object, "shadowRoot", 989)
-        .expect("element.shadowRoot getter");
+        .define_getter(object, "parentNode", 988)
+        .expect("node.parentNode getter");
     for index in 0..256 {
         realm
             .define_getter(object, &index.to_string(), 1000 + index)
@@ -404,6 +433,7 @@ impl JsRuntime {
             id_objects.push((id, handle, node_id));
         }
         let doc_object = native_realm.create_object();
+        install_node_methods(&mut native_realm, doc_object, remove_attr.as_ref());
         native_realm
             .define_getter(doc_object, "currentScript", 970)
             .expect("document.currentScript getter");
@@ -419,6 +449,9 @@ impl JsRuntime {
         native_realm
             .set_property(doc_object, "createTextNode", Value::Native(411))
             .expect("createTextNode native");
+        native_realm
+            .set_property(doc_object, "createDocumentFragment", Value::Native(998))
+            .expect("createDocumentFragment native");
         native_realm
             .set_property(doc_object, "normalize", Value::Native(419))
             .expect("document.normalize native");
@@ -471,7 +504,12 @@ impl JsRuntime {
                 Value::Object(document_element_object),
             )
             .expect("document.documentElement native");
-        let window_object = native_realm.create_object();
+        // WHATWG HTML §7.2: `window` is the global object, so properties
+        // installed on it are bare globals (`window.__log = []; __log.push(1)`).
+        let window_object = match native_realm.global_value("globalThis") {
+            Value::Object(handle) => handle,
+            _ => native_realm.create_object(),
+        };
         native_realm
             .set_property(window_object, "print", Value::Native(640))
             .expect("window.print native");
@@ -531,8 +569,82 @@ impl JsRuntime {
         native_realm
             .set_property(window_object, "__takeEventListener", Value::Native(673))
             .expect("window event accessor");
+        // WHATWG DOM §2.9: the native realm's EventTarget is the JS prelude, so
+        // Rust and script dispatch share one listener registry and path walk.
+        native_realm
+            .eval(include_str!("../native_realm_events.js"), "<native-events>")
+            .expect("native event prelude");
+        let closest = native_realm
+            .eval("__megi_closest", "<native-events>")
+            .expect("closest");
+        let has_attribute = native_realm
+            .eval("__megi_hasAttribute", "<native-events>")
+            .expect("hasAttribute");
+        let toggle_attribute = native_realm
+            .eval("__megi_toggleAttribute", "<native-events>")
+            .expect("toggleAttribute");
+        let attach_shadow = native_realm
+            .eval("__megi_attachShadow", "<native-events>")
+            .expect("attachShadow");
+        let event_methods = [
+            (
+                "addEventListener",
+                native_realm
+                    .eval("__megi_addEventListener", "<native-events>")
+                    .expect("addEventListener"),
+            ),
+            (
+                "removeEventListener",
+                native_realm
+                    .eval("__megi_removeEventListener", "<native-events>")
+                    .expect("removeEventListener"),
+            ),
+            (
+                "dispatchEvent",
+                native_realm
+                    .eval("__megi_dispatchEvent", "<native-events>")
+                    .expect("dispatchEvent"),
+            ),
+        ];
+        let targets = spare_objects
+            .iter()
+            .copied()
+            .chain([
+                body_object,
+                document_element_object,
+                doc_object,
+                window_object,
+            ])
+            .chain(id_objects.iter().map(|(_, handle, _)| *handle))
+            .collect::<Vec<_>>();
+        for object in targets {
+            for (name, function) in &event_methods {
+                native_realm
+                    .set_property(object, name, function.clone())
+                    .expect("event method");
+            }
+            native_realm
+                .set_property(object, "closest", closest.clone())
+                .expect("closest method");
+            native_realm
+                .set_property(object, "hasAttribute", has_attribute.clone())
+                .expect("hasAttribute method");
+            native_realm
+                .set_property(object, "toggleAttribute", toggle_attribute.clone())
+                .expect("toggleAttribute method");
+            native_realm
+                .set_property(object, "attachShadow", attach_shadow.clone())
+                .expect("attachShadow method");
+            native_realm
+                .set_property(object, "shadowRoot", Value::Null)
+                .expect("shadowRoot property");
+        }
         {
             let mut shared = native_state.lock().expect("native state lock");
+            shared.document_object = Some(doc_object);
+            shared
+                .node_objects
+                .push((doc_object, native_document.root()));
             shared.media_query_object = Some(media_object);
             shared.node_objects.push((body_object, body));
             shared.node_objects.push((document_element_object, html));

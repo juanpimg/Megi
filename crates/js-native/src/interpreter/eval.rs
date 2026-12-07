@@ -276,6 +276,14 @@ impl Interpreter {
         }
         match object {
             Value::Object(id) => {
+                // Annex B §B.2.2.1: the `__proto__` accessor exposes the
+                // [[Prototype]] (null when the object has none).
+                if property == "__proto__" {
+                    return Ok(match self.objects[id as usize].prototype {
+                        Some(prototype) => Value::Object(prototype),
+                        None => Value::Null,
+                    });
+                }
                 let getter = self
                     .objects
                     .get(id as usize)

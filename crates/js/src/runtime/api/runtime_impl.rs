@@ -101,24 +101,22 @@ impl JsRuntime {
         // Listeners must use the currently configured budget, not the one left over
         // from the last script evaluation (#1215).
         #[cfg(feature = "engine-native")]
-        let native_events = {
-            let forced = self
-                .native_state
-                .as_ref()
-                .is_some_and(|state| state.lock().expect("native state lock").force_boa);
-            matches!(target, crate::events::JsEventTarget::Window)
-                && self.native_realm.is_some()
-                && !forced
-        };
-        #[cfg(feature = "engine-native")]
-        if native_events {
+        if self.native_events_available()
+            && let Some(target_value) = self.native_event_target(target)
+        {
+            // WHATWG DOM §2.9: the native realm's JS prelude owns the listener
+            // registry, the propagation path and the Event object.
             let escaped = event_type.replace('\\', "\\\\").replace('"', "\\\"");
             let source = format!(
-                "(function(){{try{{var cb=window.__takeEventListener(\"{escaped}\");if(typeof cb==='function'){{cb();}}}}catch(e){{}}}})()"
+                "(function(){{var e=new Event(\"{escaped}\",{{bubbles:{bubbles},cancelable:true}});return __megi_dispatch(__megi_event_target,e);}})()"
             );
-            if self.native_realm.is_some() {
-                return self.eval(&source, "native-event").map(|_| true);
-            }
+            self.native_realm
+                .as_mut()
+                .expect("native realm")
+                .define_global_value("__megi_event_target", target_value);
+            return self
+                .eval(&source, "native-event")
+                .map(|value| value != "false");
         }
         self.apply_current_budget();
         crate::events::dispatch_rust_event(&mut self.context, target, event_type, bubbles)
@@ -135,79 +133,66 @@ impl JsRuntime {
         kind: &crate::events::JsUiEventKind,
     ) -> Result<bool, JsError> {
         #[cfg(feature = "engine-native")]
-        if self.native_realm.is_some() {
-            let mut use_native = true;
-            if let Some(state) = &self.native_state
-                && state.lock().map(|state| state.force_boa).unwrap_or(false)
-            {
-                use_native = false;
+        if self.native_events_available()
+            && let Some(target_value) = self.native_event_target(target)
+        {
+            // WHATWG DOM §2.9: listeners receive a DOM event object. The native
+            // realm owns the listener callbacks, so deliver them there.
+            let lit = |value: &str| -> String { value.replace('\\', "\\\\").replace('"', "\\\"") };
+            let type_name = lit(event_type);
+            let mut init = format!("{{bubbles:{bubbles},cancelable:{cancelable}");
+            match kind {
+                crate::events::JsUiEventKind::Keyboard {
+                    key,
+                    code,
+                    ctrl_key,
+                    shift_key,
+                    alt_key,
+                    meta_key,
+                    repeat,
+                } => init.push_str(&format!(
+                    ",key:\"{}\",code:\"{}\",ctrlKey:{},shiftKey:{},altKey:{},metaKey:{},repeat:{}",
+                    lit(key),
+                    lit(code),
+                    ctrl_key,
+                    shift_key,
+                    alt_key,
+                    meta_key,
+                    repeat
+                )),
+                crate::events::JsUiEventKind::Input { data, input_type } => {
+                    let data = data
+                        .as_ref()
+                        .map(|value| format!("\"{}\"", lit(value)))
+                        .unwrap_or_else(|| "null".to_owned());
+                    init.push_str(&format!(",data:{data},inputType:\"{}\"", lit(input_type)));
+                }
+                crate::events::JsUiEventKind::Composition { data } => {
+                    init.push_str(&format!(",data:\"{}\"", lit(data)));
+                }
+                crate::events::JsUiEventKind::Animation {
+                    animation_name,
+                    elapsed_time,
+                    ..
+                } => init.push_str(&format!(
+                    ",animationName:\"{}\",elapsedTime:{}",
+                    lit(animation_name),
+                    elapsed_time
+                )),
+                _ => {}
             }
-            if use_native {
-                // WHATWG DOM §2.9: listeners receive a DOM event object. The native
-                // realm owns the listener callbacks, so deliver them there.
-                let lit =
-                    |value: &str| -> String { value.replace('\\', "\\\\").replace('"', "\\\"") };
-                let type_name = lit(event_type);
-                let constructor = match kind {
-                    crate::events::JsUiEventKind::Simple => "Event",
-                    crate::events::JsUiEventKind::Keyboard { .. } => "KeyboardEvent",
-                    crate::events::JsUiEventKind::Input { .. } => "InputEvent",
-                    crate::events::JsUiEventKind::Focus => "FocusEvent",
-                    crate::events::JsUiEventKind::Composition { .. } => "CompositionEvent",
-                    crate::events::JsUiEventKind::Animation { .. } => "AnimationEvent",
-                    _ => "Event",
-                };
-                let init = match kind {
-                    crate::events::JsUiEventKind::Keyboard {
-                        key,
-                        code,
-                        ctrl_key,
-                        shift_key,
-                        alt_key,
-                        meta_key,
-                        repeat,
-                    } => format!(
-                        "{{key:\"{}\",code:\"{}\",ctrlKey:{},shiftKey:{},altKey:{},metaKey:{},repeat:{}}}",
-                        lit(key),
-                        lit(code),
-                        ctrl_key,
-                        shift_key,
-                        alt_key,
-                        meta_key,
-                        repeat
-                    ),
-                    crate::events::JsUiEventKind::Input { data, input_type } => {
-                        let data = data
-                            .as_ref()
-                            .map(|value| format!("\"{}\"", lit(value)))
-                            .unwrap_or_else(|| "null".to_owned());
-                        format!("{{data:{data},inputType:\"{}\"}}", lit(input_type))
-                    }
-                    crate::events::JsUiEventKind::Composition { data } => {
-                        format!("{{data:\"{}\"}}", lit(data))
-                    }
-                    crate::events::JsUiEventKind::Animation {
-                        animation_name,
-                        elapsed_time,
-                        ..
-                    } => format!(
-                        "{{animationName:\"{}\",elapsedTime:{}}}",
-                        lit(animation_name),
-                        elapsed_time
-                    ),
-                    _ => "null".to_owned(),
-                };
-                let source = format!(
-                    "(function(){{var e=new {constructor}(\"{type_name}\",{init});\
-                     var callbacks=[];for(;;){{var cb=window.__takeEventListener(\"{type_name}\");\
-                     if(!cb)break;callbacks.push(cb);}}\
-                     for(var i=0;i<callbacks.length;i++)callbacks[i](e);}})()"
-                );
-                return self
-                    .eval(&source, "native-ui-event")
-                    .map(|_| true)
-                    .map(|_| true);
-            }
+            init.push('}');
+            let source = format!(
+                "(function(){{var e=new Event(\"{type_name}\",{init});\
+                 return __megi_dispatch(__megi_event_target,e);}})()"
+            );
+            self.native_realm
+                .as_mut()
+                .expect("native realm")
+                .define_global_value("__megi_event_target", target_value);
+            return self
+                .eval(&source, "native-ui-event")
+                .map(|value| value != "false");
         }
         self.apply_current_budget();
         crate::events::dispatch_rust_ui_event(
@@ -417,5 +402,44 @@ impl JsRuntime {
             + host.title.len()
             + host.url.len();
         Some(estimate)
+    }
+}
+
+#[cfg(feature = "engine-native")]
+impl JsRuntime {
+    /// Whether the native realm exists and the blanket Boa fallback is off.
+    fn native_events_available(&self) -> bool {
+        self.native_realm.is_some()
+            && !self
+                .native_state
+                .as_ref()
+                .is_some_and(|state| state.lock().map(|state| state.force_boa).unwrap_or(false))
+    }
+
+    /// JS object handle for a Rust-dispatched event target in the native realm.
+    ///
+    /// Nodes are only dispatchable once wrapped; `window`/`document` are read
+    /// from the realm's global environment.
+    fn native_event_target(
+        &mut self,
+        target: crate::events::JsEventTarget,
+    ) -> Option<megi_js_native::Value> {
+        if let crate::events::JsEventTarget::Node(node) = target {
+            let handle = self.native_state.as_ref().and_then(|state| {
+                state.lock().ok().and_then(|state| {
+                    state
+                        .node_objects
+                        .iter()
+                        .find(|(_, candidate)| *candidate == node)
+                        .map(|(handle, _)| *handle)
+                })
+            })?;
+            return Some(megi_js_native::Value::Object(handle));
+        }
+        let realm = self.native_realm.as_mut()?;
+        Some(match target {
+            crate::events::JsEventTarget::Window => realm.global_value("window"),
+            _ => realm.global_value("document"),
+        })
     }
 }

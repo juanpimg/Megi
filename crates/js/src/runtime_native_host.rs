@@ -10,7 +10,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use megi_core::{Attribute, Document, Namespace, NodeId};
+use megi_core::{Attribute, Document, Namespace, NodeId, NodeKind};
 use megi_js_native::{Host, Value};
 
 const DOCUMENT_WRITE: u32 = 300;
@@ -27,6 +27,30 @@ const APPEND_CHILD: u32 = 412;
 const SET_ATTRIBUTE: u32 = 413;
 const GET_ATTRIBUTE_NODE: u32 = 414;
 const REMOVE_ATTRIBUTE_NODE: u32 = 415;
+const NODE_TYPE_GET: u32 = 971;
+const TAG_NAME_GET: u32 = 972;
+const ID_GET: u32 = 973;
+const CLASS_NAME_GET: u32 = 974;
+const TEXT_CONTENT_GET: u32 = 975;
+const CHILD_NODES_GET: u32 = 976;
+const CHILDREN_GET: u32 = 977;
+const NEXT_SIBLING_GET: u32 = 978;
+const PREVIOUS_SIBLING_GET: u32 = 979;
+const PARENT_ELEMENT_GET: u32 = 999;
+const FIRST_ELEMENT_CHILD_GET: u32 = 1256;
+const LAST_ELEMENT_CHILD_GET: u32 = 1257;
+const NEXT_ELEMENT_SIBLING_GET: u32 = 1258;
+const PREVIOUS_ELEMENT_SIBLING_GET: u32 = 1259;
+const CHILD_ELEMENT_COUNT_GET: u32 = 1260;
+const GET_ROOT_NODE: u32 = 1261;
+const IS_SAME_NODE: u32 = 1262;
+const CONTAINS: u32 = 1263;
+const HAS_CHILD_NODES: u32 = 1264;
+const ID_SET: u32 = 1265;
+const LAST_CHILD_GET: u32 = 1266;
+const MATCHES: u32 = 996;
+const CLONE_NODE: u32 = 997;
+const CREATE_DOCUMENT_FRAGMENT: u32 = 998;
 const INSERT_ADJACENT_HTML: u32 = 416;
 const INSERT_ADJACENT_TEXT: u32 = 417;
 const NODE_NORMALIZE: u32 = 418;
@@ -120,6 +144,8 @@ pub(crate) struct NativeObserver {
 
 #[derive(Default)]
 pub(crate) struct NativeRuntimeState {
+    /// JS wrapper of the document node (installed by the realm setup).
+    pub document_object: Option<u32>,
     pub document: Option<Document>,
     pub current_script: Option<megi_core::NodeId>,
     pub write_bytes: usize,
@@ -1051,7 +1077,17 @@ impl Host for RuntimeNativeHost {
                 let child = node_of(&state, arg(0)?)?;
                 let before = children_of(&state, parent);
                 if let Some(document) = state.document.as_mut() {
-                    document.append_child(parent, child);
+                    // WHATWG DOM §4.2.3: inserting a DocumentFragment moves its
+                    // children instead of the fragment itself.
+                    let children: Vec<NodeId> =
+                        if matches!(document.node(child).kind, NodeKind::DocumentFragment) {
+                            document.children(child).collect()
+                        } else {
+                            vec![child]
+                        };
+                    for node in children {
+                        document.append_child(parent, node);
+                    }
                 }
                 state.child_list(parent, before);
                 Some(arg(0)?.clone())
@@ -1084,6 +1120,32 @@ impl Host for RuntimeNativeHost {
                 remove_attribute(&mut state, node, &name);
                 Some(Value::Undefined)
             }
+            // WHATWG DOM §4.9.4: matches(selector) tests the node against a
+            // selector list (same engine as querySelector).
+            MATCHES => {
+                let node = node_of(&state, this)?;
+                let selector = js_string(arg(0)?);
+                Some(Value::Bool(megi_css::query::matches(
+                    state.document.as_ref()?,
+                    node,
+                    &selector,
+                )))
+            }
+            // WHATWG DOM §4.4: cloneNode(deep) copies the node (and subtree).
+            CLONE_NODE => {
+                let node = node_of(&state, this)?;
+                let deep = arg(0).is_some_and(Value::is_truthy);
+                let clone = state.document.as_mut()?.clone_node(node, deep)?;
+                object_of(&mut state, clone).map(Value::Object)
+            }
+            // WHATWG DOM §6.4: DocumentFragment is a light-weight container.
+            CREATE_DOCUMENT_FRAGMENT => {
+                let node = state
+                    .document
+                    .as_mut()?
+                    .create_node(NodeKind::DocumentFragment);
+                object_of(&mut state, node).map(Value::Object)
+            }
             INSERT_ADJACENT_HTML | INSERT_ADJACENT_TEXT => {
                 let node = node_of(&state, this)?;
                 let position = js_string(arg(0)?).to_ascii_lowercase();
@@ -1112,27 +1174,224 @@ impl Host for RuntimeNativeHost {
                 state.child_list(node, before);
                 Some(Value::Undefined)
             }
+            // WHATWG DOM §4.4: Node accessors shared by every wrapper.
+            NODE_TYPE_GET => {
+                let node = node_of(&state, this)?;
+                let kind = &state.document.as_ref()?.node(node).kind;
+                Some(Value::Number(match kind {
+                    NodeKind::Element(_) => 1.0,
+                    NodeKind::Text(_) => 3.0,
+                    NodeKind::Comment(_) => 8.0,
+                    NodeKind::Document => 9.0,
+                    NodeKind::DocumentFragment => 11.0,
+                    NodeKind::Doctype { .. } => 10.0,
+                    NodeKind::ProcessingInstruction { .. } => 7.0,
+                }))
+            }
+            TAG_NAME_GET => {
+                let node = node_of(&state, this)?;
+                state
+                    .document
+                    .as_ref()?
+                    .node(node)
+                    .as_element()
+                    .map(|element| Value::String(element.tag_name()))
+            }
+            ID_GET => {
+                let node = node_of(&state, this)?;
+                Some(Value::String(
+                    state
+                        .document
+                        .as_ref()?
+                        .node(node)
+                        .as_element()
+                        .and_then(|element| element.get_attribute("id"))
+                        .unwrap_or_default()
+                        .to_owned(),
+                ))
+            }
+            CLASS_NAME_GET => {
+                let node = node_of(&state, this)?;
+                Some(Value::String(
+                    state
+                        .document
+                        .as_ref()?
+                        .node(node)
+                        .as_element()
+                        .and_then(|element| element.get_attribute("class"))
+                        .unwrap_or_default()
+                        .to_owned(),
+                ))
+            }
+            TEXT_CONTENT_GET => {
+                let node = node_of(&state, this)?;
+                let text = state.document.as_ref()?.text_content(node);
+                Some(Value::String(text))
+            }
+            // WHATWG DOM §4.2.2: childNodes is a (snapshot) NodeList; the list
+            // getters read the node ids stored in `list_objects`.
+            CHILD_NODES_GET | CHILDREN_GET => {
+                let node = node_of(&state, this)?;
+                let document = state.document.as_ref()?;
+                let nodes: Vec<NodeId> = if id == CHILDREN_GET {
+                    document
+                        .children(node)
+                        .filter(|child| matches!(document.node(*child).kind, NodeKind::Element(_)))
+                        .collect()
+                } else {
+                    document.children(node).collect()
+                };
+                let handle = state.spare_objects.pop()?;
+                state.list_objects.push((handle, nodes));
+                Some(Value::Object(handle))
+            }
+            NEXT_SIBLING_GET | PREVIOUS_SIBLING_GET => {
+                let node = node_of(&state, this)?;
+                let sibling = state.document.as_ref()?.try_node(node).and_then(|value| {
+                    if id == NEXT_SIBLING_GET {
+                        value.next_sibling
+                    } else {
+                        value.prev_sibling
+                    }
+                })?;
+                object_of(&mut state, sibling).map(Value::Object)
+            }
+            LAST_CHILD_GET => {
+                let node = node_of(&state, this)?;
+                let child = state.document.as_ref()?.try_node(node)?.last_child?;
+                object_of(&mut state, child).map(Value::Object)
+            }
+            // WHATWG DOM §4.2.2: element traversal mixes.
+            PARENT_ELEMENT_GET => {
+                let node = node_of(&state, this)?;
+                let Some(parent) = state.document.as_ref()?.try_node(node)?.parent else {
+                    return Some(Value::Null);
+                };
+                if matches!(
+                    state.document.as_ref()?.node(parent).kind,
+                    NodeKind::Element(_)
+                ) {
+                    object_of(&mut state, parent).map(Value::Object)
+                } else {
+                    Some(Value::Null)
+                }
+            }
+            FIRST_ELEMENT_CHILD_GET
+            | LAST_ELEMENT_CHILD_GET
+            | NEXT_ELEMENT_SIBLING_GET
+            | PREVIOUS_ELEMENT_SIBLING_GET => {
+                let node = node_of(&state, this)?;
+                let document = state.document.as_ref()?;
+                let found = if id == FIRST_ELEMENT_CHILD_GET || id == LAST_ELEMENT_CHILD_GET {
+                    let children: Vec<NodeId> = document.children(node).collect();
+                    if id == FIRST_ELEMENT_CHILD_GET {
+                        children.into_iter().find(|child| {
+                            matches!(document.node(*child).kind, NodeKind::Element(_))
+                        })
+                    } else {
+                        children.into_iter().rev().find(|child| {
+                            matches!(document.node(*child).kind, NodeKind::Element(_))
+                        })
+                    }
+                } else {
+                    let mut sibling = if id == NEXT_ELEMENT_SIBLING_GET {
+                        document.try_node(node)?.next_sibling
+                    } else {
+                        document.try_node(node)?.prev_sibling
+                    };
+                    while let Some(candidate) = sibling {
+                        if matches!(document.node(candidate).kind, NodeKind::Element(_)) {
+                            break;
+                        }
+                        let value = document.try_node(candidate)?;
+                        sibling = if id == NEXT_ELEMENT_SIBLING_GET {
+                            value.next_sibling
+                        } else {
+                            value.prev_sibling
+                        };
+                    }
+                    sibling
+                };
+                match found {
+                    Some(node) => object_of(&mut state, node).map(Value::Object),
+                    None => Some(Value::Null),
+                }
+            }
+            CHILD_ELEMENT_COUNT_GET => {
+                let node = node_of(&state, this)?;
+                let document = state.document.as_ref()?;
+                let count = document
+                    .children(node)
+                    .filter(|child| matches!(document.node(*child).kind, NodeKind::Element(_)))
+                    .count();
+                Some(Value::Number(count as f64))
+            }
+            // WHATWG DOM §4.4: getRootNode(options), isSameNode(other),
+            // contains(other), hasChildNodes().
+            GET_ROOT_NODE => {
+                let node = node_of(&state, this)?;
+                let document = state.document.as_ref()?;
+                let mut root = node;
+                while let Some(parent) = document.try_node(root)?.parent {
+                    root = parent;
+                }
+                if root == document.root() {
+                    state.document_object.map(Value::Object)
+                } else {
+                    object_of(&mut state, root).map(Value::Object)
+                }
+            }
+            IS_SAME_NODE => {
+                let node = node_of(&state, this)?;
+                Some(Value::Bool(node_of(&state, arg(0)?) == Some(node)))
+            }
+            CONTAINS => {
+                let node = node_of(&state, this)?;
+                let other = node_of(&state, arg(0)?)?;
+                let document = state.document.as_ref()?;
+                let mut current = Some(other);
+                while let Some(candidate) = current {
+                    if candidate == node {
+                        return Some(Value::Bool(true));
+                    }
+                    current = document.try_node(candidate)?.parent;
+                }
+                Some(Value::Bool(false))
+            }
+            HAS_CHILD_NODES => {
+                let node = node_of(&state, this)?;
+                Some(Value::Bool(
+                    state
+                        .document
+                        .as_ref()?
+                        .try_node(node)?
+                        .first_child
+                        .is_some(),
+                ))
+            }
+            ID_SET => {
+                let node = node_of(&state, this)?;
+                // Setters receive `(property_name, assigned_value)`.
+                let value = js_string(arg(1)?);
+                set_attribute(&mut state, node, "id", &value);
+                Some(Value::Undefined)
+            }
             FIRST_CHILD_GET => {
                 let node = node_of(&state, this)?;
                 let child = state.document.as_ref()?.try_node(node)?.first_child?;
                 object_of(&mut state, child).map(Value::Object)
             }
-            // WHATWG DOM §4.9: Element.shadowRoot is null without a root (or
-            // with a closed one). The native realm has no attachShadow yet, so
-            // it is always null on elements and undefined on other nodes.
-            989 => {
+            // WHATWG DOM §4.4: parent of a node. The parent of the document
+            // element is the document itself, which the event path appends.
+            988 => {
                 let node = node_of(&state, this)?;
-                let is_element = state
-                    .document
-                    .as_ref()?
-                    .try_node(node)?
-                    .as_element()
-                    .is_some();
-                Some(if is_element {
-                    Value::Null
-                } else {
-                    Value::Undefined
-                })
+                let Some(parent) = state.document.as_ref()?.try_node(node)?.parent else {
+                    return Some(Value::Null);
+                };
+                if parent == state.document.as_ref()?.root() {
+                    return state.document_object.map(Value::Object);
+                }
+                object_of(&mut state, parent).map(Value::Object)
             }
             RECORD_TYPE..=RECORD_TYPE_END => {
                 let object = handle(this)?;
