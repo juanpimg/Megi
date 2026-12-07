@@ -14,7 +14,7 @@ mod classic;
 mod input;
 mod script;
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::io;
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::sync::mpsc::Sender;
@@ -22,7 +22,8 @@ use std::sync::{Arc, Mutex, mpsc};
 use std::thread;
 use std::time::Duration;
 
-use megi_webview::render::{RenderOptions, RenderOutput};
+use megi_webview::core::NodeId;
+use megi_webview::render::{DocumentRealm, RenderOptions, RenderOutput};
 use serde_json::{Value, json};
 
 use crate::devtools::ws;
@@ -38,6 +39,31 @@ pub(crate) struct BiDiContext {
     pub(crate) links: Vec<LinkRegion>,
     pub(crate) focused_form: Option<usize>,
     pub(crate) editor: Option<TextEdit>,
+    /// Persistent JS realm shared by classic `execute` commands (W3C WebDriver §13.2);
+    /// dropped on navigation so the next script starts from the new document.
+    pub(crate) realm: Option<DocumentRealm>,
+    /// Element references handed out by `POST /element`, keyed by the spec handle id
+    /// (W3C WebDriver §12); cleared on navigation because handles belong to one document.
+    pub(crate) elements: HashMap<String, NodeId>,
+}
+
+impl BiDiContext {
+    /// Evaluates `source` in this context's persistent realm (W3C WebDriver §13.2).
+    ///
+    /// The realm is created on first use and bound once to the current document; later
+    /// scripts see the globals declared by earlier ones. Navigation replaces the
+    /// document and drops the realm.
+    pub(crate) fn eval_persistent(&mut self, source: &str) -> Result<String, String> {
+        let realm = self.realm.get_or_insert_with(DocumentRealm::default);
+        if !realm.is_bound()
+            && let Some(output) = self.render.as_mut()
+        {
+            realm
+                .bind_document(&output.document)
+                .map_err(|error| error.to_string())?;
+        }
+        realm.eval(source).map_err(|error| error.to_string())
+    }
 }
 
 /// Active WebDriver BiDi session state shared across loopback client threads.
@@ -148,6 +174,8 @@ impl BiDiSession {
             links: Vec::new(),
             focused_form: None,
             editor: None,
+            realm: None,
+            elements: HashMap::new(),
         });
         self.contexts.last_mut().expect("pushed context")
     }

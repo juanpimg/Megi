@@ -8,7 +8,7 @@ use crate::links::link_url_at;
 use super::browsing_context::navigate_context;
 use super::{BiDiContext, BiDiSession};
 
-fn click_at(
+pub(crate) fn click_at(
     ctx: &mut BiDiContext,
     x: f32,
     y: f32,

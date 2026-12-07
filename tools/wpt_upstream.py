@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Bridge upstream wptrunner (`wpt run`) and Megi's vendored WPT fixtures.
 
-Megi exposes WebDriver BiDi only (`GET /status`, WebSocket `/session` on
-`--webdriver-bidi-port`; see `crates/browser/src/webdriver.rs`). wptrunner's
-WebDriver executor still opens a classic WebDriver HTTP session, so this tool
-ships the engine-independent half that can be validated offline:
+Megi serves WebDriver BiDi (`GET /status`, WebSocket `/session`) and a classic
+W3C WebDriver HTTP subset (session, navigation, execute sync/async, elements,
+windows) on the same loopback port (see `crates/browser/src/webdriver.rs`).
+wptrunner still needs its Megi product module and a bridge to launch the
+engine, so this tool ships the engine-independent half that can be validated
+offline:
 
 * `--check` validates a WPT checkout, the `megi` product module, the binary,
   the tests root and any wptreport logs.
@@ -451,9 +453,9 @@ def check_inputs(
 def render_dry_run(args: argparse.Namespace, problems: list[str]) -> str:
     report = args.report[0] if args.report else DEFAULT_REPORT
     lines = [
-        "# Megi exposes WebDriver BiDi only; wptrunner still needs a classic",
-        "# WebDriver HTTP endpoint (product + bridge are prerequisites, not upstream yet).",
-        "# 1) Megi BiDi endpoint:",
+        "# Megi serves BiDi and a classic WebDriver HTTP subset on one port;",
+        "# wptrunner still needs a Megi product module + bridge (not upstream yet).",
+        "# 1) Megi WebDriver endpoint:",
         shlex.join(build_server_command(args.binary)),
         "# 2) wptrunner:",
         shlex.join(build_run_command(

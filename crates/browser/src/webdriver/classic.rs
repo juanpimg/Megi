@@ -4,30 +4,37 @@
 //! WebSocket upgrade (`Upgrade: websocket` on `/session`) and these classic HTTP
 //! commands, so one port covers both protocols and `GET /status` is shared.
 //!
-//! Implemented commands (W3C WebDriver §6.3):
+//! Implemented commands (W3C WebDriver §6.5):
 //!
 //! - `GET /status`
 //! - `POST /session`, `DELETE /session/{session id}`
 //! - `POST /session/{session id}/url`, `GET /session/{session id}/url`
 //! - `GET /session/{session id}/title`
-//! - `POST /session/{session id}/execute/sync`
+//! - `POST /session/{session id}/execute/sync`, `POST /session/{session id}/execute/async`
 //! - `GET /session/{session id}/window`, `POST /session/{session id}/window`,
-//!   `GET /session/{session id}/window/handles`
+//!   `GET /session/{session id}/window/handles`, `POST /session/{session id}/window/new`
 //! - `GET /session/{session id}/window/rect`, `POST /session/{session id}/window/rect`
 //! - `GET /session/{session id}/timeouts`, `POST /session/{session id}/timeouts`
 //! - `GET /session/{session id}/screenshot`
+//! - `POST /session/{session id}/element`, `POST /session/{session id}/elements`
+//! - `GET /session/{session id}/element/{element id}/{name,text,rect,displayed,enabled,selected}`,
+//!   `.../attribute/{name}`, `.../property/{name}`
+//! - `POST /session/{session id}/element/{element id}/click`
 //!
-//! Everything else (element commands, actions, `execute/async`, alerts, cookies,
-//! frames, `window/new`) answers the spec `unknown command` JSON with HTTP 404;
-//! a known path with the wrong method answers `unknown method` with HTTP 405.
+//! Everything else (actions, alerts, cookies, frames, element send keys) answers the
+//! spec `unknown command` JSON with HTTP 404; a known path with the wrong method
+//! answers `unknown method` with HTTP 405.
 //!
-//! Known limitations, by name: one classic session at a time; scripts run in a realm
-//! rebuilt per call ([`megi_webview::render::evaluate_on_document`]), so page globals
-//! do not survive between commands (wptrunner's testharness polling needs a persistent
-//! realm next); window position is always `(0, 0)` and resizes only affect later
-//! renders; element handles are not implemented, so returned values are plain JSON.
+//! Known limitations, by name: one classic session at a time; scripts share one
+//! persistent realm per browsing context ([`megi_webview::render::DocumentRealm`]) that
+//! is dropped on navigation, and the realm's DOM bridge is a snapshot taken when it was
+//! created, so shell-side form edits are invisible to later scripts; no timers, so an
+//! `execute/async` callback reached from a timer never runs (promise microtasks do);
+//! element click reuses the shell hit-testing (form controls and links), not full event
+//! dispatch; window position is always `(0, 0)` and resizes only affect later renders.
 
 mod commands;
+mod elements;
 
 use std::io::{self, Read};
 use std::net::TcpStream;
@@ -35,7 +42,7 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 
-use super::{BiDiSession, SharedBiDi};
+use super::{BiDiContext, BiDiSession, SharedBiDi};
 use crate::devtools::ws;
 
 /// Bound request-head limit (same rule as the BiDi/DevTools transport).
@@ -45,7 +52,7 @@ const MAX_BODY_BYTES: usize = 4 * 1024 * 1024;
 /// Socket read/write timeout for one request.
 const SOCKET_TIMEOUT: Duration = Duration::from_secs(10);
 
-/// Timeout configuration reported by `GET /timeouts` (W3C WebDriver §8.6).
+/// Timeout configuration reported by `GET /timeouts` (W3C WebDriver §9).
 #[derive(Clone, Debug)]
 struct Timeouts {
     script: u64,
@@ -66,6 +73,7 @@ impl Default for Timeouts {
 /// Classic-session bookkeeping stored next to the shared BiDi state.
 pub(crate) struct ClassicSession {
     next_id: u64,
+    next_element_id: u64,
     session_id: Option<String>,
     context_id: Option<String>,
     timeouts: Timeouts,
@@ -75,6 +83,7 @@ impl ClassicSession {
     pub(crate) fn new() -> Self {
         Self {
             next_id: 0,
+            next_element_id: 0,
             session_id: None,
             context_id: None,
             timeouts: Timeouts::default(),
@@ -84,6 +93,12 @@ impl ClassicSession {
     fn allocate_id(&mut self) -> String {
         self.next_id += 1;
         format!("megi-classic-{}", self.next_id)
+    }
+
+    /// Allocates the opaque id behind a W3C element reference (§12).
+    fn allocate_element_id(&mut self) -> String {
+        self.next_element_id += 1;
+        format!("megi-element-{}", self.next_element_id)
     }
 
     fn timeouts_json(&self) -> Value {
@@ -187,11 +202,40 @@ fn dispatch(
     }
 }
 
+/// Parses a classic command body; an empty body is the empty object (W3C WebDriver §6.2).
+pub(crate) fn parse_body(body: &[u8]) -> Result<Value, (u16, Value)> {
+    if body.is_empty() {
+        return Ok(json!({}));
+    }
+    serde_json::from_slice(body)
+        .map_err(|error| invalid_argument(&format!("invalid JSON: {error}")))
+}
+
+/// The browsing context of the current classic session (`no such window` otherwise).
+pub(crate) fn context(session: &mut BiDiSession) -> Result<&mut BiDiContext, (u16, Value)> {
+    let id = session
+        .classic
+        .context_id
+        .clone()
+        .ok_or_else(no_such_window)?;
+    session
+        .find_context_mut(&id)
+        .ok_or_else(|| no_such_window_value(&id))
+}
+
+pub(crate) fn no_such_window() -> (u16, Value) {
+    error(404, "no such window", "no window is open")
+}
+
+pub(crate) fn no_such_window_value(id: &str) -> (u16, Value) {
+    error(404, "no such window", &format!("unknown window {id}"))
+}
+
 fn success(value: Value) -> (u16, Value) {
     (200, json!({ "value": value }))
 }
 
-// W3C WebDriver §6.3: errors carry `error`, `message` and `stacktrace` under `value`.
+// W3C WebDriver §6.6: errors carry `error`, `message` and `stacktrace` under `value`.
 fn error(status: u16, code: &str, message: &str) -> (u16, Value) {
     (
         status,

@@ -10,6 +10,10 @@ use std::collections::HashMap;
 use megi_core::{Document, NodeId};
 use megi_css::ComputedStyle;
 
+/// Persistent JS realm bound to one document (WebDriver `execute` needs globals to
+/// survive between commands); see [`megi_js::native_host::DocumentRealm`].
+pub use megi_js::native_host::DocumentRealm;
+
 /// Evaluates a console-style expression in a fresh, budgeted, isolated JS realm.
 ///
 /// No page document, host providers or navigation state are attached: this is the

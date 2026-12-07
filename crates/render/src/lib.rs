@@ -315,6 +315,9 @@ mod url;
 pub use browser_host::computed_style_pairs;
 pub use cache::{RenderCache, RenderCacheStats};
 pub use decode::decode_image_with_svg;
+/// Persistent realm for repeated evaluations against one document (WebDriver).
+#[cfg(feature = "js")]
+pub use devtools::DocumentRealm;
 /// Isolated `Runtime.evaluate` bridge used by the DevTools endpoint (no page attached).
 #[cfg(feature = "js")]
 pub use devtools::evaluate_expression;

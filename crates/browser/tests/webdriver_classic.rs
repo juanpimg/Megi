@@ -181,7 +181,7 @@ fn webdriver_classic_unknown_command_and_method_errors_are_spec_literal() {
     let (code, unknown) = exchange(
         endpoint.addr,
         "GET",
-        &format!("/session/{session}/element"),
+        &format!("/session/{session}/cookies"),
         None,
     );
     assert_eq!(code, 404, "unknown command: {unknown}");

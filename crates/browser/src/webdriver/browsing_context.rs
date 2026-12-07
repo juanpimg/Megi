@@ -32,6 +32,9 @@ pub(crate) fn navigate_context(
     ctx.links = crate::links::collect_link_regions(&output);
     ctx.focused_form = None;
     ctx.editor = None;
+    // A navigation replaces the document: the old JS realm and element handles are dead.
+    ctx.realm = None;
+    ctx.elements.clear();
     ctx.render = Some(output);
     Ok(json!({
         "navigation": nav_id,
