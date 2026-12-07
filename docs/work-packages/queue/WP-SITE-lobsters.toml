@@ -1,11 +1,11 @@
 id = "WP-SITE-lobsters"
 source = "site"
-file = "tests/fixtures/real-sites/lobsters.html"
+file = "https://lobste.rs/"
 expected = "PASS sin warnings degradantes"
 actual = "performance budget: images 783 ms > 500ms"
 spec = "spec v2 §2 — 100/100 sitios PASS, sin console_errors"
 acceptance = "lobste.rs sin errores de consola y < 2,5 s"
-verify_cmd = "cargo run --release -p megi-render -- tests/fixtures/real-sites/lobsters.html --json"
+verify_cmd = "cargo run --release -p megi-render -- https://lobste.rs/ target/wp-site-lobsters.png --json"
 metric = "sites_passed"
 milestone = "M9"
 impact = 5

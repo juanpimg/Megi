@@ -1,11 +1,11 @@
 id = "WP-SITE-gnu-coreutils"
 source = "site"
-file = "tests/fixtures/real-sites/gnu_coreutils.html"
+file = "https://www.gnu.org/software/coreutils/manual/html_node/index.html"
 expected = "PASS sin warnings degradantes"
 actual = "render: fetching the document failed: TCP connect failed: connection timed out"
 spec = "spec v2 §2 — 100/100 sitios PASS, sin console_errors"
 acceptance = "gnu.org/software/coreutils/manual sin errores de consola y < 2,5 s"
-verify_cmd = "cargo run --release -p megi-render -- tests/fixtures/real-sites/gnu_coreutils.html --json"
+verify_cmd = "cargo run --release -p megi-render -- https://www.gnu.org/software/coreutils/manual/html_node/index.html target/wp-site-gnu_coreutils.png --json"
 metric = "sites_passed"
 milestone = "M9"
 impact = 5

@@ -5,7 +5,7 @@ expected = "PASS sin warnings degradantes"
 actual = "console.warn: TypeError: cannot convert 'null' or 'undefined' to object     at <main> (https://es.wikipedia.org/w/load.php?lang=es&modules=ext.math.mathjax&skin=vector-2022&version=i4434:11:1875)     ; console.warn: movePinnableElement: destination container not found  vector-toc-unpinned-container; performance budget: total 5284 > 3s; performance budget: backgrounds 848 ms > 500ms"
 spec = "spec v2 §2 — 100/100 sitios PASS, sin console_errors"
 acceptance = "es.wikipedia JPEG sin errores de consola y < 2,5 s"
-verify_cmd = "cargo run --release -p megi-render -- tests/fixtures/real-sites/wiki_jpeg.html --json"
+verify_cmd = "cargo run --release -p megi-render -- tests/fixtures/real-sites/wiki_jpeg.html target/wp-site-wiki_jpeg.png --json"
 metric = "sites_passed"
 milestone = "M9"
 impact = 5
