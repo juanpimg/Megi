@@ -8,7 +8,9 @@
 //! §8.1.7) on a virtual clock, so a script's `setTimeout` callback and an
 //! element `click`'s listeners run before the next command returns.
 
+mod bind;
 mod bootstrap;
+mod dom;
 mod host;
 mod timers;
 
@@ -52,6 +54,22 @@ pub(crate) struct RealmState {
     /// The `document` object exposed to scripts.
     document_object: u32,
     timers: TimerState,
+    /// Pre-created wrapper objects for nodes created from scripts.
+    spare_objects: Vec<u32>,
+    /// `__megi_nodes` array: the wrapper object at each `wrappers` index.
+    nodes_array: u32,
+    /// Number of `wrappers` already published into `nodes_array`.
+    nodes_array_len: usize,
+    /// Pre-created live `NodeList`/`HTMLCollection` objects (WHATWG DOM §6).
+    collections: Vec<dom::CollectionSlot>,
+    /// Assigned collection object per `(source node, kind)`.
+    collection_cache: Vec<(megi_core::NodeId, dom::CollectionKind, u32)>,
+    /// Pre-created inline `CSSStyleDeclaration` objects (CSSOM §2.2).
+    styles: Vec<dom::StyleSlot>,
+    /// Assigned style object per element node.
+    style_cache: Vec<(megi_core::NodeId, u32)>,
+    /// URL exposed as `window.location.href`.
+    url: String,
 }
 
 impl RealmState {
@@ -68,6 +86,27 @@ impl RealmState {
             .iter()
             .position(|candidate| *candidate == node)
             .map(|index| self.objects[index])
+    }
+
+    /// Arena node behind a wrapper object handle.
+    fn node_of_object(&self, handle: u32) -> Option<megi_core::NodeId> {
+        self.object_index(handle).map(|index| self.wrappers[index])
+    }
+
+    /// Wrapper handle of `node`, assigning a pre-created object on first access.
+    ///
+    /// Host callbacks cannot allocate JS objects, so nodes that appear after
+    /// binding (textContent rewrites, innerHTML parsing, ...) draw from the
+    /// spare pool here; [`super::bind::resync`] initializes their methods after
+    /// the command returns.
+    fn wrap_node(&mut self, node: megi_core::NodeId) -> Option<u32> {
+        if let Some(object) = self.object_of(node) {
+            return Some(object);
+        }
+        let object = self.spare_objects.pop()?;
+        self.wrappers.push(node);
+        self.objects.push(object);
+        Some(object)
     }
 }
 
@@ -103,6 +142,14 @@ impl DocumentRealm {
                 objects: Vec::new(),
                 document_object: 0,
                 timers: TimerState::default(),
+                spare_objects: Vec::new(),
+                nodes_array: 0,
+                nodes_array_len: 0,
+                collections: Vec::new(),
+                collection_cache: Vec::new(),
+                styles: Vec::new(),
+                style_cache: Vec::new(),
+                url: String::new(),
             })),
         }
     }
@@ -112,9 +159,7 @@ impl DocumentRealm {
         self.bound
     }
 
-    /// Binds the realm to `document`: installs fresh element wrappers, the
-    /// `document`/`window.document` globals (WHATWG HTML §7.2), `EventTarget`
-    /// methods (WHATWG DOM §2.9) and the timer API (WHATWG HTML §8.1.7).
+    /// Binds the realm to `document` with `about:blank` as `window.location.href`.
     ///
     /// Existing globals survive a rebind; only the DOM bridge is replaced. Call it again
     /// when the arena behind `document` changed (navigation or shell form patches).
@@ -125,132 +170,19 @@ impl DocumentRealm {
     /// Returns [`JsError`] when the interpreter rejects a wrapper property or the
     /// bootstrap script.
     pub fn bind_document(&mut self, document: &Document) -> Result<bool, JsError> {
-        let Some(root) = document.document_element() else {
-            return Ok(false);
-        };
-        let mut wrappers = Vec::new();
-        for node in document.descendants_inclusive(root) {
-            if document
-                .try_node(node)
-                .is_some_and(|value| value.as_element().is_some())
-            {
-                wrappers.push(node);
-            }
-        }
-        let mut objects = Vec::new();
-        for node in &wrappers {
-            let object = self.interpreter.create_object();
-            objects.push(object);
-            let element = document
-                .try_node(*node)
-                .and_then(|value| value.as_element())
-                .expect("wrapped nodes are elements");
-            for (key, value) in [
-                (
-                    "id",
-                    element.get_attribute("id").unwrap_or_default().to_string(),
-                ),
-                (
-                    "className",
-                    element
-                        .get_attribute("class")
-                        .unwrap_or_default()
-                        .to_string(),
-                ),
-                ("tagName", element.tag_name()),
-                (
-                    "value",
-                    element
-                        .get_attribute("value")
-                        .unwrap_or_default()
-                        .to_string(),
-                ),
-                ("textContent", document.text_content(*node)),
-            ] {
-                self.interpreter
-                    .set_property(object, key, Value::String(value))
-                    .map_err(map_error)?;
-            }
-        }
-        let document_object = self.interpreter.create_object();
-        let nodes_array = self
-            .interpreter
-            .create_array(objects.iter().map(|id| Value::Object(*id)).collect());
-        {
-            let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
-            state.document = document.clone();
-            state.wrappers = wrappers.clone();
-            state.objects = objects.clone();
-            state.document_object = document_object;
-        }
-        self.interpreter.set_host(Box::new(DomHost {
-            state: Arc::clone(&self.state),
-        }));
-        for (name, id) in [
-            ("__getElementById", GET_BY_ID),
-            ("__body", BODY),
-            ("__querySelector", QUERY_SELECTOR),
-            ("__megi_scheduleTimer", SCHEDULE_TIMER),
-            ("__megi_clearTimer", CLEAR_TIMER),
-            ("__megi_nextTimer", NEXT_TIMER),
-        ] {
-            self.interpreter.define_native(name, id);
-        }
-        self.interpreter
-            .define_global_value("__megi_document_object", Value::Object(document_object));
-        self.interpreter
-            .define_global_value("__megi_nodes", Value::Object(nodes_array));
-        self.interpreter
-            .define_getter(document_object, "title", TITLE_GET)
-            .map_err(map_error)?;
-        self.interpreter
-            .define_setter(document_object, "title", TITLE_SET)
-            .map_err(map_error)?;
-        for object in &objects {
-            self.interpreter
-                .define_getter(*object, "parentNode", PARENT_NODE)
-                .map_err(map_error)?;
-        }
-        self.interpreter
-            .eval(bootstrap::BOOTSTRAP, "<native-dom>")
-            .map_err(|error| JsError::Runtime(format!("native DOM bootstrap: {error:?}")))?;
-        self.bind_inline_handlers(document, &wrappers);
-        self.bound = true;
-        Ok(true)
+        self.bind_document_with_url(document, "about:blank")
     }
 
-    /// Compiles `on<event>` content attributes into functions on their wrappers.
+    /// Like [`Self::bind_document`], exposing `url` as `window.location.href`.
     ///
-    /// A malformed handler is skipped: one bad attribute must not break the realm.
-    fn bind_inline_handlers(&mut self, document: &Document, wrappers: &[megi_core::NodeId]) {
-        for (index, node) in wrappers.iter().enumerate() {
-            let Some(element) = document
-                .try_node(*node)
-                .and_then(|value| value.as_element())
-            else {
-                continue;
-            };
-            for name in element.attribute_names() {
-                let Some(event) = name.strip_prefix("on") else {
-                    continue;
-                };
-                if event.is_empty()
-                    || !event
-                        .chars()
-                        .all(|character| character.is_ascii_alphanumeric() || character == '_')
-                {
-                    continue;
-                }
-                let Some(code) = element.get_attribute(&name) else {
-                    continue;
-                };
-                let script =
-                    format!("__megi_nodes[{index}].{name} = function (event) {{\n{code}\n}};");
-                // WHATWG HTML §8.1.8.1: handler content attributes are compiled as
-                // function bodies; a syntax error leaves that handler unset.
-                let _ = self.interpreter.eval(&script, "<inline-handler>");
-            }
-        }
+    /// WebDriver contexts know the current browsing-context URL, so their realm
+    /// answers `window.location.href` with it (WHATWG HTML §7.2).
+    pub fn bind_document_with_url(
+        &mut self,
+        document: &Document,
+        url: &str,
+    ) -> Result<bool, JsError> {
+        bind::install(self, document, url).map_err(map_error)
     }
 
     /// Evaluates `source` in this realm and stringifies the completion value.
@@ -268,6 +200,7 @@ impl DocumentRealm {
             .eval(source, "megi://document-realm")
             .map_err(map_error)?;
         self.pump_timers()?;
+        bind::resync(self).map_err(map_error)?;
         Ok(value.to_js_string())
     }
 

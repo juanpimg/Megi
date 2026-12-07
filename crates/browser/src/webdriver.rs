@@ -53,12 +53,13 @@ impl BiDiContext {
     /// The realm is bound once: later scripts see the globals declared by earlier ones.
     /// Navigation replaces the document and drops the realm.
     fn ensure_realm(&mut self) -> Result<(), String> {
+        let url = self.url.clone();
         let realm = self.realm.get_or_insert_with(DocumentRealm::default);
         if !realm.is_bound()
             && let Some(output) = self.render.as_ref()
         {
             realm
-                .bind_document(&output.document)
+                .bind_document_with_url(&output.document, &url)
                 .map_err(|error| error.to_string())?;
         }
         Ok(())

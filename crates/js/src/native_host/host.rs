@@ -7,7 +7,7 @@ use megi_js_native::{Host, Value};
 
 use super::{
     BODY, CLEAR_TIMER, GET_BY_ID, NEXT_TIMER, PARENT_NODE, QUERY_SELECTOR, RealmState,
-    SCHEDULE_TIMER, TITLE_GET, TITLE_SET,
+    SCHEDULE_TIMER, TITLE_GET, TITLE_SET, dom,
 };
 
 /// Embedder callbacks for one bound [`super::DocumentRealm`].
@@ -69,7 +69,7 @@ impl Host for DomHost {
                 if parent == state.document.root() {
                     return Some(Value::Object(state.document_object));
                 }
-                state.object_of(parent).map(Value::Object)
+                state.wrap_node(parent).map(Value::Object)
             }
             TITLE_GET => Some(Value::String(document_title(&state.document))),
             TITLE_SET => {
@@ -106,7 +106,7 @@ impl Host for DomHost {
                 Some(Value::Undefined)
             }
             NEXT_TIMER => Some(state.timers.next().unwrap_or(Value::Undefined)),
-            _ => None,
+            _ => dom::call(&mut state, id, this, args),
         }
     }
 }
