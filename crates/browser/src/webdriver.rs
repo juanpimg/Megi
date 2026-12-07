@@ -1,10 +1,16 @@
-//! W3C WebDriver BiDi endpoint backed by real renders, Boa JS realms and shell input.
+//! W3C WebDriver endpoint backed by real renders, Boa JS realms and shell input.
 //!
 //! Exposes a loopback-only HTTP `/status` endpoint and an RFC 6455 WebSocket channel at
-//! `/session` (or `/session/<id>`) implementing `session`, `browsingContext`, `script`
-//! and `input` commands over real `RenderOutput` documents and pixmaps.
+//! `/session` (or `/session/<id>`) implementing BiDi `session`, `browsingContext`,
+//! `script` and `input` commands over real `RenderOutput` documents and pixmaps.
+//!
+//! The same socket also serves the classic W3C WebDriver HTTP subset (`POST /session`,
+//! navigation, `execute/sync`, window rect, ...) that wptrunner opens first: a request
+//! with `Upgrade: websocket` goes to BiDi, everything else is routed to
+//! [`classic`]. One port therefore covers both protocols.
 
 mod browsing_context;
+mod classic;
 mod input;
 mod script;
 
@@ -43,6 +49,7 @@ pub(crate) struct BiDiSession {
     next_nav_id: u64,
     subscriptions: HashSet<String>,
     pub(crate) options: RenderOptions,
+    pub(crate) classic: classic::ClassicSession,
 }
 
 impl BiDiSession {
@@ -55,6 +62,7 @@ impl BiDiSession {
             next_nav_id: 1,
             subscriptions: HashSet::new(),
             options,
+            classic: classic::ClassicSession::new(),
         }
     }
 
@@ -213,37 +221,30 @@ pub fn spawn(port: u16, options: RenderOptions) -> Result<BiDiEndpoint, String> 
 }
 
 fn serve_connection(mut stream: TcpStream, addr: SocketAddr, state: &SharedBiDi) {
-    let Ok(bytes) = ws::read_head(&mut stream) else {
+    let Ok((head, body)) = classic::read_http_request(&mut stream) else {
         return;
     };
-    let head = String::from_utf8_lossy(&bytes);
     let (method, path) = ws::parse_request_line(&head);
-    if method != "GET" {
-        ws::send_http(&mut stream, 405, b"method not allowed");
+    let wants_websocket =
+        ws::header(&head, "upgrade").is_some_and(|value| value.eq_ignore_ascii_case("websocket"));
+    if wants_websocket {
+        match path {
+            "/session" => {
+                ws::try_upgrade_websocket(&mut stream, &head, addr, |payload| {
+                    dispatch_messages(payload, addr, state)
+                });
+            }
+            _ if path.starts_with("/session/") => {
+                ws::try_upgrade_websocket(&mut stream, &head, addr, |payload| {
+                    dispatch_messages(payload, addr, state)
+                });
+            }
+            _ => ws::send_http(&mut stream, 404, b"not found"),
+        }
         return;
     }
-    match path {
-        "/status" => {
-            let body = json!({
-                "value": {
-                    "ready": true,
-                    "message": "Megi WebDriver BiDi ready",
-                }
-            });
-            ws::send_http(&mut stream, 200, body.to_string().as_bytes());
-        }
-        "/session" => {
-            ws::try_upgrade_websocket(&mut stream, &head, addr, |payload| {
-                dispatch_messages(payload, addr, state)
-            });
-        }
-        _ if path.starts_with("/session/") => {
-            ws::try_upgrade_websocket(&mut stream, &head, addr, |payload| {
-                dispatch_messages(payload, addr, state)
-            });
-        }
-        _ => ws::send_http(&mut stream, 404, b"not found"),
-    }
+    let (code, payload) = classic::handle(state, method, path, &body);
+    ws::send_http(&mut stream, code, payload.to_string().as_bytes());
 }
 
 pub(crate) fn bidi_error(id: Value, error: &str, message: &str) -> String {
