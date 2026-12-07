@@ -376,6 +376,7 @@ impl JsRuntime {
             string_objects.push(id);
         }
         let mut id_objects = Vec::new();
+        let mut seen_ids = HashSet::new();
         for node_id in native_document.descendants(native_document.root()) {
             let Some(id) = native_document
                 .node(node_id)
@@ -385,10 +386,8 @@ impl JsRuntime {
             else {
                 continue;
             };
-            if id_objects
-                .iter()
-                .any(|(name, _): &(String, u32)| *name == id)
-            {
+            // Duplicate ids keep the first element in document order, like getElementById.
+            if !seen_ids.insert(id.clone()) {
                 continue;
             }
             let handle = native_realm.create_object();
@@ -397,7 +396,7 @@ impl JsRuntime {
             native_realm
                 .set_property(handle, "style", Value::Object(style_handle))
                 .expect("element.style placeholder");
-            id_objects.push((id, handle));
+            id_objects.push((id, handle, node_id));
         }
         let doc_object = native_realm.create_object();
         native_realm
@@ -532,10 +531,7 @@ impl JsRuntime {
             shared.media_query_object = Some(media_object);
             shared.node_objects.push((body_object, body));
             shared.node_objects.push((document_element_object, html));
-            for (id, handle) in id_objects {
-                let Some(node) = native_document.get_element_by_id(&id) else {
-                    continue;
-                };
+            for (id, handle, node) in id_objects {
                 shared.node_objects.push((handle, node));
                 shared.id_objects.push((id, handle));
             }
@@ -1214,5 +1210,39 @@ impl JsRuntime {
         let slot = crate::providers::providers_mut(&mut self.context)
             .expect("provider slot installed while building the realm");
         slot.font = Some(provider);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn document(html: &str) -> Document {
+        megi_html::parse_document(html, false)
+    }
+
+    /// The id table is built in the same document walk that knows each `NodeId`:
+    /// duplicate ids keep the first element in document order (like getElementById)
+    /// and the handle maps back to that exact node.
+    #[test]
+    fn id_wrappers_map_each_unique_id_to_its_first_element() {
+        let doc = document(
+            "<!doctype html><body><div id='a'></div><div id='b'></div><div id='a'></div></body>",
+        );
+        let first_a = doc.get_element_by_id("a").expect("first #a");
+        let runtime = JsRuntime::with_document(doc, "about:blank".to_owned()).expect("runtime");
+        let state = runtime
+            .native_state
+            .as_ref()
+            .expect("native state")
+            .lock()
+            .expect("native state lock");
+        let ids: Vec<&str> = state.id_objects.iter().map(|(id, _)| id.as_str()).collect();
+        assert_eq!(ids, ["a", "b"], "duplicate ids keep only the first element");
+        let handle_a = state.id_objects[0].1;
+        assert!(
+            state.node_objects.contains(&(handle_a, first_a)),
+            "the handle for #a maps to the first element with that id"
+        );
     }
 }
