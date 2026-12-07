@@ -24,19 +24,26 @@ impl Interpreter {
                 } else {
                     rewritten[0] = Value::String(serialized);
                 }
-                if let Some(host) = self.host.as_ref()
-                    && let Some(value) = host.call(id, &this, &rewritten)
-                {
-                    return Ok(value);
+                if let Some(host) = self.host.as_ref() {
+                    return match host.call_result(id, &this, &rewritten) {
+                        Ok(Some(value)) => Ok(value),
+                        Ok(None) => Ok(Value::Undefined),
+                        Err(thrown) => Err(JsError::Thrown(thrown)),
+                    };
                 }
                 return Ok(Value::Undefined);
             }
-            if let Some(host) = self.host.as_ref()
-                && let Some(value) = host.call(id, &this, args)
-            {
-                return Ok(value);
+            if let Some(host) = self.host.as_ref() {
+                return match host.call_result(id, &this, args) {
+                    Ok(Some(value)) => Ok(value),
+                    Ok(None) => Ok(Value::Undefined),
+                    Err(thrown) => Err(JsError::Thrown(thrown)),
+                };
             }
             return Ok(Value::Undefined);
+        }
+        if matches!(id, 15..=19 | 24..=29 | 31..=39 | 47..=49) {
+            return self.prototype_builtin(id, this, args);
         }
         if (80..=90).contains(&id) {
             return self.promise_builtin(id, this, args);

@@ -28,8 +28,33 @@ pub fn eval_native(source: &str, budget: Budget) -> Result<String, JsError> {
         return Err(JsError::Budget("script source exceeds byte cap".into()));
     }
     let mut interpreter = Interpreter::new(budget);
-    let value = interpreter.eval(source, "<native>").map_err(map_error)?;
-    Ok(value.to_js_string())
+    match interpreter.eval(source, "<native>") {
+        Ok(value) => Ok(value.to_js_string()),
+        Err(error) => Err(map_native_error(&mut interpreter, error, source)),
+    }
+}
+
+/// Maps a native error preserving what the Boa realm reports: the thrown
+/// value's `Name: message` (ECMA-262 §20.5.1) and the source line of a
+/// syntax error.
+pub(crate) fn map_native_error(
+    interpreter: &mut Interpreter,
+    error: NativeError,
+    source: &str,
+) -> JsError {
+    match error {
+        NativeError::Syntax { message, offset } => {
+            let offset = offset.min(source.len());
+            let line = source.as_bytes()[..offset]
+                .iter()
+                .filter(|byte| **byte == b'\n')
+                .count()
+                + 1;
+            JsError::Syntax(format!("{message} at line {line} (offset {offset})"))
+        }
+        NativeError::Thrown(value) => JsError::Runtime(interpreter.thrown_message(&value)),
+        other => map_error(other),
+    }
 }
 
 pub(crate) fn map_error(error: NativeError) -> JsError {

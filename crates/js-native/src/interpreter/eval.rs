@@ -274,6 +274,10 @@ impl Interpreter {
                         "some" => Some(57),
                         "every" => Some(58),
                         "reduce" => Some(59),
+                        "splice" => Some(33),
+                        "concat" => Some(34),
+                        "shift" => Some(35),
+                        "unshift" => Some(36),
                         _ => None,
                     }
                 } else {
@@ -308,6 +312,20 @@ impl Interpreter {
                 "includes" => Value::Native(71),
                 "replace" => Value::Native(72),
                 "repeat" => Value::Native(91),
+                "padStart" => Value::Native(37),
+                "substr" => Value::Native(38),
+                "codePointAt" => Value::Native(39),
+                _ => Value::Undefined,
+            }),
+            // ECMA-262 §21.1.3 / §20.4.3: primitive wrappers expose their
+            // prototype methods directly (the subset has no boxed objects).
+            Value::Number(_) => Ok(match property {
+                "toString" => Value::Native(24),
+                "toFixed" => Value::Native(25),
+                _ => Value::Undefined,
+            }),
+            Value::Bool(_) => Ok(match property {
+                "toString" => Value::Native(26),
                 _ => Value::Undefined,
             }),
             Value::Native(0) => Ok(match property {
@@ -323,7 +341,22 @@ impl Interpreter {
                 "round" => Value::Native(12),
                 "max" => Value::Native(13),
                 "min" => Value::Native(14),
+                "abs" => Value::Native(15),
+                "trunc" => Value::Native(16),
+                "pow" => Value::Native(17),
+                "sqrt" => Value::Native(18),
                 "PI" => Value::Number(std::f64::consts::PI),
+                _ => Value::Undefined,
+            }),
+            // ECMA-262 §21.1.2: Number constructor statics.
+            Value::Native(3) => Ok(match property {
+                "isNaN" => Value::Native(29),
+                "isFinite" => Value::Native(31),
+                _ => Value::Undefined,
+            }),
+            // ECMA-262 §22.1.2: String constructor statics.
+            Value::Native(4) => Ok(match property {
+                "fromCharCode" => Value::Native(28),
                 _ => Value::Undefined,
             }),
             Value::Native(6) => Ok(match property {
@@ -336,10 +369,14 @@ impl Interpreter {
                 "setPrototypeOf" => Value::Native(93),
                 "getPrototypeOf" => Value::Native(94),
                 "getOwnPropertyDescriptor" => Value::Native(95),
+                "hasOwn" => Value::Native(49),
+                "fromEntries" => Value::Native(27),
+                "freeze" => Value::Native(32),
                 _ => Value::Undefined,
             }),
             Value::Native(7) => Ok(match property {
                 "isArray" => Value::Native(44),
+                "from" => Value::Native(19),
                 _ => Value::Undefined,
             }),
             Value::Native(8) => Ok(match property {

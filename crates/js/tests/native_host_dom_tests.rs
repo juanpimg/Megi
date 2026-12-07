@@ -109,3 +109,62 @@ fn realm_location_tracks_the_binding_url() {
         "http://127.0.0.1:8000/test.html"
     );
 }
+
+#[test]
+fn realm_runs_timers_in_due_order_and_honours_clear() {
+    // WHATWG HTML §8.1.7: timers run as tasks in due order on the realm's
+    // virtual clock; `clearTimeout`/`clearInterval` cancel before they fire.
+    let document = megi_html::parse_document("<html><body></body></html>", false);
+    let mut realm = DocumentRealm::with_budget(Budget::default());
+    realm.bind_document(&document).expect("bind");
+    realm
+        .eval(
+            r#"
+            var log = [];
+            var cancelled = setTimeout(function () { log.push("cancelled"); }, 0);
+            clearTimeout(cancelled);
+            setTimeout(function () { log.push("late"); }, 20);
+            setTimeout(function () { log.push("early"); }, 0);
+            var ticks = 0;
+            var interval = setInterval(function () {
+                ticks++;
+                if (ticks === 2) { clearInterval(interval); }
+                log.push("tick" + ticks);
+            }, 5);
+            window.__timerLog = log;
+            "#,
+        )
+        .expect("timers");
+    // Timers run after the script returns, so read the log in the next command.
+    let log = realm
+        .eval("window.__timerLog.join(',')")
+        .expect("timer log");
+    assert_eq!(log, "early,tick1,tick2,late");
+}
+
+#[test]
+fn realm_dispatches_events_through_the_parent_chain() {
+    // WHATWG DOM §2.9: listeners run at the target and then bubble through
+    // ancestors; `currentTarget` is the node whose listener is running.
+    let document = megi_html::parse_document("<html><body></body></html>", false);
+    let mut realm = DocumentRealm::with_budget(Budget::default());
+    realm.bind_document(&document).expect("bind");
+    let log = realm
+        .eval(
+            r#"
+            var log = [];
+            var el = document.createElement("div");
+            document.body.appendChild(el);
+            el.addEventListener("ping", function (event) {
+                log.push("el:" + (event.currentTarget === el));
+            });
+            document.addEventListener("ping", function (event) {
+                log.push("doc:" + (event.currentTarget === document));
+            });
+            el.dispatchEvent({ type: "ping", bubbles: true, cancelable: false });
+            log.join(",")
+            "#,
+        )
+        .expect("events");
+    assert_eq!(log, "el:true,doc:true");
+}

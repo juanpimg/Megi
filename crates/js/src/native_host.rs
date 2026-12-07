@@ -195,10 +195,16 @@ impl DocumentRealm {
     /// Returns [`JsError`] for syntax errors, thrown values and exhausted budgets.
     pub fn eval(&mut self, source: &str) -> Result<String, JsError> {
         self.interpreter.reset_budget(self.budget);
-        let value = self
-            .interpreter
-            .eval(source, "megi://document-realm")
-            .map_err(map_error)?;
+        let value = match self.interpreter.eval(source, "megi://document-realm") {
+            Ok(value) => value,
+            Err(error) => {
+                return Err(crate::native::map_native_error(
+                    &mut self.interpreter,
+                    error,
+                    source,
+                ));
+            }
+        };
         self.pump_timers()?;
         bind::resync(self).map_err(map_error)?;
         Ok(value.to_js_string())

@@ -11,6 +11,15 @@ use crate::value::{FunctionSlot, ObjectSlot, Value};
 /// `Send + Sync`, so a runtime can cross threads without `Rc`/`RefCell`.
 pub trait Host: Send + Sync {
     fn call(&self, id: u32, this: &Value, args: &[Value]) -> Option<Value>;
+
+    /// Like [`Host::call`], but a host callback may throw a JS value.
+    ///
+    /// ECMA-262 §9.2.2 / §13.5: a thrown value unwinds to the nearest JS
+    /// `catch`, so the embedder returns `Err(value)` instead of `None`.
+    fn call_result(&self, id: u32, this: &Value, args: &[Value]) -> Result<Option<Value>, Value> {
+        Ok(self.call(id, this, args))
+    }
+
     fn take_callbacks(&self) -> Vec<(Value, Vec<Value>)> {
         Vec::new()
     }
@@ -196,10 +205,15 @@ impl Interpreter {
         ] {
             let proto = machine.new_object(None);
             machine.objects[proto as usize].set("constructor".into(), Value::Native(id));
-            // ECMA-262 §23.1.3: Array.prototype exposes the generic array
-            // methods so `Array.prototype.map.call(arrayLike, fn)` works.
-            if id == 7 {
-                for (method, builtin) in [
+            // ECMA-262 §20–§23: prototypes expose the generic methods so
+            // `Array.prototype.map.call(arrayLike, fn)` and
+            // `Object.prototype.hasOwnProperty.call(object, key)` work.
+            let methods: &[(&str, u32)] = match id {
+                3 => &[("toString", 24), ("toFixed", 25)],
+                4 => &[("padStart", 37), ("substr", 38), ("codePointAt", 39)],
+                5 => &[("toString", 26)],
+                6 => &[("hasOwnProperty", 47), ("toString", 48)],
+                7 => &[
                     ("join", 50),
                     ("push", 51),
                     ("pop", 52),
@@ -210,9 +224,15 @@ impl Interpreter {
                     ("some", 57),
                     ("every", 58),
                     ("reduce", 59),
-                ] {
-                    machine.objects[proto as usize].set(method.into(), Value::Native(builtin));
-                }
+                    ("splice", 33),
+                    ("concat", 34),
+                    ("shift", 35),
+                    ("unshift", 36),
+                ],
+                _ => &[],
+            };
+            for (method, builtin) in methods {
+                machine.objects[proto as usize].set((*method).into(), Value::Native(*builtin));
             }
             machine.native_prototypes.insert(id, proto);
         }
@@ -708,3 +728,4 @@ mod eval;
 mod module;
 mod native;
 mod promise;
+mod prototypes;

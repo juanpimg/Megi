@@ -65,7 +65,7 @@ function __megi_dispatch(target, event) {
   var path = [];
   var node = target;
   while (node) { path.push(node); node = node.parentNode; }
-  if (target !== document && target !== window) { path.push(document); }
+  if (target !== document && target !== window && path[path.length - 1] !== document) { path.push(document); }
   if (target !== window) { path.push(window); }
   for (var i = path.length - 1; i > 0; i--) {
     __megi_invoke(path[i], event, true, false);

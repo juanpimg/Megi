@@ -67,3 +67,21 @@ fn native_eval_one_plus_one() {
     let budget = megi_js::native::Budget::from(megi_js::Budget::default());
     assert_eq!(megi_js::native::eval_native("1+1", budget).unwrap(), "2");
 }
+
+#[test]
+fn native_engine_reports_error_name_and_message() {
+    // ECMA-262 §9.2.2 / §20.5.1: an uncaught thrown Error surfaces as
+    // `Name: message`, matching the Boa realm's reporting.
+    let error = eval_native("throw new TypeError('bad thing')", Budget::default())
+        .expect_err("the script must throw");
+    let message = error.to_string();
+    assert!(message.contains("TypeError: bad thing"), "{message}");
+}
+
+#[test]
+fn native_engine_reports_the_line_of_a_syntax_error() {
+    let error = eval_native("var ok = 1;\nvar broken = ;", Budget::default())
+        .expect_err("the script must not parse");
+    let message = error.to_string();
+    assert!(message.contains("line 2"), "{message}");
+}
