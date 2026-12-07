@@ -12,7 +12,8 @@ def test262_fields(report: dict) -> dict:
     """The `[test262]` projection of a generated `megi-test262-report/1`."""
     counts = report["counts"]
     run_info = report.get("run_info") or {}
-    clean = counts["pass"] == report["total"] and report.get("allowlist", 0) == 0
+    blocking = sum(counts.get(field, 0) for field in ("fail", "timeout", "notrun", "error"))
+    clean = blocking == 0 and report.get("allowlist", 0) == 0
     return {
         "manifest_sha256": report["epoch"]["manifest_sha256"],
         "scope": run_info.get("scope", report["epoch"]["scope"]),

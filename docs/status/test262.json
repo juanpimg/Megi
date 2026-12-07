@@ -1,121 +1,1443 @@
 {
   "schema": "megi-test262-report/1",
   "epoch": {
-    "manifest_sha256": "fa824be6dad79a3b4e24554d4bd89994af9cd8e99452589dc37727a0f768d5bb",
-    "scope": "ECMAScript language expressions/smoke subset, NOT full Test262 conformance"
+    "manifest_sha256": "caa5e92e1e1f9b295c2d279a788eda87042031a05e28be1a9df5f00e7b9d6c95",
+    "scope": "upstream tc39/test262 at the pinned revision; the default run is a bounded subset, --test262-full runs the whole checkout"
   },
   "run_info": {
-    "harness": "megi-test-harness --test262 (offline Boa assert shim)",
-    "scope": "ECMAScript language expressions/smoke subset, NOT full Test262 conformance",
-    "source": "locally authored Test262-style smoke cases (NOT the upstream tc39/test262 tree)",
-    "adopted_cases": 13,
+    "harness": "megi-test-harness --test262 (Boa realm + upstream harness)",
+    "scope": "upstream tc39/test262 at the pinned revision; the default run is a bounded subset, --test262-full runs the whole checkout",
+    "source": "https://github.com/tc39/test262",
+    "revision": "b0f0d0972a66d8d35665c16edba725889faef15b",
     "dirs": [
-      "language/expressions/arithmetic",
-      "language/expressions/comparison",
-      "language/expressions/other"
-    ]
+      "language/export",
+      "language/expressions/addition",
+      "language/expressions/array",
+      "language/expressions/conditional",
+      "language/expressions/logical-and",
+      "language/expressions/optional-chaining",
+      "language/expressions/strict-equals",
+      "language/expressions/typeof"
+    ],
+    "dir_counts": {
+      "language/export": {
+        "pass": 3,
+        "skip": 0,
+        "total": 3
+      },
+      "language/expressions/addition": {
+        "pass": 48,
+        "skip": 0,
+        "total": 48
+      },
+      "language/expressions/array": {
+        "pass": 52,
+        "skip": 0,
+        "total": 52
+      },
+      "language/expressions/conditional": {
+        "pass": 20,
+        "skip": 2,
+        "total": 22
+      },
+      "language/expressions/logical-and": {
+        "pass": 17,
+        "skip": 1,
+        "total": 18
+      },
+      "language/expressions/optional-chaining": {
+        "pass": 38,
+        "skip": 0,
+        "total": 38
+      },
+      "language/expressions/strict-equals": {
+        "pass": 30,
+        "skip": 0,
+        "total": 30
+      },
+      "language/expressions/typeof": {
+        "pass": 16,
+        "skip": 0,
+        "total": 16
+      }
+    }
   },
   "counts": {
-    "pass": 13,
+    "pass": 224,
     "fail": 0,
     "timeout": 0,
     "notrun": 0,
+    "skip": 3,
     "error": 0
   },
-  "total": 13,
+  "total": 227,
   "results": [
     {
-      "key": "4ef7985a1263a005531983e9891464f73547ab731b23f2a22545eb29f565cf32",
-      "test": "tests/test262/language/expressions/arithmetic/addition-numbers.js",
-      "subtest": "language/expressions/arithmetic/addition-numbers.js",
-      "status": "PASS",
-      "sha256": "b6287e078dddd8ebc7b152035bb0dec1754c62e8057ec92088f479820c14bb43"
+      "key": "484111b1643d706e89a5543fa05bcc6389ee4bb368e108d8930d40d98bef8acf",
+      "test": "tests/test262/tree/test/language/export/escaped-as-export-specifier.js",
+      "subtest": "language/export/escaped-as-export-specifier.js",
+      "status": "PASS"
     },
     {
-      "key": "3427d7e67ce13191c0454847c5d68c798857e364bd671f084c6e730133b300f7",
-      "test": "tests/test262/language/expressions/arithmetic/addition-strings.js",
-      "subtest": "language/expressions/arithmetic/addition-strings.js",
-      "status": "PASS",
-      "sha256": "0fe6edfadfcc20b455e5253ba7a38fe9b994b0e1210111708f9be2bddcaa3e72"
+      "key": "16cfe8c9d7f70c103bedf375332a58469055840157a03369bd2b67493e2d248e",
+      "test": "tests/test262/tree/test/language/export/escaped-default.js",
+      "subtest": "language/export/escaped-default.js",
+      "status": "PASS"
     },
     {
-      "key": "3056e4a66bbca39eb4c6252a2e585b83c8e16aeaa27e86e28592a1a19980671b",
-      "test": "tests/test262/language/expressions/arithmetic/division.js",
-      "subtest": "language/expressions/arithmetic/division.js",
-      "status": "PASS",
-      "sha256": "f8b78b77d5bc4bfb181f2cb3a99456e6e0285e46c5a80388d20f32ddf7e5d507"
+      "key": "7b3fba1a37235028257037f451cc9e0e4c7afd2b21c2016a6fde92edfca9dcb5",
+      "test": "tests/test262/tree/test/language/export/escaped-from.js",
+      "subtest": "language/export/escaped-from.js",
+      "status": "PASS"
     },
     {
-      "key": "46fd9c07f410f8dd60a00fd575dd3b8d009ea542ab89e2f2b9ab7992ce64d40c",
-      "test": "tests/test262/language/expressions/arithmetic/multiplication.js",
-      "subtest": "language/expressions/arithmetic/multiplication.js",
-      "status": "PASS",
-      "sha256": "92159d39863ef7f208d6fa0398301ce93384c12b11a5129bbd76145f1933f328"
+      "key": "b16534698c530ede2ab83b66de81dddf51e49ea022a75a0c6a9ab10cc13ca1e9",
+      "test": "tests/test262/tree/test/language/expressions/addition/S11.6.1_A1.js",
+      "subtest": "language/expressions/addition/S11.6.1_A1.js",
+      "status": "PASS"
     },
     {
-      "key": "3af1aa2ce5327f462c5d3fd0013c652b50286147a393a9f57fa2c5f9c1022905",
-      "test": "tests/test262/language/expressions/arithmetic/remainder.js",
-      "subtest": "language/expressions/arithmetic/remainder.js",
-      "status": "PASS",
-      "sha256": "413674dcde9ea5ce4ee90b5be487e5c2e154476e98c2a095c0aae458cd4abba2"
+      "key": "61dba87e175e0b7d9f79b78fa210d422862b8aaa6d7c0fcd2768e39a9d7eed42",
+      "test": "tests/test262/tree/test/language/expressions/addition/S11.6.1_A2.1_T1.js",
+      "subtest": "language/expressions/addition/S11.6.1_A2.1_T1.js",
+      "status": "PASS"
     },
     {
-      "key": "a06e1cc74ff203426bdf9c7dc4ce93f0351e9ba5d6e208db61864ea845387834",
-      "test": "tests/test262/language/expressions/arithmetic/subtraction.js",
-      "subtest": "language/expressions/arithmetic/subtraction.js",
-      "status": "PASS",
-      "sha256": "68a23c47e1341d878216dd5f0944b1caf3c1267dce6a8990b195cdc341b20917"
+      "key": "c7267dfc39335c8eccfe1e3e3f68e151b2cd87fcf1d503848e534ba0c6953081",
+      "test": "tests/test262/tree/test/language/expressions/addition/S11.6.1_A2.1_T2.js",
+      "subtest": "language/expressions/addition/S11.6.1_A2.1_T2.js",
+      "status": "PASS"
     },
     {
-      "key": "5f2b3a28dd904b2822a1d059e75e9bd7189d814704e6638453ff066aae3bceac",
-      "test": "tests/test262/language/expressions/comparison/relational.js",
-      "subtest": "language/expressions/comparison/relational.js",
-      "status": "PASS",
-      "sha256": "890c408435c6d60dbd399f6c2569796b6bd508c401e3a148fd6374ce75aad199"
+      "key": "8f2733db29dcff229f28c7369105be295b07430edb772153b39afa22b91452a1",
+      "test": "tests/test262/tree/test/language/expressions/addition/S11.6.1_A2.1_T3.js",
+      "subtest": "language/expressions/addition/S11.6.1_A2.1_T3.js",
+      "status": "PASS"
     },
     {
-      "key": "8c227a4e8cf7c266ea3c0040413e31c089d7535de4fab4f4bf9dc4b132b95fa0",
-      "test": "tests/test262/language/expressions/comparison/strict-equal.js",
-      "subtest": "language/expressions/comparison/strict-equal.js",
-      "status": "PASS",
-      "sha256": "a2066df5bc91b9c179abd7c9f20311e275457f7f07a23e32843b0dddbba2537c"
+      "key": "5194a53c6a3f2de497add478dd4da96f0c2679c88755684afebf4a3daa3fe4ae",
+      "test": "tests/test262/tree/test/language/expressions/addition/S11.6.1_A2.2_T1.js",
+      "subtest": "language/expressions/addition/S11.6.1_A2.2_T1.js",
+      "status": "PASS"
     },
     {
-      "key": "386f8c79558ee018b1ece06fb9c838189dbd63be447859038b7bae6738341a77",
-      "test": "tests/test262/language/expressions/comparison/strict-not-equal.js",
-      "subtest": "language/expressions/comparison/strict-not-equal.js",
-      "status": "PASS",
-      "sha256": "054f618cda02ffe0b98ff76b99a225d14bb75a83e7a80a44746e51fbad3d4f60"
+      "key": "bc79274f62085d6f8324c1a2a99e24d408d91f758bedd4310f527c69b9011b9c",
+      "test": "tests/test262/tree/test/language/expressions/addition/S11.6.1_A2.2_T2.js",
+      "subtest": "language/expressions/addition/S11.6.1_A2.2_T2.js",
+      "status": "PASS"
     },
     {
-      "key": "a1415cc6e18c64e2d5d132c53723e909cbe402e918cac197c634c91b87e10619",
-      "test": "tests/test262/language/expressions/other/conditional.js",
-      "subtest": "language/expressions/other/conditional.js",
-      "status": "PASS",
-      "sha256": "62256799bd4ffc472b372fed1936cca548ee9473c8a225525ee6ed5677c84407"
+      "key": "c5d8f67aa155cb04bc943d853277dbe6838deb2ea6da978d08ad69c1b6892ff2",
+      "test": "tests/test262/tree/test/language/expressions/addition/S11.6.1_A2.2_T3.js",
+      "subtest": "language/expressions/addition/S11.6.1_A2.2_T3.js",
+      "status": "PASS"
     },
     {
-      "key": "7a9ec4978f26d7365de661ab9479503917d1cfd0bd2dc1037f639f1555d87f8d",
-      "test": "tests/test262/language/expressions/other/logical-and.js",
-      "subtest": "language/expressions/other/logical-and.js",
-      "status": "PASS",
-      "sha256": "8760e540a054d0fc10d7b9b0a95e5b200b36178bfc913195aa872125bb745dd7"
+      "key": "a01ca8a2b220115c1a292e25f605e6aa44514131fac7726114919220e09a06f9",
+      "test": "tests/test262/tree/test/language/expressions/addition/S11.6.1_A2.3_T1.js",
+      "subtest": "language/expressions/addition/S11.6.1_A2.3_T1.js",
+      "status": "PASS"
     },
     {
-      "key": "090794a43fe2474c0dac180da2b4156eab73f3f93d5f2e708c1e7c49c790ff76",
-      "test": "tests/test262/language/expressions/other/property-access.js",
-      "subtest": "language/expressions/other/property-access.js",
-      "status": "PASS",
-      "sha256": "42c849c76bcc59f2bf70a4e849c3a65dd397e9ac0c674fb2629b9ea79635b8ad"
+      "key": "e47afc34c312b756db569dcd9bc51fab7aefeaca5914576cf17d735a7c63f6be",
+      "test": "tests/test262/tree/test/language/expressions/addition/S11.6.1_A2.4_T1.js",
+      "subtest": "language/expressions/addition/S11.6.1_A2.4_T1.js",
+      "status": "PASS"
     },
     {
-      "key": "e09a5cc169f5d1c7692bcc0765ec99e8cce9dc25e230f12efc7f67f2e57e9dd3",
-      "test": "tests/test262/language/expressions/other/typeof.js",
-      "subtest": "language/expressions/other/typeof.js",
-      "status": "PASS",
-      "sha256": "0612c568a7979be909021ab75310008686c10087f2b0800884f18dcdd6153d8d"
+      "key": "2fda9cc333c7894bf398d98424cabeacbdf3ff99b3079f5b00aff63ce2f9433d",
+      "test": "tests/test262/tree/test/language/expressions/addition/S11.6.1_A2.4_T2.js",
+      "subtest": "language/expressions/addition/S11.6.1_A2.4_T2.js",
+      "status": "PASS"
+    },
+    {
+      "key": "95b3559c7c18c7a1dafca8998bc338dd5538be121f2355417dc08157a40f62a3",
+      "test": "tests/test262/tree/test/language/expressions/addition/S11.6.1_A2.4_T3.js",
+      "subtest": "language/expressions/addition/S11.6.1_A2.4_T3.js",
+      "status": "PASS"
+    },
+    {
+      "key": "9a30d4c48ce7d114fbe938c1f4f2bdbc89fa2ef8308b26fd8afeb631a8e701e7",
+      "test": "tests/test262/tree/test/language/expressions/addition/S11.6.1_A2.4_T4.js",
+      "subtest": "language/expressions/addition/S11.6.1_A2.4_T4.js",
+      "status": "PASS"
+    },
+    {
+      "key": "ad7bdb8c7cc865fbe34e05409cac4d19b701c59cba0f226173b55d63038766f1",
+      "test": "tests/test262/tree/test/language/expressions/addition/S11.6.1_A3.1_T1.1.js",
+      "subtest": "language/expressions/addition/S11.6.1_A3.1_T1.1.js",
+      "status": "PASS"
+    },
+    {
+      "key": "b8e5434c9b959e0e18e85550e5797fee4fd11bc56ea96ec30e2773d48afb5e27",
+      "test": "tests/test262/tree/test/language/expressions/addition/S11.6.1_A3.1_T1.2.js",
+      "subtest": "language/expressions/addition/S11.6.1_A3.1_T1.2.js",
+      "status": "PASS"
+    },
+    {
+      "key": "9a64844abcd3a74ad530952bc161ce240be8271810f2fd19dc81dd5267af607a",
+      "test": "tests/test262/tree/test/language/expressions/addition/S11.6.1_A3.1_T1.3.js",
+      "subtest": "language/expressions/addition/S11.6.1_A3.1_T1.3.js",
+      "status": "PASS"
+    },
+    {
+      "key": "32c08eac4d6a86c5e6bf6369ffcee9249f579ac6116b56aff977c92d2f47ead0",
+      "test": "tests/test262/tree/test/language/expressions/addition/S11.6.1_A3.1_T2.1.js",
+      "subtest": "language/expressions/addition/S11.6.1_A3.1_T2.1.js",
+      "status": "PASS"
+    },
+    {
+      "key": "439df3de1cc3e5ec27e15caf09db49aefc4d65289500ab4a9eeb9eadf90e56d4",
+      "test": "tests/test262/tree/test/language/expressions/addition/S11.6.1_A3.1_T2.2.js",
+      "subtest": "language/expressions/addition/S11.6.1_A3.1_T2.2.js",
+      "status": "PASS"
+    },
+    {
+      "key": "1568b7fa1ba4ddafe7335b0875e4c80d3888cef50f41e5a16998544cf095a45d",
+      "test": "tests/test262/tree/test/language/expressions/addition/S11.6.1_A3.1_T2.3.js",
+      "subtest": "language/expressions/addition/S11.6.1_A3.1_T2.3.js",
+      "status": "PASS"
+    },
+    {
+      "key": "26fe5e047583cd3baaf744d459f41315ef59afc46d3f1c4104d35b7c453f9aa4",
+      "test": "tests/test262/tree/test/language/expressions/addition/S11.6.1_A3.1_T2.4.js",
+      "subtest": "language/expressions/addition/S11.6.1_A3.1_T2.4.js",
+      "status": "PASS"
+    },
+    {
+      "key": "39b45c3634f7ca2ff61d1235dd7e1727d3d1c12f93a61ba22b746ac33ce4981c",
+      "test": "tests/test262/tree/test/language/expressions/addition/S11.6.1_A3.1_T2.5.js",
+      "subtest": "language/expressions/addition/S11.6.1_A3.1_T2.5.js",
+      "status": "PASS"
+    },
+    {
+      "key": "b68576f517f1dc606cf8a0e8556972dd24f001e1d9de151d6b7bbef565d3cf36",
+      "test": "tests/test262/tree/test/language/expressions/addition/S11.6.1_A3.2_T1.1.js",
+      "subtest": "language/expressions/addition/S11.6.1_A3.2_T1.1.js",
+      "status": "PASS"
+    },
+    {
+      "key": "fbbd189e6183dd7b56f2f2dba822dbe63e6e7ca3ed50fe430e5bc2b1005a650c",
+      "test": "tests/test262/tree/test/language/expressions/addition/S11.6.1_A3.2_T1.2.js",
+      "subtest": "language/expressions/addition/S11.6.1_A3.2_T1.2.js",
+      "status": "PASS"
+    },
+    {
+      "key": "b0bcd6b16b6fae13218d3fccb46c819aa81b07e78af291d1282be36eabb00de6",
+      "test": "tests/test262/tree/test/language/expressions/addition/S11.6.1_A3.2_T2.1.js",
+      "subtest": "language/expressions/addition/S11.6.1_A3.2_T2.1.js",
+      "status": "PASS"
+    },
+    {
+      "key": "0b1f0abc8356af92353c47e0251be96f0aa75e621b95ed02aae555e15d6e3c53",
+      "test": "tests/test262/tree/test/language/expressions/addition/S11.6.1_A3.2_T2.2.js",
+      "subtest": "language/expressions/addition/S11.6.1_A3.2_T2.2.js",
+      "status": "PASS"
+    },
+    {
+      "key": "8e5687f38d773c1f5e74df0f96ae09c7999eb9d0d238f0513e405b7d6f97ca41",
+      "test": "tests/test262/tree/test/language/expressions/addition/S11.6.1_A3.2_T2.3.js",
+      "subtest": "language/expressions/addition/S11.6.1_A3.2_T2.3.js",
+      "status": "PASS"
+    },
+    {
+      "key": "a4a4237010d5ff4172ad1663963ecccaba597a93797a245ddf4380a3dce53efe",
+      "test": "tests/test262/tree/test/language/expressions/addition/S11.6.1_A3.2_T2.4.js",
+      "subtest": "language/expressions/addition/S11.6.1_A3.2_T2.4.js",
+      "status": "PASS"
+    },
+    {
+      "key": "014af61b3079a2556a5d49c38912f8af36d610c203a4da2674ec802c87cd23f0",
+      "test": "tests/test262/tree/test/language/expressions/addition/S11.6.1_A4_T1.js",
+      "subtest": "language/expressions/addition/S11.6.1_A4_T1.js",
+      "status": "PASS"
+    },
+    {
+      "key": "3d16655d0898579acf5c5cea676e3f8ef1372e2e36ca28637a92a6a6c617ce58",
+      "test": "tests/test262/tree/test/language/expressions/addition/S11.6.1_A4_T2.js",
+      "subtest": "language/expressions/addition/S11.6.1_A4_T2.js",
+      "status": "PASS"
+    },
+    {
+      "key": "ac9eb4c9ee238df28b6d2912dddb60124d7bf49f561e4b3ac44141f28366dd23",
+      "test": "tests/test262/tree/test/language/expressions/addition/S11.6.1_A4_T3.js",
+      "subtest": "language/expressions/addition/S11.6.1_A4_T3.js",
+      "status": "PASS"
+    },
+    {
+      "key": "3e0b12e117663632137e257cd5d4add5daca52752e837759952567fa4e2a7044",
+      "test": "tests/test262/tree/test/language/expressions/addition/S11.6.1_A4_T4.js",
+      "subtest": "language/expressions/addition/S11.6.1_A4_T4.js",
+      "status": "PASS"
+    },
+    {
+      "key": "f0bb6f1aa0d623557978493e7f5e4ee7384562cb94136e2b5b49ced1e67d0cf5",
+      "test": "tests/test262/tree/test/language/expressions/addition/S11.6.1_A4_T5.js",
+      "subtest": "language/expressions/addition/S11.6.1_A4_T5.js",
+      "status": "PASS"
+    },
+    {
+      "key": "da8297025148af7b5b5dc97ccff6862038e73ea7494a3e7bb3c7f9a4160630e6",
+      "test": "tests/test262/tree/test/language/expressions/addition/S11.6.1_A4_T6.js",
+      "subtest": "language/expressions/addition/S11.6.1_A4_T6.js",
+      "status": "PASS"
+    },
+    {
+      "key": "bcdcf1eb82f42d4228191896db88e636be7958ee1656a0604198f940f2ae2fe5",
+      "test": "tests/test262/tree/test/language/expressions/addition/S11.6.1_A4_T7.js",
+      "subtest": "language/expressions/addition/S11.6.1_A4_T7.js",
+      "status": "PASS"
+    },
+    {
+      "key": "e4ab1635594c19ca5b92555cd80de6a25fc3c9d8d0825c45c6fa39efc9a81002",
+      "test": "tests/test262/tree/test/language/expressions/addition/S11.6.1_A4_T8.js",
+      "subtest": "language/expressions/addition/S11.6.1_A4_T8.js",
+      "status": "PASS"
+    },
+    {
+      "key": "2f77bb0d132a2bd23c4e24d8ccebf1f9d1fff86fd001fe3ecac6947125b8029a",
+      "test": "tests/test262/tree/test/language/expressions/addition/S11.6.1_A4_T9.js",
+      "subtest": "language/expressions/addition/S11.6.1_A4_T9.js",
+      "status": "PASS"
+    },
+    {
+      "key": "77200c9c867e05326f353133b609320279cda24a8382cce60339fd75a4df23b2",
+      "test": "tests/test262/tree/test/language/expressions/addition/bigint-and-number.js",
+      "subtest": "language/expressions/addition/bigint-and-number.js",
+      "status": "PASS"
+    },
+    {
+      "key": "38a1ec33acc783e3f5bba31fc91c4c77308269fa1ac6c040e654a0c87db14d6c",
+      "test": "tests/test262/tree/test/language/expressions/addition/bigint-arithmetic.js",
+      "subtest": "language/expressions/addition/bigint-arithmetic.js",
+      "status": "PASS"
+    },
+    {
+      "key": "f6a0c90fed30caf2b6d7f192ab899312ae807cabe81ede3a55b68e2673c597b7",
+      "test": "tests/test262/tree/test/language/expressions/addition/bigint-errors.js",
+      "subtest": "language/expressions/addition/bigint-errors.js",
+      "status": "PASS"
+    },
+    {
+      "key": "3299ce6cdca2fc1eb6b686a7faa6bfbc645ba2186dd921b84ad921b5be243189",
+      "test": "tests/test262/tree/test/language/expressions/addition/bigint-toprimitive.js",
+      "subtest": "language/expressions/addition/bigint-toprimitive.js",
+      "status": "PASS"
+    },
+    {
+      "key": "65bf09d146985c032beab0378114ddb955af69c567b52a2dfc1ddf4626fd733a",
+      "test": "tests/test262/tree/test/language/expressions/addition/bigint-wrapped-values.js",
+      "subtest": "language/expressions/addition/bigint-wrapped-values.js",
+      "status": "PASS"
+    },
+    {
+      "key": "bbbf0221b9a445044d5cc0d0f95f5a1183025fe55830398531c7bd796bcd4b22",
+      "test": "tests/test262/tree/test/language/expressions/addition/coerce-bigint-to-string.js",
+      "subtest": "language/expressions/addition/coerce-bigint-to-string.js",
+      "status": "PASS"
+    },
+    {
+      "key": "1430847145871d30c062fc697e278946d2372becd6298a9f34410e21bf5fea97",
+      "test": "tests/test262/tree/test/language/expressions/addition/coerce-symbol-to-prim-err.js",
+      "subtest": "language/expressions/addition/coerce-symbol-to-prim-err.js",
+      "status": "PASS"
+    },
+    {
+      "key": "941306aab55ee909af5459a0b6cd4af808fb008d3707d3a879df0e03cd6a2943",
+      "test": "tests/test262/tree/test/language/expressions/addition/coerce-symbol-to-prim-invocation.js",
+      "subtest": "language/expressions/addition/coerce-symbol-to-prim-invocation.js",
+      "status": "PASS"
+    },
+    {
+      "key": "64a2439938c7af8d98494b51a28f0f99d8c1862b30abec180ba7e50778531438",
+      "test": "tests/test262/tree/test/language/expressions/addition/coerce-symbol-to-prim-return-obj.js",
+      "subtest": "language/expressions/addition/coerce-symbol-to-prim-return-obj.js",
+      "status": "PASS"
+    },
+    {
+      "key": "0c8df5f97ec36e8c8f914bf541e4c5bbd7f40596d79b2bb3fd1c05660285017d",
+      "test": "tests/test262/tree/test/language/expressions/addition/coerce-symbol-to-prim-return-prim.js",
+      "subtest": "language/expressions/addition/coerce-symbol-to-prim-return-prim.js",
+      "status": "PASS"
+    },
+    {
+      "key": "8cc084212465c10e2e703891ffa54674bcf59c73a27e13c56e566da0cb831e70",
+      "test": "tests/test262/tree/test/language/expressions/addition/get-symbol-to-prim-err.js",
+      "subtest": "language/expressions/addition/get-symbol-to-prim-err.js",
+      "status": "PASS"
+    },
+    {
+      "key": "625eec881d2990bf6a9e615f43a1785c17cf3e3a27fe63cb71adb9b3c59817c6",
+      "test": "tests/test262/tree/test/language/expressions/addition/order-of-evaluation.js",
+      "subtest": "language/expressions/addition/order-of-evaluation.js",
+      "status": "PASS"
+    },
+    {
+      "key": "522177b3e1fc2b2a49ed1d4a5f91e7bc80cda825314915c593f7b781f917d67b",
+      "test": "tests/test262/tree/test/language/expressions/addition/symbol-to-string.js",
+      "subtest": "language/expressions/addition/symbol-to-string.js",
+      "status": "PASS"
+    },
+    {
+      "key": "14f62d8b7ba7d89b047225015cf2b3e4b50777d2548a23968551f9e3c0f29223",
+      "test": "tests/test262/tree/test/language/expressions/array/11.1.4-0.js",
+      "subtest": "language/expressions/array/11.1.4-0.js",
+      "status": "PASS"
+    },
+    {
+      "key": "5387f2eefd1db35e83a962776cdd07fce340c1e35cc6369c090331b884afa451",
+      "test": "tests/test262/tree/test/language/expressions/array/11.1.4_4-5-1.js",
+      "subtest": "language/expressions/array/11.1.4_4-5-1.js",
+      "status": "PASS"
+    },
+    {
+      "key": "3bb74b3b1606d0c7b389193a9243e5ca943a557279a18491967328fa4c027646",
+      "test": "tests/test262/tree/test/language/expressions/array/11.1.4_5-6-1.js",
+      "subtest": "language/expressions/array/11.1.4_5-6-1.js",
+      "status": "PASS"
+    },
+    {
+      "key": "a1a8d2b84e1fb667e38e3785e5fe4bac8ee0ad0d3f0f4a868ab40791bdfb1c93",
+      "test": "tests/test262/tree/test/language/expressions/array/S11.1.4_A1.1.js",
+      "subtest": "language/expressions/array/S11.1.4_A1.1.js",
+      "status": "PASS"
+    },
+    {
+      "key": "1cc5d01e9e08f57064021ed27089cbdcaed220a47ab0b2f8278f044284954f83",
+      "test": "tests/test262/tree/test/language/expressions/array/S11.1.4_A1.2.js",
+      "subtest": "language/expressions/array/S11.1.4_A1.2.js",
+      "status": "PASS"
+    },
+    {
+      "key": "d20929e3063c304b0112384792d29b188e203751ec715efdf3cf32a4063341ed",
+      "test": "tests/test262/tree/test/language/expressions/array/S11.1.4_A1.3.js",
+      "subtest": "language/expressions/array/S11.1.4_A1.3.js",
+      "status": "PASS"
+    },
+    {
+      "key": "21365275342811d4f424e4a95f78663ab583441c808abf8f07a512f62f27c0ca",
+      "test": "tests/test262/tree/test/language/expressions/array/S11.1.4_A1.4.js",
+      "subtest": "language/expressions/array/S11.1.4_A1.4.js",
+      "status": "PASS"
+    },
+    {
+      "key": "3f75bfa2b9fee1459d6b6fc66ab559ad096051a425e54ce7adb62188c3889222",
+      "test": "tests/test262/tree/test/language/expressions/array/S11.1.4_A1.5.js",
+      "subtest": "language/expressions/array/S11.1.4_A1.5.js",
+      "status": "PASS"
+    },
+    {
+      "key": "14087ecb651875e059e1720dcafb00762a86bf0d0d32b9b21b75eadb80d64aaa",
+      "test": "tests/test262/tree/test/language/expressions/array/S11.1.4_A1.6.js",
+      "subtest": "language/expressions/array/S11.1.4_A1.6.js",
+      "status": "PASS"
+    },
+    {
+      "key": "16e3345f1e3f645e7ba3cf653cb31d38ed15197c0b130778cafa699ceb4abfe7",
+      "test": "tests/test262/tree/test/language/expressions/array/S11.1.4_A1.7.js",
+      "subtest": "language/expressions/array/S11.1.4_A1.7.js",
+      "status": "PASS"
+    },
+    {
+      "key": "ef91896bd745d859daecf2d97f4da39ba2a31a3d0b0fd63be82bf6fedaa1fea5",
+      "test": "tests/test262/tree/test/language/expressions/array/S11.1.4_A2.js",
+      "subtest": "language/expressions/array/S11.1.4_A2.js",
+      "status": "PASS"
+    },
+    {
+      "key": "6cf3089d75327f8e1e98e7ec66cb8ac65de6634301080e31b566802984ae9a45",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-err-mult-err-expr-throws.js",
+      "subtest": "language/expressions/array/spread-err-mult-err-expr-throws.js",
+      "status": "PASS"
+    },
+    {
+      "key": "5cf80de366dfb11a03dbf4ad7878544a8c581af7ec6fd5ecc919e3f8d8c704ad",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-err-mult-err-iter-get-value.js",
+      "subtest": "language/expressions/array/spread-err-mult-err-iter-get-value.js",
+      "status": "PASS"
+    },
+    {
+      "key": "83aef493fd0ce486aa3bea5e61e9013bbab72e369c56855b872cd5d6e7692d27",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-err-mult-err-itr-get-call.js",
+      "subtest": "language/expressions/array/spread-err-mult-err-itr-get-call.js",
+      "status": "PASS"
+    },
+    {
+      "key": "8b5a487ee98cddbbce584a3788f6b2ef866de99cb5ff37f254c663d67a496d0f",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-err-mult-err-itr-get-get.js",
+      "subtest": "language/expressions/array/spread-err-mult-err-itr-get-get.js",
+      "status": "PASS"
+    },
+    {
+      "key": "fb182aa80c2073ec8b7cf790cbd8d71edd36be0e487fe3c68a4019b3a356d18c",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-err-mult-err-itr-step.js",
+      "subtest": "language/expressions/array/spread-err-mult-err-itr-step.js",
+      "status": "PASS"
+    },
+    {
+      "key": "4d6f4f265ef66da3f2e872ae2a0c449407578bcb4cdde88c872b1490614383fb",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-err-mult-err-itr-value.js",
+      "subtest": "language/expressions/array/spread-err-mult-err-itr-value.js",
+      "status": "PASS"
+    },
+    {
+      "key": "1b87701ebdc6c3d3061dccc5d0c34cb23c89e154b1b17f9c6f56d1067f7e3082",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-err-mult-err-obj-unresolvable.js",
+      "subtest": "language/expressions/array/spread-err-mult-err-obj-unresolvable.js",
+      "status": "PASS"
+    },
+    {
+      "key": "b610dc76709e95c3b1a65fa4c4d9f06c483634a31f946f2dbeae453988a16b7b",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-err-mult-err-unresolvable.js",
+      "subtest": "language/expressions/array/spread-err-mult-err-unresolvable.js",
+      "status": "PASS"
+    },
+    {
+      "key": "4d7a1589d96d6b42ccb0b389b8e2a124f825d44eae1794ad0b12f1a61d149e4a",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-err-sngl-err-expr-throws.js",
+      "subtest": "language/expressions/array/spread-err-sngl-err-expr-throws.js",
+      "status": "PASS"
+    },
+    {
+      "key": "6abd3a4f26dfb0b5d5bcaaf1f90064d8f9c4cf0933b49f5792a9ea515e2f8f77",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-err-sngl-err-itr-get-call.js",
+      "subtest": "language/expressions/array/spread-err-sngl-err-itr-get-call.js",
+      "status": "PASS"
+    },
+    {
+      "key": "c6f1473950bf237c46ae2ce6fefbebf81feca86cca1f9348c4a5bf6143a1fb20",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-err-sngl-err-itr-get-get.js",
+      "subtest": "language/expressions/array/spread-err-sngl-err-itr-get-get.js",
+      "status": "PASS"
+    },
+    {
+      "key": "e0a2dd41fff8c24d7f8a25440bc7e74bec5b242e21d0eb0c0d057afaaca91063",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-err-sngl-err-itr-get-value.js",
+      "subtest": "language/expressions/array/spread-err-sngl-err-itr-get-value.js",
+      "status": "PASS"
+    },
+    {
+      "key": "421b9f1b7536580511dc2351328d52e4e5faa57f7c7d862e01f1930bfe4b71db",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-err-sngl-err-itr-step.js",
+      "subtest": "language/expressions/array/spread-err-sngl-err-itr-step.js",
+      "status": "PASS"
+    },
+    {
+      "key": "40404360e46dc823f6c959c28c7cecce875719d434ea5604f6ec70ade401ab6f",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-err-sngl-err-itr-value.js",
+      "subtest": "language/expressions/array/spread-err-sngl-err-itr-value.js",
+      "status": "PASS"
+    },
+    {
+      "key": "b79ccf867cba0de9314a834ebd331fe7406e0a929d6d56387607b3541b4923bc",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-err-sngl-err-obj-unresolvable.js",
+      "subtest": "language/expressions/array/spread-err-sngl-err-obj-unresolvable.js",
+      "status": "PASS"
+    },
+    {
+      "key": "b9ad9ebd4c7d13b886f0ab36c6a1cc20940025457714c2043d38c2ab4ad4b92e",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-err-sngl-err-unresolvable.js",
+      "subtest": "language/expressions/array/spread-err-sngl-err-unresolvable.js",
+      "status": "PASS"
+    },
+    {
+      "key": "7f3a1c90a25febfd315843020ddf88e7e099ddb15b2718187785479fba9cb746",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-mult-empty.js",
+      "subtest": "language/expressions/array/spread-mult-empty.js",
+      "status": "PASS"
+    },
+    {
+      "key": "911479396ae33c3da3a58411ff28a941acf0e04742e4e77c62cc8f0ef0b2402c",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-mult-expr.js",
+      "subtest": "language/expressions/array/spread-mult-expr.js",
+      "status": "PASS"
+    },
+    {
+      "key": "205f3994cb195a3f78eed4920df75444279bb5abd0cf1de81d7d064b8d6d94ca",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-mult-iter.js",
+      "subtest": "language/expressions/array/spread-mult-iter.js",
+      "status": "PASS"
+    },
+    {
+      "key": "4176d2c076adb57f1d6d0db47b2ee6a76ce0f93425a2b11d564cffeb84a66488",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-mult-literal.js",
+      "subtest": "language/expressions/array/spread-mult-literal.js",
+      "status": "PASS"
+    },
+    {
+      "key": "3dc2a006000af6eff09b6aac57e3a94538da815459daea64bcedaf4c2f71b135",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-mult-obj-ident.js",
+      "subtest": "language/expressions/array/spread-mult-obj-ident.js",
+      "status": "PASS"
+    },
+    {
+      "key": "80582806bf1b26b26e992f68b29ab257100303a4ec08b3fb9a7298c9b9b791ab",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-mult-obj-null.js",
+      "subtest": "language/expressions/array/spread-mult-obj-null.js",
+      "status": "PASS"
+    },
+    {
+      "key": "cec336b89deede85e2248c71c29eec753f28bc9d724b663d23bf95575ff67bd6",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-mult-obj-undefined.js",
+      "subtest": "language/expressions/array/spread-mult-obj-undefined.js",
+      "status": "PASS"
+    },
+    {
+      "key": "57b0071b321a5b59c76dc13fa9d5b5934711e410e3f3071b997036e0889976c8",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-obj-getter-descriptor.js",
+      "subtest": "language/expressions/array/spread-obj-getter-descriptor.js",
+      "status": "PASS"
+    },
+    {
+      "key": "032df62c34ee9c979acde37a7948312687a4deebf8e5b9b092f250df06772b37",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-obj-getter-init.js",
+      "subtest": "language/expressions/array/spread-obj-getter-init.js",
+      "status": "PASS"
+    },
+    {
+      "key": "ce2c57048d4d7ee3f4ff1810074faf1ddafea94c0a715f135667a1361529a4c2",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-obj-manipulate-outter-obj-in-getter.js",
+      "subtest": "language/expressions/array/spread-obj-manipulate-outter-obj-in-getter.js",
+      "status": "PASS"
+    },
+    {
+      "key": "2205eddbd2fb0ac356fe037e0cc2372cee24e04417777cca444c1e0419cadb2b",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-obj-mult-spread-getter.js",
+      "subtest": "language/expressions/array/spread-obj-mult-spread-getter.js",
+      "status": "PASS"
+    },
+    {
+      "key": "c04b5365961b761ebde78209aac83288672c9d12e45c7cf1a2698a711b72fcce",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-obj-mult-spread.js",
+      "subtest": "language/expressions/array/spread-obj-mult-spread.js",
+      "status": "PASS"
+    },
+    {
+      "key": "0fa52f7b6321bba53c2ab08a783ace8ac99448e8ce6f74ab02a75d1c3ea7509a",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-obj-null.js",
+      "subtest": "language/expressions/array/spread-obj-null.js",
+      "status": "PASS"
+    },
+    {
+      "key": "dcb159cbc346a77577eef521a815ef3094be6b2193097d70134ddc1a7700df40",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-obj-override-immutable.js",
+      "subtest": "language/expressions/array/spread-obj-override-immutable.js",
+      "status": "PASS"
+    },
+    {
+      "key": "dda6640e8683be03f994d43fcdf9f749b46570996cd71408be8b5fa6b33a943e",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-obj-overrides-prev-properties.js",
+      "subtest": "language/expressions/array/spread-obj-overrides-prev-properties.js",
+      "status": "PASS"
+    },
+    {
+      "key": "d9dd4ed6a1b2058f0180b1cb316291f2c612daff1efbd052c18d017ffed205a3",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-obj-skip-non-enumerable.js",
+      "subtest": "language/expressions/array/spread-obj-skip-non-enumerable.js",
+      "status": "PASS"
+    },
+    {
+      "key": "533d5af6b363740db9db2d8642ff9d7af44c1d30831048acdeaf2bea39d3eb7f",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-obj-spread-order.js",
+      "subtest": "language/expressions/array/spread-obj-spread-order.js",
+      "status": "PASS"
+    },
+    {
+      "key": "a44933a2cc23b952cb594ca78bb3c254ec241e662490ea8f339c1e0e14e79b69",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-obj-symbol-property.js",
+      "subtest": "language/expressions/array/spread-obj-symbol-property.js",
+      "status": "PASS"
+    },
+    {
+      "key": "79ece9c1b8137dc54055f4fa9502d790a10d1f503fefd8247c440a20450470bc",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-obj-undefined.js",
+      "subtest": "language/expressions/array/spread-obj-undefined.js",
+      "status": "PASS"
+    },
+    {
+      "key": "0b2036e1a839372af557fd1267ebb3a1f616b9e4236167382b07dbaf1fdcbf5f",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-obj-with-overrides.js",
+      "subtest": "language/expressions/array/spread-obj-with-overrides.js",
+      "status": "PASS"
+    },
+    {
+      "key": "da6d7f235d19b63082a9354c4d4e1a4e4ddb74105658e1b2a1145322420ac482",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-sngl-empty.js",
+      "subtest": "language/expressions/array/spread-sngl-empty.js",
+      "status": "PASS"
+    },
+    {
+      "key": "fa82c6bf555a9d0bed5ed1b1c793a50234ffd390dd1b12e8a00afe6ce73e7c30",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-sngl-expr.js",
+      "subtest": "language/expressions/array/spread-sngl-expr.js",
+      "status": "PASS"
+    },
+    {
+      "key": "b2b5caf28fcf4648ad2cc90d26e5d3b6d63bb0eb9bc2736d98b94977f9753db7",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-sngl-iter.js",
+      "subtest": "language/expressions/array/spread-sngl-iter.js",
+      "status": "PASS"
+    },
+    {
+      "key": "6bf6c5cee0ac5a79bbc2ea6ef4a4fb10cb753d15fedd9477f34e5525416dbc01",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-sngl-literal.js",
+      "subtest": "language/expressions/array/spread-sngl-literal.js",
+      "status": "PASS"
+    },
+    {
+      "key": "b480bd85bf1e0d4be3aab41edb1bb8aa98851c47b1564cae6f54a720bed7fce0",
+      "test": "tests/test262/tree/test/language/expressions/array/spread-sngl-obj-ident.js",
+      "subtest": "language/expressions/array/spread-sngl-obj-ident.js",
+      "status": "PASS"
+    },
+    {
+      "key": "c23f3392f7ae601e49e03131a514c13699b2bb9439628df66b9797479d98ec63",
+      "test": "tests/test262/tree/test/language/expressions/conditional/S11.12_A1.js",
+      "subtest": "language/expressions/conditional/S11.12_A1.js",
+      "status": "PASS"
+    },
+    {
+      "key": "da39e457505bf35ffad43b7517ac5bc3fd8d00080fae29e9faf08e1ad5b161a4",
+      "test": "tests/test262/tree/test/language/expressions/conditional/S11.12_A2.1_T1.js",
+      "subtest": "language/expressions/conditional/S11.12_A2.1_T1.js",
+      "status": "PASS"
+    },
+    {
+      "key": "94bab75a1c34ab4d671c3bd35fa0e0017224d2bdffa3d0525d1086a3aabac0a8",
+      "test": "tests/test262/tree/test/language/expressions/conditional/S11.12_A2.1_T2.js",
+      "subtest": "language/expressions/conditional/S11.12_A2.1_T2.js",
+      "status": "PASS"
+    },
+    {
+      "key": "f11832c2b39fbc48f95823a761260db64a4b365d6157ade08e1918693b2c348d",
+      "test": "tests/test262/tree/test/language/expressions/conditional/S11.12_A2.1_T3.js",
+      "subtest": "language/expressions/conditional/S11.12_A2.1_T3.js",
+      "status": "PASS"
+    },
+    {
+      "key": "f437ff5ec7a6fa0df551727cf63c2fea6d274c6ac61238b78c771027d9ecfb49",
+      "test": "tests/test262/tree/test/language/expressions/conditional/S11.12_A2.1_T4.js",
+      "subtest": "language/expressions/conditional/S11.12_A2.1_T4.js",
+      "status": "PASS"
+    },
+    {
+      "key": "3dc389b8cbec7b7e8d2f49cfe95d4f143029e50fba2d96082c9a42dc9cadf89f",
+      "test": "tests/test262/tree/test/language/expressions/conditional/S11.12_A2.1_T5.js",
+      "subtest": "language/expressions/conditional/S11.12_A2.1_T5.js",
+      "status": "PASS"
+    },
+    {
+      "key": "301a73c95db7cd001f77137def5c24b7b8c6849aba33e434cd8be24c4e4deb3a",
+      "test": "tests/test262/tree/test/language/expressions/conditional/S11.12_A2.1_T6.js",
+      "subtest": "language/expressions/conditional/S11.12_A2.1_T6.js",
+      "status": "PASS"
+    },
+    {
+      "key": "b2b99b8abe4bfdcf81c818b98a32f5510d20cc647f28ad54ee29564db5b88d3d",
+      "test": "tests/test262/tree/test/language/expressions/conditional/S11.12_A3_T1.js",
+      "subtest": "language/expressions/conditional/S11.12_A3_T1.js",
+      "status": "PASS"
+    },
+    {
+      "key": "615ed1580fa87bc9d44802a32d899e6fa5c52a0ea8a6c7fd764a2e89121510ff",
+      "test": "tests/test262/tree/test/language/expressions/conditional/S11.12_A3_T2.js",
+      "subtest": "language/expressions/conditional/S11.12_A3_T2.js",
+      "status": "PASS"
+    },
+    {
+      "key": "aa31bac74a28e10ec857292b1c7740aa77c378d84c965949b13fc1c36742cd33",
+      "test": "tests/test262/tree/test/language/expressions/conditional/S11.12_A3_T3.js",
+      "subtest": "language/expressions/conditional/S11.12_A3_T3.js",
+      "status": "PASS"
+    },
+    {
+      "key": "34824d2a8b374032dcfc2e4a033cc58171a117eb7525b780e2654623a6f060b2",
+      "test": "tests/test262/tree/test/language/expressions/conditional/S11.12_A3_T4.js",
+      "subtest": "language/expressions/conditional/S11.12_A3_T4.js",
+      "status": "PASS"
+    },
+    {
+      "key": "b38f90ecca0cd8d5dd4f835501bbe5d9cfa11a28456a6c475280b40bc086c4d4",
+      "test": "tests/test262/tree/test/language/expressions/conditional/S11.12_A4_T1.js",
+      "subtest": "language/expressions/conditional/S11.12_A4_T1.js",
+      "status": "PASS"
+    },
+    {
+      "key": "b6e32dbf3dbd0b5a1f4f4f1e46e4dc4caff89ede59a00b2232ce73c37d927673",
+      "test": "tests/test262/tree/test/language/expressions/conditional/S11.12_A4_T2.js",
+      "subtest": "language/expressions/conditional/S11.12_A4_T2.js",
+      "status": "PASS"
+    },
+    {
+      "key": "f96964b9fa0844ccfe662cb413eaff2cd490022a3dab611b8e4f8c7298ba5ea3",
+      "test": "tests/test262/tree/test/language/expressions/conditional/S11.12_A4_T3.js",
+      "subtest": "language/expressions/conditional/S11.12_A4_T3.js",
+      "status": "PASS"
+    },
+    {
+      "key": "3ba6ad522f9f67ed814d5da38798885365c939a45dcf6ccad4f5fc69e6cd7506",
+      "test": "tests/test262/tree/test/language/expressions/conditional/S11.12_A4_T4.js",
+      "subtest": "language/expressions/conditional/S11.12_A4_T4.js",
+      "status": "PASS"
+    },
+    {
+      "key": "a9a4fc2e1cb27533bc345701f57e11a0e3f16d11400984697ff5db810190bdc3",
+      "test": "tests/test262/tree/test/language/expressions/conditional/coalesce-expr-ternary.js",
+      "subtest": "language/expressions/conditional/coalesce-expr-ternary.js",
+      "status": "PASS"
+    },
+    {
+      "key": "bdafeb7634c59c956a243c34a1eca80c74bb4b617e4dca1db8f8bb13e08346b5",
+      "test": "tests/test262/tree/test/language/expressions/conditional/in-branch-1.js",
+      "subtest": "language/expressions/conditional/in-branch-1.js",
+      "status": "PASS"
+    },
+    {
+      "key": "a8210ea5629d1d3b4e61012048ccdbe0f3673a1762f3611c8b363df478553c8b",
+      "test": "tests/test262/tree/test/language/expressions/conditional/in-branch-2.js",
+      "subtest": "language/expressions/conditional/in-branch-2.js",
+      "status": "PASS"
+    },
+    {
+      "key": "6e9cda344809cfe2503cceed7fa8ee1645c54fc9fbb4ef1b39543c2b27fbf63c",
+      "test": "tests/test262/tree/test/language/expressions/conditional/in-condition.js",
+      "subtest": "language/expressions/conditional/in-condition.js",
+      "status": "PASS"
+    },
+    {
+      "key": "3ec46cc2b46d14609c280ab350e48a9301233d4988d953c177196f7ce797f99b",
+      "test": "tests/test262/tree/test/language/expressions/conditional/symbol-conditional-evaluation.js",
+      "subtest": "language/expressions/conditional/symbol-conditional-evaluation.js",
+      "status": "PASS"
+    },
+    {
+      "key": "bf3d29dda55c2e8e4254b7695118e8fa90c33c4692141f98b40a2eabb0ca8ba1",
+      "test": "tests/test262/tree/test/language/expressions/conditional/tco-cond.js",
+      "subtest": "language/expressions/conditional/tco-cond.js",
+      "status": "SKIP",
+      "reason": "unsupported feature tail-call-optimization: the runtime does not implement proper tail calls"
+    },
+    {
+      "key": "12f30e91ec490784cda947e6b7cf9fd4b461146d97409f27b2a9a5cba5d56504",
+      "test": "tests/test262/tree/test/language/expressions/conditional/tco-pos.js",
+      "subtest": "language/expressions/conditional/tco-pos.js",
+      "status": "SKIP",
+      "reason": "unsupported feature tail-call-optimization: the runtime does not implement proper tail calls"
+    },
+    {
+      "key": "e18e245be4b6ab11f4a730733a0227a5fc96d44dfcc08e51f29742d73b4e1b73",
+      "test": "tests/test262/tree/test/language/expressions/logical-and/S11.11.1_A1.js",
+      "subtest": "language/expressions/logical-and/S11.11.1_A1.js",
+      "status": "PASS"
+    },
+    {
+      "key": "0ade72323658d522a763d555988bafd5b5933e34d2b16a19c748ec5b122f8ade",
+      "test": "tests/test262/tree/test/language/expressions/logical-and/S11.11.1_A2.1_T1.js",
+      "subtest": "language/expressions/logical-and/S11.11.1_A2.1_T1.js",
+      "status": "PASS"
+    },
+    {
+      "key": "85ba9bd2d94fbfe77e796bec5b89a6bed4e59b2bd9822b03695dd1fe76d3e70e",
+      "test": "tests/test262/tree/test/language/expressions/logical-and/S11.11.1_A2.1_T2.js",
+      "subtest": "language/expressions/logical-and/S11.11.1_A2.1_T2.js",
+      "status": "PASS"
+    },
+    {
+      "key": "f61bcfce6448c80a8390ab81bd24a5458d9610d28d92b12ecfe86abe5eab94d6",
+      "test": "tests/test262/tree/test/language/expressions/logical-and/S11.11.1_A2.1_T3.js",
+      "subtest": "language/expressions/logical-and/S11.11.1_A2.1_T3.js",
+      "status": "PASS"
+    },
+    {
+      "key": "770403e280000c998084fd031a1fd6495cdc1a5a75b3ca734e50342eeb3fb513",
+      "test": "tests/test262/tree/test/language/expressions/logical-and/S11.11.1_A2.1_T4.js",
+      "subtest": "language/expressions/logical-and/S11.11.1_A2.1_T4.js",
+      "status": "PASS"
+    },
+    {
+      "key": "ac9255ea5921c176513ae19a651163625e996af239d7ddf1cbce4511097404a1",
+      "test": "tests/test262/tree/test/language/expressions/logical-and/S11.11.1_A2.4_T1.js",
+      "subtest": "language/expressions/logical-and/S11.11.1_A2.4_T1.js",
+      "status": "PASS"
+    },
+    {
+      "key": "16fdf4c50a1aadb7f7a3c9f6da503822f46b990980e6c3cdce6951fdbb8945f3",
+      "test": "tests/test262/tree/test/language/expressions/logical-and/S11.11.1_A2.4_T2.js",
+      "subtest": "language/expressions/logical-and/S11.11.1_A2.4_T2.js",
+      "status": "PASS"
+    },
+    {
+      "key": "7bd3d2a945465dca27740104c1779f9431f80924b8db5615daad75ec879434c2",
+      "test": "tests/test262/tree/test/language/expressions/logical-and/S11.11.1_A2.4_T3.js",
+      "subtest": "language/expressions/logical-and/S11.11.1_A2.4_T3.js",
+      "status": "PASS"
+    },
+    {
+      "key": "6c22d8196e21d5ec0067194de71f2977e7c729c8400c328cd9906ae8cf45358b",
+      "test": "tests/test262/tree/test/language/expressions/logical-and/S11.11.1_A3_T1.js",
+      "subtest": "language/expressions/logical-and/S11.11.1_A3_T1.js",
+      "status": "PASS"
+    },
+    {
+      "key": "b7ed8a4e25f4596de0937a7a025807ab2870fb2ac865dfd1922be296d3dd6cc8",
+      "test": "tests/test262/tree/test/language/expressions/logical-and/S11.11.1_A3_T2.js",
+      "subtest": "language/expressions/logical-and/S11.11.1_A3_T2.js",
+      "status": "PASS"
+    },
+    {
+      "key": "90dd26c48d33158ad634d25ee49d5f90dc810e53fdd404bd6c5e65ec9760f332",
+      "test": "tests/test262/tree/test/language/expressions/logical-and/S11.11.1_A3_T3.js",
+      "subtest": "language/expressions/logical-and/S11.11.1_A3_T3.js",
+      "status": "PASS"
+    },
+    {
+      "key": "903c5e7a5409e65b46aed92059df8630ede45735d9f636e8ca1b72eee3aba814",
+      "test": "tests/test262/tree/test/language/expressions/logical-and/S11.11.1_A3_T4.js",
+      "subtest": "language/expressions/logical-and/S11.11.1_A3_T4.js",
+      "status": "PASS"
+    },
+    {
+      "key": "b6bb95f330dfd1fd6e714fd888269948421c0888895131a28fd107a81c7937c9",
+      "test": "tests/test262/tree/test/language/expressions/logical-and/S11.11.1_A4_T1.js",
+      "subtest": "language/expressions/logical-and/S11.11.1_A4_T1.js",
+      "status": "PASS"
+    },
+    {
+      "key": "9fa8fae6cb839377179eab547373e0a6a198d3b063568f27747746e7e29d697b",
+      "test": "tests/test262/tree/test/language/expressions/logical-and/S11.11.1_A4_T2.js",
+      "subtest": "language/expressions/logical-and/S11.11.1_A4_T2.js",
+      "status": "PASS"
+    },
+    {
+      "key": "c9de1c16c2058daa1aad344fa1e5528f6d0a323a4863d00d262303ec0f3ee176",
+      "test": "tests/test262/tree/test/language/expressions/logical-and/S11.11.1_A4_T3.js",
+      "subtest": "language/expressions/logical-and/S11.11.1_A4_T3.js",
+      "status": "PASS"
+    },
+    {
+      "key": "46a6019c2fe3309be33b8de98be316a6e23580be8444132af06f9f1219685c0f",
+      "test": "tests/test262/tree/test/language/expressions/logical-and/S11.11.1_A4_T4.js",
+      "subtest": "language/expressions/logical-and/S11.11.1_A4_T4.js",
+      "status": "PASS"
+    },
+    {
+      "key": "77700affe5619400d27915ecc0a9afe279e32ef09ca19b7f23b4cf5f8d85e707",
+      "test": "tests/test262/tree/test/language/expressions/logical-and/symbol-logical-and-evaluation.js",
+      "subtest": "language/expressions/logical-and/symbol-logical-and-evaluation.js",
+      "status": "PASS"
+    },
+    {
+      "key": "655bf6f69b4c299d78070eeaa01a2ca50372b6221944800e56dc9d37b69f0b39",
+      "test": "tests/test262/tree/test/language/expressions/logical-and/tco-right.js",
+      "subtest": "language/expressions/logical-and/tco-right.js",
+      "status": "SKIP",
+      "reason": "unsupported feature tail-call-optimization: the runtime does not implement proper tail calls"
+    },
+    {
+      "key": "7ce95e0e612863ccce23ed066e5917ccf6444769226580db99b6196713d6772a",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/call-expression-super-no-base.js",
+      "subtest": "language/expressions/optional-chaining/call-expression-super-no-base.js",
+      "status": "PASS"
+    },
+    {
+      "key": "9e2d1700454f115813789570b5c0f8371799cfedda3802685afcf86c04d56493",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/call-expression.js",
+      "subtest": "language/expressions/optional-chaining/call-expression.js",
+      "status": "PASS"
+    },
+    {
+      "key": "9a450a655f72cf26877935ac4130f0c1991a5cc9a70fcda101bc2b6cca897ffb",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/early-errors-tail-position-null-op-template-string-esi.js",
+      "subtest": "language/expressions/optional-chaining/early-errors-tail-position-null-op-template-string-esi.js",
+      "status": "PASS"
+    },
+    {
+      "key": "2237148bff3b5925b838e423260ccbffb97d8bb338f9604190c103bb1ca02f66",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/early-errors-tail-position-null-op-template-string.js",
+      "subtest": "language/expressions/optional-chaining/early-errors-tail-position-null-op-template-string.js",
+      "status": "PASS"
+    },
+    {
+      "key": "b522c0d9bc4d1f8241366f860cc4ded4230dd44da979c15ec310e2a3079b383e",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/early-errors-tail-position-null-optchain-template-string-esi.js",
+      "subtest": "language/expressions/optional-chaining/early-errors-tail-position-null-optchain-template-string-esi.js",
+      "status": "PASS"
+    },
+    {
+      "key": "5d063328898ff09febc19ef728b8c864279e5417c46015573835a598e8486798",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/early-errors-tail-position-null-optchain-template-string.js",
+      "subtest": "language/expressions/optional-chaining/early-errors-tail-position-null-optchain-template-string.js",
+      "status": "PASS"
+    },
+    {
+      "key": "3af9f881421e2ae3abc17879b2f1976e7c89ab10ada55d7423f3fa1c8071cd01",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/early-errors-tail-position-op-template-string-esi.js",
+      "subtest": "language/expressions/optional-chaining/early-errors-tail-position-op-template-string-esi.js",
+      "status": "PASS"
+    },
+    {
+      "key": "36b4a37e1a7e7cde14f86dcde6ea93fa4f36129b12d08550a6effca8b5ef2864",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/early-errors-tail-position-op-template-string.js",
+      "subtest": "language/expressions/optional-chaining/early-errors-tail-position-op-template-string.js",
+      "status": "PASS"
+    },
+    {
+      "key": "789e509626ee589493a4ccbe2f87d68d9a13c300026054be11014ee14280cfc1",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/early-errors-tail-position-optchain-template-string-esi.js",
+      "subtest": "language/expressions/optional-chaining/early-errors-tail-position-optchain-template-string-esi.js",
+      "status": "PASS"
+    },
+    {
+      "key": "a2ebc62ce1b821e3be1ec9343998ffcc32c49bd7e05389f739b598129e173be2",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/early-errors-tail-position-optchain-template-string.js",
+      "subtest": "language/expressions/optional-chaining/early-errors-tail-position-optchain-template-string.js",
+      "status": "PASS"
+    },
+    {
+      "key": "39291766a0432e11727e3e5deedf2a28cfcb1ae4c467f416858c329146e74474",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/eval-optional-call.js",
+      "subtest": "language/expressions/optional-chaining/eval-optional-call.js",
+      "status": "PASS"
+    },
+    {
+      "key": "00defd4708141127ffde87747befad4a613777b00b95d7aae0b4ff320af7d67e",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/iteration-statement-do.js",
+      "subtest": "language/expressions/optional-chaining/iteration-statement-do.js",
+      "status": "PASS"
+    },
+    {
+      "key": "fa0f791c859aeab571a720904e06de4883f69f926dc08e37e939f9307e4a1d32",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/iteration-statement-for-await-of.js",
+      "subtest": "language/expressions/optional-chaining/iteration-statement-for-await-of.js",
+      "status": "PASS"
+    },
+    {
+      "key": "6dae97d17ac12276e1083eaa9845a8a622c87d08781a91242f445a45fc8ef3d0",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/iteration-statement-for-in.js",
+      "subtest": "language/expressions/optional-chaining/iteration-statement-for-in.js",
+      "status": "PASS"
+    },
+    {
+      "key": "1fa0266741fb2319e276cd3ca0320e75a2754d22a3f4736048fc19c8d60d2a75",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/iteration-statement-for-of-type-error.js",
+      "subtest": "language/expressions/optional-chaining/iteration-statement-for-of-type-error.js",
+      "status": "PASS"
+    },
+    {
+      "key": "938e7173e8874d9b039ffdf195195647e99d3c3b8e8797417172ee3c511893aa",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/iteration-statement-for.js",
+      "subtest": "language/expressions/optional-chaining/iteration-statement-for.js",
+      "status": "PASS"
+    },
+    {
+      "key": "2c37cf8c18506227bf54ff460823763f17e9b0e2b250852d9dbc627d6f608de4",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/iteration-statement-while.js",
+      "subtest": "language/expressions/optional-chaining/iteration-statement-while.js",
+      "status": "PASS"
+    },
+    {
+      "key": "673b7d2db8a79c8a4f286791639abe3d6c9934a0e69fa14e513809855cf5c8cd",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/member-expression-async-identifier.js",
+      "subtest": "language/expressions/optional-chaining/member-expression-async-identifier.js",
+      "status": "PASS"
+    },
+    {
+      "key": "e8a66760077bed2288818cad9333b578395e9404ada091b86b6f83b523603f44",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/member-expression-async-literal.js",
+      "subtest": "language/expressions/optional-chaining/member-expression-async-literal.js",
+      "status": "PASS"
+    },
+    {
+      "key": "25d490b911499b033234111c117df037fcf5e32d34d055df1f27abb8660e2d03",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/member-expression-async-this.js",
+      "subtest": "language/expressions/optional-chaining/member-expression-async-this.js",
+      "status": "PASS"
+    },
+    {
+      "key": "d80731123fc575d363cde48974670ae2e06c99e7dcd5588acad3df334bcafde2",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/member-expression.js",
+      "subtest": "language/expressions/optional-chaining/member-expression.js",
+      "status": "PASS"
+    },
+    {
+      "key": "152cc34a921c5ee34aede957d63a64b51ccef108da904358cf3ecb7be9fa3d71",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/new-target-optional-call.js",
+      "subtest": "language/expressions/optional-chaining/new-target-optional-call.js",
+      "status": "PASS"
+    },
+    {
+      "key": "772bb38a98dc345f8d703cb1db8decfd5996a239d71a2b7bac716d8df3ac5540",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/optional-call-preserves-this.js",
+      "subtest": "language/expressions/optional-chaining/optional-call-preserves-this.js",
+      "status": "PASS"
+    },
+    {
+      "key": "7c56b000d3cc1e078ba28f4f565da08b8a4fbef8d397b3453c7b0cc7ad263ebc",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/optional-chain-async-optional-chain-square-brackets.js",
+      "subtest": "language/expressions/optional-chaining/optional-chain-async-optional-chain-square-brackets.js",
+      "status": "PASS"
+    },
+    {
+      "key": "00b384f55e4a422547ea7d7a5b06b74146ee03e110f912bcf83c3acc3a80dfea",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/optional-chain-async-square-brackets.js",
+      "subtest": "language/expressions/optional-chaining/optional-chain-async-square-brackets.js",
+      "status": "PASS"
+    },
+    {
+      "key": "88708d2038dbab12338b4827733335c9a8d7e246335dcab191e44cd4868b9818",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/optional-chain-expression-optional-expression.js",
+      "subtest": "language/expressions/optional-chaining/optional-chain-expression-optional-expression.js",
+      "status": "PASS"
+    },
+    {
+      "key": "bd4d5f854a5cad024ebd9f51991487d59638f017bbc539633f1f1ef465d6af17",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/optional-chain-prod-arguments.js",
+      "subtest": "language/expressions/optional-chaining/optional-chain-prod-arguments.js",
+      "status": "PASS"
+    },
+    {
+      "key": "b0f417cccb606f7104ae5ce0ff0bc77459ac1bf26c9321cd132525e548af2d09",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/optional-chain-prod-expression.js",
+      "subtest": "language/expressions/optional-chaining/optional-chain-prod-expression.js",
+      "status": "PASS"
+    },
+    {
+      "key": "17a2504e3752975333146a080a6f5c620d1bb6fcbdf58765a23b372a52fed621",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/optional-chain-prod-identifiername.js",
+      "subtest": "language/expressions/optional-chaining/optional-chain-prod-identifiername.js",
+      "status": "PASS"
+    },
+    {
+      "key": "f719fc0b9a522212f6427d73b9754bdb19ae03fe97fa2d2f2f2c9104a20c3a6a",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/optional-chain.js",
+      "subtest": "language/expressions/optional-chaining/optional-chain.js",
+      "status": "PASS"
+    },
+    {
+      "key": "dc8fe95313071b29f6fba05064c6b7fbaf4b767262a5e59ba974805e549b2b13",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/optional-expression.js",
+      "subtest": "language/expressions/optional-chaining/optional-expression.js",
+      "status": "PASS"
+    },
+    {
+      "key": "8e524d9565d5686d71d2d67db706d8be228166228ab0a1d44be75560eaa7f6c2",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/punctuator-decimal-lookahead.js",
+      "subtest": "language/expressions/optional-chaining/punctuator-decimal-lookahead.js",
+      "status": "PASS"
+    },
+    {
+      "key": "e95466f8e89df95289d3ab52ae5e1e580c96688e98ea8f7b225ac390b2df9723",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/runtime-semantics-evaluation.js",
+      "subtest": "language/expressions/optional-chaining/runtime-semantics-evaluation.js",
+      "status": "PASS"
+    },
+    {
+      "key": "122f2341124aeaa2c43ee06db25c281f8c7ad08339050a18df134de69035992e",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/short-circuiting.js",
+      "subtest": "language/expressions/optional-chaining/short-circuiting.js",
+      "status": "PASS"
+    },
+    {
+      "key": "e810156de6fb8dc42ef9b363e275d3cfc79af1e724eaf83aa489358e75d3da70",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/static-semantics-simple-assignment.js",
+      "subtest": "language/expressions/optional-chaining/static-semantics-simple-assignment.js",
+      "status": "PASS"
+    },
+    {
+      "key": "82c8e6ef0680f1703b5d3ebd5afc833b5ef242ec7c354ce34467f5a7aa0aa23d",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/super-property-optional-call.js",
+      "subtest": "language/expressions/optional-chaining/super-property-optional-call.js",
+      "status": "PASS"
+    },
+    {
+      "key": "ff4904abf8f5d3fd0791be07474d8dafe9f23b559f134a5da05e1769b88d9247",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/update-expression-postfix.js",
+      "subtest": "language/expressions/optional-chaining/update-expression-postfix.js",
+      "status": "PASS"
+    },
+    {
+      "key": "c303b4f119fb7a6b1a781abee7a8d9d150c0fb90a985b6af013d58a3ae894601",
+      "test": "tests/test262/tree/test/language/expressions/optional-chaining/update-expression-prefix.js",
+      "subtest": "language/expressions/optional-chaining/update-expression-prefix.js",
+      "status": "PASS"
+    },
+    {
+      "key": "6e3eedb2d38439f32186bf295564e328ebf8b5544342367624b1bcb9415a1cd5",
+      "test": "tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A1.js",
+      "subtest": "language/expressions/strict-equals/S11.9.4_A1.js",
+      "status": "PASS"
+    },
+    {
+      "key": "40f9c9f6f1ea2bc3f92d24454707c964c0a78a209acc8738622c676748b9e377",
+      "test": "tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A2.1_T1.js",
+      "subtest": "language/expressions/strict-equals/S11.9.4_A2.1_T1.js",
+      "status": "PASS"
+    },
+    {
+      "key": "66a6eed2cc23c0791dbf50246d9fb9f6be07c78c4b13cdd6d69bbf43d919ab8a",
+      "test": "tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A2.1_T2.js",
+      "subtest": "language/expressions/strict-equals/S11.9.4_A2.1_T2.js",
+      "status": "PASS"
+    },
+    {
+      "key": "c8e3a3b5210816d3cd6da9a8370d1dda3b74b00878c4d14a7636236f84ff2d36",
+      "test": "tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A2.1_T3.js",
+      "subtest": "language/expressions/strict-equals/S11.9.4_A2.1_T3.js",
+      "status": "PASS"
+    },
+    {
+      "key": "778d006464f305f772c69d12ffc44becf93865b79fa2377ecbdc425f0e3965b7",
+      "test": "tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A2.4_T1.js",
+      "subtest": "language/expressions/strict-equals/S11.9.4_A2.4_T1.js",
+      "status": "PASS"
+    },
+    {
+      "key": "71a60e42e56cd5ac46d170ef1aab66e68a7d14ac689749ff2e167fec360efec8",
+      "test": "tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A2.4_T2.js",
+      "subtest": "language/expressions/strict-equals/S11.9.4_A2.4_T2.js",
+      "status": "PASS"
+    },
+    {
+      "key": "1e4108080fa32796085793a8298e15ba136f520b6efa86a8e3ed8c026ef61f87",
+      "test": "tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A2.4_T3.js",
+      "subtest": "language/expressions/strict-equals/S11.9.4_A2.4_T3.js",
+      "status": "PASS"
+    },
+    {
+      "key": "06ed05360fb38e1db92a07607cf4c4cda3333ec96ca9b2e4ae55ebfff933c658",
+      "test": "tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A2.4_T4.js",
+      "subtest": "language/expressions/strict-equals/S11.9.4_A2.4_T4.js",
+      "status": "PASS"
+    },
+    {
+      "key": "e0ed3cdcf591e3caaad9270de8ffd0eed3effd640fc5600d8cce3e2fcbe1bc7c",
+      "test": "tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A3.js",
+      "subtest": "language/expressions/strict-equals/S11.9.4_A3.js",
+      "status": "PASS"
+    },
+    {
+      "key": "b237e6785268b7baf9273f14ecb7a85385797c0b682ca2118a90c589912c6b7d",
+      "test": "tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A4.1_T1.js",
+      "subtest": "language/expressions/strict-equals/S11.9.4_A4.1_T1.js",
+      "status": "PASS"
+    },
+    {
+      "key": "dee7a83567aae00f0117e570c22efce4c3d062a8de0bd82ade8bf648cf71dcbb",
+      "test": "tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A4.1_T2.js",
+      "subtest": "language/expressions/strict-equals/S11.9.4_A4.1_T2.js",
+      "status": "PASS"
+    },
+    {
+      "key": "6399c52f675de80aee04986ce85c351af2f019d26c8327c37041f107d4fc69b3",
+      "test": "tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A4.2.js",
+      "subtest": "language/expressions/strict-equals/S11.9.4_A4.2.js",
+      "status": "PASS"
+    },
+    {
+      "key": "e26c500e18a11d28c3763999fc4063b29556605316283a13bc53aba1342382ed",
+      "test": "tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A4.3.js",
+      "subtest": "language/expressions/strict-equals/S11.9.4_A4.3.js",
+      "status": "PASS"
+    },
+    {
+      "key": "313d6096ed4a494cbddd115f7306efd35d4eb805f33a9b9317faa2a89e73d1d1",
+      "test": "tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A5.js",
+      "subtest": "language/expressions/strict-equals/S11.9.4_A5.js",
+      "status": "PASS"
+    },
+    {
+      "key": "eedb894a1920ff886b418013ff0c1c4421e0d61818bbf6c7314d71b860b5818e",
+      "test": "tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A6.1.js",
+      "subtest": "language/expressions/strict-equals/S11.9.4_A6.1.js",
+      "status": "PASS"
+    },
+    {
+      "key": "3606cb324e5869feb4ac44556e7450ec5b92e5e0424a5f8cdcdce6635c059d43",
+      "test": "tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A6.2.js",
+      "subtest": "language/expressions/strict-equals/S11.9.4_A6.2.js",
+      "status": "PASS"
+    },
+    {
+      "key": "24d855905a86154f9595b745cb626d939a9682b43ebd76b1bb60bc6d0605deca",
+      "test": "tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A7.js",
+      "subtest": "language/expressions/strict-equals/S11.9.4_A7.js",
+      "status": "PASS"
+    },
+    {
+      "key": "c2f700e88443d8d115dcc6270b816218c99de9dfda41387d6b5f04163d9f4772",
+      "test": "tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A8_T1.js",
+      "subtest": "language/expressions/strict-equals/S11.9.4_A8_T1.js",
+      "status": "PASS"
+    },
+    {
+      "key": "80f6b722c81aebe98119410c54bb86f6f8974d32f01645e1ed31e36479790a30",
+      "test": "tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A8_T2.js",
+      "subtest": "language/expressions/strict-equals/S11.9.4_A8_T2.js",
+      "status": "PASS"
+    },
+    {
+      "key": "db515ee38c0b9997f30a6e3eb2f1337fe2494bc2d7be8d7e0afd85a8ffb254a1",
+      "test": "tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A8_T3.js",
+      "subtest": "language/expressions/strict-equals/S11.9.4_A8_T3.js",
+      "status": "PASS"
+    },
+    {
+      "key": "d0841a58721aa2929c518deba67ea951b42d789cecab6665fa7d68944d42796f",
+      "test": "tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A8_T4.js",
+      "subtest": "language/expressions/strict-equals/S11.9.4_A8_T4.js",
+      "status": "PASS"
+    },
+    {
+      "key": "6405c18fe3e36413431a6a091559eebe8daf2114af1da8a0fe54b2afd06ce645",
+      "test": "tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A8_T5.js",
+      "subtest": "language/expressions/strict-equals/S11.9.4_A8_T5.js",
+      "status": "PASS"
+    },
+    {
+      "key": "f586016c9185798fa9d42880079cf1c4de58c424264f30a6be8a5b160b33a5b6",
+      "test": "tests/test262/tree/test/language/expressions/strict-equals/bigint-and-bigint.js",
+      "subtest": "language/expressions/strict-equals/bigint-and-bigint.js",
+      "status": "PASS"
+    },
+    {
+      "key": "47c24f24385c2259275ba754591363af6e177b0adadd72ec1826bf7e116615c1",
+      "test": "tests/test262/tree/test/language/expressions/strict-equals/bigint-and-boolean.js",
+      "subtest": "language/expressions/strict-equals/bigint-and-boolean.js",
+      "status": "PASS"
+    },
+    {
+      "key": "cc52e9c30aa6a14273e936213c866e02f1d7f90ec07692152c948e0a3db30411",
+      "test": "tests/test262/tree/test/language/expressions/strict-equals/bigint-and-incomparable-primitive.js",
+      "subtest": "language/expressions/strict-equals/bigint-and-incomparable-primitive.js",
+      "status": "PASS"
+    },
+    {
+      "key": "7ac815950c423eaef602843362c3caa1ce471398e10f1b140a7db7e342d2473b",
+      "test": "tests/test262/tree/test/language/expressions/strict-equals/bigint-and-non-finite.js",
+      "subtest": "language/expressions/strict-equals/bigint-and-non-finite.js",
+      "status": "PASS"
+    },
+    {
+      "key": "1ee37c80d2e7ccea1e6802d7f2ca873112fb09fa3792fb3cdd827b699e3d63de",
+      "test": "tests/test262/tree/test/language/expressions/strict-equals/bigint-and-number-extremes.js",
+      "subtest": "language/expressions/strict-equals/bigint-and-number-extremes.js",
+      "status": "PASS"
+    },
+    {
+      "key": "c88140900e8178e9dee9f7b4cdc771ef2f3975e82b5b7f0150838f107f5678a8",
+      "test": "tests/test262/tree/test/language/expressions/strict-equals/bigint-and-number.js",
+      "subtest": "language/expressions/strict-equals/bigint-and-number.js",
+      "status": "PASS"
+    },
+    {
+      "key": "02348cd99cb644672e039ab67a9646e338c01dcab2fb22570c829b33badbf135",
+      "test": "tests/test262/tree/test/language/expressions/strict-equals/bigint-and-object.js",
+      "subtest": "language/expressions/strict-equals/bigint-and-object.js",
+      "status": "PASS"
+    },
+    {
+      "key": "5889208a3393dfbb6e8ee27f3f626ca6323eea24bf29bb23590f3f48ce31b94b",
+      "test": "tests/test262/tree/test/language/expressions/strict-equals/bigint-and-string.js",
+      "subtest": "language/expressions/strict-equals/bigint-and-string.js",
+      "status": "PASS"
+    },
+    {
+      "key": "de5d878aa698bad9fc6e0b0676665bb84b988df93b5b7c68cd6da98e89928577",
+      "test": "tests/test262/tree/test/language/expressions/typeof/bigint.js",
+      "subtest": "language/expressions/typeof/bigint.js",
+      "status": "PASS"
+    },
+    {
+      "key": "1c9c2f186ad0a7f8d7c00840555f3604e65c18468ecbbfec98573b8725d26060",
+      "test": "tests/test262/tree/test/language/expressions/typeof/boolean.js",
+      "subtest": "language/expressions/typeof/boolean.js",
+      "status": "PASS"
+    },
+    {
+      "key": "7001d6ca2394ec12b30e8f062003c35fd25c5fb05d27150fac8d1ee2ba21a372",
+      "test": "tests/test262/tree/test/language/expressions/typeof/built-in-exotic-objects-no-call.js",
+      "subtest": "language/expressions/typeof/built-in-exotic-objects-no-call.js",
+      "status": "PASS"
+    },
+    {
+      "key": "2ef60cdc987a2598b013f818cbc72afee1643f921a284bd39cc5ef32f6926fd3",
+      "test": "tests/test262/tree/test/language/expressions/typeof/built-in-functions.js",
+      "subtest": "language/expressions/typeof/built-in-functions.js",
+      "status": "PASS"
+    },
+    {
+      "key": "89a50c5e4da989e6678b102488eb4c817abe102f0d8f62adea93ef1b417165d3",
+      "test": "tests/test262/tree/test/language/expressions/typeof/built-in-ordinary-objects-no-call.js",
+      "subtest": "language/expressions/typeof/built-in-ordinary-objects-no-call.js",
+      "status": "PASS"
+    },
+    {
+      "key": "cd530af879aa00f4328666438a13e8b9812a7554e8b4837739be87808d8066d5",
+      "test": "tests/test262/tree/test/language/expressions/typeof/get-value-ref-err.js",
+      "subtest": "language/expressions/typeof/get-value-ref-err.js",
+      "status": "PASS"
+    },
+    {
+      "key": "9703b37a5e13d2809646fe249f0000f8ec0e429b070ce40c9f651bd2ebb727b9",
+      "test": "tests/test262/tree/test/language/expressions/typeof/get-value.js",
+      "subtest": "language/expressions/typeof/get-value.js",
+      "status": "PASS"
+    },
+    {
+      "key": "102ae0305010d69feed0927bdf1cd08d8a3e06164823355e42f8f2cb77a31f9e",
+      "test": "tests/test262/tree/test/language/expressions/typeof/native-call.js",
+      "subtest": "language/expressions/typeof/native-call.js",
+      "status": "PASS"
+    },
+    {
+      "key": "a0cd0288c23f01b86163bb46e42120b8defa38d3afb4003e5a6acc3849df37c3",
+      "test": "tests/test262/tree/test/language/expressions/typeof/null.js",
+      "subtest": "language/expressions/typeof/null.js",
+      "status": "PASS"
+    },
+    {
+      "key": "76e1af1ec3bd368b9d55f243605f387bf39b241e80b3de7174a5546d386c99ee",
+      "test": "tests/test262/tree/test/language/expressions/typeof/number.js",
+      "subtest": "language/expressions/typeof/number.js",
+      "status": "PASS"
+    },
+    {
+      "key": "f276e1bdfe51bd23dc85cf970b223cd242607e36a81daf727e624369cd03d527",
+      "test": "tests/test262/tree/test/language/expressions/typeof/proxy.js",
+      "subtest": "language/expressions/typeof/proxy.js",
+      "status": "PASS"
+    },
+    {
+      "key": "5c1d9567018268d8a5b0f44109e66e287a0e2ad34adab271dcbe9016bc644fe7",
+      "test": "tests/test262/tree/test/language/expressions/typeof/string.js",
+      "subtest": "language/expressions/typeof/string.js",
+      "status": "PASS"
+    },
+    {
+      "key": "024ec5fabe0b8c2b252ff7ecbf788344596a12309d17b7e9c2fed9f290f8fd84",
+      "test": "tests/test262/tree/test/language/expressions/typeof/symbol.js",
+      "subtest": "language/expressions/typeof/symbol.js",
+      "status": "PASS"
+    },
+    {
+      "key": "0892df3af4a47dda54a867415953022d039b27b5d14e6c28669db70ccdd7c5b3",
+      "test": "tests/test262/tree/test/language/expressions/typeof/syntax.js",
+      "subtest": "language/expressions/typeof/syntax.js",
+      "status": "PASS"
+    },
+    {
+      "key": "0ad1fcc5f05fb1570e1d6dd0addef2b8a079026ad1bba45e93da1da3fb2b0eda",
+      "test": "tests/test262/tree/test/language/expressions/typeof/undefined.js",
+      "subtest": "language/expressions/typeof/undefined.js",
+      "status": "PASS"
+    },
+    {
+      "key": "5d6cf4c76d2e4422df9282a9d680e7fc6975a54bb8d98070f69600b7d1d83625",
+      "test": "tests/test262/tree/test/language/expressions/typeof/unresolvable-reference.js",
+      "subtest": "language/expressions/typeof/unresolvable-reference.js",
+      "status": "PASS"
     }
   ],
   "allowlist": 0,
-  "headline": "Test262 fa824be \u2014 13/13 cases passed (dirs: 3)"
+  "headline": "Test262 b0f0d09 (caa5e92) \u2014 224/227 cases passed (dirs: 8; 3 skipped)"
 }

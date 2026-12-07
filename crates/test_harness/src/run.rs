@@ -4,13 +4,22 @@ use super::*;
 
 pub fn run() {
     let args: Vec<String> = std::env::args().collect();
-    // Focused reporter for tools/test262_report.py: print only the curated Test262 subset.
+    // Focused reporter for tools/test262_report.py: run the pinned Test262 tree.
     // A failure here is a reported status, not a gate error; tools/test262_gate.py enforces it.
-    if args.iter().any(|a| a == "--test262") {
+    if args
+        .iter()
+        .any(|a| a == "--test262" || a == "--test262-full")
+    {
         #[cfg(feature = "js")]
         {
-            let _ = megi_test_harness::test262::summary::print_test262_suites(
+            let full = args.iter().any(|a| a == "--test262-full");
+            let filter = flag_value(&args, "--test262-filter");
+            let root = flag_value(&args, "--test262-root").map(std::path::PathBuf::from);
+            megi_test_harness::test262::summary::print_test262_suites(
                 &megi_test_harness::workspace_root(),
+                full,
+                filter.as_deref(),
+                root.as_deref(),
             );
         }
         return;
@@ -482,4 +491,11 @@ pub fn run() {
         std::process::exit(1);
     }
     println!("Conformance gate: PASS (no allowlisted failures or parse-error differences)");
+}
+
+/// Value following `flag` on the command line, e.g. `--test262-filter addition`.
+#[cfg(feature = "js")]
+fn flag_value(args: &[String], flag: &str) -> Option<String> {
+    let index = args.iter().position(|arg| arg == flag)?;
+    args.get(index + 1).cloned()
 }

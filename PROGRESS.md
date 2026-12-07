@@ -4,7 +4,7 @@
 
 ![Tests](docs/status/badge-tests.svg) ![Conformance](docs/status/badge-conformance.svg) ![Crates](docs/status/badge-crates.svg) ![unsafe](docs/status/badge-unsafe.svg) ![WPT](docs/status/badge-wpt.svg) ![Test262](docs/status/badge-test262.svg)
 
-**Snapshot** — commit `afd9f9ce` (2026-12-06) · hitos cerrados **13/13** · criterios verificados **64/64** (**100%**) · **4,889** tests · conformance **PASS** · **20** crates · **375,705** lines of Rust
+**Snapshot** — commit `afd9f9ce` (2026-12-06) · hitos cerrados **13/13** · criterios verificados **64/64** (**100%**) · **4,889** tests · conformance **PASS** · **20** crates · **399,273** lines of Rust
 
 > Generated from `docs/status/progress.toml` plus measured repository data (git HEAD/date, `cargo test --workspace -- --list`, `test_harness --summary`, crate list and `#![forbid(unsafe_code)]` scan). Each bar counts acceptance criteria with cited evidence; no phase estimate is involved.
 
@@ -168,7 +168,7 @@
 |---|---|
 | Commit | `afd9f9ce` (2026-12-06) |
 | Crates in the workspace | 20 |
-| Lines of Rust (tracked `.rs`) | 375705 |
+| Lines of Rust (tracked `.rs`) | 399273 |
 | Tests (`cargo test --workspace -- --list`) | 4889 |
 | Crates with `#![forbid(unsafe_code)]` | 20 / 20 |
 | Conformance gate | **PASS** |
@@ -200,8 +200,8 @@ Capability coverage and WPT conformance are separate metrics; this P/T is genera
 
 | Metric | Value |
 |---|---|
-| Headline | Test262 fa824be — 13/13 cases passed (dirs: 3) |
-| Manifest SHA-256 | `fa824be6dad79a3b4e24554d4bd89994af9cd8e99452589dc37727a0f768d5bb` |
+| Headline | Test262 b0f0d09 (caa5e92) — 224/227 cases passed (dirs: 8; 3 skipped) |
+| Manifest SHA-256 | `caa5e92e1e1f9b295c2d279a788eda87042031a05e28be1a9df5f00e7b9d6c95` |
 | Allowlist | 0 |
 | Status | **PASS** (language expressions smoke subset, not full Test262 conformance) |
 

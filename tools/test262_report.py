@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Publish the honest Test262-subset P/T report from the real harness.
+"""Publish the honest Test262 P/T report from the real harness.
 
-The numbers are parsed from `megi-test-harness --test262` (never hand-written), the epoch is the
-SHA-256 of the pinned manifest plus its declared scope, and every case carries the canonical key
-`sha256(test + NUL + subtest)` plus its exact fixture pin. Before generating anything, every
-fixture byte is verified against `tests/test262/MANIFEST.json`.
+The numbers are parsed from `megi-test-harness --test262` (never hand-written),
+the epoch is the SHA-256 of `tests/test262/MANIFEST.json` plus its declared
+scope, and every case carries the canonical key `sha256(test + NUL + subtest)`.
+Before generating anything the vendored tree is verified against its pinned
+digest (`tools/test262_pin.py`).
 
-`scope` is always "NOT full Test262 conformance": the curated set is a language-expressions smoke
-subset, not a vendored copy of tc39/test262.
+The upstream tree is `tc39/test262` at the revision recorded in the manifest;
+the default run is a bounded subset and `--test262-full` runs the whole
+checkout named by `MEGI_TEST262_ROOT`.
 
 Usage:
     python3 tools/test262_report.py --write
@@ -24,18 +26,29 @@ import subprocess
 import sys
 from pathlib import Path
 
+try:  # imported as `tools.test262_report` (tests) or as a script (tools/ on sys.path)
+    from tools import test262_pin
+except ImportError:  # pragma: no cover - script mode
+    import test262_pin
+
 STATUS_DIR = Path("docs/status")
 MANIFEST_REL = "tests/test262/MANIFEST.json"
-MANIFEST_SCHEMA = "megi-test262-manifest/1"
 REPORT_SCHEMA = "megi-test262-report/1"
-SECTION_RE = re.compile(r"^--- Test262 (.+?) Suites ")
-RESULT_RE = re.compile(r"^  \[(PASS|FAIL|TIMEOUT|NOTRUN|harness_error)\] (.+)$")
+SECTION_RE = re.compile(r"^--- Test262 (.+?) Suites \((.+)\) ---$")
+RESULT_RE = re.compile(
+    r"^  \[(PASS|FAIL|TIMEOUT|NOTRUN|SKIP|harness_error)\] (.+?)(?: -- (.*))?$"
+)
 TOTAL_RE = re.compile(r"^(.+?) Total: (\d+) / (\d+) tests passed\s*$")
 GRAND_RE = re.compile(r"^Test262 subset: (\d+) / (\d+) cases passed\s*$")
 COUNT_FIELD = {
-    "PASS": "pass", "FAIL": "fail", "TIMEOUT": "timeout",
-    "NOTRUN": "notrun", "harness_error": "error",
+    "PASS": "pass",
+    "FAIL": "fail",
+    "TIMEOUT": "timeout",
+    "NOTRUN": "notrun",
+    "SKIP": "skip",
+    "harness_error": "error",
 }
+COUNT_FIELDS = ("pass", "fail", "timeout", "notrun", "skip", "error")
 
 
 def sha256_text(text: str) -> str:
@@ -43,50 +56,27 @@ def sha256_text(text: str) -> str:
 
 
 def load_manifest(root: Path) -> dict:
-    """Read and validate the curated manifest, then verify every pinned fixture byte."""
+    """Read, validate and pin-check the Test262 tree manifest."""
     path = root / MANIFEST_REL
     try:
         raw = path.read_bytes()
         manifest = json.loads(raw.decode("utf-8"))
     except (OSError, ValueError) as error:
         raise ValueError(f"cannot read pinned Test262 inputs: {error}") from error
-    if not isinstance(manifest, dict) or manifest.get("schema") != MANIFEST_SCHEMA:
-        raise ValueError(f"unsupported Test262 manifest schema in {path}")
+    try:
+        test262_pin.check(path, root / test262_pin.TREE)
+    except ValueError as error:
+        raise ValueError(str(error)) from error
     scope = manifest.get("scope")
-    if not isinstance(scope, str) or "NOT full Test262" not in scope:
-        raise ValueError("Test262 manifest must declare 'NOT full Test262' in scope")
-    cases = manifest.get("cases")
-    if not isinstance(cases, list) or not cases:
-        raise ValueError("Test262 manifest has no cases")
-    base = root / "tests/test262"
-    for index, case in enumerate(cases):
-        if not isinstance(case, dict):
-            raise ValueError(f"cases[{index}] must be an object")
-        for field in ("path", "sha256", "dir"):
-            if not isinstance(case.get(field), str):
-                raise ValueError(f"cases[{index}] needs a string {field}")
-        if not isinstance(case.get("bytes"), int) or isinstance(case.get("bytes"), bool):
-            raise ValueError(f"cases[{index}] needs an integer bytes")
-        fixture = base / case["path"]
-        try:
-            data = fixture.read_bytes()
-        except OSError as error:
-            raise ValueError(f"cannot read {fixture}: {error}") from error
-        digest = hashlib.sha256(data).hexdigest()
-        if digest != case["sha256"] or len(data) != case["bytes"]:
-            raise ValueError(
-                f"pin mismatch for {case['path']}: sha256 {digest}, bytes {len(data)}"
-            )
-    return {
-        "scope": scope,
-        "source": manifest.get("source", ""),
-        "adopted_cases": len(cases),
-        "cases": cases,
-        "manifest_sha256": hashlib.sha256(raw).hexdigest(),
-    }
+    if not isinstance(scope, str) or not scope:
+        raise ValueError("Test262 manifest must declare a scope")
+    for field in ("revision", "repository"):
+        if not isinstance(manifest.get(field), str) or not manifest[field]:
+            raise ValueError(f"Test262 manifest must declare {field}")
+    return {**manifest, "manifest_sha256": hashlib.sha256(raw).hexdigest()}
 
 
-def parse_summary(output: str) -> tuple[list[tuple[str, str]], int, int]:
+def parse_summary(output: str) -> tuple[list[tuple[str, str, str]], int, int]:
     """Parse every `--- Test262 ... ---` section; never infer a result from silence."""
     sections: list[dict] = []
     current: dict | None = None
@@ -110,18 +100,24 @@ def parse_summary(output: str) -> tuple[list[tuple[str, str]], int, int]:
             continue
         match = RESULT_RE.match(line)
         if match:
-            current["results"].append((match.group(2), match.group(1)))
+            current["results"].append(
+                (match.group(2), match.group(1), match.group(3) or "")
+            )
             continue
         total_match = TOTAL_RE.match(line)
         if total_match:
-            name, passed, total = total_match.group(1), int(total_match.group(2)), int(total_match.group(3))
+            name, passed, total = (
+                total_match.group(1),
+                int(total_match.group(2)),
+                int(total_match.group(3)),
+            )
             if name == current["name"] and current["total"] is None:
                 current["total"] = (passed, total)
     if not sections:
         raise ValueError("harness output has no Test262 Suites section")
     if grand is None:
         raise ValueError("harness output has no 'Test262 subset' total line")
-    results: list[tuple[str, str]] = []
+    results: list[tuple[str, str, str]] = []
     passed_total, tests_total = 0, 0
     for section in sections:
         if section["total"] is None:
@@ -132,29 +128,36 @@ def parse_summary(output: str) -> tuple[list[tuple[str, str]], int, int]:
                 f"Test262 {section['name']}: harness printed {len(section['results'])} results "
                 f"but declared total {declared_total}"
             )
-        section_passed = sum(1 for _, status in section["results"] if status == "PASS")
+        section_passed = sum(1 for _, status, _ in section["results"] if status == "PASS")
         if section_passed != declared_passed:
             raise ValueError(f"Test262 {section['name']}: passed count does not match result lines")
         results.extend(section["results"])
         passed_total += declared_passed
         tests_total += declared_total
     if grand != (passed_total, tests_total):
-        raise ValueError(f"Test262 subset total {grand} disagrees with sections {(passed_total, tests_total)}")
+        raise ValueError(
+            f"Test262 subset total {grand} disagrees with sections {(passed_total, tests_total)}"
+        )
     return results, passed_total, tests_total
 
 
 def render_headline(report: dict) -> str:
     counts, epoch, run_info = report["counts"], report["epoch"], report["run_info"]
+    revision = str(run_info.get("revision", ""))[:7]
     parts = [
         f"{counts[field]} {label}"
-        for field, label in (("fail", "FAIL"), ("timeout", "TIMEOUT"),
-                             ("notrun", "NOTRUN"), ("error", "harness_error"))
+        for field, label in (
+            ("fail", "FAIL"),
+            ("timeout", "TIMEOUT"),
+            ("notrun", "NOTRUN"),
+            ("error", "harness_error"),
+        )
         if counts.get(field, 0)
     ]
     headline = (
-        f"Test262 {epoch['manifest_sha256'][:7]} — "
+        f"Test262 {revision} ({epoch['manifest_sha256'][:7]}) — "
         f"{counts['pass']}/{report['total']} cases passed "
-        f"(dirs: {len(run_info['dirs'])}"
+        f"(dirs: {len(run_info['dirs'])}; {counts.get('skip', 0)} skipped"
     )
     if parts:
         headline += "; " + ", ".join(parts)
@@ -166,58 +169,73 @@ def build_report(root: Path, output: str | None = None) -> dict:
     if output is None:
         completed = subprocess.run(
             ["cargo", "run", "-q", "-p", "megi-test-harness", "--", "--test262"],
-            cwd=root, capture_output=True, text=True, timeout=900, check=False,
+            cwd=root,
+            capture_output=True,
+            text=True,
+            timeout=3600,
+            check=False,
         )
         output = completed.stdout + completed.stderr
         if completed.returncode != 0:
             raise ValueError(f"megi-test-harness --test262 exited {completed.returncode}")
     names, _passed, total = parse_summary(output)
-    by_path = {case["path"]: case for case in manifest["cases"]}
-    # #2440: the report publishes the honest distribution, including real FAILs.
-    # Only the case count must match the pinned manifest; `passed != total` is a
-    # legitimate result, enforced downstream by test262_gate.check_gate and the
-    # explicit zero allowlist, not by refusing to write the report.
-    if total != len(by_path):
-        raise ValueError(
-            f"harness reported {total} cases but the manifest pins {len(by_path)} cases"
-        )
-    if len({name for name, _ in names}) != len(names):
+    if len({name for name, _, _ in names}) != len(names):
         raise ValueError("harness printed a duplicate case")
     results = []
-    for name, status in names:
-        case = by_path.get(name)
-        if case is None:
-            raise ValueError(f"result {name!r} is not a pinned Test262 case")
-        test = "tests/test262/" + name
-        results.append({
+    for name, status, detail in names:
+        test = "tests/test262/tree/test/" + name
+        entry = {
             "key": sha256_text(f"{test}\0{name}"),
             "test": test,
             "subtest": name,
             "status": status,
-            "sha256": case["sha256"],
-        })
-    counts = {field: 0 for field in ("pass", "fail", "timeout", "notrun", "error")}
+        }
+        if status == "SKIP":
+            entry["reason"] = detail
+        elif status != "PASS" and detail:
+            entry["message"] = detail
+        results.append(entry)
+    counts = {field: 0 for field in COUNT_FIELDS}
     for result in results:
         counts[COUNT_FIELD[result["status"]]] += 1
-    dirs = sorted({case["dir"] for case in manifest["cases"]})
-    scope = manifest["scope"]
+    if total != len(results):
+        raise ValueError(f"harness declared {total} cases but printed {len(results)} results")
+    dirs = sorted({name.rsplit("/", 1)[0] for name, _, _ in names})
+    dir_counts: dict[str, dict[str, int]] = {}
+    for name, status, _ in names:
+        directory = name.rsplit("/", 1)[0]
+        bucket = dir_counts.setdefault(directory, {"pass": 0, "skip": 0, "total": 0})
+        bucket["total"] += 1
+        if status == "PASS":
+            bucket["pass"] += 1
+        elif status == "SKIP":
+            bucket["skip"] += 1
+    allowlist_path = root / "tests/test262/allowlist.toml"
+    allowlist = 0
+    if allowlist_path.is_file():
+        allowlist = sum(
+            1
+            for line in allowlist_path.read_text(encoding="utf-8").splitlines()
+            if line.strip() == "[[allow]]"
+        )
     report = {
         "schema": REPORT_SCHEMA,
         "epoch": {
             "manifest_sha256": manifest["manifest_sha256"],
-            "scope": scope,
+            "scope": manifest["scope"],
         },
         "run_info": {
-            "harness": "megi-test-harness --test262 (offline Boa assert shim)",
-            "scope": scope,
-            "source": manifest["source"],
-            "adopted_cases": manifest["adopted_cases"],
+            "harness": "megi-test-harness --test262 (Boa realm + upstream harness)",
+            "scope": manifest["scope"],
+            "source": manifest["repository"],
+            "revision": manifest["revision"],
             "dirs": dirs,
+            "dir_counts": dir_counts,
         },
         "counts": counts,
         "total": len(results),
         "results": results,
-        "allowlist": 0,
+        "allowlist": allowlist,
     }
     report["headline"] = render_headline(report)
     return report
@@ -231,16 +249,24 @@ def render_markdown(report: dict) -> str:
         f"{report['headline']}\n\n",
         "| Status | Cases |\n|---|---:|\n",
     ]
-    for field, label in (("pass", "PASS"), ("fail", "FAIL"), ("timeout", "TIMEOUT"),
-                         ("notrun", "NOTRUN"), ("error", "harness_error")):
+    for field, label in (
+        ("pass", "PASS"),
+        ("fail", "FAIL"),
+        ("timeout", "TIMEOUT"),
+        ("notrun", "NOTRUN"),
+        ("skip", "SKIP"),
+        ("error", "harness_error"),
+    ):
         lines.append(f"| {label} | {counts[field]} |\n")
     lines.append(
         f"\nEpoch: manifest SHA-256 `{epoch['manifest_sha256']}` · "
+        f"Test262 `{run_info.get('revision', '')}` · "
         f"scope `{epoch['scope']}` · allowlist `{report['allowlist']}`.\n\n"
     )
     lines.append(
-        f"Scope: {run_info['scope']}. Capability coverage and Test262 conformance are separate "
-        "metrics; they are never merged into one percentage.\n"
+        f"Source: {run_info['source']}. Skips are documented host/feature gaps; "
+        "capability coverage and Test262 conformance are separate metrics and are "
+        "never merged into one percentage.\n"
     )
     return "".join(lines)
 

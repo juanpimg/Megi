@@ -13,22 +13,23 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from tools import test262_gate, test262_report, wp_generate
+from tools import test262_gate, test262_pin, test262_report, wp_generate
 
-SCOPE = "ECMAScript language expressions/smoke subset, NOT full Test262 conformance"
-CASE = "language/expressions/arithmetic/addition-numbers.js"
+SCOPE = "upstream tc39/test262 at the pinned revision; bounded default subset"
+CASE = "language/expressions/addition/11.6.1-1.js"
 
 
 def make_report(status: str = "PASS") -> dict:
     test = f"tests/test262/{CASE}"
     key = hashlib.sha256(f"{test}\0{CASE}".encode("utf-8")).hexdigest()
-    counts = {field: 0 for field in ("pass", "fail", "timeout", "notrun", "error")}
-    counts["pass" if status == "PASS" else "fail"] = 1
+    counts = {field: 0 for field in ("pass", "fail", "timeout", "notrun", "skip", "error")}
+    counts[test262_report.COUNT_FIELD[status]] = 1
     return {
         "schema": "megi-test262-report/1",
         "epoch": {"manifest_sha256": "a" * 64, "scope": SCOPE},
         "run_info": {"harness": "stub", "scope": SCOPE, "source": "stub",
-                     "adopted_cases": 1, "dirs": ["language/expressions/arithmetic"]},
+                     "revision": "b0f0d0972a66d8d35665c16edba725889faef15b",
+                     "dirs": ["language/expressions/addition"]},
         "counts": counts,
         "total": 1,
         "results": [{"key": key, "test": test, "subtest": CASE, "status": status,
@@ -69,29 +70,27 @@ class Test262ReportTests(unittest.TestCase):
         # report writer, decides whether a FAIL is acceptable.
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            case_path = root / "tests/test262" / CASE
+            case_path = root / "tests/test262/tree/test" / CASE
             case_path.parent.mkdir(parents=True)
-            source = b"assert.sameValue(1, 1);"
-            case_path.write_bytes(source)
+            case_path.write_bytes(b"assert.sameValue(1, 1);")
+            (root / "tests/test262/tree/harness").mkdir(parents=True)
             manifest = {
-                "schema": test262_report.MANIFEST_SCHEMA,
+                "schema": test262_pin.SCHEMA,
+                "repository": "https://github.com/tc39/test262",
+                "revision": "b0f0d0972a66d8d35665c16edba725889faef15b",
                 "scope": SCOPE,
-                "source": "stub",
-                "cases": [{
-                    "path": CASE,
-                    "sha256": hashlib.sha256(source).hexdigest(),
-                    "bytes": len(source),
-                    "dir": "language/expressions/arithmetic",
-                }],
+                "default_paths": ["language/expressions/addition"],
+                "tree_sha256": test262_pin.tree_digest(root / test262_pin.TREE)[0],
+                "files": test262_pin.tree_digest(root / test262_pin.TREE)[1],
             }
             (root / test262_report.MANIFEST_REL).write_text(
                 json.dumps(manifest), encoding="utf-8"
             )
             output = (
-                "--- Test262 language/expressions/arithmetic Suites "
-                "(tests/test262/language/expressions/arithmetic) ---\n"
+                "--- Test262 language/expressions/addition Suites "
+                "(tests/test262/tree/test/language/expressions/addition) ---\n"
                 f"  [FAIL] {CASE}\n"
-                "language/expressions/arithmetic Total: 0 / 1 tests passed\n"
+                "language/expressions/addition Total: 0 / 1 tests passed\n"
                 "Test262 subset: 0 / 1 cases passed\n"
             )
             report = test262_report.build_report(root, output=output)
@@ -105,19 +104,21 @@ class Test262ReportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             base = root / "tests/test262"
-            base.mkdir(parents=True)
-            (base / CASE).parent.mkdir(parents=True, exist_ok=True)
-            (base / CASE).write_bytes(b"assert.sameValue(1, 1);")
+            (base / "tree/test").mkdir(parents=True)
+            (base / "tree/test/case.js").write_bytes(b"assert.sameValue(1, 1);")
             manifest = {
-                "schema": "megi-test262-manifest/1",
+                "schema": test262_pin.SCHEMA,
+                "repository": "https://github.com/tc39/test262",
+                "revision": "b0f0d0972a66d8d35665c16edba725889faef15b",
                 "scope": SCOPE,
-                "source": "stub",
-                "cases": [{"path": CASE, "sha256": "0" * 64, "bytes": 23, "dir": "language/expressions/arithmetic"}],
+                "default_paths": ["language/expressions/addition"],
+                "tree_sha256": "0" * 64,
+                "files": 1,
             }
             (base / "MANIFEST.json").write_text(json.dumps(manifest), encoding="utf-8")
             with self.assertRaises(ValueError) as caught:
                 test262_report.load_manifest(root)
-            self.assertIn("pin mismatch", str(caught.exception))
+            self.assertIn("tree_sha256 mismatch", str(caught.exception))
 
 
 class Test262GateTests(unittest.TestCase):
@@ -126,7 +127,7 @@ class Test262GateTests(unittest.TestCase):
                     "passed": 1, "total": 1, "allowlist": []}
         result = {"test": f"tests/test262/{CASE}", "subtest": CASE, "status": "PASS"}
         loaded = {"epoch": baseline["epoch"], "counts": {"pass": 1, "fail": 0, "timeout": 0,
-                  "notrun": 0, "error": 0}, "total": 1, "results": [result]}
+                  "notrun": 0, "skip": 0, "error": 0}, "total": 1, "results": [result]}
         self.assertIsNone(test262_gate.check_gate(loaded, baseline, []))
 
     def test_unallowlisted_failure_is_rejected(self) -> None:
@@ -134,10 +135,23 @@ class Test262GateTests(unittest.TestCase):
                     "passed": 1, "total": 1, "allowlist": []}
         result = {"test": f"tests/test262/{CASE}", "subtest": CASE, "status": "FAIL"}
         loaded = {"epoch": baseline["epoch"], "counts": {"pass": 0, "fail": 1, "timeout": 0,
-                  "notrun": 0, "error": 0}, "total": 1, "results": [result]}
+                  "notrun": 0, "skip": 0, "error": 0}, "total": 1, "results": [result]}
         failure = test262_gate.check_gate(loaded, baseline, [])
         self.assertIsNotNone(failure)
         self.assertIn("failure not allowlisted", failure)
+
+    def test_allowlist_entry_needs_reason_issue_and_spec(self) -> None:
+        key = hashlib.sha256(f"tests/test262/tree/test/{CASE}\0{CASE}".encode()).hexdigest()
+        entry = {"key": key, "test": f"tests/test262/tree/test/{CASE}", "subtest": CASE,
+                 "reason": "", "issue": "", "spec": ""}
+        baseline = {"epoch": {"manifest_sha256": "a" * 64, "scope": SCOPE},
+                    "passed": 0, "total": 1, "allowlist": [entry]}
+        result = {"test": entry["test"], "subtest": CASE, "status": "FAIL"}
+        loaded = {"epoch": baseline["epoch"], "counts": {"pass": 0, "fail": 1, "timeout": 0,
+                  "notrun": 0, "skip": 0, "error": 0}, "total": 1, "results": [result]}
+        failure = test262_gate.check_gate(loaded, baseline, [entry])
+        self.assertIsNotNone(failure)
+        self.assertIn("empty reason", failure)
 
 
 class Js262GeneratorTests(unittest.TestCase):

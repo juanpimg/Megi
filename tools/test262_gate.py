@@ -25,15 +25,23 @@ REPORT = Path("docs/status/test262.json")
 BASELINE = Path("tests/test262/baseline.json")
 ALLOWLIST = Path("tests/test262/allowlist.toml")
 SCHEMA = "megi-test262-report/1"
-RANK = {"harness_error": 0, "NOTRUN": 1, "TIMEOUT": 2, "FAIL": 3, "PASS": 4}
-FIELD = {"harness_error": "error", "NOTRUN": "notrun", "TIMEOUT": "timeout",
-         "FAIL": "fail", "PASS": "pass"}
+RANK = {"harness_error": 0, "NOTRUN": 1, "SKIP": 2, "TIMEOUT": 2, "FAIL": 3, "PASS": 4}
+FIELD = {"harness_error": "error", "NOTRUN": "notrun", "SKIP": "skip",
+         "TIMEOUT": "timeout", "FAIL": "fail", "PASS": "pass"}
 ALLOW_FIELDS = ("key", "test", "subtest", "reason", "issue", "spec")
 WILDCARD = re.compile(r"[*?\[\]]")
 
 
 def canonical_key(test: str, subtest: str) -> str:
     return hashlib.sha256(f"{test}\0{subtest}".encode("utf-8")).hexdigest()
+
+
+def _unreviewed_field(entry: dict) -> str | None:
+    """Return the first evidence field a human has not filled in, if any."""
+    for field in ("reason", "issue", "spec"):
+        if not isinstance(entry.get(field), str) or not entry[field].strip():
+            return field
+    return None
 
 
 def _read_json(path: Path):
@@ -59,7 +67,7 @@ def load_report(path: Path) -> dict:
     results = payload.get("results")
     if not isinstance(results, list):
         raise ValueError(f"{path}: results must be an array")
-    counts = {field: 0 for field in ("pass", "fail", "timeout", "notrun", "error")}
+    counts = {field: 0 for field in ("pass", "fail", "timeout", "notrun", "skip", "error")}
     seen: set[str] = set()
     for index, result in enumerate(results):
         if not isinstance(result, dict):
@@ -133,13 +141,20 @@ def check_gate(report: dict, baseline: dict, allowlist: list[dict]) -> str | Non
         for field in ("key", "test", "subtest"):
             if WILDCARD.search(entry[field]):
                 return f"wildcard in allowlist {field}: {entry[field]!r}"
+    for entry in allowlist:
+        missing = _unreviewed_field(entry)
+        if missing:
+            return (
+                f"unreviewed allowlist entry {entry.get('key')!r}: empty {missing}; "
+                "fill reason/issue/spec before the gate can accept it"
+            )
     baseline_keys = {entry["key"] for entry in baseline["allowlist"]}
     if len(allowlist) > len(baseline["allowlist"]):
         return "allowlist grew beyond the baseline"
     if set(entries) - baseline_keys:
         return "new allowlist key(s)"
     for key, status in sorted(statuses.items()):
-        if status != "PASS" and key not in entries:
+        if status not in ("PASS", "SKIP") and key not in entries:
             return f"failure not allowlisted: {key} ({status})"
     for entry in baseline["allowlist"]:
         key = entry["key"]
@@ -159,7 +174,7 @@ def rebaseline(report: dict, baseline_path: Path, allowlist_path: Path) -> None:
     failures = [
         {"key": canonical_key(str(r["test"]), str(r["subtest"])),
          "test": r["test"], "subtest": r["subtest"], "status": r["status"]}
-        for r in report["results"] if r["status"] != "PASS"
+        for r in report["results"] if r["status"] not in ("PASS", "SKIP")
     ]
     baseline = {"epoch": report["epoch"], "passed": report["counts"]["pass"],
                 "total": report["total"], "allowlist": failures}

@@ -37,7 +37,7 @@ tests = 4889
 tests_commit = "afd9f9ce"
 tests_date = "2026-12-06"
 crates = 20
-rust_lines = 375705
+rust_lines = 399273
 unsafe_forbidden_crates = 20
 
 [gate]
@@ -61,13 +61,13 @@ headline = "WPT ab2ef95 — 596/596 subtests pasados (dirs: 6)"
 status = "PASS"
 
 [test262]
-manifest_sha256 = "fa824be6dad79a3b4e24554d4bd89994af9cd8e99452589dc37727a0f768d5bb"
-scope = "ECMAScript language expressions/smoke subset, NOT full Test262 conformance"
-passed = 13
-total = 13
-dirs = 3
+manifest_sha256 = "caa5e92e1e1f9b295c2d279a788eda87042031a05e28be1a9df5f00e7b9d6c95"
+scope = "upstream tc39/test262 at the pinned revision; the default run is a bounded subset, --test262-full runs the whole checkout"
+passed = 224
+total = 227
+dirs = 8
 allowlist = 0
-headline = "Test262 fa824be — 13/13 cases passed (dirs: 3)"
+headline = "Test262 b0f0d09 (caa5e92) — 224/227 cases passed (dirs: 8; 3 skipped)"
 status = "PASS"
 
 [[phase]]

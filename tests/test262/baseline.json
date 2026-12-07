@@ -1,9 +1,9 @@
 {
   "epoch": {
-    "manifest_sha256": "fa824be6dad79a3b4e24554d4bd89994af9cd8e99452589dc37727a0f768d5bb",
-    "scope": "ECMAScript language expressions/smoke subset, NOT full Test262 conformance"
+    "manifest_sha256": "caa5e92e1e1f9b295c2d279a788eda87042031a05e28be1a9df5f00e7b9d6c95",
+    "scope": "upstream tc39/test262 at the pinned revision; the default run is a bounded subset, --test262-full runs the whole checkout"
   },
-  "passed": 13,
-  "total": 13,
+  "passed": 224,
+  "total": 227,
   "allowlist": []
 }

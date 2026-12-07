@@ -46,7 +46,7 @@ BINARY_EXTENSIONS = {
 }
 # Third-party material: kept in the ledger so the exemption is a recorded
 # decision, but audited as data (feature matrix in docs/audit/findings/f5/00-summary.md).
-VENDORED_PREFIXES = ("tests/html5lib-tests/",)
+VENDORED_PREFIXES = ("tests/html5lib-tests/", "tests/test262/tree/")
 # Binary payloads and vendored corpora cannot be read line by line.
 EXEMPT_DIRS = ("fuzz/corpus/",)
 # Generated artifacts: their content is derived from other inputs, so they are

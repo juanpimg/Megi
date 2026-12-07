@@ -1,165 +1,326 @@
-//! Evaluate curated Test262-style cases with the existing Boa runtime.
+//! Execute Test262 cases against the Boa-backed [`JsRuntime`].
 //!
-//! Every case runs in a fresh `JsRuntime` with a small `Budget`. A minimal `assert` shim records
-//! failures on `globalThis.__test262_failures__`; the Rust side derives PASS/FAIL from that array
-//! and from any thrown exception. No status is synthesized from source text.
+//! Semantics follow INTERPRETING.md: fresh realm per case, harness includes in
+//! order, strict-mode double execution unless a flag says otherwise, `async`
+//! tests complete through `$DONE`, and `negative` tests must throw the declared
+//! constructor in the declared phase. Nothing is inferred from source text: a
+//! case passes only when every variant really evaluated without error.
 
-use megi_js::{Budget, JsRuntime};
+use megi_core::Document;
+use megi_js::{Budget, JsError, JsRuntime};
 
-use super::manifest::{self, Case};
+use super::frontmatter::Metadata;
+use super::harness::{HOST_PRELUDE, Harness};
+use super::tree::Tree;
 
-/// One executed case. `status` is `PASS`, `FAIL` or `harness_error`.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct CaseResult {
-    /// Case path relative to `tests/test262/`.
-    pub case: String,
-    pub status: String,
-    /// First failing assertion message (empty on PASS).
-    pub message: String,
+pub use super::result::{CaseResult, Outcome};
+
+/// Test262 features the Boa-backed host cannot provide, with the reason.
+const UNSUPPORTED_FEATURES: &[(&str, &str)] = &[
+    ("cross-realm", "the host has no $262.createRealm"),
+    ("host-gc-required", "the host exposes no GC hook to Test262"),
+    ("WeakRef", "the host exposes no GC hook to Test262"),
+    (
+        "FinalizationRegistry",
+        "the host exposes no GC hook to Test262",
+    ),
+    (
+        "Atomics",
+        "the host runs a single agent without shared memory",
+    ),
+    (
+        "SharedArrayBuffer",
+        "the host runs a single agent without shared memory",
+    ),
+    ("agent", "the host runs a single agent"),
+    (
+        "Temporal",
+        "the Boa-backed runtime has no Temporal implementation",
+    ),
+    (
+        "tail-call-optimization",
+        "the runtime does not implement proper tail calls",
+    ),
+    ("IsHTMLDDA", "the host has no [[IsHTMLDDA]] object"),
+    (
+        "source-phase-imports",
+        "module source imports are not supported",
+    ),
+    (
+        "source-phase-imports-module-source",
+        "module source imports are not supported",
+    ),
+    ("import-defer", "import defer is not supported"),
+    ("decorators", "decorators are not supported"),
+    (
+        "explicit-resource-management",
+        "using declarations are not implemented",
+    ),
+];
+
+/// Host-defined `$262` members that are documented as unsupported.
+const UNSUPPORTED_HOST_APIS: &[&str] = &[
+    "$262.createRealm",
+    "$262.gc",
+    "$262.detachArrayBuffer",
+    "$262.agent",
+    "$262.IsHTMLDDA",
+    "$262.AbstractModuleSource",
+];
+
+/// Why this case must not run, if any.
+pub fn skip_reason(metadata: &Metadata, source: &str) -> Option<String> {
+    if metadata.has_flag("CanBlockIsTrue") {
+        return Some("flags: [CanBlockIsTrue] needs a blocking agent".to_owned());
+    }
+    if let Some(feature) = metadata.features.iter().find(|feature| {
+        UNSUPPORTED_FEATURES
+            .iter()
+            .any(|(name, _)| *name == feature.as_str())
+    }) {
+        let reason = UNSUPPORTED_FEATURES
+            .iter()
+            .find(|(name, _)| name == feature)
+            .map(|(_, reason)| *reason)
+            .unwrap_or("unsupported");
+        return Some(format!("unsupported feature {feature}: {reason}"));
+    }
+    for api in UNSUPPORTED_HOST_APIS {
+        if source.contains(api) {
+            return Some(format!("{api} is not provided by this host"));
+        }
+    }
+    None
 }
 
-impl CaseResult {
-    /// Label used by the summary lines and the generated report.
-    pub fn display_name(&self) -> String {
-        format!(
-            "{}::{}",
-            self.case.split('/').next_back().unwrap_or(&self.case),
-            self.case
-        )
+/// Strictness variants a case must pass.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Variant {
+    Sloppy,
+    Strict,
+    /// One run: `raw`, `module`, `noStrict` via [Variant::Sloppy] or `onlyStrict`.
+    Default,
+}
+
+impl Variant {
+    fn label(self) -> &'static str {
+        match self {
+            Self::Sloppy => "sloppy",
+            Self::Strict => "strict",
+            Self::Default => "default",
+        }
     }
 }
 
-/// Minimal Test262 `assert` shim: the SameValue-based assertions the curated cases use.
-pub const ASSERT_SHIM: &str = r#"
-(function () {
-  var failures = [];
-  globalThis.__test262_failures__ = failures;
-  function record(ok, message) {
-    if (!ok) { failures.push(String(message || "assertion failed")); }
-  }
-  function sameValue(a, b) {
-    return (a === b && (a !== 0 || 1 / a === 1 / b)) || (a !== a && b !== b);
-  }
-  globalThis.assert = {
-    sameValue: function (a, b, message) { record(sameValue(a, b), message); },
-    notSameValue: function (a, b, message) { record(!sameValue(a, b), message); },
-    strictEqual: function (a, b, message) { record(a === b, message); }
-  };
-})();
-"#;
-
-/// Evaluate a synthetic case set `(name, source)`. Used by the unit tests and by [`run_cases`].
-pub fn evaluate_cases(cases: &[(&str, &str)]) -> Vec<CaseResult> {
-    cases
-        .iter()
-        .map(|(name, source)| evaluate_case(name, source))
-        .collect()
+fn variants(metadata: &Metadata) -> Vec<Variant> {
+    if metadata.has_flag("raw")
+        || metadata.has_flag("module")
+        || metadata.has_flag("noStrict")
+        || metadata.has_flag("onlyStrict")
+    {
+        if metadata.has_flag("onlyStrict") {
+            return vec![Variant::Strict];
+        }
+        if metadata.has_flag("noStrict") {
+            return vec![Variant::Sloppy];
+        }
+        return vec![Variant::Default];
+    }
+    vec![Variant::Sloppy, Variant::Strict]
 }
 
-/// One case in its own realm. A thrown exception is a FAIL, never a silent skip.
-fn evaluate_case(name: &str, source: &str) -> CaseResult {
-    let mut runtime = match JsRuntime::new() {
-        Ok(runtime) => runtime,
-        Err(error) => return harness_error(name, error.to_string()),
+/// Run every case below `paths` (relative to `test/`), optionally filtered by
+/// a substring of the path.
+pub fn run_paths(
+    tree: &Tree,
+    paths: &[String],
+    filter: Option<&str>,
+) -> Result<Vec<CaseResult>, String> {
+    let harness = Harness::new(tree.harness_dir());
+    let mut results = Vec::new();
+    for case in tree.collect(paths)? {
+        if let Some(filter) = filter
+            && !case.contains(filter)
+        {
+            continue;
+        }
+        results.push(run_case(tree, &harness, &case));
+    }
+    Ok(results)
+}
+
+fn run_case(tree: &Tree, harness: &Harness, case: &str) -> CaseResult {
+    let path = tree.test_dir().join(case);
+    let source = match std::fs::read_to_string(&path) {
+        Ok(source) => source,
+        Err(error) => {
+            return CaseResult {
+                case: case.to_owned(),
+                outcome: Outcome::Error(format!("cannot read {}: {error}", path.display())),
+            };
+        }
     };
-    runtime.set_budget(Budget::SMALL);
-    if let Err(error) = runtime.eval(ASSERT_SHIM, "<test262-assert-shim>") {
-        return harness_error(name, error.to_string());
-    }
-    // The Test262 frontmatter is a JS block comment, so Boa ignores it; no byte rewriting.
-    if let Err(error) = runtime.eval(source, name) {
+    let metadata = Metadata::parse(&source);
+    if let Some(reason) = skip_reason(&metadata, &source) {
         return CaseResult {
-            case: name.to_owned(),
-            status: "FAIL".to_owned(),
-            message: error.to_string(),
+            case: case.to_owned(),
+            outcome: Outcome::Skip(reason),
         };
     }
-    if let Err(error) = runtime.run_microtasks() {
-        return harness_error(name, error.to_string());
-    }
-    let serialized = match runtime.eval(
-        "JSON.stringify(globalThis.__test262_failures__)",
-        "<test262-results>",
-    ) {
-        Ok(value) => value,
-        Err(error) => return harness_error(name, error.to_string()),
-    };
-    let failures: Vec<String> = match serde_json::from_str(&serialized) {
-        Ok(failures) => failures,
-        Err(error) => return harness_error(name, error.to_string()),
-    };
-    if failures.is_empty() {
-        CaseResult {
-            case: name.to_owned(),
-            status: "PASS".to_owned(),
-            message: String::new(),
-        }
-    } else {
-        CaseResult {
-            case: name.to_owned(),
-            status: "FAIL".to_owned(),
-            message: failures.join("; "),
-        }
-    }
-}
-
-fn harness_error(name: &str, message: String) -> CaseResult {
-    CaseResult {
-        case: name.to_owned(),
-        status: "harness_error".to_owned(),
-        message,
-    }
-}
-
-/// Run every adopted case from the manifest in manifest order.
-pub fn run_cases(root: &std::path::Path) -> Result<Vec<CaseResult>, String> {
-    let cases: Vec<Case> = manifest::load_cases(root)?;
-    let base = manifest::test262_root(root);
-    let sources: Vec<(String, String)> = cases
-        .iter()
-        .map(|case| {
-            let path = base.join(&case.path);
-            let source = std::fs::read_to_string(&path)
-                .map_err(|error| format!("cannot read {}: {error}", path.display()))?;
-            Ok((case.path.clone(), source))
+    let outcomes: Vec<(Variant, Outcome)> = variants(&metadata)
+        .into_iter()
+        .map(|variant| {
+            let outcome = run_variant(tree, harness, case, &source, &metadata, variant);
+            (variant, outcome)
         })
-        .collect::<Result<_, String>>()?;
-    let borrowed: Vec<(&str, &str)> = sources
-        .iter()
-        .map(|(name, source)| (name.as_str(), source.as_str()))
         .collect();
-    Ok(evaluate_cases(&borrowed))
+    let outcome = fold_variants(outcomes);
+    CaseResult {
+        case: case.to_owned(),
+        outcome,
+    }
+}
+
+fn fold_variants(outcomes: Vec<(Variant, Outcome)>) -> Outcome {
+    let failures: Vec<String> = outcomes
+        .iter()
+        .filter_map(|(variant, outcome)| match outcome {
+            Outcome::Pass => None,
+            other => Some(format!("{}: {}", variant.label(), other.message())),
+        })
+        .collect();
+    if failures.is_empty() {
+        return Outcome::Pass;
+    }
+    if let Some((_, Outcome::Error(message))) = outcomes
+        .iter()
+        .find(|(_, outcome)| matches!(outcome, Outcome::Error(_)))
+    {
+        return Outcome::Error(message.clone());
+    }
+    if let Some((_, Outcome::Timeout(message))) = outcomes
+        .iter()
+        .find(|(_, outcome)| matches!(outcome, Outcome::Timeout(_)))
+    {
+        return Outcome::Timeout(message.clone());
+    }
+    Outcome::Fail(failures.join("; "))
+}
+
+fn run_variant(
+    tree: &Tree,
+    harness: &Harness,
+    case: &str,
+    source: &str,
+    metadata: &Metadata,
+    variant: Variant,
+) -> Outcome {
+    let path = tree.test_dir().join(case);
+    let Some(dir) = path.parent() else {
+        return Outcome::Error("test path has no parent directory".to_owned());
+    };
+    let url = format!("file://{}/", dir.display());
+    let mut runtime = match JsRuntime::with_document(Document::new(), url.clone()) {
+        Ok(runtime) => runtime,
+        Err(error) => return Outcome::Error(error.to_string()),
+    };
+    runtime.set_budget(Budget::default());
+    super::modules::install_module_hooks(&mut runtime, dir);
+    if let Err(error) = runtime.eval(HOST_PRELUDE, "<test262-host>") {
+        return Outcome::Error(format!("host prelude: {error}"));
+    }
+    let is_async = metadata.has_flag("async");
+    let includes = match harness.sources(metadata, is_async) {
+        Ok(includes) => includes,
+        Err(error) => return Outcome::Error(error),
+    };
+    for (name, include) in &includes {
+        if let Err(error) = runtime.eval(include, &format!("<harness:{name}>")) {
+            return Outcome::Error(format!("harness include {name}: {error}"));
+        }
+    }
+    let raw = metadata.has_flag("raw");
+    let module = metadata.has_flag("module");
+    let mut body = String::with_capacity(source.len() + 64);
+    if variant == Variant::Strict {
+        body.push_str("\"use strict\";\n");
+    }
+    if metadata.negative.is_some() && !raw {
+        // If this assignment ran, the test reached evaluation; otherwise the
+        // error came from parsing. `raw` sources are never modified.
+        body.push_str("globalThis.__test262_started__ = true;\n");
+    }
+    body.push_str(source);
+
+    let result = if module {
+        runtime
+            .eval_module(&body, case, &url, &Budget::default())
+            .map(|_| String::new())
+    } else {
+        runtime.eval(&body, case)
+    };
+    if let Some(negative) = &metadata.negative {
+        return super::negative::check_negative(&mut runtime, result, negative, !raw);
+    }
+    match result {
+        Err(JsError::Budget(message)) => Outcome::Timeout(message),
+        Err(error) => Outcome::Fail(error.to_string()),
+        Ok(_) if is_async => super::async_run::finish_async(&mut runtime),
+        Ok(_) => match runtime.run_microtasks() {
+            Ok(()) => Outcome::Pass,
+            Err(error) => Outcome::Fail(format!("microtasks: {error}")),
+        },
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn reports_pass_fail_for_synthetic_case_set() {
-        let cases = [
-            ("add", "assert.sameValue(1 + 2, 3, 'add');"),
-            ("concat", "assert.sameValue('a' + 'b', 'ab', 'concat');"),
-            ("wrong", "assert.sameValue(1, 2, 'wrong');"),
-        ];
-        let results = evaluate_cases(&cases);
-        assert_eq!(results.len(), 3, "one result per case: {results:?}");
-        let passed = results.iter().filter(|r| r.status == "PASS").count();
-        let failed = results.iter().filter(|r| r.status == "FAIL").count();
-        assert_eq!(
-            (passed, failed),
-            (2, 1),
-            "P/T from real evaluation: {results:?}"
-        );
-        assert_eq!(results[2].status, "FAIL");
-        assert!(results[2].message.contains("wrong"), "{:?}", results[2]);
+    fn metadata(frontmatter: &str) -> Metadata {
+        Metadata::parse(&format!("/*---\n{frontmatter}\n---*/\n"))
     }
 
     #[test]
-    fn adopted_manifest_cases_all_pass() {
-        let results = run_cases(&crate::workspace_root()).expect("manifest and fixtures must load");
-        assert_eq!(results.len(), 13, "manifest must declare 13 adopted cases");
-        let failures: Vec<&CaseResult> = results.iter().filter(|r| r.status != "PASS").collect();
-        assert!(failures.is_empty(), "adopted cases must pass: {failures:?}");
+    fn default_runs_sloppy_and_strict() {
+        assert_eq!(
+            variants(&Metadata::default()),
+            [Variant::Sloppy, Variant::Strict]
+        );
+    }
+
+    #[test]
+    fn flags_select_a_single_variant() {
+        assert_eq!(
+            variants(&metadata("flags: [onlyStrict]")),
+            [Variant::Strict]
+        );
+        assert_eq!(variants(&metadata("flags: [noStrict]")), [Variant::Sloppy]);
+        assert_eq!(variants(&metadata("flags: [module]")), [Variant::Default]);
+        assert_eq!(variants(&metadata("flags: [raw]")), [Variant::Default]);
+    }
+
+    #[test]
+    fn unsupported_features_and_host_apis_are_skipped_with_a_reason() {
+        let reason = skip_reason(&metadata("features: [cross-realm]"), "").unwrap();
+        assert!(reason.contains("createRealm"), "{reason}");
+        let reason = skip_reason(&Metadata::default(), "var r = $262.createRealm();").unwrap();
+        assert!(reason.contains("$262.createRealm"), "{reason}");
+        let reason = skip_reason(&Metadata::default(), "$262.gc();").unwrap();
+        assert!(reason.contains("$262.gc"), "{reason}");
+        assert!(skip_reason(&Metadata::default(), "1 + 1;").is_none());
+    }
+
+    #[test]
+    fn variants_fold_to_one_case_status() {
+        let outcome = fold_variants(vec![
+            (Variant::Sloppy, Outcome::Pass),
+            (Variant::Strict, Outcome::Fail("boom".to_owned())),
+        ]);
+        assert_eq!(outcome, Outcome::Fail("strict: boom".to_owned()));
+        assert_eq!(
+            fold_variants(vec![(Variant::Sloppy, Outcome::Pass)]),
+            Outcome::Pass
+        );
     }
 }

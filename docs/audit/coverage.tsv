@@ -2053,7 +2053,7 @@ path	lines	category	phase	auditor	date	status	findings	notes
 .github/requirements-docs.txt	13	ci	F3	issue-batch	2026-11-30	covered	#2399	Pinned lxml/Pillow with SHA-256 hashes for the CI docs gate
 .github/workflows/aur.yml	120	ci	F3	lead	2026-12-02	covered	#YT-4/#YT-5/#AUR	read: header and module doc at the top of the file
 .github/workflows/bench.yml	91	ci	F3	waveF3	2026-11-17	covered	#1391-#1403,#1478-#1487	
-.github/workflows/ci.yml	718	ci	F3	concurrent-reseal-2026-12-02	2026-12-02	covered	#2332 mask gradients	depth inventory generator and queue refresh
+.github/workflows/ci.yml	719	ci	F3	concurrent-reseal-2026-12-02	2026-12-02	covered	#2332 mask gradients	depth inventory generator and queue refresh
 .github/workflows/coverage.yml	87	ci	F3	waveF3	2026-11-17	covered	#1391-#1403,#1478-#1487	
 .github/workflows/dependabot-auto-merge.yml	27	ci	F3	waveF3	2026-11-17	covered	#1391-#1403,#1478-#1487	
 .github/workflows/docs.yml	33	ci	F3	waveF3	2026-11-17	covered	#1391-#1403,#1478-#1487	
@@ -3827,7 +3827,7 @@ Cargo.toml	89	manifest	F3	lead	2026-11-17	covered	#1317,#1320	manifest metadata 
 LICENSE	12	fixture	F1	lead	2026-11-17	covered		not code: license text
 LICENSE-APACHE	176	fixture	F1	lead	2026-11-17	covered		not code: license text
 LICENSE-MIT	23	fixture	F1	lead	2026-11-17	covered		not code: license text
-PROGRESS.md	233	docs	F3	jp-agent	2026-12-01	covered	#2370 bidi/vertical	regenerated with tools/update_progress.py after rebase
+PROGRESS.md	233	docs	F3	subq	2026-12-07	covered	P1#15	regenerated Test262 progress section
 README.md	189	docs	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	depth inventory refresh and status numbers
 SECURITY.md	232	docs	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	
 build-aux/android/AndroidManifest.xml	34	fixture	F1	lead	2026-12-02	covered	#integration	Android app manifest for the megi webview shell (org.megi.browser)
@@ -3842,8 +3842,8 @@ crates/bench/build.rs	15	tool	F4	opencode-agent	2026-12-02	covered	origin integr
 crates/bench/fixtures/README.md	34	tool	F4	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/bench/fixtures/gif-800x600.gif	0	binary	-			exempt		not read line by line: binary
 crates/bench/fixtures/jpeg-800x600.jpg	0	binary	-			exempt		not read line by line: binary
-crates/bench/src/benches/backdrop.rs	342	tool	F4	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/bench/src/benches/effects.rs	302	tool	F4	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/bench/src/benches/backdrop.rs	346	tool	F4	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/bench/src/benches/effects.rs	305	tool	F4	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/bench/src/benches/fonts.rs	97	tool	F4	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/bench/src/benches/html.rs	264	tool	F4	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/bench/src/benches/image.rs	177	tool	F4	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4005,8 +4005,10 @@ crates/browser/src/tabs.rs	439	src	F2	opencode-agent	2026-12-02	covered	origin i
 crates/browser/src/tabs/tests.rs	302	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/browser/src/tabs/workspaces.rs	393	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/browser/src/title.rs	421	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/browser/src/webdriver.rs	316	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/browser/src/webdriver.rs	317	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/browser/src/webdriver/browsing_context.rs	168	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/browser/src/webdriver/classic.rs	230	src	F2			pending		
+crates/browser/src/webdriver/classic/commands.rs	376	src	F2			pending		
 crates/browser/src/webdriver/input.rs	179	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/browser/src/webdriver/script.rs	106	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/browser/src/worker.rs	53	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4048,6 +4050,7 @@ crates/browser/tests/spawn_hardening_tests.rs	57	test	F1	opencode-agent	2026-12-
 crates/browser/tests/tab_titles.rs	55	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/browser/tests/watchdog_tests.rs	67	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/browser/tests/webdriver_bidi.rs	393	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/browser/tests/webdriver_classic.rs	203	test	F1			pending		
 crates/core/Cargo.toml	14	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/core/src/clone.rs	369	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/core/src/document.rs	393	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4090,7 +4093,7 @@ crates/css/src/calc.rs	195	src	F2	opencode-agent	2026-12-02	covered	origin integ
 crates/css/src/calc/mixed_tests.rs	56	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/calc/parser.rs	350	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/calc/tests.rs	96	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/css/src/cascade.rs	204	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/css/src/cascade.rs	207	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/chunk1.rs	296	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/chunk1/presentational.rs	435	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/chunk1/presentational_direction.rs	57	src	F2	lead	2026-12-03	covered	#split	read: dir hints extracted from presentational.rs (WHATWG HTML §3.2.6.5)
@@ -4110,6 +4113,8 @@ crates/css/src/cascade/chunk6.rs	205	src	F2	opencode-agent	2026-12-02	covered	or
 crates/css/src/cascade/index.rs	439	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/index_tests.rs	135	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/invalidation.rs	335	src	F2	opencode-agent	2026-12-06	covered	selector invalidation map	reviewed
+crates/css/src/cascade/overlay.rs	181	src	F2			pending		
+crates/css/src/cascade/overlay_tests.rs	228	src	F2			pending		
 crates/css/src/cascade/restyle.rs	427	src	F2	opencode-agent	2026-12-06	covered	incremental restyle driver and damage	reviewed at integration; tests verified
 crates/css/src/cascade/restyle_tests.rs	483	src	F2	opencode-agent	2026-12-06	covered	restyle cold-pass equivalence tests	reviewed at integration; tests verified
 crates/css/src/cascade/sharing.rs	242	src	F2	opencode-agent	2026-12-06	covered	style sharing cache between siblings	reviewed at integration; tests verified
@@ -4251,11 +4256,15 @@ crates/css/tests/transform.rs	309	test	F1	opencode-agent	2026-12-02	covered	orig
 crates/css/tests/typography_props.rs	150	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/display/Cargo.toml	17	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/display/src/hit_test.rs	336	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/display/src/lib.rs	515	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/display/src/scale.rs	406	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/display/src/scale/dpr_raster_scale_tests.rs	247	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/display/src/item.rs	392	src	F2			pending		
+crates/display/src/lib.rs	94	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/display/src/list.rs	228	src	F2			pending		
+crates/display/src/node.rs	164	src	F2			pending		
+crates/display/src/scale.rs	448	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/display/src/scale/dpr_raster_scale_tests.rs	250	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/display/src/shadow_bounds_tests.rs	47	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/display/tests/contract.rs	16	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/display/tests/nodes.rs	186	test	F1			pending		
 crates/fonts/Cargo.toml	25	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/assets/DejaVuSans-Bold.ttf	0	binary	-			exempt		not read line by line: binary
 crates/fonts/assets/DejaVuSans.ttf	0	binary	-			exempt		not read line by line: binary
@@ -4398,12 +4407,13 @@ crates/image/src/jpeg/store.rs	180	src	F2	opencode-agent	2026-12-02	covered	orig
 crates/image/src/jpeg/tests.rs	329	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/image/src/jxl.rs	249	src	F2	autonomous-2026-12-02	2026-12-02	covered		JPEG XL external decoder
 crates/image/src/lib.rs	459	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/image/src/media.rs	326	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/image/src/media.rs	330	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/image/src/media/audio.rs	196	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/image/src/media/external.rs	463	src	F2	autonomous-2026-12-02	2026-12-02	covered		ffmpeg media backend
 crates/image/src/media/flac.rs	385	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/image/src/media/fmp4.rs	478	src	F2	lead	2026-12-02	covered	#integration	read: fMP4 media stream integration
 crates/image/src/media/stream.rs	204	src	F2	lead	2026-12-02	covered	#integration	read: fMP4 media stream integration
+crates/image/src/media/stream_player.rs	423	src	F2			pending		
 crates/image/src/media/webm.rs	372	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/image/src/media/webm/block.rs	250	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/image/src/media/webm/ebml.rs	143	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4555,13 +4565,14 @@ crates/image/tests/fixtures/webp/vp8x_alpha_lossy.webp	0	binary	-			exempt		not 
 crates/image/tests/fmp4_stream_tests.rs	91	test	F1	lead	2026-12-02	covered	#integration	read: fMP4 media stream integration
 crates/image/tests/jpeg_gif.rs	188	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/image/tests/jpeg_scaled.rs	161	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/image/tests/media/main.rs	24	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/image/tests/media/main.rs	25	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/image/tests/media/media_budget_tests.rs	72	test	F1	lead	2026-12-02	covered	read: webfont subset filtering and script cap	
 crates/image/tests/media/media_can_play_type_tests.rs	64	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/image/tests/media/media_codec_honesty_tests.rs	146	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/image/tests/media/media_flac_tests.rs	140	test	F1	lead	2026-12-02	covered	FLAC container/decoder cases split out of media_tests when that module crossed the 500-line budget	
 crates/image/tests/media/media_frame_at_tests.rs	67	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/image/tests/media/media_tests.rs	407	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/image/tests/media/stream_player_tests.rs	155	test	F1			pending		
 crates/image/tests/media/webm_block_tests.rs	65	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/image/tests/media/webm_lacing_tests.rs	108	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/image/tests/media/webm_track_vint_tests.rs	22	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4604,7 +4615,7 @@ crates/js/Cargo.toml	31	manifest	F3	opencode-agent	2026-12-02	covered	origin int
 crates/js/examples/engine_ab.rs	68	example	F3	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/canvas/color.rs	18	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/canvas/gradient.rs	196	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/src/canvas/mod.rs	481	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/src/canvas/mod.rs	482	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/canvas/ops.rs	201	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/canvas/path.rs	398	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/canvas/state.rs	328	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4623,7 +4634,7 @@ crates/js/src/events/install.rs	211	src	F2	opencode-agent	2026-12-02	covered	ori
 crates/js/src/events/listeners.rs	370	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/events/timers.rs	283	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/events/window.rs	315	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/src/host.rs	382	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/src/host.rs	411	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/host/context.rs	46	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/host/impl_host.rs	397	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/host/intersection_types.rs	78	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4634,10 +4645,17 @@ crates/js/src/host/usage.rs	23	src	F2	lead	2026-12-03	covered	read: per-realm co
 crates/js/src/host/xr.rs	79	src	F2	lead	2026-12-02	covered	#M10-WebXR	read: XrDeviceAdapter trait + pose/frame value types
 crates/js/src/import_map.rs	298	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/import_map/parser.rs	246	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/src/lib.rs	340	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/src/lib.rs	361	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/native.rs	45	src	F2	lead	2026-12-03	covered		native-js feature bridge reviewed
 crates/js/src/native_host.rs	143	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
-crates/js/src/providers.rs	190	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/src/native_vm_runtime/frames.rs	117	src	F2			pending		
+crates/js/src/native_vm_runtime/mod.rs	395	src	F2			pending		
+crates/js/src/native_vm_runtime/modules.rs	384	src	F2			pending		
+crates/js/src/native_vm_runtime/providers.rs	452	src	F2			pending		
+crates/js/src/native_vm_runtime/service_worker.rs	149	src	F2			pending		
+crates/js/src/native_vm_runtime/types.rs	206	src	F2			pending		
+crates/js/src/native_vm_runtime/workers.rs	136	src	F2			pending		
+crates/js/src/providers.rs	193	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime.rs	293	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/a11y.rs	423	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime/api.rs	52	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4788,33 +4806,45 @@ crates/js/src/runtime_native_host.rs	1190	src	F2	opencode-agent	2026-12-03	cover
 crates/js/src/script_source_cache.rs	201	src	F2	lead	2026-12-03	covered	#yt-merge	read before marking
 crates/js/src/source_preprocess.rs	240	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/source_scope.rs	307	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/src/vm/ast.rs	215	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
-crates/js/src/vm/bytecode.rs	412	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
-crates/js/src/vm/compiler.rs	491	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
-crates/js/src/vm/compiler_expr.rs	487	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
-crates/js/src/vm/compiler_stmt.rs	479	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
-crates/js/src/vm/exec.rs	383	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
+crates/js/src/vm/ast.rs	235	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
+crates/js/src/vm/bytecode.rs	425	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
+crates/js/src/vm/compiler.rs	390	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
+crates/js/src/vm/compiler_es6.rs	212	src	F2			pending		
+crates/js/src/vm/compiler_expr.rs	496	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
+crates/js/src/vm/compiler_stmt.rs	485	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
+crates/js/src/vm/dom_browser_apis.rs	271	src	F2			pending		
+crates/js/src/vm/dom_events.rs	212	src	F2			pending		
+crates/js/src/vm/dom_host_state.rs	309	src	F2			pending		
+crates/js/src/vm/dom_net_canvas.rs	478	src	F2			pending		
+crates/js/src/vm/dom_node_ops.rs	266	src	F2			pending		
+crates/js/src/vm/dom_providers.rs	477	src	F2			pending		
+crates/js/src/vm/dom_runtime.rs	394	src	F2			pending		
+crates/js/src/vm/dom_web_apis.rs	489	src	F2			pending		
+crates/js/src/vm/exec.rs	452	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/exec_array.rs	332	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/exec_builtins.rs	514	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
-crates/js/src/vm/exec_closure.rs	356	src	F2			pending		
+crates/js/src/vm/exec_closure.rs	500	src	F2			pending		
 crates/js/src/vm/exec_collections.rs	236	src	F2	opencode-agent	2026-12-03	covered	minimal Set collection builtins	reviewed
 crates/js/src/vm/exec_json.rs	345	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
-crates/js/src/vm/exec_object.rs	161	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
-crates/js/src/vm/exec_ops.rs	446	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
+crates/js/src/vm/exec_object.rs	197	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
+crates/js/src/vm/exec_ops.rs	493	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/exec_promise.rs	75	src	F2	opencode-agent	2026-12-03	covered	Promise resolve and then microtasks	reviewed
 crates/js/src/vm/exec_regexp.rs	220	src	F2	opencode-agent	2026-12-03	covered	minimal RegExp builtin	reviewed
 crates/js/src/vm/exec_string.rs	177	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
+crates/js/src/vm/exec_typed_array.rs	179	src	F2			pending		
 crates/js/src/vm/fused.rs	181	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/fused_tests.rs	103	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
-crates/js/src/vm/heap.rs	472	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
+crates/js/src/vm/heap.rs	500	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/host.rs	324	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
-crates/js/src/vm/lexer.rs	351	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
-crates/js/src/vm/mod.rs	38	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
+crates/js/src/vm/lexer.rs	359	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
+crates/js/src/vm/mod.rs	53	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/parse_numbers.rs	94	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
-crates/js/src/vm/parser.rs	426	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
-crates/js/src/vm/parser_expr.rs	453	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
-crates/js/src/vm/token.rs	181	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
-crates/js/src/vm/value.rs	165	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
+crates/js/src/vm/parser.rs	427	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
+crates/js/src/vm/parser_es6.rs	198	src	F2			pending		
+crates/js/src/vm/parser_expr.rs	458	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
+crates/js/src/vm/token.rs	188	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
+crates/js/src/vm/typed_data.rs	96	src	F2			pending		
+crates/js/src/vm/value.rs	179	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/websocket.rs	378	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/xhr.rs	32	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/xhr/prelude_a.js	432	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4905,8 +4935,13 @@ crates/js/tests/mse_streaming_tests.rs	494	test	F1	lead	2026-12-02	covered	#inte
 crates/js/tests/named_node_map_iterator_tests.rs	76	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/namespaced_attributes_tests.rs	24	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/native_engine_tests.rs	69	test	F1	lead	2026-12-03	covered		native feature integration tests reviewed
+crates/js/tests/native_vm_advanced_parity_tests.rs	279	test	F1			pending		
 crates/js/tests/native_vm_closures_oop_tests.rs	151	test	F1			pending		
 crates/js/tests/native_vm_control_flow_tests.rs	141	test	F1			pending		
+crates/js/tests/native_vm_dom_runtime_tests.rs	128	test	F1			pending		
+crates/js/tests/native_vm_es6_tests.rs	119	test	F1			pending		
+crates/js/tests/native_vm_full_parity_tests.rs	260	test	F1			pending		
+crates/js/tests/native_vm_replace_boa_tests.rs	128	test	F1			pending		
 crates/js/tests/native_vm_tests.rs	732	test	F1	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/tests/navigator_id_tests.rs	46	test	F1	lead	2026-12-03	covered	#navigator-id	read: regression test for the legacy NavigatorID members ace.js sniffs
 crates/js/tests/nodecollection_tests.rs	64	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5113,7 +5148,7 @@ crates/megi-rune/src/main.rs	57	src	F2	opencode-agent	2026-12-02	covered	origin 
 crates/megi-rune/src/new_tab.html	35	src	F2	lead	2026-12-02	covered	read: reviewed after the shell merge	
 crates/megi-rune/src/start.html	84	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/state.rs	437	src	F2	lead	2026-12-02	covered	origin integration	reviewed
-crates/megi-rune/src/state/audio.rs	210	src	F2	opencode-agent	2026-12-03	covered	upstream media-playback work	line count refreshed; not line-by-line reviewed by this agent
+crates/megi-rune/src/state/audio.rs	348	src	F2	opencode-agent	2026-12-03	covered	upstream media-playback work	line count refreshed; not line-by-line reviewed by this agent
 crates/megi-rune/src/state/bands.rs	218	src	F2	opencode	2026-12-03	covered	#2496,rune-bands	
 crates/megi-rune/src/state/bookmark_actions.rs	191	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the shell panels	
 crates/megi-rune/src/state/bookmarks.rs	403	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the shell panels	
@@ -5127,12 +5162,12 @@ crates/megi-rune/src/state/help_actions.rs	15	src	F2	lead	2026-12-02	covered	rea
 crates/megi-rune/src/state/history.rs	362	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring history and hit-testing	
 crates/megi-rune/src/state/history_actions.rs	125	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring history and hit-testing	
 crates/megi-rune/src/state/hover.rs	77	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring history and hit-testing	
-crates/megi-rune/src/state/input.rs	365	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/state/input.rs	410	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/state/interactions.rs	49	src	F2	lead	2026-12-02	covered	read: perf-audit fixes for media budgets and script caps	
-crates/megi-rune/src/state/media_loop.rs	140	src	F2	opencode-agent	2026-12-03	covered	upstream media-playback work	line count refreshed; not line-by-line reviewed by this agent
+crates/megi-rune/src/state/media_loop.rs	173	src	F2	opencode-agent	2026-12-03	covered	upstream media-playback work	line count refreshed; not line-by-line reviewed by this agent
 crates/megi-rune/src/state/nav_sender.rs	107	src	F2	lead	2026-12-03	covered	read: cloneable handle that stamps generations and skips superseded renders	
 crates/megi-rune/src/state/navigation.rs	100	src	F2	lead	2026-12-02	covered	read: perf-audit fixes for media budgets and script caps	
-crates/megi-rune/src/state/poll.rs	299	src	F2	lead	2026-12-02	covered	devtools panel wiring	
+crates/megi-rune/src/state/poll.rs	303	src	F2	lead	2026-12-02	covered	devtools panel wiring	
 crates/megi-rune/src/state/prefs.rs	98	src	F2	lead	2026-12-02	covered	Reduced motion probe: env overrides, GTK_ANIMATIONS, gsettings fallback	
 crates/megi-rune/src/state/profile.rs	84	src	F2	lead	2026-12-02	covered	read: perf-audit fixes for media budgets and script caps	
 crates/megi-rune/src/state/report.rs	105	src	F2	lead	2026-12-02	covered	devtools panel wiring	
@@ -5142,13 +5177,13 @@ crates/megi-rune/src/state/settings_actions.rs	100	src	F2	lead	2026-12-02	covere
 crates/megi-rune/src/state/source_view.rs	28	src	F2	lead	2026-12-02	covered	read: reviewed after the shell merge	
 crates/megi-rune/src/state/static_pages.rs	51	src	F2	lead	2026-12-02	covered	read: reviewed after the shell merge	
 crates/megi-rune/src/state/tab_drag.rs	69	src	F2	lead	2026-12-02	covered	tab drag and shortcuts landed upstream	
-crates/megi-rune/src/state/tabs.rs	492	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/state/tabs.rs	494	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/state/toast.rs	17	src	F2	lead	2026-12-02	covered	Toast show/expire lifetime	
 crates/megi-rune/src/state/urls.rs	430	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/state/viewport.rs	137	src	F2	lead	2026-12-02	covered	Page zoom: CSS viewport divided by the shell zoom factor	
 crates/megi-rune/src/state/watchdog.rs	64	src	F2	lead	2026-12-02	covered	read: webfont subset filtering and script cap	
 crates/megi-rune/src/state/windows.rs	110	src	F2	lead	2026-12-02	covered	read: perf-audit fixes for media budgets and script caps	
-crates/megi-rune/src/state/worker.rs	482	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/state/worker.rs	476	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/stress.rs	495	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/stress/bands.rs	99	src	F2	opencode	2026-12-03	covered	#2496,rune-bands	
 crates/megi-rune/src/stress/chrome_bits.rs	364	src	F2	lead	2026-12-02	covered	read: reviewed while closing the shell states pass	
@@ -5161,7 +5196,7 @@ crates/megi-rune/src/stress/support.rs	28	src	F2	opencode-agent	2026-12-06	cover
 crates/megi-rune/src/theme_probe.rs	35	src	F2	lead	2026-12-03	covered	#rune-ui	read: desktop colour scheme probe
 crates/megi-rune/src/view.rs	343	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/view/bookmarks_panel.rs	171	src	F2	lead	2026-12-02	covered	read: reviewed while closing the shell states pass	
-crates/megi-rune/src/view/content.rs	482	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/megi-rune/src/view/content.rs	483	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/view/devtools_panel.rs	494	src	F2	lead	2026-12-02	covered	devtools panel wiring	
 crates/megi-rune/src/view/downloads_panel.rs	161	src	F2	lead	2026-12-02	covered	#rune-shell: read while wiring the downloads panel	
 crates/megi-rune/src/view/help_panel.rs	97	src	F2	lead	2026-12-02	covered	read: reviewed while closing the shell states pass	
@@ -5234,7 +5269,7 @@ crates/net/src/http/tls.rs	96	src	F2	opencode-agent	2026-12-02	covered	origin in
 crates/net/src/http/transport.rs	284	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/net/src/integrity.rs	230	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/net/src/integrity/sha.rs	400	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/net/src/lib.rs	246	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/net/src/lib.rs	249	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/net/src/loader.rs	247	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/net/src/loader/core.rs	484	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/net/src/loader/disk_cache.rs	432	src	F2	opencode-agent	2026-12-06	covered	persistent HTTP cache: index, atomic writes, LRU eviction	reviewed
@@ -5272,12 +5307,14 @@ crates/net/src/websocket/frame.rs	342	src	F2	opencode-agent	2026-12-02	covered	o
 crates/net/src/websocket/handshake.rs	195	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/net/src/websocket/tests.rs	448	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/net/src/websocket/wrapper.rs	143	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/net/src/youtube.rs	23	src	F2	lead	2026-12-03	covered	#yt-merge	read before marking
+crates/net/src/youtube.rs	34	src	F2	lead	2026-12-03	covered	#yt-merge	read before marking
+crates/net/src/youtube/browse.rs	404	src	F2			pending		
 crates/net/src/youtube/error.rs	71	src	F2	lead	2026-12-03	covered	#yt-merge	read before marking
-crates/net/src/youtube/parse.rs	187	src	F2	lead	2026-12-03	covered	#yt-merge	read before marking
-crates/net/src/youtube/resolve.rs	63	src	F2	lead	2026-12-03	covered	#yt-merge	read before marking
+crates/net/src/youtube/parse.rs	294	src	F2	lead	2026-12-03	covered	#yt-merge	read before marking
+crates/net/src/youtube/resolve.rs	231	src	F2	lead	2026-12-03	covered	#yt-merge	read before marking
 crates/net/src/youtube/tests.rs	137	src	F2	lead	2026-12-03	covered	#yt-merge	read before marking
-crates/net/src/youtube/types.rs	276	src	F2	lead	2026-12-03	covered	#yt-merge	read before marking
+crates/net/src/youtube/types.rs	296	src	F2	lead	2026-12-03	covered	#yt-merge	read before marking
+crates/net/src/youtube/url.rs	162	src	F2			pending		
 crates/net/tests/advanced_tests/compression.rs	155	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/net/tests/advanced_tests/cookies.rs	106	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/net/tests/advanced_tests/cors.rs	299	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5340,6 +5377,7 @@ crates/net/tests/url_userinfo_auth.rs	120	test	F1	opencode-agent	2026-12-02	cove
 crates/net/tests/websocket_protocol_tests.rs	328	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/net/tests/websocket_tests.rs	489	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/net/tests/websocket_tests/fragmented_utf8.rs	60	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/net/tests/youtube_browse_tests.rs	194	test	F1			pending		
 crates/paint/Cargo.toml	24	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/examples/html_to_png.rs	181	example	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/src/background.rs	444	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5352,12 +5390,12 @@ crates/paint/src/painter/display_list.rs	285	src	F2	opencode-agent	2026-12-02	co
 crates/paint/src/painter/effects.rs	215	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/src/painter/forms.rs	129	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/src/painter/forms/input.rs	105	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/paint/src/painter/hit_regions.rs	60	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/paint/src/painter/hit_regions.rs	94	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/src/painter/images.rs	290	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/src/painter/inline.rs	375	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/src/painter/masks.rs	154	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/paint/src/painter/parallel.rs	123	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/paint/src/painter/stacking.rs	311	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/paint/src/painter/parallel.rs	125	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/paint/src/painter/stacking.rs	328	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/src/painter/text.rs	552	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/src/style.rs	203	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/tests/background_geometry/color_clip.rs	88	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5374,7 +5412,7 @@ crates/paint/tests/columns.rs	47	test	F1	opencode-agent	2026-12-02	covered	origi
 crates/paint/tests/common/mod.rs	192	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/tests/decorations.rs	421	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/tests/dialog_top_layer.rs	148	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/paint/tests/effects.rs	389	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/paint/tests/effects.rs	391	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/tests/end_to_end_html/main.rs	21	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/tests/end_to_end_html/pipeline.rs	388	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/tests/end_to_end_html/support.rs	86	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5388,7 +5426,7 @@ crates/paint/tests/gradients/main.rs	7	test	F1	opencode-agent	2026-12-02	covered
 crates/paint/tests/hit_testing.rs	359	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/tests/images.rs	311	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/tests/img_dimension_hints.rs	34	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/paint/tests/offscreen_budget.rs	204	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/paint/tests/offscreen_budget.rs	234	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/tests/outline.rs	263	test	F1	lead	2026-12-03	covered	read: outline painting per CSS UI 4 §2	new in the outline merge
 crates/paint/tests/parallel_paint_tests.rs	121	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/tests/png_format.rs	214	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5399,9 +5437,10 @@ crates/paint/tests/raster_quality/clipping.rs	46	test	F1	opencode-agent	2026-12-
 crates/paint/tests/raster_quality/common.rs	28	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/tests/raster_quality/main.rs	15	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/tests/raster_quality/regressions.rs	82	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/paint/tests/raster_quality/text.rs	147	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/paint/tests/raster_quality/text.rs	148	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/tests/replaced_backdrop.rs	497	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/tests/robustness.rs	241	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/paint/tests/spatial_nodes.rs	86	test	F1			pending		
 crates/paint/tests/stacking_order.rs	332	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/tests/text_mask_per_pass.rs	168	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/tests/transform.rs	136	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5420,18 +5459,19 @@ crates/raster/src/png/tests.rs	150	src	F2	opencode-agent	2026-12-02	covered	orig
 crates/raster/src/rasterizer.rs	106	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/src/rasterizer/blur.rs	15	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/src/rasterizer/blur/boxblur.rs	156	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/raster/src/rasterizer/blur/effects.rs	374	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/raster/src/rasterizer/blur/effects.rs	376	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/src/rasterizer/blur/filters.rs	283	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/src/rasterizer/config.rs	77	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/raster/src/rasterizer/dispatch.rs	132	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/raster/src/rasterizer/dispatch/budget.rs	209	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/raster/src/rasterizer/dispatch/entry.rs	447	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/raster/src/rasterizer/dispatch/parallel.rs	180	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/raster/src/rasterizer/dispatch.rs	136	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/raster/src/rasterizer/dispatch/budget.rs	211	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/raster/src/rasterizer/dispatch/entry.rs	484	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/raster/src/rasterizer/dispatch/nodes.rs	41	src	F2			pending		
+crates/raster/src/rasterizer/dispatch/parallel.rs	181	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/src/rasterizer/gradients.rs	11	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/src/rasterizer/gradients/color.rs	124	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/src/rasterizer/gradients/draw.rs	113	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/src/rasterizer/gradients/stops.rs	359	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/raster/src/rasterizer/mask.rs	100	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/raster/src/rasterizer/mask.rs	102	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/src/rasterizer/pixmap.rs	23	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/src/rasterizer/pixmap/borders.rs	317	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/src/rasterizer/pixmap/buffer.rs	249	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5439,15 +5479,16 @@ crates/raster/src/rasterizer/pixmap/clip.rs	227	src	F2	opencode-agent	2026-12-02
 crates/raster/src/rasterizer/pixmap/image.rs	146	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/src/rasterizer/pixmap/text.rs	608	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/src/rasterizer/shapes.rs	10	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/raster/src/rasterizer/shapes/draw.rs	361	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/raster/src/rasterizer/shapes/draw.rs	363	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/src/rasterizer/shapes/geometry.rs	317	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/raster/src/rasterizer/tests.rs	497	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/raster/src/rasterizer/tests.rs	500	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/src/rasterizer/text.rs	84	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/src/rasterizer/text/cache.rs	274	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/raster/src/rasterizer/text/effects.rs	199	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/raster/src/rasterizer/text/effects.rs	201	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/src/rasterizer/text/mask_cache.rs	342	src	F2	opencode-agent	2026-12-06	covered	P0 #5 glyph mask cache	reviewed: new process-wide mask cache, read line by line
 crates/raster/tests/golden.rs	14	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/tests/parallel_raster_tests.rs	145	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/raster/tests/spatial_nodes.rs	125	test	F1			pending		
 crates/render/Cargo.toml	44	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/backgrounds.rs	52	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/backgrounds/collect.rs	85	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5479,10 +5520,10 @@ crates/render/src/inline_svg.rs	392	src	F2	opencode-agent	2026-12-02	covered	ori
 crates/render/src/inline_svg/css_declarations.rs	271	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/inline_svg/host_style.rs	339	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/inline_svg/symbols.rs	173	src	F2	lead	2026-12-03	covered	#SVG	read: symbol transfer module
-crates/render/src/lib.rs	342	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/src/lib.rs	349	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/main.rs	500	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/media.rs	476	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/src/media_mse.rs	398	src	F2	lead	2026-12-02	covered	read: perf-audit fixes for media budgets and script caps	
+crates/render/src/media_mse.rs	472	src	F2	lead	2026-12-02	covered	read: perf-audit fixes for media budgets and script caps	
 crates/render/src/memory.rs	46	src	F2	lead	2026-12-03	covered	read: navigation timeline and peak RSS instrumentation	
 crates/render/src/offline_demo.rs	183	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/pipeline/budget.rs	165	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5492,8 +5533,9 @@ crates/render/src/pipeline/forced_layout.rs	137	src	F2	lead	2026-12-02	covered	#
 crates/render/src/pipeline/host_events.rs	76	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/pipeline/import_wave.rs	51	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/pipeline/imports.rs	474	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/src/pipeline/options.rs	483	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/src/pipeline/options.rs	493	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/pipeline/output.rs	268	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/src/pipeline/preload.rs	281	src	F2			pending		
 crates/render/src/pipeline/raster_stage.rs	62	src	F2	opencode	2026-12-03	covered	#2495,perf-round	
 crates/render/src/pipeline/resources.rs	396	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/pipeline/script.rs	494	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5503,7 +5545,7 @@ crates/render/src/pipeline/state_stylesheet_text.rs	77	src	F2	opencode-agent	202
 crates/render/src/pipeline/styles.rs	471	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/pipeline/stylesheet_signature.rs	78	src	F2	lead	2026-12-02	covered		reviewed
 crates/render/src/pipeline/svg.rs	246	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/src/pipeline/url.rs	422	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/src/pipeline/url.rs	466	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/scripts.rs	113	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/scripts/classic.rs	428	src	F2	autonomous-2026-12-02	2026-12-02	covered	origin integration	clippy empty-line-after-doc fix
 crates/render/src/scripts/dynamic.rs	308	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5526,6 +5568,9 @@ crates/render/src/svg_assets.rs	215	src	F2	opencode-agent	2026-12-02	covered	ori
 crates/render/src/webfonts.rs	500	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/webfonts_fetch.rs	372	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/ws_bridge.rs	369	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/src/youtube.rs	4	src	F2			pending		
+crates/render/src/youtube/html.rs	365	src	F2			pending		
+crates/render/src/youtube/page.rs	393	src	F2			pending		
 crates/render/tests/animations.rs	397	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/background_layers_tests.rs	136	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/background_prefetch_tests.rs	97	test	F1	lead	2026-12-03	covered	#perf	read: background prefetch test
@@ -5600,7 +5645,7 @@ crates/render/tests/import_media_tests/common.rs	188	test	F1	opencode-agent	2026
 crates/render/tests/import_media_tests/imports.rs	159	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/import_media_tests/main.rs	10	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/import_media_tests/media.rs	87	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/tests/import_media_tests/showcase.rs	100	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/tests/import_media_tests/showcase.rs	104	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/inline_svg_budget_tests.rs	151	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/inline_svg_css_box_tests.rs	98	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/inline_svg_fonts_tests.rs	121	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5616,7 +5661,7 @@ crates/render/tests/mask_gradient_tests.rs	87	test	F1	opencode-agent	2026-12-02	
 crates/render/tests/mask_tests.rs	121	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/media_preload_tests.rs	112	test	F1	lead	2026-12-02	covered		reviewed
 crates/render/tests/media_render_tests.rs	198	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/tests/mixed_content_tests.rs	423	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/tests/mixed_content_tests.rs	435	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/module_identity_tests.rs	81	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/module_preprocessor_render_tests.rs	97	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/module_scripts_minified_tests.rs	92	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5633,10 +5678,11 @@ crates/render/tests/noscript_scripting_tests.rs	55	test	F1	opencode-agent	2026-1
 crates/render/tests/parallel_render_tests.rs	120	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/pipeline_tests/common.rs	223	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/pipeline_tests/http.rs	109	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/tests/pipeline_tests/limits.rs	102	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/tests/pipeline_tests/limits.rs	105	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/pipeline_tests/main.rs	11	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/pipeline_tests/output.rs	152	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/pipeline_tests/urls.rs	75	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/tests/preload_tests.rs	221	test	F1			pending		
 crates/render/tests/pseudo_elements_tests.rs	224	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/referrer_policy_tests.rs	355	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/render_cache.rs	48	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5653,7 +5699,7 @@ crates/render/tests/shadow_dom_tests.rs	35	test	F1	opencode-agent	2026-12-02	cov
 crates/render/tests/sri_tests.rs	355	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/streaming_option_tests.rs	112	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/style_declaration_reveal.rs	130	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/tests/styles_fetch_tests.rs	99	test	F1	lead	2026-12-02	covered		reviewed
+crates/render/tests/styles_fetch_tests.rs	103	test	F1	lead	2026-12-02	covered		reviewed
 crates/render/tests/svg_tests.rs	391	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/sw_offline_tests.rs	57	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/text_overflow_tests.rs	124	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5673,6 +5719,7 @@ crates/render/tests/worker_tests.rs	50	test	F1	opencode-agent	2026-12-02	covered
 crates/render/tests/youtube_budget_tests.rs	122	test	F1	lead	2026-12-02	covered	read: perf-audit fixes for media budgets and script caps	
 crates/render/tests/youtube_e2e_tests.rs	153	test	F1	lead	2026-12-02	covered	read: perf-audit fixes for media budgets and script caps	
 crates/render/tests/youtube_live_tests.rs	185	test	F1	lead	2026-12-03	covered	#yt-merge	read before marking
+crates/render/tests/youtube_page_tests.rs	147	test	F1			pending		
 crates/sandbox/Cargo.toml	16	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/sandbox/src/lib.rs	242	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/sandbox/src/linux.rs	220	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5765,14 +5812,22 @@ crates/test_harness/src/css_harness/expanded.rs	105	src	F2	opencode-agent	2026-1
 crates/test_harness/src/js_executor.rs	189	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/test_harness/src/lib.rs	349	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/test_harness/src/main.rs	40	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/test_harness/src/run.rs	485	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/test_harness/src/run.rs	501	src	F2	subq	2026-12-07	covered	P1#15	Test262 real-tree harness/artifacts
 crates/test_harness/src/serializer_harness/mod.rs	373	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/test_harness/src/serializer_harness/optional.rs	398	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/test_harness/src/serializer_harness/serialize.rs	143	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/test_harness/src/test262/manifest.rs	62	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/test_harness/src/test262/mod.rs	15	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/test_harness/src/test262/runner.rs	165	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/test_harness/src/test262/summary.rs	74	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/test_harness/src/test262/allowlist.rs	120	src	F2	subq	2026-12-07	covered	P1#15	Test262 real-tree harness modules
+crates/test_harness/src/test262/async_run.rs	102	src	F2	subq	2026-12-07	covered	P1#15	Test262 real-tree harness modules
+crates/test_harness/src/test262/frontmatter.rs	287	src	F2	subq	2026-12-07	covered	P1#15	Test262 real-tree harness modules
+crates/test_harness/src/test262/harness.rs	172	src	F2	subq	2026-12-07	covered	P1#15	Test262 real-tree harness modules
+crates/test_harness/src/test262/manifest.rs	132	src	F2	subq	2026-12-07	covered	P1#15	Test262 real-tree harness modules
+crates/test_harness/src/test262/mod.rs	30	src	F2	subq	2026-12-07	covered	P1#15	Test262 real-tree harness modules
+crates/test_harness/src/test262/modules.rs	111	src	F2	subq	2026-12-07	covered	P1#15	Test262 real-tree harness modules
+crates/test_harness/src/test262/negative.rs	116	src	F2	subq	2026-12-07	covered	P1#15	Test262 real-tree harness modules
+crates/test_harness/src/test262/result.rs	48	src	F2	subq	2026-12-07	covered	P1#15	Test262 real-tree harness modules
+crates/test_harness/src/test262/runner.rs	326	src	F2	subq	2026-12-07	covered	P1#15	Test262 real-tree harness modules
+crates/test_harness/src/test262/summary.rs	311	src	F2	subq	2026-12-07	covered	P1#15	Test262 real-tree harness modules
+crates/test_harness/src/test262/tree.rs	219	src	F2	subq	2026-12-07	covered	P1#15	Test262 real-tree harness modules
 crates/test_harness/src/tokenizer_harness.rs	498	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/test_harness/src/tree_harness.rs	271	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/test_harness/src/wpt/manifest.rs	146	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5795,13 +5850,15 @@ crates/webview/src/error.rs	24	src	F2	lead	2026-12-03	covered	#yt-merge	read bef
 crates/webview/src/favicon.rs	422	src	F2	lead	2026-12-02	covered	Tab favicon: link rel=icon / favicon.ico fetch, decode to 16x16, origin dot fallback	
 crates/webview/src/find.rs	161	src	F2	lead	2026-12-02	covered	find-in-page matching over hit regions	
 crates/webview/src/interact.rs	367	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/webview/src/interact_api.rs	382	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/webview/src/interact_api.rs	392	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/webview/src/interact_form.rs	234	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/webview/src/lib.rs	500	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/webview/src/media_playback.rs	226	src	F2	opencode-agent	2026-12-03	covered	upstream media-playback work	line count refreshed; not line-by-line reviewed by this agent
+crates/webview/src/lib.rs	464	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/webview/src/media_controls.rs	364	src	F2			pending		
+crates/webview/src/media_playback.rs	408	src	F2	opencode-agent	2026-12-03	covered	upstream media-playback work	line count refreshed; not line-by-line reviewed by this agent
+crates/webview/src/media_stream.rs	384	src	F2			pending		
 crates/webview/src/meta_refresh.rs	80	src	F2	lead	2026-12-02	covered	read: upstream merge in this round	
 crates/webview/src/mobile.rs	266	src	F2	lead	2026-12-02	covered	#integration	MobileWebView backend for Android/iOS hosts (surface, input, lifecycle)
-crates/webview/src/page_load.rs	268	src	F2	lead	2026-12-03	covered	read: navigation timeline and peak RSS instrumentation	
+crates/webview/src/page_load.rs	307	src	F2	lead	2026-12-03	covered	read: navigation timeline and peak RSS instrumentation	
 crates/webview/src/script_budget.rs	12	src	F2	lead	2026-12-03	covered	#engine-probe	
 crates/webview/src/script_cache.rs	46	src	F2	lead	2026-12-03	covered	#yt-merge	read before marking
 crates/webview/src/timeline.rs	80	src	F2	lead	2026-12-03	covered	read: navigation timeline and peak RSS instrumentation	
@@ -5816,7 +5873,9 @@ crates/webview/tests/progressive_scripts_tests.rs	77	test	F1	lead	2026-12-03	cov
 crates/webview/tests/resize_tests.rs	31	test	F1	lead	2026-12-02	covered	Resize reaches the next rendered frame	
 crates/webview/tests/scroll_band_tests.rs	67	test	F1	opencode	2026-12-03	covered	#2495,perf-round	
 crates/webview/tests/video_layer_tests.rs	57	test	F1	lead	2026-12-02	covered	#YT-4/#YT-5/#AUR	read: header and module doc at the top of the file
+crates/webview/tests/video_playback_controls_tests.rs	291	test	F1			pending		
 crates/webview/tests/viewport_first_tests.rs	58	test	F1	lead	2026-12-03	covered	read: first viewport reports content height, full page is taller	
+crates/webview/tests/youtube_live_webview_tests.rs	164	test	F1			pending		
 deny.toml	96	manifest	F3	lead	2026-11-17	covered	#1317,#1320	manifest metadata verified in the F3 pass
 docs/A11Y-LIVE-VERIFICATION.md	54	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 docs/ACCESSIBILITY-STRATEGY.md	33	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -6876,23 +6935,283 @@ tests/html5lib-tests/tree-construction/tricky01.dat	0	vendored	-			exempt		not r
 tests/html5lib-tests/tree-construction/void-in-phrasing.dat	0	vendored	-			exempt		not read line by line: vendored
 tests/html5lib-tests/tree-construction/webkit01.dat	0	vendored	-			exempt		not read line by line: vendored
 tests/html5lib-tests/tree-construction/webkit02.dat	0	vendored	-			exempt		not read line by line: vendored
-tests/test262/MANIFEST.json	86	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-tests/test262/NOTICE.md	18	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-tests/test262/allowlist.toml	2	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-tests/test262/baseline.json	9	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-tests/test262/language/expressions/arithmetic/addition-numbers.js	9	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-tests/test262/language/expressions/arithmetic/addition-strings.js	9	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-tests/test262/language/expressions/arithmetic/division.js	9	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-tests/test262/language/expressions/arithmetic/multiplication.js	9	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-tests/test262/language/expressions/arithmetic/remainder.js	9	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-tests/test262/language/expressions/arithmetic/subtraction.js	9	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-tests/test262/language/expressions/comparison/relational.js	10	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-tests/test262/language/expressions/comparison/strict-equal.js	10	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-tests/test262/language/expressions/comparison/strict-not-equal.js	9	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-tests/test262/language/expressions/other/conditional.js	10	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-tests/test262/language/expressions/other/logical-and.js	10	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-tests/test262/language/expressions/other/property-access.js	11	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-tests/test262/language/expressions/other/typeof.js	10	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+tests/test262/MANIFEST.json	18	fixture	F1	subq	2026-12-07	covered	P1#15	Test262 real-tree harness/artifacts
+tests/test262/NOTICE.md	18	docs	F3	subq	2026-12-07	covered	P1#15	Test262 real-tree harness/artifacts
+tests/test262/README.md	43	docs	F3	subq	2026-12-07	covered	P1#15	Test262 real-tree harness/artifacts
+tests/test262/allowlist.toml	2	manifest	F3	subq	2026-12-07	covered	P1#15	Test262 real-tree harness/artifacts
+tests/test262/baseline.json	9	fixture	F1	subq	2026-12-07	covered	P1#15	Test262 real-tree harness/artifacts
+tests/test262/tree/LICENSE	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/assert.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/assertRelativeDateMs.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/asyncHelpers.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/atomicsHelper.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/byteConversionValues.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/compareArray.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/compareIterator.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/dateConstants.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/decimalToHexString.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/deepEqual.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/detachArrayBuffer.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/doneprintHandle.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/features.yml	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/fnGlobalObject.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/isConstructor.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/iteratorZipUtils.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/nans.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/nativeErrors.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/nativeFunctionMatcher.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/promiseHelper.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/propertyHelper.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/proxyTrapsHelper.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/regExpUtils.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/resizableArrayBufferUtils.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/sm/assertThrowsValue.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/sm/non262-Date-shell.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/sm/non262-JSON-shell.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/sm/non262-Math-shell.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/sm/non262-Reflect-shell.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/sm/non262-Set-shell.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/sm/non262-Temporal-PlainMonthDay-shell.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/sm/non262-TypedArray-shell.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/sm/non262-expressions-shell.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/sm/non262-generators-shell.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/sm/non262-strict-shell.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/sta.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/tcoHelper.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/temporalHelpers.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/testAtomics.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/testIntl.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/testIntlNumberFormat.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/testTypedArray.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/typeCoercion.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/harness/wellKnownIntrinsicObjects.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/export/escaped-as-export-specifier.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/export/escaped-default.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/export/escaped-from.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/S11.6.1_A1.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/S11.6.1_A2.1_T1.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/S11.6.1_A2.1_T2.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/S11.6.1_A2.1_T3.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/S11.6.1_A2.2_T1.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/S11.6.1_A2.2_T2.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/S11.6.1_A2.2_T3.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/S11.6.1_A2.3_T1.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/S11.6.1_A2.4_T1.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/S11.6.1_A2.4_T2.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/S11.6.1_A2.4_T3.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/S11.6.1_A2.4_T4.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/S11.6.1_A3.1_T1.1.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/S11.6.1_A3.1_T1.2.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/S11.6.1_A3.1_T1.3.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/S11.6.1_A3.1_T2.1.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/S11.6.1_A3.1_T2.2.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/S11.6.1_A3.1_T2.3.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/S11.6.1_A3.1_T2.4.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/S11.6.1_A3.1_T2.5.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/S11.6.1_A3.2_T1.1.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/S11.6.1_A3.2_T1.2.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/S11.6.1_A3.2_T2.1.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/S11.6.1_A3.2_T2.2.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/S11.6.1_A3.2_T2.3.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/S11.6.1_A3.2_T2.4.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/S11.6.1_A4_T1.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/S11.6.1_A4_T2.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/S11.6.1_A4_T3.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/S11.6.1_A4_T4.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/S11.6.1_A4_T5.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/S11.6.1_A4_T6.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/S11.6.1_A4_T7.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/S11.6.1_A4_T8.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/S11.6.1_A4_T9.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/bigint-and-number.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/bigint-arithmetic.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/bigint-errors.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/bigint-toprimitive.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/bigint-wrapped-values.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/coerce-bigint-to-string.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/coerce-symbol-to-prim-err.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/coerce-symbol-to-prim-invocation.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/coerce-symbol-to-prim-return-obj.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/coerce-symbol-to-prim-return-prim.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/get-symbol-to-prim-err.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/order-of-evaluation.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/addition/symbol-to-string.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/11.1.4-0.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/11.1.4_4-5-1.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/11.1.4_5-6-1.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/S11.1.4_A1.1.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/S11.1.4_A1.2.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/S11.1.4_A1.3.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/S11.1.4_A1.4.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/S11.1.4_A1.5.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/S11.1.4_A1.6.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/S11.1.4_A1.7.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/S11.1.4_A2.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-err-mult-err-expr-throws.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-err-mult-err-iter-get-value.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-err-mult-err-itr-get-call.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-err-mult-err-itr-get-get.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-err-mult-err-itr-step.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-err-mult-err-itr-value.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-err-mult-err-obj-unresolvable.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-err-mult-err-unresolvable.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-err-sngl-err-expr-throws.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-err-sngl-err-itr-get-call.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-err-sngl-err-itr-get-get.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-err-sngl-err-itr-get-value.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-err-sngl-err-itr-step.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-err-sngl-err-itr-value.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-err-sngl-err-obj-unresolvable.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-err-sngl-err-unresolvable.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-mult-empty.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-mult-expr.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-mult-iter.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-mult-literal.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-mult-obj-ident.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-mult-obj-null.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-mult-obj-undefined.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-obj-getter-descriptor.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-obj-getter-init.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-obj-manipulate-outter-obj-in-getter.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-obj-mult-spread-getter.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-obj-mult-spread.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-obj-null.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-obj-override-immutable.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-obj-overrides-prev-properties.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-obj-skip-non-enumerable.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-obj-spread-order.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-obj-symbol-property.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-obj-undefined.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-obj-with-overrides.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-sngl-empty.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-sngl-expr.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-sngl-iter.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-sngl-literal.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/array/spread-sngl-obj-ident.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/conditional/S11.12_A1.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/conditional/S11.12_A2.1_T1.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/conditional/S11.12_A2.1_T2.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/conditional/S11.12_A2.1_T3.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/conditional/S11.12_A2.1_T4.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/conditional/S11.12_A2.1_T5.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/conditional/S11.12_A2.1_T6.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/conditional/S11.12_A3_T1.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/conditional/S11.12_A3_T2.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/conditional/S11.12_A3_T3.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/conditional/S11.12_A3_T4.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/conditional/S11.12_A4_T1.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/conditional/S11.12_A4_T2.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/conditional/S11.12_A4_T3.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/conditional/S11.12_A4_T4.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/conditional/coalesce-expr-ternary.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/conditional/in-branch-1.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/conditional/in-branch-2.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/conditional/in-condition.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/conditional/symbol-conditional-evaluation.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/conditional/tco-cond.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/conditional/tco-pos.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/logical-and/S11.11.1_A1.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/logical-and/S11.11.1_A2.1_T1.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/logical-and/S11.11.1_A2.1_T2.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/logical-and/S11.11.1_A2.1_T3.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/logical-and/S11.11.1_A2.1_T4.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/logical-and/S11.11.1_A2.4_T1.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/logical-and/S11.11.1_A2.4_T2.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/logical-and/S11.11.1_A2.4_T3.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/logical-and/S11.11.1_A3_T1.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/logical-and/S11.11.1_A3_T2.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/logical-and/S11.11.1_A3_T3.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/logical-and/S11.11.1_A3_T4.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/logical-and/S11.11.1_A4_T1.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/logical-and/S11.11.1_A4_T2.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/logical-and/S11.11.1_A4_T3.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/logical-and/S11.11.1_A4_T4.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/logical-and/symbol-logical-and-evaluation.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/logical-and/tco-right.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/call-expression-super-no-base.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/call-expression.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/early-errors-tail-position-null-op-template-string-esi.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/early-errors-tail-position-null-op-template-string.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/early-errors-tail-position-null-optchain-template-string-esi.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/early-errors-tail-position-null-optchain-template-string.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/early-errors-tail-position-op-template-string-esi.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/early-errors-tail-position-op-template-string.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/early-errors-tail-position-optchain-template-string-esi.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/early-errors-tail-position-optchain-template-string.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/eval-optional-call.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/iteration-statement-do.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/iteration-statement-for-await-of.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/iteration-statement-for-in.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/iteration-statement-for-of-type-error.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/iteration-statement-for.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/iteration-statement-while.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/member-expression-async-identifier.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/member-expression-async-literal.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/member-expression-async-this.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/member-expression.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/new-target-optional-call.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/optional-call-preserves-this.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/optional-chain-async-optional-chain-square-brackets.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/optional-chain-async-square-brackets.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/optional-chain-expression-optional-expression.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/optional-chain-prod-arguments.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/optional-chain-prod-expression.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/optional-chain-prod-identifiername.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/optional-chain.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/optional-expression.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/punctuator-decimal-lookahead.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/runtime-semantics-evaluation.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/short-circuiting.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/static-semantics-simple-assignment.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/super-property-optional-call.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/update-expression-postfix.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/optional-chaining/update-expression-prefix.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A1.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A2.1_T1.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A2.1_T2.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A2.1_T3.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A2.4_T1.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A2.4_T2.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A2.4_T3.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A2.4_T4.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A3.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A4.1_T1.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A4.1_T2.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A4.2.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A4.3.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A5.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A6.1.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A6.2.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A7.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A8_T1.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A8_T2.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A8_T3.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A8_T4.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/strict-equals/S11.9.4_A8_T5.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/strict-equals/bigint-and-bigint.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/strict-equals/bigint-and-boolean.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/strict-equals/bigint-and-incomparable-primitive.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/strict-equals/bigint-and-non-finite.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/strict-equals/bigint-and-number-extremes.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/strict-equals/bigint-and-number.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/strict-equals/bigint-and-object.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/strict-equals/bigint-and-string.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/typeof/bigint.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/typeof/boolean.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/typeof/built-in-exotic-objects-no-call.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/typeof/built-in-functions.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/typeof/built-in-ordinary-objects-no-call.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/typeof/get-value-ref-err.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/typeof/get-value.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/typeof/native-call.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/typeof/null.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/typeof/number.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/typeof/proxy.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/typeof/string.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/typeof/symbol.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/typeof/syntax.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/typeof/undefined.js	0	vendored	-			exempt		not read line by line: vendored
+tests/test262/tree/test/language/expressions/typeof/unresolvable-reference.js	0	vendored	-			exempt		not read line by line: vendored
 tests/wpt/2dcontext/drawing-rectangles-to-the-canvas/2d.clearRect.zero.html	32	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tests/wpt/2dcontext/drawing-rectangles-to-the-canvas/2d.fillRect.basic.html	29	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tests/wpt/2dcontext/drawing-rectangles-to-the-canvas/2d.strokeRect.basic.html	30	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -7033,7 +7352,7 @@ tests/wpt/url/urlsearchparams-sort.any.js	62	fixture	F1	opencode-agent	2026-12-0
 tests/wpt/url/urlsearchparams-stringifier.any.js	123	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tests/wpt/webgl/bufferSubData.html	26	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tests/wpt/webgl/common.js	13	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-tools/audit_coverage.py	441	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+tools/audit_coverage.py	441	tool	F3	subq	2026-12-07	covered	P1#15	Test262 real-tree harness/artifacts
 tools/audit_negative_matrix.py	306	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/audit_recover_issues.py	211	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/bench.sh	111	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -7105,9 +7424,10 @@ tools/progress_stats.py	338	tool	F3	opencode-agent	2026-12-02	covered	origin int
 tools/real_site_check.py	548	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/render_fixture.sh	130	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/soak_fuzz.sh	167	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-tools/test262_gate.py	208	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-tools/test262_report.py	307	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-tools/test262_stats.py	26	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+tools/test262_gate.py	223	tool	F3	subq	2026-12-07	covered	P1#15	skip-aware Test262 gate
+tools/test262_pin.py	121	tool	F3	subq	2026-12-07	covered	P1#15	vendored Test262 tree digest pin/verify
+tools/test262_report.py	333	tool	F3	subq	2026-12-07	covered	P1#15	real Test262 report from harness summary
+tools/test262_stats.py	27	tool	F3	subq	2026-12-07	covered	P1#15	Test262 real-tree harness/artifacts
 tools/test_audit_coverage.py	390	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/test_audit_negative_matrix.py	247	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/test_bench_compare.py	226	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -7181,7 +7501,8 @@ tools/test_real_site_check.py	788	tool	F3	opencode-agent	2026-12-02	covered	orig
 tools/test_release_workflow.py	99	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/test_sandbox_matrix_workflow.py	27	tool	F3	concurrent-reseal-2026-12-02	2026-12-02	covered	#integration	tests for the sandbox matrix workflow generator
 tools/test_soak_fuzz.py	146	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-tools/test_test262_report.py	169	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+tools/test_test262_pin.py	63	tool	F3	subq	2026-12-07	covered	P1#15	vendored tree pin tests
+tools/test_test262_report.py	183	tool	F3	subq	2026-12-07	covered	P1#15	Test262 report/gate tests
 tools/test_test_inspector.py	37	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/test_update_bench_baseline.py	125	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tools/test_update_coverage.py	788	tool	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed

@@ -1,15 +1,30 @@
-//! Minimal Test262-style smoke runner for ECMAScript language expressions.
+//! Test262 conformance harness over the real `tc39/test262` tree.
 //!
-//! This is **not** the full Test262 suite. `tests/test262/MANIFEST.json` pins a curated set of
-//! locally authored, Test262-style cases (frontmatter + `assert.*`) that exercise semantics Boa
-//! 0.22 supports. The declared scope is reproduced verbatim in every published report so a green
-//! local total can never be mistaken for full Test262 conformance.
+//! The curated smoke cases are gone: cases are upstream files (a pinned subset is
+//! vendored under `tests/test262/tree`, the full checkout is read from
+//! `MEGI_TEST262_ROOT`) and each one runs with the real harness includes
+//! (`assert.js`, `sta.js`, `doneprintHandle.js`, `propertyHelper.js`, ...) plus
+//! the `$262` host object. Frontmatter drives strict-mode variants, async
+//! completion, negative expectations and skip rules.
 //!
-//! SHA-256 pins are verified by `tools/test262_report.py` (stdlib `hashlib`); this module reads
-//! only the manifest's case list and evaluates each case in a fresh realm.
+//! Documented host gaps (skipped with a reason, never reported as passing):
+//! `$262.createRealm`, `$262.detachArrayBuffer`, `$262.gc`, `$262.agent`,
+//! `$262.AbstractModuleSource` and `$262.IsHTMLDDA`.
 
+pub mod allowlist;
+#[cfg(feature = "js")]
+pub(crate) mod async_run;
+pub mod frontmatter;
+pub mod harness;
 pub mod manifest;
+#[cfg(feature = "js")]
+pub(crate) mod modules;
+#[cfg(feature = "js")]
+pub(crate) mod negative;
+#[cfg(feature = "js")]
+mod result;
 #[cfg(feature = "js")]
 pub mod runner;
 #[cfg(feature = "js")]
 pub mod summary;
+pub mod tree;
