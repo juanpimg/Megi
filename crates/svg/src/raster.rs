@@ -91,6 +91,7 @@ pub(crate) fn rasterize(
         height: height_usize,
         pixels: vec![0u8; pixel_count * 4],
         coverage: vec![0.0f32; pixel_count],
+        coverage_bounds: None,
     };
     let viewport = document.viewport_transform(width, height);
     if !viewport.is_finite() {

@@ -49,6 +49,7 @@ pub(crate) fn draw_shape(
             canvas.height,
             &mut canvas.coverage,
         );
+        mark_shape_coverage(canvas, &device_points, 1.0);
         canvas.composite_paint(&filled, shape.fill_opacity * shape.opacity, context)?;
     }
     // A hostile `stroke-width` (huge but finite) would build canvas-spanning quads/discs
@@ -83,9 +84,41 @@ pub(crate) fn draw_shape(
             canvas.height,
             &mut canvas.coverage,
         );
+        // A miter join can reach `miter_limit` half-widths past the vertex.
+        mark_shape_coverage(
+            canvas,
+            &device_points,
+            width * 0.5 * shape.miter_limit.max(1.0) + 2.0,
+        );
         canvas.composite_paint(&stroked, shape.stroke_opacity * shape.opacity, context)?;
     }
     Ok(())
+}
+
+/// Marks the coverage bounds of a shape drawn from `subpaths`, padded by `pad`
+/// device pixels. Falls back to the whole canvas when a coordinate is not finite.
+fn mark_shape_coverage(canvas: &mut Canvas, subpaths: &[SubPath], pad: f32) {
+    let (mut min_x, mut min_y) = (f32::INFINITY, f32::INFINITY);
+    let (mut max_x, mut max_y) = (f32::NEG_INFINITY, f32::NEG_INFINITY);
+    for point in subpaths.iter().flat_map(|subpath| &subpath.points) {
+        let (x, y) = *point;
+        if !x.is_finite() || !y.is_finite() || !pad.is_finite() {
+            canvas.mark_full_coverage();
+            return;
+        }
+        min_x = min_x.min(x);
+        min_y = min_y.min(y);
+        max_x = max_x.max(x);
+        max_y = max_y.max(y);
+    }
+    if min_x > max_x {
+        return; // no points: nothing was drawn
+    }
+    let x0 = (min_x - pad).floor().max(0.0) as usize;
+    let y0 = (min_y - pad).floor().max(0.0) as usize;
+    let x1 = ((max_x + pad).ceil() as i64 + 1).clamp(0, canvas.width as i64) as usize;
+    let y1 = ((max_y + pad).ceil() as i64 + 1).clamp(0, canvas.height as i64) as usize;
+    canvas.mark_coverage(x0.min(canvas.width), y0.min(canvas.height), x1, y1);
 }
 
 /// Draws a shape into an offscreen layer, applies inherited clips/masks/filters and
