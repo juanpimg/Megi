@@ -438,8 +438,12 @@ impl Canvas {
         let pixels = &mut self.pixels;
         for y in y0..y1 {
             let row = y * width;
-            for index in row + x0..row + x1 {
-                let coverage = coverage_buffer[index].clamp(0.0, 1.0);
+            for (offset, &sample) in coverage_buffer[row + x0..row + x1]
+                .iter()
+                .enumerate()
+            {
+                let index = row + x0 + offset;
+                let coverage = sample.clamp(0.0, 1.0);
                 if coverage <= 0.0 {
                     continue;
                 }
@@ -469,12 +473,12 @@ impl Canvas {
         let pixels = &mut self.pixels;
         for y in y0..y1 {
             let row = y * width;
-            for index in row + x0..row + x1 {
-                let src_a = coverage[index].clamp(0.0, 1.0) * alpha;
+            for (offset, &sample) in coverage[row + x0..row + x1].iter().enumerate() {
+                let src_a = sample.clamp(0.0, 1.0) * alpha;
                 if src_a <= 0.0 {
                     continue;
                 }
-                composite_pixel(pixels, index * 4, color, src_a);
+                composite_pixel(pixels, (row + x0 + offset) * 4, color, src_a);
             }
         }
     }
