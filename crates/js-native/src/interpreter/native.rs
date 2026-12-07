@@ -48,7 +48,7 @@ impl Interpreter {
         if (80..=90).contains(&id) {
             return self.promise_builtin(id, this, args);
         }
-        if (40..=75).contains(&id) || matches!(id, 9 | 76..=79 | 91 | 96..=98) {
+        if (40..=75).contains(&id) || matches!(id, 9 | 76..=79 | 91..=98) {
             return self.builtin(id, this, args);
         }
         Ok(match id {
@@ -107,6 +107,14 @@ impl Interpreter {
             3 => Value::Number(arg(0).to_number()),
             4 => Value::String(arg(0).to_js_string()),
             5 => Value::Bool(arg(0).is_truthy()),
+            // ECMA-262 §21.4.1.1: Date.now(), milliseconds since the epoch.
+            99 => {
+                let millis = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|elapsed| elapsed.as_millis() as f64)
+                    .unwrap_or(0.0);
+                Value::Number(millis)
+            }
             _ => Value::Undefined,
         })
     }
@@ -122,10 +130,7 @@ pub(super) fn strict_equal(left: &Value, right: &Value) -> bool {
         (Value::Native(a), Value::Native(b)) => a == b,
         (Value::Promise(a), Value::Promise(b)) => a == b,
         (Value::Regex(a, fa), Value::Regex(b, fb)) => a == b && fa == fb,
-        (Value::Undefined, Value::Undefined)
-        | (Value::Null, Value::Null)
-        | (Value::Undefined, Value::Null)
-        | (Value::Null, Value::Undefined) => true,
+        (Value::Undefined, Value::Undefined) | (Value::Null, Value::Null) => true,
         _ => false,
     }
 }

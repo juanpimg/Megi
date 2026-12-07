@@ -53,6 +53,11 @@ impl Interpreter {
             Expr::Regex(source, flags) => Ok(Value::Regex(source.clone(), flags.clone())),
             Expr::Class(superclass, items) => self.eval_class(superclass, items, env),
             Expr::New(callee, args) => {
+                let constructor_name = match callee.as_ref() {
+                    Expr::Ident(name) => name.clone(),
+                    Expr::Member(_, property) => property.clone(),
+                    _ => String::new(),
+                };
                 let callee = self.evaluate(callee, env)?;
                 let mut values = Vec::with_capacity(args.len());
                 for arg in args {
@@ -75,7 +80,13 @@ impl Interpreter {
                 let saved = std::mem::replace(&mut self.current_this, Value::Object(object));
                 let result = self.call(callee, Value::Object(object), &values);
                 self.current_this = saved;
-                let result = result?;
+                let result = result.map_err(|error| {
+                    if constructor_name.is_empty() {
+                        error
+                    } else {
+                        error.at_property(&constructor_name)
+                    }
+                })?;
                 let handle = match result {
                     Value::Promise(handle) => return Ok(Value::Promise(handle)),
                     Value::Object(handle) => handle,
@@ -167,16 +178,30 @@ impl Interpreter {
                             this_value
                         };
                         self.call(function, receiver, &values)
+                            .map_err(|error| error.at_property(property))
                     }
                     Expr::Index(object, property) => {
                         let this_value = self.evaluate(object, env)?;
                         let property = self.evaluate(property, env)?;
+                        let name = property.to_js_string();
                         let function = self.member_value(this_value.clone(), property)?;
                         self.call(function, this_value, &values)
+                            .map_err(|error| error.at_property(&name))
                     }
                     _ => {
+                        let name = match callee.as_ref() {
+                            Expr::Ident(name) => name.clone(),
+                            _ => String::new(),
+                        };
                         let function = self.evaluate(callee, env)?;
                         self.call(function, Value::Undefined, &values)
+                            .map_err(|error| {
+                                if name.is_empty() {
+                                    error
+                                } else {
+                                    error.at_property(&name)
+                                }
+                            })
                     }
                 }
             }

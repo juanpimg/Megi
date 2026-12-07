@@ -88,6 +88,49 @@ fn spreading_a_non_iterable_throws_catchable_type_error() {
 }
 
 #[test]
+fn strict_equality_separates_null_and_undefined() {
+    // ECMA-262 §7.2.16 IsStrictlyEqual: `null === undefined` is false, while
+    // abstract equality (§7.2.14) treats them as equal.
+    assert_eq!(run("null === undefined"), Value::Bool(false));
+    assert_eq!(run("null == undefined"), Value::Bool(true));
+}
+
+#[test]
+fn object_create_links_the_prototype() {
+    // ECMA-262 §20.1.2.2: Object.create(proto) sets [[Prototype]].
+    assert_eq!(
+        run("var p = {f: 7}; var o = Object.create(p); o.f + Object.getPrototypeOf(o).f"),
+        Value::Number(14.0)
+    );
+}
+
+#[test]
+fn var_in_a_function_shadows_an_outer_binding() {
+    // ECMA-262 §10.2.11 / §14.3.2: `var` is function-scoped; a local `var d`
+    // must not assign to a global `d`.
+    assert_eq!(
+        run("var d = 1; function f() { var d = 2; return d; } f() + d"),
+        Value::Number(3.0)
+    );
+    assert_eq!(
+        run("var d = 1; function f() { var d; return d; } f(); d"),
+        Value::Number(1.0)
+    );
+}
+
+#[test]
+fn missing_methods_are_named_in_the_error() {
+    // Diagnostics: a failed call names the property, keeping the original text
+    // so existing `is not a function` matches still hold.
+    let error = megi_js_native::eval("[].missingMethod()").unwrap_err();
+    let message = format!("{error:?}");
+    assert!(
+        message.contains("missingMethod: undefined is not a function"),
+        "{message}"
+    );
+}
+
+#[test]
 fn gap_apis_prelude_advances_past_prototype_installation() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let base = root.join("../js/src");
@@ -99,10 +142,10 @@ fn gap_apis_prelude_advances_past_prototype_installation() {
     .map(|p| std::fs::read_to_string(base.join(p)).expect("readable"))
     .collect::<Vec<_>>()
     .join("\n");
-    // The auto-prototype fix (§10.2.4) moved the prelude past
-    // `Foo.prototype.bar = ...`. It now stops at a missing host global
-    // (`Object.defineProperty requires an object`). Assert it is never a
-    // parser or prototype error — that would be a regression.
+    // The bare interpreter has no DOM host globals (EventTarget, ...), so the
+    // prelude legitimately stops at `Object.create(EventTarget.prototype)`
+    // once Object.create enforces ECMA-262 §20.1.2.2 step 2. Assert it is
+    // never a parser error and never the old prototype-installation crash.
     let result = megi_js_native::eval(&source);
     assert!(
         !matches!(result, Err(megi_js_native::JsError::Syntax { .. })),
@@ -110,7 +153,7 @@ fn gap_apis_prelude_advances_past_prototype_installation() {
     );
     if let Err(megi_js_native::JsError::Runtime(message)) = &result {
         assert!(
-            !message.contains("prototype"),
+            !message.contains("is not a function"),
             "prototype installation regressed: {message}"
         );
     }

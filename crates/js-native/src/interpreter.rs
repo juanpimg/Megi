@@ -53,6 +53,18 @@ pub enum JsError {
     Internal(String),
 }
 
+impl JsError {
+    /// Prefixes a runtime error with the property that was called, keeping the
+    /// original message as a suffix (`querySelectorAll: undefined is not a
+    /// function`), so a failure names the missing method.
+    pub(crate) fn at_property(self, property: &str) -> Self {
+        match self {
+            Self::Runtime(message) => Self::Runtime(format!("{property}: {message}")),
+            other => other,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Default)]
 struct EnvSlot {
     parent: Option<u32>,
@@ -122,6 +134,9 @@ pub struct Interpreter {
     /// Properties installed on native constructors by the WebIDL preludes
     /// (e.g. `Array.from = function ...`). Keyed by native id.
     native_properties: HashMap<u32, HashMap<String, Value>>,
+    /// `Array.prototype` handle: array objects inherit the methods installed
+    /// there (ECMA-262 §23.1.3), including the ones from the JS bootstrap.
+    array_prototype: Option<u32>,
     /// Warnings emitted by host callbacks, drained by the embedder after eval.
     pub(crate) host_console: Vec<String>,
 }
@@ -145,6 +160,7 @@ impl Interpreter {
             host: None,
             native_prototypes: HashMap::new(),
             native_properties: HashMap::new(),
+            array_prototype: None,
             host_console: Vec::new(),
         };
         machine.globals = machine.new_env(None);
@@ -156,6 +172,9 @@ impl Interpreter {
             };
             machine.declare(machine.globals, name.into(), value);
         }
+        // ECMA-262 §21.4.1.1: the clock behind `Date.now()`, provided by the
+        // interpreter (the JS bootstrap has no host access).
+        machine.declare(machine.globals, "__megi_now".into(), Value::Native(99));
         for (name, id) in [
             ("console", 0u32),
             ("Math", 1),
@@ -236,6 +255,8 @@ impl Interpreter {
             }
             machine.native_prototypes.insert(id, proto);
         }
+        machine.array_prototype = machine.native_prototypes.get(&7).copied();
+        machine.install_stdlib();
         machine
     }
 
@@ -473,10 +494,15 @@ impl Interpreter {
 
     fn new_object(&mut self, array: Option<Vec<Value>>) -> u32 {
         self.alloc(64).ok();
+        let prototype = if array.is_some() {
+            self.array_prototype
+        } else {
+            None
+        };
         self.objects.push(ObjectSlot {
             properties: Vec::new(),
             array,
-            prototype: None,
+            prototype,
             setters: std::collections::HashMap::new(),
             getters: std::collections::HashMap::new(),
         });
@@ -510,7 +536,11 @@ impl Interpreter {
                         Some(expr) => self.evaluate(expr, env)?,
                         None => Value::Undefined,
                     };
-                    self.assign_or_declare(env, name, value);
+                    // ECMA-262 §10.2.11 / §14.3.2: `var` is function-scoped. It
+                    // declares in the current variable environment and shadows
+                    // an outer binding of the same name instead of assigning to
+                    // it (a global `d` must survive `function () { var d; }`).
+                    self.declare(env, name.clone(), value);
                 }
                 Ok(Flow::Normal)
             }
@@ -729,3 +759,4 @@ mod module;
 mod native;
 mod promise;
 mod prototypes;
+mod stdlib;

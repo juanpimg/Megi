@@ -1117,6 +1117,23 @@ impl Host for RuntimeNativeHost {
                 let child = state.document.as_ref()?.try_node(node)?.first_child?;
                 object_of(&mut state, child).map(Value::Object)
             }
+            // WHATWG DOM §4.9: Element.shadowRoot is null without a root (or
+            // with a closed one). The native realm has no attachShadow yet, so
+            // it is always null on elements and undefined on other nodes.
+            989 => {
+                let node = node_of(&state, this)?;
+                let is_element = state
+                    .document
+                    .as_ref()?
+                    .try_node(node)?
+                    .as_element()
+                    .is_some();
+                Some(if is_element {
+                    Value::Null
+                } else {
+                    Value::Undefined
+                })
+            }
             RECORD_TYPE..=RECORD_TYPE_END => {
                 let object = handle(this)?;
                 let (_, slot, index) = state

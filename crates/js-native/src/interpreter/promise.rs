@@ -45,6 +45,46 @@ impl Interpreter {
             82 => Ok(Value::Promise(
                 self.new_promise(PromiseState::Rejected, arg(0)),
             )),
+            // ECMA-262 §27.2.4.1 / §27.2.4.5: Promise.all / Promise.race.
+            83 | 84 => {
+                let items = self.iterable_values(&arg(0));
+                let aggregate = self.new_promise(PromiseState::Pending, Value::Undefined);
+                if id == 84 {
+                    // Race: the first settled input in iteration order wins.
+                    for item in items {
+                        let (state, value) = self.promise_state(item);
+                        if state != PromiseState::Pending {
+                            self.settle(aggregate, state, value);
+                            break;
+                        }
+                    }
+                    return Ok(Value::Promise(aggregate));
+                }
+                // All: reject on the first rejection, otherwise collect values.
+                // A still-pending input contributes `undefined` instead of
+                // suspending the aggregate (the subset has no job suspension).
+                let mut values = Vec::new();
+                let mut rejection = None;
+                for item in items {
+                    let (state, value) = self.promise_state(item);
+                    match state {
+                        PromiseState::Rejected => {
+                            rejection = Some(value);
+                            break;
+                        }
+                        PromiseState::Pending => values.push(Value::Undefined),
+                        PromiseState::Fulfilled => values.push(value),
+                    }
+                }
+                match rejection {
+                    Some(reason) => self.settle(aggregate, PromiseState::Rejected, reason),
+                    None => {
+                        let array = Value::Object(self.new_object(Some(values)));
+                        self.settle(aggregate, PromiseState::Fulfilled, array);
+                    }
+                }
+                Ok(Value::Promise(aggregate))
+            }
             85..=87 => {
                 let Value::Promise(handle) = this else {
                     return Err(JsError::Runtime("then requires a promise".into()));
@@ -110,6 +150,18 @@ impl Interpreter {
                 Ok(arg(1))
             }
             _ => Err(JsError::Internal(format!("unknown promise builtin {id}"))),
+        }
+    }
+
+    /// ECMA-262 §27.2.1.2: reads a promise's state, treating non-promises as
+    /// already-fulfilled values.
+    fn promise_state(&self, value: Value) -> (PromiseState, Value) {
+        match value {
+            Value::Promise(handle) => {
+                let slot = &self.promises[handle as usize];
+                (slot.state, slot.value.clone())
+            }
+            value => (PromiseState::Fulfilled, value),
         }
     }
 

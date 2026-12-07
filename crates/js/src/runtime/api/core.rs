@@ -59,6 +59,11 @@ fn install_node_methods(
     realm
         .define_getter(object, "style", 949)
         .expect("element.style getter");
+    // WHATWG DOM §4.9: Element.shadowRoot is null when there is no root or the
+    // root is closed; the native realm has no attachShadow yet, so it is null.
+    realm
+        .define_getter(object, "shadowRoot", 989)
+        .expect("element.shadowRoot getter");
     for index in 0..256 {
         realm
             .define_getter(object, &index.to_string(), 1000 + index)

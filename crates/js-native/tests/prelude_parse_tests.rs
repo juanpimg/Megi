@@ -117,7 +117,7 @@ fn gap_apis_prelude_error_is_now_deeper_in_host_globals() {
     match &result {
         Err(megi_js_native::JsError::Runtime(m)) => {
             assert!(
-                !m.contains("not iterable") && !m.contains("prototype"),
+                !m.contains("not iterable") && !m.contains("is not a function"),
                 "regression: {m}"
             );
         }
