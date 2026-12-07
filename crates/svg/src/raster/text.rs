@@ -319,6 +319,7 @@ pub(crate) fn draw_text(
             .clamp(1.0, MAX_TEXT_STROKE_RADIUS) as i32;
         let contour = canvas.stroke_coverage(radius);
         canvas.coverage = contour;
+        canvas.mark_full_coverage();
         canvas.composite_paint(&stroked, spec.stroke_opacity * spec.opacity, &context)?;
     }
     Ok(())

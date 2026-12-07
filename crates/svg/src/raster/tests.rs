@@ -8,6 +8,7 @@ fn canvas(width: usize, height: usize) -> Canvas {
         height,
         pixels: vec![0; width * height * 4],
         coverage: vec![0.0; width * height],
+        coverage_bounds: None,
     }
 }
 
@@ -109,6 +110,7 @@ fn test_polygon_and_disc_stamps_are_antialiased() {
 fn test_composite_straight_alpha() {
     let mut canvas = canvas(1, 1);
     canvas.coverage[0] = 0.5;
+    canvas.mark_coverage(0, 0, 1, 1);
     canvas.composite(Color::rgba(255, 0, 0, 255), 1.0);
     assert_eq!(canvas.pixels[3], 128);
 }

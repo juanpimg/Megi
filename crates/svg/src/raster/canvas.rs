@@ -8,11 +8,36 @@ pub(crate) struct Canvas {
     pub(crate) height: usize,
     pub(crate) pixels: Vec<u8>,
     pub(crate) coverage: Vec<f32>,
+    /// Device-pixel bounds `(x0, y0, x1, y1)` (max exclusive) of the coverage
+    /// written since the last clear; `None` means the whole buffer is zero.
+    /// Compositing and clearing only touch this region.
+    pub(crate) coverage_bounds: Option<(usize, usize, usize, usize)>,
 }
 
 impl Canvas {
+    /// Records that coverage was written in `[x0, x1) × [y0, y1)` (must be clamped).
+    pub(crate) fn mark_coverage(&mut self, x0: usize, y0: usize, x1: usize, y1: usize) {
+        if x0 >= x1 || y0 >= y1 {
+            return;
+        }
+        self.coverage_bounds = Some(match self.coverage_bounds {
+            None => (x0, y0, x1, y1),
+            Some((ax0, ay0, ax1, ay1)) => (ax0.min(x0), ay0.min(y0), ax1.max(x1), ay1.max(y1)),
+        });
+    }
+
+    /// Records that coverage may have been written anywhere on the canvas.
+    pub(crate) fn mark_full_coverage(&mut self) {
+        self.coverage_bounds = Some((0, 0, self.width, self.height));
+    }
+
     pub(crate) fn clear_coverage(&mut self) {
-        self.coverage.fill(0.0);
+        if let Some((x0, y0, x1, y1)) = self.coverage_bounds.take() {
+            for y in y0..y1 {
+                let row = y * self.width;
+                self.coverage[row + x0..row + x1].fill(0.0);
+            }
+        }
     }
 
     /// Composites the current coverage buffer with a resolved paint.
@@ -214,6 +239,7 @@ impl Canvas {
             height,
             pixels: vec![0u8; pixel_count * 4],
             coverage: vec![0.0f32; pixel_count],
+            coverage_bounds: None,
         }
     }
 
@@ -265,6 +291,15 @@ impl Canvas {
         }
         let origin_x = rounded_x as i64;
         let origin_y = rounded_y as i64;
+        let reach = mask.left.abs().max((mask.left + mask.width as f32).abs())
+            + mask.top.abs().max((mask.top + mask.height as f32).abs())
+            + 2.0;
+        let extent = reach.ceil() as i64;
+        let x0 = (origin_x - extent).max(0) as usize;
+        let x1 = (origin_x + extent).clamp(0, self.width as i64) as usize;
+        let y0 = (origin_y - extent).max(0) as usize;
+        let y1 = (origin_y + extent).clamp(0, self.height as i64) as usize;
+        self.mark_coverage(x0, y0, x1, y1);
         for row in 0..mask.height {
             for column in 0..mask.width {
                 let value = mask.data[(row * mask.width + column) as usize];
@@ -308,6 +343,11 @@ impl Canvas {
         }
         let origin_x = rounded_x as i64;
         let origin_y = rounded_y as i64;
+        let x0 = origin_x.max(0) as usize;
+        let x1 = (origin_x + i64::from(mask.width)).clamp(0, self.width as i64) as usize;
+        let y0 = origin_y.max(0) as usize;
+        let y1 = (origin_y + i64::from(mask.height)).clamp(0, self.height as i64) as usize;
+        self.mark_coverage(x0, y0, x1, y1);
         for row in 0..mask.height {
             let py = origin_y + i64::from(row);
             if py < 0 || py >= self.height as i64 {
@@ -382,37 +422,52 @@ impl Canvas {
         inverse: crate::transform::Transform,
         opacity: f32,
     ) {
+        let Some((x0, y0, x1, y1)) = self.coverage_bounds else {
+            return;
+        };
         let width = self.width;
+        let coverage_buffer = &self.coverage;
         let pixels = &mut self.pixels;
-        for (index, coverage) in self.coverage.iter().enumerate() {
-            let coverage = coverage.clamp(0.0, 1.0);
-            if coverage <= 0.0 {
-                continue;
+        for y in y0..y1 {
+            let row = y * width;
+            for index in row + x0..row + x1 {
+                let coverage = coverage_buffer[index].clamp(0.0, 1.0);
+                if coverage <= 0.0 {
+                    continue;
+                }
+                let x = (index % width) as f32 + 0.5;
+                let y = (index / width) as f32 + 0.5;
+                let (tx, ty) = inverse.apply(x, y);
+                if !tx.is_finite() || !ty.is_finite() {
+                    continue;
+                }
+                let color = spec.evaluate(spec.parameter(tx, ty));
+                let src_a = coverage * opacity * (f32::from(color.a) / 255.0);
+                if src_a <= 0.0 {
+                    continue;
+                }
+                composite_pixel(pixels, index * 4, color, src_a);
             }
-            let x = (index % width) as f32 + 0.5;
-            let y = (index / width) as f32 + 0.5;
-            let (tx, ty) = inverse.apply(x, y);
-            if !tx.is_finite() || !ty.is_finite() {
-                continue;
-            }
-            let color = spec.evaluate(spec.parameter(tx, ty));
-            let src_a = coverage * opacity * (f32::from(color.a) / 255.0);
-            if src_a <= 0.0 {
-                continue;
-            }
-            composite_pixel(pixels, index * 4, color, src_a);
         }
     }
 
     /// Composites the current coverage buffer with `color` (source-over, straight alpha).
     pub(crate) fn composite(&mut self, color: Color, alpha: f32) {
+        let Some((x0, y0, x1, y1)) = self.coverage_bounds else {
+            return;
+        };
+        let width = self.width;
+        let coverage = &self.coverage;
         let pixels = &mut self.pixels;
-        for (index, coverage) in self.coverage.iter().enumerate() {
-            let src_a = coverage.clamp(0.0, 1.0) * alpha;
-            if src_a <= 0.0 {
-                continue;
+        for y in y0..y1 {
+            let row = y * width;
+            for index in row + x0..row + x1 {
+                let src_a = coverage[index].clamp(0.0, 1.0) * alpha;
+                if src_a <= 0.0 {
+                    continue;
+                }
+                composite_pixel(pixels, index * 4, color, src_a);
             }
-            composite_pixel(pixels, index * 4, color, src_a);
         }
     }
 }
