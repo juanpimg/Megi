@@ -127,6 +127,44 @@ impl Document {
         }
     }
 
+    /// Drops the shadow root registry, e.g. after the trees were materialized
+    /// into the light tree by a rendering pass.
+    pub fn clear_shadow_roots(&mut self) {
+        self.shadow_roots.clear();
+    }
+
+    /// Whether any element in this document hosts a shadow root.
+    ///
+    /// Callers use it to keep shadow-unaware fast paths when there is nothing
+    /// to compose.
+    pub fn has_shadow_roots(&self) -> bool {
+        !self.shadow_roots.is_empty()
+    }
+
+    /// Children of `node` in the flattened tree (WHATWG DOM §4.8.6):
+    /// a host element shows its shadow tree, and a `<slot>` in a shadow tree
+    /// shows its assigned nodes (or its fallback children when none).
+    pub fn composed_children(&self, node: NodeId) -> Vec<NodeId> {
+        // One level only: a host shows the shadow root's children (slots
+        // included), and a slot shows its assigned nodes. Callers recurse by
+        // asking each returned child for its own composed children.
+        if let Some(root) = self.shadow_root(node) {
+            return self.children(root).collect();
+        }
+        if self.slot_name(node).is_some()
+            && self
+                .tree_root(node)
+                .and_then(|root| self.shadow_host(root))
+                .is_some()
+        {
+            let assigned = self.assigned_nodes(node);
+            if !assigned.is_empty() {
+                return assigned;
+            }
+        }
+        self.children(node).collect()
+    }
+
     /// WHATWG DOM §4.8.4: manually assigns `nodes` to `slot` (`slot.assign`).
     ///
     /// An empty list restores automatic distribution.
@@ -188,7 +226,7 @@ impl Document {
             let automatic: Vec<NodeId> = self
                 .children(host)
                 .filter(|&child| {
-                    self.slotable_requested_name(child).as_deref() == Some(&name)
+                    self.slotable_requested_name(child).as_deref() == Some(name.as_str())
                         && !self.is_manually_assigned(child)
                         && !assigned.contains(&child)
                 })

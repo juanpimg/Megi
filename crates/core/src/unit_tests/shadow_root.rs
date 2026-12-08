@@ -213,6 +213,45 @@ fn assigning_a_non_slot_is_rejected() {
 }
 
 #[test]
+fn composed_children_flatten_shadow_trees_and_slots() {
+    let mut doc = Document::new();
+    let html = doc.create_element(Namespace::Html, "html", vec![]);
+    doc.append_child(doc.root(), html);
+    let host = doc.create_element(Namespace::Html, "div", vec![]);
+    doc.append_child(html, host);
+    let root = doc.attach_shadow(host, ShadowRootMode::Open).unwrap();
+    let slot = doc.create_element(Namespace::Html, "slot", vec![]);
+    doc.append_child(root, slot);
+    let light = doc.create_element(Namespace::Html, "span", vec![]);
+    doc.append_child(host, light);
+    // The host presents its shadow tree, and the slot presents its light child.
+    assert_eq!(doc.composed_children(host), vec![slot]);
+    assert_eq!(doc.composed_children(slot), vec![light]);
+    // A plain node keeps its regular children.
+    assert_eq!(doc.composed_children(html), vec![host]);
+}
+
+#[test]
+fn composed_children_keep_unassigned_light_children_out_and_use_fallback() {
+    let mut doc = Document::new();
+    let host = doc.create_element(Namespace::Html, "div", vec![]);
+    let root = doc.attach_shadow(host, ShadowRootMode::Open).unwrap();
+    let slot = doc.create_element(
+        Namespace::Html,
+        "slot",
+        vec![Attribute::new("name", "named")],
+    );
+    doc.append_child(root, slot);
+    let fallback = doc.create_element(Namespace::Html, "b", vec![]);
+    doc.append_child(slot, fallback);
+    let unmatched = doc.create_element(Namespace::Html, "span", vec![]);
+    doc.append_child(host, unmatched);
+    // Nothing matches the named slot, so it shows its fallback content.
+    assert_eq!(doc.composed_children(slot), vec![fallback]);
+    assert_eq!(doc.composed_children(host), vec![slot]);
+}
+
+#[test]
 fn shadow_tree_is_separate_from_light_children() {
     let mut doc = Document::new();
     let host = doc.create_element(Namespace::Html, "div", vec![]);
