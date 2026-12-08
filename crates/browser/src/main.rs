@@ -139,14 +139,16 @@ fn run() -> Result<(), ShellError> {
             "--webdriver-serve requires the `full` feature".to_owned(),
         ));
         #[cfg(feature = "full")]
-        if let Some(endpoint) = &_webdriver_bidi {
-            eprintln!(
-                "megi-native: serving WebDriver on http://{} (terminate the process to stop)",
-                endpoint.addr
-            );
-        }
-        loop {
-            std::thread::park();
+        {
+            if let Some(endpoint) = &_webdriver_bidi {
+                eprintln!(
+                    "megi-native: serving WebDriver on http://{} (terminate the process to stop)",
+                    endpoint.addr
+                );
+            }
+            loop {
+                std::thread::park();
+            }
         }
     }
     match args.mode {
