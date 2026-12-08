@@ -368,6 +368,8 @@ fn install_node_prototype(heap: &mut Heap, global_obj: ObjId) -> ObjId {
         ("className", Some(319), Some(320)),
         ("classList", Some(446), None),
         ("shadowRoot", Some(452), None),
+        ("slot", Some(453), Some(454)),
+        ("assignedSlot", Some(455), None),
         ("src", Some(334), Some(335)),
         ("type", Some(336), Some(337)),
         ("tagName", Some(321), None),
@@ -402,6 +404,8 @@ fn install_node_prototype(heap: &mut Heap, global_obj: ObjId) -> ObjId {
         ("querySelectorAll", 348),
         ("getElementsByTagName", 349),
         ("attachShadow", 451),
+        ("assignedNodes", 456),
+        ("assignedElements", 457),
     ] {
         let key = heap.intern(k);
         heap.set_prop(proto, key, Value::NativeFunc(id));

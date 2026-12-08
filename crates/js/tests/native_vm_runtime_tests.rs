@@ -458,6 +458,54 @@ fn attaches_and_exposes_shadow_roots() {
 }
 
 #[test]
+fn distributes_slots_in_the_shadow_tree() {
+    let mut runtime = runtime();
+    runtime
+        .eval(
+            "var host = document.createElement('div');
+             var root = host.attachShadow({ mode: 'open' });
+             var named = document.createElement('slot');
+             named.setAttribute('name', 'title');
+             root.appendChild(named);
+             var defaultSlot = document.createElement('slot');
+             root.appendChild(defaultSlot);
+             var a = document.createElement('span');
+             var b = document.createElement('b');
+             b.slot = 'title';
+             var c = document.createElement('u');
+             c.setAttribute('slot', 'other');
+             host.appendChild(a);
+             host.appendChild(b);
+             globalThis.cSlotAttribute = c.getAttribute('slot');
+             globalThis.bSlotAttribute = b.getAttribute('slot');
+             globalThis.defaultNode = defaultSlot.assignedNodes()[0].tagName;
+             globalThis.namedNode = named.assignedNodes()[0].tagName;
+             globalThis.namedElements = named.assignedElements().length;
+             globalThis.aHasSlot = a.assignedSlot !== null;
+             globalThis.bSlotIdentity = b.assignedSlot === named;
+             globalThis.bSlotName = b.slot;",
+            "slots.js",
+        )
+        .unwrap();
+    for (expression, expected) in [
+        ("bSlotAttribute", "title"),
+        ("cSlotAttribute", "other"),
+        ("defaultNode", "SPAN"),
+        ("namedNode", "B"),
+        ("namedElements", "1"),
+        ("aHasSlot", "true"),
+        ("bSlotIdentity", "true"),
+        ("bSlotName", "title"),
+    ] {
+        assert_eq!(
+            runtime.eval(expression, "slots.js").unwrap(),
+            expected,
+            "{expression}"
+        );
+    }
+}
+
+#[test]
 fn dispatches_events_to_dom_nodes() {
     let mut document = Document::new();
     let html = document.create_element(Namespace::Html, "html", Vec::new());

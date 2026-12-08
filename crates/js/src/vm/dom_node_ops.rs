@@ -436,6 +436,49 @@ fn call_node(
                 .and_then(|data| (data.mode == ShadowRootMode::Open).then_some(data.root));
             wrap_opt(root, node_proto, heap)
         }
+        453 => {
+            // HTML §6.1: HTMLElement.slot reflects the slot attribute.
+            let name = lock()
+                .try_node(nid)
+                .and_then(|n| n.as_element())
+                .and_then(|e| e.get_attribute("slot"))
+                .unwrap_or_default()
+                .to_owned();
+            Value::Str(heap.intern(&name))
+        }
+        454 => {
+            // Setters receive only the assigned value in this VM.
+            let value = args.first().map_or_else(String::new, |v| v.format(heap));
+            if let Some(element) = lock().try_node_mut(nid).and_then(|n| n.as_element_mut()) {
+                if value.is_empty() {
+                    element.remove_attribute("slot");
+                } else {
+                    element.set_attribute(Attribute::new("slot", &value), true);
+                }
+            }
+            Value::Undefined
+        }
+        455 => {
+            // WHATWG DOM §4.8.5: assignedSlot is null outside a distribution.
+            let slot = lock().assigned_slot(nid);
+            wrap_opt(slot, node_proto, heap)
+        }
+        456 | 457 => {
+            let doc = lock();
+            let nodes: Vec<NodeId> = doc
+                .assigned_nodes(nid)
+                .into_iter()
+                .filter(|&node| {
+                    id == 456 || doc.try_node(node).and_then(|n| n.as_element()).is_some()
+                })
+                .collect();
+            drop(doc);
+            let wrapped = nodes
+                .into_iter()
+                .map(|node| wrap_node(node, node_proto, heap))
+                .collect();
+            Value::Obj(heap.alloc_array(wrapped))
+        }
         692 => Value::Int(
             class_list_tokens(host_state, this_val).map_or(0, |tokens| tokens.len() as i32),
         ),
