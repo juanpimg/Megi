@@ -26,6 +26,10 @@ impl PseudoClass {
                     .map_or(Specificity::ZERO, |selectors| selectors.max_specificity());
                 Specificity::new(0, 1, 0) + argument
             }
+            // CSS Scoping §3.4: a pseudo-element plus the argument's specificity.
+            Self::Slotted(argument) => {
+                Specificity::new(0, 0, 1) + argument.max_specificity()
+            }
             Self::Backdrop => Specificity::new(0, 0, 1),
             _ => Specificity::new(0, 1, 0),
         }
@@ -67,6 +71,12 @@ impl PseudoClass {
                     && argument
                         .as_ref()
                         .is_none_or(|selectors| selectors.matches_inner(doc, node_id))
+            }
+            // CSS Scoping §3.4: the node must be distributed into a slot (the
+            // originating slot is not part of this simplified context) and the
+            // compound argument must match the slotted element.
+            Self::Slotted(argument) => {
+                doc.slotted_slot(node_id).is_some() && argument.matches_inner(doc, node_id)
             }
             Self::Backdrop | Self::Never => false,
             Self::Is(selectors) | Self::Where(selectors) => selectors.matches(doc, node_id),
@@ -141,6 +151,8 @@ impl PseudoClass {
             Self::Host(argument) => argument
                 .as_ref()
                 .is_some_and(|list| list.depends_on_context()),
+            // Distribution depends on the host's child list and shadow tree.
+            Self::Slotted(_) => true,
             _ => false,
         }
     }

@@ -411,3 +411,51 @@ pub(crate) mod selector_budget_tests {
         assert!(!tokenize_selector_parts("a>b").is_empty());
     }
 }
+
+#[cfg(test)]
+mod slotted_tests {
+    use super::*;
+    use megi_core::{Namespace, ShadowRootMode};
+
+    fn doc_with_shadow(mode: ShadowRootMode) -> (Document, NodeId, NodeId, NodeId) {
+        let mut doc = Document::new();
+        let html = doc.create_element(Namespace::Html, "html", Vec::new());
+        doc.append_child(doc.root(), html);
+        let host = doc.create_element(Namespace::Html, "div", Vec::new());
+        doc.append_child(html, host);
+        let root = doc.attach_shadow(host, mode).unwrap();
+        let slot = doc.create_element(Namespace::Html, "slot", Vec::new());
+        doc.append_child(root, slot);
+        let span = doc.create_element(Namespace::Html, "span", Vec::new());
+        let bold = doc.create_element(Namespace::Html, "b", Vec::new());
+        doc.append_child(host, span);
+        doc.append_child(host, bold);
+        (doc, html, span, bold)
+    }
+
+    #[test]
+    fn slotted_matches_distributed_light_children() {
+        let (doc, html, span, bold) = doc_with_shadow(ShadowRootMode::Open);
+        assert!(parse_selectors("::slotted(span)").matches(&doc, span));
+        assert!(!parse_selectors("::slotted(span)").matches(&doc, bold));
+        // The argument is a compound selector, not a complex one.
+        assert!(!parse_selectors("::slotted(span.missing)").matches(&doc, span));
+        // Non-distributed elements never match.
+        assert!(!parse_selectors("::slotted(html)").matches(&doc, html));
+        // CSS Scoping §3.4: pseudo-element plus the argument's specificity.
+        assert_eq!(
+            parse_selectors("::slotted(span)").max_specificity(),
+            Specificity::new(0, 0, 2)
+        );
+    }
+
+    #[test]
+    fn slotted_matches_inside_closed_shadow_trees() {
+        // Style matching inside a closed root still sees the distribution,
+        // even though the public assignedSlot getter hides it.
+        let (doc, _, span, _) = doc_with_shadow(ShadowRootMode::Closed);
+        assert!(doc.assigned_slot(span).is_none());
+        assert!(doc.slotted_slot(span).is_some());
+        assert!(parse_selectors("::slotted(span)").matches(&doc, span));
+    }
+}

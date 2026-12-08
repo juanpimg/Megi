@@ -392,6 +392,9 @@ pub enum PseudoClass {
     /// [`SHADOW_HOST_ATTRIBUTE`]; the optional argument further constrains it with the
     /// specificity of a compound selector.
     Host(Option<SelectorList>),
+    /// `::slotted(<compound-selector>)` — a node assigned to a slot in a shadow
+    /// tree whose slotted element matches the argument (CSS Scoping §3.4).
+    Slotted(SelectorList),
     /// `:focus` — host state or `data-megi-focused`.
     Focus,
     /// `:focus-visible` — focus-visible state or `data-megi-focus-visible`, falling back to `:focus`.

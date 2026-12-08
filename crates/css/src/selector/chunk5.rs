@@ -233,6 +233,11 @@ pub(crate) fn parse_compound_selector(tokens: &mut SelectorTokens) -> Option<Com
                 if is_pseudo_element {
                     if pseudo.eq_ignore_ascii_case("backdrop") && argument.is_none() {
                         compound.pseudo_classes.push(PseudoClass::Backdrop);
+                    } else if name == "slotted" && argument.is_some() {
+                        // CSS Scoping §3.4: the argument is a compound selector.
+                        compound.pseudo_classes.push(PseudoClass::Slotted(
+                            single_compound_selector(parse_selector_argument(&argument)?)?,
+                        ));
                     } else if argument.is_none() {
                         let parsed = match name.as_str() {
                             "before" => Some(PseudoElement::Before),

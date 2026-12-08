@@ -137,6 +137,14 @@ impl InvalidationMap {
                     }
                 }
                 PseudoClass::Host(None) => {}
+                // `::slotted(...)` matches nodes distributed into a shadow
+                // tree: both the argument and the host's child list matter.
+                PseudoClass::Slotted(list) => {
+                    self.slow = self.slow.union(direction.union(Directions::DESCENDANTS));
+                    for selector in &list.selectors {
+                        self.record_complex(selector, direction);
+                    }
+                }
                 // A fact inside a `:has()` argument reaches the anchor: an ancestor
                 // for descendant/child arguments, a previous sibling for `:has(+ x)`.
                 PseudoClass::Has(relatives) => {
