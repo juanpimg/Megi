@@ -5,7 +5,9 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use megi_core::{Attribute, Document, Namespace, NodeId, NodeKind};
 
-use super::dom_host_state::{NativeHostState, node_from, query_selector, wrap_node};
+use super::dom_host_state::{
+    NativeHostState, install_accessor, node_from, query_selector, wrap_node,
+};
 use super::heap::Heap;
 use super::value::{ObjId, Value};
 
@@ -386,6 +388,147 @@ fn call_node(
                 .collect();
             Value::Obj(heap.alloc_array(wrapped))
         }
+        446 => {
+            // WHATWG DOM §7.1: classList is a DOMTokenList over the class
+            // attribute. The list object shares one prototype (like browsers).
+            let tokens: Vec<String> = lock()
+                .try_node(nid)
+                .and_then(|n| n.as_element())
+                .and_then(|e| e.get_attribute("class"))
+                .unwrap_or_default()
+                .split_whitespace()
+                .map(str::to_owned)
+                .collect();
+            let proto = ensure_class_list_proto(heap, host_state);
+            let list = heap.alloc_object(Some(proto));
+            let key = heap.intern("__node");
+            heap.set_prop(list, key, Value::from_f64(f64::from(nid.get())));
+            let mut st = host_state.lock().unwrap_or_else(PoisonError::into_inner);
+            if let Some(entry) = st.class_lists.iter_mut().find(|(id, _)| *id == list) {
+                entry.1 = tokens;
+            } else {
+                st.class_lists.push((list, tokens));
+            }
+            Value::Obj(list)
+        }
+        447..=450 => mutate_class_list(id, this_val, args, doc_mutex, host_state, heap),
+        692 => Value::Int(
+            class_list_tokens(host_state, this_val).map_or(0, |tokens| tokens.len() as i32),
+        ),
+        693..=948 => {
+            // WHATWG DOM §7.1: DOMTokenList item(index) getter.
+            let index = (id - 693) as usize;
+            class_list_tokens(host_state, this_val)
+                .and_then(|tokens| tokens.get(index).cloned())
+                .map_or(Value::Undefined, |token| Value::Str(heap.intern(&token)))
+        }
         _ => Value::Undefined,
     }
+}
+
+fn class_list_tokens(
+    host_state: &Arc<Mutex<NativeHostState>>,
+    value: Value,
+) -> Option<Vec<String>> {
+    let Value::Obj(handle) = value else {
+        return None;
+    };
+    let st = host_state.lock().unwrap_or_else(PoisonError::into_inner);
+    st.class_lists
+        .iter()
+        .find(|(id, _)| *id == handle)
+        .map(|(_, tokens)| tokens.clone())
+}
+
+fn ensure_class_list_proto(heap: &mut Heap, host_state: &Arc<Mutex<NativeHostState>>) -> ObjId {
+    let mut st = host_state.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some(proto) = st.class_list_proto {
+        return proto;
+    }
+    let proto = heap.alloc_object(None);
+    install_accessor(heap, proto, "length", Some(692), None);
+    for index in 0..256 {
+        install_accessor(heap, proto, &index.to_string(), Some(693 + index), None);
+    }
+    for (name, id) in [
+        ("contains", 447_u16),
+        ("add", 448),
+        ("remove", 449),
+        ("toggle", 450),
+    ] {
+        let key = heap.intern(name);
+        heap.set_prop(proto, key, Value::NativeFunc(id));
+    }
+    st.class_list_proto = Some(proto);
+    proto
+}
+
+fn mutate_class_list(
+    id: u16,
+    this_val: Value,
+    args: &[Value],
+    doc_mutex: &Arc<Mutex<Document>>,
+    host_state: &Arc<Mutex<NativeHostState>>,
+    heap: &mut Heap,
+) -> Value {
+    let Some(nid) = node_from(this_val, heap) else {
+        return Value::Undefined;
+    };
+    let requested: Vec<String> = args.iter().map(|value| value.format(heap)).collect();
+    let mut doc = doc_mutex.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut tokens: Vec<String> = doc
+        .try_node(nid)
+        .and_then(|n| n.as_element())
+        .and_then(|e| e.get_attribute("class"))
+        .unwrap_or_default()
+        .split_whitespace()
+        .map(str::to_owned)
+        .collect();
+    if id == 447 {
+        return Value::Bool(
+            requested
+                .first()
+                .is_some_and(|token| tokens.contains(token)),
+        );
+    }
+    for token in &requested {
+        match id {
+            448 => {
+                if !tokens.contains(token) {
+                    tokens.push(token.clone());
+                }
+            }
+            449 => tokens.retain(|existing| existing != token),
+            _ => {
+                if let Some(position) = tokens.iter().position(|existing| existing == token) {
+                    tokens.remove(position);
+                } else {
+                    tokens.push(token.clone());
+                }
+            }
+        }
+    }
+    if let Some(element) = doc.try_node_mut(nid).and_then(|n| n.as_element_mut()) {
+        element.set_attribute(Attribute::new("class", tokens.join(" ")), true);
+    }
+    drop(doc);
+    let Value::Obj(list) = this_val else {
+        return Value::Undefined;
+    };
+    {
+        let mut st = host_state.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(entry) = st.class_lists.iter_mut().find(|(id, _)| *id == list) {
+            entry.1 = tokens.clone();
+        } else {
+            st.class_lists.push((list, tokens.clone()));
+        }
+    }
+    if id == 450 {
+        return Value::Bool(
+            requested
+                .first()
+                .is_some_and(|token| tokens.contains(token)),
+        );
+    }
+    Value::Undefined
 }

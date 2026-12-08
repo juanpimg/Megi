@@ -399,6 +399,41 @@ fn supports_tree_node_methods() {
 }
 
 #[test]
+fn supports_class_list() {
+    let mut runtime = runtime();
+    runtime
+        .eval(
+            "var el = document.createElement('div');
+             el.classList.add('a', 'b');
+             globalThis.added = el.className;
+             globalThis.hasA = el.classList.contains('a');
+             el.classList.remove('a');
+             globalThis.removed = el.className;
+             globalThis.toggledOff = el.classList.toggle('b');
+             globalThis.toggledOn = el.classList.toggle('c');
+             globalThis.final = el.className;
+             globalThis.listLength = el.classList.length;",
+            "classlist.js",
+        )
+        .unwrap();
+    for (expression, expected) in [
+        ("added", "a b"),
+        ("hasA", "true"),
+        ("removed", "b"),
+        ("toggledOff", "false"),
+        ("toggledOn", "true"),
+        ("final", "c"),
+        ("listLength", "1"),
+    ] {
+        assert_eq!(
+            runtime.eval(expression, "classlist.js").unwrap(),
+            expected,
+            "{expression}"
+        );
+    }
+}
+
+#[test]
 fn dispatches_events_to_dom_nodes() {
     let mut document = Document::new();
     let html = document.create_element(Namespace::Html, "html", Vec::new());

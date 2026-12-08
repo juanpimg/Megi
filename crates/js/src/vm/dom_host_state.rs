@@ -43,6 +43,10 @@ pub struct NativeHostState {
     pub local_loaded: bool,
     pub session_loaded: bool,
     pub listeners: HashMap<(ListenerTarget, String), Vec<FuncId>>,
+    /// Shared prototype for `element.classList` (DOMTokenList) objects.
+    pub class_list_proto: Option<ObjId>,
+    /// DOMTokenList object handle -> tokens, used by its getters.
+    pub class_lists: Vec<(ObjId, Vec<String>)>,
     pub timers: Vec<(u32, FuncId)>,
     pub next_timer: u32,
     pub raf_timers: Vec<(u32, FuncId)>,
@@ -115,6 +119,8 @@ impl NativeHostState {
             local_loaded: false,
             session_loaded: false,
             listeners: HashMap::new(),
+            class_list_proto: None,
+            class_lists: Vec::new(),
             timers: Vec::new(),
             next_timer: 1,
             raf_timers: Vec::new(),

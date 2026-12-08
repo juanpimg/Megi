@@ -366,6 +366,7 @@ fn install_node_prototype(heap: &mut Heap, global_obj: ObjId) -> ObjId {
         ("outerHTML", Some(316), None),
         ("id", Some(317), Some(318)),
         ("className", Some(319), Some(320)),
+        ("classList", Some(446), None),
         ("src", Some(334), Some(335)),
         ("type", Some(336), Some(337)),
         ("tagName", Some(321), None),
