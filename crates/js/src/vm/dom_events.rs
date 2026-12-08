@@ -66,11 +66,24 @@ pub(super) fn dispatch_ui_event_from_state(
     if bubbles {
         if let ListenerTarget::Node(mut cur) = target {
             let guard = doc.lock().unwrap_or_else(PoisonError::into_inner);
-            while let Some(parent) = guard.try_node(cur).and_then(|n| n.parent) {
-                if parent != guard.root() {
-                    path.push(ListenerTarget::Node(parent));
+            loop {
+                match guard.try_node(cur).and_then(|n| n.parent) {
+                    Some(parent) => {
+                        if parent != guard.root() {
+                            path.push(ListenerTarget::Node(parent));
+                        }
+                        cur = parent;
+                    }
+                    // WHATWG DOM §2.9: the event path crosses shadow boundaries
+                    // from a shadow root to its host.
+                    None => match guard.shadow_host(cur) {
+                        Some(host) => {
+                            path.push(ListenerTarget::Node(host));
+                            cur = host;
+                        }
+                        None => break,
+                    },
                 }
-                cur = parent;
             }
             path.push(ListenerTarget::Document);
             path.push(ListenerTarget::Window);
@@ -116,8 +129,13 @@ pub(super) fn dispatch_ui_event_from_state(
 
     let ev_val = Value::Obj(ev);
     let cur_k = vm.heap.intern("currentTarget");
+    let target_k = vm.heap.intern("target");
     let stop_k = vm.heap.intern("__stopped");
     let dpk = vm.heap.intern("defaultPrevented");
+    let target_node = match target {
+        ListenerTarget::Node(nid) => Some(nid),
+        _ => None,
+    };
 
     for (loc, funcs) in batches {
         if vm
@@ -132,6 +150,19 @@ pub(super) fn dispatch_ui_event_from_state(
             ListenerTarget::Document => Value::Obj(doc_obj),
             ListenerTarget::Node(nid) => wrap_node(nid, node_proto, &mut vm.heap),
         };
+        // WHATWG DOM §2.9: every listener sees `target` retargeted against
+        // itself, so code outside a shadow tree only sees its host.
+        if let Some(target_node) = target_node {
+            let retargeted = {
+                let guard = doc.lock().unwrap_or_else(PoisonError::into_inner);
+                match loc {
+                    ListenerTarget::Node(nid) => guard.retarget(nid, target_node),
+                    _ => guard.retarget(guard.root(), target_node),
+                }
+            };
+            let target_val = wrap_node(retargeted, node_proto, &mut vm.heap);
+            vm.heap.set_prop(ev, target_k, target_val);
+        }
         vm.heap.set_prop(ev, cur_k, loc_val);
         for func in funcs {
             vm.call_callback_with_this(func, loc_val, vec![ev_val]);

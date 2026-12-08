@@ -15,6 +15,23 @@ fn wrap_opt(id: Option<NodeId>, node_proto: ObjId, heap: &mut Heap) -> Value {
     id.map_or(Value::Null, |nid| wrap_node(nid, node_proto, heap))
 }
 
+/// Simple selector match used by `matches`/`closest`/`querySelector`:
+/// `#id`, `.class` or a tag name (the VM has no CSS engine dependency).
+fn node_matches(doc: &Document, node: NodeId, selector: &str) -> bool {
+    let Some(element) = doc.try_node(node).and_then(|n| n.as_element()) else {
+        return false;
+    };
+    if let Some(id) = selector.strip_prefix('#') {
+        element.get_attribute("id") == Some(id)
+    } else if let Some(class) = selector.strip_prefix('.') {
+        element
+            .get_attribute("class")
+            .is_some_and(|value| value.split_whitespace().any(|token| token == class))
+    } else {
+        element.local_name.eq_ignore_ascii_case(selector)
+    }
+}
+
 /// True when `descendant` is `ancestor` or one of its descendants.
 fn is_inclusive_ancestor(doc: &Document, ancestor: NodeId, descendant: NodeId) -> bool {
     let mut current = Some(descendant);
@@ -325,19 +342,19 @@ fn call_node(
         345 => {
             let selector = args.first().map_or_else(String::new, |v| v.format(heap));
             let doc = lock();
-            Value::Bool(query_selector(&doc, &selector).contains(&nid))
+            Value::Bool(node_matches(&doc, nid, &selector))
         }
         346 => {
             let selector = args.first().map_or_else(String::new, |v| v.format(heap));
             let doc = lock();
-            let matches = query_selector(&doc, &selector);
             let mut current = Some(nid);
             let mut found = None;
             while let Some(candidate) = current {
-                if matches.contains(&candidate) {
+                if node_matches(&doc, candidate, &selector) {
                     found = Some(candidate);
                     break;
                 }
+                // `closest` stops at the tree root: it never crosses to a host.
                 current = doc.try_node(candidate).and_then(|n| n.parent);
             }
             drop(doc);
@@ -346,9 +363,11 @@ fn call_node(
         347 | 348 => {
             let selector = args.first().map_or_else(String::new, |v| v.format(heap));
             let doc = lock();
-            let nodes: Vec<NodeId> = query_selector(&doc, &selector)
-                .into_iter()
-                .filter(|candidate| is_inclusive_ancestor(&doc, nid, *candidate))
+            // Scope the query to the node's own tree: a shadow root is not
+            // reachable from the document root, so a document-wide query misses it.
+            let nodes: Vec<NodeId> = doc
+                .descendants(nid)
+                .filter(|&candidate| node_matches(&doc, candidate, &selector))
                 .collect();
             drop(doc);
             if id == 347 {
@@ -377,9 +396,12 @@ fn call_node(
             let tag = args.first().map_or_else(String::new, |v| v.format(heap));
             let doc = lock();
             let nodes: Vec<NodeId> = doc
-                .get_elements_by_tag_name(&tag)
-                .into_iter()
-                .filter(|candidate| is_inclusive_ancestor(&doc, nid, *candidate))
+                .descendants(nid)
+                .filter(|&candidate| {
+                    doc.try_node(candidate)
+                        .and_then(|n| n.as_element())
+                        .is_some_and(|element| element.local_name.eq_ignore_ascii_case(&tag))
+                })
                 .collect();
             drop(doc);
             let wrapped = nodes

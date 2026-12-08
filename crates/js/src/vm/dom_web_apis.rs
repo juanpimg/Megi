@@ -474,6 +474,9 @@ fn install_document_global(heap: &mut Heap, global_obj: ObjId, url: &str) -> Obj
         ("querySelectorAll", 309),
         ("createElement", 310),
         ("createTextNode", 311),
+        // WHATWG DOM §2.9: document is an EventTarget like window and nodes.
+        ("addEventListener", 332),
+        ("dispatchEvent", 333),
     ] {
         let key = heap.intern(name);
         heap.set_prop(doc, key, Value::NativeFunc(id));
