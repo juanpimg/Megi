@@ -27,9 +27,7 @@ impl PseudoClass {
                 Specificity::new(0, 1, 0) + argument
             }
             // CSS Scoping §3.4: a pseudo-element plus the argument's specificity.
-            Self::Slotted(argument) => {
-                Specificity::new(0, 0, 1) + argument.max_specificity()
-            }
+            Self::Slotted(argument) => Specificity::new(0, 0, 1) + argument.max_specificity(),
             Self::Backdrop => Specificity::new(0, 0, 1),
             _ => Specificity::new(0, 1, 0),
         }

@@ -156,9 +156,6 @@ pub(crate) use chunk5::tokenize_selector_parts;
 mod chunk6;
 mod shadow_context;
 
-pub use shadow_context::ShadowContext;
-pub use shadow_context::ShadowContextScope;
-pub(crate) use shadow_context::shadow_context;
 #[allow(unused_imports)]
 pub(crate) use chunk6::is_defined_element;
 #[allow(unused_imports)]
@@ -179,3 +176,6 @@ pub(crate) use chunk6::single_compound_selector;
 pub(crate) use chunk6::split_case_flag;
 #[allow(unused_imports)]
 pub(crate) use chunk6::strip_attribute_value_quotes;
+pub use shadow_context::ShadowContext;
+pub use shadow_context::ShadowContextScope;
+pub(crate) use shadow_context::shadow_context;
