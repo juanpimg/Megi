@@ -45,6 +45,17 @@ impl Document {
         self.shadow_roots.get(&host).copied()
     }
 
+    /// Every `(host, shadow root)` pair, sorted by host handle for determinism.
+    pub fn shadow_root_entries(&self) -> Vec<(NodeId, NodeId)> {
+        let mut entries: Vec<(NodeId, NodeId)> = self
+            .shadow_roots
+            .iter()
+            .map(|(host, data)| (*host, data.root))
+            .collect();
+        entries.sort_by_key(|(host, _)| host.get());
+        entries
+    }
+
     /// The host element that owns the shadow root `root`.
     pub fn shadow_host(&self, root: NodeId) -> Option<NodeId> {
         self.shadow_roots
