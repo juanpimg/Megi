@@ -148,6 +148,48 @@ impl Document {
             .collect()
     }
 
+    /// Whether `ancestor` is `node` or one of its ancestors in shadow-including
+    /// tree order, crossing from a shadow root to its host (WHATWG DOM §2.9).
+    pub fn is_shadow_including_inclusive_ancestor(&self, ancestor: NodeId, node: NodeId) -> bool {
+        let mut current = Some(node);
+        // Hosts and roots come from separate maps; the guard stops a malformed
+        // host-in-its-own-shadow-tree cycle.
+        for _ in 0..4096 {
+            let Some(candidate) = current else {
+                return false;
+            };
+            if candidate == ancestor {
+                return true;
+            }
+            let Some(data) = self.try_node(candidate) else {
+                return false;
+            };
+            current = match data.parent {
+                Some(parent) => Some(parent),
+                None => self.shadow_host(candidate),
+            };
+        }
+        false
+    }
+
+    /// WHATWG DOM §2.9 retargeting algorithm: the `target` an observer at
+    /// `relative_to` sees, crossing shadow boundaries up to their hosts.
+    pub fn retarget(&self, relative_to: NodeId, target: NodeId) -> NodeId {
+        let mut current = target;
+        loop {
+            let Some(root) = self.tree_root(current) else {
+                return current;
+            };
+            let Some(host) = self.shadow_host(root) else {
+                return current;
+            };
+            if self.is_shadow_including_inclusive_ancestor(root, relative_to) {
+                return current;
+            }
+            current = host;
+        }
+    }
+
     /// WHATWG DOM §4.8.5: slot that `node` is assigned to, if any.
     ///
     /// `assignedSlot` hides slots of closed shadow roots, like the web.

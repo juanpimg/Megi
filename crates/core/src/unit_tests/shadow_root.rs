@@ -113,6 +113,48 @@ fn assigned_slot_is_hidden_for_closed_shadow_roots() {
 }
 
 #[test]
+fn retargets_event_targets_across_shadow_boundaries() {
+    let mut doc = Document::new();
+    let html = doc.create_element(Namespace::Html, "html", vec![]);
+    doc.append_child(doc.root(), html);
+    let host = doc.create_element(Namespace::Html, "div", vec![]);
+    doc.append_child(html, host);
+    let root = doc.attach_shadow(host, ShadowRootMode::Open).unwrap();
+    let inner = doc.create_element(Namespace::Html, "span", vec![]);
+    doc.append_child(root, inner);
+    // Observers outside the shadow tree see the host instead of the inner node.
+    assert_eq!(doc.retarget(doc.root(), inner), host);
+    assert_eq!(doc.retarget(html, inner), host);
+    // Observers inside the same shadow tree see the real target.
+    assert_eq!(doc.retarget(root, inner), inner);
+    assert_eq!(doc.retarget(inner, inner), inner);
+    // Light-DOM targets are never retargeted.
+    assert_eq!(doc.retarget(doc.root(), host), host);
+}
+
+#[test]
+fn retargeting_crosses_nested_shadow_roots_one_boundary_at_a_time() {
+    let mut doc = Document::new();
+    let html = doc.create_element(Namespace::Html, "html", vec![]);
+    doc.append_child(doc.root(), html);
+    let outer_host = doc.create_element(Namespace::Html, "div", vec![]);
+    doc.append_child(html, outer_host);
+    let outer_root = doc
+        .attach_shadow(outer_host, ShadowRootMode::Open)
+        .unwrap();
+    let inner_host = doc.create_element(Namespace::Html, "section", vec![]);
+    doc.append_child(outer_root, inner_host);
+    let inner_root = doc
+        .attach_shadow(inner_host, ShadowRootMode::Open)
+        .unwrap();
+    let target = doc.create_element(Namespace::Html, "span", vec![]);
+    doc.append_child(inner_root, target);
+    assert_eq!(doc.retarget(doc.root(), target), outer_host);
+    assert_eq!(doc.retarget(outer_root, target), inner_host);
+    assert_eq!(doc.retarget(inner_root, target), target);
+}
+
+#[test]
 fn shadow_tree_is_separate_from_light_children() {
     let mut doc = Document::new();
     let host = doc.create_element(Namespace::Html, "div", vec![]);
