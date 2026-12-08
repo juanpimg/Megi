@@ -406,6 +406,7 @@ fn install_node_prototype(heap: &mut Heap, global_obj: ObjId) -> ObjId {
         ("attachShadow", 451),
         ("assignedNodes", 456),
         ("assignedElements", 457),
+        ("assign", 458),
     ] {
         let key = heap.intern(k);
         heap.set_prop(proto, key, Value::NativeFunc(id));

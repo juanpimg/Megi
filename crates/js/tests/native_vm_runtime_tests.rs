@@ -558,6 +558,48 @@ fn retargets_events_across_shadow_boundaries() {
 }
 
 #[test]
+fn assigns_slots_manually() {
+    let mut runtime = runtime();
+    runtime
+        .eval(
+            "var host = document.createElement('div');
+             var root = host.attachShadow({ mode: 'open' });
+             var named = document.createElement('slot');
+             named.setAttribute('name', 'title');
+             root.appendChild(named);
+             var defaultSlot = document.createElement('slot');
+             root.appendChild(defaultSlot);
+             var a = document.createElement('span');
+             var b = document.createElement('b');
+             b.setAttribute('slot', 'title');
+             host.appendChild(a);
+             host.appendChild(b);
+             named.assign(a);
+             globalThis.manualNode = named.assignedNodes()[0].tagName;
+             globalThis.aSlotIsNamed = a.assignedSlot === named;
+             globalThis.defaultEmpty = defaultSlot.assignedNodes().length;
+             named.assign();
+             globalThis.restoredNamed = named.assignedNodes()[0].tagName;
+             globalThis.restoredDefault = defaultSlot.assignedNodes()[0].tagName;",
+            "assign.js",
+        )
+        .unwrap();
+    for (expression, expected) in [
+        ("manualNode", "SPAN"),
+        ("aSlotIsNamed", "true"),
+        ("defaultEmpty", "0"),
+        ("restoredNamed", "B"),
+        ("restoredDefault", "SPAN"),
+    ] {
+        assert_eq!(
+            runtime.eval(expression, "assign.js").unwrap(),
+            expected,
+            "{expression}"
+        );
+    }
+}
+
+#[test]
 fn dispatches_events_to_dom_nodes() {
     let mut document = Document::new();
     let html = document.create_element(Namespace::Html, "html", Vec::new());

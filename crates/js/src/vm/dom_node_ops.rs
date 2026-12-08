@@ -485,6 +485,16 @@ fn call_node(
             let slot = lock().assigned_slot(nid);
             wrap_opt(slot, node_proto, heap)
         }
+        458 => {
+            // WHATWG DOM §4.8.4: slot.assign(...nodes) sets manual assignment;
+            // with no arguments it restores automatic distribution.
+            let nodes: Vec<NodeId> = args
+                .iter()
+                .filter_map(|value| node_from(*value, heap))
+                .collect();
+            let _ = lock().assign_slot(nid, nodes);
+            Value::Undefined
+        }
         456 | 457 => {
             let doc = lock();
             let nodes: Vec<NodeId> = doc
