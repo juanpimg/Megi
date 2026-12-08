@@ -1,9 +1,9 @@
 //! Document construction, accessors and arena slot bookkeeping.
 
 use crate::{
-    Attribute, Document, ElementData, GENERATION_MASK, MAX_ATTRIBUTE_VALUE_BYTES,
+    Attribute, Document, DomError, ElementData, GENERATION_MASK, MAX_ATTRIBUTE_VALUE_BYTES,
     MAX_ATTRIBUTES_PER_ELEMENT, MAX_SLOTS, Namespace, Node, NodeId, NodeKind, QuirksMode,
-    next_arena_id, node_payload_bytes, tombstone_node,
+    ShadowRootData, ShadowRootMode, next_arena_id, node_payload_bytes, tombstone_node,
 };
 
 impl Document {
@@ -33,8 +33,57 @@ impl Document {
             generation_seed,
             adopted_style_sheets: Vec::new(),
             defined_custom_elements: std::collections::BTreeSet::new(),
+            shadow_roots: std::collections::HashMap::new(),
             quirks_mode: QuirksMode::NoQuirks,
         }
+    }
+
+    /// Attaches a shadow root to `host` and returns the root `DocumentFragment`
+    /// (WHATWG DOM §4.8.2: `attachShadow`).
+    ///
+    /// The shadow tree is separate from the host's light children. A host has at
+    /// most one shadow root; the error is a hierarchy request naming the existing
+    /// root. The root is a plain `DocumentFragment` node, like the spec's
+    /// ShadowRoot (which inherits from DocumentFragment, nodeType 11).
+    pub fn attach_shadow(
+        &mut self,
+        host: NodeId,
+        mode: ShadowRootMode,
+    ) -> Result<NodeId, DomError> {
+        if self.slot_of(host).is_none() {
+            return Err(DomError::UnknownNode(host));
+        }
+        if self.node(host).as_element().is_none() {
+            return Err(DomError::NotAnElement(host));
+        }
+        if let Some(existing) = self.shadow_roots.get(&host) {
+            return Err(DomError::HierarchyRequest {
+                parent: host,
+                child: existing.root,
+            });
+        }
+        let root = self.create_node(NodeKind::DocumentFragment);
+        self.shadow_roots
+            .insert(host, ShadowRootData { root, mode });
+        Ok(root)
+    }
+
+    /// The shadow root attached to `host`, whatever its mode.
+    pub fn shadow_root(&self, host: NodeId) -> Option<NodeId> {
+        self.shadow_roots.get(&host).map(|data| data.root)
+    }
+
+    /// Shadow root metadata (root handle and mode) for `host`.
+    pub fn shadow_root_data(&self, host: NodeId) -> Option<ShadowRootData> {
+        self.shadow_roots.get(&host).copied()
+    }
+
+    /// The host element that owns the shadow root `root`.
+    pub fn shadow_host(&self, root: NodeId) -> Option<NodeId> {
+        self.shadow_roots
+            .iter()
+            .find(|(_, data)| data.root == root)
+            .map(|(host, _)| *host)
     }
 
     /// Constructed stylesheets adopted by this document (CSSOM §3.1), in cascade order.

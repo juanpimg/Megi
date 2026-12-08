@@ -314,6 +314,24 @@ impl AdoptedStyleSheet {
     }
 }
 
+/// Mode of a shadow root (WHATWG DOM §4.8.1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ShadowRootMode {
+    /// `element.shadowRoot` exposes the root.
+    Open,
+    /// `element.shadowRoot` returns null.
+    Closed,
+}
+
+/// Shadow root attached to a host element (WHATWG DOM §4.8).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ShadowRootData {
+    /// The `DocumentFragment` node that roots the shadow tree.
+    pub root: NodeId,
+    /// Whether the root is exposed through `element.shadowRoot`.
+    pub mode: ShadowRootMode,
+}
+
 /// Document-Owned Contiguous Arena holding all nodes in a DOM tree.
 ///
 /// The arena stores live nodes contiguously in `nodes` plus per-slot bookkeeping:
@@ -340,6 +358,8 @@ pub struct Document {
     generation_seed: u32,
     adopted_style_sheets: Vec<AdoptedStyleSheet>,
     defined_custom_elements: std::collections::BTreeSet<String>,
+    /// Shadow roots by host element (WHATWG DOM §4.8).
+    shadow_roots: std::collections::HashMap<NodeId, ShadowRootData>,
     pub quirks_mode: QuirksMode,
 }
 
