@@ -41,11 +41,27 @@ pub(super) fn promise_builtin(id: u16, this_val: Value, args: &[Value], vm: &mut
             let Some(value) = property(this_val, "__value", &vm.heap) else {
                 return Value::Undefined;
             };
-            let Some(Value::Func(func)) = args.first().copied() else {
-                return Value::Undefined;
+            // ECMA-262 §27.2.5.4: `then` returns a new promise resolved by the
+            // callback's result, so chains (`fetch().then(...).then(...)`) work.
+            let child = match fulfilled(Value::Undefined, vm) {
+                Value::Obj(id) => id,
+                _ => return Value::Undefined,
             };
-            vm.microtasks.push((func, vec![value]));
-            Value::Undefined
+            match (args.first().copied(), this_val) {
+                (Some(Value::Func(func)), Value::Obj(parent)) => {
+                    vm.microtasks.push_back(super::exec::Microtask {
+                        func,
+                        source: Some(parent),
+                        args: Vec::new(),
+                        promise: Some(child),
+                    });
+                }
+                _ => {
+                    let key = vm.heap.intern("__value");
+                    vm.heap.set_prop(child, key, value);
+                }
+            }
+            Value::Obj(child)
         }
         _ => Value::Undefined,
     }

@@ -302,7 +302,9 @@ impl Vm {
         }
         self.try_stack.truncate(popped.try_depth);
         if self.frames.is_empty() {
-            self.regs[0] = ret_val;
+            // call_callback invokes functions from the top level with a ret_dst
+            // pointing at its scratch register; the program frame uses 0.
+            self.regs[popped.ret_dst as usize] = ret_val;
         } else {
             self.regs.truncate(popped.base);
             let caller_base = self.frames.last().expect("caller").base;

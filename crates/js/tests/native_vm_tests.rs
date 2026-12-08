@@ -621,6 +621,23 @@ fn promise_resolve_and_then() {
 }
 
 #[test]
+fn promise_then_returns_a_chainable_promise() {
+    let mut vm = Vm::new();
+    let script = r#"
+        var out = '';
+        Promise.resolve(2)
+            .then(function(v) { return v * 3; })
+            .then(function(v) { out = 'value:' + v; });
+        out;
+    "#;
+    let result = vm.eval(script).expect("promise chain");
+    assert_eq!(result.format(&vm.heap), "");
+    vm.run_timers();
+    let result = vm.eval("out;").expect("after microtasks");
+    assert_eq!(result.format(&vm.heap), "value:6");
+}
+
+#[test]
 fn promise_executor_factory() {
     let script = r#"
         var p = Promise(function(resolve) { resolve(42); });

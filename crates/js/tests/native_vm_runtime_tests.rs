@@ -164,6 +164,57 @@ fn round_trips_inner_html() {
 }
 
 #[test]
+fn exposes_the_injected_viewport() {
+    use megi_js::ViewportInfo;
+    use std::sync::Arc;
+
+    let mut runtime = runtime();
+    runtime.set_viewport_provider(Arc::new(|| ViewportInfo {
+        width: 1024,
+        height: 768,
+        device_pixel_ratio: 2.0,
+        scroll_x: 3.0,
+        scroll_y: 4.0,
+    }));
+    assert_eq!(runtime.eval("innerWidth", "v.js").unwrap(), "1024");
+    assert_eq!(runtime.eval("innerHeight", "v.js").unwrap(), "768");
+}
+
+#[test]
+fn fetches_through_the_injected_provider() {
+    use megi_js::host::FetchResult;
+    use std::sync::Arc;
+
+    let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let seen = Arc::clone(&calls);
+    let mut runtime = runtime();
+    runtime.set_fetch_provider(Arc::new(move |request| {
+        seen.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        Ok(FetchResult {
+            status: 200,
+            status_text: "OK".to_owned(),
+            url: request.url,
+            headers: Vec::new(),
+            body: b"hola".to_vec(),
+        })
+    }));
+    runtime
+        .eval(
+            "globalThis.body = '';
+             globalThis.status = 0;
+             fetch('https://example.com')
+                 .then(function (response) { status = response.status; return response.text(); })
+                 .then(function (text) { body = text; });",
+            "fetch.js",
+        )
+        .unwrap();
+    runtime.run_microtasks().unwrap();
+    assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1);
+    assert_eq!(runtime.eval("status", "fetch.js").unwrap(), "200");
+    assert_eq!(runtime.eval("body", "fetch.js").unwrap(), "hola");
+}
+
+#[test]
 fn dispatches_events_to_dom_nodes() {
     let mut document = Document::new();
     let html = document.create_element(Namespace::Html, "html", Vec::new());
