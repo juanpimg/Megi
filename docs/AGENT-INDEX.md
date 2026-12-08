@@ -17,7 +17,7 @@
 
 > No es una meta: es lo medible hoy. Leer antes de elegir trabajo.
 
-- **13/13** hitos cerrados · **64/64** criterios verificados (**100 %**) · **4.566** tests · **19** crates (`PROGRESS.md:7`). Shell por defecto: `megi-rune` (dependencia externa temporal; ver excepción en `AGENTS.md` §2 y §3).
+- **13/13** hitos cerrados · **64/64** criterios verificados (**100 %**) · **4.889** tests · **20** crates (`PROGRESS.md:7`). Shell por defecto: `megi-rune` (dependencia externa temporal; ver excepción en `AGENTS.md` §2 y §3).
 - Gate html5lib PASS (7.050 + 3.904 + 230) y CSS 30/30; **WPT 596/596 en 18 fixtures/6 dirs** (106 archivos vendored omitidos, 88 en directorios de deuda; no es conformidad WPT completa) — `docs/status/wpt.md`.
 - **Test262: 13/13 casos del subset local**, no el árbol tc39 — `docs/status/test262.json`.
 - Sitios reales: **100/100 snapshots PASS** (corpus ampliado) — `docs/status/real-sites.json`.
