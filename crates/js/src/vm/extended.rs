@@ -53,6 +53,19 @@ pub(super) fn call_extended(
     host_state: &Arc<Mutex<NativeHostState>>,
     heap: &mut Heap,
 ) -> Option<Value> {
+    // Document-level factories do not need a node receiver (the document
+    // object is not a wrapped node in this VM).
+    if id == 462 || id == 463 {
+        let text = args.first().map_or_else(String::new, |v| v.format(heap));
+        let mut doc = doc_mutex.lock().unwrap_or_else(PoisonError::into_inner);
+        let node = if id == 462 {
+            doc.create_comment(&text)
+        } else {
+            doc.create_document_fragment()
+        };
+        drop(doc);
+        return Some(wrap_node(node, node_proto, heap));
+    }
     let nid = node_from(this_val, heap)?;
     let lock = || doc_mutex.lock().unwrap_or_else(PoisonError::into_inner);
     Some(match id {
@@ -137,6 +150,30 @@ pub(super) fn call_extended(
             if id == 347 {
                 return Some(wrap_opt(nodes.first().copied(), node_proto, heap));
             }
+            let wrapped = nodes
+                .into_iter()
+                .map(|node| wrap_node(node, node_proto, heap))
+                .collect();
+            Value::Obj(heap.alloc_array(wrapped))
+        }
+        377 | 378 | 379 | 460 | 461 => {
+            // WHATWG DOM §4.4: sibling/parent accessors, with the element-only
+            // variants skipping text and comment nodes.
+            let doc = lock();
+            let related = doc.try_node(nid).and_then(|node| match id {
+                377 => node.prev_sibling,
+                378 => node.last_child,
+                379 => node
+                    .parent
+                    .filter(|&parent| doc.try_node(parent).and_then(|n| n.as_element()).is_some()),
+                460 => next_element_sibling(&doc, nid),
+                _ => previous_element_sibling(&doc, nid),
+            });
+            drop(doc);
+            wrap_opt(related, node_proto, heap)
+        }
+        459 => {
+            let nodes: Vec<NodeId> = lock().children(nid).collect();
             let wrapped = nodes
                 .into_iter()
                 .map(|node| wrap_node(node, node_proto, heap))
@@ -287,6 +324,28 @@ pub(super) fn call_extended(
         }
         _ => return None,
     })
+}
+
+fn next_element_sibling(doc: &Document, node: NodeId) -> Option<NodeId> {
+    let mut current = doc.try_node(node)?.next_sibling;
+    while let Some(candidate) = current {
+        if doc.try_node(candidate).and_then(|n| n.as_element()).is_some() {
+            return Some(candidate);
+        }
+        current = doc.try_node(candidate).and_then(|n| n.next_sibling);
+    }
+    None
+}
+
+fn previous_element_sibling(doc: &Document, node: NodeId) -> Option<NodeId> {
+    let mut current = doc.try_node(node)?.prev_sibling;
+    while let Some(candidate) = current {
+        if doc.try_node(candidate).and_then(|n| n.as_element()).is_some() {
+            return Some(candidate);
+        }
+        current = doc.try_node(candidate).and_then(|n| n.prev_sibling);
+    }
+    None
 }
 
 fn class_list_tokens(

@@ -474,6 +474,8 @@ fn install_document_global(heap: &mut Heap, global_obj: ObjId, url: &str) -> Obj
         ("querySelectorAll", 309),
         ("createElement", 310),
         ("createTextNode", 311),
+        ("createComment", 462),
+        ("createDocumentFragment", 463),
         // WHATWG DOM §2.9: document is an EventTarget like window and nodes.
         ("addEventListener", 332),
         ("dispatchEvent", 333),

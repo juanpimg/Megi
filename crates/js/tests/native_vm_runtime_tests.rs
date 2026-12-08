@@ -441,6 +441,47 @@ fn assigns_slots_manually() {
 }
 
 #[test]
+fn exposes_tree_accessors_and_factory_methods() {
+    let mut runtime = runtime();
+    runtime
+        .eval(
+            "var a = document.createElement('a');
+             var b = document.createElement('b');
+             document.body.appendChild(document.createTextNode('x'));
+             document.body.appendChild(a);
+             document.body.appendChild(b);",
+            "tree-extra.js",
+        )
+        .unwrap();
+    runtime
+        .eval(
+            "var fragment = document.createDocumentFragment();
+             fragment.appendChild(document.createElement('i'));",
+            "tree-extra.js",
+        )
+        .unwrap();
+    runtime
+        .eval(
+            "globalThis.seen = [
+                 document.body.lastChild.tagName,
+                 b.previousSibling.tagName,
+                 a.nextElementSibling.tagName,
+                 b.previousElementSibling.tagName,
+                 b.parentElement.tagName,
+                 String(document.body.childNodes.length),
+                 String(fragment.childNodes.length),
+                 String(document.createComment('c').nodeType),
+             ].join(',');",
+            "tree-extra.js",
+        )
+        .unwrap();
+    assert_eq!(
+        runtime.eval("seen", "tree-extra.js").unwrap(),
+        "B,A,B,A,BODY,3,1,8"
+    );
+}
+
+#[test]
 fn dispatches_events_to_dom_nodes() {
     let mut document = Document::new();
     let html = document.create_element(Namespace::Html, "html", Vec::new());

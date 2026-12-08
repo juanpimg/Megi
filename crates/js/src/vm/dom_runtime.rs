@@ -379,6 +379,12 @@ fn install_node_prototype(heap: &mut Heap, global_obj: ObjId) -> ObjId {
         ("parentNode", Some(323), None),
         ("firstChild", Some(324), None),
         ("nextSibling", Some(325), None),
+        ("previousSibling", Some(377), None),
+        ("lastChild", Some(378), None),
+        ("parentElement", Some(379), None),
+        ("childNodes", Some(459), None),
+        ("nextElementSibling", Some(460), None),
+        ("previousElementSibling", Some(461), None),
     ] {
         install_accessor(heap, proto, k, gid, sid);
     }
