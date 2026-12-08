@@ -4,6 +4,7 @@
 
 #![cfg(all(not(feature = "js"), feature = "native-vm"))]
 
+use megi_core::{Document, Namespace};
 use megi_js::{Budget, JsRuntime};
 
 fn runtime() -> JsRuntime {
@@ -101,4 +102,85 @@ fn dispatches_events_to_listeners() {
 fn stops_infinite_loops() {
     let mut runtime = runtime();
     assert!(runtime.eval("while (true) {}", "loop.js").is_err());
+}
+
+#[test]
+fn evaluates_es_modules() {
+    let mut runtime = runtime();
+    let outcome = runtime
+        .eval_module(
+            "export const answer = 42;",
+            "mem://main",
+            "mem://main",
+            &Budget::default(),
+        )
+        .expect("module");
+    assert!(
+        outcome
+            .exports
+            .iter()
+            .any(|(name, value)| name == "answer" && value == "42"),
+        "{:?}",
+        outcome.exports
+    );
+}
+
+#[test]
+fn exposes_title_and_web_storage() {
+    let mut runtime = runtime();
+    runtime.eval("document.title = 'Megi';", "doc.js").unwrap();
+    assert_eq!(runtime.eval("document.title", "doc.js").unwrap(), "Megi");
+    runtime
+        .eval("localStorage.setItem('k', 'v');", "storage.js")
+        .unwrap();
+    assert_eq!(
+        runtime
+            .eval("localStorage.getItem('k')", "storage.js")
+            .unwrap(),
+        "v"
+    );
+    assert_eq!(
+        runtime.eval("localStorage.length", "storage.js").unwrap(),
+        "1"
+    );
+}
+
+#[test]
+fn round_trips_inner_html() {
+    let mut runtime = runtime();
+    runtime
+        .eval("document.body.innerHTML = '<b>hola</b>';", "html.js")
+        .unwrap();
+    assert_eq!(
+        runtime
+            .eval("document.body.firstChild.tagName", "html.js")
+            .unwrap(),
+        "B"
+    );
+    assert_eq!(
+        runtime.eval("document.body.innerHTML", "html.js").unwrap(),
+        "<b>hola</b>"
+    );
+}
+
+#[test]
+fn dispatches_events_to_dom_nodes() {
+    let mut document = Document::new();
+    let html = document.create_element(Namespace::Html, "html", Vec::new());
+    let body = document.create_element(Namespace::Html, "body", Vec::new());
+    document.append_child(document.root(), html);
+    document.append_child(html, body);
+    let mut runtime = JsRuntime::with_document(document, "about:blank").unwrap();
+    runtime.set_budget(Budget::SMALL);
+    runtime
+        .eval(
+            "globalThis.clicks = 0;
+             document.body.addEventListener('click', function () { clicks += 1; });",
+            "node-event.js",
+        )
+        .unwrap();
+    runtime
+        .dispatch_simple_event(Some(body), "click", false)
+        .unwrap();
+    assert_eq!(runtime.eval("clicks", "node-event.js").unwrap(), "1");
 }
