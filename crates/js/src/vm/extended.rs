@@ -16,6 +16,27 @@ use super::value::{ObjId, Value};
 /// Simple selector match used by `matches`/`closest`/`querySelector`:
 /// `#id`, `.class` or a tag name (the VM has no CSS engine dependency).
 fn node_matches(doc: &Document, node: NodeId, selector: &str) -> bool {
+    let selector = selector.trim();
+    // CSS Scoping §3.4: `::slotted(<compound>)` matches a slotable assigned to
+    // a slot. An optional compound before it constrains that slot
+    // (`.named::slotted(span)`).
+    if let Some(open) = selector.find("::slotted(") {
+        if !selector.ends_with(')') {
+            return false;
+        }
+        let slot_selector = selector[..open].trim();
+        let inner = &selector[open + "::slotted(".len()..selector.len() - 1];
+        let Some(slot) = doc.assigned_slot(node) else {
+            return false;
+        };
+        return (slot_selector.is_empty() || simple_matches(doc, slot, slot_selector))
+            && simple_matches(doc, node, inner.trim());
+    }
+    simple_matches(doc, node, selector)
+}
+
+/// Matches a single tag, `#id` or `.class` compound.
+fn simple_matches(doc: &Document, node: NodeId, selector: &str) -> bool {
     let Some(element) = doc.try_node(node).and_then(|n| n.as_element()) else {
         return false;
     };

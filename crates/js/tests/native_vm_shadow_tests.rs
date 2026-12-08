@@ -14,6 +14,45 @@ fn runtime() -> JsRuntime {
 }
 
 #[test]
+fn selects_slotted_elements() {
+    let mut runtime = runtime();
+    runtime
+        .eval(
+            "var host = document.createElement('div');
+             var root = host.attachShadow({ mode: 'open' });
+             var slot = document.createElement('slot');
+             slot.className = 'named';
+             root.appendChild(slot);
+             var matched = document.createElement('span');
+             var other = document.createElement('i');
+             host.appendChild(matched);
+             host.appendChild(other);
+             globalThis.slottedSpan = matched.matches('::slotted(span)');
+             globalThis.slottedSlotClass = matched.matches('.named::slotted(span)');
+             globalThis.wrongSlotClass = matched.matches('.other::slotted(span)');
+             globalThis.wrongInner = matched.matches('::slotted(i)');
+             globalThis.notSlotted = other.matches('::slotted(span)');
+             globalThis.querySlotted = host.querySelectorAll('::slotted(span)').length;",
+            "slotted.js",
+        )
+        .unwrap();
+    for (expression, expected) in [
+        ("slottedSpan", "true"),
+        ("slottedSlotClass", "true"),
+        ("wrongSlotClass", "false"),
+        ("wrongInner", "false"),
+        ("notSlotted", "false"),
+        ("querySlotted", "1"),
+    ] {
+        assert_eq!(
+            runtime.eval(expression, "slotted.js").unwrap(),
+            expected,
+            "{expression}"
+        );
+    }
+}
+
+#[test]
 fn fires_slotchange_when_distribution_changes() {
     let mut runtime = runtime();
     runtime
