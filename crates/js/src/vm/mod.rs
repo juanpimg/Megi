@@ -30,6 +30,7 @@ mod exec_promise;
 mod exec_regexp;
 mod exec_string;
 mod exec_typed_array;
+mod extended;
 mod fused;
 pub mod heap;
 pub mod host;
