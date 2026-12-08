@@ -290,6 +290,39 @@ fn evaluates_against_a_borrowed_document() {
 }
 
 #[test]
+fn reports_host_ready_state() {
+    let mut runtime = runtime();
+    assert_eq!(
+        runtime.eval("document.readyState", "r.js").unwrap(),
+        "loading"
+    );
+    runtime.set_ready_state("complete");
+    assert_eq!(runtime.ready_state(), "complete");
+    assert_eq!(
+        runtime.eval("document.readyState", "r.js").unwrap(),
+        "complete"
+    );
+}
+
+#[test]
+fn forwards_history_actions_to_the_provider() {
+    use std::sync::{Arc, Mutex};
+
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let sink = Arc::clone(&seen);
+    let mut runtime = runtime();
+    runtime.set_history_provider(Arc::new(move |action| {
+        sink.lock().unwrap().push(format!("{action:?}"));
+    }));
+    runtime
+        .eval("history.pushState('state', '', '/next');", "h.js")
+        .unwrap();
+    let seen = seen.lock().unwrap();
+    assert!(seen[0].contains("Push"), "{seen:?}");
+    assert!(seen[0].contains("/next"), "{seen:?}");
+}
+
+#[test]
 fn dispatches_events_to_dom_nodes() {
     let mut document = Document::new();
     let html = document.create_element(Namespace::Html, "html", Vec::new());
