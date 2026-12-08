@@ -255,18 +255,26 @@ impl Document {
         }
     }
 
-    /// WHATWG DOM §4.8.5: slot that `node` is assigned to, if any.
+    /// Slot that `node` is assigned to, even inside a closed shadow tree.
     ///
-    /// `assignedSlot` hides slots of closed shadow roots, like the web.
-    pub fn assigned_slot(&self, node: NodeId) -> Option<NodeId> {
+    /// Internal consumers (style matching for `::slotted()`) need the real
+    /// assignment; the public `assignedSlot` getter hides closed roots.
+    pub fn slotted_slot(&self, node: NodeId) -> Option<NodeId> {
         let name = self.slotable_requested_name(node)?;
         let host = self.try_node(node)?.parent?;
         let data = self.shadow_root_data(host)?;
         // Manual assignment wins over the slot-name distribution.
-        let slot = self
-            .manual_slot_owner(data.root, node)
-            .or_else(|| self.first_slot_named(data.root, &name))?;
-        if data.mode == ShadowRootMode::Closed {
+        self.manual_slot_owner(data.root, node)
+            .or_else(|| self.first_slot_named(data.root, &name))
+    }
+
+    /// WHATWG DOM §4.8.5: slot that `node` is assigned to, if any.
+    ///
+    /// `assignedSlot` hides slots of closed shadow roots, like the web.
+    pub fn assigned_slot(&self, node: NodeId) -> Option<NodeId> {
+        let slot = self.slotted_slot(node)?;
+        let host = self.try_node(node)?.parent?;
+        if self.shadow_root_data(host)?.mode == ShadowRootMode::Closed {
             return None;
         }
         Some(slot)
