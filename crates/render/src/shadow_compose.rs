@@ -9,8 +9,7 @@
 //!
 //! It only touches documents that actually host shadow roots, and the shadow
 //! root bookkeeping is left as-is (the roots simply become unreachable from the
-//! host). Known limits: no style encapsulation, no `::slotted()` and no
-//! `slotchange` events.
+//! host). Known limits: no style encapsulation and no `::slotted()`.
 
 use megi_core::{Document, NodeId};
 
