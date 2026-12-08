@@ -86,6 +86,81 @@ impl Document {
             .map(|(host, _)| *host)
     }
 
+    /// Name of a `<slot>` element (`name` attribute; empty when unnamed).
+    ///
+    /// Returns `None` when `slot` is not an HTML `<slot>`.
+    pub fn slot_name(&self, slot: NodeId) -> Option<String> {
+        let element = self.try_node(slot)?.as_element()?;
+        if element.namespace != Namespace::Html || !element.local_name.eq_ignore_ascii_case("slot")
+        {
+            return None;
+        }
+        Some(element.get_attribute("name").unwrap_or_default().to_owned())
+    }
+
+    /// Root of the tree containing `node` (the document root or a shadow root).
+    pub fn tree_root(&self, node: NodeId) -> Option<NodeId> {
+        let mut current = node;
+        loop {
+            match self.try_node(current)?.parent {
+                Some(parent) => current = parent,
+                None => return Some(current),
+            }
+        }
+    }
+
+    /// First `<slot>` in `root`'s tree with the given name (WHATWG DOM §4.8.4).
+    fn first_slot_named(&self, root: NodeId, name: &str) -> Option<NodeId> {
+        self.descendants(root)
+            .find(|&node| self.slot_name(node).as_deref() == Some(name))
+    }
+
+    /// Slot name requested by a slotable node (element or text) through `slot`.
+    fn slotable_requested_name(&self, node: NodeId) -> Option<String> {
+        match &self.try_node(node)?.kind {
+            NodeKind::Element(element) => {
+                Some(element.get_attribute("slot").unwrap_or_default().to_owned())
+            }
+            NodeKind::Text(_) => Some(String::new()),
+            _ => None,
+        }
+    }
+
+    /// WHATWG DOM §4.8.4: nodes assigned to `slot`.
+    ///
+    /// Only the first slot with a given name is active. Manual assignment
+    /// (`slot.assign(...)`) is not modeled yet.
+    pub fn assigned_nodes(&self, slot: NodeId) -> Vec<NodeId> {
+        let Some(name) = self.slot_name(slot) else {
+            return Vec::new();
+        };
+        let Some(root) = self.tree_root(slot) else {
+            return Vec::new();
+        };
+        let Some(host) = self.shadow_host(root) else {
+            return Vec::new();
+        };
+        if self.first_slot_named(root, &name) != Some(slot) {
+            return Vec::new();
+        }
+        self.children(host)
+            .filter(|&child| self.slotable_requested_name(child).as_deref() == Some(&name))
+            .collect()
+    }
+
+    /// WHATWG DOM §4.8.5: slot that `node` is assigned to, if any.
+    ///
+    /// `assignedSlot` hides slots of closed shadow roots, like the web.
+    pub fn assigned_slot(&self, node: NodeId) -> Option<NodeId> {
+        let name = self.slotable_requested_name(node)?;
+        let host = self.try_node(node)?.parent?;
+        let data = self.shadow_root_data(host)?;
+        if data.mode == ShadowRootMode::Closed {
+            return None;
+        }
+        self.first_slot_named(data.root, &name)
+    }
+
     /// Constructed stylesheets adopted by this document (CSSOM §3.1), in cascade order.
     ///
     /// The document keeps the adopted list: consumers get an owned snapshot, so
