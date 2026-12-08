@@ -95,6 +95,21 @@ fn parse_cached_sheet(
     }
 }
 
+/// Adds an author sheet, scoping it to its shadow tree when it has one
+/// (CSS Scoping Level 1 §3).
+fn add_author_stylesheet(
+    collection: &mut megi_css::StyleCollection,
+    sheet: &megi_css::Stylesheet,
+    shadow: Option<megi_css::ShadowContext>,
+) {
+    match shadow {
+        Some(shadow) => {
+            collection.add_stylesheet_with_shadow(sheet, megi_css::Origin::Author, shadow)
+        }
+        None => collection.add_stylesheet(sheet, megi_css::Origin::Author),
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn build_author_stylesheet_collection(
     collected: &stylesheets::CollectedStyles,
@@ -181,7 +196,12 @@ pub(crate) fn build_author_stylesheet_collection(
 
     for source in &collected.sources {
         match source {
-            stylesheets::CssSource::Inline { text, nonce, .. } => {
+            stylesheets::CssSource::Inline {
+                text,
+                nonce,
+                shadow,
+                ..
+            } => {
                 if let Some(policy) = walk.csp
                     && !policy.allows_inline_style(nonce.as_deref(), text)
                 {
@@ -220,12 +240,13 @@ pub(crate) fn build_author_stylesheet_collection(
                     &mut font_faces,
                     None,
                 )?;
-                collection.add_stylesheet(&sheet, megi_css::Origin::Author);
+                add_author_stylesheet(&mut collection, &sheet, *shadow);
             }
             stylesheets::CssSource::External {
                 url,
                 crossorigin,
                 integrity,
+                shadow,
                 ..
             } => {
                 if let Some(policy) = walk.csp
@@ -296,7 +317,7 @@ pub(crate) fn build_author_stylesheet_collection(
                         }
                     },
                 )?;
-                collection.add_stylesheet(&sheet, megi_css::Origin::Author);
+                add_author_stylesheet(&mut collection, &sheet, *shadow);
                 #[cfg(feature = "js")]
                 {
                     sheet_log.push((None, sheet));

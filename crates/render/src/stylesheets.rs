@@ -33,6 +33,8 @@ pub enum CssSource {
         text: String,
         media: String,
         nonce: Option<String>,
+        /// Shadow tree origin when the `<style>` lives inside a shadow root.
+        shadow: Option<megi_css::ShadowContext>,
     },
     /// External `<link rel="stylesheet">` URL (resolved against `<base>`), its `media`
     /// attribute value (empty = all), whether `crossorigin` was specified (no-cors mode),
@@ -42,6 +44,8 @@ pub enum CssSource {
         media: String,
         crossorigin: bool,
         integrity: Option<String>,
+        /// Shadow tree origin when the `<link>` lives inside a shadow root.
+        shadow: Option<megi_css::ShadowContext>,
     },
 }
 
@@ -234,6 +238,7 @@ pub fn collect_stylesheets(
                 text: text_content(doc, node_id),
                 media: media_attr,
                 nonce,
+                shadow: None,
             });
         } else if name == "link" {
             let rel = attr(element, "rel").unwrap_or("").to_ascii_lowercase();
@@ -255,6 +260,7 @@ pub fn collect_stylesheets(
                             media: media_attr,
                             crossorigin: attr(element, "crossorigin").is_some(),
                             integrity: attr(element, "integrity").map(str::to_owned),
+                            shadow: None,
                         });
                     }
                 }
@@ -262,6 +268,43 @@ pub fn collect_stylesheets(
                     "ignoring invalid stylesheet href \"{href}\": {error}"
                 )),
             }
+        }
+    }
+    // CSS Scoping Level 1 §3: a shadow tree's own stylesheets are scoped to it.
+    // Shadow trees are not descendants of the document root, so they are walked
+    // separately and tagged with their host.
+    for (host, root) in doc.shadow_root_entries() {
+        let shadow = megi_css::ShadowContext {
+            host: Some(host),
+            slot: None,
+        };
+        for node_id in doc.descendants(root) {
+            let Some(element) = html_element(doc, node_id) else {
+                continue;
+            };
+            if !element.local_name.eq_ignore_ascii_case("style") {
+                continue;
+            }
+            if collected.sources.len() >= MAX_STYLESHEET_SOURCES {
+                if !limit_warned {
+                    collected.warnings.push(format!(
+                        "stylesheet source limit of {MAX_STYLESHEET_SOURCES} exceeded; later sources ignored"
+                    ));
+                    limit_warned = true;
+                }
+                continue;
+            }
+            let media_attr = attr(element, "media").unwrap_or("").to_string();
+            if !media_matches(&media_attr, media) {
+                collected.media_skipped += 1;
+                continue;
+            }
+            collected.sources.push(CssSource::Inline {
+                text: text_content(doc, node_id),
+                media: media_attr,
+                nonce: attr(element, "nonce").map(str::to_owned),
+                shadow: Some(shadow),
+            });
         }
     }
     // CSSOM §3.1: adopted sheets are author-origin sources appended after the
@@ -287,6 +330,7 @@ pub fn collect_stylesheets(
             text: sheet.css_text().to_string(),
             media: sheet.media().to_string(),
             nonce: None,
+            shadow: None,
         });
     }
     collected
@@ -322,6 +366,43 @@ mod unit_tests {
         assert!(!media_matches("(min-width: 1200px)", &context));
         assert!(media_matches("(max-width: 1200px)", &context));
         assert!(media_matches("not print", &context));
+    }
+
+    #[test]
+    fn collects_shadow_tree_styles_with_their_origin() {
+        let mut doc = Document::new();
+        let html = doc.create_element(Namespace::Html, "html", vec![]);
+        let body = doc.create_element(Namespace::Html, "body", vec![]);
+        doc.append_child(doc.root(), html);
+        doc.append_child(html, body);
+        let host = doc.create_element(Namespace::Html, "div", vec![]);
+        doc.append_child(body, host);
+        let root = doc
+            .attach_shadow(host, megi_core::ShadowRootMode::Open)
+            .unwrap();
+        let style = doc.create_element(Namespace::Html, "style", vec![]);
+        doc.append_child(root, style);
+        doc.append_text(style, ":host { color: red }");
+
+        let document_url = Url::parse("http://example.test/page.html").expect("url");
+        let (base_url, warnings) = find_base_url(&doc, &document_url);
+        assert!(warnings.is_empty());
+        let collected = collect_stylesheets(&doc, &base_url, &screen(800.0, 600.0));
+        let origins: Vec<_> = collected
+            .sources
+            .iter()
+            .filter_map(|source| match source {
+                CssSource::Inline { text, shadow, .. } if text.contains(":host") => Some(*shadow),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            origins,
+            vec![Some(megi_css::ShadowContext {
+                host: Some(host),
+                slot: None
+            })]
+        );
     }
 
     #[test]
