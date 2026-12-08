@@ -3,7 +3,7 @@
 
 use std::sync::{Arc, Mutex, PoisonError};
 
-use megi_core::{Attribute, Document, Namespace, NodeId};
+use megi_core::{Attribute, Document, Namespace, NodeId, NodeKind};
 
 use super::dom_host_state::{NativeHostState, node_from, query_selector, wrap_node};
 use super::heap::Heap;
@@ -11,6 +11,18 @@ use super::value::{ObjId, Value};
 
 fn wrap_opt(id: Option<NodeId>, node_proto: ObjId, heap: &mut Heap) -> Value {
     id.map_or(Value::Null, |nid| wrap_node(nid, node_proto, heap))
+}
+
+/// True when `descendant` is `ancestor` or one of its descendants.
+fn is_inclusive_ancestor(doc: &Document, ancestor: NodeId, descendant: NodeId) -> bool {
+    let mut current = Some(descendant);
+    while let Some(candidate) = current {
+        if candidate == ancestor {
+            return true;
+        }
+        current = doc.try_node(candidate).and_then(|n| n.parent);
+    }
+    false
 }
 
 pub(super) fn call_dom(
@@ -260,6 +272,119 @@ fn call_node(
                 let _ = lock().remove_child(nid, cid);
             }
             child_val
+        }
+        338 => {
+            // WHATWG DOM §4.2.3: insertBefore(node, child) returns the inserted node.
+            let Some(new_node) = args.first().and_then(|v| node_from(*v, heap)) else {
+                return Value::Undefined;
+            };
+            let reference = args.get(1).and_then(|v| node_from(*v, heap));
+            let inserted = lock()
+                .insert_before_child(nid, new_node, reference)
+                .unwrap_or(new_node);
+            wrap_node(inserted, node_proto, heap)
+        }
+        339 => {
+            // WHATWG DOM §4.2.3: replaceChild(node, child) returns the removed child.
+            let Some(new_node) = args.first().and_then(|v| node_from(*v, heap)) else {
+                return Value::Undefined;
+            };
+            let Some(old_node) = args.get(1).and_then(|v| node_from(*v, heap)) else {
+                return Value::Undefined;
+            };
+            let removed = lock().replace_node(nid, new_node, old_node).ok();
+            wrap_opt(removed, node_proto, heap)
+        }
+        340 => {
+            let deep = args.first().is_some_and(|v| v.to_bool(heap));
+            let clone = lock().clone_node(nid, deep);
+            wrap_opt(clone, node_proto, heap)
+        }
+        341 => {
+            let Some(other) = args.first().and_then(|v| node_from(*v, heap)) else {
+                return Value::Bool(false);
+            };
+            Value::Bool(is_inclusive_ancestor(&lock(), nid, other))
+        }
+        342 => Value::Bool(lock().children(nid).next().is_some()),
+        343 => {
+            // WHATWG DOM §4.4.6: ChildNode.remove() detaches the node.
+            lock().detach(nid);
+            Value::Undefined
+        }
+        344 => {
+            let doc = lock();
+            let mut root = nid;
+            while let Some(parent) = doc.try_node(root).and_then(|n| n.parent) {
+                root = parent;
+            }
+            wrap_node(root, node_proto, heap)
+        }
+        345 => {
+            let selector = args.first().map_or_else(String::new, |v| v.format(heap));
+            let doc = lock();
+            Value::Bool(query_selector(&doc, &selector).contains(&nid))
+        }
+        346 => {
+            let selector = args.first().map_or_else(String::new, |v| v.format(heap));
+            let doc = lock();
+            let matches = query_selector(&doc, &selector);
+            let mut current = Some(nid);
+            let mut found = None;
+            while let Some(candidate) = current {
+                if matches.contains(&candidate) {
+                    found = Some(candidate);
+                    break;
+                }
+                current = doc.try_node(candidate).and_then(|n| n.parent);
+            }
+            drop(doc);
+            wrap_opt(found, node_proto, heap)
+        }
+        347 | 348 => {
+            let selector = args.first().map_or_else(String::new, |v| v.format(heap));
+            let doc = lock();
+            let nodes: Vec<NodeId> = query_selector(&doc, &selector)
+                .into_iter()
+                .filter(|candidate| is_inclusive_ancestor(&doc, nid, *candidate))
+                .collect();
+            drop(doc);
+            if id == 347 {
+                return wrap_opt(nodes.first().copied(), node_proto, heap);
+            }
+            let wrapped = nodes
+                .into_iter()
+                .map(|node| wrap_node(node, node_proto, heap))
+                .collect();
+            Value::Obj(heap.alloc_array(wrapped))
+        }
+        376 => {
+            // WHATWG DOM §4.4: numeric node type discriminator.
+            let node_type = lock().try_node(nid).map_or(0, |node| match &node.kind {
+                NodeKind::Element(_) => 1,
+                NodeKind::Text(_) => 3,
+                NodeKind::ProcessingInstruction { .. } => 7,
+                NodeKind::Comment(_) => 8,
+                NodeKind::Document => 9,
+                NodeKind::DocumentFragment => 11,
+                NodeKind::Doctype { .. } => 10,
+            });
+            Value::Int(node_type)
+        }
+        349 => {
+            let tag = args.first().map_or_else(String::new, |v| v.format(heap));
+            let doc = lock();
+            let nodes: Vec<NodeId> = doc
+                .get_elements_by_tag_name(&tag)
+                .into_iter()
+                .filter(|candidate| is_inclusive_ancestor(&doc, nid, *candidate))
+                .collect();
+            drop(doc);
+            let wrapped = nodes
+                .into_iter()
+                .map(|node| wrap_node(node, node_proto, heap))
+                .collect();
+            Value::Obj(heap.alloc_array(wrapped))
         }
         _ => Value::Undefined,
     }

@@ -323,6 +323,76 @@ fn forwards_history_actions_to_the_provider() {
 }
 
 #[test]
+fn runs_workers_bidirectionally() {
+    use std::sync::Arc;
+
+    let mut runtime = runtime();
+    runtime.set_worker_loader(Arc::new(|_url| {
+        Ok("onmessage = function (event) { postMessage('echo:' + event.data); };".to_owned())
+    }));
+    runtime
+        .eval(
+            "globalThis.received = '';
+             var worker = new Worker('worker.js');
+             worker.onmessage = function (event) { received = event.data; };
+             worker.postMessage('hi');",
+            "worker-main.js",
+        )
+        .unwrap();
+    runtime.run_tasks(16).unwrap();
+    assert_eq!(
+        runtime.eval("received", "worker-main.js").unwrap(),
+        "echo:hi"
+    );
+}
+
+#[test]
+fn supports_tree_node_methods() {
+    let mut runtime = runtime();
+    runtime
+        .eval(
+            "var parent = document.createElement('div');
+             var first = document.createElement('b');
+             var second = document.createElement('span');
+             document.body.appendChild(parent);
+             parent.appendChild(first);
+             parent.insertBefore(second, first);
+             globalThis.order = parent.children[0].tagName + ',' + parent.children[1].tagName;
+             globalThis.hasChildren = parent.hasChildNodes();
+             globalThis.containsSecond = parent.contains(second);
+             globalThis.cloneTag = second.cloneNode(true).tagName;
+             globalThis.matchesSpan = second.matches('span');
+             // Wrapper identity is not cached in the VM yet, so compare by tag.
+             globalThis.closestDiv = second.closest('div').tagName;
+             globalThis.found = parent.querySelector('span').tagName;
+             globalThis.all = parent.querySelectorAll('b').length;
+             globalThis.rootIsDocument = second.getRootNode().nodeType;
+             second.remove();
+             globalThis.afterRemove = parent.contains(second);",
+            "tree.js",
+        )
+        .unwrap();
+    for (expression, expected) in [
+        ("order", "SPAN,B"),
+        ("hasChildren", "true"),
+        ("containsSecond", "true"),
+        ("cloneTag", "SPAN"),
+        ("matchesSpan", "true"),
+        ("closestDiv", "DIV"),
+        ("found", "SPAN"),
+        ("all", "1"),
+        ("rootIsDocument", "9"),
+        ("afterRemove", "false"),
+    ] {
+        assert_eq!(
+            runtime.eval(expression, "tree.js").unwrap(),
+            expected,
+            "{expression}"
+        );
+    }
+}
+
+#[test]
 fn dispatches_events_to_dom_nodes() {
     let mut document = Document::new();
     let html = document.create_element(Namespace::Html, "html", Vec::new());

@@ -279,7 +279,10 @@ impl JsRuntime {
     pub fn run_tasks(&mut self, max_steps: usize) -> Result<usize, JsError> {
         let had = self.pending_timers() + self.pending_animation_frames();
         self.inner.run_timers();
-        Ok(had.min(max_steps))
+        // Dedicated workers live in their own VMs; pump their messages too
+        // (WHATWG HTML §10.2.2).
+        let workers = self.run_worker_tasks(max_steps)?;
+        Ok((had + workers).min(max_steps))
     }
 
     pub fn advance(&mut self, delta: Duration) -> Result<u64, JsError> {

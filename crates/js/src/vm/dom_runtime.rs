@@ -370,6 +370,7 @@ fn install_node_prototype(heap: &mut Heap, global_obj: ObjId) -> ObjId {
         ("type", Some(336), Some(337)),
         ("tagName", Some(321), None),
         ("nodeName", Some(321), None),
+        ("nodeType", Some(376), None),
         ("children", Some(322), None),
         ("parentNode", Some(323), None),
         ("firstChild", Some(324), None),
@@ -386,6 +387,18 @@ fn install_node_prototype(heap: &mut Heap, global_obj: ObjId) -> ObjId {
         ("removeChild", 331),
         ("addEventListener", 332),
         ("dispatchEvent", 333),
+        ("insertBefore", 338),
+        ("replaceChild", 339),
+        ("cloneNode", 340),
+        ("contains", 341),
+        ("hasChildNodes", 342),
+        ("remove", 343),
+        ("getRootNode", 344),
+        ("matches", 345),
+        ("closest", 346),
+        ("querySelector", 347),
+        ("querySelectorAll", 348),
+        ("getElementsByTagName", 349),
     ] {
         let key = heap.intern(k);
         heap.set_prop(proto, key, Value::NativeFunc(id));
