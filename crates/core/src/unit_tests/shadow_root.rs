@@ -155,6 +155,64 @@ fn retargeting_crosses_nested_shadow_roots_one_boundary_at_a_time() {
 }
 
 #[test]
+fn manual_slot_assignment_overrides_automatic_distribution() {
+    let mut doc = Document::new();
+    let host = doc.create_element(Namespace::Html, "div", vec![]);
+    let root = doc.attach_shadow(host, ShadowRootMode::Open).unwrap();
+    let named = doc.create_element(
+        Namespace::Html,
+        "slot",
+        vec![Attribute::new("name", "title")],
+    );
+    let default_slot = doc.create_element(Namespace::Html, "slot", vec![]);
+    doc.append_child(root, named);
+    doc.append_child(root, default_slot);
+    let span = doc.create_element(Namespace::Html, "span", vec![]);
+    let bold = doc.create_element(
+        Namespace::Html,
+        "b",
+        vec![Attribute::new("slot", "title")],
+    );
+    doc.append_child(host, span);
+    doc.append_child(host, bold);
+    // `named.assign(span)` claims the span before automatic distribution.
+    doc.assign_slot(named, vec![span]).unwrap();
+    assert_eq!(doc.assigned_slot(span), Some(named));
+    assert_eq!(doc.assigned_nodes(named), vec![span, bold]);
+    assert!(doc.assigned_nodes(default_slot).is_empty());
+    // Assigning an empty list restores the automatic distribution.
+    doc.assign_slot(named, Vec::new()).unwrap();
+    assert_eq!(doc.assigned_slot(span), Some(default_slot));
+    assert_eq!(doc.assigned_nodes(named), vec![bold]);
+    assert_eq!(doc.assigned_nodes(default_slot), vec![span]);
+}
+
+#[test]
+fn only_the_first_manual_slot_claims_a_node() {
+    let mut doc = Document::new();
+    let host = doc.create_element(Namespace::Html, "div", vec![]);
+    let root = doc.attach_shadow(host, ShadowRootMode::Open).unwrap();
+    let first = doc.create_element(Namespace::Html, "slot", vec![]);
+    let second = doc.create_element(Namespace::Html, "slot", vec![]);
+    doc.append_child(root, first);
+    doc.append_child(root, second);
+    let child = doc.create_element(Namespace::Html, "span", vec![]);
+    doc.append_child(host, child);
+    doc.assign_slot(first, vec![child]).unwrap();
+    doc.assign_slot(second, vec![child]).unwrap();
+    assert_eq!(doc.assigned_nodes(first), vec![child]);
+    assert!(doc.assigned_nodes(second).is_empty());
+    assert_eq!(doc.assigned_slot(child), Some(first));
+}
+
+#[test]
+fn assigning_a_non_slot_is_rejected() {
+    let mut doc = Document::new();
+    let span = doc.create_element(Namespace::Html, "span", vec![]);
+    assert!(doc.assign_slot(span, Vec::new()).is_err());
+}
+
+#[test]
 fn shadow_tree_is_separate_from_light_children() {
     let mut doc = Document::new();
     let host = doc.create_element(Namespace::Html, "div", vec![]);

@@ -360,6 +360,8 @@ pub struct Document {
     defined_custom_elements: std::collections::BTreeSet<String>,
     /// Shadow roots by host element (WHATWG DOM §4.8).
     shadow_roots: std::collections::HashMap<NodeId, ShadowRootData>,
+    /// Manually assigned slot nodes (WHATWG DOM §4.8.4, `slot.assign`).
+    manual_slot_assignment: std::collections::HashMap<NodeId, Vec<NodeId>>,
     pub quirks_mode: QuirksMode,
 }
 

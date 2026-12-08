@@ -34,6 +34,7 @@ impl Document {
             adopted_style_sheets: Vec::new(),
             defined_custom_elements: std::collections::BTreeSet::new(),
             shadow_roots: std::collections::HashMap::new(),
+            manual_slot_assignment: std::collections::HashMap::new(),
             quirks_mode: QuirksMode::NoQuirks,
         }
     }
@@ -126,10 +127,47 @@ impl Document {
         }
     }
 
+    /// WHATWG DOM §4.8.4: manually assigns `nodes` to `slot` (`slot.assign`).
+    ///
+    /// An empty list restores automatic distribution.
+    pub fn assign_slot(&mut self, slot: NodeId, nodes: Vec<NodeId>) -> Result<(), DomError> {
+        if self.slot_name(slot).is_none() {
+            return Err(DomError::NotAnElement(slot));
+        }
+        if nodes.is_empty() {
+            self.manual_slot_assignment.remove(&slot);
+        } else {
+            self.manual_slot_assignment.insert(slot, nodes);
+        }
+        Ok(())
+    }
+
+    /// Nodes manually assigned to `slot` (empty when distribution is automatic).
+    pub fn manual_slot_nodes(&self, slot: NodeId) -> &[NodeId] {
+        self.manual_slot_assignment
+            .get(&slot)
+            .map(Vec::as_slice)
+            .unwrap_or_default()
+    }
+
+    /// First slot in `root`'s tree whose manual assignment claims `node`.
+    fn manual_slot_owner(&self, root: NodeId, node: NodeId) -> Option<NodeId> {
+        self.descendants(root)
+            .filter(|&candidate| self.slot_name(candidate).is_some())
+            .find(|&candidate| self.manual_slot_nodes(candidate).contains(&node))
+    }
+
+    /// Whether any slot claims `node` manually (it then leaves the auto pool).
+    fn is_manually_assigned(&self, node: NodeId) -> bool {
+        self.manual_slot_assignment
+            .values()
+            .any(|nodes| nodes.contains(&node))
+    }
+
     /// WHATWG DOM §4.8.4: nodes assigned to `slot`.
     ///
-    /// Only the first slot with a given name is active. Manual assignment
-    /// (`slot.assign(...)`) is not modeled yet.
+    /// Manual assignment wins; automatic distribution only fills what is left,
+    /// and only the first slot with a given name is active.
     pub fn assigned_nodes(&self, slot: NodeId) -> Vec<NodeId> {
         let Some(name) = self.slot_name(slot) else {
             return Vec::new();
@@ -140,12 +178,24 @@ impl Document {
         let Some(host) = self.shadow_host(root) else {
             return Vec::new();
         };
-        if self.first_slot_named(root, &name) != Some(slot) {
-            return Vec::new();
+        let mut assigned: Vec<NodeId> = self
+            .manual_slot_nodes(slot)
+            .iter()
+            .copied()
+            .filter(|&node| self.manual_slot_owner(root, node) == Some(slot))
+            .collect();
+        if self.first_slot_named(root, &name) == Some(slot) {
+            let automatic: Vec<NodeId> = self
+                .children(host)
+                .filter(|&child| {
+                    self.slotable_requested_name(child).as_deref() == Some(&name)
+                        && !self.is_manually_assigned(child)
+                        && !assigned.contains(&child)
+                })
+                .collect();
+            assigned.extend(automatic);
         }
-        self.children(host)
-            .filter(|&child| self.slotable_requested_name(child).as_deref() == Some(&name))
-            .collect()
+        assigned
     }
 
     /// Whether `ancestor` is `node` or one of its ancestors in shadow-including
@@ -197,10 +247,14 @@ impl Document {
         let name = self.slotable_requested_name(node)?;
         let host = self.try_node(node)?.parent?;
         let data = self.shadow_root_data(host)?;
+        // Manual assignment wins over the slot-name distribution.
+        let slot = self
+            .manual_slot_owner(data.root, node)
+            .or_else(|| self.first_slot_named(data.root, &name))?;
         if data.mode == ShadowRootMode::Closed {
             return None;
         }
-        self.first_slot_named(data.root, &name)
+        Some(slot)
     }
 
     /// Constructed stylesheets adopted by this document (CSSOM §3.1), in cascade order.
