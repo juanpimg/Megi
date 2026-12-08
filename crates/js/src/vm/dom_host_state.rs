@@ -43,6 +43,8 @@ pub struct NativeHostState {
     pub local_loaded: bool,
     pub session_loaded: bool,
     pub listeners: HashMap<(ListenerTarget, String), Vec<FuncId>>,
+    /// Last observed slot distribution: slot node -> assigned nodes.
+    pub slot_snapshot: Vec<(NodeId, Vec<NodeId>)>,
     /// Shared prototype for `element.classList` (DOMTokenList) objects.
     pub class_list_proto: Option<ObjId>,
     /// DOMTokenList object handle -> tokens, used by its getters.
@@ -119,6 +121,7 @@ impl NativeHostState {
             local_loaded: false,
             session_loaded: false,
             listeners: HashMap::new(),
+            slot_snapshot: Vec::new(),
             class_list_proto: None,
             class_lists: Vec::new(),
             timers: Vec::new(),

@@ -14,6 +14,41 @@ fn runtime() -> JsRuntime {
 }
 
 #[test]
+fn fires_slotchange_when_distribution_changes() {
+    let mut runtime = runtime();
+    runtime
+        .eval(
+            "var host = document.createElement('div');
+             var root = host.attachShadow({ mode: 'open' });
+             var slot = document.createElement('slot');
+             root.appendChild(slot);
+             document.body.appendChild(host);
+             globalThis.changes = 0;
+             slot.addEventListener('slotchange', function (event) {
+                 changes += 1;
+                 globalThis.lastType = event.type;
+             });",
+            "slotchange.js",
+        )
+        .unwrap();
+    runtime
+        .eval(
+            "host.appendChild(document.createElement('span'));",
+            "slotchange.js",
+        )
+        .unwrap();
+    assert_eq!(runtime.eval("changes", "slotchange.js").unwrap(), "1");
+    assert_eq!(
+        runtime.eval("lastType", "slotchange.js").unwrap(),
+        "slotchange"
+    );
+    runtime
+        .eval("host.firstChild.remove();", "slotchange.js")
+        .unwrap();
+    assert_eq!(runtime.eval("changes", "slotchange.js").unwrap(), "2");
+}
+
+#[test]
 fn supports_class_list() {
     let mut runtime = runtime();
     runtime

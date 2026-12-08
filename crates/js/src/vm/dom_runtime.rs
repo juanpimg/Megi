@@ -162,7 +162,7 @@ impl WebDomHost {}
 
 impl VmHost for WebDomHost {
     fn call(&mut self, id: u16, this_val: Value, args: &[Value], vm: &mut Vm) -> Value {
-        match id {
+        let result = match id {
             65 => {
                 let Some(Value::Func(func)) = args.first().copied() else {
                     return Value::Undefined;
@@ -333,7 +333,18 @@ impl VmHost for WebDomHost {
                 &self.host_state,
                 &mut vm.heap,
             ),
+        };
+        // WHATWG DOM §4.8.4: a mutation may redistribute slotted nodes, and
+        // every changed slot gets a slotchange event.
+        if super::slotchange::may_change_distribution(id) {
+            super::slotchange::queue_slotchange_events(
+                vm,
+                &self.doc,
+                &self.host_state,
+                self.node_proto,
+            );
         }
+        result
     }
 
     fn run_timers(&mut self, vm: &mut Vm) {
