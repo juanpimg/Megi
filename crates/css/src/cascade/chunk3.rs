@@ -83,7 +83,7 @@ pub(crate) fn resolve_base_cascaded_properties_for<'a>(
     for candidate in candidates {
         let rule = &collection.rules[candidate.rule as usize];
         let selector = &rule.selectors.selectors[candidate.selector as usize];
-        if selector_matches(selector, doc, node_id, pseudo) {
+        if rule.matches_selector(candidate.selector as usize, doc, node_id, pseudo) {
             let spec = selector.specificity();
             for (declaration_order, decl) in rule.declarations.iter().enumerate() {
                 let origin_importance = CascadeOriginImportance::new(rule.origin, decl.important);
@@ -184,8 +184,8 @@ pub(crate) fn merge_container_rules_for<'a>(
     }
     for container_rule in &collection.container_rules {
         let rule = &container_rule.rule;
-        for selector in &rule.selectors.selectors {
-            if !selector_matches(selector, doc, node_id, pseudo) {
+        for (index, selector) in rule.selectors.selectors.iter().enumerate() {
+            if !rule.matches_selector(index, doc, node_id, pseudo) {
                 continue;
             }
             let Some((size, container_style)) =
@@ -296,7 +296,7 @@ pub(crate) fn apply_revert_layer_for<'a>(
             let Some(selector) = rule.selectors.selectors.get(candidate.selector as usize) else {
                 continue;
             };
-            if !selector_matches(selector, doc, node_id, pseudo) {
+            if !rule.matches_selector(candidate.selector as usize, doc, node_id, pseudo) {
                 continue;
             }
             let specificity = selector.specificity();
@@ -329,8 +329,8 @@ pub(crate) fn apply_revert_layer_for<'a>(
             if !crate::container::evaluate(&container_rule.query, &size, &container_style) {
                 continue;
             }
-            for selector in &rule.selectors.selectors {
-                if !selector_matches(selector, doc, node_id, pseudo) {
+            for (index, selector) in rule.selectors.selectors.iter().enumerate() {
+                if !rule.matches_selector(index, doc, node_id, pseudo) {
                     continue;
                 }
                 let specificity = selector.specificity();
@@ -411,7 +411,7 @@ pub(crate) fn apply_revert_for<'a>(
             let Some(selector) = rule.selectors.selectors.get(candidate.selector as usize) else {
                 continue;
             };
-            if !selector_matches(selector, doc, node_id, pseudo) {
+            if !rule.matches_selector(candidate.selector as usize, doc, node_id, pseudo) {
                 continue;
             }
             for (declaration_order, declaration) in rule.declarations.iter().enumerate() {

@@ -143,6 +143,9 @@ pub struct CompiledRule {
     pub source_order: u32,
     /// Cascade-layer rank (see [`UNLAYERED_LAYER`]).
     pub layer_rank: u32,
+    /// Shadow tree origin when the rule comes from a shadow tree's stylesheet
+    /// (CSS Scoping Level 1 §3); installed while matching.
+    pub shadow: Option<crate::selector::ShadowContext>,
 }
 
 /// One compiled `@container` rule: query + nested style rule (selectors/declarations).

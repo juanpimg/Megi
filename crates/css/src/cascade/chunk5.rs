@@ -224,6 +224,45 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn shadow_stylesheet_matches_with_its_origin() {
+        let mut doc = Document::new();
+        let html = doc.create_element(Namespace::Html, "html", vec![]);
+        doc.append_child(doc.root(), html);
+        let host = doc.create_element(Namespace::Html, "div", vec![]);
+        doc.append_child(html, host);
+        let root = doc
+            .attach_shadow(host, megi_core::ShadowRootMode::Open)
+            .unwrap();
+        let slot = doc.create_element(Namespace::Html, "slot", vec![]);
+        doc.append_child(root, slot);
+        let span = doc.create_element(Namespace::Html, "span", vec![]);
+        doc.append_child(host, span);
+
+        let sheet = crate::parser::parse_stylesheet(
+            ":host { color: red; } ::slotted(span) { color: green; }",
+        );
+        let mut collection = StyleCollection::new();
+        collection.add_stylesheet_with_shadow(
+            &sheet,
+            Origin::Author,
+            crate::selector::ShadowContext {
+                host: Some(host),
+                slot: Some(slot),
+            },
+        );
+        let styles = resolve_bruteforce(&doc, &collection);
+        assert_eq!(styles.get(&host).expect("host style").color, Color::RED);
+        assert_eq!(styles.get(&span).expect("span style").color, Color::GREEN);
+
+        // The same sheet without a shadow origin matches neither rule.
+        let mut plain = StyleCollection::new();
+        plain.add_stylesheet(&sheet, Origin::Author);
+        let styles = resolve_bruteforce(&doc, &plain);
+        assert_ne!(styles.get(&host).expect("host style").color, Color::RED);
+        assert_ne!(styles.get(&span).expect("span style").color, Color::GREEN);
+    }
+
+    #[test]
     fn test_rule_index_prunes_and_keeps_slow_selectors() {
         let mut collection = StyleCollection::new();
         collection.add_css(
@@ -285,6 +324,7 @@ pub(crate) mod tests {
             origin: Origin::Author,
             source_order: 99,
             layer_rank: UNLAYERED_LAYER,
+            shadow: None,
         });
 
         let mut doc = Document::new();

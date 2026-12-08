@@ -39,6 +39,7 @@ fn compile_rule_from_text(
         origin,
         source_order: 0,
         layer_rank: UNLAYERED_LAYER,
+        shadow: None,
     })
 }
 
@@ -56,6 +57,32 @@ impl StyleCollection {
     /// (`@import`, `@font-face`, ...) are still ignored.
     pub fn add_stylesheet(&mut self, stylesheet: &Stylesheet, origin: Origin) {
         self.add_stylesheet_in_layer(stylesheet, origin, &[], UNLAYERED_LAYER);
+    }
+
+    /// Adds a stylesheet that belongs to a shadow tree (CSS Scoping Level 1 §3).
+    ///
+    /// Every rule compiled from it (including nested `@media`/`@layer` and
+    /// `@container` rules) carries the shadow origin, so matching installs the
+    /// `:host`/`::slotted()` context of that tree.
+    pub fn add_stylesheet_with_shadow(
+        &mut self,
+        stylesheet: &Stylesheet,
+        origin: Origin,
+        shadow: crate::selector::ShadowContext,
+    ) {
+        let rules = self.rules.len();
+        let containers = self.container_rules.len();
+        let backdrops = self.backdrop_rules.len();
+        self.add_stylesheet(stylesheet, origin);
+        for rule in &mut self.rules[rules..] {
+            rule.shadow = Some(shadow);
+        }
+        for rule in &mut self.container_rules[containers..] {
+            rule.rule.shadow = Some(shadow);
+        }
+        for rule in &mut self.backdrop_rules[backdrops..] {
+            rule.shadow = Some(shadow);
+        }
     }
 
     /// Adds a stylesheet into an explicit cascade layer (used by `@import ... layer()`).
@@ -302,6 +329,7 @@ impl StyleCollection {
                 origin: compiled.origin,
                 source_order: compiled.source_order,
                 layer_rank: compiled.layer_rank,
+                shadow: compiled.shadow,
             });
             self.index.indexed_backdrop_rules += 1;
             if normal_selectors.is_empty() {
@@ -439,7 +467,6 @@ impl StyleCollection {
     }
 }
 
-/// Resolves the cascaded property declarations for a DOM element node.
 #[inline]
 pub(crate) fn selector_matches(
     selector: &ComplexSelector,
@@ -450,6 +477,23 @@ pub(crate) fn selector_matches(
     match pseudo {
         Some(p) => selector.matches_for_pseudo(doc, node_id, p),
         None => selector.matches(doc, node_id),
+    }
+}
+
+impl CompiledRule {
+    /// Matches selector `index` with this rule's shadow origin installed.
+    pub(crate) fn matches_selector(
+        &self,
+        index: usize,
+        doc: &Document,
+        node_id: NodeId,
+        pseudo: Option<PseudoElement>,
+    ) -> bool {
+        let Some(selector) = self.selectors.selectors.get(index) else {
+            return false;
+        };
+        let _scope = self.shadow.map(crate::selector::ShadowContextScope::enter);
+        selector_matches(selector, doc, node_id, pseudo)
     }
 }
 
