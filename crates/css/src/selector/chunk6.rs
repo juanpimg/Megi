@@ -417,7 +417,16 @@ mod slotted_tests {
     use super::*;
     use megi_core::{Namespace, ShadowRootMode};
 
-    fn doc_with_shadow(mode: ShadowRootMode) -> (Document, NodeId, NodeId, NodeId) {
+    struct Fixture {
+        doc: Document,
+        html: NodeId,
+        host: NodeId,
+        slot: NodeId,
+        span: NodeId,
+        bold: NodeId,
+    }
+
+    fn fixture(mode: ShadowRootMode) -> Fixture {
         let mut doc = Document::new();
         let html = doc.create_element(Namespace::Html, "html", Vec::new());
         doc.append_child(doc.root(), html);
@@ -430,18 +439,33 @@ mod slotted_tests {
         let bold = doc.create_element(Namespace::Html, "b", Vec::new());
         doc.append_child(host, span);
         doc.append_child(host, bold);
-        (doc, html, span, bold)
+        Fixture {
+            doc,
+            html,
+            host,
+            slot,
+            span,
+            bold,
+        }
+    }
+
+    fn in_shadow(fixture: &Fixture) -> ShadowContextScope {
+        ShadowContextScope::enter(ShadowContext {
+            host: Some(fixture.host),
+            slot: Some(fixture.slot),
+        })
     }
 
     #[test]
     fn slotted_matches_distributed_light_children() {
-        let (doc, html, span, bold) = doc_with_shadow(ShadowRootMode::Open);
-        assert!(parse_selectors("::slotted(span)").matches(&doc, span));
-        assert!(!parse_selectors("::slotted(span)").matches(&doc, bold));
+        let fixture = fixture(ShadowRootMode::Open);
+        let _scope = in_shadow(&fixture);
+        assert!(parse_selectors("::slotted(span)").matches(&fixture.doc, fixture.span));
+        assert!(!parse_selectors("::slotted(span)").matches(&fixture.doc, fixture.bold));
         // The argument is a compound selector, not a complex one.
-        assert!(!parse_selectors("::slotted(span.missing)").matches(&doc, span));
+        assert!(!parse_selectors("::slotted(span.missing)").matches(&fixture.doc, fixture.span));
         // Non-distributed elements never match.
-        assert!(!parse_selectors("::slotted(html)").matches(&doc, html));
+        assert!(!parse_selectors("::slotted(html)").matches(&fixture.doc, fixture.html));
         // CSS Scoping §3.4: pseudo-element plus the argument's specificity.
         assert_eq!(
             parse_selectors("::slotted(span)").max_specificity(),
@@ -450,12 +474,33 @@ mod slotted_tests {
     }
 
     #[test]
+    fn slotted_requires_the_originating_slot() {
+        let fixture = fixture(ShadowRootMode::Open);
+        // No context: outside a shadow tree there is no slotted pseudo-element.
+        assert!(!parse_selectors("::slotted(span)").matches(&fixture.doc, fixture.span));
+    }
+
+    #[test]
+    fn host_matches_only_inside_its_shadow_tree() {
+        let fixture = fixture(ShadowRootMode::Open);
+        {
+            let _scope = in_shadow(&fixture);
+            assert!(parse_selectors(":host").matches(&fixture.doc, fixture.host));
+            assert!(!parse_selectors(":host").matches(&fixture.doc, fixture.span));
+            // The host participates as an ancestor in complex selectors.
+            assert!(parse_selectors(":host span").matches(&fixture.doc, fixture.span));
+        }
+        // Outside the shadow tree the host has no marker.
+        assert!(!parse_selectors(":host").matches(&fixture.doc, fixture.host));
+    }
+
+    #[test]
     fn slotted_matches_inside_closed_shadow_trees() {
         // Style matching inside a closed root still sees the distribution,
         // even though the public assignedSlot getter hides it.
-        let (doc, _, span, _) = doc_with_shadow(ShadowRootMode::Closed);
-        assert!(doc.assigned_slot(span).is_none());
-        assert!(doc.slotted_slot(span).is_some());
-        assert!(parse_selectors("::slotted(span)").matches(&doc, span));
+        let fixture = fixture(ShadowRootMode::Closed);
+        assert!(fixture.doc.assigned_slot(fixture.span).is_none());
+        let _scope = in_shadow(&fixture);
+        assert!(parse_selectors("::slotted(span)").matches(&fixture.doc, fixture.span));
     }
 }

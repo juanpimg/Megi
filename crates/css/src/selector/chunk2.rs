@@ -67,16 +67,26 @@ impl PseudoClass {
             // CSS Scoping Level 1 §3: `:host` matches the shadow host; the optional
             // compound argument must match that same element.
             Self::Host(argument) => {
-                is_shadow_host(doc, node_id)
+                // Inside a real shadow tree the context names the host. The
+                // attribute marker remains for the declarative-shadow path,
+                // which hoists content without a shadow origin.
+                let is_host = match shadow_context().host {
+                    Some(host) => host == node_id,
+                    None => is_shadow_host(doc, node_id),
+                };
+                is_host
                     && argument
                         .as_ref()
                         .is_none_or(|selectors| selectors.matches_inner(doc, node_id))
             }
-            // CSS Scoping §3.4: the node must be distributed into a slot (the
-            // originating slot is not part of this simplified context) and the
-            // compound argument must match the slotted element.
+            // CSS Scoping §3.4: only matches when the originating slot is in the
+            // context and distributed this node; the argument then matches the
+            // slotted element.
             Self::Slotted(argument) => {
-                doc.slotted_slot(node_id).is_some() && argument.matches_inner(doc, node_id)
+                shadow_context()
+                    .slot
+                    .is_some_and(|slot| doc.slotted_slot(node_id) == Some(slot))
+                    && argument.matches_inner(doc, node_id)
             }
             Self::Backdrop | Self::Never => false,
             Self::Is(selectors) | Self::Where(selectors) => selectors.matches(doc, node_id),

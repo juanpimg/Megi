@@ -154,6 +154,11 @@ pub(crate) use chunk5::parse_language_ranges;
 #[allow(unused_imports)]
 pub(crate) use chunk5::tokenize_selector_parts;
 mod chunk6;
+mod shadow_context;
+
+pub use shadow_context::ShadowContext;
+pub use shadow_context::ShadowContextScope;
+pub(crate) use shadow_context::shadow_context;
 #[allow(unused_imports)]
 pub(crate) use chunk6::is_defined_element;
 #[allow(unused_imports)]
