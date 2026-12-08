@@ -238,6 +238,7 @@ pub mod memory;
 #[cfg(feature = "js")]
 pub mod offline_demo;
 pub mod scripts;
+mod shadow_compose;
 mod shadow_dom;
 pub mod stylesheets;
 mod svg_assets;

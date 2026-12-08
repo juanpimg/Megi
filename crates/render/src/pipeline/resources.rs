@@ -124,6 +124,10 @@ pub(crate) fn run_resource_stage<'a>(
     };
     warnings.extend(inline_svg_report.warnings.iter().cloned());
     warnings.extend(style_warnings);
+    // WHATWG DOM §4.8.6: shadow trees attached by scripts become regular
+    // children so the style/layout/paint passes below see them. No-op unless
+    // the document actually hosts a shadow root.
+    let _ = crate::shadow_compose::flatten_shadow_trees(&mut document);
     let post_dom_sig = style_dom_signature(&document);
     let cached_hit = cached_post_styles
         .lock()
