@@ -215,6 +215,81 @@ fn fetches_through_the_injected_provider() {
 }
 
 #[test]
+fn dispatches_keyboard_ui_events() {
+    use megi_js::{JsEventTarget, JsUiEventKind};
+
+    let mut runtime = runtime();
+    runtime
+        .eval(
+            "globalThis.got = '';
+             window.addEventListener('keydown', function (event) { got = event.key; });",
+            "ui.js",
+        )
+        .unwrap();
+    runtime
+        .dispatch_ui_event(
+            JsEventTarget::Window,
+            "keydown",
+            false,
+            true,
+            &JsUiEventKind::Keyboard {
+                key: "Enter".to_owned(),
+                code: "Enter".to_owned(),
+                ctrl_key: false,
+                shift_key: false,
+                alt_key: false,
+                meta_key: false,
+                repeat: false,
+            },
+        )
+        .unwrap();
+    assert_eq!(runtime.eval("got", "ui.js").unwrap(), "Enter");
+}
+
+#[test]
+fn events_bubble_from_nodes_to_window() {
+    let mut document = Document::new();
+    let html = document.create_element(Namespace::Html, "html", Vec::new());
+    let body = document.create_element(Namespace::Html, "body", Vec::new());
+    document.append_child(document.root(), html);
+    document.append_child(html, body);
+    let mut runtime = JsRuntime::with_document(document, "about:blank").unwrap();
+    runtime.set_budget(Budget::SMALL);
+    runtime
+        .eval(
+            "globalThis.hits = [];
+             document.body.addEventListener('ping', function () { hits.push('body'); });
+             window.addEventListener('ping', function () { hits.push('window'); });",
+            "bubble.js",
+        )
+        .unwrap();
+    runtime
+        .dispatch_simple_event(Some(body), "ping", true)
+        .unwrap();
+    assert_eq!(
+        runtime.eval("hits.join(',')", "bubble.js").unwrap(),
+        "body,window"
+    );
+}
+
+#[test]
+fn evaluates_against_a_borrowed_document() {
+    let mut document = Document::new();
+    let html = document.create_element(Namespace::Html, "html", Vec::new());
+    let body = document.create_element(Namespace::Html, "body", Vec::new());
+    document.append_child(document.root(), html);
+    document.append_child(html, body);
+    JsRuntime::eval_on_document(
+        &mut document,
+        "document.body.appendChild(document.createElement('span'));",
+        "borrowed.js",
+        &Budget::SMALL,
+    )
+    .unwrap();
+    assert_eq!(document.children(body).count(), 1);
+}
+
+#[test]
 fn dispatches_events_to_dom_nodes() {
     let mut document = Document::new();
     let html = document.create_element(Namespace::Html, "html", Vec::new());
