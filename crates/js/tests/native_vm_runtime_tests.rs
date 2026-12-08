@@ -434,6 +434,30 @@ fn supports_class_list() {
 }
 
 #[test]
+fn attaches_and_exposes_shadow_roots() {
+    let mut runtime = runtime();
+    runtime
+        .eval(
+            "var host = document.createElement('div');
+             var root = host.attachShadow({ mode: 'open' });
+             var inside = document.createElement('b');
+             inside.textContent = 'shadow';
+             root.appendChild(inside);
+             globalThis.openRoot = host.shadowRoot !== null;
+             globalThis.shadowText = host.shadowRoot.textContent;
+             var closedHost = document.createElement('div');
+             var closedRoot = closedHost.attachShadow({ mode: 'closed' });
+             closedRoot.appendChild(document.createElement('i'));
+             globalThis.closedHidden = closedHost.shadowRoot === null;",
+            "shadow.js",
+        )
+        .unwrap();
+    assert_eq!(runtime.eval("openRoot", "shadow.js").unwrap(), "true");
+    assert_eq!(runtime.eval("shadowText", "shadow.js").unwrap(), "shadow");
+    assert_eq!(runtime.eval("closedHidden", "shadow.js").unwrap(), "true");
+}
+
+#[test]
 fn dispatches_events_to_dom_nodes() {
     let mut document = Document::new();
     let html = document.create_element(Namespace::Html, "html", Vec::new());

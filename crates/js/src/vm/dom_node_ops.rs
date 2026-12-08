@@ -3,10 +3,10 @@
 
 use std::sync::{Arc, Mutex, PoisonError};
 
-use megi_core::{Attribute, Document, Namespace, NodeId, NodeKind};
+use megi_core::{Attribute, Document, Namespace, NodeId, NodeKind, ShadowRootMode};
 
 use super::dom_host_state::{
-    NativeHostState, install_accessor, node_from, query_selector, wrap_node,
+    NativeHostState, install_accessor, node_from, prop_by_name, query_selector, wrap_node,
 };
 use super::heap::Heap;
 use super::value::{ObjId, Value};
@@ -412,6 +412,30 @@ fn call_node(
             Value::Obj(list)
         }
         447..=450 => mutate_class_list(id, this_val, args, doc_mutex, host_state, heap),
+        451 => {
+            // WHATWG DOM §4.8.2: attachShadow({ mode }) returns the shadow root.
+            let mode = match args.first().copied() {
+                Some(Value::Obj(init)) => {
+                    match prop_by_name(init, "mode", heap)
+                        .map(|value| value.format(heap))
+                        .as_deref()
+                    {
+                        Some("closed") => ShadowRootMode::Closed,
+                        _ => ShadowRootMode::Open,
+                    }
+                }
+                _ => ShadowRootMode::Open,
+            };
+            let root = lock().attach_shadow(nid, mode).ok();
+            wrap_opt(root, node_proto, heap)
+        }
+        452 => {
+            // WHATWG DOM §4.8.5: element.shadowRoot is null for closed roots.
+            let root = lock()
+                .shadow_root_data(nid)
+                .and_then(|data| (data.mode == ShadowRootMode::Open).then_some(data.root));
+            wrap_opt(root, node_proto, heap)
+        }
         692 => Value::Int(
             class_list_tokens(host_state, this_val).map_or(0, |tokens| tokens.len() as i32),
         ),
