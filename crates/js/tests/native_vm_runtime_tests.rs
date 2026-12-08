@@ -365,6 +365,9 @@ fn supports_tree_node_methods() {
              // Wrapper identity is not cached in the VM yet, so compare by tag.
              globalThis.closestDiv = second.closest('div').tagName;
              globalThis.found = parent.querySelector('span').tagName;
+             globalThis.querySame = parent.querySelector('span') === second;
+             globalThis.closestSame = second.closest('div') === parent;
+             globalThis.bodySame = document.body === document.body;
              globalThis.all = parent.querySelectorAll('b').length;
              globalThis.rootIsDocument = second.getRootNode().nodeType;
              second.remove();
@@ -380,6 +383,9 @@ fn supports_tree_node_methods() {
         ("matchesSpan", "true"),
         ("closestDiv", "DIV"),
         ("found", "SPAN"),
+        ("querySame", "true"),
+        ("closestSame", "true"),
+        ("bodySame", "true"),
         ("all", "1"),
         ("rootIsDocument", "9"),
         ("afterRemove", "false"),

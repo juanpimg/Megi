@@ -215,9 +215,33 @@ pub(super) fn install_accessor(
 }
 
 pub(super) fn wrap_node(id: NodeId, node_proto: ObjId, heap: &mut Heap) -> Value {
+    // WHATWG DOM §4.5: a node has exactly one wrapper object per realm, so
+    // `document.querySelector('p') === paragraph` holds. The registry lives on
+    // the node prototype (a heap object) to keep `wrap_node` free of host locks.
+    let registry_key = heap.intern("__megiNodeWrappers");
+    let registry = match heap.get_prop(node_proto, registry_key) {
+        Some((Value::Obj(registry), _)) => Some(registry),
+        _ => None,
+    };
+    // NodeId carries its slot generation, so a reused slot is a new key.
+    let id_key = heap.intern(&id.get().to_string());
+    if let Some(registry) = registry
+        && let Some((Value::Obj(wrapper), _)) = heap.get_prop(registry, id_key)
+    {
+        return Value::Obj(wrapper);
+    }
     let obj = heap.alloc_object(Some(node_proto));
     let key = heap.intern("__node");
     heap.set_prop(obj, key, Value::from_f64(f64::from(id.get())));
+    let registry = match registry {
+        Some(registry) => registry,
+        None => {
+            let registry = heap.alloc_object(None);
+            heap.set_prop(node_proto, registry_key, Value::Obj(registry));
+            registry
+        }
+    };
+    heap.set_prop(registry, id_key, Value::Obj(obj));
     Value::Obj(obj)
 }
 
