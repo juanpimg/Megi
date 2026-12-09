@@ -45,9 +45,16 @@ impl DocumentRealm {
     /// Evaluates source in the persistent realm (W3C WebDriver §13.2).
     pub fn eval(&mut self, source: &str) -> Result<String, String> {
         match &mut self.runtime {
-            Some(runtime) => runtime
-                .eval(source, "<devtools>")
-                .map_err(|e| e.to_string()),
+            Some(runtime) => {
+                // WebDriver commands are separate macrotasks: flush timers
+                // scheduled by earlier commands before evaluating (§13.2).
+                runtime
+                    .advance(std::time::Duration::from_millis(16))
+                    .map_err(|e| e.to_string())?;
+                runtime
+                    .eval(source, "<devtools>")
+                    .map_err(|e| e.to_string())
+            }
             None => evaluate_expression(source),
         }
     }
@@ -61,9 +68,29 @@ impl DocumentRealm {
         _cancelable: bool,
     ) -> Result<bool, String> {
         match &mut self.runtime {
-            Some(runtime) => runtime
-                .dispatch_simple_event(Some(node), event_type, bubbles)
-                .map_err(|e| e.to_string()),
+            Some(runtime) => {
+                // HTML §8.1.3.9: event handler content attributes run before
+                // registered listeners for the same event.
+                let inline = {
+                    let document = runtime.document();
+                    document
+                        .try_node(node)
+                        .and_then(|n| n.as_element())
+                        .and_then(|element| {
+                            element
+                                .get_attribute(&format!("on{event_type}"))
+                                .map(str::to_owned)
+                        })
+                };
+                if let Some(source) = inline {
+                    runtime
+                        .eval(&source, "<inline-handler>")
+                        .map_err(|e| e.to_string())?;
+                }
+                runtime
+                    .dispatch_simple_event(Some(node), event_type, bubbles)
+                    .map_err(|e| e.to_string())
+            }
             None => Ok(false),
         }
     }
@@ -74,10 +101,20 @@ impl DocumentRealm {
             return Ok(false);
         };
         let probe = format!("Boolean({expression})");
-        runtime
-            .eval(&probe, "<devtools-wait>")
-            .map(|value| value == "true")
-            .map_err(|e| e.to_string())
+        for _ in 0..1_000 {
+            let done = runtime
+                .eval(&probe, "<devtools-wait>")
+                .map_err(|e| e.to_string())?;
+            if done == "true" {
+                return Ok(true);
+            }
+            // Advance the virtual clock by one frame so timers scheduled by
+            // the script can fire before the next probe (WebDriver §13.2.2).
+            runtime
+                .advance(std::time::Duration::from_millis(16))
+                .map_err(|e| e.to_string())?;
+        }
+        Ok(false)
     }
 }
 

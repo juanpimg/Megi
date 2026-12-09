@@ -80,6 +80,7 @@ pub(super) fn install_provider_apis(
             let mk = heap.intern(name);
             heap.set_prop(loc, mk, Value::NativeFunc(id));
         }
+        install_accessor(heap, loc, "href", Some(470), Some(421));
     }
 
     let cproto = heap.alloc_object(None);
@@ -148,6 +149,14 @@ pub(super) fn handle_provider_api(
         393 => match_media(args.first(), state, heap),
         394..=400 => handle_history(id, args, state, heap),
         421..=423 => handle_location_action(id, args, state, heap),
+        470 => {
+            let url = state
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .url
+                .clone();
+            Value::Str(heap.intern(&url))
+        }
         424 => read_cookie(state, heap),
         425 => write_cookie(args.first(), state, heap),
         426 => {
@@ -185,6 +194,23 @@ fn write_cookie(arg: Option<&Value>, state: &Arc<Mutex<NativeHostState>>, heap: 
         s(&url, &v);
     }
     Value::Undefined
+}
+
+/// `flex-wrap` -> `flexWrap`, matching CSSOM IDL attributes.
+fn camel_case(name: &str) -> String {
+    let mut out = String::with_capacity(name.len());
+    let mut upper = false;
+    for ch in name.chars() {
+        if ch == '-' {
+            upper = true;
+        } else if upper {
+            out.extend(ch.to_uppercase());
+            upper = false;
+        } else {
+            out.push(ch);
+        }
+    }
+    out
 }
 
 fn build_computed_style(
@@ -237,6 +263,13 @@ fn build_computed_style(
         let kv = Value::Str(heap.intern(&k));
         heap.set_prop(obj, pk, vv);
         heap.set_prop(obj, ik, kv);
+        // CSSOM §6.2: dashed CSS names are also exposed as camelCase IDs.
+        let camel = camel_case(&k);
+        if camel != k {
+            let ck = heap.intern(&camel);
+            let cv = heap.intern(&v);
+            heap.set_prop(obj, ck, Value::Str(cv));
+        }
     }
     let lk = heap.intern("length");
     heap.set_prop(obj, lk, Value::Int(len));

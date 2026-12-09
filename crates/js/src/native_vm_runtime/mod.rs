@@ -356,11 +356,9 @@ impl JsRuntime {
 
     #[must_use]
     pub fn pending_timers(&self) -> usize {
-        self.host_lock()
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .timers
-            .len()
+        let guard = self.host_lock();
+        let state = guard.lock().unwrap_or_else(PoisonError::into_inner);
+        state.timers.len() + state.raf_timers.len()
     }
 
     #[must_use]
@@ -374,12 +372,13 @@ impl JsRuntime {
 
     #[must_use]
     pub fn next_timer_due_ms(&self) -> Option<u64> {
-        self.host_lock()
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
+        let guard = self.host_lock();
+        let state = guard.lock().unwrap_or_else(PoisonError::into_inner);
+        state
             .timers
             .iter()
             .map(|(_, due, _, _)| *due)
+            .chain(state.raf_timers.iter().map(|_| self.virtual_now_ms))
             .min()
     }
 

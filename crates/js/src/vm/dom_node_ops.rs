@@ -118,6 +118,22 @@ fn call_node(
     };
     let lock = || doc_mutex.lock().unwrap_or_else(PoisonError::into_inner);
     match id {
+        471 => {
+            // HTML §7.2: the value IDL attribute reflects the value content.
+            let value = lock()
+                .try_node(nid)
+                .and_then(|node| node.as_element())
+                .and_then(|element| element.get_attribute("value"))
+                .map_or_else(String::new, ToString::to_string);
+            Value::Str(heap.intern(&value))
+        }
+        472 => {
+            let value = args.first().map_or_else(String::new, |v| v.format(heap));
+            if let Some(element) = lock().try_node_mut(nid).and_then(|n| n.as_element_mut()) {
+                element.set_attribute(Attribute::new("value", &value), true);
+            }
+            Value::Undefined
+        }
         312 => Value::Str(heap.intern(&lock().text_content(nid))),
         313 => {
             let text = args.first().map_or_else(String::new, |v| v.format(heap));

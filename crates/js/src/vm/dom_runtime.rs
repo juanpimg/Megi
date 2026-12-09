@@ -466,6 +466,7 @@ fn install_node_prototype(heap: &mut Heap, global_obj: ObjId) -> ObjId {
     let proto_key = heap.intern("__MegiNodeProto");
     heap.set_prop(global_obj, proto_key, Value::Obj(proto));
     for (k, gid, sid) in [
+        ("value", Some(471_u16), Some(472)),
         ("textContent", Some(312_u16), Some(313_u16)),
         ("innerHTML", Some(314), Some(315)),
         ("outerHTML", Some(316), None),
