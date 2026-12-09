@@ -5,9 +5,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use megi_core::{Attribute, Document, Namespace, NodeId};
 
-use super::dom_host_state::{
-    NativeHostState, node_from, query_selector, wrap_node,
-};
+use super::dom_host_state::{NativeHostState, node_from, query_selector, wrap_node};
 use super::heap::Heap;
 use super::value::{ObjId, Value};
 
@@ -24,9 +22,9 @@ pub(super) fn call_dom(
     host_state: &Arc<Mutex<NativeHostState>>,
     heap: &mut Heap,
 ) -> Value {
-    if let Some(value) = super::extended::call_extended(
-        id, this_val, args, node_proto, doc_mutex, host_state, heap,
-    ) {
+    if let Some(value) =
+        super::extended::call_extended(id, this_val, args, node_proto, doc_mutex, host_state, heap)
+    {
         return value;
     }
     let lock = || doc_mutex.lock().unwrap_or_else(PoisonError::into_inner);
@@ -271,4 +269,3 @@ fn call_node(
         _ => Value::Undefined,
     }
 }
-

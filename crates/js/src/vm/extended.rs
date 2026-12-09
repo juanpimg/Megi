@@ -350,7 +350,11 @@ pub(super) fn call_extended(
 fn next_element_sibling(doc: &Document, node: NodeId) -> Option<NodeId> {
     let mut current = doc.try_node(node)?.next_sibling;
     while let Some(candidate) = current {
-        if doc.try_node(candidate).and_then(|n| n.as_element()).is_some() {
+        if doc
+            .try_node(candidate)
+            .and_then(|n| n.as_element())
+            .is_some()
+        {
             return Some(candidate);
         }
         current = doc.try_node(candidate).and_then(|n| n.next_sibling);
@@ -361,7 +365,11 @@ fn next_element_sibling(doc: &Document, node: NodeId) -> Option<NodeId> {
 fn previous_element_sibling(doc: &Document, node: NodeId) -> Option<NodeId> {
     let mut current = doc.try_node(node)?.prev_sibling;
     while let Some(candidate) = current {
-        if doc.try_node(candidate).and_then(|n| n.as_element()).is_some() {
+        if doc
+            .try_node(candidate)
+            .and_then(|n| n.as_element())
+            .is_some()
+        {
             return Some(candidate);
         }
         current = doc.try_node(candidate).and_then(|n| n.prev_sibling);

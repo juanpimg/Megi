@@ -4,9 +4,9 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use megi_core::{Document, NodeId};
 
+use super::Vm;
 use super::dom_host_state::{ListenerTarget, NativeHostState, wrap_node};
 use super::value::{FuncId, ObjId, Value};
-use super::Vm;
 
 /// Mutating host ids after which the shadow distribution may have changed.
 pub(super) fn may_change_distribution(id: u16) -> bool {
