@@ -296,7 +296,18 @@ impl<'a> Parser<'a> {
                     });
                 }
             };
-            let val = if shorthand {
+            let val = if shorthand && self.cur.kind == TokenKind::LParen {
+                // ES2015 §14.3: concise method definition. The parser already
+                // has the key; parse the parameter list and function body here
+                // instead of emitting a shorthand identifier.
+                let params = self.parse_param_list()?;
+                let body = self.parse_func_body()?;
+                Expr::Func(FunctionAst {
+                    name: Some(key.clone()),
+                    params,
+                    body,
+                })
+            } else if shorthand {
                 Expr::Ident(key.clone())
             } else {
                 self.expect(TokenKind::Colon)?;

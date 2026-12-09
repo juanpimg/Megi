@@ -450,7 +450,7 @@ impl Vm {
         let argc = arg_count as usize;
 
         match callee {
-            Value::NativeFunc(id @ (200..=206 | 210..=217)) => {
+            Value::NativeFunc(id @ (200..=206 | 210..=218)) => {
                 self.exec_func_or_proto_native(id, base, dst, this_val, args_begin, argc)
             }
             Value::NativeFunc(420) => {

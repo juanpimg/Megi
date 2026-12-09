@@ -103,9 +103,38 @@ pub(super) fn install_proto_builtins(heap: &mut Heap, global_obj: ObjId) {
         ("getPrototypeOf", 204),
         ("setPrototypeOf", 205),
         ("defineProperty", 206),
+        ("defineProperties", 218),
     ] {
         let key = heap.intern(name);
         heap.set_prop(obj_ctor, key, Value::NativeFunc(id));
+    }
+}
+
+/// Applies one property descriptor, installing an accessor when `get`/`set`
+/// are present or a data value otherwise (ECMA-262 §6.2.4).
+fn define_one(heap: &mut Heap, oid: ObjId, key: StrId, did: ObjId) {
+    let get_key = heap.intern("get");
+    let set_key = heap.intern("set");
+    let val_key = heap.intern("value");
+    let get_fn = heap
+        .get_prop(did, get_key)
+        .map(|(v, _)| v)
+        .filter(|v| !matches!(v, Value::Undefined));
+    let set_fn = heap
+        .get_prop(did, set_key)
+        .map(|(v, _)| v)
+        .filter(|v| !matches!(v, Value::Undefined));
+    if get_fn.is_some() || set_fn.is_some() {
+        let aid = heap.alloc_accessor(Accessor {
+            get: get_fn,
+            set: set_fn,
+        });
+        heap.set_prop(oid, key, Value::Accessor(aid));
+    } else {
+        let val = heap
+            .get_prop(did, val_key)
+            .map_or(Value::Undefined, |(v, _)| v);
+        heap.set_prop(oid, key, val);
     }
 }
 
@@ -150,28 +179,21 @@ pub(super) fn object_proto_builtin(id: u16, args: &[Value], heap: &mut Heap) -> 
             };
             let key_name = key_val.format(heap);
             let key = heap.intern(&key_name);
-            let get_key = heap.intern("get");
-            let set_key = heap.intern("set");
-            let val_key = heap.intern("value");
-            let get_fn = heap
-                .get_prop(did, get_key)
-                .map(|(v, _)| v)
-                .filter(|v| !matches!(v, Value::Undefined));
-            let set_fn = heap
-                .get_prop(did, set_key)
-                .map(|(v, _)| v)
-                .filter(|v| !matches!(v, Value::Undefined));
-            if get_fn.is_some() || set_fn.is_some() {
-                let aid = heap.alloc_accessor(Accessor {
-                    get: get_fn,
-                    set: set_fn,
-                });
-                heap.set_prop(oid, key, Value::Accessor(aid));
-            } else {
-                let val = heap
-                    .get_prop(did, val_key)
-                    .map_or(Value::Undefined, |(v, _)| v);
-                heap.set_prop(oid, key, val);
+            define_one(heap, oid, key, did);
+            Value::Obj(oid)
+        }
+        218 => {
+            // ECMA-262 §19.1.2.3: ToObject(Properties) then DefineProperties.
+            let (Some(Value::Obj(oid)), Some(Value::Obj(descriptors))) =
+                (args.first().copied(), args.get(1).copied())
+            else {
+                return args.first().copied().unwrap_or(Value::Undefined);
+            };
+            for key in heap.enum_keys(descriptors) {
+                let Some((Value::Obj(descriptor), _)) = heap.get_prop(descriptors, key) else {
+                    continue;
+                };
+                define_one(heap, oid, key, descriptor);
             }
             Value::Obj(oid)
         }

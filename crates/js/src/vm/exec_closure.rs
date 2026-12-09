@@ -359,7 +359,7 @@ impl Vm {
                 self.regs[base + dst as usize] = Value::Func(bound_id);
                 Ok(())
             }
-            203..=206 => {
+            203..=206 | 218 => {
                 let res = super::exec_object::object_proto_builtin(id, &args, &mut self.heap);
                 self.regs[base + dst as usize] = res;
                 Ok(())
