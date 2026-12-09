@@ -486,6 +486,16 @@ impl Vm {
                 let call_args = self.regs[args_begin..args_begin + argc].to_vec();
                 self.push_func_frame(base, dst, func_id, this_val, &call_args)
             }
+            Value::Obj(_) => {
+                let owned = self.regs[args_begin..args_begin + argc].to_vec();
+                if let Some(marker) = self.marked_constructor(callee) {
+                    let result = self.construct_builtin(marker, &owned);
+                    self.regs[base + dst as usize] = result;
+                    self.drain_pending_callbacks();
+                    return Ok(());
+                }
+                Err(VmError::Type("object is not a function".to_owned()))
+            }
             other => Err(VmError::Type(format!(
                 "{} is not a function",
                 other.typeof_str()

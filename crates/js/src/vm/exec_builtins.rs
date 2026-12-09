@@ -68,6 +68,9 @@ impl Vm {
         let arr_key = self.heap.intern("Array");
         self.heap
             .set_prop(self.global_obj, arr_key, Value::Obj(array_obj));
+        let ctor_key = self.heap.intern("__megiCtor");
+        self.heap
+            .set_prop(array_obj, ctor_key, Value::NativeFunc(242));
 
         let obj_ctor = self.heap.alloc_object(None);
         let keys_fn = self.heap.intern("keys");
@@ -84,6 +87,20 @@ impl Vm {
         let obj_key = self.heap.intern("Object");
         self.heap
             .set_prop(self.global_obj, obj_key, Value::Obj(obj_ctor));
+        self.heap
+            .set_prop(obj_ctor, ctor_key, Value::NativeFunc(241));
+
+        // Function and Reflect are first-class namespace objects (§19.2/§26).
+        let function_ctor = self.heap.alloc_object(None);
+        self.heap
+            .set_prop(function_ctor, ctor_key, Value::NativeFunc(243));
+        let function_key = self.heap.intern("Function");
+        self.heap
+            .set_prop(self.global_obj, function_key, Value::Obj(function_ctor));
+        let reflect = self.heap.alloc_object(None);
+        let reflect_key = self.heap.intern("Reflect");
+        self.heap
+            .set_prop(self.global_obj, reflect_key, Value::Obj(reflect));
 
         let json = self.heap.alloc_object(None);
         for (name, id) in [("parse", 37_u16), ("stringify", 38)] {
@@ -100,6 +117,7 @@ impl Vm {
         let date_key = self.heap.intern("Date");
         self.heap
             .set_prop(self.global_obj, date_key, Value::Obj(date));
+        self.heap.set_prop(date, ctor_key, Value::NativeFunc(245));
 
         let host = self.heap.alloc_object(None);
         let add_key = self.heap.intern("add");
@@ -186,6 +204,10 @@ impl Vm {
         let args = &self.regs[args_begin..args_begin + argc];
         if (125..=140).contains(&id) {
             return math_builtin(&mut self.heap, id, args);
+        }
+        if (241..=245).contains(&id) {
+            let owned = self.regs[args_begin..args_begin + argc].to_vec();
+            return self.construct_builtin(id, &owned);
         }
         match id {
             46 => {
