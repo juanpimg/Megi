@@ -307,6 +307,17 @@ impl Heap {
 
     /// Reads an array element or stringified object property by index `Value`.
     #[must_use]
+    /// Maps well-known Symbols to stable internal string keys.
+    fn index_key(&mut self, idx: Value) -> StrId {
+        if let Value::Obj(id) = idx
+            && self.find_prop_name(id, "__megiSymbolToPrimitive").is_some()
+        {
+            return self.intern("__megiToPrimitive");
+        }
+        let text = idx.format(self);
+        self.intern(&text)
+    }
+
     pub fn get_index(&mut self, id: ObjId, idx: Value) -> Value {
         if let Value::Int(i) = idx
             && i >= 0
@@ -322,8 +333,7 @@ impl Heap {
                 };
             }
         }
-        let key_str = idx.format(self);
-        let key = self.intern(&key_str);
+        let key = self.index_key(idx);
         self.get_prop(id, key).map_or(Value::Undefined, |(v, _)| v)
     }
 
@@ -348,8 +358,7 @@ impl Heap {
                 }
             }
         }
-        let key_str = idx.format(self);
-        let key = self.intern(&key_str);
+        let key = self.index_key(idx);
         self.set_prop(id, key, val);
     }
 

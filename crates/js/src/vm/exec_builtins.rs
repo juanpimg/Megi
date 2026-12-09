@@ -132,6 +132,14 @@ impl Vm {
         let iterator = self.construct_builtin(255, &[]);
         let iterator_key = self.heap.intern("iterator");
         self.heap.set_prop(symbol_obj, iterator_key, iterator);
+        let to_primitive = self.construct_builtin(255, &[]);
+        if let Value::Obj(symbol_id) = to_primitive {
+            let marker = self.heap.intern("__megiSymbolToPrimitive");
+            self.heap.set_prop(symbol_id, marker, Value::Bool(true));
+        }
+        let to_primitive_key = self.heap.intern("toPrimitive");
+        self.heap
+            .set_prop(symbol_obj, to_primitive_key, to_primitive);
         let symbol_key = self.heap.intern("Symbol");
         self.heap
             .set_prop(self.global_obj, symbol_key, Value::Obj(symbol_obj));
