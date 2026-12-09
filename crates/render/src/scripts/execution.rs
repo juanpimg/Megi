@@ -58,6 +58,14 @@ pub fn execute_scripts(
     if scripts.is_empty() {
         return execution;
     }
+    // The native engine wins on script-heavy documents (measured live A/B: tokio
+    // 24.7 s vs Boa 27.5 s) and loses on light ones (its realm setup is not
+    // free), so the payload size decides. 128 KiB covers Next.js-scale bundles
+    // while a trivial page stays on Boa.
+    const NATIVE_ENGINE_MIN_SCRIPT_BYTES: usize = 128 * 1024;
+    let script_bytes: usize = scripts.iter().map(|script| script.bytes).sum();
+    let prefer_native =
+        cfg!(feature = "engine-native") && script_bytes >= NATIVE_ENGINE_MIN_SCRIPT_BYTES;
 
     // Import maps are installed before any module is evaluated (R187). Only the first
     // `<script type="importmap">` is used; duplicates/invalid JSON are non-fatal warnings.
@@ -82,6 +90,9 @@ pub fn execute_scripts(
         }
     };
 
+    if prefer_native {
+        runtime.set_native_engine(true);
+    }
     providers::install_frame_providers(&mut runtime, document_url, host);
     let import_map_integrity = providers::install_import_map(
         &mut runtime,
