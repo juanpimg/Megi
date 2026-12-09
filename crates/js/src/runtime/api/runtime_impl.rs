@@ -21,6 +21,11 @@ impl JsRuntime {
         // Without the feature the realm must stay entirely on Boa: a half
         // selection would mix engines (dispatch is gated by `force_boa`).
         let enabled = enabled && cfg!(feature = "engine-native");
+        if enabled {
+            // The realm is built on first use: constructing it eagerly cost
+            // ~1.6 s of debug scripting on pages that never enable it.
+            self.ensure_native_realm();
+        }
         if let Some(state) = &self.native_state {
             state.lock().expect("native state lock").force_boa = !enabled;
         }

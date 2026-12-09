@@ -13,6 +13,8 @@ impl JsRuntime {
 
 // Binding methods (split verbatim from the former monolithic api.rs).
 mod core;
+mod native_realm;
+mod native_realm_extras;
 mod runtime_impl;
 mod script_cache_api;
 mod timers;
