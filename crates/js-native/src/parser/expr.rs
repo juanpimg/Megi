@@ -44,6 +44,19 @@ impl Parser {
             };
             left = Expr::Assign(Box::new(left), Box::new(value));
         }
+        // Comma expression: lowest precedence, and only where the caller allows
+        // it (statements, parenthesized expressions) - argument lists call with
+        // min_precedence >= 1 so their commas stay separators.
+        if min_precedence == 0 && self.eat(TokenKind::Comma) {
+            let right = self.expression(0)?;
+            left = match left {
+                Expr::Sequence(mut items) => {
+                    items.push(right);
+                    Expr::Sequence(items)
+                }
+                other => Expr::Sequence(vec![other, right]),
+            };
+        }
         Ok(left)
     }
 
@@ -364,7 +377,8 @@ impl Parser {
                     let body = self.arrow_body()?;
                     return Ok(Expr::Function(None, params, body, false));
                 }
-                let expr = self.expression(1)?;
+                // Comma expressions are allowed inside parentheses.
+                let expr = self.expression(0)?;
                 self.expect(TokenKind::RParen, ")")?;
                 Ok(expr)
             }

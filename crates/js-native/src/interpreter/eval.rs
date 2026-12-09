@@ -125,6 +125,14 @@ impl Interpreter {
                     self.evaluate(alternate, env)
                 }
             }
+            // ECMA-262 §13.16: every item runs, the last value is the result.
+            Expr::Sequence(items) => {
+                let mut last = Value::Undefined;
+                for item in items {
+                    last = self.evaluate(item, env)?;
+                }
+                Ok(last)
+            }
             Expr::Array(items) => {
                 let mut values = Vec::with_capacity(items.len());
                 for item in items {

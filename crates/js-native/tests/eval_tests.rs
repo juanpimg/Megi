@@ -178,3 +178,52 @@ fn parenthesized_arrow_functions_stay_callable() {
         Value::Number(7.0)
     );
 }
+
+#[test]
+fn comma_expressions_evaluate_left_to_right() {
+    let mut interpreter = Interpreter::new(Budget::default());
+    assert_eq!(
+        interpreter.eval("var a = 0; a = (1, 2, 3); a", "<host>").unwrap(),
+        Value::Number(3.0)
+    );
+    assert_eq!(
+        interpreter
+            .eval(
+                "var b = ''; b += 'x', b += 'y'; b",
+                "<host>"
+            )
+            .unwrap(),
+        Value::String("xy".into())
+    );
+    // The webpack pattern that failed: a comma expression inside try/finally.
+    assert_eq!(
+        interpreter
+            .eval(
+                "var t = 0; try { (t = 1), (t = 2) } finally { } t",
+                "<host>"
+            )
+            .unwrap(),
+        Value::Number(2.0)
+    );
+}
+
+#[test]
+fn for_loops_accept_multiple_declarators() {
+    let mut interpreter = Interpreter::new(Budget::default());
+    assert_eq!(
+        interpreter
+            .eval(
+                "var sum = 0; for (var i = 0, j = 3; i < j; i++) { sum += i; } sum",
+                "<host>"
+            )
+            .unwrap(),
+        Value::Number(3.0)
+    );
+    // `let` initializers used to be discarded.
+    assert_eq!(
+        interpreter
+            .eval("var out = ''; for (let i = 1; i < 3; i++) { out += i; } out", "<host>")
+            .unwrap(),
+        Value::String("12".into())
+    );
+}

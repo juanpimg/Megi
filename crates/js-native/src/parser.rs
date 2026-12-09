@@ -57,6 +57,8 @@ pub enum Expr {
     Object(Vec<(String, Expr)>),
     Class(Option<Box<Expr>>, Vec<(String, Expr)>),
     Conditional(Box<Expr>, Box<Expr>, Box<Expr>),
+    /// Comma expression (`a, b`): evaluates every item, yields the last.
+    Sequence(Vec<Expr>),
 }
 
 #[derive(Clone, Debug)]
@@ -280,19 +282,22 @@ impl Parser {
                         for_of_name = Some(name);
                         None
                     } else {
-                        let value = if self.eat(TokenKind::Assign) {
-                            self.expression(1)?
-                        } else {
-                            Expr::Literal(crate::Value::Undefined)
-                        };
-                        let items = vec![(
-                            name,
-                            if keyword == TokenKind::Let {
-                                None
+                        // `for (var i = 0, n = 1; ...)`: a full declarator list,
+                        // keeping each initializer (`let` included).
+                        let mut items = Vec::new();
+                        let mut binding = name;
+                        loop {
+                            let value = if self.eat(TokenKind::Assign) {
+                                Some(self.expression(1)?)
                             } else {
-                                Some(value)
-                            },
-                        )];
+                                None
+                            };
+                            items.push((binding, value));
+                            if !self.eat(TokenKind::Comma) {
+                                break;
+                            }
+                            binding = self.expect(TokenKind::Ident, "loop binding")?.text;
+                        }
                         let stmt = if keyword == TokenKind::Let {
                             Stmt::Let(items)
                         } else {
@@ -302,7 +307,8 @@ impl Parser {
                         Some(Box::new(stmt))
                     }
                 } else {
-                    let stmt = Stmt::Expr(self.expression(1)?);
+                    // A statement expression may be a comma sequence.
+                    let stmt = Stmt::Expr(self.expression(0)?);
                     self.semicolon()?;
                     Some(Box::new(stmt))
                 };
@@ -379,7 +385,8 @@ impl Parser {
                 Ok(Stmt::Continue)
             }
             _ => {
-                let expression = self.expression(1)?;
+                // A statement expression may be a comma sequence.
+                let expression = self.expression(0)?;
                 self.semicolon()?;
                 Ok(Stmt::Expr(expression))
             }
