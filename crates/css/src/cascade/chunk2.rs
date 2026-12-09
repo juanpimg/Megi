@@ -2,6 +2,7 @@
 
 #[allow(unused_imports)]
 use super::*;
+use crate::selector::{PseudoClass, ShadowContext};
 #[path = "chunk2/nesting.rs"]
 mod nesting;
 #[path = "chunk2/supports.rs"]
@@ -70,10 +71,27 @@ impl StyleCollection {
         origin: Origin,
         shadow: crate::selector::ShadowContext,
     ) {
-        let rules = self.rules.len();
-        let containers = self.container_rules.len();
-        let backdrops = self.backdrop_rules.len();
+        let marks = self.rule_marks();
         self.add_stylesheet(stylesheet, origin);
+        self.tag_shadow_since(marks, shadow);
+    }
+
+    /// Current lengths of the rule vectors, used to tag what a sheet adds.
+    fn rule_marks(&self) -> (usize, usize, usize) {
+        (
+            self.rules.len(),
+            self.container_rules.len(),
+            self.backdrop_rules.len(),
+        )
+    }
+
+    /// Marks every rule compiled since `marks` as belonging to `shadow`.
+    fn tag_shadow_since(
+        &mut self,
+        marks: (usize, usize, usize),
+        shadow: crate::selector::ShadowContext,
+    ) {
+        let (rules, containers, backdrops) = marks;
         for rule in &mut self.rules[rules..] {
             rule.shadow = Some(shadow);
         }
@@ -440,6 +458,28 @@ impl StyleCollection {
         stylesheet: &Stylesheet,
         origin: Origin,
     ) -> bool {
+        self.add_import_stylesheet_inner(import, stylesheet, origin, None)
+    }
+
+    /// [`Self::add_import_stylesheet`] for an import inside a shadow tree's
+    /// sheet: the imported rules keep the shadow origin (CSS Scoping §3).
+    pub fn add_import_stylesheet_with_shadow(
+        &mut self,
+        import: &crate::rule::ImportRule,
+        stylesheet: &Stylesheet,
+        origin: Origin,
+        shadow: ShadowContext,
+    ) -> bool {
+        self.add_import_stylesheet_inner(import, stylesheet, origin, Some(shadow))
+    }
+
+    fn add_import_stylesheet_inner(
+        &mut self,
+        import: &crate::rule::ImportRule,
+        stylesheet: &Stylesheet,
+        origin: Origin,
+        shadow: Option<ShadowContext>,
+    ) -> bool {
         if !crate::media::evaluate(&import.media, &self.media) {
             return false;
         }
@@ -462,7 +502,11 @@ impl StyleCollection {
             }
             None => (Vec::new(), UNLAYERED_LAYER),
         };
+        let marks = self.rule_marks();
         self.add_stylesheet_in_layer(stylesheet, origin, &layer_path, layer_rank);
+        if let Some(shadow) = shadow {
+            self.tag_shadow_since(marks, shadow);
+        }
         true
     }
 }
@@ -492,9 +536,52 @@ impl CompiledRule {
         let Some(selector) = self.selectors.selectors.get(index) else {
             return false;
         };
-        let _scope = self.shadow.map(crate::selector::ShadowContextScope::enter);
+        let Some(context) = self.shadow else {
+            return selector_matches(selector, doc, node_id, pseudo);
+        };
+        // CSS Scoping Level 1 §3: a shadow tree's rules only reach nodes of
+        // that tree (plus what :host and ::slotted explicitly address).
+        if !shadow_subject_in_scope(doc, context, selector, node_id) {
+            return false;
+        }
+        let _scope = crate::selector::ShadowContextScope::enter(context);
         selector_matches(selector, doc, node_id, pseudo)
     }
+}
+
+/// Whether a node may be styled by a shadow tree's rule.
+fn shadow_subject_in_scope(
+    doc: &Document,
+    context: crate::selector::ShadowContext,
+    selector: &ComplexSelector,
+    node: NodeId,
+) -> bool {
+    let Some(host) = context.host else {
+        return true;
+    };
+    let Some(root) = doc.shadow_root(host) else {
+        return true;
+    };
+    let subject_has = |predicate: fn(&PseudoClass) -> bool| {
+        selector
+            .compounds
+            .last()
+            .is_some_and(|(compound, _)| compound.pseudo_classes.iter().any(predicate))
+    };
+    // Nodes of the shadow tree itself.
+    if doc.is_shadow_including_inclusive_ancestor(root, node) {
+        return true;
+    }
+    // ::slotted() is the only way a distributed light node is addressed.
+    if subject_has(|pseudo| matches!(pseudo, PseudoClass::Slotted(_)))
+        && doc
+            .slotted_slot(node)
+            .is_some_and(|slot| doc.tree_root(slot) == Some(root))
+    {
+        return true;
+    }
+    // :host is the only rule that addresses the host from inside the tree.
+    node == host && subject_has(|pseudo| matches!(pseudo, PseudoClass::Host(_)))
 }
 
 pub fn resolve_cascaded_properties<'a>(

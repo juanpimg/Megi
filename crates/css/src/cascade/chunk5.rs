@@ -237,9 +237,20 @@ pub(crate) mod tests {
         doc.append_child(root, slot);
         let span = doc.create_element(Namespace::Html, "span", vec![]);
         doc.append_child(host, span);
+        // Requests a slot nobody provides, so it is not distributed.
+        let unslotted = doc.create_element(
+            Namespace::Html,
+            "i",
+            vec![Attribute::new("slot", "missing")],
+        );
+        doc.append_child(host, unslotted);
+        // Outside the shadow tree entirely.
+        let outside = doc.create_element(Namespace::Html, "div", vec![]);
+        doc.append_child(html, outside);
 
         let sheet = crate::parser::parse_stylesheet(
-            ":host { color: red; } ::slotted(span) { color: green; }",
+            ":host { color: red; } ::slotted(span) { color: green; } \
+             div { color: blue; } i { color: green; }",
         );
         let mut collection = StyleCollection::new();
         collection.add_stylesheet_with_shadow(
@@ -253,6 +264,13 @@ pub(crate) mod tests {
         let styles = resolve_bruteforce(&doc, &collection);
         assert_eq!(styles.get(&host).expect("host style").color, Color::RED);
         assert_eq!(styles.get(&span).expect("span style").color, Color::GREEN);
+        // CSS Scoping Level 1 §3: the tree's rules do not leak into the
+        // document, nor reach undistributed light children.
+        assert_ne!(styles.get(&outside).expect("outside style").color, Color::BLUE);
+        assert_ne!(
+            styles.get(&unslotted).expect("unslotted style").color,
+            Color::GREEN
+        );
 
         // The same sheet without a shadow origin matches neither rule.
         let mut plain = StyleCollection::new();

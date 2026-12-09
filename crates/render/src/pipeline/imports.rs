@@ -236,6 +236,7 @@ pub(crate) fn build_author_stylesheet_collection(
                     0,
                     options.max_stylesheets,
                     false,
+                    *shadow,
                     &mut walk,
                     &mut font_faces,
                     None,
@@ -304,6 +305,7 @@ pub(crate) fn build_author_stylesheet_collection(
                     0,
                     options.max_stylesheets,
                     *crossorigin,
+                    *shadow,
                     &mut walk,
                     &mut font_faces,
                     {
@@ -351,6 +353,7 @@ fn walk_imports(
     depth: usize,
     max_total_sheets: usize,
     use_cors: bool,
+    shadow: Option<megi_css::ShadowContext>,
     walk: &mut ImportWalk<'_>,
     font_faces: &mut Vec<webfonts::LocatedFontFace>,
     mut sheet_log: Option<&mut Vec<(Option<megi_css::ImportRule>, megi_css::Stylesheet)>>,
@@ -482,11 +485,25 @@ fn walk_imports(
             depth + 1,
             max_total_sheets,
             use_cors,
+            shadow,
             walk,
             font_faces,
             sheet_log.as_deref_mut(),
         )?;
-        collection.add_import_stylesheet(import, &imported, megi_css::Origin::Author);
+        // An import inside a shadow sheet stays scoped to that shadow tree.
+        match shadow {
+            Some(shadow) => {
+                collection.add_import_stylesheet_with_shadow(
+                    import,
+                    &imported,
+                    megi_css::Origin::Author,
+                    shadow,
+                );
+            }
+            None => {
+                collection.add_import_stylesheet(import, &imported, megi_css::Origin::Author);
+            }
+        }
         if let Some(log) = sheet_log.as_deref_mut() {
             log.push((Some(import.clone()), imported));
         }
