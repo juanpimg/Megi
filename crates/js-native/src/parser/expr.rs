@@ -112,7 +112,11 @@ impl Parser {
             } else if self.eat(TokenKind::LParen) {
                 let mut args = Vec::new();
                 while !self.at(TokenKind::RParen) {
-                    args.push(self.expression(1)?);
+                    if self.eat(TokenKind::Spread) {
+                        args.push(Expr::Spread(Box::new(self.expression(1)?)));
+                    } else {
+                        args.push(self.expression(1)?);
+                    }
                     if !self.eat(TokenKind::Comma) {
                         break;
                     }
@@ -254,7 +258,11 @@ impl Parser {
                 let mut args = Vec::new();
                 if self.eat(TokenKind::LParen) {
                     while !self.at(TokenKind::RParen) {
+                        if self.eat(TokenKind::Spread) {
+                        args.push(Expr::Spread(Box::new(self.expression(1)?)));
+                    } else {
                         args.push(self.expression(1)?);
+                    }
                         if !self.eat(TokenKind::Comma) {
                             break;
                         }

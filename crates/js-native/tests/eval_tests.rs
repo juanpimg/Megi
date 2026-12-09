@@ -356,3 +356,18 @@ fn function_constructor_compiles_source() {
         Value::Number(5.0)
     );
 }
+
+#[test]
+fn spreads_call_arguments() {
+    let mut interpreter = Interpreter::new(Budget::default());
+    assert_eq!(
+        interpreter
+            .eval("function f(a, b) { return a + b; } var xs = [1, 2]; f(...xs)", "<host>")
+            .unwrap(),
+        Value::Number(3.0)
+    );
+    assert_eq!(
+        interpreter.eval("Math.max(...[3, 4])", "<host>").unwrap(),
+        Value::Number(4.0)
+    );
+}

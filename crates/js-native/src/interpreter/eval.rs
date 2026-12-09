@@ -169,7 +169,13 @@ impl Interpreter {
             Expr::Call(callee, args) => {
                 let mut values = Vec::with_capacity(args.len());
                 for arg in args {
-                    values.push(self.evaluate(arg, env)?);
+                    // ECMA-262 §13.3.8: spread arguments expand in place.
+                    if let Expr::Spread(inner) = arg {
+                        let value = self.evaluate(inner, env)?;
+                        values.extend(self.iterable_values(&value));
+                    } else {
+                        values.push(self.evaluate(arg, env)?);
+                    }
                 }
                 match callee.as_ref() {
                     Expr::Member(object, property) => {
