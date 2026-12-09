@@ -79,10 +79,19 @@ Dos pasadas alternas por motor:
 | Boa | 27,7 / 26,7 s | 13,0 / 11,6 s | **0** | idéntico |
 | Nativo | 27,8 / 25,5 s | 12,0 / 11,0 s | **7** | idéntico |
 
-El nativo ejecuta el scripting ~1 s más rápido en esta página (mejor que en los
-snapshots pequeños, donde perdía), pero introduce 7 errores de consola y la
-diferencia total está dentro del ruido: no se activa. El siguiente paso para
-hacerlo viable sería depurar esos errores, no el rendimiento.
+El nativo ejecutaba el scripting ~1 s más rápido, pero introducía 7 errores de
+consola. Esos errores eran huecos del motor nativo (parser de bundles Next.js y
+`Function` global), corregidos después: el bundle real de webpack ya se ejecuta
+entero sin warnings. Repetición del A/B con los arreglos:
+
+| Sitio | Boa total / scripting | Nativo total / scripting | Errores | PNG |
+|---|---:|---:|---:|---|
+| tokio.rs | 27,5 s / 12,3 s | **24,7 s / 10,6 s** | 0 / 0 | idéntico |
+| docs.fedoraproject.org | 35,4 s / 23,5 s | 35,9 s / 23,7 s | 0 / 0 | idéntico |
+
+El nativo gana claro en tokio y empata en fedora, con fidelidad idéntica y sin
+errores en ambos. No se activa por defecto todavía: la ganancia no es consistente
+y el motor nativo sigue teniendo superficie funcional incompleta.
 
 ## Conclusión
 
