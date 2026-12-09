@@ -229,8 +229,7 @@ impl Vm {
             } => self.exec_call(base, dst, callee, this_reg, arg_start, arg_count)?,
             Op::Return(reg) => self.exec_return(base, reg),
             Op::Throw(reg) => {
-                let msg = self.regs[base + reg as usize].format(&self.heap);
-                return Err(VmError::Thrown(msg));
+                return Err(VmError::Thrown(self.regs[base + reg as usize]));
             }
             Op::PushTry {
                 catch_pc,

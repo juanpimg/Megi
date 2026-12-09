@@ -17,7 +17,7 @@ impl Span {
 }
 
 /// Errors produced during lexing, parsing, compilation, or VM execution.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum VmError {
     /// Lexical or syntactic error at byte offset.
     Syntax { message: String, offset: u32 },
@@ -25,8 +25,9 @@ pub enum VmError {
     Reference(String),
     /// Type mismatch during property access or call.
     Type(String),
-    /// Uncaught JS exception (`throw`).
-    Thrown(String),
+    /// Uncaught JS exception (`throw`), keeping the value so `catch` and
+    /// `assert.throws` can inspect its constructor (ECMA-262 §13.10).
+    Thrown(super::value::Value),
     /// Execution step, call-depth, or heap-object budget exceeded.
     BudgetExceeded(&'static str),
 }
@@ -37,7 +38,7 @@ impl fmt::Display for VmError {
             Self::Syntax { message, offset } => write!(f, "SyntaxError@{offset}: {message}"),
             Self::Reference(msg) => write!(f, "ReferenceError: {msg}"),
             Self::Type(msg) => write!(f, "TypeError: {msg}"),
-            Self::Thrown(msg) => write!(f, "Uncaught: {msg}"),
+            Self::Thrown(value) => write!(f, "Uncaught: {value:?}"),
             Self::BudgetExceeded(kind) => write!(f, "BudgetExceeded: {kind}"),
         }
     }

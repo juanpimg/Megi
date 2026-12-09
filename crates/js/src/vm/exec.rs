@@ -459,12 +459,11 @@ impl Vm {
         }
         let frame = self.frames.last_mut().expect("target frame");
         frame.pc = handler.catch_pc;
-        let msg = match &err {
-            VmError::Thrown(s) => s.clone(),
-            other => other.to_string(),
+        let caught = match &err {
+            VmError::Thrown(value) => *value,
+            other => Value::Str(self.heap.intern(&other.to_string())),
         };
-        let sid = self.heap.intern(&msg);
-        self.regs[frame.base + handler.catch_reg as usize] = Value::Str(sid);
+        self.regs[frame.base + handler.catch_reg as usize] = caught;
         Ok(())
     }
 

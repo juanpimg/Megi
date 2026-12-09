@@ -204,11 +204,12 @@ pub(super) fn map_builtin(id: u16, this_val: Value, args: &[Value], heap: &mut H
 /// 93 (`Error.prototype.toString`).
 pub(super) fn error_builtin(id: u16, this_val: Value, args: &[Value], heap: &mut Heap) -> Value {
     match id {
-        90..=92 => {
+        90..=92 | 261 => {
             let name = match id {
                 90 => "Error",
                 91 => "TypeError",
-                _ => "RangeError",
+                92 => "RangeError",
+                _ => "ReferenceError",
             };
             let message = args.first().map_or_else(String::new, |v| v.format(heap));
             let obj = heap.alloc_object(None);
@@ -220,6 +221,8 @@ pub(super) fn error_builtin(id: u16, this_val: Value, args: &[Value], heap: &mut
             heap.set_prop(obj, name_key, name_val);
             heap.set_prop(obj, message_key, message_val);
             heap.set_prop(obj, to_string_key, Value::NativeFunc(93));
+            let constructor_key = heap.intern("constructor");
+            heap.set_prop(obj, constructor_key, Value::NativeFunc(id));
             Value::Obj(obj)
         }
         93 => {

@@ -47,10 +47,11 @@ fn bigint_literals_and_constructor() {
 
 #[test]
 fn typeof_member_of_unresolvable_reference_throws() {
-    let mut runtime = JsRuntime::new().expect("runtime");
-    let error = runtime
-        .eval("typeof x.x", "reference.js")
-        .expect_err("ReferenceError");
-    assert!(error.to_string().contains("x is not defined"), "{error}");
+    assert_eq!(
+        eval(
+            "var r = 'no'; try { typeof x.x; } catch (e) { r = e.constructor === ReferenceError ? 'yes' : 'no'; } r"
+        ),
+        "yes"
+    );
     assert_eq!(eval("typeof x"), "undefined");
 }

@@ -440,8 +440,7 @@ fn map_vm_error(err: VmError) -> JsError {
     match err {
         VmError::Syntax { message, .. } => JsError::Syntax(message),
         VmError::BudgetExceeded(msg) => JsError::Budget(msg.to_owned()),
-        VmError::Reference(msg) | VmError::Type(msg) | VmError::Thrown(msg) => {
-            JsError::Runtime(msg)
-        }
+        VmError::Reference(msg) | VmError::Type(msg) => JsError::Runtime(msg),
+        VmError::Thrown(value) => JsError::Runtime(format!("{value:?}")),
     }
 }

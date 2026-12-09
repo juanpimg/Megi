@@ -237,6 +237,10 @@ impl Vm {
                 .set_prop(self.global_obj, key, Value::from_f64(number));
         }
 
+        let reference_key = self.heap.intern("ReferenceError");
+        self.heap
+            .set_prop(self.global_obj, reference_key, Value::NativeFunc(261));
+
         // `window` and `globalThis` are the global object itself, so
         // `window.document` and `window.setTimeout` reach the same bindings as
         // the bare names (HTML §7.1.1, ECMA-262 §18.1).

@@ -57,7 +57,14 @@ impl Vm {
         }
         if !found {
             let label = self.heap.get_str(name).to_owned();
-            return Err(VmError::Reference(format!("{label} is not defined")));
+            let message = Value::Str(self.heap.intern(&format!("{label} is not defined")));
+            let error = super::exec_collections::error_builtin(
+                261,
+                Value::Undefined,
+                &[message],
+                &mut self.heap,
+            );
+            return Err(VmError::Thrown(error));
         }
         self.exec_get_var(frame, dst, name);
         Ok(())
