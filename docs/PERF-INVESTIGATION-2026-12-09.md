@@ -96,6 +96,19 @@ pesa más) sigue Boa. Verificación del umbral: `nodejs_about` (244 KB inline) p
 de 570 ms a 525 ms con PNG byte-idéntico (`c3704983…`) y 0 errores de consola,
 mientras rust/wikipedia siguen en Boa sin cambios (244/279 ms, mismos md5).
 
+## Gap-API prelude: análisis para hacerlo perezoso (no aplicado)
+
+Medido: `install_globals` en release son 219 ms, de ellos ~108 ms del prelude
+de gap APIs. Estructura: un único IIFE de ~2160 líneas; desde `function Headers`
+(línea 292 de `prelude_a.js`) hasta el final son **1869 líneas (87 %)**.
+Problema para un split ingenuo: esa región contiene **52 llamadas `define(...)`**,
+muchas con nombres no literales (condicionales, bucles, redefiniciones), además de
+asignaciones indirectas a `window`/`globalObj`; una lista estática de accessors
+sería incompleta y dejaría globals como `customElements` o `Intl` indefinidos
+hasta el primer acceso a otro API. Antes de hacerlo hay que enumerar
+dinámicamente todos los globals que escribe la región (instrumentar `define`) y
+partir en grupos con dependencias coherentes; no se aplica todavía.
+
 ## Conclusión
 
 El hueco más grande es el rendimiento de JS en páginas reales, y la palanca
