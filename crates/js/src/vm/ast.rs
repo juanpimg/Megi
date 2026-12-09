@@ -230,6 +230,8 @@ pub enum Expr {
         index: Box<Expr>,
     },
     Array(Vec<Expr>),
+    /// Array literal spread element (`...expr`, ES2015 §12.2.1).
+    Spread(Box<Expr>),
     Object(Vec<(String, Expr)>),
     Func(FunctionAst),
 }

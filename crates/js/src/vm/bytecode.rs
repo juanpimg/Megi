@@ -297,6 +297,11 @@ pub enum Op {
         start: u16,
         count: u16,
     },
+    /// Appends every element of `src` to the array in `dst` (array spread).
+    SpreadArray {
+        dst: u16,
+        src: u16,
+    },
 
     GetProp {
         dst: u16,

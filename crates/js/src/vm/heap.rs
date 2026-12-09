@@ -170,6 +170,13 @@ impl Heap {
 
     /// Array backing slice if object is an array.
     #[must_use]
+    pub(crate) fn array_elements_mut(&mut self, id: ObjId) -> Option<&mut Vec<Value>> {
+        self.objects
+            .get_mut(id.0 as usize)
+            .and_then(|slot| slot.as_mut())
+            .and_then(|object| object.array_elements.as_mut())
+    }
+
     pub fn array_elements(&self, id: ObjId) -> Option<&[Value]> {
         self.object(id).and_then(|o| o.array_elements.as_deref())
     }

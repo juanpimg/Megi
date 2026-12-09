@@ -11,6 +11,7 @@ impl<'a> Compiler<'a> {
     pub(super) fn compile_expr_into(&mut self, expr: &Expr, dst: u16) -> Result<(), VmError> {
         let saved = self.next_temp;
         match expr {
+            Expr::Spread(inner) => self.compile_expr_into(inner, dst)?,
             Expr::Null => {
                 self.chunk.emit(Op::LoadNull(dst));
             }
@@ -80,12 +81,24 @@ impl<'a> Compiler<'a> {
                 });
             }
             Expr::Array(items) => {
-                let count = items.len() as u16;
+                let plain: Vec<&Expr> = items
+                    .iter()
+                    .filter(|item| !matches!(item, Expr::Spread(_)))
+                    .collect();
+                let count = plain.len() as u16;
                 let start = self.alloc_consecutive(count);
-                for (i, item) in items.iter().enumerate() {
+                for (i, item) in plain.into_iter().enumerate() {
                     self.compile_expr_into(item, start + i as u16)?;
                 }
                 self.chunk.emit(Op::NewArray { dst, start, count });
+                for item in items.iter().filter(|item| matches!(item, Expr::Spread(_))) {
+                    let Expr::Spread(inner) = item else {
+                        unreachable!()
+                    };
+                    let source = self.alloc_temp();
+                    self.compile_expr_into(inner, source)?;
+                    self.chunk.emit(Op::SpreadArray { dst, src: source });
+                }
             }
             Expr::Object(entries) => {
                 self.chunk.emit(Op::NewObject(dst));

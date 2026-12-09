@@ -287,7 +287,17 @@ impl<'a> Parser<'a> {
         self.advance()?;
         let mut items = Vec::new();
         while self.cur.kind != TokenKind::RBracket && self.cur.kind != TokenKind::Eof {
-            items.push(self.parse_expr(1)?);
+            if self.cur.kind == TokenKind::Dot
+                && self.source[self.cur.span.start as usize..].starts_with("...")
+            {
+                self.advance()?;
+                self.advance()?;
+                self.advance()?;
+                let spread = Expr::Spread(Box::new(self.parse_expr(1)?));
+                items.push(spread);
+            } else {
+                items.push(self.parse_expr(1)?);
+            }
             if !self.eat(TokenKind::Comma)? {
                 break;
             }

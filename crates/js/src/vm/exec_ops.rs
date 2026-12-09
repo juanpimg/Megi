@@ -203,6 +203,28 @@ impl Vm {
                 let id = self.heap.alloc_object(None);
                 self.regs[base + dst as usize] = Value::Obj(id);
             }
+            Op::SpreadArray { dst, src } => {
+                let source = self.regs[base + src as usize];
+                let elements: Vec<Value> = match source {
+                    Value::Obj(id) => self
+                        .heap
+                        .array_elements(id)
+                        .map_or_else(Vec::new, |values| values.to_vec()),
+                    Value::Str(sid) => {
+                        let chars: Vec<char> = self.heap.get_str(sid).chars().collect();
+                        chars
+                            .into_iter()
+                            .map(|ch| Value::Str(self.heap.intern(&ch.to_string())))
+                            .collect()
+                    }
+                    _ => Vec::new(),
+                };
+                if let Value::Obj(id) = self.regs[base + dst as usize]
+                    && let Some(array) = self.heap.array_elements_mut(id)
+                {
+                    array.extend(elements);
+                }
+            }
             Op::NewArray { dst, start, count } => {
                 self.ensure_heap_budget()?;
                 let begin = base + start as usize;
