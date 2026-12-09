@@ -129,6 +129,14 @@ impl<'a> Lexer<'a> {
                     self.line_before = true;
                     self.pos += 1;
                 }
+                // ECMA-262 §11.2: NBSP and U+2028/U+2029 are whitespace.
+                0xC2 if self.src.get(self.pos + 1) == Some(&0xA0) => self.pos += 2,
+                0xE2 if self.src.get(self.pos + 1..self.pos + 3) == Some(&[0x80, 0xA8])
+                    || self.src.get(self.pos + 1..self.pos + 3) == Some(&[0x80, 0xA9]) =>
+                {
+                    self.line_before = true;
+                    self.pos += 3;
+                }
                 b'/' if self.src.get(self.pos + 1) == Some(&b'/') => self.skip_line_comment(),
                 b'/' if self.src.get(self.pos + 1) == Some(&b'*') => self.skip_block_comment()?,
                 _ => break,
@@ -246,6 +254,10 @@ impl<'a> Lexer<'a> {
             }
             self.scan_digits();
         }
+        // ECMA-262 §12.9: the `n` suffix makes a decimal literal a BigInt.
+        if self.src.get(self.pos) == Some(&b'n') {
+            self.pos += 1;
+        }
         Ok(())
     }
 
@@ -279,7 +291,14 @@ impl<'a> Lexer<'a> {
         let start = self.pos;
         self.pos += 1;
         while let Some(&b) = self.src.get(self.pos) {
-            if is_ident_continue(b) {
+            // Non-ASCII identifier bytes are allowed (§11.1), but Unicode
+            // whitespace terminates an identifier even though its lead byte
+            // is >= 0x80.
+            let unicode_ws = (b == 0xC2 && self.src.get(self.pos + 1) == Some(&0xA0))
+                || (b == 0xE2
+                    && (self.src.get(self.pos + 1..self.pos + 3) == Some(&[0x80, 0xA8])
+                        || self.src.get(self.pos + 1..self.pos + 3) == Some(&[0x80, 0xA9])));
+            if !unicode_ws && is_ident_continue(b) {
                 self.pos += 1;
             } else {
                 break;

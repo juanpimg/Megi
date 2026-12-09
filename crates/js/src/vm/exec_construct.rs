@@ -95,18 +95,57 @@ impl Vm {
     pub(super) fn construct_builtin(&mut self, id: u16, args: &[Value]) -> Value {
         match id {
             241 => match args.first().copied() {
-                Some(Value::Obj(existing)) => Value::Obj(existing),
+                // Object(symbol) boxes the symbol; passing the same marked
+                // object through would keep `typeof` as "symbol" (§20.4.3).
+                Some(Value::Obj(existing)) => {
+                    let symbol = self.heap.intern("__megiSymbol");
+                    let bigint = self.heap.intern("__megiBigInt");
+                    if self.heap.get_prop(existing, symbol).is_some()
+                        || self.heap.get_prop(existing, bigint).is_some()
+                    {
+                        Value::Obj(self.heap.alloc_object(None))
+                    } else {
+                        Value::Obj(existing)
+                    }
+                }
                 _ => Value::Obj(self.heap.alloc_object(None)),
             },
             242 => Value::Obj(self.heap.alloc_array(args.to_vec())),
             243 => Value::NativeFunc(244), // an empty callable function
             245 => Value::Obj(self.heap.alloc_object(None)),
+            255 => {
+                // ES2020 §20.4: a Symbol is a unique, non-string primitive.
+                // Represented as a marked object so no Value variant changes
+                // are needed in the rest of the VM.
+                let id = self.heap.alloc_object(None);
+                let key = self.heap.intern("__megiSymbol");
+                self.heap.set_prop(id, key, Value::Bool(true));
+                Value::Obj(id)
+            }
+            259 => {
+                let id = self.heap.alloc_object(None);
+                let key = self.heap.intern("__megiBigInt");
+                self.heap.set_prop(id, key, Value::Bool(true));
+                Value::Obj(id)
+            }
+            256 => args
+                .first()
+                .copied()
+                .unwrap_or_else(|| Value::Obj(self.heap.alloc_object(None))),
             _ => Value::Undefined,
         }
     }
 
     /// ECMA-262 §12.5.6: built-in constructor objects report "function".
     pub(super) fn typeof_value(&mut self, value: Value) -> &'static str {
+        if let Value::Obj(id) = value {
+            for (marker, name) in [("__megiSymbol", "symbol"), ("__megiBigInt", "bigint")] {
+                let key = self.heap.intern(marker);
+                if self.heap.get_prop(id, key).is_some() {
+                    return name;
+                }
+            }
+        }
         if self.marked_constructor(value).is_some() {
             "function"
         } else {
@@ -122,7 +161,7 @@ impl Vm {
         self.heap
             .get_prop(id, key)
             .and_then(|(value, _)| match value {
-                Value::NativeFunc(marker @ (241..=245)) => Some(marker),
+                Value::NativeFunc(marker @ (241..=256)) => Some(marker),
                 _ => None,
             })
     }

@@ -22,6 +22,7 @@ impl Vm {
             }
             Op::LoadThis(dst) => self.regs[base + dst as usize] = frame.this_val,
             Op::GetGlobal { dst, name } => self.exec_get_var(frame, dst, name),
+            Op::GetGlobalStrict { dst, name } => self.exec_get_var_strict(frame, dst, name)?,
             Op::SetGlobal { name, src } => self.exec_set_var(frame, name, src),
             Op::Add { dst, lhs, rhs } => {
                 let a = self.regs[base + lhs as usize];

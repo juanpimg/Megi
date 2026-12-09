@@ -193,10 +193,19 @@ impl<'a> Parser<'a> {
             }
             TokenKind::Number => {
                 let tok = self.advance()?;
-                let val = parse_number(self.slice(tok.span)).ok_or_else(|| VmError::Syntax {
+                let raw = self.slice(tok.span);
+                let bigint = raw.strip_suffix('n');
+                let digits = bigint.unwrap_or(raw);
+                let val = parse_number(digits).ok_or_else(|| VmError::Syntax {
                     message: "invalid number".to_owned(),
                     offset: tok.span.start,
                 })?;
+                if bigint.is_some() {
+                    return Ok(Expr::Call {
+                        callee: Box::new(Expr::Ident("BigInt".to_owned())),
+                        args: vec![Expr::Number(val)],
+                    });
+                }
                 Ok(Expr::Number(val))
             }
             TokenKind::String => {
@@ -436,6 +445,21 @@ fn unescape_string(raw: &str) -> String {
                     && let Ok(v) = u8::from_str_radix(&format!("{a}{b}"), 16)
                 {
                     out.push(v as char);
+                }
+            }
+            // ECMA-262 §11.8.4: `\uHHHH` is one code point, including control
+            // characters such as the tab/vertical-tab used by Test262.
+            Some('u') => {
+                let mut hex = String::with_capacity(4);
+                for _ in 0..4 {
+                    if let Some(digit) = chars.next() {
+                        hex.push(digit);
+                    }
+                }
+                if let Ok(value) = u32::from_str_radix(&hex, 16)
+                    && let Some(character) = char::from_u32(value)
+                {
+                    out.push(character);
                 }
             }
             Some(other) => out.push(other),

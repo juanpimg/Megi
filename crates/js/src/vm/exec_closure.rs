@@ -35,6 +35,34 @@ impl Vm {
         self.heap.set_prop(target, name, val);
     }
 
+    /// ECMA-262 §6.2.3: a reference with an unresolvable base throws before
+    /// property access, even under `typeof`.
+    pub(super) fn exec_get_var_strict(
+        &mut self,
+        frame: CallFrame,
+        dst: u16,
+        name: StrId,
+    ) -> Result<(), VmError> {
+        let mut scope = frame.env;
+        let mut found = false;
+        while let Some(env) = scope {
+            if self.heap.get_prop(env, name).is_some() {
+                found = true;
+                break;
+            }
+            scope = self.heap.object(env).and_then(|object| object.proto);
+        }
+        if !found && self.heap.get_prop(self.global_obj, name).is_some() {
+            found = true;
+        }
+        if !found {
+            let label = self.heap.get_str(name).to_owned();
+            return Err(VmError::Reference(format!("{label} is not defined")));
+        }
+        self.exec_get_var(frame, dst, name);
+        Ok(())
+    }
+
     pub(super) fn exec_get_var(&mut self, frame: CallFrame, dst: u16, name: StrId) {
         let mut val = None;
         if let Some(env) = frame.env {

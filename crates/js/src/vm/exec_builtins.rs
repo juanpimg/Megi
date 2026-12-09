@@ -125,6 +125,30 @@ impl Vm {
         self.heap
             .set_prop(self.global_obj, reflect_key, Value::Obj(reflect));
 
+        // Symbol and Proxy are constructible namespaces (ES2020 §20.4/§28.1).
+        let symbol_obj = self.heap.alloc_object(None);
+        self.heap
+            .set_prop(symbol_obj, ctor_key, Value::NativeFunc(255));
+        let iterator = self.construct_builtin(255, &[]);
+        let iterator_key = self.heap.intern("iterator");
+        self.heap.set_prop(symbol_obj, iterator_key, iterator);
+        let symbol_key = self.heap.intern("Symbol");
+        self.heap
+            .set_prop(self.global_obj, symbol_key, Value::Obj(symbol_obj));
+
+        let proxy_obj = self.heap.alloc_object(None);
+        self.heap
+            .set_prop(proxy_obj, ctor_key, Value::NativeFunc(256));
+        let revocable_key = self.heap.intern("revocable");
+        self.heap
+            .set_prop(proxy_obj, revocable_key, Value::NativeFunc(257));
+        let bigint_key = self.heap.intern("BigInt");
+        self.heap
+            .set_prop(self.global_obj, bigint_key, Value::NativeFunc(259));
+        let proxy_key = self.heap.intern("Proxy");
+        self.heap
+            .set_prop(self.global_obj, proxy_key, Value::Obj(proxy_obj));
+
         let json = self.heap.alloc_object(None);
         for (name, id) in [("parse", 37_u16), ("stringify", 38)] {
             let k = self.heap.intern(name);
@@ -207,6 +231,12 @@ impl Vm {
                 .set_prop(self.global_obj, key, Value::NativeFunc(id));
         }
 
+        for (name, number) in [("NaN", f64::NAN), ("Infinity", f64::INFINITY)] {
+            let key = self.heap.intern(name);
+            self.heap
+                .set_prop(self.global_obj, key, Value::from_f64(number));
+        }
+
         // `window` and `globalThis` are the global object itself, so
         // `window.document` and `window.setTimeout` reach the same bindings as
         // the bare names (HTML §7.1.1, ECMA-262 §18.1).
@@ -228,9 +258,26 @@ impl Vm {
         if (125..=140).contains(&id) {
             return math_builtin(&mut self.heap, id, args);
         }
-        if (241..=245).contains(&id) {
+        if (241..=245).contains(&id) || (255..=256).contains(&id) || id == 259 {
             let owned = self.regs[args_begin..args_begin + argc].to_vec();
             return self.construct_builtin(id, &owned);
+        }
+        if id == 257 {
+            let owned = self.regs[args_begin..args_begin + argc].to_vec();
+            let result = self.heap.alloc_object(None);
+            let proxy_key = self.heap.intern("proxy");
+            self.heap.set_prop(
+                result,
+                proxy_key,
+                owned.first().copied().unwrap_or(Value::Undefined),
+            );
+            let revoke_key = self.heap.intern("revoke");
+            self.heap
+                .set_prop(result, revoke_key, Value::NativeFunc(258));
+            return Value::Obj(result);
+        }
+        if id == 258 {
+            return Value::Undefined;
         }
         if (247..=254).contains(&id) {
             let constant = match id {

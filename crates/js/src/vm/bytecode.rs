@@ -128,6 +128,11 @@ pub enum Op {
         dst: u16,
         name: StrId,
     },
+    /// GetGlobal that throws ReferenceError when the binding is absent (§6.2.3).
+    GetGlobalStrict {
+        dst: u16,
+        name: StrId,
+    },
     SetGlobal {
         name: StrId,
         src: u16,

@@ -58,7 +58,7 @@ impl<'a> Compiler<'a> {
             Expr::SuperMember { prop } => self.compile_super_member(prop, dst)?,
             Expr::Member { object, prop } => {
                 let obj_reg = self.alloc_temp();
-                self.compile_expr_into(object, obj_reg)?;
+                self.compile_object_base(object, obj_reg)?;
                 let key = self.heap.intern(prop);
                 let ic = self.chunk.alloc_ic();
                 self.chunk.emit(Op::GetProp {
@@ -71,7 +71,7 @@ impl<'a> Compiler<'a> {
             Expr::Index { object, index } => {
                 let obj_reg = self.alloc_temp();
                 let idx_reg = self.alloc_temp();
-                self.compile_expr_into(object, obj_reg)?;
+                self.compile_object_base(object, obj_reg)?;
                 self.compile_expr_into(index, idx_reg)?;
                 self.chunk.emit(Op::GetIndex {
                     dst,
@@ -492,5 +492,24 @@ impl<'a> Compiler<'a> {
             arg_count: arg_count as u8,
         });
         Ok(())
+    }
+    /// Member bases resolve strictly; bare `typeof x` stays lenient (§12.5.6).
+    fn compile_object_base(&mut self, object: &Expr, dst: u16) -> Result<(), VmError> {
+        if let Expr::Ident(name) = object {
+            let sid = self.heap.intern(name);
+            if !self.top_level
+                && !self.uses_env
+                && let Some(&register) = self.locals.get(&sid)
+            {
+                if register != dst {
+                    self.chunk.emit(Op::Move { dst, src: register });
+                }
+                return Ok(());
+            }
+            self.chunk.emit(Op::GetGlobalStrict { dst, name: sid });
+            Ok(())
+        } else {
+            self.compile_expr_into(object, dst)
+        }
     }
 }
