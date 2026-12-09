@@ -186,15 +186,17 @@
   define("atob", function (input) {
     var value = String(input).replace(/[\u0009\u000A\u000C\u000D\u0020]/g, "");
     var len = value.length;
-    var bad = new DOMException("InvalidCharacterError", "InvalidCharacterError");
-    if (len % 4 === 1) { throw bad; }
+    // Built on demand: constructing it here would force the (lazy) XHR shim,
+    // which owns the realm's DOMException, to evaluate at startup.
+    var bad = function () { return new DOMException("InvalidCharacterError", "InvalidCharacterError"); };
+    if (len % 4 === 1) { throw bad(); }
     var pad = 0;
     while (pad < len && value.charAt(len - 1 - pad) === "=") { pad += 1; }
-    if (pad > 2) { throw bad; }
+    if (pad > 2) { throw bad(); }
     var data = value.slice(0, len - pad);
-    if (data.length % 4 === 1 || (pad > 0 && data.length % 4 + pad !== 4)) { throw bad; }
+    if (data.length % 4 === 1 || (pad > 0 && data.length % 4 + pad !== 4)) { throw bad(); }
     for (var i = 0; i < data.length; i++) {
-      if (BASE64.indexOf(data.charAt(i)) < 0) { throw bad; }
+      if (BASE64.indexOf(data.charAt(i)) < 0) { throw bad(); }
     }
     var out = "";
     for (var i = 0; i < data.length; i += 4) {

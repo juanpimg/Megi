@@ -436,8 +436,9 @@ pub(crate) fn install_globals(context: &mut Context) -> Result<(), JsError> {
     // non-configurable; instrumentation scripts branch on that descriptor.
     context
         .eval(Source::from_bytes(
+            // XMLHttpRequest is a lazy global: the XHR shim seals its own prototype.
             r#"["Event", "CustomEvent", "MessageEvent", "Element", "EventTarget",
-                "HTMLLinkElement", "XMLHttpRequest"].forEach(function (name) {
+                "HTMLLinkElement"].forEach(function (name) {
               var fn = globalThis[name];
               if (typeof fn === "function" && Object.prototype.hasOwnProperty.call(fn, "prototype")) {
                 var d = Object.getOwnPropertyDescriptor(fn, "prototype");
