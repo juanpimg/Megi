@@ -155,6 +155,11 @@ pub(crate) fn run_pending_scripts(
                 text
             };
 
+            // `MEGI_DUMP_SCRIPTS=1` prints every evaluated source with its name,
+            // so a failing third-party bundle can be recovered and inspected.
+            if std::env::var_os("MEGI_DUMP_SCRIPTS").is_some() {
+                eprintln!("SCRIPT-DUMP dynamic {source_name}\n{text}\nSCRIPT-DUMP-END");
+            }
             let grant = limits.budget.loop_iterations.min(*remaining_loops);
             if grant == 0 {
                 execution.limited = true;

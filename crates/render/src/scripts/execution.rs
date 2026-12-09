@@ -167,6 +167,16 @@ pub fn execute_scripts(
         // `MEGI_TRACE_SCRIPTS=1` reports what each script costs, which is the only way to tell a
         // slow engine from one pathological bundle.
         let trace_started = std::time::Instant::now();
+        // `MEGI_DUMP_SCRIPTS=1` prints every evaluated source with its name, so a failing
+        // third-party bundle can be recovered and inspected offline.
+        if std::env::var_os("MEGI_DUMP_SCRIPTS").is_some() {
+            eprintln!(
+                "SCRIPT-DUMP {} {}\n{}\nSCRIPT-DUMP-END",
+                if script.is_module { "module" } else { "classic" },
+                script.source_name,
+                script.text
+            );
+        }
         // `document.currentScript` is only non-null while this script is evaluating (#1887).
         runtime.set_current_script(Some(script.element));
         let result = if script.is_module {
