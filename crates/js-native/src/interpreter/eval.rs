@@ -18,18 +18,15 @@ impl Interpreter {
             }
             Expr::Assign(target, value) => {
                 let value = self.evaluate(value, env)?;
-                match target.as_ref() {
-                    Expr::Ident(name) => self.assign_or_declare(env, name, value.clone()),
-                    Expr::Member(object, property) => {
-                        let object = self.evaluate(object, env)?;
-                        self.set_member(object, property, value.clone())?;
+                // ECMA-262 §13.15.5: `[a, b] = iterable` destructures by index.
+                if let Expr::Array(items) = target.as_ref() {
+                    let values = self.iterable_values(&value);
+                    for (index, item) in items.iter().enumerate() {
+                        let assigned = values.get(index).cloned().unwrap_or(Value::Undefined);
+                        self.assign_target(item, assigned, env)?;
                     }
-                    Expr::Index(object, property) => {
-                        let object = self.evaluate(object, env)?;
-                        let property = self.evaluate(property, env)?.to_js_string();
-                        self.set_member(object, &property, value.clone())?;
-                    }
-                    _ => return Err(JsError::Runtime("invalid assignment target".into())),
+                } else {
+                    self.assign_target(target, value.clone(), env)?;
                 }
                 Ok(value)
             }
@@ -694,6 +691,24 @@ impl Interpreter {
         self.objects[handle as usize].set("name".into(), Value::String("TypeError".into()));
         self.objects[handle as usize].set("message".into(), Value::String(message.into()));
         Value::Object(handle)
+    }
+
+    /// Assigns `value` to one assignment target (identifier, member or index).
+    fn assign_target(&mut self, target: &Expr, value: Value, env: u32) -> Result<(), JsError> {
+        match target {
+            Expr::Ident(name) => self.assign_or_declare(env, name, value),
+            Expr::Member(object, property) => {
+                let object = self.evaluate(object, env)?;
+                self.set_member(object, property, value)?;
+            }
+            Expr::Index(object, property) => {
+                let object = self.evaluate(object, env)?;
+                let property = self.evaluate(property, env)?.to_js_string();
+                self.set_member(object, &property, value)?;
+            }
+            _ => return Err(JsError::Runtime("invalid assignment target".into())),
+        }
+        Ok(())
     }
 
     pub(super) fn iterable_values(&mut self, value: &Value) -> Vec<Value> {

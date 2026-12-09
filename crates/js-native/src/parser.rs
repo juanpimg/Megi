@@ -273,30 +273,15 @@ impl Parser {
                     TokenKind::Var | TokenKind::Let | TokenKind::Const
                 ) {
                     let keyword = self.bump().kind;
-                    let name = self.expect(TokenKind::Ident, "loop binding")?.text;
-                    if self.eat(TokenKind::In) {
-                        for_in_name = Some(name);
-                        None
-                    } else if self.at(TokenKind::Ident) && self.current.text == "of" {
-                        self.bump();
-                        for_of_name = Some(name);
-                        None
-                    } else {
-                        // `for (var i = 0, n = 1; ...)`: a full declarator list,
-                        // keeping each initializer (`let` included).
+                    // `for (var [a, b] = x; ...)`: a pattern is only an init,
+                    // never a for-in/of binding.
+                    if self.at(TokenKind::LBracket) {
                         let mut items = Vec::new();
-                        let mut binding = name;
                         loop {
-                            let value = if self.eat(TokenKind::Assign) {
-                                Some(self.expression(1)?)
-                            } else {
-                                None
-                            };
-                            items.push((binding, value));
+                            self.binding_declarators(&mut items)?;
                             if !self.eat(TokenKind::Comma) {
                                 break;
                             }
-                            binding = self.expect(TokenKind::Ident, "loop binding")?.text;
                         }
                         let stmt = if keyword == TokenKind::Let {
                             Stmt::Let(items)
@@ -305,6 +290,40 @@ impl Parser {
                         };
                         self.semicolon()?;
                         Some(Box::new(stmt))
+                    } else {
+                        let name = self.expect(TokenKind::Ident, "loop binding")?.text;
+                        if self.eat(TokenKind::In) {
+                            for_in_name = Some(name);
+                            None
+                        } else if self.at(TokenKind::Ident) && self.current.text == "of" {
+                            self.bump();
+                            for_of_name = Some(name);
+                            None
+                        } else {
+                            // `for (var i = 0, n = 1; ...)`: a full declarator list,
+                            // keeping each initializer (`let` included).
+                            let mut items = Vec::new();
+                            let mut binding = name;
+                            loop {
+                                let value = if self.eat(TokenKind::Assign) {
+                                    Some(self.expression(1)?)
+                                } else {
+                                    None
+                                };
+                                items.push((binding, value));
+                                if !self.eat(TokenKind::Comma) {
+                                    break;
+                                }
+                                binding = self.expect(TokenKind::Ident, "loop binding")?.text;
+                            }
+                            let stmt = if keyword == TokenKind::Let {
+                                Stmt::Let(items)
+                            } else {
+                                Stmt::Var(items)
+                            };
+                            self.semicolon()?;
+                            Some(Box::new(stmt))
+                        }
                     }
                 } else {
                     // A statement expression may be a comma sequence.
@@ -403,23 +422,68 @@ impl Parser {
         Ok(Stmt::Block(body))
     }
 
-    fn declaration(&mut self) -> PResult<Stmt> {
-        let kind = self.bump().kind;
-        let mut items = Vec::new();
-        loop {
+    /// Parses one declarator binding into `items`.
+    ///
+    /// Array patterns are desugared into plain declarators:
+    /// `var [a, b] = value` becomes
+    /// `var $__megi_destructure$<offset> = value, a = $...[0], b = $...[1]`.
+    /// The temporary is unique per pattern and never escapes the statement.
+    /// Object patterns and defaults are not supported yet.
+    fn binding_declarators(&mut self, items: &mut Vec<(String, Option<Expr>)>) -> PResult<()> {
+        if !self.at(TokenKind::LBracket) {
             let name = self.expect(TokenKind::Ident, "identifier")?.text;
             let init = if self.eat(TokenKind::Assign) {
                 Some(self.expression(1)?)
             } else {
                 None
             };
-            if kind == TokenKind::Const && init.is_none() {
+            items.push((name, init));
+            return Ok(());
+        }
+        let start = self.bump().offset; // `[`
+        let mut elements = Vec::new();
+        while !self.at(TokenKind::RBracket) && !self.at(TokenKind::Eof) {
+            if self.eat(TokenKind::Comma) {
+                elements.push(None); // hole
+                continue;
+            }
+            elements.push(Some(self.expect(TokenKind::Ident, "binding element")?.text));
+            if !self.eat(TokenKind::Comma) {
+                break;
+            }
+        }
+        self.expect(TokenKind::RBracket, "]")?;
+        self.expect(TokenKind::Assign, "=")?;
+        let init = self.expression(1)?;
+        let temporary = format!("$__megi_destructure${start}");
+        items.push((temporary.clone(), Some(init)));
+        for (index, name) in elements.into_iter().enumerate() {
+            let Some(name) = name else {
+                continue;
+            };
+            let target = Expr::Index(
+                Box::new(Expr::Ident(temporary.clone())),
+                Box::new(Expr::Literal(crate::Value::Number(index as f64))),
+            );
+            items.push((name, Some(target)));
+        }
+        Ok(())
+    }
+
+    fn declaration(&mut self) -> PResult<Stmt> {
+        let kind = self.bump().kind;
+        let mut items = Vec::new();
+        loop {
+            let before = items.len();
+            self.binding_declarators(&mut items)?;
+            if kind == TokenKind::Const
+                && items[before..].iter().any(|(_, init)| init.is_none())
+            {
                 return Err(ParseError {
                     message: "const requires an initializer".into(),
                     offset: self.current.offset,
                 });
             }
-            items.push((name, init));
             if !self.eat(TokenKind::Comma) {
                 break;
             }

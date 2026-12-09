@@ -33,7 +33,8 @@ impl Parser {
             }
             && matches!(
                 left,
-                Expr::Ident(_) | Expr::Member(_, _) | Expr::Index(_, _)
+                // An array literal is a destructuring assignment target.
+                Expr::Ident(_) | Expr::Member(_, _) | Expr::Index(_, _) | Expr::Array(_)
             )
         {
             self.bump();

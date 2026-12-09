@@ -227,3 +227,31 @@ fn for_loops_accept_multiple_declarators() {
         Value::String("12".into())
     );
 }
+
+#[test]
+fn destructures_array_patterns() {
+    let mut interpreter = Interpreter::new(Budget::default());
+    assert_eq!(
+        interpreter.eval("var [a, b] = [1, 2]; a + b", "<host>").unwrap(),
+        Value::Number(3.0)
+    );
+    assert_eq!(
+        interpreter
+            .eval("var x = 0, y = 0; [x, y] = [4, 5]; x * 10 + y", "<host>")
+            .unwrap(),
+        Value::Number(45.0)
+    );
+    assert_eq!(
+        interpreter.eval("var [, second] = [1, 2]; second", "<host>").unwrap(),
+        Value::Number(2.0)
+    );
+    assert_eq!(
+        interpreter
+            .eval(
+                "var out = 0; for (var [i, j] = [1, 2]; out === 0; out = i + j) {} out",
+                "<host>"
+            )
+            .unwrap(),
+        Value::Number(3.0)
+    );
+}
