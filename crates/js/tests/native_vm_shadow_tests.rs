@@ -201,15 +201,15 @@ fn retargets_events_across_shadow_boundaries() {
     document.append_child(document.root(), html);
     let host = document.create_element(Namespace::Html, "div", Vec::new());
     document.append_child(html, host);
-    let root = document
-        .attach_shadow(host, ShadowRootMode::Open)
-        .unwrap();
+    let root = document.attach_shadow(host, ShadowRootMode::Open).unwrap();
     let inner = document.create_element(Namespace::Html, "span", Vec::new());
     document.append_child(root, inner);
 
     let mut runtime = JsRuntime::with_document(document, "about:blank").unwrap();
     runtime.set_budget(Budget::SMALL);
-    runtime.eval("globalThis.seen = [];", "retarget.js").unwrap();
+    runtime
+        .eval("globalThis.seen = [];", "retarget.js")
+        .unwrap();
     runtime
         .eval("var host = document.querySelector('div');", "retarget.js")
         .unwrap();
@@ -245,4 +245,3 @@ fn retargets_events_across_shadow_boundaries() {
         "inner:SPAN|host:true|doc:true"
     );
 }
-
