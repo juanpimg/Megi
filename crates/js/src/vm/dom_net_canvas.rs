@@ -123,8 +123,14 @@ fn handle_fetch(args: &[Value], state: &Arc<Mutex<NativeHostState>>, vm: &mut Vm
                 return fulfilled_promise(resp, &mut vm.heap);
             }
             Err(err) => {
-                vm.last_error = Some(super::VmError::Type(err.to_string()));
-                return Value::Undefined;
+                let message = Value::Str(vm.heap.intern(&format!("fetch failed: {err}")));
+                let error = super::exec_collections::error_builtin(
+                    91,
+                    Value::Undefined,
+                    &[message],
+                    &mut vm.heap,
+                );
+                return super::exec_promise::rejected(error, &mut vm.heap);
             }
         }
     }
@@ -283,25 +289,32 @@ fn handle_xhr_method(
                         redirect: None,
                         credentials: None,
                     };
-                    if let Ok(res) = fetch_fn(req) {
-                        let sk = vm.heap.intern("status");
-                        vm.heap.set_prop(oid, sk, Value::Int(i32::from(res.status)));
-                        let rk = vm.heap.intern("readyState");
-                        vm.heap.set_prop(oid, rk, Value::Int(4));
-                        let body_s = String::from_utf8_lossy(&res.body);
-                        let rtk = vm.heap.intern("responseText");
-                        let rtv = vm.heap.intern(&body_s);
-                        vm.heap.set_prop(oid, rtk, Value::Str(rtv));
-                        let raw_hdrs = res
-                            .headers
-                            .iter()
-                            .map(|(k, v)| format!("{k}: {v}\r\n"))
-                            .collect::<String>();
-                        let rhk = vm.heap.intern("__headers");
-                        let rhv = vm.heap.intern(&raw_hdrs);
-                        vm.heap.set_prop(oid, rhk, Value::Str(rhv));
-                        if let Some(Value::Func(cb)) = prop_by_name(oid, "onload", &vm.heap) {
-                            vm.queue_callback(cb, this_val, Vec::new());
+                    match fetch_fn(req) {
+                        Ok(res) => {
+                            let sk = vm.heap.intern("status");
+                            vm.heap.set_prop(oid, sk, Value::Int(i32::from(res.status)));
+                            let rk = vm.heap.intern("readyState");
+                            vm.heap.set_prop(oid, rk, Value::Int(4));
+                            let body_s = String::from_utf8_lossy(&res.body);
+                            let rtk = vm.heap.intern("responseText");
+                            let rtv = vm.heap.intern(&body_s);
+                            vm.heap.set_prop(oid, rtk, Value::Str(rtv));
+                            let raw_hdrs = res
+                                .headers
+                                .iter()
+                                .map(|(k, v)| format!("{k}: {v}\r\n"))
+                                .collect::<String>();
+                            let rhk = vm.heap.intern("__headers");
+                            let rhv = vm.heap.intern(&raw_hdrs);
+                            vm.heap.set_prop(oid, rhk, Value::Str(rhv));
+                            if let Some(Value::Func(cb)) = prop_by_name(oid, "onload", &vm.heap) {
+                                vm.queue_callback(cb, this_val, Vec::new());
+                            }
+                        }
+                        Err(_) => {
+                            if let Some(Value::Func(cb)) = prop_by_name(oid, "onerror", &vm.heap) {
+                                vm.queue_callback(cb, this_val, Vec::new());
+                            }
                         }
                     }
                 }
@@ -342,21 +355,44 @@ fn create_websocket(args: &[Value], state: &Arc<Mutex<NativeHostState>>, vm: &mu
     vm.heap.set_prop(obj, rk, Value::Int(0));
     #[cfg(any(feature = "js", feature = "native-vm"))]
     {
-        let (prov, under_cap) = {
+        let (prov, under_cap, limit) = {
             let st = state.lock().unwrap_or_else(PoisonError::into_inner);
-            (st.websocket.clone(), st.sockets.len() < st.max_websockets)
+            (
+                st.websocket.clone(),
+                st.sockets.len() < st.max_websockets,
+                st.max_websockets,
+            )
         };
-        if under_cap
-            && let Some(ws_fn) = prov
-            && let Ok(transport) = ws_fn(&url)
-        {
-            let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
-            let sid = st.next_socket;
-            st.next_socket = st.next_socket.saturating_add(1);
-            st.sockets.insert(sid, transport);
-            st.socket_objs.insert(sid, obj);
-            let ik = vm.heap.intern("__ws");
-            vm.heap.set_prop(obj, ik, Value::Int(sid as i32));
+        if !under_cap {
+            let message = format!("WebSocket connection limit exceeded ({limit} per document)");
+            let state_key = vm.heap.intern("readyState");
+            vm.heap.set_prop(obj, state_key, Value::Int(3));
+            state
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .ws_errors
+                .push((obj, message));
+        } else if let Some(ws_fn) = prov {
+            match ws_fn(&url) {
+                Ok(transport) => {
+                    let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
+                    let sid = st.next_socket;
+                    st.next_socket = st.next_socket.saturating_add(1);
+                    st.sockets.insert(sid, transport);
+                    st.socket_objs.insert(sid, obj);
+                    let ik = vm.heap.intern("__ws");
+                    vm.heap.set_prop(obj, ik, Value::Int(sid as i32));
+                }
+                Err(error) => {
+                    let state_key = vm.heap.intern("readyState");
+                    vm.heap.set_prop(obj, state_key, Value::Int(3));
+                    state
+                        .lock()
+                        .unwrap_or_else(PoisonError::into_inner)
+                        .ws_errors
+                        .push((obj, error.to_string()));
+                }
+            }
         }
     }
     #[cfg(not(any(feature = "js", feature = "native-vm")))]

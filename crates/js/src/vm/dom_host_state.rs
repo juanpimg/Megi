@@ -61,6 +61,8 @@ pub struct NativeHostState {
     pub next_xhr: u32,
     pub sockets: HashMap<u32, WsBox>,
     pub socket_objs: HashMap<u32, ObjId>,
+    /// WebSocket open errors awaiting delivery to the JS `onerror` handler.
+    pub ws_errors: Vec<(ObjId, String)>,
     pub next_socket: u32,
     pub max_websockets: usize,
     pub max_dom_nodes: Option<usize>,
@@ -138,6 +140,7 @@ impl NativeHostState {
             next_xhr: 1,
             sockets: HashMap::new(),
             socket_objs: HashMap::new(),
+            ws_errors: Vec::new(),
             next_socket: 1,
             max_websockets: 16,
             max_dom_nodes: None,

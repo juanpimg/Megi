@@ -425,6 +425,12 @@ impl Vm {
             }
             13 => {
                 let value = args.first().copied().unwrap_or(Value::Undefined);
+                if let Value::Obj(id) = value {
+                    let key = self.heap.intern("message");
+                    if let Some((Value::Str(message), _)) = self.heap.get_prop(id, key) {
+                        return Value::Str(message);
+                    }
+                }
                 Value::Str(self.heap.intern(&value.format(&self.heap)))
             }
             14 => Value::from_f64(
@@ -533,7 +539,7 @@ impl Vm {
                     let owned = args.to_vec();
                     return regexp_builtin(id, this_val, &owned, &mut self.heap);
                 }
-                if (99..=101).contains(&id) || id == 111 {
+                if (99..=101).contains(&id) || id == 111 || id == 500 {
                     let owned = args.to_vec();
                     return promise_builtin(id, this_val, &owned, self);
                 }

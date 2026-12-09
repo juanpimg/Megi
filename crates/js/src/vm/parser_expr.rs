@@ -143,11 +143,24 @@ impl<'a> Parser<'a> {
                 }))
             }
             TokenKind::Dot => {
-                self.advance()?;
-                let tok = self.expect(TokenKind::Ident)?;
+                // ES2020 §12.3.1: IdentifierName after `.` includes keywords,
+                // so `promise.catch(...)` is legal even though `catch` is one.
+                self.advance()?; // consume '.'
+                let tok = self.advance()?;
+                let name = self.slice(tok.span).to_owned();
+                if name.is_empty()
+                    || !name
+                        .chars()
+                        .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '$')
+                {
+                    return Err(VmError::Syntax {
+                        message: "expected property name".to_owned(),
+                        offset: tok.span.start,
+                    });
+                }
                 Ok(Some(Expr::Member {
                     object: Box::new(lhs.clone()),
-                    prop: self.slice(tok.span).to_owned(),
+                    prop: name,
                 }))
             }
             TokenKind::LBracket => {

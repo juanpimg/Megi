@@ -309,6 +309,7 @@ impl JsRuntime {
 
     pub fn run_microtasks(&mut self) -> Result<(), JsError> {
         self.inner.run_microtasks();
+        self.inner.drain_ws_errors().map_err(map_vm_error)?;
         Ok(())
     }
 
@@ -319,6 +320,7 @@ impl JsRuntime {
     pub fn run_tasks(&mut self, max_steps: usize) -> Result<usize, JsError> {
         let had = self.pending_timers() + self.pending_animation_frames();
         self.inner.run_timers();
+        self.inner.drain_ws_errors().map_err(map_vm_error)?;
         // Dedicated workers live in their own VMs; pump their messages too
         // (WHATWG HTML §10.2.2).
         let workers = self.run_worker_tasks(max_steps)?;

@@ -75,6 +75,34 @@ impl DomRuntime {
     }
 
     /// Runs queued timers, microtasks, and resolved `Promise` continuations.
+    /// Delivers queued WebSocket open errors to their JS `onerror` handlers.
+    pub fn drain_ws_errors(&mut self) -> Result<(), VmError> {
+        let errors = std::mem::take(
+            &mut self
+                .host_state
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .ws_errors,
+        );
+        for (object, message) in errors {
+            let key = self.vm.heap.intern("onerror");
+            let handler = self.vm.heap.get_prop(object, key).map(|(value, _)| value);
+            if let Some(Value::Func(func)) = handler {
+                let state_key = self.vm.heap.intern("readyState");
+                self.vm.heap.set_prop(object, state_key, Value::Int(3));
+                let event = self.vm.heap.alloc_object(None);
+                let message_key = self.vm.heap.intern("message");
+                let message_value = self.vm.heap.intern(&message);
+                self.vm
+                    .heap
+                    .set_prop(event, message_key, Value::Str(message_value));
+                self.vm
+                    .call_callback_with_this(func, Value::Obj(object), vec![Value::Obj(event)]);
+            }
+        }
+        Ok(())
+    }
+
     pub fn run_timers(&mut self) {
         self.vm.run_timers();
     }
