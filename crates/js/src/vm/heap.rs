@@ -194,6 +194,12 @@ impl Heap {
         true
     }
 
+    pub(crate) fn set_proto(&mut self, id: ObjId, proto: ObjId) {
+        if let Some(object) = self.objects.get_mut(id.0 as usize).and_then(Option::as_mut) {
+            object.proto = Some(proto);
+        }
+    }
+
     pub(crate) fn array_elements_mut(&mut self, id: ObjId) -> Option<&mut Vec<Value>> {
         self.objects
             .get_mut(id.0 as usize)

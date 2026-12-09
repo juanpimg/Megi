@@ -278,6 +278,11 @@ impl Vm {
                 let begin = base + start as usize;
                 let elems = self.regs[begin..begin + count as usize].to_vec();
                 let id = self.heap.alloc_array(elems);
+                let proto_key = self.heap.intern("__MegiArrayProto");
+                if let Some((Value::Obj(proto), _)) = self.heap.get_prop(self.global_obj, proto_key)
+                {
+                    self.heap.set_proto(id, proto);
+                }
                 self.regs[base + dst as usize] = Value::Obj(id);
             }
             Op::GetProp { dst, obj, key, ic } => self.exec_get_prop(frame, dst, obj, key, ic),

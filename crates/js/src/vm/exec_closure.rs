@@ -124,10 +124,19 @@ impl Vm {
 
     pub(super) fn exec_instanceof(&mut self, base: usize, dst: u16, lhs: u16, rhs: u16) {
         let mut result = false;
-        if let (Value::Obj(mut cur), Value::Func(func_id)) = (
-            self.regs[base + lhs as usize],
-            self.regs[base + rhs as usize],
-        ) && let Some(target_proto) = self.heap.function(func_id).and_then(|f| f.prototype)
+        let target_proto = match self.regs[base + rhs as usize] {
+            Value::Func(func_id) => self.heap.function(func_id).and_then(|f| f.prototype),
+            Value::Obj(ctor) => self
+                .heap
+                .find_prop_name(ctor, "prototype")
+                .and_then(|value| match value {
+                    Value::Obj(id) => Some(id),
+                    _ => None,
+                }),
+            _ => None,
+        };
+        if let (Value::Obj(mut cur), Some(target_proto)) =
+            (self.regs[base + lhs as usize], target_proto)
         {
             while let Some(next) = self.heap.object(cur).and_then(|o| o.proto) {
                 if next == target_proto {

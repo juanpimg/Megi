@@ -91,6 +91,15 @@ impl Vm {
         let arr_key = self.heap.intern("Array");
         self.heap
             .set_prop(self.global_obj, arr_key, Value::Obj(array_obj));
+        let array_proto = self.heap.alloc_object(None);
+        let mk = self.heap.intern("prototype");
+        self.heap.set_prop(array_obj, mk, Value::Obj(array_proto));
+        let to_string_key = self.heap.intern("toString");
+        self.heap
+            .set_prop(array_proto, to_string_key, Value::NativeFunc(36));
+        let array_proto_key = self.heap.intern("__MegiArrayProto");
+        self.heap
+            .set_prop(self.global_obj, array_proto_key, Value::Obj(array_proto));
         let ctor_key = self.heap.intern("__megiCtor");
         self.heap
             .set_prop(array_obj, ctor_key, Value::NativeFunc(242));
