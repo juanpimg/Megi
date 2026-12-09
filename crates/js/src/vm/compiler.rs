@@ -54,8 +54,15 @@ pub fn compile_function(
         compiler.locals.insert(param, idx as u16);
     }
     compiler.local_count = params.len() as u16;
+    let arguments_key = compiler.heap.intern("arguments");
+    let arguments_reg = compiler.local_count;
+    compiler.local_count += 1;
+    compiler.locals.insert(arguments_key, arguments_reg);
     if uses_env {
         compiler.chunk.emit(Op::PushEnv);
+        compiler
+            .chunk
+            .emit(Op::LoadFrameArguments { dst: arguments_reg });
     } else {
         let mut seen = HashSet::new();
         collect_local_names(stmts, &mut seen);
@@ -68,6 +75,9 @@ pub fn compile_function(
             });
         }
     }
+    compiler
+        .chunk
+        .emit(Op::LoadFrameArguments { dst: arguments_reg });
     compiler.next_temp = compiler.local_count;
     compiler.max_regs = compiler.local_count;
 
@@ -166,8 +176,9 @@ impl<'a> Compiler<'a> {
 
     pub(super) fn store_ident(&mut self, name: &str, src: u16) {
         let sid = self.heap.intern(name);
+        let is_arguments = sid == self.heap.intern("arguments");
         if !self.top_level
-            && !self.uses_env
+            && (!self.uses_env || is_arguments)
             && let Some(&reg) = self.locals.get(&sid)
         {
             if reg != src {

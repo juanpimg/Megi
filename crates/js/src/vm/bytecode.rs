@@ -320,6 +320,10 @@ pub enum Op {
         arg_start: u16,
         arg_count: u8,
     },
+    /// Materialises the current frame's `arguments` object (§10.4.4).
+    LoadFrameArguments {
+        dst: u16,
+    },
 
     GetProp {
         dst: u16,

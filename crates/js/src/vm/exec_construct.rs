@@ -86,6 +86,10 @@ impl Vm {
                     env: captured_env,
                     func_id: Some(func_id),
                     construct_obj: Some(this_obj),
+                    arguments: Some(
+                        self.heap
+                            .alloc_array(self.regs[args_begin..args_begin + argc].to_vec()),
+                    ),
                 });
                 Ok(())
             }

@@ -248,8 +248,8 @@ impl Vm {
         self.regs
             .resize(new_base + num_regs.max(param_len).max(1), Value::Undefined);
         let total_bound = bound_args.len();
-        for (i, val) in bound_args.into_iter().take(param_len).enumerate() {
-            self.regs[new_base + i] = val;
+        for (i, val) in bound_args.iter().take(param_len).enumerate() {
+            self.regs[new_base + i] = *val;
         }
         for (i, &val) in call_args
             .iter()
@@ -269,6 +269,11 @@ impl Vm {
             env: captured_env,
             func_id: Some(func_id),
             construct_obj: None,
+            arguments: Some({
+                let mut all = bound_args.clone();
+                all.extend_from_slice(call_args);
+                self.heap.alloc_array(all)
+            }),
         });
         Ok(())
     }

@@ -59,6 +59,8 @@ pub(super) struct CallFrame {
     pub(super) env: Option<ObjId>,
     pub(super) func_id: Option<FuncId>,
     pub(super) construct_obj: Option<ObjId>,
+    /// Full argument list for the `arguments` object (ECMA-262 §10.4.4).
+    pub(super) arguments: Option<ObjId>,
 }
 
 /// A queued Promise callback and the promise its return value resolves.
@@ -181,6 +183,7 @@ impl Vm {
             env: None,
             func_id: None,
             construct_obj: None,
+            arguments: None,
         });
         self.run_loop()
     }
@@ -415,6 +418,7 @@ impl Vm {
             env: captured_env,
             func_id: Some(func_id),
             construct_obj: None,
+            arguments: None,
         });
         while self.frames.len() > caller_depth {
             let Some(&frame) = self.frames.last() else {

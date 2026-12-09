@@ -203,6 +203,10 @@ impl Vm {
                 let id = self.heap.alloc_object(None);
                 self.regs[base + dst as usize] = Value::Obj(id);
             }
+            Op::LoadFrameArguments { dst } => {
+                self.regs[base + dst as usize] =
+                    frame.arguments.map_or(Value::Undefined, Value::Obj);
+            }
             Op::OptionalGetProp { dst, obj, key, ic } => {
                 if matches!(
                     self.regs[base + obj as usize],
