@@ -353,6 +353,13 @@ impl Vm {
     }
 
     /// Queues a host-triggered callback to execute once `self.host` is restored.
+    pub(super) fn set_reg(&mut self, index: usize, value: Value) {
+        if self.regs.len() <= index {
+            self.regs.resize(index + 1, Value::Undefined);
+        }
+        self.regs[index] = value;
+    }
+
     pub fn queue_callback(&mut self, func_id: FuncId, this_val: Value, args: Vec<Value>) {
         self.pending_callbacks.push((func_id, this_val, args));
     }

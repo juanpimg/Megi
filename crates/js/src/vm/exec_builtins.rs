@@ -579,18 +579,44 @@ impl Vm {
         }
     }
 
-    pub(super) fn eval_add(&mut self, a: Value, b: Value) -> Value {
+    fn primitive_of(&mut self, value: Value) -> Result<Value, super::VmError> {
+        let Value::Obj(id) = value else {
+            return Ok(value);
+        };
+        if let Some(Value::Func(func)) = self.heap.find_prop_name(id, "__megiToPrimitive") {
+            let result = self.call_callback(func, Vec::new());
+            if !matches!(result, Value::Obj(_)) {
+                return Ok(result);
+            }
+        }
+        for name in ["valueOf", "toString"] {
+            if let Some(Value::Func(func)) = self.heap.find_prop_name(id, name) {
+                let result = self.call_callback(func, Vec::new());
+                if !matches!(result, Value::Obj(_)) {
+                    return Ok(result);
+                }
+            }
+        }
+        // ECMA-262 §7.1.1: both hints returned an object.
+        let message = Value::Str(self.heap.intern("Cannot convert object to primitive value"));
+        let error = error_builtin(91, Value::Undefined, &[message], &mut self.heap);
+        Err(super::VmError::Thrown(error))
+    }
+
+    pub(super) fn eval_add(&mut self, a: Value, b: Value) -> Result<Value, super::VmError> {
+        let a = self.primitive_of(a)?;
+        let b = self.primitive_of(b)?;
         if matches!(a, Value::Str(_)) || matches!(b, Value::Str(_)) {
             let mut s = a.format(&self.heap);
             s.push_str(&b.format(&self.heap));
-            return Value::Str(self.heap.intern(&s));
+            return Ok(Value::Str(self.heap.intern(&s)));
         }
         if let (Value::Int(x), Value::Int(y)) = (a, b)
             && let Some(sum) = x.checked_add(y)
         {
-            return Value::Int(sum);
+            return Ok(Value::Int(sum));
         }
-        Value::from_f64(a.to_f64(&self.heap) + b.to_f64(&self.heap))
+        Ok(Value::from_f64(a.to_f64(&self.heap) + b.to_f64(&self.heap)))
     }
 
     pub(super) fn num_bin(

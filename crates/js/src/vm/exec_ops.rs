@@ -27,13 +27,14 @@ impl Vm {
             Op::Add { dst, lhs, rhs } => {
                 let a = self.regs[base + lhs as usize];
                 let b = self.regs[base + rhs as usize];
-                self.regs[base + dst as usize] = self.eval_add(a, b);
+                let value = self.eval_add(a, b)?;
+                self.set_reg(base + dst as usize, value);
             }
             Op::AddLocalImm { slot, dst, val } => {
                 let a = self.regs[base + slot as usize];
-                let result = self.eval_add(a, Value::Int(val));
-                self.regs[base + dst as usize] = result;
-                self.regs[base + slot as usize] = result;
+                let result = self.eval_add(a, Value::Int(val))?;
+                self.set_reg(base + dst as usize, result);
+                self.set_reg(base + slot as usize, result);
             }
             Op::AddLocalLocal {
                 slot,
@@ -43,9 +44,9 @@ impl Vm {
             } => {
                 let a = self.regs[base + lhs as usize];
                 let b = self.regs[base + rhs as usize];
-                let result = self.eval_add(a, b);
-                self.regs[base + dst as usize] = result;
-                self.regs[base + slot as usize] = result;
+                let result = self.eval_add(a, b)?;
+                self.set_reg(base + dst as usize, result);
+                self.set_reg(base + slot as usize, result);
             }
             Op::SubLocalLocal {
                 slot,
@@ -56,8 +57,8 @@ impl Vm {
                 let a = self.regs[base + lhs as usize].to_f64(&self.heap);
                 let b = self.regs[base + rhs as usize].to_f64(&self.heap);
                 let result = Value::from_f64(a - b);
-                self.regs[base + dst as usize] = result;
-                self.regs[base + slot as usize] = result;
+                self.set_reg(base + dst as usize, result);
+                self.set_reg(base + slot as usize, result);
             }
             Op::MulLocalLocal {
                 slot,
@@ -68,24 +69,25 @@ impl Vm {
                 let a = self.regs[base + lhs as usize].to_f64(&self.heap);
                 let b = self.regs[base + rhs as usize].to_f64(&self.heap);
                 let result = Value::from_f64(a * b);
-                self.regs[base + dst as usize] = result;
-                self.regs[base + slot as usize] = result;
+                self.set_reg(base + dst as usize, result);
+                self.set_reg(base + slot as usize, result);
             }
             Op::SubLocalImm { slot, dst, val } => {
                 let a = self.regs[base + slot as usize].to_f64(&self.heap);
                 let result = Value::from_f64(a - val as f64);
-                self.regs[base + dst as usize] = result;
-                self.regs[base + slot as usize] = result;
+                self.set_reg(base + dst as usize, result);
+                self.set_reg(base + slot as usize, result);
             }
             Op::MulLocalImm { slot, dst, val } => {
                 let a = self.regs[base + slot as usize].to_f64(&self.heap);
                 let result = Value::from_f64(a * val as f64);
-                self.regs[base + dst as usize] = result;
-                self.regs[base + slot as usize] = result;
+                self.set_reg(base + dst as usize, result);
+                self.set_reg(base + slot as usize, result);
             }
             Op::AddImm { dst, lhs, val } => {
                 let a = self.regs[base + lhs as usize];
-                self.regs[base + dst as usize] = self.eval_add(a, Value::Int(val));
+                let value = self.eval_add(a, Value::Int(val))?;
+                self.set_reg(base + dst as usize, value);
             }
             Op::SubImm { dst, lhs, val } => {
                 self.num_imm(base, dst, lhs, val, |a, b| a - b);
@@ -563,7 +565,7 @@ impl Vm {
                     } else {
                         self.construct_builtin(marker, &owned)
                     };
-                    self.regs[base + dst as usize] = result;
+                    self.set_reg(base + dst as usize, result);
                     self.drain_pending_callbacks();
                     return Ok(());
                 }
