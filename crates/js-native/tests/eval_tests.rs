@@ -337,3 +337,22 @@ fn native_functions_expose_bind_and_call() {
         Value::Number(1.0)
     );
 }
+
+#[test]
+fn function_constructor_compiles_source() {
+    let mut interpreter = Interpreter::new(Budget::default());
+    assert_eq!(
+        interpreter.eval("typeof Function", "<host>").unwrap(),
+        Value::String("function".into())
+    );
+    assert_eq!(
+        interpreter.eval("Function('return 7')()", "<host>").unwrap(),
+        Value::Number(7.0)
+    );
+    assert_eq!(
+        interpreter
+            .eval("var add = Function('a', 'b', 'return a + b'); add(2, 3)", "<host>")
+            .unwrap(),
+        Value::Number(5.0)
+    );
+}

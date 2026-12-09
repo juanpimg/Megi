@@ -2,13 +2,44 @@
 
 use super::*;
 
+/// Id of the global `Function` constructor. A sentinel outside every builtin
+/// range and above any host id, intercepted before the host bridge.
+pub(crate) const FUNCTION_CONSTRUCTOR: u32 = u32::MAX - 1;
+
 impl Interpreter {
+    /// ECMA-262 §20.1.1.1: builds a function from parameter and body strings.
+    fn function_constructor(&mut self, args: &[Value]) -> Result<Value, JsError> {
+        let mut texts: Vec<String> = args.iter().map(Value::to_js_string).collect();
+        let body = texts.pop().unwrap_or_default();
+        let params = texts.join(",");
+        let source = format!("function anonymous({params}) {{\n{body}\n}}");
+        let program = crate::parser::parse_program(&source).map_err(|error| JsError::Syntax {
+            message: error.message,
+            offset: error.offset,
+        })?;
+        let Some(crate::parser::Stmt::Function(_name, params, body, is_async)) =
+            program.body.into_iter().next()
+        else {
+            return Err(JsError::Runtime(
+                "Function constructor: source is not a function".into(),
+            ));
+        };
+        let globals = self.globals;
+        self.make_function(Some("anonymous".into()), params, body, globals, is_async)
+    }
+
     pub(super) fn call_native(
         &mut self,
         id: u32,
         this: Value,
         args: &[Value],
     ) -> Result<Value, JsError> {
+        // ECMA-262 §20.1.1: the Function constructor compiles source on demand.
+        // Its id is outside every builtin range and is intercepted before the
+        // host bridge (>= 100).
+        if id == FUNCTION_CONSTRUCTOR {
+            return self.function_constructor(args);
+        }
         let arg = |index: usize| args.get(index).cloned().unwrap_or(Value::Undefined);
         if id >= 100 {
             // WHATWG HTML §8.5.2: history state is serialized with JSON.stringify before

@@ -191,6 +191,7 @@ impl Interpreter {
             ("SyntaxError", 78),
             ("ReferenceError", 79),
             ("Promise", 80),
+            ("Function", native::FUNCTION_CONSTRUCTOR),
         ] {
             machine.declare(machine.globals, name.into(), Value::Native(id));
         }
