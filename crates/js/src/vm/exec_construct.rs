@@ -105,6 +105,15 @@ impl Vm {
         }
     }
 
+    /// ECMA-262 §12.5.6: built-in constructor objects report "function".
+    pub(super) fn typeof_value(&mut self, value: Value) -> &'static str {
+        if self.marked_constructor(value).is_some() {
+            "function"
+        } else {
+            value.typeof_str()
+        }
+    }
+
     pub(super) fn marked_constructor(&mut self, object: Value) -> Option<u16> {
         let Value::Obj(id) = object else {
             return None;

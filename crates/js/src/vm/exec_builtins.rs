@@ -54,9 +54,32 @@ impl Vm {
             ("fround", 138),
             ("imul", 139),
             ("clz32", 140),
+            ("PI", 247),
+            ("E", 248),
+            ("LN2", 249),
+            ("LN10", 250),
+            ("LOG2E", 251),
+            ("LOG10E", 252),
+            ("SQRT2", 253),
+            ("SQRT1_2", 254),
         ] {
             let k = self.heap.intern(name);
-            self.heap.set_prop(math, k, Value::NativeFunc(id));
+            let value = if (247..=254).contains(&id) {
+                let constant = match id {
+                    247 => std::f64::consts::PI,
+                    248 => std::f64::consts::E,
+                    249 => std::f64::consts::LN_2,
+                    250 => std::f64::consts::LN_10,
+                    251 => std::f64::consts::LOG2_E,
+                    252 => std::f64::consts::LOG10_E,
+                    253 => std::f64::consts::SQRT_2,
+                    _ => std::f64::consts::FRAC_1_SQRT_2,
+                };
+                Value::from_f64(constant)
+            } else {
+                Value::NativeFunc(id)
+            };
+            self.heap.set_prop(math, k, value);
         }
         let math_key = self.heap.intern("Math");
         self.heap
@@ -113,7 +136,7 @@ impl Vm {
 
         let date = self.heap.alloc_object(None);
         let now_key = self.heap.intern("now");
-        self.heap.set_prop(date, now_key, Value::NativeFunc(46));
+        self.heap.set_prop(date, now_key, Value::NativeFunc(246));
         let date_key = self.heap.intern("Date");
         self.heap
             .set_prop(self.global_obj, date_key, Value::Obj(date));
@@ -209,12 +232,31 @@ impl Vm {
             let owned = self.regs[args_begin..args_begin + argc].to_vec();
             return self.construct_builtin(id, &owned);
         }
+        if (247..=254).contains(&id) {
+            let constant = match id {
+                247 => std::f64::consts::PI,
+                248 => std::f64::consts::E,
+                249 => std::f64::consts::LN_2,
+                250 => std::f64::consts::LN_10,
+                251 => std::f64::consts::LOG2_E,
+                252 => std::f64::consts::LOG10_E,
+                253 => std::f64::consts::SQRT_2,
+                _ => std::f64::consts::FRAC_1_SQRT_2,
+            };
+            return Value::from_f64(constant);
+        }
+        if id == 246 {
+            let millis = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map_or(0_u64, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX));
+            return Value::from_f64(millis as f64);
+        }
         match id {
             46 => {
                 let millis = SystemTime::now()
                     .duration_since(UNIX_EPOCH)
                     .map_or(0_u64, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX));
-                Value::from_f64(millis as f64)
+                Value::Str(self.heap.intern(&millis.to_string()))
             }
             47 => {
                 let mut x = self.rng_state;

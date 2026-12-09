@@ -156,7 +156,7 @@ impl Vm {
                 self.regs[base + dst as usize] = Value::Int(n);
             }
             Op::TypeOf { dst, src } => {
-                let s = self.regs[base + src as usize].typeof_str();
+                let s = self.typeof_value(self.regs[base + src as usize]);
                 let id = self.heap.intern(s);
                 self.regs[base + dst as usize] = Value::Str(id);
             }
@@ -489,7 +489,12 @@ impl Vm {
             Value::Obj(_) => {
                 let owned = self.regs[args_begin..args_begin + argc].to_vec();
                 if let Some(marker) = self.marked_constructor(callee) {
-                    let result = self.construct_builtin(marker, &owned);
+                    let result = if marker == 245 {
+                        // Date() is callable and returns a string; `new Date()` constructs.
+                        self.call_native(46, Value::Undefined, args_begin, argc)
+                    } else {
+                        self.construct_builtin(marker, &owned)
+                    };
                     self.regs[base + dst as usize] = result;
                     self.drain_pending_callbacks();
                     return Ok(());
