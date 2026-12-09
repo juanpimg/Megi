@@ -176,6 +176,24 @@ class ProductionGateTests(unittest.TestCase):
             production_gate.main(["--root", str(REPO_ROOT), "--strict"]), expected
         )
 
+    def test_offline_snapshot_sites_do_not_satisfy_the_production_bar(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _build_all_green_repo(root)
+            # 100 clean results, but from the offline snapshot run.
+            _write_json(
+                root / "docs/status/real-sites.json",
+                {
+                    "mode": "snapshot",
+                    "results": [
+                        {"id": f"s{i}", "result": "PASS", "warnings": []}
+                        for i in range(100)
+                    ],
+                },
+            )
+            report = production_gate.evaluate(root)
+            self.assertIn("real_sites_100", report["missing_bars"])
+
     def test_strict_gate_passes_only_when_all_ten_bars_are_green(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

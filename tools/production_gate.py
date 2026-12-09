@@ -98,6 +98,14 @@ def _check_real_sites(root: Path) -> dict[str, Any]:
     results = data.get("results", [])
     if not isinstance(results, list):
         return _bar("real_sites_100", False, "real-sites.json results must be a list")
+    # An offline snapshot run cannot prove the bar: it waives the live < 2.5 s budget and
+    # only vendors the document, so its warnings are classified as offline limitations.
+    if data.get("mode") == "snapshot":
+        return _bar(
+            "real_sites_100",
+            False,
+            "offline snapshot run; the bar requires live results with 0 warnings",
+        )
     passing = sum(
         1
         for r in results
