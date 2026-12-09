@@ -420,6 +420,7 @@ fn install_node_prototype(heap: &mut Heap, global_obj: ObjId) -> ObjId {
         ("querySelector", 347),
         ("querySelectorAll", 348),
         ("getElementsByTagName", 349),
+        ("getElementsByClassName", 464),
         ("attachShadow", 451),
         ("assignedNodes", 456),
         ("assignedElements", 457),

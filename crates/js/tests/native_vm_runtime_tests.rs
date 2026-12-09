@@ -482,6 +482,26 @@ fn exposes_tree_accessors_and_factory_methods() {
 }
 
 #[test]
+fn scopes_get_elements_by_class_name_to_descendants() {
+    let mut runtime = runtime();
+    runtime
+        .eval(
+            "var outer = document.createElement('div');
+             outer.className = 'a';
+             var inner = document.createElement('span');
+             inner.className = 'a b';
+             outer.appendChild(inner);
+             document.body.appendChild(outer);
+             globalThis.byBoth = outer.getElementsByClassName('a b').length;
+             globalThis.outerExcluded = outer.getElementsByClassName('a').length;",
+            "classname.js",
+        )
+        .unwrap();
+    assert_eq!(runtime.eval("byBoth", "classname.js").unwrap(), "1");
+    assert_eq!(runtime.eval("outerExcluded", "classname.js").unwrap(), "1");
+}
+
+#[test]
 fn dispatches_events_to_dom_nodes() {
     let mut document = Document::new();
     let html = document.create_element(Namespace::Html, "html", Vec::new());

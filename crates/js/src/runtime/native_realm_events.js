@@ -119,6 +119,16 @@ function __megi_dispatchEvent(event) {
 }
 // requestAnimationFrame/cancelAnimationFrame come from the host bridge: they
 // use the animation-frame timer family (WHATWG HTML §8.1.7), not setTimeout.
+// WHATWG DOM §4.9.3: descendants carrying every requested class token.
+function __megi_getElementsByClassName(names) {
+  var parts = String(names).split(' ');
+  var tokens = [];
+  for (var i = 0; i < parts.length; i++) {
+    if (parts[i]) { tokens.push(parts[i]); }
+  }
+  if (!tokens.length) { return []; }
+  return this.querySelectorAll('.' + tokens.join('.'));
+}
 function __megi_closest(selector) {
   var current = this;
   while (current && current.nodeType === 1) {

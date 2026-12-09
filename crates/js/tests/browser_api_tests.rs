@@ -189,6 +189,41 @@ fn animation_frame_can_schedule_another_frame() {
 }
 
 #[test]
+fn element_get_elements_by_class_name_scopes_to_descendants() {
+    let mut runtime = runtime();
+    runtime
+        .eval(
+            "var outer = document.createElement('div');
+             outer.className = 'a';
+             var inner = document.createElement('span');
+             inner.className = 'a b';
+             outer.appendChild(inner);
+             document.body.appendChild(outer);
+             globalThis.byBoth = outer.getElementsByClassName('a b').length;
+             globalThis.bySecond = outer.getElementsByClassName('b').length;
+             globalThis.outerExcluded = outer.getElementsByClassName('a').length;",
+            "classname.js",
+        )
+        .unwrap();
+    for (expression, expected) in [
+        ("typeof outer.getElementsByClassName", "function"),
+        ("outer.className", "a"),
+        ("inner.className", "a b"),
+        ("outer.querySelectorAll('.a.b').length", "1"),
+        ("byBoth", "1"),
+        ("bySecond", "1"),
+        // The scope root itself is not part of the collection.
+        ("outerExcluded", "1"),
+    ] {
+        assert_eq!(
+            runtime.eval(expression, "classname.js").unwrap(),
+            expected,
+            "{expression}"
+        );
+    }
+}
+
+#[test]
 fn ready_state_is_loading_and_host_can_set_it() {
     let mut runtime = runtime();
     runtime

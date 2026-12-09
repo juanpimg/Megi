@@ -214,6 +214,33 @@ pub(super) fn call_extended(
             });
             Value::Int(node_type)
         }
+        464 => {
+            // WHATWG DOM §4.9.3: descendants matching every requested class.
+            let class = args.first().map_or_else(String::new, |v| v.format(heap));
+            let requested: Vec<&str> = class.split_ascii_whitespace().collect();
+            let doc = lock();
+            let nodes: Vec<NodeId> = doc
+                .descendants(nid)
+                .filter(|&candidate| {
+                    doc.try_node(candidate)
+                        .and_then(|n| n.as_element())
+                        .is_some_and(|element| {
+                            !requested.is_empty()
+                                && element.get_attribute("class").is_some_and(|value| {
+                                    let tokens: Vec<&str> =
+                                        value.split_ascii_whitespace().collect();
+                                    requested.iter().all(|wanted| tokens.contains(wanted))
+                                })
+                        })
+                })
+                .collect();
+            drop(doc);
+            let wrapped = nodes
+                .into_iter()
+                .map(|node| wrap_node(node, node_proto, heap))
+                .collect();
+            Value::Obj(heap.alloc_array(wrapped))
+        }
         349 => {
             let tag = args.first().map_or_else(String::new, |v| v.format(heap));
             let doc = lock();

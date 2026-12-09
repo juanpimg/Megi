@@ -331,6 +331,34 @@ pub(crate) fn node_get_elements_by_tag_name(
     wrap_list(context, nodes)
 }
 
+pub(crate) fn node_get_elements_by_class_name(
+    this: &JsValue,
+    args: &[JsValue],
+    context: &mut Context,
+) -> JsResult<JsValue> {
+    // WHATWG DOM §4.9.3: scoped to descendants of `this`, and an element matches
+    // only when it carries every class name in the argument.
+    let node = this_node(this, context)?;
+    let class = arg_string(args, 0, context)?;
+    let requested: Vec<&str> = class.split_ascii_whitespace().collect();
+    let nodes = with_context_host(context, |host| {
+        let doc = &host.document;
+        doc.descendants(node)
+            .filter(|id| {
+                doc.node(*id).as_element().is_some_and(|element| {
+                    !requested.is_empty()
+                        && element.get_attribute("class").is_some_and(|value| {
+                            let tokens: Vec<&str> = value.split_ascii_whitespace().collect();
+                            requested.iter().all(|wanted| tokens.contains(wanted))
+                        })
+                })
+            })
+            .collect::<Vec<_>>()
+    })
+    .unwrap_or_default();
+    wrap_list(context, nodes)
+}
+
 pub(crate) fn node_query_selector(
     this: &JsValue,
     args: &[JsValue],

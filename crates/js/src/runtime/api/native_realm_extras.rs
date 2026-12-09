@@ -105,6 +105,9 @@ pub(super) fn install_native_preludes(
     let closest = native_realm
         .eval("__megi_closest", "<native-events>")
         .expect("closest");
+    let get_elements_by_class_name = native_realm
+        .eval("__megi_getElementsByClassName", "<native-events>")
+        .expect("getElementsByClassName");
     let has_attribute = native_realm
         .eval("__megi_hasAttribute", "<native-events>")
         .expect("hasAttribute");
@@ -149,6 +152,13 @@ pub(super) fn install_native_preludes(
         native_realm
             .set_property(object, "closest", closest.clone())
             .expect("closest method");
+        native_realm
+            .set_property(
+                object,
+                "getElementsByClassName",
+                get_elements_by_class_name.clone(),
+            )
+            .expect("getElementsByClassName method");
         native_realm
             .set_property(object, "hasAttribute", has_attribute.clone())
             .expect("hasAttribute method");
