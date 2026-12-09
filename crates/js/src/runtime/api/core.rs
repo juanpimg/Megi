@@ -180,6 +180,7 @@ impl JsRuntime {
         // ARCH-EXCEPTION(#1853): shared realm-local CSP flag (see runtime.rs).
         // Plan: #1853 — move into the ContextHost.
         let allow_eval = Rc::new(std::cell::Cell::new(true));
+        let trace_started = std::time::Instant::now();
         let mut context = Context::builder()
             .module_loader(module_loader)
             .host_hooks(Rc::new(CspEvalHooks {
@@ -187,6 +188,12 @@ impl JsRuntime {
             }))
             .build()
             .map_err(|error| JsError::Internal(error.to_string()))?;
+        if std::env::var_os("MEGI_TRACE_SCRIPTS").is_some() {
+            eprintln!(
+                "trace: boa context {} ms",
+                trace_started.elapsed().as_millis()
+            );
+        }
         // The Context is the single owner of the host cell; no thread-local mirror.
         crate::host::install_host(
             &mut context,
@@ -202,6 +209,12 @@ impl JsRuntime {
             install_bare_worker_globals(&mut context)?;
         } else {
             install_globals(&mut context)?;
+        }
+        if std::env::var_os("MEGI_TRACE_SCRIPTS").is_some() {
+            eprintln!(
+                "trace: boa globals {} ms",
+                trace_started.elapsed().as_millis()
+            );
         }
         let native_state = std::sync::Arc::new(std::sync::Mutex::new(
             crate::runtime_native_host::NativeRuntimeState::default(),

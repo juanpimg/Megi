@@ -82,8 +82,20 @@ pub(crate) fn install_bare_worker_globals(context: &mut Context) -> Result<(), J
     Ok(())
 }
 
+/// Prints the time since the last mark when MEGI_TRACE_SCRIPTS is set.
+fn trace_mark(label: &str, started: &mut std::time::Instant) {
+    if std::env::var_os("MEGI_TRACE_SCRIPTS").is_some() {
+        eprintln!(
+            "trace: boa globals/{label} {} ms",
+            started.elapsed().as_millis()
+        );
+    }
+    *started = std::time::Instant::now();
+}
+
 /// Installs `window`, `console`, `document`, `setTimeout`/`setInterval` and helpers.
 pub(crate) fn install_globals(context: &mut Context) -> Result<(), JsError> {
+    let mut trace_started = std::time::Instant::now();
     let global = context.global_object();
     let window_value = JsValue::from(global.clone());
 
@@ -100,7 +112,9 @@ pub(crate) fn install_globals(context: &mut Context) -> Result<(), JsError> {
             .map_err(|error| JsError::Internal(error.to_string()))?;
     }
     crate::events::install(context)?;
+    trace_mark("events", &mut trace_started);
     install_browser_features(context)?;
+    trace_mark("browser_features", &mut trace_started);
     // Canvas 2D bindings reach realm state through this narrow capability slot
     // instead of borrowing `Host` from every native callback. The closures are
     // non-capturing function pointers; `Host` stays the single owner of state.
@@ -144,12 +158,15 @@ pub(crate) fn install_globals(context: &mut Context) -> Result<(), JsError> {
         },
     );
     crate::runtime::install_cssom(context)?;
+    trace_mark("cssom", &mut trace_started);
     install_gap_apis(context)?;
+    trace_mark("gap_apis", &mut trace_started);
     // CSS Font Loading §4: `document.fonts` is part of the document surface, so it is
     // installed here — after the gap-API prelude, which builds `Document.prototype` —
     // and in every scripting configuration (the set is empty when no font provider is
     // injected, which is a legal state per §3.1).
     crate::runtime::install_fonts(context)?;
+    trace_mark("fonts", &mut trace_started);
     use crate::runtime::service_worker::{
         CachedResponse, MAX_CACHE_ENTRIES, SwOps, SwRegistration, SwRequest,
     };
@@ -332,7 +349,9 @@ pub(crate) fn install_globals(context: &mut Context) -> Result<(), JsError> {
         },
     };
     SwOps::install(context, ops);
+    trace_mark("bindings", &mut trace_started);
     crate::runtime::service_worker::install_main(context).map_err(JsError::Internal)?;
+    trace_mark("service_worker", &mut trace_started);
     crate::runtime::wasm::WasmOps::install(
         context,
         crate::runtime::wasm::WasmOps {
@@ -388,9 +407,12 @@ pub(crate) fn install_globals(context: &mut Context) -> Result<(), JsError> {
         },
     );
     crate::runtime::wasm::install_js(context).map_err(JsError::Internal)?;
+    trace_mark("wasm", &mut trace_started);
     super::media_ops::install_media(context)?;
     crate::xhr::install_xhr(context)?;
+    trace_mark("xhr", &mut trace_started);
     crate::websocket::install(context).map_err(|error| JsError::Internal(error.to_string()))?;
+    trace_mark("websocket", &mut trace_started);
     let registry = ObjectInitializer::new(context)
         .function(native(custom_elements_define), js_string!("define"), 2)
         .function(native(custom_elements_get), js_string!("get"), 1)
