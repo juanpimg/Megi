@@ -108,11 +108,17 @@ asignaciones indirectas a `window`/`globalObj`.
 Enumeración dinámica (prelude real ejecutado en nuestro motor con `define`
 instrumentado): la región tardía escribe exactamente `Headers`, `AbortSignal`,
 `AbortController`, `ReadableStream`, `Response`, `__megi_test_pattern`,
-`FormData`, `Request`, `fetch`, `Intl` y `visualViewport`. Con esa lista un
-esquema de accessors perezosos sería completo, pero el wrapper abarcaría hasta
-el final del fichero y la estructura de cierre del IIFE (un `})();` seguido de
-`}`) no se puede partir a ciegas sin un análisis de balance: pendiente de una
-pasada dedicada. No se aplica todavía.
+`FormData`, `Request`, `fetch`, `Intl` y `visualViewport`.
+
+Límite estructural resuelto: el IIFE externo **se cierra en la línea ~993** de la
+concatenación (`})();`), no al final del fichero; lo que sigue (`Intl`,
+`visualViewport`, Annex B) corre a nivel superior y puede quedarse eager. Por
+tanto el wrapper perezoso iría de `function Headers` (A:292) hasta justo antes
+de ese cierre, con exactamente 9 globals: `Headers`, `AbortSignal`,
+`AbortController`, `ReadableStream`, `Response`, `__megi_test_pattern`,
+`FormData`, `Request`, `fetch`. La validación del balance debe hacerse bajo Boa
+(un test temporal), porque el probe vía render supera el umbral de 128 KiB y usa
+el motor nativo, que aún no parsea todo el prelude. No se aplica todavía.
 
 ## Conclusión
 
