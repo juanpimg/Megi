@@ -1,0 +1,56 @@
+# Investigación del mayor hueco restante: rendimiento en sitios reales (2026-12-09)
+
+Punto de partida: el informe live (`docs/status/real-sites.json`) da **51/122 sitios
+PASS sin warnings** frente a la barra de 100. Esta ronda clasifica los 71 sitios
+restantes por categoría de warning y mide las fases dominantes en sitios
+representativos, para decidir dónde invertir.
+
+## Clasificación de warnings (122 sitios live)
+
+| Categoría | Warnings | Sitios |
+|---|---:|---:|
+| `performance budget: total` | 50 | 50 |
+| `performance budget: backgrounds` | 32 | 32 |
+| `console.warn` (27 son el aviso del TOC de Vector) | 30 | 27 |
+| `performance budget: images` | 21 | 21 |
+| `console.error` | 20 | 15 |
+| `uncaught TypeError: not a ...` | 7 | 7 |
+| `virtual-time budget exhausted` | 12 | 12 |
+| `performance budget: styles_pre_script` | 2 | 2 |
+| otros (fuentes, timer, scripts, CSP, cap de imágenes) | ~17 | ~10 |
+
+Combinaciones por sitio: **20 sitios tienen SOLO warnings de rendimiento**, 23
+tienen rendimiento + el aviso del TOC, y 12 tienen rendimiento + otros. El aviso
+del TOC **nunca aparece solo**: arreglarlo sin arreglar rendimiento no mueve ningún
+sitio. El clúster de rendimiento afecta a **59 sitios**, el mayor con diferencia.
+
+## Fases dominantes en sitios reales (release, 1024×768, `--json`)
+
+| Sitio | Total | Fase dominante |
+|---|---:|---|
+| docs.fedoraproject.org | 37,0 s | `scripting` 24,5 s (66 %), `decode_parse` 9,6 s (26 %) |
+| tokio.rs | 28,2 s | `scripting` 14,0 s (50 %), `images` 7,0 s (25 %), `decode_parse` 4,5 s (16 %) |
+| en.wikipedia.org/wiki/SVG | 14,9 s | `scripting` (realm + bundles), `backgrounds` 4,9 s |
+
+Notas de método:
+
+- `decode_parse` incluye el **precarga de subrecursos** (transferencias de red en lote),
+  no solo el parseo: el HTML de fedora (20 KB) parsea en 2,8 ms y maqueta en 3,2 ms
+  aislado, así que sus 9,6 s live son casi todos espera de red.
+- `scripting` en una página trivial (`rust.html`, un script de 38 bytes) es ~1,6 s
+  debug / 219 ms release de inicialización de Boa; en fedora/tokio son bundles reales.
+- La VM nativa es ~5× más rápida que Boa en bucles (microbenchmarks), y los bindings
+  DOM son el siguiente cuello (`js/hot-bindings` 9,5 s vs `js/hot-engine` 5,2 s).
+
+## Conclusión
+
+El hueco más grande es el rendimiento de JS en páginas reales, y la palanca
+principal es la **migración al motor nativo** (más el trabajo de bindings), no el
+paint ni el layout (que suman milisegundos). Las mejoras de imágenes (25 % en
+tokio) y el preload de red son las siguientes palancas.
+
+## Límites de esta investigación
+
+Mediciones de una sola pasada y máquina compartida: las proporciones son
+robustas, los valores absolutos varían con carga y red. El informe no fija
+umbrales nuevos; los presupuestos vigentes son los del producto.
