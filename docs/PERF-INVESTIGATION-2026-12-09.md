@@ -70,6 +70,20 @@ es todavía una palanca de rendimiento.
   medianas de 5 pasadas: rust 371 → **267 ms**, wikipedia 348 → **281 ms**,
   con PNG **byte-idéntico** en ambos.
 
+## A/B del motor nativo en una página JS pesada (tokio.rs live, release)
+
+Dos pasadas alternas por motor:
+
+| Motor | total | scripting | errores de consola | PNG |
+|---|---|---:|---:|---|
+| Boa | 27,7 / 26,7 s | 13,0 / 11,6 s | **0** | idéntico |
+| Nativo | 27,8 / 25,5 s | 12,0 / 11,0 s | **7** | idéntico |
+
+El nativo ejecuta el scripting ~1 s más rápido en esta página (mejor que en los
+snapshots pequeños, donde perdía), pero introduce 7 errores de consola y la
+diferencia total está dentro del ruido: no se activa. El siguiente paso para
+hacerlo viable sería depurar esos errores, no el rendimiento.
+
 ## Conclusión
 
 El hueco más grande es el rendimiento de JS en páginas reales, y la palanca
