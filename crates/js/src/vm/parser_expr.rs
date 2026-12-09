@@ -53,6 +53,9 @@ impl<'a> Parser<'a> {
                 };
                 continue;
             }
+            if self.no_in && self.cur.kind == TokenKind::In {
+                break;
+            }
             let Some((l_bp, r_bp)) = infix_bp(self.cur.kind) else {
                 break;
             };
@@ -316,7 +319,10 @@ impl<'a> Parser<'a> {
         }
         *self = saved;
         self.advance()?;
+        let no_in = self.no_in;
+        self.no_in = false;
         let expr = self.parse_expr(0)?;
+        self.no_in = no_in;
         self.expect(TokenKind::RParen)?;
         Ok(expr)
     }

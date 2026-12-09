@@ -37,6 +37,8 @@ pub(super) struct Parser<'a> {
     pub(super) lexer: Lexer<'a>,
     pub(super) cur: Token,
     pub(super) lazy: bool,
+    /// ECMA-262 §13.7.1: `in` is not allowed unparenthesised in a for header.
+    pub(super) no_in: bool,
 }
 
 impl<'a> Parser<'a> {
@@ -48,6 +50,7 @@ impl<'a> Parser<'a> {
             lexer,
             cur,
             lazy,
+            no_in: false,
         })
     }
 
@@ -303,6 +306,7 @@ impl<'a> Parser<'a> {
         if let Some(stmt) = self.try_parse_for_in_of()? {
             return Ok(stmt);
         }
+        self.no_in = true;
         let init = if self.eat(TokenKind::Semi)? {
             None
         } else if matches!(
@@ -314,6 +318,12 @@ impl<'a> Parser<'a> {
             Some(Box::new(decl))
         } else {
             let expr = self.parse_expr(0)?;
+            if self.cur.kind == TokenKind::In {
+                return Err(VmError::Syntax {
+                    message: "unparenthesised 'in' in for header".to_owned(),
+                    offset: self.cur.span.start,
+                });
+            }
             self.expect(TokenKind::Semi)?;
             Some(Box::new(Stmt::Expr(expr)))
         };
@@ -321,14 +331,28 @@ impl<'a> Parser<'a> {
             None
         } else {
             let expr = self.parse_expr(0)?;
+            if self.cur.kind == TokenKind::In {
+                return Err(VmError::Syntax {
+                    message: "unparenthesised 'in' in for header".to_owned(),
+                    offset: self.cur.span.start,
+                });
+            }
             self.expect(TokenKind::Semi)?;
             Some(expr)
         };
         let update = if self.cur.kind == TokenKind::RParen {
             None
         } else {
-            Some(self.parse_expr(0)?)
+            let expr = self.parse_expr(0)?;
+            if self.cur.kind == TokenKind::In {
+                return Err(VmError::Syntax {
+                    message: "unparenthesised 'in' in for header".to_owned(),
+                    offset: self.cur.span.start,
+                });
+            }
+            Some(expr)
         };
+        self.no_in = false;
         self.expect(TokenKind::RParen)?;
         let body = Box::new(self.parse_stmt()?);
         Ok(Stmt::For {
