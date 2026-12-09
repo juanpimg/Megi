@@ -42,6 +42,20 @@ Notas de método:
 - La VM nativa es ~5× más rápida que Boa en bucles (microbenchmarks), y los bindings
   DOM son el siguiente cuello (`js/hot-bindings` 9,5 s vs `js/hot-engine` 5,2 s).
 
+## A/B motor Boa vs motor nativo (snapshots offline, release, misma máquina)
+
+| Snapshot | Boa total / scripting | Nativo total / scripting | PNG md5 | Errores nativos |
+|---|---:|---:|---|---|
+| rust | 371 ms / 237 ms | 407 ms / 284 ms | idéntico | 0 |
+| wikipedia | 348 ms / 205 ms | 364 ms / 235 ms | idéntico | 1 |
+| hn | 160 ms / 0,7 ms | 167 ms / 0,7 ms | idéntico | 0 |
+
+El motor nativo pinta exactamente igual pero aún es más lento de extremo a extremo
+(el coste de inicialización de su realm y el intérprete en scripts reales superan
+la ventaja de los microbenchmarks) y en wikipedia emite un error de consola que
+Boa no produce. Decisión: no activarlo por defecto; la migración sigue, pero no
+es todavía una palanca de rendimiento.
+
 ## Conclusión
 
 El hueco más grande es el rendimiento de JS en páginas reales, y la palanca
