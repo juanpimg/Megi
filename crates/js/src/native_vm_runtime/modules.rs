@@ -35,6 +35,16 @@ pub(super) fn eval_module_graph(
     resolver: Option<&ModuleResolver>,
     loader: Option<&ModuleLoader>,
 ) -> Result<ModuleOutcome, JsError> {
+    // ECMA-262 §16.2: escaped keyword characters are SyntaxErrors in the
+    // parse phase, which must win over URL resolution. Only sources carrying
+    // such escapes are pre-parsed: valid module syntax is rewritten below and
+    // is not accepted by the plain-script parser.
+    if contains_escaped_keyword(source) {
+        crate::vm::parser::parse_program(source, true).map_err(|error| match error {
+            crate::vm::token::VmError::Syntax { message, .. } => JsError::Syntax(message),
+            other => JsError::Runtime(other.to_string()),
+        })?;
+    }
     let entry_url = if base_url.is_empty() || base_url == source_name {
         source_name.to_owned()
     } else {
@@ -84,6 +94,38 @@ pub(super) fn eval_module_graph(
         url: entry_url,
         exports,
     })
+}
+
+/// Whether a `\uHHHH` escape decodes to a letter used by a module keyword.
+fn contains_escaped_keyword(source: &str) -> bool {
+    let bytes = source.as_bytes();
+    for index in 0..bytes.len().saturating_sub(5) {
+        if bytes[index] == b'\\' && bytes.get(index + 1) == Some(&b'u') {
+            let hex = &source[index + 2..index + 6];
+            if let Ok(value) = u32::from_str_radix(hex, 16)
+                && let Some(ch) = char::from_u32(value)
+                && matches!(
+                    ch,
+                    'a' | 's'
+                        | 'f'
+                        | 'r'
+                        | 'o'
+                        | 'm'
+                        | 'd'
+                        | 'e'
+                        | 'l'
+                        | 't'
+                        | 'i'
+                        | 'p'
+                        | 'x'
+                        | 'u'
+                )
+            {
+                return true;
+            }
+        }
+    }
+    false
 }
 
 #[allow(clippy::too_many_arguments)]
