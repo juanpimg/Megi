@@ -158,3 +158,23 @@ fn gap_apis_prelude_advances_past_prototype_installation() {
         );
     }
 }
+
+#[test]
+fn parenthesized_arrow_functions_stay_callable() {
+    let mut interpreter = Interpreter::new(Budget::default());
+    // `(() => 2)()` used to end the parameter scan at the inner `)`.
+    assert_eq!(
+        interpreter.eval("(() => 2)()", "<host>").unwrap(),
+        Value::Number(2.0)
+    );
+    assert_eq!(
+        interpreter.eval("((x) => x + 1)(1)", "<host>").unwrap(),
+        Value::Number(2.0)
+    );
+    assert_eq!(
+        interpreter
+            .eval("var out = 0; (() => { out = 7; })(); out", "<host>")
+            .unwrap(),
+        Value::Number(7.0)
+    );
+}

@@ -321,20 +321,30 @@ impl Parser {
                 Ok(Expr::Object(items))
             }
             TokenKind::LParen => {
+                // `()` is the empty parameter list: the `(` was already consumed.
                 if self.at(TokenKind::RParen) && self.peek_kind() == TokenKind::Arrow {
                     self.bump();
                     self.bump();
                     let body = self.arrow_body()?;
                     return Ok(Expr::Function(None, Vec::new(), body, false));
                 }
+                // Look ahead over the parenthesized contents (nested parens are
+                // skipped as a unit) to tell `(a, b) => ...` from `(expr)`.
                 let mut scan = self.lexer.clone();
                 let mut param_tokens = Vec::new();
+                let mut depth = 0usize;
+                // Start at the current token (the lexer is already past it).
+                let mut kind = self.current.kind;
                 loop {
-                    let kind = scan.next_token().kind;
-                    if kind == TokenKind::Eof || kind == TokenKind::RParen {
-                        break;
+                    match kind {
+                        TokenKind::Eof => break,
+                        TokenKind::LParen => depth += 1,
+                        TokenKind::RParen if depth == 0 => break,
+                        TokenKind::RParen => depth -= 1,
+                        _ if depth == 0 => param_tokens.push(kind),
+                        _ => {}
                     }
-                    param_tokens.push(kind);
+                    kind = scan.next_token().kind;
                 }
                 let is_arrow = param_tokens
                     .iter()
