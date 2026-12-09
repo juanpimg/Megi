@@ -56,6 +56,20 @@ la ventaja de los microbenchmarks) y en wikipedia emite un error de consola que
 Boa no produce. Decisión: no activarlo por defecto; la migración sigue, pero no
 es todavía una palanca de rendimiento.
 
+## Rodada 2026-12-09 (2): tokio.rs y shim XHR
+
+- **tokio.rs live (release, 1024×768)**: total 28,6 s; `scripting` 12,35 s,
+  `images` 8,26 s, `decode_parse` 5,65 s, `fonts` 0,99 s. Los 7 scripts
+  (314 KB) suman ~640 ms de evaluación trazada, así que el resto del
+  `scripting` es hidratación en callbacks/event loop y descargas, no el eval
+  de bundles.
+- **Imágenes**: de los 8,26 s, 28 SVG se rasterizan en 836 ms y hay 0
+  decodificaciones raster; el resto es red. Paralelizar la decodificación no
+  es una palanca para tokio.
+- **Shim XHR perezoso** (mejora aplicada): snapshots offline en release,
+  medianas de 5 pasadas: rust 371 → **267 ms**, wikipedia 348 → **281 ms**,
+  con PNG **byte-idéntico** en ambos.
+
 ## Conclusión
 
 El hueco más grande es el rendimiento de JS en páginas reales, y la palanca
