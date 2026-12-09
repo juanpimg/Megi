@@ -720,9 +720,7 @@ impl Interpreter {
                 // `MEGI_TRACE_EVAL=1`: report the non-callable value and its
                 // arguments, which locates the failing expression in a bundle.
                 if std::env::var_os("MEGI_TRACE_EVAL").is_some() {
-                    eprintln!(
-                        "trace: not callable: {callee:?} args={args:?} this={this:?}"
-                    );
+                    eprintln!("trace: not callable: {callee:?} args={args:?} this={this:?}");
                 }
                 Err(JsError::Runtime(format!(
                     "{} is not a function",

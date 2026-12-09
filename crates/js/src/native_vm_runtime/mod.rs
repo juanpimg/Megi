@@ -110,6 +110,46 @@ impl JsRuntime {
         self.source_cache.clear();
     }
 
+    /// ADR-002 cutover: this runtime is always the native engine; the Boa-only
+    /// selectors are no-ops kept so embedders compile unchanged.
+    pub fn set_native_engine(&mut self, _enabled: bool) {}
+    pub fn set_allow_native_engine(&mut self, _allow: bool) {}
+
+    #[must_use]
+    pub fn native_engine(&self) -> bool {
+        true
+    }
+
+    #[must_use]
+    pub fn native_evaluations(&self) -> u64 {
+        0
+    }
+
+    #[must_use]
+    pub fn native_fallbacks(&self) -> u64 {
+        0
+    }
+
+    #[must_use]
+    pub fn script_parses(&self) -> u64 {
+        0
+    }
+
+    #[must_use]
+    pub fn script_cache_hits(&self) -> u64 {
+        0
+    }
+
+    /// Borrows the live DOM document shared with the VM.
+    pub fn document(&self) -> std::sync::MutexGuard<'_, Document> {
+        self.inner.document_guard()
+    }
+
+    /// Mutably borrows the live DOM document shared with the VM.
+    pub fn document_mut(&mut self) -> std::sync::MutexGuard<'_, Document> {
+        self.inner.document_guard()
+    }
+
     fn host_lock(&self) -> Arc<Mutex<NativeHostState>> {
         self.inner.host_state()
     }

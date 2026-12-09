@@ -332,8 +332,7 @@ impl Parser {
                     // the init expression swallows it.
                     if self.at(TokenKind::Ident)
                         && (self.peek_kind() == TokenKind::In
-                            || (self.peek_kind() == TokenKind::Ident
-                                && self.peek_text() == "of"))
+                            || (self.peek_kind() == TokenKind::Ident && self.peek_text() == "of"))
                     {
                         let name = self.bump().text;
                         if self.bump().kind == TokenKind::In {
@@ -495,9 +494,7 @@ impl Parser {
         loop {
             let before = items.len();
             self.binding_declarators(&mut items)?;
-            if kind == TokenKind::Const
-                && items[before..].iter().any(|(_, init)| init.is_none())
-            {
+            if kind == TokenKind::Const && items[before..].iter().any(|(_, init)| init.is_none()) {
                 return Err(ParseError {
                     message: "const requires an initializer".into(),
                     offset: self.current.offset,

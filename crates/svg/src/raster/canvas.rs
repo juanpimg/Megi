@@ -438,10 +438,7 @@ impl Canvas {
         let pixels = &mut self.pixels;
         for y in y0..y1 {
             let row = y * width;
-            for (offset, &sample) in coverage_buffer[row + x0..row + x1]
-                .iter()
-                .enumerate()
-            {
+            for (offset, &sample) in coverage_buffer[row + x0..row + x1].iter().enumerate() {
                 let index = row + x0 + offset;
                 let coverage = sample.clamp(0.0, 1.0);
                 if coverage <= 0.0 {

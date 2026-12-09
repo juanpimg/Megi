@@ -6,26 +6,23 @@ rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
-description = "Megi Engine — embedded JavaScript runtime (Boa) with minimal DOM bindings"
+description = "Megi Engine — embedded safe-Rust JavaScript runtime with minimal DOM bindings"
 
 [features]
-default = ["js", "native-js"]
-js = ["dep:boa_engine", "dep:megi-css", "dep:getrandom"]
+default = ["native-vm"]
+native-vm = ["dep:megi-css", "dep:getrandom"]
 native-js = ["dep:megi-js-native"]
-engine-native = ["native-js"]
-native-vm = []
+# No-op compatibility cfg kept so the disabled Boa modules stay out of the build.
+js = []
+engine-native = []
 
 [dependencies]
 megi-core.workspace = true
 megi-html.workspace = true
 megi-css = { workspace = true, optional = true }
-boa_engine = { workspace = true, optional = true }
 megi-js-native = { workspace = true, optional = true }
 getrandom = { workspace = true, optional = true }
 
 [lints]
 workspace = true
 
-[[example]]
-name = "engine_ab"
-required-features = ["js"]

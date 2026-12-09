@@ -139,14 +139,10 @@ fn retargeting_crosses_nested_shadow_roots_one_boundary_at_a_time() {
     doc.append_child(doc.root(), html);
     let outer_host = doc.create_element(Namespace::Html, "div", vec![]);
     doc.append_child(html, outer_host);
-    let outer_root = doc
-        .attach_shadow(outer_host, ShadowRootMode::Open)
-        .unwrap();
+    let outer_root = doc.attach_shadow(outer_host, ShadowRootMode::Open).unwrap();
     let inner_host = doc.create_element(Namespace::Html, "section", vec![]);
     doc.append_child(outer_root, inner_host);
-    let inner_root = doc
-        .attach_shadow(inner_host, ShadowRootMode::Open)
-        .unwrap();
+    let inner_root = doc.attach_shadow(inner_host, ShadowRootMode::Open).unwrap();
     let target = doc.create_element(Namespace::Html, "span", vec![]);
     doc.append_child(inner_root, target);
     assert_eq!(doc.retarget(doc.root(), target), outer_host);
@@ -168,11 +164,7 @@ fn manual_slot_assignment_overrides_automatic_distribution() {
     doc.append_child(root, named);
     doc.append_child(root, default_slot);
     let span = doc.create_element(Namespace::Html, "span", vec![]);
-    let bold = doc.create_element(
-        Namespace::Html,
-        "b",
-        vec![Attribute::new("slot", "title")],
-    );
+    let bold = doc.create_element(Namespace::Html, "b", vec![Attribute::new("slot", "title")]);
     doc.append_child(host, span);
     doc.append_child(host, bold);
     // `named.assign(span)` claims the span before automatic distribution.

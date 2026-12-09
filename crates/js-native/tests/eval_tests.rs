@@ -241,15 +241,14 @@ fn parenthesized_arrow_functions_stay_callable() {
 fn comma_expressions_evaluate_left_to_right() {
     let mut interpreter = Interpreter::new(Budget::default());
     assert_eq!(
-        interpreter.eval("var a = 0; a = (1, 2, 3); a", "<host>").unwrap(),
+        interpreter
+            .eval("var a = 0; a = (1, 2, 3); a", "<host>")
+            .unwrap(),
         Value::Number(3.0)
     );
     assert_eq!(
         interpreter
-            .eval(
-                "var b = ''; b += 'x', b += 'y'; b",
-                "<host>"
-            )
+            .eval("var b = ''; b += 'x', b += 'y'; b", "<host>")
             .unwrap(),
         Value::String("xy".into())
     );
@@ -280,7 +279,10 @@ fn for_loops_accept_multiple_declarators() {
     // `let` initializers used to be discarded.
     assert_eq!(
         interpreter
-            .eval("var out = ''; for (let i = 1; i < 3; i++) { out += i; } out", "<host>")
+            .eval(
+                "var out = ''; for (let i = 1; i < 3; i++) { out += i; } out",
+                "<host>"
+            )
             .unwrap(),
         Value::String("12".into())
     );
@@ -290,7 +292,9 @@ fn for_loops_accept_multiple_declarators() {
 fn destructures_array_patterns() {
     let mut interpreter = Interpreter::new(Budget::default());
     assert_eq!(
-        interpreter.eval("var [a, b] = [1, 2]; a + b", "<host>").unwrap(),
+        interpreter
+            .eval("var [a, b] = [1, 2]; a + b", "<host>")
+            .unwrap(),
         Value::Number(3.0)
     );
     assert_eq!(
@@ -300,7 +304,9 @@ fn destructures_array_patterns() {
         Value::Number(45.0)
     );
     assert_eq!(
-        interpreter.eval("var [, second] = [1, 2]; second", "<host>").unwrap(),
+        interpreter
+            .eval("var [, second] = [1, 2]; second", "<host>")
+            .unwrap(),
         Value::Number(2.0)
     );
     assert_eq!(
@@ -343,7 +349,10 @@ fn for_in_and_for_of_accept_existing_bindings() {
     let mut interpreter = Interpreter::new(Budget::default());
     assert_eq!(
         interpreter
-            .eval("var o = {a: 1, b: 2}; var out = ''; for (k in o) { out += k; } out", "<host>")
+            .eval(
+                "var o = {a: 1, b: 2}; var out = ''; for (k in o) { out += k; } out",
+                "<host>"
+            )
             .unwrap(),
         Value::String("ab".into())
     );
@@ -384,13 +393,19 @@ fn native_functions_expose_bind_and_call() {
     let mut interpreter = Interpreter::new(Budget::default());
     assert_eq!(
         interpreter
-            .eval("var o = [1]; var p = o.push.bind(o); p(2); o.length", "<host>")
+            .eval(
+                "var o = [1]; var p = o.push.bind(o); p(2); o.length",
+                "<host>"
+            )
             .unwrap(),
         Value::Number(2.0)
     );
     assert_eq!(
         interpreter
-            .eval("var u = [3].push; var a = []; u.call(a, 9); a.length", "<host>")
+            .eval(
+                "var u = [3].push; var a = []; u.call(a, 9); a.length",
+                "<host>"
+            )
             .unwrap(),
         Value::Number(1.0)
     );
@@ -404,12 +419,17 @@ fn function_constructor_compiles_source() {
         Value::String("function".into())
     );
     assert_eq!(
-        interpreter.eval("Function('return 7')()", "<host>").unwrap(),
+        interpreter
+            .eval("Function('return 7')()", "<host>")
+            .unwrap(),
         Value::Number(7.0)
     );
     assert_eq!(
         interpreter
-            .eval("var add = Function('a', 'b', 'return a + b'); add(2, 3)", "<host>")
+            .eval(
+                "var add = Function('a', 'b', 'return a + b'); add(2, 3)",
+                "<host>"
+            )
             .unwrap(),
         Value::Number(5.0)
     );
@@ -420,7 +440,10 @@ fn spreads_call_arguments() {
     let mut interpreter = Interpreter::new(Budget::default());
     assert_eq!(
         interpreter
-            .eval("function f(a, b) { return a + b; } var xs = [1, 2]; f(...xs)", "<host>")
+            .eval(
+                "function f(a, b) { return a + b; } var xs = [1, 2]; f(...xs)",
+                "<host>"
+            )
             .unwrap(),
         Value::Number(3.0)
     );

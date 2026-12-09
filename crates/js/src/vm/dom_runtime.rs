@@ -95,6 +95,13 @@ impl DomRuntime {
         self.vm.drain_console()
     }
 
+    /// Borrows the live document guard (ADR-002: Boa-free runtime).
+    pub(crate) fn document_guard(&self) -> std::sync::MutexGuard<'_, Document> {
+        self.doc
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
     /// Shared handle to the live DOM document.
     #[must_use]
     pub fn document(&self) -> Arc<Mutex<Document>> {

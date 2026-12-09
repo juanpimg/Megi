@@ -266,7 +266,10 @@ pub(crate) mod tests {
         assert_eq!(styles.get(&span).expect("span style").color, Color::GREEN);
         // CSS Scoping Level 1 §3: the tree's rules do not leak into the
         // document, nor reach undistributed light children.
-        assert_ne!(styles.get(&outside).expect("outside style").color, Color::BLUE);
+        assert_ne!(
+            styles.get(&outside).expect("outside style").color,
+            Color::BLUE
+        );
         assert_ne!(
             styles.get(&unslotted).expect("unslotted style").color,
             Color::GREEN

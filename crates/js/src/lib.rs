@@ -265,6 +265,12 @@ pub use runtime::{
     ModuleAsyncOutcome, MseMediaStore, MseSourceData, SwNavigationResponse, script_runs_natively,
     set_external_media_codecs,
 };
+
+/// The Boa-free runtime runs every script natively: no engine allowlist (#1189).
+#[cfg(all(not(feature = "js"), feature = "native-vm"))]
+pub fn script_runs_natively(_script: &str, _source_name: &str) -> bool {
+    true
+}
 #[cfg(any(feature = "js", feature = "native-vm"))]
 pub use script_source_cache::{
     DEFAULT_SOURCE_CACHE_BYTES, DEFAULT_SOURCE_CACHE_ENTRIES, ScriptSourceCache,

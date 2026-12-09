@@ -317,8 +317,8 @@ mod tests {
     #[test]
     fn open_websockets_do_not_sleep_on_the_wall_clock() {
         let doc = megi_html::parse_document("<!doctype html><html><body></body></html>", false);
-        let mut runtime = megi_js::JsRuntime::with_document(doc, "https://app.example/t".into())
-            .expect("runtime");
+        let mut runtime =
+            megi_js::JsRuntime::with_document(doc, "https://app.example/t").expect("runtime");
         runtime.set_websocket_provider(std::sync::Arc::new(|_url| {
             Ok(Box::new(IdleTransport) as Box<dyn megi_js::host::WebSocketTransport>)
         }));
@@ -350,8 +350,8 @@ mod tests {
     #[test]
     fn frame_messages_consume_the_task_budget() {
         let doc = megi_html::parse_document("<!doctype html><html><body></body></html>", false);
-        let mut runtime = megi_js::JsRuntime::with_document(doc, "https://app.example/t".into())
-            .expect("runtime");
+        let mut runtime =
+            megi_js::JsRuntime::with_document(doc, "https://app.example/t").expect("runtime");
         runtime
             .eval(
                 "window.__n = 0; \
@@ -383,8 +383,8 @@ mod tests {
     #[test]
     fn distant_timer_jumps_directly_without_empty_spins() {
         let doc = megi_html::parse_document("<!doctype html><html><body></body></html>", false);
-        let mut runtime = megi_js::JsRuntime::with_document(doc, "https://app.example/t".into())
-            .expect("runtime");
+        let mut runtime =
+            megi_js::JsRuntime::with_document(doc, "https://app.example/t").expect("runtime");
         let _ = runtime.run_until(VIRTUAL_EPOCH_MS);
         runtime
             .eval(
@@ -416,8 +416,8 @@ mod tests {
     #[test]
     fn wall_clock_guard_stops_runaway_interval_before_task_budget() {
         let doc = megi_html::parse_document("<!doctype html><html><body></body></html>", false);
-        let mut runtime = megi_js::JsRuntime::with_document(doc, "https://app.example/t".into())
-            .expect("runtime");
+        let mut runtime =
+            megi_js::JsRuntime::with_document(doc, "https://app.example/t").expect("runtime");
         let _ = runtime.run_until(VIRTUAL_EPOCH_MS);
         runtime
             .eval(
