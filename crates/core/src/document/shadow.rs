@@ -258,14 +258,38 @@ impl Document {
     /// Slot that `node` is assigned to, even inside a closed shadow tree.
     ///
     /// Internal consumers (style matching for `::slotted()`) need the real
-    /// assignment; the public `assignedSlot` getter hides closed roots.
+    /// assignment; the public `assignedSlot` getter hides closed roots. When
+    /// the shadow trees were already materialized into the light tree, the
+    /// recorded distribution is used.
     pub fn slotted_slot(&self, node: NodeId) -> Option<NodeId> {
+        self.live_slotted_slot(node)
+            .or_else(|| self.slot_records.get(&node).copied())
+    }
+
+    fn live_slotted_slot(&self, node: NodeId) -> Option<NodeId> {
         let name = self.slotable_requested_name(node)?;
         let host = self.try_node(node)?.parent?;
         let data = self.shadow_root_data(host)?;
         // Manual assignment wins over the slot-name distribution.
         self.manual_slot_owner(data.root, node)
             .or_else(|| self.first_slot_named(data.root, &name))
+    }
+
+    /// Snapshots the current distribution so `::slotted()` matching survives
+    /// flattening (the shadow trees are materialized into the light tree).
+    pub fn record_slot_distribution(&mut self) {
+        let mut records = std::collections::HashMap::new();
+        for (_, root) in self.shadow_root_entries() {
+            for slot in self.descendants(root) {
+                if self.slot_name(slot).is_none() {
+                    continue;
+                }
+                for node in self.assigned_nodes(slot) {
+                    records.entry(node).or_insert(slot);
+                }
+            }
+        }
+        self.slot_records = records;
     }
 
     /// WHATWG DOM §4.8.5: slot that `node` is assigned to, if any.

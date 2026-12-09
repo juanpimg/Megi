@@ -252,6 +252,23 @@ fn composed_children_keep_unassigned_light_children_out_and_use_fallback() {
 }
 
 #[test]
+fn recorded_distribution_survives_flattening() {
+    let mut doc = Document::new();
+    let host = doc.create_element(Namespace::Html, "div", vec![]);
+    let root = doc.attach_shadow(host, ShadowRootMode::Open).unwrap();
+    let slot = doc.create_element(Namespace::Html, "slot", vec![]);
+    doc.append_child(root, slot);
+    let child = doc.create_element(Namespace::Html, "span", vec![]);
+    doc.append_child(host, child);
+    assert_eq!(doc.slotted_slot(child), Some(slot));
+    doc.record_slot_distribution();
+    // Materializing the tree drops the live relationships but keeps the record.
+    doc.clear_shadow_roots();
+    assert_eq!(doc.shadow_root(host), None);
+    assert_eq!(doc.slotted_slot(child), Some(slot));
+}
+
+#[test]
 fn shadow_tree_is_separate_from_light_children() {
     let mut doc = Document::new();
     let host = doc.create_element(Namespace::Html, "div", vec![]);

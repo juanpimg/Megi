@@ -37,6 +37,7 @@ impl Document {
             defined_custom_elements: std::collections::BTreeSet::new(),
             shadow_roots: std::collections::HashMap::new(),
             manual_slot_assignment: std::collections::HashMap::new(),
+            slot_records: std::collections::HashMap::new(),
             quirks_mode: QuirksMode::NoQuirks,
         }
     }

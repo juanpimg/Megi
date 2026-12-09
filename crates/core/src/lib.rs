@@ -362,6 +362,9 @@ pub struct Document {
     shadow_roots: std::collections::HashMap<NodeId, ShadowRootData>,
     /// Manually assigned slot nodes (WHATWG DOM §4.8.4, `slot.assign`).
     manual_slot_assignment: std::collections::HashMap<NodeId, Vec<NodeId>>,
+    /// Distribution snapshot (slotable -> slot) kept after shadow trees are
+    /// materialized, so selector matching can still resolve `::slotted()`.
+    slot_records: std::collections::HashMap<NodeId, NodeId>,
     pub quirks_mode: QuirksMode,
 }
 
