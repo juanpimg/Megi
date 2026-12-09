@@ -323,6 +323,13 @@ impl<'a> Parser<'a> {
         self.advance()?;
         let mut items = Vec::new();
         while self.cur.kind != TokenKind::RBracket && self.cur.kind != TokenKind::Eof {
+            // ES2020 §12.2.1: an elision is an array element with no
+            // assignment expression; it contributes an undefined slot.
+            if self.cur.kind == TokenKind::Comma {
+                items.push(Expr::Undefined);
+                self.advance()?;
+                continue;
+            }
             if self.cur.kind == TokenKind::Dot
                 && self.source[self.cur.span.start as usize..].starts_with("...")
             {
