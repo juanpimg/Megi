@@ -321,6 +321,12 @@ impl JsRuntime {
         let had = self.pending_timers() + self.pending_animation_frames();
         self.inner.run_timers();
         self.inner.drain_ws_errors().map_err(map_vm_error)?;
+        if let Some(message) = self.inner.vm.take_last_error_message() {
+            self.inner
+                .dispatch_uncaught_error(&message)
+                .map_err(map_vm_error)?;
+            return Err(JsError::Runtime(message));
+        }
         // Dedicated workers live in their own VMs; pump their messages too
         // (WHATWG HTML §10.2.2).
         let workers = self.run_worker_tasks(max_steps)?;
@@ -378,7 +384,12 @@ impl JsRuntime {
             .timers
             .iter()
             .map(|(_, due, _, _)| *due)
-            .chain(state.raf_timers.iter().map(|_| self.virtual_now_ms))
+            .chain(
+                state
+                    .raf_timers
+                    .iter()
+                    .map(|_| self.virtual_now_ms.saturating_add(16)),
+            )
             .min()
     }
 
@@ -396,9 +407,18 @@ impl JsRuntime {
         self.inner
             .drain_console()
             .into_iter()
-            .map(|message| ConsoleEntry {
-                level: "log".to_owned(),
-                message,
+            .map(|message| {
+                let (level, message) = if let Some(text) = message.strip_prefix("[warn] ") {
+                    ("warn", text.to_owned())
+                } else if let Some(text) = message.strip_prefix("[error] ") {
+                    ("error", text.to_owned())
+                } else {
+                    ("log", message)
+                };
+                ConsoleEntry {
+                    level: level.to_owned(),
+                    message,
+                }
             })
             .collect()
     }

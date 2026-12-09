@@ -36,13 +36,19 @@ impl Vm {
                 self.regs[base + dst as usize] = res;
                 Ok(())
             }
-            Value::NativeFunc(id @ (13 | 14 | 15 | 46 | 90..=92)) => {
+            Value::NativeFunc(id @ (13 | 14 | 15 | 46)) => {
                 // `new String/Number/Boolean(x)` returns a wrapper object.
                 let primitive = self.call_native(id, Value::Undefined, args_begin, argc);
                 let wrapper = self.heap.alloc_object(None);
                 let key = self.heap.intern("value");
                 self.heap.set_prop(wrapper, key, primitive);
                 self.regs[base + dst as usize] = Value::Obj(wrapper);
+                Ok(())
+            }
+            Value::NativeFunc(id @ (90..=92)) => {
+                // Error constructors already return a proper Error object.
+                let res = self.call_native(id, Value::Undefined, args_begin, argc);
+                self.regs[base + dst as usize] = res;
                 Ok(())
             }
             Value::NativeFunc(id) => {

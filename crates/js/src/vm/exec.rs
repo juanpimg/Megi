@@ -318,6 +318,24 @@ impl Vm {
     }
 
     /// Runs deferred work queued by the host (timers) after `eval` returns.
+    /// Takes the last runtime error produced by a callback (HTML §8.1.3.7.6).
+    pub fn take_last_error(&mut self) -> Option<VmError> {
+        self.last_error.take()
+    }
+
+    /// Same error as a human-readable message, unwrapping thrown Error objects.
+    pub fn take_last_error_message(&mut self) -> Option<String> {
+        let error = self.last_error.take()?;
+        if let VmError::Thrown(Value::Obj(id)) = error {
+            let key = self.heap.intern("message");
+            if let Some((Value::Str(message), _)) = self.heap.get_prop(id, key) {
+                return Some(self.heap.get_str(message).to_owned());
+            }
+            return Some("Uncaught exception".to_owned());
+        }
+        Some(error.to_string())
+    }
+
     pub fn run_timers(&mut self) {
         let mut host = self.host.take();
         if let Some(host) = host.as_mut() {

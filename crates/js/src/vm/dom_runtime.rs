@@ -75,6 +75,25 @@ impl DomRuntime {
     }
 
     /// Runs queued timers, microtasks, and resolved `Promise` continuations.
+    /// HTML §8.1.3.7.6: an uncaught exception reaches `window.onerror`.
+    pub fn dispatch_uncaught_error(&mut self, message: &str) -> Result<(), VmError> {
+        let key = self.vm.heap.intern("onerror");
+        let handler = self
+            .vm
+            .heap
+            .get_prop(self.vm.global_obj, key)
+            .map(|(value, _)| value);
+        if let Some(Value::Func(func)) = handler {
+            let message_value = self.vm.heap.intern(message);
+            self.vm.call_callback_with_this(
+                func,
+                Value::Obj(self.vm.global_obj),
+                vec![Value::Str(message_value)],
+            );
+        }
+        Ok(())
+    }
+
     /// Delivers queued WebSocket open errors to their JS `onerror` handlers.
     pub fn drain_ws_errors(&mut self) -> Result<(), VmError> {
         let errors = std::mem::take(
@@ -344,7 +363,7 @@ impl VmHost for WebDomHost {
                 sync_storage_after(id, map, &self.host_state);
                 out
             }
-            id @ 350..=375 => super::dom_web_apis::handle_web_api(
+            id @ (350..=375 | 501..=512) => super::dom_web_apis::handle_web_api(
                 id,
                 this_val,
                 args,

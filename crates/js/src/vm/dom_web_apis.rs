@@ -67,6 +67,16 @@ pub(super) fn install_web_apis(
         ],
         Some(("cssText", 374, Some(375))),
     );
+    for (name, get_id, set_id) in [
+        ("backgroundColor", 501, 502),
+        ("color", 503, 504),
+        ("width", 505, 506),
+        ("height", 507, 508),
+        ("display", 509, 510),
+        ("opacity", 511, 512),
+    ] {
+        install_accessor(heap, st_proto, name, Some(get_id), Some(set_id));
+    }
     (
         WebApiState {
             local_storage: HashMap::new(),
@@ -217,7 +227,7 @@ pub(super) fn handle_web_api(
             Value::Obj(obj)
         }
         366..=370 => handle_class_list(id, this_val, args, doc, heap),
-        371..=375 => handle_style(id, this_val, args, doc, heap),
+        371..=375 | 501..=512 => handle_style(id, this_val, args, doc, heap),
         _ => Value::Undefined,
     }
 }
@@ -338,6 +348,44 @@ fn handle_style(
         })
         .collect();
     match id {
+        501 | 503 | 505 | 507 | 509 | 511 => {
+            let property = match id {
+                501 => "background-color",
+                503 => "color",
+                505 => "width",
+                507 => "height",
+                509 => "display",
+                _ => "opacity",
+            };
+            let found = decls
+                .iter()
+                .rev()
+                .find(|(key, _)| key == property)
+                .map_or("", |(_, value)| value.as_str());
+            Value::Str(heap.intern(found))
+        }
+        502 | 504 | 506 | 508 | 510 | 512 => {
+            let property = match id {
+                502 => "background-color",
+                504 => "color",
+                506 => "width",
+                508 => "height",
+                510 => "display",
+                _ => "opacity",
+            };
+            let value = args.first().map_or_else(String::new, |v| v.format(heap));
+            decls.retain(|(key, _)| key != property);
+            if !value.is_empty() {
+                decls.push((property.to_owned(), value));
+            }
+            let css = decls
+                .iter()
+                .map(|(k, v)| format!("{k}: {v}"))
+                .collect::<Vec<_>>()
+                .join("; ");
+            set_attr(&mut guard, nid, "style", &css);
+            Value::Undefined
+        }
         371 => {
             let prop = args
                 .first()
