@@ -296,3 +296,44 @@ fn for_in_and_for_of_accept_existing_bindings() {
         Value::Number(7.0)
     );
 }
+
+#[test]
+fn webpack_global_probe_does_not_need_the_function_constructor() {
+    let mut interpreter = Interpreter::new(Budget::default());
+    assert_eq!(
+        interpreter.eval("typeof globalThis", "<host>").unwrap(),
+        Value::String("object".into())
+    );
+    assert_eq!(
+        interpreter
+            .eval(
+                "var t = {};
+                 t.g = function () {
+                   if ('object' === typeof globalThis) { return globalThis; }
+                   try { return this || Function('return this')(); }
+                   catch (e) { if ('object' === typeof window) { return window; } }
+                 }();
+                 typeof t.g",
+                "<host>"
+            )
+            .unwrap(),
+        Value::String("object".into())
+    );
+}
+
+#[test]
+fn native_functions_expose_bind_and_call() {
+    let mut interpreter = Interpreter::new(Budget::default());
+    assert_eq!(
+        interpreter
+            .eval("var o = [1]; var p = o.push.bind(o); p(2); o.length", "<host>")
+            .unwrap(),
+        Value::Number(2.0)
+    );
+    assert_eq!(
+        interpreter
+            .eval("var u = [3].push; var a = []; u.call(a, 9); a.length", "<host>")
+            .unwrap(),
+        Value::Number(1.0)
+    );
+}
