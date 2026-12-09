@@ -19,6 +19,9 @@ pub(crate) fn flatten_shadow_trees(document: &mut Document) -> usize {
     if !document.has_shadow_roots() {
         return 0;
     }
+    // Keep the distribution visible to selector matching after the trees are
+    // materialized (`::slotted()`).
+    document.record_slot_distribution();
     let mut edges: Vec<(NodeId, Vec<NodeId>)> = Vec::new();
     let mut shadow_slots: Vec<NodeId> = Vec::new();
     // Iterative: programmatically built documents can be arbitrarily deep.
@@ -124,6 +127,8 @@ mod tests {
         assert_eq!(local_name(&doc, children[1]), "span");
         // Unassigned light children leave the rendered tree.
         assert!(!doc.descendants(doc.root()).any(|node| node == unassigned));
+        // The distribution snapshot keeps ::slotted() matchable after flattening.
+        assert_eq!(doc.slotted_slot(slotted), Some(slot));
         // The pass is idempotent: the registry was consumed.
         assert!(!doc.has_shadow_roots());
         assert_eq!(flatten_shadow_trees(&mut doc), 0);
