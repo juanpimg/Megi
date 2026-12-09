@@ -254,10 +254,52 @@ impl Vm {
             Op::SpreadArray { dst, src } => {
                 let source = self.regs[base + src as usize];
                 let elements: Vec<Value> = match source {
-                    Value::Obj(id) => self
-                        .heap
-                        .array_elements(id)
-                        .map_or_else(Vec::new, |values| values.to_vec()),
+                    Value::Obj(id) => {
+                        let iterator_hook = self
+                            .heap
+                            .find_prop_name(id, "__megiIterator")
+                            .and_then(|value| match value {
+                                Value::Func(func) => Some(func),
+                                _ => None,
+                            });
+                        if let Some(hook) = iterator_hook {
+                            let iterator =
+                                self.call_callback_with_this(hook, Value::Obj(id), Vec::new());
+                            let mut collected = Vec::new();
+                            if let Value::Obj(iterator_id) = iterator {
+                                for _ in 0..10_000 {
+                                    let next = self.heap.find_prop_name(iterator_id, "next");
+                                    let Value::Func(next_func) = next.unwrap_or(Value::Undefined)
+                                    else {
+                                        break;
+                                    };
+                                    let step = self.call_callback_with_this(
+                                        next_func,
+                                        Value::Obj(iterator_id),
+                                        Vec::new(),
+                                    );
+                                    let Value::Obj(step_id) = step else { break };
+                                    let done = self
+                                        .heap
+                                        .find_prop_name(step_id, "done")
+                                        .is_some_and(|value| value.to_bool(&self.heap));
+                                    if done {
+                                        break;
+                                    }
+                                    collected.push(
+                                        self.heap
+                                            .find_prop_name(step_id, "value")
+                                            .unwrap_or(Value::Undefined),
+                                    );
+                                }
+                            }
+                            collected
+                        } else {
+                            self.heap
+                                .array_elements(id)
+                                .map_or_else(Vec::new, |values| values.to_vec())
+                        }
+                    }
                     Value::Str(sid) => {
                         let chars: Vec<char> = self.heap.get_str(sid).chars().collect();
                         chars

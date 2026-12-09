@@ -320,6 +320,11 @@ impl Heap {
         {
             return self.intern("__megiToPrimitive");
         }
+        if let Value::Obj(id) = idx
+            && self.find_prop_name(id, "__megiSymbolIterator").is_some()
+        {
+            return self.intern("__megiIterator");
+        }
         let text = idx.format(self);
         self.intern(&text)
     }
