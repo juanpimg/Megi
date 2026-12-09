@@ -296,3 +296,41 @@ The migration is finished only when **all** of these are true and pasted as evid
 5. `origin/main`, local `main` and the worktree are at the pushed commit hash.
 
 Until all five hold, the correct status to report is "Boa removed from the dependency graph, parity work in progress on `roadmap/no-boa`" — never "migration complete".
+
+---
+
+## Progreso registrado (rama `roadmap/no-boa`, hasta 2026-12-10)
+
+Estado: el corte sin Boa está implementado y publicado en `origin/roadmap/no-boa`,
+pero **no mergeado** a `main`. `origin/main` sigue en `5b8e5dc6` con
+`boa_engine`. Gate §6 sobre la rama: `workspace=101`, `harness=1`, `arch=1`
+(`fmt=0`, `clippy=0`). Test262: **98 fallos**, allowlist ≠ 0.
+
+Commits verificados sobre la rama (cada uno con `cargo test -p megi-js` y clippy
+en verde; recuentos de Test262 medidos con `--test262 --test262-full`):
+
+- `d23ee04` Math namespace (typeof 4/16 → 5/16).
+- `0d1f411` object literal methods + `defineProperties` (5/16 → 6/16).
+- `6de8cda` built-in constructors callable/constructible (6/16 → 8/16).
+- `7cf0bb7` typed error objects (strict-equals 2/30 → 22/30).
+- `932cb1d` parse module source before resolving URL (export 0/3 → 3/3).
+- `f4a1015` virtual-clock timers, `setInterval`, `postMessage` (event-loop 4/4).
+- `7c15797` fetch/XHR/WebSocket/CORS parity (network 2/4 → 4/4).
+- `bd238c0` + `9edee14` CSSOM, WebDriver timers/events/navigation (webdriver_* verdes).
+- `d7483e2` error descriptions; `feb6214` array spread; `cc673cd`
+  `arguments` (array 0/52 → 5/52); `e143fff` object spread (→ 7/52);
+  `46b03d0` elisions (→ 8/52).
+- `11452cf` + `f5b66ba` optional-chain template/tag rules (→ 16/38).
+- `3fcfe1e` `ToPrimitive` con TypeError tipado (122 → 120).
+- `dfee936` `Symbol.toPrimitive` (120 → 119).
+- `aa1d045` `Array.prototype` identity (119 → 111, array → 16/52).
+- `62eee29` `Symbol.iterator` en spread (111 → 105).
+- `1c91fc3` constantes de `Number` (105 → 99).
+- `ff09576` `in` sin paréntesis en cabeceras de `for` (99 → 98).
+
+Bloqueos conocidos para la Tarea 2/8: los 98 fallos restantes exigen semántica
+ES no implementada en el VM (`async`/`await` con promesas reales, `super`/
+`new.target`, `for-of` con optional chains, `ReferenceError` en operandos y
+coerción avanzada). Se probaron y revirtieron prototipos parciales de
+`ToPrimitive`, operandos estrictos, `async` y `for-of` porque no reducían el
+total o lo empeoraban. No se ha rebajado la barra ni modificado `allowlist`.
