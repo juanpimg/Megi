@@ -11,6 +11,19 @@ impl<'a> Parser<'a> {
         let mut lhs = self.parse_prefix()?;
         loop {
             if let Some(next_lhs) = self.try_postfix(&lhs)? {
+                // ECMA-262 §12.3.1: an OptionalChain cannot be a template tag.
+                if matches!(
+                    next_lhs,
+                    Expr::OptionalMember { .. }
+                        | Expr::OptionalIndex { .. }
+                        | Expr::OptionalCall { .. }
+                ) && self.cur.kind == TokenKind::Template
+                {
+                    return Err(VmError::Syntax {
+                        message: "optional chain cannot be tagged".to_owned(),
+                        offset: self.cur.span.start,
+                    });
+                }
                 lhs = next_lhs;
                 continue;
             }
