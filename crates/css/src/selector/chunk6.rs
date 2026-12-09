@@ -415,7 +415,7 @@ pub(crate) mod selector_budget_tests {
 #[cfg(test)]
 mod slotted_tests {
     use super::*;
-    use megi_core::{Namespace, ShadowRootMode};
+    use megi_core::{Attribute, Namespace, ShadowRootMode};
 
     struct Fixture {
         doc: Document,
@@ -433,7 +433,11 @@ mod slotted_tests {
         let host = doc.create_element(Namespace::Html, "div", Vec::new());
         doc.append_child(html, host);
         let root = doc.attach_shadow(host, mode).unwrap();
-        let slot = doc.create_element(Namespace::Html, "slot", Vec::new());
+        let slot = doc.create_element(
+            Namespace::Html,
+            "slot",
+            vec![Attribute::new("class", "named")],
+        );
         doc.append_child(root, slot);
         let span = doc.create_element(Namespace::Html, "span", Vec::new());
         let bold = doc.create_element(Namespace::Html, "b", Vec::new());
@@ -462,6 +466,9 @@ mod slotted_tests {
         let _scope = in_shadow(&fixture);
         assert!(parse_selectors("::slotted(span)").matches(&fixture.doc, fixture.span));
         assert!(!parse_selectors("::slotted(span)").matches(&fixture.doc, fixture.bold));
+        // The rest of the compound matches the originating slot.
+        assert!(parse_selectors(".named::slotted(span)").matches(&fixture.doc, fixture.span));
+        assert!(!parse_selectors(".other::slotted(span)").matches(&fixture.doc, fixture.span));
         // The argument is a compound selector, not a complex one.
         assert!(!parse_selectors("::slotted(span.missing)").matches(&fixture.doc, fixture.span));
         // Non-distributed elements never match.

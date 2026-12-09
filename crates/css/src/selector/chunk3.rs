@@ -56,6 +56,33 @@ impl CompoundSelector {
         if self.never_matches {
             return false;
         }
+        // CSS Scoping §3.4: in a compound with ::slotted(), the rest of the
+        // compound matches the originating slot while the argument matches the
+        // distributed node.
+        let slotted: Vec<&SelectorList> = self
+            .pseudo_classes
+            .iter()
+            .filter_map(|pseudo| match pseudo {
+                PseudoClass::Slotted(list) => Some(list),
+                _ => None,
+            })
+            .collect();
+        if !slotted.is_empty() {
+            let Some(slot) = shadow_context().slot else {
+                return false;
+            };
+            if doc.slotted_slot(node_id) != Some(slot) {
+                return false;
+            }
+            let mut slot_compound = self.clone();
+            slot_compound
+                .pseudo_classes
+                .retain(|pseudo| !matches!(pseudo, PseudoClass::Slotted(_)));
+            if !slot_compound.matches_inner(doc, slot, allow_backdrop) {
+                return false;
+            }
+            return slotted.iter().all(|list| list.matches_inner(doc, node_id));
+        }
         let Some(el) = doc.node(node_id).as_element() else {
             return false;
         };
