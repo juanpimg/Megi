@@ -176,6 +176,12 @@ fn expr_has_nested_func(expr: &Expr) -> bool {
     match expr {
         Expr::Func(_) => true,
         Expr::Spread(inner) => expr_has_nested_func(inner),
+        Expr::OptionalMember { object, .. } | Expr::OptionalIndex { object, .. } => {
+            expr_has_nested_func(object)
+        }
+        Expr::OptionalCall { callee, args } => {
+            expr_has_nested_func(callee) || args.iter().any(expr_has_nested_func)
+        }
         Expr::Unary { expr, .. } => expr_has_nested_func(expr),
         Expr::Binary { lhs, rhs, .. } | Expr::Logical { lhs, rhs, .. } => {
             expr_has_nested_func(lhs) || expr_has_nested_func(rhs)

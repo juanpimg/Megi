@@ -126,6 +126,42 @@ impl<'a> Parser<'a> {
     }
 
     fn try_postfix(&mut self, lhs: &Expr) -> Result<Option<Expr>, VmError> {
+        if self.cur.kind == TokenKind::Question
+            && self.source[self.cur.span.start as usize..].starts_with("?.")
+        {
+            self.advance()?; // '?'
+            self.advance()?; // '.'
+            if self.cur.kind == TokenKind::LParen {
+                self.advance()?;
+                let mut args = Vec::new();
+                while self.cur.kind != TokenKind::RParen && self.cur.kind != TokenKind::Eof {
+                    args.push(self.parse_expr(1)?);
+                    if !self.eat(TokenKind::Comma)? {
+                        break;
+                    }
+                }
+                self.expect(TokenKind::RParen)?;
+                return Ok(Some(Expr::OptionalCall {
+                    callee: Box::new(lhs.clone()),
+                    args,
+                }));
+            }
+            if self.cur.kind == TokenKind::LBracket {
+                self.advance()?;
+                let index = self.parse_expr(0)?;
+                self.expect(TokenKind::RBracket)?;
+                return Ok(Some(Expr::OptionalIndex {
+                    object: Box::new(lhs.clone()),
+                    index: Box::new(index),
+                }));
+            }
+            let tok = self.advance()?;
+            let prop = self.slice(tok.span).to_owned();
+            return Ok(Some(Expr::OptionalMember {
+                object: Box::new(lhs.clone()),
+                prop,
+            }));
+        }
         match self.cur.kind {
             TokenKind::LParen => {
                 self.advance()?;

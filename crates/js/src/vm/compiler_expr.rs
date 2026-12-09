@@ -12,6 +12,34 @@ impl<'a> Compiler<'a> {
         let saved = self.next_temp;
         match expr {
             Expr::Spread(inner) => self.compile_expr_into(inner, dst)?,
+            Expr::OptionalMember { object, prop } => {
+                let obj = self.alloc_temp();
+                self.compile_expr_into(object, obj)?;
+                let key = self.heap.intern(prop);
+                let ic = self.chunk.alloc_ic();
+                self.chunk.emit(Op::OptionalGetProp { dst, obj, key, ic });
+            }
+            Expr::OptionalIndex { object, index } => {
+                let obj = self.alloc_temp();
+                let idx = self.alloc_temp();
+                self.compile_expr_into(object, obj)?;
+                self.compile_expr_into(index, idx)?;
+                self.chunk.emit(Op::OptionalGetIndex { dst, obj, idx });
+            }
+            Expr::OptionalCall { callee, args } => {
+                let callee_reg = self.alloc_temp();
+                self.compile_expr_into(callee, callee_reg)?;
+                let arg_start = self.alloc_consecutive(args.len() as u16);
+                for (i, arg) in args.iter().enumerate() {
+                    self.compile_expr_into(arg, arg_start + i as u16)?;
+                }
+                self.chunk.emit(Op::OptionalCall {
+                    dst,
+                    callee: callee_reg,
+                    arg_start,
+                    arg_count: args.len() as u8,
+                });
+            }
             Expr::Null => {
                 self.chunk.emit(Op::LoadNull(dst));
             }

@@ -302,6 +302,24 @@ pub enum Op {
         dst: u16,
         src: u16,
     },
+    /// Optional chain: short-circuit to undefined on a nullish base.
+    OptionalGetProp {
+        dst: u16,
+        obj: u16,
+        key: StrId,
+        ic: u16,
+    },
+    OptionalGetIndex {
+        dst: u16,
+        obj: u16,
+        idx: u16,
+    },
+    OptionalCall {
+        dst: u16,
+        callee: u16,
+        arg_start: u16,
+        arg_count: u8,
+    },
 
     GetProp {
         dst: u16,

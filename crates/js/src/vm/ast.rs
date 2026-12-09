@@ -232,6 +232,21 @@ pub enum Expr {
     Array(Vec<Expr>),
     /// Array literal spread element (`...expr`, ES2015 §12.2.1).
     Spread(Box<Expr>),
+    /// Optional property access (`obj?.prop`, ES2020 §12.3.1).
+    OptionalMember {
+        object: Box<Expr>,
+        prop: String,
+    },
+    /// Optional computed access (`obj?.[expr]`).
+    OptionalIndex {
+        object: Box<Expr>,
+        index: Box<Expr>,
+    },
+    /// Optional call (`fn?.(args)`).
+    OptionalCall {
+        callee: Box<Expr>,
+        args: Vec<Expr>,
+    },
     Object(Vec<(String, Expr)>),
     Func(FunctionAst),
 }

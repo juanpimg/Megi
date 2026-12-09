@@ -203,6 +203,41 @@ impl Vm {
                 let id = self.heap.alloc_object(None);
                 self.regs[base + dst as usize] = Value::Obj(id);
             }
+            Op::OptionalGetProp { dst, obj, key, ic } => {
+                if matches!(
+                    self.regs[base + obj as usize],
+                    Value::Null | Value::Undefined
+                ) {
+                    self.regs[base + dst as usize] = Value::Undefined;
+                } else {
+                    self.exec_get_prop(frame, dst, obj, key, ic);
+                }
+            }
+            Op::OptionalGetIndex { dst, obj, idx } => {
+                if matches!(
+                    self.regs[base + obj as usize],
+                    Value::Null | Value::Undefined
+                ) {
+                    self.regs[base + dst as usize] = Value::Undefined;
+                } else {
+                    self.exec_get_index(base, dst, obj, idx);
+                }
+            }
+            Op::OptionalCall {
+                dst,
+                callee,
+                arg_start,
+                arg_count,
+            } => {
+                if matches!(
+                    self.regs[base + callee as usize],
+                    Value::Null | Value::Undefined
+                ) {
+                    self.regs[base + dst as usize] = Value::Undefined;
+                } else {
+                    self.exec_call(base, dst, callee, 0, arg_start, arg_count)?;
+                }
+            }
             Op::SpreadArray { dst, src } => {
                 let source = self.regs[base + src as usize];
                 let elements: Vec<Value> = match source {
