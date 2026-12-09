@@ -161,7 +161,11 @@ impl JsRuntime {
         match self.inner.eval(script) {
             Ok(out) => Ok(out),
             Err(err) => {
-                let mapped = map_vm_error(err);
+                let mapped = if matches!(err, crate::vm::VmError::Thrown(_)) {
+                    JsError::Runtime(self.inner.describe_error(&err))
+                } else {
+                    map_vm_error(err)
+                };
                 self.last_error = Some(mapped.to_string());
                 Err(mapped)
             }

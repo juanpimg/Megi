@@ -177,6 +177,22 @@ impl Heap {
     /// Looks up a named property via the object's shape + prototype chain.
     /// Returns `(value, receiver_shape, slot_index)` when found directly on `id`.
     #[must_use]
+    /// Finds a property by its textual name without mutating the string pool.
+    pub(crate) fn find_prop_name(&self, id: ObjId, name: &str) -> Option<Value> {
+        let mut current = Some(id);
+        while let Some(oid) = current {
+            let object = self.object(oid)?;
+            let shape = self.shape(object.shape);
+            for (&key, &slot) in &shape.props {
+                if self.get_str(key) == name {
+                    return object.slots.get(slot as usize).copied();
+                }
+            }
+            current = object.proto;
+        }
+        None
+    }
+
     pub fn get_prop(&self, id: ObjId, key: StrId) -> Option<(Value, Option<(ShapeId, u32)>)> {
         let mut cur = Some(id);
         let mut is_receiver = true;

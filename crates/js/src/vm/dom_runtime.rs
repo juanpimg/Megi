@@ -75,6 +75,29 @@ impl DomRuntime {
     }
 
     /// Runs queued timers, microtasks, and resolved `Promise` continuations.
+    /// Describes a VM error via the thrown object's `name`/`message` so the
+    /// embedder sees `TypeError: ...` instead of a heap handle (Test262 §5.2).
+    pub fn describe_error(&self, error: &VmError) -> String {
+        if let VmError::Thrown(Value::Obj(id)) = error {
+            let name = self
+                .vm
+                .heap
+                .find_prop_name(*id, "name")
+                .map(|value| value.format(&self.vm.heap))
+                .unwrap_or_else(|| "Error".to_owned());
+            let message = self
+                .vm
+                .heap
+                .find_prop_name(*id, "message")
+                .map(|value| value.format(&self.vm.heap));
+            return match message {
+                Some(message) if !message.is_empty() => format!("{name}: {message}"),
+                _ => name,
+            };
+        }
+        error.to_string()
+    }
+
     /// HTML §8.1.3.7.6: an uncaught exception reaches `window.onerror`.
     pub fn dispatch_uncaught_error(&mut self, message: &str) -> Result<(), VmError> {
         let key = self.vm.heap.intern("onerror");
