@@ -139,9 +139,11 @@ impl<'a> Parser<'a> {
     }
 
     fn try_postfix(&mut self, lhs: &Expr) -> Result<Option<Expr>, VmError> {
-        if self.cur.kind == TokenKind::Question
-            && self.source[self.cur.span.start as usize..].starts_with("?.")
-        {
+        let rest = &self.source[self.cur.span.start as usize..];
+        // ES2020 §12.3.1: `?.3` is the ternary `? .3`, not an optional chain.
+        let optional_punctuator =
+            rest.starts_with("?.") && !rest.as_bytes().get(2).is_some_and(u8::is_ascii_digit);
+        if self.cur.kind == TokenKind::Question && optional_punctuator {
             self.advance()?; // '?'
             self.advance()?; // '.'
             if self.cur.kind == TokenKind::LParen {
