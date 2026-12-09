@@ -298,6 +298,7 @@ pub struct StorageProvider {
 }
 
 /// Injectable host cookie store backing `document.cookie`.
+#[derive(Clone)]
 pub struct CookieProvider {
     pub get: CookieGetFn,
     pub set: CookieSetFn,

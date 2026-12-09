@@ -9,6 +9,56 @@ fn eval(source: &str) -> String {
 }
 
 #[test]
+fn string_indices_read_characters() {
+    // ECMA-262 §10.4.3: a canonical numeric index reads one character.
+    assert_eq!(eval("'abc'[1]"), "b");
+    assert_eq!(eval("'abc'['2']"), "c");
+    assert_eq!(eval("'abc'[3]"), "undefined");
+    assert_eq!(eval("'abc'['01']"), "undefined");
+}
+
+#[test]
+fn array_methods_cover_the_common_surface() {
+    assert_eq!(eval("[3,1,2].slice(1).join(',')"), "1,2");
+    assert_eq!(eval("[1,2,3].slice(-2).join(',')"), "2,3");
+    assert_eq!(eval("[1,2,3].includes(2)"), "true");
+    assert_eq!(eval("[1,2,3].includes(9)"), "false");
+    assert_eq!(eval("[1,2,3].find(function (x) { return x > 1; })"), "2");
+    assert_eq!(
+        eval("[1,2,3].findIndex(function (x) { return x > 1; })"),
+        "1"
+    );
+    assert_eq!(eval("['b','a','c'].sort().join('')"), "abc");
+    assert_eq!(
+        eval("[3,1,2].sort(function (a, b) { return a - b; }).join(',')"),
+        "1,2,3"
+    );
+    assert_eq!(eval("[1,2].concat([3,4], 5).join(',')"), "1,2,3,4,5");
+    assert_eq!(eval("[1,2].toString()"), "1,2");
+    assert_eq!(eval("[1,2,3].reverse().join(',')"), "3,2,1");
+    assert_eq!(eval("var a = [1,2]; a.shift() + ':' + a.join(',')"), "1:2");
+    assert_eq!(eval("var b = [3]; b.unshift(1,2); b.join(',')"), "1,2,3");
+}
+
+#[test]
+fn replace_handles_regexp_patterns() {
+    // ECMA-262 §22.2.5.11.
+    assert_eq!(eval("'a b c'.replace(/ /g, '-')"), "a-b-c");
+    assert_eq!(eval("'aXbX'.replace(/X/, '_')"), "a_bX");
+    assert_eq!(eval("'aGVsbG8='.replace(/==?$/, '')"), "aGVsbG8");
+    assert_eq!(eval("'abc'.replace(/b/, '[$&]')"), "a[b]c");
+    assert_eq!(eval("'abc'.replace(/b/, '$$')"), "a$c");
+    assert_eq!(eval("'aBc'.replace(/b/i, '_')"), "a_c");
+}
+
+#[test]
+fn string_from_char_code_builds_text() {
+    // ECMA-262 §20.1.2.2.
+    assert_eq!(eval("String.fromCharCode(104, 105)"), "hi");
+    assert_eq!(eval("String.fromCharCode(255).length"), "1");
+}
+
+#[test]
 fn json_stringify_handles_objects_and_arrays() {
     assert_eq!(
         eval("JSON.stringify({a:1,b:'x',c:[true,null,2]})"),
@@ -25,6 +75,16 @@ fn json_parse_round_trips_a_flat_object() {
 fn object_keys_and_array_is_array_work() {
     assert_eq!(eval("Object.keys({x:1,y:2}).join(',')"), "x,y");
     assert_eq!(eval("Array.isArray([1]) && !Array.isArray({})"), "true");
+}
+
+#[test]
+fn substr_handles_negative_start_and_length() {
+    // Annex B.2.2.1: a negative start counts from the end, length clamps.
+    assert_eq!(eval("'abcdef'.substr(1, 3)"), "bcd");
+    assert_eq!(eval("'abcdef'.substr(-2)"), "ef");
+    assert_eq!(eval("'abcdef'.substr(-2, 1)"), "e");
+    assert_eq!(eval("'abcdef'.substr(2)"), "cdef");
+    assert_eq!(eval("'abcdef'.substr(99)"), "");
 }
 
 #[test]

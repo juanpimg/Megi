@@ -135,6 +135,14 @@ pub fn execute_scripts(
 
     runtime.set_ready_state("loading");
 
+    // The native realm does not share globals with Boa, so one document runs
+    // entirely on one engine. Opt into the native engine only when every script
+    // is native-safe; modules always need Boa's loader (#1189).
+    let native_safe = scripts.iter().all(|script| {
+        !script.is_module && megi_js::script_runs_natively(&script.text, &script.source_name)
+    });
+    runtime.set_allow_native_engine(native_safe);
+
     // Deterministic virtual clock: pin `now` to a fixed epoch before any script runs (the
     // host clock never goes backwards, so `run_until(0)` would keep the real startup
     // elapsed time and make timer/rAF due times machine-speed dependent).
@@ -183,7 +191,11 @@ pub fn execute_scripts(
         if std::env::var_os("MEGI_DUMP_SCRIPTS").is_some() {
             eprintln!(
                 "SCRIPT-DUMP {} {}\n{}\nSCRIPT-DUMP-END",
-                if script.is_module { "module" } else { "classic" },
+                if script.is_module {
+                    "module"
+                } else {
+                    "classic"
+                },
                 script.source_name,
                 script.text
             );

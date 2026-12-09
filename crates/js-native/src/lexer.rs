@@ -294,25 +294,7 @@ impl Lexer {
                     break;
                 }
                 if current == b'\\' {
-                    match self.peek() {
-                        Some(b'n') => {
-                            raw.push(b'\n');
-                            self.pos += 1;
-                        }
-                        Some(b't') => {
-                            raw.push(b'\t');
-                            self.pos += 1;
-                        }
-                        Some(b'r') => {
-                            raw.push(b'\r');
-                            self.pos += 1;
-                        }
-                        Some(other) => {
-                            raw.push(other);
-                            self.pos += 1;
-                        }
-                        None => break,
-                    }
+                    self.read_escape(&mut raw);
                 } else {
                     raw.push(current);
                 }
@@ -381,4 +363,134 @@ impl Lexer {
             (_, _) => self.token(TokenKind::Ident, start, 1),
         }
     }
+}
+
+impl Lexer {
+    /// Reads one escape sequence inside a string literal (ECMA-262 §12.9.4).
+    fn read_escape(&mut self, raw: &mut Vec<u8>) {
+        let Some(escaped) = self.peek() else {
+            return;
+        };
+        match escaped {
+            b'n' => {
+                raw.push(b'\n');
+                self.pos += 1;
+            }
+            b't' => {
+                raw.push(b'\t');
+                self.pos += 1;
+            }
+            b'r' => {
+                raw.push(b'\r');
+                self.pos += 1;
+            }
+            b'b' => {
+                raw.push(8);
+                self.pos += 1;
+            }
+            b'f' => {
+                raw.push(12);
+                self.pos += 1;
+            }
+            b'v' => {
+                raw.push(11);
+                self.pos += 1;
+            }
+            b'0' if !self.peek_at(1).is_some_and(|byte| byte.is_ascii_digit()) => {
+                raw.push(0);
+                self.pos += 1;
+            }
+            b'x' => match (
+                self.peek_at(1).and_then(hex_value),
+                self.peek_at(2).and_then(hex_value),
+            ) {
+                (Some(high), Some(low)) => {
+                    raw.push((high << 4 | low) as u8);
+                    self.pos += 3;
+                }
+                _ => {
+                    raw.push(b'x');
+                    self.pos += 1;
+                }
+            },
+            b'u' => self.read_unicode_escape(raw),
+            b'\r' => {
+                self.pos += 1;
+                if self.peek() == Some(b'\n') {
+                    self.pos += 1;
+                }
+            }
+            b'\n' => self.pos += 1,
+            other => {
+                raw.push(other);
+                self.pos += 1;
+            }
+        }
+    }
+
+    /// `\uXXXX`, surrogate pairs and `\u{...}` (ECMA-262 §12.9.4).
+    fn read_unicode_escape(&mut self, raw: &mut Vec<u8>) {
+        if self.peek_at(1) == Some(b'{') {
+            let mut code = 0u32;
+            let mut offset = 2;
+            let mut digits = 0;
+            while let Some(value) = self.peek_at(offset).and_then(hex_value) {
+                code = code.saturating_mul(16).saturating_add(value);
+                digits += 1;
+                offset += 1;
+            }
+            if digits > 0 && self.peek_at(offset) == Some(b'}') {
+                push_code_point(raw, code);
+                self.pos += offset + 1;
+            } else {
+                raw.push(b'u');
+                self.pos += 1;
+            }
+            return;
+        }
+        let (Some(d1), Some(d2), Some(d3), Some(d4)) = (
+            self.peek_at(1).and_then(hex_value),
+            self.peek_at(2).and_then(hex_value),
+            self.peek_at(3).and_then(hex_value),
+            self.peek_at(4).and_then(hex_value),
+        ) else {
+            raw.push(b'u');
+            self.pos += 1;
+            return;
+        };
+        let mut code = (d1 << 12) | (d2 << 8) | (d3 << 4) | d4;
+        self.pos += 5;
+        if (0xD800..0xDC00).contains(&code)
+            && self.peek() == Some(b'\\')
+            && self.peek_at(1) == Some(b'u')
+        {
+            let (Some(t1), Some(t2), Some(t3), Some(t4)) = (
+                self.peek_at(2).and_then(hex_value),
+                self.peek_at(3).and_then(hex_value),
+                self.peek_at(4).and_then(hex_value),
+                self.peek_at(5).and_then(hex_value),
+            ) else {
+                push_code_point(raw, code);
+                return;
+            };
+            let low = (t1 << 12) | (t2 << 8) | (t3 << 4) | t4;
+            if (0xDC00..0xE000).contains(&low) {
+                code = 0x10000 + ((code - 0xD800) << 10) + (low - 0xDC00);
+                self.pos += 6;
+            }
+        }
+        push_code_point(raw, code);
+    }
+}
+
+/// Hex digit value of an ASCII byte.
+fn hex_value(byte: u8) -> Option<u32> {
+    (byte as char).to_digit(16)
+}
+
+/// Appends a code point as UTF-8; lone surrogates become U+FFFD.
+fn push_code_point(raw: &mut Vec<u8>, code: u32) {
+    let character = char::from_u32(code).unwrap_or('\u{FFFD}');
+    let mut buffer = [0u8; 4];
+    raw.extend_from_slice(character.encode_utf8(&mut buffer).as_bytes());
 }

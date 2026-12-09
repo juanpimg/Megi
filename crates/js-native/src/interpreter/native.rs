@@ -41,6 +41,21 @@ impl Interpreter {
             return self.function_constructor(args);
         }
         let arg = |index: usize| args.get(index).cloned().unwrap_or(Value::Undefined);
+        // With an embedder, console levels go through the host bridge so every
+        // entry keeps its call order; without one the realm captures them itself.
+        let id = if self.host.is_some() {
+            match id {
+                20..=23 => id + 114,
+                other => other,
+            }
+        } else {
+            id
+        };
+        // String/array builtins remapped off the HEAD Math/Object ids; these
+        // are interpreter builtins, not host bridge calls (#1189).
+        if (220..=240).contains(&id) {
+            return self.builtin(id, this, args);
+        }
         if id >= 100 {
             // WHATWG HTML §8.5.2: history state is serialized with JSON.stringify before
             // it reaches the host provider. Native hosts only receive owned values.
@@ -79,7 +94,9 @@ impl Interpreter {
         if (80..=90).contains(&id) {
             return self.promise_builtin(id, this, args);
         }
-        if (40..=75).contains(&id) || matches!(id, 9 | 76..=79 | 91..=98) {
+        if (40..=75).contains(&id)
+            || matches!(id, 9 | 15..=17 | 31..=39 | 76..=79 | 91..=98 | 200..=222 | 210..=238)
+        {
             return self.builtin(id, this, args);
         }
         Ok(match id {
@@ -94,20 +111,38 @@ impl Interpreter {
                     &arg(0).to_js_string(),
                 ))
             }
-            0 | 20 | 21 | 22 | 23 => {
+            0 | 20..=29 => {
+                // WHATWG Console: no-op members (group, groupEnd, ...) produce no entry.
+                if id == 29 {
+                    return Ok(Value::Undefined);
+                }
+                if id == 25 && arg(0).is_truthy() {
+                    return Ok(Value::Undefined);
+                }
                 let level = match id {
                     21 => "info",
                     22 => "warn",
                     23 => "error",
+                    24 => "debug",
+                    25 => "assert",
+                    26 => "table",
+                    27 => "dir",
+                    28 => "trace",
                     _ => "log",
                 };
-                self.console.push((
-                    level.to_owned(),
-                    args.iter()
-                        .map(Value::to_js_string)
-                        .collect::<Vec<_>>()
-                        .join(" "),
-                ));
+                let mut parts = Vec::new();
+                if id == 25 {
+                    parts.push("Assertion failed".to_owned());
+                    parts.extend(
+                        args.get(1..)
+                            .unwrap_or_default()
+                            .iter()
+                            .map(Value::to_js_string),
+                    );
+                } else {
+                    parts.extend(args.iter().map(Value::to_js_string));
+                }
+                self.console.push((level.to_owned(), parts.join(" ")));
                 Value::Undefined
             }
             10 => Value::Number(arg(0).to_number().floor()),
@@ -123,6 +158,8 @@ impl Interpreter {
                     .map(Value::to_number)
                     .fold(f64::INFINITY, f64::min),
             ),
+            // Math.pow (ECMA-262 §21.3.2.26).
+            18 => Value::Number(arg(0).to_number().powf(arg(1).to_number())),
             2 => {
                 let text = arg(0).to_js_string();
                 let radix = arg(1).to_number() as u32;
@@ -136,7 +173,7 @@ impl Interpreter {
                 Value::Number(digits)
             }
             3 => Value::Number(arg(0).to_number()),
-            4 => Value::String(arg(0).to_js_string()),
+            4 => Value::String(self.coerce_to_string(&arg(0))?),
             5 => Value::Bool(arg(0).is_truthy()),
             // ECMA-262 §21.4.1.1: Date.now(), milliseconds since the epoch.
             99 => {

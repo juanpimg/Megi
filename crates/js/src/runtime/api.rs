@@ -15,6 +15,7 @@ impl JsRuntime {
 mod core;
 mod native_realm;
 mod native_realm_extras;
+mod native_support;
 mod runtime_impl;
 mod script_cache_api;
 mod timers;

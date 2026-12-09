@@ -5,6 +5,64 @@ fn run(source: &str) -> Value {
 }
 
 #[test]
+fn error_objects_inherit_from_the_error_prototype() {
+    assert_eq!(
+        run("Object.getPrototypeOf(new Error('x')) === Error.prototype"),
+        Value::Bool(true)
+    );
+    assert_eq!(
+        run("new Error('x').name + ':' + new Error('x').message"),
+        Value::String("Error:x".into())
+    );
+    assert_eq!(run("new Error('x') instanceof Error"), Value::Bool(true));
+    assert_eq!(run("[1] instanceof Array"), Value::Bool(true));
+    assert_eq!(run("'a' instanceof String"), Value::Bool(false));
+}
+
+#[test]
+fn object_to_string_uses_own_methods() {
+    assert_eq!(
+        run("var o = { toString: function () { return 'custom'; } }; 'x' + o"),
+        Value::String("xcustom".into())
+    );
+    assert_eq!(
+        run("var o = { valueOf: function () { return 7; } }; o + 1"),
+        Value::Number(8.0)
+    );
+}
+
+#[test]
+fn string_match_and_search_handle_regexps() {
+    assert_eq!(run("'abc'.match(/b/)[0]"), Value::String("b".into()));
+    assert_eq!(run("'abc'.match(/z/) === null"), Value::Bool(true));
+    assert_eq!(run("'abc'.search(/c/)"), Value::Number(2.0));
+    assert_eq!(run("'abc'.search(/z/)"), Value::Number(-1.0));
+}
+
+#[test]
+fn arguments_object_exposes_call_arguments() {
+    assert_eq!(
+        run("function f() { return arguments.length + ':' + arguments[1]; } f('a', 'b');"),
+        Value::String("2:b".into())
+    );
+    assert_eq!(
+        run("function g(x) { return x + arguments[0]; } g(1);"),
+        Value::Number(2.0)
+    );
+}
+
+#[test]
+fn string_literal_escapes_decode() {
+    // ECMA-262 §12.9.4.
+    assert_eq!(run("'a\\u00ffb'.length"), Value::Number(3.0));
+    assert_eq!(run("'a\\u00ffb'.charCodeAt(1)"), Value::Number(255.0));
+    assert_eq!(run("'\\u{1F600}'.length"), Value::Number(1.0));
+    assert_eq!(run("'\\x41\\n\\t'"), Value::String("A\n\t".into()));
+    assert_eq!(run("'a\\\nb'"), Value::String("ab".into()));
+    assert_eq!(run("'\\uD83D\\uDE00'.length"), Value::Number(1.0));
+}
+
+#[test]
 fn parses_arithmetic_with_precedence() {
     assert!(parse_program("var x = 2 + 3 * 4;").is_ok());
     assert_eq!(run("(2 + 3) * 4"), Value::Number(20.0));

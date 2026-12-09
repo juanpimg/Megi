@@ -1,7 +1,7 @@
 use super::*;
 
 // DOM document bindings (split verbatim from the former monolithic document.rs).
-mod cookies;
+pub(crate) mod cookies;
 mod domain;
 mod mode;
 mod parse;

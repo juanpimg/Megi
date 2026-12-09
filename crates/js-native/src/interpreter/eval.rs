@@ -71,6 +71,9 @@ impl Interpreter {
                             _ => None,
                         }
                     }
+                    // ECMA-262 §10.2.2: `new Error()` inherits from
+                    // `Error.prototype` like any other constructor.
+                    Value::Native(id) => self.native_prototypes.get(&id).copied(),
                     _ => None,
                 };
                 let object = self.new_prototype_object(prototype);
@@ -199,6 +202,22 @@ impl Interpreter {
                         self.call(function, this_value, &values)
                             .map_err(|error| error.at_property(&name))
                     }
+                    Expr::Ident(name) if name == "super" => {
+                        // ECMA-262 §15.7.1: `super(...)` runs the parent
+                        // constructor with the instance being built as `this`.
+                        // `super_object()` is `X.prototype`, so the parent
+                        // constructor is its prototype's `constructor`.
+                        let prototype = self.super_object();
+                        let parent = match prototype {
+                            Value::Object(handle) => self.objects[handle as usize]
+                                .prototype
+                                .map_or(Value::Undefined, Value::Object),
+                            other => other,
+                        };
+                        let constructor = self.member(parent, "constructor")?;
+                        let this_value = self.current_this.clone();
+                        self.call(constructor, this_value, &values)
+                    }
                     _ => {
                         let name = match callee.as_ref() {
                             Expr::Ident(name) => name.clone(),
@@ -318,10 +337,16 @@ impl Interpreter {
                         "some" => Some(57),
                         "every" => Some(58),
                         "reduce" => Some(59),
-                        "splice" => Some(33),
-                        "concat" => Some(34),
-                        "shift" => Some(35),
-                        "unshift" => Some(36),
+                        "slice" => Some(230),
+                        "includes" => Some(231),
+                        "find" => Some(232),
+                        "findIndex" => Some(233),
+                        "sort" => Some(234),
+                        "concat" => Some(235),
+                        "reverse" => Some(236),
+                        "shift" => Some(237),
+                        "unshift" => Some(238),
+                        "toString" => Some(50),
                         _ => None,
                     }
                 } else {
@@ -347,27 +372,56 @@ impl Interpreter {
                     }
                     proto = parent.prototype;
                 }
+                // The global object mirrors the global environment record:
+                // top-level `let`/`const`/`class` bindings are readable as
+                // `window.name`, symmetric with the bare-variable lookup that
+                // already consults global object properties.
+                if self.is_global_object(id)
+                    && let Some(value) = self.lookup(self.globals, property)
+                {
+                    return Ok(value);
+                }
                 Ok(Value::Undefined)
             }
-            Value::String(text) => Ok(match property {
-                "length" => Value::Number(text.chars().count() as f64),
-                "charAt" => Value::Native(60),
-                "charCodeAt" => Value::Native(61),
-                "indexOf" => Value::Native(62),
-                "slice" => Value::Native(63),
-                "split" => Value::Native(64),
-                "substring" => Value::Native(65),
-                "toLowerCase" => Value::Native(66),
-                "toUpperCase" => Value::Native(67),
-                "trim" => Value::Native(68),
-                "startsWith" => Value::Native(69),
-                "endsWith" => Value::Native(70),
-                "includes" => Value::Native(71),
-                "replace" => Value::Native(72),
-                "repeat" => Value::Native(91),
-                "padStart" => Value::Native(37),
-                "substr" => Value::Native(38),
-                "codePointAt" => Value::Native(39),
+            Value::String(text) => {
+                // ECMA-262 §10.4.3: a canonical numeric index reads one character.
+                if let Some(index) = canonical_index(property) {
+                    return Ok(text
+                        .chars()
+                        .nth(index)
+                        .map(|c| Value::String(c.to_string()))
+                        .unwrap_or(Value::Undefined));
+                }
+                Ok(match property {
+                    "length" => Value::Number(text.chars().count() as f64),
+                    "charAt" => Value::Native(60),
+                    "charCodeAt" => Value::Native(61),
+                    "indexOf" => Value::Native(62),
+                    "slice" => Value::Native(63),
+                    "split" => Value::Native(64),
+                    "substring" => Value::Native(65),
+                    "toLowerCase" => Value::Native(66),
+                    "toUpperCase" => Value::Native(67),
+                    "trim" => Value::Native(68),
+                    "startsWith" => Value::Native(69),
+                    "endsWith" => Value::Native(70),
+                    "includes" => Value::Native(71),
+                    "replace" => Value::Native(72),
+                    "repeat" => Value::Native(91),
+                    "substr" => Value::Native(220),
+                    "match" => Value::Native(221),
+                    "search" => Value::Native(222),
+                    _ => prototype_lookup(
+                        &self.objects,
+                        self.native_prototypes.get(&4).copied(),
+                        property,
+                    )
+                    .unwrap_or(Value::Undefined),
+                })
+            }
+            // ECMA-262 §20.1.2: static String methods.
+            Value::Native(4) => Ok(match property {
+                "fromCharCode" => Value::Native(240),
                 _ => Value::Undefined,
             }),
             // ECMA-262 §21.1.3 / §20.4.3: primitive wrappers expose their
@@ -386,11 +440,13 @@ impl Interpreter {
                 "info" => Value::Native(21),
                 "warn" => Value::Native(22),
                 "error" => Value::Native(23),
-                // Host ids (>= 100): console capture levels live in the embedder.
-                "assert" => Value::Native(131),
                 "debug" => Value::Native(132),
+                "assert" => Value::Native(131),
                 "table" => Value::Native(133),
-                _ => Value::Undefined,
+                "dir" | "trace" | "group" | "groupCollapsed" | "groupEnd" => Value::Native(29),
+                // Unknown console members are no-ops rather than `undefined`:
+                // logging must never break a script (#1189).
+                _ => Value::Native(29),
             }),
             Value::Native(1) => Ok(match property {
                 "floor" => Value::Native(10),
@@ -409,11 +465,6 @@ impl Interpreter {
             Value::Native(3) => Ok(match property {
                 "isNaN" => Value::Native(29),
                 "isFinite" => Value::Native(31),
-                _ => Value::Undefined,
-            }),
-            // ECMA-262 §22.1.2: String constructor statics.
-            Value::Native(4) => Ok(match property {
-                "fromCharCode" => Value::Native(28),
                 _ => Value::Undefined,
             }),
             Value::Native(6) => Ok(match property {
@@ -564,14 +615,26 @@ impl Interpreter {
         let right = self.evaluate(right, env)?;
         Ok(match op {
             BinaryOp::Add => match (&left, &right) {
-                (Value::String(a), _) => Value::String(format!("{a}{}", right.to_js_string())),
-                (_, Value::String(b)) => Value::String(format!("{}{b}", left.to_js_string())),
-                _ => Value::Number(left.to_number() + right.to_number()),
+                (Value::String(a), _) => {
+                    Value::String(format!("{a}{}", self.coerce_to_string(&right)?))
+                }
+                (_, Value::String(b)) => {
+                    Value::String(format!("{}{b}", self.coerce_to_string(&left)?))
+                }
+                _ => Value::Number(self.coerce_to_number(&left)? + self.coerce_to_number(&right)?),
             },
-            BinaryOp::Sub => Value::Number(left.to_number() - right.to_number()),
-            BinaryOp::Mul => Value::Number(left.to_number() * right.to_number()),
-            BinaryOp::Div => Value::Number(left.to_number() / right.to_number()),
-            BinaryOp::Rem => Value::Number(left.to_number() % right.to_number()),
+            BinaryOp::Sub => {
+                Value::Number(self.coerce_to_number(&left)? - self.coerce_to_number(&right)?)
+            }
+            BinaryOp::Mul => {
+                Value::Number(self.coerce_to_number(&left)? * self.coerce_to_number(&right)?)
+            }
+            BinaryOp::Div => {
+                Value::Number(self.coerce_to_number(&left)? / self.coerce_to_number(&right)?)
+            }
+            BinaryOp::Rem => {
+                Value::Number(self.coerce_to_number(&left)? % self.coerce_to_number(&right)?)
+            }
             BinaryOp::StrictEq => Value::Bool(strict_equal(&left, &right)),
             BinaryOp::NotEq => Value::Bool(!loose_equal(&left, &right)),
             BinaryOp::StrictNotEq => Value::Bool(!strict_equal(&left, &right)),
@@ -625,6 +688,10 @@ impl Interpreter {
                     .cloned()
                     .ok_or_else(|| JsError::Internal("bad function handle".into()))?;
                 let env = self.new_env(Some(captured));
+                // ECMA-262 §10.2.11: every non-arrow function gets an
+                // `arguments` array-like (parameters may still shadow it).
+                let arguments = self.new_object(Some(args.to_vec()));
+                self.declare(env, "arguments".into(), Value::Object(arguments));
                 for (position, param) in function.params.iter().enumerate() {
                     self.declare(
                         env,
@@ -699,6 +766,42 @@ impl Interpreter {
         }
     }
 
+    /// ECMA-262 §7.1.17: `ToString` for objects goes through their own
+    /// `toString`/`valueOf`, so `'x' + error` prints the error text.
+    pub(super) fn coerce_to_string(&mut self, value: &Value) -> Result<String, JsError> {
+        if !matches!(value, Value::Object(_)) {
+            return Ok(value.to_js_string());
+        }
+        for name in ["toString", "valueOf"] {
+            let method = self.member(value.clone(), name)?;
+            if matches!(method, Value::Function(..) | Value::Native(_)) {
+                let result = self.call(method, value.clone(), &[])?;
+                if !matches!(result, Value::Object(_)) {
+                    return Ok(result.to_js_string());
+                }
+            }
+        }
+        Ok("[object Object]".to_string())
+    }
+
+    /// ECMA-262 §7.1.4: `ToNumber` for objects goes through
+    /// `valueOf`/`toString` before falling back to `NaN`.
+    pub(super) fn coerce_to_number(&mut self, value: &Value) -> Result<f64, JsError> {
+        if !matches!(value, Value::Object(_)) {
+            return Ok(value.to_number());
+        }
+        for name in ["valueOf", "toString"] {
+            let method = self.member(value.clone(), name)?;
+            if matches!(method, Value::Function(..) | Value::Native(_)) {
+                let result = self.call(method, value.clone(), &[])?;
+                if !matches!(result, Value::Object(_)) {
+                    return Ok(result.to_number());
+                }
+            }
+        }
+        Ok(f64::NAN)
+    }
+
     /// Build a thrown native `TypeError` value with a `name` and `message`, so
     /// a JS `catch (e)` can observe `e.name === "TypeError"`.
     pub(super) fn type_error(&mut self, message: &str) -> Value {
@@ -753,4 +856,32 @@ impl Interpreter {
             _ => Vec::new(),
         }
     }
+}
+
+/// Looks a property up along a prototype chain starting at `prototype`.
+fn prototype_lookup(
+    objects: &[ObjectSlot],
+    prototype: Option<u32>,
+    property: &str,
+) -> Option<Value> {
+    let mut current = prototype;
+    while let Some(id) = current {
+        let slot = &objects[id as usize];
+        if let Some(value) = slot.get(property) {
+            return Some(value);
+        }
+        current = slot.prototype;
+    }
+    None
+}
+
+/// ECMA-262 §7.1.21: a canonical numeric index string like `0` or `12`.
+fn canonical_index(property: &str) -> Option<usize> {
+    if property.is_empty()
+        || (property.len() > 1 && property.starts_with('0'))
+        || !property.bytes().all(|byte| byte.is_ascii_digit())
+    {
+        return None;
+    }
+    property.parse().ok()
 }

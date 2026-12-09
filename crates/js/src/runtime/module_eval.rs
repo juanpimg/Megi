@@ -272,6 +272,10 @@ impl JsRuntime {
         if source.len() > MAX_JS_SOURCE_BYTES {
             return Err(JsError::Budget("module source exceeds byte cap".to_owned()));
         }
+        // Modules run on Boa only: the native engine has no module loader.
+        if let Some(state) = &self.native_state {
+            state.lock().expect("native state lock").force_boa = true;
+        }
         apply_budget(&mut self.context, budget);
         let mut visiting = HashSet::new();
         let namespace = eval_module_graph(

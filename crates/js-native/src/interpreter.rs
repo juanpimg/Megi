@@ -533,6 +533,15 @@ impl Interpreter {
         }
     }
 
+    /// Whether `object` is the object bound to `globalThis` in the global environment.
+    fn is_global_object(&self, object: u32) -> bool {
+        self.envs[self.globals as usize]
+            .bindings
+            .iter()
+            .find(|(existing, _)| existing == "globalThis")
+            .is_some_and(|(_, value)| matches!(value, Value::Object(handle) if *handle == object))
+    }
+
     fn assign(&mut self, mut env: u32, name: &str, value: Value) -> bool {
         loop {
             if let Some(slot) = self.envs[env as usize]

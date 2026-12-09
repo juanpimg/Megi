@@ -262,7 +262,7 @@ pub use providers::{
 #[cfg(feature = "js")]
 pub use runtime::{
     Budget, DecodedMediaView, JsRuntime, MediaDecodeProvider, MediaFrameView, ModuleAsyncBudget,
-    ModuleAsyncOutcome, MseMediaStore, MseSourceData, SwNavigationResponse,
+    ModuleAsyncOutcome, MseMediaStore, MseSourceData, SwNavigationResponse, script_runs_natively,
     set_external_media_codecs,
 };
 #[cfg(any(feature = "js", feature = "native-vm"))]

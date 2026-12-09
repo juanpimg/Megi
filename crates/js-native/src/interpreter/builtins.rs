@@ -383,7 +383,163 @@ impl Interpreter {
                 };
                 self.call(target, this_arg, &call_args)
             }
-            60..=72 | 91 => {
+            230..=238 => {
+                let Value::Object(handle) = this else {
+                    return Err(JsError::Runtime("array method requires an array".into()));
+                };
+                let values = self.objects[handle as usize]
+                    .array
+                    .clone()
+                    .unwrap_or_default();
+                let length = values.len();
+                match id {
+                    // ECMA-262 §23.1.3.25 slice.
+                    230 => {
+                        let clamp = |value: f64, default: f64| -> usize {
+                            let raw = if value.is_nan() { default } else { value };
+                            if raw < 0.0 {
+                                (length as f64 + raw).max(0.0) as usize
+                            } else {
+                                raw.min(length as f64) as usize
+                            }
+                        };
+                        let start = clamp(arg(0).to_number(), 0.0);
+                        let end = if matches!(arg(1), Value::Undefined) {
+                            length
+                        } else {
+                            clamp(arg(1).to_number(), length as f64)
+                        };
+                        let sliced = if start < end {
+                            values[start..end].to_vec()
+                        } else {
+                            Vec::new()
+                        };
+                        Ok(Value::Object(self.new_object(Some(sliced))))
+                    }
+                    // ECMA-262 §23.1.3.13 includes.
+                    231 => {
+                        let needle = arg(0);
+                        let from = arg(1).to_number().max(0.0) as usize;
+                        let found = values
+                            .iter()
+                            .skip(from)
+                            .any(|value| same_value_zero(value, &needle));
+                        Ok(Value::Bool(found))
+                    }
+                    // ECMA-262 §23.1.3.10 find / §23.1.3.11 findIndex.
+                    232 | 233 => {
+                        let predicate = arg(0);
+                        let array_value = Value::Object(handle);
+                        for (index, value) in values.iter().enumerate() {
+                            let keep = self.call(
+                                predicate.clone(),
+                                Value::Undefined,
+                                &[
+                                    value.clone(),
+                                    Value::Number(index as f64),
+                                    array_value.clone(),
+                                ],
+                            )?;
+                            if keep.is_truthy() {
+                                return Ok(if id == 232 {
+                                    value.clone()
+                                } else {
+                                    Value::Number(index as f64)
+                                });
+                            }
+                        }
+                        Ok(if id == 232 {
+                            Value::Undefined
+                        } else {
+                            Value::Number(-1.0)
+                        })
+                    }
+                    // ECMA-262 §23.1.3.27 sort.
+                    234 => {
+                        let comparator = arg(0);
+                        let mut sorted = values.clone();
+                        if matches!(comparator, Value::Undefined) {
+                            sorted.sort_by_key(|value| value.to_js_string());
+                        } else {
+                            for i in 1..sorted.len() {
+                                let mut j = i;
+                                while j > 0 {
+                                    let order = self
+                                        .call(
+                                            comparator.clone(),
+                                            Value::Undefined,
+                                            &[sorted[j - 1].clone(), sorted[j].clone()],
+                                        )?
+                                        .to_number();
+                                    if order > 0.0 {
+                                        sorted.swap(j - 1, j);
+                                        j -= 1;
+                                    } else {
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                        self.objects[handle as usize].array = Some(sorted);
+                        Ok(Value::Object(handle))
+                    }
+                    // ECMA-262 §23.1.3.6 concat.
+                    235 => {
+                        let mut combined = values.clone();
+                        for value in args {
+                            match value {
+                                Value::Object(other) => {
+                                    if let Some(inner) = self.objects[*other as usize].array.clone()
+                                    {
+                                        combined.extend(inner);
+                                    } else {
+                                        combined.push(value.clone());
+                                    }
+                                }
+                                _ => combined.push(value.clone()),
+                            }
+                        }
+                        Ok(Value::Object(self.new_object(Some(combined))))
+                    }
+                    // ECMA-262 §23.1.3.26 reverse.
+                    236 => {
+                        let mut reversed = values.clone();
+                        reversed.reverse();
+                        self.objects[handle as usize].array = Some(reversed);
+                        Ok(Value::Object(handle))
+                    }
+                    // ECMA-262 §23.1.3.29 shift / §23.1.3.34 unshift.
+                    237 => {
+                        let array = self.objects[handle as usize]
+                            .array
+                            .get_or_insert_with(Vec::new);
+                        Ok(if array.is_empty() {
+                            Value::Undefined
+                        } else {
+                            array.remove(0)
+                        })
+                    }
+                    _ => {
+                        let array = self.objects[handle as usize]
+                            .array
+                            .get_or_insert_with(Vec::new);
+                        for (offset, value) in args.iter().enumerate() {
+                            array.insert(offset, value.clone());
+                        }
+                        Ok(Value::Number(array.len() as f64))
+                    }
+                }
+            }
+            240 => {
+                // ECMA-262 §20.1.2.2: each argument is one UTF-16 code unit.
+                let text = args
+                    .iter()
+                    .map(|value| char::from_u32((value.to_number() as u32) & 0xFFFF))
+                    .map(|code| code.unwrap_or('\u{FFFD}'))
+                    .collect();
+                Ok(Value::String(text))
+            }
+            60..=72 | 220 | 91 => {
                 let text = this.to_js_string();
                 let chars = text.chars().collect::<Vec<_>>();
                 let string = |value: String| Value::String(value);
@@ -458,12 +614,74 @@ impl Interpreter {
                         let count = arg(0).to_number().max(0.0) as usize;
                         string(text.repeat(count))
                     }
+                    220 => {
+                        // Annex B.2.2.1: negative start counts from the end,
+                        // length is clamped to the remaining characters.
+                        let length = chars.len() as f64;
+                        let raw = arg(0).to_number();
+                        let start = if raw.is_nan() {
+                            0.0
+                        } else if raw < 0.0 {
+                            (length + raw).max(0.0)
+                        } else {
+                            raw.min(length)
+                        };
+                        let end = if matches!(arg(1), Value::Undefined) {
+                            chars.len()
+                        } else {
+                            (start + arg(1).to_number().max(0.0)).min(length) as usize
+                        };
+                        string(
+                            chars
+                                .get(start as usize..end.min(chars.len()))
+                                .unwrap_or_default()
+                                .iter()
+                                .collect(),
+                        )
+                    }
                     _ => {
-                        let needle = arg(0).to_js_string();
                         let replacement = arg(1).to_js_string();
-                        string(text.replacen(&needle, &replacement, 1))
+                        match arg(0) {
+                            Value::Regex(source, flags) => string(crate::value::regex_replace(
+                                &source,
+                                &flags,
+                                &text,
+                                &replacement,
+                            )),
+                            pattern => {
+                                string(text.replacen(&pattern.to_js_string(), &replacement, 1))
+                            }
+                        }
                     }
                 })
+            }
+            // String.prototype.match/search (ECMA-262 §22.1.3.12, §22.1.3.23).
+            // Capture groups are not tracked yet: match returns the whole
+            // matched text as element 0.
+            221 | 222 => {
+                let text = this.to_js_string();
+                let (pattern, flags) = match arg(0) {
+                    Value::Regex(source, flags) => (source, flags),
+                    other => (other.to_js_string(), String::new()),
+                };
+                let found = crate::value::regex_find(&pattern, &flags, &text);
+                if id == 222 {
+                    Ok(Value::Number(
+                        found.map(|(start, _)| start as f64).unwrap_or(-1.0),
+                    ))
+                } else {
+                    Ok(match found {
+                        Some((start, end)) => {
+                            let matched = text
+                                .chars()
+                                .skip(start)
+                                .take(end - start)
+                                .collect::<String>();
+                            Value::Object(self.new_object(Some(vec![Value::String(matched)])))
+                        }
+                        None => Value::Null,
+                    })
+                }
             }
             73..=75 => {
                 let bound_this = arg(0);
@@ -552,5 +770,13 @@ impl Interpreter {
                 Value::Object(object)
             }
         }
+    }
+}
+
+/// ECMA-262 §7.2.10 SameValueZero.
+fn same_value_zero(left: &Value, right: &Value) -> bool {
+    match (left, right) {
+        (Value::Number(a), Value::Number(b)) => (a.is_nan() && b.is_nan()) || a == b,
+        _ => left == right,
     }
 }

@@ -83,6 +83,7 @@ const CLEAR_TIMEOUT: u32 = 662;
 const CLEAR_INTERVAL: u32 = 663;
 const REQUEST_ANIMATION_FRAME: u32 = 664;
 const CANCEL_ANIMATION_FRAME: u32 = 665;
+const QUEUE_MICROTASK: u32 = 667;
 const ADD_EVENT_LISTENER: u32 = 670;
 const TAKE_EVENT_LISTENER: u32 = 673;
 const NODE_BY_ID: u32 = 674;
@@ -96,6 +97,20 @@ const STRING_LIST_ITEM_END: u32 = STRING_LIST_ITEM_BASE + 255;
 const STYLE_GET: u32 = 949;
 const COMPUTED_STYLE_GET: u32 = 950;
 const CURRENT_SCRIPT: u32 = 970;
+const SHOW_MODAL: u32 = 2000;
+const SHOW_DIALOG: u32 = 2001;
+const CLOSE_DIALOG: u32 = 2002;
+const GET_ELEMENTS_BY_CLASS_NAME: u32 = 2003;
+const ADD_DOCUMENT_LISTENER: u32 = 903;
+const REMOVE_DOCUMENT_LISTENER: u32 = 904;
+
+/// Where an event listener was registered in the native realm (#1189).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum NativeListenerTarget {
+    Window,
+    Document,
+    Node(u32),
+}
 const GET_BOUNDING_CLIENT_RECT: u32 = 951;
 const GET_CLIENT_RECTS: u32 = 966;
 const RECT_LIST_ITEM_BASE: u32 = 980;
@@ -116,6 +131,10 @@ const GET_PROPERTY_VALUE: u32 = 130;
 const CONSOLE_ASSERT: u32 = 131;
 const CONSOLE_DEBUG: u32 = 132;
 const CONSOLE_TABLE: u32 = 133;
+const CONSOLE_LOG: u32 = 134;
+const CONSOLE_INFO: u32 = 135;
+const CONSOLE_WARN: u32 = 136;
+const CONSOLE_ERROR: u32 = 137;
 const RECT_X: u32 = 952;
 const RECT_Y: u32 = 953;
 const RECT_WIDTH: u32 = 954;
@@ -200,7 +219,7 @@ pub(crate) struct NativeRuntimeState {
     /// Timer cancellations requested while a script or callback runs: (id, animation family).
     pub cancelled_timers: Vec<(u64, bool)>,
     pub next_timer_id: u64,
-    pub listeners: Vec<(String, Option<u32>, Value)>,
+    pub listeners: Vec<(String, NativeListenerTarget, Value)>,
     pub active_element: Option<NodeId>,
     pub warnings: Vec<String>,
     /// JS object handle -> arena node id.
@@ -240,13 +259,20 @@ pub(crate) struct NativeRuntimeState {
     pub next_snapshot: usize,
     /// Once a realm needs Boa (workers, uncaught errors), stay in that realm.
     pub force_boa: bool,
+    /// Set once the native realm has executed a script; guards host sync-back.
+    pub native_active: bool,
+    /// Scripts executed by the native realm (migration observability, #1189).
+    pub native_evaluations: u64,
+    /// Scripts the native parser could not handle and Boa took over (#1189).
+    pub native_fallbacks: u64,
     /// Layout geometry provider shared with the Boa host.
     pub layout_provider: Option<crate::providers::LayoutProvider>,
     /// Rect returned by the last getBoundingClientRect call.
     pub current_rect: Option<crate::host::LayoutRect>,
     /// Pre-created object exposing getters for `current_rect`.
     pub rect_object: Option<u32>,
-    pub client_rects_list: Option<u32>,
+    pub client_rects_lists: Vec<u32>,
+    pub client_rects_cursor: usize,
     pub media_queries: HashMap<u32, String>,
     /// Pool of MediaQueryList wrappers handed out by `matchMedia`.
     pub media_query_objects: Vec<u32>,
@@ -270,6 +296,15 @@ pub(crate) struct NativeRuntimeState {
     pub computed_style_provider: Option<crate::providers::ComputedStyleProvider>,
     /// Console entries captured by host-level console methods.
     pub console_entries: Vec<(String, String)>,
+    pub media_query_object: Option<u32>,
+    /// Document URL used to scope cookies and storage.
+    pub url: String,
+    pub opaque_origin: bool,
+    /// Virtual clock at evaluation time, for cookie expiry.
+    pub now_ms: u64,
+    /// Fallback cookie jar synced with the Boa host around every evaluation.
+    pub cookies_fallback: Vec<crate::host::FallbackCookie>,
+    pub cookie_provider: Option<crate::host::CookieProvider>,
 }
 
 pub(crate) struct RuntimeNativeHost {
@@ -701,16 +736,29 @@ impl Host for RuntimeNativeHost {
                 let node = node_of(&state, this)?;
                 let doc = state.document.clone()?;
                 let provider = state.layout_provider.clone()?;
-                state.current_rect =
-                    Some(provider(&doc, node).unwrap_or(crate::host::LayoutRect {
-                        border_box: (0.0, 0.0, 0.0, 0.0),
-                        content_box: (0.0, 0.0, 0.0, 0.0),
-                    }));
-                let list = state.client_rects_list?;
-                if let Some(entry) = state.list_objects.iter_mut().find(|(id, _)| *id == list) {
-                    entry.1 = vec![node];
+                // An element without a layout box has an empty rect list
+                // (CSSOM View §4.2 `getClientRects`).
+                let rect = provider(&doc, node);
+                if let Some(rect) = rect {
+                    state.current_rect = Some(rect);
+                }
+                // Each call returns a distinct DOMRectList: reusing one object
+                // would let a later call overwrite the earlier list (#1189).
+                if state.client_rects_lists.is_empty() {
+                    return None;
+                }
+                let list = state.client_rects_lists[state.client_rects_cursor];
+                state.client_rects_cursor =
+                    (state.client_rects_cursor + 1) % state.client_rects_lists.len();
+                let entries = if rect.is_some() {
+                    vec![node]
                 } else {
-                    state.list_objects.push((list, vec![node]));
+                    Vec::new()
+                };
+                if let Some(entry) = state.list_objects.iter_mut().find(|(id, _)| *id == list) {
+                    entry.1 = entries;
+                } else {
+                    state.list_objects.push((list, entries));
                 }
                 Some(Value::Object(list))
             }
@@ -913,6 +961,15 @@ impl Host for RuntimeNativeHost {
                 let length = storage_entries(&mut state, this).map_or(0, |entries| entries.len());
                 Some(Value::Number(length as f64))
             }
+            QUEUE_MICROTASK => {
+                // WHATWG HTML §8.4: queue the callback as a microtask; the
+                // interpreter runs it after the current script completes.
+                let callback = arg(0)?.clone();
+                if matches!(callback, Value::Function(..) | Value::Native(_)) {
+                    state.pending_callbacks.push((callback, Vec::new()));
+                }
+                Some(Value::Undefined)
+            }
             SET_TIMEOUT | SET_INTERVAL => {
                 let repeat = id == SET_INTERVAL;
                 let raw = arg(1)?.to_number();
@@ -963,23 +1020,31 @@ impl Host for RuntimeNativeHost {
                 }
                 Some(Value::Undefined)
             }
-            CONSOLE_ASSERT | CONSOLE_DEBUG | CONSOLE_TABLE => {
+            CONSOLE_ASSERT | CONSOLE_DEBUG | CONSOLE_TABLE | CONSOLE_LOG | CONSOLE_INFO
+            | CONSOLE_WARN | CONSOLE_ERROR => {
                 // WHATWG Console §2.2/§2.3: `assert` only reports a failing
-                // condition; `debug` and `table` are capture levels of their own.
+                // condition; the other methods are capture levels of their own.
                 let level = match id {
                     CONSOLE_ASSERT => "assert",
                     CONSOLE_DEBUG => "debug",
-                    _ => "table",
+                    CONSOLE_TABLE => "table",
+                    CONSOLE_LOG => "log",
+                    CONSOLE_INFO => "info",
+                    CONSOLE_WARN => "warn",
+                    _ => "error",
                 };
                 let failed = id != CONSOLE_ASSERT || !arg(0).map(Value::is_truthy).unwrap_or(false);
                 if failed {
                     let skip = usize::from(id == CONSOLE_ASSERT);
-                    let message = args
+                    let mut message = args
                         .iter()
                         .skip(skip)
                         .map(Value::to_js_string)
                         .collect::<Vec<_>>()
                         .join(" ");
+                    if id == CONSOLE_ASSERT {
+                        message = format!("Assertion failed {message}");
+                    }
                     state.console_entries.push((level.to_owned(), message));
                 }
                 Some(Value::Undefined)
@@ -988,16 +1053,27 @@ impl Host for RuntimeNativeHost {
                 let event_type = js_string(arg(0)?);
                 let callback = arg(1)?.clone();
                 if !matches!(callback, Value::Undefined | Value::Null) {
-                    let target = match this {
-                        Value::Object(handle)
-                            if state.node_objects.iter().any(|(id, _)| id == handle) =>
-                        {
-                            Some(*handle)
+                    let target = if id == ADD_DOCUMENT_LISTENER {
+                        NativeListenerTarget::Document
+                    } else {
+                        match this {
+                            Value::Object(handle)
+                                if state.node_objects.iter().any(|(id, _)| id == handle) =>
+                            {
+                                NativeListenerTarget::Node(*handle)
+                            }
+                            _ => NativeListenerTarget::Window,
                         }
-                        _ => None,
                     };
                     state.listeners.push((event_type, target, callback));
                 }
+                Some(Value::Undefined)
+            }
+            REMOVE_DOCUMENT_LISTENER => {
+                let event_type = js_string(arg(0)?);
+                state.listeners.retain(|(name, target, _)| {
+                    !(*name == event_type && *target == NativeListenerTarget::Document)
+                });
                 Some(Value::Undefined)
             }
             STYLE_SET => {
@@ -1031,10 +1107,15 @@ impl Host for RuntimeNativeHost {
             }
             TAKE_EVENT_LISTENER => {
                 let event_type = js_string(arg(0)?);
-                let position = state
-                    .listeners
-                    .iter()
-                    .position(|(name, _, _)| *name == event_type);
+                let kind = js_string(arg(1)?);
+                let position = state.listeners.iter().position(|(name, target, _)| {
+                    *name == event_type
+                        && match kind.as_str() {
+                            "document" => *target == NativeListenerTarget::Document,
+                            "node" => matches!(target, NativeListenerTarget::Node(_)),
+                            _ => *target == NativeListenerTarget::Window,
+                        }
+                });
                 let callback = position
                     .map(|index| state.listeners.remove(index).2)
                     .unwrap_or(Value::Undefined);
@@ -1069,6 +1150,25 @@ impl Host for RuntimeNativeHost {
                     .to_owned();
                 Some(Value::String(value))
             }
+            GET_ELEMENTS_BY_CLASS_NAME => {
+                let document = state.document.as_ref()?;
+                let root = node_of(&state, this).unwrap_or_else(|| document.root());
+                // WHATWG DOM §4.3.2: whitespace-separated class tokens are ANDed.
+                let selector = js_string(arg(0)?)
+                    .split_ascii_whitespace()
+                    .filter(|token| !token.is_empty())
+                    .map(|token| format!(".{token}"))
+                    .collect::<Vec<_>>()
+                    .join("");
+                let matches = if selector.is_empty() {
+                    Vec::new()
+                } else {
+                    megi_css::query::query_selector_all_from(document, root, &selector)
+                };
+                let handle = state.spare_objects.pop()?;
+                state.list_objects.push((handle, matches));
+                Some(Value::Object(handle))
+            }
             QUERY_SELECTOR_ALL => {
                 let document = state.document.as_ref()?;
                 let root = node_of(&state, this).unwrap_or_else(|| document.root());
@@ -1080,11 +1180,11 @@ impl Host for RuntimeNativeHost {
             }
             GET_ELEMENT_BY_ID => {
                 let id = js_string(arg(0)?);
-                state
-                    .id_objects
-                    .iter()
-                    .find(|(name, _)| *name == id)
-                    .map(|(_, handle)| Value::Object(*handle))
+                // Look up the live document instead of the construction-time id map:
+                // callers can replace the document through `document_mut()` (#1189).
+                let node = state.document.as_ref()?.get_element_by_id(&id)?;
+                let handle = object_of(&mut state, node)?;
+                Some(Value::Object(handle))
             }
             COMPUTED_STYLE_GET => {
                 let node = handle(arg(0)?).and_then(|object| {
@@ -1367,6 +1467,30 @@ impl Host for RuntimeNativeHost {
                 }
                 state.child_list(parent, before);
                 Some(arg(0)?.clone())
+            }
+            // HTMLDialogElement.show()/showModal()/close() (#1546): the native
+            // realm mutates the same document the renderer reads afterwards.
+            SHOW_MODAL | SHOW_DIALOG => {
+                let node = node_of(&state, this)?;
+                set_attribute(&mut state, node, "open", "");
+                if id == SHOW_MODAL {
+                    set_attribute(&mut state, node, "data-megi-modal", "");
+                }
+                Some(Value::Undefined)
+            }
+            CLOSE_DIALOG => {
+                let node = node_of(&state, this)?;
+                if let Some(element) = state
+                    .document
+                    .as_mut()
+                    .and_then(|document| document.try_node_mut(node))
+                    .and_then(|node| node.as_element_mut())
+                {
+                    element.attributes.retain(|attribute| {
+                        attribute.local_name != "open" && attribute.local_name != "data-megi-modal"
+                    });
+                }
+                Some(Value::Undefined)
             }
             SET_ATTRIBUTE => {
                 let node = node_of(&state, this)?;

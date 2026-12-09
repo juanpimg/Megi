@@ -24,6 +24,8 @@ impl Interpreter {
         let constructor =
             self.make_function(Some("class".into()), Vec::new(), Vec::new(), env, false)?;
         self.set_member(constructor.clone(), "prototype", prototype.clone())?;
+        // ECMA-262 §15.7.14: `X.prototype.constructor` is the class itself.
+        self.set_member(prototype.clone(), "constructor", constructor.clone())?;
         for (name, value) in items {
             let value = self.evaluate(value, env)?;
             if let Some(stripped) = name.strip_prefix("static ") {
@@ -42,23 +44,41 @@ impl Interpreter {
                 self.set_member(prototype.clone(), name, value)?;
             }
         }
+        // ECMA-262 §15.7.10: a derived class without a constructor gets
+        // `constructor(...args) { super(...args); }`; re-running the parent
+        // constructor body on the instance approximates it here.
+        if !items.iter().any(|(name, _)| name == "constructor")
+            && let Some(parent) = parent_proto
+            && let Some(Value::Function(body_id, _)) =
+                self.objects[parent as usize].get("constructor")
+            && let Value::Function(id, _) = constructor
+        {
+            let source = self.functions[body_id as usize].clone();
+            let function = &mut self.functions[id as usize];
+            function.params = source.params;
+            function.body = source.body;
+        }
         Ok(constructor)
     }
 
     pub(super) fn is_instance_of(&self, value: &Value, constructor: &Value) -> bool {
-        let Value::Function(ctor, _) = constructor else {
-            return false;
-        };
-        let expected = match self
-            .functions
-            .get(*ctor as usize)
-            .and_then(|slot| slot.properties.get("prototype"))
-        {
-            Some(Value::Object(id)) => *id,
-            _ => {
-                eprintln!("IO no proto in ctor");
-                return false;
-            }
+        // ECMA-262 §7.3.20: the constructor's `prototype` is compared with the
+        // value's prototype chain; native constructors (Error, Array, …) keep
+        // theirs in `native_prototypes`.
+        let expected = match constructor {
+            Value::Function(ctor, _) => match self
+                .functions
+                .get(*ctor as usize)
+                .and_then(|slot| slot.properties.get("prototype"))
+            {
+                Some(Value::Object(id)) => *id,
+                _ => return false,
+            },
+            Value::Native(id) => match self.native_prototypes.get(id) {
+                Some(proto) => *proto,
+                None => return false,
+            },
+            _ => return false,
         };
         let &Value::Object(mut current) = value else {
             return false;

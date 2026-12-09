@@ -94,6 +94,70 @@ pub fn regex_test(pattern: &str, flags: &str, input: &str) -> bool {
     crate::regexp::test(pattern, flags, input)
 }
 
+/// ECMA-262 §22.2.7.2: first match as `(start, end)` char offsets.
+pub fn regex_find(pattern: &str, flags: &str, input: &str) -> Option<(usize, usize)> {
+    crate::regexp::exec(pattern, flags, input, 0)?
+        .groups
+        .first()
+        .copied()
+        .flatten()
+}
+
+/// ECMA-262 §22.2.5.11: replaces `RegExp` matches, honouring `$$` and `$&`.
+pub fn regex_replace(pattern: &str, flags: &str, input: &str, replacement: &str) -> String {
+    let global = flags.contains('g');
+    let chars: Vec<char> = input.chars().collect();
+    let mut output = String::new();
+    let mut cursor = 0;
+    while cursor <= chars.len() {
+        let rest: String = chars[cursor..].iter().collect();
+        let Some((start, end)) = regex_find(pattern, flags, &rest) else {
+            break;
+        };
+        let (start, end) = (cursor + start, cursor + end);
+        output.extend(chars[cursor..start].iter());
+        let matched: String = chars[start..end].iter().collect();
+        output.push_str(&expand_replacement(replacement, &matched));
+        if end == start {
+            if end < chars.len() {
+                output.push(chars[end]);
+            }
+            cursor = end + 1;
+        } else {
+            cursor = end;
+        }
+        if !global {
+            break;
+        }
+    }
+    if cursor <= chars.len() {
+        output.extend(chars[cursor..].iter());
+    }
+    output
+}
+
+/// ECMA-262 §22.2.5.11: `$$` and `$&` in a replacement string.
+fn expand_replacement(replacement: &str, matched: &str) -> String {
+    let mut output = String::new();
+    let mut chars = replacement.chars();
+    while let Some(character) = chars.next() {
+        if character != '$' {
+            output.push(character);
+            continue;
+        }
+        match chars.next() {
+            Some('$') => output.push('$'),
+            Some('&') => output.push_str(matched),
+            Some(other) => {
+                output.push('$');
+                output.push(other);
+            }
+            None => output.push('$'),
+        }
+    }
+    output
+}
+
 /// ECMA-262 §7.1.3.1: `Number(string)`, including whitespace and hex literals.
 pub fn parse_number(text: &str) -> f64 {
     let text = text.trim();

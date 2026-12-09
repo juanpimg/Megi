@@ -181,6 +181,10 @@ impl JsRuntime {
         budget: &Budget,
         timer_budget: ModuleAsyncBudget,
     ) -> Result<ModuleAsyncOutcome, JsError> {
+        // Modules live in the Boa realm: the native engine has no module loader.
+        if let Some(state) = &self.native_state {
+            state.lock().expect("native state lock").force_boa = true;
+        }
         apply_budget(&mut self.context, budget);
         let module = Module::parse(
             Source::from_bytes(&module_source(source)).with_path(Path::new(base_url)),

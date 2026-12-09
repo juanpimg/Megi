@@ -29,27 +29,35 @@ impl JsRuntime {
     }
 
     /// Classic scripts parsed in this realm (cache misses).
+    ///
+    /// Counts both engines: the Boa realm's compiled scripts and the native
+    /// realm's parsed programs share one observable contract (#1189).
     pub const fn script_parses(&self) -> u64 {
-        self.script_cache.parses()
+        self.script_cache
+            .parses()
+            .saturating_add(self.native_script_cache.parses())
     }
 
     /// Classic scripts served from the per-realm cache.
     pub const fn script_cache_hits(&self) -> u64 {
-        self.script_cache.hits()
+        self.script_cache
+            .hits()
+            .saturating_add(self.native_script_cache.hits())
     }
 
     /// Number of compiled scripts retained by this realm.
     pub const fn script_cache_len(&self) -> usize {
-        self.script_cache.len()
+        self.script_cache.len() + self.native_script_cache.len()
     }
 
     /// Bytes of normalized source retained by this realm's compiled-script cache.
     pub const fn script_cache_bytes(&self) -> usize {
-        self.script_cache.bytes()
+        self.script_cache.bytes() + self.native_script_cache.bytes()
     }
 
     /// Drops this realm's compiled scripts, forcing the next `eval` to parse again.
     pub fn clear_script_cache(&mut self) {
         self.script_cache.clear();
+        self.native_script_cache.clear();
     }
 }

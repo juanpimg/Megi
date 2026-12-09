@@ -43,7 +43,8 @@ pub(super) fn install_geometry_and_record_objects(
         native_state
             .lock()
             .expect("native state lock")
-            .client_rects_list = Some(rect_list);
+            .client_rects_lists
+            .push(rect_list);
     }
     // WHATWG DOM §4.3.4.2: record arrays exposed by takeRecords() need a
     // stable snapshot slot with length and indexed getters.

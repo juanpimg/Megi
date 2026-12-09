@@ -67,6 +67,9 @@ use crate::host::{
     MutationKind, MutationRecord, ObserverRegistration, ObserverTarget, SandboxFlags, StorageKind,
     StorageProvider, host_cell, host_ref,
 };
+use native_policy::native_compatible;
+pub use native_policy::script_runs_natively;
+use native_script_cache::NativeScriptCache;
 use script_cache::ScriptCache;
 
 impl From<BoaError> for JsError {
@@ -200,6 +203,8 @@ pub struct JsRuntime {
     last_error: Option<String>,
     /// Parsed classic scripts reused within this realm.
     script_cache: ScriptCache,
+    /// Parsed programs reused by the native realm within this realm.
+    native_script_cache: NativeScriptCache,
     /// Normalized script sources shared with other realms of the same WebView.
     source_cache: Arc<ScriptSourceCache>,
     /// Active Megi-native realm; used when `engine-native` is enabled.
@@ -219,7 +224,7 @@ pub(crate) mod buffer_source;
 mod cssom;
 mod custom_elements;
 mod dataset;
-mod document;
+pub(crate) mod document;
 mod dom_utils;
 mod dynamic_scripts;
 mod fonts;
@@ -233,6 +238,8 @@ mod image_element;
 mod iterable;
 mod location_storage;
 pub(crate) mod media;
+mod native_policy;
+mod native_script_cache;
 mod script_cache;
 mod script_element;
 pub use media::MediaMetadata;
