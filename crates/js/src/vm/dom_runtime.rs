@@ -180,7 +180,44 @@ impl VmHost for WebDomHost {
                     .unwrap_or_else(PoisonError::into_inner);
                 let tid = st.next_timer;
                 st.next_timer = st.next_timer.saturating_add(1);
-                st.timers.push((tid, func));
+                let delay = args
+                    .get(1)
+                    .map_or(0.0, |value| value.to_f64(&vm.heap))
+                    .max(0.0) as u64;
+                let now = st.now_ms;
+                st.timers.push((tid, now.saturating_add(delay), 0, func));
+                Value::Int(tid as i32)
+            }
+            450 => {
+                // HTML §9.4: postMessage queues a task; the event loop
+                // delivers it as a `message` event on the window.
+                let message = args
+                    .first()
+                    .map_or_else(String::new, |value| value.format(&vm.heap));
+                self.host_state
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .message_queue
+                    .push(message);
+                Value::Undefined
+            }
+            67 => {
+                let Some(Value::Func(func)) = args.first().copied() else {
+                    return Value::Undefined;
+                };
+                let delay = args
+                    .get(1)
+                    .map_or(0.0, |value| value.to_f64(&vm.heap))
+                    .max(1.0) as u64;
+                let mut st = self
+                    .host_state
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner);
+                let tid = st.next_timer;
+                st.next_timer = st.next_timer.saturating_add(1);
+                let now = st.now_ms;
+                st.timers
+                    .push((tid, now.saturating_add(delay), delay, func));
                 Value::Int(tid as i32)
             }
             66 => {
@@ -192,7 +229,8 @@ impl VmHost for WebDomHost {
                     .lock()
                     .unwrap_or_else(PoisonError::into_inner);
                 let before = st.timers.len();
-                st.timers.retain(|(existing, _)| *existing as i32 != tid);
+                st.timers
+                    .retain(|(existing, _, _, _)| *existing as i32 != tid);
                 Value::Bool(st.timers.len() < before)
             }
             98 => {
@@ -203,7 +241,7 @@ impl VmHost for WebDomHost {
                     .lock()
                     .unwrap_or_else(PoisonError::into_inner)
                     .timers
-                    .push((u32::MAX, func));
+                    .push((u32::MAX, 0, 1, func));
                 Value::Undefined
             }
             332 => {
@@ -365,8 +403,29 @@ impl VmHost for WebDomHost {
                 std::mem::take(&mut st.raf_timers),
             )
         };
-        for (_, func) in pending {
-            vm.queue_callback(func, Value::Undefined, Vec::new());
+        let now = self
+            .host_state
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .now_ms;
+        for (id, due, interval, func) in pending {
+            if due <= now {
+                vm.queue_callback(func, Value::Undefined, Vec::new());
+                if interval > 0 {
+                    let mut st = self
+                        .host_state
+                        .lock()
+                        .unwrap_or_else(PoisonError::into_inner);
+                    st.timers
+                        .push((id, now.saturating_add(interval), interval, func));
+                }
+            } else {
+                let mut st = self
+                    .host_state
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner);
+                st.timers.push((id, due, interval, func));
+            }
         }
         for (_, func) in rafs {
             vm.queue_callback(func, Value::Undefined, vec![Value::from_f64(16.0)]);

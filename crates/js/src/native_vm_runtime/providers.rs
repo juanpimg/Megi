@@ -242,7 +242,21 @@ impl JsRuntime {
     }
 
     pub fn run_frame_tasks(&mut self, max_steps: usize) -> Result<usize, JsError> {
-        super::frames::run_frame_tasks(&mut self.frames, max_steps)
+        let mut ran = super::frames::run_frame_tasks(&mut self.frames, max_steps)?;
+        while ran < max_steps {
+            let queued = self
+                .host_lock()
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .message_queue
+                .pop();
+            if queued.is_none() {
+                break;
+            }
+            self.dispatch_simple_event(None, "message", false)?;
+            ran = ran.saturating_add(1);
+        }
+        Ok(ran)
     }
 
     #[must_use]

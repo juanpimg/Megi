@@ -15,7 +15,7 @@ use super::value::{FuncId, Value};
 pub struct DomHost {
     doc: Document,
     listeners: HashMap<(NodeId, String), Vec<FuncId>>,
-    timers: Vec<(u32, FuncId)>,
+    timers: Vec<(u32, u64, u64, FuncId)>,
     next_timer: u32,
     fetches: Vec<(String, FuncId)>,
     fetch_body: String,
@@ -101,7 +101,7 @@ impl super::VmHost for DomHost {
                 };
                 let id = self.next_timer;
                 self.next_timer += 1;
-                self.timers.push((id, func));
+                self.timers.push((id, 0, 0, func));
                 Value::Int(id as i32)
             }
             66 => {
@@ -109,7 +109,8 @@ impl super::VmHost for DomHost {
                     return Value::Bool(false);
                 };
                 let before = self.timers.len();
-                self.timers.retain(|(timer_id, _)| *timer_id as i32 != id);
+                self.timers
+                    .retain(|(timer_id, _, _, _)| *timer_id as i32 != id);
                 Value::Bool(self.timers.len() < before)
             }
             // Node.addEventListener: synchronous callbacks stored in the host.
@@ -163,7 +164,7 @@ impl super::VmHost for DomHost {
 
     fn run_timers(&mut self, vm: &mut Vm) {
         let timers = std::mem::take(&mut self.timers);
-        for (_, func) in timers {
+        for (_, _, _, func) in timers {
             vm.call_callback(func, Vec::new());
         }
         let fetches = std::mem::take(&mut self.fetches);
@@ -315,7 +316,7 @@ impl DomHost {
                 };
                 // Timer ids are allocated from `next_timer`; the maximum value
                 // is reserved for microtasks because clearTimeout cannot name it.
-                self.timers.push((u32::MAX, func));
+                self.timers.push((u32::MAX, 0, 0, func));
                 Value::Undefined
             }
             _ => Value::Undefined,

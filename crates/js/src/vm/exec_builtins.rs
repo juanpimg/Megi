@@ -173,7 +173,12 @@ impl Vm {
         self.heap
             .set_prop(self.global_obj, host_key, Value::Obj(host));
 
-        for (name, id) in [("setTimeout", 65_u16), ("clearTimeout", 66)] {
+        for (name, id) in [
+            ("setTimeout", 65_u16),
+            ("clearTimeout", 66),
+            ("setInterval", 67),
+            ("postMessage", 450),
+        ] {
             let k = self.heap.intern(name);
             self.heap
                 .set_prop(self.global_obj, k, Value::NativeFunc(id));

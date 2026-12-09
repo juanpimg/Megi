@@ -49,8 +49,12 @@ pub struct NativeHostState {
     pub class_list_proto: Option<ObjId>,
     /// DOMTokenList object handle -> tokens, used by its getters.
     pub class_lists: Vec<(ObjId, Vec<String>)>,
-    pub timers: Vec<(u32, FuncId)>,
+    pub timers: Vec<(u32, u64, u64, FuncId)>,
+    /// window.postMessage queue drained as tasks by the event loop.
+    pub message_queue: Vec<String>,
     pub next_timer: u32,
+    /// Virtual clock mirrored from the embedder, in ms.
+    pub now_ms: u64,
     pub raf_timers: Vec<(u32, FuncId)>,
     pub next_raf: u32,
     pub(super) xhrs: HashMap<u32, XhrEntry>,
@@ -125,6 +129,8 @@ impl NativeHostState {
             class_list_proto: None,
             class_lists: Vec::new(),
             timers: Vec::new(),
+            message_queue: Vec::new(),
+            now_ms: 0,
             next_timer: 1,
             raf_timers: Vec::new(),
             next_raf: 1,

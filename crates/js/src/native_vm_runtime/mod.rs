@@ -327,6 +327,10 @@ impl JsRuntime {
 
     pub fn advance(&mut self, delta: Duration) -> Result<u64, JsError> {
         self.virtual_now_ms = self.virtual_now_ms.saturating_add(delta.as_millis() as u64);
+        self.host_lock()
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .now_ms = self.virtual_now_ms;
         self.inner.run_timers();
         Ok(self.virtual_now_ms)
     }
@@ -341,6 +345,10 @@ impl JsRuntime {
         max_timers: usize,
     ) -> Result<usize, JsError> {
         self.virtual_now_ms = self.virtual_now_ms.max(deadline_ms);
+        self.host_lock()
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .now_ms = self.virtual_now_ms;
         self.run_tasks(max_timers)
     }
 
@@ -364,7 +372,13 @@ impl JsRuntime {
 
     #[must_use]
     pub fn next_timer_due_ms(&self) -> Option<u64> {
-        (self.pending_timers() > 0).then_some(self.virtual_now_ms)
+        self.host_lock()
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .timers
+            .iter()
+            .map(|(_, due, _, _)| *due)
+            .min()
     }
 
     #[must_use]
