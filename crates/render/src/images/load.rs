@@ -102,6 +102,12 @@ pub fn load_images_with_context(
         Arc<megi_image::RgbaImage>,
     );
     let mut cache: HashMap<u64, CachedImageEntry> = HashMap::new();
+    // `MEGI_TRACE_SCRIPTS=1`: how much of the image phase is decoding versus fetching.
+    let trace = std::env::var_os("MEGI_TRACE_SCRIPTS").is_some();
+    let mut decode_time = std::time::Duration::ZERO;
+    let mut decode_count = 0usize;
+    let mut svg_time = std::time::Duration::ZERO;
+    let mut svg_count = 0usize;
     // Lazy images, the way a browser fetches them: a reference is worth a round trip only
     // when its box reaches the band the viewport opens around the reader (WHATWG HTML
     // §4.8.4.3.6). Everything past it paints nothing (CSS 2.2 §9.9) and keeps the
@@ -295,10 +301,13 @@ pub fn load_images_with_context(
                 | megi_image::ImageFormat::Bmp
                 | megi_image::ImageFormat::Ico
         ) {
+            let decode_started = std::time::Instant::now();
             let decoded = match limits.max_image_dim {
                 Some(max_dim) => megi_image::decode_scaled(&resource.bytes, max_dim),
                 None => megi_image::decode(&resource.bytes),
             };
+            decode_time += decode_started.elapsed();
+            decode_count += 1;
             match decoded {
                 Ok(decoded) => {
                     let (width, height) = decoded.dimensions();
@@ -350,7 +359,11 @@ pub fn load_images_with_context(
                 }
             }
         } else if svg_assets::looks_like_svg(&resource.content_type, &resource.bytes) {
-            match svg_assets::render(&resource.bytes, fonts) {
+            let svg_started = std::time::Instant::now();
+            let rendered = svg_assets::render(&resource.bytes, fonts);
+            svg_time += svg_started.elapsed();
+            svg_count += 1;
+            match rendered {
                 Ok(rendered) => {
                     let (width, height) = rendered.raster.dimensions();
                     let pixels = u64::from(width).saturating_mul(u64::from(height));
@@ -401,6 +414,13 @@ pub fn load_images_with_context(
         }
     }
 
+    if trace {
+        eprintln!(
+            "trace: images decode {decode_count} raster in {} ms, {svg_count} svg in {} ms",
+            decode_time.as_millis(),
+            svg_time.as_millis()
+        );
+    }
     warnings.append(&mut result.warnings);
     result
 }
