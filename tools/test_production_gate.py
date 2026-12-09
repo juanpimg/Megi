@@ -34,7 +34,15 @@ def _write_clean_suite(
     key = wpt_gate.canonical_key(test_name, "case-1")
     report: dict[str, object] = {
         "epoch": epoch,
-        "counts": {"pass": 1, "fail": 0, "timeout": 0, "notrun": 0, "error": 0},
+        # Only the Test262 schema tracks feature skips; WPT derives no skip count.
+        "counts": {
+            "pass": 1,
+            "fail": 0,
+            "timeout": 0,
+            "notrun": 0,
+            **({"skip": 0} if schema is not None else {}),
+            "error": 0,
+        },
         "total": 1,
         "results": [
             {"key": key, "test": test_name, "subtest": "case-1", "status": "PASS"}
