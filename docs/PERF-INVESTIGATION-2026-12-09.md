@@ -103,11 +103,16 @@ de gap APIs. Estructura: un único IIFE de ~2160 líneas; desde `function Header
 (línea 292 de `prelude_a.js`) hasta el final son **1869 líneas (87 %)**.
 Problema para un split ingenuo: esa región contiene **52 llamadas `define(...)`**,
 muchas con nombres no literales (condicionales, bucles, redefiniciones), además de
-asignaciones indirectas a `window`/`globalObj`; una lista estática de accessors
-sería incompleta y dejaría globals como `customElements` o `Intl` indefinidos
-hasta el primer acceso a otro API. Antes de hacerlo hay que enumerar
-dinámicamente todos los globals que escribe la región (instrumentar `define`) y
-partir en grupos con dependencias coherentes; no se aplica todavía.
+asignaciones indirectas a `window`/`globalObj`.
+
+Enumeración dinámica (prelude real ejecutado en nuestro motor con `define`
+instrumentado): la región tardía escribe exactamente `Headers`, `AbortSignal`,
+`AbortController`, `ReadableStream`, `Response`, `__megi_test_pattern`,
+`FormData`, `Request`, `fetch`, `Intl` y `visualViewport`. Con esa lista un
+esquema de accessors perezosos sería completo, pero el wrapper abarcaría hasta
+el final del fichero y la estructura de cierre del IIFE (un `})();` seguido de
+`}`) no se puede partir a ciegas sin un análisis de balance: pendiente de una
+pasada dedicada. No se aplica todavía.
 
 ## Conclusión
 
