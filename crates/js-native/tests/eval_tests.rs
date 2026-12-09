@@ -255,3 +255,44 @@ fn destructures_array_patterns() {
         Value::Number(3.0)
     );
 }
+
+#[test]
+fn parses_real_bundle_shapes() {
+    let mut interpreter = Interpreter::new(Budget::default());
+    assert_eq!(
+        interpreter
+            .eval("var o=[1,2,3]; var n,i,[l,a,u]=o,f=0; l+a+u+f", "<host>")
+            .unwrap(),
+        Value::Number(6.0)
+    );
+    assert_eq!(
+        interpreter.eval("[1,2].some(r=>0!==r)", "<host>").unwrap(),
+        Value::Bool(true)
+    );
+    assert_eq!(
+        interpreter
+            .eval(
+                "var r=(r,o)=>{var n,i,[l,a,u]=o,f=0; return l+a+u+f}; r(0,[1,2,3])",
+                "<host>"
+            )
+            .unwrap(),
+        Value::Number(6.0)
+    );
+}
+
+#[test]
+fn for_in_and_for_of_accept_existing_bindings() {
+    let mut interpreter = Interpreter::new(Budget::default());
+    assert_eq!(
+        interpreter
+            .eval("var o = {a: 1, b: 2}; var out = ''; for (k in o) { out += k; } out", "<host>")
+            .unwrap(),
+        Value::String("ab".into())
+    );
+    assert_eq!(
+        interpreter
+            .eval("var sum = 0; for (v of [3, 4]) { sum += v; } sum", "<host>")
+            .unwrap(),
+        Value::Number(7.0)
+    );
+}

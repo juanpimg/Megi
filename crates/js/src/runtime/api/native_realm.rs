@@ -318,6 +318,9 @@ impl JsRuntime {
                 .expect("viewport getter");
         }
         native_realm.define_global_value("window", Value::Object(window_object));
+        // HTML §7.1.1: `self` is another alias of the global object (bundles
+        // write `self.webpackChunk = ...`).
+        native_realm.define_global_value("self", Value::Object(window_object));
         native_realm.define_native("__megi_scroll_to", 125);
         native_realm.define_native("__megi_scroll_by", 126);
         native_realm

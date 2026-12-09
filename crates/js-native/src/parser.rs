@@ -236,7 +236,8 @@ impl Parser {
                 {
                     None
                 } else {
-                    Some(self.expression(1)?)
+                    // `return a, b` is legal: the value is a comma expression.
+                    Some(self.expression(0)?)
                 };
                 self.semicolon()?;
                 Ok(Stmt::Return(value))
@@ -326,10 +327,27 @@ impl Parser {
                         }
                     }
                 } else {
-                    // A statement expression may be a comma sequence.
-                    let stmt = Stmt::Expr(self.expression(0)?);
-                    self.semicolon()?;
-                    Some(Box::new(stmt))
+                    // `for (x in y)` / `for (x of y)` without a declaration.
+                    // `in` is a binary operator, so it must be recognized before
+                    // the init expression swallows it.
+                    if self.at(TokenKind::Ident)
+                        && (self.peek_kind() == TokenKind::In
+                            || (self.peek_kind() == TokenKind::Ident
+                                && self.peek_text() == "of"))
+                    {
+                        let name = self.bump().text;
+                        if self.bump().kind == TokenKind::In {
+                            for_in_name = Some(name);
+                        } else {
+                            for_of_name = Some(name);
+                        }
+                        None
+                    } else {
+                        // A statement expression may be a comma sequence.
+                        let stmt = Stmt::Expr(self.expression(0)?);
+                        self.semicolon()?;
+                        Some(Box::new(stmt))
+                    }
                 };
                 if let Some(name) = for_in_name {
                     let iterable = self.expression(1)?;
@@ -357,7 +375,8 @@ impl Parser {
             }
             TokenKind::Throw => {
                 self.bump();
-                let value = self.expression(1)?;
+                // `throw a, b` takes a full Expression (comma included).
+                let value = self.expression(0)?;
                 self.semicolon()?;
                 Ok(Stmt::Throw(value))
             }
