@@ -90,8 +90,11 @@ entero sin warnings. Repetición del A/B con los arreglos:
 | docs.fedoraproject.org | 35,4 s / 23,5 s | 35,9 s / 23,7 s | 0 / 0 | idéntico |
 
 El nativo gana claro en tokio y empata en fedora, con fidelidad idéntica y sin
-errores en ambos. No se activa por defecto todavía: la ganancia no es consistente
-y el motor nativo sigue teniendo superficie funcional incompleta.
+errores en ambos. Decisión aplicada: `megi-render` elige el motor nativo cuando
+el documento carga **≥128 KiB de scripts**; por debajo (donde su inicialización
+pesa más) sigue Boa. Verificación del umbral: `nodejs_about` (244 KB inline) pasa
+de 570 ms a 525 ms con PNG byte-idéntico (`c3704983…`) y 0 errores de consola,
+mientras rust/wikipedia siguen en Boa sin cambios (244/279 ms, mismos md5).
 
 ## Conclusión
 
