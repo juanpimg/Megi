@@ -24,6 +24,7 @@ mod exec_builtins;
 mod exec_closure;
 mod exec_collections;
 mod exec_json;
+mod exec_math;
 mod exec_object;
 mod exec_ops;
 mod exec_promise;

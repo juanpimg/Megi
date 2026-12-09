@@ -6,6 +6,7 @@ use super::exec::Vm;
 use super::exec_array::{array_builtin, array_callback_builtin};
 use super::exec_collections::{error_builtin, map_builtin, set_builtin};
 use super::exec_json::json_builtin;
+use super::exec_math::math_builtin;
 use super::exec_object::object_builtin;
 use super::exec_promise::promise_builtin;
 use super::exec_regexp::regexp_builtin;
@@ -37,6 +38,22 @@ impl Vm {
             ("sign", 18),
             ("pow", 19),
             ("random", 47),
+            ("exp", 125),
+            ("log", 126),
+            ("log2", 127),
+            ("log10", 128),
+            ("cbrt", 129),
+            ("sin", 130),
+            ("cos", 131),
+            ("tan", 132),
+            ("asin", 133),
+            ("acos", 134),
+            ("atan", 135),
+            ("atan2", 136),
+            ("hypot", 137),
+            ("fround", 138),
+            ("imul", 139),
+            ("clz32", 140),
         ] {
             let k = self.heap.intern(name);
             self.heap.set_prop(math, k, Value::NativeFunc(id));
@@ -167,6 +184,9 @@ impl Vm {
         argc: usize,
     ) -> Value {
         let args = &self.regs[args_begin..args_begin + argc];
+        if (125..=140).contains(&id) {
+            return math_builtin(&mut self.heap, id, args);
+        }
         match id {
             46 => {
                 let millis = SystemTime::now()
