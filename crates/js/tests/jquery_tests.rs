@@ -62,6 +62,35 @@ fn jquery_351_initializes() {
         .unwrap();
 }
 
+/// `notifyWith` must stay callable through jQuery's `Deferred.then` progress path:
+/// CentralNotice's banner bundle hit "not a callable function" there on Wikipedia.
+#[test]
+fn jquery_deferred_progress_then_chain() {
+    std::thread::Builder::new()
+        .stack_size(64 * 1024 * 1024)
+        .spawn(|| {
+            let mut runtime = runtime();
+            let source = include_str!("fixtures/jquery-3.5.1.min.js");
+            runtime.eval(source, "jquery-3.5.1.min.js").expect("jquery");
+            let base = runtime.advance(std::time::Duration::ZERO).expect("pin");
+            runtime
+                .eval(
+                    "var d = jQuery.Deferred();
+                     var seen = 'none';
+                     d.then(null, null, function (v) { seen = v; });
+                     d.notifyWith(null, ['progress']);",
+                    "deferred.js",
+                )
+                .expect("deferred notify");
+            // jQuery defers the progress callback to a timer.
+            runtime.run_until(base + 100).expect("timers");
+            assert_eq!(runtime.eval("seen", "deferred.js").unwrap(), "progress");
+        })
+        .unwrap()
+        .join()
+        .unwrap();
+}
+
 /// jQuery's support.sortDetached: compareDocumentPosition with a fieldset argument.
 #[test]
 fn jquery_sort_detached_pattern() {
