@@ -324,6 +324,11 @@ pub enum Op {
     LoadFrameArguments {
         dst: u16,
     },
+    /// Copies enumerable own properties from `src` into object `dst`.
+    SpreadObject {
+        dst: u16,
+        src: u16,
+    },
 
     GetProp {
         dst: u16,

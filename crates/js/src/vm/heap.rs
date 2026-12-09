@@ -170,6 +170,30 @@ impl Heap {
 
     /// Array backing slice if object is an array.
     #[must_use]
+    /// Copies own properties from `source` into `target` (object spread).
+    pub(crate) fn copy_props(&mut self, target: ObjId, source: ObjId) -> bool {
+        let properties: Vec<(StrId, Value)> = self
+            .object(source)
+            .map(|object| {
+                self.shape(object.shape)
+                    .props
+                    .iter()
+                    .filter_map(|(&key, &slot)| {
+                        object
+                            .slots
+                            .get(slot as usize)
+                            .copied()
+                            .map(|value| (key, value))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        for (key, value) in properties {
+            self.set_prop(target, key, value);
+        }
+        true
+    }
+
     pub(crate) fn array_elements_mut(&mut self, id: ObjId) -> Option<&mut Vec<Value>> {
         self.objects
             .get_mut(id.0 as usize)

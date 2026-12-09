@@ -203,6 +203,13 @@ impl Vm {
                 let id = self.heap.alloc_object(None);
                 self.regs[base + dst as usize] = Value::Obj(id);
             }
+            Op::SpreadObject { dst, src } => {
+                if let Value::Obj(target) = self.regs[base + dst as usize]
+                    && let Value::Obj(source) = self.regs[base + src as usize]
+                {
+                    debug_assert!(self.heap.copy_props(target, source));
+                }
+            }
             Op::LoadFrameArguments { dst } => {
                 self.regs[base + dst as usize] =
                     frame.arguments.map_or(Value::Undefined, Value::Obj);

@@ -346,6 +346,19 @@ impl<'a> Parser<'a> {
         self.advance()?;
         let mut entries = Vec::new();
         while self.cur.kind != TokenKind::RBrace && self.cur.kind != TokenKind::Eof {
+            if self.cur.kind == TokenKind::Dot
+                && self.source[self.cur.span.start as usize..].starts_with("...")
+            {
+                self.advance()?;
+                self.advance()?;
+                self.advance()?;
+                let value = self.parse_expr(1)?;
+                entries.push(("\u{0}spread".to_owned(), value));
+                if !self.eat(TokenKind::Comma)? {
+                    break;
+                }
+                continue;
+            }
             let (key, shorthand) = match self.cur.kind {
                 TokenKind::Ident => {
                     let tok = self.advance()?;

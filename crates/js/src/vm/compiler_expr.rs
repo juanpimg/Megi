@@ -133,6 +133,10 @@ impl<'a> Compiler<'a> {
                 let val_reg = self.alloc_temp();
                 for (k, v) in entries {
                     self.compile_expr_into(v, val_reg)?;
+                    if k == "\u{0}spread" {
+                        self.chunk.emit(Op::SpreadObject { dst, src: val_reg });
+                        continue;
+                    }
                     let key = self.heap.intern(k);
                     let ic = self.chunk.alloc_ic();
                     self.chunk.emit(Op::SetProp {
