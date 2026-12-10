@@ -123,11 +123,11 @@ execute 0,11). Acumulado tokio: 26,6 s → 9,3–12,4 s (**2,1–2,9×**).
 
 | Métrica | Baseline | Final | Ratio |
 |---|---:|---:|---:|
-| total mediana | 349,0 ms | **221,7 ms** | **1,57×** |
-| total suma | 48.155,7 ms | **34.783,9 ms** | 1,38× |
-| `fonts` suma | 5.484,7 ms | **2.136,1 ms** | 2,57× |
-| `styles` suma | 6.169,5 ms | **4.799,3 ms** | 1,29× |
-| `images` suma | 15.795,2 ms | **10.305,4 ms** | 1,53× |
+| total mediana | 349,0 ms | **202,8 ms** | **1,72×** |
+| total suma | 48.155,7 ms | **29.624,7 ms** | 1,63× |
+| `fonts` suma | 5.484,7 ms | **1.892,6 ms** | 2,90× |
+| `styles` suma | 6.169,5 ms | **3.674,5 ms** | 1,68× |
+| `images` suma | 15.795,2 ms | **8.759,6 ms** | 1,80× |
 
 **0/100 PNG con md5 distinto** respecto a la baseline original.
 
@@ -150,14 +150,15 @@ el perfil de Chrome es nuevo y la red varía):
 
 | Sitio | Chrome | Firefox | Megi |
 |---|---:|---:|---:|
-| example.com | 4,32 s | 5,38 s | **0,27 s** |
-| tokio.rs | 6,3–29,0 s | 7,6–9,3 s | **5,7–6,4 s** |
-| iana.org/domains/root/db | 40,6 s | 22,1 s | **6,0–6,7 s** |
+| example.com | 4,45 s | 5,65 s | **0,27 s** |
+| tokio.rs | 5,58–29,0 s | 6,98–9,31 s | **5,33 s** |
+| iana.org/domains/root/db | 40,2 s | 19,9 s | **6,07 s** |
 
-Descontando el arranque, Megi es comparable a Chrome/Firefox en `example.com`,
-queda por detrás de Chrome en tokio y es más rápido que ambos en IANA en esta
-máquina. No es un benchmark riguroso: Chrome headless varía mucho (6,3–29 s en
-tokio) y el perfil/caché no se controla entre navegadores.
+En la última pasada Megi queda por delante de ambos navegadores en pared total
+(incluido el arranque de cada uno); el suelo de arranque medido fue 6,0 s Chrome
+y 5,6 s Firefox bajo carga 2,8. No es un benchmark riguroso: Chrome headless
+varía mucho (5,6–29 s en tokio) y el perfil/caché no se controla entre
+navegadores.
 
 ### Ronda 6: HTTP/2 también para scripts
 
@@ -176,19 +177,36 @@ loader normal.
 IANA: **6,0–6,35 s**, `scripting` 0,35 s, md5 `455245…`. Acumulado tokio:
 26,6 s → **4,83 s (5,5×)**.
 
-La cascada de IANA sigue en ~1,28 s. Se probó el perfil `performance` con el
-resolver paralelo también en la pasada pre-script: **sin cambio** (1,28 s en
-ambos perfiles), porque el documento es un único contenedor grande y el
-paralelismo actual no lo divide. Queda como límite conocido.
+La cascada de IANA sigue en ~1,28 s. El perfil `performance` con el resolver
+paralelo en la pasada pre-script no cambiaba nada porque el reparto se detenía
+en los 15 hijos de `<body>` y toda la tabla caía en un worker. La ronda 7 lo
+corrige.
+
+### Ronda 7: reparto de la cascada por tamaño de subárbol
+
+El frontier ya no se detiene por profundidad: expande el subárbol más grande
+(`Document::subtree_size`) hasta que los trozos están equilibrados (ninguno
+>75 % del trabajo con 2 workers) y haya al menos un trozo por worker. En IANA
+baja hasta las **1.615 filas de la tabla** y reparte 806/810.
+
+| IANA (`--profile performance`) | Antes | Ahora |
+|---|---:|---:|
+| `resolve` pre-script | 1,13 s | **1,00 s** (−11 %) |
+| `resolve` final | 1,25 s | **1,17 s** (−6 %) |
+| PNG md5 | `455245…` | `455245…` |
+
+La ganancia está limitada por la máquina: `dsh web` consume ~57 % de un núcleo
+y la carga media era 2,8, así que dos workers no escalan. En un host libre el
+reparto por filas sí elimina el caso “una tabla = un worker”.
 
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.
-- Sigue lejos del objetivo 100×: IANA usa 1,28 s en `styles`; tokio usa 0,55 s
+- Sigue lejos del objetivo 100×: IANA usa ~1,3 s en `styles`; tokio usa 0,55 s
   en `scripting` y 0,6 s en `images`. Las siguientes palancas son el matching
-  intra-contenedor de la cascada, el intérprete JS y la red de documentos
+  single-thread dentro de una fila, el intérprete JS y la red de documentos
   principales. La comparación con Chrome/Firefox es de pared y no controla
   perfiles ni caché.
 - `cargo test -p megi-render --lib` conserva un fallo previo al corte de Boa
   (`huge_console_messages_are_bounded_in_entries_and_warnings`); el resto
-  (193 tests) pasa.
+  (194 tests) pasa.
