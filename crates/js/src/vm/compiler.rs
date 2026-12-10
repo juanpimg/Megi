@@ -54,8 +54,37 @@ pub fn compile_function(
 ) -> Result<(ChunkId, CompileSummary), VmError> {
     let uses_env = stmts_have_nested_func(stmts);
     let mut compiler = Compiler::new(heap, source_id, false, uses_env);
+    let mut defaults: Vec<(u16, f64)> = Vec::new();
     for (idx, &param) in params.iter().enumerate() {
-        compiler.locals.insert(param, idx as u16);
+        let name = compiler.heap.get_str(param).to_owned();
+        if let Some((plain, default)) = name.split_once('\u{0}') {
+            let plain_id = compiler.heap.intern(plain);
+            compiler.locals.insert(plain_id, idx as u16);
+            if let Ok(value) = default.trim_start_matches('=').parse::<f64>() {
+                defaults.push((idx as u16, value));
+            }
+        } else {
+            compiler.locals.insert(param, idx as u16);
+        }
+    }
+    compiler.next_temp = params.len() as u16 + 1;
+    compiler.max_regs = compiler.next_temp;
+    for (register, value) in defaults {
+        let undef = compiler.alloc_temp();
+        let cond = compiler.alloc_temp();
+        compiler.chunk.emit(Op::LoadUndef(undef));
+        compiler.chunk.emit(Op::Eq {
+            dst: cond,
+            lhs: register,
+            rhs: undef,
+        });
+        let skip = compiler.chunk.emit(Op::JumpIfFalse { cond, target: 0 });
+        let idx = compiler
+            .chunk
+            .add_const(super::value::Value::from_f64(value));
+        compiler.chunk.emit(Op::LoadConst { dst: register, idx });
+        let end = compiler.chunk.code.len() as u32;
+        compiler.chunk.patch_jump(skip, end);
     }
     compiler.local_count = params.len() as u16;
     let arguments_key = compiler.heap.intern("arguments");
@@ -82,8 +111,8 @@ pub fn compile_function(
     compiler
         .chunk
         .emit(Op::LoadFrameArguments { dst: arguments_reg });
-    compiler.next_temp = compiler.local_count;
-    compiler.max_regs = compiler.local_count;
+    compiler.next_temp = compiler.next_temp.max(compiler.local_count);
+    compiler.max_regs = compiler.max_regs.max(compiler.local_count);
 
     if is_async {
         compiler.async_promise = Some(compiler.alloc_temp());

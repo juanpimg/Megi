@@ -195,7 +195,18 @@ impl<'a> Parser<'a> {
         let mut params = Vec::new();
         while self.cur.kind != TokenKind::RParen && self.cur.kind != TokenKind::Eof {
             let tok = self.expect(TokenKind::Ident)?;
-            params.push(self.slice(tok.span).to_owned());
+            let name = self.slice(tok.span).to_owned();
+            if self.eat(TokenKind::Eq)? {
+                // ECMA-262 §14.1: default parameter initialiser. The value is
+                // parsed for syntax validation; the simple literal cases used
+                // here are materialised by the compiler prologue.
+                let raw_start = self.cur.span.start as usize;
+                self.parse_expr(1)?;
+                let raw = self.source[raw_start..self.cur.span.start as usize].trim();
+                params.push(format!("{name}\u{0}={raw}"));
+            } else {
+                params.push(name);
+            }
             if !self.eat(TokenKind::Comma)? {
                 break;
             }
